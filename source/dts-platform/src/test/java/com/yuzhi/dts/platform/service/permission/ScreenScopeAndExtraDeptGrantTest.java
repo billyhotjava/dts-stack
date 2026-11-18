@@ -368,6 +368,91 @@ class ScreenScopeAndExtraDeptGrantTest {
         assertThat(screen17Reverted.policyVersion()).isNotEqualTo(screen17All.policyVersion());
     }
 
+    @Test
+    void upsertGrantWithSetSemanticsOverwritesPriorAllDeptsAndEditClearsExtraDepts() {
+        AssetGrant existing = new AssetGrant();
+        existing.setId(99L);
+        existing.setAssetType("SCREEN");
+        existing.setAssetId("10");
+        existing.setGranteeType("USER");
+        existing.setGranteeId("test1");
+        existing.setPermission("READ");
+        existing.setExtraDeptCodesList(List.of(AssetPermissionService.ALL_DEPTS_GRANT_TOKEN));
+
+        when(grantRepository.findByAssetTypeAndAssetId("SCREEN", "10")).thenReturn(List.of(existing));
+        when(grantRepository.save(any(AssetGrant.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1. Re-selecting "本部门 + 指定部门" (mergeExtraDepts=false) replaces __ALL_DEPTS__ with ["1202"]
+        AssetGrant customDepts = service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "10",
+            "USER",
+            "test1",
+            "READ",
+            false,
+            null,
+            null,
+            "ANALYTICS_SCREEN:VIEWER",
+            "xiezm",
+            List.of("1202"),
+            false
+        ));
+        assertThat(customDepts.getExtraDeptCodesList()).containsExactly("1202");
+
+        // 2. Row "+部门" (mergeExtraDepts=true) appends ["1203"] onto ["1202"]
+        AssetGrant appended = service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "10",
+            "USER",
+            "test1",
+            "READ",
+            false,
+            null,
+            null,
+            "ANALYTICS_SCREEN:VIEWER",
+            "xiezm",
+            List.of("1203"),
+            true
+        ));
+        assertThat(appended.getExtraDeptCodesList()).containsExactly("1202", "1203");
+
+        // 3. Re-grant __ALL_DEPTS__, then re-select "仅本部门" (extraDeptCodes=[], mergeExtraDepts=false) -> clears to []
+        existing.setExtraDeptCodesList(List.of(AssetPermissionService.ALL_DEPTS_GRANT_TOKEN));
+        AssetGrant selfOnly = service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "10",
+            "USER",
+            "test1",
+            "READ",
+            false,
+            null,
+            null,
+            "ANALYTICS_SCREEN:VIEWER",
+            "xiezm",
+            List.of(),
+            false
+        ));
+        assertThat(selfOnly.getExtraDeptCodesList()).isEmpty();
+
+        // 4. Upgrading grant to EDIT (MANAGER) clears extraDeptCodes even if extraDeptCodes is null
+        existing.setExtraDeptCodesList(List.of(AssetPermissionService.ALL_DEPTS_GRANT_TOKEN));
+        AssetGrant upgraded = service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "10",
+            "USER",
+            "test1",
+            "EDIT",
+            false,
+            null,
+            null,
+            "ANALYTICS_SCREEN:MANAGER",
+            "xiezm",
+            null,
+            false
+        ));
+        assertThat(upgraded.getExtraDeptCodesList()).isEmpty();
+    }
+
     private static AdminDirectoryGateway.OrgNode orgNode(Long id, String code, String name) {
         AdminDirectoryGateway.OrgNode node = new AdminDirectoryGateway.OrgNode();
         node.setId(id);

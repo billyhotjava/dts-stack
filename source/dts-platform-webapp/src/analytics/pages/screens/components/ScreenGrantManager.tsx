@@ -489,9 +489,14 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 		try {
 			const permission = toBackendPermission(addPerm);
 			const extraPayload =
-				addPerm === 'READ' && effectiveExtraDeptCodes.length > 0
-					? { extraDeptCodes: effectiveExtraDeptCodes, mergeExtraDepts: true }
-					: {};
+				addPerm !== 'READ'
+					? { extraDeptCodes: [] as string[], mergeExtraDepts: false }
+					: grantScopeMode === 'ALL_DEPTS'
+						? { extraDeptCodes: effectiveExtraDeptCodes, mergeExtraDepts: false }
+						: {
+								...(effectiveExtraDeptCodes.length > 0 ? { extraDeptCodes: effectiveExtraDeptCodes } : {}),
+								mergeExtraDepts: true,
+							};
 			for (const granteeId of selectedIds) {
 				await analyticsApi.addScreenGrant(screenId, {
 					granteeType,

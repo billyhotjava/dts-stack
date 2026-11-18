@@ -165,7 +165,23 @@ class ScreenResourceIT {
                                   "height": 1080,
                                   "backgroundColor": "#08121f",
                                   "theme": "legacy-dark",
-                                  "components": []
+                                  "components": [
+                                    {
+                                      "id": "cockpit-overview",
+                                      "type": "number-card",
+                                      "dataSource": { "sourceType": "api", "apiConfig": { "url": "/bi/api/project-cockpit/screen/overview" } }
+                                    },
+                                    {
+                                      "id": "cockpit-metrics-compare",
+                                      "type": "table",
+                                      "dataSource": { "sourceType": "api", "apiConfig": { "url": "/bi/api/project-cockpit/screen/metrics-compare" } }
+                                    },
+                                    {
+                                      "id": "cockpit-tree",
+                                      "type": "table",
+                                      "dataSource": { "sourceType": "api", "apiConfig": { "url": "/bi/api/project-cockpit/screen/tree" } }
+                                    }
+                                  ]
                                 }
                                 """))
                 .andExpect(status().isOk())

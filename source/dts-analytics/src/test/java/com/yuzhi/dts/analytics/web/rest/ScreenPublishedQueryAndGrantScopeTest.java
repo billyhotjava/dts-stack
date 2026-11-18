@@ -8,26 +8,40 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
+import com.yuzhi.dts.analytics.domain.AnalyticsScreenAccess;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.repository.AnalyticsScreenAccessRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
+import com.yuzhi.dts.analytics.service.AnalyticsConsumerClassificationService;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
 import com.yuzhi.dts.analytics.service.MbqlToSqlService;
 import com.yuzhi.dts.analytics.service.NativeQueryTemplateService;
+import com.yuzhi.dts.analytics.service.ProjectCockpitService;
+import com.yuzhi.dts.analytics.service.ProjectCockpitSettingsService;
 import com.yuzhi.dts.analytics.service.PublicLinkService;
 import com.yuzhi.dts.analytics.service.QueryCacheService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.QueryPermissionService;
+import com.yuzhi.dts.analytics.service.ScreenAiGenerationService;
+import com.yuzhi.dts.analytics.service.ScreenAuditService;
 import com.yuzhi.dts.analytics.service.ScreenComplianceService;
+import com.yuzhi.dts.analytics.service.ScreenEditLockService;
+import com.yuzhi.dts.analytics.service.ScreenImportService;
 import com.yuzhi.dts.analytics.service.ScreenOwnershipService;
 import com.yuzhi.dts.analytics.service.ScreenOwnershipService.ScreenDataScope;
 import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.service.ScreenPermissionService.PermissionSnapshot;
 import com.yuzhi.dts.analytics.service.ScreenPublishedQueryService;
+import com.yuzhi.dts.analytics.service.ScreenServerRenderExportService;
+import com.yuzhi.dts.analytics.service.ScreenSpecValidator;
+import com.yuzhi.dts.analytics.service.ScreenWarmupService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.web.support.PlatformContext;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -464,5 +478,346 @@ class ScreenPublishedQueryAndGrantScopeTest {
         assertThat(unscopedOutcome.succeeded()).isFalse();
         assertThat(unscopedOutcome.errorStatus()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(unscopedOutcome.errorCode()).isEqualTo("SEC_SCOPE_COLUMN_UNRESOLVED");
+    }
+
+    @Test
+    void projectCockpitIsolatesStandaloneEndpointsAndRequiresPublishedComponentBindingForScreenScope() {
+        AnalyticsUser deptLeader = new AnalyticsUser();
+        deptLeader.setId(42L);
+        deptLeader.setPlatformUsername("leader01");
+        deptLeader.setActive(true);
+        deptLeader.setSuperuser(false);
+
+        AnalyticsSessionService sessionService = mock(AnalyticsSessionService.class);
+        when(sessionService.resolveUser(any())).thenReturn(Optional.of(deptLeader));
+
+        // Screen 10: Finance SQL screen (does NOT contain any /project-cockpit/screen/* component)
+        AnalyticsScreen financeScreen = new AnalyticsScreen();
+        financeScreen.setId(10L);
+        financeScreen.setArchived(false);
+
+        AnalyticsScreenVersion financePublished = new AnalyticsScreenVersion();
+        financePublished.setScreenId(10L);
+        financePublished.setVersionNo(1);
+        financePublished.setCurrentPublished(true);
+        financePublished.setComponentsJson("""
+            [{"id":"fin-kpi","type":"number-card","dataSource":{"sourceType":"sql","sqlConfig":{"databaseId":2,"query":"SELECT 1"}}}]
+            """);
+
+        // Screen 21: Project Management Command Center screen (published page binds /bi/api/project-cockpit/screen/overview)
+        AnalyticsScreen projectScreen = new AnalyticsScreen();
+        projectScreen.setId(21L);
+        projectScreen.setArchived(false);
+
+        AnalyticsScreenVersion projectPublished = new AnalyticsScreenVersion();
+        projectPublished.setScreenId(21L);
+        projectPublished.setVersionNo(2);
+        projectPublished.setCurrentPublished(true);
+        projectPublished.setComponentsJson("[]");
+        projectPublished.setPagesJson("""
+            [
+              {
+                "id": "page-overview",
+                "components": [
+                  {
+                    "id": "proj-overview-card",
+                    "type": "number-card",
+                    "dataSource": {
+                      "sourceType": "api",
+                      "apiConfig": { "url": "/bi/api/project-cockpit/screen/overview" }
+                    }
+                  }
+                ]
+              }
+            ]
+            """);
+
+        AnalyticsScreenRepository screenRepo = mock(AnalyticsScreenRepository.class);
+        AnalyticsScreenVersionRepository versionRepo = mock(AnalyticsScreenVersionRepository.class);
+        ScreenPermissionService permService = mock(ScreenPermissionService.class);
+        ScreenOwnershipService ownershipService = mock(ScreenOwnershipService.class);
+        ProjectCockpitService cockpitService = mock(ProjectCockpitService.class);
+
+        when(screenRepo.findById(10L)).thenReturn(Optional.of(financeScreen));
+        when(screenRepo.findById(21L)).thenReturn(Optional.of(projectScreen));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(10L)).thenReturn(Optional.of(financePublished));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(21L)).thenReturn(Optional.of(projectPublished));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.readOnly());
+
+        ScreenDataScope allScreenScope = new ScreenDataScope(
+                true, false, "ALL", List.of(), Map.of(), "pv-all", "screen_all_depts_grant");
+        when(ownershipService.resolveScreenDataScope(any(), any(), any(), any(Boolean.class))).thenReturn(allScreenScope);
+
+        ProjectCockpitService.Filters[] capturedFilters = new ProjectCockpitService.Filters[1];
+        when(cockpitService.summary(any())).thenAnswer(inv -> {
+            capturedFilters[0] = inv.getArgument(0);
+            return objectMapper.createObjectNode().put("ok", true);
+        });
+        when(cockpitService.drillDetail(any(), any(), any(), any())).thenAnswer(inv -> {
+            capturedFilters[0] = inv.getArgument(1);
+            return objectMapper.createObjectNode().put("ok", true);
+        });
+        when(cockpitService.screenOverview(any())).thenAnswer(inv -> {
+            capturedFilters[0] = inv.getArgument(0);
+            return objectMapper.createObjectNode().put("ok", true);
+        });
+
+        ProjectCockpitResource resource = new ProjectCockpitResource(
+                sessionService,
+                cockpitService,
+                mock(ProjectCockpitSettingsService.class),
+                screenRepo,
+                versionRepo,
+                permService,
+                ownershipService,
+                objectMapper);
+
+        // 1. Standalone cockpit (/summary and /drill/*) ignores screenId even when screen 21 has ALL grant
+        MockHttpServletRequest standaloneSummaryReq = new MockHttpServletRequest("GET", "/api/project-cockpit/summary");
+        standaloneSummaryReq.addHeader("X-DTS-User", "leader01");
+        standaloneSummaryReq.addHeader("X-DTS-Dept-Code", "1202");
+        standaloneSummaryReq.addHeader("X-DTS-Roles", "ROLE_DEPT_LEADER");
+        standaloneSummaryReq.setParameter("screenId", "21");
+
+        ResponseEntity<?> summaryResp = resource.summary(null, null, null, null, null, standaloneSummaryReq);
+        assertThat(summaryResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(capturedFilters[0].viewerScopeMode()).isEqualTo("DEPTS");
+        assertThat(capturedFilters[0].allowedDepts()).containsExactly("1202");
+
+        MockHttpServletRequest standaloneDrillReq = new MockHttpServletRequest("GET", "/api/project-cockpit/drill/overdue");
+        standaloneDrillReq.addHeader("X-DTS-User", "leader01");
+        standaloneDrillReq.addHeader("X-DTS-Dept-Code", "1202");
+        standaloneDrillReq.addHeader("X-DTS-Roles", "ROLE_DEPT_LEADER");
+        standaloneDrillReq.setParameter("screenId", "10");
+
+        ResponseEntity<?> drillResp = resource.drillDetail("overdue", null, null, null, null, null, null, null, standaloneDrillReq);
+        assertThat(drillResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(capturedFilters[0].viewerScopeMode()).isEqualTo("DEPTS");
+        assertThat(capturedFilters[0].allowedDepts()).containsExactly("1202");
+
+        // 2. Finance screen (10) with ALL grant cannot be used on /screen/overview -> 403 Forbidden
+        MockHttpServletRequest financeBypassReq = new MockHttpServletRequest("GET", "/api/project-cockpit/screen/overview");
+        financeBypassReq.addHeader("X-DTS-User", "leader01");
+        financeBypassReq.addHeader("X-DTS-Dept-Code", "1202");
+        financeBypassReq.addHeader("X-DTS-Roles", "ROLE_DEPT_LEADER");
+        financeBypassReq.setParameter("screenId", "10");
+
+        ResponseEntity<?> bypassResp = resource.screenOverview(null, null, null, null, null, financeBypassReq);
+        assertThat(bypassResp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        // 3. Project screen (21) only binds overview, so /screen/execution?screenId=21 -> 403 Forbidden
+        MockHttpServletRequest unboundSubpathReq = new MockHttpServletRequest("GET", "/api/project-cockpit/screen/execution");
+        unboundSubpathReq.addHeader("X-DTS-User", "leader01");
+        unboundSubpathReq.addHeader("X-DTS-Dept-Code", "1202");
+        unboundSubpathReq.addHeader("X-DTS-Roles", "ROLE_DEPT_LEADER");
+        unboundSubpathReq.setParameter("screenId", "21");
+
+        ResponseEntity<?> unboundResp = resource.screenExecution(null, null, null, null, null, unboundSubpathReq);
+        assertThat(unboundResp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        // 4. Legitimate published Project Cockpit screen (21) + matching componentId -> 200 OK with screen ALL scope
+        MockHttpServletRequest validProjectScreenReq = new MockHttpServletRequest("GET", "/api/project-cockpit/screen/overview");
+        validProjectScreenReq.addHeader("X-DTS-User", "leader01");
+        validProjectScreenReq.addHeader("X-DTS-Dept-Code", "1202");
+        validProjectScreenReq.addHeader("X-DTS-Roles", "ROLE_DEPT_LEADER");
+        validProjectScreenReq.setParameter("screenId", "21");
+        validProjectScreenReq.setParameter("componentId", "proj-overview-card");
+
+        ResponseEntity<?> validScreenResp = resource.screenOverview(null, null, null, null, null, validProjectScreenReq);
+        assertThat(validScreenResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(capturedFilters[0].viewerScopeMode()).isEqualTo("ALL");
+    }
+
+    @Test
+    void reselectingSelfDeptOrSpecificDeptsOverwritesPriorAllDeptsInSingleAndBatchGrants() throws Exception {
+        AnalyticsUser instAdmin = new AnalyticsUser();
+        instAdmin.setId(9L);
+        instAdmin.setPlatformUsername("xiezm");
+        instAdmin.setActive(true);
+        instAdmin.setSuperuser(false);
+
+        AnalyticsUser deptLeader = new AnalyticsUser();
+        deptLeader.setId(15L);
+        deptLeader.setPlatformUsername("dept_leader_1203");
+        deptLeader.setActive(true);
+        deptLeader.setSuperuser(false);
+
+        AnalyticsUser targetViewer = new AnalyticsUser();
+        targetViewer.setId(23L);
+        targetViewer.setPlatformUsername("test1");
+        targetViewer.setActive(true);
+        targetViewer.setSuperuser(false);
+
+        AnalyticsScreen screen10 = new AnalyticsScreen();
+        screen10.setId(10L);
+        screen10.setCreatorId(9L);
+        screen10.setArchived(false);
+
+        AnalyticsScreenVersion published10 = new AnalyticsScreenVersion();
+        published10.setScreenId(10L);
+        published10.setVersionNo(1);
+        published10.setCurrentPublished(true);
+
+        AnalyticsSessionService sessionService = mock(AnalyticsSessionService.class);
+        AnalyticsScreenRepository screenRepo = mock(AnalyticsScreenRepository.class);
+        AnalyticsScreenAccessRepository accessRepo = mock(AnalyticsScreenAccessRepository.class);
+        AnalyticsScreenVersionRepository versionRepo = mock(AnalyticsScreenVersionRepository.class);
+        ScreenPermissionService permService = mock(ScreenPermissionService.class);
+
+        Map<String, AnalyticsScreenAccess> store = new LinkedHashMap<>();
+        when(accessRepo.findByScreenIdAndGranteeTypeAndGranteeId(any(), any(), any())).thenAnswer(inv -> {
+            String key = inv.getArgument(0) + ":" + inv.getArgument(1) + ":" + inv.getArgument(2);
+            return Optional.ofNullable(store.get(key));
+        });
+        when(accessRepo.findByScreenId(any())).thenAnswer(inv -> {
+            Long sid = inv.getArgument(0);
+            return store.values().stream().filter(a -> sid.equals(a.getScreenId())).toList();
+        });
+        when(accessRepo.save(any())).thenAnswer(inv -> {
+            AnalyticsScreenAccess row = inv.getArgument(0);
+            if (row.getId() == null) {
+                row.setId((long) (store.size() + 100));
+            }
+            store.put(row.getScreenId() + ":" + row.getGranteeType() + ":" + row.getGranteeId(), row);
+            return row;
+        });
+
+        when(screenRepo.findById(10L)).thenReturn(Optional.of(screen10));
+        when(screenRepo.findAllById(any())).thenReturn(List.of(screen10));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(10L)).thenReturn(Optional.of(published10));
+        when(versionRepo.findAllByScreenIdInAndCurrentPublishedTrue(any())).thenReturn(List.of(published10));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.all());
+
+        ScreenOwnershipService ownershipService = new ScreenOwnershipService(accessRepo);
+        ScreenResource resource = new ScreenResource(
+                sessionService,
+                screenRepo,
+                accessRepo,
+                versionRepo,
+                mock(AnalyticsUserRepository.class),
+                permService,
+                ownershipService,
+                mock(ScreenAuditService.class),
+                mock(ScreenEditLockService.class),
+                mock(ScreenWarmupService.class),
+                mock(ScreenAiGenerationService.class),
+                mock(ScreenComplianceService.class),
+                mock(ScreenServerRenderExportService.class),
+                mock(ScreenSpecValidator.class),
+                mock(PublicLinkService.class),
+                mock(AnalyticsConsumerClassificationService.class),
+                mock(ScreenImportService.class),
+                objectMapper);
+
+        when(sessionService.resolveUser(any())).thenReturn(Optional.of(instAdmin));
+        MockHttpServletRequest adminReq = new MockHttpServletRequest("PUT", "/api/screens/10/grants");
+        adminReq.addHeader("X-DTS-User", "xiezm");
+        adminReq.addHeader("X-DTS-Dept-Code", "1204");
+        adminReq.addHeader("X-DTS-Roles", "ROLE_OP_ADMIN");
+
+        PlatformContext test1Ctx = new PlatformContext("2201", "SECRET", "ROLE_EMPLOYEE");
+
+        // 1. Grant "全所部门" on Screen 10 -> test1 gets ALL
+        ResponseEntity<?> grantAllResp = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["__ALL_DEPTS__"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(grantAllResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).scope()).isEqualTo("ALL");
+
+        // 2. Re-select "本部门 + 指定部门" (1202) in single-screen form -> overwrites __ALL_DEPTS__ to ["1202"]
+        ResponseEntity<?> setSpecificResp = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["1202"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(setSpecificResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ScreenDataScope afterSpecific = ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true);
+        assertThat(afterSpecific.scope()).isEqualTo("DEPTS");
+        assertThat(afterSpecific.deptCodes()).containsExactly("2201", "1202");
+
+        // 3. Inline "+部门" on existing row (mergeExtraDepts=true) -> appends 1203 onto ["1202"]
+        ResponseEntity<?> appendResp = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["1203"],"mergeExtraDepts":true}
+                    """),
+                adminReq);
+        assertThat(appendResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).deptCodes())
+                .containsExactly("2201", "1202", "1203");
+
+        // 4. Grant "全所部门" again, then re-select "仅本部门" (extraDeptCodes=[], mergeExtraDepts=false) -> reverts to ["2201"]
+        resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["__ALL_DEPTS__"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).scope()).isEqualTo("ALL");
+
+        ResponseEntity<?> resetToSelfResp = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":[],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(resetToSelfResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ScreenDataScope afterResetSelf = ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true);
+        assertThat(afterResetSelf.scope()).isEqualTo("DEPTS");
+        assertThat(afterResetSelf.deptCodes()).containsExactly("2201");
+
+        // 5. Batch grant: ALL -> CUSTOM (1202) -> SELF ([]) also overwrites prior __ALL_DEPTS__
+        ResponseEntity<?> batchAllResp = resource.batchAddGrants(
+                objectMapper.readTree("""
+                    {"screenIds":[10],"targets":[{"granteeType":"USER","granteeId":"test1"}],"permission":"VIEWER","extraDeptCodes":["__ALL_DEPTS__"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(batchAllResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).scope()).isEqualTo("ALL");
+
+        ResponseEntity<?> batchCustomResp = resource.batchAddGrants(
+                objectMapper.readTree("""
+                    {"screenIds":[10],"targets":[{"granteeType":"USER","granteeId":"test1"}],"permission":"VIEWER","extraDeptCodes":["1202"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(batchCustomResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).deptCodes())
+                .containsExactly("2201", "1202");
+
+        ResponseEntity<?> batchSelfResp = resource.batchAddGrants(
+                objectMapper.readTree("""
+                    {"screenIds":[10],"targets":[{"granteeType":"USER","granteeId":"test1"}],"permission":"VIEWER","extraDeptCodes":[],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(batchSelfResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).deptCodes())
+                .containsExactly("2201");
+
+        // 6. Non-institute SELF_DEPT leader cannot pass mergeExtraDepts=false to wipe an institute ALL grant
+        resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["__ALL_DEPTS__"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        when(sessionService.resolveUser(any())).thenReturn(Optional.of(deptLeader));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.readOnly());
+        MockHttpServletRequest selfDeptReq = new MockHttpServletRequest("PUT", "/api/screens/10/grants");
+        selfDeptReq.addHeader("X-DTS-User", "dept_leader_1203");
+        selfDeptReq.addHeader("X-DTS-Dept-Code", "1203");
+        selfDeptReq.addHeader("X-DTS-Roles", "ROLE_DEPT_LEADER");
+
+        ResponseEntity<?> selfDeptShareResp = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["1203"],"mergeExtraDepts":false}
+                    """),
+                selfDeptReq);
+        assertThat(selfDeptShareResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).scope()).isEqualTo("ALL");
     }
 }

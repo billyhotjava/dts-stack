@@ -1,8 +1,12 @@
 package com.yuzhi.dts.analytics.web.rest;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
+import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.ProjectCockpitService;
 import com.yuzhi.dts.analytics.service.ProjectCockpitSettingsService;
@@ -46,14 +50,34 @@ public class ProjectCockpitResource {
     private final ProjectCockpitService projectCockpitService;
     private final ProjectCockpitSettingsService projectCockpitSettingsService;
     private final AnalyticsScreenRepository screenRepository;
+    private final AnalyticsScreenVersionRepository screenVersionRepository;
     private final ScreenPermissionService screenPermissionService;
     private final ScreenOwnershipService screenOwnershipService;
+    private final ObjectMapper objectMapper;
 
     public ProjectCockpitResource(
             AnalyticsSessionService sessionService,
             ProjectCockpitService projectCockpitService,
             ProjectCockpitSettingsService projectCockpitSettingsService) {
-        this(sessionService, projectCockpitService, projectCockpitSettingsService, null, null, null);
+        this(sessionService, projectCockpitService, projectCockpitSettingsService, null, null, null, null, null);
+    }
+
+    public ProjectCockpitResource(
+            AnalyticsSessionService sessionService,
+            ProjectCockpitService projectCockpitService,
+            ProjectCockpitSettingsService projectCockpitSettingsService,
+            @Nullable AnalyticsScreenRepository screenRepository,
+            @Nullable ScreenPermissionService screenPermissionService,
+            @Nullable ScreenOwnershipService screenOwnershipService) {
+        this(
+                sessionService,
+                projectCockpitService,
+                projectCockpitSettingsService,
+                screenRepository,
+                null,
+                screenPermissionService,
+                screenOwnershipService,
+                null);
     }
 
     @Autowired
@@ -62,14 +86,18 @@ public class ProjectCockpitResource {
             ProjectCockpitService projectCockpitService,
             ProjectCockpitSettingsService projectCockpitSettingsService,
             @Nullable AnalyticsScreenRepository screenRepository,
+            @Nullable AnalyticsScreenVersionRepository screenVersionRepository,
             @Nullable ScreenPermissionService screenPermissionService,
-            @Nullable ScreenOwnershipService screenOwnershipService) {
+            @Nullable ScreenOwnershipService screenOwnershipService,
+            @Nullable ObjectMapper objectMapper) {
         this.sessionService = sessionService;
         this.projectCockpitService = projectCockpitService;
         this.projectCockpitSettingsService = projectCockpitSettingsService;
         this.screenRepository = screenRepository;
+        this.screenVersionRepository = screenVersionRepository;
         this.screenPermissionService = screenPermissionService;
         this.screenOwnershipService = screenOwnershipService;
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
     }
 
     @GetMapping(path = "/summary", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -80,7 +108,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, null);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.summary(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -93,7 +121,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, null);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.trends(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -106,7 +134,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, null);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.execution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -119,7 +147,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, null);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.riskAttribution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -132,7 +160,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, null);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.majorProjectTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -145,7 +173,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, null);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.dataSupport(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -158,7 +186,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "metrics-overview", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenMetricsOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -171,7 +199,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "metrics-compare", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenMetricsCompare(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -184,7 +212,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "header", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenHeader(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -197,7 +225,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "overview", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -210,7 +238,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "execution", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenExecution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -223,7 +251,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "risk", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenRisk(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -236,7 +264,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        CockpitScopeAccess access = resolveScreenEndpointScopeAccess(request, "tree", deptId);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.screenTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
@@ -252,7 +280,7 @@ public class ProjectCockpitResource {
             @RequestParam(value = "dept", required = false) String extraDept,
             @RequestParam(value = "reason", required = false) String extraReason,
             HttpServletRequest request) {
-        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, extraDept);
+        CockpitScopeAccess access = resolveStandaloneScopeAccess(request, deptId, extraDept);
         if (access.errorResponse() != null) return access.errorResponse();
         return ResponseEntity.ok(projectCockpitService.drillDetail(
                 target,
@@ -290,7 +318,11 @@ public class ProjectCockpitResource {
         }
     }
 
-    private CockpitScopeAccess resolveViewerScopeAccess(
+    /**
+     * Standalone Project Cockpit (/bi/project-cockpit) always computes scope strictly from the
+     * caller's own identity/roles/department and never delegates to any screen grant.
+     */
+    private CockpitScopeAccess resolveStandaloneScopeAccess(
             HttpServletRequest request,
             String requestedDeptId,
             String extraDept) {
@@ -303,9 +335,36 @@ public class ProjectCockpitResource {
         }
         AnalyticsUser user = userOpt.orElseThrow();
         PlatformContext ctx = PlatformContext.from(request);
+        return resolveBaselineUserScope(user, ctx, requestedDeptId, extraDept);
+    }
+
+    /**
+     * Screen-embedded Project Cockpit endpoints (/api/project-cockpit/screen/{subpath}) only
+     * adopt a screen's data scope when {@code screenId} refers to a published screen whose
+     * published components actually bind {@code /project-cockpit/screen/{subpath}}.
+     */
+    private CockpitScopeAccess resolveScreenEndpointScopeAccess(
+            HttpServletRequest request,
+            String cockpitScreenSubpath,
+            String requestedDeptId) {
+        Optional<AnalyticsUser> userOpt = currentUser(request);
+        if (userOpt.isEmpty()) {
+            return new CockpitScopeAccess(
+                    ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthorized"),
+                    null,
+                    Set.of());
+        }
+        AnalyticsUser user = userOpt.orElseThrow();
+        PlatformContext ctx = PlatformContext.from(request);
 
         String screenIdParam = request == null ? null : blankToNull(request.getParameter("screenId"));
-        if (screenIdParam != null && screenRepository != null && screenPermissionService != null) {
+        if (screenIdParam != null) {
+            if (screenRepository == null || screenPermissionService == null || screenVersionRepository == null) {
+                return new CockpitScopeAccess(
+                        ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                        null,
+                        Set.of());
+            }
             try {
                 long screenId = Long.parseLong(screenIdParam);
                 AnalyticsScreen screen = screenRepository.findById(screenId).orElse(null);
@@ -316,6 +375,18 @@ public class ProjectCockpitResource {
                 if (!snap.canRead()) {
                     return new CockpitScopeAccess(
                             ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                            null,
+                            Set.of());
+                }
+                AnalyticsScreenVersion publishedVersion =
+                        screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
+                String componentIdParam = blankToNull(request.getParameter("componentId"));
+                if (publishedVersion == null
+                        || !publishedVersionDeclaresCockpitEndpoint(
+                                objectMapper, publishedVersion, cockpitScreenSubpath, componentIdParam)) {
+                    return new CockpitScopeAccess(
+                            ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN)
+                                    .body("Screen does not bind project-cockpit endpoint"),
                             null,
                             Set.of());
                 }
@@ -336,7 +407,7 @@ public class ProjectCockpitResource {
                     }
                     Set<String> allowed = scope.matchingTokensForColumn(false);
                     if ("DEPTS".equalsIgnoreCase(scope.scope())) {
-                        if (!isRequestedDeptAllowed(requestedDeptId, allowed) || !isRequestedDeptAllowed(extraDept, allowed)) {
+                        if (!isRequestedDeptAllowed(requestedDeptId, allowed)) {
                             return new CockpitScopeAccess(
                                     ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
                                     null,
@@ -353,6 +424,14 @@ public class ProjectCockpitResource {
             }
         }
 
+        return resolveBaselineUserScope(user, ctx, requestedDeptId, null);
+    }
+
+    private static CockpitScopeAccess resolveBaselineUserScope(
+            AnalyticsUser user,
+            PlatformContext ctx,
+            String requestedDeptId,
+            String extraDept) {
         if (user.isSuperuser() || hasInstituteRole(ctx.rolesList())) {
             return new CockpitScopeAccess(null, "ALL", Set.of());
         }
@@ -375,6 +454,131 @@ public class ProjectCockpitResource {
                 ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Missing department scope"),
                 null,
                 Set.of());
+    }
+
+    static boolean publishedVersionDeclaresCockpitEndpoint(
+            ObjectMapper mapper,
+            AnalyticsScreenVersion publishedVersion,
+            String cockpitScreenSubpath,
+            @Nullable String componentId) {
+        if (publishedVersion == null || cockpitScreenSubpath == null || cockpitScreenSubpath.isBlank()) {
+            return false;
+        }
+        ObjectMapper effectiveMapper = mapper != null ? mapper : new ObjectMapper();
+        String expectedSuffix = "/api/project-cockpit/screen/" + cockpitScreenSubpath.trim().toLowerCase(Locale.ROOT);
+
+        if (jsonComponentArrayMatches(
+                effectiveMapper, publishedVersion.getComponentsJson(), expectedSuffix, componentId)) {
+            return true;
+        }
+        String pagesJson = publishedVersion.getPagesJson();
+        if (pagesJson != null && !pagesJson.isBlank()) {
+            try {
+                JsonNode pages = effectiveMapper.readTree(pagesJson);
+                if (pages != null && pages.isArray()) {
+                    for (JsonNode page : pages) {
+                        if (componentNodeArrayMatches(page.path("components"), expectedSuffix, componentId)) {
+                            return true;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // ignore malformed pagesJson
+            }
+        }
+        String v2SpecJson = publishedVersion.getV2SpecJson();
+        if (v2SpecJson != null && !v2SpecJson.isBlank()) {
+            try {
+                JsonNode spec = effectiveMapper.readTree(v2SpecJson);
+                if (spec != null && spec.isObject()) {
+                    if (componentNodeArrayMatches(spec.path("components"), expectedSuffix, componentId)) {
+                        return true;
+                    }
+                    JsonNode pages = spec.path("pages");
+                    if (pages != null && pages.isArray()) {
+                        for (JsonNode page : pages) {
+                            if (componentNodeArrayMatches(page.path("components"), expectedSuffix, componentId)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // ignore malformed v2SpecJson
+            }
+        }
+        return false;
+    }
+
+    private static boolean jsonComponentArrayMatches(
+            ObjectMapper mapper,
+            String json,
+            String expectedSuffix,
+            @Nullable String componentId) {
+        if (json == null || json.isBlank()) {
+            return false;
+        }
+        try {
+            return componentNodeArrayMatches(mapper.readTree(json), expectedSuffix, componentId);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static boolean componentNodeArrayMatches(
+            JsonNode array,
+            String expectedSuffix,
+            @Nullable String componentId) {
+        if (array == null || !array.isArray()) {
+            return false;
+        }
+        for (JsonNode component : array) {
+            if (component == null || !component.isObject()) {
+                continue;
+            }
+            if (componentId != null) {
+                String currentId = component.path("id").asText("").trim();
+                if (!componentId.equals(currentId)) {
+                    continue;
+                }
+            }
+            if (componentBindsCockpitSuffix(component.path("dataSource"), expectedSuffix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean componentBindsCockpitSuffix(JsonNode dataSource, String expectedSuffix) {
+        if (dataSource == null || !dataSource.isObject()) {
+            return false;
+        }
+        String sourceType = dataSource.path("sourceType").asText(dataSource.path("type").asText("")).trim().toLowerCase(Locale.ROOT);
+        if (!sourceType.isEmpty() && !"api".equals(sourceType)) {
+            return false;
+        }
+        String rawUrl = dataSource.path("apiConfig").path("url").asText("").trim();
+        if (rawUrl.isEmpty()) {
+            return false;
+        }
+        int qIdx = rawUrl.indexOf('?');
+        if (qIdx >= 0) {
+            rawUrl = rawUrl.substring(0, qIdx);
+        }
+        int hashIdx = rawUrl.indexOf('#');
+        if (hashIdx >= 0) {
+            rawUrl = rawUrl.substring(0, hashIdx);
+        }
+        String normalized = rawUrl.trim().toLowerCase(Locale.ROOT);
+        while (normalized.endsWith("/") && normalized.length() > 1) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.startsWith("/bi/")) {
+            normalized = normalized.substring(3);
+        } else if (normalized.startsWith("/analytics/")) {
+            normalized = normalized.substring(10);
+        }
+        return expectedSuffix.equals(normalized);
     }
 
     private static boolean hasInstituteRole(List<String> roles) {
@@ -441,7 +645,7 @@ public class ProjectCockpitResource {
         return parsed == null ? fallback : parsed;
     }
 
-    private String blankToNull(String value) {
+    private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
     }
 

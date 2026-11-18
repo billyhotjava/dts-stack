@@ -27,7 +27,9 @@ export function buildApiRuntimeRequest(
     const params = expandRecord(config.params, templateValues, true);
     const headers = expandRecord(config.headers, templateValues, false);
     const queryContext = isPlainObject(options.queryContext) ? options.queryContext : undefined;
-    const url = rewritePublicScreenProjectCockpitUrl(config.url ?? '', queryContext);
+    const rawUrl = config.url ?? '';
+    const url = rewritePublicScreenProjectCockpitUrl(rawUrl, queryContext);
+    attachPublishedScreenProjectCockpitContext(rawUrl, params, queryContext);
 
     return {
         url,
@@ -147,6 +149,42 @@ function rewritePublicScreenProjectCockpitUrl(url: string, queryContext?: Record
         return url;
     }
     return `/bi/api/public/screen/${encodeURIComponent(publicScreenUuid)}/project-cockpit/${match[1]}`;
+}
+
+function attachPublishedScreenProjectCockpitContext(
+    url: string,
+    params: Record<string, string>,
+    queryContext?: Record<string, unknown>,
+): void {
+    const runtimeMeta = isPlainObject(queryContext?.runtimeMeta)
+        ? queryContext.runtimeMeta as Record<string, unknown>
+        : undefined;
+    if (!runtimeMeta) {
+        return;
+    }
+    const accessMode = String(runtimeMeta.accessMode ?? '').trim().toLowerCase();
+    if (accessMode === 'public') {
+        const componentId = String(queryContext?.componentId ?? '').trim();
+        if (componentId && !params.componentId && /^\/(?:(?:analytics|bi)\/)?api\/project-cockpit\/screen\/([^/?#]+)$/.test(url)) {
+            params.componentId = componentId;
+        }
+        return;
+    }
+    const screenMode = String(runtimeMeta.screenMode ?? '').trim().toLowerCase();
+    const screenId = Number(runtimeMeta.screenId ?? 0);
+    if (screenMode !== 'published' || !Number.isFinite(screenId) || screenId <= 0) {
+        return;
+    }
+    if (!/^\/(?:(?:analytics|bi)\/)?api\/project-cockpit\/screen\/([^/?#]+)$/.test(url)) {
+        return;
+    }
+    if (!params.screenId) {
+        params.screenId = String(screenId);
+    }
+    const componentId = String(queryContext?.componentId ?? '').trim();
+    if (componentId && !params.componentId) {
+        params.componentId = componentId;
+    }
 }
 
 function extractByPath(payload: unknown, responsePath?: string): unknown {

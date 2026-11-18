@@ -280,6 +280,13 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 		setSubmitting(true);
 		setError(null);
 		try {
+			const scopePayload =
+				batchScopeMode === "ALL_DEPTS"
+					? { extraDeptCodes: effectiveExtraDeptCodes, mergeExtraDepts: false }
+					: {
+							...(effectiveExtraDeptCodes.length > 0 ? { extraDeptCodes: effectiveExtraDeptCodes } : {}),
+							mergeExtraDepts: true,
+						};
 			const res = await analyticsApi.batchAddScreenGrants({
 				screenIds: screens.map((s) => s.id),
 				targets: Array.from(selectedTargets.values()).map((t) => ({
@@ -287,7 +294,7 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 					granteeId: t.granteeId,
 				})),
 				permission: "VIEWER",
-				...(effectiveExtraDeptCodes.length > 0 ? { extraDeptCodes: effectiveExtraDeptCodes } : {}),
+				...scopePayload,
 			});
 			message.success(`已完成 ${res.screenCount} 块大屏批量授权（生效 ${res.appliedCount} 条）`);
 			onSuccess?.();

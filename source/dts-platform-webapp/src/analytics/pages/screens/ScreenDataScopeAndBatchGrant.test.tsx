@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataSourceConfig } from "./types";
+import { buildApiRuntimeRequest } from "./apiDataSourceRuntime";
 import { formatViewerScopeBadgeText, isDepartmentVariableKey } from "./ScreenRuntimeContext";
 import {
 	ALL_DEPTS_GRANT_TOKEN,
@@ -15,6 +16,8 @@ import {
 } from "./components/orgDepartmentOptions";
 
 const runDatasetQuery = vi.fn();
+const addScreenGrant = vi.fn();
+const batchAddScreenGrants = vi.fn();
 
 vi.mock("../../api/analyticsApi", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../../api/analyticsApi")>();
@@ -23,9 +26,41 @@ vi.mock("../../api/analyticsApi", async (importOriginal) => {
 		analyticsApi: {
 			...actual.analyticsApi,
 			runDatasetQuery: (...args: unknown[]) => runDatasetQuery(...args),
+			addScreenGrant: (...args: unknown[]) => addScreenGrant(...args),
+			batchAddScreenGrants: (...args: unknown[]) => batchAddScreenGrants(...args),
+			getCurrentUser: () => Promise.resolve({ id: 9, platform_username: "xiezm" }),
+			listScreenGrants: () =>
+				Promise.resolve([
+					{
+						id: 101,
+						screenId: 10,
+						granteeType: "USER",
+						granteeId: "test1",
+						granteeUsername: "test1",
+						permission: "VIEWER",
+						extraDeptCodes: ["__ALL_DEPTS__"],
+					},
+				]),
+			listPlatformUsers: () =>
+				Promise.resolve([{ id: "23", username: "test1", displayName: "测试员工1", deptCode: "2201", deptName: "动力室" }]),
+			listPlatformRoles: () =>
+				Promise.resolve([{ name: "ROLE_DEPT_LEADER", description: "部门领导" }]),
+			listPlatformOrgs: () =>
+				Promise.resolve([
+					{
+						id: 1201,
+						name: "S10",
+						deptCode: "1201",
+						isRoot: true,
+						children: [{ id: 1202, name: "财务部", deptCode: "1202" }],
+					},
+				]),
 		},
 	};
 });
+
+const { ScreenGrantManager } = await import("./components/ScreenGrantManager");
+const { ScreenBatchGrantModal } = await import("./components/ScreenBatchGrantModal");
 
 const { clearCardDataSourceCache, isPublishedScreenComponentRuntime, useCardDataSource } = await import(
 	"./hooks/useCardDataSource"
@@ -254,8 +289,139 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 		expect(screensPageSource.match(/setBatchGrantOpen\(true\)/g)?.length).toBe(1);
 		expect(screensPageSource).not.toContain("打开批量权限设置");
 
+		// 3-way scope radio in single & batch modals uses set/overwrite semantics (mergeExtraDepts: false),
+		// including sending explicit extraDeptCodes=[] when "仅本部门" is selected; only row "+部门" uses mergeExtraDepts: true.
+		expect(grantManagerSource).toMatch(
+			/grantScopeMode === 'ALL_DEPTS'\s*\?\s*\{\s*extraDeptCodes:\s*effectiveExtraDeptCodes,\s*mergeExtraDepts:\s*false\s*\}/,
+		);
+		expect(grantManagerSource).toMatch(/handleAppendExtraDepts[\s\S]*?mergeExtraDepts:\s*true/);
+		expect(batchModalSource).toMatch(
+			/batchScopeMode === "ALL_DEPTS"\s*\?\s*\{\s*extraDeptCodes:\s*effectiveExtraDeptCodes,\s*mergeExtraDepts:\s*false\s*\}/,
+		);
+
 		expect(isAllDeptsGrantToken("*")).toBe(true);
 		expect(isAllDeptsGrantToken(ALL_DEPTS_GRANT_TOKEN)).toBe(true);
 		expect(isAllDeptsGrantToken("1204")).toBe(false);
+
+		const publishedCockpitReq = buildApiRuntimeRequest(
+			{ url: "/bi/api/project-cockpit/screen/overview", method: "GET", params: {} },
+			{
+				queryContext: {
+					componentId: "proj-overview-card",
+					runtimeMeta: { accessMode: "private", screenMode: "published", screenId: 21 },
+				},
+			},
+		);
+		expect(publishedCockpitReq.params).toEqual({
+			screenId: "21",
+			componentId: "proj-overview-card",
+		});
+
+		const standaloneCockpitReq = buildApiRuntimeRequest(
+			{ url: "/bi/api/project-cockpit/summary", method: "GET", params: {} },
+			{
+				queryContext: {
+					componentId: "custom-api",
+					runtimeMeta: { accessMode: "private", screenMode: "published", screenId: 21 },
+				},
+			},
+		);
+		expect(standaloneCockpitReq.params).toEqual({});
+	});
+
+	it("sends explicit empty extraDeptCodes with mergeExtraDepts=false when re-selecting self-dept in single and batch modals", async () => {
+		addScreenGrant.mockReset().mockResolvedValue({ id: 101 });
+		batchAddScreenGrants.mockReset().mockResolvedValue({ appliedCount: 1, skippedCount: 0, screenCount: 1, results: [] });
+
+		// 1. Single-screen ScreenGrantManager: default "仅本部门" overwrites prior __ALL_DEPTS__
+		await act(async () => {
+			root.render(
+				<ScreenGrantManager
+					screenId={10}
+					isOwner={true}
+					capabilities={{
+						canManageGrants: true,
+						canManageScreenAcl: true,
+						canEditClassification: true,
+						grantScopeMode: "ALL_DEPTS",
+						allowedDeptCodes: ["*"],
+						operatorDeptCode: "1204",
+					}}
+				/>,
+			);
+		});
+		await act(async () => {
+			await new Promise((r) => setTimeout(r, 300));
+		});
+
+		const candidateRow = Array.from(container.querySelectorAll("tr")).find((tr) => tr.textContent?.includes("test1") && tr.querySelector('input[type="checkbox"]'));
+		expect(candidateRow).toBeTruthy();
+		await act(async () => {
+			candidateRow!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		});
+
+		const confirmBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+			btn.textContent?.includes("授权 1 人"),
+		);
+		expect(confirmBtn).toBeTruthy();
+		await act(async () => {
+			confirmBtn!.click();
+		});
+
+		expect(addScreenGrant).toHaveBeenCalledWith(10, {
+			granteeType: "USER",
+			granteeId: "test1",
+			permission: "VIEWER",
+			extraDeptCodes: [],
+			mergeExtraDepts: false,
+		});
+
+		// 2. Batch ScreenBatchGrantModal: default "仅成员本部门" sends extraDeptCodes=[] and mergeExtraDepts=false
+		await act(async () => {
+			root.render(
+				<ScreenBatchGrantModal
+					open={true}
+					screens={[
+						{
+							id: 10,
+							name: "财务大屏",
+							publishedVersionNo: 1,
+							canManageGrants: true,
+							canManageScreenAcl: true,
+							grantScopeMode: "ALL_DEPTS",
+							operatorDeptCode: "1204",
+						},
+					]}
+					onClose={() => {}}
+				/>,
+			);
+		});
+		await act(async () => {
+			await new Promise((r) => setTimeout(r, 50));
+		});
+
+		const roleCheckbox = Array.from(
+			document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+		).find((cb) => cb.parentElement?.textContent?.includes("ROLE_DEPT_LEADER") || cb.closest("div")?.parentElement?.textContent?.includes("ROLE_DEPT_LEADER"));
+		expect(roleCheckbox).toBeTruthy();
+		await act(async () => {
+			roleCheckbox!.click();
+		});
+
+		const batchSubmitBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+			btn.textContent?.includes("确认批量授权"),
+		);
+		expect(batchSubmitBtn).toBeTruthy();
+		await act(async () => {
+			batchSubmitBtn!.click();
+		});
+
+		expect(batchAddScreenGrants).toHaveBeenCalledWith({
+			screenIds: [10],
+			targets: [{ granteeType: "ROLE", granteeId: "ROLE_DEPT_LEADER" }],
+			permission: "VIEWER",
+			extraDeptCodes: [],
+			mergeExtraDepts: false,
+		});
 	});
 });

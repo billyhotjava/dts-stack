@@ -2625,6 +2625,7 @@ export const analyticsApi = {
 		targets: Array<{ granteeType: "USER" | "ROLE"; granteeId: string }>;
 		permission?: string;
 		extraDeptCodes?: string[];
+		mergeExtraDepts?: boolean;
 	}) =>
 		sendJson<{
 			appliedCount: number;

@@ -292,7 +292,7 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, "overview", deptId, request);
         if (access.errorResponse() != null) {
             return access.errorResponse();
         }
@@ -308,7 +308,7 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, "execution", deptId, request);
         if (access.errorResponse() != null) {
             return access.errorResponse();
         }
@@ -324,7 +324,7 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, "risk", deptId, request);
         if (access.errorResponse() != null) {
             return access.errorResponse();
         }
@@ -340,7 +340,7 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, "tree", deptId, request);
         if (access.errorResponse() != null) {
             return access.errorResponse();
         }
@@ -356,7 +356,7 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, "metrics-compare", deptId, request);
         if (access.errorResponse() != null) {
             return access.errorResponse();
         }
@@ -899,6 +899,7 @@ public class PublicResource {
 
     private AuthorizedPublicScreenAccess authorizePublicScreenWithScope(
             String uuid,
+            String cockpitScreenSubpath,
             String requestedDeptId,
             HttpServletRequest request) {
         Optional<ResponseEntity<String>> authenticationFailure = MetabaseAuth.requireUser(sessionService, request);
@@ -965,6 +966,14 @@ public class PublicResource {
         if (publishedVersion == null) {
             return new AuthorizedPublicScreenAccess(
                     ResponseEntity.status(409).contentType(MediaType.TEXT_PLAIN).body("No published version"),
+                    null);
+        }
+        String componentIdParam = request == null ? null : trimToNull(request.getParameter("componentId"));
+        if (!ProjectCockpitResource.publishedVersionDeclaresCockpitEndpoint(
+                objectMapper, publishedVersion, cockpitScreenSubpath, componentIdParam)) {
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(
+                            objectMapper.createObjectNode().put("error", "当前发布大屏未绑定该项目驾驶舱组件接口")),
                     null);
         }
         return new AuthorizedPublicScreenAccess(null, scope);

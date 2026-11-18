@@ -575,6 +575,8 @@ public class AssetPermissionService {
             } else {
                 grant.setExtraDeptCodesList(mergedDepts);
             }
+        } else if (!"READ".equals(permission)) {
+            grant.setExtraDeptCodesList(List.of());
         } else if (command.extraDeptCodes() != null) {
             grant.setExtraDeptCodesList(incomingExtraDepts);
         }

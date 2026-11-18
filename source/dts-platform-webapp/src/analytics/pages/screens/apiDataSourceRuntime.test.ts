@@ -182,3 +182,65 @@ test('resolveApiRuntimePayload wraps primitive leaves for number-card friendly p
 
     assert.deepEqual(resolveApiRuntimePayload(payload, 'governanceSummary.delayedNodeCount'), [[6]]);
 });
+
+test('buildApiRuntimeRequest binds screenId and componentId only for published project-cockpit screen endpoints', () => {
+    const publishedCockpit = buildApiRuntimeRequest(
+        {
+            url: '/bi/api/project-cockpit/screen/overview',
+            method: 'GET',
+            params: { dateFrom: '2026-03-01' },
+        },
+        {
+            queryContext: {
+                componentId: 'proj-overview-card',
+                runtimeMeta: {
+                    accessMode: 'private',
+                    screenMode: 'published',
+                    screenId: 21,
+                },
+            },
+        },
+    );
+    assert.equal(publishedCockpit.url, '/bi/api/project-cockpit/screen/overview');
+    assert.equal(publishedCockpit.params.screenId, '21');
+    assert.equal(publishedCockpit.params.componentId, 'proj-overview-card');
+
+    // Draft preview and standalone cockpit endpoints do not inject screenId
+    const draftCockpit = buildApiRuntimeRequest(
+        {
+            url: '/bi/api/project-cockpit/screen/overview',
+            method: 'GET',
+            params: {},
+        },
+        {
+            queryContext: {
+                componentId: 'proj-overview-card',
+                runtimeMeta: {
+                    accessMode: 'private',
+                    screenMode: 'draft',
+                    screenId: 21,
+                },
+            },
+        },
+    );
+    assert.equal(Object.hasOwn(draftCockpit.params, 'screenId'), false);
+
+    const standaloneSummary = buildApiRuntimeRequest(
+        {
+            url: '/bi/api/project-cockpit/summary',
+            method: 'GET',
+            params: {},
+        },
+        {
+            queryContext: {
+                componentId: 'custom-api',
+                runtimeMeta: {
+                    accessMode: 'private',
+                    screenMode: 'published',
+                    screenId: 21,
+                },
+            },
+        },
+    );
+    assert.equal(Object.hasOwn(standaloneSummary.params, 'screenId'), false);
+});

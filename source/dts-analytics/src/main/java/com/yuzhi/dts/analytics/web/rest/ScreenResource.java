@@ -1596,9 +1596,7 @@ public class ScreenResource {
         boolean levelOverride = body != null && body.path("levelOverride").asBoolean(false);
         boolean hasExtraDeptsField = body != null && body.has("extraDeptCodes") && !body.get("extraDeptCodes").isNull();
         List<String> extraDeptCodes = hasExtraDeptsField ? parseExtraDeptCodes(body.get("extraDeptCodes")) : null;
-        boolean mergeExtraDepts = body != null && body.has("mergeExtraDepts")
-                ? body.path("mergeExtraDepts").asBoolean(false)
-                : (extraDeptCodes != null && !extraDeptCodes.isEmpty());
+        boolean requestedMergeExtraDepts = body != null && body.has("mergeExtraDepts") && body.path("mergeExtraDepts").asBoolean(false);
 
         if (granteeType == null || granteeId == null || permission == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "granteeType, granteeId, and permission are required"));
@@ -1643,6 +1641,19 @@ public class ScreenResource {
             return deptPolicyError;
         }
 
+        boolean effectiveMergeExtraDepts;
+        List<String> effectiveExtraDeptCodes;
+        if (!"VIEWER".equals(resolvedPermission)) {
+            effectiveMergeExtraDepts = false;
+            effectiveExtraDeptCodes = List.of();
+        } else if ("ALL_DEPTS".equals(capabilities.grantScopeMode())) {
+            effectiveMergeExtraDepts = requestedMergeExtraDepts;
+            effectiveExtraDeptCodes = hasExtraDeptsField ? extraDeptCodes : List.of();
+        } else {
+            effectiveMergeExtraDepts = true;
+            effectiveExtraDeptCodes = extraDeptCodes;
+        }
+
         try {
             Long grantedById = user.orElseThrow().getId();
             AnalyticsScreenAccess grant = screenOwnershipService.createGrant(
@@ -1652,8 +1663,8 @@ public class ScreenResource {
                 resolvedPermission,
                 grantedById,
                 levelOverride,
-                extraDeptCodes,
-                mergeExtraDepts);
+                effectiveExtraDeptCodes,
+                effectiveMergeExtraDepts);
             java.util.LinkedHashMap<String, Object> grantMap = new java.util.LinkedHashMap<>();
             grantMap.put("id", grant.getId());
             grantMap.put("screenId", grant.getScreenId());
@@ -1692,9 +1703,9 @@ public class ScreenResource {
 
         List<Long> screenIds = parseScreenIds(body.get("screenIds"));
         List<BatchGrantTarget> targets = parseBatchGrantTargets(body.get("targets"));
-        List<String> extraDeptCodes = body.has("extraDeptCodes") && !body.get("extraDeptCodes").isNull()
-                ? parseExtraDeptCodes(body.get("extraDeptCodes"))
-                : List.of();
+        boolean hasExtraDeptsField = body.has("extraDeptCodes") && !body.get("extraDeptCodes").isNull();
+        List<String> extraDeptCodes = hasExtraDeptsField ? parseExtraDeptCodes(body.get("extraDeptCodes")) : List.of();
+        boolean requestedMergeExtraDepts = body.has("mergeExtraDepts") && body.path("mergeExtraDepts").asBoolean(false);
         String rawPerm = trimToNull(body.path("permission").asText("VIEWER"));
         String resolvedPermission = "READ".equalsIgnoreCase(rawPerm) ? "VIEWER" : (rawPerm == null ? "VIEWER" : rawPerm.toUpperCase());
         if (!"VIEWER".equals(resolvedPermission)) {
@@ -1718,6 +1729,7 @@ public class ScreenResource {
         screenVersionRepository.findAllByScreenIdInAndCurrentPublishedTrue(screenIds)
                 .forEach(v -> publishedScreenIds.add(v.getScreenId()));
 
+        Map<Long, GrantCapabilities> capabilitiesByScreenId = new LinkedHashMap<>();
         for (Long sid : screenIds) {
             AnalyticsScreen screen = screensById.get(sid);
             if (screen == null) {
@@ -1733,6 +1745,7 @@ public class ScreenResource {
             if (deptError != null) {
                 return deptError;
             }
+            capabilitiesByScreenId.put(sid, caps);
         }
 
         int appliedCount = 0;
@@ -1741,6 +1754,10 @@ public class ScreenResource {
         try {
             for (Long sid : screenIds) {
                 AnalyticsScreen screen = screensById.get(sid);
+                GrantCapabilities caps = capabilitiesByScreenId.get(sid);
+                boolean effectiveMerge = (caps != null && "ALL_DEPTS".equals(caps.grantScopeMode()))
+                        ? requestedMergeExtraDepts
+                        : true;
                 for (BatchGrantTarget target : targets) {
                     if (isSelfGrantTarget(caller, target.granteeType(), target.granteeId())) {
                         skippedCount++;
@@ -1754,7 +1771,7 @@ public class ScreenResource {
                             caller.getId(),
                             false,
                             extraDeptCodes,
-                            true);
+                            effectiveMerge);
                     appliedCount++;
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("screenId", screen.getId());
