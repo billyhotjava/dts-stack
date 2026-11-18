@@ -43,7 +43,11 @@ public class OdsTargetSchemaInspector {
             Instant inspectedAt,
             OdsSchemaDiff.Table structure,
             java.util.UUID dataSourceId,
-            String ingestionFingerprint, Long estimatedRows, Long bytes) {
+            String ingestionFingerprint, Long estimatedRows, Long bytes, String columnSignature) {
+        public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
+                OdsSchemaDiff.Table structure, java.util.UUID dataSourceId, String ingestionFingerprint, Long estimatedRows, Long bytes) {
+            this(database,schema,table,fingerprint,inspectedAt,structure,dataSourceId,ingestionFingerprint,estimatedRows,bytes,null);
+        }
         public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
                 OdsSchemaDiff.Table structure, java.util.UUID dataSourceId, String ingestionFingerprint) {
             this(database, schema, table, fingerprint, inspectedAt, structure, dataSourceId, ingestionFingerprint, null, null);
@@ -256,6 +260,7 @@ public class OdsTargetSchemaInspector {
         try {
             Map<String, Long> objectIds = new LinkedHashMap<>();
             Map<String, Long> rowCounts = new LinkedHashMap<>(), sizes = new LinkedHashMap<>();
+            Map<String, String> signatures = new LinkedHashMap<>();
             Map<String, String> kinds = new LinkedHashMap<>();
             Map<String, List<OdsSchemaDiff.Column>> columns = new LinkedHashMap<>();
             Map<String, List<String>> dependencies = new LinkedHashMap<>();
@@ -263,7 +268,14 @@ public class OdsTargetSchemaInspector {
                     connection.prepareStatement(
                             """
 select c.relname, c.oid::bigint as object_id, c.relkind::text, c.reltuples::bigint as estimated_rows,
-       case when c.relkind in ('r','m') then pg_total_relation_size(c.oid) end as bytes
+       case when c.relkind in ('r','m') then pg_total_relation_size(c.oid) end as bytes,
+       md5(jsonb_build_array(
+         (select jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,a.attidentity,
+                   a.attgenerated,a.attcollation,d.adbin::text) order by a.attnum)
+            from pg_catalog.pg_attribute a left join pg_catalog.pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+           where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
+         (select jsonb_agg(to_jsonb(k) order by k.oid) from pg_catalog.pg_constraint k where k.conrelid=c.oid)
+       )::text) as column_signature
   from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
  where n.nspname=? and c.relname=any(?) and c.relkind in ('r','p','v','m','f')
 """)) {
@@ -274,6 +286,7 @@ select c.relname, c.oid::bigint as object_id, c.relkind::text, c.reltuples::bigi
                     while (rows.next()) {
                         String name = rows.getString("relname");
                         objectIds.put(name, rows.getLong("object_id"));
+                        signatures.put(name, rows.getString("column_signature"));
                         rowCounts.put(name,rows.getObject("estimated_rows",Long.class));
                         sizes.put(name,rows.getObject("bytes",Long.class));
                         String kind = rows.getString("relkind");
@@ -378,7 +391,7 @@ select c.relname, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod) as p
                                 fingerprint,
                                 inspectedAt,
                                 table,
-                                target.dataSourceId(), ingestionFingerprint, rowCounts.get(name), sizes.get(name)));
+                                target.dataSourceId(), ingestionFingerprint, rowCounts.get(name), sizes.get(name), signatures.get(name)));
             }
             return Map.copyOf(result);
         } finally {

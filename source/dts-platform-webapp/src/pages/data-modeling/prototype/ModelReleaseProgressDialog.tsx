@@ -107,6 +107,7 @@ export function ModelReleaseProgressDialog({
 	const [environment, setEnvironment] = useState(initialEnvironment);
 	const [progress, setProgress] = useState<ReleaseProgress | null>(null);
 	const [check, setCheck] = useState<ModelCheckResult | null>(null);
+	const [confirmedTables, setConfirmedTables] = useState<Record<string, string>>({});
 	const [choices, setChoices] = useState<Record<string, OdsSelection>>({});
 	const [departments, setDepartments] = useState<Record<string, string>>({});
 	const hasDepartmentUses = check?.plan?.odsPreparation?.some(
@@ -164,6 +165,7 @@ export function ModelReleaseProgressDialog({
 		setProgress(null);
 		setCheck(null);
 		setChoices({});
+		setConfirmedTables({});
 		setNotice("");
 		intent.current = null;
 		void load();
@@ -182,6 +184,13 @@ export function ModelReleaseProgressDialog({
 		setFailure("");
 		try {
 			const updated = await checkModels(planId, { environment, modelSpecIds: ids });
+			setConfirmedTables((old) =>
+				Object.fromEntries(
+					updated.models
+						.filter((model) => model.reuseTarget && old[model.modelSpecId] === model.reuseTarget.baseline)
+						.map((model) => [model.modelSpecId, old[model.modelSpecId]]),
+				),
+			);
 			const previous = new Map(
 				reviewTables(prior, ids)
 					.flat()
@@ -219,6 +228,20 @@ export function ModelReleaseProgressDialog({
 				snapshot = await checkModels(planId, { environment, modelSpecIds: ids });
 				setCheck(snapshot);
 			}
+			const reuseTargets = [];
+			for (const model of snapshot.models) {
+				const target = model.reuseTarget;
+				if (!target) continue;
+				if (confirmedTables[model.modelSpecId] !== target.baseline) {
+					setFailure(
+						"请先确认是否复用 " +
+							[target.databaseName, target.schemaName, target.tableName].join(".") +
+							" 并保留数据。",
+					);
+					return;
+				}
+				reuseTargets.push({ modelSpecId: model.modelSpecId, baseline: target.baseline });
+			}
 			const decisions: OdsSelection[] = [];
 			for (const group of reviewTables(snapshot, ids)) {
 				const chosen = group.some((row) =>
@@ -250,6 +273,7 @@ export function ModelReleaseProgressDialog({
 				environment,
 				modelSpecIds: ids,
 				...(decisions.length ? { odsSelections: decisions } : {}),
+				...(reuseTargets.length ? { reuseTargets } : {}),
 			});
 			setProgress(result.progress);
 			accepted = true;
@@ -264,7 +288,7 @@ export function ModelReleaseProgressDialog({
 		} catch (error) {
 			const failure = normalizeModelingRequestFailure(error, "表结构构建未完成。");
 			setFailure(failure.message);
-			if (failure.code === "ODS_SCHEMA_PREVIEW_STALE") {
+			if (failure.code === "ODS_SCHEMA_PREVIEW_STALE" || failure.code === "MODEL_TABLE_REUSE_STALE") {
 				intent.current = null;
 				await runCheck(snapshot);
 				setFailure("目标表已变化，请核对更新后的结构和维护方。");
@@ -332,6 +356,26 @@ export function ModelReleaseProgressDialog({
 					{failure ? <p role="alert">{failure}</p> : null}
 					{notice ? <p role="status">{notice}</p> : null}
 					{check ? <ModelCheckSummary check={check} /> : null}
+					{check?.models.map((model) => {
+						const target = model.reuseTarget;
+						if (!target) return null;
+						return (
+							<label key={model.modelSpecId} className="dmx-dialog-actions">
+								<input
+									type="checkbox"
+									disabled={!canMaintain || busy}
+									checked={confirmedTables[model.modelSpecId] === target.baseline}
+									onChange={(event) => {
+										intent.current = null;
+										const baseline = event.target.checked ? target.baseline : "";
+										setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
+									}}
+								/>
+								{model.modelName} · 确认复用 {[target.databaseName, target.schemaName, target.tableName].join(".")}{" "}
+								并保留现有数据（对象 {target.objectId}）
+							</label>
+						);
+					})}
 					{reviewTables(check, ids).map((group) => {
 						const first = group[0];
 						const review = first.review!;

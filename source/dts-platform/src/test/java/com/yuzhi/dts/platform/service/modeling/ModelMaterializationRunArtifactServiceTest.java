@@ -643,6 +643,35 @@ class ModelMaterializationRunArtifactServiceTest {
         verify(runs).markRelationsVerified(GROUP_ID, 1, NOW);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans={true,false})
+    void reuseRegistersEvidenceOnlyForTheApprovedPhysicalTable(boolean sameObject) throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(scope("DESIGNER_GENERATED", CandidateOrigin.STRUCTURE_BUILD));
+        writeArtifacts("success", "b".repeat(64));
+        UUID source=UUID.randomUUID();
+        ObjectMapper mapper=new ObjectMapper();
+        Path path=project.resolve("target/manifest.json");
+        var manifest=mapper.readTree(path.toFile());
+        var config=(com.fasterxml.jackson.databind.node.ObjectNode) manifest.path("nodes").path(UNIQUE_ID).path("config");
+        config.put("materialized","dts_structure_reuse").putObject("dts_reviewed_table")
+                .put("dataSourceId",source.toString()).put("objectId",123L);
+        Files.writeString(path,mapper.writeValueAsString(manifest),StandardCharsets.UTF_8);
+        when(inspector.observe(any(),any())).thenReturn(new PhysicalRelationObservation(true, ExpectedRelationType.TABLE,
+                List.of(new PhysicalColumn(1,"project_id","uuid",false),new PhysicalColumn(2,"amount","numeric(18,2)",true)),
+                "f".repeat(64),NOW,null,source,sameObject ? 123L : 124L));
+        var command = new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD",BUNDLE);
+        if (sameObject) service.syncAndProbe(GROUP_ID,command);
+        else org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.syncAndProbe(GROUP_ID,command))
+                .hasMessageContaining("Physical relation verification failed");
+        ArgumentCaptor<List<ObservationWrite>> written=ArgumentCaptor.forClass(List.class);
+        verify(observations).appendAll(written.capture());
+        assertThat(written.getValue()).singleElement().satisfies(observation -> {
+            assertThat(observation.verified()).isEqualTo(sameObject);
+            assertThat(observation.objectId()).isEqualTo(sameObject ? 123L : 124L);
+            assertThat(observation.errorCode()).isEqualTo(sameObject ? null : "MODEL_TABLE_REUSE_STALE");
+        });
+    }
+
     @Test
     void retainedOdsColumnsAreIncludedInVerifiedPhysicalEvidence() throws Exception {
         when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(scope("DESIGNER_GENERATED", CandidateOrigin.STRUCTURE_BUILD));

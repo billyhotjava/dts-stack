@@ -832,6 +832,7 @@ public class ModelMaterializationRunArtifactService {
                 "dbt manifest nodes are unavailable"
             );
         }
+        Map<UUID, JsonNode> reviewedTables = new java.util.HashMap<>();
         Set<UUID> odsLandingModels = new java.util.HashSet<>();
         Map<UUID, RelationLocator> locators =
             new LinkedHashMap<>();
@@ -936,6 +937,10 @@ public class ModelMaterializationRunArtifactService {
                     && config.path("dts_ods_landing").asBoolean() && config.path("dts_reuse_existing").asBoolean()) {
                 odsLandingModels.add(entry.modelSpecId());
             }
+            if (scope.origin() == ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD
+                    && "dts_structure_reuse".equals(config.path("materialized").asText()) && config.path("dts_reviewed_table").isObject()) {
+                reviewedTables.put(entry.modelSpecId(),config.path("dts_reviewed_table"));
+            }
             locators.put(entry.modelSpecId(), locator);
             runtimeUniqueIds.put(
                 entry.pipelineRunId(),
@@ -944,7 +949,7 @@ public class ModelMaterializationRunArtifactService {
         }
         return new ManifestValidation(
             Map.copyOf(locators),
-            Map.copyOf(runtimeUniqueIds), Set.copyOf(odsLandingModels)
+            Map.copyOf(runtimeUniqueIds), Set.copyOf(odsLandingModels),Map.copyOf(reviewedTables)
         );
     }
 
@@ -1030,6 +1035,12 @@ public class ModelMaterializationRunArtifactService {
                 locator,
                 observed, manifest.odsLandingModels().contains(entry.modelSpecId())
             );
+            var reviewed = manifest.reviewedTables().get(entry.modelSpecId());
+            if (reviewed != null && (observed.objectId() == null || observed.dataSourceId() == null
+                    || observed.objectId() != reviewed.path("objectId").asLong()
+                    || !observed.dataSourceId().toString().equals(reviewed.path("dataSourceId").asText()))) {
+                errorCode = "MODEL_TABLE_REUSE_STALE";
+            }
             boolean verified = errorCode == null;
             String expectedColumnsChecksum = digest(
                 expectedColumnContract(locator)
@@ -1151,7 +1162,7 @@ public class ModelMaterializationRunArtifactService {
                     .trim()
                     .toLowerCase(Locale.ROOT)
         ) {
-            case "table", "incremental", "dts_schema_only", "dts_structure_table" ->
+            case "table", "incremental", "dts_schema_only", "dts_structure_table", "dts_structure_reuse" ->
                 ExpectedRelationType.TABLE;
             case "view", "dts_structure_view" -> ExpectedRelationType.VIEW;
             case "materialized_view" ->
@@ -1531,7 +1542,7 @@ public class ModelMaterializationRunArtifactService {
 
     private record ManifestValidation(
         Map<UUID, RelationLocator> locators,
-        Map<UUID, String> runtimeUniqueIds, Set<UUID> odsLandingModels
+        Map<UUID, String> runtimeUniqueIds, Set<UUID> odsLandingModels, Map<UUID,JsonNode> reviewedTables
     ) {}
 
     private record RuntimeManifestNode(

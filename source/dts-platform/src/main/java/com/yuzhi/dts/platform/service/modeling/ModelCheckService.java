@@ -65,8 +65,13 @@ public class ModelCheckService {
         int implementationRevision,
         String targetTable,
         TargetAction targetAction,
-        List<Issue> issues
-    ) {}
+        List<Issue> issues, ReviewedDownstreamTable reuseTarget
+    ) {
+        public ModelCheck(UUID modelSpecId,String modelName,int revision,int implementationRevision,String targetTable,
+                TargetAction targetAction,List<Issue> issues) {
+            this(modelSpecId,modelName,revision,implementationRevision,targetTable,targetAction,issues,null);
+        }
+    }
 
     /**
      * {@code canBuild}: no problem stops a build (waiting for data does not). {@code checksum} changes whenever the
@@ -183,7 +188,10 @@ public class ModelCheckService {
         }
         for (TargetView target : targets.values()) {
             if (target.action() != TargetAction.REBUILD) continue;
-            Issue issue = TargetView.NOT_RECORDED.equals(target.reason())
+            Issue issue = target.reuseTarget() != null
+                ? new Issue(IssueCategory.TARGET, "TARGET_REUSE_CONFIRMATION_REQUIRED",
+                        "表 " + target.targetTable() + " 与模型字段匹配，确认后可复用现有表并保留数据", true)
+                : TargetView.NOT_RECORDED.equals(target.reason())
                 ? new Issue(IssueCategory.TARGET, "TARGET_NOT_RECORDED",
                     "表 " + target.targetTable() + " 已存在，但未找到对应构建记录。已保留现有表及数据，请先核对目标表归属后再构建", true)
                 : new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
@@ -207,7 +215,7 @@ public class ModelCheckService {
                 node == null || node.implementation() == null ? 0 : node.implementation().implementationRevision(),
                 target == null ? null : target.targetTable(),
                 target == null ? null : target.action(),
-                List.copyOf(list)
+                List.copyOf(list),target == null ? null : target.reuseTarget()
             ));
         }
         checks.sort(Comparator.comparing(ModelCheck::modelName, Comparator.nullsLast(String::compareTo)));

@@ -82,6 +82,8 @@ public class ModelMaterializationDispatchService {
 
     @Autowired
     private OdsPreparationExecutor odsPreparationExecutor;
+    @Autowired private ReviewedDownstreamTableRepository downstreamTables;
+    @Autowired private OdsTargetSchemaInspector targetSchemas;
     @Autowired
     private com.yuzhi.dts.platform.repository.modeling.OdsDispatchClaimRenewal odsClaimRenewal;
     private final ModelMaterializationDispatchRepository dispatches;
@@ -444,6 +446,18 @@ public class ModelMaterializationDispatchService {
                 scopedProjects.workspaceSourceDefinitions()
             );
             ModelingSqlReadSetGuard.requireArtifacts(toArtifacts(scope, List.of(), pinnedSources), pinnedSources);
+            if (scope.origin() == ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD && downstreamTables != null) {
+                var confirmed = downstreamTables.confirmed(scope.tenantId(), scope.candidateId());
+                if (!confirmed.isEmpty()) {
+                    var current = targetSchemas.inspect(confirmed.values().stream().map(ReviewedDownstreamTable::tableName).toList());
+                    for (var table : confirmed.values()) {
+                        var observed = current.get(table.tableName());
+                        if (!table.matches(observed)) throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",
+                                table.tableName() + " 的物理对象或结构已变化，请重新预检并确认",ModelReleaseCandidateException.Kind.CONFLICT);
+                    }
+                    artifacts = artifacts.stream().map(entry -> entry.withReviewedTable(confirmed.get(entry.modelSpecId()))).toList();
+                }
+            }
             ScopedCandidateProject project = scopedProjects.prepareCandidate(artifacts, scope.origin());
             ModelRuntimeSpecTokenCodec.IssuedToken runtimeToken =
                 runtimeToken(dispatch, now);

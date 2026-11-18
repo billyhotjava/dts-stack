@@ -68,6 +68,7 @@ beforeEach(() => {
 	document.body.append(host);
 	root = createRoot(host);
 	api.progress.mockResolvedValue(progress());
+	api.check.mockResolvedValue({ models: [], general: [], counts: {}, canBuild: true, plan: { odsPreparation: [] } });
 	api.build.mockResolvedValue({ started: true, structureBuild: null, progress: progress() });
 });
 afterEach(async () => {
@@ -263,4 +264,36 @@ it("requests a fresh decision when the maintenance baseline changes during a one
 	expect((host.querySelector("fieldset select") as HTMLSelectElement).value).toBe("");
 	await clickBuild();
 	expect(api.build).toHaveBeenCalledTimes(1);
+});
+
+it("only submits a matching downstream table after the user confirms that table", async () => {
+	api.check.mockResolvedValueOnce({
+		models: [
+			{
+				modelSpecId: model.id,
+				modelName: model.name,
+				issues: [],
+				reuseTarget: {
+					databaseName: "warehouse",
+					schemaName: "public",
+					tableName: "dwd_old",
+					objectId: 78,
+					baseline: "old-table-78",
+				},
+			},
+		],
+		general: [],
+		counts: {},
+		canBuild: false,
+		plan: { odsPreparation: [] },
+	});
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	expect(host.textContent).toContain("warehouse.public.dwd_old");
+	const confirmation = host.querySelector('input[type="checkbox"]') as HTMLInputElement;
+	expect(confirmation.checked).toBe(false);
+	await act(async () => confirmation.click());
+	await clickBuild();
+	expect(api.build.mock.calls[0][2].reuseTargets).toEqual([{ modelSpecId: model.id, baseline: "old-table-78" }]);
 });

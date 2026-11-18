@@ -48,7 +48,10 @@ public class ModelReleaseProgressService {
         DataState data, List<String> waitingFor, UUID candidateId, String note, ModelCurrentProgress progress) {}
     public record Primary(PrimaryAction action, String label, String hint, UUID candidateId, Integer candidateVersion) {}
     public record ProgressView(String environment, String summary, Primary primary, List<ModelProgress> models) {}
-    public record BuildCommand(String environment, List<UUID> modelSpecIds, Strategy strategy, List<OdsPreparationService.Selection> odsSelections) {
+    public record BuildCommand(String environment, List<UUID> modelSpecIds, Strategy strategy, List<OdsPreparationService.Selection> odsSelections, List<ModelStructureBuildService.ReuseSelection> reuseTargets) {
+        public BuildCommand(String environment,List<UUID> modelSpecIds,Strategy strategy,List<OdsPreparationService.Selection> odsSelections) {
+            this(environment,modelSpecIds,strategy,odsSelections,List.of());
+        }
         public BuildCommand(String environment, List<UUID> modelSpecIds, Strategy strategy) {
             this(environment, modelSpecIds, strategy, List.of());
         }
@@ -116,7 +119,7 @@ public class ModelReleaseProgressService {
         String intent = intentKey == null ? "" : intentKey.trim();
         if (intent.isEmpty() || intent.length() > 128) throw invalid("Idempotency-Key is required and must not exceed 128 characters");
         StructureBuildResult structure = structures.start(tenantId, actorId, planId, key(intent, "structure"),
-            new StructureBuildCommand(env, ids, REASON, command.strategy() == null ? Strategy.CURRENT_ONLY : command.strategy(), null, command.odsSelections()));
+            new StructureBuildCommand(env, ids, REASON, command.strategy() == null ? Strategy.CURRENT_ONLY : command.strategy(), null, command.odsSelections(), command.reuseTargets()));
         return new BuildResult(true, structure, null);
     }
 

@@ -35,7 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>ODS tables are created or migrated by the platform and reused by dbt, so their data is never touched. For the
  * other layers only missing tables are created (dbt run --empty --full-refresh); existing tables with matching
- * columns and a verified build record keep their data and are skipped. Other existing targets require attention
+ * columns and a verified build record keep their data and are skipped. Explicitly confirmed matching downstream tables
+ * are verified in place and receive a new build observation. Other existing targets require attention
  * before a structure build can start. The work runs as a
  * STRUCTURE_BUILD candidate, which never occupies the plan and is not shown as a release.
  */
@@ -55,12 +56,17 @@ public class ModelStructureBuildService {
         REBUILD,
         /** The table exists with the model's columns and keeps its data. */
         KEEP,
+        VERIFY_EXISTING,
         SKIPPED,
     }
 
     /** Strategy selects the structure dependency scope. Legacy waitFor requests require a separate data action. */
     public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
-        List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections) {
+        List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets) {
+        public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
+                List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections) {
+            this(environment,modelSpecIds,reason,strategy,waitFor,odsSelections,List.of());
+        }
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy, List<UUID> waitFor) {
             this(environment,modelSpecIds,reason,strategy,waitFor,List.of());
         }
@@ -74,7 +80,11 @@ public class ModelStructureBuildService {
     }
 
     /** {@code reason} says why a table is rebuilt: {@link #COLUMNS_CHANGED} or {@link #NOT_RECORDED}; null otherwise. */
-    public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason) {
+    public record ReuseSelection(UUID modelSpecId, String baseline) {}
+    public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason, ReviewedDownstreamTable reuseTarget) {
+        public TargetView(UUID modelSpecId,String modelName,String targetTable,TargetAction action,String reason) {
+            this(modelSpecId,modelName,targetTable,action,reason,null);
+        }
         public static final String COLUMNS_CHANGED = "COLUMNS_CHANGED";
         public static final String NOT_RECORDED = "NOT_RECORDED";
 
@@ -97,6 +107,8 @@ public class ModelStructureBuildService {
     private final ModelImplementationDependencyService dependencies;
     private final OdsPreparationService odsPreparation;
     private final OdsTargetSchemaInspector schemas;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReviewedDownstreamTableRepository downstreamTables;
     private com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository observations;
     private com.yuzhi.dts.platform.config.ModelMaterializationProperties materialization;
 
@@ -275,6 +287,19 @@ public class ModelStructureBuildService {
             var model=resolution.models().get(id);
             targets.add(new TargetView(id,model.model().name(),targetTable(model.implementation()),TargetAction.SKIPPED,message));
         });
+        var confirmed = new LinkedHashMap<UUID,String>();
+        for (var choice : command.reuseTargets() == null ? List.<ReuseSelection>of() : command.reuseTargets()) {
+            if (choice == null || choice.baseline() == null || confirmed.putIfAbsent(choice.modelSpecId(),choice.baseline()) != null)
+                throw invalid("旧表复用选择无效或重复");
+        }
+        targets.replaceAll(target -> {
+            String baseline = confirmed.remove(target.modelSpecId());
+            if (baseline == null) return target;
+            if (target.reuseTarget() == null || !baseline.equals(target.reuseTarget().baseline()))
+                throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",target.targetTable() + " 已变化，请重新核对旧表",Kind.CONFLICT);
+            return new TargetView(target.modelSpecId(),target.modelName(),target.targetTable(),TargetAction.VERIFY_EXISTING,null,target.reuseTarget());
+        });
+        if (!confirmed.isEmpty()) throw invalid("已确认的旧表不在本次可构建范围内");
         List<TargetView> unsafe = targets.stream().filter(target -> target.action() == TargetAction.REBUILD).toList();
         if (!unsafe.isEmpty()) {
             throw new ModelReleaseCandidateException("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW",
@@ -298,6 +323,10 @@ public class ModelStructureBuildService {
         CommandResult draft = commands.createStructureBuild(
             tenantId, actorId, new CreateCandidateCommand(planId, command.environment(), entries, createKey, reason)
         );
+        for (var target : targets) {
+            if (target.action() == TargetAction.VERIFY_EXISTING)
+                downstreamTables.confirm(tenantId,draft.candidate().id(),target.modelSpecId(),target.reuseTarget());
+        }
         List<OdsPreparationService.Preparation> approvals = ods.values().stream()
             .filter(item -> build.contains(item.modelSpecId())).toList();
         if (!approvals.isEmpty()) odsPreparation.approve(tenantId, draft.candidate().id(), approvals, actorId);
@@ -362,13 +391,30 @@ public class ModelStructureBuildService {
                 boolean matches = kind.equals(observation.structure().kind()) && existing.keySet().equals(declared) &&
                     model.model().fields().stream().allMatch(field -> ModelFieldPhysicalTypeContract.postgresTypesMatch(
                         field.dataType(), existing.get(field.name().toLowerCase(java.util.Locale.ROOT)).dataType()));
+                var identity = recorded.get(id);
+                boolean canConfirmExisting = identity == null && "TABLE".equals(kind) && model.model().layer() != null
+                        && Set.of(ModelSpecContract.Layer.DWD,ModelSpecContract.Layer.DWS,ModelSpecContract.Layer.ADS).contains(model.model().layer());
+                if (matches && canConfirmExisting) {
+                    var physicalNames = observation.structure().columns().stream().map(OdsSchemaDiff.Column::name).collect(Collectors.toSet());
+                    matches = physicalNames.equals(declared);
+                }
+                if (matches && canConfirmExisting && ModelSchemaOnlySupport.isSchemaOnly(model.implementation())) {
+                    matches = model.model().fields().stream().allMatch(field -> {
+                        var actual = existing.get(field.name().toLowerCase(java.util.Locale.ROOT));
+                        return (field.nullable() == null || actual.nullable() == field.nullable())
+                                && actual.primaryKey() == (field.role() == ModelSpecContract.FieldRole.KEY);
+                    });
+                }
                 if (!matches) {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED));
                     continue;
                 }
-                var identity = recorded.get(id);
                 if (identity == null || !identity.matches(observation)) {
-                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED));
+                    var reuse = canConfirmExisting && observation.dataSourceId() != null && observation.columnSignature() != null
+                            ? new ReviewedDownstreamTable(observation.dataSourceId(),observation.database(),observation.schema(),table,
+                                    observation.structure().objectId(),observation.columnSignature(),observation.fingerprint() + "." +
+                                    model.model().checksum() + "." + model.implementation().implementationChecksum()) : null;
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED,reuse));
                     continue;
                 }
                 action = TargetAction.KEEP;

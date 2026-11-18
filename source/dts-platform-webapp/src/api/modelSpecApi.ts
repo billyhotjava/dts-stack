@@ -1336,7 +1336,7 @@ export const rematerializeReleaseCandidate = (
 		_skipErrorToast: true,
 	} as any);
 
-export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP" | "SKIPPED";
+export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP" | "SKIPPED" | "VERIFY_EXISTING";
 
 export type StructureBuildResult = {
 	/** null when every selected table already exists with the model's columns. */
@@ -1372,6 +1372,13 @@ export type ModelCheckResult = {
 		implementationRevision: number;
 		targetTable: string | null;
 		targetAction: StructureBuildTargetAction | null;
+		reuseTarget?: {
+			databaseName: string;
+			schemaName: string;
+			tableName: string;
+			objectId: number;
+			baseline: string;
+		} | null;
 		issues: ModelCheckIssue[];
 	}[];
 	/** Problems not tied to one selected model, such as an upstream model or the warehouse connection. */

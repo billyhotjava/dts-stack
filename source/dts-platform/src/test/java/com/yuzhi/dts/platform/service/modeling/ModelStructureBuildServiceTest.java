@@ -308,6 +308,38 @@ class ModelStructureBuildServiceTest {
         return started;
     }
 
+    @Test
+    void matchingUnrecordedDownstreamTableRequiresItsReviewedBaselineAndEntersTheBuild() {
+        var model = model(DWD,"dwd_patent","dwd_patent",List.of("id"));
+        when(model.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+        resolve(model);
+        recorded(Map.of());
+        var actual = table("dwd_patent",true,"id");
+        var observed = new OdsTargetSchemaInspector.Observation("db","public","dwd_patent","fingerprint",Instant.EPOCH,
+                actual.structure(),DATA_SOURCE,"fingerprint",1L,8192L,"signature");
+        when(schemas.inspect(anyList())).thenReturn(Map.of("dwd_patent",observed));
+        var store=mock(ReviewedDownstreamTableRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"downstreamTables",store);
+        var review=service.inspectTargets(TENANT,"dev",List.of(model),Map.of()).getFirst().reuseTarget();
+        assertThat(review.objectId()).isEqualTo(42L);
+        assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"unconfirmed",new StructureBuildCommand("dev",List.of(DWD),null)))
+                .hasMessageContaining("核对");
+        var stale=new ModelStructureBuildService.ReuseSelection(DWD,"previous");
+        assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"changed",
+                new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(stale)))).hasMessageContaining("已变化");
+        verifyNoInteractions(store);
+        var draft=candidate(DeliveryStatus.DRAFT);
+        var drafted = new CommandResult(draft,false,List.of(),List.of());
+        when(commands.createStructureBuild(eq(TENANT),eq(ACTOR),any())).thenReturn(drafted);
+        var queued = started(candidate(DeliveryStatus.BUILDING));
+        UUID candidateId = draft.id();
+        when(starts.startWithBuild(eq(TENANT),eq(ACTOR),eq(candidateId),eq(1),anyString(),anyString())).thenReturn(queued);
+        var accepted=new ModelStructureBuildService.ReuseSelection(DWD,review.baseline());
+        var result=service.start(TENANT,ACTOR,PLAN,"confirmed",new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(accepted)));
+        assertThat(result.targets().getFirst().action()).isEqualTo(TargetAction.VERIFY_EXISTING);
+        verify(store).confirm(TENANT,draft.id(),DWD,review);
+    }
+
     private void recorded(Map<UUID, String> targets) {
         var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();

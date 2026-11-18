@@ -480,6 +480,21 @@ class DbtScopedProjectServiceTest {
         assertThat(scoped.resolve("dbt_packages/legacy_pkg/macros/legacy.sql")).isRegularFile();
     }
 
+    @Test
+    void confirmedExistingTableUsesAnIdentityPinnedReadOnlyMaterialization() throws Exception {
+        structureMacroFixture();
+        var artifact=structureArtifact("models/old.sql","select 1 as id","MODEL","table");
+        var pin=new com.yuzhi.dts.platform.service.modeling.ReviewedDownstreamTable(UUID.randomUUID(),"warehouse","public","old",
+                123L,"abcdef","reviewed");
+        var entry=structureEntry("old",List.of(artifact)).withReviewedTable(pin);
+        var project=service.prepareCandidate(List.of(entry),CandidateOrigin.STRUCTURE_BUILD);
+        assertThat(Files.readString(Path.of(project.projectDir()).resolve("models/old.sql")))
+                .contains("materialized='dts_structure_reuse'", "dts_reviewed_table", "abcdef");
+        var ordinary=service.prepareCandidate(List.of(entry));
+        assertThat(Files.readString(Path.of(ordinary.projectDir()).resolve("models/old.sql")))
+                .doesNotContain("dts_structure_reuse","dts_reviewed_table");
+    }
+
     @ParameterizedTest
     @CsvSource({ "table,dts_structure_table", "incremental,dts_structure_table", "view,dts_structure_view" })
     void structureProjectsUseCreateOnlyMaterializationsAndKeepThePurposeInTheirBundle(

@@ -69,6 +69,7 @@ export const startReleaseProgressBuild = (
 		modelSpecIds: string[];
 		strategy?: MaterializationPlanStrategy;
 		odsSelections?: import("./odsPreparationApi").OdsSelection[];
+		reuseTargets?: { modelSpecId: string; baseline: string }[];
 	},
 ) =>
 	api.post<ReleaseProgressBuildResult>({

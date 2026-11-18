@@ -905,7 +905,7 @@ public class DbtScopedProjectService {
         return prefix;
     }
 
-    private static String structureConfig(CandidateArtifact artifact, CandidateArtifactEntry identity) {
+    private static String structureConfig(CandidateArtifact artifact, CandidateArtifactEntry identity) throws JsonProcessingException {
         if (!StringUtils.hasText(artifact.nodeKind()) || !StringUtils.hasText(artifact.materialization())) {
             throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_DESCRIPTOR_REQUIRED",
                 "建表节点缺少物化描述，请重新编译或导入模型后再构建");
@@ -928,7 +928,15 @@ public class DbtScopedProjectService {
                     "该模型的物化方式不支持仅建结构，请先核对模型配置");
             };
         }
-        return "{{ config(" + (materialization.isEmpty() ? "" : "materialized='" + materialization + "', ") +
+        String reuse = "";
+        if (identity != null && identity.reviewedTable() != null) {
+            if (!Set.of("dts_structure_table","").contains(materialization))
+                throw new ScopedProjectException("MODEL_TABLE_REUSE_INVALID","本次确认仅适用于物理表");
+            materialization = "dts_structure_reuse";
+            String value = CONFIG_JSON.writeValueAsString(identity.reviewedTable());
+            reuse = "dts_reuse_existing=True, dts_reviewed_table=fromjson(" + CONFIG_JSON.writeValueAsString(value) + "), ";
+        }
+        return "{{ config(" + reuse + (materialization.isEmpty() ? "" : "materialized='" + materialization + "', ") +
             "dts_build_purpose='STRUCTURE_BUILD') }}\n";
     }
 
@@ -1658,8 +1666,16 @@ public class DbtScopedProjectService {
         int implementationRevision,
         String implementationChecksum,
         String dbtUniqueId,
-        List<CandidateArtifact> artifacts
+        List<CandidateArtifact> artifacts,
+        com.yuzhi.dts.platform.service.modeling.ReviewedDownstreamTable reviewedTable
     ) {
+        public CandidateArtifactEntry(UUID modelSpecId,int modelRevision,String modelChecksum,int implementationRevision,
+                String implementationChecksum,String dbtUniqueId,List<CandidateArtifact> artifacts) {
+            this(modelSpecId,modelRevision,modelChecksum,implementationRevision,implementationChecksum,dbtUniqueId,artifacts,null);
+        }
+        public CandidateArtifactEntry withReviewedTable(com.yuzhi.dts.platform.service.modeling.ReviewedDownstreamTable table) {
+            return new CandidateArtifactEntry(modelSpecId,modelRevision,modelChecksum,implementationRevision,implementationChecksum,dbtUniqueId,artifacts,table);
+        }
         public CandidateArtifactEntry {
             artifacts = artifacts == null ? List.of() : List.copyOf(artifacts);
         }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261118_04_reviewed_downstream_table" author="dts">
+        <addColumn tableName="modeling_model_release_candidate_entry">
+            <column name="reviewed_table" type="jsonb"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

@@ -227,6 +227,31 @@ class OdsPreparationPostgresIT {
         assertThat(policy().inspect(permitted).compatibleWriteObjectId()).isNull();
     }
 
+    @Test void downstreamReuseIsStoredWithItsCandidateAndBecomesStaleOnColumnChanges() throws Exception {
+        jdbc.execute("create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,model_spec_id uuid)");
+        try(var connection=open(); var stmt=connection.createStatement()) {
+            stmt.execute("set search_path to "+schema);
+            var db=DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            db.setDefaultSchemaName(schema);db.setLiquibaseSchemaName(schema);
+            try(var migration=new Liquibase("config/liquibase/changelog/20261118_04_reviewed_downstream_table.xml",
+                    new ClassLoaderResourceAccessor(),db)) { migration.update(new Contexts(),new LabelExpression()); }
+        }
+        jdbc.update("insert into modeling_model_release_candidate_entry(tenant_id,candidate_id,model_spec_id) values('tenant',?,?)",candidate,model);
+        jdbc.execute("create table dwd_probe(id bigint primary key, name text)");
+        jdbc.update("insert into dwd_probe values(1,'original')");
+        var observed=schemas.inspect(List.of("dwd_probe")).get("dwd_probe");
+        var reviewed=new ReviewedDownstreamTable(source,observed.database(),schema,"dwd_probe",observed.structure().objectId(),
+                observed.columnSignature(),observed.fingerprint());
+        var store=new ReviewedDownstreamTableRepository(jdbc);
+        store.confirm("tenant",candidate,model,reviewed);
+        assertThat(store.confirmed("tenant",candidate)).containsEntry(model,reviewed);
+        assertThat(store.confirmed("other",candidate)).isEmpty();
+        assertThat(reviewed.matches(observed)).isTrue();
+        jdbc.execute("alter table dwd_probe alter column name set not null");
+        assertThat(reviewed.matches(schemas.inspect(List.of("dwd_probe")).get("dwd_probe"))).isFalse();
+        assertThat(jdbc.queryForObject("select name from dwd_probe",String.class)).isEqualTo("original");
+    }
+
     @Test void reviewedReplacementBacksUpCommittedRowsAndKeepsOid() {
         jdbc.execute("create table ods_probe(name varchar(40), legacy text)");
         jdbc.update("insert into ods_probe values ('one','history')");
