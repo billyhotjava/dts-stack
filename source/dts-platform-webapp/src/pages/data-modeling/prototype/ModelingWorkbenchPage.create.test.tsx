@@ -32,7 +32,6 @@ vi.mock("./useModelingAccess", () => ({
 }));
 vi.mock("./ModelAccessDrawer", () => ({ ModelAccessDrawer: () => null }));
 vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => true }));
-vi.mock("./useModelDeliveryStatus", () => ({ useModelDeliveryStatus: () => ({ data: null, loading: false }) }));
 vi.mock("./useModelAuthoringSession", () => ({ useModelAuthoringSession: () => ({}) }));
 vi.mock("./useConceptDimensionWorkflow", () => ({ useConceptDimensionWorkflow: () => ({}) }));
 vi.mock("./useCatalogActions", () => ({ useCatalogActions: () => ({}) }));

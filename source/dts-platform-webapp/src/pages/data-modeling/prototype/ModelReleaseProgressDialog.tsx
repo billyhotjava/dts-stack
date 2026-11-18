@@ -3,7 +3,6 @@ import {
 	getReleaseProgress,
 	startReleaseProgressBuild,
 	type ReleaseProgress,
-	type ReleaseProgressDataState,
 	type ReleaseProgressStructureState,
 } from "@/api/modelReleaseProgressApi";
 import { checkModels, type ModelCheckResult } from "@/api/modelSpecApi";
@@ -23,15 +22,6 @@ export const STRUCTURE_LABELS: Record<ReleaseProgressStructureState, string> = {
 	READY: "已就绪",
 	FAILED: "建表失败",
 };
-export const DATA_LABELS: Record<ReleaseProgressDataState, string> = {
-	NONE: "尚未运行",
-	QUEUED: "排队中",
-	RUNNING: "运行中",
-	SUCCEEDED: "已提交并核验",
-	TRIAL_SUCCEEDED: "隔离试算完成",
-	FAILED: "运行未完成",
-	UNKNOWN: "状态读取失败",
-};
 export function releaseSelectionProblem(models: ModelSpecView[]): string {
 	if (!models.length) return "请至少选择一个模型。";
 	if (models.length > 100) return "一次最多构建 100 个模型。";
@@ -42,7 +32,7 @@ export function releaseSelectionProblem(models: ModelSpecView[]): string {
 	return "";
 }
 export const progressRefreshDelay = (progress: Pick<ReleaseProgress, "models"> | null) =>
-	progress?.models.some((row) => row.structure === "BUILDING" || row.data === "RUNNING" || row.data === "QUEUED")
+	progress?.models.some((row) => row.progress?.state === "PROCESSING")
 		? IN_FLIGHT_REFRESH_MS
 		: 0;
 
@@ -206,10 +196,7 @@ export function ModelReleaseProgressDialog({
 									render: (_, row) => (
 										<div>
 											<ModelCurrentProgressBadge progress={row.progress} />
-											<div>
-												{DATA_LABELS[row.data]}
-												{row.note ? ` · ${row.note}` : ""}
-											</div>
+											{row.note ? <div>{row.note}</div> : null}
 										</div>
 									),
 								},

@@ -78,7 +78,6 @@ const apiMocks = vi.hoisted(() => ({
 	getStageGates: vi.fn(),
 	getLifecycle: vi.fn(),
 	getDeliveryStatus: vi.fn(),
-	getBuildStatus: vi.fn(),
 	getBuildWorkspace: vi.fn(),
 	compileLifecycle: vi.fn(),
 	getRepresentation: vi.fn(),
@@ -154,7 +153,6 @@ vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
 vi.mock("@/api/modelDeliveryStatusApi", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/modelDeliveryStatusApi")>()),
 	getModelDeliveryStatus: apiMocks.getDeliveryStatus,
-	getModelBuildStatus: apiMocks.getBuildStatus,
 }));
 
 vi.mock("@/api/modelRepresentationApi", () => ({ getModelRepresentation: apiMocks.getRepresentation }));
@@ -318,11 +316,6 @@ beforeEach(() => {
 		return deliveryStatusFor(current, selected, environment);
 	});
 	apiMocks.getBuildWorkspace.mockImplementation((...args) => apiMocks.getWorkbench(...args));
-	apiMocks.getBuildStatus.mockImplementation(async (id: string, environment?: string) => {
-		const selected = id === secondModel.id ? secondModel : model;
-		const current = await apiMocks.getBuildWorkspace(model.planId);
-		return deliveryStatusFor(current, selected, environment);
-	});
 	apiMocks.getServingSyncStatuses.mockResolvedValue([]);
 	routerPush.mockReset();
 	apiMocks.getModelSpec.mockImplementation((id: string) =>

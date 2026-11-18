@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
+import { MemoryRouter } from "react-router";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ModelCurrentProgressCard } from "./ModelCurrentProgressCard";
@@ -25,7 +26,9 @@ async function mount() {
 	await act(async () =>
 		root.render(
 			<QueryClientProvider client={client}>
-				<ModelCurrentProgressCard modelSpecId="model-1" revision={2} checksum="checksum" environment="prod" />
+				<MemoryRouter>
+					<ModelCurrentProgressCard modelSpecId="model-1" revision={2} checksum="checksum" environment="prod" />
+				</MemoryRouter>
 			</QueryClientProvider>,
 		),
 	);
@@ -37,6 +40,8 @@ it("uses the selected environment and the shared backend state in the actual det
 	api.summaries.mockResolvedValue([
 		{
 			modelSpecId: "model-1",
+			modelRevision: 2,
+			modelChecksum: "checksum",
 			readState: "OK",
 			progress: {
 				state: "NEEDS_ATTENTION",
@@ -65,4 +70,25 @@ it("does not borrow another model's summary", async () => {
 	]);
 	await mount();
 	expect(container.textContent).toContain("状态读取失败");
+});
+
+it.each([1, 2])("only links to the catalog for ready evidence matching the displayed revision (%s)", async (modelRevision) => {
+	api.summaries.mockResolvedValue([{
+		modelSpecId: "model-1",
+		modelRevision,
+		modelChecksum: "checksum",
+		readState: "OK",
+		progress: { state: "READY", message: "已就绪", upstreams: [] },
+	}]);
+	await mount();
+	const link = container.querySelector('a[href^="/catalog/search"]');
+	if (modelRevision === 2) {
+		const url = new URL(link?.getAttribute("href") ?? "", "http://dts.local");
+		expect(url.searchParams.get("modelSpecId")).toBe("model-1");
+		expect(url.searchParams.get("environment")).toBe("prod");
+		expect(url.searchParams.get("returnTo")).toContain("step=verification");
+	} else {
+		expect(link).toBeNull();
+		expect(container.textContent).toContain("状态读取失败");
+	}
 });

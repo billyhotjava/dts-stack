@@ -1,4 +1,4 @@
-import { getModelWorkbenchSummaries } from "../modelDeliveryStatusApi";
+import { getModelWorkbenchSummaries, MODEL_WORKBENCH_SUMMARY_LIMIT } from "../modelDeliveryStatusApi";
 import {
 	getWarehousePlanRelationshipGraph,
 	listWarehousePlans,
@@ -41,8 +41,8 @@ export const loadModelingRelationshipGraph = async (
     }));
     const ids = [...new Set([...modelIds.values()].filter((id): id is string => Boolean(id)))];
     const progress = new Map<string, import("../modelCurrentProgress").ModelCurrentProgress | null>();
-    for (let offset = 0; offset < ids.length; offset += 100) {
-        const rows = await getModelWorkbenchSummaries(ids.slice(offset, offset + 100));
+    for (let offset = 0; offset < ids.length; offset += MODEL_WORKBENCH_SUMMARY_LIMIT) {
+        const rows = await getModelWorkbenchSummaries(ids.slice(offset, offset + MODEL_WORKBENCH_SUMMARY_LIMIT));
         for (const row of rows) progress.set(row.modelSpecId, row.progress || null);
     }
     return { ...graph, nodes: graph.nodes.map(node => node.kind === "MODEL"

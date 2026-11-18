@@ -3,7 +3,7 @@ import type { ModelCurrentProgress } from "./modelCurrentProgress";
 import type { ReleaseCandidateWorkbench } from "./modelSpecApi";
 
 export const MODEL_WIZARD_STEPS = ["definition", "implementation", "verification"] as const;
-export type ModelWizardStep = (typeof MODEL_WIZARD_STEPS)[number] | "delivery";
+export type ModelWizardStep = (typeof MODEL_WIZARD_STEPS)[number];
 export type DeliveryStepState =
 	| "NOT_STARTED"
 	| "WAITING_INPUT"
@@ -64,7 +64,7 @@ export type ModelDeliveryStatus = {
 	observedAt: string;
 	recommendedStep: ModelWizardStep;
 	wizard: Array<{
-		key: ModelWizardStep;
+		key: ModelWizardStep | "delivery";
 		canView: boolean;
 		canEdit: boolean;
 		reasonCode: string | null;
@@ -88,13 +88,6 @@ export const getModelDeliveryStatus = (id: string, environment?: string, candida
 		url: `/modeling/model-specs/${encodeURIComponent(id)}/delivery-status`,
 		params: { environment: environment || undefined, candidateId: candidateId || undefined },
 		signal,
-		_skipErrorToast: true,
-	} as any);
-
-export const getModelBuildStatus = (id: string, environment?: string, candidateId?: string) =>
-	api.get<ModelDeliveryStatus>({
-		url: `/modeling/model-specs/${encodeURIComponent(id)}/build-status`,
-		params: { environment, candidateId: candidateId || undefined },
 		_skipErrorToast: true,
 	} as any);
 
@@ -135,5 +128,5 @@ export const getModelWorkbenchSummaries = (modelSpecIds: string[], environment?:
 	} as any);
 
 export function normalizeModelWizardStep(value: string | null): ModelWizardStep | null {
-	return value === "delivery" || MODEL_WIZARD_STEPS.some((step) => step === value) ? (value as ModelWizardStep) : null;
+	return value === "delivery" ? "verification" : MODEL_WIZARD_STEPS.find((step) => step === value) ?? null;
 }

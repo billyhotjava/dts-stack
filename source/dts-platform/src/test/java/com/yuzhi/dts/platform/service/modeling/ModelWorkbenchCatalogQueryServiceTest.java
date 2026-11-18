@@ -80,10 +80,14 @@ class ModelWorkbenchCatalogQueryServiceTest {
         when(repository.page(eq("default"),eq(Set.of(domain)),org.mockito.ArgumentMatchers.any())).thenAnswer(call->{
             CatalogQuery query=call.getArgument(2);
             assertThat(query.status()).isNull();
-            return new CatalogPage(query.page()==0?entries.subList(0,100):entries.subList(100,101),101,query.page(),100,2);
+            assertThat(query.size()).isEqualTo(50);
+            int start = query.page() * query.size();
+            return new CatalogPage(entries.subList(start, Math.min(start + query.size(), entries.size())),
+                entries.size(), query.page(), query.size(), 3);
         });
         when(delivery.workbenchSummaries(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList(),org.mockito.ArgumentMatchers.isNull())).thenAnswer(call->{
             List<UUID> ids=call.getArgument(2);
+            assertThat(ids.size()).isLessThanOrEqualTo(50);
             return ids.stream().map(id->new ModelDeliveryStatusQueryService.WorkbenchSummaryView(id,1,"hash","OK",null,null,"OK",null,List.of())).toList();
         });
         when(progress.current(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList())).thenAnswer(call->{
@@ -98,7 +102,7 @@ class ModelWorkbenchCatalogQueryServiceTest {
         assertThat(result.totalElements()).isEqualTo(2);
         assertThat(result.totalPages()).isEqualTo(2);
         assertThat(result.content()).containsExactly(entries.getLast());
-        org.mockito.Mockito.verify(progress,org.mockito.Mockito.times(2)).current(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList());
+        org.mockito.Mockito.verify(progress,org.mockito.Mockito.times(3)).current(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test

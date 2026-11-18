@@ -7,12 +7,10 @@ import { type ModelDesignSection, normalizeDesignSection } from "./modelDesignSe
 
 import { normalizeModelWizardStep } from "@/api/modelDeliveryStatusApi";
 
-import type { UnsavedEditorHandle } from "@/pages/catalog/CatalogDatasetGovernanceSummaryEditor";
 import { confirmSimilarModel } from "./confirmSimilarModel";
 
 import { resolveRequestedModelSelection } from "./modelingWorkbenchNavigation";
 import { hydrateDefinitionInputs } from "./services/modelFieldSources";
-import { useModelDeliveryStatus } from "./useModelDeliveryStatus";
 import { useModelDraftFields } from "./useModelDraftFields";
 import { useModelAccess } from "./useModelingAccess";
 
@@ -125,17 +123,7 @@ export function useModelingWorkbenchController() {
 	const { message, show } = useTransientMessage();
 	const draftBase = draft && isModelSpecDraft(draft) ? draft.base : null;
 	const selectedModel = draftBase;
-	const delivery = useModelDeliveryStatus(
-		selectedModel,
-		searchParams.get("environment") || "",
-		searchParams.get("candidateId") || "",
-		materializationRefreshKey,
-	);
-	const wizardStep = historical
-		? "definition"
-		: normalizeModelWizardStep(searchParams.get("step")) ||
-			(tabScope ? "definition" : delivery.data?.recommendedStep) ||
-			"definition";
+	const wizardStep = historical ? "definition" : normalizeModelWizardStep(searchParams.get("step")) ?? "definition";
 	// Design sections share the wizard's one tab row; the URL keeps the chosen section like the step.
 	const designSection = normalizeDesignSection(searchParams.get("section"));
 	const setDesignSection = useCallback(
@@ -296,8 +284,7 @@ export function useModelingWorkbenchController() {
 		validate: validateAuthoring,
 		validation: authoringValidation,
 	} = authoring;
-	const [assetGuard, setAssetGuard] = useState<UnsavedEditorHandle | null>(null);
-	const unsavedChanges = dirty || authoringCodeDirty || Boolean(assetGuard?.dirty);
+	const unsavedChanges = dirty || authoringCodeDirty;
 	// S10DC-108: once the user confirmed here, the route guard must not ask again for the same navigation.
 	const discardConfirmedRef = useRef(false);
 	const confirmDiscard = useCallback(() => {
@@ -605,9 +592,8 @@ export function useModelingWorkbenchController() {
 			dirty: unsavedChanges,
 			saving: saving || Boolean(authoringBusy),
 			save: () =>
-				assetGuard?.dirty ? assetGuard.save() : requestedView === "code" ? saveAuthoring("CODE") : save(false),
+				requestedView === "code" ? saveAuthoring("CODE") : save(false),
 			discard: () => {
-				assetGuard?.discard();
 				replaceDraft(cleanDraftRef.current);
 				void reloadAuthoring();
 			},
@@ -647,11 +633,9 @@ export function useModelingWorkbenchController() {
 		removeModels,
 		conceptDraft,
 		returnToList,
-		delivery,
-		setMaterializationRefreshKey,
+			setMaterializationRefreshKey,
 		dirty,
 		authoringCodeDirty,
-		setAssetGuard,
 		unsavedChanges,
 		wizardStep,
 		designSection,
@@ -694,7 +678,6 @@ export function useModelingWorkbenchController() {
 		updateField,
 		validationErrors,
 		discardConfirmedRef,
-		assetGuard,
 		replaceDraft,
 		cleanDraftRef,
 		reloadAuthoring,

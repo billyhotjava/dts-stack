@@ -23,7 +23,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class ModelReleaseProgressService {
     private static final int MAX_MODELS = 100;
     static final String REASON = "从模型工作台创建表结构";
-    public enum StructureState { NONE, BUILDING, READY, FAILED }
+    public enum StructureState {
+        NONE(null), BUILDING("RUNNING"), READY("STRUCTURE_READY"), FAILED("FAILED");
+
+        final String workbenchState;
+
+        StructureState(String workbenchState) {
+            this.workbenchState = workbenchState;
+        }
+
+        static StructureState from(StructureBuild build) {
+            if (build == null) return NONE;
+            return switch (build.status()) {
+                case "DRAFT", "BUILDING" -> BUILDING;
+                case "STRUCTURE_READY" -> READY;
+                case "STRUCTURE_FAILED", "SKIPPED_DEPENDENCY_FAILED" -> FAILED;
+                default -> throw new IllegalStateException("Unsupported structure observation " + build.status());
+            };
+        }
+    }
     public enum DataState { NONE, QUEUED, RUNNING, SUCCEEDED, TRIAL_SUCCEEDED, FAILED, UNKNOWN }
     public enum PrimaryAction { NONE, BUILD }
     public record ModelProgress(UUID modelSpecId, String modelName, int revision, StructureState structure,
@@ -59,12 +77,7 @@ public class ModelReleaseProgressService {
             var model = models.get(tenantId, id);
             if (!planId.equals(model.planId())) throw invalid("所选模型不属于当前规划");
             var build = builds.get(id);
-            StructureState structure = build == null ? StructureState.NONE : switch (build.status()) {
-                case "DRAFT", "BUILDING" -> StructureState.BUILDING;
-                case "STRUCTURE_READY" -> StructureState.READY;
-                case "STRUCTURE_FAILED" -> StructureState.FAILED;
-                default -> StructureState.NONE;
-            };
+            StructureState structure = StructureState.from(build);
             rows.add(new ModelProgress(id, model.name(), model.revision(), structure, DataState.NONE, List.of(), null,
                 build == null ? null : build.message(), null));
         }

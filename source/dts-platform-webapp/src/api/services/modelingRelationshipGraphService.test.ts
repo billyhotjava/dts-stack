@@ -16,7 +16,12 @@ vi.mock("../warehousePlanApi", () => ({
 	listWarehousePlans: apiMocks.listPlans,
 }));
 
-vi.mock("../modelDeliveryStatusApi", () => ({getModelWorkbenchSummaries:apiMocks.summaries}));
+vi.mock("@/api/apiClient", () => ({ default: {} }));
+
+vi.mock("../modelDeliveryStatusApi", async (original) => ({
+	...await original<typeof import("../modelDeliveryStatusApi")>(),
+	getModelWorkbenchSummaries: apiMocks.summaries,
+}));
 
 beforeEach(() => {
 	apiMocks.getGraph.mockReset();
@@ -33,14 +38,25 @@ describe("modelingRelationshipGraphService", () => {
 		expect(apiMocks.getGraph).toHaveBeenCalledWith("plan-1", { limit: 500, cursor: "cursor-1" });
 	});
 
-    it("hydrates model readiness in bounded batches instead of displaying definition status", async () => {
-        apiMocks.getGraph.mockResolvedValue({planId:"plan-1",nodes:[{id:"model:1",kind:"MODEL",label:"模型",status:"PUBLISHED",route:"/modeling/workbench?assetId=model-1&revision=1"}],edges:[],truncated:false});
-        const progress={state:"NOT_READY",message:"请配置接入任务",upstreams:[]};
-        apiMocks.summaries.mockResolvedValue([{modelSpecId:"model-1",progress}]);
-        const graph=await loadModelingRelationshipGraph("plan-1",{view:"models"});
-        expect(apiMocks.summaries).toHaveBeenCalledWith(["model-1"]);
-        expect(graph.nodes[0].progress).toEqual(progress);
-    });
+	it("hydrates four-state progress in summary windows of at most 50 models", async () => {
+		const ids = Array.from({ length: 101 }, (_, index) => "model-" + index);
+		apiMocks.getGraph.mockResolvedValue({
+			planId: "plan-1",
+			nodes: ids.map((id) => ({
+				id: "model:" + id,
+				kind: "MODEL",
+				status: "PUBLISHED",
+				route: "/modeling/workbench?assetId=" + id + "&revision=1",
+			})),
+			edges: [],
+			truncated: false,
+		});
+		const progress = { state: "NOT_READY", message: "请配置接入任务", upstreams: [] };
+		apiMocks.summaries.mockResolvedValueOnce([{ modelSpecId: ids[0], progress }]);
+		const graph = await loadModelingRelationshipGraph("plan-1", { view: "models" });
+		expect(apiMocks.summaries.mock.calls).toEqual([[ids.slice(0, 50)], [ids.slice(50, 100)], [ids.slice(100)]]);
+		expect(graph.nodes[0].progress).toEqual(progress);
+	});
 
 	it("translates the canonical backend legacy detail route into the new modeling workspace", () => {
 		expect(

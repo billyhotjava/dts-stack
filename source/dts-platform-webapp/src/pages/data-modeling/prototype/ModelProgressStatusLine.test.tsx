@@ -2,6 +2,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { ModelCurrentProgress } from "@/api/modelCurrentProgress";
 import type { ReleaseProgress, ReleaseProgressModel } from "@/api/modelReleaseProgressApi";
 import type { ModelCheckResult } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
@@ -48,6 +49,11 @@ const model = (revision = 3) =>
 		checksum: `c${revision}`,
 		status: "DRAFT",
 	}) as unknown as ModelSpecView;
+const currentProgress = (
+	state: ModelCurrentProgress["state"],
+	reasonCode: string,
+	message: string,
+): ModelCurrentProgress => ({ state, reasonCode, message, taskId: null, executionId: null, upstreams: [], observedAt: null });
 const row = (patch: Partial<ReleaseProgressModel> = {}): ReleaseProgressModel => ({
 	modelSpecId: ID,
 	modelName: "dwd_patent",
@@ -57,6 +63,7 @@ const row = (patch: Partial<ReleaseProgressModel> = {}): ReleaseProgressModel =>
 	waitingFor: [],
 	candidateId: null,
 	note: null,
+	progress: currentProgress("NOT_READY", "MODEL_BUILD_REQUIRED", "尚未创建表结构"),
 	...patch,
 });
 const progress = (models: ReleaseProgressModel[]): ReleaseProgress => ({
@@ -138,17 +145,17 @@ afterEach(async () => {
 });
 
 it("reads the progress of the open model and opens the dialog from the line", async () => {
-	api.progress.mockResolvedValue(progress([row({ structure: "READY", data: "RUNNING" })]));
+	api.progress.mockResolvedValue(progress([row({ structure: "READY", progress: currentProgress("PROCESSING", "MODEL_BUILD_RUNNING", "数据运行中") })]));
 	const props = await render();
 
 	expect(api.progress).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [ID] });
 	expect(api.check).not.toHaveBeenCalled();
-	await click("r3 · 运行中");
+	await click("r3 · 处理中 · 数据运行中");
 	expect(props.onOpenRelease).toHaveBeenCalled();
 });
 
 it("shows isolated trial success without calling it a production commit", async () => {
-	api.progress.mockResolvedValue(progress([row({ structure: "READY", data: "TRIAL_SUCCEEDED" })]));
+	api.progress.mockResolvedValue(progress([row({ structure: "READY", progress: currentProgress("NOT_READY", "MODEL_TRIAL_SUCCEEDED", "隔离试算完成") })]));
 	await render();
 	expect(text()).toContain("隔离试算完成");
 	expect(text()).not.toContain("可发布");
@@ -216,8 +223,8 @@ it("asks to build again after the model changed", async () => {
 it("keeps reading while a trial runs", async () => {
 	vi.useFakeTimers();
 	api.progress
-		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "RUNNING" })]))
-		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "SUCCEEDED" })]));
+		.mockResolvedValueOnce(progress([row({ structure: "READY", progress: currentProgress("PROCESSING", "MODEL_BUILD_RUNNING", "数据运行中") })]))
+		.mockResolvedValueOnce(progress([row({ structure: "READY", progress: currentProgress("READY", "MODEL_RUN_COMMITTED", "已提交并核验") })]));
 	await render();
 
 	await act(async () => {
@@ -225,7 +232,7 @@ it("keeps reading while a trial runs", async () => {
 	});
 	await flush();
 	expect(api.progress).toHaveBeenCalledTimes(2);
-	expect(text()).toContain("r3·已提交并核验");
+	expect(text()).toContain("r3·已就绪·已提交并核验");
 	await act(async () => {
 		vi.advanceTimersByTime(60000);
 	});
@@ -236,14 +243,23 @@ it("leaves the wording to the check while nothing is built", () => {
 	expect(progressPhrase(null)).toBeNull();
 	expect(progressPhrase(row())).toBeNull();
 	expect(progressPhrase(row({ data: "NONE", structure: "NONE" }))).toBeNull();
-	expect(progressPhrase(row({ structure: "READY" }))).toBe("表结构已创建，尚未运行");
-	expect(progressPhrase(row({ structure: "FAILED" }))).toBe("建表失败");
-	expect(progressPhrase(row({ structure: "READY", data: "SUCCEEDED" }))).toBe("已提交并核验");
+	expect(progressPhrase(row({
+		structure: "READY",
+		progress: currentProgress("NOT_READY", "MODEL_BUILD_REQUIRED", "表结构已创建，尚未运行"),
+	}))).toBe("未就绪 · 表结构已创建，尚未运行");
+	expect(progressPhrase(row({
+		structure: "FAILED",
+		progress: currentProgress("NEEDS_ATTENTION", "MODEL_STRUCTURE_FAILED", "建表失败"),
+	}))).toBe("需处理 · 建表失败");
+	expect(progressPhrase(row({
+		structure: "READY",
+		progress: currentProgress("READY", "ODS_DATA_READY", "接入成功"),
+	}))).toBe("已就绪 · 接入成功");
 });
 
 it("re-reads progress when submitted processing changes without a design revision change", async () => {
 	api.progress
-		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "SUCCEEDED" })]))
+		.mockResolvedValueOnce(progress([row({ structure: "READY", progress: currentProgress("READY", "MODEL_RUN_COMMITTED", "已提交并核验") })]))
 		.mockResolvedValueOnce(progress([row({ structure: "NONE", data: "NONE" })]));
 	await render({ implementationRevision: 1 });
 	expect(text()).toContain("已提交并核验");
@@ -256,7 +272,7 @@ it("re-reads progress when submitted processing changes without a design revisio
 
 it("does not show an earlier build result when the new processing progress cannot be read", async () => {
 	api.progress
-		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "SUCCEEDED" })]))
+		.mockResolvedValueOnce(progress([row({ structure: "READY", progress: currentProgress("READY", "MODEL_RUN_COMMITTED", "已提交并核验") })]))
 		.mockRejectedValueOnce(new Error("offline"));
 	api.check.mockRejectedValue(new Error("check unavailable"));
 	await render({ implementationRevision: 1 });

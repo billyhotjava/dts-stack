@@ -49,23 +49,9 @@
 	color: #64748b;
 	margin-top: 8px;
 }
-.dmx-wizard-completion {
-	padding: 4px 20px 20px;
-}
-.dmx-wizard-completion h3 {
-	margin: 0 0 6px;
-	font-weight: 600;
-}
-.dmx-wizard-completion p {
-	margin: 0 0 16px;
-	color: #475569;
-	overflow-wrap: anywhere;
-}
-.dmx-wizard-completion .dmx-dialog-actions {
-	flex-wrap: wrap;
-}
-.dmx-wizard-completion__link {
+.dmx-wizard-asset-link {
 	display: inline-flex;
+	margin-left: 12px;
 	align-items: center;
 	height: 32px;
 	padding: 0 15px;
@@ -75,11 +61,11 @@
 	color: rgba(0, 0, 0, 0.88);
 	white-space: nowrap;
 }
-.dmx-wizard-completion__link:hover {
+.dmx-wizard-asset-link:hover {
 	border-color: #4096ff;
 	color: #4096ff;
 }
-.dmx-wizard-completion__link:focus-visible {
+.dmx-wizard-asset-link:focus-visible {
 	outline: 2px solid #91caff;
 	outline-offset: 1px;
 }

@@ -22,7 +22,6 @@ vi.mock("./useModelingAccess", () => ({ useModelAccess: (ids: string[]) => ({
 	isError: false, data: Object.fromEntries(ids.map(id => [id, { canEdit: true }]))
 }) }));
 vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => true }));
-vi.mock("./useModelDeliveryStatus", () => ({ useModelDeliveryStatus: () => ({ data: null, loading: false }) }));
 vi.mock("./useModelAuthoringSession", () => ({ useModelAuthoringSession: () => ({}) }));
 vi.mock("./useConceptDimensionWorkflow", () => ({ useConceptDimensionWorkflow: () => ({}) }));
 vi.mock("./useCatalogActions", () => ({ useCatalogActions: (options: { reload: () => Promise<void> }) => {

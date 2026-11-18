@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getModelWorkbenchSummaries, type ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
+import { getModelWorkbenchSummaries, MODEL_WORKBENCH_SUMMARY_LIMIT, type ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
 import {
 	listModelWorkbenchCatalogPage,
 	type ModelWorkbenchCatalogEntry,
@@ -285,7 +285,7 @@ export function ModelWorkbenchCatalogList({
 		summaryResult.identity === pageModelIdsKey ? summaryResult.data : new Map<string, ModelWorkbenchSummary>();
 	const summaryLoading = summaryResult.identity !== pageModelIdsKey || summaryResult.loading;
 	const runningBuildIds = Array.from(summaryByModel.values())
-		.filter((summary) => ["NOT_READY", "PROCESSING"].includes(summary.progress?.state || "") || summary.build?.state === "RUNNING")
+		.filter((summary) => ["NOT_READY", "PROCESSING"].includes(summary.progress?.state || ""))
 		.map((summary) => summary.modelSpecId)
 		.sort()
 		.join(",");
@@ -308,8 +308,8 @@ export function ModelWorkbenchCatalogList({
 				let rows: ModelWorkbenchSummary[] | null = null;
 				try {
 					const loaded: ModelWorkbenchSummary[] = [];
-                        for (let offset = 0; offset < modelSpecIds.length; offset += 100)
-                            loaded.push(...await getModelWorkbenchSummaries(modelSpecIds.slice(offset, offset + 100), undefined, controller.signal));
+                        for (let offset = 0; offset < modelSpecIds.length; offset += MODEL_WORKBENCH_SUMMARY_LIMIT)
+                            loaded.push(...await getModelWorkbenchSummaries(modelSpecIds.slice(offset, offset + MODEL_WORKBENCH_SUMMARY_LIMIT), undefined, controller.signal));
                         rows = loaded;
 				} catch {
 					// The query boundary marks every requested row unreadable, including previously ready rows.

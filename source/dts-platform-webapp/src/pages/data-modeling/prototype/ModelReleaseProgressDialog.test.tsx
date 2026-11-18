@@ -104,10 +104,26 @@ it("shows a failed data run without offering another structure build when struct
 	value.primary.label = "表结构已就绪";
 	value.models[0].structure = "READY";
 	value.models[0].data = "FAILED";
+	value.models[0].progress = {
+		state: "NEEDS_ATTENTION", reasonCode: "MODEL_BUILD_FAILED", message: "运行未完成",
+		taskId: null, executionId: null, upstreams: [], observedAt: null,
+	};
 	api.progress.mockResolvedValue(value);
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
 	expect(host.textContent).toContain("运行未完成");
 	expect([...host.querySelectorAll("button")].find((item) => item.textContent === "表结构已就绪")?.disabled).toBe(true);
+});
+it("shows the ODS receipt without a contradictory data-run status", async () => {
+	const value = progress();
+	value.models[0].structure = "READY";
+	value.models[0].progress = {
+		state: "READY", reasonCode: "ODS_DATA_READY", message: "接入成功",
+		taskId: 48, executionId: 8, upstreams: [], observedAt: null,
+	};
+	api.progress.mockResolvedValue(value);
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	expect(host.textContent).toContain("接入成功");
+	expect(host.textContent).not.toContain("尚未运行");
 });
 it("keeps historical and cross-plan selections out of the write entry", () => {
 	expect(releaseSelectionProblem([{ ...model, compatibilityMode: "LEGACY" } as ModelSpecView])).toContain("历史只读");

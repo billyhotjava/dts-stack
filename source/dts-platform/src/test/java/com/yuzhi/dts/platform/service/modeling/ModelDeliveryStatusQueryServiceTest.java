@@ -438,8 +438,11 @@ class ModelDeliveryStatusQueryServiceTest {
         var releases = mock(com.yuzhi.dts.platform.repository.modeling.ModelPublishedReleaseReadRepository.class);
         var release = new com.yuzhi.dts.platform.repository.modeling.ModelPublishedReleaseReadRepository.PublishedRelease(UUID.randomUUID(), fixture.modelId, 3, "prod", Instant.now());
         when(releases.latestPublished("tenant", java.util.List.of(fixture.modelId))).thenReturn(java.util.Map.of(fixture.modelId, release));
-        when(fixture.authoring.context("tenant", "actor", fixture.modelId, null, null, true)).thenThrow(new IllegalStateException("build unavailable"));
         var service = new ModelDeliveryStatusQueryService(fixture.models, fixture.candidates, fixture.authoring, fixture.serving, fixture.qualityContexts, releases);
+        var structures = mock(com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.class);
+        service.useStructureProgress(structures);
+        when(structures.latestStructureBuilds("tenant", fixture.planId, "dev", java.util.List.of(fixture.modelId)))
+            .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("build unavailable"));
         var row = service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), null).getFirst();
         assertThat(row.readState()).isEqualTo("FAILED");
         assertThat(row.publishedReadState()).isEqualTo("OK");
@@ -460,89 +463,45 @@ class ModelDeliveryStatusQueryServiceTest {
 
     @ParameterizedTest
     @CsvSource({
-        // data release, structure build, open wait of that build -> list state, tables waited for
-        "CANCELLED, STRUCTURE_READY, ods_patent_register, WAITING_DATA, ods_patent_register",
-        "CANCELLED, STRUCTURE_READY, '', STRUCTURE_READY, ''",
-        "CANCELLED, BUILDING, '', RUNNING, ''",
-        "CANCELLED, STRUCTURE_FAILED, '', FAILED, ''",
-        "BUILD_FAILED, STRUCTURE_READY, 'ods_a, ods_b', WAITING_DATA, 'ods_a|ods_b'",
-        "BUILD_FAILED, STRUCTURE_READY, '', FAILED, ''",
-        "BUILD_FAILED, STRUCTURE_FAILED, '', FAILED, ''",
-        "CANCELLED, SKIPPED_DEPENDENCY_FAILED, '', FAILED, ''",
+        "DRAFT, RUNNING, BUILDING",
+        "BUILDING, RUNNING, BUILDING",
+        "STRUCTURE_READY, STRUCTURE_READY, READY",
+        "STRUCTURE_FAILED, FAILED, FAILED",
+        "SKIPPED_DEPENDENCY_FAILED, FAILED, FAILED"
     })
-    void workbenchSummaryShowsTheStructureBuildWhenTheDataReleaseSaysNothing(
-        DeliveryStatus dataStatus, String structureStatus, String waitingFor, String expectedState, String expectedTables
+    void workbenchUsesTheSameStructureEvidenceAsTheBuildPage(
+        String structureStatus, String expectedBuildState, String expectedStructureState
     ) {
         Fixture fixture = new Fixture();
         var structures = mock(com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.class);
-        var waits = mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
-        fixture.service.useStructureProgress(structures, waits);
-        fixture.selectDefault(null, fixture.workspace(
-            fixture.currentCandidate("dev", dataStatus, fixture.modelId, fixture.modelRevision, fixture.checksum, null), java.util.List.of()));
+        fixture.service.useStructureProgress(structures);
         UUID structureId = UUID.randomUUID();
-        when(structures.latestStructureBuilds("tenant", fixture.planId, null, java.util.List.of(fixture.modelId))).thenReturn(java.util.Map.of(
+        when(structures.latestStructureBuilds("tenant", fixture.planId, "prod", java.util.List.of(fixture.modelId))).thenReturn(java.util.Map.of(
             fixture.modelId, new com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild(structureId, structureStatus, null)));
-        when(waits.waitingAfter("tenant", java.util.List.of(structureId))).thenReturn(waitingFor.isEmpty() ? java.util.List.of()
-            : java.util.List.of(fixture.wait(structureId, fixture.modelRevision, waitingFor)));
 
-        var row = fixture.service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), null).getFirst();
+        var row = fixture.service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), "prod").getFirst();
 
-        assertThat(row.build().state()).isEqualTo(expectedState);
-        assertThat(row.waitingFor()).containsExactlyElementsOf(
-            expectedTables.isEmpty() ? java.util.List.of() : java.util.List.of(expectedTables.split("\\|")));
-    }
-
-    @Test
-    void aWaitOfAnOlderModelRevisionDoesNotCount() {
-        Fixture fixture = new Fixture();
-        var structures = mock(com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.class);
-        var waits = mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
-        fixture.service.useStructureProgress(structures, waits);
-        fixture.selectDefault(null, fixture.workspace(null, java.util.List.of()));
-        UUID structureId = UUID.randomUUID();
-        when(structures.latestStructureBuilds("tenant", fixture.planId, null, java.util.List.of(fixture.modelId))).thenReturn(java.util.Map.of(
-            fixture.modelId, new com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild(structureId, "STRUCTURE_READY", null)));
-        when(waits.waitingAfter("tenant", java.util.List.of(structureId)))
-            .thenReturn(java.util.List.of(fixture.wait(structureId, fixture.modelRevision - 1, "ods_patent_register")));
-
-        var row = fixture.service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), null).getFirst();
-
-        assertThat(row.build().state()).isEqualTo("STRUCTURE_READY");
+        assertThat(row.build().state()).isEqualTo(expectedBuildState);
+        assertThat(row.build().candidateId()).isEqualTo(structureId);
         assertThat(row.waitingFor()).isEmpty();
+        assertThat(ModelCurrentProgressQueryService.workbenchRequest(row).structure()).isEqualTo(expectedStructureState);
+        org.mockito.Mockito.verifyNoInteractions(fixture.candidates, fixture.authoring, fixture.serving, fixture.qualityContexts);
     }
 
     @Test
-    void aSucceededOrRunningDataBuildIsNotReplacedAndStructureReadsAreSkipped() {
+    void aDifferentEnvironmentsBuildCannotMakeTheCurrentEnvironmentReady() {
         Fixture fixture = new Fixture();
         var structures = mock(com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.class);
-        var waits = mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
-        fixture.service.useStructureProgress(structures, waits);
-        fixture.selectDefault(null, fixture.workspace(
-            fixture.currentCandidate("dev", DeliveryStatus.BUILDING, fixture.modelId, fixture.modelRevision, fixture.checksum, null), java.util.List.of()));
+        fixture.service.useStructureProgress(structures);
+        when(structures.latestStructureBuilds("tenant", fixture.planId, "prod", java.util.List.of(fixture.modelId))).thenReturn(java.util.Map.of(
+            fixture.modelId, new com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild(UUID.randomUUID(), "STRUCTURE_READY", null)));
 
         var row = fixture.service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), null).getFirst();
 
-        assertThat(row.build().state()).isEqualTo("RUNNING");
-        org.mockito.Mockito.verifyNoInteractions(structures, waits);
-    }
-
-    @Test
-    void anUnreadableStructureLedgerIsAnExplicitReadFailure() {
-        Fixture fixture = new Fixture();
-        var structures = mock(com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.class);
-        var waits = mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
-        fixture.service.useStructureProgress(structures, waits);
-        fixture.selectDefault(null, fixture.workspace(
-            fixture.currentCandidate("dev", DeliveryStatus.CANCELLED, fixture.modelId, fixture.modelRevision, fixture.checksum, null), java.util.List.of()));
-        when(structures.latestStructureBuilds(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenThrow(new IllegalStateException("db"));
-
-        var row = fixture.service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), null).getFirst();
-
-        assertThat(row.readState()).isEqualTo("FAILED");
-        assertThat(row.reasonCode()).isEqualTo("MODEL_STRUCTURE_PROGRESS_READ_FAILED");
-        assertThat(row.build().state()).isEqualTo("UNKNOWN");
-        assertThat(row.waitingFor()).isEmpty();
+        org.mockito.Mockito.verify(structures).latestStructureBuilds("tenant", fixture.planId, "dev", java.util.List.of(fixture.modelId));
+        assertThat(row.readState()).isEqualTo("OK");
+        assertThat(row.build()).isNull();
+        assertThat(ModelCurrentProgressQueryService.workbenchRequest(row).structure()).isEqualTo("NONE");
     }
 
     @Test
@@ -590,13 +549,6 @@ class ModelDeliveryStatusQueryServiceTest {
             WorkbenchView workspace = mock(WorkbenchView.class);
             when(workspace.candidate()).thenReturn(candidate); when(workspace.allowedActions()).thenReturn(actions); when(workspace.entryEvidence()).thenReturn(java.util.List.of());
             return workspace;
-        }
-
-        com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.Wait wait(UUID structureId, int revision, String waitingFor) {
-            return new com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.Wait(UUID.randomUUID(), "tenant", planId, "dev",
-                modelId, revision, 1, "WITH_MISSING_UPSTREAMS", "actor", structureId,
-                com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.Status.WAITING, null, waitingFor, null, null, 0,
-                Instant.now(), Instant.now());
         }
 
         void selectDefault(String environment, WorkbenchView workspace) {

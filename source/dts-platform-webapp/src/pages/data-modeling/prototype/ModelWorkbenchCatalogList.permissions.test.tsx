@@ -15,7 +15,10 @@ vi.mock("./useModelPlanDepartments", () => ({
 	useModelPlanDepartments: () => new Map(), planDepartmentOptionLabel: () => "测试部门",
 }));
 vi.mock("@/routes/hooks", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/api/modelDeliveryStatusApi", () => ({ getModelWorkbenchSummaries: vi.fn(async () => []) }));
+vi.mock("@/api/modelDeliveryStatusApi", async (original) => ({
+	...await original<typeof import("@/api/modelDeliveryStatusApi")>(),
+	getModelWorkbenchSummaries: vi.fn(async () => []),
+}));
 vi.mock("@/api/modelSpecApi", async (original) => ({
 	...(await original<typeof import("@/api/modelSpecApi")>()),
 	listModelWorkbenchCatalogPage: vi.fn(async () => ({

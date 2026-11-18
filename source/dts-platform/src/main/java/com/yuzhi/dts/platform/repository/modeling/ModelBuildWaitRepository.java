@@ -139,20 +139,6 @@ public class ModelBuildWaitRepository {
         );
     }
 
-    /** The open waits that these structure builds registered. */
-    public List<Wait> waitingAfter(String tenantId, Collection<UUID> structureCandidateIds) {
-        if (structureCandidateIds == null || structureCandidateIds.isEmpty()) return List.of();
-        List<Object> args = new java.util.ArrayList<>();
-        args.add(tenantId);
-        args.addAll(structureCandidateIds);
-        return jdbc.query(
-            "select " + COLUMNS + " from modeling_build_wait where tenant_id=? and status='WAITING' and structure_candidate_id in (" +
-            String.join(",", java.util.Collections.nCopies(structureCandidateIds.size(), "?")) + ")",
-            ModelBuildWaitRepository::map,
-            args.toArray()
-        );
-    }
-
     /** Called inside the trial-start transaction, after taking the plan lock. Cancellation and replacement serialize here. */
     public Optional<Wait> lockWaiting(Group group, UUID id) {
         return jdbc.query(

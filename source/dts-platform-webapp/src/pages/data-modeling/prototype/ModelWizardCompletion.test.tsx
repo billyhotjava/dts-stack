@@ -2,11 +2,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
-import type { ModelDeliveryStatus } from "@/api/modelDeliveryStatusApi";
+import { MemoryRouter, useSearchParams } from "react-router";
+import { normalizeModelWizardStep } from "@/api/modelDeliveryStatusApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelWizardFrame } from "./ModelWizardFrame";
-vi.mock("./ModelPublishDialog", () => ({ ModelPublishDialog: () => <div>构建操作</div> }));
+vi.mock("./ModelPublishDialog", () => ({
+	ModelPublishDialog: ({ canMaintain }: { canMaintain: boolean }) => <button disabled={!canMaintain}>构建操作</button>,
+}));
 vi.mock("./ModelCurrentProgressCard", () => ({ ModelCurrentProgressCard: () => <section data-current-progress /> }));
 let root: Root;
 let container: HTMLDivElement;
@@ -15,79 +17,64 @@ beforeEach(() => {
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
-	back.mockClear();
 });
 afterEach(() => {
 	act(() => root.unmount());
 	container.remove();
 });
-const back = vi.fn();
+
 const model = { id: "model-1", revision: 3, name: "贴源订单" } as ModelSpecView;
-function mount(state: string, step = "verification") {
-	const delivery = {
-		recommendedStep: "verification",
-		environment: "dev",
-		wizard: [],
-		steps: [],
-		modelingResult: { state, matchesCurrentTarget: true, targetRelation: "warehouse.ods.orders" },
-	} as unknown as ModelDeliveryStatus;
-	return act(() =>
+
+function Wizard({ canMaintain }: { canMaintain: boolean }) {
+	const [params] = useSearchParams();
+	return (
+		<ModelWizardFrame
+			model={model}
+			enabled
+			step={normalizeModelWizardStep(params.get("step")) ?? "definition"}
+			refreshKey={0}
+			onRefresh={vi.fn()}
+			canMaintain={canMaintain}
+			commandsBlocked={false}
+		>
+			<div>模型编辑内容</div>
+		</ModelWizardFrame>
+	);
+}
+
+function mount(step = "", canMaintain = false) {
+	act(() =>
 		root.render(
-			<MemoryRouter initialEntries={[`/?modelId=model-1&step=${step}&environment=dev`]}>
-				<ModelWizardFrame
-					model={model}
-					enabled
-					delivery={delivery}
-					loading={false}
-					failure=""
-					onRefresh={vi.fn()}
-					canMaintain={false}
-					onBack={back}
-					dirty={false}
-					commandsBlocked={false}
-					onAssetGuardChange={vi.fn()}
-				>
-					<div>模型字段</div>
-				</ModelWizardFrame>
+			<MemoryRouter initialEntries={[`/?modelSpecId=model-1&step=${step}&environment=dev`]}>
+				<Wizard canMaintain={canMaintain} />
 			</MemoryRouter>,
 		),
 	);
 }
-it("offers exactly three modeling steps and lets a verified model finish even for a reader", () => {
-	mount("SUCCEEDED");
-	expect(container.querySelectorAll("nav button")).toHaveLength(3);
-	expect(container.textContent).not.toContain("建模已完成");
-	expect(container.textContent).toContain("构建操作");
-});
-it("never treats unknown evidence as completion", () => {
-	mount("UNKNOWN");
-	expect(container.textContent).not.toContain("建模已完成");
-	expect(container.textContent).toContain("构建操作");
-});
-it("keeps old delivery links read-only and says the current version is not built", () => {
-	mount("UNKNOWN", "delivery");
-	expect(container.querySelector("h3")?.textContent).toBe("历史交付结果");
-	expect(container.textContent).not.toContain("构建操作");
-	expect(container.textContent).toContain("当前版本尚未完成构建");
-});
-it("keeps the historical delivery link to the data asset catalog", () => {
-	mount("SUCCEEDED", "delivery");
-	const links = Array.from(container.querySelectorAll("a"));
-	expect(links.map((link) => link.textContent)).toEqual(["查看数据资产"]);
-	const url = new URL(links[0]?.getAttribute("href") ?? "", "http://dts.local");
-	expect(url.pathname).toBe("/catalog/search");
-	expect(url.searchParams.get("modelSpecId")).toBe("model-1");
-	expect(url.searchParams.get("focus")).toBeNull();
-	expect(url.searchParams.get("returnTo")).toBe(
-		"/data-modeling/dimensions/workbench?modelSpecId=model-1&step=delivery&environment=dev",
-	);
-});
-it("does not link to other modules before the current version is built", () => {
-	mount("UNKNOWN", "delivery");
-	expect(container.querySelectorAll("a")).toHaveLength(0);
+
+it("opens design by default and offers exactly three steps", () => {
+	mount();
+	const tabs = [...container.querySelectorAll("nav button")];
+	expect(tabs).toHaveLength(3);
+	expect(tabs[0]?.getAttribute("aria-current")).toBe("step");
+	expect(container.textContent).toContain("模型编辑内容");
+	expect(container.querySelector("[data-current-progress]")).toBeNull();
+	act(() => tabs[1]?.click());
+	expect(container.querySelector("nav button[aria-current]")?.textContent).toContain("加工配置");
+	act(() => tabs[2]?.click());
+	expect(container.querySelector("[data-current-progress]")).not.toBeNull();
 });
 
-it("mounts the shared current state in the active build detail", () => {
-	mount("UNKNOWN");
+it.each(["verification", "delivery"])("opens the same build view for %s without granting build permission", (step) => {
+	mount(step);
+	expect(container.querySelector("nav button[aria-current]")?.textContent).toContain("构建");
 	expect(container.querySelector("[data-current-progress]")).not.toBeNull();
+	const operation = [...container.querySelectorAll("button")].find((button) => button.textContent === "构建操作");
+	expect(operation?.disabled).toBe(true);
+});
+
+it("exposes build commands to a maintainer on a legacy deep link", () => {
+	mount("delivery", true);
+	const operation = [...container.querySelectorAll("button")].find((button) => button.textContent === "构建操作");
+	expect(operation?.disabled).toBe(false);
 });

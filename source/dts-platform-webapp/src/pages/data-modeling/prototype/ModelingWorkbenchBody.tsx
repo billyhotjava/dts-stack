@@ -66,11 +66,9 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		removeModels,
 		conceptDraft,
 		returnToList,
-		delivery,
 		setMaterializationRefreshKey,
 		dirty,
 		authoringCodeDirty,
-		setAssetGuard,
 		unsavedChanges,
 		wizardStep,
 		designSection,
@@ -112,7 +110,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		updateField,
 		validationErrors,
 		discardConfirmedRef,
-		assetGuard,
 		replaceDraft,
 		cleanDraftRef,
 		reloadAuthoring,
@@ -129,6 +126,20 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 			count: key === "fields" ? draft.fields.length : key === "upstream" ? draft.dependsOn.length : undefined,
 		}))
 		: [];
+	const authoringActions =
+		selectedModel &&
+		authoringContext?.model.id === selectedModel.id &&
+		authoringContext.model.revision === selectedModel.revision &&
+		authoringContext.model.checksum === selectedModel.checksum
+			? authoringContext.allowedActions
+			: null;
+	const authoringReadOnly =
+		authoringActions != null &&
+		!authoringActions.some((action) =>
+			wizardStep === "definition"
+				? action === "EDIT_MODEL" || action === "FORK_DRAFT"
+				: action === "EDIT_IMPLEMENTATION" || action === "SAVE" || action === "VALIDATE" || action === "COMMIT",
+		);
 	const auxiliaryActions=draft ? <div className="dmx-workbench-utilities" aria-label="模型辅助操作">
             <ModelReferenceMaintenanceButton/>
             {draft&&isModelSpecDraft(draft)?<ModelMetadataActions portalDialogs={compactHeader} model={selectedModel} canExport={selectedAccess?.canEdit===true}
@@ -216,14 +227,10 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 							compact={tabManaged && !historical}
 							model={selectedModel}
 							enabled={!conceptDraft && !historical}
-							delivery={delivery.data}
-							loading={delivery.loading}
-							failure={delivery.failure}
+							step={wizardStep}
+							refreshKey={materializationRefreshKey}
 							onRefresh={() => setMaterializationRefreshKey((value) => value + 1)}
 							canMaintain={canMaintain}
-							onBack={returnToList}
-							dirty={dirty || authoringCodeDirty}
-							onAssetGuardChange={setAssetGuard}
 							commandsBlocked={unsavedChanges}
 							designSections={designSections}
 							activeSection={designSection}
@@ -338,12 +345,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 									}}
 									onUpdateField={updateField}
 									onValidateAuthoring={() => void validateAuthoring("VISUAL")}
-									readOnly={
-										editorAccess.readOnly ||
-										Boolean(
-											selectedModel && delivery.data?.wizard.find((page) => page.key === wizardStep)?.canEdit === false,
-										)
-									}
+									readOnly={editorAccess.readOnly || authoringReadOnly}
 									saving={saving}
 									selectedModel={selectedModel}
 									validationErrors={validationErrors}
@@ -369,10 +371,9 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					savingRef={savingRef}
 					discardConfirmedRef={discardConfirmedRef}
 					onSave={() =>
-						assetGuard?.dirty ? assetGuard.save() : requestedView === "code" ? saveAuthoring("CODE") : save(false)
+						requestedView === "code" ? saveAuthoring("CODE") : save(false)
 					}
 					onDiscard={() => {
-						assetGuard?.discard();
 						replaceDraft(cleanDraftRef.current);
 						void reloadAuthoring();
 					}}

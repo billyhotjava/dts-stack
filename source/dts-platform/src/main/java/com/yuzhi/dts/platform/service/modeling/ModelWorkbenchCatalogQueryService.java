@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelWorkbenchCatalogRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelPublishedReleaseReadRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelWorkbenchCatalogContract.CatalogPage;
 import com.yuzhi.dts.platform.service.modeling.ModelWorkbenchCatalogContract.CatalogQuery;
 import java.util.Locale;
@@ -73,7 +74,7 @@ public class ModelWorkbenchCatalogQueryService {
         var matches = new java.util.ArrayList<ModelWorkbenchCatalogContract.CatalogEntry>();
         var actor = actors.currentActor();
         for (int page = 0; ; page++) {
-            var window = repository.page(tenant, domains, new CatalogQuery(page, MAX_SIZE, request.query(),
+            var window = repository.page(tenant, domains, new CatalogQuery(page, ModelPublishedReleaseReadRepository.MAX_MODELS, request.query(),
                 request.planId(), request.domainId(), request.objectType(), request.layer(), null));
             if (window.totalElements() > MAX_STATUS_MODELS) throw new ModelSpecException(
                 "MODEL_PROGRESS_FILTER_WINDOW_TOO_LARGE", "按当前状态筛选最多支持 500 个模型，请先选择所属部门、数据域或搜索模型",

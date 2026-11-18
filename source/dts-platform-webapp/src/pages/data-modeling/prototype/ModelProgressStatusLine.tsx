@@ -1,9 +1,10 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { modelCurrentProgressLabel } from "@/api/modelCurrentProgress";
 import { getReleaseProgress, type ReleaseProgressModel } from "@/api/modelReleaseProgressApi";
 import { checkModels, type ModelCheckResult } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelCheckSummary } from "./ModelCheckSummary";
-import { DATA_LABELS, progressRefreshDelay } from "./ModelReleaseProgressDialog";
+import { progressRefreshDelay } from "./ModelReleaseProgressDialog";
 import { Button } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -19,21 +20,15 @@ type CheckState =
 const blockingCount = (check: ModelCheckResult) =>
 	[...check.general, ...check.models.flatMap((model) => model.issues)].filter((issue) => issue.blocking).length;
 
-/** What the model's row says, in one short phrase; null while nothing is built for this revision, when the check decides. */
+/** The current state owns the wording. The structure check can also report findings before the first build. */
 export function progressPhrase(row: ReleaseProgressModel | null): string | null {
-	if (!row) return null;
-	if (row.data !== "NONE") return DATA_LABELS[row.data];
-	if (row.structure === "BUILDING") return "建表中";
-	if (row.structure === "FAILED") return "建表失败";
-	if (row.structure === "READY") return "表结构已创建，尚未运行";
-	return null;
+	if (!row?.progress) return null;
+	const progress = row.progress;
+	if (row.structure === "NONE" &&
+		["MODEL_BUILD_REQUIRED", "MODEL_STRUCTURE_REQUIRED"].includes(progress.reasonCode)) return null;
+	return modelCurrentProgressLabel(progress.state) + " · " + progress.message;
 }
 
-/**
- * The toolbar line "r3 · 试算中": where the model stands between saving and publishing. The check runs by itself
- * after the processing is submitted (its revision went up while the page was open) or when asked; opening the editor only reads the
- * progress, which is cheap. Mount it with the model id as key, so another model starts from a clean line.
- */
 export function ModelProgressStatusLine({
 	model,
 	dirty,
@@ -137,7 +132,7 @@ export function ModelProgressStatusLine({
 
 	const phrase = progressPhrase(row);
 	const openRelease = (text: string) => (
-		<Button onClick={onOpenRelease} title="打开构建与发布" type="link">
+		<Button onClick={onOpenRelease} title="打开构建" type="link">
 			{prefix} · {text}
 		</Button>
 	);
