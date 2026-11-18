@@ -63,8 +63,8 @@ const consumptionEntries = [
 	},
 	{
 		title: "数据产品",
-		desc: "面向固定消费场景管理版本、说明、关联数据集和服务等级。",
-		route: "/services/products",
+		desc: "把资产和核心指标组合成数据产品，发布后查看对外接口和调用情况。",
+		route: "/catalog/data-products",
 		action: "查看数据产品",
 		stage: "CONSUMABLE" as GoldenChainStage,
 	},

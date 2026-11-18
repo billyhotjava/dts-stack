@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261118-01-retire-data-push-menu" author="xiezm" dbms="postgresql">
+        <preConditions onFail="HALT" onError="HALT">
+            <tableExists tableName="portal_menu"/>
+            <columnExists tableName="portal_menu" columnName="name"/>
+            <columnExists tableName="portal_menu" columnName="metadata"/>
+            <columnExists tableName="portal_menu" columnName="deleted"/>
+            <columnExists tableName="portal_menu" columnName="last_modified_by"/>
+            <columnExists tableName="portal_menu" columnName="last_modified_date"/>
+        </preConditions>
+        <comment>
+            Retire the "数据推送" entry (/services/products). It was a prototype without any push logic; data
+            products live under 数据资产 → 数据产品 (/catalog/data-products) and external access goes through
+            共享交换 external apps. Role bindings stay recoverable through the rollback.
+        </comment>
+        <sql splitStatements="false"><![CDATA[
+            UPDATE portal_menu
+               SET deleted = TRUE,
+                   last_modified_by = '20261118-retire-data-push-menu',
+                   last_modified_date = now()
+             WHERE deleted = FALSE
+               AND (
+                    name = 'sys.nav.portal.serviceOutbound'
+                    OR COALESCE(metadata, '') ~ '"titleKey"[[:space:]]*:[[:space:]]*"sys.nav.portal.serviceOutbound"'
+                    OR COALESCE(metadata, '') ~ '"externalLink"[[:space:]]*:[[:space:]]*"/services/products"'
+               );
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                UPDATE portal_menu
+                   SET deleted = FALSE,
+                       last_modified_by = '20261118-retire-data-push-menu-rollback',
+                       last_modified_date = now()
+                 WHERE deleted = TRUE
+                   AND last_modified_by = '20261118-retire-data-push-menu';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

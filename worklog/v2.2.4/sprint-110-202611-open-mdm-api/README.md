@@ -118,7 +118,7 @@
 | [F4](features/F4-主数据对外接口/README.md) | 主数据快照与对外接口 | 3 | P0 | IN_PROGRESS |
 | [F5](features/F5-联调验收与文档定稿/README.md) | 联调验收与文档定稿 | 2 | P0 | IN_PROGRESS |
 | [F6](features/F6-对外接口合并为一套/README.md) | 对外接口合并为一套（原 Sprint111） | 8 | P0 | IN_PROGRESS（本机完成，84.99 未构建） |
-| [F7](features/F7-数据产品重构/README.md) | 数据产品重构 | 6 | P1 | IN_PROGRESS（T01～T05 本机完成，T06 待定） |
+| [F7](features/F7-数据产品重构/README.md) | 数据产品重构 | 6 | P1 | IN_PROGRESS（T01～T06 本机完成，84.99 未构建） |
 
 **依赖顺序**：F1 与 F2 可并行 → F3/T01-T03 → F4 → F3/T04（界面）→ F5；F6 依赖 F3；F7 的“对外接口”页签依赖 F6。
 
@@ -135,7 +135,7 @@
 | 审计不丢 | F3 | F3/T03 | `it/` IT-07 |
 | PG-112 / S10DC-358 实际数据交换联调 | F5 | F5/T02 | `it/` |
 | 数据 API 与主数据共用外部应用接入（用户 2026-11-17） | F6 | F6/T01～T07 | F6 README §本机验证 |
-| 数据产品去原型化（用户 2026-11-18） | F7 | F7/T01～T05 | F7 README §本机验证 |
+| 数据产品去原型化（用户 2026-11-18） | F7 | F7/T01～T06 | F7 README §本机验证 |
 
 ## 完成标准
 

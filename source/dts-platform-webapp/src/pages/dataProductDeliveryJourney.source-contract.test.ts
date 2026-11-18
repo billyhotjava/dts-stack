@@ -7,7 +7,6 @@ const OPS = read("./ops/OpsInstancesPage.tsx");
 const BACKFILL = read("./ops/OpsBackfillPage.tsx");
 const AUDIT = read("./ops/AuditEvidencePage.tsx");
 const API = read("./services/ApiServicesPage.tsx");
-const PRODUCT = read("./services/DataProductsPage.tsx");
 
 test("operations pages preserve journey context", () => {
 	for (const source of [OPS, BACKFILL, AUDIT]) {
@@ -20,11 +19,7 @@ test("operations pages preserve journey context", () => {
 });
 
 test("service pages accept model context and expose customer consumption targets", () => {
-	for (const source of [API, PRODUCT]) {
-		assert.match(source, /JourneyContextBar/);
-		assert.match(source, /modelId|datasetId/);
-	}
+	assert.match(API, /JourneyContextBar/);
+	assert.match(API, /modelId|datasetId/);
 	assert.match(API, /新建 API/);
-	assert.match(PRODUCT, /数据产品/);
-	assert.match(PRODUCT, /datasets/);
 });

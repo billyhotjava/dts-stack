@@ -113,7 +113,6 @@ const PATH_COMPONENT_OVERRIDES: Record<string, string> = {
 	"/security/data-security": "/pages/security/data-security",
 	"/security/dataset-access-approval": "/pages/security/DatasetAccessApprovalPage",
 	"/services/apis": "/pages/services/ApiServicesPage",
-	"/services/products": "/pages/services/DataProductsPage",
 	"/services/tokens": "/pages/services/TokensPage",
 	"/modeling/dbt-files": "/pages/data-modeling/LegacyDataModelingRedirect",
 	"/modeling/plans": "/pages/data-modeling/LegacyDataModelingRedirect",

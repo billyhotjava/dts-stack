@@ -592,14 +592,6 @@
               "externalLink": "/catalog/data-products"
             },
             {
-              "key": "outbound",
-              "path": "outbound",
-              "icon": "solar:forward-bold-duotone",
-              "titleKey": "sys.nav.portal.serviceOutbound",
-              "title": "数据推送",
-              "externalLink": "/services/products"
-            },
-            {
               "key": "exchange",
               "path": "exchange",
               "icon": "solar:folder-open-bold-duotone",

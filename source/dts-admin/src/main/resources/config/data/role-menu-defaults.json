@@ -402,12 +402,6 @@
     "requiredRoles": []
   },
   {
-    "code": "sys.nav.portal.serviceOutbound",
-    "title": "数据推送",
-    "route": "/services/products",
-    "requiredRoles": []
-  },
-  {
     "code": "sys.nav.portal.serviceExchange",
     "title": "共享交换",
     "route": "/services/tokens",

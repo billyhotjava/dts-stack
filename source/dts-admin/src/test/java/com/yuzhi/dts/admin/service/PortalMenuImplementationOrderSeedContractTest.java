@@ -19,6 +19,18 @@ import org.springframework.core.io.ClassPathResource;
 class PortalMenuImplementationOrderSeedContractTest {
 
     private static final String SEED = "config/data/portal-menu-seed.json";
+    private static final String DATA_PRODUCTS_ENTRY_END = "\"externalLink\": \"/catalog/data-products\"\n            },\n";
+    private static final String RETIRED_DATA_PUSH_ENTRY =
+        """
+                    {
+                      "key": "outbound",
+                      "path": "outbound",
+                      "icon": "solar:forward-bold-duotone",
+                      "titleKey": "sys.nav.portal.serviceOutbound",
+                      "title": "数据推送",
+                      "externalLink": "/services/products"
+                    },
+        """;
     private static final String CHANGELOG =
         "config/liquibase/changelog/20260916_03_portal_menu_implementation_order.xml";
 
@@ -88,10 +100,12 @@ class PortalMenuImplementationOrderSeedContractTest {
 
         assertThat(matcher.find()).isTrue();
         // The published order migration keeps its original checksum. Reconstruct its seed bytes by
-        // reversing the later S10DC-199 label-only change; all other seed changes still fail this contract.
+        // reversing the later S10DC-199 label-only change and the 20261118 data push entry removal;
+        // all other seed changes still fail this contract.
         String historicalSeed = new ClassPathResource(SEED)
             .getContentAsString(StandardCharsets.UTF_8)
-            .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"");
+            .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"")
+            .replace(DATA_PRODUCTS_ENTRY_END, DATA_PRODUCTS_ENTRY_END + RETIRED_DATA_PUSH_ENTRY);
         assertThat(matcher.group(1))
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));
     }

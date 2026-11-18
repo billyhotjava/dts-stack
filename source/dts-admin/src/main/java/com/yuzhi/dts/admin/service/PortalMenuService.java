@@ -116,7 +116,6 @@ public class PortalMenuService {
         Map.entry("ops.backfill", "/pages/ops/OpsBackfillPage"),
         Map.entry("services.api", "/pages/services/ApiServicesPage"),
         Map.entry("services.consumption", "/pages/workbench/DataManagementWorkbenchPage"),
-        Map.entry("services.outbound", "/pages/services/DataProductsPage"),
         Map.entry("services.exchange", "/pages/services/TokensPage"),
         Map.entry("visual-analytics.reports", "/pages/visualization/ReportsPage")
     );

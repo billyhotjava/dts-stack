@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const API_SOURCE = readFileSync(new URL("./ApiServicesPage.tsx", import.meta.url), "utf8");
-const PRODUCTS_SOURCE = readFileSync(new URL("./DataProductsPage.tsx", import.meta.url), "utf8");
+const DYNAMIC_RESOLVER = readFileSync(
+	new URL("../../routes/sections/dashboard/dynamic-resolver.tsx", import.meta.url),
+	"utf8",
+);
+const MENU_SEED = readFileSync(
+	new URL("../../../../dts-admin/src/main/resources/config/data/portal-menu-seed.json", import.meta.url),
+	"utf8",
+);
 const TOKENS_SOURCE = readFileSync(new URL("./TokensPage.tsx", import.meta.url), "utf8");
 
 test("Sprint-111 API service page publishes data APIs and previews real rows", () => {
@@ -19,11 +26,11 @@ test("Sprint-111 API service page publishes data APIs and previews real rows", (
 	}
 });
 
-test("Sprint-45 service data product page uses unified data product lifecycle wording", () => {
-	for (const action of ["新建数据产品", "查看来源资产", "配置消费方式", "发布", "下线"]) {
-		assert.match(PRODUCTS_SOURCE, new RegExp(action));
-	}
-	assert.doesNotMatch(PRODUCTS_SOURCE, /新增数据产品/);
+test("the data push prototype is retired; data products live only under the asset catalog", () => {
+	assert.equal(existsSync(new URL("./DataProductsPage.tsx", import.meta.url)), false);
+	assert.doesNotMatch(DYNAMIC_RESOLVER, /"\/services\/products"/);
+	assert.doesNotMatch(MENU_SEED, /serviceOutbound|"\/services\/products"/);
+	assert.match(MENU_SEED, /"externalLink": "\/catalog\/data-products"/);
 });
 
 test("Sprint-111 sharing page only manages external applications (no personal tokens)", () => {

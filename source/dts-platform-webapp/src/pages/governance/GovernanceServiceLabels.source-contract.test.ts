@@ -20,13 +20,13 @@ describe("data governance and service customer-facing labels", () => {
 
 	it("localizes service status and classification without changing request values", () => {
 		const apis = source("src/pages/services/ApiServicesPage.tsx");
-		const products = source("src/pages/services/DataProductsPage.tsx");
+		const products = source("src/pages/catalog/data-products/labels.tsx");
 		const links = source("src/pages/services/BiLinksPage.tsx");
 
 		expect(apis).toContain('{ label: "公开", value: "PUBLIC" }');
 		expect(apis).toContain("classificationLabel(v)");
-		expect(products).toContain('{ label: "已发布", value: "PUBLISHED" }');
-		expect(products).toContain("statusLabel(v");
+		expect(products).toContain('PUBLISHED: { label: "已发布"');
+		expect(products).toContain("classificationLabel(value)");
 		expect(links).toContain("reportTypeLabel(value)");
 		expect(links).toContain('statusLabel(value || "PENDING")');
 	});
