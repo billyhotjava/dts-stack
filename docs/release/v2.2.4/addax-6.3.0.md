@@ -22,6 +22,6 @@ ADDAX_RUNNER_JAR=/path/to/addax-env-runner.jar python3 tests/test_addax_postgres
 
 ## 正式构建与回滚边界
 
-在已同步且干净的 ARM64 工作区运行 `builds/offline-deps.sh import /path/to/addax-6.3.0.tar.gz`、`builds/offline-deps.sh verify dts-addax`。随后设置 `DTS_BUILD_EXPECTED_SHA` 为本次已推送完整 SHA，执行 `builds/dts-build.sh --legacy --image dts-addax`。使用构建清单核对 tag、源码 SHA、镜像 ID、镜像归档校验和，再运行 `tests/verify_offline_runtime_images.sh --addax dts-addax:6.3.0`。
+在已同步且干净的 ARM64 工作区运行 `builds/offline-deps.sh import /path/to/addax-6.3.0.tar.gz`、`builds/offline-deps.sh verify dts-addax`。随后设置 `DTS_BUILD_EXPECTED_SHA` 为本次已推送完整 SHA，执行 `builds/dts-build.sh --legacy --image dts-addax`。使用构建清单核对 tag、源码 SHA、镜像 ID、镜像归档校验和，再运行 `bash tests/verify_offline_runtime_images.sh --airflow '' --dbt '' --addax dts-addax:6.3.0`，只验证本次构建的 Addax。
 
 构建和隔离验证不改部署目录。正式切换另行确认；保留原交付配置、6.0.8 镜像及 ID。若需回滚，恢复原配置和对应镜像，勿覆盖旧标签。
