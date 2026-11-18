@@ -38,6 +38,7 @@ public class OdsRebuildNativeExecutor {
             long newObjectId,
             String backup,
             String fingerprint,
+            String ingestionFingerprint,
             Snapshot snapshot,
             Snapshot copied) {}
 
@@ -349,6 +350,7 @@ from pg_class c where c.oid=?::oid
                 actual.structure().objectId(),
                 backup(op),
                 actual.fingerprint(),
+                actual.ingestionFingerprint(),
                 plan.snapshot(),
                 copied);
     }

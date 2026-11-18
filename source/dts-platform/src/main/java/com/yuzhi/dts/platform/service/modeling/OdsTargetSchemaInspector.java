@@ -38,7 +38,12 @@ public class OdsTargetSchemaInspector {
             String fingerprint,
             Instant inspectedAt,
             OdsSchemaDiff.Table structure,
-            java.util.UUID dataSourceId) {
+            java.util.UUID dataSourceId,
+            String ingestionFingerprint) {
+        public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
+            OdsSchemaDiff.Table structure, java.util.UUID dataSourceId) {
+            this(database, schema, table, fingerprint, inspectedAt, structure, dataSourceId, fingerprint);
+        }
         public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
             OdsSchemaDiff.Table structure) {
             this(database, schema, table, fingerprint, inspectedAt, structure, null);
@@ -320,7 +325,7 @@ select c.relname, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod) as p
                                 objectIds.get(name),
                                 columns.getOrDefault(name, List.of()),
                                 dependencies.getOrDefault(name, List.of()));
-                String canonical =
+                String targetPrefix =
                         target.dataSourceId()
                                 + "|"
                                 + target.credentialVersionRef()
@@ -330,18 +335,26 @@ select c.relname, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod) as p
                                 + target.schema()
                                 + "|"
                                 + name
-                                + "|"
-                                + table;
+                                + "|";
+                String fingerprint = hash(targetPrefix + table);
+                // Dependent views matter for reviewed DDL. They do not change writes to the base table.
+                var writeDependencies = table.dependencies().stream()
+                        .filter(d -> !(d.startsWith("VIEW:") || d.startsWith("VIEW_IN_USE:") || d.startsWith("MATERIALIZED_VIEW:")))
+                        .toList();
+                String ingestionFingerprint = writeDependencies.size() == table.dependencies().size()
+                        ? fingerprint
+                        : hash(targetPrefix + new OdsSchemaDiff.Table(table.exists(), table.kind(), table.objectId(),
+                                table.columns(), writeDependencies));
                 result.put(
                         name,
                         new Observation(
                                 target.database(),
                                 target.schema(),
                                 name,
-                                hash(canonical),
+                                fingerprint,
                                 inspectedAt,
                                 table,
-                                target.dataSourceId()));
+                                target.dataSourceId(), ingestionFingerprint));
             }
             return Map.copyOf(result);
         } finally {

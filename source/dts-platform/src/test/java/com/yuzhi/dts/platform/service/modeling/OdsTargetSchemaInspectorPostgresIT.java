@@ -70,6 +70,42 @@ class OdsTargetSchemaInspectorPostgresIT {
             assertThat(r.next()).isFalse();
         }
     }
+    @Test void downstreamViewsDoNotInvalidateAnIngestionBindingButChangesToTheTableDo() throws Exception {
+        var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        var f = new ModelIngestionTargetDeploymentTest.Fixture();
+        when(f.registration.objectId()).thenReturn(before.structure().objectId());
+        // Existing pre-dbt registration used the full fingerprint.
+        when(f.registration.fingerprint()).thenReturn(before.fingerprint());
+        when(f.schemas.inspect(List.of("orders"))).thenReturn(Map.of("orders", before));
+        var binding = f.service.resolveForUser("tenant", "writer", f.id, "dev");
+
+        sql("create view " + schema + ".stg_probe as select name from " + schema + ".ods_probe");
+        var withView = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        assertThat(withView.fingerprint()).isNotEqualTo(before.fingerprint());
+        assertThat(withView.ingestionFingerprint()).isEqualTo(before.fingerprint());
+        when(f.schemas.inspect(List.of("orders"))).thenReturn(Map.of("orders", withView));
+        assertThat(f.service.resolveForUser("tenant", "writer", f.id, "dev")).isEqualTo(binding);
+        assertThat(f.service.validateForExecution("tenant", binding)).isEqualTo(binding);
+        assertThatThrownBy(() -> inspector.migrate("ods_probe", expected(), before.fingerprint()))
+            .hasMessageContaining("ODS_SCHEMA_PREVIEW_STALE");
+
+        // Both a legacy registration with the view and a new write baseline work.
+        when(f.registration.fingerprint()).thenReturn(withView.fingerprint());
+        assertThat(f.service.validateForExecution("tenant", binding)).isEqualTo(binding);
+        when(f.registration.fingerprint()).thenReturn(withView.ingestionFingerprint());
+        sql("drop view " + schema + ".stg_probe");
+        var withoutView = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        when(f.schemas.inspect(List.of("orders"))).thenReturn(Map.of("orders", withoutView));
+        assertThat(f.service.validateForExecution("tenant", binding)).isEqualTo(binding);
+
+        sql("alter table " + schema + ".ods_probe alter column name set default 'external'");
+        var changed = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        when(f.schemas.inspect(List.of("orders"))).thenReturn(Map.of("orders", changed));
+        assertThatThrownBy(() -> f.service.validateForExecution("tenant", binding))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_STALE"));
+    }
+
     @Test void newCheckConstraintChangesFingerprintEvenWithAnExistingView() throws Exception {
         sql("create view " + schema + ".consumer as select id from " + schema + ".ods_probe");
         var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");
@@ -78,6 +114,7 @@ class OdsTargetSchemaInspectorPostgresIT {
         assertThat(after.structure().objectId()).isEqualTo(before.structure().objectId());
         assertThat(after.structure().columns()).isEqualTo(before.structure().columns());
         assertThat(after.fingerprint()).isNotEqualTo(before.fingerprint());
+        assertThat(after.ingestionFingerprint()).isNotEqualTo(before.ingestionFingerprint());
     }
     @Test void approvedMigrationPreservesObjectIdRowsKeysAndNullHistoricalValues() throws Exception {
         var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");

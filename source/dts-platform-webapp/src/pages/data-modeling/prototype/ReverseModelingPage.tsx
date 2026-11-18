@@ -2,7 +2,7 @@ import { batchDomainModelIds, clearImportDomainProcesses } from "./ReverseImport
 import { GenerateStep } from "./ReverseImportGenerateStep";
 import { CompleteStep } from "./ReverseImportCompleteStep";
 import { Check, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
 	applyModelSpecImport,
@@ -25,10 +25,8 @@ import {
 	retryModelSpecImport,
 } from "@/api/modelSpecImportApi";
 import {
-	listModelingImportContexts,
 	loadModelingImportContext,
 	type ModelingImportContext,
-	type ModelingImportContextHeader,
 } from "@/api/services/modelingImportContextService";
 import { dataModelingPath } from "../navigation";
 import type { DataModelingRoute } from "../types";
@@ -47,7 +45,7 @@ import {
 } from "./services/modelImportUiState";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { isInspectionCandidateSelectable } from "./services/reverseModelingInspection";
-import { EMPTY_PLAN_CONTEXT, ReverseModelingPlanInitializer } from "./ReverseModelingPlanInitializer";
+import { useReverseImportDepartment } from "./useReverseImportDepartment";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
@@ -88,7 +86,9 @@ import { canUndoImportItem } from "./services/importResultPresentation";
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
 type Failure = { kind: "permission" | "request"; message: string };
-type PlanContext = ModelingImportContext;
+const EMPTY_PLAN_CONTEXT: ModelingImportContext = {
+	domains: [], sources: [], businessProcesses: [], dataMarts: [], subjectDomains: [],
+};
 
 export function ReverseModelingPage({ route: _route }: { route: DataModelingRoute }) {
 	const canMaintain = useDataModelingMenuGrant();
@@ -97,13 +97,14 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const restoredRunId = searchParams.get("importRunId") || "";
 	const followedJobId = searchParams.get("importPreviewJobId") || "";
 	const advancedIntent = searchParams.get("intent") === "advanced";
-	const requestEpoch = useRef(0);
 	const restoredRunRef = useRef("");
 	const [started, setStarted] = useState(false);
 	const [step, setStep] = useState(0);
-	const [plans, setPlans] = useState<ModelingImportContextHeader[]>([]);
-	const [planId, setPlanId] = useState("");
-	const [planContext, setPlanContext] = useState<PlanContext>(EMPTY_PLAN_CONTEXT);
+	const department = useReverseImportDepartment();
+	const { plans, loading } = department;
+	const [inspectionPlanId, setInspectionPlanId] = useState("");
+	const planId = inspectionPlanId || plans[0]?.id || "";
+	const [planContext, setPlanContext] = useState<ModelingImportContext>(EMPTY_PLAN_CONTEXT);
 	const [archive, setArchive] = useState<File | null>(null);
 	const [inspection, setInspection] = useState<DbtArchiveInspection | null>(null);
 	const [preview, setPreview] = useState<ModelSpecImportPreview | null>(null);
@@ -120,7 +121,6 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const [conflictResolutions, setConflictResolutions] = useState<Record<string, ModelSpecImportConflictResolution>>({});
 	const [fieldResolutions, setFieldResolutions] = useState<FieldResolutions>({});
 	const fieldChoicesDirty = fieldResolutionsChanged(preview, fieldResolutions);
-	const [loading, setLoading] = useState(true);
 	const [busy, setBusy] = useState<"inspect" | "preview" | "apply" | "refresh" | "retry" | "undo" | "recovery" | "">(
 		"",
 	);
@@ -131,32 +131,6 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const [activePreviewJobs, setActivePreviewJobs] = useState<ModelSpecImportPreviewJob[]>([]);
 	const previewStopped = useRef(false);
 	const followedJobRef = useRef("");
-
-	const loadPlans = useCallback(async () => {
-		const epoch = ++requestEpoch.current;
-		setLoading(true);
-		setFailure(null);
-		try {
-			const next = await listModelingImportContexts();
-			if (requestEpoch.current !== epoch) return;
-			setPlans(next);
-			setPlanId((current) => (next.some((plan) => plan.id === current) ? current : next[0]?.id || ""));
-		} catch (error) {
-			if (requestEpoch.current !== epoch) return;
-			setPlans([]);
-			setPlanId("");
-			setFailure(normalizeModelingRequestFailure(error, "模型导入环境读取失败。"));
-		} finally {
-			if (requestEpoch.current === epoch) setLoading(false);
-		}
-	}, []);
-
-	useEffect(() => {
-		void loadPlans();
-		return () => {
-			requestEpoch.current += 1;
-		};
-	}, [loadPlans]);
 
 	useEffect(() => {
 		if (!restoredRunId || restoredRunRef.current === restoredRunId) return;
@@ -201,17 +175,18 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 			setPlanContext(EMPTY_PLAN_CONTEXT);
 			return;
 		}
-		const epoch = ++requestEpoch.current;
+		let active = true;
 		void loadModelingImportContext(planId)
 			.then((context) => {
-				if (requestEpoch.current !== epoch) return;
+				if (!active) return;
 				setPlanContext(context);
 			})
 			.catch((error) => {
-				if (requestEpoch.current !== epoch) return;
+				if (!active) return;
 				setPlanContext(EMPTY_PLAN_CONTEXT);
 				setFailure(normalizeModelingRequestFailure(error, "数据域或来源基线读取失败。"));
 			});
+		return () => { active = false; };
 	}, [inspection, planId]);
 
 	const packageDomains = useMemo(
@@ -311,8 +286,8 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const canForwardUndo = undoTargets.length > 0 && Object.keys(undoPins).length === undoTargets.length;
 
 	const reset = () => {
-		requestEpoch.current += 1;
 		setStarted(false);
+		setInspectionPlanId("");
 		setStep(0);
 		setArchive(null);
 		setInspection(null);
@@ -339,18 +314,10 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 		setSearchParams(next, { replace: true });
 	};
 
-	const planInitializer = (
-		<ReverseModelingPlanInitializer
-			onInitialized={async (id) => {
-				setPlanId(id);
-				await loadPlans();
-			}}
-			onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
-		/>
-	);
 	const inspectionJobs = useReverseImportInspection({
-        planId,
-        onBegin: (targetPlanId) => { setStarted(true); setPlanId(targetPlanId); setFailure(null); setStep(0); },
+		departmentCode: canMaintain && department.access?.canModel ? department.code : "",
+		preparePlan: department.preparePlan,
+        onBegin: (targetPlanId) => { setStarted(true); setInspectionPlanId(targetPlanId); setFailure(null); setStep(0); },
         onBusy: (active) => setBusy(active ? "inspect" : ""),
         onError: (error) => setFailure(normalizeModelingRequestFailure(error, "dbt ZIP 检查失败。")),
         onComplete: (next) => {
@@ -361,7 +328,7 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
             setPreview(null); setResult(null); setStep(1);
         },
     });
-    const inspectArchive = () => { if (archive && canMaintain && planId) void inspectionJobs.start(archive); };
+    const inspectArchive = () => { if (archive && canMaintain && department.ready && !busy) void inspectionJobs.start(archive); };
 
 	const createPreview = async () => {
 		const fromRun = Boolean(preview) && (step === 2 || !inspection);
@@ -566,7 +533,7 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 					>
 						快速开始
 					</Button>
-					{!canMaintain ? <p className="dmx-capability-note">当前账号只有查看权限，不能发起 dbt 包导入。</p> : null}
+					{!canMaintain ? <p className="dmx-capability-note">{department.message || "当前账号只有查看权限，不能发起 dbt 包导入。"}</p> : null}
 				</section>
 			) : (
 				<section className="dmx-reverse-wizard">
@@ -617,8 +584,33 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 						{step === 0 ? (
 							<>
 								<StrategyStep archive={archive} onArchive={setArchive} />
-								{/* Background inspection is bound to a plan; an empty environment creates the public layer here. */}
-								{!loading && !plans.length ? planInitializer : null}
+								<div className="dmx-reverse-plan-init">
+									{department.access?.canModel && department.access.canSelectDepartment ? (
+										<>
+											<label htmlFor="reverse-import-department">模型所属部门</label>
+											<select id="reverse-import-department" value={department.code} disabled={Boolean(busy)}
+												onChange={(event) => {
+													department.select(event.target.value);
+													setInspectionPlanId("");
+													setInspection(null);
+													setFailure(null);
+												}}>
+												<option value="">请选择模型所属部门</option>
+												{department.access.departments.map((item) => (
+													<option key={item.code} value={item.code}>{item.name}</option>
+												))}
+											</select>
+										</>
+									) : department.code && department.access?.canModel ? <span>模型所属部门：{department.name}</span> : null}
+									{department.message ? <small role="status">{department.message}</small> : null}
+									{!plans.length && !loading ? (
+										<div className="dmx-reverse-plan-init-actions">
+											<Button onClick={() => navigate(dataModelingPath("dimensions", "workbench"))} type="link">
+												前往模型工作台
+											</Button>
+										</div>
+									) : null}
+								</div>
 								<ReverseImportOfflineKit canMaintain={canMaintain} initialPlanId={planId} plans={plans} />
 							</>
 						) : step === 1 && inspection ? (
@@ -637,7 +629,6 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 								planId={planId}
 								plans={plans}
 								plansLoading={loading}
-								planInitializer={planInitializer}
 								selected={selected}
 								renameMappings={renameMappings}
 								semanticOverrides={keyedOverrides}
@@ -790,7 +781,7 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 						) : null}
 						{step === 0 ? (
 							<Button
-								disabled={!canMaintain || !archive || !planId || Boolean(busy)}
+								disabled={!canMaintain || !archive || !department.ready || Boolean(busy)}
 								primary
 								onClick={() => void inspectArchive()}
 							>

@@ -216,7 +216,7 @@ public class OdsPreparationExecutor {
                 plan.schemaName(),
                 plan.tableName(),
                 result.structure().objectId(),
-                result.fingerprint(),
+                result.ingestionFingerprint(),
                 "CANDIDATE_PREPARATION",
                 plan.dataState())) throw fail("ODS_TARGET_ALREADY_OWNED");
         registry.complete(approvalId, result.fingerprint());

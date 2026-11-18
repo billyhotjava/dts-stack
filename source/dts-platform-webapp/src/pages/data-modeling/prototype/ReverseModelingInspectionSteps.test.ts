@@ -82,7 +82,7 @@ describe("reverse modeling preview readiness", () => {
 				domainMappings: {},
 				semanticOverrides: {},
 			}),
-		).toEqual(["请先建立当前部门公共层", "dim_risk_level_v2：请确认发布密级"]);
+		).toEqual(["请返回上一步确认模型所属部门", "dim_risk_level_v2：请确认发布密级"]);
 	});
 
 	it.each(["FACT", "APPLICATION"])("lets a %s draft proceed before its business planning is completed", (modelType) => {
@@ -149,9 +149,9 @@ describe("reverse modeling readiness summary", () => {
 	it("lists each reason once for a large package and keeps short lists as they are", () => {
 		const models = ["a", "b", "c", "d", "e"].map((name) => `${name}：请确认发布密级`);
 		expect(
-			summarizeReadinessIssues(["请先建立当前部门公共层", ...models, "来源 crm.users：匹配到多个已确认来源，请明确选择一个"]),
+			summarizeReadinessIssues(["请返回上一步确认模型所属部门", ...models, "来源 crm.users：匹配到多个已确认来源，请明确选择一个"]),
 		).toEqual([
-			"请先建立当前部门公共层",
+			"请返回上一步确认模型所属部门",
 			"请确认发布密级（5 项：a、b、c 等）",
 			"来源 crm.users：匹配到多个已确认来源，请明确选择一个",
 		]);

@@ -76,6 +76,23 @@ class OdsPreparationExecutorTest {
         order.verify(registry).complete(approvalId,"f2");
         verify(heartbeat,times(4)).run();
     }
+    @Test void reuseRegistersTheWriteFingerprintAndCompletesTheFullApproval() {
+        current = plan(OdsSchemaDiff.Action.REUSE, "with-view", "READY_INGESTED", true, 11L);
+        when(registry.approvals("tenant", candidateId)).thenReturn(List.of(
+            approval("REUSE", "APPROVED", "with-view", null, 11L)));
+        when(registry.begin(approvalId, "with-view")).thenReturn(true);
+        var table = new OdsSchemaDiff.Table(true, "TABLE", 11L, columns, List.of("VIEW:public.stg_probe"));
+        var actual = new OdsTargetSchemaInspector.Observation("db", "public", "ods_probe", "with-view",
+            Instant.EPOCH, table, source, "write-schema");
+        when(schemas.inspect(List.of("ods_probe"))).thenReturn(Map.of("ods_probe", actual));
+
+        executor.prepare(scope, heartbeat);
+
+        verify(registry).claim("tenant", model, source, "pg", "db", "public", "ods_probe", 11L,
+            "write-schema", "CANDIDATE_PREPARATION", "READY_INGESTED");
+        verify(registry).complete(approvalId, "with-view");
+    }
+
     @Test void completedApprovalWithSameResultDoesNotRepeatDdl() {
         current=plan(OdsSchemaDiff.Action.REUSE,"f2","WAITING_INGESTION",true,11L);
         when(registry.approvals("tenant",candidateId)).thenReturn(List.of(approval("CREATE","SUCCEEDED","f1","f2",null)));
@@ -128,7 +145,7 @@ class OdsPreparationExecutorTest {
         identity.withIdentity(new ModelingUser("owner","owner","Owner","dept","Dept",List.of("ROLE_DEPT_DATA_OWNER"),true,"GENERAL"),()->{task.run();return null;});
     }
     private OdsPreparationService.Preparation plan(OdsSchemaDiff.Action action,String fingerprint,String data,boolean managed,Long oid) {
-        return new OdsPreparationService.Preparation(model,"贴源表",source,"pg","db","public","ods_probe",oid,fingerprint,"definition",managed,
+        return new OdsPreparationService.Preparation(model,"贴源表",source,"pg","db","public","ods_probe",oid,fingerprint,fingerprint,"definition",managed,
             UUID.randomUUID(),data,action,columns,List.of(),List.of(),List.of(),Instant.EPOCH);
     }
     private OdsPreparationRepository.Approval approval(String action,String state,String fingerprint,String result,Long oid) {

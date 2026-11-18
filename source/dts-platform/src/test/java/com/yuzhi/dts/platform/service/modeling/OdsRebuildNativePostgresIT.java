@@ -39,7 +39,7 @@ class OdsRebuildNativePostgresIT {
             new OdsSchemaDiff.Column("name","varchar(50)",true,false,"NONE",null),
             new OdsSchemaDiff.Column("remark","text",true,false,"NONE",null));
         return new OdsPreparationService.Preparation(model,"测试贴源表",source,"pg","f2_ods_probe",schema,"ods_probe",
-            current.structure().objectId(),current.fingerprint(),"a".repeat(64),true,UUID.randomUUID(),"READY_CONFIRMED",
+            current.structure().objectId(),current.fingerprint(),current.ingestionFingerprint(),"a".repeat(64),true,UUID.randomUUID(),"READY_CONFIRMED",
             OdsSchemaDiff.Action.MIGRATE,desired,current.structure().columns(),List.of(),List.of(),Instant.EPOCH);
     }
     @Test void readOnlyInspectionDoesNotReplaceOrEmptyOriginal(){

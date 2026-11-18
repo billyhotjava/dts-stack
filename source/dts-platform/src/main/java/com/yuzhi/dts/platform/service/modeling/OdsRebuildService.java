@@ -196,14 +196,14 @@ public class OdsRebuildService {
                     // Invalidate before exposing this new physical generation through registry or
                     // downstream evidence.
                     jobs.phase(id, lease, "REBUILT", encode(result));
-                    claim(tenant, model, p, result.newObjectId(), result.fingerprint());
+                    claim(tenant, model, p, result.newObjectId(), result.ingestionFingerprint());
                 }
                 case "REFILL" -> {
                     if (!Set.of("REBUILT", "REFILLED").contains(job.phase()))
                         throw problem("ODS_REBUILD_STRUCTURE_REQUIRED");
                     result = nativeOps.refill(id, plan, result);
                     jobs.phase(id, lease, "REFILLED", encode(result));
-                    claim(tenant, model, p, result.newObjectId(), result.fingerprint());
+                    claim(tenant, model, p, result.newObjectId(), result.ingestionFingerprint());
                 }
                 case "COMPLETE" -> {
                     if (!"REFILLED".equals(job.phase()) || !command.businessRangeConfirmed())
@@ -211,7 +211,7 @@ public class OdsRebuildService {
                     var actual = nativeOps.verify(id, plan, result);
                     if (!Objects.equals(command.fingerprint(), actual.fingerprint()))
                         throw problem("ODS_REBUILD_CONFIRMATION_STALE");
-                    claim(tenant, model, p, actual.structure().objectId(), actual.fingerprint());
+                    claim(tenant, model, p, actual.structure().objectId(), actual.ingestionFingerprint());
                     var target =
                             registry.targets(
                                             p.dataSourceId(),
@@ -220,12 +220,12 @@ public class OdsRebuildService {
                                             List.of(p.tableName()))
                                     .getFirst();
                     registry.confirmData(
-                            target.id(), actual.fingerprint(), ModelingIdentity.current().id());
+                            target.id(), actual.ingestionFingerprint(), ModelingIdentity.current().id());
                     jobs.finish(id, lease, "COMPLETED", true);
                 }
                 case "RESTORE" -> {
                     var actual = nativeOps.restore(id, plan, result);
-                    claim(tenant, model, p, actual.structure().objectId(), actual.fingerprint());
+                    claim(tenant, model, p, actual.structure().objectId(), actual.ingestionFingerprint());
                     jobs.finish(id, lease, "RESTORED", true);
                 }
                 case "CANCEL" -> {

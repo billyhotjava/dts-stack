@@ -2,8 +2,7 @@ import type { DataMartView } from "@/features/modeling/contracts/dataMartContrac
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { listDataMarts } from "../dataMartApi";
-import { getModelingAuthorization } from "../modelingAccessApi";
-import { getModelSpecCreationContext } from "../modelSpecApi";
+import { getModelSpecCreationContext, initializeModelSpecCreationContext } from "../modelSpecApi";
 import { getDomainTree } from "../platformApi";
 import { listBusinessProcessesApi, type Sprint64BusinessProcess } from "../sprint64GovernanceApi";
 import { listSubjectDomains } from "../subjectDomainApi";
@@ -80,19 +79,28 @@ function activeCatalogDataDomains(raw: unknown): WarehousePlanCategoryBindingVie
  * Compatibility boundary for the current import API. Prototype pages consume a
  * neutral modeling context and do not expose the retired planning workflow.
  */
-export async function listModelingImportContexts(): Promise<ModelingImportContextHeader[]> {
-	const context = await getModelSpecCreationContext();
-	if (!context.planId || !context.writable) return [];
-	const plan = await getWarehousePlan(context.planId);
-	if (plan.id !== context.planId || plan.ownerDepartmentId !== context.departmentCode) {
-		throw new Error("部门公共层归属不一致，请重新选择建模部门后重试。");
+export async function listModelingImportContexts(
+	departmentCode: string,
+	departmentName: string,
+	initialize = false,
+): Promise<{ plans: ModelingImportContextHeader[]; writable: boolean }> {
+	const context = initialize
+		? await initializeModelSpecCreationContext(departmentCode)
+		: await getModelSpecCreationContext(departmentCode);
+	if (context.departmentCode !== departmentCode) throw new Error("返回的建模部门与所选部门不一致。");
+	if (!context.writable) return { plans: [], writable: false };
+	if (!context.planId) {
+		if (initialize) throw new Error("建模部门初始化未完成，请重新开始识别。");
+		return { plans: [], writable: true };
 	}
-	if (plan.lifecycleStatus === "ARCHIVED" || plan.lifecycleStatus === "PUBLISHED") return [];
-	const authorization = await getModelingAuthorization();
-	const departmentName =
-		authorization.departments.find((department) => department.code === context.departmentCode)?.name ||
-		context.departmentCode;
-	return [{ id: plan.id, code: plan.code, name: `${departmentName}公共层` }];
+	const plan = await getWarehousePlan(context.planId);
+	if (plan.id !== context.planId || plan.ownerDepartmentId !== departmentCode) {
+		throw new Error("数仓规划归属与所选部门不一致。");
+	}
+	if (plan.lifecycleStatus === "ARCHIVED" || plan.lifecycleStatus === "PUBLISHED") {
+		return { plans: [], writable: false };
+	}
+	return { plans: [{ id: plan.id, code: plan.code, name: departmentName }], writable: true };
 }
 
 export async function resolveDefaultModelingContextId(): Promise<string> {

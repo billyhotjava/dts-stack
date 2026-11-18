@@ -11,7 +11,8 @@ import type { DbtArchiveInspection, ModelSpecImportPreviewJob } from "@/api/mode
 
 const active = (job: ModelSpecImportPreviewJob) => job.status === "QUEUED" || job.status === "RUNNING";
 export function useReverseImportInspection(options: {
-	planId: string;
+	departmentCode: string;
+	preparePlan: () => Promise<string>;
 	onBegin: (planId: string) => void;
 	onComplete: (result: DbtArchiveInspection) => void;
 	onBusy: (busy: boolean) => void;
@@ -128,11 +129,15 @@ export function useReverseImportInspection(options: {
 		};
 	}, [jobId, setParams]);
 	const start = async (archive: File) => {
-		if (submitting || jobId || !callbacks.current.planId) return;
+		if (submitting || jobId) return;
+		const { departmentCode, preparePlan } = callbacks.current;
 		setSubmitting(true);
 		callbacks.current.onBusy(true);
 		try {
-			const next = await submitImportInspection(callbacks.current.planId, archive);
+			const planId = await preparePlan();
+			if (!mounted.current) return;
+			if (callbacks.current.departmentCode !== departmentCode) throw new Error("模型所属部门已变更，请重新开始识别。");
+			const next = await submitImportInspection(planId, archive);
 			if (mounted.current) {
 				setJob(next);
 				resume(next.jobId);

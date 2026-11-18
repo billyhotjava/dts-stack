@@ -5,6 +5,7 @@ import { MemoryRouter, Navigate, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
+import { buildStandardPackageImportRoute } from "@/pages/governance/standardOwnerNavigation";
 import { useMenuStore } from "@/store/menuStore";
 import { collectMenuPaths, isPathInMenuTree } from "@/utils/menuRouteAccess";
 
@@ -55,6 +56,7 @@ const render = async (path: string) => {
 					<Route element={<Main />}>
 						<Route path={legacy} element={<Navigate replace to={canonical} />} />
 						<Route path={canonical} element={<FieldStandards />} />
+						<Route path="/foundation/standard-package" element={<div>import-wizard</div>} />
 					</Route>
 				</Routes>
 			</MemoryRouter>,
@@ -121,4 +123,22 @@ it("removes canonical content after the field-standard menu is revoked", async (
 	await act(async () => useMenuStore.getState().setMenus([]));
 	expect(container.textContent).toContain("no-menu-guide");
 	expect(container.textContent).not.toContain("field-standards");
+});
+
+const importRoute = buildStandardPackageImportRoute(new URLSearchParams(), "elements");
+it.each([legacy, canonical])("opens the import wizard from the granted field-standard menu %s", async (path) => {
+	useMenuStore.getState().setMenus([menu(path, { auth: ["ROLE_DEPT_DATA_OWNER"] })]);
+	await render(importRoute);
+	expect(container.textContent).toContain("import-wizard");
+});
+it.each([
+	[importRoute, [menu(legacy, { auth: ["ROLE_INST_LEADER"] })]],
+	[importRoute, [menu(legacy), menu("/foundation/standard-package", { auth: ["ROLE_INST_LEADER"] })]],
+	[importRoute, [menu("/workbench")]],
+	["/foundation/standard-package?from=glossary", [menu(legacy)]],
+	["/foundation/standard-package", [menu(legacy)]],
+] as const)("checks the import target and its source grant for %s", async (path, menus) => {
+	useMenuStore.getState().setMenus([...menus]);
+	await render(path);
+	expect(container.textContent).toContain("menu-denied");
 });

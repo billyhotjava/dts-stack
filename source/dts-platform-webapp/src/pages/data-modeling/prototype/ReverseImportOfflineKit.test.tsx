@@ -33,14 +33,14 @@ async function show(id: string, name: string) {
 		root.render(<ReverseImportOfflineKit canMaintain initialPlanId={id} plans={[{ id, name, code: id }]} />),
 	);
 }
-it("labels the offline kit's scope as a department public layer", async () => {
-	await show("planning", "规划部公共层");
-	expect(host.textContent).toContain("部门公共层");
-	expect(host.querySelector('select[aria-label="离线开发包部门公共层"]')).not.toBeNull();
+it("labels the offline kit with its department", async () => {
+	await show("planning", "规划部");
+	expect(host.textContent).toContain("所属部门");
+	expect(host.querySelector('select[aria-label="离线开发包所属部门"]')).not.toBeNull();
 });
 it("replaces a stale local choice when the available department context changes", async () => {
-	await show("planning", "规划部公共层");
-	await show("finance", "财务部公共层");
+	await show("planning", "规划部");
+	await show("finance", "财务部");
 	expect(host.querySelector('[data-testid="checker-scope"]')?.textContent).toBe("finance");
 	const button = Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.includes("下载离线开发包"));
 	await act(async () => button!.click());

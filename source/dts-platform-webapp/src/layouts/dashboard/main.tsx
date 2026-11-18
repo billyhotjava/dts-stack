@@ -92,12 +92,12 @@ const Main = () => {
 	const menus = useMenuStore((s) => s.menus);
 	const loaded = useMenuStore((s) => s.loaded);
 
-	const { pathname } = useLocation();
+	const { pathname, search } = useLocation();
 	const menuPaths = useMemo(() => collectMenuPaths(menus), [menus]);
 	// Legacy routes are guarded as the page they redirect to.
 	const guardPath = useMemo(
-		() => resolveMenuAuthorizationPath(menuPaths, resolveRedirectedRoute(pathname).split("?", 1)[0]),
-		[menuPaths, pathname],
+		() => resolveMenuAuthorizationPath(menuPaths, resolveRedirectedRoute(pathname + search)),
+		[menuPaths, pathname, search],
 	);
 	const authIndex = useMemo(() => buildAuthIndex(menus), [menus]);
 	const currentNavAuth = useMemo(() => resolveAuthForPath(authIndex, guardPath), [authIndex, guardPath]);

@@ -1,5 +1,6 @@
 import type { MenuTree } from "#/entity";
 import { legacyDataModelingTarget } from "@/pages/data-modeling/LegacyDataModelingRedirect";
+import { getStandardPackageSourceMeta } from "@/pages/governance/standardOwnerNavigation";
 import {
 	hasMenuComponent,
 	isContainerMenu,
@@ -47,12 +48,24 @@ const EQUIVALENT_MENU_ROUTES: Record<string, string> = {
 };
 
 /** Reuse an existing equivalent grant, including its role restrictions; never create a grant. */
-export const resolveMenuAuthorizationPath = (menuPaths: Set<string>, pathname: string): string => {
+export const resolveMenuAuthorizationPath = (menuPaths: Set<string>, route: string): string => {
+	const pathname = route.split(/[?#]/, 1)[0];
 	const normalized = normalizeRoutePath(pathname);
 	for (const menuPath of menuPaths) {
-		if (normalizeRoutePath(menuPath) === normalized) return pathname;
+		if (normalizeRoutePath(menuPath) === normalized) return menuPath;
 	}
-	const equivalent = EQUIVALENT_MENU_ROUTES[normalized];
+
+	let owner = normalized;
+	if (normalized === "/foundation/standard-package") {
+		const sources = new URL(route, "http://dts.local").searchParams.getAll("from");
+		const source = sources.length === 1 && getStandardPackageSourceMeta(sources[0]);
+		if (!source || !source.path) return pathname;
+		owner = source.path;
+		for (const menuPath of menuPaths) {
+			if (normalizeRoutePath(menuPath) === owner) return menuPath;
+		}
+	}
+	const equivalent = EQUIVALENT_MENU_ROUTES[owner];
 	if (equivalent) {
 		for (const menuPath of menuPaths) {
 			if (normalizeRoutePath(menuPath) === equivalent) return menuPath;

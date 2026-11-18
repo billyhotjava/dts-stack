@@ -75,7 +75,7 @@ class OdsPreparationPostgresIT {
     private OdsPreparationService.Preparation plan() {
         var observed=schemas.inspect(List.of("ods_probe")).get("ods_probe");
         return new OdsPreparationService.Preparation(model,"贴源表",source,"pg-main","f2_ods_probe",schema,"ods_probe",
-            observed.structure().objectId(),observed.fingerprint(),"a".repeat(64),false,null,"WAITING_INGESTION",
+            observed.structure().objectId(),observed.fingerprint(),observed.ingestionFingerprint(),"a".repeat(64),false,null,"WAITING_INGESTION",
             OdsSchemaDiff.Action.CREATE,columns(),List.of(),List.of(),List.of(),Instant.now());
     }
     @Test void nativeCreationUsesReviewedIdentityDefaultsAndLeavesDataWaiting() {
@@ -146,7 +146,7 @@ class OdsPreparationPostgresIT {
     @Test void unsupportedDefaultRollsBackTheEntireNewTable() {
         var p=plan();
         var unsafe=new OdsPreparationService.Preparation(p.modelSpecId(),p.modelName(),p.dataSourceId(),p.executionTargetKey(),
-            p.databaseName(),p.schemaName(),p.tableName(),p.objectId(),p.fingerprint(),p.definitionChecksum(),p.managed(),
+            p.databaseName(),p.schemaName(),p.tableName(),p.objectId(),p.fingerprint(),p.ingestionFingerprint(),p.definitionChecksum(),p.managed(),
             p.physicalVersion(),p.dataState(),p.action(),List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE","arbitrary()")),
             p.actualColumns(),p.changes(),p.blockers(),p.inspectedAt());
         assertThatThrownBy(()->creator.create(unsafe,UUID.randomUUID())).hasMessageContaining("ODS_COLUMN_DEFAULT_UNSUPPORTED");

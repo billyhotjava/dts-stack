@@ -28,7 +28,7 @@ class OdsStructureProtocolTest {
             "models/probe.sql","{{ config("+config+") }}\nselect 1 as id where false"));
     }
     private OdsPreparationService.Preparation preparation(OdsSchemaDiff.Action action,String state,boolean managed,List<String> blockers) {
-        return new OdsPreparationService.Preparation(UUID.randomUUID(),"表",UUID.randomUUID(),"pg","db","public","ods_probe",10L,"a".repeat(64),
+        return new OdsPreparationService.Preparation(UUID.randomUUID(),"表",UUID.randomUUID(),"pg","db","public","ods_probe",10L,"a".repeat(64),"a".repeat(64),
             "b".repeat(64),managed,UUID.randomUUID(),state,action,List.of(),List.of(),List.of(),blockers,Instant.EPOCH);
     }
 }

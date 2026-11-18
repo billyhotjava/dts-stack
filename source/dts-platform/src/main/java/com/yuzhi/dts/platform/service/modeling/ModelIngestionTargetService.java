@@ -107,7 +107,10 @@ public class ModelIngestionTargetService {
             if(registered.isPresent()) {
                 var current=schemas.inspect(List.of(physical.identifier())).get(physical.identifier());
                 var owned=registered.orElseThrow();
-                if(current==null || !Objects.equals(owned.objectId(),current.structure().objectId()) || !owned.fingerprint().equals(current.fingerprint()))
+                // Older registrations stored the full DDL fingerprint, including downstream views.
+                if (current == null || !Objects.equals(owned.objectId(), current.structure().objectId())
+                        || !(owned.fingerprint().equals(current.ingestionFingerprint())
+                                || owned.fingerprint().equals(current.fingerprint())))
                     throw failure("MODEL_INGESTION_TARGET_STALE",Kind.CONFLICT);
                 objectId=owned.objectId();physicalVersion=owned.physicalVersion();
             }

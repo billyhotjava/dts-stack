@@ -56,9 +56,9 @@ export function ReverseImportOfflineKit({
 			<section aria-label="离线开发包" className="dmx-import-batch-settings">
 				<div className="dmx-import-inline">
 					<label>
-						<span>部门公共层</span>
+						<span>所属部门</span>
 						<select
-							aria-label="离线开发包部门公共层"
+							aria-label="离线开发包所属部门"
 							disabled={busy}
 							onChange={(event) => setPlanId(event.target.value)}
 							value={selected}
@@ -73,7 +73,7 @@ export function ReverseImportOfflineKit({
 					<Button
 						disabled={busy || !selected}
 						onClick={() => void download()}
-						title="包含当前公共层已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema"
+						title="包含所选部门已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema"
 					>
 						{busy ? "下载中…" : "下载离线开发包"}
 					</Button>

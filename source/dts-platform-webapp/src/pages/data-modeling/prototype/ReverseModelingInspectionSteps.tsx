@@ -83,7 +83,7 @@ export function previewReadinessIssues({
 }: PreviewReadinessInput): string[] {
 	if (!inspection) return ["请先完成包检查"];
 	const issues: string[] = [];
-	if (!planId) issues.push("请先建立当前部门公共层");
+	if (!planId) issues.push("请返回上一步确认模型所属部门");
 	if (!selected.length) issues.push("请至少勾选一个可导入模型");
 	issues.push(...resolveImportSourceReadiness(inspection.package, selected, sources, sourceMappings).issues);
 	const byId = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
@@ -161,8 +161,6 @@ type ConfirmStepProps = {
 	plans: ModelingImportContextHeader[];
 	planId: string;
 	plansLoading: boolean;
-	/** Rendered in place of the empty plan hint, e.g. the department public-layer initializer. */
-	planInitializer?: ReactNode;
 	/** Compatibility for embedded callers; department ownership is no longer selectable here. */
 	onPlanId?: (value: string) => void;
 	selected: string[];
@@ -192,7 +190,6 @@ export function ConfirmStep(props: ConfirmStepProps) {
 		plans,
 		planId,
 		plansLoading,
-		planInitializer,
 		selected,
 		onSelected,
 		domains,
@@ -223,7 +220,6 @@ export function ConfirmStep(props: ConfirmStepProps) {
 	const packageSources = requiredImportSources(inspection.package, selected);
 	const mappedSources = packageSources.filter(([sourceId]) => sourceMappings[sourceId]).length;
 	const currentPlan = plans.find((plan) => plan.id === planId);
-	const planName = currentPlan?.name?.endsWith("公共层") ? currentPlan.name : "当前部门公共层";
 	const diagnostics =
 		inspection.report?.diagnostics ||
 		inspection.compatibility.issues.map((issue) => ({
@@ -337,17 +333,14 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					))}
 				</details>
 			</section>
-			<section aria-label="部门公共层与数据来源" className="dmx-confirm-scope">
+			<section aria-label="模型所属部门与数据来源" className="dmx-confirm-scope">
 				<p className="dmx-confirm-ownership">
 					<span>模型归属：</span>
-					<output aria-label="导入所属部门公共层">
-						{plansLoading ? "正在读取部门公共层…" : currentPlan ? planName : "尚未建立部门公共层"}
+					<output aria-label="导入所属部门">
+						{currentPlan?.name || (plansLoading ? "正在读取所属部门…" : planId ? "本次识别任务所属部门" : "尚未选择部门")}
 					</output>
-					<small>切换部门请返回模型工作台。</small>
+					<small>切换部门请返回上一步重新识别。</small>
 				</p>
-				{!plansLoading && !currentPlan
-					? planInitializer || <small role="alert">当前部门尚未建立部门公共层，请先创建后继续导入。</small>
-					: null}
 				{!batchControls && packageDomains.length ? (
 					<div className="dmx-mapping-grid">
 						{packageDomains.map((code) => (
@@ -380,7 +373,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 							<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
 						) : null}
 						{!sources.length && packageSources.length ? (
-							<p role="alert">当前部门公共层没有已确认的来源，请先登记来源。</p>
+							<p role="alert">当前部门没有已确认的来源，请先登记来源。</p>
 						) : null}
 						{packageSources.length ? (
 							// Same-name sources are matched automatically (the selects show the resolved binding); this is for the rest.

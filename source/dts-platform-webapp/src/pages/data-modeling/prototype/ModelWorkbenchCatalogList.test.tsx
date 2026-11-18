@@ -257,7 +257,7 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(container.querySelector('[aria-label="按规划筛选"]')).toBeNull();
 		// S10DC-171: a department without a public layer is an empty state, never a paging outage.
 		expect(container.textContent).not.toContain("分页服务暂不可用");
-		if (!scopePlanId) expect(container.textContent).toContain("当前部门尚未建立部门公共层");
+		if (!scopePlanId) expect(container.textContent).toContain("当前部门暂无模型");
 	});
 
     it("filters locally loaded unplanned drafts by backend readiness before paging", async () => {
@@ -307,7 +307,7 @@ describe("ModelWorkbenchCatalogList", () => {
 			),
 		);
 		expect(container.textContent).toContain("分页服务暂不可用");
-		expect(container.textContent).not.toContain("当前部门尚未建立部门公共层");
+		expect(container.textContent).not.toContain("当前部门暂无模型");
 	});
 
 	it("shows searchable records with explicit edit and view actions", async () => {

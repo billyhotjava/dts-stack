@@ -171,8 +171,8 @@ const props = () =>
 	({
 		inspection,
 		plans: [
-			{ id: "owned", code: "wp", name: "ods_progress_measure_v2" },
-			{ id: "foreign", code: "other", name: "财务部公共层" },
+			{ id: "owned", code: "wp", name: "规划部" },
+			{ id: "foreign", code: "other", name: "财务部" },
 		],
 		planId: "owned",
 		plansLoading: false,
@@ -194,27 +194,27 @@ const props = () =>
 		onSemanticOverride: vi.fn(),
 	}) as Parameters<typeof ConfirmStep>[0];
 
-it("shows one fixed department public layer rather than offering legacy or foreign plan names", async () => {
+it("shows the department fixed by the inspection", async () => {
 	const p = props();
 	await act(async () => root.render(<ConfirmStep {...p} />));
-	const scope = host.querySelector('[aria-label="部门公共层与数据来源"]');
+	const scope = host.querySelector('[aria-label="模型所属部门与数据来源"]');
 	expect(scope).not.toBeNull();
-	expect(scope?.textContent).toContain("当前部门公共层");
+	expect(scope?.textContent).toContain("规划部");
 	expect(scope?.textContent).not.toContain("ods_progress_measure_v2");
-	expect(scope?.textContent).not.toContain("财务部公共层");
+	expect(scope?.textContent).not.toContain("财务部");
 	expect(scope?.querySelector(".dmx-reverse-plan select")).toBeNull();
 	expect(p.onPlanId).not.toHaveBeenCalled();
 });
-it("retains explicit initialization for an uninitialized department without offering another department", async () => {
+it("reports a missing department without offering to create one during confirmation", async () => {
 	const p = {
 		...props(),
-		plans: [{ id: "foreign", code: "other", name: "财务部公共层" }],
+		plans: [{ id: "foreign", code: "other", name: "财务部" }],
 		planId: "",
-		planInitializer: <button type="button">创建部门公共层</button>,
 	};
 	await act(async () => root.render(<ConfirmStep {...p} />));
-	expect(host.textContent).toContain("创建部门公共层");
-	expect(host.textContent).not.toContain("财务部公共层");
+	expect(host.textContent).toContain("尚未选择部门");
+	expect(host.textContent).not.toContain("创建部门公共层");
+	expect(host.textContent).not.toContain("财务部");
 });
 
 it("keeps group differences optional and displays dimension definitions by business name", async () => {
@@ -272,7 +272,7 @@ it("keeps group differences optional and displays dimension definitions by busin
 it("does not offer source registration when selected models have no external sources", async () => {
 	await act(async () => root.render(<ConfirmStep {...props()} onSourcesChanged={vi.fn()} />));
 	expect(host.textContent).not.toContain("登记并确认来源");
-	expect(host.querySelector(".dmx-confirm-ownership")?.textContent).toContain("当前部门公共层");
+	expect(host.querySelector(".dmx-confirm-ownership")?.textContent).toContain("规划部");
 	expect(host.querySelector('[aria-label="外部来源映射"]')).toBeNull();
 });
 

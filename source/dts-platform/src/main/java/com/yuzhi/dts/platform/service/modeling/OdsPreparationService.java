@@ -93,6 +93,7 @@ public class OdsPreparationService {
             String tableName,
             Long objectId,
             String fingerprint,
+            @com.fasterxml.jackson.annotation.JsonIgnore String ingestionFingerprint,
             String definitionChecksum,
             boolean managed,
             UUID physicalVersion,
@@ -240,6 +241,7 @@ public class OdsPreparationService {
                             name,
                             revealActual ? observed.structure().objectId() : null,
                             observed.fingerprint(),
+                            observed.ingestionFingerprint(),
                             definition,
                             managed,
                             managed ? ownership.physicalVersion() : null,
@@ -302,7 +304,7 @@ public class OdsPreparationService {
                                             target.schema(),
                                             name,
                                             structure.objectId(),
-                                            observed.fingerprint(),
+                                            observed.ingestionFingerprint(),
                                             "ODS_CREATION_RECOVERY",
                                             dataState));
             if (!Boolean.TRUE.equals(claimed)) return null;
@@ -380,7 +382,7 @@ public class OdsPreparationService {
                 before.schemaName(),
                 before.tableName(),
                 before.objectId(),
-                before.fingerprint(),
+                before.ingestionFingerprint(),
                 ModelingIdentity.current().id(),
                 "EXISTING_UNVERIFIED")) {
             throw failure(
@@ -429,7 +431,7 @@ public class OdsPreparationService {
                 before.schemaName(),
                 before.tableName(),
                 before.objectId(),
-                before.fingerprint(),
+                before.ingestionFingerprint(),
                 ModelingIdentity.current().id(),
                 before.dataState())) {
             throw failure(
@@ -444,7 +446,7 @@ public class OdsPreparationService {
                                 before.schemaName(),
                                 List.of(before.tableName()))
                         .getFirst();
-        registry.confirmData(target.id(), before.fingerprint(), ModelingIdentity.current().id());
+        registry.confirmData(target.id(), before.ingestionFingerprint(), ModelingIdentity.current().id());
         audit.recordAs(
                 ModelingIdentity.current().id(),
                 "ODS_DATA_CONFIRM",

@@ -728,9 +728,9 @@ export function ModelWorkbenchCatalogList({
 				/>
 			) : departmentWithoutPlan && !allLocalRows.length ? (
 				<RequestState
-					description="新建模型并首次保存草稿时会自动创建部门公共层；也可在左侧菜单“逆向建模”中直接创建部门公共层后导入 dbt 项目。"
+					description="可以新建模型并保存草稿，也可以通过“逆向建模”导入 dbt 项目。"
 					kind="empty"
-					title="当前部门尚未建立部门公共层"
+					title="当前部门暂无模型"
 				/>
 			) : (
 				<RequestState description="请调整搜索关键词后重试。" kind="empty" title="没有匹配模型" />

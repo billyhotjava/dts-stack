@@ -30,6 +30,9 @@ vi.mock("@/api/services/modelingImportContextService", () => ({
 		.fn()
 		.mockResolvedValue({ domains: [], sources: [], businessProcesses: [], dataMarts: [], subjectDomains: [] }),
 }));
+vi.mock("./useReverseImportDepartment", () => ({ useReverseImportDepartment: () => ({
+	code: "A", plans: [{ id: "plan", name: "规划部" }], loading: false, ready: true,
+}) }));
 vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => true }));
 vi.mock("./ReverseModelingInspectionSteps", () => ({
 	ConfirmStep: () => null,
