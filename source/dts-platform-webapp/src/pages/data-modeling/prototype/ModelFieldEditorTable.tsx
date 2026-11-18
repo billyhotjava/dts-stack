@@ -45,8 +45,14 @@ export const dimensionNonNullPatch = (checked: boolean): Partial<ModelSpecField>
 
 type FieldRow = { key: string; field: ModelSpecField; index: number };
 
-function selectableDataTypes(value: string) {
-	return DATA_TYPES.includes(value) ? DATA_TYPES : [...DATA_TYPES, value];
+export function selectableDataTypes(value: string) {
+	const normalized = value.trim().toUpperCase();
+	if (!normalized) return DATA_TYPES;
+	const matchIndex = DATA_TYPES.findIndex((item) => item === normalized);
+	if (matchIndex >= 0) {
+		return DATA_TYPES.map((item, idx) => (idx === matchIndex ? value : item));
+	}
+	return [...DATA_TYPES, value];
 }
 
 export function ModelFieldEditorTable({
@@ -86,14 +92,17 @@ export function ModelFieldEditorTable({
 
 	const columns = useMemo<CompactColumns<FieldRow>>(() => {
 		const base: CompactColumns<FieldRow> = [
-			{ title: "序号", key: "seq", width: 64, render: (_, { index }) => index + 1 },
+			{ title: "序号", key: "seq", width: 64, render: (_, { index }) => <span className="dmx-field-seq">{index + 1}</span> },
 			{
 				title: "字段名称",
 				key: "name",
+				width: 240,
 				render: (_, { field, index }) => (
 					<input
+						className="dmx-field-name-input"
 						disabled={readOnly}
 						onChange={(event) => onUpdate(index, { name: event.target.value })}
+						spellCheck={false}
 						value={field.name}
 					/>
 				),
@@ -101,15 +110,17 @@ export function ModelFieldEditorTable({
 			{
 				title: <span title="决定字段保存的值，如字符串、数字、日期。">数据类型</span>,
 				key: "dataType",
+				width: 170,
 				render: (_, { field, index }) => (
 					<select
+						className="dmx-field-type-select"
 						disabled={readOnly}
-						onChange={(event) => onUpdate(index, { dataType: event.target.value })}
+						onChange={(event) => onUpdate(index, { dataType: event.target.value.toUpperCase() })}
 						value={field.dataType}
 					>
 						{selectableDataTypes(field.dataType).map((dataType) => (
 							<option key={dataType} value={dataType}>
-								{dataType}
+								{dataType.toUpperCase()}
 							</option>
 						))}
 					</select>
@@ -118,8 +129,10 @@ export function ModelFieldEditorTable({
 			{
 				title: "字段显示名",
 				key: "displayName",
+				width: 220,
 				render: (_, { field, index }) => (
 					<input
+						className="dmx-field-display-input"
 						disabled={readOnly}
 						onChange={(event) => onUpdate(index, { displayName: event.target.value })}
 						value={field.displayName || ""}
@@ -253,7 +266,11 @@ export function ModelFieldEditorTable({
 		}
         base.push(
             {title:"来源字段",key:"sourceFieldRef",render:(_,{field})=>field.sourceFieldRef || "未关联"},
-            {title:"原始物理类型",key:"rawType",render:(_,{field})=>physicalMetadata[field.name]?.dataType || (DATA_TYPES.includes(field.dataType) ? "未提供物理声明（模型类型 "+field.dataType+"）" : field.dataType)},
+            {title:"原始物理类型",key:"rawType",render:(_,{field})=>{
+                const rawPhysical=physicalMetadata[field.name]?.dataType;
+                const upperModelType=field.dataType.toUpperCase();
+                return rawPhysical ? rawPhysical.toUpperCase() : (DATA_TYPES.includes(upperModelType) ? "未提供物理声明（模型类型 "+upperModelType+"）" : upperModelType);
+            }},
             {title:"长度 / 精度",key:"lengthPrecision",render:(_,{field})=>{
                 const type=physicalMetadata[field.name]?.dataType || field.dataType;
                 const match=/\((\d+)(?:\s*,\s*(\d+))?\)/.exec(type);

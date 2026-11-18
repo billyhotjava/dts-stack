@@ -11,9 +11,13 @@
 	--dmx-success: #16844a;
 	--dmx-warning: #c46a08;
 	--dmx-danger: #cf3f3f;
+	--dmx-font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+	--dmx-font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 	box-sizing: border-box;
 	color: var(--dmx-ink);
-	font-family: "PingFang SC", "Microsoft YaHei", Inter, system-ui, sans-serif;
+	font-family: var(--dmx-font-sans);
+	font-size: 14px;
+	line-height: 1.5;
 }
 
 .dmx-page *,

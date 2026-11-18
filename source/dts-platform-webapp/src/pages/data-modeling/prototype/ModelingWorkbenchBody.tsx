@@ -238,7 +238,30 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 							auxiliaryActions={auxiliaryActions}
 							heading={
 								<div className="dmx-editor-tab">
-									<span>▤</span>
+									<span className="dmx-editor-tab__icon-badge">
+										<svg viewBox="0 0 18 18" width="17" height="17" fill="none" aria-hidden="true">
+											<path
+												d="M9 2L15.2 5.5v7L9 16l-6.2-3.5v-7L9 2Z"
+												stroke="currentColor"
+												strokeWidth="1.55"
+												strokeLinejoin="round"
+											/>
+											<path d="M2.8 5.5L9 9l6.2-3.5M9 9v7" stroke="currentColor" strokeWidth="1.4" />
+										</svg>
+										<span className="dmx-sr-only">▤</span>
+									</span>
+									{draft ? (
+										<span className="dmx-editor-tab__kind-pill">
+											{isConceptDimensionDraft(draft)
+												? "概念维度"
+												: [
+														MODEL_KIND_CONFIG[draft.createKind]?.label,
+														isModelSpecDraft(draft) ? draft.warehouseLayerCode : "",
+													]
+														.filter(Boolean)
+														.join(" · ")}
+										</span>
+									) : null}
 									<strong>
 										{draft?.name || (draft ? `新建${MODEL_KIND_CONFIG[draft.createKind].label}` : "模型编辑器")}
 									</strong>

@@ -9,6 +9,7 @@ import {
 	dimensionPrimaryKeyPatch,
 	isBlankModelField,
 	ModelFieldEditorTable,
+	selectableDataTypes,
 } from "./ModelFieldEditorTable";
 
 let container: HTMLDivElement;
@@ -167,6 +168,32 @@ describe("ModelFieldEditorTable", () => {
 			item.textContent?.includes("从表/视图导入"),
 		);
 		expect(button).toHaveProperty("disabled", true);
+	});
+
+	it("applies dedicated English identifier typography hooks on field name and data type controls", async () => {
+		const nextProps = await render({
+			...props(),
+			fields: [
+				{ ...field, name: "patent_key", dataType: "varchar" },
+				{ ...field, name: "ods_id", dataType: "bigint" },
+			],
+			fieldRowIds: ["field-1", "field-2"],
+		});
+		const nameInput = container.querySelector<HTMLInputElement>("tbody input.dmx-field-name-input");
+		const typeSelects = container.querySelectorAll<HTMLSelectElement>("tbody select.dmx-field-type-select");
+		const displayInput = container.querySelector<HTMLInputElement>("tbody input.dmx-field-display-input");
+		expect(nameInput?.value).toBe("patent_key");
+		expect(nameInput?.getAttribute("spellcheck")).toBe("false");
+		expect(typeSelects[0]?.value).toBe("varchar");
+		expect(Array.from(typeSelects[0]?.options || []).map((opt) => opt.textContent)).toContain("VARCHAR");
+		expect(selectableDataTypes("bigint").filter((item) => item.toUpperCase() === "BIGINT")).toHaveLength(1);
+		expect(displayInput?.value).toBe("科目编码");
+
+		act(() => {
+			typeSelects[0].value = "varchar";
+			typeSelects[0].dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { dataType: "VARCHAR" });
 	});
 });
 

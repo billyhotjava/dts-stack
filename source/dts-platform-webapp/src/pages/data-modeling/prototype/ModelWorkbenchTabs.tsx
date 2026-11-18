@@ -219,29 +219,70 @@ export function ModelWorkbenchTabs({
 	return (
 		<section ref={workspaceRef} className="dmx-tab-workspace" aria-label="建模工作区">
 			<div className="dmx-workspace-tabbar" role="tablist" aria-label="打开的模型">
-				{tabs.map((t) => (
-					<div key={t.id} className={active === t.id ? "is-active" : ""}>
-						<button
-							role="tab"
-							aria-selected={active === t.id}
-							aria-controls={`model-tab-${t.id}`}
-							title={t.id === "directory" ? "模型列表" : metadata[t.id]?.title || "正在打开模型"}
-							onClick={() => activate(t.id)}
+				{tabs.map((t, index) => {
+					const isDirectory = t.id === "directory";
+					const isActive = active === t.id;
+					const isDirty = Boolean(metadata[t.id]?.dirty);
+					const tabTitle = isDirectory ? "模型列表" : metadata[t.id]?.title || "正在打开模型";
+					return (
+						<div
+							key={t.id}
+							className={[
+								"dmx-workspace-tab",
+								isDirectory ? "is-directory" : "is-model",
+								isActive ? "is-active" : "",
+								isDirty ? "is-dirty" : "",
+								isDirectory && tabs.length > 1 ? "has-divider" : "",
+							]
+								.filter(Boolean)
+								.join(" ")}
+							data-index={index}
 						>
-							{t.id === "directory" ? "模型列表" : metadata[t.id]?.title || "正在打开模型"}
-							{metadata[t.id]?.dirty ? " *" : ""}
-						</button>
-						{t.id !== "directory" ? (
 							<button
-								aria-label={`关闭 ${metadata[t.id]?.title || "模型"}`}
-								disabled={metadata[t.id]?.saving}
-								onClick={() => (metadata[t.id]?.dirty ? setCloseId(t.id) : remove(t.id))}
+								role="tab"
+								aria-selected={isActive}
+								aria-controls={`model-tab-${t.id}`}
+								title={tabTitle}
+								onClick={() => activate(t.id)}
 							>
-								×
+								<span className="dmx-workspace-tab__icon" aria-hidden="true">
+									{isDirectory ? (
+										<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+											<rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+											<rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+											<rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+											<rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+										</svg>
+									) : (
+										<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+											<path
+												d="M8 1.8L13.5 4.9v6.2L8 14.2 2.5 11.1V4.9L8 1.8Z"
+												stroke="currentColor"
+												strokeWidth="1.4"
+												strokeLinejoin="round"
+											/>
+											<path d="M2.5 4.9L8 8l5.5-3.1M8 8v6.2" stroke="currentColor" strokeWidth="1.3" />
+										</svg>
+									)}
+								</span>
+								<span className="dmx-workspace-tab__label">
+									{tabTitle}
+									{isDirty ? <i className="dmx-workspace-tab__dirty"> *</i> : null}
+								</span>
 							</button>
-						) : null}
-					</div>
-				))}
+							{!isDirectory ? (
+								<button
+									className="dmx-workspace-tab__close"
+									aria-label={`关闭 ${metadata[t.id]?.title || "模型"}`}
+									disabled={metadata[t.id]?.saving}
+									onClick={() => (isDirty ? setCloseId(t.id) : remove(t.id))}
+								>
+									×
+								</button>
+							) : null}
+						</div>
+					);
+				})}
 				{active !== "directory" ? (
 					<Button className="dmx-directory-toggle" aria-expanded={showDirectory} onClick={() => setShowDirectory((v) => !v)}>{showDirectory ? "收起目录" : "展开目录"}</Button>
 				) : null}

@@ -26,7 +26,11 @@ import {
 	type ModelWorkbenchContext,
 } from "./services/modelWorkbenchService";
 import "./modeling-workbench.css";
-import { type ModelingWorkbenchView, modelingCapabilityReasonsText, rawNodeKindText } from "./modelingWorkbenchMode";
+import {
+	type ModelingWorkbenchView,
+	modelingCapabilityReasonText,
+	rawNodeKindText,
+} from "./modelingWorkbenchMode";
 
 const ignoreSectionChange = (_section: ModelDesignSection) => undefined;
 
@@ -134,6 +138,16 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 	const displayedFailure =
 		authoringFailure ||
 		(authoringConflict ? "草稿版本已变化，请刷新后继续，平台不会自动覆盖他人修改。" : failureMessage);
+	const visibleProjectionReasons =
+		!published && projectionReasons?.length
+			? Array.from(new Set(projectionReasons.map((reason) => modelingCapabilityReasonText(reason)).filter(Boolean)))
+			: [];
+	const hasFooterNotes = Boolean(
+		editorAccessMessage ||
+			codeReferenceOnly ||
+			projection?.rawNodes.length ||
+			visibleProjectionReasons.length,
+	);
 
 	return (
 		<ModelFieldDisplayProvider
@@ -150,7 +164,6 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 						readOnly={effectiveReadOnly}
 					/>
 				) : null}
-				{editorAccessMessage ? <output className="dmx-editor-access-note">{editorAccessMessage}</output> : null}
 				{selectedModel && !props.definitionOnly ? (
 					<header className="dmx-mode-bar">
 						<div className="dmx-mode-bar__left">
@@ -203,9 +216,6 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 						</div>
 					</header>
 				) : null}
-				{!published && projectionReasons?.length && !projection?.rawNodes.length ? (
-					<div className="dmx-capability-note">{modelingCapabilityReasonsText(projectionReasons)}</div>
-				) : null}
 
 				{displayedFailure ? (
 					<div className="dmx-inline-error" role="alert">
@@ -224,39 +234,6 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					</div>
 				) : null}
 				<ModelAuthoringDiagnostics validation={authoringValidation} />
-				{projection?.rawNodes.length ? (
-					<section className="dmx-raw-nodes-card" aria-label="原始代码节点">
-						<div className="dmx-raw-nodes-card__header">
-							<h3>原始代码节点</h3>
-							<span>当前保留 SQL 代码实现，可跳转至代码视图查看或编辑</span>
-						</div>
-						<div className="dmx-raw-nodes-card__list">
-							{projection.rawNodes.map((node) => (
-								<div key={node.nodeId} className="dmx-raw-nodes-card__row">
-									<div className="dmx-raw-nodes-card__meta">
-										<code className="dmx-raw-nodes-card__path">{node.sourcePath || node.nodeId}</code>
-										<span className="dmx-raw-nodes-card__kind">{rawNodeKindText(node.kind)}</span>
-									</div>
-									<Button className="dmx-raw-nodes-card__locate" onClick={() => onOpenRawNode(node)}>
-										在代码视图定位
-									</Button>
-								</div>
-							))}
-						</div>
-						{!published && projectionReasons?.length ? (
-							<p className="dmx-raw-nodes-card__reasons">
-								可视化转换说明：{modelingCapabilityReasonsText(projectionReasons)}
-							</p>
-						) : null}
-					</section>
-				) : null}
-
-				{codeReferenceOnly ? (
-					<div className="dmx-capability-note" role="status">
-						代码已修改，以下为上次可视化配置的只读参考，尚未与当前 SQL
-						同步。实际加工以代码为准，请进入代码模式继续编辑。
-					</div>
-				) : null}
 				<fieldset
 					className="dmx-editor-fieldset dmx-editor-scroll"
 					disabled={(!props.compact || conceptDimension) && (effectiveReadOnly || busy)}
@@ -289,6 +266,54 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 						<ModelImplementationForm {...props} draft={draft} />
 					)}
 				</fieldset>
+				{hasFooterNotes ? (
+					<aside className="dmx-workbench-footer-notes" aria-label="模型辅助说明">
+						{editorAccessMessage ? <output className="dmx-editor-access-note">{editorAccessMessage}</output> : null}
+						{codeReferenceOnly ? (
+							<div className="dmx-capability-note dmx-footer-reference-note" role="status">
+								代码已修改，当前页面展示上次可视化配置的只读参考，尚未与最新 SQL 同步；实际加工以代码为准，可进入代码模式继续编辑。
+							</div>
+						) : null}
+						{projection?.rawNodes.length || visibleProjectionReasons.length ? (
+							<section className="dmx-raw-nodes-card" aria-label="原始代码节点">
+								{projection?.rawNodes.length ? (
+									<div className="dmx-raw-nodes-card__list">
+										{projection.rawNodes.map((node) => (
+											<div key={node.nodeId} className="dmx-raw-nodes-card__row">
+												<div className="dmx-raw-nodes-card__meta">
+													<span className="dmx-raw-nodes-card__label">原始代码节点</span>
+													<code className="dmx-raw-nodes-card__path">{node.sourcePath || node.nodeId}</code>
+													<span className="dmx-raw-nodes-card__kind">{rawNodeKindText(node.kind)}</span>
+												</div>
+												<Button className="dmx-raw-nodes-card__locate" onClick={() => onOpenRawNode(node)}>
+													在代码视图定位
+												</Button>
+											</div>
+										))}
+									</div>
+								) : null}
+								{visibleProjectionReasons.length ? (
+									<details className="dmx-projection-disclosure">
+										<summary className="dmx-projection-disclosure__summary">
+											<span className="dmx-projection-disclosure__title">
+												可视化转换说明
+												<small>{visibleProjectionReasons.length} 项</small>
+											</span>
+											<span className="dmx-projection-disclosure__hint">
+												当前由 SQL 驱动加工，不影响模型字段与业务定义维护；点击展开详情
+											</span>
+										</summary>
+										<ul className="dmx-projection-disclosure__list">
+											{visibleProjectionReasons.map((reason) => (
+												<li key={reason}>{reason}</li>
+											))}
+										</ul>
+									</details>
+								) : null}
+							</section>
+						) : null}
+					</aside>
+				) : null}
 				{conceptDimension ? (
 					<div className="dmx-editor-toolbar">
 						<Button disabled={!canMaintain || busy || effectiveReadOnly || !dirty} onClick={onSave} primary>

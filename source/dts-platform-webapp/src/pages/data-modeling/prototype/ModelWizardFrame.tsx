@@ -14,6 +14,64 @@ const STEP_LABELS: Record<ModelWizardStep, string> = {
 	verification: "构建",
 };
 
+function WorkbenchTabIcon({ kind }: { kind: ModelDesignSection | "implementation" | "verification" }) {
+	switch (kind) {
+		case "fields":
+			return (
+				<span className="dmx-workbench-tab__icon" aria-hidden="true">
+					<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+						<rect x="2" y="2.5" width="12" height="11" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
+						<path d="M2 6.2h12M6.2 6.2v7.3" stroke="currentColor" strokeWidth="1.3" />
+					</svg>
+				</span>
+			);
+		case "business":
+			return (
+				<span className="dmx-workbench-tab__icon" aria-hidden="true">
+					<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+						<rect x="2.5" y="2.2" width="11" height="11.6" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
+						<path d="M5.2 5.6h5.6M5.2 8.2h5.6M5.2 10.8h3.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+					</svg>
+				</span>
+			);
+		case "upstream":
+			return (
+				<span className="dmx-workbench-tab__icon" aria-hidden="true">
+					<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+						<circle cx="4" cy="4.5" r="1.8" stroke="currentColor" strokeWidth="1.4" />
+						<circle cx="4" cy="11.5" r="1.8" stroke="currentColor" strokeWidth="1.4" />
+						<circle cx="12" cy="8" r="1.8" stroke="currentColor" strokeWidth="1.4" />
+						<path d="M5.8 5.2L10.2 7.3M5.8 10.8l4.4-2.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+					</svg>
+				</span>
+			);
+		case "implementation":
+			return (
+				<span className="dmx-workbench-tab__icon" aria-hidden="true">
+					<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+						<path
+							d="M5.3 4.6L2.2 8l3.1 3.4M10.7 4.6L13.8 8l-3.1 3.4M9 3.2L7 12.8"
+							stroke="currentColor"
+							strokeWidth="1.4"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						/>
+					</svg>
+				</span>
+			);
+		case "verification":
+			return (
+				<span className="dmx-workbench-tab__icon" aria-hidden="true">
+					<svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+						<ellipse cx="8" cy="4.2" rx="5" ry="2" stroke="currentColor" strokeWidth="1.4" />
+						<path d="M3 4.2v7.6c0 1.1 2.2 2 5 2s5-.9 5-2V4.2" stroke="currentColor" strokeWidth="1.4" />
+						<path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2" stroke="currentColor" strokeWidth="1.3" />
+					</svg>
+				</span>
+			);
+	}
+}
+
 export function ModelWizardFrame({
 	compact = false,
 	model,
@@ -65,11 +123,13 @@ export function ModelWizardFrame({
 								onClick={() => onSectionChange?.(section.key)}
 								aria-current={active ? "page" : undefined}
 							>
-								{DESIGN_SECTION_LABELS[section.key]}
+								<WorkbenchTabIcon kind={section.key} />
+								<span>{DESIGN_SECTION_LABELS[section.key]}</span>
 								{section.count === undefined ? null : <small>{section.count}</small>}
 							</Button>
 						);
 					})}
+					<span className="dmx-workbench-tabs__divider" aria-hidden="true" />
 					{(["implementation", "verification"] as const).map((key) => (
 						<Button
 							key={key}
@@ -79,7 +139,8 @@ export function ModelWizardFrame({
 							onClick={() => navigateStep(key)}
 							aria-current={step === key ? "page" : undefined}
 						>
-							{key === "implementation" ? "加工配置" : "结构与运行"}
+							<WorkbenchTabIcon kind={key} />
+							<span>{key === "implementation" ? "加工配置" : "结构与运行"}</span>
 						</Button>
 					))}
 				</nav>

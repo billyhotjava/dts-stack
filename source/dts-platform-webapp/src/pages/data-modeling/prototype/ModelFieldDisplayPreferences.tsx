@@ -90,6 +90,10 @@ export function ModelFieldDisplaySettings({ state: passed }: { state?: Preferenc
 			</Button>
 			{open ? (
 				<section aria-label="字段显示设置面板">
+					<div className="dmx-field-display-preferences__header">
+						<strong>显示列与排序</strong>
+						<span>勾选控制显示，调整列顺序</span>
+					</div>
 					<ul>
 						{order.map((key, index) => (
 							<li key={key}>
@@ -106,26 +110,30 @@ export function ModelFieldDisplaySettings({ state: passed }: { state?: Preferenc
 											}))
 										}
 									/>
-									{FIELD_COLUMN_LABELS[key]}
+									<span>{FIELD_COLUMN_LABELS[key]}</span>
 								</label>
-								<Button
-									disabled={!index}
-									aria-label={"上移" + FIELD_COLUMN_LABELS[key]}
-									onClick={() => setPreferences((p) => moveFieldColumn(p, key, -1))}
-								>
-									上移
-								</Button>
-								<Button
-									disabled={index === order.length - 1}
-									aria-label={"下移" + FIELD_COLUMN_LABELS[key]}
-									onClick={() => setPreferences((p) => moveFieldColumn(p, key, 1))}
-								>
-									下移
-								</Button>
+								<span className="dmx-field-display-preferences__actions">
+									<Button
+										disabled={!index}
+										aria-label={"上移" + FIELD_COLUMN_LABELS[key]}
+										onClick={() => setPreferences((p) => moveFieldColumn(p, key, -1))}
+									>
+										上移
+									</Button>
+									<Button
+										disabled={index === order.length - 1}
+										aria-label={"下移" + FIELD_COLUMN_LABELS[key]}
+										onClick={() => setPreferences((p) => moveFieldColumn(p, key, 1))}
+									>
+										下移
+									</Button>
+								</span>
 							</li>
 						))}
 					</ul>
-					<Button onClick={() => setPreferences(defaultFieldColumns(dimension))}>恢复默认列</Button>
+					<div className="dmx-field-display-preferences__footer">
+						<Button onClick={() => setPreferences(defaultFieldColumns(dimension))}>恢复默认列</Button>
+					</div>
 				</section>
 			) : null}
 		</div>

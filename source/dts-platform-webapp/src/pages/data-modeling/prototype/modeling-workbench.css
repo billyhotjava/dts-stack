@@ -176,20 +176,24 @@
 	min-width: 0;
 	display: grid;
 	gap: 6px;
-	font-size: 13px;
+	color: #334155;
+	font-size: 14px;
+	font-weight: 500;
 }
 
 .dmx-workbench-editor__basic-grid input,
 .dmx-workbench-editor__basic-grid select,
 .dmx-workbench-editor__basic-grid textarea {
 	width: 100%;
-	min-height: 35px;
+	min-height: 36px;
 	padding: 7px 10px;
 	border: 1px solid var(--dmx-border);
-	border-radius: 3px;
+	border-radius: 5px;
 	background: var(--dmx-surface);
 	color: var(--dmx-ink);
 	font: inherit;
+	font-size: 14px;
+	font-weight: 400;
 }
 
 .dmx-workbench-editor__basic-grid input:disabled,
@@ -634,10 +638,11 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
-	width: 220px;
-	padding: 0 10px;
+	width: 236px;
+	padding: 0 11px;
 	border: 1px solid var(--dmx-border);
-	border-radius: 3px;
+	border-radius: 5px;
+	background: #fff;
 }
 
 .dmx-model-list-toolbar input {
@@ -647,6 +652,8 @@
 	outline: 0;
 	background: transparent;
 	color: var(--dmx-ink);
+	font: inherit;
+	font-size: 14px;
 }
 
 .dmx-model-list-toolbar > span {
@@ -665,7 +672,7 @@
 
 .dmx-model-list-selected {
 	color: var(--dmx-text-muted, #64748b);
-	font-size: 12px;
+	font-size: 13px;
 }
 
 .dmx-model-list-filters {
@@ -679,13 +686,15 @@
 }
 
 .dmx-model-list-filters select {
-	min-width: 120px;
+	min-width: 132px;
 	min-height: 34px;
-	padding: 5px 9px;
+	padding: 5px 10px;
 	border: 1px solid var(--dmx-border);
-	border-radius: 3px;
+	border-radius: 5px;
 	background: #fff;
 	color: var(--dmx-ink);
+	font: inherit;
+	font-size: 14px;
 }
 
 .dmx-model-list-selection {
@@ -772,17 +781,55 @@
 	vertical-align: middle;
 }
 
+.dmx-field-editor-table .dmx-field-seq {
+	color: #475569;
+	font-size: 14px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
 .dmx-field-editor-table .ant-table-tbody input:not([type="checkbox"]),
 .dmx-field-editor-table .ant-table-tbody select {
 	width: 100%;
-	min-height: 28px;
-	padding: 2px 6px;
-	border: 1px solid #cdd5df;
-	border-radius: 3px;
+	min-height: 36px;
+	padding: 5px 10px;
+	border: 1px solid #cfd7e3;
+	border-radius: 5px;
 	background: #fff;
 	color: var(--dmx-ink);
 	font: inherit;
-	font-size: 13px;
+	font-size: 14px;
+	line-height: 1.45;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dmx-field-editor-table .ant-table-tbody input:not([type="checkbox"]):hover:not(:disabled),
+.dmx-field-editor-table .ant-table-tbody select:hover:not(:disabled) {
+	border-color: #9ebaf5;
+}
+
+.dmx-field-editor-table .ant-table-tbody input:not([type="checkbox"]):focus,
+.dmx-field-editor-table .ant-table-tbody select:focus {
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.12);
+}
+
+.dmx-field-editor-table .ant-table-tbody input.dmx-field-name-input {
+	min-width: 180px;
+	color: #0f172a;
+	font-family: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-size: 15.5px;
+	font-weight: 400;
+	letter-spacing: 0.01em;
+}
+
+.dmx-field-editor-table .ant-table-tbody select.dmx-field-type-select {
+	color: #1e293b;
+	font-family: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-size: 14px;
+	font-weight: 400;
+	text-transform: uppercase;
 }
 
 @media (max-width: 900px) {
