@@ -231,6 +231,10 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 			resolve(import.meta.dirname, "./components/ScreenBatchGrantModal.tsx"),
 			"utf8",
 		);
+		const screensPageSource = readFileSync(
+			resolve(import.meta.dirname, "./ScreensPage.tsx"),
+			"utf8",
+		);
 
 		expect(grantManagerSource).toContain("大屏权限");
 		expect(grantManagerSource).toContain("此屏可看数据");
@@ -245,6 +249,10 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 		expect(batchModalSource).toContain("batchAddScreenGrants");
 		expect(batchModalSource).not.toContain("validTo");
 		expect(batchModalSource).not.toContain("grantReason");
+
+		// Single batch-grant trigger in toolbar (no duplicate top-right button + banner button)
+		expect(screensPageSource.match(/setBatchGrantOpen\(true\)/g)?.length).toBe(1);
+		expect(screensPageSource).not.toContain("打开批量权限设置");
 
 		expect(isAllDeptsGrantToken("*")).toBe(true);
 		expect(isAllDeptsGrantToken(ALL_DEPTS_GRANT_TOKEN)).toBe(true);

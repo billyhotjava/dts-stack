@@ -1111,22 +1111,6 @@ export default function ScreensPage() {
 				<div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
 					<h1 className="m-0 text-xl font-semibold text-text-primary">大屏管理</h1>
 					<div className="flex gap-2.5">
-						{hasBatchGrantEligibleScreens && (
-							<button
-								className="inline-flex items-center justify-center h-8 px-4 text-sm font-normal leading-normal border border-brand/60 rounded-md bg-surface-card text-brand cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-brand/10"
-								data-testid="analytics-screen-batch-grant"
-								onClick={() => {
-									if (selectedBatchScreens.length === 0) {
-										message.info("请先在下方列表中勾选需要批量授权的已发布大屏");
-										return;
-									}
-									setBatchGrantOpen(true);
-								}}
-								title="对多块已发布大屏批量设置用户/角色查看权与额外可看部门"
-							>
-								{selectedBatchScreens.length > 0 ? `批量权限设置 (${selectedBatchScreens.length})` : "批量权限设置"}
-							</button>
-						)}
 						{canSeeUnclassifiedAudit && (
 							<button
 								className="inline-flex items-center justify-center h-8 px-4 text-sm font-normal leading-normal border border-warning rounded-md bg-surface-card text-warning cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-warning/10"
@@ -1233,33 +1217,34 @@ export default function ScreensPage() {
 									重置
 								</button>
 							</div>
-							<div className="text-xs text-text-secondary">
-								总计 {screens.length} · 已发布 {publishedCount} · 未发布 {draftCount} · 当前 {visibleScreens.length}
-							</div>
-						</div>
-						{selectedBatchScreens.length > 0 && (
-							<div className="flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-2 text-xs text-text-primary flex-wrap">
-								<span>
-									已勾选 <strong>{selectedBatchScreens.length}</strong> 块已发布大屏，可一键授予用户或角色查看权及跨部门数据范围
-								</span>
-								<div className="flex items-center gap-2">
+							{selectedBatchScreens.length > 0 ? (
+								<div className="flex items-center gap-2 text-xs text-text-primary">
+									<span>
+										已选 <strong>{selectedBatchScreens.length}</strong> 块已发布大屏
+									</span>
 									<button
 										type="button"
-										className="px-3 py-1 rounded border border-brand bg-brand text-white text-xs cursor-pointer hover:opacity-85"
+										data-testid="analytics-screen-batch-grant"
+										className="inline-flex items-center justify-center h-8 px-3 rounded-md border border-brand bg-brand text-white text-xs cursor-pointer whitespace-nowrap hover:opacity-85"
 										onClick={() => setBatchGrantOpen(true)}
 									>
-										打开批量权限设置
+										批量权限设置 ({selectedBatchScreens.length})
 									</button>
 									<button
 										type="button"
-										className="px-2.5 py-1 rounded border border-border-default bg-surface-card text-text-secondary text-xs cursor-pointer hover:border-brand"
+										className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-border-default bg-surface-card text-text-secondary text-xs cursor-pointer whitespace-nowrap hover:border-brand hover:text-text-primary"
 										onClick={() => setSelectedScreenKeys([])}
 									>
 										清空选择
 									</button>
 								</div>
-							</div>
-						)}
+							) : (
+								<div className="text-xs text-text-secondary">
+									总计 {screens.length} · 已发布 {publishedCount} · 未发布 {draftCount} · 当前 {visibleScreens.length}
+									{hasBatchGrantEligibleScreens ? " · 勾选已发布大屏可批量授权" : ""}
+								</div>
+							)}
+						</div>
 						{loading ? (
 							<div className="flex flex-col items-center justify-center py-[60px] gap-4">
 								<div className="w-8 h-8 border-[3px] border-border-default border-t-brand rounded-full animate-spin" />
@@ -1310,6 +1295,7 @@ export default function ScreensPage() {
 												onChange: (keys) => setSelectedScreenKeys(keys as Array<string | number>),
 												getCheckboxProps: (screen) => ({
 													disabled: !canBatchShareRow(screen),
+													title: !canBatchShareRow(screen) ? "仅已发布且具备授权管理权限的大屏支持批量权限设置" : undefined,
 												}),
 											}
 										: undefined
