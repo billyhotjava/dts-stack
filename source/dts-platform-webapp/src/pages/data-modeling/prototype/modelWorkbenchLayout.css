@@ -448,13 +448,6 @@
 	transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.dmx-model-list-cell--inline {
-	display: inline-flex;
-	align-items: center;
-	gap: 9px;
-	min-width: 0;
-}
-
 .dmx-tab-workspace .dmx-object-directory .dmx-dir-item__btn:hover {
 	border-color: #dbe6f5;
 	background: #ffffff;
@@ -1908,14 +1901,35 @@
 
 .dmx-model-list-cell {
 	display: flex;
-	flex-direction: column;
-	gap: 3px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 9px;
+	width: 100%;
 	min-width: 0;
+	text-align: left;
+}
+
+.dmx-model-list-cell__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	border: 1px solid #d6e4ff;
+	border-radius: 6px;
+	background: #eff5ff;
+	color: #2468f2;
 }
 
 .dmx-model-list-cell__title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: #0f172a;
-	font-size: 15px;
+	font-size: 14.5px;
 	font-weight: 600;
 	letter-spacing: 0.008em;
 	line-height: 1.45;
