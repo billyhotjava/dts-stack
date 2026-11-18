@@ -1,0 +1,58 @@
+{
+  "file": "pjm-dbt-model-20261113-r8-integrated.zip",
+  "sha256": "75d0ddb7bc7ad54ebfe7b287ad806ba65ef10e77c91afc221f6453951d4145ad",
+  "sourceCommit": "9efbcccfac5e114fb920d797116b2bf91f64a4d8",
+  "models": 73,
+  "canonicalModels": 53,
+  "odsModels": 10,
+  "technicalModels": 20,
+  "tests": 158,
+  "buildResults": {
+    "success": 74,
+    "pass": 158
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "supersedes": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip",
+  "architecture": "linux/arm64",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:fc1b075185cbf900c47e758bf0002022b05c5fac16c3fe8e4282b514a2aff835",
+  "platformGuardJarSha256": "8c22a596dbdbff80771e5dfe1bb73602dd6cdd782d1498f3136a56a14cb32911",
+  "sqlPolicyModels": 73,
+  "isolatedBuilds": 2,
+  "screenSqlQueries": 402,
+  "verifiedFieldRole": {
+    "model": "model.pm_analytics_v3.biz_dwd_budget_v2",
+    "field": "is_latest_snapshot",
+    "role": "ATTRIBUTE"
+  },
+  "localImportPreview": {
+    "environment": "platform service with isolated plan and mocked persistence",
+    "r7Inspection": {
+      "eligible": 52,
+      "blocked": 1
+    },
+    "r8Inspection": {
+      "eligible": 53,
+      "blocked": 0
+    },
+    "r8BudgetActions": {
+      "biz_dwd_budget_v2": "CREATE",
+      "biz_dws_budget_v2": "CREATE",
+      "biz_ads_budget_kpi_v2": "CREATE",
+      "biz_ads_budget_derived_v2": "CREATE"
+    }
+  },
+  "runtimeDeployment": "NOT_EXECUTED",
+  "actualCustomerUiAcceptance": "NOT_EXECUTED"
+}

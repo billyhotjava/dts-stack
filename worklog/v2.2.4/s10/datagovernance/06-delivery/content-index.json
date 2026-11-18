@@ -77,7 +77,7 @@
         }
       ],
       "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip",
-      "currentModelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip"
+      "currentModelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip"
     },
     "eqp": {
       "sqlModels": 24,
@@ -1941,7 +1941,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/pm_schema_v2.yml",
       "kind": "source",
-      "sha256": "2f99b1daeabe456e3258f1f27cbaea640edf11153ee13d210704858527709da7"
+      "sha256": "e02335dbcfb10464517a6fd2ba4789a216858c25b33f59818bcaae16b6378db9"
     },
     {
       "path": "03-modeling/pjm/dbt/models/pm_stg_v2.yml",
@@ -2251,7 +2251,7 @@
     {
       "path": "05-applications/pjm/current/gpmc-execution-board-v4.json",
       "kind": "screen",
-      "sha256": "b77c02693109922cc7d3ad6e23a690d8abc3811636374caa8a4d57f3d32e6d0f"
+      "sha256": "9bd031a8b18e72c0d51fd8af607c74c295f86df3211fc5f30b86bc6af117832f"
     },
     {
       "path": "05-applications/pjm/current/gpmc-overview-v4.json",
@@ -2356,7 +2356,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "b3eb13b6a56aa19d9c0974353e886f9a59fcc566861364639f949b1578364671"
+      "sha256": "3b1a60331876db3005428f8b904ad2bd4048292b596179774f96701c3bc7653d"
     },
     {
       "path": "06-delivery/index.html",
@@ -2504,6 +2504,16 @@
       "sha256": "a8b4ff2243f409581fca32d87eba9a97fd9ca11d2cb37dc35b15da3f742769ff"
     },
     {
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
+      "kind": "model",
+      "sha256": "75d0ddb7bc7ad54ebfe7b287ad806ba65ef10e77c91afc221f6453951d4145ad"
+    },
+    {
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "36f9ccbafd3ebf2c1b826453687fcd065bec92cc5cbeb141c081c6ab0789ab54"
+    },
+    {
       "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261113-r6.json",
       "kind": "support",
       "sha256": "6da85d3d7875bf255dbf811c783821f65eb4a7c8d95d74ae7f262f0f6b49dfca"
@@ -2517,6 +2527,11 @@
       "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r7.json",
       "kind": "support",
       "sha256": "b1e9ddfe78806e4766d4b397fd3efee6519210df1a19807922e5a7c458c511e4"
+    },
+    {
+      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r8.json",
+      "kind": "support",
+      "sha256": "49b97caa0c7da29f9b1280b9aabe979091b8ee27bd832cbda5d3e576a7442152"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-ods-text-migration-verification.json",

@@ -3,9 +3,9 @@
   "purpose": "Reviewed complete-ledger snapshot, parser, amount and screen fixes from committed canonical v2.2.4 sources",
   "modelPackages": {
     "pjm": {
-      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip",
-      "sha256": "e9a2207c5d4fe50e3b34a246f24f103f0c0ad9559c23efa80227c387f1248821",
-      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
+      "sha256": "75d0ddb7bc7ad54ebfe7b287ad806ba65ef10e77c91afc221f6453951d4145ad",
+      "sourceCommit": "9efbcccfac5e114fb920d797116b2bf91f64a4d8",
       "currentSourceDirectory": "03-modeling/pjm/dbt",
       "sourceFiles": 96,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
@@ -17,8 +17,8 @@
       "technicalModels": 20,
       "odsModels": 10,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r7.json",
-      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "buildEvidence": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r8.json",
+      "dbtImageId": "sha256:fc1b075185cbf900c47e758bf0002022b05c5fac16c3fe8e4282b514a2aff835",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",

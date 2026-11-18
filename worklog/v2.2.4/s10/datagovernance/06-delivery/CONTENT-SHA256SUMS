@@ -310,7 +310,7 @@ fce028e9113d6392edc10fc1346244df2418497fd52bd8178a80cf292f8383fe  03-modeling/pj
 88d2d112c9c46cc29813fd7ff5a3a60ef6bc4340c4f0eb28de68360b2fc404c5  03-modeling/pjm/dbt/models/ods/ods_tech_state_measure_v2.sql
 b02522c5e805c45b03d27e5eb0f0607bc27892ee66794cb1bab751a9197b0efa  03-modeling/pjm/dbt/models/ods/ods_tech_state_v2.sql
 47637bce25e0130459a80a2173062d40f622ad4f53501fe606423fbcc42b0c96  03-modeling/pjm/dbt/models/ods/schema.yml
-2f99b1daeabe456e3258f1f27cbaea640edf11153ee13d210704858527709da7  03-modeling/pjm/dbt/models/pm_schema_v2.yml
+e02335dbcfb10464517a6fd2ba4789a216858c25b33f59818bcaae16b6378db9  03-modeling/pjm/dbt/models/pm_schema_v2.yml
 45f29c518ceb923e56a5b680986d1d70bf61a0826da5db7a8f9173d9ead97bdd  03-modeling/pjm/dbt/models/pm_stg_v2.yml
 c809fffe7ef60fa769862212dcb4bbed35a80938dadd20f5c9672d9e21baa2bd  03-modeling/pjm/dbt/models/stg/stg_pm__budget_v2.sql
 1868b195d5676f12a6e834540b489b68c8f260ec33c7b5a5427fb2186ad86063  03-modeling/pjm/dbt/models/stg/stg_pm__material_info_v2.sql
@@ -372,7 +372,7 @@ de5323fe4917e6a1604844c24dea8515a6810300fddd38fcded39678b3235352  05-application
 d59798465b5f8983229aa429fcc8456880aa1e45e458ada099c29477c06a38a6  05-applications/pjm/current/gpmc-drill-quality-v4.json
 ef122ceefb5170c586ac561af355e732a3bfaabfda02c61f67b20ced8f58a44e  05-applications/pjm/current/gpmc-drill-risk-v4.json
 501603fe5f153e55b7acb78eece6b9fae71824802482d5fd1b6212dd210cfc21  05-applications/pjm/current/gpmc-drill-tech-state-v4.json
-b77c02693109922cc7d3ad6e23a690d8abc3811636374caa8a4d57f3d32e6d0f  05-applications/pjm/current/gpmc-execution-board-v4.json
+9bd031a8b18e72c0d51fd8af607c74c295f86df3211fc5f30b86bc6af117832f  05-applications/pjm/current/gpmc-execution-board-v4.json
 3b8c9422436861379bf95c3f685b7cd1b1a49ebba6f6f3d441e1950253d7d28b  05-applications/pjm/current/gpmc-overview-v4.json
 ace039be4c0db45106481f3ffabe232b321f32e9c704d0c57956f8ffda3512c1  05-applications/pjm/current/gpmc-quality-board-v4.json
 1f19a415b0ac27f605ffb38c9ef596ef0744ccfed6e0add717027c97bd1761a8  05-applications/pjm/current/gpmc-risk-board-v4.json
@@ -393,8 +393,8 @@ c399f1042d9c82859839e6006ac8f8204dee091149ae38892914d553ce6ef79a  06-delivery/ac
 9db067ffd94a02094b0aebd8472804378a8d2325639b97873d232a8228b2dbcf  06-delivery/acceptance/patent/VERIFICATION.html
 0b8be7e289523b635f059c4a8f972892d865d6a83aff6817326810287c9a5952  06-delivery/acceptance/patent/checks-summary.json
 c517beeb9f90c21e2193e4b0a0c5ff4bc7f058d013a11135882713f270a390f7  06-delivery/acceptance/screens-verification.json
-dbf5766a48e5f17e56b3c7439d0ce4b79a1f1e5e52703e82d69d471194ba8767  06-delivery/content-index.json
-b3eb13b6a56aa19d9c0974353e886f9a59fcc566861364639f949b1578364671  06-delivery/delivery-manifest.json
+d337c957326fad14d0da2450af4955a25d34e2d2f3b6f3c9952dee0bcd1e331a  06-delivery/content-index.json
+3b1a60331876db3005428f8b904ad2bd4048292b596179774f96701c3bc7653d  06-delivery/delivery-manifest.json
 63a49b62fbe1f0b7804132341a33065d0db1c1e4c41681ea3b223cba36dc83d3  06-delivery/index.html
 4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a  06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip
 1b0acfcef625b726ebccd14632f6f1fa7bffde4a91af0ca3d9693f3b62ddc820  06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip.sha256
@@ -424,9 +424,12 @@ ad72979b7b89cd410b2a9baa579eb2bc92b4b57f5b3b386a176a0467add4be4d  06-delivery/pa
 0bc6ad0a37fa017ba184f3b02e418f666aa1bfc24b4fdb39418b933910f9037d  06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip.sha256
 e9a2207c5d4fe50e3b34a246f24f103f0c0ad9559c23efa80227c387f1248821  06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip
 a8b4ff2243f409581fca32d87eba9a97fd9ca11d2cb37dc35b15da3f742769ff  06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip.sha256
+75d0ddb7bc7ad54ebfe7b287ad806ba65ef10e77c91afc221f6453951d4145ad  06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip
+36f9ccbafd3ebf2c1b826453687fcd065bec92cc5cbeb141c081c6ab0789ab54  06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip.sha256
 6da85d3d7875bf255dbf811c783821f65eb4a7c8d95d74ae7f262f0f6b49dfca  06-delivery/packages/pjm/pjm-delivery-verification-20261113-r6.json
 5184ebf593fd9f6577befd8a5b11408c0d1f4e737cfb82c7b1d61b0da2f33af1  06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r6.json
 b1e9ddfe78806e4766d4b397fd3efee6519210df1a19807922e5a7c458c511e4  06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r7.json
+49b97caa0c7da29f9b1280b9aabe979091b8ee27bd832cbda5d3e576a7442152  06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r8.json
 53b559d947e630608a52ca815e749311bacc3e6c17371bb974898c0cd2dd4ac6  06-delivery/packages/pjm/pjm-ods-text-migration-verification.json
 63dd5d18a1bd2c38ccc49c27440ed65793f1da04f91a70ecc40e98f8784b229f  06-delivery/packages/pjm/screen-kpi-regression-20261110.log
 d126cef204db228209a7e7e4fccdbbb1d056c31daba2108d3929af24cf7ba64d  06-delivery/packages/research-contract/README.md
