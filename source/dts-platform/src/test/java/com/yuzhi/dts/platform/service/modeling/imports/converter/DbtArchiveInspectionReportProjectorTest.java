@@ -25,6 +25,33 @@ class DbtArchiveInspectionReportProjectorTest {
     private final DbtArchiveInspectionReportProjector projector = new DbtArchiveInspectionReportProjector();
 
     @Test
+    void identifiesMissingFieldRolesInThePjmBudgetArchiveBeforePreview() throws Exception {
+        Path module = Path.of("").toAbsolutePath().normalize();
+        Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;
+        Path fixture = repository.resolve("worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/"
+            + "pjm-dbt-model-20261113-r7-integrated.zip");
+        String budgetId = "model.pm_analytics_v3.biz_dwd_budget_v2";
+        ModelPackage modelPackage = inspector.inspect(
+            new MockMultipartFile("archive", fixture.getFileName().toString(), "application/zip", Files.readAllBytes(fixture))
+        );
+
+        var report = projector.project(modelPackage, new DbtCompatibilityEvaluator().evaluate(modelPackage));
+
+        assertThat(report.summary().blocked()).isEqualTo(1);
+        assertThat(report.candidates()).filteredOn(candidate -> budgetId.equals(candidate.dbtUniqueId()))
+            .singleElement().satisfies(candidate -> {
+                assertThat(candidate.eligibility()).isEqualTo(CandidateEligibility.BLOCKED);
+                assertThat(candidate.diagnosticCodes()).containsExactly("FIELD_ROLE_MISSING");
+            });
+        assertThat(report.diagnostics()).filteredOn(diagnostic -> "FIELD_ROLE_MISSING".equals(diagnostic.code()))
+            .singleElement().satisfies(diagnostic -> {
+                assertThat(diagnostic.modelUniqueId()).isEqualTo(budgetId);
+                assertThat(diagnostic.blocksImport()).isTrue();
+                assertThat(diagnostic.message()).contains("is_latest_snapshot", "重新上传");
+            });
+    }
+
+    @Test
     void reportsTheRealPjmArtifactArchiveAsImportable() throws Exception {
         Path module = Path.of("").toAbsolutePath().normalize();
         Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;

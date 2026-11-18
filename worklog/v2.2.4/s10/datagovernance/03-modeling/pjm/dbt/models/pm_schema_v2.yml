@@ -2967,6 +2967,7 @@ models:
         execution_rate_line: MEASURE
         etl_time: ATTRIBUTE
         snapshot_date: TIME
+        is_latest_snapshot: ATTRIBUTE
 - name: biz_dws_progress_monthly_v2
   description: 进度月度基础计数：周期外完成按单月定义；跨期指标从明细按完整日期范围重算
   columns:

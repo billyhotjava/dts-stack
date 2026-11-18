@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionMode;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Column;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ImportIssue;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageModel;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Projects raw dbt inspection facts into a stable import readiness report. */
@@ -28,17 +30,45 @@ public class DbtArchiveInspectionReportProjector {
             throw new IllegalArgumentException("modelPackage and compatibility are required");
         }
         List<PackageModel> models = modelPackage.models() == null ? List.of() : modelPackage.models();
-        List<InspectCandidate> candidates = models.stream().map(DbtArchiveInspectionReportProjector::candidate).toList();
+        PackageProfile profile = packageProfile(modelPackage);
+        List<ImportDiagnostic> diagnostics = new ArrayList<>(diagnostics(modelPackage, compatibility));
+        List<InspectCandidate> candidates = new ArrayList<>(models.size());
+        for (PackageModel model : models) {
+            InspectCandidate candidate = candidate(model);
+            if (profile == PackageProfile.ARTIFACT_RICH && candidate.eligibility() == CandidateEligibility.ELIGIBLE) {
+                List<String> missing = missingFieldRoles(model);
+                if (!missing.isEmpty()) {
+                    String code = "FIELD_ROLE_MISSING";
+                    diagnostics.add(new ImportDiagnostic(code, DiagnosticSeverity.ERROR, DiagnosticAxis.IMPORT_PROJECTION,
+                        true, model.dbtUniqueId(), List.of(model.dbtUniqueId()),
+                        "以下字段缺少字段角色：" + String.join("、", missing) + "。请在模型包中补齐后重新上传。",
+                        "REUPLOAD", false, correlationId(modelPackage.packageId())));
+                    candidate = new InspectCandidate(model.dbtUniqueId(), CandidateEligibility.BLOCKED, List.of(code));
+                }
+            }
+            candidates.add(candidate);
+        }
         int eligible = count(candidates, CandidateEligibility.ELIGIBLE);
         int requiresMapping = count(candidates, CandidateEligibility.REQUIRES_MAPPING);
         int blocked = count(candidates, CandidateEligibility.BLOCKED);
         int technicalOnly = modelPackage.technicalNodes() == null ? 0 : modelPackage.technicalNodes().size();
         return new InspectionReport(
-            packageProfile(modelPackage),
+            profile,
             new InspectionSummary(models.size(), technicalOnly, eligible, requiresMapping, blocked),
             candidates,
-            diagnostics(modelPackage, compatibility)
+            diagnostics
         );
+    }
+
+    private static List<String> missingFieldRoles(PackageModel model) {
+        if (model.columns() == null) return List.of();
+        Map<String, String> roles = model.semantics() == null || model.semantics().fieldRoles() == null
+            ? Map.of() : model.semantics().fieldRoles();
+        return model.columns().stream()
+            .filter(column -> column.role() == null || column.role().isBlank())
+            .map(Column::name)
+            .filter(name -> roles.get(name) == null || roles.get(name).isBlank())
+            .toList();
     }
 
     private static InspectCandidate candidate(PackageModel model) {

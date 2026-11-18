@@ -18,7 +18,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[5]
 ASSETS = REPO / "worklog/v2.2.4/s10/datagovernance"
-DOMAINS = {"pjm": "r7", "finance": "r3", "eqp": "r2", "patent": "r4", "research-contract": "r2"}
+DOMAINS = {"pjm": "r8", "finance": "r3", "eqp": "r2", "patent": "r4", "research-contract": "r2"}
 
 def run(args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, text=True, **kwargs)
@@ -34,7 +34,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--platform-jar", type=Path, required=True)
+    parser.add_argument("--domain", choices=DOMAINS, help="Build only the selected domain")
     args = parser.parse_args()
+    domains = {args.domain: DOMAINS[args.domain]} if args.domain else DOMAINS
     commit = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(["git", "-C", str(REPO), "status", "--porcelain"], text=True).strip():
         raise SystemExit("Formal packages require a clean committed worktree")
@@ -54,7 +56,7 @@ def main():
         raise SystemExit("The configured dbt image must be arm64")
     source_hashes = {}
     policy_files = []
-    for domain in DOMAINS:
+    for domain in domains:
         source = ASSETS / "03-modeling" / domain / "dbt"
         project = projects / domain
         shutil.copytree(source, project, ignore=shutil.ignore_patterns("target", "logs", "__pycache__", "dbt_packages"))
@@ -118,7 +120,7 @@ def main():
             if time.monotonic() >= deadline:
                 raise TimeoutError("Isolated PostgreSQL did not become ready")
             time.sleep(1)
-        for domain, revision in DOMAINS.items():
+        for domain, revision in domains.items():
             project = projects / domain
             dbt(project, domain, "ods", "run", "--select", "path:models/ods")
             ods = [p.stem for p in sorted((project / "models/ods").glob("*.sql"))]
