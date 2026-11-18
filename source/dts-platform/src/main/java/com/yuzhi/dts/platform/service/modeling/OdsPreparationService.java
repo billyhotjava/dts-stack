@@ -324,7 +324,7 @@ public class OdsPreparationService {
                     options.add(TableDecision.REPLACE);
                 var actor = ModelingIdentity.optional();
                 boolean crossDepartment = actor.isPresent() && departments.keySet().stream()
-                        .anyMatch(dept -> !dept.equals(actor.get().deptCode()));
+                        .anyMatch(dept -> !dept.equals(actor.orElseThrow().deptCode()));
                 TableDecision defaultChoice = null;
                 if (managed && ownedPlan.action() == OdsSchemaDiff.Action.MIGRATE) {
                     if (!privileged) blockers.add("ODS_ADOPTION_FORBIDDEN");
@@ -349,12 +349,12 @@ public class OdsPreparationService {
                 var localModels = users.stream().filter(u -> tenant.equals(u.tenantId()) && localDept!=null && localDept.equals(u.department()))
                         .map(OdsPreparationRepository.ModelUse::name).toList();
                 review = new BuildReview(baseline, maintainer, Map.copyOf(departments), List.copyOf(options), defaultChoice, null, observed.estimatedRows(), observed.bytes(),
-                        (sameTenant && (privileged || actor.isPresent() && access.canMaintain(tenant, node.model().planId(), actor.get().id()))) ? replacement.changes() : List.of(),
+                        (sameTenant && (privileged || actor.isPresent() && access.canMaintain(tenant, node.model().planId(), actor.orElseThrow().id()))) ? replacement.changes() : List.of(),
                         null, localWriters, localModels, maintainerName(ownership, node, users, localDept, tenant),
                         !users.isEmpty() || crossDepartment || duplicates.get(name) > 1,
                         writers.stream().filter(OdsIngestionEvidenceClient.TargetUsage::sourceManaged)
                                 .flatMap(writer -> writer.taskIds().stream()).distinct().sorted().toList());
-                revealActual |= sameTenant && actor.isPresent() && access.canMaintain(tenant, node.model().planId(), actor.get().id());
+                revealActual |= sameTenant && actor.isPresent() && access.canMaintain(tenant, node.model().planId(), actor.orElseThrow().id());
             }
             if (!observed.structure().exists() && ownership==null) {
                 String baseline=hash(target.targetDataSourceId()+"|"+observed.fingerprint()+"|"+definitionChecksum(node,expected)+"|CREATE");
