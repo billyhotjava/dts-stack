@@ -119,7 +119,7 @@ describe("package group key mapping (S106 F2-T01)", () => {
 	});
 });
 
-it("labels dimension definitions by their data domain while preserving mapping identities", () => {
+it("labels dimension definitions by their data domain and retires their key mappings", () => {
 	const definitionContext = {
 		domains: [{ domainId: "patent", name: "专利域", code: "PATENT" }],
 		businessProcesses: [],
@@ -130,9 +130,9 @@ it("labels dimension definitions by their data domain while preserving mapping i
 	expect(keyMappingOptions("DIMENSION_DEFINITION", definitionContext)).toEqual([
 		{ value: "definition-id", label: "专利类型 · 专利域" },
 	]);
-	expect(retainAvailableKeyMappings({ DIMENSION_DEFINITION: { TYPE: "definition-id" } }, definitionContext)).toEqual({
-		DIMENSION_DEFINITION: { TYPE: "definition-id" },
-	});
+	// c9ac1dc28 起「维度定义」不再参与反向导入的键映射（改由部门维度表承接），
+	// 因此已记住的该类型映射在重新识别时会被丢弃。
+	expect(retainAvailableKeyMappings({ DIMENSION_DEFINITION: { TYPE: "definition-id" } }, definitionContext)).toEqual({});
 	expect(previewKeyMappings({ DIMENSION_DEFINITION: { TYPE: "definition-id" } })).toEqual({
 		DIMENSION_DEFINITION: { TYPE: "definition-id" },
 	});

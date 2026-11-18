@@ -89,10 +89,10 @@ test("api data source form exposes the plaintext HTTP policy explicitly", () => 
 });
 
 test("api connection test only submits a managed id and a strict relative GET resource", () => {
-	const testHandler = CONNECTION_PROFILE_FORM_SOURCE.slice(
-		CONNECTION_PROFILE_FORM_SOURCE.indexOf("const handleApiConnectionTest"),
-		CONNECTION_PROFILE_FORM_SOURCE.indexOf("const handleSave"),
-	);
+	// 只取 handleApiConnectionTest 自身：下一个顶层处理函数之前的范围，避免把草稿 JDBC 测试里的密码字段算进来。
+	const start = CONNECTION_PROFILE_FORM_SOURCE.indexOf("const handleApiConnectionTest");
+	const nextHandler = CONNECTION_PROFILE_FORM_SOURCE.indexOf("\n\tconst handle", start + 1);
+	const testHandler = CONNECTION_PROFILE_FORM_SOURCE.slice(start, nextHandler > start ? nextHandler : undefined);
 	assert.match(testHandler, /testManagedApiConnection\(\{/);
 	assert.match(testHandler, /dataSourceId:\s*editing\.id/);
 	assert.match(testHandler, /resource:\s*\{\s*path:\s*"\/",\s*method:\s*"GET"\s*\}/);

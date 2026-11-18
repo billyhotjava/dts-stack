@@ -20,13 +20,16 @@ test("offline file upload requires classification on the secure upload-and-parse
 });
 
 test("file task activation follows successful pre-check without a manual admission action", () => {
-	assert.match(PAYLOAD_SOURCE, /const buildFileRequest[\s\S]{0,1200}runNow:\s*false/);
-	assert.match(PAYLOAD_SOURCE, /const buildFileRequest[\s\S]{0,1200}draft:\s*true/);
+	// 断言取值范围到 buildFileRequest 结尾即可：固定字符窗口会随字段增减而失效。
+	assert.match(PAYLOAD_SOURCE, /const buildFileRequest[\s\S]*?runNow:\s*false,\s*draft:\s*true/);
 	assert.match(PAYLOAD_SOURCE, /buildManagedFileAdmissionFields/);
-	assert.match(GOVERNANCE_SOURCE, /result\.status === "PASSED"[\s\S]{0,240}ingestionTaskAPI\.admitTask\(taskId\)/);
+	// 激活（保存计划）这一步就完成准入，界面不提供单独的「准入」动作。
+	assert.match(WIZARD_SOURCE, /await ingestionTaskAPI\.admitTask\(taskId\)/);
+	assert.match(WIZARD_SOURCE, /AccessPlanAdmissionError/);
+	assert.doesNotMatch(GOVERNANCE_SOURCE, /admitTask/);
 	assert.doesNotMatch(DETAIL_SOURCE, /runAccessPlanOperation\("admit"/);
 	assert.doesNotMatch(DETAIL_SOURCE, /准入草稿|密级准入|TaskAdmissionBasis/);
 	assert.doesNotMatch(GOVERNANCE_SOURCE, /当前 Revision|准入 Revision/);
 	assert.match(DETAIL_SOURCE, /disabled=\{taskDeleted \|\| !canExecuteActiveRevision \|\| operation !== null\}/);
-	assert.match(API_SOURCE, /api\.post\(\{ url: `\/ingestion\/tasks\/\$\{id\}\/admit` \}\)/);
+	assert.match(API_SOURCE, /async admitTask\([\s\S]{0,240}url: `\/ingestion\/tasks\/\$\{id\}\/admit`/);
 });
