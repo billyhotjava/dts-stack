@@ -22,6 +22,8 @@ const ruleBody = (selector: string) => {
 describe("reverse-modeling responsive layout contract", () => {
 	it("keeps package settings responsive and exposes source registration in the wizard", () => {
 		expect(ruleBody(".dmx-import-batch-settings .dmx-mapping-grid")).toContain("minmax(220px, 1fr)");
+		expect(ruleBody(".dmx-mapping-grid")).toMatch(/align-items:\s*start/);
+		expect(ruleBody(".dmx-mapping-grid label")).toMatch(/align-content:\s*start/);
 		expect(inspectionSource).toContain("<ReverseImportSourceRegistration");
 		expect(tableSource).toContain("全选可导入模型");
 	});
@@ -113,5 +115,8 @@ it("uses an isolated confirmation stylesheet and exposes separate model and impo
 	expect(tableSource).toMatch(/title:\s*"导入状态"/);
 	const confirmationStyles = readFileSync(new URL("./ReverseImportConfirmation.css", import.meta.url), "utf8");
 	expect(confirmationStyles).toContain(".dmx-confirm-report");
+	expect(confirmationStyles).toMatch(/justify-items:\s*start/);
+	expect(confirmationStyles).toMatch(/vertical-align:\s*top/);
+	expect(ruleBody(".dmx-import-semantics .dmx-import-planning-fields")).toContain("repeat(2, minmax(136px, 1fr))");
 	expect(confirmationStyles).not.toMatch(/:has\(|\b(?:dvh|svh|lvh)\b/);
 });

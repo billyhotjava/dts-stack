@@ -50,12 +50,16 @@
 .dmx-confirm-model,
 .dmx-confirm-import-status {
 	display: grid;
-	gap: 6px;
+	justify-items: start;
+	align-content: start;
+	gap: 4px;
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
 .dmx-confirm-model > strong {
+	color: var(--dmx-ink);
 	font-weight: 600;
+	line-height: 1.4;
 }
 .dmx-confirm-model > button {
 	padding: 0;
@@ -69,5 +73,50 @@
 }
 .dmx-confirm-import-status > small {
 	color: var(--dmx-muted);
-	line-height: 1.5;
+	font-size: 11px;
+	line-height: 1.4;
+}
+.dmx-import-value-source {
+	display: inline-block;
+	color: var(--dmx-muted);
+	font-size: 11px;
+	line-height: 1.3;
+}
+.dmx-import-models > .ant-input-search,
+.dmx-import-models > .ant-input-group-wrapper {
+	margin-bottom: 10px;
+}
+.dmx-import-semantics .ant-table-container {
+	border: 1px solid var(--dmx-border);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.dmx-import-semantics .ant-table-thead > tr > th {
+	padding: 9px 12px !important;
+	background: #f7f9fc !important;
+	border-bottom: 1px solid var(--dmx-border) !important;
+	color: #3e495a;
+	font-size: 12px !important;
+	font-weight: 600;
+}
+.dmx-import-semantics .ant-table-thead > tr > th:not(:first-child):not(.ant-table-cell-align-right):not(.ant-table-cell-align-center) {
+	text-align: left;
+}
+.dmx-import-semantics .ant-table-tbody > tr > td {
+	padding: 10px 12px !important;
+	border-bottom: 1px solid #eef1f6;
+	vertical-align: top;
+}
+.dmx-import-semantics .ant-table-tbody > tr > td:first-child {
+	padding-top: 15px !important;
+}
+.dmx-import-semantics .ant-table-tbody > tr:hover > td {
+	background: #f8faff !important;
+}
+.dmx-import-semantics .ant-table-tbody > tr > td > small {
+	display: inline-flex;
+	align-items: center;
+	min-height: 30px;
+	color: var(--dmx-muted);
+	font-size: 12px;
 }
