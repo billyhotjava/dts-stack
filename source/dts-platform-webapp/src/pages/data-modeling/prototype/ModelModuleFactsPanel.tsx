@@ -114,10 +114,14 @@ export function ModelModuleFactsPanel({
 		};
 	}, [opened, scope, load]);
 	return (
-		<details open={opened} onToggle={(event) => setOpened(event.currentTarget.open)}>
-			<summary>各环节状态与版本记录</summary>
+		<details
+			className="dmx-build-facts-disclosure"
+			open={opened}
+			onToggle={(event) => setOpened(event.currentTarget.open)}
+		>
+			<summary className="dmx-build-facts-disclosure__summary">各环节状态与版本记录</summary>
 			{opened ? (
-				<div>
+				<div className="dmx-build-facts-disclosure__body">
 					{scopeLoading ? (
 						<p role="status">正在读取部署环境…</p>
 					) : scopeFailure ? (

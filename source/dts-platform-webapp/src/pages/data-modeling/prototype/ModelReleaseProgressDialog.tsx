@@ -388,12 +388,18 @@ export function ModelReleaseProgressDialog({
 			</Button>
 		</>
 	);
+	const STRUCTURE_TONE: Record<ReleaseProgressStructureState, string> = {
+		NONE: "neutral",
+		PENDING: "info",
+		READY: "success",
+		FAILED: "danger",
+	};
 	return (
 		<DeliveryContainer embedded={embedded} onClose={onClose} title="构建">
 			{problem ? (
 				<RequestState kind="error" title="当前选择不能构建" description={problem} />
 			) : (
-				<>
+				<div className="dmx-build-dialog">
 					{embedded ? (
 						<ModelWorkbenchPrimaryActions>
 							<div className="dmx-editor-toolbar" role="toolbar" aria-label="结构与运行操作">
@@ -401,7 +407,7 @@ export function ModelReleaseProgressDialog({
 							</div>
 						</ModelWorkbenchPrimaryActions>
 					) : null}
-					<div className="dmx-release-env-bar">
+					<div className="dmx-release-env-bar dmx-build-hero">
 						<div className="dmx-release-env-bar__desc">
 							<strong>物理表结构构建与核验</strong>
 							<span>
@@ -422,44 +428,58 @@ export function ModelReleaseProgressDialog({
 							/>
 						</label>
 					</div>
-					{!embedded ? <div className="dmx-dialog-actions">{actionButtons}</div> : null}
 					{loading && !progress ? <RequestState kind="loading" title="正在读取构建进度" description="" /> : null}
-					{failure ? <p role="alert">{failure}</p> : null}
-					{notice ? <p role="status">{notice}</p> : null}
+					{failure ? (
+						<p className="dmx-build-banner dmx-build-banner--error" role="alert">
+							{failure}
+						</p>
+					) : null}
+					{notice ? (
+						<p className="dmx-build-banner dmx-build-banner--notice" role="status">
+							{notice}
+						</p>
+					) : null}
 					{check ? <ModelCheckSummary check={check} /> : null}
 					{check && check.models.length > 0 && (
-						<fieldset>
+						<fieldset className="dmx-build-card dmx-build-skip-card">
 							<legend>本次跳过</legend>
-							{check.models.map((model) => (
-								<label key={model.modelSpecId}>
-									<input
-										type="checkbox"
-										disabled={
-											busy ||
-											!canMaintain ||
-											(skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId))
-										}
-										checked={skipped.has(model.modelSpecId)}
-										onChange={(event) => {
-											intent.current = null;
-											setSkippedIds(
-												event.target.checked
-													? [...skippedIds, model.modelSpecId]
-													: skippedIds.filter((id) => id !== model.modelSpecId),
-											);
-										}}
-									/>
-									{model.modelName} · 设计 r{model.revision} · 加工 r{model.implementationRevision}
-									{skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId) ? "（随上游跳过）" : ""}
-								</label>
-							))}
+							<div className="dmx-build-skip-list">
+								{check.models.map((model) => {
+									const cascaded = skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId);
+									return (
+										<label
+											key={model.modelSpecId}
+											className={`dmx-build-skip-row${skipped.has(model.modelSpecId) ? " is-checked" : ""}`}
+										>
+											<input
+												type="checkbox"
+												disabled={busy || !canMaintain || cascaded}
+												checked={skipped.has(model.modelSpecId)}
+												onChange={(event) => {
+													intent.current = null;
+													setSkippedIds(
+														event.target.checked
+															? [...skippedIds, model.modelSpecId]
+															: skippedIds.filter((id) => id !== model.modelSpecId),
+													);
+												}}
+											/>
+											<span className="dmx-build-skip-row__name">{model.modelName}</span>
+											<span className="dmx-build-skip-row__meta">
+												· 设计 r{model.revision} · 加工 r{model.implementationRevision}
+												{cascaded ? "（随上游跳过）" : ""}
+											</span>
+										</label>
+									);
+								})}
+							</div>
 						</fieldset>
 					)}
 					{check?.models.map((model) => {
 						const target = model.reuseTarget;
 						if (!target || skipped.has(model.modelSpecId)) return null;
 						return (
-							<label key={model.modelSpecId} className="dmx-dialog-actions">
+							<label key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
 								<input
 									type="checkbox"
 									disabled={!canMaintain || busy}
@@ -470,8 +490,11 @@ export function ModelReleaseProgressDialog({
 										setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
 									}}
 								/>
-								{model.modelName} · 确认复用 {[target.databaseName, target.schemaName, target.tableName].join(".")}{" "}
-								并保留现有数据（对象 {target.objectId}）
+								<span>
+									<strong>{model.modelName}</strong> · 确认复用{" "}
+									<code>{[target.databaseName, target.schemaName, target.tableName].join(".")}</code>{" "}
+									并保留现有数据（对象 {target.objectId}）
+								</span>
 							</label>
 						);
 					})}
@@ -482,9 +505,12 @@ export function ModelReleaseProgressDialog({
 						const first = group[0];
 						const review = first.review!;
 						return (
-							<fieldset key={first.dataSourceId + ":" + first.schemaName + ":" + first.tableName}>
+							<fieldset
+								key={first.dataSourceId + ":" + first.schemaName + ":" + first.tableName}
+								className="dmx-build-card dmx-build-review-card"
+							>
 								<legend>{[first.databaseName, first.schemaName, first.tableName].join(".")}</legend>
-								<p>
+								<p className="dmx-build-review-meta">
 									当前维护方 ·{" "}
 									{{ MODEL_DEPLOYED: "数据建模", SOURCE_MANAGED: "数据集成", NONE: "无" }[review.maintainer]}{" "}
 									{review.maintainerName && (departments[review.maintainerName] || review.maintainerName)}
@@ -492,15 +518,17 @@ export function ModelReleaseProgressDialog({
 										([dept, count]) => " · " + (departments[dept] || dept) + "（" + count + "）",
 									)}
 								</p>
-								{review.localModels?.length ? <p>本部门引用模型 · {review.localModels.join("、")}</p> : null}
+								{review.localModels?.length ? (
+									<p className="dmx-build-review-meta">本部门引用模型 · {review.localModels.join("、")}</p>
+								) : null}
 								{review.localWriters?.map((task, i) => (
-									<p key={i}>
+									<p key={i} className="dmx-build-review-meta">
 										接入任务 · {task.name} · {task.columns.join("、") || "尚无写入字段观测"}
 										{task.missingRequired.length ? " · 缺少必填字段 " + task.missingRequired.join("、") : ""}
 									</p>
 								))}
 								{review.bytes != null && (
-									<p>
+									<p className="dmx-build-review-meta">
 										占用 {review.bytes.toLocaleString()} 字节 ·{" "}
 										{review.estimatedRows != null && review.estimatedRows >= 0
 											? "估算 " + review.estimatedRows.toLocaleString() + " 行"
@@ -508,9 +536,9 @@ export function ModelReleaseProgressDialog({
 									</p>
 								)}
 								{group.map((row) => (
-									<div key={row.modelSpecId}>
-										<label>
-											{row.modelName}{" "}
+									<div key={row.modelSpecId} className="dmx-build-review-row">
+										<label className="dmx-build-review-row__control">
+											<strong>{row.modelName}</strong>
 											{row.review!.options.length > 0 && (
 												<select
 													disabled={!canMaintain || busy}
@@ -538,10 +566,12 @@ export function ModelReleaseProgressDialog({
 											)}
 										</label>
 										{fieldDifferences(row).map((difference) => (
-											<div key={difference}>{difference}</div>
+											<div key={difference} className="dmx-build-review-diff">
+												{difference}
+											</div>
 										))}
 										{row.review!.replacementChanges.map((change) => (
-											<div key={change.kind + ":" + change.field}>
+											<div key={change.kind + ":" + change.field} className="dmx-build-review-diff">
 												{change.field} ·{" "}
 												{change.kind === "DROP_COLUMN"
 													? "删除字段（元数据变更）"
@@ -562,31 +592,50 @@ export function ModelReleaseProgressDialog({
 						);
 					})}
 					{progress && !(embedded && selection.length === 1) ? (
-						<CompactTable
-							columns={[
-								{ title: "模型", dataIndex: "modelName", width: 180 },
-								{
-									title: "表结构",
-									dataIndex: "structure",
-									width: 100,
-									render: (value) => STRUCTURE_LABELS[value as ReleaseProgressStructureState],
-								},
-								{
-									title: "当前进度",
-									key: "progress",
-									render: (_, row) => (
-										<span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "nowrap" }}>
-											<ModelCurrentProgressBadge progress={row.progress} compact />
-											{row.note ? <span className="dmx-table-muted">{row.note}</span> : null}
-										</span>
-									),
-								},
-							]}
-							dataSource={progress.models}
-							rowKey="modelSpecId"
-							pagination={false}
-							scroll={{ x: 640 }}
-						/>
+						<div className="dmx-build-table-card">
+							<CompactTable
+								autoSort={false}
+								columns={[
+									{
+										title: "模型",
+										dataIndex: "modelName",
+										width: 240,
+										align: "left",
+										ellipsis: { showTitle: true },
+										render: (name: string) => <span className="dmx-build-table__name">{name}</span>,
+									},
+									{
+										title: "表结构",
+										dataIndex: "structure",
+										width: 108,
+										align: "left",
+										render: (value) => {
+											const state = value as ReleaseProgressStructureState;
+											return (
+												<span className={`dmx-build-structure-pill dmx-build-structure-pill--${STRUCTURE_TONE[state] || "neutral"}`}>
+													{STRUCTURE_LABELS[state]}
+												</span>
+											);
+										},
+									},
+									{
+										title: "当前进度",
+										key: "progress",
+										align: "left",
+										render: (_, row) => (
+											<span className="dmx-build-progress-cell">
+												<ModelCurrentProgressBadge progress={row.progress} compact />
+												{row.note ? <span className="dmx-table-muted">{row.note}</span> : null}
+											</span>
+										),
+									},
+								]}
+								dataSource={progress.models}
+								rowKey="modelSpecId"
+								pagination={false}
+								scroll={{ x: 640 }}
+							/>
+						</div>
 					) : null}
 					{progress?.models
 						.filter((row) => row.progress?.reasonCode === "ODS_HISTORY_CONFIRMATION_REQUIRED")
@@ -606,7 +655,15 @@ export function ModelReleaseProgressDialog({
 					{selection.map((model) => (
 						<ModelModuleFactsPanel key={model.id} model={model} defaultOpen={embedded && selection.length === 1} />
 					))}
-				</>
+					{!embedded ? (
+						<footer className="dmx-build-footer">
+							<span className="dmx-build-footer__summary">
+								共 {selection.length} 个模型 · 目标环境 <code>{environment || "—"}</code>
+							</span>
+							<div className="dmx-dialog-actions dmx-build-footer__actions">{actionButtons}</div>
+						</footer>
+					) : null}
+				</div>
 			)}
 		</DeliveryContainer>
 	);

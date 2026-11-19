@@ -18,14 +18,14 @@ export function ModelCheckSummary({ check }: { check: ModelCheckResult }) {
 		.map((category) => `${CHECK_CATEGORY_LABELS[category]} ${check.counts[category]}`)
 		.join(" · ");
 	if (!rows.length) {
-		return <p className="dmx-capability-note">检查通过：{check.models.length} 个模型都可以构建。</p>;
+		return <p className="dmx-capability-note dmx-model-check__passed">检查通过：{check.models.length} 个模型都可以构建。</p>;
 	}
 	return (
-		<div className="dmx-model-check">
-			<p className="dmx-capability-note">
+		<div className={`dmx-model-check ${check.canBuild ? "dmx-model-check--ready" : "dmx-model-check--blocking"}`}>
+			<p className="dmx-model-check__summary">
 				{check.canBuild ? "可以构建" : "需要先处理"}：{counts}
 			</p>
-			<ul className="dmx-materialization-plan-blockers">
+			<ul className="dmx-materialization-plan-blockers dmx-model-check__list">
 				{rows.map(({ model, issue }) => (
 					<li key={`${model}:${issue.code}:${issue.message}`}>
 						<strong>{CHECK_CATEGORY_LABELS[issue.category]}</strong>
