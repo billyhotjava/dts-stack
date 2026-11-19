@@ -13,6 +13,9 @@ public interface AssetGrantRepository extends JpaRepository<AssetGrant, Long> {
 
     List<AssetGrant> findByAssetTypeAndAssetId(String assetType, String assetId);
 
+    /** Display order for grant lists: newest grant first, ties by id, so editing a grant never moves its row. */
+    List<AssetGrant> findByAssetTypeAndAssetIdOrderByCreatedDateDescIdAsc(String assetType, String assetId);
+
     @Query("""
         select g from AssetGrant g
         where g.assetType = :assetType

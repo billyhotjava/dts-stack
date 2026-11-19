@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!-- Only the asset_grant columns mapped by AssetGrant; the full changelog also builds unrelated tables. -->
+    <changeSet id="asset-grant-order-test-01" author="test">
+        <createTable tableName="asset_grant">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="asset_type" type="varchar(32)"><constraints nullable="false"/></column>
+            <column name="asset_id" type="varchar(128)"><constraints nullable="false"/></column>
+            <column name="grantee_type" type="varchar(16)"><constraints nullable="false"/></column>
+            <column name="grantee_id" type="varchar(128)"><constraints nullable="false"/></column>
+            <column name="permission" type="varchar(16)"><constraints nullable="false"/></column>
+            <column name="valid_from" type="timestamp"/>
+            <column name="valid_to" type="timestamp"/>
+            <column name="granted_by" type="varchar(128)"><constraints nullable="false"/></column>
+            <column name="grant_reason" type="varchar(512)"/>
+            <column name="level_override" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="extra_dept_codes" type="varchar(2048)"/>
+            <column name="created_by" type="varchar(50)"/>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_by" type="varchar(50)"/>
+            <column name="last_modified_date" type="timestamp"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

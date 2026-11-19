@@ -499,7 +499,7 @@ public class AssetPermissionService {
     }
 
     public List<AssetGrant> listGrants(String assetType, String assetId) {
-        return grantRepository.findByAssetTypeAndAssetId(normalizeAssetType(assetType), assetId);
+        return grantRepository.findByAssetTypeAndAssetIdOrderByCreatedDateDescIdAsc(normalizeAssetType(assetType), assetId);
     }
 
     @Transactional
