@@ -788,6 +788,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 						{Object.entries(PERM_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
 					</select>
 					{canManageScreenAcl && <button type="button" disabled={removing || !selectedGrantIds.length}
+						className="px-2 py-0.5 rounded border border-border-default bg-surface-card text-sm text-error cursor-pointer hover:border-error hover:bg-error/10 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-border-default disabled:hover:bg-surface-card"
 						onClick={() => void handleRevoke(selectedGrantIds)}>批量移除（{selectedGrantIds.length}）</button>}
 				</div>
 				{loading ? (
