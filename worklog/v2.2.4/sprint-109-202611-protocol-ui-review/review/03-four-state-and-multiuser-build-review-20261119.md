@@ -118,3 +118,17 @@
 - 四态按目标环境和执行目标的逐模型构建证据、物理对象、接入回执及运行记录计算。新草稿与线上版本有差异时，状态提示同时显示两个修订。部分构建失败时，仅有独立物理核验记录的成功表能够沿用回执。接入状态读取失败只影响依赖该事实的模型。手动选择的 SQL 上游版本在保存含动态引用的草稿时继续保留。
 - 数据库回归使用独立 PostgreSQL 测试库，覆盖双连接交错保存、草稿变更后的接入回执、目标环境隔离和部分成功的物理核验。浏览器回归使用模拟 API，在普通 HTTP 的 Chromium 95 上以 1366 和 390 像素宽度运行构建入口。第 4 节的双用户整栈接入写入、正式 ARM64 交付和真实页面验收仍待执行。
 - 本机通过 16 组后端测试，共 243 项，失败、错误及跳过均为 0。前端 4 组共 21 项、Chromium 95 浏览器 2 项及前端兼容构建通过。
+
+## 7. 鲲鹏编译与容器重建（2026-11-19）
+
+- 建模修复提交为 `ef72926359478bbe90db5ebbc7780fb2dbe5af0f`。首次正式打包触发分支已有的产品共享服务 Modernizer 检查，4 处 Optional 取值在 `aa99a7f44c627ba80a5445a7b20e53b46c1168ff` 修复。本机 Maven 打包和 3 项产品共享 PostgreSQL 集成测试通过。
+- 在 `116.204.84.99:/opt/prod/s10/v2.2.4` 的干净工作区快进到 `aa99a7f44`，以该完整 SHA 执行 `builds/dts-build.sh --image dts-platform dts-platform-webapp --legacy --no-save`。31 项交付契约检查通过。构建清单为 `builds/legacy-dist/build-manifest-20261119135301.conf`，SHA256 为 `60e27267b6985c4ee9fb4be5f6c650611b638a89723eeaa9da1f27014aacad41`。构建日志在鲲鹏服务器 `/var/tmp/s109-aa99a7f44-arm64-build.log`。
+- 两张镜像均为 `linux/arm64`，revision 均为上述构建 SHA。标签已与已提交的 `imgversion.conf`、部署目录的版本配置、`.env` 及 Compose 实际解析值核对。按本次要求跳过备份、镜像归档和交付包。
+
+| 镜像 | 重建前镜像 ID（SHA256） | 重建后镜像 ID（SHA256） |
+| --- | --- | --- |
+| `dts-platform:1.0.0` | `7fa9123ae8b6198f435f3df42108c1ead6a5ffbed13749ddb5c6eea4efb53a7a` | `6ae3011c23a41fb90ec234b1a92631211ac5f43bbe1d07bc947908d8d1ba606d` |
+| `dts-platform-webapp:1.0.0` | `a24af615e992eeed4cb7c99c7a4f037de0d3503978a6ead10d392059d60991b7` | `db7daf81627fd64cfada7b422fa35f45216f417834ead6fc26773e15578b1bba` |
+
+- 在 `/data/dts-stack` 用原项目 `dts-stack` 和 `docker-compose.legacy.yml` 逐个执行 `up -d --no-deps --no-build --force-recreate`。后端健康为 `UP` 后切换前端。部署配置文件哈希、目标服务挂载及其余 19 个运行容器的 ID 核对一致。平台数据库随服务启动执行已有的 `product_sharing` 迁移一次。
+- 13:59（北京时间）两个目标容器重启次数均为 0。前端切换瞬间网关曾返回一次 404；随后使用现场 CA 通过 HTTPS 复核，首页和两个入口 JS 均为 200，后端健康接口为 200 / `UP`。本轮运行态验证覆盖网关、资源和健康接口；登录后的双人建模业务验收仍待执行。
