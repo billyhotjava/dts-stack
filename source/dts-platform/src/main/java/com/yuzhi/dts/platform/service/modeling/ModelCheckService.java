@@ -162,6 +162,7 @@ public class ModelCheckService {
                 }
             }
         }
+        List<Blocker> upstreamBlockers = new ArrayList<>();
         for (Blocker blocker : plan.blockers() == null ? List.<Blocker>of() : plan.blockers()) {
             var review = plan.odsPreparation().stream().filter(p -> p.modelSpecId().equals(blocker.modelSpecId()))
                     .map(OdsPreparationService.Preparation::review).filter(Objects::nonNull).findFirst();
@@ -171,7 +172,14 @@ public class ModelCheckService {
             List<Issue> target = blocker.modelSpecId() == null ? null : issues.get(blocker.modelSpecId());
             if (target != null) addOnce(target, issue);
             else if (blocker.modelSpecId() == null) addOnce(general, issue);
-            else addOnce(general, new Issue(issue.category(), issue.code(), "上游模型：" + issue.message(), issue.blocking()));
+            else upstreamBlockers.add(blocker);
+        }
+        for (Blocker blocker : upstreamBlockers) {
+            Issue issue = new Issue(category(blocker.code()), blocker.code(), message(blocker), !waits(blocker.code()));
+            if (waits(blocker.code()) && anyModelHasIssue(issues, issue)) continue;
+            String name = waits(blocker.code()) ? null : upstreamName(blocker.modelSpecId(), resolution, plan);
+            String prefix = name == null ? "上游模型：" : "上游模型 " + name + "：";
+            addOnce(general, new Issue(issue.category(), issue.code(), prefix + issue.message(), issue.blocking()));
         }
 
         Map<UUID, TargetView> targets = new LinkedHashMap<>();
@@ -264,7 +272,7 @@ public class ModelCheckService {
 
     private static final Set<String> TARGET_CODES = Set.of("ODS_SCHEMA_INSPECTION_UNAVAILABLE", "ODS_PREPARATION_BLOCKED");
     private static final Map<String, String> MESSAGES = Map.of(
-        "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", "上游模型的已建结果不是当前版本；“仅使用当前已验证上游”时要求上游已是最新",
+        "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", "尚未构建当前版本，请先构建上游模型或在列表中一并勾选构建",
         "MODEL_MATERIALIZATION_CROSS_PLAN_UPSTREAM_NOT_CURRENT", "上游模型属于其他方案，需要先在那个方案中发布当前版本",
         "MODEL_MATERIALIZATION_ROOT_PLAN_MISMATCH", "所选模型不属于当前方案",
         "MODEL_MATERIALIZATION_DISABLED", "该模型没有开启物化，不能构建"
@@ -292,6 +300,31 @@ public class ModelCheckService {
         if (issues.stream().noneMatch(existing -> existing.code().equals(issue.code()) && existing.message().equals(issue.message()))) {
             issues.add(issue);
         }
+    }
+
+    private static boolean anyModelHasIssue(Map<UUID, List<Issue>> issues, Issue candidate) {
+        return issues.values().stream()
+            .flatMap(List::stream)
+            .anyMatch(existing -> existing.code().equals(candidate.code()) && existing.message().equals(candidate.message()));
+    }
+
+    private static String upstreamName(UUID modelSpecId, PlanResolution resolution, Preview plan) {
+        if (modelSpecId == null) return null;
+        if (resolution != null && resolution.models() != null) {
+            ResolvedModel node = resolution.models().get(modelSpecId);
+            if (node != null && node.model() != null && node.model().name() != null && !node.model().name().isBlank()) {
+                return node.model().name();
+            }
+        }
+        if (plan != null && plan.orderedEntries() != null) {
+            return plan.orderedEntries().stream()
+                .filter(entry -> modelSpecId.equals(entry.modelSpecId()))
+                .map(ModelMaterializationPlanContract.OrderedEntry::modelName)
+                .filter(name -> name != null && !name.isBlank())
+                .findFirst()
+                .orElse(null);
+        }
+        return null;
     }
 
     private static String checksum(Preview plan, List<ModelCheck> checks, List<Issue> general) {

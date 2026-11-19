@@ -209,6 +209,29 @@ class ModelCheckServiceTest {
         assertThat(result.canBuild()).isFalse();
     }
 
+    @Test
+    void namesUnbuiltUpstreamModelAndDeduplicatesOdsWaitData() {
+        resolve(node(DWS, "biz_dws_patent_monthly", ModelStatus.DRAFT), node(DWD, "biz_ads_patent_board", ModelStatus.DRAFT));
+        plan(
+            new Blocker("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", DWS, "CURRENT_ONLY requires upstream", Map.of()),
+            new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWS, "等待 ODS 表接入数据：ods_patent_register", Map.of()),
+            new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待 ODS 表接入数据：ods_patent_register", Map.of())
+        );
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
+
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+
+        assertThat(result.general()).extracting(Issue::code, Issue::message)
+            .containsExactly(tuple(
+                "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT",
+                "上游模型 biz_dws_patent_monthly：尚未构建当前版本，请先构建上游模型或在列表中一并勾选构建"
+            ));
+        assertThat(issues(result, DWD)).extracting(Issue::category, Issue::code, Issue::message, Issue::blocking)
+            .containsExactly(tuple(IssueCategory.WAIT_DATA, "ODS_UPSTREAM_DATA_NOT_READY", "等待 ODS 表接入数据：ods_patent_register", false));
+        assertThat(result.counts()).containsEntry(IssueCategory.MODEL_CHANGE, 1L).containsEntry(IssueCategory.WAIT_DATA, 1L);
+        assertThat(result.canBuild()).isFalse();
+    }
+
     private static List<Issue> issues(ModelCheckService.CheckResult result, UUID id) {
         return result.models().stream().filter(model -> model.modelSpecId().equals(id)).findFirst().orElseThrow().issues();
     }
