@@ -8,6 +8,7 @@ import { apiLabel, levelAbove, levelLabel } from "./labels";
 
 const detail = vi.fn();
 const revokeProduct = vi.fn();
+const replaceGrants = vi.fn();
 vi.mock("./externalAppsApi", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("./externalAppsApi")>();
 	return {
@@ -15,6 +16,7 @@ vi.mock("./externalAppsApi", async (importOriginal) => {
 		externalAppsApi: {
 			...actual.externalAppsApi,
 			revokeProduct: (...args: unknown[]) => revokeProduct(...args),
+			replaceGrants: (...args: unknown[]) => replaceGrants(...args),
 			detail: (...args: unknown[]) => detail(...args),
 		},
 	};
@@ -100,7 +102,7 @@ describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 	};
 
 	const checkbox = (code: string) =>
-		document.querySelector(`input[type="checkbox"][value="${code}"]`) as HTMLInputElement | null;
+		document.querySelector(`tr[data-row-key="${code}"] input[type="checkbox"]`) as HTMLInputElement | null;
 
 	it("groups master data and data APIs and blocks new grants above the app's level", async () => {
 		await openGrants(APP);
@@ -113,6 +115,17 @@ describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 		// A granted API that was taken offline can still be removed.
 		expect(checkbox("data.retired")?.disabled).toBe(false);
 		expect(checkbox("data.retired")?.checked).toBe(true);
+	});
+
+	it("saves a data API change without dropping master data grants", async () => {
+		replaceGrants.mockResolvedValue(APP);
+		await openGrants(APP);
+		act(() => checkbox("data.contract_summary")?.click());
+		await flush();
+		const save = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "保存授权");
+		act(() => save?.click());
+		await flush();
+		expect(replaceGrants).toHaveBeenCalledWith("app-1", ["mdm.users", "data.retired", "data.contract_summary"]);
 	});
 
 	it("explains how to populate a reachable but empty product catalog", async () => {

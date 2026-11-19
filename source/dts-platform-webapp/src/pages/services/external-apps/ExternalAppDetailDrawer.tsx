@@ -1,8 +1,8 @@
 import {
 	Alert,
 	Button,
-	Checkbox,
 	Col,
+	DatePicker,
 	Descriptions,
 	Drawer,
 	Form,
@@ -18,7 +18,9 @@ import {
 	Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useCallback, useEffect, useState } from "react";
+import type { TableRowSelection } from "antd/es/table/interface";
+import type { Dayjs } from "dayjs";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { actionColumn, CompactTable } from "@/components/table";
 import { writeTextToClipboard } from "@/utils/clipboard";
@@ -331,24 +333,22 @@ function TokensTab({ detail, onSaved, onIssued }: TabProps & { onIssued: () => P
 	);
 }
 
+type ProductGrant = NonNullable<ExternalAppDetail["productGrants"]>[number];
+
+function SectionTitle({ title, extra }: { title: string; extra?: ReactNode }) {
+	return (
+		<div className="mb-2 flex items-center justify-between gap-2">
+			<Text strong>{title}</Text>
+			{extra}
+		</div>
+	);
+}
+
 function GrantsTab({ detail, onSaved }: TabProps) {
-	const [product, setProduct] = useState<string>();
-	const [expiry, setExpiry] = useState("");
-	const changeGrant = async (id: string, revoke = false) => {
-		setSaving(true);
-		try {
-			const updated = revoke
-				? await externalAppsApi.revokeProduct(detail.id, id)
-				: await externalAppsApi.grantProduct(detail.id, id, expiry ? new Date(expiry).toISOString() : undefined);
-			onSaved(updated, revoke ? "已取消产品授权" : "产品授权已保存");
-		} catch (error) {
-			toast.error((error as Error).message);
-		} finally {
-			setSaving(false);
-		}
-	};
 	const [selected, setSelected] = useState<string[]>(detail.grants);
 	const [saving, setSaving] = useState(false);
+	const [product, setProduct] = useState<string>();
+	const [expiry, setExpiry] = useState<Dayjs | null>(null);
 	useEffect(() => setSelected(detail.grants), [detail.grants]);
 
 	const options: ApiOption[] = detail.apiOptions?.length
@@ -371,99 +371,196 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 		}
 	};
 
-	const checkbox = (option: ApiOption) => {
-		const granted = detail.grants.includes(option.code);
-		const aboveMax = levelAbove(option.level, detail.maxLevel);
-		// Granted items stay selectable so they can be removed; new ones must be published and within the level.
-		const disabled =
-			!granted && (!option.available || aboveMax || (option.group === "DATA" && detail.dataCatalogAvailable === false));
-		return (
-			<Checkbox key={option.code} value={option.code} disabled={disabled}>
-				<Space size={4}>
-					<span>{option.name}</span>
-					<Text type="secondary">{option.code}</Text>
-					{option.group === "DATA" ? <Tag>{levelLabel(option.level)}</Tag> : null}
-					{!option.available ? <Tag color="orange">已下线</Tag> : null}
-					{aboveMax ? <Tag color="red">高于应用最高密级</Tag> : null}
-				</Space>
-			</Checkbox>
-		);
+	const changeGrant = async (id: string, revoke = false) => {
+		setSaving(true);
+		try {
+			const updated = revoke
+				? await externalAppsApi.revokeProduct(detail.id, id)
+				: await externalAppsApi.grantProduct(detail.id, id, expiry?.toISOString());
+			onSaved(updated, revoke ? "已取消产品授权" : "产品授权已保存");
+			if (!revoke) {
+				setProduct(undefined);
+				setExpiry(null);
+			}
+		} catch (error) {
+			toast.error((error as Error).message);
+		} finally {
+			setSaving(false);
+		}
 	};
 
+	// Granted items stay selectable so they can be removed; new ones must be published and within the level.
+	const selectable = (option: ApiOption) =>
+		detail.grants.includes(option.code) ||
+		(option.available &&
+			!levelAbove(option.level, detail.maxLevel) &&
+			!(option.group === "DATA" && detail.dataCatalogAvailable === false));
+
+	const selection = (group: ApiOption[]): TableRowSelection<ApiOption> => {
+		const codes = new Set(group.map((option) => option.code));
+		return {
+			selectedRowKeys: selected,
+			preserveSelectedRowKeys: true,
+			getCheckboxProps: (option) => ({ disabled: !selectable(option) }),
+			// Each table only changes its own rows; grants from the other table (or no longer listed) are kept.
+			onChange: (keys) =>
+				setSelected((current) => [
+					...current.filter((code) => !codes.has(code)),
+					...keys.map(String).filter((code) => codes.has(code)),
+				]),
+		};
+	};
+
+	const stateTags = (option: ApiOption) => {
+		const tags = [
+			!option.available ? (
+				<Tag key="offline" color="orange">
+					已下线
+				</Tag>
+			) : null,
+			levelAbove(option.level, detail.maxLevel) ? (
+				<Tag key="level" color="red">
+					高于应用最高密级
+				</Tag>
+			) : null,
+		].filter(Boolean);
+		return tags.length ? <Space size={4}>{tags}</Space> : <Text type="secondary">可授权</Text>;
+	};
+
+	const apiColumns = (withLevel: boolean): ColumnsType<ApiOption> => [
+		{ title: "接口名称", dataIndex: "name", width: 200 },
+		{ title: "编码", dataIndex: "code", render: (v: string) => <Text type="secondary">{v}</Text> },
+		...(withLevel
+			? [{ title: "密级", dataIndex: "level", width: 90, render: (v: string | null) => <Tag>{levelLabel(v)}</Tag> }]
+			: []),
+		{
+			title: "状态",
+			key: "state",
+			width: 170,
+			sorter: false,
+			render: (_: unknown, option: ApiOption) => stateTags(option),
+		},
+	];
+
+	const productColumns: ColumnsType<ProductGrant> = [
+		{
+			title: "数据产品",
+			dataIndex: "productCode",
+			render: (code: string, grant) => (
+				<Space size={6}>
+					<span>{detail.productOptions?.[grant.productId] ?? code}</span>
+					<Text type="secondary">{code}</Text>
+				</Space>
+			),
+		},
+		{
+			title: "到期时间",
+			dataIndex: "expiresAt",
+			width: 180,
+			render: (v?: string) => (v ? formatDateTime(v) : "长期有效"),
+		},
+		actionColumn<ProductGrant>((grant) => [
+			{
+				key: "revoke",
+				label: "取消授权",
+				danger: true,
+				disabled: saving,
+				onClick: () => void changeGrant(grant.productId, true),
+			},
+		]),
+	];
+
 	return (
-		<div className="space-y-4">
-			<Checkbox.Group value={selected} onChange={(values) => setSelected(values as string[])} className="w-full">
-				<div className="w-full space-y-4">
-					<div>
-						<Text strong>主数据</Text>
-						<div className="mt-2 flex flex-col gap-2">{mdm.map(checkbox)}</div>
-					</div>
-					<div>
-						<Text strong>数据 API</Text>
-						{detail.dataCatalogAvailable === false ? (
-							<Alert
-								className="mt-2"
-								type="warning"
-								showIcon
-								message="数据 API 目录暂不可用，暂时不能新增数据接口授权；已有授权可以保留或取消。"
-							/>
-						) : null}
-						<div className="mt-2 flex flex-col gap-2">
-							{data.length
-								? data.map(checkbox)
-								: catalogAvailable && <Text type="secondary">没有已发布的数据 API</Text>}
-						</div>
-					</div>
-				</div>
-			</Checkbox.Group>
-			<div>
+		<div className="space-y-6">
+			<section>
+				<SectionTitle title="主数据" />
+				<CompactTable<ApiOption>
+					rowKey="code"
+					columns={apiColumns(false)}
+					dataSource={mdm}
+					rowSelection={selection(mdm)}
+					pagination={false}
+					locale={{ emptyText: "没有可授权的主数据接口" }}
+				/>
+			</section>
+			<section>
+				<SectionTitle title="数据 API" />
+				{detail.dataCatalogAvailable === false ? (
+					<Alert
+						className="mb-2"
+						type="warning"
+						showIcon
+						message="数据 API 目录暂不可用，暂时不能新增数据接口授权；已有授权可以保留或取消。"
+					/>
+				) : null}
+				<CompactTable<ApiOption>
+					rowKey="code"
+					columns={apiColumns(true)}
+					dataSource={data}
+					rowSelection={selection(data)}
+					locale={{ emptyText: catalogAvailable ? "没有已发布的数据 API" : "暂无数据" }}
+				/>
+			</section>
+			<div className="flex items-center gap-3">
 				<Button type="primary" loading={saving} onClick={() => void save()}>
 					保存授权
 				</Button>
+				<Text type="secondary">已选 {selected.length} 个接口；勾选或取消后需保存才生效。</Text>
 			</div>
-			<div className="space-y-2">
-				<Text strong>数据产品</Text>
+			<section>
+				<SectionTitle title="数据产品" />
 				{!catalogAvailable ? (
-					<Alert type="warning" showIcon message="产品目录暂不可用，暂时无法新增产品授权。已有授权仍可取消。" />
+					<Alert
+						className="mb-3"
+						type="warning"
+						showIcon
+						message="产品目录暂不可用，暂时无法新增产品授权。已有授权仍可取消。"
+					/>
 				) : products.length === 0 ? (
-					<Alert type="info" showIcon message="暂无可授权的数据产品，请先在「数据产品」中发布成员接口。" />
+					<Alert
+						className="mb-3"
+						type="info"
+						showIcon
+						message="暂无可授权的数据产品，请先在「数据产品」中发布成员接口。"
+					/>
 				) : (
-					<Alert type="info" message="审批系统未接入，操作直接生效" />
+					<Alert className="mb-3" type="info" showIcon message="审批系统未接入，授予和取消直接生效。" />
 				)}
-				{(detail.productGrants ?? []).map((g) => (
-					<div key={g.productId}>
-						{g.productCode} · {g.expiresAt ? formatDateTime(g.expiresAt) : "长期有效"}
-						<Button type="link" disabled={saving} onClick={() => void changeGrant(g.productId, true)}>
-							取消授权
-						</Button>
-					</div>
-				))}
-				<Space wrap>
+				<div className="mb-3 flex flex-wrap items-center gap-2">
 					<Select
 						placeholder="选择数据产品"
-						style={{ minWidth: 160 }}
+						style={{ width: 240 }}
 						value={product}
 						onChange={setProduct}
 						options={products}
 						disabled={!canChooseProduct || saving}
 					/>
-					<label>
-						到期时间（可选）
-						<Input
-							disabled={!canChooseProduct || saving}
-							type="datetime-local"
-							value={expiry}
-							onChange={(e) => setExpiry(e.target.value)}
-						/>
-					</label>
+					<DatePicker
+						showTime
+						format="YYYY-MM-DD HH:mm"
+						placeholder="到期时间（不填为长期有效）"
+						style={{ width: 240 }}
+						value={expiry}
+						onChange={setExpiry}
+						disabled={!canChooseProduct || saving}
+					/>
 					<Button
+						type="primary"
+						ghost
 						disabled={!products.some((option) => option.value === product) || !catalogAvailable || saving}
 						onClick={() => product && void changeGrant(product)}
 					>
 						授予产品
 					</Button>
-				</Space>
-			</div>
+				</div>
+				<CompactTable<ProductGrant>
+					rowKey="productId"
+					columns={productColumns}
+					dataSource={detail.productGrants ?? []}
+					pagination={false}
+					locale={{ emptyText: "尚未授予数据产品" }}
+				/>
+			</section>
 		</div>
 	);
 }
