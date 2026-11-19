@@ -170,6 +170,9 @@ public final class DbtProjectBundleManifest {
                     "The frozen dbt project does not contain local model dependency " + reference
                 );
             }
+            if (DbtImplementationDraftContract.isExternalModelDependencyPlaceholder(dependency.path())) {
+                continue;
+            }
             dependencies.add(dependency);
             pending.addAll(localRefs(dependency.content()));
         }

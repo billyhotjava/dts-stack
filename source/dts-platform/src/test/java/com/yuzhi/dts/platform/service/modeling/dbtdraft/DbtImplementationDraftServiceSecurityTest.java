@@ -1697,6 +1697,229 @@ class DbtImplementationDraftServiceSecurityTest {
     }
 
     @Test
+    void commitsSameProjectUpstreamPlaceholderWithoutClaimingOwnershipOfUpstreamDbtNode() throws Exception {
+        String projectKey = "patent_reverse_model";
+        String targetUniqueId = "model.patent_reverse_model.biz_ads_patent_board";
+        String upstreamReconstructedId = "model.patent_reverse_model.biz_dwd_patent_register";
+        String upstreamNaturalManagedId = "model.patent_reverse_model.biz_dwd_patent_apply";
+        String proxyNodeId = "model.patent_reverse_model.dts_ref_300000000000";
+        String targetSql =
+            "{{ config(materialized='table') }}\n" +
+            "select r.patent_id as order_id\n" +
+            "  from {{ ref('biz_dwd_patent_register') }} r\n" +
+            "  left join {{ ref('biz_dwd_patent_apply') }} a on a.patent_id = r.patent_id\n" +
+            "  left join {{ ref('dts_ref_300000000000') }} o on 1 = 1\n";
+        String reconstructedPlaceholderSql =
+            "{{ config(materialized='ephemeral', tags=['dts-source-evidence-placeholder']) }}\n" +
+            "-- Static dependency placeholder reconstructed from exact imported lineage evidence.\n" +
+            "select 1 as _dts_dependency_placeholder where 1 = 0\n";
+        String naturalManagedPlaceholderSql =
+            "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n" +
+            "-- Managed dependency proxy for " + upstreamNaturalManagedId + ". Do not rename or delete.\n" +
+            "select 1 as _dts_dependency_placeholder where 1 = 0\n";
+        String syntheticProxySql =
+            "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n" +
+            "-- Managed dependency proxy for model.org_domain.dim_org. Do not rename or delete.\n" +
+            "select 1 as _dts_dependency_placeholder where 1 = 0\n";
+        String schemaYaml =
+            "version: 2\n" +
+            "models:\n" +
+            "  - name: biz_ads_patent_board\n" +
+            "    config:\n" +
+            "      contract:\n" +
+            "        enforced: true\n" +
+            "    columns:\n" +
+            "      - name: order_id\n" +
+            "        data_type: bigint\n";
+        Map<String, String> rawProjectFiles = Map.of(
+            "dbt_project.yml",
+            "name: " + projectKey + "\nversion: '1.0'\nconfig-version: 2\nmodel-paths: [models]\n",
+            "models/ads/biz_ads_patent_board.sql",
+            targetSql,
+            "models/dts_dependencies/biz_dwd_patent_register.sql",
+            reconstructedPlaceholderSql,
+            "models/.dts_dependencies/biz_dwd_patent_apply.sql",
+            naturalManagedPlaceholderSql,
+            "models/.dts_dependencies/dts_ref_300000000000.sql",
+            syntheticProxySql,
+            "models/schema.yml",
+            schemaYaml
+        );
+        ValidatedProject validatedProject = new AdvancedDbtDraftStaticValidator().validate(rawProjectFiles);
+        List<FileRow> draftFiles = rawProjectFiles
+            .entrySet()
+            .stream()
+            .sorted(Map.Entry.comparingByKey())
+            .map(entry -> file(entry.getKey(), entry.getValue()))
+            .toList();
+        BundleSnapshot bundle = bundle(draftFiles, validatedProject);
+        String derivedKey = commitKey("commit-patent-board", validatedProject.validatedChecksum(), bundle.bundleChecksum());
+        DraftRow baseRow = row(
+            DraftState.VALIDATED,
+            "patent-etag",
+            NOW.plusSeconds(60),
+            validatedProject.validatedChecksum(),
+            bundle.projectChecksum(),
+            bundle.bundleChecksum(),
+            bundle.manifest(),
+            null,
+            null
+        );
+        DraftRow validated = new DraftRow(
+            baseRow.id(),
+            baseRow.tenantId(),
+            baseRow.planId(),
+            baseRow.modelSpecId(),
+            baseRow.actorId(),
+            3,
+            MODEL_CHECKSUM,
+            1,
+            IMPLEMENTATION_CHECKSUM,
+            baseRow.idempotencyKey(),
+            baseRow.requestHash(),
+            null,
+            DraftState.VALIDATED,
+            "patent-etag",
+            NOW.plusSeconds(60),
+            validatedProject.validatedChecksum(),
+            bundle.projectChecksum(),
+            bundle.bundleChecksum(),
+            bundle.manifest(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            0,
+            null,
+            NOW,
+            NOW
+        );
+        DraftRow claimed = copyDraft(validated, DraftState.COMMITTING, "patent-claimed-etag");
+        DraftRow committed = new DraftRow(
+            validated.id(),
+            validated.tenantId(),
+            validated.planId(),
+            validated.modelSpecId(),
+            validated.actorId(),
+            3,
+            MODEL_CHECKSUM,
+            1,
+            IMPLEMENTATION_CHECKSUM,
+            validated.idempotencyKey(),
+            validated.requestHash(),
+            null,
+            DraftState.COMMITTED,
+            "patent-committed-etag",
+            NOW.plusSeconds(60),
+            validatedProject.validatedChecksum(),
+            bundle.projectChecksum(),
+            bundle.bundleChecksum(),
+            bundle.manifest(),
+            null,
+            derivedKey,
+            IMPLEMENTATION_ID,
+            2,
+            "9".repeat(64),
+            4,
+            NOW,
+            NOW,
+            NOW
+        );
+        when(repository.findForActor(TENANT, MODEL_ID, DRAFT_ID, ACTOR)).thenReturn(Optional.of(validated));
+        when(repository.listFiles(DRAFT_ID)).thenReturn(draftFiles);
+        when(validator.validate(any())).thenReturn(validatedProject);
+        ModelSpecView model = model(3, MODEL_CHECKSUM);
+        when(model.id()).thenReturn(MODEL_ID);
+        ModelSpecView synchronizedModel = model(4, "e".repeat(64));
+        when(modelSpecs.get(TENANT, MODEL_ID)).thenReturn(model);
+        when(modelSpecs.synchronizeDbtManagedFields(eq(TENANT), eq(ACTOR), eq(MODEL_ID), any(), any()))
+            .thenReturn(synchronizedModel);
+        when(writeAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+        ImplementationView existingImplementation = baseImplementation();
+        when(existingImplementation.projectKey()).thenReturn(projectKey);
+        when(existingImplementation.dbtUniqueId()).thenReturn(targetUniqueId);
+        when(existingImplementation.implementationRevision()).thenReturn(1);
+        when(existingImplementation.implementationChecksum()).thenReturn(IMPLEMENTATION_CHECKSUM);
+        TimelineView timeline = org.mockito.Mockito.mock(TimelineView.class);
+        when(lifecycle.timeline(TENANT, MODEL_ID)).thenReturn(timeline);
+        when(timeline.implementation()).thenReturn(existingImplementation);
+        when(repository.claimCommit(any(), any(), any(), any(), any(), any(), eq(derivedKey), any(), any()))
+            .thenReturn(Optional.of(claimed));
+        ImplementationView savedImplementation = org.mockito.Mockito.mock(ImplementationView.class);
+        when(savedImplementation.id()).thenReturn(IMPLEMENTATION_ID);
+        when(savedImplementation.implementationRevision()).thenReturn(2);
+        when(savedImplementation.implementationChecksum()).thenReturn("9".repeat(64));
+        when(lifecycle.saveImportedDbtImplementation(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+            .thenReturn(savedImplementation);
+        when(artifactImports.importArtifacts(any())).thenAnswer(invocation -> {
+            ImportCommand command = invocation.getArgument(0);
+            boolean claimsUpstreamNode = command
+                .artifacts()
+                .stream()
+                .anyMatch(artifact ->
+                    upstreamReconstructedId.equals(artifact.dbtUniqueId()) ||
+                    upstreamNaturalManagedId.equals(artifact.dbtUniqueId())
+                );
+            if (claimsUpstreamNode) {
+                throw new com.yuzhi.dts.platform.service.modeling.ModelSpecException(
+                    "MODEL_IMPLEMENTATION_DBT_CONFLICT",
+                    "The dbt node is already owned by another ModelSpec",
+                    com.yuzhi.dts.platform.service.modeling.ModelSpecException.Kind.CONFLICT
+                );
+            }
+            return new ImportResult(
+                command.modelSpecId(),
+                command.planId(),
+                command.modelRevision(),
+                command.modelChecksum(),
+                command.implementationId(),
+                command.implementationRevision(),
+                command.implementationChecksum(),
+                command.artifacts().size()
+            );
+        });
+        when(repository.completeCommit(any(), any(), any(), any(), any(), any(), any(), anyInt(), any(), anyInt(), any()))
+            .thenReturn(committed);
+
+        CommitView receipt = service.commit(
+            TENANT,
+            ACTOR,
+            MODEL_ID,
+            DRAFT_ID,
+            new CommitDraftRequest("patent-etag", validatedProject.validatedChecksum(), "commit-patent-board")
+        );
+
+        assertThat(receipt.implementationRevision()).isEqualTo(2);
+        ArgumentCaptor<ImportCommand> importCommand = ArgumentCaptor.forClass(ImportCommand.class);
+        verify(artifactImports).importArtifacts(importCommand.capture());
+        assertThat(importCommand.getValue().artifacts())
+            .extracting(ModelingDbtArtifactImportService.ImportedArtifact::dbtUniqueId)
+            .containsOnly(targetUniqueId, proxyNodeId)
+            .doesNotContain(upstreamReconstructedId, upstreamNaturalManagedId);
+        assertThat(importCommand.getValue().artifacts())
+            .extracting(ModelingDbtArtifactImportService.ImportedArtifact::path)
+            .containsExactlyInAnyOrder(
+                "models/ads/biz_ads_patent_board.sql",
+                "models/ads/biz_ads_patent_board.sql#schema",
+                ".dts/dbt-project-bundle.json",
+                "models/.dts_dependencies/dts_ref_300000000000.sql"
+            );
+        DbtProjectBundleManifest.RestoredBundle restored = DbtProjectBundleManifest.restore(
+            objectMapper,
+            bundle.manifest(),
+            bundle.bundleChecksum(),
+            bundle.projectChecksum()
+        );
+        assertThat(restored.files())
+            .extracting(BundleFile::path)
+            .contains(
+                "models/dts_dependencies/biz_dwd_patent_register.sql",
+                "models/.dts_dependencies/biz_dwd_patent_apply.sql"
+            );
+    }
+
+    @Test
     void convertsUnexpectedFailuresToSafeCorrelated500AndNeverAuditsFileContent() {
         DraftRow draft = row(DraftState.DRAFT, "etag", NOW.plusSeconds(60), null, null, null, null, null, null);
         when(repository.findForActor(TENANT, MODEL_ID, DRAFT_ID, ACTOR)).thenReturn(Optional.of(draft));

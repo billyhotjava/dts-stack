@@ -94,6 +94,72 @@ class FrozenDbtBundleArtifactRecoveryTest {
         ).containsExactly(target);
     }
 
+    @Test
+    void skipsExternalModelPlaceholdersWhileRestoringSyntheticDtsRefProxiesAndLocalStagingSql() throws Exception {
+        String targetSql =
+            "select * from {{ ref('stg_project_task_snapshot') }}\n" +
+            "union all select * from {{ ref('biz_dwd_patent_register') }}\n" +
+            "union all select * from {{ ref('biz_dwd_patent_apply') }}\n" +
+            "union all select * from {{ ref('dts_ref_9f984ae7fc3f') }}\n";
+        String stageSql = "select * from {{ source('public', 'project_task_clean') }}\n";
+        String proxyPath = "models/.dts_dependencies/dts_ref_9f984ae7fc3f.sql";
+        String proxySql =
+            "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n" +
+            "-- Managed dependency proxy for model.other.dim_org. Do not rename or delete.\n" +
+            "select 1 as _dts_dependency_placeholder where 1 = 0\n";
+        List<BundleFile> files = List.of(
+            file("dbt_project.yml", "name: dts\nmodel-paths: [models]\n"),
+            file(TARGET_PATH, targetSql),
+            file(STAGE_PATH, stageSql),
+            file(
+                "models/dts_dependencies/biz_dwd_patent_register.sql",
+                "{{ config(materialized='ephemeral', tags=['dts-source-evidence-placeholder']) }}\n" +
+                "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            ),
+            file(
+                "models/.dts_dependencies/biz_dwd_patent_apply.sql",
+                "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n" +
+                "-- Managed dependency proxy for model.dts.biz_dwd_patent_apply. Do not rename or delete.\n" +
+                "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            ),
+            file(proxyPath, proxySql)
+        );
+        ValidatedNode targetNode = node(
+            TARGET_UNIQUE_ID,
+            TARGET_PATH,
+            targetSql,
+            List.of("model.dts.biz_dwd_patent_register", "model.dts.biz_dwd_patent_apply", "model.dts.dts_ref_9f984ae7fc3f")
+        );
+        DbtProjectBundleManifest.BundleSnapshot bundle = DbtProjectBundleManifest.freeze(
+            objectMapper,
+            files,
+            new ValidatedProject("a".repeat(64), PROJECT_CHECKSUM, PROJECT_KEY, List.of(targetNode), List.of())
+        );
+
+        List<BuildArtifact> recovered = FrozenDbtBundleArtifactRecovery.recover(
+            objectMapper,
+            MODEL_ID,
+            TARGET_UNIQUE_ID,
+            inputs(bundle),
+            new FrozenBundleEvidence(
+                PROJECT_KEY,
+                TARGET_UNIQUE_ID,
+                ".dts/dbt-project-bundle.json",
+                bundle.bundleChecksum(),
+                bundle.manifest()
+            ),
+            List.of(artifact(TARGET_PATH, targetSql))
+        );
+
+        assertThat(recovered)
+            .extracting(BuildArtifact::path)
+            .containsExactly(TARGET_PATH, STAGE_PATH, proxyPath)
+            .doesNotContain(
+                "models/dts_dependencies/biz_dwd_patent_register.sql",
+                "models/.dts_dependencies/biz_dwd_patent_apply.sql"
+            );
+    }
+
     private DbtProjectBundleManifest.BundleSnapshot bundle(String targetSql, String stageSql) {
         List<BundleFile> files = List.of(
             file("dbt_project.yml", "name: dts\nmodel-paths: [models]\n"),

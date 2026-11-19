@@ -30,6 +30,8 @@ public final class DbtImplementationDraftContract {
     public static final int MAX_TOTAL_BYTES = 16 * 1024 * 1024;
     private static final int MAX_PATH_LENGTH = 512;
     public static final String MANAGED_DEPENDENCY_PREFIX = "models/.dts_dependencies/";
+    public static final String RECONSTRUCTED_DEPENDENCY_PREFIX = "models/dts_dependencies/";
+    public static final String MANAGED_PROXY_FILE_PREFIX = MANAGED_DEPENDENCY_PREFIX + "dts_ref_";
     private static final Pattern WINDOWS_ABSOLUTE = Pattern.compile("^[A-Za-z]:/.*");
     private static final Pattern SHA_256 = Pattern.compile("^[0-9a-f]{64}$");
     private static final Pattern SENSITIVE_NAME_TOKEN = Pattern.compile(
@@ -72,6 +74,30 @@ public final class DbtImplementationDraftContract {
     public static boolean isManagedDependencyPath(String path) {
         return path.equals(MANAGED_DEPENDENCY_PREFIX.substring(0, MANAGED_DEPENDENCY_PREFIX.length() - 1)) ||
             path.startsWith(MANAGED_DEPENDENCY_PREFIX);
+    }
+
+    /**
+     * Identifies authoring-only SQL stubs standing in for external upstream {@code ModelSpec}
+     * nodes ({@code models/dts_dependencies/*.sql} or natural-named
+     * {@code models/.dts_dependencies/*.sql}). Synthetic {@code models/.dts_dependencies/dts_ref_*.sql}
+     * proxy nodes remain owned by the committing model so {@code DbtScopedProjectService} can
+     * rebind them inside the candidate overlay at runtime.
+     */
+    public static boolean isExternalModelDependencyPlaceholder(String path) {
+        if (path == null || path.isBlank()) return false;
+        String normalized = path.replace('\\', '/');
+        if (!normalized.toLowerCase(Locale.ROOT).endsWith(".sql")) return false;
+        if (normalized.startsWith(RECONSTRUCTED_DEPENDENCY_PREFIX) || normalized.contains("/dts_dependencies/")) {
+            return true;
+        }
+        if (normalized.startsWith(MANAGED_DEPENDENCY_PREFIX)) {
+            return !normalized.startsWith(MANAGED_PROXY_FILE_PREFIX);
+        }
+        if (normalized.contains("/.dts_dependencies/")) {
+            String fileName = normalized.substring(normalized.lastIndexOf('/') + 1);
+            return !fileName.startsWith("dts_ref_");
+        }
+        return false;
     }
 
     private DbtImplementationDraftContract() {}

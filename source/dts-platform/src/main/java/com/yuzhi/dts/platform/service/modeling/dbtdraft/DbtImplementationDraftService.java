@@ -2753,6 +2753,9 @@ public class DbtImplementationDraftService {
             if (!visited.add(uniqueId)) continue;
             ValidatedNode dependency = byUniqueId.get(uniqueId);
             if (dependency == null || Objects.equals(dependency.dbtUniqueId(), target.dbtUniqueId())) continue;
+            if (DbtImplementationDraftContract.isExternalModelDependencyPlaceholder(dependency.resourcePath())) {
+                continue;
+            }
             dependencies.add(dependency);
             pending.addAll(dependency.dependencies());
         }

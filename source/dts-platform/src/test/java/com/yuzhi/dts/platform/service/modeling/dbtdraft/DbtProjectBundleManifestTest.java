@@ -141,6 +141,65 @@ class DbtProjectBundleManifestTest {
             .hasMessageNotContaining("token-body");
     }
 
+    @Test
+    void resolvesOwnedLocalHelpersAndDtsRefProxiesWhileSkippingExternalModelPlaceholders() {
+        String targetSql =
+            "select * from {{ ref('stg_patent_board') }}\n" +
+            "union all select * from {{ ref('biz_dwd_patent_register') }}\n" +
+            "union all select * from {{ ref('biz_dwd_patent_apply') }}\n" +
+            "union all select * from {{ ref('dts_ref_9f984ae7fc3f') }}\n";
+        List<BundleFile> files = List.of(
+            file("dbt_project.yml", "name: patent_reverse_model\nmodel-paths: [models]\n"),
+            file("models/ads/biz_ads_patent_board.sql", targetSql),
+            file("models/ads/stg_patent_board.sql", "select * from {{ ref('biz_dwd_patent_register') }}\n"),
+            file(
+                "models/dts_dependencies/biz_dwd_patent_register.sql",
+                "{{ config(materialized='ephemeral', tags=['dts-source-evidence-placeholder']) }}\n" +
+                "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            ),
+            file(
+                "models/.dts_dependencies/biz_dwd_patent_apply.sql",
+                "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n" +
+                "-- Managed dependency proxy for model.patent_reverse_model.biz_dwd_patent_apply. Do not rename or delete.\n" +
+                "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            ),
+            file(
+                "models/.dts_dependencies/dts_ref_9f984ae7fc3f.sql",
+                "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n" +
+                "-- Managed dependency proxy for model.other_proj.dim_org. Do not rename or delete.\n" +
+                "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            )
+        );
+
+        List<BundleFile> resolved = DbtProjectBundleManifest.resolveLocalModelDependencies(
+            files,
+            List.of(targetSql),
+            java.util.Set.of("biz_ads_patent_board")
+        );
+
+        assertThat(resolved)
+            .extracting(BundleFile::path)
+            .containsExactly(
+                "models/ads/stg_patent_board.sql",
+                "models/.dts_dependencies/dts_ref_9f984ae7fc3f.sql"
+            )
+            .doesNotContain(
+                "models/dts_dependencies/biz_dwd_patent_register.sql",
+                "models/.dts_dependencies/biz_dwd_patent_apply.sql"
+            );
+
+        assertThatThrownBy(() ->
+            DbtProjectBundleManifest.resolveLocalModelDependencies(
+                files,
+                List.of("select * from {{ ref('missing_upstream_model') }}\n"),
+                java.util.Set.of("biz_ads_patent_board")
+            )
+        )
+            .isInstanceOfSatisfying(DbtImplementationDraftContract.DraftException.class, exception ->
+                assertThat(exception.code()).isEqualTo("DBT_DRAFT_BUNDLE_DEPENDENCY_MISSING")
+            );
+    }
+
     private static BundleFile file(String path, String content) {
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
         return new BundleFile(path, content, ModelPackageChecksum.sha256(bytes), bytes.length);
