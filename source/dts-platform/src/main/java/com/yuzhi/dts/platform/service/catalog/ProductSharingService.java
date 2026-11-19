@@ -88,15 +88,16 @@ public class ProductSharingService {
     }
 
     private List<Field> fields(CatalogDataset dataset) {
-        var source = dataset.getSourceId() == null
+        var source = (dataset.getSourceId() == null
             ? sources.findFirstByTypeIgnoreCaseAndStatusIgnoreCase("POSTGRESQL", "ACTIVE")
-            : sources.findById(dataset.getSourceId());
-        if (source.isEmpty() || !"ACTIVE".equalsIgnoreCase(source.get().getStatus())) throw conflict("成员数据源不可用");
+            : sources.findById(dataset.getSourceId()))
+            .filter(candidate -> "ACTIVE".equalsIgnoreCase(candidate.getStatus()))
+            .orElseThrow(() -> conflict("成员数据源不可用"));
         String table = dataset.getHiveTable() == null ? dataset.getName() : dataset.getHiveTable();
         String schema = dataset.getHiveDatabase();
         if (schema == null || table == null) throw conflict("成员缺少物理表或模式名");
         List<Field> columns;
-        if ("POSTGRESQL".equalsIgnoreCase(source.get().getType())) {
+        if ("POSTGRESQL".equalsIgnoreCase(source.getType())) {
             // Only a valid, unconditional one-column unique index proves keyset pagination is lossless.
             String sql = """
                 select a.attname as name, t.typname as type, a.attnotnull and exists (
@@ -109,11 +110,11 @@ public class ProductSharingService {
                 order by a.attnum
                 """;
             @SuppressWarnings("unchecked")
-            var rows = (List<Map<String,Object>>) queries.executeDataset(sql, source.get().getId(), List.of(schema, table), 2000).get("rows");
+            var rows = (List<Map<String,Object>>) queries.executeDataset(sql, source.getId(), List.of(schema, table), 2000).get("rows");
             columns = rows.stream().map(row -> new Field((String) row.get("name"), (String) row.get("type"), null, true,
                 Boolean.TRUE.equals(row.get("sortable")))).toList();
         } else {
-            var metadata = discovery.discover(source.get(), new SchemaDiscoverRequest(schema, table, 500, 0, true, false, false, false, false));
+            var metadata = discovery.discover(source, new SchemaDiscoverRequest(schema, table, 500, 0, true, false, false, false, false));
             if (!"SUCCESS".equalsIgnoreCase(metadata.status())) throw conflict("无法读取成员表结构");
             var physical = metadata.tables().stream().filter(t -> schema.equals(t.schema()) && table.equals(t.name())).findFirst()
                 .orElseThrow(() -> conflict("成员表不存在"));
