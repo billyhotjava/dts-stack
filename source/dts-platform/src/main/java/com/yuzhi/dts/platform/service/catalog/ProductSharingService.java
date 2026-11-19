@@ -70,7 +70,8 @@ public class ProductSharingService {
     }
 
     public record Field(String name, String type, String classification, boolean sortable, boolean automatic) {}
-    public record Check(UUID member, String code, String reason, List<String> fields, String sortColumn) {}
+    public record Check(UUID member, String memberName, String code, String reason, List<String> fields, String sortColumn) {}
+    record PublicationChange(List<Check> members, List<String> removedApis, String classification) {}
     private record Plan(CatalogDataProductMember member, SvcApi api, ApiServiceUpsertRequest request, Check check) {}
 
     public List<Check> check(UUID id, String dept) {
@@ -158,11 +159,19 @@ public class ProductSharingService {
         for (var member : members.findByProductIdOrderBySortOrderAsc(product.getId())) {
             if ("GOV_INDICATOR".equals(member.getAssetType())) continue;
             String code = null;
+            String memberName = null;
             try {
                 var asset = assets.findVisibleAsset(member.getRefId(), dept).orElseThrow(() -> conflict("成员资产不存在或无权查看"));
                 if (!member.getAssetType().equals(asset.assetType()) || !member.getAssetKey().equals(asset.assetKey()))
                     throw conflict("成员资产标识已变化，请重新选择成员");
+                memberName = asset.displayName();
                 var dataset = dataset(asset);
+                if (memberName == null || memberName.isBlank()) memberName = dataset.getName();
+                if (product.getCode() == null || product.getCode().isBlank()) throw conflict("请先填写产品编码再发布");
+                var classification = levels.findBySubjectTypeAndSubjectKey("ASSET", CatalogAssetKey.dataset(dataset));
+                if (classification.isEmpty() || !CatalogClassificationService.STATUS_PROPAGATED.equals(classification.get().getPropagationStatus())) {
+                    throw conflict("成员资产密级尚未生效，请在分级分类中核对后重试");
+                }
                 var api = existing.stream().filter(a -> member.getAssetType().equals(a.getMemberAssetType())
                     && member.getAssetKey().equals(a.getMemberAssetKey())).findFirst().orElseGet(SvcApi::new);
                 code = member.getApiCode();
@@ -196,10 +205,10 @@ public class ProductSharingService {
                 var columns = chosen.stream().map(f -> new ApiFieldDto(f.name(), f.type(), false, null)).toList();
                 var request = new ApiServiceUpsertRequest(code, api.getId() == null ? dataset.getName() : api.getName(), dataset.getId(), null, null,
                     floor == null ? null : floor.code(), null, null, null, null, columns, api.getTags(), api.getDescription());
-                result.add(new Plan(member, api, request, new Check(member.getRefId(), code, null, chosen.stream().map(Field::name).toList(), sort)));
+                result.add(new Plan(member, api, request, new Check(member.getRefId(), memberName, code, null, chosen.stream().map(Field::name).toList(), sort)));
             } catch (ResponseStatusException ex) {
                 if (ex.getStatusCode() != HttpStatus.NOT_FOUND && ex.getStatusCode() != HttpStatus.CONFLICT) throw ex;
-                result.add(new Plan(member, null, null, new Check(member.getRefId(), code, ex.getReason(), List.of(), null)));
+                result.add(new Plan(member, null, null, new Check(member.getRefId(), memberName, code, ex.getReason(), List.of(), null)));
             }
         }
         return result;
@@ -208,13 +217,15 @@ public class ProductSharingService {
     public void publish(CatalogDataProduct product, String dept, SharingApproval.Action action) {
         var plans = plan(product, dept);
         if (plans.isEmpty()) throw conflict("至少需要一个成员资产才能发布");
-        for (var item : plans) if (item.check.reason() != null) throw conflict(item.check.member() + "：" + item.check.reason());
+        for (var item : plans) if (item.check.reason() != null) throw conflict(Objects.toString(item.check.memberName(), "成员资产") + "：" + item.check.reason());
         String actor = SecurityUtils.getCurrentUserLogin().orElseThrow();
-        approval.authorize(new SharingApproval.Request(action, product.getId(), actor, plans.stream().map(Plan::check).toList()),
-            request -> audit.auditActionStrict("PRODUCT_SHARING_DECISION", AuditStage.SUCCESS, product.getId().toString(), request));
         var obsolete = new HashSet<>(apis.findByProductId(product.getId()));
+        plans.forEach(item -> obsolete.remove(item.api));
+        var removed = obsolete.stream().filter(api -> "PUBLISHED".equals(api.getStatus())).map(SvcApi::getCode).sorted().toList();
+        var change = new PublicationChange(plans.stream().map(Plan::check).toList(), removed, product.getClassification());
+        approval.authorize(new SharingApproval.Request(action, product.getId(), actor, change),
+            request -> audit.auditActionStrict("PRODUCT_SHARING_DECISION", AuditStage.SUCCESS, product.getId().toString(), request));
         for (var item : plans) {
-            obsolete.remove(item.api);
             item.api.bindProduct(product.getId(), product.getCode(), item.member.getAssetType(), item.member.getAssetKey(), item.check.sortColumn());
             catalog.publishMember(item.api, item.request, actor);
             item.member.configureSharing(item.check.fields().toArray(String[]::new), item.check.sortColumn(), item.check.code());

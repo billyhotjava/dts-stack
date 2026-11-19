@@ -356,6 +356,9 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 		: Object.entries(detail.apiCatalog ?? {}).map(([code, name]) => ({ code, name, group: "MDM", available: true }));
 	const mdm = options.filter((option) => option.group === "MDM");
 	const data = options.filter((option) => option.group === "DATA");
+	const products = Object.entries(detail.productOptions ?? {}).map(([value, label]) => ({ value, label }));
+	const catalogAvailable = detail.dataCatalogAvailable === true;
+	const canChooseProduct = catalogAvailable && products.length > 0;
 
 	const save = async () => {
 		setSaving(true);
@@ -406,7 +409,9 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 							/>
 						) : null}
 						<div className="mt-2 flex flex-col gap-2">
-							{data.length ? data.map(checkbox) : <Text type="secondary">没有已发布的数据 API</Text>}
+							{data.length
+								? data.map(checkbox)
+								: catalogAvailable && <Text type="secondary">没有已发布的数据 API</Text>}
 						</div>
 					</div>
 				</div>
@@ -418,7 +423,13 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 			</div>
 			<div className="space-y-2">
 				<Text strong>数据产品</Text>
-				<Alert type="info" message="审批系统未接入，操作直接生效" />
+				{!catalogAvailable ? (
+					<Alert type="warning" showIcon message="产品目录暂不可用，暂时无法新增产品授权。已有授权仍可取消。" />
+				) : products.length === 0 ? (
+					<Alert type="info" showIcon message="暂无可授权的数据产品，请先在「数据产品」中发布成员接口。" />
+				) : (
+					<Alert type="info" message="审批系统未接入，操作直接生效" />
+				)}
 				{(detail.productGrants ?? []).map((g) => (
 					<div key={g.productId}>
 						{g.productCode} · {g.expiresAt ? formatDateTime(g.expiresAt) : "长期有效"}
@@ -433,14 +444,20 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 						style={{ minWidth: 160 }}
 						value={product}
 						onChange={setProduct}
-						options={Object.entries(detail.productOptions ?? {}).map(([value, label]) => ({ value, label }))}
+						options={products}
+						disabled={!canChooseProduct || saving}
 					/>
 					<label>
 						到期时间（可选）
-						<Input type="datetime-local" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+						<Input
+							disabled={!canChooseProduct || saving}
+							type="datetime-local"
+							value={expiry}
+							onChange={(e) => setExpiry(e.target.value)}
+						/>
 					</label>
 					<Button
-						disabled={!product || !detail.dataCatalogAvailable || saving}
+						disabled={!products.some((option) => option.value === product) || !catalogAvailable || saving}
 						onClick={() => product && void changeGrant(product)}
 					>
 						授予产品

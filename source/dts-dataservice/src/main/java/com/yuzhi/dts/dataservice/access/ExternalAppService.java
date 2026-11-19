@@ -579,7 +579,7 @@ public class ExternalAppService {
         var grant = new ManagementDtos.ProductGrant(productId, entries.getFirst().productCode(), expiresAt);
         tx.executeWithoutResult(status -> {
             var request = new SharingApproval.Request(
-                SharingApproval.Action.GRANT, productId, operator.username(), grant);
+                SharingApproval.Action.GRANT, productId, operator.username(), Map.of("appId", appId, "appCode", app.appCode(), "grant", grant));
             approval.authorize(request, decision -> audit(AuditActions.PRODUCT_SHARING_GRANT, operator, app, "授予数据产品", Map.of("decision", decision)));
             repository.grantProduct(appId, grant, operator.username(), now);
         });

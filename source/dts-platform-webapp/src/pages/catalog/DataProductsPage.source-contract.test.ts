@@ -59,3 +59,8 @@ test("product sharing uses the existing asset and external-app pages", () => {
 	assert.match(SOURCE, /审批系统未接入，操作直接生效/);
 	assert.match(DRAWER, /随产品授权/);
 });
+
+test("batch publication is reachable from the existing data API page", () => {
+	const servicePage = readFileSync(new URL("../services/ApiServicesPage.tsx", import.meta.url), "utf8");
+	assert.match(servicePage, /to="\/catalog\/data-products">按产品批量发布/);
+});

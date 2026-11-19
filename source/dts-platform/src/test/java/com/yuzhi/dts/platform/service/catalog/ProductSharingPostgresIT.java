@@ -44,9 +44,11 @@ class ProductSharingPostgresIT {
     static LocalContainerEntityManagerFactoryBean factory;
     TransactionTemplate tx;
     ProductSharingService sharing;
+    AuditService audit;
     SvcApiQueryService query;
     SvcApiRepository apis;
     CatalogDatasetRepository datasets;
+    CatalogClassificationSnapshotRepository levels;
     CatalogDataProductMemberRepository members;
     CatalogAssetPortalService assets;
     CatalogDataProduct product;
@@ -106,8 +108,10 @@ class ProductSharingPostgresIT {
         var catalog = new ApiCatalogService(apis, mock(SvcApiMetricHourlyRepository.class), datasets, mapper, null);
         var products = mock(CatalogDataProductRepository.class);
         when(products.findById(product.getId())).thenReturn(Optional.of(product));
-        sharing = new ProductSharingService(products, members, assets, datasets, mock(CatalogClassificationSnapshotRepository.class), sources,
-            null, gateway, new DatasetSqlBuilder(null,null), masking, apis, catalog, new SharingApproval(), mock(AuditService.class));
+        levels = mock(CatalogClassificationSnapshotRepository.class);
+        audit = mock(AuditService.class);
+        sharing = new ProductSharingService(products, members, assets, datasets, levels, sources,
+            null, gateway, new DatasetSqlBuilder(null,null), masking, apis, catalog, new SharingApproval(), audit);
         var metadata = mock(DatasetSecurityMetadataResolver.class);
         query = new SvcApiQueryService(apis, datasets, metadata, new DatasetSqlBuilder(null,metadata), gateway, masking,
             mock(SvcApiMetricService.class), mapper);
@@ -127,6 +131,10 @@ class ProductSharingPostgresIT {
         var asset = mock(CatalogAssetPortalService.AssetSummary.class);
         when(asset.legacyDatasetId()).thenReturn(dataset.getId());
         when(asset.assetType()).thenReturn("DATASET");
+        when(asset.displayName()).thenReturn(table);
+        var snapshot = new CatalogClassificationSnapshot();
+        snapshot.setPropagationStatus(CatalogClassificationService.STATUS_PROPAGATED);
+        when(levels.findBySubjectTypeAndSubjectKey("ASSET", CatalogAssetKey.dataset(dataset))).thenReturn(Optional.of(snapshot));
         when(asset.assetKey()).thenReturn(CatalogAssetKey.dataset(dataset));
         var ref = UUID.randomUUID();
         when(assets.findVisibleAsset(ref,null)).thenReturn(Optional.of(asset));
@@ -171,6 +179,29 @@ class ProductSharingPostgresIT {
         tx.executeWithoutResult(s -> sharing.publish(product, null, SharingApproval.Action.CHANGE_MEMBERS));
         assertThat(jdbc.queryForList("select code from svc_api where status='PUBLISHED'",String.class)).containsExactly("finance.receipts");
         assertThat(jdbc.queryForList("select code from svc_api where status='DISABLED'",String.class)).containsExactly("finance.invoices");
+        var decisions = org.mockito.ArgumentCaptor.forClass(SharingApproval.Request.class);
+        verify(audit, times(2)).auditActionStrict(eq("PRODUCT_SHARING_DECISION"), any(), eq(product.getId().toString()), decisions.capture());
+        assertThat(decisions.getValue().change()).isInstanceOfSatisfying(ProductSharingService.PublicationChange.class, change -> {
+            assertThat(change.removedApis()).containsExactly("finance.invoices");
+            assertThat(change.members()).extracting(ProductSharingService.Check::code).containsExactly("finance.receipts");
+        });
+    }
+
+    @Test void reportsUnavailableClassificationForEachTableBeforePublishing() {
+        member("receipts", 0);
+        member("invoices", 1);
+        var rows = members.findByProductIdOrderBySortOrderAsc(product.getId());
+        when(levels.findBySubjectTypeAndSubjectKey("ASSET", rows.getFirst().getAssetKey())).thenReturn(Optional.empty());
+        var pending = new CatalogClassificationSnapshot();
+        pending.setPropagationStatus("PENDING");
+        when(levels.findBySubjectTypeAndSubjectKey("ASSET", rows.getLast().getAssetKey())).thenReturn(Optional.of(pending));
+
+        var checks = sharing.check(product.getId(), null);
+        assertThat(checks).extracting(ProductSharingService.Check::memberName).containsExactly("receipts", "invoices");
+        assertThat(checks).allSatisfy(check -> assertThat(check.reason()).contains("资产密级"));
+        assertThatThrownBy(() -> tx.executeWithoutResult(s -> sharing.publish(product, null, SharingApproval.Action.PUBLISH)))
+            .hasMessageContaining("receipts");
+        assertThat(apis.count()).isZero();
     }
 
     @Test void rejectsMissingTablesAndRollsBackWhenSecondMemberCannotBeWritten() {

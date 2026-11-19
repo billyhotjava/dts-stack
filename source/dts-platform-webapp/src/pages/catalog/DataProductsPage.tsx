@@ -1,4 +1,4 @@
-import { Button, Card, Modal, Input, Select, Space, Typography } from "antd";
+import { Alert, Button, Card, Modal, Input, Select, Space, Spin, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -35,7 +35,13 @@ export default function DataProductsPage() {
 	const [departments, setDepartments] = useState<DeptDto[] | null>([]);
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState<DataProductDetail | null>(null);
-	const [report, setReport] = useState<{ id: string; name: string; checks: PublicationCheck[] } | null>(null);
+	const [report, setReport] = useState<{
+		id: string;
+		name: string;
+		checks: PublicationCheck[];
+		loading: boolean;
+		error?: string;
+	} | null>(null);
 	const [detailId, setDetailId] = useState<string | null>(null);
 	const [detailVersion, setDetailVersion] = useState(0);
 
@@ -95,6 +101,18 @@ export default function DataProductsPage() {
 		}
 	};
 
+	const openReport = async (row: DataProductSummary) => {
+		const pending = { id: row.id, name: row.name, checks: [], loading: true };
+		setReport(pending);
+		try {
+			const checks = await checkDataProduct(row.id);
+			setReport((current) => (current === pending ? { ...pending, checks, loading: false } : current));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : "请关闭后重新检查";
+			setReport((current) => (current === pending ? { ...pending, loading: false, error: message } : current));
+		}
+	};
+
 	const columns: ColumnsType<DataProductSummary> = [
 		{
 			title: "产品名称",
@@ -139,10 +157,7 @@ export default function DataProductsPage() {
 							label: "发布",
 							disabled: row.assetCount === 0,
 							tooltip: row.assetCount === 0 ? "至少需要一个成员资产才能发布" : undefined,
-							onClick: async () => {
-								const checks = await checkDataProduct(row.id);
-								setReport({ id: row.id, name: row.name, checks });
-							},
+							onClick: () => void openReport(row),
 						},
 				{
 					key: "delete",
@@ -230,11 +245,15 @@ export default function DataProductsPage() {
 					}, "已发布")
 				}
 			>
-				<p>审批系统未接入，操作直接生效</p>
+				{report?.loading && <Spin aria-label="正在检查成员资产" />}
+				{report?.error && <Alert type="error" message="发布前检查失败" description={report.error} />}
+				{!report?.loading && !report?.error && <p>审批系统未接入，操作直接生效</p>}
 				<ul>
 					{report?.checks.map((r) => (
 						<li key={r.member}>
-							{r.code ?? r.member} · {r.reason ?? `可发布，${r.fields.length} 个字段，按 ${r.sortColumn} 翻页`}
+							{r.memberName ?? r.code ?? "成员资产"}
+							{r.memberName && r.code ? `（${r.code}）` : ""} ·{" "}
+							{r.reason ?? `可发布，${r.fields.length} 个字段，按 ${r.sortColumn} 翻页`}
 						</li>
 					))}
 				</ul>

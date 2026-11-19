@@ -278,6 +278,10 @@ class DataservicePostgresIT {
         String app = jdbc.queryForObject("select id::text from ds_external_app where app_code='prod_it'", String.class);
         String url = "/api/apps/" + app + "/product-grants/" + productId;
         mvc.perform(manage(put(url)).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject(
+            "select payload #>> '{details,decision,change,appId}' from ds_audit_outbox " +
+            "where action='PRODUCT_SHARING_GRANT' and payload #>> '{details,decision,productId}'=?",
+            String.class, productId.toString())).isEqualTo(app);
         when(platformClient.query(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(),
             org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
             .thenReturn(new PlatformDataApiClient.QueryOutcome(java.util.Map.of("rows", List.of()), null));

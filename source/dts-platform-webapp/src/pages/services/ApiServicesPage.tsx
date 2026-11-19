@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Alert, Button, Card, Form, Input, Modal, Select, Tag } from "antd";
+import { Alert, Button, Card, Form, Input, Modal, Select, Space, Tag } from "antd";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { PageHeader } from "@/components/page-header";
 import { JourneyContextBar } from "@/components/journey";
 import apiServicesService, {
@@ -197,9 +197,12 @@ export default function Page() {
 			<PageHeader
 				title="数据服务中心 / 数据 API 管理"
 				actions={
-					<Button type="primary" onClick={() => void openModal()}>
-						新建 API
-					</Button>
+					<Space>
+						<Link to="/catalog/data-products">按产品批量发布</Link>
+						<Button type="primary" onClick={() => void openModal()}>
+							新建 API
+						</Button>
+					</Space>
 				}
 			/>
 			<JourneyContextBar stage="service" />

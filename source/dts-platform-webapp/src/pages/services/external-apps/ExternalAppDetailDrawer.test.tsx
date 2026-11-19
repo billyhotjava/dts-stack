@@ -115,6 +115,12 @@ describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 		expect(checkbox("data.retired")?.checked).toBe(true);
 	});
 
+	it("explains how to populate a reachable but empty product catalog", async () => {
+		await openGrants({ ...APP, productOptions: {} });
+		expect(document.body.textContent).toContain("暂无可授权的数据产品");
+		expect(document.body.textContent).not.toContain("产品目录暂不可用");
+	});
+
 	it("allows revoking an existing product grant while the catalog is unavailable", async () => {
 		revokeProduct.mockResolvedValue(APP);
 		await openGrants({
@@ -122,6 +128,8 @@ describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 			dataCatalogAvailable: false,
 			productGrants: [{ productId: "p1", productCode: "orders" }],
 		});
+		expect(document.body.textContent).toContain("产品目录暂不可用");
+		expect(document.body.textContent).not.toContain("暂无可授权的数据产品");
 		expect(document.body.textContent).toContain("orders");
 		const revoke = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "取消授权");
 		act(() => revoke?.click());

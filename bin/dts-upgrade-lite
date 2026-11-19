@@ -23,6 +23,7 @@ LOCK_OWNED=0
 REMOVE_ORPHANS=0
 FORCE_RECREATE=0
 HAS_IMAGE_CHANGE=0
+SHARING_UPGRADE=0
 
 info() {
   echo "[dts-upgrade-lite] $*"
@@ -57,7 +58,9 @@ Flags:
 
 Pure shell legacy-safe upgrader. It preserves customer compose customizations,
 updates IMAGE_* values in .env, appends missing env keys, writes a static HTML
-diff report, and uses docker-compose/docker only for runtime actions.
+diff report, and uses docker-compose/docker only for runtime actions. When a
+data service image is shipped, plan lists the product-sharing route and credential
+migration for existing installations. Apply backs up the site configuration.
 EOF
 }
 
@@ -278,6 +281,8 @@ load_source_env() {
     while IFS= read -r line || [[ -n "${line}" ]]; do
       key="$(env_key_from_line "${line}" || true)"
       [[ -n "${key}" ]] || continue
+      # The platform and data service share a site credential, never a package default.
+      [[ "${key}" == DTS_DATASERVICE_TO_PLATFORM_TOKEN ]] && continue
       value="$(env_value_from_line "${line}")"
       if [[ -z "${SOURCE_SEEN[${key}]+x}" ]]; then
         SOURCE_KEYS+=("${key}")
@@ -421,6 +426,51 @@ add_shipped_compose_image_defaults() {
   done < <(grep -oE '\$\{IMAGE_[A-Z0-9_]+:-[^}"'"'"' ]+\}' "${compose}" | sed -E 's/^\$\{([A-Z0-9_]+):-(.*)\}$/\1\t\2/' | sort -u)
 }
 
+# Only packages shipping the data service opt an existing installation into product sharing.
+plan_product_sharing() {
+  local image="${SOURCE_VALUES[IMAGE_DTS_DATASERVICE]:-}" manifest="${EXTRA_DIR}/release-manifest.json"
+  local source_compose="${SOURCE_ROOT}/${COMPOSE_FILE}" target_compose="${TARGET_DIR}/${COMPOSE_FILE}"
+  [[ -n "${image}" && -f "${manifest}" && -f "${source_compose}" ]] || return 0
+  grep -Fq "\"${image}\"" "${manifest}" || return 0
+  grep -Fq 'DTS_DATASERVICE_TO_PLATFORM_TOKEN:' "${source_compose}" || return 0
+  if ! grep -Eq '^  dts-dataservice:[[:space:]]*(#.*)?$' "${target_compose}"; then
+    append_line "${RISK_FILE}" "现场 Compose 尚未登记 dts-dataservice，请先完成数据服务安装。"
+    return 0
+  fi
+  awk -v plan=1 -f "${SCRIPT_DIR}/lib/dts-product-sharing.awk" "${target_compose}" >> "${SUMMARY_FILE}" ||
+    die "不能识别数据服务配置，请核对升级报告及现场 Compose"
+  SHARING_UPGRADE=1
+  migrate_product_sharing_compose preview
+  if sharing_token_missing; then
+    append_line "${SUMMARY_FILE}" "- 产品共享服务凭据将在现场生成。"
+  fi
+}
+
+sharing_token_missing() {
+  case "${TARGET_VALUES[DTS_DATASERVICE_TO_PLATFORM_TOKEN]:-}" in
+    ""|'""'|"''") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+migrate_product_sharing_compose() {
+  [[ "${SHARING_UPGRADE}" == 1 ]] || return 0
+  local compose="${TARGET_DIR}/${COMPOSE_FILE}" candidate
+  candidate="$(mktemp "${compose}.sharing-XXXXXX")"
+  if ! awk -f "${SCRIPT_DIR}/lib/dts-product-sharing.awk" "${compose}" > "${candidate}" ||
+     ! run_compose "${TARGET_DIR}" -f "${candidate}" config -q; then
+    rm -f "${candidate}"
+    die "产品共享 Compose 校验失败"
+  fi
+  if [[ "$1" == preview ]] || cmp -s "${candidate}" "${compose}"; then
+    rm -f "${candidate}"
+    return 0
+  fi
+  backup_file "${compose}"
+  chmod --reference="${compose}" "${candidate}"
+  mv "${candidate}" "${compose}"
+}
+
 write_env_plan() {
   local key source_value target_value action
   HAS_IMAGE_CHANGE=0
@@ -472,7 +522,8 @@ write_diffs() {
     append_line "${RISK_FILE}" "新包缺少 ${COMPOSE_FILE}，无法生成 compose diff。"
   fi
   if [[ -f "${SOURCE_ROOT}/.env" && -f "${TARGET_DIR}/.env" ]]; then
-    diff -u "${TARGET_DIR}/.env" "${SOURCE_ROOT}/.env" > "${ENV_DIFF_FILE}" || true
+    local redact='s/^([ +-][[:space:]]*(export[[:space:]]+)?DTS_DATASERVICE_TO_PLATFORM_TOKEN=).*/\1<redacted>/'
+    { diff -u "${TARGET_DIR}/.env" "${SOURCE_ROOT}/.env" || true; } | sed -E "${redact}" > "${ENV_DIFF_FILE}"
   fi
 }
 
@@ -593,6 +644,7 @@ run_plan() {
   load_target_env
   detect_mode
   add_shipped_compose_image_defaults
+  plan_product_sharing
   check_postgres_major
   write_runtime_checks
   write_env_plan
@@ -672,16 +724,23 @@ load_images() {
 
 write_updated_env() {
   local target_env="${TARGET_DIR}/.env"
-  local tmp_env="${target_env}.upgrade-lite-tmp"
+  local tmp_env
   local line key source_value
-  local wrote_block=0
+  local wrote_block=0 sharing_token=""
+  if [[ "${SHARING_UPGRADE}" == 1 ]] && sharing_token_missing; then
+    sharing_token="$(od -An -N32 -tx1 /dev/urandom | tr -d '[:space:]')"
+    [[ ${#sharing_token} == 64 ]] || die "无法生成产品共享服务凭据"
+  fi
   backup_file "${target_env}"
   if [[ ! -f "${target_env}" ]]; then
     : > "${target_env}"
   fi
-  : > "${tmp_env}"
+  tmp_env="$(mktemp "${target_env}.upgrade-lite-XXXXXX")"
   while IFS= read -r line || [[ -n "${line}" ]]; do
     key="$(env_key_from_line "${line}" || true)"
+    if [[ "${key}" == DTS_DATASERVICE_TO_PLATFORM_TOKEN && -n "${sharing_token}" ]]; then
+      continue
+    fi
     if [[ -n "${key}" && "${key}" == IMAGE_* && -n "${SOURCE_VALUES[${key}]+x}" ]]; then
       source_value="${SOURCE_VALUES[${key}]}"
       printf '%s=%s\n' "${key}" "${source_value}" >> "${tmp_env}"
@@ -690,6 +749,9 @@ write_updated_env() {
     fi
   done < "${target_env}"
 
+  if [[ -n "${sharing_token}" ]]; then
+    printf 'DTS_DATASERVICE_TO_PLATFORM_TOKEN=%s\n' "${sharing_token}" >> "${tmp_env}"
+  fi
   for key in "${SOURCE_KEYS[@]}"; do
     if [[ -z "${TARGET_SEEN[${key}]+x}" ]]; then
       if [[ "${wrote_block}" -eq 0 ]]; then
@@ -914,6 +976,7 @@ run_apply() {
   load_target_env
   detect_mode
   add_shipped_compose_image_defaults
+  plan_product_sharing
   check_postgres_major
   write_runtime_checks
   write_env_plan
@@ -926,6 +989,7 @@ run_apply() {
   stop_stack
   backup_postgres_data
   write_updated_env
+  migrate_product_sharing_compose apply
   sync_config_tree
   sync_new_runtime_files
   assert_target_unchanged

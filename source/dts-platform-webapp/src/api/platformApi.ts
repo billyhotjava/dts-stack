@@ -1617,6 +1617,7 @@ export type MemberSharing = { apiCode?: string | null; fields?: string[] | null;
 export type SharedField = { name: string; type: string; classification?: string; sortable: boolean };
 export type PublicationCheck = {
 	member: string;
+	memberName?: string | null;
 	code?: string;
 	reason?: string;
 	fields: string[];

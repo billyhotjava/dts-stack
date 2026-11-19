@@ -173,12 +173,26 @@ describe("DataProductsPage", () => {
 	});
 
 	it("blocks publication and shows the reason for each failing member", async () => {
-		checkDataProduct.mockResolvedValue([{ member: "a1", code: "pack.orders", reason: "接口编码重名", fields: [] }]);
+		checkDataProduct.mockResolvedValue([
+			{ member: "a1", memberName: "订单明细", code: "pack.orders", reason: "接口编码重名", fields: [] },
+		]);
 		await render([row({})]);
 		act(() => buttonByText("发布")?.click());
 		await flush();
 		const modal = document.querySelector(".ant-modal")!;
+		expect(modal.textContent).toContain("订单明细");
 		expect(modal.textContent).toContain("接口编码重名");
+		expect(buttonByText("发布", modal)?.disabled).toBe(true);
+		expect(publishDataProduct).not.toHaveBeenCalled();
+	});
+
+	it("keeps the reason visible and disables confirmation when the check request fails", async () => {
+		checkDataProduct.mockRejectedValue(new Error("成员目录暂不可用"));
+		await render([row({})]);
+		act(() => buttonByText("发布")?.click());
+		await flush();
+		const modal = document.querySelector(".ant-modal")!;
+		expect(modal.textContent).toContain("成员目录暂不可用");
 		expect(buttonByText("发布", modal)?.disabled).toBe(true);
 		expect(publishDataProduct).not.toHaveBeenCalled();
 	});
