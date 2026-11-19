@@ -12,14 +12,18 @@
 
 **数据建模模块的四个状态（`ModelCurrentProgress.State`）只回答一件事：“当前这版模型设计，在目标环境把物理表建好了没有？”**
 
+页面标签统一为 **草稿 / 构建中 / 构建完成 / 构建失败**（2026-11-19 用户确认）；后端枚举名 `NOT_READY / PROCESSING / READY / NEEDS_ATTENTION` 不改。本文及 Sprint 109 其他文档中出现的“未就绪 / 处理中 / 已就绪 / 需处理”，均按此对应为页面上的四个标签。
+
 数据接入导没导数归「数据集成」展示，SQL 跑没跑数归「开发与运维（任务调度）」展示，质量合不合格归「质量中心」展示——不再反向改写模型的四个状态，也不再保留旧的“先建表、再点发布（`PUBLISHED`）”两段式状态。
 
 | 状态枚举 | 页面标签 | 唯一业务含义 | 页面一句话文案（示例） | 底层物理表与外部模块行为 |
 |---|---|---|---|---|
-| `NOT_READY` | **未就绪** | **草稿待构建**：当前设计修订尚未在目标环境完成建表 | • 从未建表：`草稿待构建`<br>• 已有旧版表：`草稿 r2 待构建（线上表 r1 生效中）` | 新模型尚无物理表；改稿模型保留原 `r1` 物理表不动，原接入任务与调度任务继续正常读写 `r1` |
-| `PROCESSING` | **处理中** | **正在构建**：当前设计修订正在创建或变更物理表结构 | `正在构建表结构` | 正在执行 DDL 与物理结构核验 |
-| `READY` | **已就绪** | **构建完成**：当前设计修订的物理表/视图已创建并通过结构核验 | `构建完成` | 物理表与当前设计一致；数据集成可绑定写表，任务调度可部署跑数 |
-| `NEEDS_ATTENTION` | **需处理** | **构建错误**（或目标表结构异常）：本次建表/改表失败，或物理表被外部删改需核对 | • 无旧表：`构建失败，请查看原因`<br>• 有旧表：`构建失败，请查看原因（线上表 r1 仍可用）` | 失败事务已回滚，若此前有 `r1` 物理表及数据则原样保留、线上业务不中断 |
+| `NOT_READY` | **草稿** | 当前设计的表结构或加工 SQL 尚未在目标环境构建 | • 从未建表：`草稿 · 待构建`<br>• 已有旧版表：`草稿 · r2 待构建（线上表 r1 生效中）`<br>• 只改加工 SQL：`草稿 · 加工 SQL 已修改，待构建` | 新模型尚无物理表；改稿模型保留原 `r1` 物理表不动，原接入任务与调度任务继续按 `r1` 读写 |
+| `PROCESSING` | **构建中** | 当前设计正在创建或变更物理表结构 | `构建中 · 正在构建表结构` | 正在执行 DDL 与物理结构核验 |
+| `READY` | **构建完成** | 当前设计的物理表/视图已创建并通过结构核验，加工 SQL 与最近一次成功构建一致 | `构建完成` | 物理表与当前设计一致；接入任务和调度已自动跟随到这次构建 |
+| `NEEDS_ATTENTION` | **构建失败** | 本次建表/改表失败，或平台已记录的表结构异常（如 ODS 正在重建或已暂停） | • 无旧表：`构建失败 · 请查看原因`<br>• 有旧表：`构建失败 · 请查看原因（线上表 r1 仍可用）` | 失败的表保留原表和原数据，接入与调度继续按 `r1` 运行；同批已成功的表照常生效 |
+
+“表结构异常”只依据平台自己的记录判断，列表加载不实时扫描数仓。有人直接在数仓删列、删表时，要到下一次预检、构建或接入写入时才会发现并提示。
 
 ---
 
@@ -46,13 +50,16 @@
 1. **创建 `R1` 草稿（未点构建）**：`head = r1, deployed = null` → 显示 **`未就绪 · 草稿待构建`**。
 2. **对 `R1` 点「构建」并成功**：`head = r1, deployed = r1` → 显示 **`已就绪 · 构建完成`**。接入任务和调度任务绑定在 `r1` 物理版本上运行。
 3. **打开模型继续编辑并保存为 `R2` 草稿**：`head = r2, deployed = r1` →
-   - 模型状态自然变为 **`未就绪 · 草稿 r2 待构建（线上表 r1 生效中）`**；
-   - **数仓物理表不动（仍是 `r1`）**，已绑定 `r1` 的数据集成任务与定时调度任务照常读写 `r1`，零中断、无需重绑。
+   - 判断是否需要构建时，比较的是当前设计与最近一次成功构建的**表结构指纹和加工内容**，不比修订号：
+     - **只改说明（表说明、字段说明）**：表结构和加工 SQL 都没变，不需要构建，状态保持 **`构建完成`**。保存后只把字段说明同步为数仓字段注释（`COMMENT ON COLUMN`）；ODS 表的表注释里存有平台建表标记 `dts:ods:<审批ID>`，用于找回表的归属，因此**只同步字段注释，不改表注释**，表说明只在平台内显示。DWD/DWS/ADS 由 dbt 构建时按 `persist_docs` 照常写入说明。
+     - **改了表结构**：状态变为 **`草稿 · r2 待构建（线上表 r1 生效中）`**。
+     - **只改加工 SQL（含可视化页签的来源、字段对应、过滤、关联、聚合）**：模型修订不变、加工修订加 1，状态同样变为 **`草稿 · 加工 SQL 已修改，待构建`**。
+   - **数仓物理表不动（仍是 `r1`）**，已绑定 `r1` 的数据集成任务与定时调度任务照常按 `r1` 读写，零中断。
 4. **对 `R2` 点「构建」**：
-   - 构建执行中 → **`处理中 · 正在构建表结构`**；
-   - 若构建成功 → 物理表升级到 `r2`，`deployed` 切为 `r2`，状态变为 **`已就绪 · 构建完成`**；
-   - 若构建失败 → 数据库事务原子回滚，物理表和 `deployed` 保持 `r1`，状态变为 **`需处理 · 构建失败，请查看原因（线上表 r1 仍可用）`**。
-5. **想放弃 `R2` 草稿退回 `R1`**：在「版本记录」里选中 `r1` 点「基于此版本恢复为新草稿」（生成与 `r1` 结构一致的新修订），由于物理表本来就是 `r1`，构建预检自动识别结构一致无需重建（`KEEP`），核验后即回到 **`已就绪`**。
+   - 构建执行中 → **`构建中 · 正在构建表结构`**；
+   - 若构建成功 → 物理表升级到 `r2`，`deployed` 切为 `r2`，状态变为 **`构建完成`**；同时该环境内**所有包含该模型的调度和绑定该表的接入任务自动切换到这次构建**（见第 4.1、4.2 节），正在执行的那一次按原版本跑完，下一次起用新版本；
+   - 若构建失败 → 失败的表保留原表和原数据（ODS 有损改表在单事务内回滚；DWD/DWS/ADS 由 dbt 逐表构建，失败表不替换原表），`deployed` 保持 `r1`，调度与接入不切换，状态变为 **`构建失败 · 请查看原因（线上表 r1 仍可用）`**。一批中部分成功时，只有成功的模型切换。
+5. **想放弃 `R2` 草稿退回 `R1`**：在「版本记录」里选中 `r1` 点「基于此版本恢复为新草稿」，生成与 `r1` 内容一致的新修订 `r3`。若 `r3` 的表结构与加工 SQL 都和已构建的 `r1` 一致，按第 3 步规则直接显示 **`构建完成`**，无需再点构建；若此前 `r2` 已构建成功，则 `r3` 需要再点一次构建（表结构回到 `r1` 的样子），成功后调度与接入自动跟随 `r3`。
 
 ---
 
@@ -62,7 +69,8 @@
 
 ### 4.1 数据建模 ↔ 数据集成（含旧表复用历史数据确认）
 - **建模列表零远程依赖**：查询模型四态时不再请求 `dts-ingestion` 观测接口；`dts-ingestion` 超时或重启对建模列表与构建弹窗无任何影响。
-- **接入写入认已构建物理表**：接入任务继续按已构建生效的目标表与实际写入列子集校验（兼容额外可空/有默认值列）。
+- **接入任务自动跟随模型构建（2026-11-19 用户确认）**：判断权在模型。ODS 模型某次构建成功后，绑定该表的接入任务写入目标自动改绑到这次构建，记录改绑前后版本、触发的构建与操作人；接入侧不再要求人工改绑，只在写入时按实际写入列子集校验（兼容额外可空/有默认值列）。
+- **构建预检负责提前暴露不兼容**：因为改绑是自动的，构建预检必须列出会受影响的接入任务字段映射（如 R2 删掉了任务仍在写的列、新增了无默认值必填列），由用户当场决定修改映射或本次跳过该表；跳过的表不构建、不改绑。
 - **删模型重导、复用非空旧 ODS 表的处理**：
   - 用户在构建弹窗确认复用原表并通过物理结构核验后，**模型四态直接变为 `已就绪（构建完成）`**，不再因为“历史数据未人工确认”把模型标成 `未就绪`。
   - 原表的 `modeling_ods_target.data_state = EXISTING_UNVERIFIED` 作为**独立数据确认属性**返回给构建弹窗与模型详情页，继续展示「原表已复用 · 历史数据待确认」提示条与「确认数据可用」按钮（空表仍拒绝人工确认）。
@@ -73,14 +81,17 @@
   - 真正到「开发与运维 → 调度计划」生成「运行计划」执行数据计算时，才由运行预检核对上游表是否有已提交接入批次或已确认历史数据（核验基准取已构建生效版本 `r1`，不被 `r2` 新草稿打断）。
 - **调度部署准入从旧 `PUBLISHED` 改为“已构建完成”**：
   - `PlanExecutionDeploymentRepository` 查询可部署模型时，改为读取该环境最近一次构建核验完成的候选记录（`STRUCTURE_READY`，同时兼容历史遗留的 `PUBLISHED` 记录），无需再走已废弃的候选单“发布”步骤。
+- **调度自动跟随模型构建（2026-11-19 用户确认）**：调度只负责执行，不判断版本。某模型在某环境构建成功后，该环境所有包含它的调度条目自动换成这次构建的模型修订与加工修订；正在运行的那次按原版本跑完，下一次运行起用新版本。每次切换记录调度、前后版本、触发的构建与操作人，供审计追溯。
+  - 现有调度条目上的版本字段（`published_release_id`、`definition_publication_id`）指向发布记录，需改为指向构建记录并迁移存量数据；T07 的“查看调度范围”弹窗改为显示当前跟随的构建版本。
+  - 构建预检必须列出会受影响的下游模型：如 R2 删掉了下游 SQL 仍在使用的列，用户当场决定一起修改下游或本次跳过，避免调度切换后下游下一次运行失败。
 
 ### 4.3 数据建模 ↔ 质量中心 & 资产目录
 - 质量检测按物理表与数据批次独立运行，检测失败只在质量中心和详情面板呈现，不改模型四态。
 - 资产目录异步登记与准入同样认已构建完成的物理版本（兼容历史 `PUBLISHED`），登记失败不回退模型的 `已就绪` 状态。
 
 ### 4.4 工作台界面收敛（与 F4 对齐）
-- **去掉旧「发布情况（未发布/已发布）」列**：列表不再保留只读旧 `PUBLISHED` 事件的列，避免出现“表已建好却一直显示未发布”或两列版本号不一致；线上版本与当前草稿的差异统一由 `未就绪` 状态的提示语（及编辑页标题旁提示）表达。
-- **解除历史 `PUBLISHED` 模型的只读锁**：列表行按钮对所有有维护权限的正式模型（`compatibilityMode === "CANONICAL"`）统一开放「编辑」（不再要求 `model.status === "DRAFT"`），保存后直接生成下一版草稿修订。
+- **去掉旧「发布情况（未发布/已发布）」列**：前端最后一处发布调用已在 `1f90957c1`（2026-11-17）移除，新模型不会再产生 `PUBLISHED`，该列对新模型永远显示“未发布”。列表不再保留这一列；线上版本与当前草稿的差异统一由 `草稿` 状态的提示语表达，T07 加在详情页标题旁的 `ModelPublishedRevisionHint` 同步改为“线上表 rN 生效中”。
+- **解除历史 `PUBLISHED` 模型的只读锁**：列表行按钮对所有有维护权限的正式模型（`compatibilityMode === "CANONICAL"`）统一开放「编辑」（不再要求 `model.status === "DRAFT"`），保存后直接生成下一版草稿修订。后端现有“派生”（`createDraftFromPublished`）本来就是同一模型 ID、修订号加 1、状态改回草稿，前端在模型为 `PUBLISHED` 时直接走这条路径即可，不影响逆向导入。`DRAFT / PUBLISHED` 今后只对历史模型有意义，页面不再展示。
 - **详情页承接跨模块事实**：需要查看关联接入任务或最近数据运行记录时，在模型详情页的各环节记录面板（`ModelModuleFactsPanel`）按需查看，不在列表行状态里混排。
 
 ---
@@ -92,6 +103,7 @@
 2. **预检到点击构建防版本漂移（`expectedVersions`）**：构建请求携带预检时看到的设计与加工修订；若点击构建前别人刚保存了 `r6`，后端返回 `409 MODEL_BUILD_PREVIEW_VERSION_CHANGED` 及变化模型列表，前端只局部刷新变化表供当前用户重新核对，未变化表的确认与跳过选择原样保留。
 3. **逐表「本次跳过（`SKIP`）」**：批量构建中某张存量旧表或待决 ODS 表暂不想处理时，可直接勾选「本次跳过」，系统仅跳过该表及依赖它的下游模型并说明原因，其余独立模型照常建表。
 4. **同表唯一维护方与单事务有损变更**：多模型指向同一张 ODS 表时任一时刻只选一个结构维护方；删列/缩窄类型经有权限用户确认后，在 PostgreSQL 单事务受控锁超时内完成备份与 `ALTER TABLE`，报错或超时原子回滚，原物理表 `OID` 与已写入数据完整保留。
+   - 规模限制：备份是锁表后全表复制，当前语句超时 30 秒（`OdsTargetSchemaInspector`）。千万行级表大概率超时失败，期间接入写入最多被挡 30 秒；须按 F2 预算 N14 在真实规模上实测，并补充 `_dts_ods_backup_*` 备份表的清理规则。
 
 ---
 
@@ -104,6 +116,8 @@
 | 建模四态计算 | [ModelCurrentProgressResolver.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressResolver.java)<br>[ModelCurrentProgressQueryService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryService.java) | 移除四态查询对 `dts-ingestion` 观测和 `currentRuns` 运行流水的耦合依赖；严格按当前修订构建状态 + 已生效物理构建版本（`deployedRevision`）输出四态与“线上表 `rN` 生效中/仍可用”说明 |
 | 构建进度与旧表数据确认 | [ModelReleaseProgressService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java)<br>[ModelReleaseProgressDialog.tsx](../../../../source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.tsx) | 将复用非空旧 ODS 表的“历史数据待确认”拆为独立字段（如 `historyConfirmationRequired`），使模型显示 `已就绪` 的同时，弹窗与详情仍正常渲染 `<OdsHistoricalDataConfirmation>` 确认入口 |
 | 调度与资产准入 | [PlanExecutionDeploymentRepository.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionDeploymentRepository.java)<br>[PlanExecutionDeploymentService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionDeploymentService.java) | 可部署模型范围支持已构建核验通过的 `STRUCTURE_READY` 候选记录（兼容历史 `PUBLISHED`），不再因缺少旧“发布”动作卡住新模型进调度 |
+| 是否需要构建的判断 | [ModelCurrentProgressQueryService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryService.java)<br>[ModelSpecApplicationService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java) | 按表结构指纹与加工内容（`implementation_revision`/校验和）对比最近一次成功构建，不比修订号；只改说明时保持“构建完成”，并只同步字段注释（ODS 不改表注释，保留 `dts:ods:` 建表标记） |
+| 调度与接入自动跟随 | [PlanExecutionDeploymentRepository.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionDeploymentRepository.java)<br>[ModelIngestionTargetService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java)<br>[ModelStructureBuildService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java) | 构建成功后在同一环境自动切换调度条目与接入写入目标并记录切换；调度条目版本字段改指构建记录并迁移存量；构建预检列出受影响的下游模型与接入映射 |
 | 历史模型编辑衔接 | [ModelSpecApplicationService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java)<br>[ModelWorkbenchCatalogList.tsx](../../../../source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx) | 放开历史 `PUBLISHED` 正式模型直接编辑保存为新 `DRAFT` 修订；列表去掉遗留「发布情况」列，编辑页标题旁提示同步改为显示 `线上表 rN 生效中` |
 
 ---
@@ -120,7 +134,19 @@
 
 ---
 
-## 8. 验证状态声明
+## 8. 2026-11-19 用户补充决定
+
+| 事项 | 决定 |
+|---|---|
+| 页面标签 | 草稿、构建中、构建完成、构建失败；后端枚举不改 |
+| 只改说明 | 不重新构建，只同步字段注释；ODS 表不改表注释 |
+| 只改加工 SQL | 算作待构建，显示“草稿 · 加工 SQL 已修改，待构建” |
+| R2 构建成功后的调度 | 自动切换到 R2，调度只是执行者，判断权在模型 |
+| 接入任务 | 同样自动改绑到最近一次成功构建，不再要求人工改绑 |
+
+第 7 节第 1～4 问据此已有结论；第 5 问（复用旧表的数据确认）仍按第 4.1 节执行，改造时须实测构建下游表不会因 ODS“历史数据待确认”被拦截。
+
+## 9. 验证状态声明
 
 - **源码/测试**：`NOT_RUN`（本步按用户指令先更新 Sprint 109 方案与评审指导文档，尚未按新四态定稿修改代码或运行测试）。
 - **正式构建/交付包**：`NOT_RUN`。
