@@ -514,6 +514,23 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void anUnrecordedViewWithTheModelColumnsIsReplaced() {
+        recorded(Map.of());
+        var model = model(DWS, "ads_progress", "ads_progress", List.of("id"));
+        when(model.implementation().materialization()).thenReturn("view");
+        var existing = table("ads_progress", true, "id");
+        when(existing.structure().kind()).thenReturn("v");
+        when(schemas.inspect(List.of("ads_progress"))).thenReturn(Map.of("ads_progress", existing));
+
+        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of());
+
+        assertThat(targets).singleElement().satisfies(target -> {
+            assertThat(target.action()).isEqualTo(TargetAction.CREATE);
+            assertThat(target.reason()).isNull();
+        });
+    }
+
+    @Test
     void verifiesExistingOwnedTableAndReplacesOwnedViewWhenImplementationChecksumChanged() {
         var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();

@@ -424,7 +424,8 @@ public class ModelStructureBuildService {
 
     /**
      * As above; with a tenant and environment, a matching table is kept only when a release build of this environment
-     * recorded it as built. A missing record requires review of the existing target instead of an automatic rebuild.
+     * recorded it as built. A missing record requires review of the existing target instead of an automatic rebuild;
+     * a view with the model's columns holds no data and is replaced instead.
      */
     public List<TargetView> inspectTargets(String tenantId, String environment, List<ResolvedModel> models,
         Map<UUID, OdsPreparationService.Preparation> ods) {
@@ -485,6 +486,11 @@ public class ModelStructureBuildService {
                     continue;
                 }
                 if (identity == null || !identity.matches(observation)) {
+                    if ("v".equals(kind)) {
+                        // A view holds no data: replacing an unrecorded view with the same columns keeps everything.
+                        targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE));
+                        continue;
+                    }
                     var reuse = canConfirmExisting && observation.dataSourceId() != null && observation.columnSignature() != null
                             ? new ReviewedDownstreamTable(observation.dataSourceId(),observation.database(),observation.schema(),table,
                                     observation.structure().objectId(),observation.columnSignature(),observation.fingerprint() + "." +
