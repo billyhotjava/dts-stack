@@ -1064,7 +1064,11 @@ public class AssetPermissionService {
                 return List.of(ALL_DEPTS_GRANT_TOKEN);
             }
         }
-        Map<String, String> knownOrgs = loadActiveOrgLabels();
+        Map<String, String> knownOrgs = new LinkedHashMap<>();
+        if (directoryGateway == null) {
+            throw new IllegalStateException("Organization directory is unavailable");
+        }
+        collectOrgLabels(directoryGateway.fetchOrgTree(true), knownOrgs);
         Set<String> normalized = new LinkedHashSet<>();
         for (String raw : rawCodes) {
             String code = trimToNull(raw);
@@ -1074,15 +1078,11 @@ public class AssetPermissionService {
             if (code.length() > 64 || code.contains(",") || code.contains(";") || code.contains("'") || code.contains("\"")) {
                 throw new IllegalArgumentException("invalid department code: " + code);
             }
-            if (!knownOrgs.isEmpty()) {
-                String canonical = matchKnownOrgCode(knownOrgs, code);
-                if (canonical == null) {
-                    throw new IllegalArgumentException("unknown department code: " + code);
-                }
-                normalized.add(canonical);
-            } else {
-                normalized.add(code);
+            String canonical = matchKnownOrgCode(knownOrgs, code);
+            if (canonical == null) {
+                throw new IllegalArgumentException("unknown department code: " + code);
             }
+            normalized.add(canonical);
         }
         return List.copyOf(normalized);
     }

@@ -496,3 +496,17 @@ test("Chrome 95 keeps the preview failure state readable", async ({ browser, pag
 	expect(await readTextContrast(stateCard, "h1")).toBeGreaterThanOrEqual(4.5);
 	await page.screenshot({ path: path.join(EVIDENCE_DIR, "preview-error-1366x768.png") });
 });
+
+test("Chrome 95 shows the forbidden screen message and returns to the screen list", async ({ browser, page }) => {
+	expect(browser.version()).toMatch(/^95\./);
+	await installRuntimeFixture(page, [], { screenStatus: 403, screenBody: { message: "Forbidden" } });
+	for (const width of [1366, 390]) {
+		await page.setViewportSize({ width, height: 768 });
+		await page.goto(`/#/bi/screens/${SCREEN_ID}/preview`);
+		const alert = page.getByRole("alert");
+		await expect(alert.getByRole("heading", { name: "当前账号无权查看此大屏" })).toBeVisible();
+		await expect(alert).not.toContainText("预览不可用");
+		await alert.getByRole("link", { name: "返回大屏列表" }).click();
+		await expect(page).toHaveURL(/#\/bi\/screens$/);
+	}
+});

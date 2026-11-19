@@ -4,9 +4,9 @@ import { analyticsApi, type ScreenGrantCapabilities } from '../../../api/analyti
 import { ClassificationSelect } from './ClassificationSelect';
 import { ScreenGrantManager } from './ScreenGrantManager';
 
-type Props = { open: boolean; screenId?: string | number; onClose: () => void; isOwner?: boolean };
+type Props = { open: boolean; screenName?: string; screenId?: string | number; onClose: () => void; isOwner?: boolean };
 
-export function ScreenAclPanel({ open, screenId, onClose, isOwner }: Props) {
+export function ScreenAclPanel({ open, screenId, screenName, onClose, isOwner }: Props) {
 	const [capabilities, setCapabilities] = useState<ScreenGrantCapabilities | null>(null);
 
 	useEffect(() => {
@@ -40,7 +40,7 @@ export function ScreenAclPanel({ open, screenId, onClose, isOwner }: Props) {
 		<Modal
 			open={open}
 			onCancel={onClose}
-			title={isSelfDeptShareOnly ? '本部门数据共享' : '权限管理'}
+			title={[isSelfDeptShareOnly ? '本部门数据共享' : '权限管理', screenName].filter(Boolean).join(' · ')}
 			footer={null}
 			width={880}
 			styles={{ body: { maxHeight: '76vh', overflowY: 'auto' } }}

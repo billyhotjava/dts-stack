@@ -1,4 +1,4 @@
-import { Select } from 'antd';
+import { Pagination, Select } from 'antd';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
 	analyticsApi,
@@ -114,7 +114,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 	// ── Add grant form ──
 	const [granteeType, setGranteeType] = useState<'USER' | 'ROLE'>('USER');
 	const [addPerm, setAddPerm] = useState<'MANAGE' | 'READ'>('READ');
-	const [dataScopeChoice, setDataScopeChoice] = useState<'SELF' | 'CUSTOM' | 'ALL'>('SELF');
+	const [dataScopeChoice, setDataScopeChoice] = useState<'SELF' | 'CUSTOM' | 'ALL'>('ALL');
 	const [searchQuery, setSearchQuery] = useState('');
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 	const [selectedExtraDepts, setSelectedExtraDepts] = useState<string[]>([]);
@@ -438,6 +438,24 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			defaultSort: { key: 'subjectType', direction: 'asc' },
 		});
 
+	const [grantQuery, setGrantQuery] = useState('');
+	const [grantPerm, setGrantPerm] = useState('');
+	const [grantPage, setGrantPage] = useState(1);
+	const [checkedGrants, setCheckedGrants] = useState<Array<string | number>>([]);
+	const [removing, setRemoving] = useState(false);
+	const filteredGrants = sortedGrants.filter(row =>
+		(!grantPerm || row.perm === grantPerm) &&
+		[resolveGrantLabel(row), row.subjectUsername, row.subjectId].some(value =>
+			normalizeGrantSearchValue(value).includes(normalizeGrantSearchValue(grantQuery))),
+	);
+	const visiblePage = Math.min(grantPage, Math.max(1, Math.ceil(filteredGrants.length / PAGE_SIZE)));
+	const grantPageRows = filteredGrants.slice((visiblePage - 1) * PAGE_SIZE, visiblePage * PAGE_SIZE);
+	const removableIds = (entries: ScreenAclEntry[]) => entries.flatMap(row =>
+		canManageScreenAcl && row.perm !== 'OWNER' && row.id != null ? [row.id] : []);
+	const pageIds = removableIds(grantPageRows);
+	const selectedGrantIds = removableIds(filteredGrants).filter(id => checkedGrants.includes(id));
+	const pageChecked = pageIds.length > 0 && pageIds.every(id => checkedGrants.includes(id));
+
 	const candidateList: (PlatformUser | PlatformRole)[] = granteeType === 'USER' ? filteredUsers : filteredRoles;
 	const totalItems = candidateList.length;
 	const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
@@ -508,7 +526,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			setSelectedIds(new Set());
 			if (grantScopeMode === 'ALL_DEPTS') {
 				setSelectedExtraDepts([]);
-				setDataScopeChoice('SELF');
+				setDataScopeChoice('ALL');
 			}
 			await loadGrants();
 		} catch (e) {
@@ -557,15 +575,22 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 	};
 
 	// ── Revoke grant ──
-	const handleRevoke = async (grantId: string | number | undefined) => {
-		if (!screenId || grantId == null) return;
-		if (!confirm('确定要移除这条权限吗？')) return;
+	const handleRevoke = async (ids: Array<string | number>) => {
+		if (!screenId || removing || !ids.length || !confirm(`确定移除选中的 ${ids.length} 条权限吗？`)) return;
+		setRemoving(true);
 		setError(null);
+		const removed = new Set<string | number>();
 		try {
-			await analyticsApi.revokeScreenGrant(screenId, grantId);
-			await loadGrants();
+			for (const id of ids) {
+				await analyticsApi.revokeScreenGrant(screenId, id);
+				removed.add(id);
+			}
 		} catch (e) {
-			setError(e instanceof Error ? e.message : '移除权限失败');
+			setError(`已移除 ${removed.size} 条，移除失败：${e instanceof Error ? e.message : '请求失败'}`);
+		} finally {
+			setRows(current => current.filter(row => row.id == null || !removed.has(row.id)));
+			setCheckedGrants(current => current.filter(id => !removed.has(id)));
+			setRemoving(false);
 		}
 	};
 
@@ -602,7 +627,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 						className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-brand/35 bg-brand/10 text-brand text-xs font-medium"
 						title="允许在此大屏查看当前及后续新增的所有部门数据（仅此屏生效，不可转授权）"
 					>
-						全所部门（仅此屏）
+						全所部门
 						{canRevokeAllDepts && (
 							<button
 								type="button"
@@ -754,15 +779,30 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			{/* ── Section 1: Existing Grants ── */}
 			{!forbidden && <div className="mb-5">
 				<div className="text-sm font-medium text-text-primary mb-2">已有权限</div>
+				<div className="flex flex-wrap items-center gap-2 mb-2">
+					<input aria-label="按名称搜索已有权限" placeholder="搜索名称" className="rounded border px-2 py-1" value={grantQuery}
+						onChange={e => { setGrantQuery(e.target.value); setGrantPage(1); setCheckedGrants([]); }} />
+					<select aria-label="按大屏权限筛选" className="rounded border px-2 py-1" value={grantPerm}
+						onChange={e => { setGrantPerm(e.target.value); setGrantPage(1); setCheckedGrants([]); }}>
+						<option value="">全部权限</option>
+						{Object.entries(PERM_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+					</select>
+					{canManageScreenAcl && <button type="button" disabled={removing || !selectedGrantIds.length}
+						onClick={() => void handleRevoke(selectedGrantIds)}>批量移除（{selectedGrantIds.length}）</button>}
+				</div>
 				{loading ? (
 					<div className="text-sm text-text-muted py-4 text-center">加载中...</div>
-				) : rows.length === 0 ? (
-					<div className="text-sm text-text-muted py-4 text-center border border-border-default rounded-lg">暂无权限记录</div>
+				) : filteredGrants.length === 0 ? (
+					<div className="text-sm text-text-muted py-4 text-center border border-border-default rounded-lg">{rows.length ? '没有匹配的权限记录' : '暂无权限记录'}</div>
 				) : (
 					<div className="rounded-lg border border-border-default overflow-hidden">
 						<table className="w-full border-collapse">
 							<thead>
 								<tr>
+									{canManageScreenAcl && <th className={headerCls}><input type="checkbox" aria-label="选择本页可移除权限"
+										disabled={removing || !pageIds.length} checked={pageChecked} onChange={() =>
+											setCheckedGrants(current => pageChecked ? current.filter(id => !pageIds.includes(id)) : Array.from(new Set([...current, ...pageIds])))}
+									/></th>}
 									<SortableHeader
 										sortKey="subjectType"
 										sortState={grantSortState}
@@ -800,8 +840,15 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 								</tr>
 							</thead>
 							<tbody>
-								{sortedGrants.map((row, idx) => (
+								{grantPageRows.map((row, idx) => (
 									<tr key={row.id ?? idx} className="border-t border-border-default">
+										{canManageScreenAcl && <td className={cellCls}>
+											{row.perm !== 'OWNER' && row.id != null && <input type="checkbox" aria-label={`选择权限：${resolveGrantLabel(row)}`}
+												disabled={removing} checked={checkedGrants.includes(row.id)} onChange={() => {
+													const id = row.id!;
+													setCheckedGrants(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+												}} />}
+										</td>}
 										<td className={cellCls}>{GRANTEE_TYPE_LABELS[row.subjectType] || row.subjectType}</td>
 										<td className={cellCls}>{resolveGrantLabel(row)}</td>
 										<td className={`${cellCls} text-text-secondary`}>{resolveGrantDepartment(row)}</td>
@@ -816,7 +863,8 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 												<button
 													type="button"
 													className="px-2 py-0.5 rounded border border-border-default bg-surface-card text-sm text-error cursor-pointer hover:border-error hover:bg-error/10"
-													onClick={() => handleRevoke(row.id)}
+													disabled={removing}
+													onClick={() => void handleRevoke([row.id!])}
 												>
 													移除
 												</button>
@@ -826,6 +874,8 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 								))}
 							</tbody>
 						</table>
+						<Pagination className="p-2" size="small" current={visiblePage} pageSize={PAGE_SIZE}
+							total={filteredGrants.length} onChange={setGrantPage} showSizeChanger={false} hideOnSinglePage />
 					</div>
 				)}
 			</div>}
@@ -887,11 +937,21 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 									<input
 										type="radio"
 										name={`screen-data-scope-${String(screenId)}`}
+										checked={dataScopeChoice === 'ALL'}
+										onChange={() => setDataScopeChoice('ALL')}
+										className="cursor-pointer"
+									/>
+									<span>全所部门（默认）</span>
+								</label>
+								<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+									<input
+										type="radio"
+										name={`screen-data-scope-${String(screenId)}`}
 										checked={dataScopeChoice === 'SELF'}
 										onChange={() => setDataScopeChoice('SELF')}
 										className="cursor-pointer"
 									/>
-									<span>{granteeType === 'ROLE' ? '仅成员本部门（默认）' : '仅本部门（默认）'}</span>
+									<span>{granteeType === 'ROLE' ? '仅成员本部门' : '仅本部门'}</span>
 								</label>
 								<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
 									<input
@@ -902,16 +962,6 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 										className="cursor-pointer"
 									/>
 									<span>{granteeType === 'ROLE' ? '成员本部门 + 指定部门' : '本部门 + 指定部门'}</span>
-								</label>
-								<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
-									<input
-										type="radio"
-										name={`screen-data-scope-${String(screenId)}`}
-										checked={dataScopeChoice === 'ALL'}
-										onChange={() => setDataScopeChoice('ALL')}
-										className="cursor-pointer"
-									/>
-									<span>全所部门</span>
 								</label>
 							</div>
 							{dataScopeChoice === 'CUSTOM' && (

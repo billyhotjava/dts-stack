@@ -364,13 +364,8 @@ export default function ScreensPage() {
 		],
 		[domainTree],
 	);
-	const aclScreenPermissions = useMemo(() => {
-		if (aclScreenId == null) {
-			return null;
-		}
-		const screen = screens.find((item) => String(item.id) === String(aclScreenId));
-		return screen ? resolveScreenRowPermissions(screen) : null;
-	}, [aclScreenId, screens]);
+	const aclScreen = screens.find((item) => String(item.id) === String(aclScreenId));
+	const aclScreenPermissions = aclScreen ? resolveScreenRowPermissions(aclScreen) : null;
 	const canBatchShareRow = useCallback((screen: ScreenListItem): boolean => {
 		if (!Number(screen.publishedVersionNo || 0)) {
 			return false;
@@ -1636,7 +1631,9 @@ export default function ScreensPage() {
 				</div>
 			)}
 			<ScreenAclPanel
+				key={aclScreenId ?? "closed"}
 				open={aclScreenId != null}
+				screenName={aclScreen?.name}
 				screenId={aclScreenId ?? undefined}
 				onClose={() => {
 					setAclScreenId(null);

@@ -16,6 +16,8 @@ import {
 } from "./components/orgDepartmentOptions";
 
 const runDatasetQuery = vi.fn();
+const getScreenAcl = vi.fn().mockResolvedValue([]);
+const revokeScreenGrant = vi.fn();
 const addScreenGrant = vi.fn();
 const batchAddScreenGrants = vi.fn();
 
@@ -29,6 +31,8 @@ vi.mock("../../api/analyticsApi", async (importOriginal) => {
 			addScreenGrant: (...args: unknown[]) => addScreenGrant(...args),
 			batchAddScreenGrants: (...args: unknown[]) => batchAddScreenGrants(...args),
 			getCurrentUser: () => Promise.resolve({ id: 9, platform_username: "xiezm" }),
+			getScreenAcl,
+			revokeScreenGrant,
 			listScreenGrants: () =>
 				Promise.resolve([
 					{
@@ -329,11 +333,41 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 		expect(standaloneCockpitReq.params).toEqual({});
 	});
 
+	it("paginates existing grants, excludes owners and retains failed bulk removals for retry", async () => {
+		vi.stubGlobal("matchMedia", () => ({ matches: false, addListener() {}, removeListener() {} }));
+		const rows = Array.from({ length: 12 }, (_, index) => ({
+			id: index, subjectType: "ROLE", subjectId: `role${index}`, perm: index === 0 ? "OWNER" : "READ",
+		}));
+		getScreenAcl.mockResolvedValueOnce(rows);
+		revokeScreenGrant.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("移除请求失败"));
+		const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+		try {
+			await act(async () => root.render(<ScreenGrantManager screenId={10} isOwner />));
+			const checkboxes = () => container.querySelectorAll<HTMLInputElement>('input[aria-label^="选择权限："]');
+			expect(checkboxes()).toHaveLength(9);
+			await act(async () => (container.querySelector('[title="2"]') as HTMLElement).click());
+			expect(checkboxes()).toHaveLength(2);
+			await act(async () => (container.querySelector('[aria-label="选择本页可移除权限"]') as HTMLInputElement).click());
+			const submit = Array.from(container.querySelectorAll("button")).find(b => b.textContent?.includes("批量移除"))!;
+			await act(async () => submit.click());
+			expect(revokeScreenGrant.mock.calls).toEqual([[10, 10], [10, 11]]);
+			expect(submit.textContent).toContain("（1）");
+			expect(container.textContent).toContain("已移除 1 条");
+			const select = container.querySelector<HTMLSelectElement>('[aria-label="按大屏权限筛选"]')!;
+			await act(async () => { select.value = "OWNER"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+			expect(checkboxes()).toHaveLength(0);
+			expect(submit.disabled).toBe(true);
+		} finally {
+			confirm.mockRestore();
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("sends explicit empty extraDeptCodes with mergeExtraDepts=false when re-selecting self-dept in single and batch modals", async () => {
 		addScreenGrant.mockReset().mockResolvedValue({ id: 101 });
 		batchAddScreenGrants.mockReset().mockResolvedValue({ appliedCount: 1, skippedCount: 0, screenCount: 1, results: [] });
 
-		// 1. Single-screen ScreenGrantManager: default "仅本部门" overwrites prior __ALL_DEPTS__
+		// Verify the default, then explicitly restrict to the recipient’s department.
 		await act(async () => {
 			root.render(
 				<ScreenGrantManager
@@ -354,6 +388,12 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 			await new Promise((r) => setTimeout(r, 300));
 		});
 
+		{
+			const radios = document.body.querySelectorAll<HTMLInputElement>('input[type="radio"][name*="data-scope"]');
+			expect(radios[0].checked).toBe(true);
+			expect(radios[0].parentElement?.textContent).toContain("全所部门");
+			await act(async () => radios[1].click());
+		}
 		const candidateRow = Array.from(container.querySelectorAll("tr")).find((tr) => tr.textContent?.includes("test1") && tr.querySelector('input[type="checkbox"]'));
 		expect(candidateRow).toBeTruthy();
 		await act(async () => {
@@ -376,7 +416,7 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 			mergeExtraDepts: false,
 		});
 
-		// 2. Batch ScreenBatchGrantModal: default "仅成员本部门" sends extraDeptCodes=[] and mergeExtraDepts=false
+		// Repeat for batch grants.
 		await act(async () => {
 			root.render(
 				<ScreenBatchGrantModal
@@ -400,6 +440,12 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 			await new Promise((r) => setTimeout(r, 50));
 		});
 
+		{
+			const radios = document.body.querySelectorAll<HTMLInputElement>('input[type="radio"][name*="data-scope"]');
+			expect(radios[0].checked).toBe(true);
+			expect(radios[0].parentElement?.textContent).toContain("全所部门");
+			await act(async () => radios[1].click());
+		}
 		const roleCheckbox = Array.from(
 			document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
 		).find((cb) => cb.parentElement?.textContent?.includes("ROLE_DEPT_LEADER") || cb.closest("div")?.parentElement?.textContent?.includes("ROLE_DEPT_LEADER"));

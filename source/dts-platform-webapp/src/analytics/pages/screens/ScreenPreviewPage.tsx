@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { analyticsApi, HttpError, type ScreenViewerScope } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
@@ -252,7 +252,7 @@ export default function ScreenPreviewPage() {
 				if (err instanceof HttpError && err.status === 401 && err.code === 'SEC_AUTH_CONTEXT_STALE') {
 					setError('登录态部门或角色已变更，请重新登录后再查看此大屏');
 				} else if (err instanceof HttpError && err.status === 403) {
-					setError('当前账号无权查看此大屏或无可用部门数据范围');
+					setError('当前账号无权查看此大屏');
 				} else {
 					console.error('Failed to load screen:', err);
 					setError('加载大屏失败');
@@ -516,8 +516,17 @@ export default function ScreenPreviewPage() {
 						className="text-center"
 						style={previewStateCardStyle(isDark)}
 					>
-						<h1 className="mb-2.5 text-[26px] font-bold tracking-tight" style={{ letterSpacing: '-0.04em' }}>预览不可用</h1>
-						<p className="m-0" style={{ color: previewStateMessageColor(isDark), lineHeight: 1.7 }}>{error || '未找到大屏'}</p>
+						{error === '当前账号无权查看此大屏' ? (
+							<>
+								<h1 className="mb-4 text-[26px] font-bold">{error}</h1>
+								<Link className="inline-block rounded border px-4 py-2" to="/bi/screens">返回大屏列表</Link>
+							</>
+						) : (
+							<>
+								<h1 className="mb-2.5 text-[26px] font-bold tracking-tight" style={{ letterSpacing: '-0.04em' }}>预览不可用</h1>
+								<p className="m-0" style={{ color: previewStateMessageColor(isDark), lineHeight: 1.7 }}>{error || '未找到大屏'}</p>
+							</>
+						)}
 					</div>
 				</div>
 			</div>

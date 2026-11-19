@@ -53,7 +53,7 @@ function isCurrentUserCandidate(user: PlatformUser, currentUser: CurrentUser | n
 
 export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: ScreenBatchGrantModalProps) {
 	const [granteeType, setGranteeType] = useState<"USER" | "ROLE">("ROLE");
-	const [dataScopeChoice, setDataScopeChoice] = useState<"SELF" | "CUSTOM" | "ALL">("SELF");
+	const [dataScopeChoice, setDataScopeChoice] = useState<"SELF" | "CUSTOM" | "ALL">("ALL");
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedTargets, setSelectedTargets] = useState<Map<string, SelectedTarget>>(new Map());
 	const [selectedExtraDepts, setSelectedExtraDepts] = useState<string[]>([]);
@@ -104,7 +104,7 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 		setCurrentPage(1);
 		setSelectedTargets(new Map());
 		setSelectedExtraDepts([]);
-		setDataScopeChoice("SELF");
+		setDataScopeChoice("ALL");
 		setGrantSelfDeptChecked(true);
 
 		if (typeof analyticsApi.getCurrentUser === "function") {
@@ -372,11 +372,21 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 								<input
 									type="radio"
 									name="batch-screen-data-scope"
+									checked={dataScopeChoice === "ALL"}
+									onChange={() => setDataScopeChoice("ALL")}
+									className="cursor-pointer"
+								/>
+								<span>全所部门（默认）</span>
+							</label>
+							<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+								<input
+									type="radio"
+									name="batch-screen-data-scope"
 									checked={dataScopeChoice === "SELF"}
 									onChange={() => setDataScopeChoice("SELF")}
 									className="cursor-pointer"
 								/>
-								<span>{granteeType === "ROLE" ? "仅成员本部门（默认）" : "仅本部门（默认）"}</span>
+								<span>{granteeType === "ROLE" ? "仅成员本部门" : "仅本部门"}</span>
 							</label>
 							<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
 								<input
@@ -387,16 +397,6 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 									className="cursor-pointer"
 								/>
 								<span>{granteeType === "ROLE" ? "成员本部门 + 指定部门" : "本部门 + 指定部门"}</span>
-							</label>
-							<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
-								<input
-									type="radio"
-									name="batch-screen-data-scope"
-									checked={dataScopeChoice === "ALL"}
-									onChange={() => setDataScopeChoice("ALL")}
-									className="cursor-pointer"
-								/>
-								<span>全所部门</span>
 							</label>
 						</div>
 						{dataScopeChoice === "CUSTOM" && (

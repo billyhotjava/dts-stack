@@ -48,9 +48,9 @@ class ScreenScopeAndExtraDeptGrantTest {
 
     @Test
     void upsertGrantMergesExtraDeptsAndPreservesManagerRank() {
-        AdminDirectoryGateway.OrgNode d1 = orgNode(1L, "D01", "规划部");
+        AdminDirectoryGateway.OrgNode d1 = orgNode(2601L, null, "光电研究室");
         AdminDirectoryGateway.OrgNode d2 = orgNode(2L, "D02", "财务部");
-        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(d1, d2));
+        when(directoryGateway.fetchOrgTree(true)).thenReturn(List.of(d1, d2));
 
         AssetGrant existing = new AssetGrant();
         existing.setId(42L);
@@ -75,18 +75,18 @@ class ScreenScopeAndExtraDeptGrantTest {
             null,
             "analytics_screen_permission:VIEWER",
             "leader01",
-            List.of("D01", "D02"),
+            List.of("2601", "D02"),
             true
         ));
 
         assertThat(saved.getPermission()).isEqualTo("MANAGE");
         assertThat(saved.getGrantReason()).isEqualTo("analytics_screen_permission:OWNER");
-        assertThat(saved.getExtraDeptCodesList()).containsExactly("D02", "D01");
+        assertThat(saved.getExtraDeptCodesList()).containsExactly("D02", "2601");
     }
 
     @Test
     void upsertGrantRejectsUnknownDeptCodeWhenOrgDirectoryPresent() {
-        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(orgNode(1L, "D01", "规划部")));
+        when(directoryGateway.fetchOrgTree(true)).thenReturn(List.of(orgNode(1L, "D01", "规划部")));
 
         assertThatThrownBy(() -> service.upsertGrant(new GrantCommand(
             "SCREEN",
@@ -370,6 +370,8 @@ class ScreenScopeAndExtraDeptGrantTest {
 
     @Test
     void upsertGrantWithSetSemanticsOverwritesPriorAllDeptsAndEditClearsExtraDepts() {
+        when(directoryGateway.fetchOrgTree(true)).thenReturn(List.of(
+            orgNode(1202L, null, "财务部"), orgNode(1203L, null, "研发部")));
         AssetGrant existing = new AssetGrant();
         existing.setId(99L);
         existing.setAssetType("SCREEN");
