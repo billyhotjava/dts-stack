@@ -3250,6 +3250,7 @@
 .dmx-delivery-domain-text {
 	color: #334155;
 	font-size: 13.5px;
+	white-space: nowrap;
 }
 
 .dmx-delivery-classification {
@@ -3259,10 +3260,12 @@
 }
 
 .dmx-delivery-table__note {
-	display: block;
-	margin-top: 2px;
+	display: inline-block;
+	margin-left: 6px;
 	color: #64748b;
 	font-size: 12px;
+	white-space: nowrap;
+	vertical-align: middle;
 }
 
 .dmx-delivery-dialog__bottom {

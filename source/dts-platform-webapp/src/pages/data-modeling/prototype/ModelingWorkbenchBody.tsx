@@ -126,7 +126,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		draft && isModelSpecDraft(draft)
 			? designSectionsFor(MODEL_KIND_CONFIG[draft.createKind].modelType).map((key) => ({
 					key,
-					count: key === "fields" ? draft.fields.length : key === "upstream" ? draft.dependsOn.length : undefined,
+					count: key === "fields" ? draft.fields.length : undefined,
 				}))
 			: [];
 	const authoringActions =

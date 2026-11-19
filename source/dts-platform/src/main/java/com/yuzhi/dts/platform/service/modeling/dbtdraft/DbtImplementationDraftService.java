@@ -656,20 +656,35 @@ public class DbtImplementationDraftService {
                 }
             }
             requireManagedFilesUnchanged(aligned, files);
+            if (!visualView) {
+                CodeAuthoringSync synced = syncCodeAuthoringDependencies(
+                    tenantId,
+                    actorId,
+                    modelSpecId,
+                    aligned,
+                    modelSpecSnapshot,
+                    files,
+                    now
+                );
+                aligned = synced.draft();
+                modelSpecSnapshot = synced.snapshot();
+                files = synced.files();
+            }
+            final DraftRow targetDraft = aligned;
             DraftRow saved = repository
                 .replaceAuthoringContent(
                     tenantId,
                     modelSpecId,
                     draftId,
                     actorId,
-                    aligned.etag(),
+                    targetDraft.etag(),
                     nextEtag(),
                     jsonSnapshot(modelSpecSnapshot, "ModelSpec authoring snapshot"),
                     projectionSummary == null ? null : jsonSnapshot(projectionSummary, "Model projection summary"),
                     files,
                     now
                 )
-                .orElseThrow(() -> etagConflict(aligned, aligned.etag()));
+                .orElseThrow(() -> etagConflict(targetDraft, targetDraft.etag()));
             long totalBytes = files
                 .stream()
                 .mapToLong(file -> file.content().getBytes(java.nio.charset.StandardCharsets.UTF_8).length)
@@ -1564,6 +1579,10 @@ public class DbtImplementationDraftService {
         for (var input : dependencies.snapshot().modelInputs()) {
             addDependencyAlias(aliases, "model." + normalizedProject + "." +
                 DbtCanonicalProjectReconstructor.modelProxyName(input.modelSpecId()), input.dbtUniqueId());
+            String naturalTail = tailDbtModelName(input.dbtUniqueId());
+            if (naturalTail != null) {
+                aliases.putIfAbsent("model." + normalizedProject + "." + dbtSegment(naturalTail), input.dbtUniqueId());
+            }
         }
         for (PhysicalSource source : dependencies.snapshot().physicalSources()) {
             PhysicalSourceFact fact = dependencies.physicalSourceFacts().get(source.sourceBindingId());
@@ -2215,6 +2234,295 @@ public class DbtImplementationDraftService {
         audit("MODELING_DBT_DRAFT_BASE_SYNC", aligned, 0, null, null, null, null,
             DbtImplementationDraftCorrelation.currentOrCreate());
         return aligned;
+    }
+
+    private record CodeAuthoringSync(DraftRow draft, JsonNode snapshot, List<FileInput> files) {}
+
+    private static final Pattern SQL_REF_CALL = Pattern.compile(
+        "\\{\\{\\s*ref\\(\\s*(?:['\"][^'\"]+['\"]\\s*,\\s*)?['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]\\s*\\)\\s*\\}\\}"
+    );
+
+    private static String tailDbtModelName(String dbtUniqueId) {
+        if (dbtUniqueId == null || !dbtUniqueId.startsWith("model.")) return null;
+        int lastDot = dbtUniqueId.lastIndexOf('.');
+        if (lastDot <= 6 || lastDot == dbtUniqueId.length() - 1) return null;
+        String tail = dbtUniqueId.substring(lastDot + 1).trim();
+        return tail.matches("^[A-Za-z_][A-Za-z0-9_]{0,127}$") ? tail : null;
+    }
+
+    private static String stripSqlCommentsForRefScan(String sql) {
+        if (sql == null || sql.isEmpty()) return "";
+        return sql
+            .replaceAll("(?s)\\{#.*?#\\}", " ")
+            .replaceAll("(?s)/\\*.*?\\*/", " ")
+            .replaceAll("--[^\\r\\n]*", " ");
+    }
+
+    private CodeAuthoringSync syncCodeAuthoringDependencies(
+        String tenantId,
+        String actorId,
+        UUID modelSpecId,
+        DraftRow draft,
+        JsonNode snapshot,
+        List<FileInput> files,
+        Instant now
+    ) {
+        if (snapshot == null || !snapshot.isObject()) {
+            return new CodeAuthoringSync(draft, snapshot, files);
+        }
+        var decoded = snapshotDecoder.decodeDefinition(snapshot);
+        if (!decoded.valid() || decoded.modelSpec() == null) {
+            return new CodeAuthoringSync(draft, snapshot, files);
+        }
+        UpdateModelSpecCommand spec = decoded.modelSpec();
+        List<FileInput> userSqlFiles = files
+            .stream()
+            .filter(file -> {
+                String p = file.path().replace('\\', '/');
+                return p.toLowerCase(Locale.ROOT).endsWith(".sql")
+                    && !DbtImplementationDraftContract.isManagedDependencyPath(p)
+                    && !p.startsWith("models/dts_dependencies/");
+            })
+            .toList();
+        java.util.Set<String> internalModels = new java.util.LinkedHashSet<>();
+        for (FileInput file : userSqlFiles) {
+            String normalized = file.path().replace('\\', '/');
+            int slash = normalized.lastIndexOf('/');
+            String fileName = slash >= 0 ? normalized.substring(slash + 1) : normalized;
+            if (fileName.length() > 4) {
+                internalModels.add(fileName.substring(0, fileName.length() - 4).toLowerCase(Locale.ROOT));
+            }
+        }
+        java.util.Set<String> externalRefs = new java.util.LinkedHashSet<>();
+        for (FileInput file : userSqlFiles) {
+            Matcher matcher = SQL_REF_CALL.matcher(stripSqlCommentsForRefScan(file.content()));
+            while (matcher.find()) {
+                String refName = matcher.group(1).trim().toLowerCase(Locale.ROOT);
+                if (!internalModels.contains(refName)) {
+                    externalRefs.add(refName);
+                }
+            }
+        }
+
+        JsonNode nextSnapshot = snapshot;
+        boolean acceptsUpstream = spec.modelType() == com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType.FACT
+            || spec.modelType() == com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType.SUMMARY
+            || spec.modelType() == com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType.APPLICATION;
+        if (acceptsUpstream && !userSqlFiles.isEmpty() && modelSpecs != null) {
+            Map<UUID, Integer> existingPins = new LinkedHashMap<>();
+            if (spec.dependsOn() != null) {
+                for (var ref : spec.dependsOn()) {
+                    if (ref != null && ref.modelSpecId() != null) existingPins.put(ref.modelSpecId(), ref.revision());
+                }
+            }
+            java.util.Set<UUID> dimensionIds = new java.util.LinkedHashSet<>();
+            if (spec.dimensionRefs() != null) {
+                for (var ref : spec.dimensionRefs()) {
+                    if (ref != null && ref.modelSpecId() != null) dimensionIds.add(ref.modelSpecId());
+                }
+            }
+            List<com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef> resolvedRefs = new java.util.ArrayList<>();
+            if (!externalRefs.isEmpty()) {
+                List<ModelSpecView> candidates = draft.planId() == null
+                    ? List.of()
+                    : modelSpecs.list(tenantId, draft.planId(), null, null, null);
+                java.util.Set<UUID> added = new java.util.LinkedHashSet<>();
+                int unmatched = 0;
+                for (String refName : externalRefs) {
+                    ModelSpecView matched = null;
+                    for (ModelSpecView candidate : candidates) {
+                        if (candidate == null || Objects.equals(candidate.id(), modelSpecId) || dimensionIds.contains(candidate.id())) {
+                            continue;
+                        }
+                        if (DbtCanonicalProjectReconstructor.modelProxyName(candidate.id()).equalsIgnoreCase(refName)
+                            || (candidate.name() != null && candidate.name().trim().equalsIgnoreCase(refName))) {
+                            matched = candidate;
+                            break;
+                        }
+                        if (lifecycle != null) {
+                            ImplementationView impl = lifecycle.timeline(tenantId, candidate.id()).implementation();
+                            String tail = impl == null ? null : tailDbtModelName(impl.dbtUniqueId());
+                            if (tail != null && tail.equalsIgnoreCase(refName)) {
+                                matched = candidate;
+                                break;
+                            }
+                        }
+                    }
+                    if (matched != null) {
+                        if (added.add(matched.id())) {
+                            resolvedRefs.add(new com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef(
+                                matched.id(),
+                                existingPins.getOrDefault(matched.id(), matched.revision())
+                            ));
+                        }
+                    } else {
+                        unmatched++;
+                    }
+                }
+                if (unmatched > 0 && spec.dependsOn() != null) {
+                    for (var existing : spec.dependsOn()) {
+                        if (existing != null && existing.modelSpecId() != null && added.add(existing.modelSpecId())) {
+                            resolvedRefs.add(existing);
+                        }
+                    }
+                }
+            }
+            if (!Objects.equals(spec.dependsOn(), resolvedRefs)) {
+                ObjectNode candidateSnapshot = snapshot.deepCopy();
+                ObjectNode modelNode = candidateSnapshot.has("modelSpec") && candidateSnapshot.path("modelSpec").isObject()
+                    ? (ObjectNode) candidateSnapshot.path("modelSpec")
+                    : candidateSnapshot;
+                modelNode.set("dependsOn", objectMapper.valueToTree(resolvedRefs));
+                var candidateDecoded = snapshotDecoder.decodeDefinition(candidateSnapshot);
+                if (candidateDecoded.valid()) {
+                    nextSnapshot = candidateSnapshot;
+                    decoded = candidateDecoded;
+                }
+            }
+        }
+
+        if (dependencies == null || draft.sourceBundleSnapshot() == null || decoded.modelSpec() == null) {
+            return new CodeAuthoringSync(draft, nextSnapshot, files);
+        }
+        SourceBundleView frozen = sourceBundleSnapshot(draft.sourceBundleSnapshot());
+        ModelSpecView currentModel = requireEditableModel(tenantId, actorId, modelSpecId, draft.planId(), true);
+        ModelSpecView authoredModel = snapshotCodec.toUpdatedView(
+            currentModel,
+            decoded.modelSpec(),
+            draft.baseModelRevision(),
+            now
+        );
+        Resolution resolution;
+        try {
+            resolution = resolveDependencies(tenantId, authoredModel, null, frozen.projectKey(), null);
+        } catch (RuntimeException ignored) {
+            return new CodeAuthoringSync(draft, nextSnapshot, files);
+        }
+        if (resolution == null || resolution.snapshot() == null) {
+            return new CodeAuthoringSync(draft, nextSnapshot, files);
+        }
+
+        java.util.Set<String> allDeclaredModels = new java.util.LinkedHashSet<>(internalModels);
+        for (FileInput file : files) {
+            String normalized = file.path().replace('\\', '/');
+            if (normalized.startsWith("models/dts_dependencies/") && normalized.toLowerCase(Locale.ROOT).endsWith(".sql")) {
+                String name = normalized.substring("models/dts_dependencies/".length(), normalized.length() - 4).toLowerCase(Locale.ROOT);
+                allDeclaredModels.add(name);
+            }
+        }
+        java.util.Set<String> existingManagedModels = new java.util.LinkedHashSet<>();
+        for (FileInput file : files) {
+            String normalized = file.path().replace('\\', '/');
+            if (DbtImplementationDraftContract.isManagedDependencyPath(normalized) && normalized.toLowerCase(Locale.ROOT).endsWith(".sql")) {
+                int slash = normalized.lastIndexOf('/');
+                existingManagedModels.add(normalized.substring(slash + 1, normalized.length() - 4).toLowerCase(Locale.ROOT));
+            }
+        }
+        boolean missingStubForRef = false;
+        for (var input : resolution.snapshot().modelInputs()) {
+            String proxy = DbtCanonicalProjectReconstructor.modelProxyName(input.modelSpecId()).toLowerCase(Locale.ROOT);
+            String natural = tailDbtModelName(input.dbtUniqueId());
+            String naturalLower = natural == null ? null : natural.toLowerCase(Locale.ROOT);
+            if (naturalLower != null && externalRefs.contains(naturalLower)
+                && !allDeclaredModels.contains(naturalLower) && !existingManagedModels.contains(naturalLower)) {
+                missingStubForRef = true;
+                break;
+            }
+            if (!allDeclaredModels.contains(proxy) && (naturalLower == null || !allDeclaredModels.contains(naturalLower))
+                && !existingManagedModels.contains(proxy) && (naturalLower == null || !existingManagedModels.contains(naturalLower))) {
+                missingStubForRef = true;
+                break;
+            }
+        }
+        boolean checksumChanged = !Objects.equals(frozen.dependencyChecksum(), resolution.snapshot().dependencyChecksum());
+        if (!checksumChanged && !missingStubForRef) {
+            return new CodeAuthoringSync(draft, nextSnapshot, files);
+        }
+
+        LinkedHashMap<String, String> mergedFiles = new LinkedHashMap<>();
+        String preservedSourcesYml = null;
+        for (FileInput file : files) {
+            if ("models/.dts_dependencies/sources.yml".equals(file.path().replace('\\', '/'))) {
+                preservedSourcesYml = file.content();
+            }
+            if (!DbtImplementationDraftContract.isManagedDependencyPath(file.path())) {
+                mergedFiles.put(file.path(), file.content());
+            }
+        }
+        if (!resolution.snapshot().physicalSources().isEmpty() && preservedSourcesYml != null) {
+            mergedFiles.put("models/.dts_dependencies/sources.yml", preservedSourcesYml);
+        }
+        LinkedHashMap<String, String> nextAliases = new LinkedHashMap<>(
+            frozen.managedDependencyAliases() == null ? Map.of() : frozen.managedDependencyAliases()
+        );
+        String normalizedProject = dbtSegment(frozen.projectKey());
+        for (var input : resolution.snapshot().modelInputs()) {
+            String proxy = DbtCanonicalProjectReconstructor.modelProxyName(input.modelSpecId());
+            String natural = tailDbtModelName(input.dbtUniqueId());
+            boolean alreadyOutsideManaged = (natural != null && allDeclaredModels.contains(natural.toLowerCase(Locale.ROOT)))
+                || allDeclaredModels.contains(proxy.toLowerCase(Locale.ROOT));
+            if (alreadyOutsideManaged) {
+                if (natural != null) {
+                    nextAliases.putIfAbsent("model." + normalizedProject + "." + dbtSegment(natural), input.dbtUniqueId());
+                }
+                continue;
+            }
+            boolean preferNatural = natural != null
+                && externalRefs.contains(natural.toLowerCase(Locale.ROOT))
+                && !externalRefs.contains(proxy.toLowerCase(Locale.ROOT))
+                && !internalModels.contains(natural.toLowerCase(Locale.ROOT));
+            String stubName = preferNatural ? natural : proxy;
+            mergedFiles.put(
+                "models/.dts_dependencies/" + stubName + ".sql",
+                "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n"
+                    + "-- Managed dependency proxy for " + input.dbtUniqueId() + ". Do not rename or delete.\n"
+                    + "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            );
+            nextAliases.put("model." + normalizedProject + "." + dbtSegment(stubName), input.dbtUniqueId());
+        }
+        List<FileInput> updatedFiles = DbtImplementationDraftContract.normalizeFiles(
+            mergedFiles.entrySet().stream().map(entry -> new FileInput(entry.getKey(), entry.getValue())).toList()
+        );
+        List<BundleFileView> bundleFiles = updatedFiles
+            .stream()
+            .map(file -> {
+                byte[] bytes = file.content().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                return new BundleFileView(file.path(), file.content(), ModelPackageChecksum.sha256(bytes), bytes.length);
+            })
+            .toList();
+        SourceBundleView updatedBundle = new SourceBundleView(
+            frozen.projectKey(),
+            frozen.projectChecksum(),
+            frozen.bundleChecksum(),
+            frozen.sourceKind(),
+            frozen.lossless(),
+            bundleFiles,
+            frozen.dependencyChecksum(),
+            frozen.dependencySnapshot(),
+            Map.copyOf(nextAliases)
+        );
+        ImplementationView implementation = lifecycle == null ? null : lifecycle.timeline(tenantId, modelSpecId).implementation();
+        Integer implRev = implementation == null ? null : implementation.implementationRevision();
+        String implChecksum = implementation == null ? null : implementation.implementationChecksum();
+        DraftRow rebased = repository.alignAuthoringBase(
+            tenantId,
+            modelSpecId,
+            draft.id(),
+            actorId,
+            draft.etag(),
+            draft.baseModelRevision(),
+            draft.baseModelChecksum(),
+            draft.baseModelRevision(),
+            draft.baseModelChecksum(),
+            draft.baseImplementationRevision(),
+            draft.baseImplementationChecksum(),
+            implRev,
+            implChecksum,
+            sourceBundleSnapshot(updatedBundle),
+            nextEtag(),
+            now
+        ).orElseThrow(() -> etagConflict(draft, draft.etag()));
+        return new CodeAuthoringSync(rebased, nextSnapshot, updatedFiles);
     }
 
     /** Compare the saved snapshot, never newly submitted edits, before accepting a legacy first save. */

@@ -43,8 +43,8 @@ function FrameHarness({
 			onRefresh={vi.fn()}
 			canMaintain
 			commandsBlocked={false}
-			designSections={[{ key: "fields", count: 3 }, { key: "business" }, { key: "upstream", count: 0 }]}
-			activeSection="fields"
+			designSections={[{ key: "business" }, { key: "fields", count: 3 }]}
+			activeSection="business"
 			onSectionChange={onSectionChange}
 		>
 			<p>编辑内容</p>
@@ -66,28 +66,28 @@ const tabs = () => Array.from(container.querySelectorAll<HTMLButtonElement>('nav
 const text = (b: HTMLButtonElement) => (b.textContent || "").replace(/\s/g, "");
 const tab = (label: string) => tabs().find((b) => text(b).replace(/\d+$/, "") === label)!;
 
-it("shows design sections, processing and build in one tab row", () => {
+it("shows business definition first, then business fields, processing and structure/run in one tab row", () => {
 	render("/?step=definition", model);
-	expect(tabs().map(text)).toEqual(["字段3", "业务定义", "上游模型0", "加工配置", "结构与运行"]);
+	expect(tabs().map(text)).toEqual(["业务定义", "业务字段3", "加工配置", "结构与运行"]);
 	expect(container.querySelector('nav[aria-label="建模步骤"]')).toBeNull();
-	expect(tab("字段").className).toContain("active");
+	expect(tab("业务定义").className).toContain("active");
 	expect(container.textContent).toContain("编辑内容");
 });
 
 it("switches sections through the callback and steps through the URL", () => {
 	const onSectionChange = render("/?step=definition", model);
-	act(() => tab("业务定义").click());
-	expect(onSectionChange).toHaveBeenCalledWith("business");
+	act(() => tab("业务字段").click());
+	expect(onSectionChange).toHaveBeenCalledWith("fields");
 	act(() => tab("加工配置").click());
 	expect(new URLSearchParams(query).get("step")).toBe("implementation");
 });
 
 it("marks no design section active outside the design step and keeps unsaved models on design", () => {
 	render("/?step=implementation", model);
-	expect(tab("字段").className).not.toContain("active");
+	expect(tab("业务定义").className).not.toContain("active");
 	expect(tab("加工配置").className).toContain("active");
 	render("/?step=definition", null);
 	expect(tab("加工配置").disabled).toBe(true);
 	expect(tab("结构与运行").disabled).toBe(true);
-	expect(tab("字段").disabled).toBe(false);
+	expect(tab("业务定义").disabled).toBe(false);
 });

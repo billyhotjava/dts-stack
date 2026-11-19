@@ -17,6 +17,7 @@ import { shouldPersistBeforeAuthoringValidation } from "./modelAuthoringDraftLif
 import { newModelingIdempotencyKey } from "./modelingIdempotency";
 import { hasCurrentAuthoringValidation } from "./modelWorkflowAction";
 import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
+import { syncSqlRefDependencies } from "./services/sqlRefDependencies";
 import {
 	isModelSpecDraft,
 	type ModelDraft,
@@ -193,19 +194,30 @@ export function useModelAuthoringSession({
 		preparedInput?: ReturnType<typeof prepareModelDraftForSave>,
 	): Promise<DbtImplementationDraft> => {
 		if (!draft || !isModelSpecDraft(draft) || !draft.base) throw new Error("请先保存模型定义");
-		const preparedBase = preparedInput || prepareModelDraftForSave(draft, dimensionDefinitions);
+		const baseInput = preparedInput || prepareModelDraftForSave(draft, dimensionDefinitions);
+		const isCodeAuthoring = Boolean(activeView === "CODE" || codeDirty || baseInput.codeAuthoritative);
+		const initialCodeFiles = codeDirty || files.length ? files : authoringFilesOf(authoringContext?.openDraft);
+		const preparedBase = isCodeAuthoring
+			? syncSqlRefDependencies(baseInput, initialCodeFiles, context?.models || [])
+			: baseInput;
 		const prepared = context?.implementationCapabilities
 			? normalizeModelDraftImplementation(preparedBase, context.implementationCapabilities)
 			: preparedBase;
 		const nextValidationErrors = validateModelDraftSaveInput(prepared, context?.implementationCapabilities);
+		if (isCodeAuthoring) {
+			delete nextValidationErrors.implementationInputMode;
+		}
 		setValidationErrors(nextValidationErrors);
 		if (Object.keys(nextValidationErrors).length) throw new Error("请先修正模型定义中的必填项");
 		const session = await ensureSession(prepared.physicalName);
 		const nextFiles = codeDirty ? files : session.files;
+		const snapshotDraft = isCodeAuthoring
+			? syncSqlRefDependencies(prepared, nextFiles, context?.models || [])
+			: prepared;
 		const saved = await saveModelAuthoringDraft(session.context.model.id, session.draft.draftId, {
 			expectedEtag: session.draft.etag,
 			modelSpecSnapshot: modelDraftToAuthoringSnapshot(
-				prepared,
+				snapshotDraft,
 				{
 					ownerId,
 					dimensionDefinitions,
@@ -213,13 +225,14 @@ export function useModelAuthoringSession({
 					implementationCapabilities: context?.implementationCapabilities,
 				},
 				!codeDirty &&
+					activeView !== "CODE" &&
 					(hasStructuredVisualSnapshot(session.draft) ||
 						!session.context.implementation ||
-						Boolean(prepared.implementationInputMode)),
+						Boolean(snapshotDraft.implementationInputMode)),
 				session.draft.sourceBundle?.projectKey,
 			),
 			files: nextFiles,
-			activeView: codeDirty || prepared.codeAuthoritative ? "CODE" : activeView,
+			activeView: isCodeAuthoring ? "CODE" : activeView,
 		});
 		const nextOpen: DbtImplementationDraft = {
 			...session.draft,

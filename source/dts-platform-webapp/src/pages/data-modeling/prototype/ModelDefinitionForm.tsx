@@ -6,7 +6,7 @@ import { ModelDimensionHistoryFields } from "./ModelDimensionHistoryFields";
 import { ModelFieldEditorTable } from "./ModelFieldEditorTable";
 import { ModelImplementationBindingFields } from "./ModelImplementationBindingFields";
 import { ModelImplementationExecutionFields } from "./ModelImplementationExecutionFields";
-import { ModelLogicalDependencies } from "./ModelLogicalDependencies";
+import { ModelRelationshipIntentEditor } from "./ModelRelationshipIntentEditor";
 import type { ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
 import { isDimensionTableDraft, resolveDimensionFormPresentation } from "./modelWorkbenchPresentation";
 import { MODEL_KIND_CONFIG, type ModelSpecDraft } from "./services/modelWorkbenchService";
@@ -111,6 +111,14 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 					onApply={props.onChange}
 					onClose={() => setFieldDialog(null)}
 					onMaintainSources={() => setFieldDialog("sources")}
+				/>
+			) : null}
+			{props.definitionOnly ? (
+				<ModelRelationshipIntentEditor
+					draft={draft}
+					models={context.models}
+					readOnly={readOnly}
+					onChange={props.onChange}
 				/>
 			) : null}
 		</section>
@@ -563,10 +571,6 @@ export function ModelDefinitionForm(props: DraftFormProps & { draft: ModelSpecDr
 				<PlanningContextWarnings draft={props.draft} context={props.context} />
 				{isDimensionTableDraft(props.draft) ? <DimensionDraftForm {...props} /> : <CompatibilityDraftForm {...props} />}
 			</> : null}
-			{props.definitionOnly && (!props.section || props.section === "upstream") ? (
-				<ModelLogicalDependencies draft={props.draft} modelType={MODEL_KIND_CONFIG[props.draft.createKind].modelType}
-					models={props.context.models} readOnly={props.readOnly} onChange={props.onChange} embedded={props.section === "upstream"} />
-			) : null}
 			{!props.section || props.section === "fields" ? <FieldsPanel {...props} dimensionMode={isDimensionTableDraft(props.draft)} /> : null}
 		</>
 	);

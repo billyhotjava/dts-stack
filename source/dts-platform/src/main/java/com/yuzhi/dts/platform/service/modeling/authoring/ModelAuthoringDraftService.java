@@ -357,7 +357,7 @@ public class ModelAuthoringDraftService {
     }
 
     private AuthoringProjection project(SourceBundleView source, JsonNode snapshot) {
-        var decoded = snapshotDecoder.decode(snapshot);
+        var decoded = snapshotDecoder.decodeDefinition(snapshot);
         return projections.project(source, decoded.valid() ? decoded.modelSpec().fields() : null);
     }
 

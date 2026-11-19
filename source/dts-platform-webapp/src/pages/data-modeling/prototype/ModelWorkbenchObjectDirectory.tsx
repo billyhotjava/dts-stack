@@ -57,20 +57,6 @@ export function resolveDirectoryGroupKey(entry: ModelWorkbenchCatalogEntry): Dir
 	return "OTHER";
 }
 
-export function UnifiedModelIcon() {
-	return (
-		<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none">
-			<path
-				d="M8 1.9L13.4 4.9v6.2L8 14.1 2.6 11.1V4.9L8 1.9Z"
-				stroke="currentColor"
-				strokeWidth="1.35"
-				strokeLinejoin="round"
-			/>
-			<path d="M2.6 4.9L8 8l5.4-3.1M8 8v6.1" stroke="currentColor" strokeWidth="1.25" />
-		</svg>
-	);
-}
-
 export function ObjectTypeIcon({ objectType }: { objectType: ModelWorkbenchCatalogEntry["objectType"] }) {
 	switch (objectType) {
 		case "SOURCE":

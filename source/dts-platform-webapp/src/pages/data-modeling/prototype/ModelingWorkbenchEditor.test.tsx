@@ -1380,8 +1380,9 @@ it("keeps processing out of the design page before the initial definition save",
     await render(makeProps({compact:true,definitionOnly:true,onEditDefinition:vi.fn(),onEditImplementation:vi.fn()}));
     expect(container.querySelector('section[aria-label="业务定义"]')).not.toBeNull();
     expect(container.querySelector('section[aria-label="加工配置"]')).toBeNull();
-    // Section tabs moved into the workbench tab row; the editor only shows the chosen section.
+    // Section tabs moved into the workbench tab row; the editor opens on business definition by default.
     expect(container.querySelector('[role="tablist"][aria-label="模型设计内容"]')).toBeNull();
-    expect(container.querySelector('section[aria-label="字段设计"]')?.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
+    expect(container.querySelector('section[aria-label="业务定义"]')?.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
+    expect(container.querySelector('section[aria-label="字段设计"]')?.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
     expect(container.textContent).not.toContain("编辑业务定义");
 });

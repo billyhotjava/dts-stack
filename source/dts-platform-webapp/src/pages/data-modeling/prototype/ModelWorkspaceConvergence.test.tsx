@@ -141,7 +141,7 @@ async function change(input: HTMLInputElement, value: string) {
 }
 
 // The section tabs live in the workbench tab row (ModelWizardFrame); these harness buttons stand in for it.
-const SECTION_KEYS: Record<string, ModelDesignSection> = { 字段设计: "fields", 业务定义: "business", 上游模型设计: "upstream" };
+const SECTION_KEYS: Record<string, ModelDesignSection> = { 业务定义: "business", 字段设计: "fields" };
 const selectDesign = async (label: string) => {
 	const tab = container.querySelector<HTMLButtonElement>(`button[data-section="${SECTION_KEYS[label]}"]`);
 	expect(tab).not.toBeNull();
@@ -158,9 +158,9 @@ function SectionTabs({ onSelect }: { onSelect: (section: ModelDesignSection) => 
 		</nav>
 	);
 }
-it("shows one design area, opens on the field list and never stacks processing underneath it", async () => {
+it("shows one design area, opens on business definition by default and never stacks processing underneath it", async () => {
 	function Harness() {
-		const [designSection, setDesignSection] = useState<ModelDesignSection>("fields");
+		const [designSection, setDesignSection] = useState<ModelDesignSection>("business");
 		return (
 			<>
 				<SectionTabs onSelect={setDesignSection} />
@@ -171,11 +171,11 @@ it("shows one design area, opens on the field list and never stacks processing u
 	await act(async () => root.render(<Harness />));
 	expect(section("加工配置")).toBeNull();
 	expect(button("刷新模型").disabled).toBe(true);
-	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
-	expect(section("业务定义").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
-	await selectDesign("业务定义");
 	expect(section("业务定义").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
 	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
+	await selectDesign("字段设计");
+	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
+	expect(section("业务定义").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
 	expect(container.querySelector('[role="tablist"][aria-label="模型设计内容"]')).toBeNull();
 });
 it("preserves all edits while changing design sections and uses one save", async () => {
@@ -207,8 +207,7 @@ it("preserves all edits while changing design sections and uses one save", async
 		section("字段设计").querySelector<HTMLInputElement>('tbody input:not([type="checkbox"])')!,
 		"amount_total",
 	);
-	await selectDesign("上游模型设计");
-	await act(async () => section("上游模型设计").querySelector<HTMLInputElement>("input")!.click());
+	await selectDesign("业务定义");
 	await selectDesign("字段设计");
 	expect(section("字段设计").querySelector<HTMLInputElement>('tbody input:not([type="checkbox"])')!.value).toBe(
 		"amount_total",
@@ -219,7 +218,6 @@ it("preserves all edits while changing design sections and uses one save", async
 		expect.objectContaining({
 			name: "新模型名称",
 			fields: [expect.objectContaining({ name: "amount_total" })],
-			dependsOn: [{ modelSpecId: "upstream", revision: 2 }],
 		}),
 	);
 });

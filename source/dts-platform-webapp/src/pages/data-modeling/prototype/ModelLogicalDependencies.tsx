@@ -4,10 +4,10 @@ import {
 	type ModelSpecType,
 	type ModelSpecView,
 } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { reconcileModelInputIdentity } from "./services/modelInputIdentity";
-import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 import { ModelRelationshipIntentEditor } from "./ModelRelationshipIntentEditor";
 import { useWorkbenchTabScope } from "./ModelWorkbenchTabScope";
+import { reconcileModelInputIdentity } from "./services/modelInputIdentity";
+import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
 type Props = {
 	draft: ModelSpecDraft;
@@ -65,10 +65,7 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 		[draft.base?.id, draft.planId, modelType, models],
 	);
 
-	const layers = useMemo(
-		() => Array.from(new Set(candidates.map((item) => item.layer).filter(Boolean))),
-		[candidates],
-	);
+	const layers = useMemo(() => Array.from(new Set(candidates.map((item) => item.layer).filter(Boolean))), [candidates]);
 
 	const showFilterBar = candidates.length >= 4;
 	const normalizedKeyword = keyword.trim().toLowerCase();
@@ -130,9 +127,7 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 						已选 {selectedCount} / {candidates.length}
 					</span>
 					{scopeMeta ? (
-						<span className="dmx-logical-deps__rule-tag">
-							{scopeMeta.required ? "派生模型必选" : "可选配置"}
-						</span>
+						<span className="dmx-logical-deps__rule-tag">{scopeMeta.required ? "派生模型必选" : "可选配置"}</span>
 					) : null}
 				</div>
 
@@ -171,16 +166,17 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 					<table className="dmx-logical-deps__table" aria-label="候选上游模型列表">
 						<thead>
 							<tr>
-								<th className="is-center" style={{ width: 56 }}>
+								<th className="is-center" style={{ width: 48 }}>
 									选择
 								</th>
-								<th style={{ minWidth: 220 }}>模型名称</th>
-								<th style={{ width: 92 }}>分层</th>
-								<th style={{ width: 96 }}>类型</th>
-								<th style={{ width: 200 }}>状态与锁定版本</th>
-								<th style={{ width: 96 }}>字段数</th>
+								<th style={{ minWidth: 190 }}>模型名称</th>
+								<th style={{ width: 72 }}>分层</th>
+								<th style={{ width: 80 }}>类型</th>
+								<th style={{ width: 78 }}>状态</th>
+								<th style={{ width: 152 }}>锁定版本</th>
+								<th style={{ width: 86 }}>字段数</th>
 								<th>说明</th>
-								<th style={{ width: 112 }}>操作</th>
+								<th style={{ width: 92 }}>操作</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -246,33 +242,39 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 											)}
 										</td>
 										<td>
-											<div className="dmx-logical-deps__version-cell">
-												{model.status ? (
-													<span
-														className={`dmx-logical-deps__badge ${
-															model.status === "PUBLISHED"
-																? "dmx-logical-deps__badge--published"
-																: "dmx-logical-deps__badge--draft"
-														}`}
-													>
-														{model.status === "PUBLISHED" ? "已发布" : "草稿"}
-													</span>
-												) : null}
-												<span className="dmx-logical-deps__rev-text">
-													设计版本 r{pinned?.revision ?? model.revision}
+											{model.status ? (
+												<span
+													className={`dmx-logical-deps__badge ${
+														model.status === "PUBLISHED"
+															? "dmx-logical-deps__badge--published"
+															: "dmx-logical-deps__badge--draft"
+													}`}
+												>
+													{model.status === "PUBLISHED" ? "已发布" : "草稿"}
 												</span>
+											) : (
+												"—"
+											)}
+										</td>
+										<td>
+											<div className="dmx-logical-deps__version-cell">
 												{pinned && pinned.revision !== model.revision ? (
-													<button
-														type="button"
-														className="dmx-logical-deps__upgrade-btn"
-														disabled={readOnly}
-														onClick={() => replace(model.id, model.revision)}
-													>
-														更新引用至 r{model.revision}
-													</button>
+													<>
+														<span className="dmx-logical-deps__rev-text">设计版本 r{pinned.revision}</span>
+														<button
+															type="button"
+															className="dmx-logical-deps__upgrade-btn"
+															disabled={readOnly}
+															onClick={() => replace(model.id, model.revision)}
+														>
+															更新至 r{model.revision}
+														</button>
+													</>
 												) : isSelected ? (
 													<span className="dmx-logical-deps__pinned-pill">已锁定 r{pinned?.revision}</span>
-												) : null}
+												) : (
+													<span className="dmx-logical-deps__rev-text">设计版本 r{model.revision}</span>
+												)}
 											</div>
 										</td>
 										<td className="dmx-logical-deps__count-cell">

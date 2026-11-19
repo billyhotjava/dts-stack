@@ -14,7 +14,6 @@ import { ModelDefinitionForm, type ModelDesignSection } from "./ModelDefinitionF
 import { ModelDesignSections } from "./ModelDesignSections";
 import { ModelFieldDisplayProvider } from "./ModelFieldDisplayPreferences";
 import { ModelImplementationForm } from "./ModelImplementationForm";
-import { UPSTREAM_SCOPE_HINTS } from "./ModelLogicalDependencies";
 import { ModelWizardEditorActions } from "./ModelWizardEditorActions";
 import type { WorkbenchDialog } from "./ModelWorkbenchDialog";
 import { DEFAULT_DESIGN_SECTION } from "./modelDesignSections";
@@ -22,7 +21,6 @@ import { isConceptDimensionDraft } from "./modelWorkbenchPresentation";
 import { Button } from "./PrototypePrimitives";
 import {
 	isModelSpecDraft,
-	MODEL_KIND_CONFIG,
 	type ModelDraft,
 	type ModelDraftValidationErrors,
 	type ModelWorkbenchContext,
@@ -145,28 +143,11 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 		!published && projectionReasons?.length
 			? Array.from(new Set(projectionReasons.map((reason) => modelingCapabilityReasonText(reason)).filter(Boolean)))
 			: [];
-	const upstreamNotes = (() => {
-		if (!props.definitionOnly || designSection !== "upstream" || !isModelSpecDraft(draft)) return [];
-		const modelType = MODEL_KIND_CONFIG[draft.createKind]?.modelType;
-		const scopeMeta = modelType ? UPSTREAM_SCOPE_HINTS[modelType] : undefined;
-		const dbtManaged = Boolean(
-			draft.codeAuthoritative ||
-				draft.implementationMode === "DBT_MANAGED" ||
-				draft.implementationBase?.ownership === "DBT_MANAGED",
-		);
-		const items: string[] = [];
-		if (scopeMeta?.hint) items.push(scopeMeta.hint);
-		if (dbtManaged) {
-			items.push("当前模型采用 SQL / dbt 代码加工，此处维护平台设计期血缘与版本锁定，实际执行表引用与 SQL 中的 ref 保持一致。");
-		}
-		return items;
-	})();
 	const hasFooterNotes = Boolean(
 		editorAccessMessage ||
 			codeReferenceOnly ||
 			projection?.rawNodes.length ||
-			visibleProjectionReasons.length ||
-			upstreamNotes.length,
+			visibleProjectionReasons.length,
 	);
 
 	return (
@@ -294,7 +275,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 								代码已修改，当前页面展示上次可视化配置的只读参考，尚未与最新 SQL 同步；实际加工以代码为准，可进入代码模式继续编辑。
 							</div>
 						) : null}
-						{projection?.rawNodes.length || visibleProjectionReasons.length || upstreamNotes.length ? (
+						{projection?.rawNodes.length || visibleProjectionReasons.length ? (
 							<section className="dmx-raw-nodes-card" aria-label="原始代码节点">
 								{projection?.rawNodes.length ? (
 									<div className="dmx-raw-nodes-card__list">
@@ -311,22 +292,6 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 											</div>
 										))}
 									</div>
-								) : null}
-								{upstreamNotes.length ? (
-									<details className="dmx-projection-disclosure">
-										<summary className="dmx-projection-disclosure__summary">
-											<span className="dmx-projection-disclosure__title">
-												上游依赖规则说明
-												<small>{upstreamNotes.length} 项</small>
-											</span>
-											<span className="dmx-projection-disclosure__hint">点击展开查看分层血缘、密级传导与版本锁定说明</span>
-										</summary>
-										<ul className="dmx-projection-disclosure__list">
-											{upstreamNotes.map((note) => (
-												<li key={note}>{note}</li>
-											))}
-										</ul>
-									</details>
 								) : null}
 								{visibleProjectionReasons.length ? (
 									<details className="dmx-projection-disclosure">

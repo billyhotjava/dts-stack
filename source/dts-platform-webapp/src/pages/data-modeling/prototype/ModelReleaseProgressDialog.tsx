@@ -8,7 +8,6 @@ import {
 import { checkModels, type ModelCheckResult } from "@/api/modelSpecApi";
 import type { OdsPreparation, OdsSelection, OdsTableDecision } from "@/api/odsPreparationApi";
 import { listDepartments } from "@/api/services/deptService";
-import { OdsHistoricalDataConfirmation } from "./OdsHistoricalDataConfirmation";
 import { CompactTable } from "@/components/table";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { DeliveryContainer } from "./DeliveryContainer";
@@ -17,6 +16,7 @@ import { ModelCheckSummary } from "./ModelCheckSummary";
 import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { ModelModuleFactsPanel } from "./ModelModuleFactsPanel";
 import { ModelWorkbenchPrimaryActions } from "./ModelWorkbenchHeader";
+import { OdsHistoricalDataConfirmation } from "./OdsHistoricalDataConfirmation";
 import { Button, RequestState } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -473,10 +473,10 @@ export function ModelReleaseProgressDialog({
 									title: "当前进度",
 									key: "progress",
 									render: (_, row) => (
-										<div>
-											<ModelCurrentProgressBadge progress={row.progress} />
-											{row.note ? <div>{row.note}</div> : null}
-										</div>
+										<span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "nowrap" }}>
+											<ModelCurrentProgressBadge progress={row.progress} compact />
+											{row.note ? <span className="dmx-table-muted">{row.note}</span> : null}
+										</span>
 									),
 								},
 							]}

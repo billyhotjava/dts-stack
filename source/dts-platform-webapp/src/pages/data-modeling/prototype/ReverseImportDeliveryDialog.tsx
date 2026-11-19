@@ -4,16 +4,18 @@ import type { ImportDeliveryCandidate, ImportDeliveryView } from "@/api/modelImp
 import { commandImportDelivery, getImportDelivery } from "@/api/modelImportDeliveryApi";
 import { getModelSpec } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { ModelPublishDialog } from "./ModelPublishDialog";
 import { classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import { dataModelingPath } from "../navigation";
+import { ModelPublishDialog } from "./ModelPublishDialog";
 import { Button, Modal, RequestState } from "./PrototypePrimitives";
 import { exportImportDelivery } from "./ReverseImportDeliveryExport";
 import { ReverseImportDeliveryReview } from "./ReverseImportDeliveryReview";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
 function importStatusDisplay(status?: string | null): { label: string; tone: string } {
-	const normalized = String(status || "").trim().toUpperCase();
+	const normalized = String(status || "")
+		.trim()
+		.toUpperCase();
 	switch (normalized) {
 		case "CREATED":
 			return { label: "新增", tone: "success" };
@@ -30,7 +32,9 @@ function importStatusDisplay(status?: string | null): { label: string; tone: str
 }
 
 function buildStatusDisplay(status?: string | null): { label: string; tone: string } {
-	const normalized = String(status || "").trim().toUpperCase();
+	const normalized = String(status || "")
+		.trim()
+		.toUpperCase();
 	if (!normalized) return { label: "待构建", tone: "neutral" };
 	if (["BUILT", "STRUCTURE_READY", "COMPLETED", "SUCCEEDED", "SUCCESS", "READY"].includes(normalized)) {
 		return { label: statusLabel(normalized), tone: "success" };
@@ -316,7 +320,8 @@ export function ReverseImportDeliveryDialog({
 											选择
 										</th>
 										<th style={{ minWidth: 210 }}>模型</th>
-										<th style={{ minWidth: 180 }}>分层 / 数据域</th>
+										<th style={{ width: 76 }}>分层</th>
+										<th style={{ minWidth: 140 }}>数据域</th>
 										<th style={{ width: 92 }}>密级</th>
 										<th style={{ width: 96 }}>导入</th>
 										<th style={{ width: 120 }}>历史构建</th>
@@ -355,9 +360,7 @@ export function ReverseImportDeliveryDialog({
 															const id = row.modelSpecId;
 															if (id)
 																selectModels(
-																	event.target.checked
-																		? [...selected, id]
-																		: selected.filter((value) => value !== id),
+																	event.target.checked ? [...selected, id] : selected.filter((value) => value !== id),
 																);
 														}}
 													/>
@@ -378,31 +381,37 @@ export function ReverseImportDeliveryDialog({
 													)}
 												</td>
 												<td>
-													<div className="dmx-delivery-table__scope">
-														{row.layer ? (
-															<span className="dmx-delivery-layer-badge" data-layer={row.layer}>
-																{row.layer}
-															</span>
-														) : (
-															<span className="dmx-table-muted">—</span>
-														)}
-														<span className="dmx-delivery-domain-text" title={domainText}>
-															{domainText}
+													{row.layer ? (
+														<span className="dmx-delivery-layer-badge" data-layer={row.layer}>
+															{row.layer}
 														</span>
-													</div>
+													) : (
+														<span className="dmx-table-muted">—</span>
+													)}
 												</td>
 												<td>
-													<span className="dmx-delivery-classification">
-														{row.classification ? classificationLabel(row.classification, row.classification) : "未确认"}
+													<span className="dmx-delivery-domain-text" title={domainText}>
+														{domainText}
 													</span>
 												</td>
 												<td>
-													<span className={`dmx-status${importMeta.tone !== "neutral" ? ` dmx-status--${importMeta.tone}` : ""}`}>
+													<span className="dmx-delivery-classification">
+														{row.classification
+															? classificationLabel(row.classification, row.classification)
+															: "未确认"}
+													</span>
+												</td>
+												<td>
+													<span
+														className={`dmx-status${importMeta.tone !== "neutral" ? ` dmx-status--${importMeta.tone}` : ""}`}
+													>
 														{importMeta.label}
 													</span>
 												</td>
 												<td title={row.buildMessage || ""}>
-													<span className={`dmx-status${buildMeta.tone !== "neutral" ? ` dmx-status--${buildMeta.tone}` : ""}`}>
+													<span
+														className={`dmx-status${buildMeta.tone !== "neutral" ? ` dmx-status--${buildMeta.tone}` : ""}`}
+													>
 														{buildMeta.label}
 													</span>
 													{row.builtRevision && row.builtRevision !== row.currentRevision ? (
@@ -410,7 +419,9 @@ export function ReverseImportDeliveryDialog({
 													) : null}
 												</td>
 												<td>
-													<span className={`dmx-status${publishState.tone !== "neutral" ? ` dmx-status--${publishState.tone}` : ""}`}>
+													<span
+														className={`dmx-status${publishState.tone !== "neutral" ? ` dmx-status--${publishState.tone}` : ""}`}
+													>
 														{publishState.label}
 													</span>
 												</td>
@@ -426,7 +437,8 @@ export function ReverseImportDeliveryDialog({
 									上一页
 								</Button>
 								<span className="dmx-delivery-dialog__page-info">
-									{page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))} · 已选 <strong>{selected.length}</strong> 个模型
+									{page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))} · 已选 <strong>{selected.length}</strong>{" "}
+									个模型
 								</span>
 								<Button disabled={(page + 1) * 50 >= filtered.length} onClick={() => setPage((value) => value + 1)}>
 									下一页

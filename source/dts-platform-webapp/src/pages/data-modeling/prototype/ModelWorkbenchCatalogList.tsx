@@ -1,6 +1,11 @@
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getModelWorkbenchSummaries, MODEL_WORKBENCH_SUMMARY_LIMIT, type ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
+import { MODEL_CURRENT_PROGRESS_LABELS, type ModelCurrentProgressState } from "@/api/modelCurrentProgress";
+import {
+	getModelWorkbenchSummaries,
+	MODEL_WORKBENCH_SUMMARY_LIMIT,
+	type ModelWorkbenchSummary,
+} from "@/api/modelDeliveryStatusApi";
 import {
 	listModelWorkbenchCatalogPage,
 	type ModelWorkbenchCatalogEntry,
@@ -10,13 +15,11 @@ import type { CatalogDomain } from "@/api/services/catalogDomainService";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecLayer, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { MODEL_CURRENT_PROGRESS_LABELS, type ModelCurrentProgressState } from "@/api/modelCurrentProgress";
-import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { ModelWorkbenchCreateMenu } from "./ModelWorkbenchCreateMenu";
-import { UnifiedModelIcon } from "./ModelWorkbenchObjectDirectory";
 import { ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkbenchSummaryCells";
 import { Button, RequestState } from "./PrototypePrimitives";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
+import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelAccess, useModelingAuthorization } from "./useModelingAccess";
 import { planDepartmentOptionLabel, useModelPlanDepartments } from "./useModelPlanDepartments";
 import "./modeling-workbench.css";
@@ -199,7 +202,7 @@ export function ModelWorkbenchCatalogList({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh delivery results without resetting list state.
 	useEffect(() => {
 		let active = true;
-        setCatalogFailure(null);
+		setCatalogFailure(null);
 		if (scopePlanId === null) {
 			// The department has no public layer yet: nothing to page on the server, and that is not an outage.
 			setCatalogPage(null);
@@ -227,7 +230,8 @@ export function ModelWorkbenchCatalogList({
 				if (!active) return;
 				setCatalogPage(null);
 				setCompatibilityFallback(!statusFilter);
-				if (statusFilter) setCatalogFailure(normalizeModelingRequestFailure(error, "当前状态筛选失败，请刷新重试。").message);
+				if (statusFilter)
+					setCatalogFailure(normalizeModelingRequestFailure(error, "当前状态筛选失败，请刷新重试。").message);
 			})
 			.finally(() => {
 				if (active) setCatalogLoading(false);
@@ -235,51 +239,78 @@ export function ModelWorkbenchCatalogList({
 		return () => {
 			active = false;
 		};
-	}, [domainFilter, layerFilter, page, pageSize, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey, models, dimensions, statusFilter ? runningRefreshTick : 0]);
+	}, [
+		domainFilter,
+		layerFilter,
+		page,
+		pageSize,
+		planFilter,
+		query,
+		scopePlanId,
+		statusFilter,
+		typeFilter,
+		refreshKey,
+		models,
+		dimensions,
+		statusFilter ? runningRefreshTick : 0,
+	]);
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>
-			(catalogPage?.content || []).filter((entry) => entry.kind === "MODEL_SPEC").map((entry) => {
-				const model = entry.kind === "MODEL_SPEC" ? modelById.get(entry.id) || null : null;
-				const dimension = entry.kind === "DIMENSION_DEFINITION" ? dimensionById.get(entry.id) || null : null;
-				return {
-					id: entry.id,
-					name: entry.name,
-					code: entry.code,
-					type: MODEL_TYPE_LABEL[entry.objectType] || entry.objectType,
-					objectType: entry.objectType,
-					planId: entry.planId || "",
-					domainId: entry.domainId,
-					layer: entry.layer,
-					status: entry.status,
-					revision: entry.revision,
-					editable: Boolean(
-						canMaintain &&
-							((dimension && dimension.status !== "RETIRED") ||
-								(model &&
-									objectAccess[model.id]?.canEdit === true &&
-									model.status === "DRAFT" &&
-									model.compatibilityMode === "CANONICAL")),
-					),
-					dimension,
-					model,
-					open: dimension ? () => onChooseDimension(dimension) : model ? () => onChooseModel(model) : null,
-				};
-			}),
+			(catalogPage?.content || [])
+				.filter((entry) => entry.kind === "MODEL_SPEC")
+				.map((entry) => {
+					const model = entry.kind === "MODEL_SPEC" ? modelById.get(entry.id) || null : null;
+					const dimension = entry.kind === "DIMENSION_DEFINITION" ? dimensionById.get(entry.id) || null : null;
+					return {
+						id: entry.id,
+						name: entry.name,
+						code: entry.code,
+						type: MODEL_TYPE_LABEL[entry.objectType] || entry.objectType,
+						objectType: entry.objectType,
+						planId: entry.planId || "",
+						domainId: entry.domainId,
+						layer: entry.layer,
+						status: entry.status,
+						revision: entry.revision,
+						editable: Boolean(
+							canMaintain &&
+								((dimension && dimension.status !== "RETIRED") ||
+									(model &&
+										objectAccess[model.id]?.canEdit === true &&
+										model.status === "DRAFT" &&
+										model.compatibilityMode === "CANONICAL")),
+						),
+						dimension,
+						model,
+						open: dimension ? () => onChooseDimension(dimension) : model ? () => onChooseModel(model) : null,
+					};
+				}),
 		[objectAccess, catalogPage, canMaintain, dimensionById, modelById, onChooseDimension, onChooseModel],
 	);
 	const departmentWithoutPlan = scopePlanId === null;
 	const useLocalRows = compatibilityFallback || departmentWithoutPlan;
-    const localProgressKey = filteredLocalRows.map(row => row.model ? `${row.model.id}:${row.model.revision}:${row.model.checksum}` : "").filter(Boolean).join(",");
-    const localRows = useLocalRows && statusFilter
-        ? summaryResult.identity === localProgressKey && !summaryResult.loading
-            ? filteredLocalRows.filter(row => (summaryResult.data.get(row.id)?.progress?.state || "NEEDS_ATTENTION") === statusFilter) : []
-        : filteredLocalRows;
-    const localPageCount = Math.ceil(localRows.length / pageSize);
-	const pageRows = useLocalRows ? localRows.slice((page - 1) * pageSize, page * pageSize) : serverRows;
-	const pageModelIdsKey = useLocalRows && statusFilter ? localProgressKey : pageRows
+	const localProgressKey = filteredLocalRows
 		.map((row) => (row.model ? `${row.model.id}:${row.model.revision}:${row.model.checksum}` : ""))
-		.filter(Boolean).join(",");
+		.filter(Boolean)
+		.join(",");
+	const localRows =
+		useLocalRows && statusFilter
+			? summaryResult.identity === localProgressKey && !summaryResult.loading
+				? filteredLocalRows.filter(
+						(row) => (summaryResult.data.get(row.id)?.progress?.state || "NEEDS_ATTENTION") === statusFilter,
+					)
+				: []
+			: filteredLocalRows;
+	const localPageCount = Math.ceil(localRows.length / pageSize);
+	const pageRows = useLocalRows ? localRows.slice((page - 1) * pageSize, page * pageSize) : serverRows;
+	const pageModelIdsKey =
+		useLocalRows && statusFilter
+			? localProgressKey
+			: pageRows
+					.map((row) => (row.model ? `${row.model.id}:${row.model.revision}:${row.model.checksum}` : ""))
+					.filter(Boolean)
+					.join(",");
 	// F15 K1: one bounded summary call per page; never the per-row delivery aggregation that also reads
 	// quality and serving, so their outages cannot slow down or break the modeling list.
 	const summaryByModel =
@@ -309,9 +340,15 @@ export function ModelWorkbenchCatalogList({
 				let rows: ModelWorkbenchSummary[] | null = null;
 				try {
 					const loaded: ModelWorkbenchSummary[] = [];
-                        for (let offset = 0; offset < modelSpecIds.length; offset += MODEL_WORKBENCH_SUMMARY_LIMIT)
-                            loaded.push(...await getModelWorkbenchSummaries(modelSpecIds.slice(offset, offset + MODEL_WORKBENCH_SUMMARY_LIMIT), undefined, controller.signal));
-                        rows = loaded;
+					for (let offset = 0; offset < modelSpecIds.length; offset += MODEL_WORKBENCH_SUMMARY_LIMIT)
+						loaded.push(
+							...(await getModelWorkbenchSummaries(
+								modelSpecIds.slice(offset, offset + MODEL_WORKBENCH_SUMMARY_LIMIT),
+								undefined,
+								controller.signal,
+							)),
+						);
+					rows = loaded;
 				} catch {
 					// The query boundary marks every requested row unreadable, including previously ready rows.
 				}
@@ -323,16 +360,17 @@ export function ModelWorkbenchCatalogList({
 					if (!rows)
 						for (const id of modelSpecIds)
 							data.set(id, {
-									modelSpecId: id,
-									modelRevision: 0,
-									modelChecksum: null,
-									build: null,
-									published: null,
-									...data.get(id),
-									readState: "FAILED",
-									reasonCode: "MODEL_WORKBENCH_SUMMARY_UNAVAILABLE",
-									progress: null, publishedReadState: "FAILED",
-								});
+								modelSpecId: id,
+								modelRevision: 0,
+								modelChecksum: null,
+								build: null,
+								published: null,
+								...data.get(id),
+								readState: "FAILED",
+								reasonCode: "MODEL_WORKBENCH_SUMMARY_UNAVAILABLE",
+								progress: null,
+								publishedReadState: "FAILED",
+							});
 					return { identity: pageModelIdsKey, data, loading: false };
 				});
 			},
@@ -454,9 +492,6 @@ export function ModelWorkbenchCatalogList({
 						className="dmx-model-list-cell"
 						title={[value, row.code !== "—" ? row.code : "", row.type, row.layer || ""].filter(Boolean).join(" · ")}
 					>
-						<span className="dmx-model-list-cell__icon" aria-hidden="true">
-							<UnifiedModelIcon />
-						</span>
 						<span className="dmx-model-list-cell__title">{value}</span>
 					</div>
 				),
@@ -471,8 +506,7 @@ export function ModelWorkbenchCatalogList({
 						{
 							title: "所属部门",
 							key: "department",
-							render: (_: unknown, row: CatalogRow) =>
-								departmentOf(row.planId),
+							render: (_: unknown, row: CatalogRow) => departmentOf(row.planId),
 						},
 					]
 				: []),
@@ -515,12 +549,7 @@ export function ModelWorkbenchCatalogList({
 						key: "materialize",
 						label: "构建",
 						hidden: !row.model,
-						disabled:
-							busy ||
-							!detailsReady ||
-							!canMaintain ||
-							!canReleaseModels ||
-							!objectAccess[row.id]?.canEdit,
+						disabled: busy || !detailsReady || !canMaintain || !canReleaseModels || !objectAccess[row.id]?.canEdit,
 						onClick: () => onMaterialize([row.model as ModelSpecView]),
 					},
 					{
@@ -535,7 +564,6 @@ export function ModelWorkbenchCatalogList({
 							row.model?.compatibilityMode !== "CANONICAL",
 						onClick: () => onRemoveModel(row.model as ModelSpecView),
 					},
-
 				],
 				{ width: 250, fixed: false },
 			),
@@ -709,7 +737,9 @@ export function ModelWorkbenchCatalogList({
 					分页服务暂不可用，当前显示本页已加载记录；刷新后可重试服务端分页。
 				</output>
 			) : null}
-			{catalogFailure ? <RequestState kind="error" title="状态筛选失败" description={catalogFailure} onRetry={onRefresh} /> : (catalogLoading && !useLocalRows) || (useLocalRows && statusFilter && summaryLoading) ? (
+			{catalogFailure ? (
+				<RequestState kind="error" title="状态筛选失败" description={catalogFailure} onRetry={onRefresh} />
+			) : (catalogLoading && !useLocalRows) || (useLocalRows && statusFilter && summaryLoading) ? (
 				<RequestState description="正在按当前条件读取模型。" kind="loading" title="加载模型列表" />
 			) : pageRows.length ? (
 				<CompactTable<CatalogRow>

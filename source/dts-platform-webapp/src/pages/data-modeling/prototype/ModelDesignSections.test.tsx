@@ -136,19 +136,19 @@ async function change(input: HTMLInputElement, value: string) {
 	});
 }
 
-it("separates business meaning, upstream design and output fields under one draft", async () => {
+it("orders business definition before business fields and removes the standalone upstream tab", async () => {
 	await act(async () => root.render(<ModelingWorkbenchEditor {...props()} />));
 	const business = section("业务定义"),
 		upstreamSection = section("上游模型设计"),
 		fields = section("字段设计");
 	expect(business).not.toBeNull();
-	expect(upstreamSection).not.toBeNull();
+	expect(upstreamSection).toBeNull();
 	expect(fields).not.toBeNull();
 	expect(business.querySelector('[aria-label="应用场景"]')).not.toBeNull();
 	expect(business.querySelector('[aria-label="字段编辑器"]')).toBeNull();
-	// Fields come first, matching the tab order 字段 / 业务定义 / 上游模型.
-	expect(fields.compareDocumentPosition(business) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	expect(business.compareDocumentPosition(upstreamSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(business.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(business.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
+	expect(fields.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
 	expect(fields.querySelector('[aria-label="字段编辑器"]')).not.toBeNull();
 	expect(button("字段显示设置").closest('section[aria-label="字段设计"]')).toBe(fields);
 	expect(button("字段显示设置").closest("fieldset[disabled]")).toBeNull();
@@ -156,7 +156,7 @@ it("separates business meaning, upstream design and output fields under one draf
 	expect(container.querySelectorAll('[aria-label="当前模型操作"]')).toHaveLength(1);
 });
 
-it("enters field editing from the processing view and preserves edits and dependencies in one save", async () => {
+it("enters design editing from the processing view and preserves business + field edits in one save", async () => {
 	const onSave = vi.fn();
 	function Harness() {
 		const [draft, setDraft] = useState(makeDraft),
@@ -180,16 +180,14 @@ it("enters field editing from the processing view and preserves edits and depend
 	await act(async () => button("切换到设计").click());
 	const fieldInput = section("字段设计").querySelector<HTMLInputElement>('tbody input:not([type="checkbox"])')!;
 	expect(fieldInput.closest("fieldset")?.disabled).toBe(false);
-	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
+	expect(section("业务定义").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
 	await change(container.querySelector<HTMLInputElement>('[aria-label="模型名称"]')!, "更新后的模型");
 	await change(fieldInput, "total_amount");
-	await act(async () => section("上游模型设计").querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
 	await act(async () => button("保存草稿").click());
 	expect(onSave).toHaveBeenCalledWith(
 		expect.objectContaining({
 			name: "更新后的模型",
 			fields: [expect.objectContaining({ name: "total_amount" })],
-			dependsOn: [{ modelSpecId: "upstream", revision: 2 }],
 		}),
 	);
 });
@@ -197,8 +195,7 @@ it("enters field editing from the processing view and preserves edits and depend
 it("keeps display preferences usable in a read-only design without enabling business changes", async () => {
 	const values = props({ readOnly: true, designSection: "fields" });
 	await act(async () => root.render(<ModelingWorkbenchEditor {...values} />));
-	for (const name of ["业务定义", "上游模型设计"])
-		expect(section(name).querySelector<HTMLFieldSetElement>("fieldset")?.disabled).toBe(true);
+	expect(section("业务定义").querySelector<HTMLFieldSetElement>("fieldset")?.disabled).toBe(true);
 	// Field controls disable themselves so the column settings in the same toolbar stay usable.
 	const fields = section("字段设计");
 	expect(Array.from(fields.querySelectorAll<HTMLInputElement | HTMLSelectElement>("tbody input, tbody select")).every((c) => c.disabled)).toBe(true);
@@ -212,10 +209,11 @@ it("keeps display preferences usable in a read-only design without enabling busi
 	expect(values.onChange).not.toHaveBeenCalled();
 });
 
-it.each(["source", "dimension-table"] as const)("does not invent upstream design for %s", async (kind) => {
-	const draft = { ...emptyModelDraft(kind, context), fields: [] } as ModelSpecDraft;
-	await act(async () => root.render(<ModelingWorkbenchEditor {...props({ draft })} />));
+it("places fact-dimension relationship intents inside the business fields section for FACT models", async () => {
+	const factDraft = { ...(emptyModelDraft("fact", context) as ModelSpecDraft), fields: [] };
+	await act(async () => root.render(<ModelingWorkbenchEditor {...props({ draft: factDraft, designSection: "fields" })} />));
 	expect(section("业务定义")).not.toBeNull();
 	expect(section("字段设计")).not.toBeNull();
 	expect(section("上游模型设计")).toBeNull();
+	expect(section("字段设计").querySelector('section[aria-label="事实与维度关系意图"]')).not.toBeNull();
 });

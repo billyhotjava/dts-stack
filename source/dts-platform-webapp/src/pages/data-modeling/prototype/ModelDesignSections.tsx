@@ -11,8 +11,8 @@ const SECTION_NAMES: Record<ModelDesignSection, string> = {
 };
 
 const SECTION_TITLES: Record<ModelDesignSection, string> = {
-	fields: "字段列表",
 	business: "业务定义",
+	fields: "业务字段",
 	upstream: "上游模型",
 };
 

@@ -35,10 +35,19 @@ public final class ModelAuthoringSnapshotDecoder {
     }
 
     public DecodeResult decode(JsonNode snapshot) {
+        return decode(snapshot, false);
+    }
+
+    /** Decodes an authoring snapshot while allowing pending upstream references during WIP draft saves. */
+    public DecodeResult decodeDefinition(JsonNode snapshot) {
+        return decode(snapshot, true);
+    }
+
+    private DecodeResult decode(JsonNode snapshot, boolean definitionOnly) {
         if (snapshot == null || !snapshot.isObject()) return rejected("Model authoring snapshot must be a JSON object");
         boolean versioned = snapshot.has("modelSpec") || snapshot.has("schemaVersion") || snapshot.has("visualImplementation");
         JsonNode modelNode = versioned ? snapshot.path("modelSpec") : snapshot;
-        var model = modelDecoder.decode(modelNode);
+        var model = definitionOnly ? modelDecoder.decodeDefinition(modelNode) : modelDecoder.decode(modelNode);
         if (!model.valid()) return new DecodeResult(null, null, model.issues());
         if (!versioned || !snapshot.hasNonNull("visualImplementation")) {
             return new DecodeResult(model.command(), null, List.of());
