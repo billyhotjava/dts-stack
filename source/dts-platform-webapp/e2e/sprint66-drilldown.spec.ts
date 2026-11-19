@@ -506,7 +506,8 @@ test("Chrome 95 shows the forbidden screen message and returns to the screen lis
 		const alert = page.getByRole("alert");
 		await expect(alert.getByRole("heading", { name: "当前账号无权查看此大屏" })).toBeVisible();
 		await expect(alert).not.toContainText("预览不可用");
-		await alert.getByRole("link", { name: "返回大屏列表" }).click();
+		// Opened directly, so there is no previous page: 返回 falls back to the screen list.
+		await alert.getByRole("button", { name: "返回" }).click();
 		await expect(page).toHaveURL(/#\/bi\/screens$/);
 	}
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { analyticsApi, HttpError, type ScreenViewerScope } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
@@ -161,6 +161,10 @@ function previewStateMessageColor(isDark: boolean): string {
 
 export default function ScreenPreviewPage() {
 	const { id } = useParams<{ id: string }>();
+	const navigate = useNavigate();
+	const location = useLocation();
+	// A copied link opened in a new tab has no previous page ('default' key); go to the list instead.
+	const goBack = () => (location.key === 'default' ? navigate('/bi/screens') : navigate(-1));
 	const [runtimeParams] = useSearchParams();
 	const explicitModeParam = runtimeParams.get('mode');
 	const requestMode = explicitModeParam === 'draft' ? 'draft' : explicitModeParam === 'published' ? 'published' : 'preview';
@@ -519,7 +523,7 @@ export default function ScreenPreviewPage() {
 						{error === '当前账号无权查看此大屏' ? (
 							<>
 								<h1 className="mb-4 text-[26px] font-bold">{error}</h1>
-								<Link className="inline-block rounded border px-4 py-2" to="/bi/screens">返回大屏列表</Link>
+								<button type="button" className="inline-block rounded border px-4 py-2 cursor-pointer" onClick={goBack}>返回</button>
 							</>
 						) : (
 							<>
