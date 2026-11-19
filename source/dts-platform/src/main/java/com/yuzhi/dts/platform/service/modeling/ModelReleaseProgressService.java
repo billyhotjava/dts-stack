@@ -108,7 +108,7 @@ public class ModelReleaseProgressService {
             case "MODEL_TRIAL_SUCCEEDED" -> DataState.TRIAL_SUCCEEDED;
             case "MODEL_BUILD_RUNNING" -> DataState.RUNNING;
             case "MODEL_BUILD_FAILED" -> DataState.FAILED;
-            case "MODEL_PROGRESS_READ_FAILED" -> DataState.UNKNOWN;
+            case "MODEL_PROGRESS_READ_FAILED", "MODEL_ODS_SOURCE_UNAVAILABLE", "MODEL_ODS_QUERY_LIMIT" -> DataState.UNKNOWN;
             default -> DataState.NONE;
         };
     }

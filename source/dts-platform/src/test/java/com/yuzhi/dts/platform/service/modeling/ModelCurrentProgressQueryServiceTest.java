@@ -61,7 +61,7 @@ class ModelCurrentProgressQueryServiceTest {
   when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(ods,root(ods,true)));
   when(facts.observations(eq(TENANT),eq("dev"),anyList())).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
   var result=service.current(TENANT,"dev",List.of(request(ods))).get(ods);
-  assertThat(result.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
+  assertThat(result.state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
   assertThat(result.reasonCode()).isEqualTo("MODEL_ODS_SOURCE_UNAVAILABLE");
  }
  @Test void anOfflineIngestionServiceDoesNotChangeAnIndependentModelsState() {
@@ -76,7 +76,7 @@ class ModelCurrentProgressQueryServiceTest {
   when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(ods,root(ods,true),
       dwd,new Root(dwd,plan,"consumer","DETAIL","DWD",2,HASH)));
   when(facts.observations(TENANT,"dev",List.of(ods))).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
-  when(facts.deployments(eq(TENANT),eq("dev"),anyString(),anyList())).thenReturn(active);
+  when(facts.deployments(TENANT,"dev",properties.getExecutionTargetKey(),List.of(dwd))).thenReturn(active);
   var run = mock(ModelModuleFactsContract.Run.class);
   when(run.status()).thenReturn("SUCCEEDED");
   when(run.pipelineRunId()).thenReturn(UUID.randomUUID());
@@ -85,8 +85,55 @@ class ModelCurrentProgressQueryServiceTest {
   var result = service.current(TENANT,"dev",List.of(request(ods),new Request(dwd,2,HASH,"dev","NONE","NONE",List.of())));
   assertThat(result.get(ods).reasonCode()).isEqualTo("MODEL_ODS_SOURCE_UNAVAILABLE");
   assertThat(result.get(dwd).state()).isEqualTo(ModelCurrentProgress.State.READY);
-  assertThat(result.get(dwd).message()).contains("当前设计 r2，线上 r1");
+  assertThat(result.get(dwd).message()).isEqualTo("最近一次运行已提交并核验");
  }
+ @org.junit.jupiter.params.ParameterizedTest
+ @org.junit.jupiter.params.provider.CsvSource({
+     "BUILDING,NONE,PROCESSING,MODEL_STRUCTURE_RUNNING",
+     "FAILED,NONE,NEEDS_ATTENTION,MODEL_STRUCTURE_FAILED",
+     "READY,NONE,NOT_READY,MODEL_BUILD_REQUIRED",
+     "READY,FAILED,NEEDS_ATTENTION,MODEL_BUILD_FAILED",
+     "NONE,FAILED,NEEDS_ATTENTION,MODEL_BUILD_FAILED",
+     "NONE,RUNNING,PROCESSING,MODEL_BUILD_RUNNING"
+ })
+ void newRevisionReportsItsOwnAttempt(String structure, String runStatus, ModelCurrentProgress.State state, String reason) {
+  var active = Map.of(dwd, new ModelProgressObservationRepository.Deployment(1, "deployed", 1, "implementation"));
+  when(facts.roots(TENANT, List.of(dwd))).thenReturn(Map.of(dwd, new Root(dwd, plan, "detail", "DETAIL", "DWD", 2, HASH)));
+  when(facts.deployments(TENANT, "dev", properties.getExecutionTargetKey(), List.of(dwd))).thenReturn(active);
+  if (!"NONE".equals(runStatus)) {
+   var run = mock(ModelModuleFactsContract.Run.class);
+   when(run.status()).thenReturn(runStatus);
+   when(moduleFacts.currentRuns(TENANT, "dev", properties.getExecutionTargetKey(),
+       List.of(new ModelModuleFactsContract.ModelRef(dwd, 2, HASH)))).thenReturn(Map.of(dwd,
+           new com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns(run, null)));
+  }
+  var progress = service.current(TENANT, "dev", List.of(new Request(dwd, 2, HASH, "dev", structure, "NONE", List.of()))).get(dwd);
+  assertThat(progress.state()).isEqualTo(state);
+  assertThat(progress.reasonCode()).isEqualTo(reason);
+  assertThat(progress.message()).doesNotContain("r1", "r2");
+  verify(moduleFacts, never()).currentRuns(anyString(), anyString(), anyString(), anyList(), anyMap());
+ }
+
+ @Test void moreThanFiveHundredOdsSourcesReportsTheQueryLimitOnlyForDependentModels() {
+  List<ModelSpecView> sources = new ArrayList<>();
+  for (int i = 0; i < 500; i++) {
+   var source = mock(ModelSpecView.class);
+   when(source.modelType()).thenReturn(ModelType.SOURCE);
+   when(source.layer()).thenReturn(Layer.ODS);
+   when(source.id()).thenReturn(UUID.randomUUID());
+   sources.add(source);
+  }
+  when(models.listForRelationshipGraph(TENANT, plan, 501)).thenReturn(sources);
+  when(facts.roots(eq(TENANT), anyList())).thenReturn(Map.of(ods, root(ods, true), dwd, root(dwd, false), ads, root(ads, false)));
+  var result = service.current(TENANT, "dev", List.of(request(ods), waiting(dwd), request(ads)));
+  for (var id : List.of(ods, dwd)) {
+   assertThat(result.get(id).reasonCode()).isEqualTo("MODEL_ODS_QUERY_LIMIT");
+   assertThat(result.get(id).message()).contains("500");
+  }
+  assertThat(result.get(ads).reasonCode()).isEqualTo("MODEL_BUILD_REQUIRED");
+  verify(facts, never()).observations(anyString(), anyString(), anyList());
+ }
+
  @Test void unexpectedFailurePropagatesRatherThanBecomingEmpty() {
   when(facts.roots(eq(TENANT),anyList())).thenThrow(new IllegalStateException("contract"));
   assertThatThrownBy(()->service.current(TENANT,"dev",List.of(request(ods)))).hasMessage("contract");

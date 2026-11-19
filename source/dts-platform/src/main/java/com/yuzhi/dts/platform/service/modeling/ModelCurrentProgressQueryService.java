@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns;
 import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository.Root;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
@@ -65,11 +66,12 @@ public class ModelCurrentProgressQueryService {
         Set<UUID> odsIds = new LinkedHashSet<>();
         roots.values().stream().filter(Root::ods).map(Root::id).forEach(odsIds::add);
         Map<UUID, List<ModelSpecView>> sourcesByPlan = new LinkedHashMap<>();
+        Set<UUID> oversizedPlans = new LinkedHashSet<>();
         Set<UUID> unreadablePlans = new LinkedHashSet<>();
         for (Request request : requests) {
             Root root = roots.get(request.modelSpecId());
             if (root == null || root.ods() || request.waitingFor().isEmpty() || root.planId() == null
-                || sourcesByPlan.containsKey(root.planId()) || unreadablePlans.contains(root.planId())) continue;
+                || sourcesByPlan.containsKey(root.planId()) || oversizedPlans.contains(root.planId()) || unreadablePlans.contains(root.planId())) continue;
             List<ModelSpecView> graph;
             try {
                 graph = models.listForRelationshipGraph(tenantId, root.planId(), 501);
@@ -80,7 +82,7 @@ public class ModelCurrentProgressQueryService {
                 continue;
             }
             if (graph.size() >= 501) {
-                unreadablePlans.add(root.planId());
+                oversizedPlans.add(root.planId());
                 continue;
             }
             List<ModelSpecView> sources = graph.stream().filter(model -> model.modelType() == ModelType.SOURCE
@@ -90,15 +92,13 @@ public class ModelCurrentProgressQueryService {
         }
         Map<String, Map<UUID, ModelOdsIngestionObservation>> byEnvironment = new LinkedHashMap<>();
         Set<String> unavailableEnvironments = new LinkedHashSet<>();
-        Map<String, Map<UUID, ModelProgressObservationRepository.Deployment>> deployments = new LinkedHashMap<>();
-        Map<String, Map<UUID, com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns>> runsByEnvironment = new LinkedHashMap<>();
+        Map<String, Set<UUID>> useDeployed = new LinkedHashMap<>();
+        Map<String, Map<UUID, CurrentRuns>> runsByEnvironment = new LinkedHashMap<>();
         for (Request request : requests) {
             String env = environment(request, environment);
             if (byEnvironment.containsKey(env)) continue;
             Map<UUID, ModelOdsIngestionObservation> facts = Map.of();
-            if (odsIds.size() > ModelProgressObservationRepository.MAX_MODELS) {
-                unavailableEnvironments.add(env);
-            } else if (!odsIds.isEmpty()) {
+            if (!odsIds.isEmpty() && odsIds.size() <= ModelProgressObservationRepository.MAX_MODELS) {
                 try {
                     facts = observations.observations(tenantId, env, List.copyOf(odsIds));
                 } catch (org.springframework.web.client.RestClientException unavailable) {
@@ -108,11 +108,18 @@ public class ModelCurrentProgressQueryService {
             }
             byEnvironment.put(env, facts);
             String target = properties.getExecutionTargetKey();
-            var active = observations.deployments(tenantId, env, target, List.copyOf(roots.keySet()));
-            deployments.put(env, active);
-            runsByEnvironment.put(env, moduleFacts.currentRuns(tenantId, env, target,
-                roots.values().stream().filter(root -> !root.ods())
-                    .map(root -> new ModelModuleFactsContract.ModelRef(root.id(), root.revision(), root.checksum())).toList(), active));
+            var refs = roots.values().stream().filter(root -> !root.ods())
+                .map(root -> new ModelModuleFactsContract.ModelRef(root.id(), root.revision(), root.checksum())).toList();
+            var runs = new LinkedHashMap<>(moduleFacts.currentRuns(tenantId, env, target, refs));
+            // Only drafts without a structure or run attempt can borrow facts from a verified deployment.
+            List<UUID> drafts = requests.stream()
+                .filter(row -> env.equals(environment(row, environment)) && "NONE".equals(row.structure()))
+                .map(Request::modelSpecId).filter(id -> roots.containsKey(id) && !runs.containsKey(id)).distinct().toList();
+            var active = observations.deployments(tenantId, env, target, drafts);
+            var deployedRefs = refs.stream().filter(ref -> active.containsKey(ref.modelSpecId())).toList();
+            if (!deployedRefs.isEmpty()) runs.putAll(moduleFacts.currentRuns(tenantId, env, target, deployedRefs, active));
+            useDeployed.put(env, active.keySet());
+            runsByEnvironment.put(env, runs);
         }
         Map<UUID, ModelCurrentProgress> result = new LinkedHashMap<>();
         for (Request request : requests) {
@@ -123,11 +130,14 @@ public class ModelCurrentProgressQueryService {
                     "MODEL_PROGRESS_VERSION_CHANGED", "模型版本已变化，请刷新", null, null, List.of(), null));
                 continue;
             }
-            Map<UUID, ModelOdsIngestionObservation> sourceFacts = byEnvironment.get(environment(request, environment));
+            String env = environment(request, environment);
+            Map<UUID, ModelOdsIngestionObservation> sourceFacts = byEnvironment.get(env);
+            boolean overLimit = odsIds.size() > ModelProgressObservationRepository.MAX_MODELS
+                || (!root.ods() && oversizedPlans.contains(root.planId()));
             List<ModelOdsIngestionObservation> required = new ArrayList<>();
             boolean unreadable = false;
             if (root.ods()) {
-                unreadable = unavailableEnvironments.contains(environment(request, environment));
+                unreadable = overLimit || unavailableEnvironments.contains(env);
                 var own = sourceFacts.get(root.id());
                 if (own != null) required.add(own);
             } else if (!request.waitingFor().isEmpty()) {
@@ -143,19 +153,17 @@ public class ModelCurrentProgressQueryService {
                     else required.add(fact);
                 }
             }
-            String env = environment(request, environment);
-            var deployed = deployments.get(env).get(root.id());
-            String structure = deployed != null && (deployed.revision() != root.revision() || "NONE".equals(request.structure()))
-                ? "READY" : request.structure();
+            String structure = useDeployed.get(env).contains(root.id()) ? "READY" : request.structure();
             var state = ModelCurrentProgressResolver.model(structure, runState(runsByEnvironment.get(env).get(root.id())),
                 root.ods(), required, unreadable);
-            if (unavailableEnvironments.contains(env) && "MODEL_PROGRESS_READ_FAILED".equals(state.reasonCode())) {
-                state = new ModelCurrentProgress(state.state(), "MODEL_ODS_SOURCE_UNAVAILABLE", "接入状态暂不可读",
-                    null, null, List.of(), null);
-            }
-            if (deployed != null && deployed.revision() != root.revision()) {
-                state = new ModelCurrentProgress(state.state(), state.reasonCode(), state.message() + " · 当前设计 r"
-                    + root.revision() + "，线上 r" + deployed.revision(), state.taskId(), state.executionId(), state.upstreams(), state.observedAt());
+            if ("MODEL_PROGRESS_READ_FAILED".equals(state.reasonCode())) {
+                if (overLimit) {
+                    state = new ModelCurrentProgress(ModelCurrentProgress.State.NEEDS_ATTENTION, "MODEL_ODS_QUERY_LIMIT",
+                        "上游查询范围超过 500 个模型，请缩小查询范围", null, null, List.of(), null);
+                } else if (unavailableEnvironments.contains(env) && (root.ods() || sourcesByPlan.containsKey(root.planId()))) {
+                    state = new ModelCurrentProgress(ModelCurrentProgress.State.NOT_READY, "MODEL_ODS_SOURCE_UNAVAILABLE",
+                        "接入状态暂不可读，请稍后刷新", null, null, List.of(), null);
+                }
             }
             result.put(root.id(), state);
         }
