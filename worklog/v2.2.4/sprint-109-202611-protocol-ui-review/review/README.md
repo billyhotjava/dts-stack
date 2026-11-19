@@ -1,8 +1,9 @@
-# Sprint 109 专项 Review 目录（2026-11-13）
+# Sprint 109 专项 Review 目录（2026-11-13 ～ 2026-11-19）
 
-本目录归档针对 DTS `v2.2.4` 协议差距分析、Sprint 109 静态原型串联设计，以及数据集成（`dts-ingestion`）生产稳定性与多线程并发缺陷的源码级 Review 结果。
+本目录归档针对 DTS `v2.2.4` 协议差距分析、Sprint 109 静态原型串联设计、数据集成（`dts-ingestion`）生产稳定性与并发缺陷，以及模型四态跨模块解耦与多人编辑/物理表构建协作的源码级 Review 结果。
 
-- 代码核对基线：`origin/v2.2.4 @ 152c215ad1bb18396ac201727aed4c57ce168c48`
+- 初始协议与接入扫描基线：`origin/v2.2.4 @ 152c215ad1bb18396ac201727aed4c57ce168c48`（2026-11-13）
+- 四态解耦与多人构建复核基线：`v2.2.4 @ 765eecd8dd3f0a0a4ea71a3f284fbf22580f3c5d`（2026-11-19）
 - 协议原件依据：[docs/req/dts.pdf](../../../../docs/req/dts.pdf)（共 18 页）
 - 差距台账依据：[worklog/v2.2.4/req/protocol-gap-review-20261110.md](../../req/protocol-gap-review-20261110.md)
 - 所属 Sprint：[Sprint 109 主文档](../README.md)
@@ -13,6 +14,8 @@
 |---|---|---|
 | 01 | [协议差距复核、静态原型核查与客户主线串联方案](01-protocol-gap-and-workflow-review-20261113.md) | 18 页技术协议逐条回核（漏拆子项、`★/△` 优先级倒挂、11月10日后默认绕过开关漂移）、Sprint 109 静态原型修复记录，以及面向客户 5 大真实痛点（离线 Excel、脏数据、重 BI/大屏、快响应、简化 dbt）的端到端串联架构 |
 | 02 | [数据集成（dts-ingestion）并发与稳定性源码扫描报告](02-data-ingestion-stability-review-20261113.md) | 覆盖长事务阻塞、HikariCP 连接池耗尽、单线程 `@Scheduled` 饥饿、取消 TOCTOU 幽灵写表竞态、API 野生线程与内存堆积、Excel 单次上传多重 POI DOM 解析 OOM、外部 JDBC 无超时锁传染、增量水位漏数等 12 项缺陷定位及两批根治方案 |
+| 跟进 | [F2/F3 Review 核实与跟进（2026-11-15）](f2-f3-followup-20261115.md) | 测试计划纳入版本、NFR 重号修正、唯一清洗责任划分、最小切片前置与 GitNexus 图索引恢复记录 |
+| 03 | [模型四态跨模块解耦与多人编辑/物理表协作专项 Review（2026-11-19）](03-four-state-and-multiuser-build-review-20261119.md) | 确认保留四态与无锁乐观并发保存；定位并给出 4 项无阻塞收敛方案：P1 预检到构建之间的多人修订漂移（`expectedVersions` 锁定与局部刷新）、P2 保存 `r2` 草稿误伤线上 `r1` 四态与运行预检（按生效物理版本判定并旁注 `当前设计 r2，线上 r1`）、P2 接入不可读污染同页无关模型（局部异常隔离）、P2 批量构建缺少逐表“本次跳过（`SKIP`）”，并补充双人交错端到端验收场景 `TC-F3-COLLAB-01` |
 
 ## 验证边界声明
 
