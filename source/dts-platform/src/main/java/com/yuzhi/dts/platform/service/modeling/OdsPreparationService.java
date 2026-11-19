@@ -202,6 +202,10 @@ public class OdsPreparationService {
     public record Selection(UUID modelSpecId, String baseline, TableDecision decision) {}
 
     public List<Preparation> preview(String tenant, List<ResolvedModel> resolved) {
+        return preview(tenant, null, resolved);
+    }
+
+    public List<Preparation> preview(String tenant, String environment, List<ResolvedModel> resolved) {
         List<ResolvedModel> ods =
                 resolved.stream()
                         .filter(node -> structure(node.model(), node.implementation()))
@@ -229,7 +233,7 @@ public class OdsPreparationService {
         var existingNames = names.stream().filter(name -> observations.get(name).structure().exists()).toList();
         var sourceUsers = existingNames.isEmpty() ? List.<OdsIngestionEvidenceClient.TargetUsage>of()
                 : registry.sourceMaintainers(target.targetDataSourceId(), target.schema(), existingNames);
-        var unconfirmed = registry.unconfirmedIngestion(tenant, properties.getExecutionTargetKey(),
+        var unconfirmed = registry.unconfirmedIngestion(tenant, properties.getExecutionTargetKey(), environment,
                 ods.stream().map(node -> node.model().id()).distinct().toList());
         var duplicates =
                 ods.stream()

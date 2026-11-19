@@ -61,8 +61,15 @@ public class ModelStructureBuildService {
     }
 
     /** Strategy selects the structure dependency scope. Legacy waitFor requests require a separate data action. */
+    public record ExpectedVersion(UUID modelSpecId, int revision, int implementationRevision) {}
+
     public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
-        List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets) {
+        List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets,
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds) {
+        public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
+                List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets) {
+            this(environment, modelSpecIds, reason, strategy, waitFor, odsSelections, reuseTargets, List.of(), List.of());
+        }
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
                 List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections) {
             this(environment,modelSpecIds,reason,strategy,waitFor,odsSelections,List.of());
@@ -79,7 +86,38 @@ public class ModelStructureBuildService {
         }
     }
 
-    /** {@code reason} says why a table is rebuilt: {@link #COLUMNS_CHANGED} or {@link #NOT_RECORDED}; null otherwise. */
+    private static TargetView skippedTarget(UUID id, ResolvedModel node, String reason) {
+        return new TargetView(id, node == null ? id.toString() : node.model().name(),
+            node == null || node.implementation() == null ? null : targetTable(node.implementation()), TargetAction.SKIPPED, reason);
+    }
+
+    private static void skipDependents(Map<UUID,String> skipped, Map<UUID,ResolvedModel> graph) {
+        int priorSize;
+        do {
+            priorSize = skipped.size();
+            for (var node : graph.values()) {
+                if (skipped.containsKey(node.model().id()) || node.dependencySnapshot() == null) continue;
+                for (var input : node.dependencySnapshot().modelInputs()) {
+                    if (!skipped.containsKey(input.modelSpecId())) continue;
+                    var upstream = graph.get(input.modelSpecId());
+                    skipped.put(node.model().id(), "等待上游模型：" + (upstream == null ? input.modelSpecId() : upstream.model().name()));
+                    break;
+                }
+            }
+        } while (skipped.size() > priorSize);
+    }
+
+    private static boolean matches(ExpectedVersion expected, ResolvedModel node) {
+        return expected != null && node != null && node.implementation() != null
+            && expected.revision() == node.model().revision()
+            && expected.implementationRevision() == node.implementation().implementationRevision();
+    }
+
+    private static ModelReleaseCandidateException previewChanged(List<UUID> ids) {
+        return new ModelReleaseCandidateException("MODEL_BUILD_PREVIEW_VERSION_CHANGED", "设计或加工版本已变化，请核对后再构建",
+            Kind.CONFLICT, Map.of("changedModelSpecIds", ids));
+    }
+
     public record ReuseSelection(UUID modelSpecId, String baseline) {}
     public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason, ReviewedDownstreamTable reuseTarget) {
         public TargetView(UUID modelSpecId,String modelName,String targetTable,TargetAction action,String reason) {
@@ -177,18 +215,43 @@ public class ModelStructureBuildService {
             return new StructureBuildResult(replay, List.of(), true);
         }
 
-        repository.lockPlanForCandidate(tenantId, planId);
-        var resolution = dependencies.resolvePlan(tenantId, planId, requested);
+        Map<UUID, ExpectedVersion> expected = new LinkedHashMap<>();
+        if (command.expectedVersions() == null) throw invalid("请先检查模型版本");
+        for (var version : command.expectedVersions()) {
+            if (version == null || version.modelSpecId() == null || expected.putIfAbsent(version.modelSpecId(), version) != null)
+                throw invalid("预检模型版本无效或重复");
+        }
+        var explicitSkips = command.skippedModelIds() == null ? List.<UUID>of() : command.skippedModelIds();
+        List<UUID> selectedIds = requested.stream().filter(id -> !explicitSkips.contains(id)).toList();
+        var selectedVersions = repository.structureVersions(tenantId, planId, selectedIds, false);
+        var changedSelections = selectedIds.stream()
+            .filter(id -> !expected.containsKey(id) || !expected.get(id).equals(selectedVersions.get(id))).toList();
+        if (explicitSkips.isEmpty() && !changedSelections.isEmpty()) throw previewChanged(changedSelections);
+
+        if (selectedIds.isEmpty()) {
+            if (!requested.containsAll(explicitSkips)) throw invalid("跳过的模型不在本次构建范围内");
+            return new StructureBuildResult(null, requested.stream().map(id -> skippedTarget(id, null, "用户选择本次跳过")).toList(), false);
+        }
+        var resolution = dependencies.resolvePlan(tenantId, planId, selectedIds);
         List<ResolvedModel> models = new ArrayList<>();
         var plan = access.previewMaterializationPlan(tenantId, actorId, planId,
-            new ModelMaterializationPlanContract.PreviewCommand(planId, command.environment(), requested, command.strategy()));
+            new ModelMaterializationPlanContract.PreviewCommand(planId, command.environment(), selectedIds, command.strategy()));
         Set<UUID> structureIds = new java.util.TreeSet<>(requested);
         if (command.strategy() == Strategy.WITH_MISSING_UPSTREAMS) {
             plan.orderedEntries().stream().filter(entry -> entry.action() == ModelMaterializationPlanContract.Action.BUILD)
                 .map(ModelMaterializationPlanContract.OrderedEntry::modelSpecId).forEach(structureIds::add);
         }
         if (structureIds.size() > MAX_MODELS) throw invalid("At most " + MAX_MODELS + " models, including upstreams, can be built at once");
+        Map<UUID,String> skipped = new LinkedHashMap<>();
+        for (UUID id : explicitSkips) {
+            if (!structureIds.contains(id)) throw invalid("跳过的模型不在本次构建范围内");
+            skipped.put(id, "用户选择本次跳过");
+        }
+        skipDependents(skipped, resolution.models());
+        var changedActive = changedSelections.stream().filter(id -> !skipped.containsKey(id)).toList();
+        if (!changedActive.isEmpty()) throw previewChanged(changedActive);
         for (UUID id : structureIds) {
+            if (skipped.containsKey(id)) continue;
             ResolvedModel model = resolution.models().get(id);
             if (model == null || model.implementation() == null) {
                 throw new ModelReleaseCandidateException("MODEL_IMPLEMENTATION_CURRENT_REQUIRED",
@@ -197,19 +260,14 @@ public class ModelStructureBuildService {
             models.add(model);
         }
 
-        Map<UUID, OdsPreparationService.Preparation> ods = odsPreparation.preview(tenantId, models).stream()
+        Map<UUID, OdsPreparationService.Preparation> ods = odsPreparation.preview(tenantId, command.environment().trim(), models).stream()
             .filter(item -> structureIds.contains(item.modelSpecId()))
             .collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a, LinkedHashMap::new));
         var decisions = command.odsSelections() == null ? List.<OdsPreparationService.Selection>of() : command.odsSelections();
-        if (decisions.isEmpty()) {
-            decisions = ods.values().stream()
-                    .filter(item -> item.review() != null && item.review().defaultDecision() != null)
-                    .map(item -> new OdsPreparationService.Selection(item.modelSpecId(), item.review().baseline(),
-                            item.review().defaultDecision())).toList();
-        }
         var selected = new java.util.HashSet<UUID>();
         var reviewed = new java.util.HashSet<UUID>();
         for (var decision : decisions) {
+            if (decision != null && skipped.containsKey(decision.modelSpecId())) continue;
             if (decision == null || !reviewed.add(decision.modelSpecId()) || !ods.containsKey(decision.modelSpecId()))
                 throw invalid("目标表选择无效或重复");
             var item=ods.get(decision.modelSpecId());
@@ -227,10 +285,11 @@ public class ModelStructureBuildService {
                     || item.review().decision() == OdsPreparationService.TableDecision.OBSERVE) continue;
             if (maintainers.putIfAbsent(item.targetRelation(),item) != null) throw invalid("每张表只能选择一个结构维护方");
         }
-        Map<UUID,String> skipped = new LinkedHashMap<>();
         for (var entry : ods.entrySet()) {
             var item = entry.getValue();
             var owner = maintainers.get(item.targetRelation());
+            if (item.review() != null && !reviewed.contains(entry.getKey()))
+                throw new ModelReleaseCandidateException("ODS_SCHEMA_PREVIEW_STALE", item.tableName() + " 需要重新核对", Kind.CONFLICT);
             if (owner == null && item.review() != null && item.review().explicitChoiceRequired()
                     && item.review().decision() == null) {
                 throw new ModelReleaseCandidateException("ODS_TABLE_SELECTION_REQUIRED",
@@ -256,15 +315,7 @@ public class ModelStructureBuildService {
                 selected.add(entry.getKey());
             }
         }
-        int previous;
-        do {
-            previous=skipped.size();
-            for (var node : models) {
-                if (skipped.containsKey(node.model().id()) || node.dependencySnapshot()==null) continue;
-                node.dependencySnapshot().modelInputs().stream().filter(dep -> skipped.containsKey(dep.modelSpecId())).findFirst()
-                        .ifPresent(dep -> skipped.put(node.model().id(),"等待上游模型：" + resolution.models().get(dep.modelSpecId()).model().name()));
-            }
-        } while (skipped.size()>previous);
+        skipDependents(skipped, resolution.models());
         List<ModelMaterializationPlanContract.Blocker> problems = plan.blockers().stream()
                 .filter(blocker -> !skipped.containsKey(blocker.modelSpecId()))
                 .filter(blocker -> !"ODS_UPSTREAM_DATA_NOT_READY".equals(blocker.code()))
@@ -283,12 +334,12 @@ public class ModelStructureBuildService {
 
         List<TargetView> targets = new ArrayList<>(inspectTargets(tenantId, command.environment().trim(),
                 models.stream().filter(node -> !skipped.containsKey(node.model().id())).toList(), ods));
-        skipped.forEach((id,message) -> {
-            var model=resolution.models().get(id);
-            targets.add(new TargetView(id,model.model().name(),targetTable(model.implementation()),TargetAction.SKIPPED,message));
-        });
+        for (UUID id : structureIds) {
+            if (skipped.containsKey(id)) targets.add(skippedTarget(id, resolution.models().get(id), skipped.get(id)));
+        }
         var confirmed = new LinkedHashMap<UUID,String>();
         for (var choice : command.reuseTargets() == null ? List.<ReuseSelection>of() : command.reuseTargets()) {
+            if (choice != null && skipped.containsKey(choice.modelSpecId())) continue;
             if (choice == null || choice.baseline() == null || confirmed.putIfAbsent(choice.modelSpecId(),choice.baseline()) != null)
                 throw invalid("旧表复用选择无效或重复");
         }
@@ -310,6 +361,25 @@ public class ModelStructureBuildService {
 
         // ODS tables are always included: dbt only reuses them, which records the verified relation that downstream
         // structure builds reference. KEEP tables are left alone and referenced as they are.
+        // Inspect warehouse tables before taking the plan row lock shared with design saves.
+        repository.lockPlanForCandidate(tenantId, planId);
+        CandidateView concurrent = repository.findByIdempotencyKey(tenantId, createKey).orElse(null);
+        if (concurrent != null) {
+            if (!concurrent.planId().equals(planId) || !concurrent.origin().structureBuild())
+                throw new ModelReleaseCandidateException("MODEL_IDEMPOTENCY_KEY_REUSED", "构建请求标识已被使用", Kind.CONFLICT);
+            return new StructureBuildResult(concurrent, List.of(), true);
+        }
+        List<UUID> active = structureIds.stream().filter(id -> !skipped.containsKey(id)).toList();
+        var latest = repository.structureVersions(tenantId, planId, active, true);
+        Set<UUID> changed = new LinkedHashSet<>();
+        for (UUID id : structureIds) {
+            if (skipped.containsKey(id)) continue;
+            var current = latest.get(id);
+            var inspected = resolution.models().get(id);
+            var pin = expected.get(id);
+            if (pin == null || !pin.equals(current) || !matches(pin, inspected)) changed.add(id);
+        }
+        if (!changed.isEmpty()) throw previewChanged(List.copyOf(changed));
         List<UUID> build = targets.stream().filter(target -> target.action() != TargetAction.KEEP && target.action() != TargetAction.SKIPPED)
             .map(TargetView::modelSpecId).sorted().toList();
         if (build.isEmpty()) {

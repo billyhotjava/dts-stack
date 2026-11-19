@@ -1,7 +1,6 @@
 import api from "@/api/apiClient";
 import type { ModelCurrentProgress } from "./modelCurrentProgress";
-import type { MaterializationPlanStrategy } from "./modelMaterializationApi";
-import type { StructureBuildResult } from "./modelSpecApi";
+import type { ReviewedStructureBuild, StructureBuildResult } from "./modelSpecApi";
 
 /** Whether the model's table exists. */
 export type ReleaseProgressStructureState = "NONE" | "BUILDING" | "READY" | "FAILED";
@@ -61,17 +60,7 @@ export const getReleaseProgress = (planId: string, data: { environment: string; 
 /**
  * The build button creates selected table structures. Data execution requires a separate run plan. Keep the key until the request succeeded, so a retry replays it instead of starting a second build.
  */
-export const startReleaseProgressBuild = (
-	planId: string,
-	intentKey: string,
-	data: {
-		environment: string;
-		modelSpecIds: string[];
-		strategy?: MaterializationPlanStrategy;
-		odsSelections?: import("./odsPreparationApi").OdsSelection[];
-		reuseTargets?: { modelSpecId: string; baseline: string }[];
-	},
-) =>
+export const startReleaseProgressBuild = (planId: string, intentKey: string, data: ReviewedStructureBuild) =>
 	api.post<ReleaseProgressBuildResult>({
 		url: `${progressResource(planId)}/build`,
 		headers: { "Idempotency-Key": intentKey },

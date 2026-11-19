@@ -1344,7 +1344,7 @@ export type StructureBuildResult = {
 	targets: {
 		modelSpecId: string;
 		modelName: string;
-		targetTable: string;
+		targetTable: string | null;
 		action: StructureBuildTargetAction;
 		reason?: string;
 	}[];
@@ -1370,6 +1370,7 @@ export type ModelCheckResult = {
 		modelName: string;
 		revision: number;
 		implementationRevision: number;
+		upstreamModelIds?: string[];
 		targetTable: string | null;
 		targetAction: StructureBuildTargetAction | null;
 		reuseTarget?: {
@@ -1427,11 +1428,21 @@ export const cancelBuildWaits = (planId: string, data: { environment: string; mo
 		_skipErrorToast: true,
 	} as any);
 
+export type ReviewedStructureBuild = {
+	environment: string;
+	modelSpecIds: string[];
+	expectedVersions: {modelSpecId: string; revision: number; implementationRevision: number}[];
+	skippedModelIds?: string[];
+	strategy?: MaterializationPlanStrategy;
+	odsSelections?: import("./odsPreparationApi").OdsSelection[];
+	reuseTargets?: {modelSpecId: string; baseline: string}[];
+};
+
 /** Creates the selected tables without upstream data (dbt run --empty); it is not a release. */
 export const startStructureBuild = (
 	planId: string,
 	intentKey: string,
-	data: { environment: string; modelSpecIds: string[]; reason?: string; strategy?: MaterializationPlanStrategy },
+	data: ReviewedStructureBuild & { reason?: string },
 ) =>
 	api.post<StructureBuildResult>({
 		url: `${releaseCandidateResource(planId)}/structure-builds`,

@@ -19,7 +19,7 @@
 以下机制已在当前 `v2.2.4` 源码中落地且职责清晰，后续修复直接在其上收敛，不推翻重做：
 
 1. **设计保存与物理变更分离**：保存模型设计仅写入 `modeling_model_spec` 新修订快照，不触发 DDL、不自动发起模型试算；结构构建仅落物理表与结构观测，数据计算由独立运行计划触发；质量检测与资产目录登记异步消费物理/数据回执，不反向锁死模型主状态。
-2. **同模型多人编辑乐观防覆盖（无编辑锁）**：打开编辑器不加锁；保存时前后端均核验打开时的 `expectedRevision` 与 `expectedChecksum`（[ModelSpecApplicationService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java) + [ModelSpecRepository.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java) `WHERE revision = :expectedRevision AND current_checksum = :expectedChecksum`），两人同时改 `r5` 时后提交者收到 `409 MODEL_SPEC_CONFLICT`，不会静默覆盖前人修改。
+2. **同模型多人编辑乐观防覆盖（无编辑锁）**：打开编辑器不加锁；保存时前后端均核验打开时的 `expectedRevision` 与 `expectedChecksum`（[ModelSpecApplicationService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java) + [ModelSpecRepository.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java) `WHERE revision = :expectedRevision AND current_checksum = :expectedChecksum`），两人同时改 `r5` 时后提交者收到 `409 MODEL_SPEC_REVISION_CONFLICT`，不会静默覆盖前人修改。
 3. **同张物理表多模型引用的唯一维护方约束**：多个 ODS 模型指向同一物理表时，构建预检按物理目标聚合展示，强制“同一时刻最多选定一个结构维护方”，其余兼容模型自动转为 `OBSERVE` 登记核验观测，不兼容模型及其下游依赖已具备 `SKIPPED` 传递跳过能力（[ModelStructureBuildService.java](../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java)）。
 
 ---
@@ -93,19 +93,28 @@
    - 触发原 `r1` 接入任务再次写入一批数据：验证写入成功、行数累加；
    - 刷新工作台列表与 `DWD_A` 运行计划预检：验证 `ODS_A` 四态仍为“已就绪”、旁注提示 `当前设计 r2，线上 r1`，`DWD_A` 运行预检不被 `unconfirmedIngestion` 误拦。
 3. **预检后他人改模型（Preview-to-Build 防漂移）與局部跳过核验**：
-   - 会话甲勾选 `DWD_A`（新建下游 `DWS_A`，当前 `r5`）、独立新模型 `DWD_B (r1)` 与存量旧表模型 `DWS_OLD (r1)`，打开构建弹窗完成预检；
+   - 会话甲勾选新建下游 `DWS_A (r5)`、独立新模型 `DWD_B (r1)` 与存量旧表模型 `DWS_OLD (r1)`，打开构建弹窗完成预检；
    - 甲点击构建前，会话乙将 `DWS_A` 新增一个计算字段并保存为 `r6`（验证乙保存无锁、立即成功）；
    - 会话甲在弹窗中将暂不处理的 `DWS_OLD` 选为“本次跳过”，其余保持原状并点击“创建表结构”：
      - 验证第一次提交被 `409` 拦截并准确指出仅 `DWS_A` 版本已由 `r5` 变为 `r6`，不会静默按 `r6` 建表；同时 `DWD_B` 与 `DWS_OLD`（“本次跳过”）的原选择保留；
      - 甲核对刷新后的 `DWS_A (r6)` 字段差异（既可确认按 `r6` 构建，也可将 `DWS_A` 改为“本次跳过”），再次点击提交：验证 `DWD_B`（及确认后的 `DWS_A`）建表成功，`DWS_OLD` 及其下游明确列为“本次跳过”且原物理表 `OID` 与数据零改动。
 4. **接入读取故障隔离核验**：
-   - 在隔离验证环境模拟 `dts-ingestion` 观测接口超时/不可达，刷新同一列表页：验证已有独立成功运行记录的 `DWD_A` / `DWD_B` 仍显示“已就绪”，仅 `ODS_A` 及正在等待未读接入输入的模型提示“接入状态暂不可读”。
+   - 在隔离验证环境模拟 `dts-ingestion` 观测接口超时/不可达，刷新同一列表页：验证已有独立成功运行记录的 `DWD_A` 仍显示“已就绪”，仅建表的 `DWD_B` 仍提示“尚未执行数据运行”，仅 `ODS_A` 及正在等待未读接入输入的模型提示“接入状态暂不可读”。
 
 ---
 
-## 5. 验证边界声明
+## 5. 初次只读评审的验证范围
 
 - **源码/测试**：`NOT_RUN`（本报告为针对 `765eecd8d` 的只读源码与工作记录复核及方案收敛，未修改 `source/` 或 `services/` 业务代码，未重跑单元/集成/前端测试）。
 - **正式构建/交付包**：`NOT_RUN`。
 - **容器部署**：`NOT_RUN`。
 - **真实页面验收**：`NOT_RUN`。
+
+
+## 6. 本轮实现与本机验证（2026-11-19）
+
+- 工作台的构建进度和直接建表入口都接收预检中的设计修订、加工修订、旧表复用确认、ODS 维护方选择和本次跳过项。第一次点击展示预检。用户确认后，服务先检查物理表，再在登记候选单的事务中复核版本。发生并发修改会返回 `409 MODEL_BUILD_PREVIEW_VERSION_CHANGED` 和变化的模型 ID。工作台重新预检，标出变化的修订，保留其余表的确认和跳过选择。
+- 跳过采用统一的逐模型选择。工作台同时显示随上游跳过的模型。服务按依赖传播跳过，独立模型继续，全部跳过时返回明细。复用已有表仍需用户确认对应物理基线。
+- 四态按目标环境和执行目标的逐模型构建证据、物理对象、接入回执及运行记录计算。新草稿与线上版本有差异时，状态提示同时显示两个修订。部分构建失败时，仅有独立物理核验记录的成功表能够沿用回执。接入状态读取失败只影响依赖该事实的模型。手动选择的 SQL 上游版本在保存含动态引用的草稿时继续保留。
+- 数据库回归使用独立 PostgreSQL 测试库，覆盖双连接交错保存、草稿变更后的接入回执、目标环境隔离和部分成功的物理核验。浏览器回归使用模拟 API，在普通 HTTP 的 Chromium 95 上以 1366 和 390 像素宽度运行构建入口。第 4 节的双用户整栈接入写入、正式 ARM64 交付和真实页面验收仍待执行。
+- 本机通过 16 组后端测试，共 243 项，失败、错误及跳过均为 0。前端 4 组共 21 项、Chromium 95 浏览器 2 项及前端兼容构建通过。

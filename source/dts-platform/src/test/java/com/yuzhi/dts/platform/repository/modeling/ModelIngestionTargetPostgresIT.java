@@ -50,41 +50,9 @@ class ModelIngestionTargetPostgresIT {
             schemaCreated = true;
         }
         jdbc = new JdbcTemplate(new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password));
-        jdbc.execute("""
-            create table modeling_model_release_candidate (
-              id uuid,tenant_id text,plan_id uuid,environment text,status text,version int,idempotency_key text,request_hash text,
-              created_by text,created_date timestamptz,submitted_by text,submitted_date timestamptz,approved_by text,approved_date timestamptz,
-              published_by text,published_date timestamptz,last_modified_by text,last_modified_date timestamptz,origin text,
-              execution_target_key text,adapter text,profile_key text,target_name text,review_excluded_model_ids jsonb)
-            """);
-        jdbc.execute("""
-            create table modeling_model_release_candidate_entry (
-              id uuid,tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision int,checksum text,
-              implementation_id uuid,implementation_mode text,status text,sort_order int,selected_reason text,
-              implementation_revision int,implementation_checksum text,dbt_unique_id text,target_identifier text,
-              artifact_bundle_checksum text,dependency_snapshot_checksum text)
-            """);
-        jdbc.execute("""
-            create table modeling_pipeline_run (id uuid,tenant_id text,pipeline_run_group_id uuid,release_candidate_id uuid,
-              release_candidate_entry_id uuid,run_purpose text,status text,model_revision int,model_checksum text,
-              implementation_revision int,implementation_checksum text,target text,dbt_invocation_id uuid,
-              model_spec_id uuid,release_candidate_version int,scoped_bundle_checksum text,attempt int,created_date timestamptz)
-            """);
-        jdbc.execute("""
-            create table modeling_materialization_dispatch (id uuid,tenant_id text,candidate_id uuid,status text,attempt int,last_modified_at timestamptz,candidate_version int,scoped_bundle_checksum text)
-            """);
-        jdbc.execute("""
-            create table modeling_physical_relation_observation (id uuid,tenant_id text,release_candidate_id uuid,
-              pipeline_run_group_id uuid,pipeline_run_id uuid,model_spec_id uuid,model_revision int,model_checksum text,
-              implementation_revision int,implementation_checksum text,adapter text,database_name text,schema_name text,
-              identifier text,actual_type text,actual_columns jsonb,metadata_checksum text,observed_at timestamptz,
-              observation_attempt int,created_date timestamptz,verified boolean,relation_exists boolean,
-              release_candidate_version int,dbt_invocation_id uuid,scoped_bundle_checksum text,run_purpose text)
-            """);
-        jdbc.execute("""
-            create table modeling_ods_generation_fence (tenant_id text,model_spec_id uuid,execution_target_key text,
-              suspended boolean,invalidated_before timestamptz)
-            """);
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+            new org.springframework.core.io.ClassPathResource("modeling/ods-deployment-evidence-schema.sql"))
+            .execute(jdbc.getDataSource());
         jdbc.execute("""
             create table modeling_model_implementation (tenant_id text, id uuid, model_spec_id uuid, status text,
                 model_revision int, model_checksum text, implementation_revision int, current_implementation_checksum text)
@@ -158,6 +126,15 @@ class ModelIngestionTargetPostgresIT {
         addCandidate(UUID.randomUUID(), "BATCH_WORKBENCH", "CANCELLED", 2);
         addCandidate(UUID.randomUUID(), "BATCH_WORKBENCH", "DRAFT", 3);
         assertThat(service.resolveForUser(TENANT, "writer", modelId, "dev").candidateId()).isEqualTo(structureCandidate);
+    }
+
+    @Test
+    void workbenchReadsTheVerifiedDeploymentOnlyInItsOwnEnvironment() {
+        var facts = new ModelProgressObservationRepository(jdbc, mock(OdsIngestionEvidenceClient.class));
+        assertThat(facts.deployments(TENANT,"dev","postgres-primary",List.of(modelId)))
+            .containsEntry(modelId,new ModelProgressObservationRepository.Deployment(1,MODEL,1,IMPLEMENTATION));
+        assertThat(facts.deployments(TENANT,"test","postgres-primary",List.of(modelId))).isEmpty();
+        assertThat(facts.deployments(TENANT,"dev","another-warehouse",List.of(modelId))).isEmpty();
     }
 
     @ParameterizedTest

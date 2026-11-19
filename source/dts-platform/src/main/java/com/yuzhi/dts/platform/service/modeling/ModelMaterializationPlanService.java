@@ -193,7 +193,7 @@ public class ModelMaterializationPlanService {
         List<OdsPreparationService.Preparation> ods = List.of();
         if (odsPreparation != null) {
             try {
-                ods = odsPreparation.preview(tenantId, resolution.models().values().stream()
+                ods = odsPreparation.preview(tenantId, command.environment(), resolution.models().values().stream()
                     .sorted(java.util.Comparator.comparing(node -> node.model().id())).toList());
                 for (var item : ods) {
                     if (included.contains(item.modelSpecId())) for (String code : item.blockers()) {

@@ -124,10 +124,11 @@ select t.*, %s as owner_archived
 
 
     /** A newer unconfirmed/failed batch cannot borrow the previous batch's readiness receipt. */
-    public java.util.Set<UUID> unconfirmedIngestion(String tenant, String executionKey, List<UUID> modelIds) {
+    public java.util.Set<UUID> unconfirmedIngestion(String tenant, String executionKey, String environment, List<UUID> modelIds) {
         if(modelIds.isEmpty()) return java.util.Set.of();
         if(modelIds.size()>500) throw new IllegalArgumentException("ODS target window exceeds 500");
         var parameters = new java.util.HashMap<String,Object>(Map.of("tenant",tenant,"executionKey",executionKey,"models",modelIds));
+        parameters.put("environment", environment);
         var named = new NamedParameterJdbcTemplate(jdbc);
         var scopes = named.query("""
             select t.* from modeling_ods_target t
@@ -140,17 +141,23 @@ select t.*, %s as owner_archived
             """
             select t.model_spec_id from modeling_ods_target t
               join modeling_model_spec s on s.id=t.model_spec_id and s.tenant_id=t.tenant_id
-              left join modeling_model_implementation i on i.model_spec_id=s.id and i.tenant_id=s.tenant_id and i.status='ACTIVE'
               left join lateral (%s) batch on true
              where t.tenant_id=:tenant and t.execution_target_key=:executionKey and t.model_spec_id in (:models)
                and ((batch.id is null and t.data_state in ('READY_INGESTED','READY_EMPTY'))
                  or (batch.id is not null and not coalesce((%s)
-                 and batch.binding->>'modelRevision'=s.revision::text
-                 and batch.binding->>'modelChecksum'=s.current_checksum
-                 and i.model_revision=s.revision and i.model_checksum=s.current_checksum
-                 and batch.binding->>'implementationRevision'=i.implementation_revision::text
-                 and batch.binding->>'implementationChecksum'=i.current_implementation_checksum,false)))
-            """.formatted(OdsCurrentBatchSql.LATEST,OdsCurrentBatchSql.RECEIPTED),
+                 and exists (select 1 from modeling_model_release_candidate c
+                        join modeling_model_release_candidate_entry e on e.candidate_id=c.id and e.tenant_id=c.tenant_id
+                       where c.tenant_id=t.tenant_id and c.plan_id=s.plan_id and c.execution_target_key=t.execution_target_key
+                         and c.id::text=batch.binding->>'candidateId' and c.environment=batch.binding->>'environment'
+                         and (cast(:environment as text) is null or c.environment=:environment)
+                         and e.model_spec_id=t.model_spec_id and e.revision::text=batch.binding->>'modelRevision'
+                         and e.checksum=batch.binding->>'modelChecksum'
+                         and e.implementation_revision::text=batch.binding->>'implementationRevision'
+                         and e.implementation_checksum=batch.binding->>'implementationChecksum'
+                         and e.status=c.status and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
+                         and %s),false)))
+            """.formatted(OdsCurrentBatchSql.LATEST, OdsCurrentBatchSql.RECEIPTED,
+                CandidatePublicationEvidenceRepository.VERIFIED_ODS_TARGET_SQL),
             parameters,
             (row,index)->row.getObject(1,UUID.class)));
     }

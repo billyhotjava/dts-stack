@@ -47,6 +47,33 @@ public class ModelProgressObservationRepository {
         return Map.copyOf(result);
     }
 
+    public record Deployment(int revision, String checksum, int implementationRevision, String implementationChecksum) {}
+
+    /** Latest verified physical build per model in this environment, including an older in-service revision. */
+    public Map<UUID, Deployment> deployments(String tenant, String environment, String target, List<UUID> ids) {
+        if (ids.isEmpty()) return Map.of();
+        Map<UUID, Deployment> result = new LinkedHashMap<>();
+        jdbc.query("""
+            select distinct on (e.model_spec_id) e.model_spec_id, e.revision, e.checksum,
+                   e.implementation_revision, e.implementation_checksum
+              from modeling_model_release_candidate c
+              join modeling_model_release_candidate_entry e on e.tenant_id=c.tenant_id and e.candidate_id=c.id
+              join lateral (%s) latest on true
+              join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
+              join lateral (%s) o on true
+             where c.tenant_id=:tenant and c.environment=:environment and c.execution_target_key=:target
+               and e.model_spec_id in (:ids) and e.status=c.status
+               and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
+             order by e.model_spec_id, pr.created_date desc, o.created_date desc, pr.id desc
+            """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+                CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("")),
+            Map.of("tenant", tenant, "environment", environment, "target", target, "ids", ids), row -> {
+                result.put(row.getObject("model_spec_id", UUID.class), new Deployment(row.getInt("revision"),
+                    row.getString("checksum"), row.getInt("implementation_revision"), row.getString("implementation_checksum")));
+            });
+        return result;
+    }
+
     /** One SQL request for every visible ODS in the selected environment. No business-table scans. */
     public Map<UUID, ModelOdsIngestionObservation> observations(String tenantId, String environment, List<UUID> ids) {
         requireWindow(ids);
@@ -63,8 +90,7 @@ public class ModelProgressObservationRepository {
                        where proof.target_id=t.id and proof.physical_version=t.physical_version and proof.object_id=t.object_id
                          and proof.execution_id=run.id and proof.effective_checksum=run.effective_config_checksum)
                      then 'WAITING_INGESTION' else t.data_state end as data_state,
-                   coalesce(i.model_revision=s.revision and i.model_checksum=s.current_checksum
-                       and t.object_id is not null and %1$s,false) as current_structure,
+                   coalesce(t.object_id is not null and %1$s,false) as current_structure,
                    exists(select 1 from modeling_ods_generation_fence f
                        where f.tenant_id=s.tenant_id and f.model_spec_id=s.id and f.suspended) as suspended,
                    case when %3$s then run.task_id else task.id end as task_id,
@@ -74,8 +100,6 @@ public class ModelProgressObservationRepository {
                    run.sync_mode,run.status,run.rows_read,run.rows_written,run.rows_failed,
                    coalesce(run.overflow,false) as overflow,run.end_time
               from modeling_model_spec s
-              left join modeling_model_implementation i
-                on i.tenant_id=s.tenant_id and i.model_spec_id=s.id and i.status='ACTIVE'
               left join lateral (
                   select ot.* from modeling_ods_target ot
                    where ot.tenant_id=s.tenant_id and ot.model_spec_id=s.id
@@ -111,25 +135,25 @@ public class ModelProgressObservationRepository {
     private static String candidate(String binding) {
         return """
             exists(select 1 from modeling_model_release_candidate c
-                join modeling_model_release_candidate_entry ce
-                  on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+                join modeling_model_release_candidate_entry e
+                  on e.candidate_id=c.id and e.tenant_id=c.tenant_id and e.plan_id=c.plan_id and e.status=c.status
                 where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=:environment
                   and c.execution_target_key=t.execution_target_key
-                  and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
-                  and ce.implementation_revision=i.implementation_revision
-                  and ce.implementation_checksum=i.current_implementation_checksum
+                  and e.model_spec_id=s.id
                   and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
-                      'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
-            """ + (binding == null ? ")" : " and c.id::text=" + binding + "->>'candidateId')");
+                      'REJECTED','ROLLED_BACK') and %s
+            """.formatted(CandidatePublicationEvidenceRepository.VERIFIED_ODS_TARGET_SQL) + (binding == null ? ")" : """
+                and c.id::text=(%1$s->>'candidateId')
+                and %1$s @> jsonb_build_object('modelRevision',e.revision,'modelChecksum',e.checksum,
+                    'implementationRevision',e.implementation_revision,'implementationChecksum',e.implementation_checksum))
+                """.formatted(binding));
     }
 
     /** Every physical and design pin, never just a table name or mutable task status. */
     private static String pin(String binding) {
         return "(" + binding + """
              @> jsonb_build_object(
-                 'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
-                 'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
-                 'implementationChecksum',i.current_implementation_checksum,
+                 'schemaVersion',1,'modelSpecId',s.id::text,
                  'environment',cast(:environment as text),'dataSourceId',t.data_source_id::text,
                  'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
                  'objectId',t.object_id,'physicalVersion',t.physical_version::text)

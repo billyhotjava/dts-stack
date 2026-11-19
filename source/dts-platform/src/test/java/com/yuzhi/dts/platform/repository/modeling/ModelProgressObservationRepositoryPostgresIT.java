@@ -36,16 +36,33 @@ class ModelProgressObservationRepositoryPostgresIT {
         jdbc.execute("create table modeling_model_spec(id uuid,tenant_id text,plan_id uuid,name text,model_type text,layer text,revision int,current_checksum text,contract_version int,status text,import_reset_id uuid)");
         jdbc.execute("create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision int,model_checksum text,status text,implementation_revision int,current_implementation_checksum text)");
         jdbc.execute("create table modeling_ods_target(id uuid,tenant_id text,model_spec_id uuid,execution_target_key text,data_source_id uuid,database_name text,schema_name text,identifier text,object_id bigint,physical_version uuid,data_state text,updated_at timestamptz,schema_fingerprint text default 'fingerprint')");
-        jdbc.execute("create table modeling_model_release_candidate(id uuid,tenant_id text,plan_id uuid,environment text,execution_target_key text,status text)");
-        jdbc.execute("create table modeling_model_release_candidate_entry(candidate_id uuid,tenant_id text,plan_id uuid,model_spec_id uuid,revision int,checksum text,implementation_revision int,implementation_checksum text)");
-        jdbc.execute("create table modeling_ods_generation_fence(tenant_id text,model_spec_id uuid,suspended boolean)");
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+            new org.springframework.core.io.ClassPathResource("modeling/ods-deployment-evidence-schema.sql"))
+            .execute(jdbc.getDataSource());
         jdbc.execute("create table modeling_ods_ingestion_evidence(id uuid,target_id uuid,physical_version uuid,object_id bigint,execution_id bigint,task_revision_id bigint,effective_checksum text,completed_at timestamptz,rows_written bigint,evidence_checksum text,unique(target_id,physical_version,execution_id))");
         jdbc.update("insert into modeling_model_spec values (?,?,?,'ods_quality_issue_v2','SOURCE','ODS',1,?,2,'ACTIVE',null)",model,TENANT,plan,CHECKSUM);
         jdbc.update("insert into modeling_model_implementation values (?,?,1,?,'ACTIVE',1,?)",TENANT,model,CHECKSUM,CHECKSUM);
         jdbc.update("insert into modeling_ods_target values (?,?,?,'postgres-primary',?,'biadmin','public','ods_quality_issue_v2',123,?,'READY_INGESTED',now(),'fingerprint')",
             UUID.randomUUID(),TENANT,model,source,physical);
-        jdbc.update("insert into modeling_model_release_candidate values (?,?,?,'dev','postgres-primary','STRUCTURE_READY')",candidate,TENANT,plan);
-        jdbc.update("insert into modeling_model_release_candidate_entry values (?,?,?,?,1,?,1,?)",candidate,TENANT,plan,model,CHECKSUM,CHECKSUM);
+        UUID entry = UUID.randomUUID(), group = UUID.randomUUID(), run = UUID.randomUUID(), invocation = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_model_release_candidate(id,tenant_id,plan_id,environment,execution_target_key,status,origin,adapter)
+            values (?,?,?,'dev','postgres-primary','STRUCTURE_READY','STRUCTURE_BUILD','postgres')
+            """, candidate,TENANT,plan);
+        jdbc.update("""
+            insert into modeling_model_release_candidate_entry(id,candidate_id,tenant_id,plan_id,model_spec_id,revision,checksum,
+                implementation_revision,implementation_checksum,status,target_identifier)
+            values (?,?,?,?,?,1,?,1,?,'STRUCTURE_READY','ods_quality_issue_v2')
+            """, entry,candidate,TENANT,plan,model,CHECKSUM,CHECKSUM);
+        jdbc.update("insert into modeling_materialization_dispatch values (?,?,?,'COMPLETED',1,now(),1,?)",
+            group,TENANT,candidate,CHECKSUM);
+        jdbc.update("""
+            insert into modeling_pipeline_run values (?,?,?,?,?,'RELEASE_BUILD','BUILT',1,?,1,?,'ods_quality_issue_v2',?,?,1,?,1,now())
+            """,run,TENANT,group,candidate,entry,CHECKSUM,CHECKSUM,invocation,model,CHECKSUM);
+        jdbc.update("""
+            insert into modeling_physical_relation_observation values (?,?,?,?,?,?,1,?,1,?,'postgres','biadmin','public',
+                'ods_quality_issue_v2','TABLE','[]'::jsonb,?,now(),1,now(),true,true,1,?,?,'RELEASE_BUILD')
+            """, UUID.randomUUID(),TENANT,candidate,group,run,model,CHECKSUM,CHECKSUM,CHECKSUM,invocation,CHECKSUM);
         repository=new ModelProgressObservationRepository(jdbc,ingestion);
         when(ingestion.observations(anyList())).thenAnswer(call -> {
             List<OdsIngestionEvidenceClient.ObservationScope> scopes=call.getArgument(0);
@@ -75,6 +92,41 @@ class ModelProgressObservationRepositoryPostgresIT {
         assertThat(observed.currentExecution()).isTrue();
         assertThat(ModelCurrentProgressResolver.ods(observed).state()).isEqualTo(ModelCurrentProgress.State.READY);
     }
+    @Test void anotherSessionCanSaveWhileTheFirstIsReviewingThePhysicalTable() {
+        var transaction = new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
+        var writer = new JdbcTemplate(new DriverManagerDataSource(url+"?currentSchema="+schema,user,password));
+        var builds = new ModelReleaseCandidateRepository(jdbc);
+        transaction.executeWithoutResult(status -> {
+            var reviewed = builds.structureVersions(TENANT,plan,List.of(model),false).get(model);
+            assertThat(reviewed.revision()).isEqualTo(1);
+            // A separate connection gets an immediate error if the preflight took an edit lock.
+            var writerTx = new org.springframework.transaction.support.TransactionTemplate(
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(writer.getDataSource()));
+            writerTx.executeWithoutResult(write -> {
+                writer.execute("set local lock_timeout='500ms'");
+                writer.update("update modeling_model_spec set revision=2");
+                writer.update("update modeling_model_implementation set model_revision=2");
+            });
+            assertThat(builds.structureVersions(TENANT,plan,List.of(model),true).get(model).revision()).isEqualTo(2);
+        });
+    }
+
+    @Test void aPartialBuildKeepsOnlyTheVerifiedPhysicalTableReady() throws Exception {
+        execution(1,10,10,0,"success",Map.of());
+        jdbc.update("update modeling_model_release_candidate set status='STRUCTURE_FAILED'");
+        jdbc.update("update modeling_model_release_candidate_entry set status='STRUCTURE_FAILED'");
+        jdbc.update("update modeling_pipeline_run set status='DBT_SUCCEEDED'");
+        jdbc.update("update modeling_materialization_dispatch set status='FAILED'");
+        var readiness = new OdsPreparationRepository(jdbc,ingestion);
+        assertThat(ModelCurrentProgressResolver.ods(load()).state()).isEqualTo(ModelCurrentProgress.State.READY);
+        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model))).isEmpty();
+        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary","prod",List.of(model))).containsExactly(model);
+        jdbc.update("update modeling_physical_relation_observation set schema_name='another_schema'");
+        assertThat(load().currentStructure()).isFalse();
+        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model))).containsExactly(model);
+    }
+
     @Test void latestPartialBatchOverridesAnOlderSuccessfulReceipt() throws Exception {
         execution(1,10,10,0,"success",Map.of()); execution(2,10,9,1,"failed",Map.of());
         var result=ModelCurrentProgressResolver.ods(load());
@@ -121,10 +173,13 @@ class ModelProgressObservationRepositoryPostgresIT {
         assertThat(repository.observations(TENANT,"dev",List.of(model))).isEmpty();
         assertThat(repository.roots(TENANT,List.of(model))).isEmpty();
     }
-    @Test void changedImplementationInvalidatesTheStructure() throws Exception {
+    @Test void newDesignAndImplementationDraftLeaveTheOnlineTargetAndReceiptUsable() throws Exception {
         execution(1,10,10,0,"success",Map.of());
         jdbc.update("update modeling_model_implementation set current_implementation_checksum='new'");
-        assertThat(load().currentStructure()).isFalse();
+        jdbc.update("update modeling_model_spec set revision=2,current_checksum='new-design'");
+        assertThat(load().currentStructure()).isTrue();
+        assertThat(ModelCurrentProgressResolver.ods(load()).state()).isEqualTo(ModelCurrentProgress.State.READY);
+        assertThat(new OdsPreparationRepository(jdbc,ingestion).unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model))).isEmpty();
     }
     @Test void newSuccessWaitsForItsOwnReceiptAndCanBeReconciled() throws Exception {
         execution(1,10,10,0,"success",Map.of());
@@ -132,18 +187,18 @@ class ModelProgressObservationRepositoryPostgresIT {
         jdbc.update("delete from modeling_ods_ingestion_evidence where execution_id=2");
         assertThat(ModelCurrentProgressResolver.ods(load()).reasonCode()).isEqualTo("ODS_RECEIPT_PENDING");
         var readiness=new OdsPreparationRepository(jdbc,ingestion);
-        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary",List.of(model))).containsExactly(model);
+        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model))).containsExactly(model);
         var evidence=new OdsIngestionEvidenceRepository(jdbc,ingestion);
         assertThat(evidence.next(null).pending()).hasSize(1);
         receipt(2);
-        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary",List.of(model))).isEmpty();
+        assertThat(readiness.unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model))).isEmpty();
         assertThat(evidence.next(null).pending()).isEmpty();
         assertThat(ModelCurrentProgressResolver.ods(load()).state()).isEqualTo(ModelCurrentProgress.State.READY);
     }
     @Test void latestFailureAlsoStopsTheActualReadinessGate() throws Exception {
         execution(1,10,10,0,"success",Map.of());
         execution(2,10,9,1,"failed",Map.of());
-        assertThat(new OdsPreparationRepository(jdbc,ingestion).unconfirmedIngestion(TENANT,"postgres-primary",List.of(model))).containsExactly(model);
+        assertThat(new OdsPreparationRepository(jdbc,ingestion).unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model))).containsExactly(model);
     }
     @Test void platformProgressDoesNotRequireIngestionPrivateTables() {
         assertThat(jdbc.queryForObject("select count(*) from pg_tables where schemaname=current_schema() and tablename like 'ingestion_%'",Integer.class)).isZero();
@@ -165,7 +220,7 @@ class ModelProgressObservationRepositoryPostgresIT {
     @Test void unavailableIngestionCannotBeTreatedAsReadyByTheAdmissionQuery() throws Exception {
         execution(1,10,10,0,"success",Map.of());
         when(ingestion.observations(anyList())).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
-        assertThatThrownBy(()->new OdsPreparationRepository(jdbc,ingestion).unconfirmedIngestion(TENANT,"postgres-primary",List.of(model)))
+        assertThatThrownBy(()->new OdsPreparationRepository(jdbc,ingestion).unconfirmedIngestion(TENANT,"postgres-primary","dev",List.of(model)))
             .isInstanceOf(org.springframework.web.client.ResourceAccessException.class);
     }
     private ModelOdsIngestionObservation load(){return repository.observations(TENANT,"dev",List.of(model)).get(model);}

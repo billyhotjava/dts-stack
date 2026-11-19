@@ -58,9 +58,23 @@ for (const width of [1366, 390])
 						departmentCode: "D1",
 						departments: [],
 					};
+				else if (path.endsWith("/facts/scopes")) data = [];
+				else if (path.endsWith("/release-candidates/checks"))
+					data = {
+						models: [
+							{ modelSpecId: model.id, modelName: model.name, revision: 2, implementationRevision: 1, issues: [] },
+						],
+						counts: {},
+						general: [],
+						plan: { odsPreparation: [] },
+					};
 				else if (path.endsWith("/release-candidates/progress/build")) {
 					writes.push(path);
-					expect(route.request().postDataJSON()).toEqual({ environment: "dev", modelSpecIds: [model.id] });
+					expect(route.request().postDataJSON()).toEqual({
+						environment: "dev",
+						modelSpecIds: [model.id],
+						expectedVersions: [{ modelSpecId: model.id, revision: 2, implementationRevision: 1 }],
+					});
 					expect(route.request().headers()["idempotency-key"]).toBeTruthy();
 					built = true;
 					data = { started: true, structureBuild: null, progress: progress() };
@@ -70,6 +84,7 @@ for (const width of [1366, 390])
 			},
 		);
 		await page.goto("/e2e/fixtures/f3-cutover/index.html");
+		await page.getByRole("button", { name: "创建表结构", exact: true }).click();
 		await page.getByRole("button", { name: "创建表结构", exact: true }).click();
 		await expect(page.getByRole("button", { name: "表结构已就绪", exact: true })).toBeDisabled();
 		await expect(page.getByRole("status")).toContainText("数据计算需另行确认运行计划");

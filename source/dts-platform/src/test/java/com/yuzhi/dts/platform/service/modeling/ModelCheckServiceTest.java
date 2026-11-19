@@ -142,10 +142,11 @@ class ModelCheckServiceTest {
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS));
 
         assertThat(result.canBuild()).isFalse();
-        assertThat(result.general()).singleElement().satisfies(issue -> {
+        assertThat(result.models()).filteredOn(row -> row.modelSpecId().equals(DIM)).singleElement().satisfies(row -> {
+            var issue = row.issues().getFirst();
             assertThat(issue.code()).isEqualTo("TARGET_NOT_RECORDED");
             assertThat(issue.blocking()).isTrue();
-            assertThat(issue.message()).contains("上游模型", "dim_patent_type", "保留", "数据");
+            assertThat(issue.message()).contains("dim_patent_type", "保留", "数据");
         });
         var inspected = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(structures).inspectTargets(eq(TENANT), eq("dev"), inspected.capture(), anyMap());

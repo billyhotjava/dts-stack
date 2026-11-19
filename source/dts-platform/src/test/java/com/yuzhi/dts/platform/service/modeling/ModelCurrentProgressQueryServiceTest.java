@@ -62,7 +62,30 @@ class ModelCurrentProgressQueryServiceTest {
   when(facts.observations(eq(TENANT),eq("dev"),anyList())).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
   var result=service.current(TENANT,"dev",List.of(request(ods))).get(ods);
   assertThat(result.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
-  assertThat(result.reasonCode()).isEqualTo("MODEL_PROGRESS_READ_FAILED");
+  assertThat(result.reasonCode()).isEqualTo("MODEL_ODS_SOURCE_UNAVAILABLE");
+ }
+ @Test void anOfflineIngestionServiceDoesNotChangeAnIndependentModelsState() {
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(ods,root(ods,true),dwd,root(dwd,false)));
+  when(facts.observations(eq(TENANT),eq("dev"),anyList())).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
+  var result=service.current(TENANT,"dev",List.of(request(ods),request(dwd)));
+  assertThat(result.get(ods).reasonCode()).isEqualTo("MODEL_ODS_SOURCE_UNAVAILABLE");
+  assertThat(result.get(dwd).reasonCode()).isEqualTo("MODEL_BUILD_REQUIRED");
+ }
+ @Test void onlineRevisionStillReportsItsOwnSuccessfulRunDuringAnIngestionOutage() {
+  var active = Map.of(dwd, new ModelProgressObservationRepository.Deployment(1,"deployed",1,"implementation"));
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(ods,root(ods,true),
+      dwd,new Root(dwd,plan,"consumer","DETAIL","DWD",2,HASH)));
+  when(facts.observations(TENANT,"dev",List.of(ods))).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
+  when(facts.deployments(eq(TENANT),eq("dev"),anyString(),anyList())).thenReturn(active);
+  var run = mock(ModelModuleFactsContract.Run.class);
+  when(run.status()).thenReturn("SUCCEEDED");
+  when(run.pipelineRunId()).thenReturn(UUID.randomUUID());
+  var runs = new com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns(run,run);
+  when(moduleFacts.currentRuns(eq(TENANT),eq("dev"),anyString(),anyList(),eq(active))).thenReturn(Map.of(dwd,runs));
+  var result = service.current(TENANT,"dev",List.of(request(ods),new Request(dwd,2,HASH,"dev","NONE","NONE",List.of())));
+  assertThat(result.get(ods).reasonCode()).isEqualTo("MODEL_ODS_SOURCE_UNAVAILABLE");
+  assertThat(result.get(dwd).state()).isEqualTo(ModelCurrentProgress.State.READY);
+  assertThat(result.get(dwd).message()).contains("当前设计 r2，线上 r1");
  }
  @Test void unexpectedFailurePropagatesRatherThanBecomingEmpty() {
   when(facts.roots(eq(TENANT),anyList())).thenThrow(new IllegalStateException("contract"));

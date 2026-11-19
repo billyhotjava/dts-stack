@@ -65,13 +65,10 @@ public class ModelCheckService {
         int implementationRevision,
         String targetTable,
         TargetAction targetAction,
-        List<Issue> issues, ReviewedDownstreamTable reuseTarget
-    ) {
-        public ModelCheck(UUID modelSpecId,String modelName,int revision,int implementationRevision,String targetTable,
-                TargetAction targetAction,List<Issue> issues) {
-            this(modelSpecId,modelName,revision,implementationRevision,targetTable,targetAction,issues,null);
-        }
-    }
+        List<Issue> issues,
+        ReviewedDownstreamTable reuseTarget,
+        List<UUID> upstreamModelIds
+    ) {}
 
     /**
      * {@code canBuild}: no problem stops a build (waiting for data does not). {@code checksum} changes whenever the
@@ -155,6 +152,16 @@ public class ModelCheckService {
 
         Preview plan = candidates.previewMaterializationPlan(tenantId, actorId, planId,
             new PreviewCommand(planId, environment, requested, strategy));
+        List<ResolvedModel> targetModels = new ArrayList<>(models);
+        if (strategy == Strategy.WITH_MISSING_UPSTREAMS) {
+            Set<UUID> inspected = new LinkedHashSet<>(requested);
+            for (var entry : plan.orderedEntries()) {
+                if (entry.action() == ModelMaterializationPlanContract.Action.BUILD && inspected.add(entry.modelSpecId())) {
+                    issues.put(entry.modelSpecId(), new ArrayList<>());
+                    targetModels.add(resolution.models().get(entry.modelSpecId()));
+                }
+            }
+        }
         for (Blocker blocker : plan.blockers() == null ? List.<Blocker>of() : plan.blockers()) {
             var review = plan.odsPreparation().stream().filter(p -> p.modelSpecId().equals(blocker.modelSpecId()))
                     .map(OdsPreparationService.Preparation::review).filter(Objects::nonNull).findFirst();
@@ -167,15 +174,6 @@ public class ModelCheckService {
             else addOnce(general, new Issue(issue.category(), issue.code(), "上游模型：" + issue.message(), issue.blocking()));
         }
 
-        List<ResolvedModel> targetModels = new ArrayList<>(models);
-        if (strategy == Strategy.WITH_MISSING_UPSTREAMS) {
-            Set<UUID> inspected = new LinkedHashSet<>(requested);
-            for (var entry : plan.orderedEntries()) {
-                if (entry.action() == ModelMaterializationPlanContract.Action.BUILD && inspected.add(entry.modelSpecId())) {
-                    targetModels.add(resolution.models().get(entry.modelSpecId()));
-                }
-            }
-        }
         Map<UUID, TargetView> targets = new LinkedHashMap<>();
         Map<UUID, OdsPreparationService.Preparation> ods = (plan.odsPreparation() == null ? List.<OdsPreparationService.Preparation>of()
             : plan.odsPreparation()).stream().collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a));
@@ -203,7 +201,7 @@ public class ModelCheckService {
         }
 
         List<ModelCheck> checks = new ArrayList<>();
-        for (UUID id : requested) {
+        for (UUID id : issues.keySet()) {
             ResolvedModel node = resolution.models().get(id);
             TargetView target = targets.get(id);
             List<Issue> list = issues.get(id);
@@ -215,7 +213,10 @@ public class ModelCheckService {
                 node == null || node.implementation() == null ? 0 : node.implementation().implementationRevision(),
                 target == null ? null : target.targetTable(),
                 target == null ? null : target.action(),
-                List.copyOf(list),target == null ? null : target.reuseTarget()
+                List.copyOf(list), target == null ? null : target.reuseTarget(),
+                node == null || node.dependencySnapshot() == null ? List.of() : node.dependencySnapshot().modelInputs()
+                    .stream().map(ModelImplementationDependencySnapshotResolver.ModelInput::modelSpecId)
+                    .filter(issues::containsKey).distinct().toList()
             ));
         }
         checks.sort(Comparator.comparing(ModelCheck::modelName, Comparator.nullsLast(String::compareTo)));

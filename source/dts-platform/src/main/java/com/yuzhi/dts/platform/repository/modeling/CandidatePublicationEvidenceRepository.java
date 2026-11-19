@@ -46,7 +46,7 @@ public class CandidatePublicationEvidenceRepository {
            and pr.target=e.target_identifier
         """;
 
-    private static final String SCOPED_OBSERVATION_SQL = """
+    static final String SCOPED_OBSERVATION_SQL = """
         select observation.* from (
           select o.* from modeling_physical_relation_observation o
            where o.tenant_id=c.tenant_id and o.pipeline_run_id=pr.id
@@ -70,6 +70,15 @@ public class CandidatePublicationEvidenceRepository {
         """;
 
     static final String INGESTION_OBSERVATION_SQL = SCOPED_OBSERVATION_SQL.formatted("and observation.actual_type='TABLE'");
+
+    /** Verified entry for the registered ODS relation (candidate c, entry e, target t). */
+    static final String VERIFIED_ODS_TARGET_SQL = """
+        exists(select 1 from lateral (%s) latest
+            join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
+            join lateral (%s) o on true
+           where o.database_name=t.database_name and o.schema_name=t.schema_name and o.identifier=t.identifier)
+        """.formatted(INGESTION_RUN_EVIDENCE_SQL, INGESTION_OBSERVATION_SQL);
+
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;

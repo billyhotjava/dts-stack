@@ -56,6 +56,18 @@ function reviewTables(check: ModelCheckResult | null, selected: string[]) {
 	return [...groups.values()];
 }
 
+function skippedWithDependents(check: ModelCheckResult | null, selected: string[]) {
+	const skipped = new Set(selected);
+	let size;
+	do {
+		size = skipped.size;
+		for (const model of check?.models || []) {
+			if (model.upstreamModelIds?.some((id) => skipped.has(id))) skipped.add(model.modelSpecId);
+		}
+	} while (skipped.size > size);
+	return skipped;
+}
+
 function fieldDifferences(row: OdsPreparation) {
 	if (!row.actualColumns?.length) return [];
 	const declared = new Map(row.declaredColumns.map((column) => [column.name, column]));
@@ -108,6 +120,7 @@ export function ModelReleaseProgressDialog({
 	const [progress, setProgress] = useState<ReleaseProgress | null>(null);
 	const [check, setCheck] = useState<ModelCheckResult | null>(null);
 	const [confirmedTables, setConfirmedTables] = useState<Record<string, string>>({});
+	const [skippedIds, setSkippedIds] = useState<string[]>([]);
 	const [choices, setChoices] = useState<Record<string, OdsSelection>>({});
 	const [departments, setDepartments] = useState<Record<string, string>>({});
 	const hasDepartmentUses = check?.plan?.odsPreparation?.some(
@@ -133,6 +146,7 @@ export function ModelReleaseProgressDialog({
 			active = false;
 		};
 	}, [hasDepartmentUses]);
+	const skipped = skippedWithDependents(check, skippedIds);
 	const selectedChoice = (row: OdsPreparation) =>
 		choices[row.modelSpecId]?.baseline === row.review?.baseline
 			? choices[row.modelSpecId]?.decision
@@ -165,6 +179,7 @@ export function ModelReleaseProgressDialog({
 		setProgress(null);
 		setCheck(null);
 		setChoices({});
+		setSkippedIds([]);
 		setConfirmedTables({});
 		setNotice("");
 		intent.current = null;
@@ -184,10 +199,27 @@ export function ModelReleaseProgressDialog({
 		setFailure("");
 		try {
 			const updated = await checkModels(planId, { environment, modelSpecIds: ids });
+			const priorModels = new Map(prior?.models.map((row) => [row.modelSpecId, row]));
+			const revised = new Set(
+				updated.models
+					.filter((row) => {
+						const before = priorModels.get(row.modelSpecId);
+						return (
+							before &&
+							(before.revision !== row.revision || before.implementationRevision !== row.implementationRevision)
+						);
+					})
+					.map((row) => row.modelSpecId),
+			);
 			setConfirmedTables((old) =>
 				Object.fromEntries(
 					updated.models
-						.filter((model) => model.reuseTarget && old[model.modelSpecId] === model.reuseTarget.baseline)
+						.filter(
+							(model) =>
+								!revised.has(model.modelSpecId) &&
+								model.reuseTarget &&
+								old[model.modelSpecId] === model.reuseTarget.baseline,
+						)
 						.map((model) => [model.modelSpecId, old[model.modelSpecId]]),
 				),
 			);
@@ -201,7 +233,7 @@ export function ModelReleaseProgressDialog({
 				for (const row of reviewTables(updated, ids).flat()) {
 					if (
 						previous.has(row.modelSpecId) &&
-						previous.get(row.modelSpecId) !== row.review!.baseline &&
+						(revised.has(row.modelSpecId) || previous.get(row.modelSpecId) !== row.review!.baseline) &&
 						row.review!.options.length
 					)
 						next[row.modelSpecId] = { modelSpecId: row.modelSpecId, baseline: row.review!.baseline, decision: null };
@@ -209,6 +241,7 @@ export function ModelReleaseProgressDialog({
 				return next;
 			});
 			setCheck(updated);
+			return updated;
 		} catch (error) {
 			setCheck(null);
 			setFailure(normalizeModelingRequestFailure(error, "结构检查失败。").message);
@@ -222,16 +255,16 @@ export function ModelReleaseProgressDialog({
 		setNotice("");
 		intent.current ??= crypto.randomUUID();
 		let accepted = false;
-		let snapshot = check;
+		const snapshot = check;
 		try {
 			if (!snapshot) {
-				snapshot = await checkModels(planId, { environment, modelSpecIds: ids });
-				setCheck(snapshot);
+				if (await runCheck()) setNotice("请核对预检结果，再确认构建或跳过相应模型。");
+				return;
 			}
 			const reuseTargets = [];
 			for (const model of snapshot.models) {
 				const target = model.reuseTarget;
-				if (!target) continue;
+				if (!target || skipped.has(model.modelSpecId)) continue;
 				if (confirmedTables[model.modelSpecId] !== target.baseline) {
 					setFailure(
 						"请先确认是否复用 " +
@@ -243,7 +276,10 @@ export function ModelReleaseProgressDialog({
 				reuseTargets.push({ modelSpecId: model.modelSpecId, baseline: target.baseline });
 			}
 			const decisions: OdsSelection[] = [];
-			for (const group of reviewTables(snapshot, ids)) {
+			for (const group of reviewTables(
+				snapshot,
+				ids.filter((id) => !skipped.has(id)),
+			)) {
 				const chosen = group.some((row) =>
 					["CREATE", "ADOPT", "MIGRATE", "REPLACE"].includes(selectedChoice(row) || ""),
 				);
@@ -272,26 +308,61 @@ export function ModelReleaseProgressDialog({
 			const result = await startReleaseProgressBuild(planId, intent.current, {
 				environment,
 				modelSpecIds: ids,
+				expectedVersions: snapshot.models.map(({ modelSpecId, revision, implementationRevision }) => ({
+					modelSpecId,
+					revision,
+					implementationRevision,
+				})),
+				...(skipped.size ? { skippedModelIds: [...skipped] } : {}),
 				...(decisions.length ? { odsSelections: decisions } : {}),
 				...(reuseTargets.length ? { reuseTargets } : {}),
 			});
 			setProgress(result.progress);
 			accepted = true;
 			intent.current = null;
-			const skipped = result.structureBuild?.targets?.filter((target) => target.action === "SKIPPED") || [];
+			const skippedTargets = result.structureBuild?.targets?.filter((target) => target.action === "SKIPPED") || [];
 			setNotice(
 				[
-					"表结构构建请求已提交。数据计算需另行确认运行计划。",
-					...skipped.map((target) => target.modelName + " 已跳过，" + target.reason),
+					result.started ? "表结构构建请求已提交。数据计算需另行确认运行计划。" : "本次无需构建表结构。",
+					...skippedTargets.map(
+						(target) =>
+							(snapshot.models.find((model) => model.modelSpecId === target.modelSpecId)?.modelName ||
+								target.modelName) +
+							" 已跳过，" +
+							(skipped.has(target.modelSpecId) && !skippedIds.includes(target.modelSpecId)
+								? "随上游跳过"
+								: target.reason),
+					),
 				].join(" "),
 			);
 		} catch (error) {
 			const failure = normalizeModelingRequestFailure(error, "表结构构建未完成。");
 			setFailure(failure.message);
-			if (failure.code === "ODS_SCHEMA_PREVIEW_STALE" || failure.code === "MODEL_TABLE_REUSE_STALE") {
+			if (
+				failure.code === "ODS_SCHEMA_PREVIEW_STALE" ||
+				failure.code === "MODEL_TABLE_REUSE_STALE" ||
+				failure.code === "MODEL_BUILD_PREVIEW_VERSION_CHANGED"
+			) {
 				intent.current = null;
-				await runCheck(snapshot);
-				setFailure("目标表已变化，请核对更新后的结构和维护方。");
+				const updated = await runCheck(snapshot);
+				if (updated) {
+					const changes = updated.models.flatMap((row) => {
+						const prior = snapshot?.models.find((model) => model.modelSpecId === row.modelSpecId);
+						if (
+							!prior ||
+							(prior.revision === row.revision && prior.implementationRevision === row.implementationRevision)
+						)
+							return [];
+						return [
+							`${row.modelName}（设计 r${prior.revision} → r${row.revision}，加工 r${prior.implementationRevision} → r${row.implementationRevision}）`,
+						];
+					});
+					setFailure(
+						failure.code === "MODEL_BUILD_PREVIEW_VERSION_CHANGED"
+							? "请核对更新后的模型再构建。" + changes.join("、")
+							: "目标表已变化，请核对更新后的结构和维护方。",
+					);
+				}
 			}
 		} finally {
 			setBusy(false);
@@ -356,9 +427,37 @@ export function ModelReleaseProgressDialog({
 					{failure ? <p role="alert">{failure}</p> : null}
 					{notice ? <p role="status">{notice}</p> : null}
 					{check ? <ModelCheckSummary check={check} /> : null}
+					{check && check.models.length > 0 && (
+						<fieldset>
+							<legend>本次跳过</legend>
+							{check.models.map((model) => (
+								<label key={model.modelSpecId}>
+									<input
+										type="checkbox"
+										disabled={
+											busy ||
+											!canMaintain ||
+											(skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId))
+										}
+										checked={skipped.has(model.modelSpecId)}
+										onChange={(event) => {
+											intent.current = null;
+											setSkippedIds(
+												event.target.checked
+													? [...skippedIds, model.modelSpecId]
+													: skippedIds.filter((id) => id !== model.modelSpecId),
+											);
+										}}
+									/>
+									{model.modelName} · 设计 r{model.revision} · 加工 r{model.implementationRevision}
+									{skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId) ? "（随上游跳过）" : ""}
+								</label>
+							))}
+						</fieldset>
+					)}
 					{check?.models.map((model) => {
 						const target = model.reuseTarget;
-						if (!target) return null;
+						if (!target || skipped.has(model.modelSpecId)) return null;
 						return (
 							<label key={model.modelSpecId} className="dmx-dialog-actions">
 								<input
@@ -376,7 +475,10 @@ export function ModelReleaseProgressDialog({
 							</label>
 						);
 					})}
-					{reviewTables(check, ids).map((group) => {
+					{reviewTables(
+						check,
+						ids.filter((id) => !skipped.has(id)),
+					).map((group) => {
 						const first = group[0];
 						const review = first.review!;
 						return (

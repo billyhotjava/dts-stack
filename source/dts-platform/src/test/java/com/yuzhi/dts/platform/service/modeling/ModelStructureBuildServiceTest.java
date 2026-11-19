@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ExpectedVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -62,15 +64,81 @@ class ModelStructureBuildServiceTest {
         when(repository.findByIdempotencyKey(eq(TENANT), anyString())).thenReturn(Optional.empty());
     }
 
+    private static List<ExpectedVersion> pins(UUID... ids) {
+        return java.util.Arrays.stream(ids).map(id -> new ExpectedVersion(id,1,1)).toList();
+    }
+
+    private static StructureBuildCommand reviewed(UUID... ids) {
+        return new StructureBuildCommand("dev",List.of(ids),null,null,null,List.of(),List.of(),pins(ids),List.of());
+    }
+
+    @Test
+    void anotherEditDuringPhysicalInspectionRequiresReviewBeforeRegistration() {
+        resolve(model(DWD, "orders", "orders", List.of("id")));
+        var missing = table("orders", false);
+        when(schemas.inspect(anyList())).thenReturn(Map.of("orders", missing));
+        when(repository.structureVersions(TENANT,PLAN,List.of(DWD),true)).thenReturn(Map.of(DWD,new ExpectedVersion(DWD,2,1)));
+        assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"drift",reviewed(DWD)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_BUILD_PREVIEW_VERSION_CHANGED"));
+        var order = org.mockito.Mockito.inOrder(schemas,repository);
+        order.verify(schemas).inspect(anyList());
+        order.verify(repository).lockPlanForCandidate(TENANT,PLAN);
+        verifyNoInteractions(commands, starts);
+    }
+
+    @Test
+    void skippingAllTargetsCreatesNoCandidate() {
+        resolve(model(DWD,"old","old",List.of("id")));
+        var result = service.start(TENANT,ACTOR,PLAN,"skip",
+            new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(),pins(DWD),List.of(DWD)));
+        assertThat(result.build()).isNull();
+        assertThat(result.targets()).extracting(ModelStructureBuildService.TargetView::action).containsExactly(TargetAction.SKIPPED);
+        verifyNoInteractions(commands,starts);
+    }
+
+    @Test
+    void skippingAnUpstreamLeavesItsDependentsAloneAndBuildsTheIndependentModel() {
+        var dependent = model(DWD, "detail", "detail", List.of("id"));
+        var input = mock(ModelImplementationDependencySnapshotResolver.ModelInput.class);
+        when(input.modelSpecId()).thenReturn(ODS);
+        var snapshot = mock(ModelImplementationDependencySnapshotResolver.Snapshot.class);
+        when(snapshot.modelInputs()).thenReturn(List.of(input));
+        resolve(model(ODS, "source", "source", List.of("id")),
+            new ResolvedModel(dependent.model(), dependent.implementation(), snapshot),
+            model(DIM, "independent", "independent", List.of("id")));
+        var missing = table("independent", false);
+        when(schemas.inspect(List.of("independent"))).thenReturn(Map.of("independent", missing));
+        var draft = candidate(DeliveryStatus.DRAFT);
+        var drafted = new CommandResult(draft, false, List.of(), List.of());
+        when(commands.createStructureBuild(eq(TENANT), eq(ACTOR), any())).thenReturn(drafted);
+        var started = started(candidate(DeliveryStatus.BUILDING));
+        var draftId = draft.id();
+        when(starts.startWithBuild(eq(TENANT), eq(ACTOR), eq(draftId), eq(1), anyString(), anyString())).thenReturn(started);
+
+        var result = service.start(TENANT, ACTOR, PLAN, "skip-source", new StructureBuildCommand(
+            "dev", List.of(ODS, DWD, DIM), null, null, null, List.of(), List.of(), pins(ODS, DWD, DIM), List.of(ODS)));
+
+        assertThat(result.targets()).extracting(ModelStructureBuildService.TargetView::modelSpecId,
+            ModelStructureBuildService.TargetView::action).containsExactlyInAnyOrder(
+                org.assertj.core.groups.Tuple.tuple(ODS, TargetAction.SKIPPED),
+                org.assertj.core.groups.Tuple.tuple(DWD, TargetAction.SKIPPED),
+                org.assertj.core.groups.Tuple.tuple(DIM, TargetAction.CREATE));
+        var created = ArgumentCaptor.forClass(CreateCandidateCommand.class);
+        verify(commands).createStructureBuild(eq(TENANT), eq(ACTOR), created.capture());
+        assertThat(created.getValue().entries()).extracting(ModelReleaseCandidateContract.ScopeEntryCommand::modelSpecId)
+            .containsExactly(DIM);
+    }
+
     @Test
     void keepsTablesThatAlreadyHaveTheModelColumnsAndStartsNothing() {
         resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
-        when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of());
+        when(ods.preview(eq(TENANT), eq("dev"), anyList())).thenReturn(List.of());
         recorded(Map.of(DWD, "dwd_patent"));
         var existing = table("dwd_patent", true, "ID", "name");
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
 
-        var result = service.start(TENANT, ACTOR, PLAN, "intent-1", new StructureBuildCommand("dev", List.of(DWD), null));
+        var result = service.start(TENANT, ACTOR, PLAN, "intent-1", reviewed(DWD));
 
         assertThat(result.build()).isNull();
         assertThat(result.targets()).singleElement().extracting(ModelStructureBuildService.TargetView::action)
@@ -92,7 +160,7 @@ class ModelStructureBuildServiceTest {
         when(odsPreparation.modelSpecId()).thenReturn(ODS);
         when(odsPreparation.tableName()).thenReturn("ods_patent");
         when(odsPreparation.blockers()).thenReturn(List.of());
-        when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of(odsPreparation));
+        when(ods.preview(eq(TENANT), eq("dev"), anyList())).thenReturn(List.of(odsPreparation));
         Map<String, OdsTargetSchemaInspector.Observation> observed = Map.of(
             "dwd_patent", table("dwd_patent", false),
             "dws_patent", table("dws_patent", false),
@@ -110,7 +178,7 @@ class ModelStructureBuildServiceTest {
             .thenReturn(started);
 
         var result = service.start(TENANT, ACTOR, PLAN, "intent-2",
-            new StructureBuildCommand("dev", List.of(DIM, DWS, DWD, ODS), null));
+            reviewed(DIM, DWS, DWD, ODS));
 
         ArgumentCaptor<CreateCandidateCommand> created = ArgumentCaptor.forClass(CreateCandidateCommand.class);
         verify(commands).createStructureBuild(eq(TENANT), eq(ACTOR), created.capture());
@@ -174,7 +242,7 @@ class ModelStructureBuildServiceTest {
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
 
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "changed-table",
-            new StructureBuildCommand("dev", List.of(DWD), null)))
+            reviewed(DWD)))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dwd_patent", "保留", "数据", "结构");
@@ -191,7 +259,7 @@ class ModelStructureBuildServiceTest {
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
 
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "unrecorded-table",
-            new StructureBuildCommand("dev", List.of(DWD), null)))
+            reviewed(DWD)))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dwd_patent", "保留", "数据", "归属");
@@ -213,7 +281,7 @@ class ModelStructureBuildServiceTest {
             assertThat(target.reason()).isEqualTo(ModelStructureBuildService.TargetView.NOT_RECORDED);
         });
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "missing-record-dependencies",
-            new StructureBuildCommand("dev", List.of(DWD), null)))
+            reviewed(DWD)))
             .isInstanceOf(ModelReleaseCandidateException.class);
         verifyNoInteractions(commands, starts);
     }
@@ -229,7 +297,7 @@ class ModelStructureBuildServiceTest {
             "dwd_patent", missing, "dim_type", existingUpstream));
 
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "changed-upstream",
-            new StructureBuildCommand("dev", List.of(DWD), null, ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS)))
+            new StructureBuildCommand("dev", List.of(DWD), null, ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS, null, List.of(), List.of(), pins(DWD,DIM), List.of())))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dim_type", "保留", "数据");
@@ -243,7 +311,7 @@ class ModelStructureBuildServiceTest {
         when(repository.findByIdempotencyKey(TENANT, ModelStructureBuildService.key("intent-3", "create")))
             .thenReturn(Optional.of(existing));
 
-        var result = service.start(TENANT, ACTOR, PLAN, "intent-3", new StructureBuildCommand("dev", List.of(DWD), null));
+        var result = service.start(TENANT, ACTOR, PLAN, "intent-3", reviewed(DWD));
 
         assertThat(result.replayed()).isTrue();
         assertThat(result.build()).isSameAs(existing);
@@ -257,9 +325,9 @@ class ModelStructureBuildServiceTest {
         when(blocked.modelSpecId()).thenReturn(ODS);
         when(blocked.tableName()).thenReturn("ods_patent");
         when(blocked.blockers()).thenReturn(List.of("ODS_TARGET_NOT_MANAGED"));
-        when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of(blocked));
+        when(ods.preview(eq(TENANT), eq("dev"), anyList())).thenReturn(List.of(blocked));
 
-        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "intent-4", new StructureBuildCommand("dev", List.of(ODS), null)))
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "intent-4", reviewed(ODS)))
             .isInstanceOf(ModelReleaseCandidateException.class)
             .extracting(failure -> ((ModelReleaseCandidateException) failure).code())
             .isEqualTo("ODS_PREPARATION_BLOCKED");
@@ -270,7 +338,7 @@ class ModelStructureBuildServiceTest {
     void rejectsRequestsWithoutModelsOrKey() {
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "intent", new StructureBuildCommand("dev", List.of(), null)))
             .isInstanceOf(ModelReleaseCandidateException.class);
-        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, " ", new StructureBuildCommand("dev", List.of(DWD), null)))
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, " ", reviewed(DWD)))
             .isInstanceOf(ModelReleaseCandidateException.class);
         verifyNoInteractions(access);
     }
@@ -322,11 +390,11 @@ class ModelStructureBuildServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(service,"downstreamTables",store);
         var review=service.inspectTargets(TENANT,"dev",List.of(model),Map.of()).getFirst().reuseTarget();
         assertThat(review.objectId()).isEqualTo(42L);
-        assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"unconfirmed",new StructureBuildCommand("dev",List.of(DWD),null)))
+        assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"unconfirmed",reviewed(DWD)))
                 .hasMessageContaining("核对");
         var stale=new ModelStructureBuildService.ReuseSelection(DWD,"previous");
         assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"changed",
-                new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(stale)))).hasMessageContaining("已变化");
+                new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(stale),pins(DWD),List.of()))).hasMessageContaining("已变化");
         verifyNoInteractions(store);
         var draft=candidate(DeliveryStatus.DRAFT);
         var drafted = new CommandResult(draft,false,List.of(),List.of());
@@ -335,7 +403,7 @@ class ModelStructureBuildServiceTest {
         UUID candidateId = draft.id();
         when(starts.startWithBuild(eq(TENANT),eq(ACTOR),eq(candidateId),eq(1),anyString(),anyString())).thenReturn(queued);
         var accepted=new ModelStructureBuildService.ReuseSelection(DWD,review.baseline());
-        var result=service.start(TENANT,ACTOR,PLAN,"confirmed",new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(accepted)));
+        var result=service.start(TENANT,ACTOR,PLAN,"confirmed",new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(accepted),pins(DWD),List.of()));
         assertThat(result.targets().getFirst().action()).isEqualTo(TargetAction.VERIFY_EXISTING);
         verify(store).confirm(TENANT,draft.id(),DWD,review);
     }
@@ -358,6 +426,10 @@ class ModelStructureBuildServiceTest {
         for (ResolvedModel model : models) byId.put(model.model().id(), model);
         PlanResolution resolution = mock(PlanResolution.class);
         when(resolution.models()).thenReturn(byId);
+        when(repository.structureVersions(eq(TENANT),eq(PLAN),anyList(),anyBoolean())).thenAnswer(call -> {
+            List<UUID> ids = call.getArgument(2);
+            return ids.stream().filter(byId::containsKey).collect(java.util.stream.Collectors.toMap(id -> id, id -> new ExpectedVersion(id,1,1)));
+        });
         when(dependencies.resolvePlan(eq(TENANT), eq(PLAN), anyList())).thenReturn(resolution);
         var preview = mock(ModelMaterializationPlanContract.Preview.class);
         var entries = java.util.Arrays.stream(models).map(node -> {
@@ -375,6 +447,7 @@ class ModelStructureBuildServiceTest {
     private static ResolvedModel model(UUID id, String name, String table, List<String> fields) {
         ModelSpecView spec = mock(ModelSpecView.class);
         when(spec.id()).thenReturn(id);
+        when(spec.revision()).thenReturn(1);
         when(spec.name()).thenReturn(name);
         when(spec.planId()).thenReturn(PLAN);
         List<ModelField> modelFields = fields.stream().map(field -> {
@@ -391,6 +464,7 @@ class ModelStructureBuildServiceTest {
         List<ModelLifecycleContract.ImplementationInput> inputs) {
         ImplementationView implementation = mock(ImplementationView.class);
         when(implementation.modelSpecId()).thenReturn(id);
+        when(implementation.implementationRevision()).thenReturn(1);
         when(implementation.dbtUniqueId()).thenReturn(dbtUniqueId);
         when(implementation.settings()).thenReturn(settings);
         when(implementation.inputs()).thenReturn(inputs);

@@ -78,7 +78,7 @@ export function syncSqlRefDependencies(
 
 	const refNames = extractExternalSqlRefNames(files);
 	if (!refNames.length) {
-		return draft.dependsOn.length ? { ...draft, dependsOn: [] } : draft;
+		return draft;
 	}
 
 	const owner = { modelType, planId: draft.planId };
@@ -88,12 +88,11 @@ export function syncSqlRefDependencies(
 		(candidate) =>
 			candidate.id !== draft.base?.id &&
 			!dimensionIds.has(candidate.id) &&
-			isModelSpecReferenceTargetAllowed(owner, candidate, "UPSTREAM"),
+			isModelSpecReferenceTargetAllowed(owner, candidate, "DEPENDENCY"),
 	);
 
-	const resolved: ModelSpecRevisionRef[] = [];
-	const resolvedIds = new Set<string>();
-	let unmatchedCount = 0;
+	const resolved: ModelSpecRevisionRef[] = [...draft.dependsOn];
+	const resolvedIds = new Set(existingById.keys());
 
 	for (const refName of refNames) {
 		const samePlanMatch = candidates.find(
@@ -114,17 +113,6 @@ export function syncSqlRefDependencies(
 					modelSpecId: match.id,
 					revision: existingById.get(match.id) ?? match.revision,
 				});
-			}
-		} else {
-			unmatchedCount += 1;
-		}
-	}
-
-	if (unmatchedCount > 0) {
-		for (const existing of draft.dependsOn) {
-			if (!resolvedIds.has(existing.modelSpecId)) {
-				resolvedIds.add(existing.modelSpecId);
-				resolved.push(existing);
 			}
 		}
 	}

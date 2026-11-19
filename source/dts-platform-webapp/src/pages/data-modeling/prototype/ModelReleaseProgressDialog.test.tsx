@@ -33,6 +33,8 @@ const model = {
 	compatibilityMode: "CANONICAL",
 	contractVersion: 2,
 } as ModelSpecView;
+const version = { modelSpecId: model.id, revision: 2, implementationRevision: 1 };
+const checkedModel = { ...version, modelName: model.name, issues: [] };
 const progress = (): ReleaseProgress => ({
 	environment: "dev",
 	summary: "独立事实",
@@ -68,7 +70,13 @@ beforeEach(() => {
 	document.body.append(host);
 	root = createRoot(host);
 	api.progress.mockResolvedValue(progress());
-	api.check.mockResolvedValue({ models: [], general: [], counts: {}, canBuild: true, plan: { odsPreparation: [] } });
+	api.check.mockResolvedValue({
+		models: [checkedModel],
+		general: [],
+		counts: {},
+		canBuild: true,
+		plan: { odsPreparation: [] },
+	});
 	api.build.mockResolvedValue({ started: true, structureBuild: null, progress: progress() });
 });
 afterEach(async () => {
@@ -93,15 +101,19 @@ it.each([false, true])("list and embedded wizard use the same structure command 
 	);
 	expect(host.querySelector("section")?.dataset.embedded).toBe(String(embedded));
 	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	await clickBuild();
 	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
 		environment: "dev",
 		modelSpecIds: [model.id],
+		expectedVersions: [version],
 	});
 	expect(host.textContent).toContain("数据计算需另行确认运行计划");
 });
 it("retains the same command identity when the first response is uncertain", async () => {
 	api.build.mockRejectedValueOnce(new Error("network"));
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
 	await clickBuild();
 	await clickBuild();
 	expect(api.build.mock.calls[0][1]).toBe(api.build.mock.calls[1][1]);
@@ -198,7 +210,7 @@ it.each([false, true])(
 
 function checkedTarget(defaultDecision: "ADOPT" | null) {
 	return {
-		models: [],
+		models: [checkedModel],
 		general: [],
 		counts: {},
 		canBuild: true,
@@ -230,9 +242,12 @@ it("submits the reviewed physical baseline with the default adoption in one buil
 	api.check.mockResolvedValueOnce(checkedTarget("ADOPT"));
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
 	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	await clickBuild();
 	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
 		environment: "dev",
 		modelSpecIds: [model.id],
+		expectedVersions: [version],
 		odsSelections: [{ modelSpecId: model.id, baseline: "original", decision: "ADOPT" }],
 	});
 });
@@ -253,12 +268,13 @@ it("waits for a per-table choice when another department uses the target", async
 	]);
 });
 
-it("requests a fresh decision when the maintenance baseline changes during a one-click build", async () => {
+it("requests a fresh decision when the maintenance baseline changes after review", async () => {
 	const updated = checkedTarget("ADOPT");
 	updated.plan.odsPreparation[0].review.baseline = "changed";
 	api.check.mockResolvedValueOnce(checkedTarget("ADOPT")).mockResolvedValueOnce(updated);
 	api.build.mockRejectedValueOnce({ response: { status: 409, data: { code: "ODS_SCHEMA_PREVIEW_STALE" } } });
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
 	await clickBuild();
 	expect(api.check).toHaveBeenCalledTimes(2);
 	expect((host.querySelector("fieldset select") as HTMLSelectElement).value).toBe("");
@@ -291,9 +307,50 @@ it("only submits a matching downstream table after the user confirms that table"
 	await clickBuild();
 	expect(api.build).not.toHaveBeenCalled();
 	expect(host.textContent).toContain("warehouse.public.dwd_old");
-	const confirmation = host.querySelector('input[type="checkbox"]') as HTMLInputElement;
+	const confirmation = host.querySelector('label.dmx-dialog-actions input[type="checkbox"]') as HTMLInputElement;
 	expect(confirmation.checked).toBe(false);
 	await act(async () => confirmation.click());
 	await clickBuild();
 	expect(api.build.mock.calls[0][2].reuseTargets).toEqual([{ modelSpecId: model.id, baseline: "old-table-78" }]);
+});
+
+it("skips a dependent old table without requiring reuse or losing choices after a version refresh", async () => {
+	const child = { ...model, id: "dependent", name: "下游" };
+	const independent = { ...model, id: "independent", name: "独立模型" };
+	const preview = (revision: number) => ({
+		models: [
+			checkedModel,
+			{
+				...checkedModel,
+				modelSpecId: child.id,
+				modelName: child.name,
+				upstreamModelIds: [model.id],
+				reuseTarget: { databaseName: "db", schemaName: "public", tableName: "old", baseline: "oid-11", objectId: 11 },
+			},
+			{ ...checkedModel, modelSpecId: independent.id, modelName: independent.name, revision },
+		],
+		general: [],
+		counts: {},
+		canBuild: false,
+		plan: { odsPreparation: [] },
+	});
+	api.check.mockResolvedValueOnce(preview(2)).mockResolvedValueOnce(preview(3));
+	api.build.mockRejectedValueOnce({ response: { data: { code: "MODEL_BUILD_PREVIEW_VERSION_CHANGED" } } });
+	await act(async () =>
+		root.render(<ModelPublishDialog models={[model, child, independent]} canMaintain onClose={() => {}} />),
+	);
+	await clickBuild();
+	const skip = host.querySelector("fieldset input") as HTMLInputElement;
+	await act(async () => skip.click());
+	expect(host.textContent).toContain("随上游跳过");
+	expect(host.querySelector("label.dmx-dialog-actions input")).toBeNull();
+	await clickBuild();
+	expect(api.check).toHaveBeenCalledTimes(2);
+	expect(skip.checked).toBe(true);
+	expect(host.textContent).toContain("独立模型（设计 r2 → r3");
+	await clickBuild();
+	expect(api.build.mock.calls[1][2]).toMatchObject({
+		skippedModelIds: [model.id, child.id],
+		expectedVersions: expect.arrayContaining([{ ...version, modelSpecId: independent.id, revision: 3 }]),
+	});
 });

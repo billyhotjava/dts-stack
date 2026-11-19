@@ -51,7 +51,7 @@ class ModelingBuildReviewRegressionTest {
         var upstream = node(BAD, "dim_review", "text", "table");
         when(repository.findByIdempotencyKey(anyString(), anyString())).thenReturn(Optional.empty());
         when(deps.resolvePlan(TENANT, PLAN, List.of(GOOD))).thenReturn(new PlanResolution(List.of(GOOD), Map.of(GOOD, root, BAD, upstream), Map.of()));
-        when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of());
+        when(ods.preview(eq(TENANT), eq("dev"), anyList())).thenReturn(List.of());
         var plan = mock(Preview.class);
         var upstreamEntry = mock(OrderedEntry.class);
         when(upstreamEntry.modelSpecId()).thenReturn(BAD);
@@ -72,7 +72,9 @@ class ModelingBuildReviewRegressionTest {
         when(started.command()).thenReturn(startedResult);
         when(starts.startWithBuild(eq(TENANT), eq(ACTOR), any(), anyInt(), anyString(), anyString())).thenReturn(started);
 
-        var result = service.start(TENANT, ACTOR, PLAN, "include-upstreams", new StructureBuildCommand("dev", List.of(GOOD), null, ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS));
+        var pins = List.of(new ModelStructureBuildService.ExpectedVersion(GOOD,1,1),new ModelStructureBuildService.ExpectedVersion(BAD,1,1));
+        when(repository.structureVersions(eq(TENANT),eq(PLAN),anyList(),anyBoolean())).thenReturn(Map.of(GOOD,pins.get(0),BAD,pins.get(1)));
+        var result = service.start(TENANT, ACTOR, PLAN, "include-upstreams", new StructureBuildCommand("dev", List.of(GOOD), null, ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS,null,List.of(),List.of(),pins,List.of()));
 
         var command = ArgumentCaptor.forClass(CreateCandidateCommand.class);
         verify(commands).createStructureBuild(eq(TENANT), eq(ACTOR), command.capture());

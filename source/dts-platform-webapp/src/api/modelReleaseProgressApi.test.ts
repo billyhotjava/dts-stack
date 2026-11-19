@@ -11,6 +11,11 @@ it("posts the selected scope and intent to the coordinated build endpoint", asyn
 	const scope = {
 		environment: "dev",
 		modelSpecIds: ["ods", "dim", "dwd"],
+		expectedVersions: ["ods", "dim", "dwd"].map((modelSpecId) => ({
+			modelSpecId,
+			revision: 1,
+			implementationRevision: 1,
+		})),
 		strategy: "WITH_MISSING_UPSTREAMS" as const,
 	};
 

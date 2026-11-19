@@ -23,6 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ExpectedVersion;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ReuseSelection;
+import com.yuzhi.dts.platform.service.modeling.OdsPreparationService.Selection;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
@@ -234,7 +237,8 @@ public class ModelReleaseCandidateResource {
             planId,
             key,
             new com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildCommand(
-                body.environment(), body.modelSpecIds(), body.reason(), body.strategy()
+                body.environment(), body.modelSpecIds(), body.reason(), body.strategy(), null, body.odsSelections(), body.reuseTargets(),
+                body.expectedVersions(), body.skippedModelIds()
             )
         )));
     }
@@ -243,7 +247,9 @@ public class ModelReleaseCandidateResource {
         String environment,
         List<UUID> modelSpecIds,
         String reason,
-        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
+        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy,
+        List<Selection> odsSelections, List<ReuseSelection> reuseTargets,
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds
     ) {}
 
     @GetMapping("/build-waits")
@@ -324,7 +330,8 @@ public class ModelReleaseCandidateResource {
         String actor = actorId();
         var result = progress.build(tenant, actor, planId, key,
             new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildCommand(
-                body.environment(), body.modelSpecIds(), body.strategy()));
+                body.environment(), body.modelSpecIds(), body.strategy(), body.odsSelections(), body.reuseTargets(),
+                body.expectedVersions(), body.skippedModelIds()));
         // Read after the build committed, so the page shows the new state right away.
         var view = progress.progress(tenant, actor, planId, body.environment(), body.modelSpecIds());
         return ResponseEntity.ok(ApiResponses.ok(new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildResult(
@@ -334,7 +341,9 @@ public class ModelReleaseCandidateResource {
     public record ProgressBuildRequest(
         String environment,
         List<UUID> modelSpecIds,
-        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
+        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy,
+        List<Selection> odsSelections, List<ReuseSelection> reuseTargets,
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds
     ) {}
 
     @PutMapping("/{candidateId}/scope")

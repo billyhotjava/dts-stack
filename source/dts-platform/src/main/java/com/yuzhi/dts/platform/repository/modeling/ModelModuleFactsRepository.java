@@ -304,18 +304,31 @@ public class ModelModuleFactsRepository {
 
     /** One bounded batch for the authorized page window, pinned to the current implementation and requested target. */
     public Map<UUID, CurrentRuns> currentRuns(String tenant, String environment, String target, List<ModelRef> models) {
+        return currentRuns(tenant, environment, target, models, Map.of());
+    }
+
+    public Map<UUID, CurrentRuns> currentRuns(String tenant, String environment, String target, List<ModelRef> models,
+        Map<UUID, ModelProgressObservationRepository.Deployment> deployments) {
         if (models.isEmpty() || target == null || target.isBlank()) return Map.of();
         if (models.size() > 100) throw new IllegalArgumentException("At most 100 models per progress window");
-        String values = String.join(",", java.util.Collections.nCopies(models.size(), "(?::uuid,?::integer,?::text)"));
+        String values = String.join(",", java.util.Collections.nCopies(models.size(), "(?::uuid,?::integer,?::text,?::integer,?::text)"));
         List<Object> args = new ArrayList<>();
-        for (ModelRef model : models) { args.add(model.modelSpecId()); args.add(model.revision()); args.add(model.checksum()); }
+        for (ModelRef model : models) {
+            var deployed = deployments.get(model.modelSpecId());
+            args.add(model.modelSpecId());
+            args.add(deployed == null ? model.revision() : deployed.revision());
+            args.add(deployed == null ? model.checksum() : deployed.checksum());
+            args.add(deployed == null ? null : deployed.implementationRevision());
+            args.add(deployed == null ? null : deployed.implementationChecksum());
+        }
         String from = RUN_FROM.replace("p.model_spec_id=? and p.model_revision=? and p.model_checksum=?",
             "p.model_spec_id=requested.id and p.model_revision=requested.revision and p.model_checksum=requested.checksum")
-            + " and rp.id is not null and exists (select 1 from modeling_model_implementation i"
+            + " and rp.id is not null and ((p.implementation_revision=requested.impl_revision and p.implementation_checksum=requested.impl_checksum)"
+            + " or (requested.impl_revision is null and exists (select 1 from modeling_model_implementation i"
             + " where i.tenant_id=p.tenant_id and i.model_spec_id=p.model_spec_id and i.model_revision=p.model_revision"
             + " and i.model_checksum=p.model_checksum and i.status='ACTIVE'"
-            + " and i.implementation_revision=p.implementation_revision and i.current_implementation_checksum=p.implementation_checksum) ";
-        String sql = "with requested(id,revision,checksum) as (values " + values + ") select found.* from requested"
+            + " and i.implementation_revision=p.implementation_revision and i.current_implementation_checksum=p.implementation_checksum))) ";
+        String sql = "with requested(id,revision,checksum,impl_revision,impl_checksum) as (values " + values + ") select found.* from requested"
             + " cross join lateral ((" + RUN_SELECT.replace("select p.*", "select false as committed, p.*") + from
             + " order by p.created_date desc,p.id desc limit 1) union all ("
             + RUN_SELECT.replace("select p.*", "select true as committed, p.*") + from + COMMITTED_RUN

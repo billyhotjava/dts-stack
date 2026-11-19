@@ -22,6 +22,9 @@ import com.yuzhi.dts.platform.service.modeling.CandidateGovernanceQualityRerunSe
 import com.yuzhi.dts.platform.service.modeling.CandidateGovernanceQualityRerunService.RerunResult;
 import com.yuzhi.dts.platform.service.modeling.GovernanceQualityRerunPort.QualityRunRef;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateApplicationService;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService;
+import com.yuzhi.dts.platform.service.modeling.OdsPreparationService;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.BlockerView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CommandResult;
@@ -98,6 +101,48 @@ class ModelReleaseCandidateResourceTest {
 
     @MockBean
     private com.yuzhi.dts.platform.service.audit.AuditService auditService;
+
+    @MockBean
+    private ModelReleaseProgressService progress;
+
+    @MockBean
+    private ModelStructureBuildService structures;
+
+    @Test
+    void bothStructureRoutesPassTheReviewedVersionsAndChoicesToTheCommand() throws Exception {
+        UUID model = UUID.randomUUID(), ods = UUID.randomUUID(), skipped = UUID.randomUUID();
+        String body = """
+            {"environment":"dev","modelSpecIds":["%1$s","%2$s","%3$s"],
+             "expectedVersions":[{"modelSpecId":"%1$s","revision":5,"implementationRevision":3}],
+             "reuseTargets":[{"modelSpecId":"%1$s","baseline":"old-table"}],
+             "odsSelections":[{"modelSpecId":"%2$s","baseline":"source-table","decision":"OBSERVE"}],
+             "skippedModelIds":["%3$s"]}
+            """.formatted(model,ods,skipped);
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("editor", "INST"));
+        var structure = new ModelStructureBuildService.StructureBuildResult(null, List.of(), false);
+        when(structures.start(eq("server-tenant"), eq("editor"), eq(PLAN_ID), eq("reviewed"), any())).thenReturn(structure);
+        when(progress.build(eq("server-tenant"), eq("editor"), eq(PLAN_ID), eq("reviewed"), any()))
+            .thenReturn(new ModelReleaseProgressService.BuildResult(false, structure, null));
+        for (String route : List.of("structure-builds", "progress/build")) {
+            mockMvc.perform(post("/api/modeling/plans/{planId}/release-candidates/" + route, PLAN_ID)
+                .header("Idempotency-Key", "reviewed").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        }
+        var direct = org.mockito.ArgumentCaptor.forClass(ModelStructureBuildService.StructureBuildCommand.class);
+        verify(structures).start(eq("server-tenant"), eq("editor"), eq(PLAN_ID), eq("reviewed"), direct.capture());
+        var fromProgress = org.mockito.ArgumentCaptor.forClass(ModelReleaseProgressService.BuildCommand.class);
+        verify(progress).build(eq("server-tenant"), eq("editor"), eq(PLAN_ID), eq("reviewed"), fromProgress.capture());
+        var actual = direct.getValue();
+        assertThat(actual.expectedVersions()).containsExactly(new ModelStructureBuildService.ExpectedVersion(model, 5, 3));
+        assertThat(actual.reuseTargets()).containsExactly(new ModelStructureBuildService.ReuseSelection(model, "old-table"));
+        assertThat(actual.odsSelections()).containsExactly(new OdsPreparationService.Selection(ods, "source-table",
+            OdsPreparationService.TableDecision.OBSERVE));
+        assertThat(actual.skippedModelIds()).containsExactly(skipped);
+        assertThat(fromProgress.getValue().expectedVersions()).isEqualTo(actual.expectedVersions());
+        assertThat(fromProgress.getValue().reuseTargets()).isEqualTo(actual.reuseTargets());
+        assertThat(fromProgress.getValue().odsSelections()).isEqualTo(actual.odsSelections());
+        assertThat(fromProgress.getValue().skippedModelIds()).isEqualTo(actual.skippedModelIds());
+    }
 
     @Test
     void governanceQualityRerunUsesCandidateCasAndReturnsCreatedRuns() throws Exception {

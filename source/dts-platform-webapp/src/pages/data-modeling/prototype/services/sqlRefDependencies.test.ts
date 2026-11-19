@@ -78,6 +78,17 @@ describe("sqlRefDependencies", () => {
 		expect(refs).toEqual(["biz_dwd_patent_register", "biz_dws_patent_monthly"]);
 	});
 
+	it("keeps an explicitly pinned dependency when SQL uses a Jinja assignment", () => {
+		const draft = emptyModelDraft("application", context);
+		const dependsOn = [{ modelSpecId: "orders", revision: 5 }];
+		const result = syncSqlRefDependencies(
+			{ ...draft, dependsOn },
+			[{ path: "models/report.sql", content: "{% set orders = ref('ods_orders') %} select * from {{ orders }}" }],
+			[],
+		);
+		expect(result.dependsOn).toEqual(dependsOn);
+	});
+
 	it("synchronizes dependsOn from SQL ref() names and preserves existing revision pins", () => {
 		const dwd = makeCandidate({
 			id: "20000000-0000-0000-0000-000000000001",

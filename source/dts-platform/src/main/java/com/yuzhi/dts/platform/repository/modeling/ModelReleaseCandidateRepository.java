@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ExpectedVersion;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -541,6 +542,28 @@ public class ModelReleaseCandidateRepository {
             tenantId.trim(),
             planId
         );
+    }
+
+    /** Re-read only the reviewed rows during admission, after physical inspection has finished. */
+    public Map<UUID, ExpectedVersion> structureVersions(
+        String tenant, UUID plan, List<UUID> ids, boolean lockRows
+    ) {
+        if (ids.isEmpty()) return Map.of();
+        Map<UUID, ExpectedVersion> versions = new LinkedHashMap<>();
+        String sql = """
+            select s.id, s.revision, i.implementation_revision
+              from modeling_model_spec s join modeling_model_implementation i on i.model_spec_id=s.id
+               and i.tenant_id=s.tenant_id and i.model_revision=s.revision and i.model_checksum=s.current_checksum
+               and i.status='ACTIVE'
+             where s.tenant_id=? and s.plan_id=? and s.id=any(?::uuid[])
+             order by s.id
+            """ + (lockRows ? " for share of s,i" : "");
+        jdbcTemplate.query(sql, row -> {
+            UUID id = row.getObject("id", UUID.class);
+            versions.put(id, new ExpectedVersion(
+                id, row.getInt("revision"), row.getInt("implementation_revision")));
+        }, tenant, plan, (Object)ids.toArray(UUID[]::new));
+        return versions;
     }
 
     /** Filter before limiting: unrelated candidates must not hide a model's own history. */

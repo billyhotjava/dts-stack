@@ -2309,25 +2309,19 @@ public class DbtImplementationDraftService {
             || spec.modelType() == com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType.SUMMARY
             || spec.modelType() == com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType.APPLICATION;
         if (acceptsUpstream && !userSqlFiles.isEmpty() && modelSpecs != null) {
-            Map<UUID, Integer> existingPins = new LinkedHashMap<>();
-            if (spec.dependsOn() != null) {
-                for (var ref : spec.dependsOn()) {
-                    if (ref != null && ref.modelSpecId() != null) existingPins.put(ref.modelSpecId(), ref.revision());
-                }
-            }
             java.util.Set<UUID> dimensionIds = new java.util.LinkedHashSet<>();
             if (spec.dimensionRefs() != null) {
                 for (var ref : spec.dimensionRefs()) {
                     if (ref != null && ref.modelSpecId() != null) dimensionIds.add(ref.modelSpecId());
                 }
             }
-            List<com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef> resolvedRefs = new java.util.ArrayList<>();
+            List<com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef> resolvedRefs = new java.util.ArrayList<>(spec.dependsOn() == null ? List.of() : spec.dependsOn());
             if (!externalRefs.isEmpty()) {
                 List<ModelSpecView> candidates = draft.planId() == null
                     ? List.of()
                     : modelSpecs.list(tenantId, draft.planId(), null, null, null);
                 java.util.Set<UUID> added = new java.util.LinkedHashSet<>();
-                int unmatched = 0;
+                for (var ref : resolvedRefs) added.add(ref.modelSpecId());
                 for (String refName : externalRefs) {
                     ModelSpecView matched = null;
                     for (ModelSpecView candidate : candidates) {
@@ -2352,17 +2346,8 @@ public class DbtImplementationDraftService {
                         if (added.add(matched.id())) {
                             resolvedRefs.add(new com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef(
                                 matched.id(),
-                                existingPins.getOrDefault(matched.id(), matched.revision())
+                                matched.revision()
                             ));
-                        }
-                    } else {
-                        unmatched++;
-                    }
-                }
-                if (unmatched > 0 && spec.dependsOn() != null) {
-                    for (var existing : spec.dependsOn()) {
-                        if (existing != null && existing.modelSpecId() != null && added.add(existing.modelSpecId())) {
-                            resolvedRefs.add(existing);
                         }
                     }
                 }

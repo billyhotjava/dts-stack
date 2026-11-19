@@ -91,6 +91,10 @@ class ModelModuleFactsPostgresTest {
         assertThat(facts.currentRuns("t","test","warehouse",refs)).isEmpty();
         jdbc.update("update modeling_model_implementation set current_implementation_checksum=?","f".repeat(64));
         assertThat(facts.currentRuns("t","prod","warehouse",refs)).isEmpty();
+        var online = new ModelProgressObservationRepository.Deployment(2,modelHash,4,implementationHash);
+        var draft = new ModelRef(model,3,"new-draft");
+        assertThat(facts.currentRuns("t","prod","warehouse",List.of(draft),Map.of(model,online))
+            .get(model).lastCommitted().pipelineRunId()).isEqualTo(pipeline);
     }
 
     @Test void aHistoricalOwnershipConfirmationDoesNotCreateAnotherRunAndDoesNotFollowANewObservation() throws Exception {

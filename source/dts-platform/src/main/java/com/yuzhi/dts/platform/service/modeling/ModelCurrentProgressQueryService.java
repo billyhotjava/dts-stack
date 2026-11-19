@@ -50,7 +50,7 @@ public class ModelCurrentProgressQueryService {
         // The owning endpoint has already authorized these roots. Upstreams below use the existing filtered graph reader.
         try {
             return read(tenantId, environment, requests);
-        } catch (DataAccessException | org.springframework.web.client.RestClientException unavailable) {
+        } catch (DataAccessException unavailable) {
             LOG.warn("event=model_current_progress_read_failed count={} failureType={}",
                 requests.size(), unavailable.getClass().getSimpleName(), unavailable);
             Map<UUID, ModelCurrentProgress> failures = new LinkedHashMap<>();
@@ -88,21 +88,32 @@ public class ModelCurrentProgressQueryService {
             sourcesByPlan.put(root.planId(), sources);
             sources.stream().map(ModelSpecView::id).forEach(odsIds::add);
         }
-        if (odsIds.size() > ModelProgressObservationRepository.MAX_MODELS) {
-            Map<UUID, ModelCurrentProgress> failures = new LinkedHashMap<>();
-            for (Request request : requests) failures.put(request.modelSpecId(), ModelCurrentProgressResolver.readFailed());
-            return Map.copyOf(failures);
-        }
         Map<String, Map<UUID, ModelOdsIngestionObservation>> byEnvironment = new LinkedHashMap<>();
+        Set<String> unavailableEnvironments = new LinkedHashSet<>();
+        Map<String, Map<UUID, ModelProgressObservationRepository.Deployment>> deployments = new LinkedHashMap<>();
+        Map<String, Map<UUID, com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns>> runsByEnvironment = new LinkedHashMap<>();
         for (Request request : requests) {
             String env = environment(request, environment);
-            if (!byEnvironment.containsKey(env))
-                byEnvironment.put(env, observations.observations(tenantId, env, List.copyOf(odsIds)));
+            if (byEnvironment.containsKey(env)) continue;
+            Map<UUID, ModelOdsIngestionObservation> facts = Map.of();
+            if (odsIds.size() > ModelProgressObservationRepository.MAX_MODELS) {
+                unavailableEnvironments.add(env);
+            } else if (!odsIds.isEmpty()) {
+                try {
+                    facts = observations.observations(tenantId, env, List.copyOf(odsIds));
+                } catch (org.springframework.web.client.RestClientException unavailable) {
+                    LOG.warn("event=model_ingestion_observations_unavailable environment={} odsCount={}", env, odsIds.size(), unavailable);
+                    unavailableEnvironments.add(env);
+                }
+            }
+            byEnvironment.put(env, facts);
+            String target = properties.getExecutionTargetKey();
+            var active = observations.deployments(tenantId, env, target, List.copyOf(roots.keySet()));
+            deployments.put(env, active);
+            runsByEnvironment.put(env, moduleFacts.currentRuns(tenantId, env, target,
+                roots.values().stream().filter(root -> !root.ods())
+                    .map(root -> new ModelModuleFactsContract.ModelRef(root.id(), root.revision(), root.checksum())).toList(), active));
         }
-        Map<String, Map<UUID, com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns>> runsByEnvironment = new LinkedHashMap<>();
-        for (String env : byEnvironment.keySet()) runsByEnvironment.put(env, moduleFacts.currentRuns(tenantId, env,
-            properties.getExecutionTargetKey(), roots.values().stream().filter(root -> !root.ods())
-                .map(root -> new ModelModuleFactsContract.ModelRef(root.id(), root.revision(), root.checksum())).toList()));
         Map<UUID, ModelCurrentProgress> result = new LinkedHashMap<>();
         for (Request request : requests) {
             Root root = roots.get(request.modelSpecId());
@@ -116,6 +127,7 @@ public class ModelCurrentProgressQueryService {
             List<ModelOdsIngestionObservation> required = new ArrayList<>();
             boolean unreadable = false;
             if (root.ods()) {
+                unreadable = unavailableEnvironments.contains(environment(request, environment));
                 var own = sourceFacts.get(root.id());
                 if (own != null) required.add(own);
             } else if (!request.waitingFor().isEmpty()) {
@@ -131,8 +143,21 @@ public class ModelCurrentProgressQueryService {
                     else required.add(fact);
                 }
             }
-            result.put(root.id(), ModelCurrentProgressResolver.model(
-                request.structure(), runState(runsByEnvironment.get(environment(request, environment)).get(root.id())), root.ods(), required, unreadable));
+            String env = environment(request, environment);
+            var deployed = deployments.get(env).get(root.id());
+            String structure = deployed != null && (deployed.revision() != root.revision() || "NONE".equals(request.structure()))
+                ? "READY" : request.structure();
+            var state = ModelCurrentProgressResolver.model(structure, runState(runsByEnvironment.get(env).get(root.id())),
+                root.ods(), required, unreadable);
+            if (unavailableEnvironments.contains(env) && "MODEL_PROGRESS_READ_FAILED".equals(state.reasonCode())) {
+                state = new ModelCurrentProgress(state.state(), "MODEL_ODS_SOURCE_UNAVAILABLE", "接入状态暂不可读",
+                    null, null, List.of(), null);
+            }
+            if (deployed != null && deployed.revision() != root.revision()) {
+                state = new ModelCurrentProgress(state.state(), state.reasonCode(), state.message() + " · 当前设计 r"
+                    + root.revision() + "，线上 r" + deployed.revision(), state.taskId(), state.executionId(), state.upstreams(), state.observedAt());
+            }
+            result.put(root.id(), state);
         }
         return Map.copyOf(result);
     }
