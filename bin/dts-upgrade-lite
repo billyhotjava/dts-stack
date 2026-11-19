@@ -966,6 +966,23 @@ run_apply() {
   [[ "${YES}" -eq 1 ]] || die "apply requires --yes"
   snapshot_target_identity
   print_target_banner "apply"
+  if [[ "${DTS_UPGRADE_DISC:-0}" == 1 ]]; then
+    local previous_umask
+    previous_umask=$(umask)
+    umask 077
+    [[ "$SKIP_DB_BACKUP" == 0 ]] || die "Disc upgrade requires a PostgreSQL backup"
+    [[ -s "$EXTRA_DIR/checksums.txt" && -s "$EXTRA_DIR/release-manifest.json" ]] &&
+      grep -Eq '"imagesIncluded"[[:space:]]*:[[:space:]]*true' "$EXTRA_DIR/release-manifest.json" ||
+      die "Disc image delivery is incomplete"
+    BACKUP_DIR="${BACKUP_DIR:-/data/dtsbackup/stack/$(date +%Y%m%d)/${UPGRADE_TS}}"
+    case "$(readlink -m "$BACKUP_DIR")/" in
+      "$(readlink -f "$TARGET_DIR")/"*|"$(readlink -f "$SOURCE_ROOT")/"*) die "Disc backup must be outside the deployment and release directories" ;;
+    esac
+    mkdir -p "$(dirname "$BACKUP_DIR")"
+    mkdir "$BACKUP_DIR" || die "Backup batch must be new: $BACKUP_DIR"
+    REPORT_DIR="${REPORT_DIR:-$BACKUP_DIR/report}"
+    umask "$previous_umask"
+  fi
   init_report "${TARGET_DIR}" "apply"
   verify_checksums
   dts_preflight_runtime_paths "${SOURCE_ROOT}" "${TARGET_DIR}" || die "runtime path preflight failed"
@@ -985,9 +1002,20 @@ run_apply() {
   write_runtime_file_plan
   write_lock
   trap apply_failure_trap EXIT INT TERM
-  load_images
-  stop_stack
-  backup_postgres_data
+  if [[ "${DTS_UPGRADE_DISC:-0}" == 1 ]]; then
+    source "${SCRIPT_DIR}/lib/dts-disc-backup.sh"
+    disc_backup_images
+    stop_stack
+    backup_postgres_data
+    [[ -s "$BACKUP_DIR/services/dts-pg/data/pgdata/PG_VERSION" ]] || die "PG backup incomplete"
+    diff -qr "$TARGET_DIR/services/dts-pg/data" "$BACKUP_DIR/services/dts-pg/data" >/dev/null || die "PG backup differs"
+    touch "$BACKUP_DIR/rollback/ready"
+    load_images
+  else
+    load_images
+    stop_stack
+    backup_postgres_data
+  fi
   write_updated_env
   migrate_product_sharing_compose apply
   sync_config_tree
@@ -1061,7 +1089,18 @@ run_rollback() {
   print_target_banner "rollback"
   init_report "${TARGET_DIR}" "rollback"
   detect_mode
-  stop_stack
+  if [[ "${DTS_UPGRADE_DISC:-0}" == 1 || -d "$BACKUP_DIR/rollback" ]]; then
+    [[ -f "$BACKUP_DIR/rollback/ready" ]] || die "Incomplete disc backup"
+    (cd "$BACKUP_DIR/rollback" && sha256sum -c SHA256SUMS >/dev/null) || die "Invalid rollback archive"
+    if [[ "$RESTORE_DB" == 1 ]]; then
+      [[ -s "$BACKUP_DIR/services/dts-pg/data/pgdata/PG_VERSION" ]] || die "Missing PostgreSQL backup"
+    fi
+    source "${SCRIPT_DIR}/lib/dts-disc-backup.sh"
+    stop_stack
+    disc_restore_images
+  else
+    stop_stack
+  fi
   restore_files
   remove_added_files
   restore_data_dirs
