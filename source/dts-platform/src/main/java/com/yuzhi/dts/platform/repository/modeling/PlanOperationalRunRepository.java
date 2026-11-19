@@ -261,13 +261,20 @@ public class PlanOperationalRunRepository {
 
     public String deploymentBundleChecksum(UUID groupId) {
         var checksums = jdbcTemplate.query("""
-            select binding.dependency_bundle_checksum
+            select coalesce(
+                     case when binding.desired_scope_checksum=dispatch.scope_checksum
+                          then binding.dependency_bundle_checksum end,
+                     sa.dependency_bundle_checksum
+                   ) as dependency_bundle_checksum
               from modeling_operational_run_dispatch dispatch
               join modeling_plan_execution_binding binding
                 on binding.id=dispatch.binding_id and binding.tenant_id=dispatch.tenant_id
-               and binding.desired_scope_checksum=dispatch.scope_checksum
                and binding.execution_target_key=dispatch.execution_target_key
+              left join modeling_execution_binding_scope_archive sa
+                on sa.tenant_id=dispatch.tenant_id and sa.binding_id=dispatch.binding_id
+               and sa.scope_checksum=dispatch.scope_checksum
              where dispatch.id=?
+               and (binding.desired_scope_checksum=dispatch.scope_checksum or sa.id is not null)
             """, (row,n) -> row.getString("dependency_bundle_checksum"), groupId);
         if (checksums.size()!=1 || checksums.getFirst()==null
             || !checksums.getFirst().matches("^[0-9a-f]{64}$")) {
@@ -297,7 +304,10 @@ public class PlanOperationalRunRepository {
               join modeling_plan_execution_binding b
                 on b.id = d.binding_id
                and b.tenant_id = d.tenant_id
-               and b.desired_scope_checksum = d.scope_checksum
+               and (b.desired_scope_checksum = d.scope_checksum
+                    or exists(select 1 from modeling_execution_binding_scope_archive sa
+                        where sa.tenant_id = d.tenant_id and sa.binding_id = d.binding_id
+                          and sa.scope_checksum = d.scope_checksum))
                and b.execution_target_key = d.execution_target_key
               join modeling_pipeline_run pr
                 on pr.tenant_id = d.tenant_id
@@ -305,8 +315,9 @@ public class PlanOperationalRunRepository {
                and pr.run_purpose = 'OPERATIONAL_RUN'
                and pr.execution_binding_id=d.binding_id and pr.binding_version=d.binding_version
                and pr.plan_id=b.plan_id and pr.environment=b.environment and pr.target=d.target_name
-              join modeling_execution_binding_entry_snapshot e
-                on e.tenant_id=pr.tenant_id and e.binding_id=d.binding_id and e.model_spec_id=pr.model_spec_id
+              join modeling_execution_binding_dispatch_entry_snapshot e
+                on e.tenant_id=pr.tenant_id and e.binding_id=d.binding_id
+               and e.scope_checksum=d.scope_checksum and e.model_spec_id=pr.model_spec_id
                and e.model_revision=pr.model_revision and e.model_checksum=pr.model_checksum
                and e.implementation_revision=pr.implementation_revision and e.implementation_checksum=pr.implementation_checksum
                and e.plan_id=pr.plan_id and e.environment=pr.environment and e.execution_target_key=d.execution_target_key
@@ -817,10 +828,14 @@ public class PlanOperationalRunRepository {
               join modeling_plan_execution_binding b
                 on b.tenant_id = d.tenant_id
                and b.id = d.binding_id
-               and b.desired_scope_checksum = d.scope_checksum
+               and (b.desired_scope_checksum = d.scope_checksum
+                    or exists(select 1 from modeling_execution_binding_scope_archive sa
+                        where sa.tenant_id = d.tenant_id and sa.binding_id = d.binding_id
+                          and sa.scope_checksum = d.scope_checksum))
                and b.execution_target_key = d.execution_target_key
-              join modeling_execution_binding_entry_snapshot e
-                on e.tenant_id=pr.tenant_id and e.binding_id=d.binding_id and e.model_spec_id=pr.model_spec_id
+              join modeling_execution_binding_dispatch_entry_snapshot e
+                on e.tenant_id=pr.tenant_id and e.binding_id=d.binding_id
+               and e.scope_checksum=d.scope_checksum and e.model_spec_id=pr.model_spec_id
                and e.model_revision=pr.model_revision and e.model_checksum=pr.model_checksum
                and e.implementation_revision=pr.implementation_revision and e.implementation_checksum=pr.implementation_checksum
                and e.plan_id=pr.plan_id and e.environment=pr.environment and e.execution_target_key=d.execution_target_key

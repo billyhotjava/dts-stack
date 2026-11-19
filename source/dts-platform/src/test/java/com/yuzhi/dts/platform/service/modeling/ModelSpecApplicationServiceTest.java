@@ -2879,6 +2879,49 @@ class ModelSpecApplicationServiceTest {
         assertThat(replacement.layer()).isEqualTo(Layer.DWS);
         assertThat(replacement.warehouseLayerCode()).isEqualTo("DWS");
     }
+
+    @Test
+    void updatesPublishedModelDirectlyIntoDraftRevisionAndSyncsCommentsWhenOnlyDescriptionsChange() {
+        CreateModelSpecCommand base = command("published-direct-edit", "progress_kpi");
+        ModelSpecView created = codec.toCreatedView(MODEL_ID, base, NOW);
+        ModelSpecView published = codec.toLifecycleView(created, ModelStatus.PUBLISHED, 1, NOW);
+        StoredModelSpec publishedStored = stored(published, null, null);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(publishedStored));
+        when(compatibilityReader.read(publishedStored)).thenReturn(published);
+        when(repository.compareAndSetPublishedToDraftV2(
+            eq(TENANT), eq(ACTOR), eq(1), eq(published.checksum()), any(), anyString()
+        )).thenReturn(1);
+
+        ModelColumnCommentSynchronizer commentSynchronizer = mock(ModelColumnCommentSynchronizer.class);
+        service.useColumnComments(commentSynchronizer);
+
+        UpdateModelSpecCommand descriptionOnlyEdit = new UpdateModelSpecCommand(
+            base.planId(), base.domainId(), base.modelType(), base.layer(), base.name(),
+            "仅更新业务口径说明",
+            base.implementationMode(), base.materialization(), base.businessActivityRef(),
+            base.consumptionScenario(), base.grain(), base.factShape(), base.timeSemantics(),
+            List.of(new ModelField("customer_id", "客户主键编号", "varchar", false, null, FieldRole.KEY, null, null, false, null)),
+            base.sourceRefs(), base.dependsOn(), base.dimensionRefs(), base.metricRefs(),
+            base.standardBindings(), base.generationStrategy()
+        );
+
+        ModelSpecView updated = service.update(
+            TENANT,
+            ACTOR,
+            MODEL_ID,
+            new ExpectedVersion(MODEL_ID, 1, published.checksum()),
+            descriptionOnlyEdit
+        );
+
+        assertThat(updated.status()).isEqualTo(ModelStatus.DRAFT);
+        assertThat(updated.revision()).isEqualTo(2);
+        assertThat(updated.description()).isEqualTo("仅更新业务口径说明");
+        verify(repository).compareAndSetPublishedToDraftV2(
+            eq(TENANT), eq(ACTOR), eq(1), eq(published.checksum()), any(), anyString()
+        );
+        verify(repository).insertV2Revision(eq(TENANT), eq(ACTOR), eq(updated), anyString());
+        verify(commentSynchronizer).syncIfDescriptionsChanged(TENANT, published, updated);
+    }
     private static WarehouseLayerApplicationService warehouseLayers() {
         WarehouseLayerApplicationService layers = org.mockito.Mockito.mock(WarehouseLayerApplicationService.class);
         org.mockito.Mockito.lenient().when(layers.resolveSelection(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))

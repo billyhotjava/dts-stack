@@ -126,6 +126,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 || isPost(method, path, "/api/internal/modeling/model-specs/existence")
                 || ("DELETE".equals(method) && path.matches("/api/catalog/lineage/ingestion-tasks/[1-9][0-9]*/receipt"))
                 || isPost(method, path, "/api/internal/modeling/ingestion-targets/validate")
+                || isPost(method, path, "/api/internal/modeling/ingestion-targets/resolve-current")
                 || isPost(method, path, "/api/internal/modeling/ingestion-targets/structure-policy")
                 || isPost(method, path, "/api/internal/rollback-invalidation/completions")
                 || isPost(method, path, "/api/governance/quality/pre-check")

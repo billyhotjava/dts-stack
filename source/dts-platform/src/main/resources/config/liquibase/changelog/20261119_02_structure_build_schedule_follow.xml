@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <changeSet id="20261119_02_structure_build_schedule_follow" author="platform" dbms="postgresql">
+  <comment>Allow schedule bindings to reference STRUCTURE_BUILD verified candidates directly, preserve in-flight dispatch scopes on auto-follow, and audit schedule version switches.</comment>
+  <addColumn tableName="modeling_plan_execution_binding_entry">
+   <column name="structure_candidate_id" type="${uuidType}"/>
+  </addColumn>
+  <addForeignKeyConstraint baseTableName="modeling_plan_execution_binding_entry"
+   baseColumnNames="structure_candidate_id" constraintName="fk_model_execution_entry_structure_candidate"
+   referencedTableName="modeling_model_release_candidate" referencedColumnNames="id" onDelete="RESTRICT"/>
+  <sql><![CDATA[
+   ALTER TABLE modeling_plan_execution_binding_entry DROP CONSTRAINT ck_model_execution_entry_origin;
+   ALTER TABLE modeling_plan_execution_binding_entry ADD CONSTRAINT ck_model_execution_entry_origin CHECK (
+    (published_release_id IS NOT NULL AND definition_publication_id IS NULL AND structure_candidate_id IS NULL
+     AND model_checksum IS NULL AND implementation_id IS NULL AND implementation_revision IS NULL AND implementation_checksum IS NULL)
+    OR (published_release_id IS NULL AND definition_publication_id IS NOT NULL AND structure_candidate_id IS NULL
+     AND model_checksum IS NOT NULL AND model_checksum ~ '^[0-9a-f]{64}$'
+     AND implementation_id IS NOT NULL AND implementation_revision IS NOT NULL AND implementation_revision > 0
+     AND implementation_checksum IS NOT NULL AND implementation_checksum ~ '^[0-9a-f]{64}$')
+    OR (published_release_id IS NULL AND definition_publication_id IS NULL AND structure_candidate_id IS NOT NULL
+     AND model_checksum IS NOT NULL AND model_checksum ~ '^[0-9a-f]{64}$'
+     AND implementation_id IS NOT NULL AND implementation_revision IS NOT NULL AND implementation_revision > 0
+     AND implementation_checksum IS NOT NULL AND implementation_checksum ~ '^[0-9a-f]{64}$')
+   );
+   CREATE INDEX idx_model_execution_entry_structure_candidate
+    ON modeling_plan_execution_binding_entry(structure_candidate_id)
+    WHERE structure_candidate_id IS NOT NULL;
+
+   -- Backfill existing DEFINITION_PUBLICATION entries to point to their verified build candidate when present.
+   UPDATE modeling_plan_execution_binding_entry e
+      SET structure_candidate_id = matched.candidate_id,
+          definition_publication_id = NULL
+     FROM (
+       SELECT DISTINCT ON (be.id) be.id AS entry_id, c.id AS candidate_id
+         FROM modeling_plan_execution_binding_entry be
+         JOIN modeling_plan_execution_binding b ON b.id = be.binding_id AND b.tenant_id = be.tenant_id
+         JOIN modeling_model_release_candidate c
+           ON c.tenant_id = be.tenant_id AND c.plan_id = b.plan_id
+          AND c.environment = b.environment AND c.execution_target_key = b.execution_target_key
+         JOIN modeling_model_release_candidate_entry ce
+           ON ce.tenant_id = c.tenant_id AND ce.candidate_id = c.id
+          AND ce.model_spec_id = be.model_spec_id AND ce.revision = be.model_revision
+          AND ce.checksum = be.model_checksum AND ce.implementation_revision = be.implementation_revision
+          AND ce.implementation_checksum = be.implementation_checksum
+          AND ce.target_identifier = be.target_identifier
+        WHERE be.definition_publication_id IS NOT NULL
+          AND c.status NOT IN ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
+        ORDER BY be.id, c.last_modified_date DESC, c.id DESC
+     ) matched
+    WHERE e.id = matched.entry_id;
+
+   CREATE OR REPLACE VIEW modeling_execution_binding_entry_snapshot AS
+   select e.id as entry_id,e.tenant_id,b.plan_id,b.environment,b.execution_target_key,
+    e.binding_id,e.model_spec_id,e.model_revision,publication.model_checksum as model_checksum,
+    implementation.id as implementation_id,revision.revision as implementation_revision,
+    revision.content_checksum as implementation_checksum,revision.ownership,revision.materialization,
+    revision.input_mode,revision.inputs_json,revision.field_mappings_json,revision.settings_json,
+    definition.snapshot_json -> 'sourceRefs' as source_refs_json,split_part(e.dbt_unique_id,'.',2) as project_key,
+    e.dbt_unique_id,e.target_identifier,e.artifact_checksum,e.dependency_snapshot_checksum,
+    e.published_release_id as publication_id,'LEGACY_RELEASE'::varchar as publication_kind
+   from modeling_plan_execution_binding_entry e
+   join modeling_plan_execution_binding b on b.id=e.binding_id and b.tenant_id=e.tenant_id
+   join modeling_model_lifecycle_event publication on publication.id=e.published_release_id
+    and publication.tenant_id=e.tenant_id and publication.plan_id=b.plan_id
+    and publication.model_spec_id=e.model_spec_id and publication.model_revision=e.model_revision
+    and publication.event_type='RELEASE' and publication.status in ('PUBLISHED','ROLLED_BACK')
+    and publication.details_json ->> 'environment'=b.environment
+    and publication.details_json ->> 'executionTargetKey'=b.execution_target_key
+    and publication.details_json ->> 'dbtUniqueId'=e.dbt_unique_id
+    and publication.details_json ->> 'targetIdentifier'=e.target_identifier
+    and publication.details_json ->> 'artifactChecksum'=e.artifact_checksum
+    and publication.details_json ->> 'dependencySnapshotChecksum'=e.dependency_snapshot_checksum
+   join modeling_model_implementation implementation on implementation.tenant_id=e.tenant_id
+    and implementation.model_spec_id=e.model_spec_id and implementation.plan_id=b.plan_id
+   join modeling_model_implementation_revision revision on revision.tenant_id=e.tenant_id
+    and revision.implementation_id=implementation.id and revision.revision::text=publication.details_json ->> 'implementationRevision'
+    and revision.content_checksum=publication.details_json ->> 'implementationChecksum'
+   join modeling_model_spec_revision definition on definition.tenant_id=e.tenant_id
+    and definition.model_spec_id=e.model_spec_id and definition.revision=e.model_revision
+    and definition.content_checksum=publication.model_checksum and definition.contract_version=2
+   where e.definition_publication_id is null and e.structure_candidate_id is null
+    and exists(select 1 from modeling_dbt_artifact artifact
+     where artifact.model_spec_id=e.model_spec_id and artifact.plan_id=b.plan_id
+      and artifact.revision=e.model_revision and artifact.model_checksum=publication.model_checksum
+      and artifact.implementation_revision=revision.revision and artifact.ownership=revision.ownership
+      and artifact.dbt_unique_id=e.dbt_unique_id and artifact.artifact_type='SQL' and artifact.status='COMPILED')
+   UNION ALL
+   select e.id as entry_id,e.tenant_id,b.plan_id,b.environment,b.execution_target_key,
+    e.binding_id,e.model_spec_id,e.model_revision,e.model_checksum as model_checksum,
+    implementation.id as implementation_id,revision.revision as implementation_revision,
+    revision.content_checksum as implementation_checksum,revision.ownership,revision.materialization,
+    revision.input_mode,revision.inputs_json,revision.field_mappings_json,revision.settings_json,
+    definition.snapshot_json -> 'sourceRefs' as source_refs_json,split_part(e.dbt_unique_id,'.',2) as project_key,
+    e.dbt_unique_id,e.target_identifier,e.artifact_checksum,e.dependency_snapshot_checksum,
+    e.definition_publication_id as publication_id,'DEFINITION_PUBLICATION'::varchar as publication_kind
+   from modeling_plan_execution_binding_entry e
+   join modeling_plan_execution_binding b on b.id=e.binding_id and b.tenant_id=e.tenant_id
+   join modeling_model_definition_event publication on publication.id=e.definition_publication_id
+    and publication.tenant_id=e.tenant_id and publication.model_spec_id=e.model_spec_id
+    and publication.model_revision=e.model_revision and publication.model_checksum=e.model_checksum
+    and publication.action='PUBLISH'
+   join modeling_model_implementation implementation on implementation.tenant_id=e.tenant_id
+    and implementation.model_spec_id=e.model_spec_id and implementation.plan_id=b.plan_id and implementation.id=e.implementation_id
+   join modeling_model_implementation_revision revision on revision.tenant_id=e.tenant_id
+    and revision.implementation_id=implementation.id and revision.revision=e.implementation_revision and revision.content_checksum=e.implementation_checksum
+    and btrim(revision.settings_json ->> 'targetPhysicalName')=e.target_identifier
+   join modeling_model_spec_revision definition on definition.tenant_id=e.tenant_id
+    and definition.model_spec_id=e.model_spec_id and definition.revision=e.model_revision
+    and definition.content_checksum=e.model_checksum and definition.contract_version=2
+   where e.published_release_id is null and e.structure_candidate_id is null
+    and exists(select 1 from modeling_dbt_artifact artifact
+     where artifact.model_spec_id=e.model_spec_id and artifact.plan_id=b.plan_id
+      and artifact.revision=e.model_revision and artifact.model_checksum=e.model_checksum
+      and artifact.implementation_revision=revision.revision and artifact.ownership=revision.ownership
+      and artifact.dbt_unique_id=e.dbt_unique_id and artifact.artifact_type='SQL' and artifact.status='COMPILED')
+   UNION ALL
+   select e.id as entry_id,e.tenant_id,b.plan_id,b.environment,b.execution_target_key,
+    e.binding_id,e.model_spec_id,e.model_revision,e.model_checksum as model_checksum,
+    implementation.id as implementation_id,revision.revision as implementation_revision,
+    revision.content_checksum as implementation_checksum,revision.ownership,revision.materialization,
+    revision.input_mode,revision.inputs_json,revision.field_mappings_json,revision.settings_json,
+    definition.snapshot_json -> 'sourceRefs' as source_refs_json,split_part(e.dbt_unique_id,'.',2) as project_key,
+    e.dbt_unique_id,e.target_identifier,e.artifact_checksum,e.dependency_snapshot_checksum,
+    e.structure_candidate_id as publication_id,'STRUCTURE_BUILD'::varchar as publication_kind
+   from modeling_plan_execution_binding_entry e
+   join modeling_plan_execution_binding b on b.id=e.binding_id and b.tenant_id=e.tenant_id
+   join modeling_model_release_candidate candidate on candidate.id=e.structure_candidate_id
+    and candidate.tenant_id=e.tenant_id and candidate.plan_id=b.plan_id
+    and candidate.environment=b.environment and candidate.execution_target_key=b.execution_target_key
+   join modeling_model_release_candidate_entry ce on ce.tenant_id=candidate.tenant_id
+    and ce.candidate_id=candidate.id and ce.model_spec_id=e.model_spec_id
+    and ce.revision=e.model_revision and ce.checksum=e.model_checksum
+    and ce.implementation_revision=e.implementation_revision
+    and ce.implementation_checksum=e.implementation_checksum
+    and ce.target_identifier=e.target_identifier
+   join modeling_model_implementation implementation on implementation.tenant_id=e.tenant_id
+    and implementation.model_spec_id=e.model_spec_id and implementation.plan_id=b.plan_id and implementation.id=e.implementation_id
+   join modeling_model_implementation_revision revision on revision.tenant_id=e.tenant_id
+    and revision.implementation_id=implementation.id and revision.revision=e.implementation_revision
+    and revision.content_checksum=e.implementation_checksum
+   join modeling_model_spec_revision definition on definition.tenant_id=e.tenant_id
+    and definition.model_spec_id=e.model_spec_id and definition.revision=e.model_revision
+    and definition.content_checksum=e.model_checksum and definition.contract_version=2
+   where e.published_release_id is null and e.definition_publication_id is null
+    and exists(select 1 from modeling_dbt_artifact artifact
+     where artifact.model_spec_id=e.model_spec_id and artifact.plan_id=b.plan_id
+      and artifact.revision=e.model_revision and artifact.model_checksum=e.model_checksum
+      and artifact.implementation_revision=revision.revision and artifact.ownership=revision.ownership
+      and artifact.dbt_unique_id=e.dbt_unique_id and artifact.artifact_type='SQL' and artifact.status='COMPILED');
+
+   CREATE TABLE modeling_execution_binding_scope_archive (
+    id uuid PRIMARY KEY,
+    tenant_id varchar(64) NOT NULL,
+    binding_id uuid NOT NULL REFERENCES modeling_plan_execution_binding(id) ON DELETE CASCADE,
+    scope_checksum varchar(64) NOT NULL CHECK (scope_checksum ~ '^[0-9a-f]{64}$'),
+    dependency_bundle_checksum varchar(64) NOT NULL CHECK (dependency_bundle_checksum ~ '^[0-9a-f]{64}$'),
+    binding_version int NOT NULL,
+    archived_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_model_exec_binding_scope_archive UNIQUE (tenant_id, binding_id, scope_checksum)
+   );
+
+   CREATE TABLE modeling_execution_binding_entry_archive (
+    id uuid PRIMARY KEY,
+    tenant_id varchar(64) NOT NULL,
+    binding_id uuid NOT NULL REFERENCES modeling_plan_execution_binding(id) ON DELETE CASCADE,
+    scope_checksum varchar(64) NOT NULL CHECK (scope_checksum ~ '^[0-9a-f]{64}$'),
+    plan_id uuid NOT NULL,
+    environment varchar(64) NOT NULL,
+    execution_target_key varchar(128) NOT NULL,
+    model_spec_id uuid NOT NULL,
+    model_revision int NOT NULL,
+    model_checksum varchar(64) NOT NULL,
+    implementation_id uuid NOT NULL,
+    implementation_revision int NOT NULL,
+    implementation_checksum varchar(64) NOT NULL,
+    ownership varchar(32) NOT NULL,
+    materialization varchar(64) NOT NULL,
+    input_mode varchar(32) NOT NULL,
+    inputs_json jsonb NOT NULL,
+    field_mappings_json jsonb NOT NULL,
+    settings_json jsonb NOT NULL,
+    source_refs_json jsonb,
+    project_key varchar(128) NOT NULL,
+    dbt_unique_id varchar(255) NOT NULL,
+    target_identifier varchar(128) NOT NULL,
+    artifact_checksum varchar(64) NOT NULL,
+    dependency_snapshot_checksum varchar(64) NOT NULL,
+    publication_id uuid NOT NULL,
+    publication_kind varchar(32) NOT NULL,
+    CONSTRAINT uq_model_exec_binding_entry_archive UNIQUE (tenant_id, binding_id, scope_checksum, model_spec_id)
+   );
+
+   CREATE VIEW modeling_execution_binding_dispatch_entry_snapshot AS
+   SELECT b.desired_scope_checksum AS scope_checksum, s.*
+     FROM modeling_execution_binding_entry_snapshot s
+     JOIN modeling_plan_execution_binding b ON b.id = s.binding_id AND b.tenant_id = s.tenant_id
+   UNION ALL
+   SELECT a.scope_checksum,
+          a.id AS entry_id, a.tenant_id, a.plan_id, a.environment, a.execution_target_key,
+          a.binding_id, a.model_spec_id, a.model_revision, a.model_checksum,
+          a.implementation_id, a.implementation_revision, a.implementation_checksum,
+          a.ownership, a.materialization, a.input_mode, a.inputs_json, a.field_mappings_json,
+          a.settings_json, a.source_refs_json, a.project_key, a.dbt_unique_id, a.target_identifier,
+          a.artifact_checksum, a.dependency_snapshot_checksum, a.publication_id, a.publication_kind
+     FROM modeling_execution_binding_entry_archive a
+     JOIN modeling_plan_execution_binding b ON b.id = a.binding_id AND b.tenant_id = a.tenant_id
+    WHERE a.scope_checksum <> b.desired_scope_checksum;
+
+   CREATE TABLE modeling_execution_binding_switch_log (
+    id uuid PRIMARY KEY,
+    tenant_id varchar(64) NOT NULL,
+    binding_id uuid NOT NULL REFERENCES modeling_plan_execution_binding(id) ON DELETE CASCADE,
+    model_spec_id uuid NOT NULL,
+    from_model_revision int NOT NULL,
+    to_model_revision int NOT NULL,
+    from_implementation_revision int NOT NULL,
+    to_implementation_revision int NOT NULL,
+    from_scope_checksum varchar(64) NOT NULL,
+    to_scope_checksum varchar(64) NOT NULL,
+    trigger_candidate_id uuid NOT NULL,
+    switched_by varchar(128) NOT NULL,
+    switched_at timestamptz NOT NULL DEFAULT now()
+   );
+   CREATE INDEX idx_model_exec_binding_switch_log_binding
+    ON modeling_execution_binding_switch_log(tenant_id, binding_id, switched_at DESC);
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

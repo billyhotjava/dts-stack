@@ -82,6 +82,12 @@ public class ModelMaterializationRunArtifactService {
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final TransactionOperations transactions;
+    private ModelScheduleAutoFollowService scheduleAutoFollow;
+
+    @Autowired(required = false)
+    void useScheduleAutoFollow(ModelScheduleAutoFollowService scheduleAutoFollow) {
+        this.scheduleAutoFollow = scheduleAutoFollow;
+    }
 
     @Autowired
     public ModelMaterializationRunArtifactService(
@@ -453,7 +459,8 @@ public class ModelMaterializationRunArtifactService {
                     // Catalog registration is an independent data-module command; it must not roll back a verified model build.
                     // F15 K3: only the handoff is written here, in the same transaction as BUILT, so it cannot be lost.
                     // Structure-only tables hold no data and are never registered for quality or publication.
-                    if (built.candidate().status() == DeliveryStatus.BUILT) {
+                    if (built.candidate().status() == DeliveryStatus.BUILT
+                            || built.candidate().status() == DeliveryStatus.STRUCTURE_READY) {
                         qualityAssets.requestRegistration(built.candidate());
                     }
                     auditRun(
@@ -542,6 +549,14 @@ public class ModelMaterializationRunArtifactService {
                 "MODEL_DBT_RUN_REQUEST_INVALID",
                 "Finalize outcome is invalid"
             );
+        }
+        if (scheduleAutoFollow != null) {
+            try {
+                scheduleAutoFollow.followVerifiedRunGroup(groupId, null, now);
+            } catch (RuntimeException followFailure) {
+                LOG.warn("event=model_schedule_auto_follow_error run_group={} reason={}",
+                    groupId, followFailure.getMessage(), followFailure);
+            }
         }
         if (
             group.scopedBundleChecksum() != null &&

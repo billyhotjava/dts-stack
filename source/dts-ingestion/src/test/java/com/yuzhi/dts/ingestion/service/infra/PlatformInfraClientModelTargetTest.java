@@ -80,4 +80,23 @@ class PlatformInfraClientModelTargetTest {
                 .isNotEqualTo(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET))
             .hasMessageStartingWith("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
     }
+
+    @Test
+    void resolveCurrentModelIngestionTargetReturnsLatestTargetAndTreatsOutageAsRetryable() {
+        String resolveUrl = "http://platform.test/api/internal/modeling/ingestion-targets/resolve-current";
+        server.expect(requestTo(resolveUrl)).andExpect(method(POST)).andRespond(withStatus(HttpStatus.OK)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{\"status\":200,\"data\":{\"modelId\":\"m-1\",\"modelRevision\":2}}"));
+
+        var updated = client.resolveCurrentModelIngestionTarget(target);
+        Assertions.assertThat(updated.path("modelRevision").asInt()).isEqualTo(2);
+        server.verify();
+
+        server.reset();
+        server.expect(requestTo(resolveUrl)).andExpect(method(POST)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThatThrownBy(() -> client.resolveCurrentModelIngestionTarget(target))
+            .isNotInstanceOf(PlatformInfraClient.ModelTargetRejectedException.class)
+            .hasMessageStartingWith("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
+        server.verify();
+    }
 }

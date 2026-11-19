@@ -354,3 +354,30 @@ it("skips a dependent old table without requiring reuse or losing choices after 
 		expectedVersions: expect.arrayContaining([{ ...version, modelSpecId: independent.id, revision: 3 }]),
 	});
 });
+
+it("keeps build status as 构建完成 while displaying historical data confirmation for reused non-empty ODS tables", async () => {
+	const odsModel = { ...model, modelType: "SOURCE" as const, layer: "ODS" as const };
+	api.progress.mockResolvedValueOnce({
+		environment: "dev",
+		summary: "已构建完成",
+		primary: { action: "NONE", label: "构建完成", hint: null, candidateId: null, candidateVersion: null },
+		models: [
+			{
+				modelSpecId: odsModel.id,
+				modelName: odsModel.name,
+				revision: 2,
+				structure: "READY",
+				data: "NONE",
+				waitingFor: [],
+				candidateId: "cand-1",
+				note: null,
+				historyConfirmationRequired: true,
+				current: { state: "READY", label: "构建完成", summary: "构建完成", updatedAt: null },
+			},
+		],
+	});
+	await act(async () => root.render(<ModelPublishDialog models={[odsModel]} canMaintain onClose={() => {}} />));
+	expect(host.textContent).toContain("构建完成");
+	expect(host.textContent).toContain("原表已复用 · 历史数据待确认");
+	expect(host.textContent).toContain("核对历史数据");
+});

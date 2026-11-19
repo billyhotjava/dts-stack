@@ -498,6 +498,42 @@ class ModelStructureBuildServiceTest {
         verifyNoInteractions(commands,starts);
     }
 
+    @Test
+    void verifiesExistingOwnedTableAndReplacesOwnedViewWhenImplementationChecksumChanged() {
+        var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
+        var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
+        properties.setExecutionTargetKey("pg-main");
+        service.useBuildRecords(records, properties);
+        when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-main"), any())).thenReturn(Map.of(
+            DWD, new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(
+                DATA_SOURCE, "db", "public", "dwd_patent", 42L, true, true, UUID.randomUUID(), null, "impl-r1"),
+            DWS, new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(
+                DATA_SOURCE, "db", "public", "dws_patent_view", 43L, true, true, UUID.randomUUID(), null, "impl-r1")
+        ));
+
+        ResolvedModel dwdModel = model(DWD, "dwd_patent", "dwd_patent", List.of("id"));
+        when(dwdModel.implementation().implementationChecksum()).thenReturn("impl-r2");
+
+        ResolvedModel viewModel = model(DWS, "dws_patent_view", "dws_patent_view", List.of("id"));
+        when(viewModel.implementation().materialization()).thenReturn("view");
+        when(viewModel.implementation().implementationChecksum()).thenReturn("impl-r2");
+
+        var rawTable = table("dwd_patent", true, "id");
+        var existingTable = new OdsTargetSchemaInspector.Observation(
+            "db", "public", "dwd_patent", "f", Instant.EPOCH, rawTable.structure(), DATA_SOURCE, "f", 0L, 0L, "c".repeat(64));
+        var existingView = table("dws_patent_view", true, "id");
+        when(existingView.structure().kind()).thenReturn("v");
+        when(existingView.structure().objectId()).thenReturn(43L);
+        when(schemas.inspect(anyList())).thenReturn(Map.of("dwd_patent", existingTable, "dws_patent_view", existingView));
+
+        var inspected = service.inspectTargets(TENANT, "dev", List.of(dwdModel, viewModel), Map.of());
+        assertThat(inspected).extracting(ModelStructureBuildService.TargetView::modelSpecId,
+            ModelStructureBuildService.TargetView::action).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(DWD, TargetAction.VERIFY_EXISTING),
+                org.assertj.core.groups.Tuple.tuple(DWS, TargetAction.CREATE)
+            );
+    }
+
     private static CandidateView candidate(DeliveryStatus status) {
         CandidateView candidate = mock(CandidateView.class);
         when(candidate.id()).thenReturn(UUID.fromString("00000000-0000-0000-0000-0000000000c1"));

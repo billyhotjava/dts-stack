@@ -16,7 +16,7 @@ import { actionColumn, type CompactColumns, CompactTable } from "@/components/ta
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecLayer, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelWorkbenchCreateMenu } from "./ModelWorkbenchCreateMenu";
-import { ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkbenchSummaryCells";
+import { ModelBuildSummaryCell } from "./ModelWorkbenchSummaryCells";
 import { Button, RequestState } from "./PrototypePrimitives";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
@@ -170,7 +170,6 @@ export function ModelWorkbenchCatalogList({
 				editable:
 					canMaintain &&
 					objectAccess[model.id]?.canEdit === true &&
-					model.status === "DRAFT" &&
 					model.compatibilityMode === "CANONICAL",
 				dimension: null,
 				model,
@@ -278,7 +277,6 @@ export function ModelWorkbenchCatalogList({
 								((dimension && dimension.status !== "RETIRED") ||
 									(model &&
 										objectAccess[model.id]?.canEdit === true &&
-										model.status === "DRAFT" &&
 										model.compatibilityMode === "CANONICAL")),
 						),
 						dimension,
@@ -516,16 +514,6 @@ export function ModelWorkbenchCatalogList({
 				render: (_, row) =>
 					row.model ? (
 						<ModelBuildSummaryCell loading={summaryLoading} summary={summaryByModel.get(row.model.id)} />
-					) : (
-						"不适用"
-					),
-			},
-			{
-				title: "发布情况",
-				key: "published-version",
-				render: (_, row) =>
-					row.model ? (
-						<ModelPublishedSummaryCell loading={summaryLoading} summary={summaryByModel.get(row.model.id)} />
 					) : (
 						"不适用"
 					),

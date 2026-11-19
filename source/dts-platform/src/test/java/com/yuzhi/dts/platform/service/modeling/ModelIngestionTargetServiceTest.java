@@ -142,6 +142,68 @@ class ModelIngestionTargetServiceTest {
                 error -> assertThat(error.kind()).isEqualTo(ModelReleaseCandidateException.Kind.CONFLICT));
     }
 
+    @Test
+    void resolveCurrentForExecutionAdvancesOwnedPinnedTargetAndKeepsUnpinnedHistoricalBindings() {
+        var fixture = new BoundTargetFixture();
+        UUID r2CandidateId = UUID.randomUUID();
+        UUID r2RunGroup = UUID.randomUUID();
+        UUID r1PhysicalVersion = UUID.randomUUID();
+        UUID r2PhysicalVersion = UUID.randomUUID();
+
+        // Unpinned historical binding must not auto-follow silently
+        assertThat(fixture.service.resolveCurrentForExecution("tenant", fixture.binding)).isEqualTo(fixture.binding);
+
+        var pinnedBinding = new ModelIngestionTargetService.Target(
+            1, fixture.id, 2, "checksum-r2", 1, "impl-r1", "dev",
+            fixture.boundCandidateId, fixture.runGroup, fixture.sourceId,
+            "warehouse", "ods", "orders", List.of(), 77L, r1PhysicalVersion
+        );
+        when(fixture.model.revision()).thenReturn(3);
+        when(fixture.model.checksum()).thenReturn("model-checksum");
+        var r2Candidate = fixture.candidate(r2CandidateId);
+        when(fixture.candidates.findLatestForIngestionTarget("tenant", fixture.plan, fixture.id, "dev"))
+            .thenReturn(java.util.Optional.of(r2Candidate));
+        var r2Physical = mock(CandidatePublicationEvidenceRepository.PublicationEntryEvidence.class);
+        when(r2Physical.modelSpecId()).thenReturn(fixture.id);
+        when(r2Physical.modelRevision()).thenReturn(3);
+        when(r2Physical.modelChecksum()).thenReturn("model-checksum");
+        when(r2Physical.implementationRevision()).thenReturn(2);
+        when(r2Physical.implementationChecksum()).thenReturn("implementation-checksum");
+        when(r2Physical.relationType()).thenReturn(PhysicalRelationInspector.ExpectedRelationType.TABLE);
+        when(r2Physical.pipelineRunGroupId()).thenReturn(r2RunGroup);
+        when(r2Physical.databaseName()).thenReturn("warehouse");
+        when(r2Physical.schemaName()).thenReturn("ods");
+        when(r2Physical.identifier()).thenReturn("orders");
+        when(r2Physical.actualColumns()).thenReturn(List.of());
+        var evidence = (CandidatePublicationEvidenceRepository) org.springframework.test.util.ReflectionTestUtils
+            .getField(fixture.service, "evidence");
+        when(evidence.requireCurrentForModel(r2Candidate, fixture.id, false)).thenReturn(r2Physical);
+
+        var odsTargets = mock(OdsPreparationRepository.class);
+        var schemas = mock(OdsTargetSchemaInspector.class);
+        var ownedTarget = mock(OdsPreparationRepository.Target.class);
+        when(ownedTarget.tenantId()).thenReturn("tenant");
+        when(ownedTarget.modelId()).thenReturn(fixture.id);
+        when(ownedTarget.executionTargetKey()).thenReturn("postgres-primary");
+        when(ownedTarget.objectId()).thenReturn(77L);
+        when(ownedTarget.fingerprint()).thenReturn("fp-r2");
+        when(ownedTarget.physicalVersion()).thenReturn(r2PhysicalVersion);
+        when(odsTargets.targets(fixture.sourceId, "warehouse", "ods", List.of("orders"))).thenReturn(List.of(ownedTarget));
+
+        var structure = mock(OdsSchemaDiff.Table.class);
+        when(structure.objectId()).thenReturn(77L);
+        var observed = new OdsTargetSchemaInspector.Observation("warehouse", "ods", "orders", "fp-r2", java.time.Instant.EPOCH, structure, fixture.sourceId);
+        when(schemas.inspect(List.of("orders"))).thenReturn(java.util.Map.of("orders", observed));
+        org.springframework.test.util.ReflectionTestUtils.setField(fixture.service, "odsTargets", odsTargets);
+        org.springframework.test.util.ReflectionTestUtils.setField(fixture.service, "schemas", schemas);
+
+        var resolved = fixture.service.resolveCurrentForExecution("tenant", pinnedBinding);
+        assertThat(resolved.modelRevision()).isEqualTo(3);
+        assertThat(resolved.candidateId()).isEqualTo(r2CandidateId);
+        assertThat(resolved.objectId()).isEqualTo(77L);
+        assertThat(resolved.physicalVersion()).isEqualTo(r2PhysicalVersion);
+    }
+
 
     /** The physical table and model pins are unchanged; only a later release identity differs. */
     private static final class BoundTargetFixture {

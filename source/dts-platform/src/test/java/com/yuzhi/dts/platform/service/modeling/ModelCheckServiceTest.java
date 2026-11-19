@@ -232,6 +232,35 @@ class ModelCheckServiceTest {
         assertThat(result.canBuild()).isFalse();
     }
 
+    @Test
+    void verifyExistingDoesNotExposeReusePromptAndSurfacesDownstreamColumnImpacts() {
+        resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
+        plan();
+        ReviewedDownstreamTable fakeReuse = mock(ReviewedDownstreamTable.class);
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+            new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.VERIFY_EXISTING, null, fakeReuse)
+        ));
+        ModelDownstreamImpactInspector impactInspector = mock(ModelDownstreamImpactInspector.class);
+        when(impactInspector.inspect(eq(TENANT), eq(PLAN), eq("dev"), anyList(), anyMap())).thenReturn(Map.of(
+            DWD, List.of(
+                new Issue(IssueCategory.BEFORE_PUBLISH, "INGESTION_MAPPING_COLUMN_DROPPED",
+                    "删除字段 legacy_col 仍被接入任务「订单同步」映射引用", false),
+                new Issue(IssueCategory.BEFORE_PUBLISH, "DOWNSTREAM_COLUMN_REFERENCED",
+                    "删除字段 legacy_col 仍被下游模型「dws_patent」引用", false)
+            )
+        ));
+        service.useDownstreamImpacts(impactInspector);
+
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+
+        assertThat(result.canBuild()).isTrue();
+        assertThat(result.models()).singleElement().satisfies(modelCheck -> {
+            assertThat(modelCheck.reuseTarget()).isNull();
+            assertThat(modelCheck.issues()).extracting(Issue::code)
+                .containsExactly("DOWNSTREAM_COLUMN_REFERENCED", "INGESTION_MAPPING_COLUMN_DROPPED");
+        });
+    }
+
     private static List<Issue> issues(ModelCheckService.CheckResult result, UUID id) {
         return result.models().stream().filter(model -> model.modelSpecId().equals(id)).findFirst().orElseThrow().issues();
     }

@@ -638,7 +638,9 @@ export function ModelReleaseProgressDialog({
 						</div>
 					) : null}
 					{progress?.models
-						.filter((row) => row.progress?.reasonCode === "ODS_HISTORY_CONFIRMATION_REQUIRED")
+						.filter(
+							(row) => row.historyConfirmationRequired || row.progress?.reasonCode === "ODS_HISTORY_CONFIRMATION_REQUIRED",
+						)
 						.map((row) => (
 							<OdsHistoricalDataConfirmation
 								key={environment + ":" + row.modelSpecId}

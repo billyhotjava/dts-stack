@@ -10,7 +10,7 @@ export type FixedTaskScopeEntry = {
 	implementationChecksum: string;
 	dbtUniqueId: string;
 	targetIdentifier: string;
-	publicationKind: "LEGACY_RELEASE" | "DEFINITION_PUBLICATION";
+	publicationKind: "LEGACY_RELEASE" | "DEFINITION_PUBLICATION" | "STRUCTURE_BUILD";
 	publicationId: string;
 };
 

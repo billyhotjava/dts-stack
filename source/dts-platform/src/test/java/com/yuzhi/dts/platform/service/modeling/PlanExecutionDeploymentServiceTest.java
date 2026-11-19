@@ -89,4 +89,24 @@ class PlanExecutionDeploymentServiceTest {
         verify(access).requireBindingOperation("t", plan, bindingId, "a");
         verify(deployments).enable("t", binding, "a");
     }
+
+    @Test void deploysStructureReadyCandidateWithoutFormalPublication() {
+        when(candidate.status()).thenReturn(DeliveryStatus.STRUCTURE_READY);
+        when(candidate.origin()).thenReturn(ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD);
+        var structureEntry = new PlanExecutionDeploymentRepository.StructureBuildBinding(
+            release, id, model, 2, "m".repeat(64), UUID.randomUUID(), 1, "i".repeat(64),
+            "model.dts.a", "a", "a".repeat(64), "b".repeat(64)
+        );
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(structureEntry));
+        when(deployments.artifactsForPins(eq("t"), eq(plan), anyList())).thenReturn(List.of());
+        when(deployments.createStructureSnapshot(eq(candidate), eq(List.of(structureEntry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64))))
+            .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
+
+        var deployed = service.deploy("t", "a", plan, request());
+
+        org.assertj.core.api.Assertions.assertThat(deployed.bindingId()).isEqualTo(deploymentId);
+        verify(deployments).loadVerifiedStructureScope("t", plan, "prod", "target");
+        verify(publications, never()).loadPublishedScope(candidate);
+        verify(deployments).createStructureSnapshot(eq(candidate), eq(List.of(structureEntry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
+    }
 }

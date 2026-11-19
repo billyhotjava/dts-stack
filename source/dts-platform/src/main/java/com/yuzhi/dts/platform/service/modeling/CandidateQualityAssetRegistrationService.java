@@ -250,8 +250,8 @@ public class CandidateQualityAssetRegistrationService {
     static boolean supportsPhysicalDiscovery(DeliveryStatus status) {
         if (status == null) return false;
         return switch (status) {
-            case BUILT, QUALITY_RUNNING, QUALITY_FAILED, QUALITY_PASSED, REVIEW_PENDING,
-                REJECTED, APPROVED, PUBLISHING -> true;
+            case STRUCTURE_READY, BUILT, QUALITY_RUNNING, QUALITY_FAILED, QUALITY_PASSED, REVIEW_PENDING,
+                REJECTED, APPROVED, PUBLISHING, PUBLISHED -> true;
             default -> false;
         };
     }

@@ -83,7 +83,10 @@ public class ModelMaterializationSourceSnapshotRepository {
             on binding.id = dispatch.binding_id
            and binding.tenant_id = dispatch.tenant_id
            and binding.execution_target_key = dispatch.execution_target_key
-           and binding.desired_scope_checksum = dispatch.scope_checksum
+           and (binding.desired_scope_checksum = dispatch.scope_checksum
+                or exists(select 1 from modeling_execution_binding_scope_archive sa
+                    where sa.tenant_id = dispatch.tenant_id and sa.binding_id = dispatch.binding_id
+                      and sa.scope_checksum = dispatch.scope_checksum))
           join modeling_pipeline_run pipeline_run
             on pipeline_run.pipeline_run_group_id = dispatch.id
            and pipeline_run.run_purpose = 'OPERATIONAL_RUN'
@@ -93,9 +96,9 @@ public class ModelMaterializationSourceSnapshotRepository {
            and pipeline_run.plan_id = binding.plan_id
            and pipeline_run.environment = binding.environment
            and pipeline_run.target = dispatch.target_name
-          join modeling_execution_binding_entry_snapshot binding_entry
+          join modeling_execution_binding_dispatch_entry_snapshot binding_entry
             on binding_entry.tenant_id=pipeline_run.tenant_id and binding_entry.binding_id=dispatch.binding_id
-           and binding_entry.model_spec_id=pipeline_run.model_spec_id
+           and binding_entry.scope_checksum=dispatch.scope_checksum and binding_entry.model_spec_id=pipeline_run.model_spec_id
            and binding_entry.model_revision=pipeline_run.model_revision and binding_entry.model_checksum=pipeline_run.model_checksum
            and binding_entry.implementation_revision=pipeline_run.implementation_revision
            and binding_entry.implementation_checksum=pipeline_run.implementation_checksum
@@ -162,7 +165,10 @@ public class ModelMaterializationSourceSnapshotRepository {
         return findDependencyRelations("""
             select d.tenant_id,b.environment,d.execution_target_key from modeling_operational_run_dispatch d
             join modeling_plan_execution_binding b on b.tenant_id=d.tenant_id and b.id=d.binding_id
-             and b.desired_scope_checksum=d.scope_checksum and b.execution_target_key=d.execution_target_key where d.id=?
+             and (b.desired_scope_checksum=d.scope_checksum
+                  or exists(select 1 from modeling_execution_binding_scope_archive sa
+                      where sa.tenant_id=d.tenant_id and sa.binding_id=d.binding_id and sa.scope_checksum=d.scope_checksum))
+             and b.execution_target_key=d.execution_target_key where d.id=?
             """,List.of(groupId),modelIds);
     }
 

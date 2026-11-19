@@ -42,20 +42,17 @@ export function resolveWorkbenchEditorAccess(canMaintain: boolean, draft: ModelD
 			message: "该模型使用历史兼容格式，只能查看，不能在当前工作台修改。",
 		};
 	}
-	if (definitionOnly) {
+	if (definitionOnly || draft.base.status === "PUBLISHED") {
 		return {
 			mode: "EDIT_DRAFT",
 			readOnly: false,
-			message: draft.base.status === "DRAFT" ? "" : "保存修改将形成新的设计草稿；已发布引用和运行任务继续使用各自固定的版本。",
+			message: draft.base.status === "DRAFT" ? "" : "保存修改将形成新的设计草稿；线上表和运行任务继续使用已构建版本。",
 		};
 	}
 	if (draft.base.status === "DRAFT") return { mode: "EDIT_DRAFT", readOnly: false, message: "" };
 	return {
 		mode: "VIEW_VERSION",
 		readOnly: true,
-		message:
-			draft.base.status === "PUBLISHED"
-				? "发布版本只读"
-				: `当前模型版本为${statusLabel(draft.base.status)}，只能查看。`,
+		message: `当前模型版本为${statusLabel(draft.base.status)}，只能查看。`,
 	};
 }

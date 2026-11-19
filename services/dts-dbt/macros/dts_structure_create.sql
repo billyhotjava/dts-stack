@@ -71,7 +71,7 @@
   {% do dts_structure_require_config() %}
   {% set target_relation = this.incorporate(type='view') %}
   {% call statement('main') %}
-    create view {{ target_relation }} as (
+    create or replace view {{ target_relation }} as (
       {{ sql.rstrip().rstrip(';') }}
     )
   {% endcall %}

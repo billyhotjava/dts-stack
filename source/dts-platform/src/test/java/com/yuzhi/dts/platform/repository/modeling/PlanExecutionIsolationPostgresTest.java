@@ -98,6 +98,11 @@ class PlanExecutionIsolationPostgresTest {
             alter table modeling_model_lifecycle_event add column plan_id uuid;
             create table modeling_model_definition_event (id uuid,tenant_id text,model_spec_id uuid,
                 model_revision int,model_checksum text,action text);
+            create table modeling_model_release_candidate_entry (id uuid primary key, tenant_id text, candidate_id uuid,
+                model_spec_id uuid, revision int, checksum text, implementation_revision int,
+                implementation_checksum text, target_identifier text);
+            alter table modeling_plan_execution_binding_entry add column structure_candidate_id uuid;
+            alter table modeling_plan_execution_binding_entry add constraint ck_model_execution_entry_origin check (true);
             """);
         jdbc.update("update modeling_model_implementation set plan_id=?", plan);
         jdbc.update("update modeling_dbt_artifact set plan_id=?", plan);
@@ -106,6 +111,12 @@ class PlanExecutionIsolationPostgresTest {
             String changelog = new String(java.util.Objects.requireNonNull(resource).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             int start = changelog.indexOf("CREATE VIEW modeling_execution_binding_entry_snapshot");
             jdbc.execute(changelog.substring(start, changelog.indexOf(';', start) + 1));
+        }
+        try (var resource = getClass().getResourceAsStream("/config/liquibase/changelog/20261119_02_structure_build_schedule_follow.xml")) {
+            String changelog = new String(java.util.Objects.requireNonNull(resource).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            int start = changelog.indexOf("ALTER TABLE modeling_plan_execution_binding_entry DROP CONSTRAINT");
+            int end = changelog.indexOf("]]></sql>", start);
+            jdbc.execute(changelog.substring(start, end));
         }
         var candidate=mock(CandidateView.class);
         when(candidate.id()).thenReturn(candidateId); when(candidate.tenantId()).thenReturn("t"); when(candidate.planId()).thenReturn(plan);

@@ -39,9 +39,9 @@ describe("workbench editor access", () => {
 			message: expect.stringContaining("查看权限"),
 		});
 		expect(resolveWorkbenchEditorAccess(true, modelDraft("PUBLISHED"))).toMatchObject({
-			mode: "VIEW_VERSION",
-			readOnly: true,
-			message: "发布版本只读",
+			mode: "EDIT_DRAFT",
+			readOnly: false,
+			message: expect.stringContaining("新的设计草稿"),
 		});
 		expect(resolveWorkbenchEditorAccess(true, modelDraft("DRAFT", "LEGACY_READONLY"))).toMatchObject({
 			mode: "LEGACY_READONLY",

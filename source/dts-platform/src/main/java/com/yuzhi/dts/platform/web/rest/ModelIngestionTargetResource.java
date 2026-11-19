@@ -33,6 +33,11 @@ public class ModelIngestionTargetResource {
     public ApiResponse<ModelIngestionTargetService.Target> validate(@RequestBody ModelIngestionTargetService.Target target) {
         return ApiResponses.ok(service.validateForExecution(tenant, target));
     }
+    @PostMapping("/internal/modeling/ingestion-targets/resolve-current")
+    @PreAuthorize("hasAuthority('ROLE_SERVICE_INTERNAL')")
+    public ApiResponse<ModelIngestionTargetService.Target> resolveCurrent(@RequestBody ModelIngestionTargetService.Target target) {
+        return ApiResponses.ok(service.resolveCurrentForExecution(tenant, target));
+    }
     @ExceptionHandler(com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.class)
     public org.springframework.http.ResponseEntity<ApiResponse<Object>> error(com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException ex) {
         var status = switch (ex.kind()) {

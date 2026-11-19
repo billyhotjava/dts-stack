@@ -2,8 +2,10 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import static com.yuzhi.dts.platform.service.modeling.ModelCurrentProgress.State.*;
 
+import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository.Deployment;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /** Shared presentation rules. Execution permission and readiness receipts keep their existing owners. */
@@ -12,6 +14,67 @@ public final class ModelCurrentProgressResolver {
     private static final Set<String> READY_DATA = Set.of("READY_CONFIRMED", "READY_INGESTED", "READY_EMPTY");
 
     private ModelCurrentProgressResolver() {}
+
+    /**
+     * Pure build-state resolver (Sprint 109 04 spec): answers ONLY whether the current model's physical table and
+     * processing SQL have been built and verified in the target environment.
+     */
+    public static ModelCurrentProgress pureBuild(
+        int headRevision,
+        String headStructuralFingerprint,
+        String activeImplementationChecksum,
+        String currentAttemptStructure,
+        Deployment deployed,
+        boolean odsSuspended
+    ) {
+        Integer deployedRevision = deployed == null ? null : deployed.revision();
+        if (odsSuspended) {
+            String msg = deployedRevision != null
+                ? "请查看原因（线上表 r" + deployedRevision + " 仍可用）"
+                : "请查看原因";
+            return buildResult(NEEDS_ATTENTION, "ODS_TARGET_SUSPENDED", msg, deployedRevision);
+        }
+        if ("BUILDING".equals(currentAttemptStructure) || "RUNNING".equals(currentAttemptStructure)) {
+            return buildResult(PROCESSING, "MODEL_STRUCTURE_RUNNING", "正在构建表结构", deployedRevision);
+        }
+        if ("FAILED".equals(currentAttemptStructure)) {
+            String msg = deployedRevision != null
+                ? "请查看原因（线上表 r" + deployedRevision + " 仍可用）"
+                : "请查看原因";
+            return buildResult(NEEDS_ATTENTION, "MODEL_STRUCTURE_FAILED", msg, deployedRevision);
+        }
+        if ("READY".equals(currentAttemptStructure)) {
+            return buildResult(READY, "MODEL_STRUCTURE_READY", "构建完成", deployedRevision != null ? deployedRevision : headRevision);
+        }
+        if (deployed == null) {
+            return buildResult(NOT_READY, "MODEL_STRUCTURE_REQUIRED", "待构建", null);
+        }
+        boolean structureMatches = headStructuralFingerprint != null
+            && !headStructuralFingerprint.isBlank()
+            && headStructuralFingerprint.equals(deployed.structuralFingerprint());
+        boolean implementationMatches = activeImplementationChecksum == null
+            || deployed.implementationChecksum() == null
+            || Objects.equals(activeImplementationChecksum, deployed.implementationChecksum());
+        if (structureMatches && implementationMatches) {
+            return buildResult(READY, "MODEL_STRUCTURE_READY", "构建完成", deployedRevision);
+        }
+        if (structureMatches) {
+            return buildResult(NOT_READY, "MODEL_IMPLEMENTATION_CHANGED", "加工 SQL 已修改，待构建", deployedRevision);
+        }
+        String draftMsg = headRevision != deployed.revision()
+            ? "r" + headRevision + " 待构建（线上表 r" + deployed.revision() + " 生效中）"
+            : "待构建（线上表 r" + deployed.revision() + " 生效中）";
+        return buildResult(NOT_READY, "MODEL_STRUCTURE_DRAFT_PENDING", draftMsg, deployedRevision);
+    }
+
+    private static ModelCurrentProgress buildResult(
+        ModelCurrentProgress.State state,
+        String code,
+        String message,
+        Integer deployedRevision
+    ) {
+        return new ModelCurrentProgress(state, code, message, null, null, List.of(), null, deployedRevision);
+    }
 
     public static ModelCurrentProgress ods(ModelOdsIngestionObservation source) {
         if (source.suspended())

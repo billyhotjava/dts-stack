@@ -59,7 +59,8 @@ class PlanOperationalRunRepositoryTest {
             .contains("lower(a.path) like '%.yml'")
             .contains("lower(a.path) like '%.yaml'")
             .contains("join modeling_plan_execution_binding b")
-            .contains("join modeling_execution_binding_entry_snapshot e")
+            .contains("join modeling_execution_binding_dispatch_entry_snapshot e")
+            .contains("e.scope_checksum=d.scope_checksum")
             .contains("pr.binding_version=d.binding_version")
             .doesNotContain("b.version = d.binding_version")
             .contains("b.desired_deployment_checksum");

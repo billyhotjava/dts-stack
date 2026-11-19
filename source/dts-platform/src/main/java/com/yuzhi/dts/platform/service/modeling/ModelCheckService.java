@@ -92,6 +92,12 @@ public class ModelCheckService {
     private final ModelLifecycleService lifecycle;
     private final ModelStructureBuildService structures;
     private final Clock clock;
+    private ModelDownstreamImpactInspector downstreamImpacts;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useDownstreamImpacts(ModelDownstreamImpactInspector downstreamImpacts) {
+        this.downstreamImpacts = downstreamImpacts;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public ModelCheckService(
@@ -208,6 +214,19 @@ public class ModelCheckService {
                 "上游模型 " + target.modelName() + "：" + issue.message(), true));
         }
 
+        if (downstreamImpacts != null) {
+            try {
+                var extra = downstreamImpacts.inspect(tenantId, planId, environment, targetModels, ods);
+                extra.forEach((modelId, list) -> {
+                    List<Issue> bucket = issues.get(modelId);
+                    if (bucket != null) list.forEach(item -> addOnce(bucket, item));
+                });
+            } catch (RuntimeException unavailable) {
+                LOG.warn("event=model_check_downstream_impact_unavailable plan={} reason={}",
+                    planId, unavailable.getClass().getSimpleName());
+            }
+        }
+
         List<ModelCheck> checks = new ArrayList<>();
         for (UUID id : issues.keySet()) {
             ResolvedModel node = resolution.models().get(id);
@@ -221,7 +240,7 @@ public class ModelCheckService {
                 node == null || node.implementation() == null ? 0 : node.implementation().implementationRevision(),
                 target == null ? null : target.targetTable(),
                 target == null ? null : target.action(),
-                List.copyOf(list), target == null ? null : target.reuseTarget(),
+                List.copyOf(list), target != null && target.action() == TargetAction.REBUILD ? target.reuseTarget() : null,
                 node == null || node.dependencySnapshot() == null ? List.of() : node.dependencySnapshot().modelInputs()
                     .stream().map(ModelImplementationDependencySnapshotResolver.ModelInput::modelSpecId)
                     .filter(issues::containsKey).distinct().toList()

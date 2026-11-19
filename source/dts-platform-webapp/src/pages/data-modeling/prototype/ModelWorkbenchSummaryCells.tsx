@@ -85,7 +85,16 @@ export function ModelPublishedSummaryCell({
 	);
 }
 
-/** Editor header hint; renders nothing while the current design is the published one. */
+/** "线上表 rN 生效中" when a verified physical build is active while the current design is not READY. */
+export function deployedRevisionHint(summary: ModelWorkbenchSummary): string | null {
+	const deployedRevision = summary.progress?.deployedRevision;
+	if (deployedRevision != null && summary.progress?.state !== "READY") {
+		return `线上表 r${deployedRevision} 生效中`;
+	}
+	return null;
+}
+
+/** Editor header hint; renders nothing while the current design matches the deployed table. */
 export function ModelPublishedRevisionHint({ modelSpecId, refreshKey }: { modelSpecId: string; refreshKey?: number }) {
 	const query = useQuery({
 		queryKey: ["model-published-revision", modelSpecId, refreshKey],
@@ -93,8 +102,8 @@ export function ModelPublishedRevisionHint({ modelSpecId, refreshKey }: { modelS
 			(await getModelWorkbenchSummaries([modelSpecId])).find((row) => row.modelSpecId === modelSpecId) || null,
 		retry: false,
 	});
-	if (query.isError || query.data?.publishedReadState === "FAILED")
-		return <span className="dmx-table-muted">发布记录读取失败</span>;
-	const gap = query.data ? publishedRevisionGap(query.data) : null;
-	return gap ? <span className="dmx-table-muted">{gap}</span> : null;
+	if (query.isError || query.data?.readState === "FAILED")
+		return <span className="dmx-table-muted">构建记录读取失败</span>;
+	const hint = query.data ? deployedRevisionHint(query.data) : null;
+	return hint ? <span className="dmx-table-muted">{hint}</span> : null;
 }

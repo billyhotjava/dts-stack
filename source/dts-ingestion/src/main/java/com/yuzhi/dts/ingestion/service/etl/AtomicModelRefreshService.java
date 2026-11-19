@@ -151,13 +151,19 @@ public class AtomicModelRefreshService {
             || execution.getRowsFailed()!=0 || execution.getRowsWritten()<0
             || !execution.getRowsRead().equals(execution.getRowsWritten()))
             throw new IllegalStateException("MODEL_REFRESH_INCOMPLETE_BATCH：接入行数未完整核对，原数据已保留");
-        if (ModelTargetGuard.isBound(task)) platform.validateModelIngestionTarget(binding);
+        JsonNode latestTarget = null;
+        if (ModelTargetGuard.isBound(task)) {
+            latestTarget = platform.resolveCurrentModelIngestionTarget(binding);
+            if (latestTarget == null) {
+                platform.validateModelIngestionTarget(binding);
+            }
+        }
         // Reuse the same resolved endpoint for observation and replacement.
         try (Connection connection = metadata.openConnection(connectionInfo)) {
             connection.setAutoCommit(false);
             boolean committed = false;
             try {
-                replace(connection, task, binding, execution);
+                replace(connection, task, binding, latestTarget, execution);
                 connection.commit();
                 committed = true;
             } finally {
@@ -168,8 +174,9 @@ public class AtomicModelRefreshService {
     /** Called only after terminal metadata commits; a failed cleanup leaves an identifiable temporary table. */
     public void cleanup(IngestionTask task, Long executionId) throws Exception {
         JsonNode binding;
-        if (ModelTargetGuard.isBound(task)) binding = task.getDestinationConfig().path("modelTarget");
-        else {
+        if (ModelTargetGuard.isBound(task)) {
+            binding = resolveFrozenModelBinding(task, executionId);
+        } else {
             String tables = ledger.queryForObject("select target_tables::text from ingestion_execution where id=?", String.class, executionId);
             binding = ManagedFileTargetBinding.from(JSON.readTree(tables));
             if (binding == null) throw new IllegalStateException("FILE_TARGET_BINDING_REQUIRED");
@@ -189,6 +196,26 @@ public class AtomicModelRefreshService {
             sql.executeUpdate("DROP TABLE IF EXISTS " + AtomicModelRefreshPlan.quote(binding.path("schemaName").asText())
                 + "." + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(executionId)));
         }
+    }
+
+    private JsonNode resolveFrozenModelBinding(IngestionTask task, Long executionId) {
+        if (executionId != null) {
+            try {
+                java.util.List<String> snapshots = ledger.queryForList("""
+                    select (r.task_snapshot #> '{destinationConfig,modelTarget}')::text
+                      from ingestion_execution e
+                      join ingestion_task_revision r on r.id = e.task_revision_id
+                     where e.id = ?
+                    """, String.class, executionId);
+                if (!snapshots.isEmpty() && snapshots.getFirst() != null && !snapshots.getFirst().isBlank()) {
+                    JsonNode frozen = JSON.readTree(snapshots.getFirst());
+                    if (frozen != null && frozen.isObject()) return frozen;
+                }
+            } catch (Exception ignored) {
+                // Fall back to task binding when revision ledger is absent in lightweight tests.
+            }
+        }
+        return task.getDestinationConfig().path("modelTarget");
     }
 
     private static boolean requireStageOwner(Connection connection, String stage, String expected) throws SQLException {
@@ -231,7 +258,7 @@ public class AtomicModelRefreshService {
         }
     }
 
-    private void replace(Connection connection,IngestionTask task,JsonNode binding,IngestionExecution execution) throws SQLException {
+    private void replace(Connection connection,IngestionTask task,JsonNode binding,JsonNode latestTarget,IngestionExecution execution) throws SQLException {
         ModelFileBatch fileBatch=ModelFileBatch.of(task,execution);
         FileBatchScope scope = fileBatch == null ? null : FileBatchScope.of(task);
         String schema=binding.path("schemaName").asText(),table=binding.path("tableName").asText();
@@ -244,12 +271,17 @@ public class AtomicModelRefreshService {
             sql.execute("SET LOCAL statement_timeout='60s'");
             sql.execute("LOCK TABLE "+target+" IN SHARE ROW EXCLUSIVE MODE");
             if (requireStageOwner(connection,stage,stageMarker(task,binding,execution.getId()))) return;
+            long expectedOid = binding.path("objectId").asLong(-1);
             try(var query=connection.prepareStatement("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=? and c.relname=? and c.relkind='r'")) {
                 query.setString(1,schema);query.setString(2,table);
                 try(var row=query.executeQuery()) {
-                    if(!row.next() || row.getLong(1)!=binding.path("objectId").asLong(-1))
+                    if(!row.next() || row.getLong(1)!=expectedOid)
                         throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
                 }
+            }
+            if (latestTarget != null && latestTarget.hasNonNull("objectId")
+                && latestTarget.path("objectId").asLong(-1) != expectedOid) {
+                throw new IllegalStateException("MODEL_INGESTION_TARGET_SCHEMA_CHANGED：目标表已在模型构建中替换，本次在途写入已中止并保留新表结构");
             }
             if (!ModelTargetGuard.isBound(task)
                 && !binding.path("schemaFingerprint").asText().equals(ManagedFileTargetBinding.fingerprint(connection,target)))
@@ -272,11 +304,10 @@ public class AtomicModelRefreshService {
                 latestSql = """
                     select e.id from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
                      where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=?
-                       and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=?
                        and r.task_snapshot#>>'{destinationConfig,modelTarget,objectId}'=?
                        and (cast(? as bigint) is null or e.task_id=cast(? as bigint))
                     """;
-                parameters.addAll(java.util.Arrays.asList(binding.path("modelSpecId").asText(), binding.path("physicalVersion").asText(),
+                parameters.addAll(java.util.Arrays.asList(binding.path("modelSpecId").asText(),
                     binding.path("objectId").asText(), fileBatch == null ? null : task.getId(), fileBatch == null ? null : task.getId()));
             }
             if (scope != null) { parameters.add(scope.scopeCode()); parameters.add(scope.periodCode()); }
@@ -287,25 +318,59 @@ public class AtomicModelRefreshService {
                 rows.next();
                 if(rows.getLong(1)!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");
             }
-            var columns=new ArrayList<String>();
-            var columnTypes=new java.util.LinkedHashMap<String,String>();
+            record TargetCol(String type, boolean nullable, boolean hasDefault) {}
+            var targetCols = new java.util.LinkedHashMap<String, TargetCol>();
+            var columnTypes = new java.util.LinkedHashMap<String, String>();
             try(var query=connection.prepareStatement("""
-                select a.attname,format_type(a.atttypid,a.atttypmod) as column_type from pg_attribute a join pg_class c on c.oid=a.attrelid
-                 join pg_namespace n on n.oid=c.relnamespace
+                select a.attname,format_type(a.atttypid,a.atttypmod) as column_type,
+                       a.attnotnull, (a.atthasdef or a.attidentity <> '') as has_default
+                  from pg_attribute a join pg_class c on c.oid=a.attrelid
+                  join pg_namespace n on n.oid=c.relnamespace
                  where n.nspname=? and c.relname=? and a.attnum>0 and not a.attisdropped and a.attgenerated=''
                  order by a.attnum
                 """)) {
                 query.setString(1,schema); query.setString(2,table);
                 try(var rows=query.executeQuery()){while(rows.next()) {
-                    columns.add(AtomicModelRefreshPlan.quote(rows.getString(1)));
-                    columnTypes.put(rows.getString(1),rows.getString(2));
+                    String colName = rows.getString(1);
+                    String colType = rows.getString(2);
+                    targetCols.put(colName, new TargetCol(colType, !rows.getBoolean(3), rows.getBoolean(4)));
+                    columnTypes.put(colName, colType);
                 }}
             }
-            if(columns.isEmpty()) throw new IllegalStateException("MODEL_REFRESH_COLUMNS_MISSING");
+            if(targetCols.isEmpty()) throw new IllegalStateException("MODEL_REFRESH_COLUMNS_MISSING");
+            var stageCols = new java.util.LinkedHashMap<String, String>();
+            try(var query=connection.prepareStatement("""
+                select a.attname,format_type(a.atttypid,a.atttypmod) as column_type
+                  from pg_attribute a join pg_class c on c.oid=a.attrelid
+                  join pg_namespace n on n.oid=c.relnamespace
+                 where n.nspname=? and c.relname=? and a.attnum>0 and not a.attisdropped and a.attgenerated=''
+                 order by a.attnum
+                """)) {
+                query.setString(1,schema); query.setString(2,AtomicModelRefreshPlan.stageName(execution.getId()));
+                try(var rows=query.executeQuery()){while(rows.next()) {
+                    stageCols.put(rows.getString(1), rows.getString(2));
+                }}
+            }
+            if (stageCols.isEmpty()) throw new IllegalStateException("MODEL_REFRESH_COLUMNS_MISSING");
+            var columns = new ArrayList<String>();
+            for (var stageEntry : stageCols.entrySet()) {
+                TargetCol dest = targetCols.get(stageEntry.getKey());
+                if (dest == null || !ModelTargetGuard.type(stageEntry.getValue()).equals(ModelTargetGuard.type(dest.type()))) {
+                    throw new IllegalStateException("MODEL_INGESTION_TARGET_SCHEMA_CHANGED：目标表字段 " + stageEntry.getKey() + " 已变更，在途批次已安全中止并保留原数据");
+                }
+                columns.add(AtomicModelRefreshPlan.quote(stageEntry.getKey()));
+            }
+            for (var targetEntry : targetCols.entrySet()) {
+                if (!stageCols.containsKey(targetEntry.getKey()) && !targetEntry.getValue().nullable() && !targetEntry.getValue().hasDefault()) {
+                    throw new IllegalStateException("MODEL_INGESTION_TARGET_SCHEMA_CHANGED：目标表新增无默认值必填字段 " + targetEntry.getKey() + "，在途批次已安全中止");
+                }
+            }
             String projection=String.join(",",columns);
             int inserted;
             if(fileBatch!=null) {
-                inserted=fileBatch.write(connection,target,stage,columnTypes,
+                var stageColumnTypes = new java.util.LinkedHashMap<String, String>();
+                stageCols.keySet().forEach(k -> stageColumnTypes.put(k, columnTypes.get(k)));
+                inserted=fileBatch.write(connection,target,stage,stageColumnTypes,
                     !ModelTargetGuard.isBound(task) && task.getSourceConfig().path("_autoId").asBoolean(false), scope, execution);
             } else {
                 sql.executeUpdate("DELETE FROM "+target);

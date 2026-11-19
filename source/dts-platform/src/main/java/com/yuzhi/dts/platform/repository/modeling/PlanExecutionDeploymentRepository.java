@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationRepository.PublishedModelBinding;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
@@ -8,21 +10,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
-import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
-import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.LinkedHashMap;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Operations owns immutable deployment scopes and their independent activation state. */
+/** Operations owns deployment scopes, independent activation state, and automatic build-follow transitions. */
 @Repository
 public class PlanExecutionDeploymentRepository {
     private final JdbcTemplate jdbc;
@@ -35,9 +36,86 @@ public class PlanExecutionDeploymentRepository {
         return jdbc.query("""
             select distinct on (environment, execution_target_key) id
               from modeling_model_release_candidate
-             where tenant_id = ? and plan_id = ? and status = 'PUBLISHED'
+             where tenant_id = ? and plan_id = ? and status in ('STRUCTURE_READY', 'PUBLISHED')
              order by environment, execution_target_key, last_modified_date desc, id desc
             """, (row, n) -> row.getObject("id", UUID.class), tenant, plan);
+    }
+
+    public record StructureBuildBinding(
+        UUID entryId,
+        UUID candidateId,
+        UUID modelSpecId,
+        int modelRevision,
+        String modelChecksum,
+        UUID implementationId,
+        int implementationRevision,
+        String implementationChecksum,
+        String dbtUniqueId,
+        String targetIdentifier,
+        String artifactChecksum,
+        String dependencySnapshotChecksum
+    ) {}
+
+    /** Latest verified physical build per calculable (non-ODS) model in this plan, environment, and execution target. */
+    public List<StructureBuildBinding> loadVerifiedStructureScope(
+        String tenant,
+        UUID plan,
+        String environment,
+        String executionTargetKey
+    ) {
+        return jdbc.query("""
+            select distinct on (e.model_spec_id)
+                   e.id as entry_id, c.id as candidate_id, e.model_spec_id,
+                   e.revision as model_revision, e.checksum as model_checksum,
+                   implementation.id as implementation_id,
+                   e.implementation_revision, e.implementation_checksum,
+                   e.dbt_unique_id, e.target_identifier,
+                   sql_art.content_checksum as artifact_checksum,
+                   e.dependency_snapshot_checksum
+              from modeling_model_release_candidate c
+              join modeling_model_release_candidate_entry e
+                on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.status = c.status
+              join modeling_model_spec s
+                on s.tenant_id = e.tenant_id and s.id = e.model_spec_id and s.plan_id = c.plan_id
+               and s.contract_version = 2 and s.import_reset_id is null
+               and not (s.model_type = 'SOURCE' and s.layer = 'ODS')
+              join modeling_model_implementation implementation
+                on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
+               and implementation.model_spec_id = e.model_spec_id
+              join lateral (%s) latest on true
+              join modeling_pipeline_run pr
+                on pr.tenant_id = c.tenant_id and pr.id = latest.pipeline_run_id
+              join lateral (%s) o on true
+              join lateral (
+                  select a.content_checksum
+                    from modeling_dbt_artifact a
+                   where a.model_spec_id = e.model_spec_id and a.plan_id = c.plan_id
+                     and a.revision = e.revision and a.model_checksum = e.checksum
+                     and a.implementation_revision = e.implementation_revision
+                     and a.dbt_unique_id = e.dbt_unique_id
+                     and a.artifact_type = 'SQL' and a.status = 'COMPILED'
+                   order by a.id desc limit 1
+              ) sql_art on true
+             where c.tenant_id = ? and c.plan_id = ? and c.environment = ? and c.execution_target_key = ?
+               and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
+             order by e.model_spec_id, pr.created_date desc, o.created_date desc, pr.id desc
+            """.formatted(
+                CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+                CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("")
+            ), (row, n) -> new StructureBuildBinding(
+                row.getObject("entry_id", UUID.class),
+                row.getObject("candidate_id", UUID.class),
+                row.getObject("model_spec_id", UUID.class),
+                row.getInt("model_revision"),
+                row.getString("model_checksum"),
+                row.getObject("implementation_id", UUID.class),
+                row.getInt("implementation_revision"),
+                row.getString("implementation_checksum"),
+                row.getString("dbt_unique_id"),
+                row.getString("target_identifier"),
+                row.getString("artifact_checksum"),
+                row.getString("dependency_snapshot_checksum")
+            ), tenant, plan, environment, executionTargetKey);
     }
 
     public List<Binding> bindings(String tenant, UUID plan, boolean lock) {
@@ -54,14 +132,22 @@ public class PlanExecutionDeploymentRepository {
 
     public Optional<Deployment> replay(String tenant, UUID plan, UUID id, String actor, List<UUID> releaseIds) {
         var existing = jdbc.query("""
-            select tenant_id, plan_id, created_by, job_revision, desired_scope_checksum
+            select tenant_id, plan_id, created_by, job_revision, desired_scope_checksum, deployment_request_checksum
               from modeling_plan_execution_binding where id=?
-            """, (row,n) -> new Replay(row.getString("tenant_id"), row.getObject("plan_id", UUID.class),
-                row.getString("created_by"), row.getInt("job_revision"), row.getString("desired_scope_checksum")), id);
+            """, (row,n) -> new RequestReplay(row.getString("tenant_id"), row.getObject("plan_id", UUID.class),
+                row.getString("created_by"), row.getInt("job_revision"), row.getString("desired_scope_checksum"),
+                row.getString("deployment_request_checksum")), id);
         if (existing.isEmpty()) return Optional.empty();
-        Replay row = existing.getFirst();
+        RequestReplay row = existing.getFirst();
         if (!tenant.equals(row.tenant()) || !plan.equals(row.plan()) || !actor.equals(row.actor())) {
             throw new PlanExecutionException("MODEL_DEPLOYMENT_ID_CONFLICT", "部署请求标识已被使用", Kind.CONFLICT);
+        }
+        String expectedRequestChecksum = digest(releaseIds.stream().map(UUID::toString).sorted().toList());
+        if (row.requestChecksum() != null) {
+            if (!expectedRequestChecksum.equals(row.requestChecksum())) {
+                throw new PlanExecutionException("MODEL_DEPLOYMENT_ID_CONFLICT", "部署请求标识对应的模型范围不一致", Kind.CONFLICT);
+            }
+            return Optional.of(new Deployment(id, row.revision(), row.scopeChecksum(), true));
         }
         var fixedIds = jdbc.query("""
             select published_release_id from modeling_plan_execution_binding_entry
@@ -70,7 +156,7 @@ public class PlanExecutionDeploymentRepository {
         if (!fixedIds.stream().sorted().toList().equals(releaseIds.stream().sorted().toList())) {
             throw new PlanExecutionException("MODEL_DEPLOYMENT_ID_CONFLICT", "部署请求标识对应的模型范围不一致", Kind.CONFLICT);
         }
-        return Optional.of(new Deployment(id, row.revision(), row.checksum(), true));
+        return Optional.of(new Deployment(id, row.revision(), row.scopeChecksum(), true));
     }
 
     /** The caller holds the plan write lock. A deployment id is an idempotency key, never an update key. */
@@ -83,21 +169,23 @@ public class PlanExecutionDeploymentRepository {
             candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum, null);
     }
 
+    public Deployment createStructureSnapshot(CandidateView candidate, List<StructureBuildBinding> selected,
+        List<UUID> requestedEntryIds, UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
+        List<DeploymentEntry> entries = selected.stream().map(entry -> new DeploymentEntry(
+            entry.modelSpecId(), entry.modelRevision(), entry.dbtUniqueId(), entry.targetIdentifier(),
+            entry.artifactChecksum(), entry.dependencySnapshotChecksum(),
+            new StructureBuildPublication(entry.candidateId(), entry.modelChecksum(), entry.implementationId(),
+                entry.implementationRevision(), entry.implementationChecksum()))).toList();
+        String requestChecksum = digest(requestedEntryIds.stream().map(UUID::toString).sorted().toList());
+        return createSnapshot(new DeploymentTarget(candidate.tenantId(), candidate.planId(), candidate.environment(),
+            candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum, requestChecksum);
+    }
+
     /** The caller holds the plan and selected model locks; publication and implementation pins are immutable. */
     public Deployment createSnapshot(DeploymentTarget target, List<DeploymentEntry> selected, UUID deploymentId,
         String actor, Instant now, String dependencyBundleChecksum, String requestChecksum) {
         List<DeploymentEntry> entries = selected.stream().sorted(Comparator.comparing(DeploymentEntry::modelSpecId)).toList();
-        List<String> scopeParts = new ArrayList<>(List.of(dependencyBundleChecksum));
-        for (DeploymentEntry entry : entries) {
-            scopeParts.addAll(List.of(entry.modelSpecId().toString(), entry.origin().kind(), entry.origin().id().toString(),
-                Integer.toString(entry.modelRevision()), entry.dbtUniqueId(), entry.targetIdentifier(),
-                entry.artifactChecksum(), entry.dependencySnapshotChecksum()));
-            if (entry.origin() instanceof DefinitionPublication definition) {
-                scopeParts.addAll(List.of(definition.modelChecksum(), definition.implementationId().toString(),
-                    Integer.toString(definition.implementationRevision()), definition.implementationChecksum()));
-            }
-        }
-        String scopeChecksum = digest(scopeParts);
+        String scopeChecksum = computeScopeChecksum(dependencyBundleChecksum, entries);
         String jobKey = digest(entries.stream().map(entry -> entry.modelSpecId().toString()).toList());
         Integer latest = jdbc.queryForObject("""
             select coalesce(max(job_revision),0) from modeling_plan_execution_binding
@@ -119,21 +207,48 @@ public class PlanExecutionDeploymentRepository {
             actor,Timestamp.from(now),actor,Timestamp.from(now));
         for (DeploymentEntry entry : entries) {
             DefinitionPublication definition = entry.origin() instanceof DefinitionPublication value ? value : null;
+            StructureBuildPublication structure = entry.origin() instanceof StructureBuildPublication value ? value : null;
+            String modelChecksum = definition != null ? definition.modelChecksum()
+                : structure != null ? structure.modelChecksum() : null;
+            UUID implementationId = definition != null ? definition.implementationId()
+                : structure != null ? structure.implementationId() : null;
+            Integer implementationRevision = definition != null ? definition.implementationRevision()
+                : structure != null ? structure.implementationRevision() : null;
+            String implementationChecksum = definition != null ? definition.implementationChecksum()
+                : structure != null ? structure.implementationChecksum() : null;
             jdbc.update("""
                 insert into modeling_plan_execution_binding_entry (
                     id,tenant_id,binding_id,model_spec_id,published_release_id,model_revision,dbt_unique_id,
                     target_identifier,artifact_checksum,dependency_snapshot_checksum,created_date,
-                    definition_publication_id,model_checksum,implementation_id,implementation_revision,implementation_checksum
-                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    definition_publication_id,structure_candidate_id,model_checksum,implementation_id,
+                    implementation_revision,implementation_checksum
+                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,UUID.randomUUID(),target.tenantId(),deploymentId,entry.modelSpecId(),
                 entry.origin() instanceof LegacyPublication legacy ? legacy.id() : null,
                 entry.modelRevision(),entry.dbtUniqueId(),entry.targetIdentifier(),entry.artifactChecksum(),
                 entry.dependencySnapshotChecksum(),Timestamp.from(now),
-                definition == null ? null : definition.id(),definition == null ? null : definition.modelChecksum(),
-                definition == null ? null : definition.implementationId(),definition == null ? null : definition.implementationRevision(),
-                definition == null ? null : definition.implementationChecksum());
+                definition == null ? null : definition.id(),
+                structure == null ? null : structure.id(),
+                modelChecksum, implementationId, implementationRevision, implementationChecksum);
         }
         return new Deployment(deploymentId,jobRevision,scopeChecksum,false);
+    }
+
+    public static String computeScopeChecksum(String dependencyBundleChecksum, List<DeploymentEntry> sortedEntries) {
+        List<String> scopeParts = new ArrayList<>(List.of(dependencyBundleChecksum));
+        for (DeploymentEntry entry : sortedEntries) {
+            scopeParts.addAll(List.of(entry.modelSpecId().toString(), entry.origin().kind(), entry.origin().id().toString(),
+                Integer.toString(entry.modelRevision()), entry.dbtUniqueId(), entry.targetIdentifier(),
+                entry.artifactChecksum(), entry.dependencySnapshotChecksum()));
+            if (entry.origin() instanceof DefinitionPublication definition) {
+                scopeParts.addAll(List.of(definition.modelChecksum(), definition.implementationId().toString(),
+                    Integer.toString(definition.implementationRevision()), definition.implementationChecksum()));
+            } else if (entry.origin() instanceof StructureBuildPublication structure) {
+                scopeParts.addAll(List.of(structure.modelChecksum(), structure.implementationId().toString(),
+                    Integer.toString(structure.implementationRevision()), structure.implementationChecksum()));
+            }
+        }
+        return digest(scopeParts);
     }
 
     public Optional<Deployment> replayRequest(String tenant, UUID plan, UUID id, String actor, String requestChecksum) {
@@ -146,7 +261,7 @@ public class PlanExecutionDeploymentRepository {
         if (existing.isEmpty()) return Optional.empty();
         var row = existing.getFirst();
         if (!tenant.equals(row.tenant()) || !plan.equals(row.plan()) || !actor.equals(row.actor())
-            || !requestChecksum.equals(row.requestChecksum())) {
+            || !Objects.equals(requestChecksum, row.requestChecksum())) {
             throw new PlanExecutionException("MODEL_DEPLOYMENT_ID_CONFLICT","部署请求标识对应的固定范围不一致",Kind.CONFLICT);
         }
         return Optional.of(new Deployment(id,row.revision(),row.scopeChecksum(),true));
@@ -155,7 +270,7 @@ public class PlanExecutionDeploymentRepository {
     public record DeploymentTarget(String tenantId, UUID planId, String environment, String executionTargetKey) {}
     public record DeploymentEntry(UUID modelSpecId,int modelRevision,String dbtUniqueId,String targetIdentifier,
         String artifactChecksum,String dependencySnapshotChecksum,PublicationOrigin origin) {}
-    public sealed interface PublicationOrigin permits LegacyPublication,DefinitionPublication {
+    public sealed interface PublicationOrigin permits LegacyPublication, DefinitionPublication, StructureBuildPublication {
         UUID id();
         String kind();
     }
@@ -166,7 +281,88 @@ public class PlanExecutionDeploymentRepository {
         int implementationRevision,String implementationChecksum) implements PublicationOrigin {
         public String kind() { return "DEFINITION_PUBLICATION"; }
     }
+    public record StructureBuildPublication(UUID id,String modelChecksum,UUID implementationId,
+        int implementationRevision,String implementationChecksum) implements PublicationOrigin {
+        public String kind() { return "STRUCTURE_BUILD"; }
+    }
     private record RequestReplay(String tenant,UUID plan,String actor,int revision,String scopeChecksum,String requestChecksum) {}
+
+    public record PinnedArtifactRef(
+        UUID modelSpecId,
+        int modelRevision,
+        String modelChecksum,
+        int implementationRevision,
+        String implementationChecksum,
+        String dbtUniqueId
+    ) {}
+
+    /** Reads compiled dbt artifacts for exact (modelRevision, modelChecksum, implementationRevision, implementationChecksum) pins. */
+    public List<CandidateArtifactEntry> artifactsForPins(String tenant, UUID plan, List<PinnedArtifactRef> selected) {
+        if (selected.isEmpty()) return List.of();
+        Map<UUID, List<DeploymentArtifact>> grouped = new LinkedHashMap<>();
+        for (PinnedArtifactRef ref : selected) {
+            List<DeploymentArtifact> rows = jdbc.query("""
+                select definition.model_spec_id, definition.revision as model_revision, definition.content_checksum as model_checksum,
+                       revision.revision as implementation_revision, revision.content_checksum as implementation_checksum,
+                       ? as dbt_unique_id,
+                       a.path, a.content_checksum, a.content, a.node_kind, a.materialization,
+                       cfg.content as execution_settings
+                  from modeling_model_spec_revision definition
+                  join modeling_model_implementation implementation
+                    on implementation.tenant_id = definition.tenant_id and implementation.plan_id = ?
+                   and implementation.model_spec_id = definition.model_spec_id
+                  join modeling_model_implementation_revision revision
+                    on revision.tenant_id = implementation.tenant_id and revision.implementation_id = implementation.id
+                   and revision.revision = ? and revision.content_checksum = ?
+                  join modeling_dbt_artifact a
+                    on a.model_spec_id = definition.model_spec_id and a.revision = definition.revision
+                   and a.model_checksum = definition.content_checksum and a.implementation_revision = revision.revision
+                   and a.ownership = revision.ownership
+                   and (a.status = 'COMPILED'
+                        or (a.status = 'IMPORTED' and a.node_kind in ('STG','EPHEMERAL') and lower(a.path) like 'models/%.sql')
+                        or (a.status = 'IMPORTED' and a.node_kind = 'SOURCE' and a.artifact_type = 'SCHEMA'
+                            and position('models/_dts_import_sources/' in lower(a.path)) = 1))
+                   and (a.artifact_type in ('SQL','TEST','STG_SQL')
+                        or (a.artifact_type = 'SCHEMA' and (lower(a.path) like '%.yml' or lower(a.path) like '%.yaml')))
+                  left join modeling_dbt_artifact cfg
+                    on cfg.model_spec_id = a.model_spec_id and cfg.revision = a.revision
+                   and cfg.model_checksum = a.model_checksum and cfg.implementation_revision = a.implementation_revision
+                   and cfg.ownership = a.ownership and (cfg.dbt_unique_id = a.dbt_unique_id or cfg.path = '.dts/dbt-project-bundle.json')
+                   and cfg.artifact_type = 'CONFIG' and cfg.status in ('COMPILED','IMPORTED')
+                 where definition.tenant_id = ? and definition.model_spec_id = ?
+                   and definition.revision = ? and definition.content_checksum = ? and definition.contract_version = 2
+                 order by a.artifact_key, a.id
+                """, (row, n) -> new DeploymentArtifact(
+                    row.getObject("model_spec_id", UUID.class),
+                    row.getInt("model_revision"),
+                    row.getString("model_checksum"),
+                    row.getInt("implementation_revision"),
+                    row.getString("implementation_checksum"),
+                    row.getString("dbt_unique_id"),
+                    new CandidateArtifact(
+                        row.getString("path"),
+                        row.getString("content_checksum"),
+                        row.getString("content"),
+                        row.getString("node_kind"),
+                        row.getString("materialization"),
+                        DbtArtifactExecutionSettings.read(row.getString("execution_settings"), row.getString("path"))
+                    )
+                ),
+                ref.dbtUniqueId(), plan, ref.implementationRevision(), ref.implementationChecksum(),
+                tenant, ref.modelSpecId(), ref.modelRevision(), ref.modelChecksum());
+            if (rows.isEmpty()) {
+                throw new PlanExecutionException("MODEL_DEPLOYMENT_ARTIFACTS_INCOMPLETE",
+                    "所选构建版本的加工产物不完整，请重新编译后部署", Kind.CONFLICT);
+            }
+            grouped.put(ref.modelSpecId(), rows);
+        }
+        return grouped.values().stream().map(group -> {
+            DeploymentArtifact first = group.getFirst();
+            return new CandidateArtifactEntry(first.modelId(), first.modelRevision(), first.modelChecksum(),
+                first.implementationRevision(), first.implementationChecksum(), first.dbtUniqueId(),
+                group.stream().map(DeploymentArtifact::artifact).toList());
+        }).toList();
+    }
 
     /** Reads only the released implementation revisions selected for this deployment. */
     public List<CandidateArtifactEntry> artifacts(CandidateView candidate, List<PublishedModelBinding> selected) {
@@ -315,6 +511,5 @@ public class PlanExecutionDeploymentRepository {
     }
 
     public record Deployment(UUID bindingId, int jobRevision, String scopeChecksum, boolean replayed) {}
-    private record Replay(String tenant, UUID plan, String actor, int revision, String checksum) {}
     public record Binding(UUID id, int version, String environment, String target, String dagId, String status, boolean running) {}
 }

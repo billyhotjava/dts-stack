@@ -17,12 +17,13 @@ export type ModelCurrentProgress = {
 		executionId: number | null;
 	}>;
 	observedAt: string | null;
+	deployedRevision?: number | null;
 };
 
 export const MODEL_CURRENT_PROGRESS_LABELS: Record<ModelCurrentProgressState, string> = {
-    NOT_READY: "未就绪", PROCESSING: "处理中", READY: "已就绪", NEEDS_ATTENTION: "需处理",
+    NOT_READY: "草稿", PROCESSING: "构建中", READY: "构建完成", NEEDS_ATTENTION: "构建失败",
 };
 
 export function modelCurrentProgressLabel(state: ModelCurrentProgressState | null | undefined): string {
-    return state ? MODEL_CURRENT_PROGRESS_LABELS[state] || "需处理" : "需处理";
+    return state ? MODEL_CURRENT_PROGRESS_LABELS[state] || "构建失败" : "构建失败";
 }

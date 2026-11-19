@@ -171,4 +171,4 @@ F2（`0ba2aebbe`/`76b334955`/`2f215bc21`）与F3（`4848f4578`/`b2c70a966`/`c0d9
 
 ## 2026-11-19 模型四态跨模块解耦与多人编辑/物理表协作评审
 
-多人预检版本锁定与逐表跳过首轮改进已完成开发测试并在 84.99 部署（见[专项记录 03](review/03-four-state-and-multiuser-build-review-20261119.md)）。同日进一步对齐确认**纯构建四态终稿**（页面标签：`草稿 / 构建中 / 构建完成 / 构建失败`），彻底剥离接入导数、调度跑数及旧 `PUBLISHED` 发布列对建模四态的耦合；第一步方案与同行评审清单已归档于 **[04-四态架构定稿与同行评审指南](review/04-four-state-pure-build-architecture-and-review-guide-20261119.md)**，待评审确认后执行第二步代码切换（新四态代码修改、构建部署与双人页面验收均为 `NOT_RUN`）。
+多人预检版本锁定与逐表跳过首轮改进已完成开发测试并在 84.99 部署（见[专项记录 03](review/03-four-state-and-multiuser-build-review-20261119.md)）。同日进一步对齐确认**纯构建四态终稿**（页面标签：`草稿 / 构建中 / 构建完成 / 构建失败`），彻底剥离接入导数、调度跑数及旧 `PUBLISHED` 发布列对建模四态的耦合，并已完成本机 `dts-platform`、`dts-ingestion`、`dts-platform-webapp` 代码实现与单元/组件测试验证（详见 **[04-四态架构定稿与同行评审指南](review/04-four-state-pure-build-architecture-and-review-guide-20261119.md)**；远程 ARM64 正式构建、容器部署与双人页面联合验收均为 `NOT_RUN`）。

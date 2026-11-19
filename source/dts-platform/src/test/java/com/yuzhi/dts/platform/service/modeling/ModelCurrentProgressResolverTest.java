@@ -102,6 +102,44 @@ class ModelCurrentProgressResolverTest {
         assertThat(result.reasonCode()).isEqualTo("MODEL_PROGRESS_READ_FAILED");
     }
 
+    @Test
+    void pureBuildCoversAllFourStatesAndVersionEvolutionMessages() {
+        var deployedR1 = new com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository.Deployment(
+            1, "c1", 1, "impl-1", "fp-1");
+
+        var initialDraft = ModelCurrentProgressResolver.pureBuild(1, "fp-1", "impl-1", "NONE", null, false);
+        assertThat(initialDraft.state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
+        assertThat(initialDraft.message()).isEqualTo("待构建");
+
+        var builtR1 = ModelCurrentProgressResolver.pureBuild(1, "fp-1", "impl-1", "READY", deployedR1, false);
+        assertThat(builtR1.state()).isEqualTo(ModelCurrentProgress.State.READY);
+        assertThat(builtR1.message()).isEqualTo("构建完成");
+
+        var descOnlyR2 = ModelCurrentProgressResolver.pureBuild(2, "fp-1", "impl-1", "NONE", deployedR1, false);
+        assertThat(descOnlyR2.state()).isEqualTo(ModelCurrentProgress.State.READY);
+        assertThat(descOnlyR2.message()).isEqualTo("构建完成");
+
+        var structChangedR2 = ModelCurrentProgressResolver.pureBuild(2, "fp-2", "impl-1", "NONE", deployedR1, false);
+        assertThat(structChangedR2.state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
+        assertThat(structChangedR2.message()).isEqualTo("r2 待构建（线上表 r1 生效中）");
+
+        var sqlChanged = ModelCurrentProgressResolver.pureBuild(1, "fp-1", "impl-2", "NONE", deployedR1, false);
+        assertThat(sqlChanged.state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
+        assertThat(sqlChanged.message()).isEqualTo("加工 SQL 已修改，待构建");
+
+        var buildingR2 = ModelCurrentProgressResolver.pureBuild(2, "fp-2", "impl-2", "BUILDING", deployedR1, false);
+        assertThat(buildingR2.state()).isEqualTo(ModelCurrentProgress.State.PROCESSING);
+        assertThat(buildingR2.message()).isEqualTo("正在构建表结构");
+
+        var failedR2 = ModelCurrentProgressResolver.pureBuild(2, "fp-2", "impl-2", "FAILED", deployedR1, false);
+        assertThat(failedR2.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
+        assertThat(failedR2.message()).isEqualTo("请查看原因（线上表 r1 仍可用）");
+
+        var failedWithoutPrior = ModelCurrentProgressResolver.pureBuild(1, "fp-1", "impl-1", "FAILED", null, false);
+        assertThat(failedWithoutPrior.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
+        assertThat(failedWithoutPrior.message()).isEqualTo("请查看原因");
+    }
+
     private ModelOdsIngestionObservation fact(Long task, Long execution, String status, Long read, Long written, Long failed, String state) {
         return new ModelOdsIngestionObservation(MODEL, "ods_quality_issue_v2", state, true, false,
             task, true, execution, true, true, "full_refresh", status, read, written, failed, true, Instant.now());

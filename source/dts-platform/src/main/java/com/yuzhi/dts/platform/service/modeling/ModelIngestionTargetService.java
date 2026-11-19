@@ -52,6 +52,31 @@ public class ModelIngestionTargetService {
     }
 
     @Transactional(readOnly = true)
+    public Target resolveCurrentForExecution(String tenant, Target currentBinding) {
+        if (currentBinding == null || currentBinding.schemaVersion() != 1
+            || currentBinding.modelSpecId() == null
+            || currentBinding.environment() == null || currentBinding.environment().isBlank()) {
+            throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);
+        }
+        // Unpinned historical bindings require explicit verification/rebinding and never silently auto-follow.
+        if (currentBinding.objectId() == null || currentBinding.physicalVersion() == null) {
+            return currentBinding;
+        }
+        var model = snapshots.get(tenant, currentBinding.modelSpecId());
+        Target latest = current(tenant, currentBinding.modelSpecId(), currentBinding.environment(), model, null);
+        if (!Objects.equals(latest.dataSourceId(), currentBinding.dataSourceId())
+            || !Objects.equals(latest.databaseName(), currentBinding.databaseName())
+            || !Objects.equals(latest.schemaName(), currentBinding.schemaName())
+            || !Objects.equals(latest.tableName(), currentBinding.tableName())) {
+            throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
+        }
+        if (latest.objectId() == null || latest.physicalVersion() == null) {
+            return currentBinding;
+        }
+        return latest;
+    }
+
+    @Transactional(readOnly = true)
     public Target validateForExecution(String tenant, Target expected) {
         if (expected == null || expected.schemaVersion() != 1 || expected.modelSpecId() == null || expected.candidateId() == null || expected.environment() == null || expected.environment().isBlank()) {
             throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);

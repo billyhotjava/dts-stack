@@ -487,6 +487,23 @@ public class ModelStructureBuildService {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED,reuse));
                     continue;
                 }
+                boolean implementationChanged = identity.implementationChecksum() != null
+                    && model.implementation() != null
+                    && model.implementation().implementationChecksum() != null
+                    && !identity.implementationChecksum().equals(model.implementation().implementationChecksum());
+                if (implementationChanged) {
+                    if ("TABLE".equals(kind) && observation.dataSourceId() != null && observation.columnSignature() != null) {
+                        var verified = new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(),
+                            observation.schema(), table, observation.structure().objectId(), observation.columnSignature(),
+                            observation.fingerprint() + "." + model.model().checksum() + "." + model.implementation().implementationChecksum());
+                        targets.add(new TargetView(id, model.model().name(), table, TargetAction.VERIFY_EXISTING, null, verified));
+                        continue;
+                    }
+                    if ("v".equals(kind)) {
+                        targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE));
+                        continue;
+                    }
+                }
                 action = TargetAction.KEEP;
             }
             targets.add(new TargetView(id, model.model().name(), table, action));

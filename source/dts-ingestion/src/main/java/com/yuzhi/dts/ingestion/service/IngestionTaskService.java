@@ -895,6 +895,11 @@ public class IngestionTaskService {
 
         IngestionTask canonicalTask = loadExecutableTask(taskId);
         IngestionTask task = exactRevision == null ? canonicalTask : materializeExactRevisionTask(canonicalTask, exactRevision);
+        boolean autoFollowedModelTarget = autoFollowModelTargetIfNeeded(canonicalTask, task);
+        if (autoFollowedModelTarget && exactRevision != null && accessContractService != null) {
+            IngestionTaskRevision activeRev = accessContractService.requireActiveRevision(canonicalTask);
+            task = accessContractService.materializeExecutionTask(canonicalTask, activeRev.getId());
+        }
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
         }
@@ -939,7 +944,7 @@ public class IngestionTaskService {
         IngestionExecutionLineageSnapshot.apply(execution, task);
         execution.setFileSourceSnapshot(fileExecutionSources.freeze(task));
         if (accessContractService != null) {
-            if (exactRevision == null) {
+            if (exactRevision == null || autoFollowedModelTarget) {
                 accessContractService.bindActiveRevision(execution, canonicalTask);
             } else {
                 accessContractService.bindExactRevision(
@@ -2220,11 +2225,119 @@ public class IngestionTaskService {
     }
 
     private IngestionExecutionDTO toExactExistingExecution(IngestionExecution execution, ExactRevisionContext context) {
-        if (!context.revisionId().equals(execution.getTaskRevisionId())
-            || !context.configChecksum().equals(execution.getEffectiveConfigChecksum())) {
+        boolean exactMatch = context.revisionId().equals(execution.getTaskRevisionId())
+            && context.configChecksum().equals(execution.getEffectiveConfigChecksum());
+        boolean autoFollowedMatch = execution.getTaskRevisionId() != null
+            && execution.getTaskRevisionId() > context.revisionId()
+            && context.airflowDagId().equals(execution.getSubmissionDagId())
+            && context.airflowRunId().equals(execution.getSubmissionRunId());
+        if (!exactMatch && !autoFollowedMatch) {
             throw new IllegalStateException("Airflow run is already bound to a different ingestion revision");
         }
         return executionMapper.toDto(execution);
+    }
+
+    /**
+     * Pull-based auto-follow on execution start (Sprint 109 04 §4.1): resolves the latest verified physical build
+     * target for a bound ODS model, verifies configured field mappings remain compatible, seals a new task revision
+     * for this execution (leaving in-flight revisions untouched), and records a change-log audit entry.
+     */
+    boolean autoFollowModelTargetIfNeeded(IngestionTask canonicalTask, IngestionTask runtimeTask) {
+        if (platformInfraClient == null || canonicalTask == null || runtimeTask == null) return false;
+        if (!com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(runtimeTask)) return false;
+        JsonNode currentTarget = runtimeTask.getDestinationConfig().path("modelTarget");
+        if (!currentTarget.isObject() || !currentTarget.hasNonNull("objectId") || !currentTarget.hasNonNull("physicalVersion")) {
+            return false;
+        }
+        JsonNode latestTarget = platformInfraClient.resolveCurrentModelIngestionTarget(currentTarget);
+        if (latestTarget == null || !latestTarget.isObject() || latestTarget.equals(currentTarget)) {
+            return false;
+        }
+        verifyConfiguredMappingsCompatibleWithTarget(runtimeTask, latestTarget);
+
+        com.fasterxml.jackson.databind.node.ObjectNode updatedCanonicalDest =
+            canonicalTask.getDestinationConfig() != null && canonicalTask.getDestinationConfig().isObject()
+                ? ((com.fasterxml.jackson.databind.node.ObjectNode) canonicalTask.getDestinationConfig()).deepCopy()
+                : OBJECT_MAPPER.createObjectNode();
+        updatedCanonicalDest.set("modelTarget", latestTarget.deepCopy());
+        canonicalTask.setDestinationConfig(updatedCanonicalDest);
+        taskRepository.save(canonicalTask);
+
+        if (runtimeTask != canonicalTask) {
+            com.fasterxml.jackson.databind.node.ObjectNode updatedRuntimeDest =
+                runtimeTask.getDestinationConfig() != null && runtimeTask.getDestinationConfig().isObject()
+                    ? ((com.fasterxml.jackson.databind.node.ObjectNode) runtimeTask.getDestinationConfig()).deepCopy()
+                    : OBJECT_MAPPER.createObjectNode();
+            updatedRuntimeDest.set("modelTarget", latestTarget.deepCopy());
+            runtimeTask.setDestinationConfig(updatedRuntimeDest);
+        }
+
+        if (accessContractService != null) {
+            accessContractService.recordAutoFollowedModelTargetRevision(canonicalTask);
+        }
+
+        if (changeLogService != null) {
+            try {
+                com.yuzhi.dts.ingestion.service.dto.IngestionTaskChangeLogDTO audit =
+                    new com.yuzhi.dts.ingestion.service.dto.IngestionTaskChangeLogDTO();
+                audit.setTaskId(canonicalTask.getId());
+                audit.setTaskName(canonicalTask.getName());
+                audit.setObjType(IngestionTaskChangeLogService.OBJ_TYPE_INGEST_JOB);
+                audit.setChangeType("MODEL_TARGET_AUTO_FOLLOW");
+                audit.setStatus(IngestionTaskChangeLogService.STATUS_DONE);
+                audit.setRiskLevel("LOW");
+                int fromRev = currentTarget.path("modelRevision").asInt(0);
+                int toRev = latestTarget.path("modelRevision").asInt(0);
+                audit.setSummary("自动跟随模型构建版本 r" + fromRev + " -> r" + toRev);
+                Map<String, Object> detail = new LinkedHashMap<>();
+                detail.put("modelSpecId", latestTarget.path("modelSpecId").asText(""));
+                detail.put("environment", latestTarget.path("environment").asText(""));
+                detail.put("fromModelRevision", fromRev);
+                detail.put("toModelRevision", toRev);
+                detail.put("fromCandidateId", currentTarget.path("candidateId").asText(""));
+                detail.put("toCandidateId", latestTarget.path("candidateId").asText(""));
+                detail.put("fromPhysicalVersion", currentTarget.path("physicalVersion").asText(""));
+                detail.put("toPhysicalVersion", latestTarget.path("physicalVersion").asText(""));
+                detail.put("operator", com.yuzhi.dts.ingestion.security.SecurityUtils.getCurrentUserLogin().orElse("system"));
+                audit.setDetail(OBJECT_MAPPER.writeValueAsString(detail));
+                changeLogService.createManualLog(audit);
+            } catch (Exception auditEx) {
+                log.warn("Failed to record modelTarget auto-follow change log for task {}: {}",
+                    canonicalTask.getId(), auditEx.getMessage());
+            }
+        }
+        return true;
+    }
+
+    private void verifyConfiguredMappingsCompatibleWithTarget(IngestionTask task, JsonNode latestTarget) {
+        JsonNode declaredColumns = latestTarget.path("columns");
+        if (!declaredColumns.isArray() || declaredColumns.isEmpty()) return;
+        Map<String, Boolean> targetNullableByLower = new LinkedHashMap<>();
+        for (JsonNode col : declaredColumns) {
+            String name = col.path("name").asText("").trim();
+            if (!name.isEmpty()) {
+                targetNullableByLower.put(name.toLowerCase(java.util.Locale.ROOT), col.path("nullable").asBoolean(true));
+            }
+        }
+        Set<String> mappedTargetsLower = new java.util.LinkedHashSet<>();
+        JsonNode mappings = task.getDestinationConfig() == null ? null : task.getDestinationConfig().path("fieldMappings");
+        if (mappings != null && mappings.isArray() && !mappings.isEmpty()) {
+            for (JsonNode mapping : mappings) {
+                String targetCol = mapping.path("targetField").asText(mapping.path("targetColumn").asText(mapping.path("target").asText(""))).trim();
+                if (!targetCol.isEmpty()) {
+                    String lower = targetCol.toLowerCase(java.util.Locale.ROOT);
+                    if (!targetNullableByLower.containsKey(lower)) {
+                        throw new IllegalStateException("MODEL_INGESTION_FIELD_MISMATCH：目标表最新构建已移除字段 " + targetCol + "，请调整任务字段映射后再执行");
+                    }
+                    mappedTargetsLower.add(lower);
+                }
+            }
+            for (var entry : targetNullableByLower.entrySet()) {
+                if (!entry.getValue() && !mappedTargetsLower.contains(entry.getKey())) {
+                    throw new IllegalStateException("MODEL_INGESTION_REQUIRED_FIELD_MISSING：目标表最新构建包含未映射必填字段 " + entry.getKey() + "，请补充字段映射后再执行");
+                }
+            }
+        }
     }
 
     private String resolveDroppedTables(IngestionTask task) {

@@ -48,7 +48,10 @@ public class ModelingExecutionAuthorization {
             select count(*) from modeling_operational_run_dispatch dispatch
               join modeling_plan_execution_binding binding
                 on binding.id=dispatch.binding_id and binding.tenant_id=dispatch.tenant_id
-               and binding.desired_scope_checksum=dispatch.scope_checksum
+               and (binding.desired_scope_checksum=dispatch.scope_checksum
+                    or exists(select 1 from modeling_execution_binding_scope_archive sa
+                        where sa.tenant_id=dispatch.tenant_id and sa.binding_id=dispatch.binding_id
+                          and sa.scope_checksum=dispatch.scope_checksum))
                and binding.execution_target_key=dispatch.execution_target_key
              where dispatch.tenant_id=? and dispatch.id=? and dispatch.binding_id=?
                and dispatch.binding_version=? and dispatch.scope_checksum=? and binding.plan_id=?

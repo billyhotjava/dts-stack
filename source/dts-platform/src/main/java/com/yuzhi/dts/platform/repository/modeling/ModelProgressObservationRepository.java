@@ -17,9 +17,15 @@ import org.springframework.stereotype.Repository;
 public class ModelProgressObservationRepository {
     public static final int MAX_MODELS = 500;
     public record Root(UUID id, UUID planId, String name, String modelType, String layer,
-        int revision, String checksum) {
+        int revision, String checksum, String structuralFingerprint, String activeImplementationChecksum) {
+        public Root(UUID id, UUID planId, String name, String modelType, String layer,
+            int revision, String checksum) {
+            this(id, planId, name, modelType, layer, revision, checksum, checksum, null);
+        }
         public boolean ods() { return "SOURCE".equals(modelType) && "ODS".equals(layer); }
     }
+
+    public record OdsTargetStatus(boolean suspended, String dataState) {}
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -35,19 +41,38 @@ public class ModelProgressObservationRepository {
         if (ids.isEmpty()) return Map.of();
         Map<UUID, Root> result = new LinkedHashMap<>();
         jdbc.query("""
-            select id,plan_id,name,model_type,layer,revision,current_checksum
-              from modeling_model_spec where tenant_id=:tenant and id in (:ids)
-                and contract_version=2 and import_reset_id is null
+            select s.id, s.plan_id, s.name, s.model_type, s.layer, s.revision, s.current_checksum,
+                   r.snapshot_json::text as snapshot_json,
+                   i.current_implementation_checksum
+              from modeling_model_spec s
+              left join modeling_model_spec_revision r
+                on r.tenant_id = s.tenant_id and r.model_spec_id = s.id
+               and r.revision = s.revision and r.content_checksum = s.current_checksum
+               and r.contract_version = 2
+              left join modeling_model_implementation i
+                on i.tenant_id = s.tenant_id and i.model_spec_id = s.id and i.status = 'ACTIVE'
+             where s.tenant_id = :tenant and s.id in (:ids)
+               and s.contract_version = 2 and s.import_reset_id is null
             """, Map.of("tenant", tenantId, "ids", ids), r -> {
+                String checksum = r.getString("current_checksum");
+                String snapshot = r.getString("snapshot_json");
+                String fingerprint = snapshot == null || snapshot.isBlank()
+                    ? checksum
+                    : com.yuzhi.dts.platform.service.modeling.ModelBuildFingerprint.fromSnapshotJson(snapshot);
                 var root = new Root(r.getObject("id", UUID.class), r.getObject("plan_id", UUID.class),
                     r.getString("name"), r.getString("model_type"), r.getString("layer"),
-                    r.getInt("revision"), r.getString("current_checksum"));
+                    r.getInt("revision"), checksum, fingerprint, r.getString("current_implementation_checksum"));
                 result.put(root.id(), root);
             });
         return Map.copyOf(result);
     }
 
-    public record Deployment(int revision, String checksum, int implementationRevision, String implementationChecksum) {}
+    public record Deployment(int revision, String checksum, int implementationRevision, String implementationChecksum,
+        String structuralFingerprint) {
+        public Deployment(int revision, String checksum, int implementationRevision, String implementationChecksum) {
+            this(revision, checksum, implementationRevision, implementationChecksum, checksum);
+        }
+    }
 
     /** Latest verified physical build per model in this environment, including an older in-service revision. */
     public Map<UUID, Deployment> deployments(String tenant, String environment, String target, List<UUID> ids) {
@@ -55,12 +80,16 @@ public class ModelProgressObservationRepository {
         Map<UUID, Deployment> result = new LinkedHashMap<>();
         jdbc.query("""
             select distinct on (e.model_spec_id) e.model_spec_id, e.revision, e.checksum,
-                   e.implementation_revision, e.implementation_checksum
+                   e.implementation_revision, e.implementation_checksum,
+                   rev.snapshot_json::text as snapshot_json
               from modeling_model_release_candidate c
               join modeling_model_release_candidate_entry e on e.tenant_id=c.tenant_id and e.candidate_id=c.id
               join lateral (%s) latest on true
               join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
               join lateral (%s) o on true
+              left join modeling_model_spec_revision rev
+                on rev.tenant_id=c.tenant_id and rev.model_spec_id=e.model_spec_id
+               and rev.revision=e.revision and rev.content_checksum=e.checksum and rev.contract_version=2
              where c.tenant_id=:tenant and c.environment=:environment and c.execution_target_key=:target
                and e.model_spec_id in (:ids) and e.status=c.status
                and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
@@ -68,10 +97,45 @@ public class ModelProgressObservationRepository {
             """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
                 CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("")),
             Map.of("tenant", tenant, "environment", environment, "target", target, "ids", ids), row -> {
+                String checksum = row.getString("checksum");
+                String snapshot = row.getString("snapshot_json");
+                String fingerprint = snapshot == null || snapshot.isBlank()
+                    ? checksum
+                    : com.yuzhi.dts.platform.service.modeling.ModelBuildFingerprint.fromSnapshotJson(snapshot);
                 result.put(row.getObject("model_spec_id", UUID.class), new Deployment(row.getInt("revision"),
-                    row.getString("checksum"), row.getInt("implementation_revision"), row.getString("implementation_checksum")));
+                    checksum, row.getInt("implementation_revision"), row.getString("implementation_checksum"), fingerprint));
             });
         return result;
+    }
+
+    /** Local platform-recorded ODS target state (no remote dts-ingestion calls). */
+    public Map<UUID, OdsTargetStatus> odsTargetStatuses(String tenant, String target, List<UUID> ids) {
+        requireWindow(ids);
+        if (ids.isEmpty()) return Map.of();
+        Map<UUID, OdsTargetStatus> result = new LinkedHashMap<>();
+        jdbc.query("""
+            select s.id,
+                   exists(select 1 from modeling_ods_generation_fence f
+                            left join modeling_ods_rebuild j on j.id = f.job_id
+                           where f.tenant_id = s.tenant_id and f.model_spec_id = s.id
+                             and (f.execution_target_key = :target or f.execution_target_key is null)
+                             and (f.suspended or j.state = 'ACTIVE')) as suspended,
+                   t.data_state
+              from modeling_model_spec s
+              left join lateral (
+                  select ot.data_state from modeling_ods_target ot
+                   where ot.tenant_id = s.tenant_id and ot.model_spec_id = s.id
+                     and ot.execution_target_key = :target
+                   order by ot.updated_at desc, ot.id limit 1
+              ) t on true
+             where s.tenant_id = :tenant and s.id in (:ids)
+               and s.contract_version = 2 and s.model_type = 'SOURCE' and s.layer = 'ODS'
+               and s.import_reset_id is null
+            """, Map.of("tenant", tenant, "target", target, "ids", ids), row -> {
+                result.put(row.getObject("id", UUID.class),
+                    new OdsTargetStatus(row.getBoolean("suspended"), row.getString("data_state")));
+            });
+        return Map.copyOf(result);
     }
 
     /** One SQL request for every visible ODS in the selected environment. No business-table scans. */

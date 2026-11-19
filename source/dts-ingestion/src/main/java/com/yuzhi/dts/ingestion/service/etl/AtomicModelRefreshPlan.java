@@ -26,7 +26,10 @@ final class AtomicModelRefreshPlan {
         return "\""+identifier.replace("\"","\"\"")+"\"";
     }
     static String marker(String model, String physicalVersion, long executionId) {
-        return "dts:model-refresh:" + UUID.fromString(model) + ":" + UUID.fromString(physicalVersion) + ":" + executionId;
+        String safeVersion = (physicalVersion == null || physicalVersion.isBlank() || "null".equalsIgnoreCase(physicalVersion))
+            ? "unpinned"
+            : UUID.fromString(physicalVersion).toString();
+        return "dts:model-refresh:" + UUID.fromString(model) + ":" + safeVersion + ":" + executionId;
     }
     static String preparationSql(Map<String,Object> binding, long executionId) {
         return preparationSql(binding, executionId, marker(Objects.toString(binding.get("modelSpecId"),null),

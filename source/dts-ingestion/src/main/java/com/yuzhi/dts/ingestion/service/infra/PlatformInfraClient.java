@@ -151,6 +151,24 @@ public class PlatformInfraClient {
         }
     }
 
+    public JsonNode resolveCurrentModelIngestionTarget(JsonNode currentTarget) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        applyServiceHeaders(headers);
+        ResponseEntity<JsonNode> response;
+        try {
+            response = restTemplate.exchange(buildUri("/internal/modeling/ingestion-targets/resolve-current"), HttpMethod.POST,
+                new HttpEntity<>(currentTarget, headers), JsonNode.class);
+        } catch (HttpStatusCodeException ex) {
+            throw modelTargetFailure(ex);
+        }
+        JsonNode body = response.getBody();
+        if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.path("data").isObject()) {
+            throw new ModelTargetRejectedException("MODEL_INGESTION_TARGET_STALE", "模型目标已变化，请重新绑定");
+        }
+        return body.get("data");
+    }
+
     /**
      * A 4xx answer is the platform's decision about this binding (deleted, stale, not built...): pass its reason on
      * as a model-target failure that is not retried. Anything else means the check itself could not run.

@@ -45,7 +45,13 @@ public class ModelReleaseProgressService {
     public enum DataState { NONE, QUEUED, RUNNING, SUCCEEDED, TRIAL_SUCCEEDED, FAILED, UNKNOWN }
     public enum PrimaryAction { NONE, BUILD }
     public record ModelProgress(UUID modelSpecId, String modelName, int revision, StructureState structure,
-        DataState data, List<String> waitingFor, UUID candidateId, String note, ModelCurrentProgress progress) {}
+        DataState data, List<String> waitingFor, UUID candidateId, String note, ModelCurrentProgress progress,
+        boolean historyConfirmationRequired) {
+        public ModelProgress(UUID modelSpecId, String modelName, int revision, StructureState structure,
+            DataState data, List<String> waitingFor, UUID candidateId, String note, ModelCurrentProgress progress) {
+            this(modelSpecId, modelName, revision, structure, data, waitingFor, candidateId, note, progress, false);
+        }
+    }
     public record Primary(PrimaryAction action, String label, String hint, UUID candidateId, Integer candidateVersion) {}
     public record ProgressView(String environment, String summary, Primary primary, List<ModelProgress> models) {}
     public record BuildCommand(String environment, List<UUID> modelSpecIds, Strategy strategy, List<OdsPreparationService.Selection> odsSelections, List<ModelStructureBuildService.ReuseSelection> reuseTargets,
@@ -91,10 +97,22 @@ public class ModelReleaseProgressService {
         }
         var states = currentProgress.current(tenantId, env,
             rows.stream().map(row -> ModelCurrentProgressQueryService.releaseRequest(row, env)).toList());
-        var currentRows = rows.stream().map(row -> new ModelProgress(row.modelSpecId(), row.modelName(), row.revision(),
-            row.structure(), data(states.get(row.modelSpecId())), List.of(), null, row.note(), states.get(row.modelSpecId()))).toList();
-        boolean building = rows.stream().anyMatch(row -> row.structure() == StructureState.BUILDING);
-        boolean required = rows.stream().anyMatch(row -> row.structure() != StructureState.READY);
+        var odsStatuses = currentProgress.odsTargetStatuses(tenantId, ids);
+        var currentRows = rows.stream().map(row -> {
+            ModelCurrentProgress state = states.get(row.modelSpecId());
+            StructureState effectiveStructure = row.structure() == StructureState.NONE
+                && state != null && state.state() == ModelCurrentProgress.State.READY
+                ? StructureState.READY
+                : row.structure();
+            var odsStatus = odsStatuses == null ? null : odsStatuses.get(row.modelSpecId());
+            boolean historyConfirmationRequired = effectiveStructure == StructureState.READY
+                && odsStatus != null
+                && "EXISTING_UNVERIFIED".equals(odsStatus.dataState());
+            return new ModelProgress(row.modelSpecId(), row.modelName(), row.revision(),
+                effectiveStructure, data(state), List.of(), null, row.note(), state, historyConfirmationRequired);
+        }).toList();
+        boolean building = currentRows.stream().anyMatch(row -> row.structure() == StructureState.BUILDING);
+        boolean required = currentRows.stream().anyMatch(row -> row.structure() != StructureState.READY);
         Primary primary = new Primary(!building && required ? PrimaryAction.BUILD : PrimaryAction.NONE,
             building ? "正在创建表结构" : required ? "创建表结构" : "表结构已就绪",
             "数据计算请在任务运行中确认运行计划后执行", null, null);

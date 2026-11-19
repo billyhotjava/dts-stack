@@ -59,6 +59,11 @@ public class ModelSpecApplicationService {
     @Autowired
     void useDeletion(ModelDeletionService deletion) { this.deletion=deletion; }
 
+    private ModelColumnCommentSynchronizer columnComments;
+
+    @Autowired(required = false)
+    void useColumnComments(ModelColumnCommentSynchronizer columnComments) { this.columnComments = columnComments; }
+
     @Transactional(readOnly = true)
     public ModelDeletionService.Preview deletionPreview(String tenant, String actor, UUID id) {
         requireServerContext(tenant,actor);
@@ -399,10 +404,10 @@ public class ModelSpecApplicationService {
         } else if (current.domainId() != null) {
             requireDataDomain(currentDomain);
         }
-        if (!definitionOnly && current.status() != ModelStatus.DRAFT) {
+        if (!definitionOnly && current.status() != ModelStatus.DRAFT && current.status() != ModelStatus.PUBLISHED) {
             throw new ModelSpecException(
                 "MODEL_SPEC_STATUS_READONLY",
-                "Only DRAFT ModelSpecs can be replaced",
+                "Only DRAFT or PUBLISHED ModelSpecs can be updated into a new draft revision",
                 ModelSpecException.Kind.CONFLICT,
                 Map.of("status", current.status())
             );
@@ -414,7 +419,7 @@ public class ModelSpecApplicationService {
             throw new ModelSpecException("MODEL_SPEC_DIMENSION_DEFINITION_IMMUTABLE",
                 "An existing dimension definition pin cannot be replaced by reimport", ModelSpecException.Kind.UNPROCESSABLE);
         }
-        ModelSpecView replacement = definitionOnly
+        ModelSpecView replacement = (definitionOnly || current.status() == ModelStatus.PUBLISHED)
             ? codec.toDefinitionUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef)
             : codec.toUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef);
 
@@ -440,13 +445,15 @@ public class ModelSpecApplicationService {
             command.dependsOn(),
             command.dimensionRefs()
         );
-        if (replacement.checksum().equals(current.checksum())) return current;
+        if (current.status() == ModelStatus.DRAFT && replacement.checksum().equals(current.checksum())) return current;
         String snapshot = codec.write(replacement);
         int updated;
         try {
             updated = definitionOnly
                 ? repository.compareAndSetDefinitionV2(serverTenantId, actorId, current.revision(), current.checksum(), replacement, snapshot)
-                : repository.compareAndSetV2(serverTenantId, actorId, current.revision(), current.checksum(), replacement, snapshot);
+                : current.status() == ModelStatus.PUBLISHED
+                    ? repository.compareAndSetPublishedToDraftV2(serverTenantId, actorId, current.revision(), current.checksum(), replacement, snapshot)
+                    : repository.compareAndSetV2(serverTenantId, actorId, current.revision(), current.checksum(), replacement, snapshot);
         } catch (DataIntegrityViolationException exception) {
             throw translateConstraint(exception);
         }
@@ -455,6 +462,9 @@ public class ModelSpecApplicationService {
             throw revisionConflict(compatibilityReader.read(latest));
         }
         repository.insertV2Revision(serverTenantId, actorId, replacement, snapshot);
+        if (columnComments != null) {
+            columnComments.syncIfDescriptionsChanged(serverTenantId, current, replacement);
+        }
         audit("MODELING_MODEL_SPEC_UPDATE", serverTenantId, actorId, replacement);
         return replacement;
     }
@@ -880,6 +890,9 @@ public class ModelSpecApplicationService {
             throw revisionConflict(compatibilityReader.read(latest));
         }
         repository.insertV2Revision(serverTenantId, actorId, replacement, snapshot);
+        if (columnComments != null) {
+            columnComments.syncIfDescriptionsChanged(serverTenantId, current, replacement);
+        }
         audit(auditAction, serverTenantId, actorId, replacement);
         return replacement;
     }

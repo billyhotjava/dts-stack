@@ -174,6 +174,85 @@ public class IngestionAccessContractService {
         return revisionRepository.save(draft);
     }
 
+    /**
+     * Seals and activates a new task revision when a model-bound destination automatically follows a newer verified
+     * physical build on execution start, preserving any existing DAG paths, scheduling metadata, and unsubmitted drafts.
+     */
+    public IngestionTaskRevision recordAutoFollowedModelTargetRevision(IngestionTask task) {
+        if (task == null || task.getId() == null) {
+            throw new IllegalArgumentException("Persisted ingestion task is required");
+        }
+        List<IngestionTaskRevision> locked = revisionRepository.findAllByTaskIdForUpdate(task.getId());
+        IngestionTaskRevision previousActive = locked.stream()
+            .filter(item -> REVISION_ACTIVE.equals(item.getState()))
+            .max(Comparator.comparing(IngestionTaskRevision::getRevisionNumber))
+            .orElse(null);
+        IngestionTaskRevision latestAny = locked.stream()
+            .max(Comparator.comparing(IngestionTaskRevision::getRevisionNumber))
+            .orElse(null);
+        List<IngestionTaskRevision> superseded = new ArrayList<>();
+        for (IngestionTaskRevision existing : locked) {
+            if (REVISION_ACTIVE.equals(existing.getState())) {
+                existing.setState(REVISION_SUPERSEDED);
+                superseded.add(existing);
+            }
+        }
+        if (!superseded.isEmpty()) {
+            revisionRepository.saveAll(superseded);
+            revisionRepository.flush();
+        }
+
+        IngestionAccessDefaultPolicy policy = loadActivePolicy();
+        String sourceKind = resolveSourceKind(task.getSourceType(), task.getSourceConfig());
+        JsonNode snapshot = buildTaskSnapshot(task, sourceKind);
+        String resolvedQualityPolicyRef = resolveQualityPolicyRef(
+            null,
+            previousActive != null ? previousActive : latestAny,
+            true
+        );
+        JsonNode effectiveConfig = withQualityPolicyRef(
+            buildEffectiveConfig(policy.getDefaults(), sourceKind, snapshot),
+            resolvedQualityPolicyRef
+        );
+
+        IngestionTaskRevision revision = new IngestionTaskRevision();
+        revision.setTask(taskRepository.getReferenceById(task.getId()));
+        revision.setRevisionNumber(locked.stream().map(IngestionTaskRevision::getRevisionNumber).max(Integer::compareTo).orElse(0) + 1);
+        revision.setState(REVISION_ACTIVE);
+        revision.setSourceKind(sourceKind);
+        revision.setTaskSnapshot(snapshot);
+        revision.setEffectiveConfig(effectiveConfig);
+        revision.setEffectiveConfigChecksum(checksum(effectiveConfig));
+        revision.setDefaultPolicyVersion(policy.getVersion());
+        revision.setDefaultPolicyChecksum(policy.getChecksum());
+        revision.setClassificationSeal(
+            task.getClassificationSeal() == null || task.getClassificationSeal().isNull()
+                ? null
+                : sanitize(task.getClassificationSeal())
+        );
+        revision.setFieldClassifications(snapshot.get("fieldClassifications"));
+        captureRuntimeSnapshot(revision, task);
+        revision.setQualityPolicyRef(resolvedQualityPolicyRef);
+        revision.setTargetDatasetId(task.getTargetDatasetId());
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        Instant now = Instant.now();
+        revision.setCreatedBy(actor);
+        revision.setCreatedAt(now);
+        revision.setActivatedBy(actor);
+        revision.setActivatedAt(now);
+        if (previousActive != null) {
+            revision.setStagedDagPath(previousActive.getStagedDagPath());
+            revision.setPublishedDagPath(previousActive.getPublishedDagPath());
+            revision.setPreviousAirflowDagId(previousActive.getPreviousAirflowDagId());
+            revision.setRuntimeDispatchVersion(previousActive.getRuntimeDispatchVersion());
+            if (StringUtils.hasText(previousActive.getPublishedDagPath())) {
+                revision.setDagDeploymentStatus(DAG_DEPLOYMENT_RESTAGE_REQUIRED);
+                revision.setDagDeploymentUpdatedAt(now);
+            }
+        }
+        return revisionRepository.save(revision);
+    }
+
     public IngestionTaskRevision bindActiveRevision(IngestionExecution execution, IngestionTask task) {
         IngestionTaskRevision revision = requireActiveRevision(task);
         execution.setTaskRevisionId(revision.getId());

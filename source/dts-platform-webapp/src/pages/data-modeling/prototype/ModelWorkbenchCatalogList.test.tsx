@@ -356,8 +356,8 @@ describe("ModelWorkbenchCatalogList", () => {
 		const label = (button: Element) => (button.textContent ?? "").replace(/\s/g, "");
 		const edits = Array.from(container.querySelectorAll("button")).filter((button) => label(button) === "编辑");
 		const views = Array.from(container.querySelectorAll("button")).filter((button) => label(button) === "查看");
-		expect(edits).toHaveLength(1);
-		expect(views).toHaveLength(1);
+		expect(edits).toHaveLength(2);
+		expect(views).toHaveLength(0);
 		expect(onChooseDimension).not.toHaveBeenCalled();
 		const draftModelRow = Array.from(container.querySelectorAll("tr")).find((row) =>
 			row.textContent?.includes("日期维度表"),
@@ -370,13 +370,18 @@ describe("ModelWorkbenchCatalogList", () => {
 		const publishedModelRow = Array.from(container.querySelectorAll("tr")).find((row) =>
 			row.textContent?.includes("订单明细表"),
 		);
+		const publishedEdit = Array.from(publishedModelRow?.querySelectorAll("button") || []).find(
+			(button) => label(button) === "编辑",
+		);
+		await act(async () => publishedEdit?.click());
+		expect(onChooseModel).toHaveBeenCalledWith(publishedModel);
 		expect(Array.from(draftModelRow?.querySelectorAll("button") || []).map(label)).toContain("删除");
 		expect(Array.from(draftModelRow?.querySelectorAll("button") || []).map(label)).not.toContain("归档");
         expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).toContain("删除");
         expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).not.toContain("归档");
         const statusFilter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]');
         expect(statusFilter?.options[0]?.textContent).toBe("全部状态");
-        expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).toEqual(["全部状态","未就绪","处理中","已就绪","需处理"]);
+        expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).toEqual(["全部状态","草稿","构建中","构建完成","构建失败"]);
         await act(async () => {
             if (statusFilter) { statusFilter.value="READY"; statusFilter.dispatchEvent(new Event("change",{bubbles:true})); }
         });
@@ -503,9 +508,8 @@ describe("ModelWorkbenchCatalogList", () => {
 		const row = (name: string) =>
 			Array.from(container.querySelectorAll("tr")).find((item) => item.textContent?.includes(name));
 		expect(row("订单明细表")?.textContent).toContain("构建完成");
-		expect(row("订单明细表")?.textContent).toContain("r1");
-		expect(row("日期维度表")?.textContent).toContain("未构建");
-		expect(row("日期维度表")?.textContent).toContain("未发布");
+		expect(row("日期维度表")?.textContent).toContain("草稿");
+		expect(container.textContent).not.toContain("发布情况");
 		expect(container.textContent).not.toContain("资产已登记");
 		expect(container.textContent).not.toContain("分析准备");
 	});
@@ -747,10 +751,11 @@ it.each(["ready", "request_failed", "ingestion_failed"])(
 				await vi.advanceTimersByTimeAsync(0);
 			});
 			expect(apiMocks.getSummaries).toHaveBeenCalledTimes(2);
-			expect(container.textContent).toContain(
-				ending === "request_failed" ? "状态读取失败" : ending === "ingestion_failed" ? "构建失败" : "已就绪",
+			const tableText = container.querySelector("table")?.textContent || "";
+			expect(tableText).toContain(
+				ending === "request_failed" ? "状态读取失败" : ending === "ingestion_failed" ? "构建失败" : "构建完成",
 			);
-			if (ending === "request_failed") expect(container.textContent).not.toContain("构建完成");
+			if (ending === "request_failed") expect(tableText).not.toContain("构建完成");
 			await act(async () => {
 				await vi.advanceTimersByTimeAsync(60000);
 			});

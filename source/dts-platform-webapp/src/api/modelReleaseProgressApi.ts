@@ -27,6 +27,7 @@ export type ReleaseProgressModel = {
 	waitingFor: string[];
 	candidateId: string | null;
 	note: string | null;
+	historyConfirmationRequired?: boolean;
 };
 
 /** The one action the page offers next; the server chooses it from the progress of every selected model. */

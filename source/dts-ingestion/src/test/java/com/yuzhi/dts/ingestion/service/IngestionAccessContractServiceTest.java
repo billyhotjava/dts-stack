@@ -504,6 +504,38 @@ class IngestionAccessContractServiceTest {
         assertThat(runtime.getQualityPreCheckEnabled()).isNull();
     }
 
+    @Test
+    void recordAutoFollowedModelTargetRevisionSealsNewActiveRevisionWithoutTouchingDrafts() throws Exception {
+        IngestionTask task = task(309L, "mysqlreader");
+        task.setStatus("active");
+        task.setDestinationConfig(objectMapper.readTree("""
+            {"modelTarget":{"schemaVersion":1,"modelSpecId":"model-1","modelRevision":2,"tableName":"ods_orders"}}
+            """));
+        IngestionTaskRevision previousActive = revision(task, 901L, 1, "ACTIVE");
+        previousActive.setQualityPolicyRef("dataset:00000000-0000-0000-0000-000000000309");
+        IngestionTaskRevision existingDraft = revision(task, 902L, 2, "DRAFT");
+
+        when(revisionRepository.findAllByTaskIdForUpdate(309L)).thenReturn(List.of(existingDraft, previousActive));
+        when(policyRepository.findFirstByPolicyKeyAndStatusOrderByVersionDesc("GLOBAL", "ACTIVE"))
+            .thenReturn(Optional.of(policy()));
+        when(revisionRepository.save(any(IngestionTaskRevision.class))).thenAnswer(invocation -> {
+            IngestionTaskRevision rev = invocation.getArgument(0);
+            if (rev.getId() == null) rev.setId(903L);
+            return rev;
+        });
+
+        IngestionTaskRevision followed = service.recordAutoFollowedModelTargetRevision(task);
+
+        assertThat(followed.getId()).isEqualTo(903L);
+        assertThat(followed.getRevisionNumber()).isEqualTo(3);
+        assertThat(followed.getState()).isEqualTo("ACTIVE");
+        assertThat(followed.getQualityPolicyRef()).isEqualTo("dataset:00000000-0000-0000-0000-000000000309");
+        assertThat(followed.getTaskSnapshot().path("destinationConfig").path("modelTarget").path("modelRevision").asInt())
+            .isEqualTo(2);
+        assertThat(previousActive.getState()).isEqualTo("SUPERSEDED");
+        assertThat(existingDraft.getState()).isEqualTo("DRAFT");
+    }
+
     private IngestionTask task(Long id, String sourceType) {
         IngestionTask task = new IngestionTask();
         task.setId(id);

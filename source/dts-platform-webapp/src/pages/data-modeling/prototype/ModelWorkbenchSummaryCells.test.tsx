@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import type { ModelCurrentProgress } from "@/api/modelCurrentProgress";
 import type { ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
-import { ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkbenchSummaryCells";
+import { deployedRevisionHint, ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkbenchSummaryCells";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -20,7 +20,7 @@ afterEach(() => {
 });
 const summary = (progress?: ModelCurrentProgress | null): ModelWorkbenchSummary => ({
 	modelSpecId: "model-1",
-	modelRevision: 1,
+	modelRevision: 2,
 	modelChecksum: "checksum",
 	readState: "OK",
 	reasonCode: null,
@@ -28,7 +28,7 @@ const summary = (progress?: ModelCurrentProgress | null): ModelWorkbenchSummary 
 		state: "SUCCEEDED",
 		reasonCode: null,
 		modelSpecId: "model-1",
-		modelRevision: 1,
+		modelRevision: 2,
 		modelChecksum: "checksum",
 		implementationRevision: 1,
 		implementationChecksum: null,
@@ -48,67 +48,55 @@ const summary = (progress?: ModelCurrentProgress | null): ModelWorkbenchSummary 
 const fact = (
 	state: ModelCurrentProgress["state"],
 	message: string,
-	taskId: number | null = null,
+	deployedRevision: number | null = null,
 ): ModelCurrentProgress => ({
 	state,
 	message,
-	taskId,
+	taskId: null,
 	reasonCode: "TEST_CASE",
 	executionId: null,
 	upstreams: [],
 	observedAt: null,
+	deployedRevision,
 });
 const render = async (value: ModelWorkbenchSummary) => {
 	await act(async () => root.render(<ModelBuildSummaryCell loading={false} summary={value} />));
 };
 it.each([
-	["NOT_READY", "未就绪", "尚未接入当前模型表"],
-	["PROCESSING", "处理中", "正在导入数据"],
-	["READY", "已就绪", "接入成功"],
-	["NEEDS_ATTENTION", "需处理", "字段超长，拒绝 1 行"],
-] as const)("shows ODS data progress %s independently of a successful schema build", async (state, label, message) => {
-	await render(summary(fact(state, message)));
+	["NOT_READY", "草稿", "r2 待构建（线上表 r1 生效中）"],
+	["PROCESSING", "构建中", "正在构建表结构"],
+	["READY", "构建完成", "构建完成"],
+	["NEEDS_ATTENTION", "构建失败", "请查看原因（线上表 r1 仍可用）"],
+] as const)("renders pure build four-state badge %s with label %s", async (state, label, message) => {
+	await render(summary(fact(state, message, 1)));
 	expect(container.textContent).toContain(label);
-	expect(container.textContent).toContain(message);
+	if (message !== label) {
+		expect(container.textContent).toContain(message);
+	}
+	expect(container.querySelector("a")).toBeNull();
 	expect(container.querySelector("[title]")?.getAttribute("title")).toContain("public.ods_budget");
 });
 it("does not turn missing progress into a successful schema label", async () => {
 	await render(summary());
-	expect(container.textContent).toContain("需处理");
+	expect(container.textContent).toContain("构建失败");
 	expect(container.textContent).toContain("状态读取失败");
-	expect(container.textContent).not.toContain("结构已创建");
+	expect(container.textContent).not.toContain("构建完成");
 });
 it("keeps read failures explicit even when old progress was ready", async () => {
-	const value = summary(fact("READY", "接入成功"));
+	const value = summary(fact("READY", "构建完成", 1));
 	value.readState = "FAILED";
 	await render(value);
 	expect(container.textContent).toContain("状态读取失败");
-	expect(container.textContent).not.toContain("已就绪");
+	expect(container.textContent).not.toContain("构建完成");
 });
-it("links to the failing ingestion task", async () => {
-	await render(summary(fact("NEEDS_ATTENTION", "字段超长，拒绝 1 行", 48)));
-	expect(container.querySelector("a")?.getAttribute("href")).toBe("#/foundation/data-sources/access/48");
-	expect(container.querySelector("a")?.getAttribute("rel")).toBe("noopener noreferrer");
+it("exposes deployedRevisionHint only when current model is not READY", () => {
+	expect(deployedRevisionHint(summary(fact("NOT_READY", "r2 待构建（线上表 r1 生效中）", 1)))).toBe("线上表 r1 生效中");
+	expect(deployedRevisionHint(summary(fact("NEEDS_ATTENTION", "请查看原因（线上表 r1 仍可用）", 1)))).toBe("线上表 r1 生效中");
+	expect(deployedRevisionHint(summary(fact("READY", "构建完成", 1)))).toBeNull();
+	expect(deployedRevisionHint(summary(fact("NOT_READY", "待构建", null)))).toBeNull();
 });
-it("names the upstream and links to its task", async () => {
-	const value = fact("NEEDS_ATTENTION", "上游 ods_quality_issue_v2：字段超长，拒绝 1 行");
-	value.upstreams = [
-		{
-			modelSpecId: "ods",
-			tableName: "ods_quality_issue_v2",
-			state: "NEEDS_ATTENTION",
-			reasonCode: "ODS_ROWS_REJECTED",
-			message: "字段超长，拒绝 1 行",
-			taskId: 48,
-			executionId: 71,
-		},
-	];
-	await render(summary(value));
-	expect(container.textContent).toContain("ods_quality_issue_v2");
-	expect(container.querySelector("a")?.getAttribute("href")).toBe("#/foundation/data-sources/access/48");
-});
-it("preserves published version independently of progress", async () => {
-	const value = summary(fact("NEEDS_ATTENTION", "接入失败"));
+it("preserves legacy published summary helper independently of progress", async () => {
+	const value = summary(fact("NEEDS_ATTENTION", "请查看原因"));
 	value.published = {
 		releaseId: "release",
 		modelRevision: 2,
@@ -118,9 +106,5 @@ it("preserves published version independently of progress", async () => {
 	await act(async () =>
 		root.render(<ModelPublishedSummaryCell loading={false} summary={{ ...value, modelRevision: 3 }} />),
 	);
-	expect(container.textContent).toBe("当前设计 r3，已发布 r2");
-	await act(async () =>
-		root.render(<ModelPublishedSummaryCell loading={false} summary={{ ...value, modelRevision: 2 }} />),
-	);
-	expect(container.textContent).toBe("已发布");
+	expect(container.textContent).toContain("当前设计 r3，已发布 r2");
 });

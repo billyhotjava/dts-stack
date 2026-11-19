@@ -10,9 +10,9 @@ const columns: ColumnsType<FixedTaskScopeEntry> = [
     { title: "定义修订", key: "definition", width: 100, render: (_, row) => "r" + row.modelRevision },
     { title: "加工修订", key: "implementation", width: 100, render: (_, row) => "r" + row.implementationRevision },
     { title: "产出表", dataIndex: "targetIdentifier", key: "target", ellipsis: true },
-    { title: "版本校验", key: "checksum", width: 100, render: (_, row) =>
-        <Tooltip title={<><div>定义：{row.modelChecksum}</div><div>加工：{row.implementationChecksum}</div></>}>
-            <span>固定引用</span>
+    { title: "版本来源", key: "checksum", width: 120, render: (_, row) =>
+        <Tooltip title={<><div>构建/发布记录：{row.publicationId}</div><div>定义：{row.modelChecksum}</div><div>加工：{row.implementationChecksum}</div></>}>
+            <span>{row.publicationKind === "STRUCTURE_BUILD" ? "跟随最新构建" : "固定引用"}</span>
         </Tooltip> },
 ];
 
@@ -28,13 +28,13 @@ export function PlanExecutionScopeDialog({ planId, planName, bindingId, onClose 
         void getFixedTaskScope(planId, bindingId).then((scope) => {
             if (current) setRows(scope);
         }).catch((error) => {
-            if (current) setFailure(normalizeModelingRequestFailure(error, "固定任务范围读取失败。").message);
+            if (current) setFailure(normalizeModelingRequestFailure(error, "调度任务范围读取失败。").message);
         }).finally(() => { if (current) setLoading(false); });
         return () => { current = false; };
     }, [planId, bindingId]);
-    return <Modal open title={planName + " · 任务固定版本"} width={960} onCancel={onClose}
+    return <Modal open title={planName + " · 调度模型范围"} width={960} onCancel={onClose}
         footer={<Button onClick={onClose}>关闭</Button>}>
-        <p>当前任务固定的模型与加工修订。后续编辑或发布不会替换这里的引用。</p>
+        <p>当前调度任务生效的模型与加工构建修订。同一环境构建核验完成后，下一次执行将自动跟随最新构建版本。</p>
         {loading ? <Spin /> : failure ? <Alert type="error" showIcon message={failure} /> :
             <div style={{maxHeight: "60vh", overflowY: "auto"}}>
                 <CompactTable<FixedTaskScopeEntry> columns={columns} dataSource={rows} rowKey="modelSpecId"

@@ -14,15 +14,20 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class OdsInternalAuthenticationTest {
     private static final String PATH="/api/internal/modeling/ingestion-targets/structure-policy";
+    private static final String RESOLVE_CURRENT_PATH="/api/internal/modeling/ingestion-targets/resolve-current";
     @AfterEach void cleanup(){SecurityContextHolder.clearContext();}
     @Test void exactIngestionPolicyPostRequiresTheMatchingServiceToken() throws Exception {
         assertThat(authenticated("dts-ingestion","POST",PATH,"ingestion-test")).isTrue();
+        assertThat(authenticated("dts-ingestion","POST",RESOLVE_CURRENT_PATH,"ingestion-test")).isTrue();
         assertThat(authenticated("dts-ingestion","POST",PATH,"wrong")).isFalse();
+        assertThat(authenticated("dts-ingestion","POST",RESOLVE_CURRENT_PATH,"wrong")).isFalse();
         assertThat(authenticated("dts-ingestion","GET",PATH,"ingestion-test")).isFalse();
+        assertThat(authenticated("dts-ingestion","GET",RESOLVE_CURRENT_PATH,"ingestion-test")).isFalse();
         assertThat(authenticated("dts-ingestion","POST",PATH+"/extra","ingestion-test")).isFalse();
     }
     @Test void otherServicesCannotUseTheirValidTokenOnThisContract() throws Exception {
         assertThat(authenticated("dts-analytics","POST",PATH,"analytics-test")).isFalse();
+        assertThat(authenticated("dts-analytics","POST",RESOLVE_CURRENT_PATH,"analytics-test")).isFalse();
         assertThat(authenticated("dts-admin","POST",PATH,"admin-test")).isFalse();
         assertThat(authenticated("dts-ingestion","POST","/api/internal/modeling/model-specs/delete","ingestion-test")).isFalse();
     }
