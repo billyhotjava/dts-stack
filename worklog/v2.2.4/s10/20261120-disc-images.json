@@ -1,0 +1,143 @@
+{
+  "formatVersion": 1,
+  "version": "85097d07aece",
+  "sourceCommit": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4",
+  "architecture": "arm64",
+  "generatedAt": "2026-11-19T17:17:42.185840+00:00",
+  "images": [
+    {
+      "archive": "dts-addax_6.3.0-20261120005629.tar",
+      "sha256": "b098a73eacccda8239f4cc437ddf16687426aeeef088a7f8bb0b4c18b63bcd45",
+      "images": [
+        {
+          "imageId": "sha256:affe97317f914ae06cfa34ae4a8b99422c62288ff31adbe20ec5fbc904bec5bf",
+          "tags": [
+            "dts-addax:6.3.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-admin-webapp_1.0.0-20261120005629.tar",
+      "sha256": "af9d8a574cad9a0ce35b2f6fee404c94530b059e1772736075fd4b7bf66b7a10",
+      "images": [
+        {
+          "imageId": "sha256:233fe8a130d94a50c97555a5c3cf6e42ffe7d7d8fb07be7306e880c3990baaf2",
+          "tags": [
+            "dts-admin-webapp:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-admin_1.0.0-20261120005629.tar",
+      "sha256": "3bf2e1776101061e605deed3c23e70d2cd02ae5bfe2d00d921369b0c7d1db8d2",
+      "images": [
+        {
+          "imageId": "sha256:dd1b893635e04c471c0a360deedbf2817f818f83be9b6e7aee3e5618abc0eab7",
+          "tags": [
+            "dts-admin:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-analytics_1.0.0-20261120005629.tar",
+      "sha256": "47ec9eb47ed668fa946df0f35a2de159037d4023b1ff3306341787118dd9a668",
+      "images": [
+        {
+          "imageId": "sha256:790a01fa46cbf0e045105f4ebaba8d3382c24fe57cea7eafa2ab3b313787b98c",
+          "tags": [
+            "dts-analytics:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-dataservice_1.0.0-20261120005629.tar",
+      "sha256": "8274d386349a7c7bf1dcefb4240c90fc184e98b307eee2d1586b463f5e550899",
+      "images": [
+        {
+          "imageId": "sha256:62b80c5e0708bf84822101bdf06cbb903571b87abc8b6ba381c2c2e27b88b3bf",
+          "tags": [
+            "dts-dataservice:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-ingestion_1.0.0-20261120005629.tar",
+      "sha256": "9d5cb5d3bcb1a05506320b13d1cf151836864b2c3da6d39683c6f826a423a15b",
+      "images": [
+        {
+          "imageId": "sha256:491c5deb0ce5b6c70488cac8027e6fd979c757b470e6708a840b64d1e6280f7e",
+          "tags": [
+            "dts-ingestion:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-platform-webapp_1.0.0-20261120005629.tar",
+      "sha256": "357f53d60f18f6d0ac823d7bc1445c7d07381e7e1e3d53d85b872d69600bb01b",
+      "images": [
+        {
+          "imageId": "sha256:56b10f12685d0efa3e43d44b359f75064123165be975e6aaf6fd9384d394ce8a",
+          "tags": [
+            "dts-platform-webapp:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    },
+    {
+      "archive": "dts-platform_1.0.0-20261120005629.tar",
+      "sha256": "224b7422e452673ef939f1b78262491c26577065e0df5507b91addedfcdd0d25",
+      "images": [
+        {
+          "imageId": "sha256:95682fc8e9c0b2c9c4252271551698417ba02934267cbfbee551c4cea7f80d84",
+          "tags": [
+            "dts-platform:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+        }
+      ]
+    }
+  ],
+  "imagesIncluded": true,
+  "runtimeFilesRequired": true,
+  "buildHost": "116.204.84.99",
+  "deliveryDirectory": "/root/Downloads/20261120",
+  "previousImageAndMetadataDirectories": "/var/tmp/dts-release/1120-rebuild-lhtv5q0w",
+  "buildLog": "/var/tmp/dts-release/logs/rebuild-85097d07a-7OF1JRsy",
+  "checks": [
+    "31 build contract checks passed",
+    "35 packaged runtime files matched the source commit",
+    "8 image archive tags, source revisions, linux/arm64 platforms and Docker IDs verified",
+    "Installed images and runtime file checksum lists passed",
+    "Addax 6.3.0 offline stream job passed with zero failed records"
+  ],
+  "deployed": false
+}
