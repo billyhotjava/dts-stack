@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Alert, Button, Card, Form, Input, Modal, Select, Space, Tag } from "antd";
-import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
+import { actionColumn, CompactTable, RecordDetailDrawer } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
-import { Link, useSearchParams } from "react-router";
+import { useHref, useLinkClickHandler, useSearchParams } from "react-router";
 import { PageHeader } from "@/components/page-header";
 import { JourneyContextBar } from "@/components/journey";
 import apiServicesService, {
@@ -41,7 +41,11 @@ const CLASSIFICATION_OPTIONS = [
 	{ label: "机密", value: "CONFIDENTIAL" },
 ];
 
+const DATA_PRODUCTS_PATH = "/catalog/data-products";
+
 export default function Page() {
+	const productsHref = useHref(DATA_PRODUCTS_PATH);
+	const openProducts = useLinkClickHandler(DATA_PRODUCTS_PATH);
 	const [searchParams] = useSearchParams();
 	const journeyModelId = searchParams.get("modelId") || "";
 	const journeyMetricId = searchParams.get("metricId") || "";
@@ -163,7 +167,7 @@ export default function Page() {
 		}
 	};
 
-	const baseColumns: ColumnsType<ApiServiceSummary> = [
+	const columns: ColumnsType<ApiServiceSummary> = [
 		{
 			title: "名称",
 			dataIndex: "name",
@@ -176,21 +180,16 @@ export default function Page() {
 		{ title: "近7日调用", dataIndex: "recentCalls", width: 120, render: (v) => v ?? 0 },
 		actionColumn<ApiServiceSummary>(
 			(record) => [
+				{ key: "detail", label: "详情", onClick: () => setDetailRow(record) },
 				{ key: "invoke", label: "试查", onClick: () => tryInvoke(record) },
 				{ key: "edit", label: "编辑", onClick: () => void openModal(record) },
 				record.status === "PUBLISHED"
 					? { key: "offline", label: "下线", danger: true, onClick: () => disableService(record.id) }
 					: { key: "publish", label: "发布", onClick: () => publishService(record.id) },
 			],
-			{ width: 200 },
+			{ maxActions: 4 },
 		),
 	];
-
-	const columns = useMemo(
-		() => appendDetailAction(baseColumns, (row) => setDetailRow(row)),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[],
-	);
 
 	return (
 		<div className="space-y-6">
@@ -198,7 +197,9 @@ export default function Page() {
 				title="数据服务中心 / 数据 API 管理"
 				actions={
 					<Space>
-						<Link to="/catalog/data-products">按产品批量发布</Link>
+						<Button href={productsHref} onClick={openProducts}>
+							按产品批量发布
+						</Button>
 						<Button type="primary" onClick={() => void openModal()}>
 							新建 API
 						</Button>
@@ -292,7 +293,7 @@ export default function Page() {
 				open={detailRow !== null}
 				onClose={() => setDetailRow(null)}
 				record={detailRow}
-				columns={baseColumns}
+				columns={columns}
 				title="API 服务详情"
 			/>
 		</div>

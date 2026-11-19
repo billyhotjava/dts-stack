@@ -62,5 +62,6 @@ test("product sharing uses the existing asset and external-app pages", () => {
 
 test("batch publication is reachable from the existing data API page", () => {
 	const servicePage = readFileSync(new URL("../services/ApiServicesPage.tsx", import.meta.url), "utf8");
-	assert.match(servicePage, /to="\/catalog\/data-products">按产品批量发布/);
+	assert.match(servicePage, /DATA_PRODUCTS_PATH = "\/catalog\/data-products"/);
+	assert.match(servicePage, /<Button href=\{productsHref\} onClick=\{openProducts\}>\s*按产品批量发布/);
 });
