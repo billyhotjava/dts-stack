@@ -169,7 +169,7 @@ public class ProductSharingService {
                 if (memberName == null || memberName.isBlank()) memberName = dataset.getName();
                 if (product.getCode() == null || product.getCode().isBlank()) throw conflict("请先填写产品编码再发布");
                 var classification = levels.findBySubjectTypeAndSubjectKey("ASSET", CatalogAssetKey.dataset(dataset));
-                if (classification.isEmpty() || !CatalogClassificationService.STATUS_PROPAGATED.equals(classification.get().getPropagationStatus())) {
+                if (classification.isEmpty() || !CatalogClassificationService.STATUS_PROPAGATED.equals(classification.orElseThrow().getPropagationStatus())) {
                     throw conflict("成员资产密级尚未生效，请在分级分类中核对后重试");
                 }
                 var api = existing.stream().filter(a -> member.getAssetType().equals(a.getMemberAssetType())
