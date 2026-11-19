@@ -539,6 +539,15 @@ public class CatalogAssetPortalService {
         return new AssetPage(items, visible.size(), 0, LEGACY_VISIBILITY_BATCH_SIZE, items.size(), "dts-catalog");
     }
 
+    public Optional<AssetSummary> findVisibleAsset(UUID id, String activeDept) {
+        try {
+            return Optional.of(getAsset(id, activeDept).asset());
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode() != HttpStatus.NOT_FOUND) throw ex;
+            return Optional.empty();
+        }
+    }
+
     public AssetDetail getAsset(UUID id, String activeDept) {
         Optional<OpenMetadataAssetCache> assetOptional = assetRepository.findById(id);
         if (assetOptional.isEmpty()) {

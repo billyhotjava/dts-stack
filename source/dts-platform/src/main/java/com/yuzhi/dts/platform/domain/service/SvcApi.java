@@ -72,6 +72,35 @@ public class SvcApi extends AbstractAuditingEntity<UUID> implements Serializable
     @Column(name = "tags", length = 256)
     private String tags;
 
+    @Version
+    @Column(name = "record_version", nullable = false)
+    private long recordVersion;
+
+    @Column(name = "product_id")
+    private UUID productId;
+    @Column(name = "member_asset_key")
+    private String memberAssetKey;
+    @Column(name = "member_asset_type")
+    private String memberAssetType;
+    @Column(name = "sort_column")
+    private String sortColumn;
+
+    @Column(name = "product_code")
+    private String productCode;
+    public String getProductCode() { return productCode; }
+
+    public UUID getProductId() { return productId; }
+    public String getMemberAssetKey() { return memberAssetKey; }
+    public String getMemberAssetType() { return memberAssetType; }
+    public String getSortColumn() { return sortColumn; }
+    public void bindProduct(UUID productId, String productCode, String type, String key, String sortColumn) {
+        this.productId = productId;
+        this.productCode = productCode;
+        this.memberAssetType = type;
+        this.memberAssetKey = key;
+        this.sortColumn = sortColumn;
+    }
+
     @Override
     public UUID getId() {
         return id;

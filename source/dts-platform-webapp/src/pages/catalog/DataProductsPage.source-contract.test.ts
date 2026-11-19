@@ -50,3 +50,12 @@ test("data products page is reachable from the data asset portal menu", () => {
 	assert.match(ROLE_DEFAULTS, /"code": "sys\.nav\.portal\.dataPortalProducts"/);
 	assert.match(ROLE_DEFAULTS, /"route": "\/catalog\/data-products"/);
 });
+
+test("product sharing uses the existing asset and external-app pages", () => {
+	assert.match(FORM, /全选当前筛选结果/);
+	assert.match(FORM, /getMemberFields/);
+	assert.match(FORM, /移除超出产品密级的字段/);
+	assert.match(SOURCE, /checkDataProduct/);
+	assert.match(SOURCE, /审批系统未接入，操作直接生效/);
+	assert.match(DRAWER, /随产品授权/);
+});

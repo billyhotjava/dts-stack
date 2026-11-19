@@ -105,7 +105,7 @@ class DataservicePostgresIT {
     @Test
     void fullOpenApiFlow() throws Exception {
         jdbc.execute(
-            "truncate ds_call_counter_daily, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, " +
+            "truncate ds_call_counter_daily, ds_app_product_grant, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, " +
             "ds_mdm_dept_snapshot, ds_mdm_user_snapshot, ds_snapshot_state, ds_audit_outbox"
         );
 
@@ -203,11 +203,11 @@ class DataservicePostgresIT {
     /** Sprint110 F6: one app token for master data and data APIs; the app's highest level travels to platform. */
     @Test
     void dataApiFlowWithTheSameAppToken() throws Exception {
-        jdbc.execute("truncate ds_call_counter_daily, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, ds_audit_outbox");
+        jdbc.execute("truncate ds_call_counter_daily, ds_app_product_grant, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, ds_audit_outbox");
         when(platformClient.catalog()).thenReturn(
             List.of(
-                new PlatformDataApiClient.CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null),
-                new PlatformDataApiClient.CatalogEntry("salary", "工资", "SECRET", null)
+                new PlatformDataApiClient.CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null, null, null),
+                new PlatformDataApiClient.CatalogEntry("salary", "工资", "SECRET", null, null, null)
             )
         );
         String token = provisionApp("fin_it", List.of("mdm.users", "data.contract_summary"), List.of("10.1.2.3"));
@@ -267,6 +267,28 @@ class DataservicePostgresIT {
             .andExpect(jsonPath("$.data.items[1].denied").value(1));
         mvc.perform(manage(get("/api/api-usage").param("codes", "bad code"))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/api-usage").param("codes", "data.contract_summary")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void grantProductAllowsOnlyItsPublishedMembersUntilExpiry() throws Exception {
+        var productId = java.util.UUID.randomUUID();
+        when(platformClient.catalog()).thenReturn(List.of(
+            new PlatformDataApiClient.CatalogEntry("pack.one", "成员", "INTERNAL", null, productId, "pack")));
+        String token = provisionApp("prod_it", List.of("mdm.users"), List.of("10.1.2.3"));
+        String app = jdbc.queryForObject("select id::text from ds_external_app where app_code='prod_it'", String.class);
+        String url = "/api/apps/" + app + "/product-grants/" + productId;
+        mvc.perform(manage(put(url)).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+        when(platformClient.query(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+            .thenReturn(new PlatformDataApiClient.QueryOutcome(java.util.Map.of("rows", List.of()), null));
+        mvc.perform(open("/openapi/data/v1/pack.one", token, "10.1.2.3", "{}")).andExpect(status().isOk());
+        mvc.perform(open("/openapi/data/v1/pack.other", token, "10.1.2.3", "{}")).andExpect(status().isForbidden());
+        jdbc.update("update ds_app_product_grant set expires_at=current_timestamp - interval '1 second' where product_id=?", productId);
+        accessCache.invalidateAll();
+        mvc.perform(open("/openapi/data/v1/pack.one", token, "10.1.2.3", "{}")).andExpect(status().isForbidden());
+        callCounter.flush();
+        mvc.perform(manage(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url))).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select count(*) from ds_app_product_grant where product_id=?", Integer.class, productId)).isZero();
     }
 
     private static MockHttpServletRequestBuilder open(String uri, String token, String ip, String body) {

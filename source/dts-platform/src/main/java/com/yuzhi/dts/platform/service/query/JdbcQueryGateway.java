@@ -127,16 +127,29 @@ public class JdbcQueryGateway implements QueryGateway {
         if (!"ACTIVE".equalsIgnoreCase(ds.getStatus()) || !"POSTGRESQL".equalsIgnoreCase(ds.getType())) {
             throw new IllegalArgumentException("指标多维查询当前仅支持可用的 PostgreSQL 数据源");
         }
+        return boundRows(sql, ds, parameters, limit);
+    }
+
+    @Override
+    public Map<String, Object> executeDataset(String sql, UUID datasourceId, List<Object> parameters, int limit) {
+        InfraDataSource ds = datasourceId == null ? resolveDatasource(null) : infraDataSourceRepository.findById(datasourceId)
+            .orElseThrow(() -> new IllegalArgumentException("数据集绑定的数据源不存在"));
+        if (!"ACTIVE".equalsIgnoreCase(ds.getStatus())) throw new IllegalStateException("数据集绑定的数据源未启用");
+        return boundRows(sql, ds, parameters, limit);
+    }
+
+    private Map<String, Object> boundRows(String sql, InfraDataSource ds, List<Object> parameters, int limit) {
         try {
             ExecutionResult result = jdbcSqlExecutor.execute(ds, sql, null, limit, null, new AtomicBoolean(false), parameters);
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("headers", result.columns().stream().map(JdbcSqlExecutor.ColumnMeta::name).toList());
             payload.put("rows", result.rows());
+            payload.put("rowCount", result.rowCount());
             payload.put("truncated", result.truncated());
             return payload;
         } catch (SQLException error) {
-            LOG.warn("Bound metric query failed datasource={} state={}", datasourceId, error.getSQLState());
-            throw new IllegalStateException("指标查询失败，请使用查询编号联系管理员", error);
+            LOG.warn("Bound query failed datasource={} state={}", ds.getId(), error.getSQLState());
+            throw new IllegalStateException("参数化查询失败", error);
         }
     }
 

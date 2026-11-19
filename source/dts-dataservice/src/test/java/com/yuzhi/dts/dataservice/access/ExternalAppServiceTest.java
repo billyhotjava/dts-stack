@@ -66,7 +66,7 @@ class ExternalAppServiceTest {
             audit,
             new TransactionTemplate(tm),
             clock,
-            platform
+            platform, new com.yuzhi.dts.common.security.SharingApproval()
         );
         when(repository.findById(appId)).thenReturn(Optional.of(app("ACTIVE")));
     }
@@ -161,7 +161,7 @@ class ExternalAppServiceTest {
     void dataApiGrantsMustBePublishedAndWithinTheAppsHighestLevel() {
         when(repository.findById(appId)).thenReturn(Optional.of(app("ACTIVE", "INTERNAL")));
         when(platform.catalog()).thenReturn(
-            List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null), new CatalogEntry("salary", "工资", "SECRET", null))
+            List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null, null, null), new CatalogEntry("salary", "工资", "SECRET", null, null, null))
         );
 
         assertCode(() -> service.replaceGrants(appId, List.of("data.salary"), OP), "LEVEL_ABOVE_APP_MAX");
@@ -175,7 +175,7 @@ class ExternalAppServiceTest {
 
     @Test
     void withoutHighestLevelAnyPublishedDataApiCanBeGranted() {
-        when(platform.catalog()).thenReturn(List.of(new CatalogEntry("salary", "工资", "SECRET", null)));
+        when(platform.catalog()).thenReturn(List.of(new CatalogEntry("salary", "工资", "SECRET", null, null, null)));
 
         service.replaceGrants(appId, List.of("data.salary"), OP);
 
@@ -213,7 +213,7 @@ class ExternalAppServiceTest {
 
     @Test
     void detailListsMasterDataAndPublishedDataApis() {
-        when(platform.catalog()).thenReturn(List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null)));
+        when(platform.catalog()).thenReturn(List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null, null, null)));
         when(repository.findGrants(appId)).thenReturn(List.of("data.retired"));
 
         var detail = service.detail(appId);

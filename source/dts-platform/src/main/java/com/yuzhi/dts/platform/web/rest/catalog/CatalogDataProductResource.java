@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest.catalog;
 
+import com.yuzhi.dts.platform.service.catalog.ProductSharingService;
 import static com.yuzhi.dts.platform.web.rest.catalog.CatalogResourceHelper.CATALOG_MAINTAINER_EXPRESSION;
 
 import com.yuzhi.dts.common.audit.AuditStage;
@@ -24,12 +25,14 @@ import org.springframework.web.bind.annotation.*;
 public class CatalogDataProductResource {
 
 	private final CatalogDataProductService service;
+    private final ProductSharingService sharing;
 	private final AuditService audit;
 	private final CatalogResourceHelper helper;
 
-	public CatalogDataProductResource(CatalogDataProductService service, AuditService audit, CatalogResourceHelper helper) {
+	public CatalogDataProductResource(CatalogDataProductService service, AuditService audit, CatalogResourceHelper helper, ProductSharingService sharing) {
 		this.service = service;
 		this.audit = audit;
+        this.sharing = sharing;
 		this.helper = helper;
 	}
 
@@ -50,6 +53,18 @@ public class CatalogDataProductResource {
 	) {
 		return ApiResponses.ok(service.detail(id, resolveActiveDepartment(activeDept)));
 	}
+
+    @GetMapping("/data-products/{id}/publication-check")
+    @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
+    public ApiResponse<?> checkPublication(@PathVariable UUID id, @RequestHeader(value = "X-Active-Dept", required = false) String dept) {
+        return ApiResponses.ok(sharing.check(id, resolveActiveDepartment(dept)));
+    }
+
+    @GetMapping("/data-products/member-fields/{assetId}")
+    @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
+    public ApiResponse<?> memberFields(@PathVariable UUID assetId, @RequestHeader(value = "X-Active-Dept", required = false) String dept) {
+        return ApiResponses.ok(sharing.fields(assetId, resolveActiveDepartment(dept)));
+    }
 
 	@PostMapping("/data-products")
 	@PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)

@@ -1,15 +1,21 @@
-import { Col, Form, Input, Modal, Row, Select } from "antd";
+import { Alert, Button, Space, Col, Form, Input, Modal, Row, Select } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	createDataProduct,
 	type DataProductDetail,
 	type DataProductInput,
+	type MemberSharing,
+	type SharedField,
+	type CatalogAssetV2Query,
+	getMemberFields,
+	listDomains,
 	listCatalogAssetsV2,
 	listIndicators,
 	updateDataProduct,
 } from "@/api/platformApi";
 import type { DeptDto } from "@/api/services/deptService";
+import { AssetTagFilter } from "@/components/catalog/tags/AssetTagFilter";
 import { levelText, PRODUCT_LEVEL_OPTIONS } from "./labels";
 
 const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
@@ -93,8 +99,92 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 	const [assetSeed, setAssetSeed] = useState<Option[]>([]);
 	const [indicatorSeed, setIndicatorSeed] = useState<Option[]>([]);
 
+	const [filters, setFilters] = useState<CatalogAssetV2Query>({});
+	const [domains, setDomains] = useState<Option[]>([]);
+	const [selecting, setSelecting] = useState(false);
+	const selectionVersion = useRef(0);
+	useEffect(() => {
+		setSelecting(false);
+		return () => {
+			selectionVersion.current++;
+		};
+	}, [open, editing]);
+	const [sharing, setSharing] = useState<Record<string, MemberSharing>>({});
+	const [fieldAsset, setFieldAsset] = useState<string>();
+	const [fields, setFields] = useState<SharedField[]>([]);
+	const selectedMembers: string[] = Form.useWatch("assetIds", form) ?? [];
+	const productLevel: string | undefined = Form.useWatch("classification", form);
+	useEffect(() => {
+		if (!open) return;
+		let active = true;
+		listDomains(0, 200)
+			.then((page: any) => {
+				if (active)
+					setDomains((page?.content ?? []).map((d: { id: string; name: string }) => ({ value: d.id, label: d.name })));
+			})
+			.catch((e) => toast.error(String(e)));
+		return () => {
+			active = false;
+		};
+	}, [open]);
+	useEffect(() => {
+		let active = true;
+		setFields([]);
+		if (open && fieldAsset)
+			getMemberFields(fieldAsset)
+				.then((rows) => {
+					if (active) setFields(rows);
+				})
+				.catch((e) => {
+					if (active) toast.error(String(e));
+				});
+		return () => {
+			active = false;
+		};
+	}, [open, fieldAsset]);
+	const selectAll = async () => {
+		const version = ++selectionVersion.current;
+		setSelecting(true);
+		try {
+			const found: Option[] = [];
+			for (let page = 0; ; page++) {
+				const result = await listCatalogAssetsV2({ ...filters, page, size: 100 });
+				if (version !== selectionVersion.current) return;
+				if (result.total == null || !result.content) throw new Error("资产目录未返回完整分页信息");
+				if (result.total > 500) throw new Error("筛选结果超过 500 个，请缩小筛选范围");
+				const batch = result.content.map(assetOption).filter((o): o is Option => o !== null);
+				found.push(...batch);
+				if (found.length >= result.total) break;
+				if (!batch.length || page >= 499) throw new Error("资产目录已变化，请重新选择");
+			}
+			const ids = [...new Set([...(form.getFieldValue("assetIds") ?? []), ...found.map((o) => o.value)])];
+			if (ids.length + (form.getFieldValue("indicatorIds")?.length ?? 0) > 500)
+				throw new Error("成员和指标合计不能超过 500 个");
+			setAssetSeed([...new Map([...assets.options, ...found].map((o) => [o.value, o])).values()]);
+			form.setFieldValue("assetIds", ids);
+			toast.success(`已选中 ${ids.length} 个成员资产`);
+		} catch (error) {
+			if (version === selectionVersion.current) toast.error(error instanceof Error ? error.message : "选择资产失败");
+		} finally {
+			if (version === selectionVersion.current) setSelecting(false);
+		}
+	};
+	const config = fieldAsset ? sharing[fieldAsset] : undefined;
+	const originalCode = editing?.assets.find((a) => a.id === fieldAsset)?.apiCode;
+	const codeLockedForMember =
+		!!originalCode && editing?.apis.some((api) => api.sharedByProduct && api.code === originalCode);
+	const selectedFields = config?.fields ?? fields.map((f) => f.name);
+	const updateConfig = (change: MemberSharing) => {
+		if (fieldAsset) setSharing((prev) => ({ ...prev, [fieldAsset]: { ...prev[fieldAsset], ...change } }));
+	};
+
 	const assets = useRemoteOptions(async (keyword) => {
-		const page = await listCatalogAssetsV2({ keyword: keyword || undefined, page: 0, size: SEARCH_SIZE });
+		const page = await listCatalogAssetsV2({
+			...filters,
+			keyword: keyword || filters.keyword,
+			page: 0,
+			size: SEARCH_SIZE,
+		});
 		return (page?.content ?? []).map(assetOption).filter((o): o is Option => o !== null);
 	}, assetSeed);
 	const indicators = useRemoteOptions(async (keyword) => {
@@ -107,6 +197,15 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 	useEffect(() => {
 		if (!open) return;
 		const product = editing?.product;
+		setFilters({});
+		setFieldAsset(undefined);
+		setSharing(
+			Object.fromEntries(
+				(editing?.assets ?? [])
+					.filter((a) => a.available)
+					.map((a) => [a.id, { fields: a.sharedFields, sortColumn: a.sortColumn, apiCode: a.apiCode }]),
+			),
+		);
 		setAssetSeed(
 			(editing?.assets ?? []).map((a) => ({
 				value: a.id,
@@ -148,6 +247,7 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 			description: values.description?.trim() || null,
 			assetIds: values.assetIds ?? [],
 			indicatorIds: values.indicatorIds ?? [],
+			sharing: Object.fromEntries(Object.entries(sharing).filter(([id]) => values.assetIds?.includes(id))),
 		};
 		setSaving(true);
 		try {
@@ -169,6 +269,7 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 			onOk={() => void submit()}
 			okText="保存"
 			confirmLoading={saving}
+			okButtonProps={{ disabled: selecting }}
 			destroyOnClose
 			width={760}
 		>
@@ -219,6 +320,38 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 						</Form.Item>
 					</Col>
 					<Col span={24}>
+						<Space wrap className="mb-2">
+							<Input
+								placeholder="筛选关键字"
+								value={filters.keyword}
+								onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
+							/>
+							<Select
+								placeholder="业务域"
+								allowClear
+								options={domains}
+								value={filters.domainId}
+								onChange={(domainId) => setFilters({ ...filters, domainId })}
+								style={{ minWidth: 120 }}
+							/>
+							<Select
+								placeholder="数仓分层"
+								allowClear
+								options={["SOURCE", "STG", "ODS", "DWD", "DWS", "ADS", "DIM"].map((value) => ({ value }))}
+								value={filters.warehouseLayer}
+								onChange={(warehouseLayer) => setFilters({ ...filters, warehouseLayer })}
+								style={{ minWidth: 120 }}
+							/>
+							<AssetTagFilter
+								compact
+								value={filters.tagIds ?? []}
+								onChange={(tagIds) => setFilters({ ...filters, tagIds })}
+							/>
+							<Button onClick={() => assets.search(filters.keyword ?? "")}>筛选成员</Button>
+							<Button loading={selecting} onClick={() => void selectAll()}>
+								全选当前筛选结果
+							</Button>
+						</Space>
 						<Form.Item name="assetIds" label="成员资产" tooltip="发布前至少需要一个成员资产">
 							<Select
 								mode="multiple"
@@ -233,6 +366,64 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 						</Form.Item>
 					</Col>
 					<Col span={24}>
+						<Form.Item label="对外字段">
+							<Select
+								allowClear
+								placeholder="选择成员以配置对外字段"
+								value={fieldAsset}
+								onChange={setFieldAsset}
+								options={selectedMembers.map(
+									(id) => assets.options.find((o) => o.value === id) ?? { value: id, label: id },
+								)}
+							/>
+							{fieldAsset && selectedMembers.includes(fieldAsset) && fields.length > 0 && (
+								<Space direction="vertical" className="w-full mt-2">
+									<Input
+										disabled={codeLockedForMember}
+										placeholder="接口编码（默认按产品编码和表名生成）"
+										maxLength={64}
+										value={config?.apiCode ?? ""}
+										onChange={(e) => updateConfig({ apiCode: e.target.value.trim() || null })}
+									/>
+									<Select
+										className="w-full"
+										mode="multiple"
+										value={selectedFields}
+										options={fields.map((f) => ({
+											value: f.name,
+											label: f.classification ? `${f.name}（${levelText(f.classification)}）` : f.name,
+										}))}
+										onChange={(values) => updateConfig({ fields: values })}
+									/>
+									<Button
+										disabled={!productLevel}
+										onClick={() => {
+											const rank = (level?: string) => PRODUCT_LEVEL_OPTIONS.findIndex((o) => o.value === level);
+											updateConfig({
+												fields: fields
+													.filter(
+														(f) => selectedFields.includes(f.name) && rank(f.classification) <= rank(productLevel),
+													)
+													.map((f) => f.name),
+											});
+										}}
+									>
+										移除超出产品密级的字段
+									</Button>
+									<Select
+										className="w-full"
+										allowClear
+										placeholder="自动选择唯一翻页字段"
+										value={config?.sortColumn ?? undefined}
+										options={fields
+											.filter((f) => f.sortable && selectedFields.includes(f.name))
+											.map((f) => ({ value: f.name }))}
+										onChange={(sortColumn) => updateConfig({ sortColumn })}
+									/>
+								</Space>
+							)}
+						</Form.Item>
+						{editing?.product.status === "PUBLISHED" && <Alert type="info" message="审批系统未接入，操作直接生效" />}
 						<Form.Item name="indicatorIds" label="核心指标">
 							<Select
 								mode="multiple"

@@ -55,7 +55,7 @@ public class ApiCatalogService {
     /** Same shape as the dataservice data-API code, limited to 64 characters. */
     static final Pattern API_CODE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$");
 
-    public record PublishedApi(String code, String name, String classification, String description) {}
+    public record PublishedApi(String code, String name, String classification, String description, UUID productId, String productCode) {}
 
     private final SvcApiRepository apiRepository;
     private final SvcApiMetricHourlyRepository metricRepository;
@@ -131,7 +131,7 @@ public class ApiCatalogService {
             .stream()
             .filter(api -> "PUBLISHED".equalsIgnoreCase(StringUtils.trimAllWhitespace(api.getStatus())))
             .sorted(Comparator.comparing(SvcApi::getCode, String.CASE_INSENSITIVE_ORDER))
-            .map(api -> new PublishedApi(api.getCode(), api.getName(), levelCode(api.getClassification()), api.getDescription()))
+            .map(api -> new PublishedApi(api.getCode(), api.getName(), levelCode(api.getClassification()), api.getDescription(), api.getProductId(), api.getProductCode()))
             .toList();
     }
 
@@ -164,6 +164,12 @@ public class ApiCatalogService {
     @Transactional
     public ApiServiceDetailDto publish(UUID id, String version, String username) {
         SvcApi api = apiRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("API not found"));
+        if (api.getProductId() != null) throw new IllegalArgumentException("请从所属数据产品发布此接口");
+        publishDefinition(api, version, username);
+        return toDetail(api, Instant.now().minus(24, ChronoUnit.HOURS));
+    }
+
+    private void publishDefinition(SvcApi api, String version, String username) {
         if (api.getDatasetId() == null || parseFields(api.getResponseSchemaJson()).isEmpty()) {
             throw new IllegalStateException("发布前须绑定数据集并有返回字段");
         }
@@ -175,7 +181,6 @@ public class ApiCatalogService {
         api.setLastModifiedBy(username);
         SvcApi saved = apiRepository.save(api);
         syncCodeAssetGrant(saved, username);
-        return toDetail(api, Instant.now().minus(24, ChronoUnit.HOURS));
     }
 
     @Transactional
@@ -194,7 +199,7 @@ public class ApiCatalogService {
             throw new IllegalArgumentException("API编码已被「" + existing.getName() + "」使用");
         });
         SvcApi api = new SvcApi();
-        applyUpsert(api, request, username);
+        applyUpsert(api, request, username, request.classification());
         api.setStatus("DRAFT");
         SvcApi saved = apiRepository.save(api);
         syncCodeAssetGrant(saved, username);
@@ -215,7 +220,13 @@ public class ApiCatalogService {
         if (code != null && !code.equals(api.getCode())) {
             throw new IllegalArgumentException("API编码创建后不能修改；如需新编码，请新建 API 并下线原 API");
         }
-        applyUpsert(api, request, username);
+        if (api.getProductId() != null && (!Objects.equals(api.getDatasetId(), request.datasetId()) || request.responseSchema() != null)) {
+            throw new IllegalArgumentException("请在所属数据产品中调整成员和对外字段");
+        }
+        if (api.getProductId() != null && request.classification() != null && !Objects.equals(levelCode(request.classification()), levelCode(api.getClassification()))) {
+            throw new IllegalArgumentException("请在所属数据产品中调整发布密级");
+        }
+        applyUpsert(api, request, username, api.getProductId() == null ? request.classification() : api.getClassification());
         SvcApi saved = apiRepository.save(api);
         syncCodeAssetGrant(saved, username);
         return toDetail(api, Instant.now().minus(24, ChronoUnit.HOURS));
@@ -229,6 +240,12 @@ public class ApiCatalogService {
         SvcApi saved = apiRepository.save(api);
         syncCodeAssetGrant(saved, username);
         return toDetail(api, Instant.now().minus(24, ChronoUnit.HOURS));
+    }
+
+    @Transactional
+    public void publishMember(SvcApi api, ApiServiceUpsertRequest request, String actor) {
+        applyUpsert(api, request, actor, request.classification());
+        publishDefinition(api, null, actor);
     }
 
     private void syncCodeAssetGrant(SvcApi api, String username) {
@@ -251,7 +268,7 @@ public class ApiCatalogService {
         );
     }
 
-    private void applyUpsert(SvcApi api, ApiServiceUpsertRequest request, String username) {
+    private void applyUpsert(SvcApi api, ApiServiceUpsertRequest request, String username, String classification) {
         UUID previousDatasetId = api.getDatasetId();
         if (StringUtils.hasText(request.code())) {
             api.setCode(request.code().trim());
@@ -267,7 +284,7 @@ public class ApiCatalogService {
         api.setDailyLimit(null);
         api.setDescription(StringUtils.hasText(request.description()) ? request.description().trim() : null);
         api.setTags(StringUtils.hasText(request.tags()) ? request.tags().trim() : null);
-        api.setClassification(StringUtils.hasText(request.classification()) ? request.classification().trim().toUpperCase(Locale.ROOT) : api.getClassification());
+        api.setClassification(StringUtils.hasText(classification) ? classification.trim().toUpperCase(Locale.ROOT) : api.getClassification());
 
         UUID datasetId = request.datasetId();
         if (datasetId != null) {
@@ -284,7 +301,7 @@ public class ApiCatalogService {
             api.setDatasetName(null);
         }
         if (api.getDatasetId() != null) {
-            requireDerivedClassification(api, request.classification());
+            requireDerivedClassification(api, classification);
         }
 
         if (request.policy() != null) {

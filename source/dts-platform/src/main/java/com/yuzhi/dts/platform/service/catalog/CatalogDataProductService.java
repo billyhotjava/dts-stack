@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.yuzhi.dts.common.security.SharingApproval;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataProduct;
@@ -41,7 +42,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class CatalogDataProductService {
 
-    static final int MAX_MEMBERS = 200;
+    static final int MAX_MEMBERS = 500;
     private static final int MAX_PAGE_SIZE = 100;
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$");
     private static final String INDICATOR_TYPE = CatalogAssetType.GOV_INDICATOR.name();
@@ -57,18 +58,21 @@ public class CatalogDataProductService {
     private final GovIndicatorDefinitionRepository indicators;
     private final SvcApiRepository apis;
 
+    private final ProductSharingService sharing;
+
     public CatalogDataProductService(
         CatalogDataProductRepository products,
         CatalogDataProductMemberRepository members,
         CatalogAssetPortalService assets,
         GovIndicatorDefinitionRepository indicators,
-        SvcApiRepository apis
+        SvcApiRepository apis, ProductSharingService sharing
     ) {
         this.products = products;
         this.members = members;
         this.assets = assets;
         this.indicators = indicators;
         this.apis = apis;
+        this.sharing = sharing;
     }
 
     @Transactional(readOnly = true)
@@ -116,7 +120,7 @@ public class CatalogDataProductService {
     }
 
     public ProductDetail update(UUID id, ProductRequest request, String activeDept) {
-        CatalogDataProduct product = requireProduct(id);
+        CatalogDataProduct product = lockProduct(id);
         if (StringUtils.hasText(request.code())) {
             String code = request.code().trim();
             if (product.getCode() == null) {
@@ -125,17 +129,21 @@ public class CatalogDataProductService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "产品编码创建后不能修改");
             }
         }
+        String previousLevel = product.getClassification();
         applyFields(product, request);
         List<CatalogDataProductMember> existing = members.findByProductIdOrderBySortOrderAsc(id);
-        replaceMembers(id, request, existing, activeDept);
+        boolean changed = replaceMembers(id, request, existing, activeDept);
         if (CatalogDataProduct.STATUS_PUBLISHED.equals(product.getStatus()) && assetCount(id) == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "已发布的数据产品至少保留一个成员资产");
+        }
+        if (CatalogDataProduct.STATUS_PUBLISHED.equals(product.getStatus()) && (changed || !java.util.Objects.equals(previousLevel, product.getClassification()))) {
+            sharing.publish(product, activeDept, SharingApproval.Action.CHANGE_MEMBERS);
         }
         return detail(products.save(product), activeDept);
     }
 
     public ProductDetail publish(UUID id, String activeDept) {
-        CatalogDataProduct product = requireProduct(id);
+        CatalogDataProduct product = lockProduct(id);
         if (CatalogDataProduct.STATUS_PUBLISHED.equals(product.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "数据产品已发布");
         }
@@ -145,21 +153,23 @@ public class CatalogDataProductService {
         if (assetCount(id) == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "至少需要一个成员资产才能发布");
         }
+        sharing.publish(product, activeDept, SharingApproval.Action.PUBLISH);
         product.setStatus(CatalogDataProduct.STATUS_PUBLISHED);
         return detail(products.save(product), activeDept);
     }
 
     public ProductDetail offline(UUID id, String activeDept) {
-        CatalogDataProduct product = requireProduct(id);
+        CatalogDataProduct product = lockProduct(id);
         if (!CatalogDataProduct.STATUS_PUBLISHED.equals(product.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "只有已发布的数据产品可以下线");
         }
+        sharing.offline(id);
         product.setStatus(CatalogDataProduct.STATUS_OFFLINE);
         return detail(products.save(product), activeDept);
     }
 
     public void delete(UUID id) {
-        CatalogDataProduct product = requireProduct(id);
+        CatalogDataProduct product = lockProduct(id);
         if (CatalogDataProduct.STATUS_PUBLISHED.equals(product.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "已发布的数据产品请先下线再删除");
         }
@@ -182,7 +192,7 @@ public class CatalogDataProductService {
      * Members already on the product are kept as stored, so an asset the editor cannot see (or that was deleted)
      * does not block saving; only newly added ids are resolved and must exist.
      */
-    private void replaceMembers(UUID productId, ProductRequest request, List<CatalogDataProductMember> existing, String activeDept) {
+    private boolean replaceMembers(UUID productId, ProductRequest request, List<CatalogDataProductMember> existing, String activeDept) {
         List<UUID> assetIds = distinct(request.assetIds());
         List<UUID> indicatorIds = distinct(request.indicatorIds());
         if (assetIds.size() + indicatorIds.size() > MAX_MEMBERS) {
@@ -193,9 +203,33 @@ public class CatalogDataProductService {
             kept.put(memberKey(INDICATOR_TYPE.equals(member.getAssetType()), member.getRefId()), member);
         }
         List<CatalogDataProductMember> next = new ArrayList<>();
+        Map<String, String> issuedCodes = new HashMap<>();
+        if (request.sharing() != null && !request.sharing().isEmpty()) {
+            for (SvcApi api : apis.findByProductId(productId)) {
+                issuedCodes.put(api.getMemberAssetType() + "/" + api.getMemberAssetKey(), api.getCode());
+            }
+        }
+        boolean changed = false;
         for (UUID assetId : assetIds) {
             CatalogDataProductMember member = kept.remove(memberKey(false, assetId));
-            next.add(member != null ? member : newAssetMember(productId, assetId, activeDept));
+            if (member == null) {
+                member = newAssetMember(productId, assetId, activeDept);
+                changed = true;
+            }
+            MemberSharing config = request.sharing() == null ? null : request.sharing().get(assetId);
+            if (config != null) {
+                String issued = issuedCodes.get(member.getAssetType() + "/" + member.getAssetKey());
+                if (issued != null && config.apiCode() != null && !issued.equals(config.apiCode())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "已生成的接口编码不能更改：" + issued);
+                }
+                String code = issued != null ? issued : config.apiCode();
+                String[] fields = config.fields() == null ? null : config.fields().toArray(String[]::new);
+                changed |= !java.util.Arrays.equals(member.getSharedFields(), fields)
+                    || !java.util.Objects.equals(member.getSortColumn(), config.sortColumn())
+                    || !java.util.Objects.equals(member.getApiCode(), code);
+                member.configureSharing(fields, config.sortColumn(), code);
+            }
+            next.add(member);
         }
         for (UUID indicatorId : indicatorIds) {
             CatalogDataProductMember member = kept.remove(memberKey(true, indicatorId));
@@ -209,6 +243,7 @@ public class CatalogDataProductService {
             next.get(i).setSortOrder(i);
         }
         members.saveAll(next);
+        return changed || kept.values().stream().anyMatch(m -> !INDICATOR_TYPE.equals(m.getAssetType()));
     }
 
     private CatalogDataProductMember newAssetMember(UUID productId, UUID assetId, String activeDept) {
@@ -255,7 +290,7 @@ public class CatalogDataProductService {
                 .findByDatasetIdIn(datasetNames.keySet())
                 .stream()
                 .sorted((a, b) -> String.valueOf(a.getCode()).compareTo(String.valueOf(b.getCode())))
-                .map(api -> toProductApi(api, datasetNames.get(api.getDatasetId())))
+                .map(api -> toProductApi(api, datasetNames.get(api.getDatasetId()), product.getId()))
                 .toList();
         return new ProductDetail(
             summary(product, assetMembers.size(), indicatorMembers.size()),
@@ -268,14 +303,9 @@ public class CatalogDataProductService {
 
     /** An asset that was deleted or is not visible to the viewer is listed as unavailable instead of failing the page. */
     private AssetMember resolveAsset(CatalogDataProductMember row, String activeDept, Map<UUID, String> datasetNames) {
-        AssetSummary asset;
-        try {
-            asset = assets.getAsset(row.getRefId(), activeDept).asset();
-        } catch (ResponseStatusException ex) {
-            if (ex.getStatusCode().value() != HttpStatus.NOT_FOUND.value()) {
-                throw ex;
-            }
-            return new AssetMember(row.getRefId(), row.getAssetType(), null, null, null, null, false);
+        AssetSummary asset = assets.findVisibleAsset(row.getRefId(), activeDept).orElse(null);
+        if (asset == null) {
+            return new AssetMember(row.getRefId(), row.getAssetType(), null, null, null, null, false, null, null, null);
         }
         if (asset.legacyDatasetId() != null) {
             datasetNames.putIfAbsent(asset.legacyDatasetId(), asset.displayName());
@@ -287,11 +317,11 @@ public class CatalogDataProductService {
             asset.warehouseLayer(),
             levelCode(asset.classification()),
             asset.ownerDept(),
-            true
+            true, row.getSharedFields(), row.getSortColumn(), row.getApiCode()
         );
     }
 
-    private static ProductApi toProductApi(SvcApi api, String datasetName) {
+    private static ProductApi toProductApi(SvcApi api, String datasetName, UUID productId) {
         return new ProductApi(
             api.getId(),
             api.getCode(),
@@ -299,12 +329,16 @@ public class CatalogDataProductService {
             api.getStatus(),
             levelCode(api.getClassification()),
             ApiCatalogService.dataApiPath(api.getCode()),
-            datasetName
+            datasetName, productId.equals(api.getProductId())
         );
     }
 
     private long assetCount(UUID productId) {
         return members.countByProductIdAndAssetTypeNot(productId, INDICATOR_TYPE);
+    }
+
+    private CatalogDataProduct lockProduct(UUID id) {
+        return products.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据产品不存在"));
     }
 
     private CatalogDataProduct requireProduct(UUID id) {
@@ -406,8 +440,11 @@ public class CatalogDataProductService {
         String freshnessSla,
         String description,
         List<UUID> assetIds,
-        List<UUID> indicatorIds
+        List<UUID> indicatorIds,
+        Map<UUID, MemberSharing> sharing
     ) {}
+
+    public record MemberSharing(List<String> fields, String sortColumn, String apiCode) {}
 
     public record ProductSummary(
         UUID id,
@@ -433,7 +470,7 @@ public class CatalogDataProductService {
         String warehouseLayer,
         String classification,
         String ownerDept,
-        boolean available
+        boolean available, String[] sharedFields, String sortColumn, String apiCode
     ) {}
 
     public record IndicatorMember(UUID id, String code, String name, String classification, String status, boolean available) {}
@@ -446,7 +483,7 @@ public class CatalogDataProductService {
         String status,
         String classification,
         String externalPath,
-        String datasetName
+        String datasetName, boolean sharedByProduct
     ) {}
 
     /** {@code memberMaxLevel} is the highest level among visible members, for reference only. */

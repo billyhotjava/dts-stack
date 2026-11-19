@@ -202,7 +202,7 @@ class OpenApiAccessFilterTest {
 
     private static AppAccess access(boolean revoked, Instant expiresAt, String status, Integer qps, Set<String> grants) {
         TokenAccess token = new TokenAccess(UUID.randomUUID(), APP_ID, "oa", "办公系统", status, qps, null, expiresAt, revoked);
-        return new AppAccess(token, List.of(Cidr.parse("10.1.2.0/24")), grants);
+        return new AppAccess(token, List.of(Cidr.parse("10.1.2.0/24")), grants, List.of());
     }
 
     private MockHttpServletResponse run(MockHttpServletRequest request) throws Exception {

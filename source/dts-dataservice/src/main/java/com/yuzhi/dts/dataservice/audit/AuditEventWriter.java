@@ -34,11 +34,8 @@ public class AuditEventWriter {
 
     /** Best effort: a failure is logged and never fails the caller's request. */
     public void record(AuditEvent event) {
-        Instant now = clock.instant();
-        UUID id = UUID.randomUUID();
         try {
-            String json = objectMapper.writeValueAsString(toPayload(event, id, now));
-            repository.insert(id, event.action().name(), json, now);
+            insert(event);
         } catch (JsonProcessingException | DataAccessException ex) {
             log.error(
                 "event=audit_outbox_write_failed action={} target={} cause={}",
@@ -47,6 +44,20 @@ public class AuditEventWriter {
                 ex.getClass().getSimpleName()
             );
         }
+    }
+
+    public void recordStrict(AuditEvent event) {
+        try {
+            insert(event);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("无法序列化产品授权审计记录", ex);
+        }
+    }
+
+    private void insert(AuditEvent event) throws JsonProcessingException {
+        Instant now = clock.instant();
+        UUID id = UUID.randomUUID();
+        repository.insert(id, event.action().name(), objectMapper.writeValueAsString(toPayload(event, id, now)), now);
     }
 
     static Map<String, Object> toPayload(AuditEvent event, UUID id, Instant now) {

@@ -1,5 +1,7 @@
 package com.yuzhi.dts.dataservice.web;
 
+import com.yuzhi.dts.dataservice.access.ManagementDtos.ProductGrantRequest;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import com.yuzhi.dts.dataservice.access.ExternalAppService;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppCreateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppDetail;
@@ -101,4 +103,16 @@ public class ExternalAppResource {
         }
         throw new ManagementException(401, "UNAUTHENTICATED", "未登录或登录已过期");
     }
+
+    @PutMapping("/{id}/product-grants/{productId}")
+    public ApiEnvelope<AppDetail> grantProduct(@PathVariable("id") UUID id, @PathVariable("productId") UUID productId,
+        @RequestBody ProductGrantRequest body, HttpServletRequest request) {
+        return ApiEnvelope.ok(service.grantProduct(id, productId, body.expiresAt(), operator(request)));
+    }
+
+    @DeleteMapping("/{id}/product-grants/{productId}")
+    public ApiEnvelope<AppDetail> revokeProduct(@PathVariable("id") UUID id, @PathVariable("productId") UUID productId, HttpServletRequest request) {
+        return ApiEnvelope.ok(service.revokeProduct(id, productId, operator(request)));
+    }
+
 }

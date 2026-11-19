@@ -35,6 +35,11 @@ public final class ManagementDtos {
 
     public record TokenIssueRequest(Integer ttlDays) {}
 
+    public record ProductGrant(UUID productId, String productCode, Instant expiresAt) {
+        public boolean active(Instant now) { return expiresAt == null || expiresAt.isAfter(now); }
+    }
+    public record ProductGrantRequest(Instant expiresAt) {}
+
     public record GrantsRequest(List<String> apiCodes) {}
 
     public record IpsRequest(List<String> cidrs) {}
@@ -88,7 +93,8 @@ public final class ManagementDtos {
         List<TokenView> tokens,
         Map<String, String> apiCatalog,
         List<ApiOption> apiOptions,
-        boolean dataCatalogAvailable
+        boolean dataCatalogAvailable,
+        Map<UUID, String> productOptions, List<ProductGrant> productGrants
     ) {}
 
     /**

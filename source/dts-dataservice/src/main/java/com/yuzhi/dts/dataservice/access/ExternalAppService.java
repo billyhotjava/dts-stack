@@ -1,5 +1,8 @@
 package com.yuzhi.dts.dataservice.access;
 
+import java.util.HashMap;
+import com.yuzhi.dts.common.security.SharingApproval;
+import org.springframework.context.annotation.Import;
 import com.yuzhi.dts.dataservice.access.AccessModels.AppSummary;
 import com.yuzhi.dts.dataservice.access.AccessModels.AppToken;
 import com.yuzhi.dts.dataservice.access.AccessModels.DailyStat;
@@ -45,6 +48,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** F3/T01: external apps, tokens, grants and IP allowlists. Every change is audited. */
 @Service
+@Import(SharingApproval.class)
 public class ExternalAppService {
 
     private static final Logger log = LoggerFactory.getLogger(ExternalAppService.class);
@@ -66,6 +70,8 @@ public class ExternalAppService {
     private final Clock clock;
     private final PlatformDataApiClient platform;
 
+    private final SharingApproval approval;
+
     public ExternalAppService(
         ExternalAppRepository repository,
         AccessCache accessCache,
@@ -74,7 +80,7 @@ public class ExternalAppService {
         AuditEventWriter auditWriter,
         TransactionTemplate tx,
         Clock clock,
-        PlatformDataApiClient platform
+        PlatformDataApiClient platform, SharingApproval approval
     ) {
         this.repository = repository;
         this.accessCache = accessCache;
@@ -84,6 +90,7 @@ public class ExternalAppService {
         this.tx = tx;
         this.clock = clock;
         this.platform = platform;
+        this.approval = approval;
     }
 
     public PageResult<AppListItem> list(String keyword, String status, Integer page, Integer size) {
@@ -109,6 +116,9 @@ public class ExternalAppService {
         List<ApiOption> options = apiOptions(catalog, grants);
         Map<String, String> labels = new LinkedHashMap<>();
         options.forEach(option -> labels.put(option.code(), option.name()));
+        Map<UUID, String> productOptions = new LinkedHashMap<>();
+        if (catalog != null) catalog.values().stream().filter(e -> e.productId() != null)
+            .forEach(e -> productOptions.put(e.productId(), e.productCode()));
         return new AppDetail(
             app.id(),
             app.appCode(),
@@ -128,7 +138,7 @@ public class ExternalAppService {
             tokens,
             labels,
             options,
-            catalog != null
+            catalog != null, productOptions, repository.productGrants(id)
         );
     }
 
@@ -350,6 +360,21 @@ public class ExternalAppService {
         for (ExternalAppRepository.GrantedApp row : repository.grantedApps(codes)) {
             apps.computeIfAbsent(row.apiCode(), ignored -> new ArrayList<>()).add(new UsageApp(row.id(), row.appCode(), row.appName(), row.status()));
         }
+        if (codes.stream().anyMatch(ApiCodes::isData)) {
+            var catalog = dataCatalogOrNull();
+            if (catalog != null) {
+                var byProduct = new HashMap<UUID, List<ExternalAppRepository.GrantedApp>>();
+                for (String code : codes) {
+                    var entry = catalog.get(code);
+                    if (entry == null || entry.productId() == null) continue;
+                    var granted = apps.computeIfAbsent(code, ignored -> new ArrayList<>());
+                    for (var row : byProduct.computeIfAbsent(entry.productId(), id -> repository.productApps(id, clock.instant()))) {
+                        if (granted.stream().noneMatch(a -> a.id().equals(row.id())))
+                            granted.add(new UsageApp(row.id(), row.appCode(), row.appName(), row.status()));
+                    }
+                }
+            }
+        }
         Map<String, DailyStat> totals = new LinkedHashMap<>();
         for (DailyStat row : repository.callTotals(codes, callCounter.today().minusDays(d - 1L))) {
             totals.put(row.apiCode(), row);
@@ -399,6 +424,7 @@ public class ExternalAppService {
             for (CatalogEntry entry : platform.catalog()) {
                 byCode.put(ApiCodes.dataCode(entry.code()), entry);
             }
+            accessCache.rememberProducts(byCode.values());
             return byCode;
         } catch (PlatformDataApiClient.PlatformUnavailable ex) {
             log.warn("event=data_api_catalog_unavailable cause={}", ex.code());
@@ -442,8 +468,7 @@ public class ExternalAppService {
         body.put("appCode", app.appCode());
         body.put("appName", app.appName());
         details.forEach(body::put);
-        auditWriter.record(
-            new AuditEvent(
+        AuditEvent event = new AuditEvent(
                 action,
                 operator.username(),
                 operator.displayName(),
@@ -456,8 +481,9 @@ public class ExternalAppService {
                 null,
                 app.appCode(),
                 body
-            )
         );
+        if (action == AuditActions.PRODUCT_SHARING_GRANT) auditWriter.recordStrict(event);
+        else auditWriter.record(event);
     }
 
     private static AppListItem toListItem(AppSummary summary) {
@@ -535,4 +561,40 @@ public class ExternalAppService {
         Objects.requireNonNull(value);
         return value.length() > max ? value.substring(0, max) : value;
     }
+
+    public AppDetail grantProduct(UUID appId, UUID productId, Instant expiresAt, Operator operator) {
+        var app = requireApp(appId);
+        var now = clock.instant();
+        if (expiresAt != null && !expiresAt.isAfter(now)) throw ManagementException.badRequest("EXPIRY_INVALID", "到期时间必须晚于当前时间");
+        var catalog = dataCatalogOrNull();
+        if (catalog == null) throw ManagementException.unavailable("DATA_CATALOG_UNAVAILABLE", "数据产品目录暂不可用");
+        var entries = catalog.values().stream().filter(e -> productId.equals(e.productId())).toList();
+        if (entries.isEmpty()) throw ManagementException.badRequest("PRODUCT_UNAVAILABLE", "产品未发布");
+        var max = DataSecurityLevel.parse(app.maxLevel());
+        for (var entry : entries) {
+            var level = DataSecurityLevel.parse(entry.classification());
+            if (max != null && level != null && level.number() > max.number())
+                throw ManagementException.badRequest("LEVEL_ABOVE_APP_MAX", "产品包含高于应用最高密级的接口：" + entry.code());
+        }
+        var grant = new ManagementDtos.ProductGrant(productId, entries.getFirst().productCode(), expiresAt);
+        tx.executeWithoutResult(status -> {
+            var request = new SharingApproval.Request(
+                SharingApproval.Action.GRANT, productId, operator.username(), grant);
+            approval.authorize(request, decision -> audit(AuditActions.PRODUCT_SHARING_GRANT, operator, app, "授予数据产品", Map.of("decision", decision)));
+            repository.grantProduct(appId, grant, operator.username(), now);
+        });
+        accessCache.invalidateAll();
+        return detail(appId);
+    }
+
+    public AppDetail revokeProduct(UUID appId, UUID productId, Operator operator) {
+        var app = requireApp(appId);
+        tx.executeWithoutResult(status -> {
+            repository.revokeProduct(appId, productId);
+            audit(AuditActions.PRODUCT_SHARING_GRANT, operator, app, "取消数据产品授权", Map.of("productId", productId));
+        });
+        accessCache.invalidateAll();
+        return detail(appId);
+    }
+
 }

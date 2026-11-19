@@ -134,21 +134,34 @@ public class SvcApiQueryService {
         int offset = extractInt(request, "offset", 0);
         int safeLimit = Math.max(1, Math.min(limit, limitCap));
         int safeOffset = Math.max(0, offset);
-        String sql = buildSelectSql(dataset, caller, fields, allowedColumns, params, safeLimit, safeOffset, request);
-        Map<String, Object> result = queryGateway.execute(sql);
+        List<Object> bindings = new ArrayList<>();
+        int fetchLimit = api.getSortColumn() == null ? safeLimit : safeLimit + 1;
+        String sql = buildSelectSql(dataset, caller, fields, allowedColumns, params, fetchLimit, safeOffset, request, api.getSortColumn(), bindings);
+        Map<String, Object> result = queryGateway.executeDataset(sql, dataset.getSourceId(), bindings, fetchLimit);
         List<String> headers = asStringList(result.get("headers"));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> rows = result.get("rows") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
+        boolean hasMore = rows.size() > safeLimit;
+        if (hasMore) rows = rows.subList(0, safeLimit);
         CatalogMaskingService.Context maskingCtx = maskingService.resolveContext(dataset, headers);
+        if (api.getSortColumn() != null && maskingCtx != null && maskingCtx.maskedColumns().stream().anyMatch(api.getSortColumn()::equalsIgnoreCase)) {
+            throw DataApiQueryException.notReady("脱敏字段不能用于翻页");
+        }
         maskingService.applyMasking(maskingCtx, headers, rows);
         int maskedColumns = maskingCtx != null && maskingCtx.maskedColumns() != null ? maskingCtx.maskedColumns().size() : 0;
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("code", api.getCode());
         payload.put("name", api.getName());
+        if (api.getSortColumn() != null && hasMore) {
+            Object cursor = rows.getLast().get(api.getSortColumn());
+            if (cursor == null) throw DataApiQueryException.notReady("翻页字段出现空值，请检查产品发布配置");
+            boolean withZone = fields.stream().anyMatch(f -> api.getSortColumn().equals(f.name()) && "timestamptz".equalsIgnoreCase(f.type()));
+            payload.put("nextAfter", withZone && cursor instanceof java.sql.Timestamp time ? time.toInstant().toString() : cursor.toString());
+        }
         payload.put("headers", headers);
         payload.put("rows", rows);
-        payload.put("rowCount", result.get("rowCount"));
+        payload.put("rowCount", (long) rows.size());
         payload.put("maskedColumns", maskingCtx != null ? maskingCtx.maskedColumns() : List.of());
         return new QueryResult(api.getId(), payload, maskedColumns);
     }
@@ -176,7 +189,9 @@ public class SvcApiQueryService {
         Map<String, Object> params,
         int limit,
         int offset,
-        Map<String, Object> request
+        Map<String, Object> request,
+        String sortColumn,
+        List<Object> bindings
     ) {
         String alias = "t";
         String from = qualifyDatasetTable(dataset);
@@ -221,18 +236,35 @@ public class SvcApiQueryService {
             }
             ensureSafeIdentifier(key);
             String expr = alias + "." + datasetSqlBuilder.quoteColumn(dataset, key);
-            String predicate = buildParamPredicate(expr, entry.getValue(), dataset);
+            String predicate = buildParamPredicate(expr, entry.getValue(), bindings);
             if (StringUtils.hasText(predicate)) {
                 predicates.add(predicate);
             }
         }
 
+        Object after = request == null ? null : request.get("after");
+        String cursorExpr = null;
+        if (sortColumn != null) {
+            if (!allowedColumns.contains(sortColumn)) throw DataApiQueryException.notReady("翻页字段未发布");
+            if (offset != 0 || (request != null && request.containsKey("sorted"))) {
+                throw DataApiQueryException.badRequest("产品接口按发布字段翻页，请使用 after");
+            }
+            ensureSafeIdentifier(sortColumn);
+            cursorExpr = alias + "." + datasetSqlBuilder.quoteColumn(dataset, sortColumn);
+            if (after != null) {
+                predicates.add(cursorExpr + " > ?");
+                bindings.add(scalar(after));
+            }
+        } else if (after != null) {
+            throw DataApiQueryException.badRequest("接口未配置翻页字段");
+        }
         StringBuilder sql = new StringBuilder("SELECT ").append(String.join(", ", projections)).append(" FROM ").append(from).append(" ").append(alias);
         if (!predicates.isEmpty()) {
             sql.append(" WHERE ").append(String.join(" AND ", predicates));
         }
 
-        appendSorting(sql, dataset, allowedColumns, request, alias);
+        if (cursorExpr != null) sql.append(" ORDER BY ").append(cursorExpr).append(" ASC");
+        else appendSorting(sql, dataset, allowedColumns, request, alias);
 
         if (offset > 0) {
             sql.append(" OFFSET ").append(offset);
@@ -265,38 +297,26 @@ public class SvcApiQueryService {
         }
     }
 
-    private String buildParamPredicate(String columnExpression, Object value, CatalogDataset dataset) {
-        if (value == null) {
-            return columnExpression + " IS NULL";
-        }
-        if (value instanceof Number n) {
-            return columnExpression + " = " + n;
-        }
-        if (value instanceof Boolean b) {
-            return columnExpression + " = " + (b ? "TRUE" : "FALSE");
-        }
-        if (value instanceof List<?> list) {
-            List<String> tokens = new ArrayList<>();
-            for (Object v : list) {
-                if (v == null) continue;
-                if (tokens.size() >= FILTER_VALUES_MAX) break;
-                if (v instanceof Number n) {
-                    tokens.add(String.valueOf(n));
-                } else {
-                    tokens.add("'" + escapeSql(String.valueOf(v)) + "'");
+    private String buildParamPredicate(String column, Object value, List<Object> bindings) {
+        if (value == null) return column + " IS NULL";
+        if (value instanceof List<?> values) {
+            if (values.size() > FILTER_VALUES_MAX) throw DataApiQueryException.badRequest("筛选值不能超过 " + FILTER_VALUES_MAX + " 个");
+            List<String> placeholders = new ArrayList<>();
+            for (Object item : values) {
+                if (item != null) {
+                    bindings.add(scalar(item));
+                    placeholders.add("?");
                 }
             }
-            if (tokens.isEmpty()) {
-                return null;
-            }
-            return columnExpression + " IN (" + String.join(",", tokens) + ")";
+            return placeholders.isEmpty() ? "1 = 0" : column + " IN (" + String.join(", ", placeholders) + ")";
         }
-        String text = String.valueOf(value).trim();
-        if (text.isEmpty()) {
-            return null;
-        }
-        // Case-insensitive exact match for strings
-        return "UPPER(TRIM(" + columnExpression + ")) = UPPER('" + escapeSql(text) + "')";
+        bindings.add(scalar(value));
+        return column + " = ?";
+    }
+
+    private Object scalar(Object value) {
+        if (value instanceof String || value instanceof Number || value instanceof Boolean) return value;
+        throw DataApiQueryException.badRequest("查询值须为文本、数字或布尔值");
     }
 
     private Map<String, Object> extractParams(Map<String, Object> request) {
@@ -351,10 +371,6 @@ public class SvcApiQueryService {
         return List.of();
     }
 
-    private String escapeSql(String value) {
-        return value == null ? "" : value.replace("'", "''");
-    }
-
     private void ensureSafeIdentifier(String identifier) {
         String text = identifier != null ? identifier.trim() : "";
         if (text.isEmpty() || text.length() > 128) {
@@ -401,7 +417,6 @@ public class SvcApiQueryService {
         if (dataset == null) {
             throw new IllegalArgumentException("dataset must not be null");
         }
-        boolean postgres = dataset.getType() != null && dataset.getType().trim().equalsIgnoreCase("POSTGRES");
         String schema = trimToNull(dataset.getHiveDatabase());
         String table = trimToNull(dataset.getHiveTable());
         if (table == null) {
@@ -410,19 +425,11 @@ public class SvcApiQueryService {
         if (table == null) {
             throw DataApiQueryException.notReady("数据集未配置表名");
         }
-        String tableName = quoteIdentifier(table, postgres);
+        String tableName = datasetSqlBuilder.quoteColumn(dataset, table);
         if (schema != null) {
-            return quoteIdentifier(schema, postgres) + "." + tableName;
+            return datasetSqlBuilder.quoteColumn(dataset, schema) + "." + tableName;
         }
         return tableName;
-    }
-
-    private String quoteIdentifier(String identifier, boolean postgres) {
-        String trimmed = identifier.trim();
-        if (postgres) {
-            return "\"" + trimmed.replace("\"", "\"\"") + "\"";
-        }
-        return "`" + trimmed.replace("`", "``") + "`";
     }
 
     private String trimToNull(String value) {

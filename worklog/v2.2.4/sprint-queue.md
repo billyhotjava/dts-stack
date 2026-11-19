@@ -14,7 +14,7 @@
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F5 联调验收与文档定稿](sprint-110-202611-open-mdm-api/features/F5-联调验收与文档定稿/README.md) | 四阶段证据齐全后接入指南定稿 | 2 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F6 对外接口合并为一套](sprint-110-202611-open-mdm-api/features/F6-对外接口合并为一套/README.md) | 数据 API 与主数据共用外部应用令牌和唯一入口 `/openapi/**`；旧入口 410（原 Sprint111，2026-11-18 并入） | 8 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F7 数据产品重构](sprint-110-202611-open-mdm-api/features/F7-数据产品重构/README.md) | 数据产品成员按资产标识存储，后端发布/下线，详情展示真实数据 API 与授权 | 6 Task | IN_PROGRESS |
-| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F9 数据产品发布与共享](sprint-110-202611-open-mdm-api/features/F9-数据产品发布与共享/README.md) | 按数据产品批量加成员、批量生成接口、按产品授权；不限分层，放行交给上层审批系统（现只留入口）；查询改参数绑定 | 7 Task | DRAFT |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F8 数据产品发布与共享](sprint-110-202611-open-mdm-api/features/F8-数据产品发布与共享/README.md) | 按数据产品批量加成员、批量生成接口、按产品授权；不限分层，放行交给上层审批系统（现只留入口）；查询改参数绑定 | 7 Task | IN_PROGRESS（本机实现与测试通过，待鲲鹏构建与整栈验收） |
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 

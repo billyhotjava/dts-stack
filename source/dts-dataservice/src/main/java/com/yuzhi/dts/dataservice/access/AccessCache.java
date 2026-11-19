@@ -1,5 +1,8 @@
 package com.yuzhi.dts.dataservice.access;
 
+import java.util.HashMap;
+import java.util.Map;
+import com.yuzhi.dts.dataservice.data.PlatformDataApiClient;
 import com.yuzhi.dts.dataservice.access.AccessModels.TokenAccess;
 import com.yuzhi.dts.dataservice.config.DataserviceProperties;
 import java.time.Clock;
@@ -30,10 +33,15 @@ public class AccessCache {
     private final Clock clock;
     private final ConcurrentMap<String, Entry> entries = new ConcurrentHashMap<>();
 
-    public AccessCache(ExternalAppRepository repository, DataserviceProperties properties, Clock clock) {
+    private final PlatformDataApiClient platform;
+    private Map<String, UUID> owners = Map.of();
+    private Instant refreshAt = Instant.MIN;
+
+    public AccessCache(ExternalAppRepository repository, DataserviceProperties properties, Clock clock, PlatformDataApiClient platform) {
         this.repository = repository;
         this.properties = properties;
         this.clock = clock;
+        this.platform = platform;
     }
 
     /** Resolves a token digest; an empty result means the token is unknown. */
@@ -75,13 +83,40 @@ public class AccessCache {
             .filter(java.util.Objects::nonNull)
             .toList();
         Set<String> grants = Set.copyOf(repository.findGrants(token.appId()));
-        return new AppAccess(token, cidrs, grants);
+        return new AppAccess(token, cidrs, grants, repository.productGrants(token.appId()));
+    }
+
+    public boolean allowsProduct(AppAccess access, String code, Instant now) {
+        if (!ApiCodes.isData(code) || access.products().stream().noneMatch(g -> g.active(now))) return false;
+        UUID owner = ownerOf(code, now);
+        return owner != null && access.products().stream().anyMatch(g -> owner.equals(g.productId()) && g.active(now));
+    }
+
+    public synchronized void rememberProducts(java.util.Collection<com.yuzhi.dts.dataservice.data.PlatformDataApiClient.CatalogEntry> entries) {
+        var fresh = new HashMap<String, UUID>();
+        for (var entry : entries) {
+            if (entry.productId() != null) fresh.put(ApiCodes.dataCode(entry.code()), entry.productId());
+        }
+        owners = Map.copyOf(fresh);
+        refreshAt = clock.instant().plus(properties.getOpenapi().getTokenCacheTtl());
+    }
+
+    private synchronized UUID ownerOf(String code, Instant now) {
+        if (!now.isBefore(refreshAt)) {
+            try {
+                rememberProducts(platform.catalog());
+            } catch (PlatformDataApiClient.PlatformUnavailable ex) {
+                log.warn("event=product_catalog_refresh_failed cause={}", ex.code());
+            }
+            refreshAt = now.plus(properties.getOpenapi().getTokenCacheTtl());
+        }
+        return owners.get(code);
     }
 
     private record Entry(AppAccess access, Instant loadedAt) {}
 
     /** Everything the open API needs to decide on one request. */
-    public record AppAccess(TokenAccess token, List<Cidr> cidrs, Set<String> grants) {
+    public record AppAccess(TokenAccess token, List<Cidr> cidrs, Set<String> grants, List<ManagementDtos.ProductGrant> products) {
         public UUID appId() {
             return token.appId();
         }

@@ -96,7 +96,8 @@ public class DatasetSqlBuilder {
         if (!StringUtils.hasText(dataset.getType())) {
             return "";
         }
-        return dataset.getType().trim().toUpperCase(Locale.ROOT);
+        String type = dataset.getType().trim().toUpperCase(Locale.ROOT);
+        return type.equals("POSTGRESQL") ? "POSTGRES" : type;
     }
 
     private String buildHiveSelect(CatalogDataset dataset, int limit) {

@@ -322,4 +322,5 @@
     <include file="config/liquibase/changelog/20261118_02_catalog_data_product_member.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261118_03_asset_grant_extra_dept_codes.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261118_04_reviewed_downstream_table.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261119_01_product_sharing.sql"/>
 </databaseChangeLog>

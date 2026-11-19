@@ -335,4 +335,28 @@ public class ExternalAppRepository {
     private static Timestamp ts(Instant value) {
         return value == null ? null : Timestamp.from(value);
     }
+
+    public List<ManagementDtos.ProductGrant> productGrants(UUID appId) {
+        return jdbc.query("select product_id,product_code,expires_at from ds_app_product_grant where app_id=? order by product_code",
+            (rs, n) -> new ManagementDtos.ProductGrant(rs.getObject(1, UUID.class), rs.getString(2), instant(rs.getTimestamp(3))), appId);
+    }
+
+    public void grantProduct(UUID appId, ManagementDtos.ProductGrant grant, String actor, Instant now) {
+        jdbc.update("insert into ds_app_product_grant(app_id,product_id,product_code,granted_by,granted_at,expires_at) values (?,?,?,?,?,?) " +
+            "on conflict(app_id,product_id) do update set granted_by=excluded.granted_by,granted_at=excluded.granted_at,expires_at=excluded.expires_at",
+            appId, grant.productId(), grant.productCode(), actor, ts(now), ts(grant.expiresAt()));
+    }
+
+    public void revokeProduct(UUID appId, UUID productId) {
+        jdbc.update("delete from ds_app_product_grant where app_id=? and product_id=?", appId, productId);
+    }
+
+
+    public List<GrantedApp> productApps(UUID productId, Instant now) {
+        return jdbc.query("select g.product_code,a.id,a.app_code,a.app_name,a.status from ds_app_product_grant g " +
+            "join ds_external_app a on a.id=g.app_id where g.product_id=? and (g.expires_at is null or g.expires_at>?) order by a.app_code",
+            (rs,n) -> new GrantedApp(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5)),
+            productId, ts(now));
+    }
+
 }

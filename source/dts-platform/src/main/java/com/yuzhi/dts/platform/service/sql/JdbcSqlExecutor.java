@@ -145,7 +145,10 @@ public class JdbcSqlExecutor {
             try {
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (int index = 0; index < parameters.size(); index++) {
-                        ps.setObject(index + 1, parameters.get(index));
+                        Object parameter = parameters.get(index);
+                        // Let PostgreSQL infer the column type for JSON strings (including UUID and timestamp cursors).
+                        if (isPostgres && parameter instanceof String) ps.setObject(index + 1, parameter, java.sql.Types.OTHER);
+                        else ps.setObject(index + 1, parameter);
                     }
                     ps.setFetchSize(STREAM_CHUNK_SIZE);
                     if (queryTimeoutSeconds > 0) {

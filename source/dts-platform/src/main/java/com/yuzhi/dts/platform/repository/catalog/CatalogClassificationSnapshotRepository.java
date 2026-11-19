@@ -66,4 +66,7 @@ public interface CatalogClassificationSnapshotRepository extends JpaRepository<C
         @Param("actor") String actor,
         @Param("auditTimestamp") Instant auditTimestamp
     );
+
+    java.util.List<CatalogClassificationSnapshot> findBySubjectTypeAndSubjectKeyIn(String subjectType, java.util.Collection<String> keys);
+
 }

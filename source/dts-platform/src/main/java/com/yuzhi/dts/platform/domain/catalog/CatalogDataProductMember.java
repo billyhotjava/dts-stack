@@ -72,4 +72,22 @@ public class CatalogDataProductMember {
     public void setSortOrder(int sortOrder) {
         this.sortOrder = sortOrder;
     }
+
+    @Column(name = "shared_fields", columnDefinition = "text[]")
+    private String[] sharedFields;
+    @Column(name = "sort_column")
+    private String sortColumn;
+
+    @Column(name = "api_code")
+    private String apiCode;
+
+    public String getApiCode() { return apiCode; }
+    public String[] getSharedFields() { return sharedFields; }
+    public String getSortColumn() { return sortColumn; }
+    public void configureSharing(String[] fields, String sortColumn, String apiCode) {
+        this.apiCode = apiCode;
+        this.sharedFields = fields;
+        this.sortColumn = sortColumn;
+    }
+
 }

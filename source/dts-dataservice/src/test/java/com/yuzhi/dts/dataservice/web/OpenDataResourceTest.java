@@ -39,7 +39,7 @@ class OpenDataResourceTest {
     private final AppAccess access = new AppAccess(
         new TokenAccess(UUID.randomUUID(), UUID.randomUUID(), "oa", "办公系统", "ACTIVE", null, "INTERNAL", Instant.MAX, false),
         List.of(),
-        Set.of("data.contract.summary")
+        Set.of("data.contract.summary"), List.of()
     );
 
     @BeforeEach

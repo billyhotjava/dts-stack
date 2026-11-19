@@ -578,6 +578,18 @@
           "title": "catalog.data-product",
           "actions": [
             {
+              "code": "PRODUCT_SHARING_DECISION",
+              "display": "数据产品发布与成员变更",
+              "phases": ["SUCCESS"],
+              "supportsFlow": false
+            },
+            {
+              "code": "PRODUCT_SHARING_GRANT",
+              "display": "数据产品授权",
+              "phases": ["SUCCESS"],
+              "supportsFlow": false
+            },
+            {
               "code": "CATALOG_DATA_PRODUCT_CREATE",
               "display": "创建 catalog.data-product",
               "phases": [

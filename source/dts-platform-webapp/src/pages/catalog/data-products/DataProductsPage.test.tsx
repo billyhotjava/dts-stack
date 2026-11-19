@@ -10,6 +10,14 @@ const listDataProducts = vi.fn();
 const getDataProduct = vi.fn();
 const publishDataProduct = vi.fn();
 const apiUsage = vi.fn();
+const checkDataProduct = vi.fn();
+const listCatalogAssetsV2 = vi.fn();
+const updateDataProduct = vi.fn();
+vi.mock("@/api/catalogTagsApi", async (original) => ({
+	...(await original<typeof import("@/api/catalogTagsApi")>()),
+	listTagCategories: async () => [],
+	listAllEnabledCatalogTags: async () => [],
+}));
 
 vi.mock("@/api/platformApi", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@/api/platformApi")>();
@@ -17,6 +25,11 @@ vi.mock("@/api/platformApi", async (importOriginal) => {
 		...actual,
 		listDataProducts: (...args: unknown[]) => listDataProducts(...args),
 		getDataProduct: (...args: unknown[]) => getDataProduct(...args),
+		checkDataProduct: (...args: unknown[]) => checkDataProduct(...args),
+		listCatalogAssetsV2: (...args: unknown[]) => listCatalogAssetsV2(...args),
+		updateDataProduct: (...args: unknown[]) => updateDataProduct(...args),
+		listIndicators: async () => ({ content: [] }),
+		listDomains: async () => ({ content: [] }),
 		publishDataProduct: (...args: unknown[]) => publishDataProduct(...args),
 	};
 });
@@ -107,7 +120,16 @@ describe("DataProductsPage", () => {
 	});
 
 	beforeEach(() => {
-		for (const fn of [listDataProducts, getDataProduct, publishDataProduct, apiUsage]) fn.mockReset();
+		for (const fn of [
+			listDataProducts,
+			getDataProduct,
+			publishDataProduct,
+			apiUsage,
+			listCatalogAssetsV2,
+			updateDataProduct,
+			checkDataProduct,
+		])
+			fn.mockReset();
 		container = document.createElement("div");
 		document.body.appendChild(container);
 		root = createRoot(container);
@@ -140,13 +162,43 @@ describe("DataProductsPage", () => {
 		expect(publishButtons[0].disabled).toBe(false);
 		expect(publishButtons[1].disabled).toBe(true);
 
+		checkDataProduct.mockResolvedValue([{ member: "a1", code: "pack.orders", fields: ["id"], sortColumn: "id" }]);
 		publishDataProduct.mockResolvedValue(DETAIL);
 		act(() => publishButtons[0].click());
 		await flush();
-		const confirm = buttonByText("发布", document.querySelector(".ant-popconfirm") ?? document.body);
+		const confirm = buttonByText("发布", document.querySelector(".ant-modal") ?? document.body);
 		act(() => confirm?.click());
 		await flush();
 		expect(publishDataProduct).toHaveBeenCalledWith("p1");
+	});
+
+	it("blocks publication and shows the reason for each failing member", async () => {
+		checkDataProduct.mockResolvedValue([{ member: "a1", code: "pack.orders", reason: "接口编码重名", fields: [] }]);
+		await render([row({})]);
+		act(() => buttonByText("发布")?.click());
+		await flush();
+		const modal = document.querySelector(".ant-modal")!;
+		expect(modal.textContent).toContain("接口编码重名");
+		expect(buttonByText("发布", modal)?.disabled).toBe(true);
+		expect(publishDataProduct).not.toHaveBeenCalled();
+	});
+
+	it("adds all pages of filtered assets and keeps previous members", async () => {
+		getDataProduct.mockResolvedValue(DETAIL);
+		updateDataProduct.mockResolvedValue(DETAIL);
+		listCatalogAssetsV2.mockImplementation(async ({ page, size }) =>
+			size === 100
+				? { content: [{ id: page === 0 ? "a2" : "a3", displayName: "成员" }], total: 2 }
+				: { content: [], total: 0 },
+		);
+		await render([row({})]);
+		act(() => buttonByText("编辑")?.click());
+		await flush();
+		act(() => buttonByText("全选当前筛选结果")?.click());
+		await flush();
+		act(() => buttonByText("保存")?.click());
+		await flush();
+		expect(updateDataProduct).toHaveBeenCalledWith("p1", expect.objectContaining({ assetIds: ["a1", "a2", "a3"] }));
 	});
 
 	it("detail lists unavailable members and the data APIs, and says when grants are admin-only", async () => {

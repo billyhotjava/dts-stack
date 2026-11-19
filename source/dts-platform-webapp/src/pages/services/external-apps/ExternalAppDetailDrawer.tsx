@@ -332,6 +332,21 @@ function TokensTab({ detail, onSaved, onIssued }: TabProps & { onIssued: () => P
 }
 
 function GrantsTab({ detail, onSaved }: TabProps) {
+	const [product, setProduct] = useState<string>();
+	const [expiry, setExpiry] = useState("");
+	const changeGrant = async (id: string, revoke = false) => {
+		setSaving(true);
+		try {
+			const updated = revoke
+				? await externalAppsApi.revokeProduct(detail.id, id)
+				: await externalAppsApi.grantProduct(detail.id, id, expiry ? new Date(expiry).toISOString() : undefined);
+			onSaved(updated, revoke ? "已取消产品授权" : "产品授权已保存");
+		} catch (error) {
+			toast.error((error as Error).message);
+		} finally {
+			setSaving(false);
+		}
+	};
 	const [selected, setSelected] = useState<string[]>(detail.grants);
 	const [saving, setSaving] = useState(false);
 	useEffect(() => setSelected(detail.grants), [detail.grants]);
@@ -400,6 +415,37 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 				<Button type="primary" loading={saving} onClick={() => void save()}>
 					保存授权
 				</Button>
+			</div>
+			<div className="space-y-2">
+				<Text strong>数据产品</Text>
+				<Alert type="info" message="审批系统未接入，操作直接生效" />
+				{(detail.productGrants ?? []).map((g) => (
+					<div key={g.productId}>
+						{g.productCode} · {g.expiresAt ? formatDateTime(g.expiresAt) : "长期有效"}
+						<Button type="link" disabled={saving} onClick={() => void changeGrant(g.productId, true)}>
+							取消授权
+						</Button>
+					</div>
+				))}
+				<Space wrap>
+					<Select
+						placeholder="选择数据产品"
+						style={{ minWidth: 160 }}
+						value={product}
+						onChange={setProduct}
+						options={Object.entries(detail.productOptions ?? {}).map(([value, label]) => ({ value, label }))}
+					/>
+					<label>
+						到期时间（可选）
+						<Input type="datetime-local" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+					</label>
+					<Button
+						disabled={!product || !detail.dataCatalogAvailable || saving}
+						onClick={() => product && void changeGrant(product)}
+					>
+						授予产品
+					</Button>
+				</Space>
 			</div>
 		</div>
 	);

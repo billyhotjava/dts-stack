@@ -1571,6 +1571,9 @@ export type DataProductSummary = {
 
 /** `available` is false when the asset was deleted or the viewer may not see it. */
 export type DataProductAssetMember = {
+	apiCode?: string | null;
+	sharedFields?: string[] | null;
+	sortColumn?: string | null;
 	id: string;
 	assetType: string;
 	name?: string | null;
@@ -1591,6 +1594,7 @@ export type DataProductIndicatorMember = {
 
 /** A data API serving a member dataset; `externalPath` is its address for external applications. */
 export type DataProductApi = {
+	sharedByProduct?: boolean;
 	id: string;
 	code: string;
 	name: string;
@@ -1609,7 +1613,22 @@ export type DataProductDetail = {
 	apis: DataProductApi[];
 };
 
+export type MemberSharing = { apiCode?: string | null; fields?: string[] | null; sortColumn?: string | null };
+export type SharedField = { name: string; type: string; classification?: string; sortable: boolean };
+export type PublicationCheck = {
+	member: string;
+	code?: string;
+	reason?: string;
+	fields: string[];
+	sortColumn?: string;
+};
+export const checkDataProduct = (id: string) =>
+	api.get<PublicationCheck[]>({ url: `/catalog/data-products/${id}/publication-check` });
+export const getMemberFields = (id: string) =>
+	api.get<SharedField[]>({ url: `/catalog/data-products/member-fields/${id}` });
+
 export type DataProductInput = {
+	sharing?: Record<string, MemberSharing>;
 	code?: string;
 	name: string;
 	ownerDept?: string | null;

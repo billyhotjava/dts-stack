@@ -43,5 +43,11 @@ public interface QueryGateway {
     default Map<String, Object> execute(String effectiveSql) {
         return execute(effectiveSql, null, UUID.randomUUID());
     }
+
+    /** Bound data API query. A legacy dataset without a source uses the configured default. */
+    default Map<String, Object> executeDataset(String sql, UUID datasourceId, java.util.List<Object> parameters, int limit) {
+        return executeBound(sql, datasourceId, parameters, limit);
+    }
+
 }
 

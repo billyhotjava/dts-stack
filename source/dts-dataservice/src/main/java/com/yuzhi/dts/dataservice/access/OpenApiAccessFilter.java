@@ -123,7 +123,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         if (!access.allowsIp(clientIp)) {
             return OpenApiError.IP_NOT_ALLOWED;
         }
-        if (!access.grants().contains(apiCode)) {
+        if (!access.grants().contains(apiCode) && !accessCache.allowsProduct(access, apiCode, clock.instant())) {
             return OpenApiError.API_NOT_AUTHORIZED;
         }
         if (!rateLimiter.tryAcquire(access.appId(), access.token().qpsLimit())) {

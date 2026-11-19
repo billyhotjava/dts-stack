@@ -1,9 +1,11 @@
-import { Button, Card, Input, Select, Space, Typography } from "antd";
+import { Button, Card, Modal, Input, Select, Space, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
 	type DataProductDetail,
+	type PublicationCheck,
+	checkDataProduct,
 	type DataProductSummary,
 	deleteDataProduct,
 	getDataProduct,
@@ -33,6 +35,7 @@ export default function DataProductsPage() {
 	const [departments, setDepartments] = useState<DeptDto[] | null>([]);
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState<DataProductDetail | null>(null);
+	const [report, setReport] = useState<{ id: string; name: string; checks: PublicationCheck[] } | null>(null);
 	const [detailId, setDetailId] = useState<string | null>(null);
 	const [detailVersion, setDetailVersion] = useState(0);
 
@@ -136,9 +139,10 @@ export default function DataProductsPage() {
 							label: "发布",
 							disabled: row.assetCount === 0,
 							tooltip: row.assetCount === 0 ? "至少需要一个成员资产才能发布" : undefined,
-							confirm: `发布「${row.name}」？`,
-							confirmOkText: "发布",
-							onClick: () => void runAction(() => publishDataProduct(row.id), "已发布"),
+							onClick: async () => {
+								const checks = await checkDataProduct(row.id);
+								setReport({ id: row.id, name: row.name, checks });
+							},
 						},
 				{
 					key: "delete",
@@ -211,6 +215,30 @@ export default function DataProductsPage() {
 					}}
 				/>
 			</Card>
+			<Modal
+				title={`发布前检查 · ${report?.name ?? ""}`}
+				open={!!report}
+				okText="发布"
+				cancelText="取消"
+				okButtonProps={{ disabled: !report?.checks.length || report.checks.some((r) => !!r.reason) }}
+				onCancel={() => setReport(null)}
+				onOk={() =>
+					report &&
+					void runAction(async () => {
+						await publishDataProduct(report.id);
+						setReport(null);
+					}, "已发布")
+				}
+			>
+				<p>审批系统未接入，操作直接生效</p>
+				<ul>
+					{report?.checks.map((r) => (
+						<li key={r.member}>
+							{r.code ?? r.member} · {r.reason ?? `可发布，${r.fields.length} 个字段，按 ${r.sortColumn} 翻页`}
+						</li>
+					))}
+				</ul>
+			</Modal>
 			<DataProductFormModal
 				open={formOpen}
 				editing={editing}

@@ -7,9 +7,17 @@ import type { ExternalAppDetail } from "./externalAppsApi";
 import { apiLabel, levelAbove, levelLabel } from "./labels";
 
 const detail = vi.fn();
+const revokeProduct = vi.fn();
 vi.mock("./externalAppsApi", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("./externalAppsApi")>();
-	return { ...actual, externalAppsApi: { ...actual.externalAppsApi, detail: (...args: unknown[]) => detail(...args) } };
+	return {
+		...actual,
+		externalAppsApi: {
+			...actual.externalAppsApi,
+			revokeProduct: (...args: unknown[]) => revokeProduct(...args),
+			detail: (...args: unknown[]) => detail(...args),
+		},
+	};
 });
 
 const { ExternalAppDetailDrawer } = await import("./ExternalAppDetailDrawer");
@@ -105,6 +113,20 @@ describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 		// A granted API that was taken offline can still be removed.
 		expect(checkbox("data.retired")?.disabled).toBe(false);
 		expect(checkbox("data.retired")?.checked).toBe(true);
+	});
+
+	it("allows revoking an existing product grant while the catalog is unavailable", async () => {
+		revokeProduct.mockResolvedValue(APP);
+		await openGrants({
+			...APP,
+			dataCatalogAvailable: false,
+			productGrants: [{ productId: "p1", productCode: "orders" }],
+		});
+		expect(document.body.textContent).toContain("orders");
+		const revoke = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "取消授权");
+		act(() => revoke?.click());
+		await flush();
+		expect(revokeProduct).toHaveBeenCalledWith("app-1", "p1");
 	});
 
 	it("keeps existing data grants editable but blocks new ones while the catalog is unavailable", async () => {

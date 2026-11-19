@@ -45,7 +45,7 @@ public class PlatformDataApiClient {
     }
 
     /** Published data APIs; {@code classification} is PUBLIC/INTERNAL/SECRET/CONFIDENTIAL or null. */
-    public record CatalogEntry(String code, String name, String classification, String description) {}
+    public record CatalogEntry(String code, String name, String classification, String description, java.util.UUID productId, String productCode) {}
 
     /** Platform answered with a 4xx: the API cannot run for this request. */
     public record Rejection(int status, String code) {}

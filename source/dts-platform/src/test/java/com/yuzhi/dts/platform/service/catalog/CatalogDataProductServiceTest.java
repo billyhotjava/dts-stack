@@ -56,12 +56,13 @@ class CatalogDataProductServiceTest {
         assets = mock(CatalogAssetPortalService.class);
         indicators = mock(GovIndicatorDefinitionRepository.class);
         apis = mock(SvcApiRepository.class);
-        service = new CatalogDataProductService(products, members, assets, indicators, apis);
+        service = new CatalogDataProductService(products, members, assets, indicators, apis, mock(ProductSharingService.class));
 
         product = new CatalogDataProduct();
         product.setId(PRODUCT_ID);
         product.setCode("contract_product");
         product.setName("合同数据产品");
+        when(products.lockById(PRODUCT_ID)).thenReturn(Optional.of(product));
         when(products.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         when(products.save(any())).thenAnswer(inv -> {
             CatalogDataProduct saved = inv.getArgument(0);
@@ -78,6 +79,7 @@ class CatalogDataProductServiceTest {
             stored.stream().filter(m -> !"GOV_INDICATOR".equals(m.getAssetType())).count()
         );
 
+        when(assets.findVisibleAsset(eq(ASSET_ID), any())).thenReturn(Optional.of(asset()));
         when(assets.getAsset(eq(ASSET_ID), any())).thenReturn(new AssetDetail(asset(), List.of(), null, null));
         when(assets.getAsset(eq(GONE_ID), any())).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问"));
         GovIndicatorDefinition indicator = new GovIndicatorDefinition();
@@ -210,7 +212,7 @@ class CatalogDataProductServiceTest {
     }
 
     private static ProductRequest request(String code, List<UUID> assetIds, List<UUID> indicatorIds, String level) {
-        return new ProductRequest(code, "合同数据产品", null, level, null, null, assetIds, indicatorIds);
+        return new ProductRequest(code, "合同数据产品", null, level, null, null, assetIds, indicatorIds, null);
     }
 
     private static AssetSummary asset() {

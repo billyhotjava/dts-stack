@@ -60,6 +60,8 @@ export type ExternalAppDetail = {
 	cidrs: string[];
 	tokens: ExternalAppToken[];
 	apiCatalog: Record<string, string>;
+	productOptions?: Record<string, string>;
+	productGrants?: { productId: string; productCode: string; expiresAt?: string }[];
 	apiOptions?: ApiOption[];
 	/** False when dts-platform could not be reached: data APIs cannot be newly granted for now. */
 	dataCatalogAvailable?: boolean;
@@ -213,6 +215,14 @@ export const externalAppsApi = {
 		),
 	replaceGrants: (id: string, apiCodes: string[]) =>
 		call<ExternalAppDetail>((http) => http.put(`/apps/${encodeURIComponent(id)}/grants`, { apiCodes })),
+	grantProduct: (id: string, productId: string, expiresAt?: string) =>
+		call<ExternalAppDetail>((http) =>
+			http.put(`/apps/${encodeURIComponent(id)}/product-grants/${encodeURIComponent(productId)}`, { expiresAt }),
+		),
+	revokeProduct: (id: string, productId: string) =>
+		call<ExternalAppDetail>((http) =>
+			http.delete(`/apps/${encodeURIComponent(id)}/product-grants/${encodeURIComponent(productId)}`),
+		),
 	replaceIps: (id: string, cidrs: string[]) =>
 		call<ExternalAppDetail>((http) => http.put(`/apps/${encodeURIComponent(id)}/ips`, { cidrs })),
 	stats: (id: string, days = 7) =>

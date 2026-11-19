@@ -5,4 +5,5 @@
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
     <include file="config/liquibase/changelog/20261116_01_dataservice_base.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261117_01_external_app_max_level.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261119_01_app_product_grant.sql"/>
 </databaseChangeLog>

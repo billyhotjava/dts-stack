@@ -14,4 +14,5 @@ public interface SvcApiRepository extends JpaRepository<SvcApi, UUID> {
     Optional<SvcApi> findFirstByCodeIgnoreCase(String code);
     List<SvcApi> findByStatusIgnoreCase(String status);
     List<SvcApi> findByDatasetIdIn(Collection<UUID> datasetIds);
+    List<SvcApi> findByProductId(UUID productId);
 }

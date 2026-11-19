@@ -97,7 +97,7 @@ class PlatformDataApiClientTest {
                 withSuccess("[{\"code\":\"salary\",\"name\":\"工资\",\"classification\":\"SECRET\",\"description\":null}]", MediaType.APPLICATION_JSON)
             );
 
-        assertThat(client.catalog()).containsExactly(new PlatformDataApiClient.CatalogEntry("salary", "工资", "SECRET", null));
+        assertThat(client.catalog()).containsExactly(new PlatformDataApiClient.CatalogEntry("salary", "工资", "SECRET", null, null, null));
     }
 
     private static void assertUnavailable(Runnable call, String code) {

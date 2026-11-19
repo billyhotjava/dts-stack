@@ -12,6 +12,7 @@ public enum AuditActions {
     DATASERVICE_APP_DISABLE("停用外部应用", "DISABLE"),
     DATASERVICE_TOKEN_ISSUE("发放外部应用令牌", "CREATE"),
     DATASERVICE_TOKEN_REVOKE("作废外部应用令牌", "REVOKE"),
+    PRODUCT_SHARING_GRANT("数据产品授权", "GRANT"),
     DATASERVICE_GRANT_CHANGE("变更外部应用接口授权", "GRANT"),
     DATASERVICE_IP_CHANGE("变更外部应用 IP 白名单", "UPDATE");
 

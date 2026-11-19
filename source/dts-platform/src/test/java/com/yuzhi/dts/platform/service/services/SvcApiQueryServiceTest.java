@@ -3,7 +3,7 @@ package com.yuzhi.dts.platform.service.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -79,7 +79,7 @@ class SvcApiQueryServiceTest {
         dataset.setHiveTable("contract_subjects");
         when(datasetRepository.findById(DATASET_ID)).thenReturn(Optional.of(dataset));
         when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
-        when(queryGateway.execute(anyString())).thenReturn(
+        when(queryGateway.executeDataset(anyString(), any(), anyList(), anyInt())).thenReturn(
             Map.of("headers", List.of("subject_name", "level"), "rows", List.of(), "rowCount", 0)
         );
         when(metadataResolver.findDataLevelColumnInfo(any())).thenReturn(
@@ -93,7 +93,7 @@ class SvcApiQueryServiceTest {
 
         assertThatThrownBy(() -> service.query("contract.subjects", Map.of(), new DataApiCaller("oa", null)))
             .isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(404));
-        verify(queryGateway, never()).execute(anyString());
+        verify(queryGateway, never()).executeDataset(anyString(), any(), anyList(), anyInt());
     }
 
     @Test
@@ -104,7 +104,7 @@ class SvcApiQueryServiceTest {
             service.query("contract.subjects", Map.of(), new DataApiCaller("oa", DataLevel.DATA_INTERNAL))
         )
             .isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.code()).isEqualTo("LEVEL_NOT_ALLOWED"));
-        verify(queryGateway, never()).execute(anyString());
+        verify(queryGateway, never()).executeDataset(anyString(), any(), anyList(), anyInt());
     }
 
     @Test
@@ -134,7 +134,7 @@ class SvcApiQueryServiceTest {
         service.preview(API_ID, Map.of("limit", 500), DataApiCaller.preview(DataLevel.DATA_SECRET));
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(queryGateway).execute(sql.capture());
+        verify(queryGateway).executeDataset(sql.capture(), any(), anyList(), anyInt());
         assertThat(sql.getValue()).endsWith("LIMIT 10");
         verify(metricService, never()).recordCall(any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyBoolean());
     }
@@ -150,9 +150,17 @@ class SvcApiQueryServiceTest {
     private QueryResultCapture run(DataApiCaller caller, Map<String, Object> request) {
         SvcApiQueryService.QueryResult result = service.query("contract.subjects", request, caller);
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(queryGateway).execute(sql.capture());
+        verify(queryGateway).executeDataset(sql.capture(), any(), anyList(), anyInt());
         return new QueryResultCapture(sql.getValue(), result.payload());
     }
 
     private record QueryResultCapture(String sql, Map<String, Object> payload) {}
+
+    @Test
+    void filtersPreserveLiteralValuesAndUsePlaceholders() {
+        var capture = run(new DataApiCaller("oa", null), Map.of("filters", Map.of("subject_name", " O'Brien ")));
+        verify(queryGateway).executeDataset(anyString(), isNull(), eq(List.of(" O'Brien ")), eq(100));
+        assertThat(capture.sql()).contains("t.\"subject_name\" = ?").doesNotContain("O'Brien", "UPPER", "TRIM");
+    }
+
 }

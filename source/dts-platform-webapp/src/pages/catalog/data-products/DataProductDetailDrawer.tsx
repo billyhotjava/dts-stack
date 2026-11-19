@@ -179,14 +179,17 @@ function ApisTab({ apis }: { apis: DataProductApi[] }) {
 		if (!apis.length) return;
 		let cancelled = false;
 		setUsage({ phase: "loading" });
-		externalAppsApi
-			.apiUsage(apis.map((api) => `data.${api.code}`))
-			.then((view) => {
+		Promise.all(
+			Array.from({ length: Math.ceil(apis.length / 100) }, (_, i) =>
+				externalAppsApi.apiUsage(apis.slice(i * 100, (i + 1) * 100).map((api) => `data.${api.code}`)),
+			),
+		)
+			.then((views) => {
 				if (cancelled) return;
 				setUsage({
 					phase: "ready",
-					days: view.days,
-					byCode: Object.fromEntries(view.items.map((i) => [i.apiCode, i])),
+					days: views[0].days,
+					byCode: Object.fromEntries(views.flatMap((view) => view.items).map((i) => [i.apiCode, i])),
 				});
 			})
 			.catch((error: ExternalAppsApiError) => {
@@ -212,7 +215,10 @@ function ApisTab({ apis }: { apis: DataProductApi[] }) {
 			dataIndex: "name",
 			render: (_, api) => (
 				<div>
-					<div>{api.name}</div>
+					<div>
+						{api.name}
+						{api.sharedByProduct && <Tag color="blue">随产品授权</Tag>}
+					</div>
 					<Text type="secondary" className="text-xs">
 						{api.code}
 					</Text>

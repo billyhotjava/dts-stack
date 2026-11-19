@@ -1,5 +1,8 @@
 package com.yuzhi.dts.platform.repository.catalog;
 
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataProduct;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -16,4 +19,9 @@ public interface CatalogDataProductRepository extends JpaRepository<CatalogDataP
 		"and (:keyword is null or lower(p.name) like :keyword or lower(p.code) like :keyword)"
 	)
 	Page<CatalogDataProduct> search(String keyword, String status, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from CatalogDataProduct p where p.id = :id")
+    Optional<CatalogDataProduct> lockById(UUID id);
+
 }
