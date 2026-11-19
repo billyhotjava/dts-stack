@@ -26,3 +26,6 @@ create table modeling_physical_relation_observation (id uuid,tenant_id text,rele
 
 create table modeling_ods_generation_fence (tenant_id text,model_spec_id uuid,execution_target_key text,
   suspended boolean,invalidated_before timestamptz);
+
+create table if not exists modeling_model_spec_revision (
+  tenant_id text,model_spec_id uuid,revision int,content_checksum text,contract_version int,snapshot_json jsonb);

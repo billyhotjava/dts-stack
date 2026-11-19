@@ -234,4 +234,120 @@ class AtomicModelRefreshPostgresIT {
   assertThat(execution.getRowsFailed()).isZero();
   assertThat(jdbc.queryForObject("select content from "+AtomicModelRefreshPlan.quote(schema)+".stg_demo",String.class)).isEqualTo("new");
  }
+
+ @Test void inFlightR1LockSerializesR2ColumnDropThenNextExecutionFollowsR2() throws Exception {
+  // Drop view depending on select * so R2 can drop legacy_col on the physical table
+  jdbc.execute("drop view "+AtomicModelRefreshPlan.quote(schema)+".stg_demo");
+  jdbc.execute("alter table "+target+" add column legacy_col varchar(20)");
+  jdbc.execute("alter table "+stage+" add column legacy_col varchar(20)");
+  jdbc.update("update "+stage+" set legacy_col='r1-val'");
+
+  var ddlStarted = new java.util.concurrent.CountDownLatch(1);
+  var r1LockAcquired = new java.util.concurrent.CountDownLatch(1);
+  var releaseR1Lock = new java.util.concurrent.CountDownLatch(1);
+  var ddlCompleted = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+  // Hold SHARE ROW EXCLUSIVE lock on target (simulating R1 replace window) while R2 DDL tries DROP COLUMN
+  Thread r1Holder = new Thread(() -> {
+   try (Connection c1 = DriverManager.getConnection(url, user, password); var st = c1.createStatement()) {
+    c1.setAutoCommit(false);
+    st.execute("LOCK TABLE " + target + " IN SHARE ROW EXCLUSIVE MODE");
+    r1LockAcquired.countDown();
+    releaseR1Lock.await(5, java.util.concurrent.TimeUnit.SECONDS);
+    c1.rollback();
+   } catch (Exception e) {
+    throw new RuntimeException(e);
+   }
+  });
+  Thread r2Ddl = new Thread(() -> {
+   try (Connection c2 = DriverManager.getConnection(url, user, password); var st = c2.createStatement()) {
+    r1LockAcquired.await(5, java.util.concurrent.TimeUnit.SECONDS);
+    ddlStarted.countDown();
+    st.execute("ALTER TABLE " + target + " DROP COLUMN legacy_col");
+    ddlCompleted.set(true);
+   } catch (Exception e) {
+    throw new RuntimeException(e);
+   }
+  });
+  r1Holder.start();
+  r2Ddl.start();
+  assertThat(ddlStarted.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+  Thread.sleep(150);
+  // R2 DROP COLUMN must wait while R1 holds SHARE ROW EXCLUSIVE
+  assertThat(ddlCompleted.get()).isFalse();
+  releaseR1Lock.countDown();
+  r1Holder.join(5000);
+  r2Ddl.join(5000);
+  assertThat(ddlCompleted.get()).isTrue();
+
+  // Re-add legacy_col to verify end-to-end R1 commit -> R2 drop column + auto-follow -> R1 frozen cleanup -> R2 commit
+  jdbc.execute("alter table "+target+" add column legacy_col varchar(20)");
+  service.commit(task, execution);
+  assertThat(jdbc.queryForObject("select legacy_col from "+target+" where id=2", String.class)).isEqualTo("r1-val");
+
+  // Now R2 builds: drops legacy_col and advances physicalVersion on task head
+  jdbc.execute("alter table "+target+" drop column legacy_col");
+  String pv2 = UUID.randomUUID().toString();
+  ObjectNode bindingR2 = binding.deepCopy().put("physicalVersion", pv2).put("modelRevision", 2);
+  task.setDestinationConfig(json.createObjectNode().set("modelTarget", bindingR2));
+
+  // R1 cleanup uses frozen revision 1 snapshot (pv1), succeeding without STAGE_COLLISION even though task head is pv2
+  service.cleanup(task, 10L);
+  assertThat(jdbc.queryForObject("select to_regclass(?) is null", Boolean.class, stage)).isTrue();
+
+  // Next execution (11) seals revision 2 (R2) and writes cleanly without legacy_col
+  jdbc.update("insert into ingestion_task_revision values(2,1,?::jsonb)",
+      json.writeValueAsString(Map.of("destinationConfig", Map.of("modelTarget", bindingR2))));
+  jdbc.update("insert into ingestion_execution(id,task_id,task_revision_id) values(11,1,2)");
+  var execR2 = new IngestionExecution();
+  execR2.setId(11L); execR2.setRowsRead(1L); execR2.setRowsWritten(1L); execR2.setRowsFailed(0L);
+  service.prepare(task, execR2);
+  String stage11 = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(11));
+  jdbc.execute("insert into " + stage11 + "(id,content) values(9,'r2')");
+  service.commit(task, execR2);
+  service.cleanup(task, 11L);
+
+  assertThat(jdbc.queryForList("select content from " + target, String.class)).containsExactly("r2");
+  assertThat(jdbc.queryForObject("select r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}' from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id where e.id=10", String.class))
+      .isEqualTo(binding.path("physicalVersion").asText());
+  assertThat(jdbc.queryForObject("select r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}' from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id where e.id=11", String.class))
+      .isEqualTo(pv2);
+ }
+
+ @Test void inFlightR1StagingBeforeR2SchemaChangeHandlesAddAndDropDeterministically() throws Exception {
+  jdbc.execute("drop view "+AtomicModelRefreshPlan.quote(schema)+".stg_demo");
+  // Case A: R2 adds a nullable column while R1 is still in stage -> R1 still commits via stage column intersection
+  jdbc.execute("alter table "+target+" add column added_in_r2 varchar(20)");
+  String pv2 = UUID.randomUUID().toString();
+  ObjectNode bindingR2 = binding.deepCopy().put("physicalVersion", pv2).put("modelRevision", 2);
+  task.setDestinationConfig(json.createObjectNode().set("modelTarget", bindingR2));
+
+  service.commit(task, execution);
+  service.cleanup(task, 10L);
+  assertThat(jdbc.queryForList("select content from "+target, String.class)).containsExactly("new");
+  assertThat(jdbc.queryForObject("select added_in_r2 from "+target+" where id=2", String.class)).isNull();
+
+  // Case B: R2 drops a column that an in-flight execution already staged -> aborts cleanly preserving target rows, frozen cleanup succeeds
+  jdbc.execute("alter table "+target+" add column dropped_col varchar(20)");
+  jdbc.update("update "+target+" set dropped_col='keep'");
+  String stage12 = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(12));
+  jdbc.execute("create table " + stage12 + "(id bigint primary key, content varchar(5), dropped_col varchar(20))");
+  jdbc.execute("insert into " + stage12 + " values(7,'bad','drop')");
+  jdbc.execute("comment on table " + stage12 + " is '" + AtomicModelRefreshPlan.marker(bindingR2.path("modelSpecId").asText(), pv2, 12) + "'");
+  jdbc.update("insert into ingestion_task_revision values(2,1,?::jsonb)",
+      json.writeValueAsString(Map.of("destinationConfig", Map.of("modelTarget", bindingR2))));
+  jdbc.update("insert into ingestion_execution(id,task_id,task_revision_id) values(12,1,2)");
+  var exec12 = new IngestionExecution();
+  exec12.setId(12L); exec12.setRowsRead(1L); exec12.setRowsWritten(1L); exec12.setRowsFailed(0L);
+
+  // R3 drops dropped_col before exec12 commits
+  jdbc.execute("alter table "+target+" drop column dropped_col");
+  String pv3 = UUID.randomUUID().toString();
+  task.setDestinationConfig(json.createObjectNode().set("modelTarget", bindingR2.deepCopy().put("physicalVersion", pv3).put("modelRevision", 3)));
+
+  assertThatThrownBy(() -> service.commit(task, exec12)).hasMessageContaining("MODEL_INGESTION_TARGET_SCHEMA_CHANGED");
+  assertThat(jdbc.queryForList("select content from "+target, String.class)).containsExactly("new");
+  service.cleanup(task, 12L);
+  assertThat(jdbc.queryForObject("select to_regclass(?) is null", Boolean.class, stage12)).isTrue();
+ }
 }

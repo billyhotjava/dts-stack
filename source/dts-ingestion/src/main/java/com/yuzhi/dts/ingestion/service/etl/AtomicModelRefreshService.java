@@ -62,7 +62,9 @@ public class AtomicModelRefreshService {
     }
 
     private JsonNode binding(IngestionTask task, IngestionExecution execution) {
-        if (ModelTargetGuard.isBound(task)) return task.getDestinationConfig().path("modelTarget");
+        if (ModelTargetGuard.isBound(task)) {
+            return resolveFrozenModelBinding(task, execution == null ? null : execution.getId());
+        }
         JsonNode binding = ManagedFileTargetBinding.get(execution);
         if (binding == null) throw new IllegalStateException("FILE_TARGET_BINDING_REQUIRED");
         return binding;
@@ -199,6 +201,7 @@ public class AtomicModelRefreshService {
     }
 
     private JsonNode resolveFrozenModelBinding(IngestionTask task, Long executionId) {
+        JsonNode current = task.getDestinationConfig().path("modelTarget");
         if (executionId != null) {
             try {
                 java.util.List<String> snapshots = ledger.queryForList("""
@@ -209,13 +212,18 @@ public class AtomicModelRefreshService {
                     """, String.class, executionId);
                 if (!snapshots.isEmpty() && snapshots.getFirst() != null && !snapshots.getFirst().isBlank()) {
                     JsonNode frozen = JSON.readTree(snapshots.getFirst());
-                    if (frozen != null && frozen.isObject()) return frozen;
+                    if (frozen != null && frozen.isObject()
+                        && !java.util.Objects.equals(
+                            frozen.path("physicalVersion").asText(null),
+                            current.path("physicalVersion").asText(null))) {
+                        return frozen;
+                    }
                 }
             } catch (Exception ignored) {
                 // Fall back to task binding when revision ledger is absent in lightweight tests.
             }
         }
-        return task.getDestinationConfig().path("modelTarget");
+        return current;
     }
 
     private static boolean requireStageOwner(Connection connection, String stage, String expected) throws SQLException {

@@ -212,8 +212,8 @@ public class PlanExecutionDeploymentRepository {
                 : structure != null ? structure.modelChecksum() : null;
             UUID implementationId = definition != null ? definition.implementationId()
                 : structure != null ? structure.implementationId() : null;
-            Integer implementationRevision = definition != null ? definition.implementationRevision()
-                : structure != null ? structure.implementationRevision() : null;
+            Integer implementationRevision = definition != null ? Integer.valueOf(definition.implementationRevision())
+                : structure != null ? Integer.valueOf(structure.implementationRevision()) : null;
             String implementationChecksum = definition != null ? definition.implementationChecksum()
                 : structure != null ? structure.implementationChecksum() : null;
             jdbc.update("""
