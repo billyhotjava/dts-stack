@@ -849,6 +849,7 @@ public class ModelMaterializationRunArtifactService {
         }
         Map<UUID, JsonNode> reviewedTables = new java.util.HashMap<>();
         Set<UUID> odsLandingModels = new java.util.HashSet<>();
+        Set<UUID> sqlTypedModels = new java.util.HashSet<>();
         Map<UUID, RelationLocator> locators =
             new LinkedHashMap<>();
         Map<UUID, String> runtimeUniqueIds =
@@ -952,6 +953,10 @@ public class ModelMaterializationRunArtifactService {
                     && config.path("dts_ods_landing").asBoolean() && config.path("dts_reuse_existing").asBoolean()) {
                 odsLandingModels.add(entry.modelSpecId());
             }
+            // Without a column declaration (dts_columns) the relation is created from its SQL and takes the SQL's types.
+            if (!"dts_schema_only".equals(config.path("materialized").asText()) && !config.hasNonNull("dts_columns")) {
+                sqlTypedModels.add(entry.modelSpecId());
+            }
             if (scope.origin() == ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD
                     && "dts_structure_reuse".equals(config.path("materialized").asText()) && config.path("dts_reviewed_table").isObject()) {
                 reviewedTables.put(entry.modelSpecId(),config.path("dts_reviewed_table"));
@@ -964,7 +969,8 @@ public class ModelMaterializationRunArtifactService {
         }
         return new ManifestValidation(
             Map.copyOf(locators),
-            Map.copyOf(runtimeUniqueIds), Set.copyOf(odsLandingModels),Map.copyOf(reviewedTables)
+            Map.copyOf(runtimeUniqueIds), Set.copyOf(odsLandingModels),Map.copyOf(reviewedTables),
+            Set.copyOf(sqlTypedModels)
         );
     }
 
@@ -1048,7 +1054,8 @@ public class ModelMaterializationRunArtifactService {
             String errorCode = verificationError(
                 inspector,
                 locator,
-                observed, manifest.odsLandingModels().contains(entry.modelSpecId())
+                observed, manifest.odsLandingModels().contains(entry.modelSpecId()),
+                manifest.sqlTypedModels().contains(entry.modelSpecId())
             );
             var reviewed = manifest.reviewedTables().get(entry.modelSpecId());
             if (reviewed != null && (observed.objectId() == null || observed.dataSourceId() == null
@@ -1123,7 +1130,7 @@ public class ModelMaterializationRunArtifactService {
     private static String verificationError(
         PhysicalRelationInspector inspector,
         RelationLocator locator,
-        PhysicalRelationObservation observed, boolean verifiedOdsLanding
+        PhysicalRelationObservation observed, boolean verifiedOdsLanding, boolean sqlTyped
     ) {
         if (!observed.exists()) {
             return observed.errorCode();
@@ -1159,7 +1166,9 @@ public class ModelMaterializationRunArtifactService {
                 !inspector.dataTypeMatches(
                     expected,
                     actual.dataType()
-                )
+                ) &&
+                !(sqlTyped && !verifiedOdsLanding &&
+                    ModelFieldPhysicalTypeContract.sqlDefinedTypeMatches(expected, actual.dataType()))
             ) {
                 return "MODEL_PHYSICAL_RELATION_COLUMN_TYPE_MISMATCH";
             }
@@ -1557,7 +1566,8 @@ public class ModelMaterializationRunArtifactService {
 
     private record ManifestValidation(
         Map<UUID, RelationLocator> locators,
-        Map<UUID, String> runtimeUniqueIds, Set<UUID> odsLandingModels, Map<UUID,JsonNode> reviewedTables
+        Map<UUID, String> runtimeUniqueIds, Set<UUID> odsLandingModels, Map<UUID,JsonNode> reviewedTables,
+        Set<UUID> sqlTypedModels
     ) {}
 
     private record RuntimeManifestNode(

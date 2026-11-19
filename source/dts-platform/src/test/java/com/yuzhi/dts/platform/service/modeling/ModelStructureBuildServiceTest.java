@@ -499,6 +499,21 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void aTableBuiltFromSqlKeepsThePrecisionItsSqlCastsTo() {
+        recorded(Map.of(DWD, "dwd_budget"));
+        var model = model(DWD, "dwd_budget", "dwd_budget", List.of("book_cost"));
+        when(model.model().fields().getFirst().dataType()).thenReturn("decimal");
+        var existing = table("dwd_budget", true, "book_cost");
+        when(existing.structure().columns().getFirst().dataType()).thenReturn("numeric(22,6)");
+        when(schemas.inspect(List.of("dwd_budget"))).thenReturn(Map.of("dwd_budget", existing));
+
+        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of());
+
+        assertThat(targets).singleElement().extracting(ModelStructureBuildService.TargetView::action)
+            .isEqualTo(TargetAction.KEEP);
+    }
+
+    @Test
     void verifiesExistingOwnedTableAndReplacesOwnedViewWhenImplementationChecksumChanged() {
         var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();

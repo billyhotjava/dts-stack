@@ -458,9 +458,14 @@ public class ModelStructureBuildService {
                 Set<String> declared = model.model().fields().stream()
                     .map(field -> field.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
                 String kind = "view".equalsIgnoreCase(model.implementation().materialization()) ? "v" : "TABLE";
+                // dts_structure_table/view create SQL-built relations with CREATE ... AS, so their types follow the SQL.
+                boolean sqlBuilt = !ModelSchemaOnlySupport.isSchemaOnly(model.implementation());
                 boolean matches = kind.equals(observation.structure().kind()) && existing.keySet().equals(declared) &&
-                    model.model().fields().stream().allMatch(field -> ModelFieldPhysicalTypeContract.postgresTypesMatch(
-                        field.dataType(), existing.get(field.name().toLowerCase(java.util.Locale.ROOT)).dataType()));
+                    model.model().fields().stream().allMatch(field -> {
+                        String actualType = existing.get(field.name().toLowerCase(java.util.Locale.ROOT)).dataType();
+                        return sqlBuilt ? ModelFieldPhysicalTypeContract.sqlDefinedTypeMatches(field.dataType(), actualType)
+                            : ModelFieldPhysicalTypeContract.postgresTypesMatch(field.dataType(), actualType);
+                    });
                 var identity = recorded.get(id);
                 boolean canConfirmExisting = identity == null && "TABLE".equals(kind) && model.model().layer() != null
                         && Set.of(ModelSpecContract.Layer.DWD,ModelSpecContract.Layer.DWS,ModelSpecContract.Layer.ADS).contains(model.model().layer());

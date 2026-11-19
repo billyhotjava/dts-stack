@@ -93,6 +93,26 @@ final class ModelFieldPhysicalTypeContract {
         }
     }
 
+    /**
+     * Columns of a relation built from its SQL (CREATE ... AS) take their types from that SQL, so a declared numeric
+     * without precision also accepts the precision the SQL casts to. Columns created from the declaration keep the
+     * exact match of {@link #postgresTypesMatch}.
+     */
+    static boolean sqlDefinedTypeMatches(
+        String declared,
+        String actual
+    ) {
+        if (postgresTypesMatch(declared, actual)) {
+            return true;
+        }
+        try {
+            return "numeric".equals(canonicalPostgresType(declared)) &&
+                canonicalPostgresType(actual).startsWith("numeric(");
+        } catch (IllegalArgumentException unsupported) {
+            return false;
+        }
+    }
+
     static String canonicalPostgresType(String value) {
         String normalized = normalize(value)
             .replaceAll("\\s+", " ");

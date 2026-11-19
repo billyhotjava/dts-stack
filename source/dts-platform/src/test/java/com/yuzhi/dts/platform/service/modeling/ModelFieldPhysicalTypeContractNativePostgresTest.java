@@ -50,5 +50,19 @@ class ModelFieldPhysicalTypeContractNativePostgresTest {
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(type, "varchar(500)")).isFalse();
     }
-}
 
+    @ParameterizedTest
+    @CsvSource({
+        "decimal,'numeric(22,6)',true",
+        "numeric,'numeric(18,2)',true",
+        "numeric,numeric,true",
+        "'numeric(18,2)','numeric(22,6)',false",
+        "numeric,text,false",
+        "text,'numeric(18,2)',false",
+        "numeric,'numeric(18,2)[]',false"
+    })
+    void sqlBuiltColumnsAcceptAnyPrecisionOnlyWhenTheDeclarationHasNone(String declared, String actual, boolean matches) {
+        assertThat(ModelFieldPhysicalTypeContract.sqlDefinedTypeMatches(declared, actual)).isEqualTo(matches);
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(declared, actual)).isEqualTo(declared.equals(actual));
+    }
+}

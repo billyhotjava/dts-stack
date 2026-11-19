@@ -1124,6 +1124,38 @@ class ModelMaterializationRunArtifactServiceTest {
     }
 
     @Test
+    void sqlBuiltTableKeepsThePrecisionItsSqlCastsToWhenTheDeclarationHasNone()
+        throws Exception {
+        writeArtifacts("success", "b".repeat(64));
+        declareAmount("numeric", "table");
+
+        var result = service.syncAndProbe(
+            GROUP_ID,
+            new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)
+        );
+
+        assertThat(result.status()).isEqualTo("BUILT");
+        verify(runs).markRelationsVerified(GROUP_ID, 1, NOW);
+    }
+
+    @Test
+    void declarationBuiltTableMustMatchTheDeclaredNumericExactly()
+        throws Exception {
+        writeArtifacts("success", "b".repeat(64));
+        declareAmount("numeric", "dts_schema_only");
+
+        assertThatThrownBy(() ->
+            service.syncAndProbe(
+                GROUP_ID,
+                new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)
+            )
+        )
+            .isInstanceOfSatisfying(ModelMaterializationRuntimeException.class, error ->
+                assertThat(error.code()).isEqualTo("MODEL_PHYSICAL_RELATION_COLUMN_TYPE_MISMATCH"));
+        verify(runs, never()).markRelationsVerified(GROUP_ID, 1, NOW);
+    }
+
+    @Test
     void generatedModelManifestMustDeclareEveryColumnType()
         throws Exception {
         writeArtifacts("success", "b".repeat(64));
@@ -1952,6 +1984,16 @@ class ModelMaterializationRunArtifactServiceTest {
             runResults,
             StandardCharsets.UTF_8
         );
+    }
+
+    private void declareAmount(String dataType, String materialized) throws Exception {
+        Path manifestPath = project.resolve("target/manifest.json");
+        ObjectMapper mapper = new ObjectMapper();
+        var manifest = mapper.readTree(manifestPath.toFile());
+        var node = manifest.path("nodes").path(UNIQUE_ID);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) node.path("columns").path("amount")).put("data_type", dataType);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) node.path("config")).put("materialized", materialized);
+        Files.writeString(manifestPath, mapper.writeValueAsString(manifest), StandardCharsets.UTF_8);
     }
 
     private void removeManifestColumnTypes() throws Exception {
