@@ -78,7 +78,7 @@ describe("removing a model with delivery history", () => {
 		"permanently deletes a %s model after previewing affected tasks",
 		async (status) => {
 			await useCatalogActions(options).removeModel({ ...model, status });
-			expect(previewModelDeletion).toHaveBeenCalledWith(model.id);
+			expect(previewModelDeletion).toHaveBeenCalledWith([model.id]);
 			expect(deleteModelSpec).toHaveBeenCalledWith(pins);
 			expect(confirm).toHaveBeenCalledOnce();
 			expect(confirm.mock.calls[0][0]).toContain("2 个加工任务和 7 条加工运行记录");
@@ -129,13 +129,16 @@ describe("removing a model with delivery history", () => {
 		const downstream = { ...model, id: "downstream", name: "下游模型", revision: 2, checksum: "c-down" } as ModelSpecView;
 		const running = { ...model, id: "running", name: "运行中模型", revision: 4, checksum: "c-run" } as ModelSpecView;
 
-		it("previews every model and asks for one confirmation with the totals", async () => {
+		it("previews the whole selection once and asks for one confirmation with its totals", async () => {
+			vi.mocked(previewModelDeletion).mockResolvedValue({ modelCount: 2, taskCount: 3, runCount: 9 });
 			await useCatalogActions(options).removeModels([upstream, downstream]);
-			expect(previewModelDeletion).toHaveBeenCalledTimes(2);
+			expect(previewModelDeletion).toHaveBeenCalledOnce();
+			expect(previewModelDeletion).toHaveBeenCalledWith([upstream.id, downstream.id]);
 			expect(confirm).toHaveBeenCalledOnce();
 			expect(confirm.mock.calls[0][0]).toContain("所选 2 个模型");
-			expect(confirm.mock.calls[0][0]).toContain("合计 4 个");
-			expect(confirm.mock.calls[0][0]).toContain("14 条加工运行记录");
+			expect(confirm.mock.calls[0][0]).toContain("合计 3 个");
+			expect(confirm.mock.calls[0][0]).toContain("9 条加工运行记录");
+			expect(confirm.mock.calls[0][0]).not.toContain("重复计算");
 			expect(confirm.mock.calls[0][0]).toContain("数仓物理表和数据保留");
 			expect(deleteModelSpec).toHaveBeenCalledTimes(2);
 			expect(options.show).toHaveBeenCalledWith("已删除 2 个模型");
@@ -175,10 +178,18 @@ describe("removing a model with delivery history", () => {
 			);
 		});
 
-		it("deletes nothing when one preview fails", async () => {
-			vi.mocked(previewModelDeletion)
-				.mockResolvedValueOnce({ modelCount: 1, taskCount: 2, runCount: 7 })
-				.mockRejectedValueOnce(failure("MODEL_SPEC_DELETE_RUNNING"));
+		it("explains a reference from an unselected model instead of showing an empty model name", async () => {
+			vi.mocked(previewModelDeletion).mockRejectedValue(failure("MODEL_SPEC_DELETE_REFERENCED"));
+			await useCatalogActions(options).removeModels([upstream, downstream]);
+			expect(confirm).not.toHaveBeenCalled();
+			expect(deleteModelSpec).not.toHaveBeenCalled();
+			const message = vi.mocked(options.setFailure).mock.lastCall?.[0]?.message;
+			expect(message).toContain("未勾选的其他模型引用");
+			expect(message).not.toContain("「」");
+		});
+
+		it("deletes nothing when the preview fails", async () => {
+			vi.mocked(previewModelDeletion).mockRejectedValue(failure("MODEL_SPEC_DELETE_RUNNING"));
 			await useCatalogActions(options).removeModels([downstream, running]);
 			expect(confirm).not.toHaveBeenCalled();
 			expect(deleteModelSpec).not.toHaveBeenCalled();

@@ -1859,6 +1859,26 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
+    void batchDeletionPreviewChecksTheWholeSelectionInOneCall() {
+        UUID other=UUID.randomUUID();
+        ModelSpecView current=codec.toCreatedView(MODEL_ID,command("preview-batch","customer_detail"),NOW);
+        when(repository.findCurrent(eq(TENANT),any())).thenReturn(Optional.of(stored(current,null,null)));
+        when(planWriteAccess.canRetire(TENANT,List.of(MODEL_ID,other),ACTOR)).thenReturn(true);
+        when(deletion.previewAll(TENANT,List.of(MODEL_ID,other))).thenReturn(new ModelDeletionService.Preview(2,3,9));
+
+        assertThat(service.deletionPreview(TENANT,ACTOR,List.of(MODEL_ID,other,MODEL_ID)))
+            .isEqualTo(new ModelDeletionService.Preview(2,3,9));
+        verify(deletion,never()).preview(anyString(),any());
+        verify(repository,never()).lockPlan(anyString(),any());
+
+        when(planWriteAccess.canRetire(TENANT,List.of(MODEL_ID,other),ACTOR)).thenReturn(false);
+        assertThatThrownBy(()->service.deletionPreview(TENANT,ACTOR,List.of(MODEL_ID,other))).isInstanceOfSatisfying(ModelSpecException.class,
+            error->assertThat(error.kind()).isEqualTo(ModelSpecException.Kind.FORBIDDEN));
+        assertThatThrownBy(()->service.deletionPreview(TENANT,ACTOR,List.of())).isInstanceOfSatisfying(ModelSpecException.class,
+            error->assertThat(error.code()).isEqualTo("MODEL_SPEC_DELETE_SCOPE_INVALID"));
+    }
+
+    @Test
     void aStaleDeleteNeverPausesTasksOrDeletesRecords() {
         ModelSpecView current=codec.toCreatedView(MODEL_ID,command("stale-delete","customer_detail"),NOW);
         when(repository.findCurrent(TENANT,MODEL_ID)).thenReturn(Optional.of(stored(current,null,null)));

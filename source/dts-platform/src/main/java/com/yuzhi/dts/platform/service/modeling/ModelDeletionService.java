@@ -2,6 +2,8 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,9 +21,22 @@ public class ModelDeletionService {
     }
 
     public Preview preview(String tenant, UUID id) {
+        return preview("select modeling_delete_models(?,array[?]::uuid[],false)::text",tenant,id,Map.of("modelSpecId",id));
+    }
+
+    /**
+     * Previews deleting the models together: references between them do not count, only references from models
+     * outside the set refuse the preview. Task and run totals count each shared task once.
+     */
+    public Preview previewAll(String tenant, List<UUID> ids) {
+        return preview("select modeling_delete_models(?,?::uuid[],false)::text",tenant,
+            ids.stream().map(UUID::toString).toArray(String[]::new),Map.of("modelSpecIds",ids));
+    }
+
+    private Preview preview(String sql, String tenant, Object models, Map<String,Object> details) {
         String json;
         try {
-            json=jdbc.queryForObject("select modeling_delete_models(?,array[?]::uuid[],false)::text",String.class,tenant,id);
+            json=jdbc.queryForObject(sql,String.class,tenant,models);
         } catch (DataAccessException failure) {
             // Translate only the deletion function's explicit business refusals; all other SQL failures propagate.
             String message=failure.getMostSpecificCause().getMessage();
@@ -32,7 +47,7 @@ public class ModelDeletionService {
                         case "MODEL_SPEC_DELETE_RUNNING" -> "相关任务正在运行或等待派发，请先停止或等待结束后再删除。";
                         default -> "删除范围已变化，请刷新后重试。";
                     };
-                    var error=new ModelSpecException(code,text,ModelSpecException.Kind.CONFLICT,java.util.Map.of("modelSpecId",id));
+                    var error=new ModelSpecException(code,text,ModelSpecException.Kind.CONFLICT,details);
                     error.initCause(failure);
                     throw error;
                 }

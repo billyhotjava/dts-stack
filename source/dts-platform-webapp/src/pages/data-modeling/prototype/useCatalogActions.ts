@@ -20,7 +20,9 @@ const DELETION_HINTS: Record<string, string> = {
 
 function deletionHint(failure: ModelingRequestFailure, name: string) {
 	if (failure.code === "MODEL_SPEC_DELETE_REFERENCED")
-		return `模型「${name}」正被其他模型引用，请先解除对该模型的依赖，再重试删除。`;
+		return name
+			? `模型「${name}」正被其他模型引用，请先解除对该模型的依赖，再重试删除。`
+			: "所选模型仍被未勾选的其他模型引用，请一并勾选引用它们的模型，或先解除依赖，再重试删除。";
 	return DELETION_HINTS[failure.code || ""] || failure.message;
 }
 
@@ -30,7 +32,7 @@ function deletionConfirmText(models: ModelSpecView[], taskCount: number, runCoun
 	if (models.length === 1)
 		return `确认永久删除模型「${models[0].name}」？\n\n将一并删除包含该模型的 ${taskCount} 个加工任务和 ${runCount} 条加工运行记录，以及该模型的发布、实现和导入关联记录。${tail}`;
 	const names = models.slice(0, 5).map((model) => `「${model.name}」`).join("、");
-	return `确认永久删除所选 ${models.length} 个模型？\n${names}${models.length > 5 ? ` 等` : ""}\n\n将一并删除包含这些模型的加工任务（合计 ${taskCount} 个）和 ${runCount} 条加工运行记录，以及这些模型的发布、实现和导入关联记录。按模型分别统计，同一任务包含多个所选模型时会重复计算。${tail}`;
+	return `确认永久删除所选 ${models.length} 个模型？\n${names}${models.length > 5 ? ` 等` : ""}\n\n将一并删除包含这些模型的加工任务（合计 ${taskCount} 个）和 ${runCount} 条加工运行记录，以及这些模型的发布、实现和导入关联记录。${tail}`;
 }
 
 export type CatalogActionOptions = {
@@ -91,14 +93,8 @@ export function useCatalogActions(options: CatalogActionOptions) {
 			const deleted: ModelSpecView[] = [];
 			const failed: Array<{ model: ModelSpecView; failure: ModelingRequestFailure }> = [];
 			try {
-				let taskCount = 0;
-				let runCount = 0;
-				for (const model of models) {
-					const preview = await previewModelDeletion(model.id);
-					taskCount += preview.taskCount;
-					runCount += preview.runCount;
-				}
-				if (!window.confirm(deletionConfirmText(models, taskCount, runCount))) return;
+				const preview = await previewModelDeletion(models.map((model) => model.id));
+				if (!window.confirm(deletionConfirmText(models, preview.taskCount, preview.runCount))) return;
 				let pending = models;
 				while (pending.length) {
 					const referenced: typeof failed = [];

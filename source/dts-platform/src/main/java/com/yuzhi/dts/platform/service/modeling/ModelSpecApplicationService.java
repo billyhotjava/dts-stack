@@ -41,6 +41,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ModelSpecApplicationService {
 
+    /** Bounds one batch deletion preview (one SQL array). */
+    static final int MAX_DELETION_PREVIEW_MODELS = 200;
+
     private final ModelSpecRepository repository;
     private final ModelSpecSnapshotCodec codec;
     private final CatalogDomainResolutionPort domainResolution;
@@ -72,6 +75,21 @@ public class ModelSpecApplicationService {
         if (!planWriteAccess.canRetire(tenant,List.of(id),actor)) throw new ModelSpecException(
             "MODEL_OPERATION_SCOPE_DENIED","没有操作该模型的权限",ModelSpecException.Kind.FORBIDDEN);
         return deletion.preview(tenant,id);
+    }
+
+    /** One preview for a batch delete, so models that reference only each other can be deleted together. */
+    @Transactional(readOnly = true)
+    public ModelDeletionService.Preview deletionPreview(String tenant, String actor, List<UUID> ids) {
+        requireServerContext(tenant,actor);
+        requireCanonicalWriteEnabled();
+        if (ids == null || ids.isEmpty() || ids.size() > MAX_DELETION_PREVIEW_MODELS || ids.stream().anyMatch(java.util.Objects::isNull))
+            throw new ModelSpecException("MODEL_SPEC_DELETE_SCOPE_INVALID",
+                "请选择 1～" + MAX_DELETION_PREVIEW_MODELS + " 个模型",ModelSpecException.Kind.BAD_REQUEST);
+        List<UUID> models=List.copyOf(new java.util.LinkedHashSet<>(ids));
+        for (UUID id : models) repository.findCurrent(tenant,id).orElseThrow(() -> notFound(id));
+        if (!planWriteAccess.canRetire(tenant,models,actor)) throw new ModelSpecException(
+            "MODEL_OPERATION_SCOPE_DENIED","没有操作该模型的权限",ModelSpecException.Kind.FORBIDDEN);
+        return deletion.previewAll(tenant,models);
     }
 
     @Autowired

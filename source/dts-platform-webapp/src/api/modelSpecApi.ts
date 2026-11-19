@@ -509,9 +509,11 @@ export const deleteModelSpec = (expected: ModelSpecCasToken) =>
 	} as any);
 
 export type ModelDeletionPreview = { modelCount: number; taskCount: number; runCount: number };
-export const previewModelDeletion = (id: string) =>
-	api.get<ModelDeletionPreview>({
-		url: `${MODEL_SPEC_RESOURCE}/${encodeURIComponent(id)}/deletion-preview`,
+/** One preview for the whole selection: references between the selected models do not block it. */
+export const previewModelDeletion = (ids: string[]) =>
+	api.post<ModelDeletionPreview>({
+		url: `${MODEL_SPEC_RESOURCE}/deletion-preview`,
+		data: { modelSpecIds: ids },
 		_skipErrorToast: true,
 	} as any);
 

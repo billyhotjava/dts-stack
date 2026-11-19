@@ -352,6 +352,16 @@ public class ModelSpecResource {
         return ResponseEntity.ok(ApiResponses.ok(service.deletionPreview(serverTenantId,actorId(),id)));
     }
 
+    public record DeletionPreviewRequest(List<UUID> modelSpecIds) {}
+
+    @PostMapping("/deletion-preview")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelDeletionService.Preview>> deletionPreview(
+            @RequestBody DeletionPreviewRequest request) {
+        return ResponseEntity.ok(ApiResponses.ok(service.deletionPreview(serverTenantId,actorId(),
+            request == null ? null : request.modelSpecIds())));
+    }
+
     @ExceptionHandler(ModelSpecException.class)
     public ResponseEntity<ApiResponse<Object>> handleModelSpecError(ModelSpecException exception) {
         HttpStatus status = switch (exception.kind()) {

@@ -246,4 +246,19 @@ class ModelDeletionPostgresTest {
         assertThat(jdbc.queryForList("select task_id from catalog_ingestion_lineage_delivery",Long.class)).containsExactly(8L);
     }
 
+    @Test void batchPreviewIgnoresReferencesInsideTheSelectionAndCountsASharedTaskOnce() {
+        // kept depends on model: selecting both is a valid batch, selecting only the upstream is not.
+        jdbc.update("update modeling_model_spec set depends_on=jsonb_build_array(jsonb_build_object('modelSpecId',?::text)) where id=?",model.toString(),kept);
+        jdbc.update("insert into modeling_plan_execution_binding(id,tenant_id,dag_id) values (?,'tenant','dts_plan_batch')",binding);
+        jdbc.update("insert into modeling_plan_execution_binding_entry values ('tenant',?,?,null,null,null)",binding,model);
+        jdbc.update("insert into modeling_plan_execution_binding_entry values ('tenant',?,?,null,null,null)",binding,kept);
+        var service=new ModelDeletionService(jdbc,new com.fasterxml.jackson.databind.ObjectMapper());
+
+        assertThat(service.previewAll("tenant",java.util.List.of(model,kept)))
+            .isEqualTo(new ModelDeletionService.Preview(2,1,0));
+        assertThatThrownBy(() -> service.previewAll("tenant",java.util.List.of(model)))
+            .isInstanceOfSatisfying(ModelSpecException.class,error -> assertThat(error.code()).isEqualTo("MODEL_SPEC_DELETE_REFERENCED"));
+        assertThat(count("modeling_model_spec")).isEqualTo(2);
+    }
+
 }

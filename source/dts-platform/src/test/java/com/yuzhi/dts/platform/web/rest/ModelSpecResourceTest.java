@@ -103,6 +103,22 @@ class ModelSpecResourceTest {
     private com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService maintenance;
 
     @Test
+    void batchDeletionPreviewPassesTheWholeSelection() throws Exception {
+        UUID other = UUID.fromString("30000000-0000-0000-0000-000000000002");
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", null));
+        when(service.deletionPreview("server-tenant", "alice", java.util.List.of(MODEL_ID, other)))
+            .thenReturn(new com.yuzhi.dts.platform.service.modeling.ModelDeletionService.Preview(2, 3, 9));
+
+        mockMvc
+            .perform(post("/api/modeling/model-specs/deletion-preview").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"modelSpecIds\":[\"" + MODEL_ID + "\",\"" + other + "\"]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.modelCount").value(2))
+            .andExpect(jsonPath("$.data.taskCount").value(3))
+            .andExpect(jsonPath("$.data.runCount").value(9));
+    }
+
+    @Test
     void offlineMaintainedModelsKeepTheirFieldNamesButStayEditableOtherwise() throws Exception {
         when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", null));
         when(maintenance.maintainedBy("server-tenant", MODEL_ID)).thenReturn("OFFLINE_DBT");
