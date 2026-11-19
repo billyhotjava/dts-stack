@@ -159,7 +159,12 @@ grant_type=client_credentials&client_id={应用ID}&client_secret={应用密钥}
 失败返回示例：
 
 ```json
-{ "success": false, "code": "PARAM_INVALID", "message": "modifiedSince 格式不正确", "data": null }
+{
+  "success": false,
+  "code": "PARAM_INVALID",
+  "message": "modifiedSince 格式不正确",
+  "data": null
+}
 ```
 
 `errorStack`（异常堆栈）不要放在返回内容中，可以记在 ERP 日志里，联调时按时间查。
@@ -217,8 +222,22 @@ curl --cacert erp-ca.crt \
     "pageSize": 500,
     "total": 2,
     "items": [
-      { "pk_pbs": "1001A810000000002DEF", "code": "01", "name": "整车", "parentCode": "", "ts": "2026-11-18 09:30:00", "dr": 0 },
-      { "pk_pbs": "1001A810000000002DEG", "code": "0101", "name": "底盘", "parentCode": "01", "ts": "2026-11-18 10:05:12", "dr": 0 }
+      {
+        "pk_pbs": "1001A810000000002DEF",
+        "code": "01",
+        "name": "整车",
+        "parentCode": "",
+        "ts": "2026-11-18 09:30:00",
+        "dr": 0
+      },
+      {
+        "pk_pbs": "1001A810000000002DEG",
+        "code": "0101",
+        "name": "底盘",
+        "parentCode": "01",
+        "ts": "2026-11-18 10:05:12",
+        "dr": 0
+      }
     ]
   }
 }
@@ -227,7 +246,12 @@ curl --cacert erp-ca.crt \
 翻过最后一页：
 
 ```json
-{ "success": true, "code": "0", "message": null, "data": { "page": 2, "pageSize": 500, "total": 2, "items": [] } }
+{
+  "success": true,
+  "code": "0",
+  "message": null,
+  "data": { "page": 2, "pageSize": 500, "total": 2, "items": [] }
+}
 ```
 
 示例中的字段名只为说明格式，不是最终字段。
