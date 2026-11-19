@@ -1,10 +1,13 @@
-# 1107 现场至 20261120 光盘文件更新清单
+# 1107 现场至 20261120 光盘平台文件更新清单
 
 部署根目录为 `/data/dts-stack`。下表路径均相对该目录。光盘根目录的 `dts-upgrade-lite.sh` （盘根另提供同内容的 `dts-upgarde-lite.sh`，两者任选一个）使用随盘 `dts-stack/bin/dts-upgrade-lite`，可通过 Bash 从只读介质运行。镜像暂留空，光盘当前用于文件审阅。
+
+本批平台文件共 20 项，其中 18 项由升级脚本更新，2 份 Compose 文件按现场实际启用的版本人工合并。
 
 ## 制盘核对
 
 - [ ] 运行文件基线为 25.38 实际同步包（1107 基础源码 `96361d08dcf203883ae74ff91ca5463c7d65bd35`）。用 84.99 上 `/var/tmp/dts-1107-sync-xy1n1y3q/release/extra/files-checksums.txt` 对照本批正式运行包。目标源码以随盘 `extra/release-manifest.json` 的 `sourceCommit` 为准。
+- [ ] 刻盘前逐项比对盘内 `dts-stack/` 与下表。升级脚本会扫描实际目录；如有表外业务文件，先从待交付包中剔除，再重新生成文件校验清单。
 - [ ] 代码冻结后重新核对最终提交的运行文件，特别是 Compose、版本配置、Airflow 和 dbt。若有变化，重新从正式运行包提取、更新本清单。正式镜像在 84.99 从相同干净提交按 `imgversion.conf` 构建，将选定归档放入 `images/`。
 - [ ] 对照 1107 的 9 个 DTS 镜像及新增的 dts-dataservice 按组件核定最终范围，包含共用依赖变化；同 tag 仍需比镜像 ID。候选为平台、平台前端、管理端、管理端前端、接入、分析、数据服务、dbt、Airflow 和 Addax。逐一记录选入或沿用依据。
 - [ ] 用最终目标 SHA 在构建机运行 `python3 builds/write-release-metadata.py --root /root/Downloads/20261120 --metadata-dir extra --architecture arm64 --revision <完整SHA>`。逐项核对正式构建清单、镜像 ID 和提交，核验 `extra/checksums.txt`、`extra/files-checksums.txt` 后再刻盘。运行文件与镜像均以相同批次交付。
@@ -20,7 +23,7 @@
 
 ## 逐文件核对
 
-“自动更新”表示由脚本处理新增或变化的产品文件。“人工核对”表示新包原件已随盘，保留现场差异并逐项合并。常规 config/ 对比未发现运行文件变化。客户生成的 DAG、模型及现场凭据不在光盘增量中。
+“自动更新”表示由脚本处理新增或变化的产品文件。“人工核对”表示新包原件已随盘，保留现场差异并逐项合并。常规 config/ 对比未发现运行文件变化。现场生成的 DAG、业务模型和凭据均由现场维护。表内 dbt 宏和运行脚本为平台公共组件。
 
 | 完成 | 现场路径 | 处理方式 |
 | --- | --- | --- |
@@ -35,21 +38,6 @@
 | [ ] | `init.sh` | 自动更新，仅替换脚本 |
 | [ ] | `services/dts-airflow/extra/dts_runtime/dbt_task_factory.py` | 自动更新 |
 | [ ] | `services/dts-airflow/extra/dts_runtime/ingestion_operator.py` | 自动更新 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_composite_derived_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_progress_derived_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_progress_kpi_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_quality_derived_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_quality_kpi_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_risk_kpi_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_tech_state_derived_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/ads/biz_ads_tech_state_kpi_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/dwd/dim_node_type_alias.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/dwd/dim_node_type_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/dws/biz_dws_progress_monthly_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/dws/biz_dws_quality_monthly_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/dws/biz_dws_risk_monthly_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/dws/biz_dws_tech_state_monthly_v2.sql` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
-| [ ] | `services/dts-dbt/dbt_model/models/pm_schema_v2.yml` | 人工核对标准模型差异；已有差异留在报告 runtime-conflicts，新文件补入 |
 | [ ] | `services/dts-dbt/macros/dts_data_run.sql` | 自动更新 |
 | [ ] | `services/dts-dbt/macros/dts_schema_only.sql` | 自动更新 |
 | [ ] | `services/dts-dbt/macros/dts_structure_create.sql` | 自动更新 |
