@@ -390,7 +390,7 @@ export function ModelReleaseProgressDialog({
 	);
 	const STRUCTURE_TONE: Record<ReleaseProgressStructureState, string> = {
 		NONE: "neutral",
-		PENDING: "info",
+		BUILDING: "info",
 		READY: "success",
 		FAILED: "danger",
 	};
