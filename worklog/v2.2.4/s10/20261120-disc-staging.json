@@ -1,0 +1,21 @@
+{
+  "server": "116.204.84.99",
+  "directory": "/root/Downloads/20261120",
+  "runtimeSource": "d7bc5c024d83821bc42d5f3fadd2f3e56bef9e5a",
+  "baseline": "1107 /var/tmp/dts-1107-sync-xy1n1y3q/release",
+  "runtimeFiles": 35,
+  "imageArchives": 0,
+  "imageStatus": "pending final code and formal ARM64 build",
+  "fileManifestSha256": "238e55dd32154d7d2a09812346fa5013fac8923d2dc1c7b91988a4fd19eacb20",
+  "rootChecksums": [
+    "1ce360fdc1196faee61bf059d31d7eb859b1b8d2bf74903182d6a2ab4c5b94b4  dts-upgrade-lite.sh",
+    "1ce360fdc1196faee61bf059d31d7eb859b1b8d2bf74903182d6a2ab4c5b94b4  dts-upgarde-lite.sh",
+    "e94636c35f51b4bbe68104d50e13013fd9064c9a04a7cea5a36628f7dc62e2a5  文件更新checklist.md"
+  ],
+  "checks": [
+    "1107 file hashes and changed runtime paths matched the checklist",
+    "disc plan passed against isolated target",
+    "incomplete disc apply stopped before backup or deployment",
+    "staged SHA256SUMS and extra/files-checksums.txt verified"
+  ]
+}
