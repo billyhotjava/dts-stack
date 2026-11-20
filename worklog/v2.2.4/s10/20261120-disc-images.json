@@ -1,127 +1,127 @@
 {
   "formatVersion": 1,
-  "version": "85097d07aece",
-  "sourceCommit": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4",
+  "version": "fd3523ea62ac",
+  "sourceCommit": "fd3523ea62acabf4ef0e6186f6c37808270825a8",
   "architecture": "arm64",
-  "generatedAt": "2026-11-19T17:17:42.185840+00:00",
+  "generatedAt": "2026-11-20T05:43:41.319504+00:00",
   "images": [
     {
-      "archive": "dts-addax_6.3.0-20261120005629.tar",
-      "sha256": "b098a73eacccda8239f4cc437ddf16687426aeeef088a7f8bb0b4c18b63bcd45",
+      "archive": "dts-addax_6.3.0-20261120130502.tar",
+      "sha256": "d79da5eb00fd469e83cf54a6b563fb13881918052ce08fb993f498b6c6622998",
       "images": [
         {
-          "imageId": "sha256:affe97317f914ae06cfa34ae4a8b99422c62288ff31adbe20ec5fbc904bec5bf",
+          "imageId": "sha256:68af44123cf3c2a788afa9c9a7ef8e8f9910a69dac4f32838c42672b5dda3d52",
           "tags": [
             "dts-addax:6.3.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-admin-webapp_1.0.0-20261120005629.tar",
-      "sha256": "af9d8a574cad9a0ce35b2f6fee404c94530b059e1772736075fd4b7bf66b7a10",
+      "archive": "dts-admin-webapp_1.0.0-20261120130502.tar",
+      "sha256": "b579023cf3b1fbea5c80d8ca9f5f67ad612291191143d9b9dfe7fd551ecb75cc",
       "images": [
         {
-          "imageId": "sha256:233fe8a130d94a50c97555a5c3cf6e42ffe7d7d8fb07be7306e880c3990baaf2",
+          "imageId": "sha256:b97a7275d2ea75f10b31a3d707303bdf44f2b85b56759ac8d15864bda58d9a89",
           "tags": [
             "dts-admin-webapp:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-admin_1.0.0-20261120005629.tar",
-      "sha256": "3bf2e1776101061e605deed3c23e70d2cd02ae5bfe2d00d921369b0c7d1db8d2",
+      "archive": "dts-admin_1.0.0-20261120130004.tar",
+      "sha256": "19aa46ac16100bf407b243c0a4d86482de1f4121cfa14189274aed8eb05be804",
       "images": [
         {
-          "imageId": "sha256:dd1b893635e04c471c0a360deedbf2817f818f83be9b6e7aee3e5618abc0eab7",
+          "imageId": "sha256:a26c219fbc8233279daf9cbb83031062e8c3a125773457d484cd22b8b6336623",
           "tags": [
             "dts-admin:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-analytics_1.0.0-20261120005629.tar",
-      "sha256": "47ec9eb47ed668fa946df0f35a2de159037d4023b1ff3306341787118dd9a668",
+      "archive": "dts-analytics_1.0.0-20261120130502.tar",
+      "sha256": "f040d5807535de0e0cb53daac5212bcb352d2cf165d67aa1e43c5d0b265999c0",
       "images": [
         {
-          "imageId": "sha256:790a01fa46cbf0e045105f4ebaba8d3382c24fe57cea7eafa2ab3b313787b98c",
+          "imageId": "sha256:88d78b22f871bfabd77f7bb98b1c254b25ef790189313fa4009e1eb5bad82f6f",
           "tags": [
             "dts-analytics:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-dataservice_1.0.0-20261120005629.tar",
-      "sha256": "8274d386349a7c7bf1dcefb4240c90fc184e98b307eee2d1586b463f5e550899",
+      "archive": "dts-dataservice_1.0.0-20261120130004.tar",
+      "sha256": "97ee6146d84f044da498624bc69a459bc3c31c5b2abb640b9ea04814d94e48e1",
       "images": [
         {
-          "imageId": "sha256:62b80c5e0708bf84822101bdf06cbb903571b87abc8b6ba381c2c2e27b88b3bf",
+          "imageId": "sha256:0c36dc9c3fd201c8a97eeacc6f351e8154d4622f9a744a854a3df26712f90c42",
           "tags": [
             "dts-dataservice:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-ingestion_1.0.0-20261120005629.tar",
-      "sha256": "9d5cb5d3bcb1a05506320b13d1cf151836864b2c3da6d39683c6f826a423a15b",
+      "archive": "dts-ingestion_1.0.0-20261120130004.tar",
+      "sha256": "bc75955a07f186a34695fb2574d44306b00923510d0a4c31b664db42f569ad8c",
       "images": [
         {
-          "imageId": "sha256:491c5deb0ce5b6c70488cac8027e6fd979c757b470e6708a840b64d1e6280f7e",
+          "imageId": "sha256:02653148b615281b948cc525c742b7cbb9c8652f5012595b772e88701d0cf97c",
           "tags": [
             "dts-ingestion:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-platform-webapp_1.0.0-20261120005629.tar",
-      "sha256": "357f53d60f18f6d0ac823d7bc1445c7d07381e7e1e3d53d85b872d69600bb01b",
+      "archive": "dts-platform-webapp_1.0.0-20261120130502.tar",
+      "sha256": "8149b73d8e1faca4f67e0ea4293de02c949dcb0c2216fd156f132a63484b3257",
       "images": [
         {
-          "imageId": "sha256:56b10f12685d0efa3e43d44b359f75064123165be975e6aaf6fd9384d394ce8a",
+          "imageId": "sha256:669a1f0ff4e0dcdcd0cac74301d1ae5be0e86ae8e03de0947d6631a43b8368c1",
           "tags": [
             "dts-platform-webapp:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     },
     {
-      "archive": "dts-platform_1.0.0-20261120005629.tar",
-      "sha256": "224b7422e452673ef939f1b78262491c26577065e0df5507b91addedfcdd0d25",
+      "archive": "dts-platform_1.0.0-20261120130004.tar",
+      "sha256": "caed11c74dffcff960afdb05e87a0a3b340aedfb06530de5a9e76927c1e36475",
       "images": [
         {
-          "imageId": "sha256:95682fc8e9c0b2c9c4252271551698417ba02934267cbfbee551c4cea7f80d84",
+          "imageId": "sha256:bf6199ca4f588907c37a35c8ea53334c7cc2884105592aa449bbc035f1ee1ba3",
           "tags": [
             "dts-platform:1.0.0"
           ],
           "architecture": "arm64",
           "os": "linux",
-          "sourceRevision": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4"
+          "sourceRevision": "fd3523ea62acabf4ef0e6186f6c37808270825a8"
         }
       ]
     }
@@ -129,15 +129,23 @@
   "imagesIncluded": true,
   "runtimeFilesRequired": true,
   "buildHost": "116.204.84.99",
-  "deliveryDirectory": "/root/Downloads/20261120",
-  "previousImageAndMetadataDirectories": "/var/tmp/dts-release/1120-rebuild-lhtv5q0w",
-  "buildLog": "/var/tmp/dts-release/logs/rebuild-85097d07a-7OF1JRsy",
+  "deliveryDirectory": "/root/Downloads/20261120_update",
+  "supersedes": {
+    "sourceCommit": "85097d07aece3c8643f4c0a34b409bd6ee84aaa4",
+    "reason": "Archived-model cleanup now deletes models that still reference archived models (MODEL_SPEC_DELETE_REFERENCED stopped platform startup)."
+  },
+  "previousImageAndMetadataDirectories": "/var/tmp/dts-release/1120-prev-85097d07a",
+  "buildLog": "/var/tmp/dts-release/logs/build-fd3523ea6-20261120130004.log",
+  "buildBatches": [
+    "20261120130004: dts-admin dts-ingestion dts-dataservice dts-platform",
+    "20261120130502: dts-admin-webapp dts-platform-webapp dts-analytics dts-addax"
+  ],
   "checks": [
-    "31 build contract checks passed",
-    "35 packaged runtime files matched the source commit",
-    "8 image archive tags, source revisions, linux/arm64 platforms and Docker IDs verified",
-    "Installed images and runtime file checksum lists passed",
-    "Addax 6.3.0 offline stream job passed with zero failed records"
+    "31 build contract checks passed in each batch",
+    "8 image archive tags, source revisions (fd3523ea6), linux/arm64 platforms and Docker IDs verified against the images built on 84.99",
+    "Disc files-checksums.txt and checksums.txt passed; dts-stack runtime files unchanged since 85097d07a",
+    "dts-platform.jar contains changeset 20261120-01-archived-cleanup-cascade-ledger and validCheckSum 9:e88e07ef79f5e11388665a100362305c",
+    "Platform master changelog applied to a 25.38 1107 database copy: 221 archived models deleted; with injected references 7 referencing models deleted and listed"
   ],
   "deployed": false
 }
