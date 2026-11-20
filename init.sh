@@ -658,6 +658,7 @@ ensure_distinct_service_tokens(){
   # installation password (or another service token), rotate only the duplicate entry.
   local -a token_names=(
     DTS_PLATFORM_TO_ADMIN_TOKEN
+    DTS_ADMIN_TO_INGESTION_TOKEN
     DTS_PLATFORM_TO_INGESTION_TOKEN
     DTS_AIRFLOW_TO_INGESTION_TOKEN
     DTS_ANALYTICS_TO_ADMIN_TOKEN
@@ -1013,6 +1014,7 @@ generate_env_base(){
   # ---------- Service-to-service auth ----------
   # 按调用方向生成 pairwise credential；不同生产者不得共享服务身份。
   : "${DTS_PLATFORM_TO_ADMIN_TOKEN:=$(generate_fernet)}"
+  : "${DTS_ADMIN_TO_INGESTION_TOKEN:=$(generate_fernet)}"
   : "${DTS_PLATFORM_TO_INGESTION_TOKEN:=$(generate_fernet)}"
   : "${DTS_AIRFLOW_TO_INGESTION_TOKEN:=$(generate_fernet)}"
   : "${DTS_ANALYTICS_TO_ADMIN_TOKEN:=$(generate_fernet)}"
@@ -1331,6 +1333,7 @@ DTS_ADMIN_JAVA_TOOL_OPTIONS_EXTRA="${DTS_ADMIN_JAVA_TOOL_OPTIONS_EXTRA_ENV}"
 # 按调用方向命名；不再生成或回退到全局 DTS_ADMIN_SERVICE_TOKEN。
 DTS_SERVICE_TOKEN_VERSION=${DTS_SERVICE_TOKEN_VERSION}
 DTS_PLATFORM_TO_ADMIN_TOKEN=${DTS_PLATFORM_TO_ADMIN_TOKEN}
+DTS_ADMIN_TO_INGESTION_TOKEN=${DTS_ADMIN_TO_INGESTION_TOKEN}
 DTS_PLATFORM_TO_INGESTION_TOKEN=${DTS_PLATFORM_TO_INGESTION_TOKEN}
 DTS_AIRFLOW_TO_INGESTION_TOKEN=${DTS_AIRFLOW_TO_INGESTION_TOKEN}
 DTS_INBOUND_FROM_INGESTION=${DTS_INBOUND_FROM_INGESTION}

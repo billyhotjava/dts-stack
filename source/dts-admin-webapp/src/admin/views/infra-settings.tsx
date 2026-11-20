@@ -26,14 +26,6 @@ const SERVICE_CAPABILITIES: Record<ServiceKey, string> = {
 	dbt: "建模与转换参数",
 };
 
-const QUICK_SWITCHES: Array<{ key: ServiceKey; label: string }> = [
-	{ key: "platform", label: "平台联动" },
-	{ key: "addax", label: "Addax" },
-	{ key: "airflow", label: "Airflow" },
-	{ key: "openmetadata", label: "OpenMetadata" },
-	{ key: "dbt", label: "DBT" },
-];
-
 const normalizeSettings = (data?: InfraServiceSettingsPayload | null) => {
 	const settings = data?.settings || {};
 	return { enabled: true, catalogSyncOnDataSource: true, ...settings };
@@ -63,6 +55,7 @@ function ServicePanel({ service, title, restartHint, capability, formContent }: 
 		try {
 			const values = await form.validateFields();
 			const payload = buildSettingsPayload(values);
+			if (service === "addax") delete payload.image;
 			await adminApi.updateIntegrationSettings(service, payload);
 			toast.success("配置已保存");
 			if (restartHint) {
@@ -79,6 +72,7 @@ function ServicePanel({ service, title, restartHint, capability, formContent }: 
 		try {
 			const values = await form.validateFields();
 			const payload = buildSettingsPayload(values);
+			if (service === "addax") delete payload.image;
 			const result = await adminApi.testIntegrationSettings(service, payload);
 			setTestResult(result || null);
 			if (result?.success) {
@@ -150,7 +144,7 @@ export default function InfraSettingsView() {
 	const items = [
 		{
 			key: "platform",
-			label: "平台",
+			label: "平台联动",
 			children: (
 				<ServicePanel
 					service="platform"
@@ -182,7 +176,6 @@ export default function InfraSettingsView() {
 				<ServicePanel
 					service="addax"
 					title="Addax 作业"
-					restartHint="保存后建议重建入湖任务；镜像变更需重启调度相关服务。"
 					capability={SERVICE_CAPABILITIES.addax}
 					formContent={() => (
 						<>
@@ -197,12 +190,11 @@ export default function InfraSettingsView() {
 								<Input placeholder="/opt/airflow/dags" />
 							</Form.Item>
 							<Form.Item
-								label="镜像"
+								label="当前运行镜像"
 								name="image"
-								rules={[{ required: true, message: "请输入镜像" }]}
 								className="xl:col-span-2"
 							>
-								<Input placeholder="dts-addax:6.3.0" />
+								<Input readOnly />
 							</Form.Item>
 							<div className="xl:col-span-2 rounded-2xl border border-border/70 bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
 								Addax 作业目录需与 Airflow DAG 目录一致。写入器通用模板请在数据湖管理中维护，任务侧只填写表名与差异化参数。
@@ -436,22 +428,8 @@ export default function InfraSettingsView() {
 					</>
 				}
 			>
-				<div className="flex flex-wrap items-center gap-2 mb-4">
-					{QUICK_SWITCHES.map((item) => (
-						<Button
-							key={item.key}
-							data-testid={`admin-infra-switch-${item.key}`}
-							type={activeService === item.key ? "primary" : "default"}
-							size="small"
-							onClick={() => setActiveService(item.key)}
-						>
-							{item.label}
-						</Button>
-					))}
-				</div>
-
 				<div data-testid="admin-infra-settings-tabs">
-					<Tabs activeKey={activeService} onChange={(key) => setActiveService(key as ServiceKey)} items={items} />
+					<Tabs activeKey={activeService} onChange={(key) => setActiveService(key as ServiceKey)} items={items.map((item) => ({ ...item, label: <span data-testid={`admin-infra-switch-${item.key}`}>{item.label}</span> }))} />
 				</div>
 			</Card>
 

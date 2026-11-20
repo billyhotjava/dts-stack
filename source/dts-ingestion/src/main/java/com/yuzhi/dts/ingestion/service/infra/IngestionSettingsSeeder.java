@@ -66,7 +66,6 @@ public class IngestionSettingsSeeder implements ApplicationRunner {
         Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("enabled", addaxProperties.isEnabled());
         putIfText(settings, "jobDir", addaxProperties.getJobDir());
-        putIfText(settings, "image", addaxProperties.getImage());
         return settings;
     }
 

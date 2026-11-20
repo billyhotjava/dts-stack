@@ -22,7 +22,7 @@ class FakeDockerOperator:
         self.log = logging.getLogger("ingestion-test")
         self.base_calls = 0
 
-    def execute(self, context):
+    def _run_image(self):
         self.base_calls += 1
         self.container = {"Id": "a" * 64}
         return "finished"
@@ -91,12 +91,12 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         return list(self.control_dir.glob("stop-*.json"))
 
     def test_success_records_start_before_launch_and_stop_after_container_exit(self):
-        def launch(context):
+        def launch():
             self.assertEqual(len(self.starts()), 1)
             self.assertEqual(self.stops(), [])
             self.operator.container = {"Id": "a" * 64}
             return "finished"
-        with mock.patch.object(FakeDockerOperator, "execute", side_effect=launch):
+        with mock.patch.object(FakeDockerOperator, "_run_image", side_effect=launch):
             self.assertEqual(self.operator.execute(self.context), "finished")
         start = json.loads(self.starts()[0].read_text())
         stop = json.loads(self.stops()[0].read_text())
@@ -153,7 +153,7 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.assertEqual(len(self.stops()), 1)
         for path in self.starts() + self.stops():
             path.unlink()
-        with mock.patch.object(FakeDockerOperator, "execute", side_effect=RuntimeError("create response lost")):
+        with mock.patch.object(FakeDockerOperator, "_run_image", side_effect=RuntimeError("create response lost")):
             self.operator.container = None
             with self.assertRaisesRegex(RuntimeError, "create response lost"):
                 self.operator.execute(self.context)
@@ -226,10 +226,10 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.assertEqual(len(self.stops()), 1)
 
     def test_receipt_failure_preserves_the_original_data_failure(self):
-        def fail(context):
+        def fail():
             self.operator.container = {"Id": "a" * 64}
             raise RuntimeError("Addax exit 7")
-        with mock.patch.object(FakeDockerOperator, "execute", side_effect=fail), mock.patch.object(
+        with mock.patch.object(FakeDockerOperator, "_run_image", side_effect=fail), mock.patch.object(
                 self.module.RunControl, "write_stop", side_effect=OSError("full")):
             with self.assertRaisesRegex(RuntimeError, "Addax exit 7"):
                 self.operator.execute(self.context)

@@ -24,6 +24,7 @@ REMOVE_ORPHANS=0
 FORCE_RECREATE=0
 HAS_IMAGE_CHANGE=0
 SHARING_UPGRADE=0
+ADMIN_SETTINGS_UPGRADE=0
 
 info() {
   echo "[dts-upgrade-lite] $*"
@@ -282,7 +283,7 @@ load_source_env() {
       key="$(env_key_from_line "${line}" || true)"
       [[ -n "${key}" ]] || continue
       # The platform and data service share a site credential, never a package default.
-      [[ "${key}" == DTS_DATASERVICE_TO_PLATFORM_TOKEN ]] && continue
+      [[ "${key}" == DTS_DATASERVICE_TO_PLATFORM_TOKEN || "${key}" == DTS_ADMIN_TO_INGESTION_TOKEN ]] && continue
       value="$(env_value_from_line "${line}")"
       if [[ -z "${SOURCE_SEEN[${key}]+x}" ]]; then
         SOURCE_KEYS+=("${key}")
@@ -471,6 +472,52 @@ migrate_product_sharing_compose() {
   mv "${candidate}" "${compose}"
 }
 
+plan_admin_settings() {
+  local manifest="${EXTRA_DIR}/release-manifest.json" key
+  [[ -f "$manifest" && -f "${SOURCE_ROOT}/${COMPOSE_FILE}" ]] || return 0
+  grep -Fq 'DTS_ADMIN_TO_INGESTION_TOKEN:' "${SOURCE_ROOT}/${COMPOSE_FILE}" || return 0
+  for key in IMAGE_DTS_ADMIN IMAGE_DTS_INGESTION; do
+    [[ -n "${SOURCE_VALUES[$key]:-}" ]] && grep -Fq "\"${SOURCE_VALUES[$key]}\"" "$manifest" || return 0
+  done
+  ADMIN_SETTINGS_UPGRADE=1
+  migrate_admin_settings_compose preview
+  append_line "${SUMMARY_FILE}" "- 管理端与接入服务将使用现场独立凭据；新接入执行使用交付镜像。"
+}
+
+migrate_admin_settings_compose() {
+  [[ "$ADMIN_SETTINGS_UPGRADE" == 1 ]] || return 0
+  local compose="${TARGET_DIR}/${COMPOSE_FILE}" candidate
+  candidate="$(mktemp "${compose}.admin-settings-XXXXXX")"
+  if ! awk '
+    /^  [a-zA-Z0-9_-]+:/ { service=$1; env=0 }
+    /^    [a-zA-Z0-9_-]+:/ { env=($1=="environment:") }
+    env && (service=="dts-admin:" || service=="dts-ingestion:") {
+      if ($1=="environment:") {
+        print
+        print "      DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}"
+        found[service]++
+        next
+      }
+      if ($1=="DTS_ADMIN_TO_INGESTION_TOKEN:") {
+        if ($2!="${DTS_ADMIN_TO_INGESTION_TOKEN:-}") exit 1
+        next
+      }
+    }
+    { print }
+    END { if (found["dts-admin:"]!=1 || found["dts-ingestion:"]!=1) exit 1 }
+  ' "$compose" > "$candidate" || ! run_compose "$TARGET_DIR" -f "$candidate" config -q; then
+    rm -f "$candidate"
+    die "无法核验管理端与接入服务的 Compose 凭据映射"
+  fi
+  if [[ "$1" == preview ]] || cmp -s "$candidate" "$compose"; then
+    rm -f "$candidate"
+  else
+    backup_file "$compose"
+    chmod --reference="$compose" "$candidate"
+    mv "$candidate" "$compose"
+  fi
+}
+
 write_env_plan() {
   local key source_value target_value action
   HAS_IMAGE_CHANGE=0
@@ -522,7 +569,7 @@ write_diffs() {
     append_line "${RISK_FILE}" "新包缺少 ${COMPOSE_FILE}，无法生成 compose diff。"
   fi
   if [[ -f "${SOURCE_ROOT}/.env" && -f "${TARGET_DIR}/.env" ]]; then
-    local redact='s/^([ +-][[:space:]]*(export[[:space:]]+)?DTS_DATASERVICE_TO_PLATFORM_TOKEN=).*/\1<redacted>/'
+    local redact='s/^([ +-][[:space:]]*(export[[:space:]]+)?(DTS_DATASERVICE_TO_PLATFORM_TOKEN|DTS_ADMIN_TO_INGESTION_TOKEN)=).*/\1<redacted>/'
     { diff -u "${TARGET_DIR}/.env" "${SOURCE_ROOT}/.env" || true; } | sed -E "${redact}" > "${ENV_DIFF_FILE}"
   fi
 }
@@ -645,6 +692,7 @@ run_plan() {
   detect_mode
   add_shipped_compose_image_defaults
   plan_product_sharing
+  plan_admin_settings
   check_postgres_major
   write_runtime_checks
   write_env_plan
@@ -726,7 +774,13 @@ write_updated_env() {
   local target_env="${TARGET_DIR}/.env"
   local tmp_env
   local line key source_value
-  local wrote_block=0 sharing_token=""
+  local wrote_block=0 sharing_token="" admin_token=""
+  if [[ "$ADMIN_SETTINGS_UPGRADE" == 1 ]]; then
+    case "${TARGET_VALUES[DTS_ADMIN_TO_INGESTION_TOKEN]:-}" in
+      ""|'""'|"''") admin_token="$(od -An -N32 -tx1 /dev/urandom | tr -d '[:space:]')"
+        [[ ${#admin_token} == 64 ]] || die "无法生成管理端服务凭据" ;;
+    esac
+  fi
   if [[ "${SHARING_UPGRADE}" == 1 ]] && sharing_token_missing; then
     sharing_token="$(od -An -N32 -tx1 /dev/urandom | tr -d '[:space:]')"
     [[ ${#sharing_token} == 64 ]] || die "无法生成产品共享服务凭据"
@@ -738,6 +792,9 @@ write_updated_env() {
   tmp_env="$(mktemp "${target_env}.upgrade-lite-XXXXXX")"
   while IFS= read -r line || [[ -n "${line}" ]]; do
     key="$(env_key_from_line "${line}" || true)"
+    if [[ "${key}" == DTS_ADMIN_TO_INGESTION_TOKEN && -n "$admin_token" ]]; then
+      continue
+    fi
     if [[ "${key}" == DTS_DATASERVICE_TO_PLATFORM_TOKEN && -n "${sharing_token}" ]]; then
       continue
     fi
@@ -748,6 +805,9 @@ write_updated_env() {
       printf '%s\n' "${line}" >> "${tmp_env}"
     fi
   done < "${target_env}"
+  if [[ -n "$admin_token" ]]; then
+    printf 'DTS_ADMIN_TO_INGESTION_TOKEN=%s\n' "$admin_token" >> "$tmp_env"
+  fi
 
   if [[ -n "${sharing_token}" ]]; then
     printf 'DTS_DATASERVICE_TO_PLATFORM_TOKEN=%s\n' "${sharing_token}" >> "${tmp_env}"
@@ -885,6 +945,18 @@ start_stack() {
 
 postcheck() {
   local running configured
+  if [[ "$ADMIN_SETTINGS_UPGRADE" == 1 ]]; then
+    local expected actual identity
+    expected="$(env_get "${SOURCE_ROOT}/imgversion.conf" IMAGE_ADDAX)" || die "交付清单缺少 IMAGE_ADDAX"
+    actual="$(run_compose "$TARGET_DIR" -f "$COMPOSE_FILE" exec -T dts-ingestion printenv DTS_ADDAX_IMAGE)" ||
+      die "无法读取接入服务生效的 Addax 镜像"
+    [[ -n "$expected" && "$actual" == "$expected" ]] || die "接入服务 Addax 镜像与交付版本不一致"
+    identity="$(docker image inspect "$actual" --format '{{.Id}} {{index .Config.Labels "com.yuzhi.dts.ingestion.runtime-contract"}} {{index .Config.Labels "org.opencontainers.image.revision"}}')" ||
+      die "交付的 Addax 镜像未加载"
+    [[ "$identity" =~ ^sha256:[0-9a-f]{64}[[:space:]]1[[:space:]][0-9a-f]{40,64}$ ]] ||
+      die "Addax 镜像身份或契约校验失败"
+    append_line "${SUMMARY_FILE}" "- Addax: $actual $identity"
+  fi
   running="$(run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" ps --services 2>/dev/null || true)"
   if [[ -z "${running//[$'\t\r\n ']/}" ]]; then
     warn "postcheck found no services from compose ps"
@@ -994,6 +1066,7 @@ run_apply() {
   detect_mode
   add_shipped_compose_image_defaults
   plan_product_sharing
+  plan_admin_settings
   check_postgres_major
   write_runtime_checks
   write_env_plan
@@ -1018,6 +1091,7 @@ run_apply() {
   fi
   write_updated_env
   migrate_product_sharing_compose apply
+  migrate_admin_settings_compose apply
   sync_config_tree
   sync_new_runtime_files
   assert_target_unchanged

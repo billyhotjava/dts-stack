@@ -33,7 +33,7 @@ public class IngestionProperties {
     }
 
     public void validateTrustedServiceTokens() {
-        Set<String> supportedServices = Set.of("dts-platform", "dts-airflow");
+        Set<String> supportedServices = Set.of("dts-platform", "dts-airflow", "dts-admin");
         Set<String> uniqueTokens = new java.util.HashSet<>();
         for (Map.Entry<String, String> entry : trustedServiceTokens.entrySet()) {
             String service = entry.getKey() == null ? "" : entry.getKey().trim().toLowerCase(java.util.Locale.ROOT);

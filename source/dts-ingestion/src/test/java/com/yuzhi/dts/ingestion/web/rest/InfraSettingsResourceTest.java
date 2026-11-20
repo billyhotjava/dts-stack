@@ -35,6 +35,9 @@ class InfraSettingsResourceTest {
     private IngestionSettingsService settingsService;
 
     @MockBean
+    private com.yuzhi.dts.ingestion.config.AddaxProperties addaxProperties;
+
+    @MockBean
     private AuditService auditService;
 
     @TestConfiguration
@@ -43,6 +46,16 @@ class InfraSettingsResourceTest {
         RestTemplateBuilder restTemplateBuilder() {
             return new RestTemplateBuilder();
         }
+    }
+
+    @Test
+    void reportsDeployedAddaxImageOverHistoricalSetting() throws Exception {
+        when(settingsService.getSettings("addax")).thenReturn(new IngestionSettingsService.SettingsSnapshot(
+            Map.of("image", "dts-addax:6.0.8", "jobDir", "/jobs")));
+        when(addaxProperties.getImage()).thenReturn("dts-addax:6.3.0");
+        mockMvc.perform(get("/api/infra/settings/addax"))
+            .andExpect(jsonPath("$.data.settings.image").value("dts-addax:6.3.0"))
+            .andExpect(jsonPath("$.data.settings.jobDir").value("/jobs"));
     }
 
     @Test

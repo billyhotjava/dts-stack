@@ -52,10 +52,12 @@ class AirflowDagServiceTest {
     void shouldGenerateNoneScheduleForManualTasks() throws Exception {
         IngestionTask task = task("manual", "task_manual_demo");
 
+        lenient().when(settingsService.getSettings("addax")).thenReturn(
+            new IngestionSettingsService.SettingsSnapshot(Map.of("image", "dts-addax:6.0.8")));
         dagService.createExecutionDag(task, List.of());
 
         String dagSource = readDag("task_manual_demo");
-        assertThat(dagSource).contains("schedule=None");
+        assertThat(dagSource).contains("schedule=None", "dts-addax:test").doesNotContain("dts-addax:6.0.8");
         assertThat(dagSource).contains("execution_timeout").contains("\"retries\": 0");
     }
 

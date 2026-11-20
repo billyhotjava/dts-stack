@@ -183,7 +183,8 @@ class DtsIngestionDockerOperator(DockerOperator):
         # Once the base operator is entered, a missing container ID is ambiguous:
         # the Docker create response could have been lost. Leave that attempt open.
         try:
-            return super().execute(context)
+            # Provider 3.12.2 searches by tag and would try to pull the verified image ID.
+            return self._run_image()
         finally:
             self._record_stop_if_confirmed()
 

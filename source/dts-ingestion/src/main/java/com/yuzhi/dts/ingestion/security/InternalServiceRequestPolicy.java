@@ -46,6 +46,12 @@ final class InternalServiceRequestPolicy {
         ) {
             return new Grant(true, service, true);
         }
+        if ("dts-admin".equals(service)) {
+            boolean settings = path.matches("/api/infra/settings/(platform|addax|airflow|openmetadata|dbt)");
+            boolean test = path.matches("/api/infra/settings/(platform|addax|airflow|openmetadata|dbt)/test");
+            return (settings && ("GET".equals(verb) || "POST".equals(verb))) || (test && "POST".equals(verb))
+                ? new Grant(true, service, true) : Grant.denied();
+        }
         if ("dts-airflow".equals(service)) {
             boolean allowed =
                 ("POST".equals(verb) && "/internal/api-ingestion/executions".equals(path)) ||

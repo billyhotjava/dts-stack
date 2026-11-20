@@ -173,6 +173,27 @@ class ServiceDependencyAuthenticationFilterTest {
     }
 
     @Test
+    void adminSettingsRequireVerifiedServiceAndForwardedSystemAdministrator() throws Exception {
+        IngestionProperties properties = new IngestionProperties();
+        properties.setTrustedServiceTokens(java.util.Map.of("dts-admin", TRUSTED_TOKEN));
+        var filter = new ServiceDependencyAuthenticationFilter(properties);
+        var request = new MockHttpServletRequest("POST", "/api/infra/settings/addax");
+        request.addHeader("X-DTS-Service", "dts-admin");
+        request.addHeader("X-DTS-Service-Token", TRUSTED_TOKEN);
+        request.addHeader("X-DTS-User", "operator");
+        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+
+        request.addHeader("X-DTS-Roles", "ROLE_SYS_ADMIN");
+        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        assertThat(auth.getName()).isEqualTo("operator");
+        assertThat(auth.getAuthorities()).extracting(GrantedAuthority::getAuthority)
+            .containsExactly("ROLE_SERVICE_DTS_ADMIN");
+        assertThat(InternalServiceRequestPolicy.authorize("dts-admin", "POST", "/api/ingestion/tasks").allowed()).isFalse();
+    }
+
+    @Test
     void configuredTokensMustBeLongPairwiseAndLimitedToSupportedServices() {
         IngestionProperties shortToken = new IngestionProperties();
         shortToken.setTrustedServiceTokens(java.util.Map.of("dts-platform", "too-short"));

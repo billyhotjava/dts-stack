@@ -56,6 +56,11 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
             InternalServiceRequestPolicy.Grant grant = resolveServiceGrant(request);
             if (grant.allowed()) {
                 String forwardedUser = normalizeIdentityHeader(request.getHeader(USER_HEADER));
+                if ("dts-admin".equals(grant.serviceName()) &&
+                    (forwardedUser == null || !"ROLE_SYS_ADMIN".equals(request.getHeader(ROLES_HEADER)))) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                 if (forwardedUser != null && !grant.forwardedIdentityAllowed()) {
                     log.warn(
                         "event=service_auth_denied service={} method={} reason=forwarded_identity_not_allowed",
@@ -180,6 +185,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
     private String serviceAuthority(String serviceName) {
         return switch (serviceName) {
             case "dts-platform" -> AuthoritiesConstants.SERVICE_DTS_PLATFORM;
+            case "dts-admin" -> "ROLE_SERVICE_DTS_ADMIN";
             case "dts-airflow" -> AuthoritiesConstants.SERVICE_DTS_AIRFLOW;
             default -> throw new IllegalArgumentException("Unsupported internal service principal");
         };

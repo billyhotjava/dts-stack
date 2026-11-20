@@ -1089,10 +1089,7 @@ public class AirflowDagService {
     }
 
     private String resolveAddaxImage() {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_ADDAX);
-        String configured = settings.getString("image", null);
-        String fallback = addaxProperties.getImage();
-        return StringUtils.hasText(configured) ? configured.trim() : (StringUtils.hasText(fallback) ? fallback.trim() : "dts-addax:6.3.0");
+        return addaxProperties.getImage();
     }
 
     private String escapePythonString(String value) {

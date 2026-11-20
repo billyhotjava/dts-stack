@@ -50,6 +50,7 @@ dts:
     enabled: true
     # Pairwise credentials are necessary but not sufficient: code-owned service/method/path policy also applies.
     trusted-service-tokens:
+      dts-admin: ${DTS_ADMIN_TO_INGESTION_TOKEN:}
       dts-platform: ${DTS_INGESTION_FROM_PLATFORM_TOKEN:${DTS_PLATFORM_TO_INGESTION_TOKEN:}}
       dts-airflow: ${DTS_AIRFLOW_TO_INGESTION_TOKEN:}
     # S10DC-237: when editing a task may drop its model binding (switch to 新建目标表).

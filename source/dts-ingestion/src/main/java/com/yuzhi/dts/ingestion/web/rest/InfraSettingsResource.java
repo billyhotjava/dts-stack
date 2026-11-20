@@ -1,6 +1,7 @@
 package com.yuzhi.dts.ingestion.web.rest;
 
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.ingestion.config.AddaxProperties;
 import com.yuzhi.dts.ingestion.security.SecurityUtils;
 import com.yuzhi.dts.ingestion.service.audit.AuditService;
 import com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService;
@@ -35,14 +36,13 @@ public class InfraSettingsResource {
 
     private static final Logger LOG = LoggerFactory.getLogger(InfraSettingsResource.class);
     private static final String INFRA_MAINTAINER_EXPRESSION =
-        "hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)";
+        "hasAuthority('ROLE_SERVICE_DTS_ADMIN') or hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)";
     private static final String MASKED_SECRET = "******";
 
     private static final SettingsDefinition ADDAX_DEF = new SettingsDefinition(
         Set.of(
             "enabled",
-            "jobDir",
-            "image"
+            "jobDir"
         ),
         Set.of()
     );
@@ -83,14 +83,17 @@ public class InfraSettingsResource {
     private final IngestionSettingsService settingsService;
     private final RestTemplate restTemplate;
     private final AuditService auditService;
+    private final AddaxProperties addaxProperties;
 
     public InfraSettingsResource(
         RestTemplateBuilder builder,
         IngestionSettingsService settingsService,
-        AuditService auditService
+        AuditService auditService,
+        AddaxProperties addaxProperties
     ) {
         this.settingsService = settingsService;
         this.auditService = auditService;
+        this.addaxProperties = addaxProperties;
         RestTemplateBuilder baseBuilder = builder.setConnectTimeout(Duration.ofSeconds(5));
         this.restTemplate = baseBuilder.setReadTimeout(Duration.ofSeconds(10)).build();
     }
@@ -332,10 +335,10 @@ public class InfraSettingsResource {
     }
 
     private Map<String, Object> filterAllowed(Map<String, Object> settings, SettingsDefinition definition) {
-        if (definition == null || settings == null || settings.isEmpty()) {
-            return Map.of();
-        }
         Map<String, Object> filtered = new LinkedHashMap<>();
+        if (definition == ADDAX_DEF) {
+            filtered.put("image", addaxProperties.getImage());
+        }
         for (String key : definition.allowedKeys()) {
             if (settings.containsKey(key)) {
                 filtered.put(key, settings.get(key));
