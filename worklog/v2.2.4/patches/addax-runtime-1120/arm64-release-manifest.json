@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "version": "73d73f782691",
+  "sourceCommit": "73d73f782691fef3c97e4aa4708b67d87f5deaac",
+  "architecture": "arm64",
+  "generatedAt": "2026-11-20T12:04:01.046810+00:00",
+  "images": [
+    {
+      "archive": "dts-admin-webapp_1.0.0-20261120195950.tar",
+      "sha256": "2c20aa658c70f362d9d55acaf43d382ccb21c75b0433edd75f067807c136338d",
+      "images": [
+        {
+          "imageId": "sha256:5618cadfd30088f2ceb6f0f34deeca6e78959b88c93e2e38ad7aa0909e39297c",
+          "tags": [
+            "dts-admin-webapp:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "73d73f782691fef3c97e4aa4708b67d87f5deaac"
+        }
+      ]
+    },
+    {
+      "archive": "dts-admin_1.0.0-20261120195950.tar",
+      "sha256": "40abe04e3ac18d0f02288002fd892abcc9e7fab63c37199917bee39d1988fc2f",
+      "images": [
+        {
+          "imageId": "sha256:787bb478d32e8bd3b7b478cdbebbf6febb0e35dc103e588b6be4019af10ac67d",
+          "tags": [
+            "dts-admin:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "73d73f782691fef3c97e4aa4708b67d87f5deaac"
+        }
+      ]
+    },
+    {
+      "archive": "dts-ingestion_1.0.0-20261120195950.tar",
+      "sha256": "03bcecc15ab6902dbfcef09bb6eef72be5a1722f0a4e5bc556a8d6ab195063a8",
+      "images": [
+        {
+          "imageId": "sha256:a4bccd42cd62dd3cebd1fb479db919f80d70f3a7acc2a867f0241964ad80e22c",
+          "tags": [
+            "dts-ingestion:1.0.0"
+          ],
+          "architecture": "arm64",
+          "os": "linux",
+          "sourceRevision": "73d73f782691fef3c97e4aa4708b67d87f5deaac"
+        }
+      ]
+    }
+  ],
+  "imagesIncluded": true,
+  "runtimeFilesRequired": true
+}

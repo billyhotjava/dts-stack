@@ -169,7 +169,7 @@ export async function installAdminAppMocks(page: Page): Promise<void> {
 
   await page.addInitScript(() => {
     window.localStorage.setItem(
-      'userStore',
+      'dts.admin.userStore',
       JSON.stringify({
         state: {
           userInfo: {
