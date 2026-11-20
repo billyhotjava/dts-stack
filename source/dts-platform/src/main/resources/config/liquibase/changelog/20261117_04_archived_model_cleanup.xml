@@ -2,16 +2,66 @@
 <databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261120-01-archived-cleanup-cascade-ledger" author="platform" dbms="postgresql">
+  <comment>Models deleted together with ARCHIVED models because they still referenced them. Operators re-import them from this list.</comment>
+  <sql><![CDATA[
+   create table modeling_archived_cleanup_cascade (
+    model_spec_id uuid primary key,
+    tenant_id varchar(128) not null,
+    plan_id uuid,
+    model_name varchar(256),
+    model_status varchar(32),
+    referenced_model_spec_id uuid not null,
+    reference_kind varchar(32) not null,
+    recorded_at timestamptz not null default now()
+   );
+  ]]></sql>
+  <rollback><sql>drop table modeling_archived_cleanup_cascade;</sql></rollback>
+ </changeSet>
  <changeSet id="20261117-04-archived-model-cleanup" author="codex" dbms="postgresql">
-  <comment>Destructive upgrade: back up the platform database and matching DAG files before deployment. Committed cleanup ledgers drive DAG removal. Warehouse tables are retained.</comment>
+  <!-- 2026-11-17 version deleted only ARCHIVED models and stopped startup when a live model still referenced one. -->
+  <validCheckSum>9:e88e07ef79f5e11388665a100362305c</validCheckSum>
+  <comment>Destructive upgrade: back up the platform database and matching DAG files before deployment. Committed cleanup ledgers drive DAG removal. Warehouse tables are retained. The runtime has no ARCHIVED status, so models that still reference an ARCHIVED model are deleted with it and listed in modeling_archived_cleanup_cascade.</comment>
   <sql splitStatements="false"><![CDATA[
-   do $$ declare scope record; result jsonb;
+   do $$ declare scope record; doomed uuid[]; added integer; result jsonb;
    begin
     for scope in select tenant_id,array_agg(id order by id) ids from modeling_model_spec
      where status='ARCHIVED' group by tenant_id order by tenant_id
     loop
-     raise notice 'Archived model cleanup: tenant=%, models=%',scope.tenant_id,cardinality(scope.ids);
-     result := modeling_delete_models(scope.tenant_id,scope.ids);
+     doomed := scope.ids;
+     -- Same reference checks as modeling_delete_models, repeated until no outside model references the set.
+     loop
+      insert into modeling_archived_cleanup_cascade(model_spec_id,tenant_id,plan_id,model_name,model_status,referenced_model_spec_id,reference_kind)
+      select distinct on (s.id) s.id,s.tenant_id,s.plan_id,s.name,s.status,ref.target,ref.kind
+       from (
+        select s.id owner,(r->>'modelSpecId')::uuid target,'DEPENDS_ON' kind from modeling_model_spec s
+         cross join jsonb_array_elements(coalesce(s.depends_on,'[]'::jsonb)) r
+         where s.tenant_id=scope.tenant_id and not(s.id=any(doomed)) and r->>'modelSpecId'=any(doomed::text[])
+        union all
+        select s.id,(r->>'modelSpecId')::uuid,'DIMENSION_REF' from modeling_model_spec s
+         cross join jsonb_array_elements(coalesce(s.dimension_refs,'[]'::jsonb)) r
+         where s.tenant_id=scope.tenant_id and not(s.id=any(doomed)) and r->>'modelSpecId'=any(doomed::text[])
+        union all
+        select impl.model_spec_id,(r->>'modelSpecId')::uuid,'IMPLEMENTATION_INPUT' from modeling_model_implementation impl
+         cross join jsonb_array_elements(impl.inputs_json) r
+         where impl.tenant_id=scope.tenant_id and not(impl.model_spec_id=any(doomed)) and r->>'modelSpecId'=any(doomed::text[])
+        union all
+        select i.owner_model_id,i.upstream_model_id,'DEFINITION_INPUT' from modeling_model_definition_input i
+         where i.tenant_id=scope.tenant_id and i.upstream_model_id=any(doomed) and not(i.owner_model_id=any(doomed))
+        union all
+        select e.to_model_spec_id,e.from_model_spec_id,'LINEAGE' from modeling_lineage_edge e
+         where e.from_model_spec_id=any(doomed) and not(e.to_model_spec_id=any(doomed))
+       ) ref
+       join modeling_model_spec s on s.id=ref.owner and s.tenant_id=scope.tenant_id
+       order by s.id,ref.kind,ref.target;
+      get diagnostics added = row_count;
+      exit when added = 0;
+      doomed := doomed || array(select c.model_spec_id from modeling_archived_cleanup_cascade c
+       where c.tenant_id=scope.tenant_id and not(c.model_spec_id=any(doomed)));
+     end loop;
+     raise notice 'Archived model cleanup: tenant=%, archived=%, referencing=%',
+      scope.tenant_id,cardinality(scope.ids),cardinality(doomed)-cardinality(scope.ids);
+     result := modeling_delete_models(scope.tenant_id,doomed);
      raise notice 'Archived model cleanup result: %',result;
     end loop;
    end $$;

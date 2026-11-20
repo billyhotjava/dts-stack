@@ -165,17 +165,42 @@ class ModelDeletionPostgresTest {
         assertThat(count("modeling_model_spec_import_run")).isEqualTo(1);
     }
 
+    private void runArchivedCleanup() throws Exception {
+        try (var connection=DriverManager.getConnection(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
+             var migration=new Liquibase("config/liquibase/changelog/20261117_04_archived_model_cleanup.xml",new ClassLoaderResourceAccessor(),
+                 DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
+            migration.update(new Contexts(),new LabelExpression());
+        }
+    }
+
     @Test
     void upgradeDeletesOnlyArchivedScopeAndCanBeRunAgain() throws Exception {
         jdbc.update("update modeling_model_spec set status='ARCHIVED' where id=?",model);
-        for (int attempt=0;attempt<2;attempt++) {
-            try (var connection=DriverManager.getConnection(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
-                 var migration=new Liquibase("config/liquibase/changelog/20261117_04_archived_model_cleanup.xml",new ClassLoaderResourceAccessor(),
-                     DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
-                migration.update(new Contexts(),new LabelExpression());
-            }
-        }
+        runArchivedCleanup();
+        // Databases upgraded with the 2026-11-17 version keep its checksum and must still start.
+        jdbc.update("update databasechangelog set md5sum='9:e88e07ef79f5e11388665a100362305c' where id='20261117-04-archived-model-cleanup'");
+        runArchivedCleanup();
         assertThat(jdbc.queryForList("select id from modeling_model_spec",UUID.class)).containsExactly(kept);
+        assertThat(count("modeling_archived_cleanup_cascade")).isZero();
+    }
+
+    @Test
+    void upgradeDeletesModelsStillReferencingArchivedModelsAndListsThem() throws Exception {
+        UUID downstream=UUID.randomUUID(), other=UUID.randomUUID(), implementation=UUID.randomUUID();
+        jdbc.update("insert into modeling_model_spec(id,tenant_id,plan_id,status,name) values (?,'tenant',?,'PUBLISHED','downstream'),(?,'tenant',?,'DRAFT','other')",
+            downstream,plan,other,plan);
+        jdbc.update("update modeling_model_spec set status='ARCHIVED' where id=?",model);
+        transaction.executeWithoutResult(status -> {
+            jdbc.update("insert into modeling_model_implementation(id,tenant_id,model_spec_id,implementation_revision,inputs_json) values (?,'tenant',?,1,jsonb_build_array(jsonb_build_object('modelSpecId',?::text)))",
+                implementation,kept,model.toString());
+            jdbc.update("insert into modeling_model_implementation_revision values ('tenant',?,1)",implementation);
+        });
+        jdbc.update("insert into modeling_lineage_edge values (?,?)",kept,downstream);
+        runArchivedCleanup();
+        assertThat(jdbc.queryForList("select id from modeling_model_spec",UUID.class)).containsExactly(other);
+        assertThat(jdbc.queryForList("select model_spec_id||' '||referenced_model_spec_id||' '||reference_kind from modeling_archived_cleanup_cascade order by reference_kind",String.class))
+            .containsExactly(kept+" "+model+" IMPLEMENTATION_INPUT",downstream+" "+kept+" LINEAGE");
+        assertThat(count("modeling_deleted_model_notice")).isEqualTo(3);
     }
 
     @Test
