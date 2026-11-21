@@ -119,7 +119,9 @@ export function ModelReleaseProgressDialog({
 	const [environment, setEnvironment] = useState(initialEnvironment);
 	const [progress, setProgress] = useState<ReleaseProgress | null>(null);
 	const [check, setCheck] = useState<ModelCheckResult | null>(null);
+	const [includeMissingUpstreams, setIncludeMissingUpstreams] = useState(false);
 	const [confirmedTables, setConfirmedTables] = useState<Record<string, string>>({});
+	const [confirmedRecreates, setConfirmedRecreates] = useState<Record<string, string>>({});
 	const [skippedIds, setSkippedIds] = useState<string[]>([]);
 	const [choices, setChoices] = useState<Record<string, OdsSelection>>({});
 	const [departments, setDepartments] = useState<Record<string, string>>({});
@@ -181,6 +183,7 @@ export function ModelReleaseProgressDialog({
 		setChoices({});
 		setSkippedIds([]);
 		setConfirmedTables({});
+		setConfirmedRecreates({});
 		setNotice("");
 		intent.current = null;
 		void load();
@@ -194,11 +197,15 @@ export function ModelReleaseProgressDialog({
 		const timer = setTimeout(() => void load().then(() => setPollTick((tick) => tick + 1)), refreshAfter);
 		return () => clearTimeout(timer);
 	}, [refreshAfter, busy, load, pollTick]);
-	const runCheck = async (prior = check) => {
+	const runCheck = async (prior = check, withUpstreams = includeMissingUpstreams) => {
 		setBusy(true);
 		setFailure("");
 		try {
-			const updated = await checkModels(planId, { environment, modelSpecIds: ids });
+			const updated = await checkModels(planId, {
+				environment,
+				modelSpecIds: ids,
+				...(withUpstreams ? { strategy: "WITH_MISSING_UPSTREAMS" as const } : {}),
+			});
 			const priorModels = new Map(prior?.models.map((row) => [row.modelSpecId, row]));
 			const revised = new Set(
 				updated.models
@@ -223,14 +230,27 @@ export function ModelReleaseProgressDialog({
 						.map((model) => [model.modelSpecId, old[model.modelSpecId]]),
 				),
 			);
+			setConfirmedRecreates((old) =>
+				Object.fromEntries(
+					updated.models
+						.filter(
+							(model) =>
+								!revised.has(model.modelSpecId) &&
+								model.recreateTarget &&
+								old[model.modelSpecId] === model.recreateTarget.baseline,
+						)
+						.map((model) => [model.modelSpecId, old[model.modelSpecId]]),
+				),
+			);
+			const checkedIds = updated.models.map((row) => row.modelSpecId);
 			const previous = new Map(
-				reviewTables(prior, ids)
+				reviewTables(prior, checkedIds)
 					.flat()
 					.map((row) => [row.modelSpecId, row.review!.baseline]),
 			);
 			setChoices((old) => {
 				const next = { ...old };
-				for (const row of reviewTables(updated, ids).flat()) {
+				for (const row of reviewTables(updated, checkedIds).flat()) {
 					if (
 						previous.has(row.modelSpecId) &&
 						(revised.has(row.modelSpecId) || previous.get(row.modelSpecId) !== row.review!.baseline) &&
@@ -262,24 +282,34 @@ export function ModelReleaseProgressDialog({
 				return;
 			}
 			const reuseTargets = [];
+			const recreateTargets = [];
 			for (const model of snapshot.models) {
-				const target = model.reuseTarget;
-				if (!target || skipped.has(model.modelSpecId)) continue;
-				if (confirmedTables[model.modelSpecId] !== target.baseline) {
-					setFailure(
-						"请先确认是否复用 " +
-							[target.databaseName, target.schemaName, target.tableName].join(".") +
-							" 并保留数据。",
-					);
-					return;
+				if (skipped.has(model.modelSpecId)) continue;
+				const reuse = model.reuseTarget;
+				const recreate = model.recreateTarget;
+				if (!reuse && !recreate) continue;
+				if (reuse && confirmedTables[model.modelSpecId] === reuse.baseline) {
+					reuseTargets.push({ modelSpecId: model.modelSpecId, baseline: reuse.baseline });
+					continue;
 				}
-				reuseTargets.push({ modelSpecId: model.modelSpecId, baseline: target.baseline });
+				if (recreate && confirmedRecreates[model.modelSpecId] === recreate.baseline) {
+					recreateTargets.push({ modelSpecId: model.modelSpecId, baseline: recreate.baseline });
+					continue;
+				}
+				const target = reuse || recreate!;
+				const fullName = [target.databaseName, target.schemaName, target.tableName].join(".");
+				setFailure(
+					reuse
+						? "请先确认是否复用 " + fullName + " 并保留数据（或勾选按新模型重建）。"
+						: "请先确认按新模型重建目标表 " + fullName + "（将清空旧派生数据）。",
+				);
+				return;
 			}
+			const activeIds = snapshot.models
+				.map((model) => model.modelSpecId)
+				.filter((id) => !skipped.has(id));
 			const decisions: OdsSelection[] = [];
-			for (const group of reviewTables(
-				snapshot,
-				ids.filter((id) => !skipped.has(id)),
-			)) {
+			for (const group of reviewTables(snapshot, activeIds)) {
 				const chosen = group.some((row) =>
 					["CREATE", "ADOPT", "MIGRATE", "REPLACE"].includes(selectedChoice(row) || ""),
 				);
@@ -308,6 +338,7 @@ export function ModelReleaseProgressDialog({
 			const result = await startReleaseProgressBuild(planId, intent.current, {
 				environment,
 				modelSpecIds: ids,
+				...(includeMissingUpstreams ? { strategy: "WITH_MISSING_UPSTREAMS" as const } : {}),
 				expectedVersions: snapshot.models.map(({ modelSpecId, revision, implementationRevision }) => ({
 					modelSpecId,
 					revision,
@@ -316,6 +347,7 @@ export function ModelReleaseProgressDialog({
 				...(skipped.size ? { skippedModelIds: [...skipped] } : {}),
 				...(decisions.length ? { odsSelections: decisions } : {}),
 				...(reuseTargets.length ? { reuseTargets } : {}),
+				...(recreateTargets.length ? { recreateTargets } : {}),
 			});
 			setProgress(result.progress);
 			accepted = true;
@@ -427,6 +459,20 @@ export function ModelReleaseProgressDialog({
 								}}
 							/>
 						</label>
+						<label className="dmx-build-skip-row">
+							<input
+								type="checkbox"
+								disabled={busy || !canMaintain}
+								checked={includeMissingUpstreams}
+								onChange={(event) => {
+									const next = event.target.checked;
+									intent.current = null;
+									setIncludeMissingUpstreams(next);
+									setCheck(null);
+								}}
+							/>
+							<span>一并构建未就绪的上游模型</span>
+						</label>
 					</div>
 					{loading && !progress ? <RequestState kind="loading" title="正在读取构建进度" description="" /> : null}
 					{failure ? (
@@ -475,32 +521,150 @@ export function ModelReleaseProgressDialog({
 							</div>
 						</fieldset>
 					)}
-					{check?.models.map((model) => {
-						const target = model.reuseTarget;
-						if (!target || skipped.has(model.modelSpecId)) return null;
-						return (
-							<label key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
-								<input
-									type="checkbox"
-									disabled={!canMaintain || busy}
-									checked={confirmedTables[model.modelSpecId] === target.baseline}
-									onChange={(event) => {
-										intent.current = null;
-										const baseline = event.target.checked ? target.baseline : "";
-										setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
-									}}
-								/>
-								<span>
-									<strong>{model.modelName}</strong> · 确认复用{" "}
-									<code>{[target.databaseName, target.schemaName, target.tableName].join(".")}</code>{" "}
-									并保留现有数据（对象 {target.objectId}）
-								</span>
-							</label>
+					{(() => {
+						const actionable = (check?.models || []).filter(
+							(model) => !skipped.has(model.modelSpecId) && (model.reuseTarget || model.recreateTarget),
 						);
-					})}
+						if (!actionable.length) return null;
+						const hasRecreate = actionable.some((model) => model.recreateTarget);
+						return (
+							<>
+								{actionable.length > 1 ? (
+									<div className="dmx-dialog-actions dmx-build-reuse-card">
+										<span>共有 {actionable.length} 张已有派生表需要确认处理方式：</span>
+										<Button
+											disabled={!canMaintain || busy}
+											onClick={() => {
+												intent.current = null;
+												const nextReuse: Record<string, string> = {};
+												const nextRecreate: Record<string, string> = {};
+												for (const model of actionable) {
+													if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
+													else if (model.recreateTarget)
+														nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
+												}
+												setConfirmedTables(nextReuse);
+												setConfirmedRecreates(nextRecreate);
+											}}
+										>
+											一键全部确认（匹配表复用 / 变更表重建）
+										</Button>
+										{hasRecreate ? (
+											<Button
+												disabled={!canMaintain || busy}
+												onClick={() => {
+													intent.current = null;
+													const nextReuse: Record<string, string> = {};
+													const nextRecreate: Record<string, string> = {};
+													for (const model of actionable) {
+														if (model.recreateTarget)
+															nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
+														else if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
+													}
+													setConfirmedTables(nextReuse);
+													setConfirmedRecreates(nextRecreate);
+												}}
+											>
+												一键全部按新模型重建
+											</Button>
+										) : null}
+									</div>
+								) : null}
+								{actionable.map((model) => {
+									const reuse = model.reuseTarget;
+									const recreate = model.recreateTarget;
+									const target = reuse || recreate!;
+									const fullName = [target.databaseName, target.schemaName, target.tableName].join(".");
+									const reuseChecked = Boolean(reuse && confirmedTables[model.modelSpecId] === reuse.baseline);
+									const recreateChecked = Boolean(
+										recreate && confirmedRecreates[model.modelSpecId] === recreate.baseline,
+									);
+									if (reuse && !recreate) {
+										return (
+											<label key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
+												<input
+													type="checkbox"
+													disabled={!canMaintain || busy}
+													checked={reuseChecked}
+													onChange={(event) => {
+														intent.current = null;
+														const baseline = event.target.checked ? reuse.baseline : "";
+														setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
+													}}
+												/>
+												<span>
+													<strong>{model.modelName}</strong> · 确认复用 <code>{fullName}</code> 并保留现有数据（对象{" "}
+													{reuse.objectId}）
+												</span>
+											</label>
+										);
+									}
+									if (!reuse && recreate) {
+										return (
+											<label key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
+												<input
+													type="checkbox"
+													disabled={!canMaintain || busy}
+													checked={recreateChecked}
+													onChange={(event) => {
+														intent.current = null;
+														const baseline = event.target.checked ? recreate.baseline : "";
+														setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: baseline }));
+													}}
+												/>
+												<span>
+													<strong>{model.modelName}</strong> · 确认按新模型重建 <code>{fullName}</code>{" "}
+													为空表（清空旧派生数据，对象 {recreate.objectId}）
+												</span>
+											</label>
+										);
+									}
+									return (
+										<div key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
+											<label>
+												<input
+													type="checkbox"
+													disabled={!canMaintain || busy}
+													checked={reuseChecked}
+													onChange={(event) => {
+														intent.current = null;
+														const baseline = event.target.checked ? reuse!.baseline : "";
+														setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
+														if (event.target.checked) {
+															setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: "" }));
+														}
+													}}
+												/>{" "}
+												<span>
+													<strong>{model.modelName}</strong> · 确认复用 <code>{fullName}</code> 并保留现有数据（对象{" "}
+													{reuse!.objectId}）
+												</span>
+											</label>
+											<label>
+												<input
+													type="checkbox"
+													disabled={!canMaintain || busy}
+													checked={recreateChecked}
+													onChange={(event) => {
+														intent.current = null;
+														const baseline = event.target.checked ? recreate!.baseline : "";
+														setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: baseline }));
+														if (event.target.checked) {
+															setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: "" }));
+														}
+													}}
+												/>{" "}
+												<span>改按新模型重建为空表（清空旧派生数据）</span>
+											</label>
+										</div>
+									);
+								})}
+							</>
+						);
+					})()}
 					{reviewTables(
 						check,
-						ids.filter((id) => !skipped.has(id)),
+						(check?.models || []).map((model) => model.modelSpecId).filter((id) => !skipped.has(id)),
 					).map((group) => {
 						const first = group[0];
 						const review = first.review!;

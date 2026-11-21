@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteModelSpec, previewModelDeletion } from "@/api/modelSpecApi";
+import { batchDeleteModelSpecs, deleteModelSpec, previewModelDeletion } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { type CatalogActionOptions, useCatalogActions } from "./useCatalogActions";
 
 vi.mock("react", () => ({ useCallback: (callback: unknown) => callback }));
-vi.mock("@/api/modelSpecApi", () => ({ previewModelDeletion: vi.fn(), deleteModelSpec: vi.fn() }));
+vi.mock("@/api/modelSpecApi", () => ({
+	previewModelDeletion: vi.fn(),
+	deleteModelSpec: vi.fn(),
+	batchDeleteModelSpecs: vi.fn(),
+}));
 vi.mock("@/api/dimensionDefinitionApi", () => ({}));
 vi.mock("./services/modelWorkbenchService", () => ({}));
 vi.mock("./services/planningProjectionService", () => ({
@@ -129,8 +133,9 @@ describe("removing a model with delivery history", () => {
 		const downstream = { ...model, id: "downstream", name: "下游模型", revision: 2, checksum: "c-down" } as ModelSpecView;
 		const running = { ...model, id: "running", name: "运行中模型", revision: 4, checksum: "c-run" } as ModelSpecView;
 
-		it("previews the whole selection once and asks for one confirmation with its totals", async () => {
+		it("previews the whole selection once and atomically batch-deletes all selected models", async () => {
 			vi.mocked(previewModelDeletion).mockResolvedValue({ modelCount: 2, taskCount: 3, runCount: 9 });
+			vi.mocked(batchDeleteModelSpecs).mockResolvedValue({ modelCount: 2, taskCount: 3, runCount: 9 });
 			await useCatalogActions(options).removeModels([upstream, downstream]);
 			expect(previewModelDeletion).toHaveBeenCalledOnce();
 			expect(previewModelDeletion).toHaveBeenCalledWith([upstream.id, downstream.id]);
@@ -140,40 +145,26 @@ describe("removing a model with delivery history", () => {
 			expect(confirm.mock.calls[0][0]).toContain("9 条加工运行记录");
 			expect(confirm.mock.calls[0][0]).not.toContain("重复计算");
 			expect(confirm.mock.calls[0][0]).toContain("数仓物理表和数据保留");
-			expect(deleteModelSpec).toHaveBeenCalledTimes(2);
+			expect(batchDeleteModelSpecs).toHaveBeenCalledOnce();
+			expect(batchDeleteModelSpecs).toHaveBeenCalledWith([
+				{ id: upstream.id, revision: upstream.revision, checksum: upstream.checksum },
+				{ id: downstream.id, revision: downstream.revision, checksum: downstream.checksum },
+			]);
+			expect(deleteModelSpec).not.toHaveBeenCalled();
 			expect(options.show).toHaveBeenCalledWith("已删除 2 个模型");
 			expect(options.reload).toHaveBeenCalledOnce();
 			expect(options.setFailure).toHaveBeenLastCalledWith(null);
 		});
 
-		it("deletes a selected upstream model after its selected downstream model is gone", async () => {
-			let downstreamDeleted = false;
-			vi.mocked(deleteModelSpec).mockImplementation(async (token) => {
-				if (token.id === upstream.id && !downstreamDeleted) throw failure("MODEL_SPEC_DELETE_REFERENCED");
-				if (token.id === downstream.id) downstreamDeleted = true;
-				return undefined as never;
-			});
-			await useCatalogActions(options).removeModels([upstream, downstream]);
-			expect(vi.mocked(deleteModelSpec).mock.calls.map(([token]) => token.id)).toEqual([
-				upstream.id,
-				downstream.id,
-				upstream.id,
-			]);
-			expect(options.show).toHaveBeenCalledWith("已删除 2 个模型");
-			expect(options.setFailure).toHaveBeenLastCalledWith(null);
-		});
-
-		it("reports the models that stay and does not retry other failures", async () => {
-			vi.mocked(deleteModelSpec).mockImplementation(async (token) => {
-				if (token.id === running.id) throw failure("MODEL_SPEC_DELETE_RUNNING");
-				return undefined as never;
-			});
+		it("surfaces atomic batch-delete failure without partial deletion", async () => {
+			vi.mocked(batchDeleteModelSpecs).mockRejectedValue(failure("MODEL_SPEC_DELETE_RUNNING"));
 			await useCatalogActions(options).removeModels([downstream, running]);
-			expect(deleteModelSpec).toHaveBeenCalledTimes(2);
-			expect(options.show).toHaveBeenCalledWith("模型已删除：下游模型");
+			expect(batchDeleteModelSpecs).toHaveBeenCalledOnce();
+			expect(options.show).not.toHaveBeenCalled();
 			expect(options.setFailure).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					message: expect.stringContaining("1 个模型未删除，仍保留勾选：「运行中模型」相关任务正在运行或等待派发"),
+					code: "MODEL_SPEC_DELETE_RUNNING",
+					message: expect.stringContaining("相关任务正在运行或等待派发"),
 				}),
 			);
 		});

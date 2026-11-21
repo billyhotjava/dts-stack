@@ -161,7 +161,7 @@ public class ModelImplementationDependencyReadAdapter implements ModelImplementa
         List<UUID> requested = requestedModelSpecIds == null
             ? List.of()
             : requestedModelSpecIds.stream().filter(Objects::nonNull).distinct().sorted().toList();
-        if (tenantId == null || tenantId.isBlank() || planId == null || requested.isEmpty() || requested.size() > 64) {
+        if (tenantId == null || tenantId.isBlank() || planId == null || requested.isEmpty() || requested.size() > 100) {
             throw stale("Materialization plan roots are incomplete or exceed the supported size", requested.size());
         }
         String placeholders = String.join(", ", java.util.Collections.nCopies(requested.size(), "?"));
@@ -309,7 +309,7 @@ public class ModelImplementationDependencyReadAdapter implements ModelImplementa
             }));
         List<UUID> ordered = sourceIds.stream().sorted().toList();
         if (ordered.isEmpty()) return List.of();
-        if (ordered.size() > 128) throw stale("The ModelSpec declares too many physical sources", ordered.size());
+        if (ordered.size() > 256) throw stale("The ModelSpec declares too many physical sources", ordered.size());
 
         String placeholders = String.join(", ", java.util.Collections.nCopies(ordered.size(), "?"));
         String sql = """

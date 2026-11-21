@@ -57,6 +57,8 @@ public class ModelStructureBuildService {
         /** The table exists with the model's columns and keeps its data. */
         KEEP,
         VERIFY_EXISTING,
+        /** The existing derived table is explicitly confirmed for drop-and-recreate as an empty structure. */
+        RECREATE,
         SKIPPED,
     }
 
@@ -65,10 +67,15 @@ public class ModelStructureBuildService {
 
     public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
         List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets,
-        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds) {
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds, List<ReuseSelection> recreateTargets) {
+        public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
+                List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets,
+                List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds) {
+            this(environment, modelSpecIds, reason, strategy, waitFor, odsSelections, reuseTargets, expectedVersions, skippedModelIds, List.of());
+        }
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
                 List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets) {
-            this(environment, modelSpecIds, reason, strategy, waitFor, odsSelections, reuseTargets, List.of(), List.of());
+            this(environment, modelSpecIds, reason, strategy, waitFor, odsSelections, reuseTargets, List.of(), List.of(), List.of());
         }
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
                 List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections) {
@@ -119,9 +126,14 @@ public class ModelStructureBuildService {
     }
 
     public record ReuseSelection(UUID modelSpecId, String baseline) {}
-    public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason, ReviewedDownstreamTable reuseTarget) {
+    public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason,
+        ReviewedDownstreamTable reuseTarget, ReviewedDownstreamTable recreateTarget) {
+        public TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason,
+                ReviewedDownstreamTable reuseTarget) {
+            this(modelSpecId, modelName, targetTable, action, reason, reuseTarget, null);
+        }
         public TargetView(UUID modelSpecId,String modelName,String targetTable,TargetAction action,String reason) {
-            this(modelSpecId,modelName,targetTable,action,reason,null);
+            this(modelSpecId,modelName,targetTable,action,reason,null,null);
         }
         public static final String COLUMNS_CHANGED = "COLUMNS_CHANGED";
         public static final String NOT_RECORDED = "NOT_RECORDED";
@@ -235,7 +247,7 @@ public class ModelStructureBuildService {
         var resolution = dependencies.resolvePlan(tenantId, planId, selectedIds);
         List<ResolvedModel> models = new ArrayList<>();
         var plan = access.previewMaterializationPlan(tenantId, actorId, planId,
-            new ModelMaterializationPlanContract.PreviewCommand(planId, command.environment(), selectedIds, command.strategy()));
+            new ModelMaterializationPlanContract.PreviewCommand(planId, command.environment(), selectedIds, command.strategy(), true));
         Set<UUID> structureIds = new java.util.TreeSet<>(requested);
         if (command.strategy() == Strategy.WITH_MISSING_UPSTREAMS) {
             plan.orderedEntries().stream().filter(entry -> entry.action() == ModelMaterializationPlanContract.Action.BUILD)
@@ -322,7 +334,7 @@ public class ModelStructureBuildService {
                 .filter(blocker -> !selected.contains(blocker.modelSpecId()) || !reviewedBlocker(blocker.code()))
                 .toList();
         if (!problems.isEmpty()) throw new ModelReleaseCandidateException("MODEL_MATERIALIZATION_PLAN_BLOCKED",
-            problems.stream().map(ModelMaterializationPlanContract.Blocker::message).collect(Collectors.joining("；")),
+            problems.stream().map(ModelCheckService::message).collect(Collectors.joining("；")),
             Kind.UNPROCESSABLE, Map.of("blockerCodes", problems.stream().map(ModelMaterializationPlanContract.Blocker::code).toList()));
         for (var item : ods.values()) {
             if (!skipped.containsKey(item.modelSpecId()) && !item.blockers().isEmpty()) {
@@ -343,14 +355,31 @@ public class ModelStructureBuildService {
             if (choice == null || choice.baseline() == null || confirmed.putIfAbsent(choice.modelSpecId(),choice.baseline()) != null)
                 throw invalid("旧表复用选择无效或重复");
         }
+        var confirmedRecreate = new LinkedHashMap<UUID, String>();
+        for (var choice : command.recreateTargets() == null ? List.<ReuseSelection>of() : command.recreateTargets()) {
+            if (choice != null && skipped.containsKey(choice.modelSpecId())) continue;
+            if (choice == null || choice.baseline() == null || confirmedRecreate.putIfAbsent(choice.modelSpecId(), choice.baseline()) != null)
+                throw invalid("旧表重建选择无效或重复");
+            if (confirmed.containsKey(choice.modelSpecId()))
+                throw invalid("同一目标表不能同时选择复用和重建");
+        }
         targets.replaceAll(target -> {
             String baseline = confirmed.remove(target.modelSpecId());
-            if (baseline == null) return target;
-            if (target.reuseTarget() == null || !baseline.equals(target.reuseTarget().baseline()))
-                throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",target.targetTable() + " 已变化，请重新核对旧表",Kind.CONFLICT);
-            return new TargetView(target.modelSpecId(),target.modelName(),target.targetTable(),TargetAction.VERIFY_EXISTING,null,target.reuseTarget());
+            if (baseline != null) {
+                if (target.reuseTarget() == null || !baseline.equals(target.reuseTarget().baseline()))
+                    throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",target.targetTable() + " 已变化，请重新核对旧表",Kind.CONFLICT);
+                return new TargetView(target.modelSpecId(),target.modelName(),target.targetTable(),TargetAction.VERIFY_EXISTING,null,target.reuseTarget());
+            }
+            String recreateBaseline = confirmedRecreate.remove(target.modelSpecId());
+            if (recreateBaseline != null) {
+                if (target.recreateTarget() == null || !recreateBaseline.equals(target.recreateTarget().baseline()))
+                    throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE", target.targetTable() + " 已变化，请重新核对旧表", Kind.CONFLICT);
+                return new TargetView(target.modelSpecId(), target.modelName(), target.targetTable(), TargetAction.RECREATE, null, null,
+                    target.recreateTarget().asRecreate());
+            }
+            return target;
         });
-        if (!confirmed.isEmpty()) throw invalid("已确认的旧表不在本次可构建范围内");
+        if (!confirmed.isEmpty() || !confirmedRecreate.isEmpty()) throw invalid("已确认的旧表不在本次可构建范围内");
         List<TargetView> unsafe = targets.stream().filter(target -> target.action() == TargetAction.REBUILD).toList();
         if (!unsafe.isEmpty()) {
             throw new ModelReleaseCandidateException("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW",
@@ -396,6 +425,8 @@ public class ModelStructureBuildService {
         for (var target : targets) {
             if (target.action() == TargetAction.VERIFY_EXISTING)
                 downstreamTables.confirm(tenantId,draft.candidate().id(),target.modelSpecId(),target.reuseTarget());
+            else if (target.action() == TargetAction.RECREATE)
+                downstreamTables.confirm(tenantId, draft.candidate().id(), target.modelSpecId(), target.recreateTarget().asRecreate());
         }
         List<OdsPreparationService.Preparation> approvals = ods.values().stream()
             .filter(item -> build.contains(item.modelSpecId())).toList();
@@ -468,8 +499,11 @@ public class ModelStructureBuildService {
                             : ModelFieldPhysicalTypeContract.postgresTypesMatch(field.dataType(), actualType);
                     });
                 var identity = recorded.get(id);
-                boolean canConfirmExisting = identity == null && "TABLE".equals(kind) && model.model().layer() != null
+                boolean derivedLayer = model.model().layer() != null
                         && Set.of(ModelSpecContract.Layer.DWD,ModelSpecContract.Layer.DWS,ModelSpecContract.Layer.ADS).contains(model.model().layer());
+                boolean canConfirmExisting = identity == null && "TABLE".equals(kind) && derivedLayer;
+                boolean canRecreateExisting = "TABLE".equals(kind) && "TABLE".equals(observation.structure().kind()) && derivedLayer
+                        && observation.dataSourceId() != null && observation.columnSignature() != null;
                 if (matches && canConfirmExisting) {
                     var physicalNames = observation.structure().columns().stream().map(OdsSchemaDiff.Column::name).collect(Collectors.toSet());
                     matches = physicalNames.equals(declared);
@@ -481,8 +515,19 @@ public class ModelStructureBuildService {
                                 && actual.primaryKey() == (field.role() == ModelSpecContract.FieldRole.KEY);
                     });
                 }
+                var recreate = canRecreateExisting
+                        ? new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(), observation.schema(), table,
+                                observation.structure().objectId(), observation.columnSignature(), observation.fingerprint() + "."
+                                + model.model().checksum() + "." + model.implementation().implementationChecksum(),
+                                ReviewedDownstreamTable.MODE_RECREATE)
+                        : null;
                 if (!matches) {
-                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED));
+                    if ("v".equals(kind) && "v".equals(observation.structure().kind())) {
+                        // A view holds no data: replacing a view whose columns changed keeps everything safe.
+                        targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE));
+                        continue;
+                    }
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED, null, recreate));
                     continue;
                 }
                 if (identity == null || !identity.matches(observation)) {
@@ -495,7 +540,7 @@ public class ModelStructureBuildService {
                             ? new ReviewedDownstreamTable(observation.dataSourceId(),observation.database(),observation.schema(),table,
                                     observation.structure().objectId(),observation.columnSignature(),observation.fingerprint() + "." +
                                     model.model().checksum() + "." + model.implementation().implementationChecksum()) : null;
-                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED,reuse));
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED, reuse, recreate));
                     continue;
                 }
                 boolean implementationChanged = identity.implementationChecksum() != null

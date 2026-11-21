@@ -238,7 +238,7 @@ public class ModelReleaseCandidateResource {
             key,
             new com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildCommand(
                 body.environment(), body.modelSpecIds(), body.reason(), body.strategy(), null, body.odsSelections(), body.reuseTargets(),
-                body.expectedVersions(), body.skippedModelIds()
+                body.expectedVersions(), body.skippedModelIds(), body.recreateTargets()
             )
         )));
     }
@@ -249,7 +249,8 @@ public class ModelReleaseCandidateResource {
         String reason,
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy,
         List<Selection> odsSelections, List<ReuseSelection> reuseTargets,
-        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds,
+        List<ReuseSelection> recreateTargets
     ) {}
 
     @GetMapping("/build-waits")
@@ -331,7 +332,7 @@ public class ModelReleaseCandidateResource {
         var result = progress.build(tenant, actor, planId, key,
             new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildCommand(
                 body.environment(), body.modelSpecIds(), body.strategy(), body.odsSelections(), body.reuseTargets(),
-                body.expectedVersions(), body.skippedModelIds()));
+                body.expectedVersions(), body.skippedModelIds(), body.recreateTargets()));
         // Read after the build committed, so the page shows the new state right away.
         var view = progress.progress(tenant, actor, planId, body.environment(), body.modelSpecIds());
         return ResponseEntity.ok(ApiResponses.ok(new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildResult(
@@ -343,7 +344,8 @@ public class ModelReleaseCandidateResource {
         List<UUID> modelSpecIds,
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy,
         List<Selection> odsSelections, List<ReuseSelection> reuseTargets,
-        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds,
+        List<ReuseSelection> recreateTargets
     ) {}
 
     @PutMapping("/{candidateId}/scope")

@@ -32,11 +32,30 @@ public class ModelMaterializationPlanRelationReadAdapter implements ModelMateria
         String adapter,
         List<Snapshot> snapshots
     ) {
+        return findLatest(tenantId, planId, environment, executionTargetKey, adapter, snapshots, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, RelationObservation> findLatest(
+        String tenantId,
+        UUID planId,
+        String environment,
+        String executionTargetKey,
+        String adapter,
+        List<Snapshot> snapshots,
+        boolean includeStructureReady
+    ) {
         List<UUID> modelIds = snapshots == null
             ? List.of()
             : snapshots.stream().map(Snapshot::modelSpecId).distinct().sorted().toList();
         if (modelIds.isEmpty()) return Map.of();
         String placeholders = String.join(", ", java.util.Collections.nCopies(modelIds.size(), "?"));
+        String statuses = includeStructureReady
+            ? "'STRUCTURE_READY', 'BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING', "
+                + "'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED', 'QUALITY_FAILED', 'REJECTED'"
+            : "'BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING', "
+                + "'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED', 'QUALITY_FAILED', 'REJECTED'";
         String sql = """
             with ranked as (
                 select o.model_spec_id, o.model_revision, o.model_checksum,
@@ -66,8 +85,7 @@ public class ModelMaterializationPlanRelationReadAdapter implements ModelMateria
                  where o.tenant_id = ? and (c.plan_id = ? or c.status = 'PUBLISHED') and c.environment = ?
                    and c.execution_target_key = ? and lower(o.adapter) = lower(?)
                    and o.model_spec_id in (%s)
-                   and c.status in ('BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING',
-                                    'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED', 'QUALITY_FAILED', 'REJECTED')
+                   and c.status in (%s)
                    and not exists(select 1 from modeling_ods_generation_fence f
                     where f.tenant_id=o.tenant_id and f.model_spec_id=o.model_spec_id
                      and f.execution_target_key=c.execution_target_key
@@ -75,7 +93,7 @@ public class ModelMaterializationPlanRelationReadAdapter implements ModelMateria
                    and d.status = 'COMPLETED' and p.status = 'BUILT'
             )
             select * from ranked where observation_rank = 1 order by model_spec_id
-            """.formatted(placeholders);
+            """.formatted(placeholders, statuses);
         List<Object> arguments = new ArrayList<>();
         arguments.add(tenantId);
         arguments.add(planId);

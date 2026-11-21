@@ -932,9 +932,14 @@ public class DbtScopedProjectService {
         if (identity != null && identity.reviewedTable() != null) {
             if (!Set.of("dts_structure_table","").contains(materialization))
                 throw new ScopedProjectException("MODEL_TABLE_REUSE_INVALID","本次确认仅适用于物理表");
-            materialization = "dts_structure_reuse";
             String value = CONFIG_JSON.writeValueAsString(identity.reviewedTable());
-            reuse = "dts_reuse_existing=True, dts_reviewed_table=fromjson(" + CONFIG_JSON.writeValueAsString(value) + "), ";
+            if (identity.reviewedTable().recreate()) {
+                materialization = "dts_structure_recreate";
+                reuse = "dts_reviewed_table=fromjson(" + CONFIG_JSON.writeValueAsString(value) + "), ";
+            } else {
+                materialization = "dts_structure_reuse";
+                reuse = "dts_reuse_existing=True, dts_reviewed_table=fromjson(" + CONFIG_JSON.writeValueAsString(value) + "), ";
+            }
         }
         return "{{ config(" + reuse + (materialization.isEmpty() ? "" : "materialized='" + materialization + "', ") +
             "dts_build_purpose='STRUCTURE_BUILD') }}\n";

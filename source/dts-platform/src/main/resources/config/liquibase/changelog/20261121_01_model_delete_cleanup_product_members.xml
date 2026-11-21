@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261121-01-model-delete-cleanup-product-members" author="antigravity" dbms="postgresql">
+  <comment>Update modeling_delete_models to also clean dangling SEMANTIC_MODEL and BI_DATASET rows in catalog_data_product_member.</comment>
+  <sqlFile path="config/liquibase/sql/20261121_model_delete_v2.sql" splitStatements="false" relativeToChangelogFile="false"/>
+  <rollback><sqlFile path="config/liquibase/sql/20261117_model_delete.sql" splitStatements="false" relativeToChangelogFile="false"/></rollback>
+ </changeSet>
+</databaseChangeLog>

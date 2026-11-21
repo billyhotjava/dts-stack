@@ -2045,6 +2045,49 @@ public class ModelMaterializationBuildRepository
                 candidate.executionTargetKey(),
                 candidate.environment()
             );
+            if (!Boolean.TRUE.equals(published) && candidate.origin() == CandidateOrigin.STRUCTURE_BUILD) {
+                published = jdbcTemplate.queryForObject(
+                    """
+                    select exists (
+                        select 1
+                          from modeling_physical_relation_observation o
+                          join modeling_model_release_candidate c
+                            on c.tenant_id = o.tenant_id and c.id = o.release_candidate_id
+                          join modeling_materialization_dispatch d
+                            on d.tenant_id = o.tenant_id and d.id = o.pipeline_run_group_id
+                           and d.candidate_id = c.id
+                          join modeling_pipeline_run p
+                            on p.id = o.pipeline_run_id and p.pipeline_run_group_id = d.id
+                           and p.run_purpose = 'RELEASE_BUILD'
+                         where o.tenant_id = ?
+                           and o.model_spec_id = ?
+                           and o.model_revision = ?
+                           and o.model_checksum = ?
+                           and o.implementation_revision = ?
+                           and o.implementation_checksum = ?
+                           and o.verified = true
+                           and o.relation_exists = true
+                           and (c.plan_id = ? or c.status = 'PUBLISHED')
+                           and upper(c.environment) = upper(?)
+                           and c.execution_target_key = ?
+                           and c.status in ('STRUCTURE_READY', 'BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED',
+                                            'REVIEW_PENDING', 'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED')
+                           and d.status = 'COMPLETED'
+                           and p.status = 'BUILT'
+                    )
+                    """,
+                    Boolean.class,
+                    candidate.tenantId(),
+                    upstreamId,
+                    revision,
+                    checksum,
+                    implementationRevision,
+                    implementationChecksum,
+                    candidate.planId(),
+                    candidate.environment(),
+                    candidate.executionTargetKey()
+                );
+            }
             if (!Boolean.TRUE.equals(published)) {
                 throw failure(
                     "MODEL_UPSTREAM_NOT_PUBLISHED",

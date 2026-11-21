@@ -417,6 +417,23 @@ export function ModelWorkbenchCatalogList({
 					samePlanAsSelection(model),
 			),
 		);
+	const filteredSelectableModels = useMemo(() => {
+		const candidates = filteredLocalRows
+			.map((row) => row.model)
+			.filter((model): model is ModelSpecView =>
+				Boolean(
+					model &&
+						canMaintain &&
+						objectAccess[model.id]?.canEdit &&
+						model.compatibilityMode === "CANONICAL" &&
+						samePlanAsSelection(model),
+				),
+			);
+		const targetPlanKey = selectedPlanKey ?? (candidates[0]?.planId || "");
+		return candidates.filter((model) => (model.planId || "") === targetPlanKey).slice(0, 100);
+	}, [canMaintain, filteredLocalRows, objectAccess, samePlanAsSelection, selectedPlanKey]);
+	const allFilteredSelected =
+		filteredSelectableModels.length > 0 && filteredSelectableModels.every((model) => selectedIds.has(model.id));
 	const allPageModelsSelected =
 		pageSelectableModels.length > 0 && pageSelectableModels.every((model) => selectedIds.has(model.id));
 
@@ -671,6 +688,14 @@ export function ModelWorkbenchCatalogList({
 					</select>
 				</fieldset>
 				<div className="dmx-model-list-toolbar__actions">
+					{filteredSelectableModels.length > pageSelectableModels.length && !allFilteredSelected ? (
+						<Button
+							disabled={busy || !detailsReady}
+							onClick={() => setSelectedIds(new Set(filteredSelectableModels.map((model) => model.id)))}
+						>
+							全选当前筛选（{filteredSelectableModels.length}）
+						</Button>
+					) : null}
 					{selectedModels.length ? (
 						<>
 							<span className="dmx-model-list-selected">已选 {selectedModels.length} 项</span>

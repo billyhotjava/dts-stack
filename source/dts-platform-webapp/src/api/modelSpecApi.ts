@@ -508,6 +508,18 @@ export const deleteModelSpec = (expected: ModelSpecCasToken) =>
 		_skipErrorToast: true,
 	} as any);
 
+export const batchDeleteModelSpecs = (items: ModelSpecCasToken[]) =>
+	api.post<ModelDeletionPreview>({
+		url: `${MODEL_SPEC_RESOURCE}/batch-delete`,
+		data: {
+			items: items.map((item) => ({
+				modelSpecId: item.id,
+				etag: toModelSpecEtag(item),
+			})),
+		},
+		_skipErrorToast: true,
+	} as any);
+
 export type ModelDeletionPreview = { modelCount: number; taskCount: number; runCount: number };
 /** One preview for the whole selection: references between the selected models do not block it. */
 export const previewModelDeletion = (ids: string[]) =>
@@ -1338,7 +1350,14 @@ export const rematerializeReleaseCandidate = (
 		_skipErrorToast: true,
 	} as any);
 
-export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP" | "SKIPPED" | "VERIFY_EXISTING";
+export type StructureBuildTargetAction =
+	| "PREPARE_ODS"
+	| "CREATE"
+	| "REBUILD"
+	| "KEEP"
+	| "SKIPPED"
+	| "VERIFY_EXISTING"
+	| "RECREATE";
 
 export type StructureBuildResult = {
 	/** null when every selected table already exists with the model's columns. */
@@ -1376,6 +1395,13 @@ export type ModelCheckResult = {
 		targetTable: string | null;
 		targetAction: StructureBuildTargetAction | null;
 		reuseTarget?: {
+			databaseName: string;
+			schemaName: string;
+			tableName: string;
+			objectId: number;
+			baseline: string;
+		} | null;
+		recreateTarget?: {
 			databaseName: string;
 			schemaName: string;
 			tableName: string;
@@ -1438,6 +1464,7 @@ export type ReviewedStructureBuild = {
 	strategy?: MaterializationPlanStrategy;
 	odsSelections?: import("./odsPreparationApi").OdsSelection[];
 	reuseTargets?: {modelSpecId: string; baseline: string}[];
+	recreateTargets?: {modelSpecId: string; baseline: string}[];
 };
 
 /** Creates the selected tables without upstream data (dbt run --empty); it is not a release. */

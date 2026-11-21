@@ -12,9 +12,15 @@
   {% set expected = dts_schema_physical_type(expected_type) %}
   {% set actual = dts_schema_physical_type(actual_type) %}
   {% if expected == actual %}{{ return(true) }}{% endif %}
+  {% if ods_landing != true %}
+    {% set expected_is_string = expected in ['text', 'varchar'] or expected.startswith('varchar(') %}
+    {% set actual_is_string = actual in ['text', 'varchar'] or actual.startswith('varchar(') %}
+    {% if expected_is_string and actual_is_string %}{{ return(true) }}{% endif %}
+    {{ return(false) }}
+  {% endif %}
   {% set technical_strings = ['_dts_source_system', '_dts_source_table', '_dts_batch_id',
       '_dts_execution_id', '_dts_task_id', '_dts_source_file', '_dts_source_sheet', '_dts_file_hash'] %}
-  {% if ods_landing != true or name not in technical_strings %}{{ return(false) }}{% endif %}
+  {% if name not in technical_strings %}{{ return(false) }}{% endif %}
   {% set required = modules.re.fullmatch('varchar[(]([1-9][0-9]*)[)]', expected) %}
   {% if required is none %}{{ return(false) }}{% endif %}
   {% if actual in ['text', 'varchar'] %}{{ return(true) }}{% endif %}

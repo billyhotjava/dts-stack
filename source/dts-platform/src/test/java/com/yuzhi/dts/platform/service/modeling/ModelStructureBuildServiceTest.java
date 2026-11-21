@@ -531,6 +531,46 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void anExistingViewWhoseColumnsChangedIsReplacedDirectly() {
+        recorded(Map.of());
+        var model = model(DWS, "ads_progress", "ads_progress", List.of("id", "new_col"));
+        when(model.implementation().materialization()).thenReturn("view");
+        var existing = table("ads_progress", true, "id");
+        when(existing.structure().kind()).thenReturn("v");
+        when(schemas.inspect(List.of("ads_progress"))).thenReturn(Map.of("ads_progress", existing));
+
+        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of());
+
+        assertThat(targets).singleElement().satisfies(target -> {
+            assertThat(target.action()).isEqualTo(TargetAction.CREATE);
+            assertThat(target.reason()).isNull();
+        });
+    }
+
+    @Test
+    void aDerivedTableWhoseColumnsChangedExposesRecreateTargetForExplicitConfirmation() {
+        recorded(Map.of());
+        var dwdModel = model(DWD, "biz_dwd_budget", "biz_dwd_budget", List.of("id", "amount"));
+        when(dwdModel.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+        when(dwdModel.model().checksum()).thenReturn("m".repeat(64));
+        when(dwdModel.implementation().implementationChecksum()).thenReturn("i".repeat(64));
+        var raw = table("biz_dwd_budget", true, "id");
+        var existing = new OdsTargetSchemaInspector.Observation(
+            "db", "public", "biz_dwd_budget", "f", Instant.EPOCH, raw.structure(), DATA_SOURCE, "f", 0L, 0L, "c".repeat(64));
+        when(schemas.inspect(List.of("biz_dwd_budget"))).thenReturn(Map.of("biz_dwd_budget", existing));
+
+        var targets = service.inspectTargets(TENANT, "dev", List.of(dwdModel), Map.of());
+
+        assertThat(targets).singleElement().satisfies(target -> {
+            assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
+            assertThat(target.reason()).isEqualTo(ModelStructureBuildService.TargetView.COLUMNS_CHANGED);
+            assertThat(target.reuseTarget()).isNull();
+            assertThat(target.recreateTarget()).isNotNull();
+            assertThat(target.recreateTarget().recreate()).isTrue();
+        });
+    }
+
+    @Test
     void verifiesExistingOwnedTableAndReplacesOwnedViewWhenImplementationChecksumChanged() {
         var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();

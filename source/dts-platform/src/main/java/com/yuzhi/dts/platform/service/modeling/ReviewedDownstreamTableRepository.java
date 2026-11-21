@@ -14,22 +14,23 @@ public class ReviewedDownstreamTableRepository {
     public void confirm(String tenant, UUID candidate, UUID model, ReviewedDownstreamTable table) {
         int count = jdbc.update("""
                 update modeling_model_release_candidate_entry set reviewed_table=jsonb_build_object(
-                    'source',?::text,'database',?::text,'schema',?::text,'table',?::text,'oid',?::bigint,'columns',?::text,'baseline',?::text)
+                    'source',?::text,'database',?::text,'schema',?::text,'table',?::text,'oid',?::bigint,'columns',?::text,'baseline',?::text,'mode',?::text)
                  where tenant_id=? and candidate_id=? and model_spec_id=? and reviewed_table is null
                 """,table.dataSourceId(),table.databaseName(),table.schemaName(),table.tableName(),table.objectId(),
-                table.columnSignature(),table.baseline(),tenant,candidate,model);
+                table.columnSignature(),table.baseline(),table.mode(),tenant,candidate,model);
         if (count != 1) throw new IllegalStateException("MODEL_TABLE_REUSE_ENTRY_CHANGED");
     }
 
     public Map<UUID,ReviewedDownstreamTable> confirmed(String tenant, UUID candidate) {
         return jdbc.query("""
                 select model_spec_id,reviewed_table->>'source',reviewed_table->>'database',reviewed_table->>'schema',
-                       reviewed_table->>'table',(reviewed_table->>'oid')::bigint,reviewed_table->>'columns',reviewed_table->>'baseline'
+                       reviewed_table->>'table',(reviewed_table->>'oid')::bigint,reviewed_table->>'columns',reviewed_table->>'baseline',
+                       coalesce(reviewed_table->>'mode','REUSE')
                   from modeling_model_release_candidate_entry where tenant_id=? and candidate_id=? and reviewed_table is not null
                 """, rows -> {
             var result = new java.util.HashMap<UUID,ReviewedDownstreamTable>();
             while (rows.next()) result.put(rows.getObject(1,UUID.class),new ReviewedDownstreamTable(UUID.fromString(rows.getString(2)),
-                    rows.getString(3),rows.getString(4),rows.getString(5),rows.getLong(6),rows.getString(7),rows.getString(8)));
+                    rows.getString(3),rows.getString(4),rows.getString(5),rows.getLong(6),rows.getString(7),rows.getString(8),rows.getString(9)));
             return Map.copyOf(result);
         }, tenant,candidate);
     }

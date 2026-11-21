@@ -969,6 +969,16 @@ public class ModelSpecRepository {
         return true;
     }
 
+    /** Atomically deletes a set of models in one transaction; internal references between them do not block deletion. */
+    public void deleteAll(String tenantId, List<UUID> modelSpecIds) {
+        jdbcTemplate.queryForObject(
+            "select modeling_delete_models(?,?::uuid[],true)::text",
+            String.class,
+            tenantId,
+            (Object) modelSpecIds.stream().map(UUID::toString).toArray(String[]::new)
+        );
+    }
+
     public boolean hasCompiledArtifact(String tenantId, UUID modelSpecId, int revision, String artifactType) {
         return hasCompiledArtifact(tenantId, modelSpecId, revision, null, artifactType);
     }

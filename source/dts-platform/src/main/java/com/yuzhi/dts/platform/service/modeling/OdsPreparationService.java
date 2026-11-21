@@ -337,8 +337,9 @@ public class OdsPreparationService {
                 if (managed && (!users.isEmpty() || crossDepartment) && ownedPlan.action()!=OdsSchemaDiff.Action.REUSE)
                     blockers.add("ODS_TABLE_SELECTION_REQUIRED");
                 if (users.isEmpty() && ownership == null && !crossDepartment && duplicates.get(name) == 1) {
-                    if (!writers.isEmpty() && options.contains(TableDecision.OBSERVE)) defaultChoice=TableDecision.OBSERVE;
-                    if (writers.isEmpty() && options.contains(TableDecision.ADOPT)) defaultChoice=TableDecision.ADOPT;
+                    if (options.contains(TableDecision.ADOPT) && !sourceManaged) defaultChoice=TableDecision.ADOPT;
+                    else if (!writers.isEmpty() && options.contains(TableDecision.OBSERVE)) defaultChoice=TableDecision.OBSERVE;
+                    else if (options.contains(TableDecision.ADOPT)) defaultChoice=TableDecision.ADOPT;
                 }
                 String maintainer = ownership != null ? "MODEL_DEPLOYED" : sourceManaged ? "SOURCE_MANAGED" : "NONE";
                 String baseline = hash(target.targetDataSourceId() + "|" + target.database() + "|" + target.schema() + "|"

@@ -67,8 +67,23 @@ public class ModelCheckService {
         TargetAction targetAction,
         List<Issue> issues,
         ReviewedDownstreamTable reuseTarget,
-        List<UUID> upstreamModelIds
-    ) {}
+        List<UUID> upstreamModelIds,
+        ReviewedDownstreamTable recreateTarget
+    ) {
+        public ModelCheck(
+            UUID modelSpecId,
+            String modelName,
+            int revision,
+            int implementationRevision,
+            String targetTable,
+            TargetAction targetAction,
+            List<Issue> issues,
+            ReviewedDownstreamTable reuseTarget,
+            List<UUID> upstreamModelIds
+        ) {
+            this(modelSpecId, modelName, revision, implementationRevision, targetTable, targetAction, issues, reuseTarget, upstreamModelIds, null);
+        }
+    }
 
     /**
      * {@code canBuild}: no problem stops a build (waiting for data does not). {@code checksum} changes whenever the
@@ -157,7 +172,7 @@ public class ModelCheckService {
         }
 
         Preview plan = candidates.previewMaterializationPlan(tenantId, actorId, planId,
-            new PreviewCommand(planId, environment, requested, strategy));
+            new PreviewCommand(planId, environment, requested, strategy, true));
         List<ResolvedModel> targetModels = new ArrayList<>(models);
         if (strategy == Strategy.WITH_MISSING_UPSTREAMS) {
             Set<UUID> inspected = new LinkedHashSet<>(requested);
@@ -203,6 +218,9 @@ public class ModelCheckService {
             Issue issue = target.reuseTarget() != null
                 ? new Issue(IssueCategory.TARGET, "TARGET_REUSE_CONFIRMATION_REQUIRED",
                         "表 " + target.targetTable() + " 与模型字段匹配，确认后可复用现有表并保留数据", true)
+                : target.recreateTarget() != null
+                ? new Issue(IssueCategory.TARGET, "TARGET_RECREATE_CONFIRMATION_REQUIRED",
+                        "表 " + target.targetTable() + " 的结构与模型不一致或未记录构建，确认后将按新模型重建为空表", true)
                 : TargetView.NOT_RECORDED.equals(target.reason())
                 ? new Issue(IssueCategory.TARGET, "TARGET_NOT_RECORDED",
                     "表 " + target.targetTable() + " 已存在，但未找到对应构建记录。已保留现有表及数据，请先核对目标表归属后再构建", true)
@@ -243,7 +261,8 @@ public class ModelCheckService {
                 List.copyOf(list), target != null && target.action() == TargetAction.REBUILD ? target.reuseTarget() : null,
                 node == null || node.dependencySnapshot() == null ? List.of() : node.dependencySnapshot().modelInputs()
                     .stream().map(ModelImplementationDependencySnapshotResolver.ModelInput::modelSpecId)
-                    .filter(issues::containsKey).distinct().toList()
+                    .filter(issues::containsKey).distinct().toList(),
+                target != null && target.action() == TargetAction.REBUILD ? target.recreateTarget() : null
             ));
         }
         checks.sort(Comparator.comparing(ModelCheck::modelName, Comparator.nullsLast(String::compareTo)));
@@ -307,7 +326,7 @@ public class ModelCheckService {
         return "ODS_UPSTREAM_DATA_NOT_READY".equals(code);
     }
 
-    private static String message(Blocker blocker) {
+    static String message(Blocker blocker) {
         return MESSAGES.getOrDefault(blocker.code(), blocker.message());
     }
 

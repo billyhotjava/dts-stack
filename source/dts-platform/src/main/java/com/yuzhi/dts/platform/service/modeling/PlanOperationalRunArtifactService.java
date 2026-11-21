@@ -697,6 +697,10 @@ public class PlanOperationalRunArtifactService {
                 !inspector.dataTypeMatches(
                     expected,
                     column.dataType()
+                ) &&
+                !ModelFieldPhysicalTypeContract.sqlDefinedTypeMatches(
+                    expected,
+                    column.dataType()
                 )
             ) {
                 return "MODEL_PHYSICAL_RELATION_COLUMN_TYPE_MISMATCH";
@@ -718,7 +722,7 @@ public class PlanOperationalRunArtifactService {
             case "view", "dts_structure_view" -> ExpectedRelationType.VIEW;
             case "materialized_view" ->
                 ExpectedRelationType.MATERIALIZED_VIEW;
-            case "table", "incremental", "dts_schema_only", "dts_structure_table", "dts_data_run" ->
+            case "table", "incremental", "dts_schema_only", "dts_structure_table", "dts_structure_reuse", "dts_structure_recreate", "dts_data_run" ->
                 ExpectedRelationType.TABLE;
             default -> throw failure(
                 "MODEL_DBT_MANIFEST_LOCATOR_INVALID",

@@ -4,7 +4,7 @@ import {
 	deleteDimensionDefinition,
 	retireDimensionDefinition,
 } from "@/api/dimensionDefinitionApi";
-import { deleteModelSpec, previewModelDeletion } from "@/api/modelSpecApi";
+import { batchDeleteModelSpecs, deleteModelSpec, previewModelDeletion } from "@/api/modelSpecApi";
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { dataModelingPath } from "../navigation";
@@ -95,26 +95,19 @@ export function useCatalogActions(options: CatalogActionOptions) {
 			try {
 				const preview = await previewModelDeletion(models.map((model) => model.id));
 				if (!window.confirm(deletionConfirmText(models, preview.taskCount, preview.runCount))) return;
-				let pending = models;
-				while (pending.length) {
-					const referenced: typeof failed = [];
-					let progressed = false;
-					for (const model of pending) {
-						try {
-							await deleteModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
-							deleted.push(model);
-							progressed = true;
-						} catch (error) {
-							const failure = normalizeModelingRequestFailure(error, "模型删除失败。");
-							(failure.code === "MODEL_SPEC_DELETE_REFERENCED" ? referenced : failed).push({ model, failure });
-						}
+				if (models.length === 1) {
+					const model = models[0];
+					try {
+						await deleteModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
+						deleted.push(model);
+					} catch (error) {
+						failed.push({ model, failure: normalizeModelingRequestFailure(error, "模型删除失败。") });
 					}
-					// A model referenced only by other selected models becomes deletable once they are gone.
-					if (!progressed || !referenced.length) {
-						failed.push(...referenced);
-						break;
-					}
-					pending = referenced.map((item) => item.model);
+				} else {
+					await batchDeleteModelSpecs(
+						models.map((model) => ({ id: model.id, revision: model.revision, checksum: model.checksum })),
+					);
+					deleted.push(...models);
 				}
 			} catch (error) {
 				const failure = normalizeModelingRequestFailure(error, "模型删除失败。");

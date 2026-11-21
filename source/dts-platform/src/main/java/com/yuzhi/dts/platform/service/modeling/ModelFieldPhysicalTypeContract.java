@@ -106,8 +106,10 @@ final class ModelFieldPhysicalTypeContract {
             return true;
         }
         try {
-            return "numeric".equals(canonicalPostgresType(declared)) &&
-                canonicalPostgresType(actual).startsWith("numeric(");
+            String canonicalDeclared = canonicalPostgresType(declared);
+            String canonicalActual = canonicalPostgresType(actual);
+            return ("numeric".equals(canonicalDeclared) && canonicalActual.startsWith("numeric("))
+                || (canonicalDeclared.startsWith("numeric(") && "numeric".equals(canonicalActual));
         } catch (IllegalArgumentException unsupported) {
             return false;
         }

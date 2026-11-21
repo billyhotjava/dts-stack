@@ -16,6 +16,18 @@ public interface ModelMaterializationPlanRelationPort {
         List<Snapshot> snapshots
     );
 
+    default Map<UUID, RelationObservation> findLatest(
+        String tenantId,
+        UUID planId,
+        String environment,
+        String executionTargetKey,
+        String adapter,
+        List<Snapshot> snapshots,
+        boolean includeStructureReady
+    ) {
+        return findLatest(tenantId, planId, environment, executionTargetKey, adapter, snapshots);
+    }
+
     record RelationObservation(
         UUID modelSpecId,
         int modelRevision,

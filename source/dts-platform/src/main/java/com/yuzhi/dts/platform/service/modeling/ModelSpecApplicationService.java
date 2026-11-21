@@ -1351,6 +1351,61 @@ public class ModelSpecApplicationService {
             "taskCount",preview.taskCount(),"runCount",preview.runCount(),"revision",current.revision(),"physicalTablesRetained",true));
     }
 
+    /** Atomically deletes multiple models in one transaction so internal dependencies between them do not block deletion. */
+    @Transactional
+    public ModelDeletionService.Preview deleteBatch(
+        String serverTenantId,
+        String actorId,
+        List<ExpectedVersion> expectedItems
+    ) {
+        requireServerContext(serverTenantId, actorId);
+        requireCanonicalWriteEnabled();
+        if (expectedItems == null || expectedItems.isEmpty() || expectedItems.size() > 100) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_DELETE_SCOPE_INVALID",
+                "单次批量删除支持 1 到 100 个模型",
+                ModelSpecException.Kind.BAD_REQUEST
+            );
+        }
+        Map<UUID, ExpectedVersion> byId = new LinkedHashMap<>();
+        for (ExpectedVersion item : expectedItems) {
+            if (item == null || item.modelSpecId() == null) {
+                throw new ModelSpecException("MODEL_SPEC_DELETE_SCOPE_INVALID", "删除列表包含无效模型", ModelSpecException.Kind.BAD_REQUEST);
+            }
+            if (byId.putIfAbsent(item.modelSpecId(), item) != null) {
+                throw new ModelSpecException("MODEL_SPEC_DELETE_SCOPE_INVALID", "删除列表包含重复模型", ModelSpecException.Kind.BAD_REQUEST);
+            }
+        }
+        List<UUID> ids = List.copyOf(byId.keySet());
+        List<ModelSpecView> initial = new ArrayList<>();
+        Set<UUID> planIds = new java.util.TreeSet<>();
+        for (UUID id : ids) {
+            StoredModelSpec stored = repository.findCurrent(serverTenantId, id).orElseThrow(() -> notFound(id));
+            ModelSpecView view = compatibilityReader.read(stored);
+            initial.add(view);
+            planIds.add(view.planId());
+        }
+        for (UUID planId : planIds) {
+            repository.lockPlan(serverTenantId, planId).orElseThrow(() -> notFound(ids.get(0)));
+        }
+        planWriteAccess.requireRetirement(serverTenantId, ids, actorId);
+        List<ModelSpecView> currentViews = new ArrayList<>();
+        for (UUID id : ids) {
+            ModelSpecView latest = compatibilityReader.read(repository.findCurrent(serverTenantId, id).orElseThrow(() -> notFound(id)));
+            requireExpected(latest, byId.get(id));
+            currentViews.add(latest);
+        }
+        ModelDeletionService.Preview preview = deletion.previewAll(serverTenantId, ids);
+        repository.deleteAll(serverTenantId, ids);
+        for (ModelSpecView current : currentViews) {
+            auditService.auditActionStrict("MODELING_MODEL_SPEC_DELETE", AuditStage.SUCCESS, current.id().toString(), Map.of(
+                "actor", actorId, "tenantId", serverTenantId, "planId", current.planId(), "name", current.name(),
+                "taskCount", preview.taskCount(), "runCount", preview.runCount(), "revision", current.revision(),
+                "physicalTablesRetained", true, "batchCount", currentViews.size()));
+        }
+        return preview;
+    }
+
     /** Import reset uses the same deletion, including tasks and implementation ownership. */
     @Transactional
     public ModelSpecView retireForImportReset(String tenant, String actor, UUID id, ExpectedVersion expected, UUID resetId) {

@@ -381,3 +381,55 @@ it("keeps build status as 构建完成 while displaying historical data confirma
 	expect(host.textContent).toContain("原表已复用 · 历史数据待确认");
 	expect(host.textContent).toContain("核对历史数据");
 });
+
+it("submits recreateTargets when user confirms rebuilding a schema-changed derived table", async () => {
+	api.check.mockResolvedValueOnce({
+		models: [
+			{
+				...checkedModel,
+				recreateTarget: {
+					databaseName: "warehouse",
+					schemaName: "public",
+					tableName: "biz_dwd_budget",
+					objectId: 91,
+					baseline: "recreate-91",
+				},
+			},
+		],
+		general: [],
+		counts: {},
+		canBuild: false,
+		plan: { odsPreparation: [] },
+	});
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	expect(host.textContent).toContain("warehouse.public.biz_dwd_budget");
+	const confirmation = host.querySelector('label.dmx-dialog-actions input[type="checkbox"]') as HTMLInputElement;
+	expect(confirmation.checked).toBe(false);
+	await act(async () => confirmation.click());
+	await clickBuild();
+	expect(api.build.mock.calls[0][2].recreateTargets).toEqual([{ modelSpecId: model.id, baseline: "recreate-91" }]);
+});
+
+it("passes WITH_MISSING_UPSTREAMS strategy to check and build when checked", async () => {
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	const upstreamToggle = [...host.querySelectorAll("label")].find((label) =>
+		label.textContent?.includes("一并构建未就绪的上游模型"),
+	)?.querySelector("input") as HTMLInputElement;
+	expect(upstreamToggle).toBeDefined();
+	await act(async () => upstreamToggle.click());
+	await clickBuild();
+	expect(api.check).toHaveBeenCalledWith("plan-1", {
+		environment: "dev",
+		modelSpecIds: [model.id],
+		strategy: "WITH_MISSING_UPSTREAMS",
+	});
+	await clickBuild();
+	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
+		environment: "dev",
+		modelSpecIds: [model.id],
+		strategy: "WITH_MISSING_UPSTREAMS",
+		expectedVersions: [version],
+	});
+});

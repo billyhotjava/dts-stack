@@ -362,6 +362,32 @@ public class ModelSpecResource {
             request == null ? null : request.modelSpecIds())));
     }
 
+    public record BatchDeleteItem(UUID modelSpecId, String etag) {}
+
+    public record BatchDeleteRequest(List<BatchDeleteItem> items) {}
+
+    @PostMapping("/batch-delete")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelDeletionService.Preview>> batchDelete(
+        @RequestBody(required = false) BatchDeleteRequest request
+    ) {
+        if (request == null || request.items() == null || request.items().isEmpty()) {
+            throw new ModelSpecException("MODEL_SPEC_DELETE_SCOPE_INVALID", "请选择要删除的模型", ModelSpecException.Kind.BAD_REQUEST);
+        }
+        List<ExpectedVersion> expected = new java.util.ArrayList<>();
+        for (BatchDeleteItem item : request.items()) {
+            if (item == null || item.modelSpecId() == null) {
+                throw new ModelSpecException("MODEL_SPEC_DELETE_SCOPE_INVALID", "删除列表包含无效模型", ModelSpecException.Kind.BAD_REQUEST);
+            }
+            ExpectedVersion parsed = parseExpected(item.etag());
+            if (!item.modelSpecId().equals(parsed.modelSpecId())) {
+                throw new ModelSpecException("MODEL_SPEC_IF_MATCH_INVALID", "If-Match identifies a different ModelSpec", ModelSpecException.Kind.BAD_REQUEST);
+            }
+            expected.add(parsed);
+        }
+        return ResponseEntity.ok(ApiResponses.ok(service.deleteBatch(serverTenantId, actorId(), expected)));
+    }
+
     @ExceptionHandler(ModelSpecException.class)
     public ResponseEntity<ApiResponse<Object>> handleModelSpecError(ModelSpecException exception) {
         HttpStatus status = switch (exception.kind()) {

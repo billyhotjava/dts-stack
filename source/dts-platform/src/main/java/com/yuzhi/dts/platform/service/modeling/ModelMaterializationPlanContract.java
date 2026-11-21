@@ -35,8 +35,18 @@ public final class ModelMaterializationPlanContract {
         UUID planId,
         String environment,
         List<UUID> requestedModelSpecIds,
-        Strategy strategy
+        Strategy strategy,
+        boolean includeStructureReady
     ) {
+        public PreviewCommand(
+            UUID planId,
+            String environment,
+            List<UUID> requestedModelSpecIds,
+            Strategy strategy
+        ) {
+            this(planId, environment, requestedModelSpecIds, strategy, false);
+        }
+
         public PreviewCommand {
             if (planId == null) throw new IllegalArgumentException("planId is required");
             if (environment == null || environment.isBlank() || environment.trim().length() > 64) {

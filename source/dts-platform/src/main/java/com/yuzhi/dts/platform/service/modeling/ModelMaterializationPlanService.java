@@ -103,14 +103,24 @@ public class ModelMaterializationPlanService {
             .map(ResolvedModel::dependencySnapshot)
             .sorted(java.util.Comparator.comparing(Snapshot::modelSpecId))
             .toList();
-        Map<UUID, RelationObservation> observations = relations.findLatest(
-            tenantId,
-            command.planId(),
-            command.environment(),
-            executionTargetKey,
-            adapter,
-            snapshots
-        );
+        Map<UUID, RelationObservation> observations = command.includeStructureReady()
+            ? relations.findLatest(
+                tenantId,
+                command.planId(),
+                command.environment(),
+                executionTargetKey,
+                adapter,
+                snapshots,
+                true
+            )
+            : relations.findLatest(
+                tenantId,
+                command.planId(),
+                command.environment(),
+                executionTargetKey,
+                adapter,
+                snapshots
+            );
         Set<UUID> requested = Set.copyOf(command.requestedModelSpecIds());
         Set<UUID> included = requiredNodes(resolution, requested, observations, executionTargetKey, adapter);
         Map<UUID, Set<DependencyRole>> roles = dependencyRoles(resolution, requested, included);
@@ -196,7 +206,14 @@ public class ModelMaterializationPlanService {
                 ods = odsPreparation.preview(tenantId, command.environment(), resolution.models().values().stream()
                     .sorted(java.util.Comparator.comparing(node -> node.model().id())).toList());
                 for (var item : ods) {
-                    if (included.contains(item.modelSpecId())) for (String code : item.blockers()) {
+                    if (!included.contains(item.modelSpecId())) continue;
+                    ResolvedModel odsNode = resolution.models().get(item.modelSpecId());
+                    boolean verifiedUpstreamOds = command.includeStructureReady()
+                        && !requested.contains(item.modelSpecId())
+                        && odsNode != null
+                        && reusable(odsNode.dependencySnapshot(), observations.get(item.modelSpecId()), executionTargetKey, adapter);
+                    for (String code : item.blockers()) {
+                        if (verifiedUpstreamOds && ModelStructureBuildService.reviewedBlocker(code)) continue;
                         blockers.add(new Blocker(code, item.modelSpecId(), "ODS 目标表 " + item.targetRelation() + " 需要处理：" + OdsBlockerText.text(code) + "（" + code + "）", Map.of("target",item.targetRelation())));
                     }
                 }

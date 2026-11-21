@@ -1186,7 +1186,7 @@ public class ModelMaterializationRunArtifactService {
                     .trim()
                     .toLowerCase(Locale.ROOT)
         ) {
-            case "table", "incremental", "dts_schema_only", "dts_structure_table", "dts_structure_reuse" ->
+            case "table", "incremental", "dts_schema_only", "dts_structure_table", "dts_structure_reuse", "dts_structure_recreate" ->
                 ExpectedRelationType.TABLE;
             case "view", "dts_structure_view" -> ExpectedRelationType.VIEW;
             case "materialized_view" ->

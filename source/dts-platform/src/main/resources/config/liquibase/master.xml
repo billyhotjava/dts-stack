@@ -324,4 +324,5 @@
     <include file="config/liquibase/changelog/20261118_04_reviewed_downstream_table.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261119_01_product_sharing.sql"/>
     <include file="config/liquibase/changelog/20261119_02_structure_build_schedule_follow.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261121_01_model_delete_cleanup_product_members.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
