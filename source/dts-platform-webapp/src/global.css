@@ -675,6 +675,12 @@
 	max-width: 320px;
 }
 
+/* 展开行承载详情内容（如 JSON），不按单行截断，也不限制宽度。 */
+.dts-compact-table .ant-table-tbody > tr.ant-table-expanded-row > td {
+	white-space: normal;
+	max-width: none;
+}
+
 .dts-compact-table .ant-table-tbody > tr > td .ant-tag,
 .dts-compact-table .ant-table-tbody > tr > td .ant-badge {
 	white-space: nowrap;
@@ -691,29 +697,6 @@
 
 .connector-registry-table .ant-table-tbody > tr > td {
 	vertical-align: middle;
-}
-
-.connector-registry-capability-tags {
-	display: inline-flex;
-	max-width: 100%;
-	white-space: nowrap;
-	overflow: hidden;
-	flex-wrap: nowrap;
-}
-
-.connector-registry-capability-tags .ant-tag {
-	flex: 0 0 auto;
-}
-
-.connector-registry-actions {
-	display: inline-flex;
-	max-width: 100%;
-	white-space: nowrap;
-	flex-wrap: nowrap;
-}
-
-.connector-registry-actions .ant-btn {
-	flex: 0 0 auto;
 }
 
 .catalog-assets-table .ant-table-tbody > tr > td {

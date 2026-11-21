@@ -3,33 +3,27 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const PAGE_SOURCE = readFileSync(new URL("./ConnectorRegistryPage.tsx", import.meta.url), "utf8");
-const GLOBAL_CSS = readFileSync(new URL("../../global.css", import.meta.url), "utf8");
 const CONNECTOR_SERVICE_SOURCE = readFileSync(
 	new URL("../../api/services/connectorsService.ts", import.meta.url),
 	"utf8",
 );
 
-test("connector registry table keeps capability tags readable in fixed table layout", () => {
-	assert.match(PAGE_SOURCE, /function CapabilityTags/);
-	assert.match(PAGE_SOURCE, /CAPABILITY_COLUMN_WIDTH\s*=\s*160/);
-	assert.match(PAGE_SOURCE, /CONNECTOR_TABLE_SCROLL_X\s*=\s*1280/);
-	assert.match(PAGE_SOURCE, /compact\s*\?\s*keys\.slice\(0,\s*2\)/);
-	assert.match(PAGE_SOURCE, /title:\s*"能力"[\s\S]*width:\s*CAPABILITY_COLUMN_WIDTH/);
-	assert.match(PAGE_SOURCE, /connector-registry-capability-tags max-w-full min-w-0/);
+test("connector registry lists the ELT incremental modes instead of a truncated capability list", () => {
+	assert.doesNotMatch(PAGE_SOURCE, /title:\s*"能力"/);
+	assert.match(PAGE_SOURCE, /<span>增量同步<\/span>[\s\S]*width:\s*INCREMENTAL_COLUMN_WIDTH/);
+	assert.match(PAGE_SOURCE, /key: "timestampIncremental"[\s\S]*key: "primaryKeyIncremental"[\s\S]*key: "cdc"/);
+	assert.match(PAGE_SOURCE, /仅全量/);
+	assert.match(PAGE_SOURCE, /<CapabilityMatrix connector=\{selected\} \/>/);
+	assert.match(PAGE_SOURCE, /CONNECTOR_TABLE_SCROLL_X\s*=\s*1215/);
 	assert.match(PAGE_SOURCE, /scroll=\{\{\s*x:\s*CONNECTOR_TABLE_SCROLL_X\s*\}\}/);
 });
 
 test("connector registry action column stays stable for Chrome95 table rendering", () => {
 	assert.match(PAGE_SOURCE, /CONNECTOR_ACTION_COLUMN_WIDTH\s*=\s*220/);
-	assert.match(PAGE_SOURCE, /title:\s*"操作"[\s\S]*width:\s*CONNECTOR_ACTION_COLUMN_WIDTH[\s\S]*fixed:\s*"right"/);
-	assert.match(PAGE_SOURCE, /className="connector-registry-actions"/);
+	// actionColumn 统一提供「操作」标题和右侧固定，这里只约束宽度。
+	assert.match(PAGE_SOURCE, /actionColumn<InfraConnector>\([\s\S]*\{ width: CONNECTOR_ACTION_COLUMN_WIDTH \}/);
 	assert.match(PAGE_SOURCE, /className="connector-registry-table"/);
 	assert.match(PAGE_SOURCE, /tableLayout="fixed"/);
-	assert.match(
-		GLOBAL_CSS,
-		/\.connector-registry-capability-tags\s*\{[\s\S]*white-space:\s*nowrap;[\s\S]*overflow:\s*hidden;/,
-	);
-	assert.match(GLOBAL_CSS, /\.connector-registry-actions\s*\{[\s\S]*white-space:\s*nowrap;[\s\S]*flex-wrap:\s*nowrap;/);
 });
 
 test("connector registry separates connector definition from configuration requirements", () => {
@@ -40,8 +34,12 @@ test("connector registry separates connector definition from configuration requi
 		/const openConnectorDrawer = useCallback\(\(connector: InfraConnector,\s*mode: ConnectorDrawerMode\) => \{/,
 	);
 	assert.match(PAGE_SOURCE, /onClick=\{\(\) => openConnectorDrawer\(record,\s*"detail"\)\}/);
-	assert.match(PAGE_SOURCE, /onClick=\{\(\) => openConnectorDrawer\(record,\s*"config"\)\}/);
-	assert.match(PAGE_SOURCE, /drawerMode === "config"/);
+	assert.match(PAGE_SOURCE, /onClick: \(\) => openConnectorDrawer\(record,\s*"config"\)/);
+	// 详情看定义与能力矩阵，配置要求只看字段、默认值和部署兼容性。
+	assert.match(
+		PAGE_SOURCE,
+		/drawerMode === "detail" \?[\s\S]*?能力矩阵[\s\S]*?\) : \([\s\S]*?配置要求[\s\S]*?部署兼容性/,
+	);
 	assert.match(PAGE_SOURCE, />\s*配置要求\s*</);
 	assert.doesNotMatch(PAGE_SOURCE, /"template"|查看模板|配置模板/);
 	assert.match(PAGE_SOURCE, /footer=\{/);
@@ -73,9 +71,8 @@ test("connector registry labels catalog availability without implying a successf
 	assert.match(PAGE_SOURCE, /title:\s*"目录状态"/);
 	assert.match(PAGE_SOURCE, /label="目录状态"/);
 	assert.match(PAGE_SOURCE, /CONNECTOR_STATUS_LABELS\[value\]\s*\|\|\s*value\s*\|\|\s*"-"/);
-	assert.match(
-		PAGE_SOURCE,
-		/render:\s*\(value: string\) => \(\s*<Text type=\{value === "ACTIVE" \? "success" : "secondary"\}>/,
-	);
+	assert.match(PAGE_SOURCE, /<Text type=\{value === "ACTIVE" \? "success" : "secondary"\}>/);
+	// 预留连接器只登记能力，不能写成“可选用”。
+	assert.match(PAGE_SOURCE, /isReservedConnector\(record\) \?[\s\S]*?预留/);
 	assert.doesNotMatch(PAGE_SOURCE, /title:\s*"状态"[\s\S]*dataIndex:\s*"status"/);
 });

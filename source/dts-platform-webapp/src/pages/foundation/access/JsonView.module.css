@@ -1,0 +1,110 @@
+.panel {
+	--json-bg: #f8fafc;
+	--json-border: #e2e8f0;
+	--json-gutter: #94a3b8;
+	--json-key: #2563eb;
+	--json-string: #16a34a;
+	--json-number: #ea580c;
+	--json-boolean: #9333ea;
+	--json-null: #64748b;
+	--json-punct: #475569;
+
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--json-border);
+	border-radius: 10px;
+	background: var(--json-bg);
+}
+
+[data-theme-mode="dark"] .panel {
+	--json-bg: #0f172a;
+	--json-border: #1e293b;
+	--json-gutter: #475569;
+	--json-key: #7dd3fc;
+	--json-string: #86efac;
+	--json-number: #fdba74;
+	--json-boolean: #d8b4fe;
+	--json-null: #94a3b8;
+	--json-punct: #cbd5e1;
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 8px 4px 12px;
+	border-bottom: 1px solid var(--json-border);
+}
+
+.title {
+	color: var(--json-punct);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.meta {
+	color: var(--json-gutter);
+	font-size: 12px;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.code {
+	margin: 0;
+	padding: 10px 0;
+	overflow: auto;
+	white-space: pre;
+	font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+	font-size: 12px;
+	line-height: 1.65;
+}
+
+.collapsed {
+	max-height: 320px;
+}
+
+.line {
+	display: flex;
+}
+
+.lineNo {
+	flex: none;
+	width: 40px;
+	padding-right: 12px;
+	color: var(--json-gutter);
+	text-align: right;
+	user-select: none;
+}
+
+.lineText {
+	padding-right: 16px;
+	color: var(--json-punct);
+}
+
+.key {
+	color: var(--json-key);
+}
+
+.string {
+	color: var(--json-string);
+}
+
+.number {
+	color: var(--json-number);
+}
+
+.boolean {
+	color: var(--json-boolean);
+	font-weight: 600;
+}
+
+.null {
+	color: var(--json-null);
+	font-style: italic;
+}
+
+.punct {
+	color: var(--json-punct);
+}

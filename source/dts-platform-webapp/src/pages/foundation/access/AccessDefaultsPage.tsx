@@ -1,6 +1,6 @@
 import { Alert, Button, Descriptions, Empty, Spin, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
 	type ApiAuthProviderDescriptorDTO,
 	type ApiConnectorContractDTO,
@@ -11,7 +11,9 @@ import {
 } from "@/api/ingestion";
 import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
+import { formatTimestamp } from "@/utils/format";
 import styles from "./AccessDefaultsPage.module.css";
+import { JsonView } from "./JsonView";
 
 const { Text } = Typography;
 const HIDDEN_VALUE = "[已隐藏]";
@@ -163,10 +165,17 @@ const ReadinessTag = ({
 	blockedText?: string;
 }) => <Tag color={ready ? "success" : "error"}>{ready ? readyText : blockedText}</Tag>;
 
-const ConfigurationPreview = ({ value }: { value?: Record<string, unknown> }) => {
-	if (!value || Object.keys(value).length === 0) return <Text type="secondary">未声明</Text>;
-	return <pre className={styles.codePreview}>{JSON.stringify(value, null, 2)}</pre>;
-};
+const constraintCount = (value?: Record<string, unknown>) => (value ? Object.keys(value).length : 0);
+
+const SummaryTile = ({ label, value, status }: { label: string; value: string; status: ReactNode }) => (
+	<div className={styles.tile}>
+		<div className={styles.tileLabel}>{label}</div>
+		<div className={styles.tileValue} title={value}>
+			{value}
+		</div>
+		<div>{status}</div>
+	</div>
+);
 
 const capabilityColumns: ColumnsType<IngestionConnectorCapabilityDTO> = [
 	{
@@ -204,7 +213,10 @@ const capabilityColumns: ColumnsType<IngestionConnectorCapabilityDTO> = [
 		title: "约束",
 		dataIndex: "constraints",
 		key: "constraints",
-		render: (value?: Record<string, unknown>) => <ConfigurationPreview value={value} />,
+		width: 120,
+		// 约束 JSON 放在展开行里查看，单元格只显示条数。
+		render: (value?: Record<string, unknown>) =>
+			constraintCount(value) ? `${constraintCount(value)} 项` : <Text type="secondary">未声明</Text>,
 	},
 ];
 
@@ -258,6 +270,8 @@ export default function AccessDefaultsPage() {
 		};
 	}, [load]);
 
+	const enabledCount =
+		snapshot?.capabilities.filter((capability) => isExplicitlyEnabled(capability.enabled)).length ?? 0;
 	const destinationReady = Boolean(
 		snapshot?.destination.available && snapshot.destination.writerTypeReady && snapshot.destination.writerConfigReady,
 	);
@@ -288,20 +302,52 @@ export default function AccessDefaultsPage() {
 				</div>
 			) : (
 				<>
+					<div className={styles.summary}>
+						<SummaryTile
+							label="默认策略"
+							value={`${snapshot.policy.policyKey} · v${snapshot.policy.version}`}
+							status={
+								<Tag color={snapshot.policy.status === "ACTIVE" ? "success" : "warning"}>
+									{snapshot.policy.status === "ACTIVE" ? "生效中" : snapshot.policy.status || "未记录"}
+								</Tag>
+							}
+						/>
+						<SummaryTile
+							label="默认数据湖"
+							value={snapshot.destination.destinationName || "未配置"}
+							status={<ReadinessTag ready={destinationReady} readyText="可运行" blockedText="需配置" />}
+						/>
+						<SummaryTile
+							label="连接器能力"
+							value={`${snapshot.capabilities.length} 个连接器`}
+							status={<Tag color={enabledCount ? "success" : "default"}>{enabledCount} 个可用</Tag>}
+						/>
+						<SummaryTile
+							label="API 接入契约"
+							value={snapshot.apiContract?.contractVersion ? `版本 ${snapshot.apiContract.contractVersion}` : "—"}
+							status={<ReadinessTag ready={Boolean(snapshot.apiContract)} readyText="已接通" blockedText="未接通" />}
+						/>
+					</div>
+
 					<section className={styles.section}>
 						<div className={styles.sectionHeader}>
 							<h2 className={styles.sectionTitle}>当前默认策略</h2>
-							<Tag color={snapshot.policy.status === "ACTIVE" ? "success" : "warning"}>{snapshot.policy.status}</Tag>
 						</div>
-						<Descriptions size="small" column={{ xs: 1, md: 2, xl: 4 }}>
-							<Descriptions.Item label="策略标识">{snapshot.policy.policyKey}</Descriptions.Item>
-							<Descriptions.Item label="版本">v{snapshot.policy.version}</Descriptions.Item>
-							<Descriptions.Item label="激活时间">{snapshot.policy.activatedAt || "未记录"}</Descriptions.Item>
-							<Descriptions.Item label="校验值">{snapshot.policy.checksum.slice(0, 12)}</Descriptions.Item>
-							<Descriptions.Item label="默认参数" span={4}>
-								<ConfigurationPreview value={snapshot.policy.defaults} />
-							</Descriptions.Item>
-						</Descriptions>
+						<div className={styles.policyLayout}>
+							<Descriptions size="small" column={1} className={styles.policyMeta}>
+								<Descriptions.Item label="策略标识">{snapshot.policy.policyKey}</Descriptions.Item>
+								<Descriptions.Item label="版本">v{snapshot.policy.version}</Descriptions.Item>
+								<Descriptions.Item label="激活时间">
+									{snapshot.policy.activatedAt ? formatTimestamp(snapshot.policy.activatedAt) : "未记录"}
+								</Descriptions.Item>
+								<Descriptions.Item label="校验值">
+									<Text copyable={{ text: snapshot.policy.checksum }} title={snapshot.policy.checksum}>
+										{snapshot.policy.checksum.slice(0, 12)}
+									</Text>
+								</Descriptions.Item>
+							</Descriptions>
+							<JsonView value={snapshot.policy.defaults} title="默认参数" />
+						</div>
 					</section>
 
 					<section className={styles.section}>
@@ -329,7 +375,10 @@ export default function AccessDefaultsPage() {
 
 					<section className={styles.section}>
 						<div className={styles.sectionHeader}>
-							<h2 className={styles.sectionTitle}>连接器能力</h2>
+							<div>
+								<h2 className={styles.sectionTitle}>连接器能力</h2>
+								<p className={styles.sectionDescription}>展开行可查看该连接器的约束参数。</p>
+							</div>
 							<Tag>{snapshot.capabilities.length} 个连接器</Tag>
 						</div>
 						<CompactTable<IngestionConnectorCapabilityDTO>
@@ -337,6 +386,10 @@ export default function AccessDefaultsPage() {
 							columns={capabilityColumns}
 							dataSource={snapshot.capabilities}
 							pagination={{ pageSize: 10 }}
+							expandable={{
+								rowExpandable: (row) => constraintCount(row.constraints) > 0,
+								expandedRowRender: (row) => <JsonView value={row.constraints} title={`${row.connectorType} 约束`} />,
+							}}
 							locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无连接器能力声明" /> }}
 						/>
 					</section>
