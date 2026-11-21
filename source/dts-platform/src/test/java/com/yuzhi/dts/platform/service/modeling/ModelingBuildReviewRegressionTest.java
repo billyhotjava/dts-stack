@@ -110,8 +110,11 @@ class ModelingBuildReviewRegressionTest {
         properties.setExecutionTargetKey("pg-review");
         service.useBuildRecords(records, properties);
         when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-review"), any())).thenReturn(Map.of(GOOD,
-            new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(source,"db","public","target_review",1L,true,true,UUID.randomUUID(),null)));
-        return service.inspectTargets(TENANT, "dev", List.of(node(GOOD, "target_review", expected, materialization)), Map.of()).getFirst().action();
+            new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(source,"db","public","target_review",1L,true,true,GOOD,null)));
+        var entry = mock(ModelMaterializationPlanContract.OrderedEntry.class);
+        when(entry.modelSpecId()).thenReturn(GOOD);
+        when(entry.relationEvidenceId()).thenReturn(GOOD);
+        return service.inspectTargets(TENANT, "dev", List.of(node(GOOD, "target_review", expected, materialization)), Map.of(), List.of(entry)).getFirst().action();
     }
 
     private static ResolvedModel node(UUID id, String name, String type, String materialization) {

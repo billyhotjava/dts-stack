@@ -30,10 +30,11 @@ public class ModelReleaseProgressRepository {
             """
             with evidence as (
                 select l.model_spec_id, l.candidate_id, l.candidate_status, p.status as run_status,
-                       p.message as run_message, o.error_code, checked.verified,
+                       l.review_mode, p.message as run_message, o.error_code, checked.verified,
                        coalesce(p.created_date, l.last_modified_date) as attempted_at
                   from (
                     select e.model_spec_id, e.revision, e.checksum, e.implementation_revision, e.implementation_checksum,
+                           case when e.reviewed_table is not null then coalesce(e.reviewed_table->>'mode', 'REUSE') end as review_mode,
                            c.id as candidate_id, c.tenant_id, c.status as candidate_status, c.origin, c.adapter, c.last_modified_date
                       from modeling_model_release_candidate c
                       join modeling_model_release_candidate_entry e
@@ -84,7 +85,9 @@ public class ModelReleaseProgressRepository {
                         when run_status in ('FAILED', 'FAILED_STALE', 'DBT_SUCCEEDED', 'BUILT', 'PUBLISHED') then 'STRUCTURE_FAILED'
                         when candidate_status in ('DRAFT', 'BUILDING') then candidate_status
                         else 'STRUCTURE_FAILED' end as structure_status,
-                   case when verified then null
+                   case when verified and review_mode = 'RECREATE' then '本次结构构建已重建为空表，数据计算需另行运行'
+                        when verified and review_mode = 'REUSE' then '已核验并复用现有表，原有数据已保留'
+                        when verified then null
                         when run_status = 'SKIPPED_DEPENDENCY_FAILED' then '上游失败，本模型未执行'
                         when run_status in ('FAILED', 'FAILED_STALE') then nullif(run_message, '')
                         when error_code is not null then '结构核验未通过：' || error_code

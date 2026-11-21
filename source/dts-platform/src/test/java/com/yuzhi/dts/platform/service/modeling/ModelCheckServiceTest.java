@@ -63,7 +63,7 @@ class ModelCheckServiceTest {
         when(lifecycle.compile(eq(TENANT), eq(ACTOR), eq(DIM), any(), any(), anyString()))
             .thenThrow(new ModelSpecException("MODEL_COMPILE_SQL_INVALID", "字段 code 不存在", ModelSpecException.Kind.UNPROCESSABLE));
         plan(new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待 ODS 表接入数据：ods_patent", Map.of("waitingFor", List.of("ods_patent"))));
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
             new TargetView(DIM, "dim_type", "dim_type", TargetAction.KEEP),
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE),
             new TargetView(DWS, "dws_patent", "dws_patent", TargetAction.REBUILD)
@@ -93,7 +93,7 @@ class ModelCheckServiceTest {
     void saysWhyATableWithoutABuildRecordIsRebuilt() {
         resolve(node(DIM, "dim_type", ModelStatus.DRAFT));
         plan();
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
             new TargetView(DIM, "dim_type", "dim_type", TargetAction.REBUILD, TargetView.NOT_RECORDED)));
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM), null));
@@ -108,7 +108,7 @@ class ModelCheckServiceTest {
     void aChangedExistingTableStopsTheBuildAndKeepsItsData() {
         resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan();
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.REBUILD)));
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
@@ -135,7 +135,7 @@ class ModelCheckServiceTest {
         when(upstreamEntry.action()).thenReturn(ModelMaterializationPlanContract.Action.BUILD);
         when(preview.orderedEntries()).thenReturn(List.of(upstreamEntry));
         when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(preview);
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE),
             new TargetView(DIM, "dim_patent_type", "dim_patent_type", TargetAction.REBUILD, TargetView.NOT_RECORDED)));
 
@@ -149,7 +149,7 @@ class ModelCheckServiceTest {
             assertThat(issue.message()).contains("dim_patent_type", "保留", "数据");
         });
         var inspected = org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(structures).inspectTargets(eq(TENANT), eq("dev"), inspected.capture(), anyMap());
+        verify(structures).inspectTargets(eq(TENANT), eq("dev"), inspected.capture(), anyMap(), anyList());
         assertThat(inspected.getValue()).containsExactly(requested, upstream);
         verify(lifecycle, never()).compile(eq(TENANT), eq(ACTOR), eq(DIM), any(), any(), anyString());
     }
@@ -158,7 +158,7 @@ class ModelCheckServiceTest {
     void waitingForDataOrPublishingRequirementsDoNotStopTheBuild() {
         resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan(new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待", Map.of()));
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of());
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
@@ -170,7 +170,7 @@ class ModelCheckServiceTest {
     void anOdsTargetProblemAndAnUnreadableWarehouseStopTheBuild() {
         resolve(node(DWD, "ods_patent", ModelStatus.DRAFT));
         plan(new Blocker("ODS_TARGET_OWNERSHIP_REQUIRED", DWD, "ODS 目标表需要处理：ODS_TARGET_OWNERSHIP_REQUIRED", Map.of()));
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenThrow(new IllegalStateException("connection refused"));
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenThrow(new IllegalStateException("connection refused"));
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
@@ -184,7 +184,7 @@ class ModelCheckServiceTest {
     void compilesEachImplementationRevisionOnceAndSkipsPublishedModels() {
         resolve(node(DIM, "dim_type", ModelStatus.PUBLISHED), node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan();
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of());
 
         var first = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM, DWD), null));
         service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM, DWD), null));
@@ -200,7 +200,7 @@ class ModelCheckServiceTest {
     void namesAnUpstreamProblemOutsideTheSelection() {
         resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan(new Blocker("MODEL_MATERIALIZATION_CROSS_PLAN_UPSTREAM_NOT_CURRENT", DIM, "english", Map.of()));
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of());
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
@@ -213,18 +213,18 @@ class ModelCheckServiceTest {
     void namesUnbuiltUpstreamModelAndDeduplicatesOdsWaitData() {
         resolve(node(DWS, "biz_dws_patent_monthly", ModelStatus.DRAFT), node(DWD, "biz_ads_patent_board", ModelStatus.DRAFT));
         plan(
-            new Blocker("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", DWS, "CURRENT_ONLY requires upstream", Map.of()),
+            new Blocker("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", DWS, "目标环境尚无可用的构建记录", Map.of()),
             new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWS, "等待 ODS 表接入数据：ods_patent_register", Map.of()),
             new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待 ODS 表接入数据：ods_patent_register", Map.of())
         );
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of());
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
         assertThat(result.general()).extracting(Issue::code, Issue::message)
             .containsExactly(tuple(
                 "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT",
-                "上游模型 biz_dws_patent_monthly：尚未构建当前版本，请先构建上游模型或在列表中一并勾选构建"
+                "上游模型 biz_dws_patent_monthly：目标环境尚无可用的构建记录"
             ));
         assertThat(issues(result, DWD)).extracting(Issue::category, Issue::code, Issue::message, Issue::blocking)
             .containsExactly(tuple(IssueCategory.WAIT_DATA, "ODS_UPSTREAM_DATA_NOT_READY", "等待 ODS 表接入数据：ods_patent_register", false));
@@ -237,7 +237,7 @@ class ModelCheckServiceTest {
         resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan();
         ReviewedDownstreamTable fakeReuse = mock(ReviewedDownstreamTable.class);
-        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.VERIFY_EXISTING, null, fakeReuse)
         ));
         ModelDownstreamImpactInspector impactInspector = mock(ModelDownstreamImpactInspector.class);

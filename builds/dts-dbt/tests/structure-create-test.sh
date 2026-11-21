@@ -158,15 +158,42 @@ for image in "${PG_IMAGES[@]}"; do
   actual="$(snapshot qa_existing_table)"
   check_eq 'existing table oid/count/content' "$before" "$actual"
 
-  # Existing view: both relation identity, query definition and visible rows stay unchanged.
-  query "create view qa_existing_view as select * from qa_source_data where id=1;"
-  before="$(view_snapshot qa_existing_view)"
+  # Replacing a selected view preserves its readers; incompatible changes roll back.
+  query "create view qa_existing_view as select * from qa_source_data where id=1;
+         create view qa_external_reader as select id from qa_existing_view;"
   dir="$WORK/pg$index-existing-view"
   project "$dir" view qa_existing_view "select 100 as id, 'replacement'::text as value" structure
   run_dbt "$dir" "pg$index-existing-view" run --empty --full-refresh
-  check_refused 'existing view'
-  actual="$(view_snapshot qa_existing_view)"
-  check_eq 'existing view oid/count/content/definition' "$before" "$actual"
+  check_eq 'selected view replaced' 0 "$LAST_STATUS"
+  check_eq 'external reader retained' 100 "$(query 'select id from qa_external_reader')"
+
+  if [ "$BASELINE" = false ]; then
+    query "create table qa_budget(id int); insert into qa_budget values (23);
+           create view qa_budget_view as select id from qa_budget;
+           create view qa_unselected as select id from qa_budget;"
+    before="$(snapshot qa_budget)"
+    view_id="$(query "select 'qa_budget_view'::regclass::oid")"
+    pin="$(query "select jsonb_build_object('databaseName',current_database(),'schemaName','public','tableName','qa_budget',
+       'objectId',c.oid::bigint,'dependentViews',jsonb_build_array('public.qa_budget_view'),
+       'columnSignature',md5(jsonb_build_array(
+         (select jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,a.attidentity,a.attgenerated,a.attcollation,d.adbin::text)
+            order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+           where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
+         null)::text)) from pg_class c where c.oid='qa_budget'::regclass")"
+    dir="$WORK/pg$index-reviewed-budget"
+    project "$dir" table qa_budget "select 1 as id" structure
+    printf "{{ config(materialized='dts_structure_recreate', dts_reviewed_table=fromjson('%s')) }}\n" "$pin" >> "$dir/models/main.sql"
+    run_dbt "$dir" "pg$index-unselected-reader" run --empty
+    check_eq 'unselected reader blocks rebuild' 1 "$([ "$LAST_STATUS" != 0 ] && echo 1 || echo 0)"
+    check_eq 'blocked rebuild preserves old rows and oid' "$before" "$(snapshot qa_budget)"
+    check_eq 'unselected view remains readable' 23 "$(query 'select id from qa_unselected')"
+    query "drop view qa_unselected"
+    run_dbt "$dir" "pg$index-reviewed-budget" run --empty
+    check_eq 'reviewed rebuild succeeds' 0 "$LAST_STATUS"
+    check_eq 'reviewed table rebuilt empty' 0 "$(query 'select count(*) from qa_budget')"
+    check_eq 'selected view retains oid' "$view_id" "$(query "select 'qa_budget_view'::regclass::oid")"
+    check_eq 'selected view reads new table' 0 "$(query 'select count(*) from qa_budget_view')"
+  fi
 
   # The relation appears after candidate SQL compilation: CREATE must still refuse atomically.
   dir="$WORK/pg$index-race"

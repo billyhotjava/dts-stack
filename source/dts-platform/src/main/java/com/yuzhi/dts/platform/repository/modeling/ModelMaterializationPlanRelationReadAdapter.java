@@ -30,30 +30,22 @@ public class ModelMaterializationPlanRelationReadAdapter implements ModelMateria
         String environment,
         String executionTargetKey,
         String adapter,
-        List<Snapshot> snapshots
-    ) {
-        return findLatest(tenantId, planId, environment, executionTargetKey, adapter, snapshots, false);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Map<UUID, RelationObservation> findLatest(
-        String tenantId,
-        UUID planId,
-        String environment,
-        String executionTargetKey,
-        String adapter,
         List<Snapshot> snapshots,
         boolean includeStructureReady
     ) {
         List<UUID> modelIds = snapshots == null
             ? List.of()
             : snapshots.stream().map(Snapshot::modelSpecId).distinct().sorted().toList();
+        return findLatestForModels(jdbcTemplate, tenantId, planId, environment, executionTargetKey, adapter, modelIds, includeStructureReady);
+    }
+
+    static Map<UUID, RelationObservation> findLatestForModels(JdbcTemplate jdbcTemplate, String tenantId, UUID planId,
+        String environment, String executionTargetKey, String adapter, List<UUID> modelIds, boolean includeStructureReady) {
         if (modelIds.isEmpty()) return Map.of();
         String placeholders = String.join(", ", java.util.Collections.nCopies(modelIds.size(), "?"));
         String statuses = includeStructureReady
             ? "'STRUCTURE_READY', 'BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING', "
-                + "'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED', 'QUALITY_FAILED', 'REJECTED'"
+                + "'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED'"
             : "'BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING', "
                 + "'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED', 'QUALITY_FAILED', 'REJECTED'";
         String sql = """
@@ -66,10 +58,7 @@ public class ModelMaterializationPlanRelationReadAdapter implements ModelMateria
                        o.database_name, o.schema_name, o.identifier,
                        row_number() over (
                            partition by o.model_spec_id
-                           order by o.release_candidate_version desc,
-                                    d.attempt desc,
-                                    o.observation_attempt desc,
-                                    o.observed_at desc,
+                           order by o.observed_at desc,
                                     o.created_date desc,
                                     o.id desc
                        ) as observation_rank

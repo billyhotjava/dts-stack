@@ -45,7 +45,7 @@ class ModelReleaseProgressRepositoryPostgresIT {
         jdbc.execute("create table modeling_model_spec(tenant_id text,id uuid,plan_id uuid,revision integer,current_checksum text)");
         jdbc.execute("create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,current_implementation_checksum text,status text,ownership text)");
         jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,plan_id uuid,environment text,origin text,status text,last_modified_date timestamptz,adapter text)");
-        jdbc.execute("create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text)");
+        jdbc.execute("create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text,reviewed_table jsonb)");
         jdbc.execute("create table modeling_pipeline_run(id uuid,tenant_id text,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,run_purpose text,status text,message text,dbt_invocation_id uuid,scoped_bundle_checksum text,target text,attempt integer,created_date timestamptz)");
         jdbc.execute("create table modeling_physical_relation_observation(id uuid,tenant_id text,pipeline_run_id uuid,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,dbt_invocation_id uuid,scoped_bundle_checksum text,run_purpose text,identifier text,adapter text,verified boolean,relation_exists boolean,observation_attempt integer,created_date timestamptz,error_code text)");
         jdbc.update("insert into modeling_model_spec values (?,?,?,?,?)", TENANT, model, plan, 2, CURRENT_CHECKSUM);
@@ -105,6 +105,17 @@ class ModelReleaseProgressRepositoryPostgresIT {
             .containsEntry(model, new ModelReleaseProgressRepository.StructureBuild(test, "STRUCTURE_READY", null));
         assertThat(repository.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
             .isEqualTo("STRUCTURE_FAILED");
+    }
+
+    @Test
+    void completedReviewedBuildShowsHowItHandledExistingData() {
+        UUID build = addBuild("STRUCTURE_READY", 2, CURRENT_CHECKSUM, 2);
+        jdbc.update("update modeling_model_release_candidate_entry set reviewed_table='{\"mode\":\"RECREATE\"}' where candidate_id=?", build);
+        assertThat(repository.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).message())
+            .contains("重建为空表");
+        jdbc.update("update modeling_model_release_candidate_entry set reviewed_table='{}' where candidate_id=?", build);
+        assertThat(repository.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).message())
+            .contains("原有数据已保留");
     }
 
     private UUID addBuild(String status, int revision, String checksum, int second) {

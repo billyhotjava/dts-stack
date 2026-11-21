@@ -224,7 +224,7 @@ class ModelStructureBuildServiceTest {
         when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-main"), any()))
             .thenReturn(identities(Map.of(DIM, "dim_type", DWS, "dim_level_old")));
 
-        var targets = service.inspectTargets(TENANT, "dev", List.of(recorded, leftOver, renamed), Map.of());
+        var targets = service.inspectTargets(TENANT, "dev", List.of(recorded, leftOver, renamed), Map.of(), List.of(evidence(DIM)));
 
         assertThat(targets).extracting(ModelStructureBuildService.TargetView::modelName,
                 ModelStructureBuildService.TargetView::action, ModelStructureBuildService.TargetView::reason)
@@ -274,7 +274,7 @@ class ModelStructureBuildServiceTest {
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
 
         var targets = service.inspectTargets(TENANT, "dev",
-            List.of(model(DWD, "dwd_patent", "dwd_patent", List.of("id"))), Map.of());
+            List.of(model(DWD, "dwd_patent", "dwd_patent", List.of("id"))), Map.of(), List.of());
 
         assertThat(targets).singleElement().satisfies(target -> {
             assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
@@ -388,7 +388,7 @@ class ModelStructureBuildServiceTest {
         when(schemas.inspect(anyList())).thenReturn(Map.of("dwd_patent",observed));
         var store=mock(ReviewedDownstreamTableRepository.class);
         org.springframework.test.util.ReflectionTestUtils.setField(service,"downstreamTables",store);
-        var review=service.inspectTargets(TENANT,"dev",List.of(model),Map.of()).getFirst().reuseTarget();
+        var review=service.inspectTargets(TENANT,"dev",List.of(model),Map.of(), List.of()).getFirst().reuseTarget();
         assertThat(review.objectId()).isEqualTo(42L);
         assertThatThrownBy(() -> service.start(TENANT,ACTOR,PLAN,"unconfirmed",reviewed(DWD)))
                 .hasMessageContaining("核对");
@@ -418,10 +418,17 @@ class ModelStructureBuildServiceTest {
 
     private static Map<UUID,com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity> identities(Map<UUID,String> targets) {
         return targets.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,entry->
-            new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(DATA_SOURCE,"db","public",entry.getValue(),42L,true,true,UUID.randomUUID(),null)));
+            new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(DATA_SOURCE,"db","public",entry.getValue(),42L,true,true,entry.getKey(),null)));
     }
 
-    private void resolve(ResolvedModel... models) {
+    private static ModelMaterializationPlanContract.OrderedEntry evidence(UUID id) {
+        var entry = mock(ModelMaterializationPlanContract.OrderedEntry.class);
+        when(entry.modelSpecId()).thenReturn(id);
+        when(entry.relationEvidenceId()).thenReturn(id);
+        return entry;
+    }
+
+    private ModelMaterializationPlanContract.Preview resolve(ResolvedModel... models) {
         Map<UUID, ResolvedModel> byId = new java.util.LinkedHashMap<>();
         for (ResolvedModel model : models) byId.put(model.model().id(), model);
         PlanResolution resolution = mock(PlanResolution.class);
@@ -436,12 +443,14 @@ class ModelStructureBuildServiceTest {
             var entry = mock(ModelMaterializationPlanContract.OrderedEntry.class);
             UUID modelId = node.model().id();
             when(entry.modelSpecId()).thenReturn(modelId);
+            when(entry.relationEvidenceId()).thenReturn(modelId);
             when(entry.action()).thenReturn(ModelMaterializationPlanContract.Action.BUILD);
             return entry;
         }).toList();
         when(preview.orderedEntries()).thenReturn(entries);
         when(preview.blockers()).thenReturn(List.of());
         when(access.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(preview);
+        return preview;
     }
 
     private static ResolvedModel model(UUID id, String name, String table, List<String> fields) {
@@ -491,7 +500,7 @@ class ModelStructureBuildServiceTest {
         recorded(Map.of(DWD,"dwd_patent"));
         var actual=table("dwd_patent",true,"id");when(actual.structure().objectId()).thenReturn(99L);
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent",actual));
-        var result=service.inspectTargets(TENANT,"dev",List.of(model(DWD,"dwd_patent","dwd_patent",List.of("id"))),Map.of());
+        var result=service.inspectTargets(TENANT,"dev",List.of(model(DWD,"dwd_patent","dwd_patent",List.of("id"))),Map.of(), List.of());
         assertThat(result).singleElement().satisfies(target->{
             assertThat(target.action()).isEqualTo(TargetAction.REBUILD);assertThat(target.reason()).isEqualTo("NOT_RECORDED");
         });
@@ -507,7 +516,7 @@ class ModelStructureBuildServiceTest {
         when(existing.structure().columns().getFirst().dataType()).thenReturn("numeric(22,6)");
         when(schemas.inspect(List.of("dwd_budget"))).thenReturn(Map.of("dwd_budget", existing));
 
-        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of());
+        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of(evidence(DWD)));
 
         assertThat(targets).singleElement().extracting(ModelStructureBuildService.TargetView::action)
             .isEqualTo(TargetAction.KEEP);
@@ -522,7 +531,7 @@ class ModelStructureBuildServiceTest {
         when(existing.structure().kind()).thenReturn("v");
         when(schemas.inspect(List.of("ads_progress"))).thenReturn(Map.of("ads_progress", existing));
 
-        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of());
+        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of());
 
         assertThat(targets).singleElement().satisfies(target -> {
             assertThat(target.action()).isEqualTo(TargetAction.CREATE);
@@ -539,7 +548,7 @@ class ModelStructureBuildServiceTest {
         when(existing.structure().kind()).thenReturn("v");
         when(schemas.inspect(List.of("ads_progress"))).thenReturn(Map.of("ads_progress", existing));
 
-        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of());
+        var targets = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of());
 
         assertThat(targets).singleElement().satisfies(target -> {
             assertThat(target.action()).isEqualTo(TargetAction.CREATE);
@@ -559,7 +568,7 @@ class ModelStructureBuildServiceTest {
             "db", "public", "biz_dwd_budget", "f", Instant.EPOCH, raw.structure(), DATA_SOURCE, "f", 0L, 0L, "c".repeat(64));
         when(schemas.inspect(List.of("biz_dwd_budget"))).thenReturn(Map.of("biz_dwd_budget", existing));
 
-        var targets = service.inspectTargets(TENANT, "dev", List.of(dwdModel), Map.of());
+        var targets = service.inspectTargets(TENANT, "dev", List.of(dwdModel), Map.of(), List.of());
 
         assertThat(targets).singleElement().satisfies(target -> {
             assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
@@ -571,6 +580,46 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void blockedBatchReturnsADisplayableNamedCauseAndAllBlockers() {
+        var plan = resolve(model(DWD, "预算明细", "budget", List.of("id")));
+        var blockers = java.util.stream.IntStream.range(0, 12)
+            .mapToObj(i -> new ModelMaterializationPlanContract.Blocker("MODEL_TEST_BLOCKER", DWD,
+                "请核对旧表" + "的字段".repeat(200), Map.of("index", i))).toList();
+        when(plan.blockers()).thenReturn(blockers);
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "blocked-batch", reviewed(DWD)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, e -> {
+                assertThat(e.getMessage()).startsWith("预算明细：").contains("另有 11 项").hasSizeLessThan(500);
+                assertThat(((Map<?, ?>) e.details()).get("blockers")).isEqualTo(blockers);
+            });
+        verifyNoInteractions(commands, starts);
+    }
+
+    @Test
+    void oldTableCanOnlyBeRebuiltWithItsSelectedPlainViews() {
+        var model = model(DWD, "budget", "budget", List.of("new_field"));
+        when(model.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+        var view = model(DWS, "report", "report", List.of("id"));
+        when(view.implementation().materialization()).thenReturn("view");
+        var raw = table("budget", true, "id");
+        when(raw.structure().dependencies()).thenReturn(List.of("VIEW:public.report"));
+        var existing = new OdsTargetSchemaInspector.Observation("db", "public", "budget", "f", Instant.EPOCH,
+            raw.structure(), DATA_SOURCE, "f", 0L, 0L, "c".repeat(64));
+        var report = table("report", true, "id");
+        when(report.structure().kind()).thenReturn("v");
+        when(schemas.inspect(anyList())).thenReturn(Map.of("budget", existing, "report", report));
+        var blocked = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of()).getFirst();
+        assertThat(blocked.recreateTarget()).isNull();
+        assertThat(blocked.reason()).contains("public.report");
+        var allowed = service.inspectTargets(TENANT, "dev", List.of(model, view), Map.of(), List.of()).getFirst();
+        assertThat(allowed.recreateTarget().dependentViews()).containsExactly("public.report");
+        when(raw.structure().dependencies()).thenReturn(List.of("VIEW_IN_USE:public.report"));
+        when(report.structure().dependencies()).thenReturn(List.of("VIEW:public.external_reader"));
+        var external = service.inspectTargets(TENANT, "dev", List.of(model, view), Map.of(), List.of()).getFirst();
+        assertThat(external.recreateTarget()).isNull();
+        assertThat(external.reason()).contains("public.external_reader");
+    }
+
+    @Test
     void verifiesExistingOwnedTableAndReplacesOwnedViewWhenImplementationChecksumChanged() {
         var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
@@ -578,9 +627,9 @@ class ModelStructureBuildServiceTest {
         service.useBuildRecords(records, properties);
         when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-main"), any())).thenReturn(Map.of(
             DWD, new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(
-                DATA_SOURCE, "db", "public", "dwd_patent", 42L, true, true, UUID.randomUUID(), null, "impl-r1"),
+                DATA_SOURCE, "db", "public", "dwd_patent", 42L, true, true, UUID.randomUUID(), null),
             DWS, new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(
-                DATA_SOURCE, "db", "public", "dws_patent_view", 43L, true, true, UUID.randomUUID(), null, "impl-r1")
+                DATA_SOURCE, "db", "public", "dws_patent_view", 43L, true, true, UUID.randomUUID(), null)
         ));
 
         ResolvedModel dwdModel = model(DWD, "dwd_patent", "dwd_patent", List.of("id"));
@@ -598,7 +647,7 @@ class ModelStructureBuildServiceTest {
         when(existingView.structure().objectId()).thenReturn(43L);
         when(schemas.inspect(anyList())).thenReturn(Map.of("dwd_patent", existingTable, "dws_patent_view", existingView));
 
-        var inspected = service.inspectTargets(TENANT, "dev", List.of(dwdModel, viewModel), Map.of());
+        var inspected = service.inspectTargets(TENANT, "dev", List.of(dwdModel, viewModel), Map.of(), List.of());
         assertThat(inspected).extracting(ModelStructureBuildService.TargetView::modelSpecId,
             ModelStructureBuildService.TargetView::action).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(DWD, TargetAction.VERIFY_EXISTING),

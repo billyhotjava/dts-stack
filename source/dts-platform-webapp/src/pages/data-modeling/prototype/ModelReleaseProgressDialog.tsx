@@ -356,6 +356,9 @@ export function ModelReleaseProgressDialog({
 			setNotice(
 				[
 					result.started ? "表结构构建请求已提交。数据计算需另行确认运行计划。" : "本次无需构建表结构。",
+					...(result.structureBuild?.targets || [])
+						.filter((target) => target.action === "KEEP")
+						.map((target) => target.modelName + " 已复用，保留现有数据。"),
 					...skippedTargets.map(
 						(target) =>
 							(snapshot.models.find((model) => model.modelSpecId === target.modelSpecId)?.modelName ||
@@ -573,6 +576,7 @@ export function ModelReleaseProgressDialog({
 								{actionable.map((model) => {
 									const reuse = model.reuseTarget;
 									const recreate = model.recreateTarget;
+									const viewNote = recreate?.dependentViews?.length ? "；同步恢复视图 " + recreate.dependentViews.join("、") : "";
 									const target = reuse || recreate!;
 									const fullName = [target.databaseName, target.schemaName, target.tableName].join(".");
 									const reuseChecked = Boolean(reuse && confirmedTables[model.modelSpecId] === reuse.baseline);
@@ -614,7 +618,7 @@ export function ModelReleaseProgressDialog({
 												/>
 												<span>
 													<strong>{model.modelName}</strong> · 确认按新模型重建 <code>{fullName}</code>{" "}
-													为空表（清空旧派生数据，对象 {recreate.objectId}）
+													为空表（清空旧派生数据，对象 {recreate.objectId}）{viewNote}
 												</span>
 											</label>
 										);
@@ -654,7 +658,7 @@ export function ModelReleaseProgressDialog({
 														}
 													}}
 												/>{" "}
-												<span>改按新模型重建为空表（清空旧派生数据）</span>
+												<span>改按新模型重建为空表（清空旧派生数据）{viewNote}</span>
 											</label>
 										</div>
 									);

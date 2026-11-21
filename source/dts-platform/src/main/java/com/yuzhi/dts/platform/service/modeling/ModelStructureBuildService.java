@@ -33,12 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Deploy the selected model structures without scheduling a subsequent data run.
  *
- * <p>ODS tables are created or migrated by the platform and reused by dbt, so their data is never touched. For the
- * other layers only missing tables are created (dbt run --empty --full-refresh); existing tables with matching
- * columns and a verified build record keep their data and are skipped. Explicitly confirmed matching downstream tables
- * are verified in place and receive a new build observation. Other existing targets require attention
- * before a structure build can start. The work runs as a
- * STRUCTURE_BUILD candidate, which never occupies the plan and is not shown as a release.
+ * <p>ODS preparation and derived-table review precede candidate creation. The worker verifies pinned existing
+ * tables in place or recreates explicitly reviewed derived tables in one transaction with their approved views.
  */
 @Service
 public class ModelStructureBuildService {
@@ -333,9 +329,18 @@ public class ModelStructureBuildService {
                 .filter(blocker -> !"ODS_UPSTREAM_DATA_NOT_READY".equals(blocker.code()))
                 .filter(blocker -> !selected.contains(blocker.modelSpecId()) || !reviewedBlocker(blocker.code()))
                 .toList();
-        if (!problems.isEmpty()) throw new ModelReleaseCandidateException("MODEL_MATERIALIZATION_PLAN_BLOCKED",
-            problems.stream().map(ModelCheckService::message).collect(Collectors.joining("；")),
-            Kind.UNPROCESSABLE, Map.of("blockerCodes", problems.stream().map(ModelMaterializationPlanContract.Blocker::code).toList()));
+        if (!problems.isEmpty()) {
+            var first = problems.getFirst();
+            var node = first.modelSpecId() == null ? null : resolution.models().get(first.modelSpecId());
+            String message = (node == null ? "" : node.model().name() + "：") + ModelCheckService.message(first);
+            // The workbench displays server messages up to 500 characters. Keep every blocker in the response data.
+            message = message.replaceAll("\\p{Cntrl}+", " ");
+            if (message.length() > 420) message = message.substring(0, 420) + "…";
+            if (problems.size() > 1) message += "。另有 " + (problems.size() - 1) + " 项，请查看模型检查结果";
+            throw new ModelReleaseCandidateException(ModelMaterializationPlanService.BLOCKED_ERROR_CODE, message,
+                Kind.UNPROCESSABLE, Map.of("blockers", problems, "blockerCodes", problems.stream()
+                    .map(ModelMaterializationPlanContract.Blocker::code).toList()));
+        }
         for (var item : ods.values()) {
             if (!skipped.containsKey(item.modelSpecId()) && !item.blockers().isEmpty()) {
                 throw new ModelReleaseCandidateException("ODS_PREPARATION_BLOCKED",
@@ -345,7 +350,7 @@ public class ModelStructureBuildService {
         }
 
         List<TargetView> targets = new ArrayList<>(inspectTargets(tenantId, command.environment().trim(),
-                models.stream().filter(node -> !skipped.containsKey(node.model().id())).toList(), ods));
+                models.stream().filter(node -> !skipped.containsKey(node.model().id())).toList(), ods, plan.orderedEntries()));
         for (UUID id : structureIds) {
             if (skipped.containsKey(id)) targets.add(skippedTarget(id, resolution.models().get(id), skipped.get(id)));
         }
@@ -375,7 +380,7 @@ public class ModelStructureBuildService {
                 if (target.recreateTarget() == null || !recreateBaseline.equals(target.recreateTarget().baseline()))
                     throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE", target.targetTable() + " 已变化，请重新核对旧表", Kind.CONFLICT);
                 return new TargetView(target.modelSpecId(), target.modelName(), target.targetTable(), TargetAction.RECREATE, null, null,
-                    target.recreateTarget().asRecreate());
+                    target.recreateTarget());
             }
             return target;
         });
@@ -426,7 +431,7 @@ public class ModelStructureBuildService {
             if (target.action() == TargetAction.VERIFY_EXISTING)
                 downstreamTables.confirm(tenantId,draft.candidate().id(),target.modelSpecId(),target.reuseTarget());
             else if (target.action() == TargetAction.RECREATE)
-                downstreamTables.confirm(tenantId, draft.candidate().id(), target.modelSpecId(), target.recreateTarget().asRecreate());
+                downstreamTables.confirm(tenantId, draft.candidate().id(), target.modelSpecId(), target.recreateTarget());
         }
         List<OdsPreparationService.Preparation> approvals = ods.values().stream()
             .filter(item -> build.contains(item.modelSpecId())).toList();
@@ -444,22 +449,13 @@ public class ModelStructureBuildService {
                 || code.startsWith("ODS_COLUMN_TYPE_DIFFERENCE:") || code.startsWith("ODS_EXTRA_COLUMN:");
     }
 
-    /**
-     * Compares each model's target table with the warehouse: ODS tables are prepared by the platform; other tables are
-     * created when missing and kept when both their columns and build record match. Other existing targets are
-     * reported for review without changing their data. Read-only.
-     */
-    public List<TargetView> inspectTargets(List<ResolvedModel> models, Map<UUID, OdsPreparationService.Preparation> ods) {
-        return inspectTargets(null, null, models, ods);
-    }
-
-    /**
-     * As above; with a tenant and environment, a matching table is kept only when a release build of this environment
-     * recorded it as built. A missing record requires review of the existing target instead of an automatic rebuild;
-     * a view with the model's columns holds no data and is replaced instead.
-     */
     public List<TargetView> inspectTargets(String tenantId, String environment, List<ResolvedModel> models,
-        Map<UUID, OdsPreparationService.Preparation> ods) {
+        Map<UUID, OdsPreparationService.Preparation> ods, List<ModelMaterializationPlanContract.OrderedEntry> entries) {
+        var currentEvidence = entries.stream().filter(entry -> entry.relationEvidenceId() != null)
+            .collect(Collectors.toMap(ModelMaterializationPlanContract.OrderedEntry::modelSpecId,
+                ModelMaterializationPlanContract.OrderedEntry::relationEvidenceId));
+        Set<String> selectedViews = models.stream().filter(node -> "view".equalsIgnoreCase(node.implementation().materialization()))
+            .map(node -> targetTable(node.implementation())).collect(Collectors.toSet());
         Map<UUID, String> targetTables = new LinkedHashMap<>();
         for (ResolvedModel model : models) {
             if (!ods.containsKey(model.model().id())) targetTables.put(model.model().id(), targetTable(model.implementation()));
@@ -515,11 +511,17 @@ public class ModelStructureBuildService {
                                 && actual.primaryKey() == (field.role() == ModelSpecContract.FieldRole.KEY);
                     });
                 }
-                var recreate = canRecreateExisting
+                List<String> views = new ArrayList<>();
+                Set<String> blockingObjects = new LinkedHashSet<>();
+                if (canRecreateExisting) {
+                    inspectViewDependencies(observation, observed, selectedViews, new java.util.HashSet<>(), views, blockingObjects);
+                }
+                String blockedReason = blockingObjects.isEmpty() ? null : "重建受依赖对象阻挡：" + String.join("、", blockingObjects);
+                var recreate = canRecreateExisting && blockedReason == null
                         ? new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(), observation.schema(), table,
                                 observation.structure().objectId(), observation.columnSignature(), observation.fingerprint() + "."
                                 + model.model().checksum() + "." + model.implementation().implementationChecksum(),
-                                ReviewedDownstreamTable.MODE_RECREATE)
+                                ReviewedDownstreamTable.MODE_RECREATE, views)
                         : null;
                 if (!matches) {
                     if ("v".equals(kind) && "v".equals(observation.structure().kind())) {
@@ -527,7 +529,7 @@ public class ModelStructureBuildService {
                         targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE));
                         continue;
                     }
-                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED, null, recreate));
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, Objects.requireNonNullElse(blockedReason, TargetView.COLUMNS_CHANGED), null, recreate));
                     continue;
                 }
                 if (identity == null || !identity.matches(observation)) {
@@ -540,14 +542,10 @@ public class ModelStructureBuildService {
                             ? new ReviewedDownstreamTable(observation.dataSourceId(),observation.database(),observation.schema(),table,
                                     observation.structure().objectId(),observation.columnSignature(),observation.fingerprint() + "." +
                                     model.model().checksum() + "." + model.implementation().implementationChecksum()) : null;
-                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED, reuse, recreate));
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, Objects.requireNonNullElse(blockedReason, TargetView.NOT_RECORDED), reuse, recreate));
                     continue;
                 }
-                boolean implementationChanged = identity.implementationChecksum() != null
-                    && model.implementation() != null
-                    && model.implementation().implementationChecksum() != null
-                    && !identity.implementationChecksum().equals(model.implementation().implementationChecksum());
-                if (implementationChanged) {
+                if (!identity.observationId().equals(currentEvidence.get(id))) {
                     if ("TABLE".equals(kind) && observation.dataSourceId() != null && observation.columnSignature() != null) {
                         var verified = new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(),
                             observation.schema(), table, observation.structure().objectId(), observation.columnSignature(),
@@ -559,6 +557,9 @@ public class ModelStructureBuildService {
                         targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE));
                         continue;
                     }
+                    // An owned table without a verifiable signature cannot supply new revision evidence.
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED));
+                    continue;
                 }
                 action = TargetAction.KEEP;
             }
@@ -566,6 +567,30 @@ public class ModelStructureBuildService {
         }
         targets.sort(Comparator.comparing(TargetView::modelName, Comparator.nullsLast(String::compareTo)));
         return targets;
+    }
+
+    /** Only direct readers need rebinding. Their readers keep the same view OID and must also be in scope. */
+    private static void inspectViewDependencies(OdsTargetSchemaInspector.Observation target,
+        Map<String, OdsTargetSchemaInspector.Observation> observed, Set<String> selectedViews, Set<String> visited,
+        List<String> directViews, Set<String> blockers) {
+        if (!visited.add(target.table())) return;
+        for (String dependency : target.structure().dependencies()) {
+            int separator = dependency.indexOf(':');
+            String relation = dependency.substring(separator + 1);
+            String prefix = target.schema() + ".";
+            if (!(dependency.startsWith(OdsSchemaDiff.REBUILDABLE_VIEW) || dependency.startsWith("VIEW_IN_USE:"))
+                    || !relation.startsWith(prefix) || !selectedViews.contains(relation.substring(prefix.length()))) {
+                blockers.add(dependency);
+                continue;
+            }
+            var view = observed.get(relation.substring(prefix.length()));
+            if (view == null || !"v".equals(view.structure().kind())) {
+                blockers.add(dependency);
+                continue;
+            }
+            if (directViews != null) directViews.add(relation);
+            inspectViewDependencies(view, observed, selectedViews, visited, null, blockers);
+        }
     }
 
     /** Same rule as the build snapshot: the visual target name wins when present, then settings, then the dbt name. */

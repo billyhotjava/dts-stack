@@ -495,6 +495,19 @@ class DbtScopedProjectServiceTest {
                 .doesNotContain("dts_structure_reuse","dts_reviewed_table");
     }
 
+    @Test
+    void confirmedRecreateOverridesTheImportedMaterializationOnlyInTheStructureProject() throws Exception {
+        structureMacroFixture();
+        var artifact = structureArtifact("models/old.sql", "{{ config(materialized='table') }}\nselect 1 as id", "MODEL", "table");
+        var pin = new com.yuzhi.dts.platform.service.modeling.ReviewedDownstreamTable(UUID.randomUUID(), "warehouse",
+            "public", "old", 123L, "abcdef", "reviewed", "RECREATE", List.of("public.report"));
+        var entry = structureEntry("old", List.of(artifact)).withReviewedTable(pin);
+        var project = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        var sql = Files.readString(Path.of(project.projectDir()).resolve("models/old.sql"));
+        assertThat(sql).contains("public.report", "dts_reviewed_table");
+        assertThat(sql.indexOf("materialized='dts_structure_recreate'")).isGreaterThan(sql.indexOf("materialized='table'"));
+    }
+
     @ParameterizedTest
     @CsvSource({ "table,dts_structure_table", "incremental,dts_structure_table", "view,dts_structure_view" })
     void structureProjectsUseCreateOnlyMaterializationsAndKeepThePurposeInTheirBundle(

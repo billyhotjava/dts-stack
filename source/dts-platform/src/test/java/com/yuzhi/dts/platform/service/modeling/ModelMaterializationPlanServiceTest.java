@@ -68,7 +68,7 @@ class ModelMaterializationPlanServiceTest {
 
     @Test
     void buildsMissingClosureInStableTopologicalOrder() {
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of());
 
         var preview = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
@@ -81,7 +81,7 @@ class ModelMaterializationPlanServiceTest {
 
     @Test
     void buildCheckReportsDisallowedSqlBeforeACandidateIsCreated() {
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of());
         var builds = mock(com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.class);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "builds", builds);
@@ -105,7 +105,7 @@ class ModelMaterializationPlanServiceTest {
 
     @Test
     void stopsClosureAtAnExactVerifiedReusableRelation() {
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of(DWS_ID, observation(DWS_ID, "4".repeat(64))));
 
         var preview = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
@@ -120,6 +120,17 @@ class ModelMaterializationPlanServiceTest {
     }
 
     @Test
+    void structurePlanReturnsCurrentEvidenceForARequestedModelEvenThoughItIsABuildRoot() {
+        var evidence = observation(ADS_ID, "e".repeat(64));
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(true)))
+            .thenReturn(Map.of(ADS_ID, evidence));
+        var plan = service.preview(TENANT, new PreviewCommand(PLAN_ID, "dev", List.of(ADS_ID), Strategy.WITH_MISSING_UPSTREAMS, true));
+        var root = plan.orderedEntries().stream().filter(entry -> entry.modelSpecId().equals(ADS_ID)).findFirst().orElseThrow();
+        assertThat(root.action()).isEqualTo(Action.BUILD);
+        assertThat(root.relationEvidenceId()).isEqualTo(evidence.relationEvidenceId());
+    }
+
+    @Test
     void mergesMultipleRequestedRootsIntoOneDeduplicatedTopologicalPlan() {
         PlanResolution multiRoot = new PlanResolution(
             List.of(DWS_ID, ADS_ID),
@@ -127,7 +138,7 @@ class ModelMaterializationPlanServiceTest {
             resolution.physicalSourceFacts()
         );
         when(dependencies.resolvePlan(TENANT, PLAN_ID, List.of(DWS_ID, ADS_ID))).thenReturn(multiRoot);
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of());
 
         var preview = service.preview(
@@ -144,7 +155,7 @@ class ModelMaterializationPlanServiceTest {
 
     @Test
     void currentOnlyFailsClosedWhenAnyRequiredUpstreamCannotBeReused() {
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of());
 
         var preview = service.preview(TENANT, command(Strategy.CURRENT_ONLY));
@@ -161,7 +172,7 @@ class ModelMaterializationPlanServiceTest {
 
     @Test
     void observationDriftChangesChecksumAndRejectsTheOldPreview() {
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of(DWS_ID, observation(DWS_ID, "4".repeat(64))))
             .thenReturn(Map.of(DWS_ID, observation(DWS_ID, "5".repeat(64))));
         var preview = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
@@ -198,7 +209,7 @@ class ModelMaterializationPlanServiceTest {
     void reusesAnExactPublishedUpstreamFromAnotherPlanWithoutCopyingItIntoTheCandidate() {
         resolution = crossPlanChain();
         when(dependencies.resolvePlan(TENANT, PLAN_ID, List.of(ADS_ID))).thenReturn(resolution);
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of(DWS_ID, observation(DWS_ID, "4".repeat(64))));
 
         var preview = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
@@ -215,7 +226,7 @@ class ModelMaterializationPlanServiceTest {
     void blocksRatherThanRebuildingAnUpstreamOwnedByAnotherPlan() {
         resolution = crossPlanChain();
         when(dependencies.resolvePlan(TENANT, PLAN_ID, List.of(ADS_ID))).thenReturn(resolution);
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of());
 
         var preview = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
@@ -231,7 +242,7 @@ class ModelMaterializationPlanServiceTest {
         ResolvedModel upstream = node(DWS_ID, "跨规划汇总", Layer.DWS, List.of(), UPSTREAM_PLAN_ID);
         resolution = new PlanResolution(List.of(DWS_ID), Map.of(DWS_ID, upstream), Map.of());
         when(dependencies.resolvePlan(TENANT, PLAN_ID, List.of(DWS_ID))).thenReturn(resolution);
-        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
             .thenReturn(Map.of(DWS_ID, observation(DWS_ID, "4".repeat(64))));
 
         var preview = service.preview(

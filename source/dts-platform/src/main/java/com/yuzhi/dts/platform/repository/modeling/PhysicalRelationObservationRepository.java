@@ -172,12 +172,7 @@ public class PhysicalRelationObservationRepository {
     }
 
     public record PhysicalIdentity(UUID dataSourceId, String database, String schema, String identifier,
-        Long objectId, boolean verified, boolean exists, UUID observationId, UUID confirmationId,
-        String implementationChecksum) {
-        public PhysicalIdentity(UUID dataSourceId, String database, String schema, String identifier,
-            Long objectId, boolean verified, boolean exists, UUID observationId, UUID confirmationId) {
-            this(dataSourceId, database, schema, identifier, objectId, verified, exists, observationId, confirmationId, null);
-        }
+        Long objectId, boolean verified, boolean exists, UUID observationId, UUID confirmationId) {
         public boolean matches(com.yuzhi.dts.platform.service.modeling.OdsTargetSchemaInspector.Observation actual) {
             return verified && exists && dataSourceId != null && objectId != null && actual != null
                 && dataSourceId.equals(actual.dataSourceId()) && database.equals(actual.database())
@@ -195,7 +190,7 @@ public class PhysicalRelationObservationRepository {
         parameters.addAll(modelIds);
         String sql = """
             select distinct on (o.model_spec_id) o.model_spec_id,o.data_source_id,o.database_name,o.schema_name,
-                   o.identifier,o.object_id,o.verified,o.relation_exists,o.id,o.implementation_checksum
+                   o.identifier,o.object_id,o.verified,o.relation_exists,o.id
               from modeling_physical_relation_observation o
               join modeling_pipeline_run p on p.tenant_id=o.tenant_id and p.id=o.pipeline_run_id
                and p.model_spec_id=o.model_spec_id and p.model_revision=o.model_revision and p.model_checksum=o.model_checksum
@@ -214,8 +209,7 @@ public class PhysicalRelationObservationRepository {
         jdbcTemplate.query(sql, row -> {
             result.put(row.getObject("model_spec_id", UUID.class), new PhysicalIdentity(row.getObject("data_source_id", UUID.class),
                 row.getString("database_name"), row.getString("schema_name"), row.getString("identifier"),
-                row.getObject("object_id", Long.class), row.getBoolean("verified"), row.getBoolean("relation_exists"), row.getObject("id", UUID.class), null,
-                row.getString("implementation_checksum")));
+                row.getObject("object_id", Long.class), row.getBoolean("verified"), row.getBoolean("relation_exists"), row.getObject("id", UUID.class), null));
         }, parameters.toArray());
         List<Object> confirmationArguments=new ArrayList<>(List.of(tenant,environment,target)); confirmationArguments.addAll(modelIds);
         jdbcTemplate.query("""
@@ -240,7 +234,7 @@ public class PhysicalRelationObservationRepository {
                 if (source!=null && oid!=null && (previous.dataSourceId()==null || previous.dataSourceId().equals(source))
                     && (previous.objectId()==null || previous.objectId().equals(oid))) {
                     result.put(model,new PhysicalIdentity(source,previous.database(),previous.schema(),previous.identifier(),oid,
-                        true,true,previous.observationId(),row.getObject("id",UUID.class),previous.implementationChecksum()));
+                        true,true,previous.observationId(),row.getObject("id",UUID.class)));
                 }
             }
         },confirmationArguments.toArray());

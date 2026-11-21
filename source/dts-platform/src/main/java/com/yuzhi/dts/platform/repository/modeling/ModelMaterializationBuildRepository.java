@@ -1569,8 +1569,24 @@ public class ModelMaterializationBuildRepository
         UUID modelSpecId,
         int revision
     ) {
-        UUID planId = jdbcTemplate.queryForObject("select plan_id from modeling_model_release_candidate where tenant_id=? and id=?", UUID.class, scope.tenantId(), scope.candidateId());
-        sourceScope.requireModels(scope.tenantId(), planId, List.of(modelSpecId));
+        record DependencyTarget(UUID planId, String environment, String adapter) {}
+        var target = jdbcTemplate.queryForObject(
+            "select plan_id, environment, adapter from modeling_model_release_candidate where tenant_id=? and id=? and version=?",
+            (rs, n) -> new DependencyTarget(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)),
+            scope.tenantId(), scope.candidateId(), scope.candidateVersion());
+        sourceScope.requireModels(scope.tenantId(), target.planId(), List.of(modelSpecId));
+        UUID structureEvidenceId = null;
+        if (scope.origin() == CandidateOrigin.STRUCTURE_BUILD) {
+            var evidence = ModelMaterializationPlanRelationReadAdapter.findLatestForModels(jdbcTemplate, scope.tenantId(),
+                target.planId(), target.environment(), scope.executionTargetKey(), target.adapter(), List.of(modelSpecId), true)
+                .get(modelSpecId);
+            if (evidence == null || !evidence.verified() || !evidence.relationExists() || evidence.evidenceChecksum() == null
+                    || !CHECKSUM.matcher(evidence.evidenceChecksum()).matches()) {
+                throw failure("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", "上游缺少可用的结构构建记录",
+                    Kind.UNPROCESSABLE, Map.of("modelSpecId", modelSpecId, "revision", revision));
+            }
+            structureEvidenceId = evidence.relationEvidenceId();
+        }
         List<PinnedDependencyRow> rows = jdbcTemplate.query(
             """
             select sr.model_spec_id, sr.revision, sr.content_checksum,
@@ -1605,7 +1621,7 @@ public class ModelMaterializationBuildRepository
                      where observation.tenant_id = current_candidate.tenant_id
                        and observation.model_spec_id = sr.model_spec_id
                        and observation.run_purpose = 'RELEASE_BUILD'
-                       and (current_candidate.origin = 'STRUCTURE_BUILD' or observed_candidate.origin <> 'STRUCTURE_BUILD')
+                       and (observation.id = ? or (current_candidate.origin <> 'STRUCTURE_BUILD' and observed_candidate.origin <> 'STRUCTURE_BUILD'))
                        and observed_candidate.environment = current_candidate.environment
                        and observed_candidate.execution_target_key = current_candidate.execution_target_key
                      order by observation.observed_at desc,
@@ -1640,6 +1656,7 @@ public class ModelMaterializationBuildRepository
                 ),
             modelSpecId,
             revision,
+            structureEvidenceId,
             scope.tenantId(),
             scope.candidateId(),
             scope.candidateVersion(),
@@ -1654,10 +1671,6 @@ public class ModelMaterializationBuildRepository
             );
         }
         PinnedDependencyRow row = rows.getFirst();
-        // A structure build only needs the upstream table to exist; it reads no upstream rows.
-        boolean structureBuild = Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-            "select origin = 'STRUCTURE_BUILD' from modeling_model_release_candidate where tenant_id = ? and id = ?",
-            Boolean.class, scope.tenantId(), scope.candidateId()));
         if (row.observedModelRevision() == null) {
             throw failure(
                 "MODEL_UPSTREAM_MATERIALIZATION_REQUIRED",
@@ -1674,11 +1687,7 @@ public class ModelMaterializationBuildRepository
             Boolean.TRUE.equals(row.verified()) &&
             Boolean.TRUE.equals(row.relationExists()) &&
             Objects.equals(row.targetAdapter(), row.observedAdapter());
-        boolean existingRelation =
-            Boolean.TRUE.equals(row.verified()) &&
-            Boolean.TRUE.equals(row.relationExists()) &&
-            Objects.equals(row.targetAdapter(), row.observedAdapter());
-        if (!exactObservation && !(structureBuild && existingRelation)) {
+        if (!exactObservation) {
             throw failure(
                 "MODEL_UPSTREAM_PIN_STALE",
                 "The latest upstream relation does not match the pinned model and implementation",
@@ -2004,6 +2013,18 @@ public class ModelMaterializationBuildRepository
                 }
                 continue;
             }
+            if (candidate.origin() == CandidateOrigin.STRUCTURE_BUILD) {
+                var observation = ModelMaterializationPlanRelationReadAdapter.findLatestForModels(jdbcTemplate,
+                    candidate.tenantId(), candidate.planId(), candidate.environment(), candidate.executionTargetKey(),
+                    candidate.adapter(), List.of(upstreamId), true).get(upstreamId);
+                if (observation == null || !observation.matchesPins(revision, checksum, implementationRevision, implementationChecksum)) {
+                    throw failure("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", "上游模型 " + dbtUniqueId
+                        + " 缺少当前版本的结构构建记录，请重新检查并勾选缺失上游", Kind.UNPROCESSABLE,
+                        Map.of("modelSpecId", row.modelSpecId(), "upstreamModelSpecId", upstreamId,
+                            "revision", revision, "implementationRevision", implementationRevision));
+                }
+                continue;
+            }
             Boolean published = jdbcTemplate.queryForObject(
                 """
                 select exists (
@@ -2045,49 +2066,6 @@ public class ModelMaterializationBuildRepository
                 candidate.executionTargetKey(),
                 candidate.environment()
             );
-            if (!Boolean.TRUE.equals(published) && candidate.origin() == CandidateOrigin.STRUCTURE_BUILD) {
-                published = jdbcTemplate.queryForObject(
-                    """
-                    select exists (
-                        select 1
-                          from modeling_physical_relation_observation o
-                          join modeling_model_release_candidate c
-                            on c.tenant_id = o.tenant_id and c.id = o.release_candidate_id
-                          join modeling_materialization_dispatch d
-                            on d.tenant_id = o.tenant_id and d.id = o.pipeline_run_group_id
-                           and d.candidate_id = c.id
-                          join modeling_pipeline_run p
-                            on p.id = o.pipeline_run_id and p.pipeline_run_group_id = d.id
-                           and p.run_purpose = 'RELEASE_BUILD'
-                         where o.tenant_id = ?
-                           and o.model_spec_id = ?
-                           and o.model_revision = ?
-                           and o.model_checksum = ?
-                           and o.implementation_revision = ?
-                           and o.implementation_checksum = ?
-                           and o.verified = true
-                           and o.relation_exists = true
-                           and (c.plan_id = ? or c.status = 'PUBLISHED')
-                           and upper(c.environment) = upper(?)
-                           and c.execution_target_key = ?
-                           and c.status in ('STRUCTURE_READY', 'BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED',
-                                            'REVIEW_PENDING', 'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED')
-                           and d.status = 'COMPLETED'
-                           and p.status = 'BUILT'
-                    )
-                    """,
-                    Boolean.class,
-                    candidate.tenantId(),
-                    upstreamId,
-                    revision,
-                    checksum,
-                    implementationRevision,
-                    implementationChecksum,
-                    candidate.planId(),
-                    candidate.environment(),
-                    candidate.executionTargetKey()
-                );
-            }
             if (!Boolean.TRUE.equals(published)) {
                 throw failure(
                     "MODEL_UPSTREAM_NOT_PUBLISHED",

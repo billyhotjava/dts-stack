@@ -13,20 +13,9 @@ public interface ModelMaterializationPlanRelationPort {
         String environment,
         String executionTargetKey,
         String adapter,
-        List<Snapshot> snapshots
-    );
-
-    default Map<UUID, RelationObservation> findLatest(
-        String tenantId,
-        UUID planId,
-        String environment,
-        String executionTargetKey,
-        String adapter,
         List<Snapshot> snapshots,
         boolean includeStructureReady
-    ) {
-        return findLatest(tenantId, planId, environment, executionTargetKey, adapter, snapshots);
-    }
+    );
 
     record RelationObservation(
         UUID modelSpecId,
@@ -44,6 +33,13 @@ public interface ModelMaterializationPlanRelationPort {
         String schemaName,
         String identifier
     ) {
+        public boolean matchesPins(int revision, String checksum, int implRevision, String implChecksum) {
+            return verified && relationExists && modelRevision == revision && implementationRevision == implRevision
+                && java.util.Objects.equals(modelChecksum, checksum) && java.util.Objects.equals(implementationChecksum, implChecksum)
+                && relationEvidenceId != null && evidenceChecksum != null && evidenceChecksum.matches("^[0-9a-f]{64}$")
+                && targetRelation() != null;
+        }
+
         public String targetRelation() {
             if (databaseName == null || schemaName == null || identifier == null) return null;
             return databaseName + "." + schemaName + "." + identifier;

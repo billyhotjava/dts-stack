@@ -28,9 +28,10 @@ test("canonical ModelSpec client owns one non-vnext CRUD surface and strong CAS 
 	assert.match(source, /export const updateModelSpec/);
 	assert.match(source, /export const applyModelSpecStandardElementBindings/);
 	assert.match(source, /standard-element-bindings/);
-	assert.match(source, /export const archiveModelSpec/);
-	assert.match(source, /encodeURIComponent\(expected\.id\)\}\/archive/);
-	assert.match(source, /headers: \{ "If-Match": toModelSpecEtag\(expected\) \}/);
+	const deletion = source.slice(source.indexOf("export const deleteModelSpec"), source.indexOf("export const batchDeleteModelSpecs"));
+	assert.match(deletion, /api\.delete<void>/);
+	assert.match(deletion, /url: `\$\{MODEL_SPEC_RESOURCE\}\/\$\{encodeURIComponent\(expected\.id\)\}`/);
+	assert.match(deletion, /headers: \{ "If-Match": toModelSpecEtag\(expected\) \}/);
 });
 
 test("canonical client carries the additive warehouse-layer selection through its command types", () => {
@@ -63,12 +64,12 @@ test("plan-owned release candidate lifecycle exposes create lock retry and publi
 });
 
 test("dependency materialization preview owns BUILD REUSE ordering and candidate checksum fencing", () => {
-	const source = readFileSync(API_URL, "utf8");
+	const source = readFileSync(new URL("./modelMaterializationApi.ts", import.meta.url), "utf8");
 	assert.match(source, /export const previewMaterializationPlan/);
 	assert.match(source, /materialization-plans/);
 	assert.match(source, /MaterializationPlanStrategy = "WITH_MISSING_UPSTREAMS" \| "CURRENT_ONLY"/);
 	assert.match(source, /MaterializationPlanAction = "BUILD" \| "REUSE"/);
-	assert.match(source, /materializationPlanChecksum\?: string/);
+	assert.match(readFileSync(API_URL, "utf8"), /materializationPlanChecksum\?: string/);
 });
 
 test("semantic serving delivery exposes status and version-CAS retry without changing model CAS", () => {

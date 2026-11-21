@@ -38,10 +38,13 @@ class ModelPinnedStructureEvidencePostgresIT {
             s.execute("create schema " + schema);
         }
         jdbc = new JdbcTemplate(new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password));
-        jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,version int,plan_id uuid,environment text,execution_target_key text,adapter text,origin text)");
+        jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,version int,plan_id uuid,environment text,execution_target_key text,adapter text,origin text,status text default 'STRUCTURE_READY')");
         jdbc.execute("create table modeling_model_spec_revision(tenant_id text,model_spec_id uuid,revision int,content_checksum text)");
         jdbc.execute("create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision int,model_checksum text,status text,implementation_revision int,current_implementation_checksum text,dbt_unique_id text)");
-        jdbc.execute("create table modeling_physical_relation_observation(tenant_id text,model_spec_id uuid,run_purpose text,release_candidate_id uuid,observed_at timestamptz,created_date timestamptz,id uuid,model_revision int,model_checksum text,implementation_revision int,implementation_checksum text,adapter text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean)");
+        jdbc.execute("create table modeling_physical_relation_observation(tenant_id text,model_spec_id uuid,run_purpose text,release_candidate_id uuid,observed_at timestamptz,created_date timestamptz,id uuid,model_revision int,model_checksum text,implementation_revision int,implementation_checksum text,adapter text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean,pipeline_run_id uuid,pipeline_run_group_id uuid,metadata_checksum text)");
+        jdbc.execute("create table modeling_materialization_dispatch(tenant_id text,id uuid,candidate_id uuid,status text)");
+        jdbc.execute("create table modeling_pipeline_run(id uuid,pipeline_run_group_id uuid,run_purpose text,status text)");
+        jdbc.execute("create table modeling_ods_generation_fence(tenant_id text,model_spec_id uuid,execution_target_key text,suspended boolean,invalidated_before timestamptz)");
         addCandidate(candidate, "BATCH_WORKBENCH");
         jdbc.update("insert into modeling_model_spec_revision values (?,?,?,?)", "review", upstream, 1, checksum);
         jdbc.update("insert into modeling_model_implementation values (?,?,?,?,?,?,?,?)",
@@ -80,6 +83,20 @@ class ModelPinnedStructureEvidencePostgresIT {
         assertThat(load()).isNotNull();
     }
 
+    @Test
+    void structureDispatchUsesTheLatestEligibleObservationAndRejectsAnObsoleteRevision() throws Exception {
+        jdbc.update("update modeling_model_release_candidate set origin='STRUCTURE_BUILD' where id=?", candidate);
+        observe("STRUCTURE_BUILD", "older", 1);
+        observe("STRUCTURE_BUILD", "current_target", 2);
+        jdbc.update("update modeling_model_release_candidate set version=15 where id in (select release_candidate_id from modeling_physical_relation_observation where identifier='older')");
+        Object row = load();
+        var identifier = row.getClass().getDeclaredMethod("identifier");
+        identifier.setAccessible(true);
+        assertThat(identifier.invoke(row)).isEqualTo("current_target");
+        jdbc.update("update modeling_physical_relation_observation set implementation_revision=2 where identifier='current_target'");
+        assertThatThrownBy(this::load).cause().hasMessageContaining("does not match");
+    }
+
     private Object load() throws Exception {
         String origin = jdbc.queryForObject(
             "select origin from modeling_model_release_candidate where tenant_id=? and id=?", String.class, "review", candidate);
@@ -97,8 +114,11 @@ class ModelPinnedStructureEvidencePostgresIT {
 
     private void observe(String origin, String identifier, int second) {
         UUID observedCandidate = UUID.randomUUID(); addCandidate(observedCandidate, origin);
-        jdbc.update("insert into modeling_physical_relation_observation values (?,?,?,?,now()+(? * interval '1 second'),now(),?,?,?,?,?,?,?,?,?,?,?)",
+        UUID run = UUID.randomUUID(), group = UUID.randomUUID();
+        jdbc.update("insert into modeling_materialization_dispatch values (?,?,?, 'COMPLETED')", "review", group, observedCandidate);
+        jdbc.update("insert into modeling_pipeline_run values (?,?,'RELEASE_BUILD','BUILT')", run, group);
+        jdbc.update("insert into modeling_physical_relation_observation values (?,?,?,?,now()+(? * interval '1 second'),now(),?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             "review", upstream, "RELEASE_BUILD", observedCandidate, second, UUID.randomUUID(), 1, checksum, 1, checksum,
-            "postgres", "warehouse", "public", identifier, true, true);
+            "postgres", "warehouse", "public", identifier, true, true, run, group, checksum);
     }
 }

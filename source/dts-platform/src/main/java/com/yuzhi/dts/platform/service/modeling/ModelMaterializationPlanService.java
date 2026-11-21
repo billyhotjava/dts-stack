@@ -103,24 +103,8 @@ public class ModelMaterializationPlanService {
             .map(ResolvedModel::dependencySnapshot)
             .sorted(java.util.Comparator.comparing(Snapshot::modelSpecId))
             .toList();
-        Map<UUID, RelationObservation> observations = command.includeStructureReady()
-            ? relations.findLatest(
-                tenantId,
-                command.planId(),
-                command.environment(),
-                executionTargetKey,
-                adapter,
-                snapshots,
-                true
-            )
-            : relations.findLatest(
-                tenantId,
-                command.planId(),
-                command.environment(),
-                executionTargetKey,
-                adapter,
-                snapshots
-            );
+        Map<UUID, RelationObservation> observations = relations.findLatest(tenantId, command.planId(),
+            command.environment(), executionTargetKey, adapter, snapshots, command.includeStructureReady());
         Set<UUID> requested = Set.copyOf(command.requestedModelSpecIds());
         Set<UUID> included = requiredNodes(resolution, requested, observations, executionTargetKey, adapter);
         Map<UUID, Set<DependencyRole>> roles = dependencyRoles(resolution, requested, included);
@@ -135,7 +119,9 @@ public class ModelMaterializationPlanService {
                 Snapshot snapshot = node.dependencySnapshot();
                 RelationObservation observation = observations.get(node.model().id());
                 boolean root = requested.contains(node.model().id());
-                boolean reusable = !root && reusable(snapshot, observation, executionTargetKey, adapter);
+                boolean exact = reusable(snapshot, observation, executionTargetKey, adapter);
+                boolean reusable = !root && exact;
+                boolean reportEvidence = reusable || command.includeStructureReady() && exact;
                 Action action = reusable ? Action.REUSE : Action.BUILD;
                 boolean crossPlan = !Objects.equals(command.planId(), node.model().planId());
                 if (root && crossPlan) {
@@ -169,14 +155,7 @@ public class ModelMaterializationPlanService {
                         )
                     );
                 } else if (!root && action == Action.BUILD && command.strategy() == Strategy.CURRENT_ONLY) {
-                    blockers.add(
-                        new Blocker(
-                            "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT",
-                            node.model().id(),
-                            "CURRENT_ONLY requires every upstream relation to match the current immutable pins",
-                            Map.of("revision", node.model().revision())
-                        )
-                    );
+                    blockers.add(upstreamNotCurrent(snapshot, observation));
                 }
                 return new OrderedEntry(
                     node.model().id(),
@@ -193,8 +172,8 @@ public class ModelMaterializationPlanService {
                     root
                         ? "REQUESTED_MODEL"
                         : reusable ? "EXACT_VERIFIED_RELATION" : "UPSTREAM_MATERIALIZATION_REQUIRED",
-                    reusable ? observation.relationEvidenceId() : null,
-                    reusable ? observation.targetRelation() : null
+                    reportEvidence ? observation.relationEvidenceId() : null,
+                    reportEvidence ? observation.targetRelation() : null
                 );
             })
             .sorted(OrderedEntry.STABLE_ORDER)
@@ -507,25 +486,32 @@ public class ModelMaterializationPlanService {
         return level;
     }
 
+    private static Blocker upstreamNotCurrent(Snapshot snapshot, RelationObservation observation) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("revision", snapshot.modelRevision());
+        details.put("implementationRevision", snapshot.implementationRevision());
+        String observed = "目标环境尚无可用的构建记录";
+        if (observation != null) {
+            details.put("observedRevision", observation.modelRevision());
+            details.put("observedImplementationRevision", observation.implementationRevision());
+            observed = "最近记录为设计 r" + observation.modelRevision() + "、加工 r" + observation.implementationRevision()
+                + "，未通过当前版本核验";
+        }
+        return new Blocker("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", snapshot.modelSpecId(),
+            "需要设计 r" + snapshot.modelRevision() + "、加工 r" + snapshot.implementationRevision() + "。"
+                + observed + "，请勾选“一并构建未就绪的上游模型”后重新检查", details);
+    }
+
     private static boolean reusable(
         Snapshot snapshot,
         RelationObservation observation,
         String executionTargetKey,
         String adapter
     ) {
-        return observation != null &&
-            observation.verified() &&
-            observation.relationExists() &&
-            snapshot.modelRevision() == observation.modelRevision() &&
-            snapshot.implementationRevision() == observation.implementationRevision() &&
-            Objects.equals(snapshot.modelChecksum(), observation.modelChecksum()) &&
-            Objects.equals(snapshot.implementationChecksum(), observation.implementationChecksum()) &&
-            Objects.equals(executionTargetKey, observation.executionTargetKey()) &&
-            adapter.equalsIgnoreCase(Objects.toString(observation.adapter(), "")) &&
-            observation.relationEvidenceId() != null &&
-            observation.evidenceChecksum() != null &&
-            observation.evidenceChecksum().matches("^[0-9a-f]{64}$") &&
-            observation.targetRelation() != null;
+        return observation != null && observation.matchesPins(snapshot.modelRevision(), snapshot.modelChecksum(),
+            snapshot.implementationRevision(), snapshot.implementationChecksum())
+            && Objects.equals(executionTargetKey, observation.executionTargetKey())
+            && adapter.equalsIgnoreCase(Objects.toString(observation.adapter(), ""));
     }
 
     private static String checksum(

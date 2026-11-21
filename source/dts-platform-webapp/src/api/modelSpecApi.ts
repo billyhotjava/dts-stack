@@ -1402,6 +1402,7 @@ export type ModelCheckResult = {
 			baseline: string;
 		} | null;
 		recreateTarget?: {
+			dependentViews?: string[];
 			databaseName: string;
 			schemaName: string;
 			tableName: string;

@@ -207,7 +207,7 @@ public class ModelCheckService {
         Map<UUID, OdsPreparationService.Preparation> ods = (plan.odsPreparation() == null ? List.<OdsPreparationService.Preparation>of()
             : plan.odsPreparation()).stream().collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a));
         try {
-            for (TargetView target : structures.inspectTargets(tenantId, environment, targetModels, ods)) targets.put(target.modelSpecId(), target);
+            for (TargetView target : structures.inspectTargets(tenantId, environment, targetModels, ods, plan.orderedEntries())) targets.put(target.modelSpecId(), target);
         } catch (RuntimeException unavailable) {
             LOG.warn("event=model_check_target_inspection_unavailable plan={} reason={}", planId, unavailable.getClass().getSimpleName());
             general.add(new Issue(IssueCategory.TARGET, "TARGET_INSPECTION_UNAVAILABLE",
@@ -225,7 +225,7 @@ public class ModelCheckService {
                 ? new Issue(IssueCategory.TARGET, "TARGET_NOT_RECORDED",
                     "表 " + target.targetTable() + " 已存在，但未找到对应构建记录。已保留现有表及数据，请先核对目标表归属后再构建", true)
                 : new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
-                    "表 " + target.targetTable() + " 的结构与模型不一致。已保留现有表及数据，请先处理结构差异后再构建", true);
+                    "表 " + target.targetTable() + "：" + (TargetView.COLUMNS_CHANGED.equals(target.reason()) ? "结构与模型不一致，已保留现有表及数据，请先处理差异" : target.reason()), true);
             List<Issue> modelIssues = issues.get(target.modelSpecId());
             if (modelIssues != null) addOnce(modelIssues, issue);
             else addOnce(general, new Issue(issue.category(), issue.code(),
@@ -310,7 +310,6 @@ public class ModelCheckService {
 
     private static final Set<String> TARGET_CODES = Set.of("ODS_SCHEMA_INSPECTION_UNAVAILABLE", "ODS_PREPARATION_BLOCKED");
     private static final Map<String, String> MESSAGES = Map.of(
-        "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", "尚未构建当前版本，请先构建上游模型或在列表中一并勾选构建",
         "MODEL_MATERIALIZATION_CROSS_PLAN_UPSTREAM_NOT_CURRENT", "上游模型属于其他方案，需要先在那个方案中发布当前版本",
         "MODEL_MATERIALIZATION_ROOT_PLAN_MISMATCH", "所选模型不属于当前方案",
         "MODEL_MATERIALIZATION_DISABLED", "该模型没有开启物化，不能构建"
