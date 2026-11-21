@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DTS 平台能力差距与实施顺序</title>
+  <style>
+    :root {
+      --paper: #f3f6f4;
+      --white: #fff;
+      --ink: #172a25;
+      --muted: #4c635a;
+      --line: #d3e0d9;
+      --green: #145845;
+      --dark: #102e27;
+      --mint: #d5f2df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.65 "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+      overflow-wrap: break-word;
+    }
+    .wrap { width: min(1080px, calc(100% - 2rem)); margin: 0 auto; }
+    header { background: var(--dark); color: var(--white); padding: 3.4rem 0 2.7rem; }
+    header p { max-width: 46rem; color: #d3e5db; }
+    .context { margin: 0 0 .6rem; color: var(--mint); font-size: .85rem; letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.2; }
+    h2 { margin: 0 0 .7rem; font-size: 1.55rem; line-height: 1.35; }
+    h3 { margin: 0; font-size: 1.08rem; line-height: 1.4; }
+    p { margin: .55rem 0; }
+    a { color: var(--green); text-underline-offset: .16em; }
+    a:focus, summary:focus { outline: 2px solid #ae6400; outline-offset: 4px; }
+    nav { background: var(--white); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; flex-wrap: wrap; }
+    nav a { padding: .7rem .9rem .7rem 0; margin-right: .7rem; }
+    main { padding: 1.9rem 0 2.8rem; }
+    section { margin-bottom: 2.1rem; }
+    .first {
+      border: 1px solid #add2bc;
+      border-left: 5px solid var(--green);
+      border-radius: .65rem;
+      background: #e9f6ed;
+      padding: 1.3rem 1.5rem;
+    }
+    .first ol { padding-left: 1.35rem; margin: .7rem 0; }
+    .intro { color: var(--muted); max-width: 54rem; }
+    .lanes { list-style: none; padding: 0; margin: .85rem 0 0; }
+    .lanes > li {
+      display: flex;
+      align-items: flex-start;
+      padding: .95rem 1.05rem;
+      margin-bottom: .6rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--white);
+    }
+    .rank {
+      flex: 0 0 2rem;
+      margin-right: .85rem;
+      display: inline-block;
+      text-align: center;
+      border-radius: .35rem;
+      color: var(--green);
+      background: var(--mint);
+      font-weight: 700;
+    }
+    .item { min-width: 0; }
+    .item p { margin: .3rem 0; }
+    .reference { color: var(--muted); font-size: .875rem; }
+    .two { display: flex; flex-wrap: wrap; margin: -.35rem; }
+    .two article {
+      flex: 1 1 16rem;
+      min-width: 0;
+      margin: .35rem;
+      padding: 1rem 1.15rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--white);
+    }
+    details {
+      margin: .7rem 0;
+      padding: .75rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--white);
+    }
+    summary { color: var(--green); font-weight: 700; cursor: pointer; }
+    ul.evidence { padding-left: 1.25rem; margin: .55rem 0 0; }
+    footer { padding: 1rem 0 2rem; color: var(--muted); border-top: 1px solid var(--line); font-size: .875rem; }
+    @media (max-width: 560px) {
+      header { padding: 2.25rem 0 1.75rem; }
+      .first { padding: 1rem 1.05rem; }
+      .lanes > li { padding: .8rem .7rem; }
+      .rank { margin-right: .6rem; }
+    }
+    @media print {
+      body, header { background: #fff; color: #000; }
+      header p, .context { color: #333; }
+      header { padding: .5rem 0; }
+      main { padding-top: .8rem; }
+      nav { display: none; }
+      .lanes > li, .two article, .first { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Sprint 109 / F1 · v2.2.4 · 6b7f21152</p>
+      <h1>DTS 平台能力差距与实施顺序</h1>
+      <p>按平台功能依赖、数据正确性、故障恢复和通用性排序。PG 编号用于追溯协议条款，实施顺序以平台当前能力为依据。</p>
+    </div>
+  </header>
+  <nav aria-label="报告章节">
+    <div class="wrap">
+      <a href="#first">首项工作</a>
+      <a href="#order">实施顺序</a>
+      <a href="#verification">并行验证</a>
+      <a href="#sources">依据</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section id="first" class="first" aria-labelledby="first-heading">
+      <h2 id="first-heading">先验证接入、落库与加工的完整链路</h2>
+      <p>选取关系库、REST 和离线文件三种通用入口，用合成数据写入贴源表，跑通一次标准加工并查询结果。这条链路的输出同时供质量检查、血缘、查询和服务消费。</p>
+      <ol>
+        <li>先在已部署的正式版本上复验数据库手动选表、文件落库及按键增量更新。准备固定的源数据和预期行数、主键及校验汇总。</li>
+        <li>制造同时间戳迟提交、分页中途失败、取消和重跑，核对目标表、批次记录及增量进度。失败后应保留上一份已提交结果，恢复后应与输入对账。</li>
+        <li>复用现有加工节点执行一条受控转换，检查输出行数、字段值与来源记录。记录受测提交、镜像和逐用例结果。</li>
+      </ol>
+      <p class="reference">已有增量场景复验进展，手动选表曾失败，API 分页和跨模块场景仍待复验。<a href="../../it/reports/README.md">F2/F3 交付与复验记录</a></p>
+    </section>
+
+    <section id="order" aria-labelledby="order-heading">
+      <h2 id="order-heading">建议实施顺序</h2>
+      <p class="intro">顺序用于选择下一项平台工作。已有源码能力先走验收路径，缺失能力以可观察的结果定义完成条件。</p>
+
+      <h3>第一批 · 数据正确性与运行结果</h3>
+      <ol class="lanes">
+        <li>
+          <span class="rank" aria-hidden="true">01</span>
+          <div class="item">
+            <h3>通用接入、增量与故障恢复</h3>
+            <p>落地首项工作。关系库、REST 和文件都有实现，优先补实测，以数据、批次和水位三方一致作为完成条件。</p>
+            <p class="reference">PG-009、010、120 · <a href="../../it/case/02-f2-ingestion.md">接入验收用例</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">02</span>
+          <div class="item">
+            <h3>脚本执行结果与销毁统计准确性</h3>
+            <p>两项可与 01 并行。脚本工作室应真实执行约定类型的脚本，返回输出和失败原因。销毁成功应进入统计，共享统计应按真实资产、部门和数据量对账。</p>
+            <p class="reference">PG-028、034、035 · <a href="../../review/01-protocol-gap-and-workflow-review-20261113.md">源码差距记录</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">03</span>
+          <div class="item">
+            <h3>元数据发布、血缘与质量处置</h3>
+            <p>让采集结果按工作流审批发布。用同一次真实加工核对上下游与影响范围，再验证标准变更后的规则联动及质量问题从发现、派发到复检的过程。</p>
+            <p class="reference">PG-032、044、045、126、127 · <a href="assets/quality-baseline.md">质量工作台与验收边界</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">04</span>
+          <div class="item">
+            <h3>资产操作权限、审批与可恢复性</h3>
+            <p>以资产为对象验证目录、表、行列和操作权限，核对生命周期审批及销毁恢复。现有备份计划需实际触发，并验证应用和数据库按同一恢复点还原。对敏感数据扫描、批量脱敏任务和执行结果补齐验证或实现。</p>
+            <p class="reference">PG-033、037～043 · 可与 01～03 并行准备权限用例和隔离恢复环境。</p>
+          </div>
+        </li>
+      </ol>
+
+      <h3>第二批 · 通用平台能力补齐</h3>
+      <ol class="lanes" start="5">
+        <li>
+          <span class="rank" aria-hidden="true">05</span>
+          <div class="item">
+            <h3>开放数据 API 与标准格式</h3>
+            <p>先复验现有自定义 API 的发布、授权、调用与撤权。再补元数据查询、受控数据更新、数据字典查询和 CSV 交换，分别覆盖授权与拒绝场景。</p>
+            <p class="reference">PG-046～049 · <a href="../../../sprint-110-202611-open-mdm-api/it/README.md">数据 API 交付和联调记录</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">06</span>
+          <div class="item">
+            <h3>系统监控、告警与接口日志</h3>
+            <p>从可重复触发的任务失败和资源阈值开始，验证自定义规则到告警处置的闭环。分别核查采集、接口和后台作业的成功及失败日志。</p>
+            <p class="reference">PG-059、060、134 · 将质量失败事件和系统资源告警分别验证。</p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">07</span>
+          <div class="item">
+            <h3>剩余图形算子和规则清洗</h3>
+            <p>在现有加工链上验收映射、过滤、关联、聚合、合并和指定顺序去重。补齐有明确输出规则的拆分和独立排序，验证模型匹配规则后的真实清洗输出。</p>
+            <p class="reference">PG-016～027、029、030、078、120 · <a href="../F3-数据建模完善与模块解耦/README.md">F3 已有加工能力</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">08</span>
+          <div class="item">
+            <h3>离线格式、消息队列与实时采集</h3>
+            <p>先用现有离线入口扩展 JSON 和日志文件，再验收队列接入与实时采集。实时链路需验证重启恢复、重复消息处理以及目标一致性。</p>
+            <p class="reference">PG-005～008 · <a href="assets/integration-baseline.md">数据集成基线</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">09</span>
+          <div class="item">
+            <h3>制度文件维护和标准管理</h3>
+            <p>DOC 上传下载和文件分组已进入正式源码，先在正式页面复验。补齐文件维护审批，并把标准元模型、标准导入与版本维护的独立验收路径串齐。</p>
+            <p class="reference">PG-002～004、098、123 · <a href="../../../s10/temp/data-standard-review-20261115/README.md">标准文件实现记录</a></p>
+          </div>
+        </li>
+      </ol>
+
+      <h3>第三批 · 扩展交互与使用入口</h3>
+      <ol class="lanes" start="10">
+        <li>
+          <span class="rank" aria-hidden="true">10</span>
+          <div class="item">
+            <h3>报表格式和发布版可视化交互</h3>
+            <p>从同一用户自建报表核对 Excel、PDF、Word 的输出。用发布版本验证已具备的联动、跳转和弹层，以及待补齐或确认的显隐、页面切换、高亮选中和定时动作。</p>
+            <p class="reference">PG-050～058、129～131 · <a href="assets/screens-baseline.md">大屏能力基线</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">11</span>
+          <div class="item">
+            <h3>平台通用数据填报</h3>
+            <p>验证一张合成表单的配置、任务下发、校验提交、汇总及导入导出。当前有 F1 原型，正式填报链路仍待实现或确认。</p>
+            <p class="reference">PG-011～015 · <a href="stories/S3-表单填报到任务汇总/README.md">填报原型范围</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="rank" aria-hidden="true">12</span>
+          <div class="item">
+            <h3>门户联动与帮助</h3>
+            <p>复用平台内待办，验证通用的多系统单点登录、外部待办、需求跟踪、报表通知和在线帮助。跨系统流程可先用隔离的对接系统验证。</p>
+            <p class="reference">PG-077、136～139 · <a href="stories/S11-工作台通知与帮助/README.md">工作台与通知范围</a></p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="verification" aria-labelledby="verification-heading">
+      <h2 id="verification-heading">与功能实施并行的技术验证</h2>
+      <div class="two">
+        <article>
+          <h3>身份安全与审计</h3>
+          <p>按环境验证口令策略、登录失败保护、PKI/CA 与 USBKey。归档关键操作的成功、拒绝以及异常记录。</p>
+          <p class="reference">PG-060～066</p>
+        </article>
+        <article>
+          <h3>兼容、性能与可用性</h3>
+          <p>在同一正式版本核验信创、数据库和浏览器矩阵。记录 1000 在线、200 并发、单表 ≤3 秒、复杂查询 ≤6 秒及核心功能和接口 ≥500 QPS 的测试结果。单列高可用与负载均衡验证。</p>
+          <p class="reference">PG-071～074、079～085</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="sources" aria-labelledby="sources-heading">
+      <h2 id="sources-heading">对照依据</h2>
+      <ul class="evidence">
+        <li><a href="../../../../../docs/req/dts.pdf">技术协议原件</a>，以第 2 页和第 5～12 页的平台能力条款为主。</li>
+        <li><a href="README.md">Sprint109 F1</a>及<a href="assets/task-ui-matrix.csv">144 项追踪矩阵</a>，用于查阅任务和原型。</li>
+        <li><a href="../../it/reports/README.md">Sprint109 产品实测</a>与<a href="../../../sprint-110-202611-open-mdm-api/it/README.md">Sprint110 联调记录</a>，用于核对受测版本和已知差距。</li>
+      </ul>
+      <details>
+        <summary>需要独立判定的验收场景</summary>
+        <p>九类治理流程落地、元模型管理与图形化血缘、通用 REST/CSV/XLS/XLSX 采集、基于标准建质量规则、自定义数据 API 发布调用和发布版弹层，需要各自有清楚的预期与真实结果。<a href="../../review/01-protocol-gap-and-workflow-review-20261113.md">条款拆分复核</a></p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">本文记录实施建议与已有证据，验收状态以各正式测试记录为准。</div>
+  </footer>
+</body>
+</html>
