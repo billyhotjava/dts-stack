@@ -30,7 +30,13 @@ test("access overview uses one explicit create chooser and keeps recent executio
 		WORKSPACE_SOURCE,
 		/<Dropdown[\s\S]*?items: OVERVIEW_CREATE_ITEMS[\s\S]*?openCreate\(key as AccessSourceKind\)[\s\S]*?新建接入[\s\S]*?<\/Dropdown>/,
 	);
-	assert.match(WORKSPACE_SOURCE, /title: "最近运行"[\s\S]*?width: 145/);
+	assert.match(WORKSPACE_SOURCE, /title: "运行结果"[\s\S]*?title: "最近运行时间"[\s\S]*?sorter: true/);
+	assert.doesNotMatch(WORKSPACE_SOURCE, /title: "健康状态"/);
+	assert.match(WORKSPACE_SOURCE, /title: "来源",/);
+	assert.match(WORKSPACE_SOURCE, /key: "detail", label: "详情"[\s\S]*?key: "delete",\s*label: "删除",\s*danger: true/);
+	assert.match(WORKSPACE_SOURCE, /runAccessPlanOperation\("delete", row\.taskId, ingestionTaskAPI\)/);
+	assert.match(WORKSPACE_SOURCE, /isExecutionInProgress\(row\.lastExecutionStatus\)\) return "正在运行的计划不能删除/);
+	assert.doesNotMatch(WORKSPACE_SOURCE, /来源 \/ 资源|来源文件"/);
 	assert.match(WORKSPACE_SOURCE, /title: "负责人 \/ 密级"[\s\S]*?responsive: \["xxl"\]/);
 });
 

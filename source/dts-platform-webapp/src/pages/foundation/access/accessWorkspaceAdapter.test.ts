@@ -64,7 +64,7 @@ const tasks: IngestionTaskDTO[] = [
 		id: 103,
 		name: "月度预算文件",
 		sourceType: "txtfilereader",
-		sourceConfig: { originalName: "budget-2026-07.xlsx" },
+		sourceConfig: { _fileId: "file-1", _originalName: "budget-2026-07.xlsx" },
 		syncMode: "full_refresh",
 		status: "paused",
 		createdBy: "finance.owner",
@@ -81,25 +81,24 @@ test("projects access tasks without exposing internal revision state", () => {
 	assert.equal(rows[0].sourceName, "人事主数据库");
 	assert.equal(rows[0].resourceSummary, "2 张表");
 	assert.equal(rows[0].lifecycle, "active");
-	assert.equal(rows[0].health, "healthy");
+	assert.equal(rows[0].sourceAlert, undefined);
 	assert.equal(rows[0].classification, "INTERNAL");
 	assert.equal("versionState" in rows[0], false);
 	assert.equal("versionLabel" in rows[0], false);
 	assert.equal("versionHint" in rows[0], false);
 	assert.equal(rows[1].resourceSummary, "GET /v1/budget/items");
-	assert.equal(rows[1].health, "attention");
+	assert.equal(rows[2].sourceName, "");
 	assert.equal(rows[2].resourceSummary, "budget-2026-07.xlsx");
-	assert.equal(rows[2].health, "not_evaluated");
 	assert.equal("qualityResult" in rows[0], false);
 });
 
-test("connection failure wins over a successful historical run", () => {
+test("connection heartbeat failure is flagged on the source, separate from the run result", () => {
 	const rows = toAccessWorkspaceRows(tasks.slice(0, 1), [
 		{ ...sources[0], heartbeatStatus: "DOWN", lastError: "connection refused" },
 	]);
 
-	assert.equal(rows[0].health, "attention");
-	assert.equal(rows[0].healthReason, "数据源心跳异常");
+	assert.equal(rows[0].sourceAlert, "来源连接心跳异常");
+	assert.equal(rows[0].lastExecutionStatus, "success");
 });
 
 test("accepts only supported kind query values", () => {
@@ -109,4 +108,11 @@ test("accepts only supported kind query values", () => {
 	assert.equal(parseAccessKind("files"), "file");
 	assert.equal(parseAccessKind("unknown"), "overview");
 	assert.equal(parseAccessKind(null), "overview");
+});
+
+test("offline file without a recorded name does not repeat the access kind", () => {
+	const rows = toAccessWorkspaceRows([{ ...tasks[2], sourceConfig: {} }], sources);
+
+	assert.equal(rows[0].sourceName, "");
+	assert.equal(rows[0].resourceSummary, "文件名未记录");
 });

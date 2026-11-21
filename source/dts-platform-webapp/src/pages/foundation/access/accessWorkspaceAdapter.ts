@@ -4,6 +4,7 @@ import type { DataSourceSelectionItem } from "../../../api/services/dataSourcesS
 export type AccessKind = "overview" | "database" | "api" | "file";
 export type AccessSourceKind = Exclude<AccessKind, "overview">;
 export type AccessLifecycle = "draft" | "active" | "paused" | "deleted" | "unknown";
+/** 按最近一次运行结果筛选，取值与后端 health 参数一致。 */
 export type AccessHealth = "healthy" | "attention" | "running" | "not_evaluated";
 
 export type AccessWorkspaceRow = {
@@ -16,8 +17,8 @@ export type AccessWorkspaceRow = {
 	resourceSummary: string;
 	syncMode: string;
 	lifecycle: AccessLifecycle;
-	health: AccessHealth;
-	healthReason: string;
+	/** 来源连接心跳异常时的提示；离线文件或连接正常时为空。 */
+	sourceAlert?: string;
 	lastExecutionStatus?: string;
 	lastExecutedAt?: string;
 	owner: string;
@@ -64,25 +65,6 @@ const isSourceUnhealthy = (source?: DataSourceSelectionItem) => {
 	return ["inactive", "disabled", "failed", "error"].includes(status);
 };
 
-const resolveHealth = (
-	task: IngestionTaskDTO,
-	source?: DataSourceSelectionItem,
-): Pick<AccessWorkspaceRow, "health" | "healthReason"> => {
-	if (isSourceUnhealthy(source)) return { health: "attention", healthReason: "数据源心跳异常" };
-	const runStatus = normalize(task.lastExecutionStatus);
-	if (["failed", "failure", "error", "timeout", "cancelled", "canceled"].includes(runStatus)) {
-		return { health: "attention", healthReason: "最近一次运行异常" };
-	}
-	if (runStatus === "cancel_requested") return { health: "running", healthReason: "取消中，等待写入停止确认" };
-	if (["preparing", "queued", "running"].includes(runStatus)) {
-		return { health: "running", healthReason: "任务正在运行" };
-	}
-	if (["success", "succeeded", "completed"].includes(runStatus)) {
-		return { health: "healthy", healthReason: "最近一次运行成功" };
-	}
-	return { health: "not_evaluated", healthReason: "尚无运行结果" };
-};
-
 const recordValue = (value: unknown): Record<string, unknown> =>
 	value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
@@ -91,7 +73,9 @@ const arrayValue = (value: unknown): unknown[] => (Array.isArray(value) ? value 
 const resolveResourceSummary = (task: IngestionTaskDTO, kind: AccessSourceKind) => {
 	const config = recordValue(task.sourceConfig);
 	if (kind === "file") {
-		return String(config.originalName || config.fileName || config.sourceFile || "离线文件");
+		return String(
+			config._originalName || config.originalName || config.fileName || config.sourceFile || "文件名未记录",
+		);
 	}
 	if (kind === "api") {
 		const method = String(config.method || config.httpMethod || "GET").toUpperCase();
@@ -104,23 +88,26 @@ const resolveResourceSummary = (task: IngestionTaskDTO, kind: AccessSourceKind) 
 	return count ? `${count} 张表` : "数据库资源";
 };
 
-export const toAccessWorkspaceRows = (tasks: IngestionTaskDTO[], sources: DataSourceSelectionItem[]): AccessWorkspaceRow[] => {
+export const toAccessWorkspaceRows = (
+	tasks: IngestionTaskDTO[],
+	sources: DataSourceSelectionItem[],
+): AccessWorkspaceRow[] => {
 	const sourceById = new Map(sources.map((source) => [String(source.id), source]));
 	return tasks.map((task, index) => {
 		const source = task.sourceDataSourceId ? sourceById.get(String(task.sourceDataSourceId)) : undefined;
 		const kind = resolveKind(task, source);
-		const health = resolveHealth(task, source);
 		return {
 			key: task.id == null ? `legacy-${index}-${task.name}` : String(task.id),
 			taskId: task.id,
 			name: task.name,
 			kind,
-			sourceName: source?.name || (kind === "file" ? "离线文件" : "来源连接未匹配"),
+			// 离线文件不经过来源连接，只展示文件名，不再重复“离线文件”字样。
+			sourceName: source?.name || (kind === "file" ? "" : "来源连接未匹配"),
 			sourceType: source?.connectorName || source?.type || task.sourceType || "-",
 			resourceSummary: resolveResourceSummary(task, kind),
 			syncMode: task.syncMode || "-",
 			lifecycle: resolveLifecycle(task.status),
-			...health,
+			sourceAlert: isSourceUnhealthy(source) ? "来源连接心跳异常" : undefined,
 			lastExecutionStatus: task.lastExecutionStatus,
 			lastExecutedAt: task.lastExecutedAt,
 			owner: task.createdBy || task.lastModifiedBy || "未记录",

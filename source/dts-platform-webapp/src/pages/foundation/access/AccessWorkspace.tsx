@@ -3,8 +3,9 @@ import type { MenuProps } from "antd";
 import { Alert, Button, Dropdown, Input, Select, Space, Tag, Tooltip, Typography } from "antd";
 import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import type { FilterValue, SorterResult } from "antd/es/table/interface";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { ClassificationTag } from "@/analytics/pages/screens/components/ClassificationTag";
 import { ingestionTaskAPI } from "@/api/ingestion";
 import dataSourcesService from "@/api/services/dataSourcesService";
@@ -13,6 +14,7 @@ import { PageHeader } from "@/components/page-header";
 import { actionColumn, CompactTable, toSpringSort } from "@/components/table";
 import { formatTimestamp } from "@/utils/format";
 import styles from "./AccessWorkspace.module.css";
+import { runAccessPlanOperation } from "./accessPlanOperations";
 import {
 	type AccessHealth,
 	type AccessKind,
@@ -22,6 +24,7 @@ import {
 	parseAccessKind,
 	toAccessWorkspaceRows,
 } from "./accessWorkspaceAdapter";
+import { executionStatusPresentation, isExecutionInProgress } from "./shared/executionState";
 
 const { Text } = Typography;
 
@@ -41,19 +44,14 @@ const LIFECYCLE_OPTIONS = [
 	{ value: "unknown", label: "状态未识别" },
 ];
 
-const HEALTH_OPTIONS = [
-	{ value: "all", label: "全部健康状态" },
-	{ value: "healthy", label: "健康" },
+// 按最近一次运行结果筛选，取值沿用后端 health 参数。
+const RUN_RESULT_OPTIONS = [
+	{ value: "all", label: "全部运行结果" },
+	{ value: "healthy", label: "成功" },
 	{ value: "running", label: "运行中" },
-	{ value: "attention", label: "需关注" },
-	{ value: "not_evaluated", label: "未评估" },
+	{ value: "attention", label: "失败或取消" },
+	{ value: "not_evaluated", label: "尚未运行" },
 ];
-
-const KIND_ICON: Record<AccessSourceKind, ReactNode> = {
-	database: <DatabaseOutlined />,
-	api: <LinkOutlined />,
-	file: <FileTextOutlined />,
-};
 
 const OVERVIEW_CREATE_ITEMS: MenuProps["items"] = [
 	{ key: "database", icon: <DatabaseOutlined aria-hidden />, label: "数据库接入" },
@@ -72,18 +70,10 @@ const renderLifecycleTag = (value: AccessLifecycle) => {
 	return <Tag color={meta[value].color}>{meta[value].label}</Tag>;
 };
 
-const renderHealthTag = (value: AccessHealth, reason: string) => {
-	const meta: Record<AccessHealth, { color?: string; label: string }> = {
-		healthy: { color: "success", label: "健康" },
-		running: { color: "processing", label: "运行中" },
-		attention: { color: "error", label: "需关注" },
-		not_evaluated: { label: "未评估" },
-	};
-	return (
-		<Tooltip title={reason}>
-			<Tag color={meta[value].color}>{meta[value].label}</Tag>
-		</Tooltip>
-	);
+const renderRunResult = (status?: string) => {
+	if (!status) return <Text type="secondary">尚未运行</Text>;
+	const presentation = executionStatusPresentation(status);
+	return <Tag color={presentation.color}>{presentation.text}</Tag>;
 };
 
 const syncModeLabel = (value: string) => {
@@ -101,7 +91,7 @@ const DEFAULT_SORT = "lastModifiedDate,desc";
 /**
  * 表头列 key → IngestionTask 实体字段。
  * 服务端分页下只有当前页数据，排序必须由后端完成，因此仅暴露实体上真实存在的字段；
- * 「来源 / 资源」「负责人 / 密级」「健康状态」由前端拼装派生，无法在后端排序，故不开放。
+ * 「来源」「负责人 / 密级」由前端拼装派生、「运行结果」是状态分组，无法在后端排序，故不开放。
  */
 export const ACCESS_SORT_FIELDS: Record<string, string> = {
 	name: "name",
@@ -126,6 +116,7 @@ export default function AccessWorkspace() {
 	const [pagination, setPagination] = useState({ current: 1, pageSize: 10, total: 0 });
 	const [sort, setSort] = useState(DEFAULT_SORT);
 	const loadRequestIdRef = useRef(0);
+	const [deletingKey, setDeletingKey] = useState<string>();
 
 	const load = useCallback(async () => {
 		const requestId = ++loadRequestIdRef.current;
@@ -190,6 +181,33 @@ export default function AccessWorkspace() {
 		if (row.taskId != null) navigate(`/foundation/data-sources/access/${row.taskId}`);
 	};
 
+	const deleteRow = async (row: AccessWorkspaceRow) => {
+		if (row.taskId == null) return;
+		setDeletingKey(row.key);
+		try {
+			await runAccessPlanOperation("delete", row.taskId, ingestionTaskAPI);
+		} catch {
+			toast.error("删除失败；如任务正在运行，请等待执行结束后重试");
+			return;
+		} finally {
+			setDeletingKey(undefined);
+		}
+		toast.success("接入计划已删除，历史证据已保留");
+		// 删掉当前页最后一条时退回上一页，避免停在空页。
+		if (rows.length === 1 && pagination.current > 1) {
+			setPagination((previous) => ({ ...previous, current: previous.current - 1 }));
+		} else {
+			void load();
+		}
+	};
+
+	const deleteBlockedReason = (row: AccessWorkspaceRow) => {
+		if (row.taskId == null) return "缺少任务编号，不能删除";
+		if (row.lifecycle === "deleted") return "已删除";
+		if (isExecutionInProgress(row.lastExecutionStatus)) return "正在运行的计划不能删除，请等待执行结束";
+		return undefined;
+	};
+
 	const syncKeyword = (value: string) => {
 		const keyword = value.trim();
 		setQueryInput(keyword);
@@ -220,32 +238,35 @@ export default function AccessWorkspace() {
 				</Button>
 			),
 		},
+		// 子页面（数据库 / API / 离线文件）每行接入方式相同，只在概览里显示该列。
+		...(kind === "overview"
+			? [
+					{
+						title: "接入方式",
+						dataIndex: "kind",
+						key: "kind",
+						width: 90,
+						render: (value: AccessSourceKind) => KIND_META[value].label.replace(/\s*接入$/, ""),
+					},
+				]
+			: []),
 		{
-			title: "接入方式",
-			dataIndex: "kind",
-			key: "kind",
-			width: 100,
-			render: (value: AccessSourceKind) => (
-				<span className={`${styles.kindMark} ${styles[value]}`}>
-					<span className={styles.kindDot} />
-					{KIND_ICON[value]}
-					{KIND_META[value].label.replace("接入", "")}
-				</span>
-			),
-		},
-		{
-			title: "来源 / 资源",
+			// 一列只显示一种来源：数据库 / API 显示连接名，离线文件显示文件名；表数量、API 路径放在悬浮提示里。
+			title: "来源",
 			key: "source",
 			width: 180,
 			ellipsis: true,
-			render: (_, row) => (
-				<Space size={6}>
-					<Text strong>{row.sourceName}</Text>
-					<Tooltip title={`${row.sourceType} · ${row.resourceSummary}`}>
-						<Text type="secondary">{row.resourceSummary}</Text>
-					</Tooltip>
-				</Space>
-			),
+			render: (_, row) =>
+				row.sourceName ? (
+					<Space size={6}>
+						<Tooltip title={`${row.sourceType} · ${row.resourceSummary}`}>
+							<Text>{row.sourceName}</Text>
+						</Tooltip>
+						{row.sourceAlert ? <Tag color="error">{row.sourceAlert}</Tag> : null}
+					</Space>
+				) : (
+					<Text>{row.resourceSummary}</Text>
+				),
 		},
 		{
 			title: "同步模式",
@@ -264,24 +285,18 @@ export default function AccessWorkspace() {
 			render: renderLifecycleTag,
 		},
 		{
-			title: "健康状态",
-			dataIndex: "health",
-			key: "health",
-			width: 105,
-			render: (value: AccessHealth, row) => renderHealthTag(value, row.healthReason),
+			title: "运行结果",
+			key: "lastResult",
+			width: 90,
+			render: (_, row) => renderRunResult(row.lastExecutionStatus),
 		},
 		{
-			title: "最近运行",
+			title: "最近运行时间",
 			key: "lastRun",
-			width: 145,
+			width: 160,
 			sorter: true,
 			defaultSortOrder: "descend",
-			render: (_, row) => (
-				<Space size={6}>
-					<Text>{row.lastExecutionStatus || "尚未运行"}</Text>
-					<Text type="secondary">{row.lastExecutedAt ? formatTimestamp(row.lastExecutedAt) : "-"}</Text>
-				</Space>
-			),
+			render: (_, row) => (row.lastExecutedAt ? formatTimestamp(row.lastExecutedAt) : "-"),
 		},
 		{
 			title: "负责人 / 密级",
@@ -299,9 +314,27 @@ export default function AccessWorkspace() {
 				</Space>
 			),
 		},
-		actionColumn<AccessWorkspaceRow>((row) => [
-			{ key: "detail", label: "详情", disabled: row.taskId == null, onClick: () => openDetail(row) },
-		]),
+		actionColumn<AccessWorkspaceRow>(
+			(row) => {
+				const blocked = deleteBlockedReason(row);
+				return [
+					{ key: "detail", label: "详情", disabled: row.taskId == null, onClick: () => openDetail(row) },
+					{
+						key: "delete",
+						label: "删除",
+						danger: true,
+						disabled: blocked != null || (deletingKey != null && deletingKey !== row.key),
+						loading: deletingKey === row.key,
+						tooltip: blocked,
+						confirm: `删除“${row.name}”？删除后停止调度，不能再编辑或执行；已落地的 ODS 数据、运行历史和审计记录会保留。`,
+						confirmOkText: "删除",
+						onClick: () => void deleteRow(row),
+						testId: "platform-access-row-delete",
+					},
+				];
+			},
+			{ maxActions: 2 },
+		),
 	];
 
 	const onTableChange = (
@@ -382,7 +415,7 @@ export default function AccessWorkspace() {
 							setHealth(value);
 							setPagination((previous) => ({ ...previous, current: 1 }));
 						}}
-						options={HEALTH_OPTIONS}
+						options={RUN_RESULT_OPTIONS}
 					/>
 					<span className={styles.toolbarSpacer} />
 					<Button onClick={() => void load()} disabled={loading}>

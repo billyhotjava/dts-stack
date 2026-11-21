@@ -42,32 +42,6 @@
 	text-align: left;
 }
 
-.kindMark {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	font-weight: 500;
-}
-
-.kindDot {
-	width: 7px;
-	height: 7px;
-	border-radius: 2px;
-	background: currentColor;
-}
-
-.database {
-	color: #1677ff;
-}
-
-.api {
-	color: #08979c;
-}
-
-.file {
-	color: #d46b08;
-}
-
 @media (max-width: 900px) {
 	.intro {
 		flex-direction: column;

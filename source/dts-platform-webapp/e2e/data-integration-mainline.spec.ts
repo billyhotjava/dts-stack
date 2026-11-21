@@ -137,16 +137,7 @@ test("数据集成原型主线保留表格概览、连接管理与旧详情重�
 	const overviewTable = page.getByRole("table").first();
 	await expect(overviewTable).toBeVisible();
 	await expect(overviewTable.getByRole("button", { name: "订单增量接入", exact: true })).toBeVisible();
-	for (const heading of [
-		"接入名称",
-		"接入方式",
-		"来源 / 资源",
-		"同步模式",
-		"生命周期",
-		"健康状态",
-		"最近运行",
-		"操作",
-	]) {
+	for (const heading of ["接入名称", "接入方式", "来源", "同步模式", "生命周期", "运行结果", "最近运行时间", "操作"]) {
 		await expect(overviewTable.getByRole("columnheader", { name: heading, exact: true })).toBeVisible();
 	}
 	await expect(overviewTable.getByRole("columnheader", { name: "负责人 / 密级", exact: true })).toHaveCount(0);
