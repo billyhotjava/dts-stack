@@ -4,7 +4,13 @@ import { getIngestionFacts, type IngestionFacts } from "@/api/ingestionFacts";
 import { formatTimestamp } from "@/utils/format";
 import { executionStatusPresentation } from "./executionState";
 
-export default function AccessDataFactsPanel({ taskId }: { taskId: number }) {
+export default function AccessDataFactsPanel({
+	taskId,
+	onRefreshLatestExecution,
+}: {
+	taskId: number;
+	onRefreshLatestExecution: () => Promise<void>;
+}) {
 	const [facts, setFacts] = useState<IngestionFacts | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
@@ -52,6 +58,7 @@ export default function AccessDataFactsPanel({ taskId }: { taskId: number }) {
 					loading={loading}
 					onClick={() => {
 						void load();
+						void onRefreshLatestExecution();
 					}}
 				>
 					刷新

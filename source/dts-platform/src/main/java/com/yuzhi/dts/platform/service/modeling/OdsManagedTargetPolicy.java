@@ -251,7 +251,7 @@ public class OdsManagedTargetPolicy {
         Map<String, Object> params = Map.of("tables", lowerTables);
         jdbc.query(
             """
-            with requested_tables(table_name) as (select unnest(cast(:tables as text[])))
+            with requested_tables(table_name) as (select unnest(ARRAY[ :tables ]::text[]))
             select distinct rt.table_name,
                             m.name as model_name,
                             coalesce(m.layer, m.model_type, 'MODEL') as layer,

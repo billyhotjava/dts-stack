@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
@@ -15,9 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCreator;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.SqlProvider;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -83,6 +88,26 @@ class OdsManagedTargetPolicyTest {
         assertThat(allowed.structureMutationAllowed()).isTrue();
         assertThat(allowed.downstreamModels())
             .containsExactly(new OdsManagedTargetPolicy.DownstreamModelSummary("dwd_finance_budget", "DWD", "dept-fin"));
+    }
+
+    @Test
+    void bindsOneOrManyTableNamesAsArrayElements() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        OdsManagedTargetPolicy policy = new OdsManagedTargetPolicy(jdbc, null, new ModelMaterializationProperties());
+        OdsManagedTargetPolicy.Target budget = new OdsManagedTargetPolicy.Target("biadmin", "public", "ods_finance_budget");
+        OdsManagedTargetPolicy.Target contract = new OdsManagedTargetPolicy.Target("biadmin", "public", "ods_finance_research_contract");
+
+        policy.inspect(new OdsManagedTargetPolicy.Request(null, List.of(budget)));
+        policy.inspect(new OdsManagedTargetPolicy.Request(null, List.of(budget, contract)));
+
+        ArgumentCaptor<PreparedStatementCreator> statements = ArgumentCaptor.forClass(PreparedStatementCreator.class);
+        verify(jdbc, times(2)).query(statements.capture(), any(RowCallbackHandler.class));
+        assertThat(statements.getAllValues())
+            .extracting(statement -> ((SqlProvider) statement).getSql().lines().findFirst().orElseThrow())
+            .containsExactly(
+                "with requested_tables(table_name) as (select unnest(ARRAY[ ? ]::text[]))",
+                "with requested_tables(table_name) as (select unnest(ARRAY[ ?, ? ]::text[]))"
+            );
     }
 
     @Test

@@ -31,9 +31,11 @@ import { accessTargetMappings, extractOdsTemplateRef, isModelBoundAccess } from 
 import { OdsTemplateAlignmentBanner } from "./OdsTemplateAlignmentBanner";
 import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
-import { executionStatusPresentation } from "./shared/executionState";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
+import { executionExplanation, executionStatusPresentation, isExecutionInProgress } from "./shared/executionState";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
+
+const LATEST_EXECUTION_REFRESH_MS = 15_000;
 
 const CHANGE_TYPE_LABELS: Record<string, string> = {
 	TASK_CREATE: "新建任务",
@@ -162,11 +164,31 @@ export default function AccessPlanDetailPage() {
 	const [changesPagination, setChangesPagination] = useState({ current: 1, pageSize: 10, total: 0 });
 	const [operation, setOperation] = useState<AccessPlanOperation | null>(null);
 	const detailRequestIdRef = useRef(0);
+	const latestRequestIdRef = useRef(0);
 	const changesRequestIdRef = useRef(0);
 	const routeTaskIdRef = useRef(taskId);
 	const operationLockRef = useRef<symbol | null>(null);
 	const confirmExecutePromptedRef = useRef<number | null>(null);
 	routeTaskIdRef.current = taskId;
+
+	const loadLatestExecution = useCallback(async () => {
+		if (!validTaskId) return;
+		const requestId = ++latestRequestIdRef.current;
+		try {
+			const latest = await ingestionTaskAPI.getLatestExecution(taskId);
+			if (latestRequestIdRef.current !== requestId || routeTaskIdRef.current !== taskId) return;
+			if (latest && Number(latest.taskId) !== taskId) {
+				setLatestError(true);
+				return;
+			}
+			setLatestExecution(latest);
+			setLatestError(false);
+		} catch {
+			if (latestRequestIdRef.current === requestId && routeTaskIdRef.current === taskId) {
+				setLatestError(true);
+			}
+		}
+	}, [taskId, validTaskId]);
 
 	const loadDetail = useCallback(async () => {
 		const requestId = ++detailRequestIdRef.current;
@@ -191,10 +213,10 @@ export default function AccessPlanDetailPage() {
 
 		setLoading(true);
 		try {
-			const [taskResult, latestResult, revisionsResult] = await Promise.allSettled([
+			const [taskResult, revisionsResult] = await Promise.allSettled([
 				ingestionTaskAPI.getTask(taskId),
-				ingestionTaskAPI.getLatestExecution(taskId),
 				ingestionTaskAPI.getTaskRevisions(taskId),
+				loadLatestExecution(),
 			]);
 			if (detailRequestIdRef.current !== requestId) return;
 			if (taskResult.status === "rejected") {
@@ -203,12 +225,6 @@ export default function AccessPlanDetailPage() {
 				return;
 			}
 			setTask(taskResult.value);
-			if (latestResult.status === "fulfilled") {
-				setLatestExecution(latestResult.value);
-			} else {
-				setLatestExecution(null);
-				setLatestError(true);
-			}
 			if (revisionsResult.status === "fulfilled") {
 				setRevisions(revisionsResult.value);
 			} else {
@@ -220,15 +236,32 @@ export default function AccessPlanDetailPage() {
 				setLoading(false);
 			}
 		}
-	}, [taskId, validTaskId]);
+	}, [loadLatestExecution, taskId, validTaskId]);
 
 	useEffect(() => {
 		void loadDetail();
 		return () => {
 			detailRequestIdRef.current += 1;
+			latestRequestIdRef.current += 1;
 			changesRequestIdRef.current += 1;
 		};
 	}, [loadDetail]);
+
+	const latestExecutionActive = isExecutionInProgress(latestExecution?.status);
+	useEffect(() => {
+		if (loading || !task || !latestExecutionActive) return;
+		let active = true;
+		let timer: number;
+		const refresh = async () => {
+			await loadLatestExecution();
+			if (active) timer = window.setTimeout(refresh, LATEST_EXECUTION_REFRESH_MS);
+		};
+		timer = window.setTimeout(refresh, LATEST_EXECUTION_REFRESH_MS);
+		return () => {
+			active = false;
+			window.clearTimeout(timer);
+		};
+	}, [latestExecutionActive, loadLatestExecution, loading, task]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: changing the route task must reapply the requested tab even when the tab query is unchanged.
 	useEffect(() => {
@@ -486,6 +519,10 @@ export default function AccessPlanDetailPage() {
 	const effectiveClassification = task.classificationSeal?.effectiveLevel;
 
 	const odsTemplateRef = extractOdsTemplateRef(task);
+	const latestFailure =
+		latestExecution?.status?.trim().toLowerCase() === "failed"
+			? executionExplanation(latestExecution.errorMessage).trim()
+			: "";
 
 	const overview = (
 		<div className={styles.tabStack}>
@@ -499,6 +536,7 @@ export default function AccessPlanDetailPage() {
 			<AccessDataFactsPanel
 				taskId={taskId}
 				key={`${taskId}:${latestExecution?.id || ""}:${latestExecution?.status || ""}:${task.lastModifiedDate || ""}`}
+				onRefreshLatestExecution={loadLatestExecution}
 			/>
 			{latestError ? (
 				<Alert type="error" showIcon message="最新运行状态加载失败" description="请稍后刷新重试。" />
@@ -561,6 +599,7 @@ export default function AccessPlanDetailPage() {
 								<strong>{formatExecutorCount(latestExecution.rowsFailed)}</strong>
 							</div>
 						</div>
+						{latestFailure ? <Alert type="error" showIcon message={latestFailure} /> : null}
 						{rejectedRowsNotice(latestExecution) ? (
 							<Alert type="error" showIcon message={rejectedRowsNotice(latestExecution)} />
 						) : null}

@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.service.etl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -17,6 +18,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionSchemaSnapshot;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.sql.Types;
@@ -27,6 +29,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class TargetTableProvisionerColumnResolutionTest {
@@ -285,6 +289,7 @@ class TargetTableProvisionerColumnResolutionTest {
         Statement statement = targetConnection.createStatement();
         IngestionTask task = managedFileTask("create_new", true);
         task.setId(7L);
+        mockPhysicalColumnNames(targetConnection, "order_no", "amount");
 
         provisioner.ensureTargetTables(task);
 
@@ -310,6 +315,7 @@ class TargetTableProvisionerColumnResolutionTest {
         Statement statement = targetConnection.createStatement();
         IngestionTask task = managedFileTask("create_new", false, "append");
         task.setId(7L);
+        mockPhysicalColumnNames(targetConnection, "order_no", "amount");
 
         provisioner.ensureTargetTables(task);
 
@@ -376,11 +382,58 @@ class TargetTableProvisionerColumnResolutionTest {
         Statement statement = targetConnection.createStatement();
         IngestionTask task = managedFileTask("create_new", false);
         task.setId(7L);
+        ((ObjectNode) task.getSourceConfig().path("_fileLanding")).put("structureMode", "manual").remove("referenceTable");
 
         provisioner.ensureTargetTables(task);
 
         verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
+        verify(statement).execute(org.mockito.ArgumentMatchers.contains("ADD COLUMN \"order_no\""));
         verify(targetConnection).commit();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void rejectsUnmappedBusinessFieldsForReferenceReuseOrWriteOnlyFallback(boolean structureAllowed) throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        ModelTargetGuard targetGuard = mock(ModelTargetGuard.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            mock(IngestionSchemaSnapshotService.class),
+            mock(IngestionSourceResolver.class),
+            targetGuard
+        );
+        Connection target = targetConnection(metadataService, true);
+        Statement sql = target.createStatement();
+        PreparedStatement columnQuery = mockPhysicalColumnNames(target, "order_no");
+        IngestionTask task = managedFileTask("create_new", false);
+        if (!structureAllowed) {
+            ((ObjectNode) task.getSourceConfig().path("_fileLanding")).put("structureMode", "manual").remove("referenceTable");
+        }
+        when(targetGuard.checkUnboundTarget(task, target, "public", "ods_orders"))
+            .thenReturn(new ModelTargetGuard.UnboundTargetPolicy(true, structureAllowed, structureAllowed));
+
+        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
+            .hasMessageContaining("MODEL_INGESTION_FIELD_MISMATCH")
+            .hasMessageContaining("public.ods_orders")
+            .hasMessageContaining("amount")
+            .hasMessageContaining("字段映射");
+
+        verify(sql, never()).execute(any());
+        verify(columnQuery).setString(1, "\"public\".\"ods_orders\"");
+        verify(target, never()).commit();
+        verify(target).rollback();
+    }
+
+    private PreparedStatement mockPhysicalColumnNames(Connection connection, String... names) throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        ResultSet rows = mock(ResultSet.class);
+        var columns = List.of(names).iterator();
+        when(connection.prepareStatement(anyString())).thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(rows);
+        when(rows.next()).thenAnswer(invocation -> columns.hasNext());
+        when(rows.getString(1)).thenAnswer(invocation -> columns.next());
+        return statement;
     }
 
     @Test

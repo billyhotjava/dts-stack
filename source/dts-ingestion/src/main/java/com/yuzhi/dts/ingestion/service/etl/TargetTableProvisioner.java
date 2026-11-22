@@ -8,13 +8,16 @@ import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -136,6 +139,10 @@ public class TargetTableProvisioner {
         if (fileLandingPolicy != null) {
             requireValidFileTargetNames(readerConfig);
         }
+        boolean reuseReferencedTable = fileLandingPolicy != null && "create_new".equals(fileLandingPolicy.landingMode())
+            && fileLandingPolicy.targetTable().equals(fileLandingPolicy.referenceTable())
+            && readerConfig.get("_fileLanding") instanceof Map<?, ?> landing
+            && "reference_existing".equals(landing.get("structureMode"));
         try (Connection connection = metadataService.openConnection(targetInfo)) {
             List<ProvisioningPlan> plans = new ArrayList<>();
             for (TableMapping mapping : mappings) {
@@ -195,8 +202,12 @@ public class TargetTableProvisioner {
                         ? modelTargets.checkUnboundTarget(task, connection, effectiveSchema, plan.target().table())
                         : new ModelTargetGuard.UnboundTargetPolicy(true, true, true);
 
-                    createSchemaIfNeeded(connection, plan.target().schema());
                     boolean exists = tableExists(connection, plan.target());
+                    if (exists && transactionalDdl && (reuseReferencedTable
+                        || !targetPolicy.structureMutationAllowed() && ManagedFileTargetBinding.candidate(task))) {
+                        requireFileWriterColumns(connection, plan.target(), readerConfig, writerConfig);
+                    }
+                    createSchemaIfNeeded(connection, plan.target().schema());
                     if (exists && !targetPolicy.structureMutationAllowed()) {
                         // Platform unreachable on an existing table: write data only without mutating table structure.
                         compatibleWriteOnly = true;
@@ -427,6 +438,33 @@ public class TargetTableProvisioner {
         String problem = FileSourceColumnNames.describeInvalidTargetNames(FileSourceColumnNames.targetNames(columns));
         if (problem != null) {
             throw new IllegalStateException(problem);
+        }
+    }
+
+    private void requireFileWriterColumns(
+        Connection connection, TableId target, Map<String, Object> readerConfig, Map<String, Object> writerConfig
+    ) throws SQLException {
+        List<?> columns = readerConfig.get("_fileColumns") instanceof List<?> configured ? configured : List.of();
+        List<String> expectedNames = FileSourceColumnNames.protectedWriterTargetNames(
+            columns, writerConfig.get("_columnPrefix"), writerConfig.get("_columnSuffix")
+        );
+        if (expectedNames.isEmpty()) throw new IllegalStateException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
+
+        Set<String> existingNames = new HashSet<>();
+        try (var query = connection.prepareStatement("""
+            SELECT attname FROM pg_catalog.pg_attribute
+             WHERE attrelid = to_regclass(?) AND attnum > 0 AND NOT attisdropped
+            """)) {
+            query.setQueryTimeout(10);
+            query.setString(1, target.qualifiedName());
+            try (var rows = query.executeQuery()) {
+                while (rows.next()) existingNames.add(rows.getString(1));
+            }
+        }
+        List<String> missing = expectedNames.stream().filter(name -> !existingNames.contains(name)).toList();
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("MODEL_INGESTION_FIELD_MISMATCH：目标表 " + displayName(target)
+                + " 缺少文件映射字段 " + String.join("、", missing) + "，请调整文件字段映射后再执行");
         }
     }
 
