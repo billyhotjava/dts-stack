@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanRelationPort.RelationObservation;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.ScopeEntryCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -28,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +45,8 @@ public class ModelMaterializationPlanService {
     private ModelSpecPlanWriteAccessPort access;
     @org.springframework.beans.factory.annotation.Autowired
     private OdsPreparationService odsPreparation;
+    @org.springframework.beans.factory.annotation.Autowired
+    private OdsPhysicalTablePrecheckService odsPhysicalPrecheck;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository builds;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -108,7 +112,8 @@ public class ModelMaterializationPlanService {
         Map<UUID, RelationObservation> observations = relations.findLatest(tenantId, command.planId(),
             command.environment(), executionTargetKey, adapter, snapshots, command.includeStructureReady());
         Set<UUID> requested = Set.copyOf(command.requestedModelSpecIds());
-        Set<UUID> retiredOdsModels = findRetiredTemplateOdsModels(tenantId, resolution);
+        Map<UUID, String> retiredOdsTables = findRetiredTemplateOdsModels(tenantId, resolution);
+        Set<UUID> retiredOdsModels = retiredOdsTables.keySet();
         Set<UUID> included = requiredNodes(resolution, requested, retiredOdsModels, observations, executionTargetKey, adapter);
         Map<UUID, Set<DependencyRole>> roles = dependencyRoles(resolution, requested, included);
         Map<UUID, Integer> levels = topologyLevels(resolution, included);
@@ -182,6 +187,7 @@ public class ModelMaterializationPlanService {
             .sorted(OrderedEntry.STABLE_ORDER)
             .toList();
         blockers.addAll(sqlTextBlockers(tenantId, resolution, entries));
+        blockers.addAll(physicalOdsBlockers(tenantId, resolution, entries, retiredOdsTables));
         List<OdsPreparationService.Preparation> ods = List.of();
         if (odsPreparation != null) {
             try {
@@ -361,38 +367,61 @@ public class ModelMaterializationPlanService {
         return text.length() > 200 ? text.substring(0, 200) + "…" : text;
     }
 
-    private Set<UUID> findRetiredTemplateOdsModels(String tenantId, PlanResolution resolution) {
-        if (odsTemplates == null || resolution == null || resolution.models().isEmpty()) {
-            return Set.of();
+    private Map<UUID, String> findRetiredTemplateOdsModels(String tenantId, PlanResolution resolution) {
+        if (odsTemplates == null) return Map.of();
+
+        List<ModelRevisionRef> odsRefs = resolution.models().values().stream()
+            .filter(node -> node.model().modelType() == ModelSpecContract.ModelType.SOURCE
+                && node.model().layer() == ModelSpecContract.Layer.ODS)
+            .map(node -> new ModelRevisionRef(node.model().id(), node.model().revision()))
+            .toList();
+        Map<ModelRevisionRef, String> knownTables = odsTemplates.findRetiredModelTables(
+            tenantId, odsRefs.stream().map(ModelRevisionRef::modelSpecId).toList()
+        );
+        Map<UUID, String> retired = new HashMap<>();
+        for (ModelRevisionRef ref : odsRefs) {
+            String table = knownTables.get(ref);
+            if (table != null) retired.put(ref.modelSpecId(), table);
         }
-        Set<UUID> retired = new HashSet<>();
-        for (ResolvedModel node : resolution.models().values()) {
-            if (node.model() == null
-                || node.model().modelType() != ModelSpecContract.ModelType.SOURCE
-                || node.model().layer() != ModelSpecContract.Layer.ODS) {
-                continue;
-            }
-            String candidateTable = null;
-            if (node.implementation() != null && node.implementation().settings() != null) {
-                Object physical = node.implementation().settings().get("targetPhysicalName");
-                if (physical != null && !physical.toString().isBlank()) {
-                    candidateTable = physical.toString().trim();
+        return retired;
+    }
+
+    private List<Blocker> physicalOdsBlockers(
+        String tenantId, PlanResolution resolution, List<OrderedEntry> entries, Map<UUID, String> retiredOdsTables
+    ) {
+        if (retiredOdsTables.isEmpty()) return List.of();
+        Map<String, Set<UUID>> ownersByTable = new TreeMap<>();
+        for (OrderedEntry entry : entries) {
+            UUID ownerId = entry.modelSpecId();
+            for (ModelInput input : resolution.models().get(ownerId).dependencySnapshot().modelInputs()) {
+                String table = retiredOdsTables.get(input.modelSpecId());
+                if (table != null) {
+                    ownersByTable.computeIfAbsent(table, ignored -> new LinkedHashSet<>()).add(ownerId);
                 }
             }
-            if (candidateTable == null || candidateTable.isBlank()) {
-                candidateTable = node.model().name();
+        }
+        if (ownersByTable.isEmpty()) return List.of();
+
+        var report = odsPhysicalPrecheck.checkDownstreamReferences(tenantId, List.of(), ownersByTable.keySet());
+        if (report.queryFailed()) {
+            return List.of(new Blocker(report.errorCode(), null, report.message(), Map.of()));
+        }
+        List<Blocker> blockers = new ArrayList<>();
+        for (var table : report.tables()) {
+            if (table.passed()) continue;
+            String message = table.message();
+            if (!table.columnIssues().isEmpty()) {
+                message += "。"
+                    + table.columnIssues().stream().map(OdsPhysicalTablePrecheckService.ColumnIssue::message)
+                        .collect(java.util.stream.Collectors.joining("；"));
             }
-            if (candidateTable != null && !candidateTable.isBlank()) {
-                try {
-                    if (odsTemplates.findByCodeOrTableName(tenantId, candidateTable).isPresent()) {
-                        retired.add(node.model().id());
-                    }
-                } catch (RuntimeException ignored) {
-                    // Leave legacy ODS node in graph if template table is not yet initialized.
-                }
+            for (UUID ownerId : ownersByTable.get(table.tableName())) {
+                blockers.add(new Blocker(
+                    table.statusCode(), ownerId, message, Map.of("target", table.tableName(), "columnIssues", table.columnIssues())
+                ));
             }
         }
-        return Set.copyOf(retired);
+        return blockers;
     }
 
     private static Set<UUID> requiredNodes(

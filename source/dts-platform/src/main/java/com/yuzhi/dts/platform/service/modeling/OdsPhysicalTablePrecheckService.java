@@ -24,6 +24,7 @@ import org.springframework.util.StringUtils;
 @Service
 public class OdsPhysicalTablePrecheckService {
 
+    private static final int INSPECTION_BATCH_SIZE = 100;
     private static final Pattern QUALIFIED_COL = Pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)\\b");
     private static final Pattern SELECT_STAR = Pattern.compile("\\bselect\\s+(?:[A-Za-z_][A-Za-z0-9_]*\\.)?\\*", Pattern.CASE_INSENSITIVE);
     private static final Pattern REF_PATTERN = Pattern.compile(
@@ -117,9 +118,13 @@ public class OdsPhysicalTablePrecheckService {
             return new PrecheckReport(true, false, null, "未命中 ODS 模板表", List.of());
         }
 
-        Map<String, OdsTargetSchemaInspector.Observation> observed;
+        var tableNames = List.copyOf(tablesToInspect);
+        Map<String, OdsTargetSchemaInspector.Observation> observed = new LinkedHashMap<>();
         try {
-            observed = schemaInspector.inspect(List.copyOf(tablesToInspect));
+            for (int offset = 0; offset < tableNames.size(); offset += INSPECTION_BATCH_SIZE) {
+                int end = Math.min(offset + INSPECTION_BATCH_SIZE, tableNames.size());
+                observed.putAll(schemaInspector.inspect(tableNames.subList(offset, end)));
+            }
         } catch (RuntimeException ex) {
             return new PrecheckReport(
                 false,
@@ -167,8 +172,15 @@ public class OdsPhysicalTablePrecheckService {
                     ));
                     continue;
                 }
-                if (StringUtils.hasText(expected.dataType())
-                    && !OdsTemplateService.isTypeCompatibleOrWider(expected.dataType(), actual.dataType())) {
+                String expectedType = expected.dataType();
+                // Legacy imports recorded bare varchar without preserving the physical width.
+                boolean legacyVarchar = "LEGACY_MIGRATION".equals(template.sourceOrigin())
+                    && StringUtils.hasText(expectedType)
+                    && "varchar".equalsIgnoreCase(expectedType.trim())
+                    && ModelFieldPhysicalTypeContract.postgresTypesMatch(expectedType, actual.dataType());
+                if (StringUtils.hasText(expectedType)
+                    && !legacyVarchar
+                    && !OdsTemplateService.isTypeCompatibleOrWider(expectedType, actual.dataType())) {
                     issues.add(new ColumnIssue(
                         tableName,
                         colName,

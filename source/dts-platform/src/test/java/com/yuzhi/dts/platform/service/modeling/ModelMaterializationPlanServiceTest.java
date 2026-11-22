@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
+import com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.PlanResolution;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.DependencyRole;
@@ -24,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +81,56 @@ class ModelMaterializationPlanServiceTest {
         assertThat(preview.orderedEntries()).extracting(entry -> entry.modelSpecId()).containsExactly(DIM_ID, DWS_ID, ADS_ID);
         assertThat(preview.orderedEntries()).extracting(entry -> entry.action()).containsOnly(Action.BUILD);
         assertThat(preview.planChecksum()).matches("^[0-9a-f]{64}$");
+    }
+
+    @Test
+    void checksRetiredOdsTableOnceForAllIncludedDownstreamModelsWithoutBuildingOds() {
+        String table = "ods_finance_budget";
+        ResolvedModel ods = node(DIM_ID, "旧预算表", Layer.ODS, List.of());
+        when(ods.model().modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
+        when(ods.model().revision()).thenReturn(ods.dependencySnapshot().modelRevision());
+        ResolvedModel dws = node(DWS_ID, "汇总", Layer.DWS, List.of(input(DIM_ID, DependencyRole.UPSTREAM)));
+        ResolvedModel ads = node(ADS_ID, "应用", Layer.ADS, List.of(
+            input(DIM_ID, DependencyRole.UPSTREAM),
+            input(DWS_ID, DependencyRole.UPSTREAM)
+        ));
+        var migrated = new PlanResolution(List.of(ADS_ID), Map.of(DIM_ID, ods, DWS_ID, dws, ADS_ID, ads), Map.of());
+        when(dependencies.resolvePlan(TENANT, PLAN_ID, List.of(ADS_ID))).thenReturn(migrated);
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList(), eq(false)))
+            .thenReturn(Map.of());
+        var repository = mock(OdsTemplateRepository.class);
+        var retiredRef = new ModelSpecContract.ModelRevisionRef(DIM_ID, ods.dependencySnapshot().modelRevision());
+        when(repository.findRetiredModelTables(TENANT, List.of(DIM_ID))).thenReturn(
+            Map.of(retiredRef, table)
+        );
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "odsTemplates", repository);
+        var precheck = mock(OdsPhysicalTablePrecheckService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "odsPhysicalPrecheck", precheck);
+        String message = "ODS 物理表 " + table + " 不存在，请先在数据集成中按模板建表并落库";
+        when(precheck.checkDownstreamReferences(TENANT, List.of(), Set.of(table))).thenReturn(
+            new OdsPhysicalTablePrecheckService.PrecheckReport(true, false, null, "检查通过", List.of()),
+            new OdsPhysicalTablePrecheckService.PrecheckReport(false, false, "ODS_PHYSICAL_PRECHECK_FAILED", message, List.of(
+                new OdsPhysicalTablePrecheckService.TableCheckResult(
+                    table, false, false, "ODS_PHYSICAL_TABLE_MISSING", message, List.of()
+                )
+            ))
+        );
+
+        var ready = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
+        var missing = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
+
+        assertThat(ready.canStart()).isTrue();
+        assertThat(ready.orderedEntries()).extracting(entry -> entry.modelSpecId()).containsExactly(DWS_ID, ADS_ID);
+        assertThat(missing.canStart()).isFalse();
+        assertThat(missing.blockers())
+            .extracting(blocker -> blocker.modelSpecId())
+            .containsExactly(DWS_ID, ADS_ID);
+        assertThat(missing.blockers()).allSatisfy(blocker -> {
+            assertThat(blocker.code()).isEqualTo("ODS_PHYSICAL_TABLE_MISSING");
+            assertThat(blocker.message()).isEqualTo(message);
+            assertThat(blocker.details()).containsEntry("target", table);
+        });
+        verify(precheck, times(2)).checkDownstreamReferences(TENANT, List.of(), Set.of(table));
     }
 
     @Test

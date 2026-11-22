@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.StoredModelSpec;
+import com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionHierarchy;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionLevel;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionProfile;
@@ -11,6 +12,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FactShape;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldIssue;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldRole;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
@@ -24,6 +26,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.TimeSemanticsTy
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.SaveImplementationCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecStandardEvidencePort.StandardEvidence;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -64,6 +67,9 @@ public class ModelSpecStageGateService {
     private final ModelImplementationInputPolicy inputPolicy;
     private final ModelClassificationPublishGate classificationGate;
     private final ModelGovernancePolicyPort governancePolicy;
+
+    @Autowired(required = false)
+    private OdsTemplateRepository odsTemplates;
 
     @Autowired
     private GovernanceProperties governanceProperties = new GovernanceProperties();
@@ -579,16 +585,15 @@ public class ModelSpecStageGateService {
         List<ModelRevisionRef> references,
         boolean dimensionOnly
     ) {
+        List<ModelRevisionRef> retiredOds = new ArrayList<>();
         for (ModelRevisionRef reference : references) {
             try {
                 ModelSpecView target = modelSpecs.revision(tenantId, reference);
                 StoredModelSpec current = repository.findCurrent(tenantId, reference.modelSpecId()).orElse(null);
                 if (
                     target == null ||
-                    current == null ||
                     !Objects.equals(target.id(), reference.modelSpecId()) ||
                     target.revision() != reference.revision() ||
-                    current.revision() != reference.revision() ||
                     !ModelSpecContract.isCanonicalReferenceTarget(target)
                 ) {
                     return false;
@@ -601,11 +606,26 @@ public class ModelSpecStageGateService {
                 } else if (!ModelSpecContract.allowsUpstreamModel(owner.modelType(), target.modelType(), target.layer())) {
                     return false;
                 }
+                if (current != null) {
+                    if (current.revision() != reference.revision()) return false;
+                } else if (
+                    !dimensionOnly && odsTemplates != null && owner.implementationMode() == ImplementationMode.DBT_MANAGED &&
+                    target.modelType() == ModelType.SOURCE && target.layer() == Layer.ODS
+                ) {
+                    retiredOds.add(reference);
+                } else {
+                    return false;
+                }
             } catch (RuntimeException unavailable) {
                 return false;
             }
         }
-        return true;
+        // A migrated ODS input is backed by a template and read as a physical table.
+        // The original model revision remains in the verified definition snapshot.
+        return retiredOds.isEmpty() || odsTemplates
+            .findRetiredModelTables(tenantId, retiredOds.stream().map(ModelRevisionRef::modelSpecId).toList())
+            .keySet()
+            .containsAll(retiredOds);
     }
 
     private static void implementationBlockers(

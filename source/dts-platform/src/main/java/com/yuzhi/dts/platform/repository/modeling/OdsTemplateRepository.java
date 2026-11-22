@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.repository.modeling;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
 import com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateColumn;
 import com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateDiff;
 import com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateRevisionView;
@@ -154,6 +155,47 @@ public class OdsTemplateRepository {
             """,
             params,
             (rs, n) -> mapStoredTemplate(rs).view()
+        );
+    }
+
+    /** Finds the physical selectors that replaced the exact current heads retired by ODS migration. */
+    public Map<ModelRevisionRef, String> findRetiredModelTables(String tenantId, Collection<UUID> modelSpecIds) {
+        if (modelSpecIds.isEmpty()) {
+            return Map.of();
+        }
+        return namedJdbc.query(
+            """
+            select spec.id, spec.revision, template.table_name
+              from modeling_model_spec spec
+              join modeling_model_implementation implementation
+                on implementation.model_spec_id = spec.id
+               and implementation.tenant_id = spec.tenant_id
+               and implementation.model_revision = spec.revision
+               and implementation.model_checksum = spec.current_checksum
+               and implementation.import_reset_id = spec.import_reset_id
+               and implementation.status = 'ACTIVE'
+               and implementation.ownership = 'DBT_MANAGED'
+              join modeling_ods_template template
+                on template.tenant_id = spec.tenant_id
+               and template.package_key = lower(btrim(implementation.project_key))
+               and template.source_dbt_unique_id = implementation.dbt_unique_id
+               and template.table_name = lower(split_part(implementation.dbt_unique_id, '.', 3))
+             where spec.tenant_id = :tenantId
+               and spec.id in (:modelSpecIds)
+               and spec.contract_version = 2
+               and spec.status = 'RETIRED_TO_TEMPLATE'
+               and spec.model_type = 'SOURCE'
+               and spec.layer = 'ODS'
+            """,
+            Map.of("tenantId", tenantId, "modelSpecIds", modelSpecIds),
+            rows -> {
+                Map<ModelRevisionRef, String> tables = new HashMap<>();
+                while (rows.next()) {
+                    var ref = new ModelRevisionRef(rows.getObject("id", UUID.class), rows.getInt("revision"));
+                    tables.put(ref, rows.getString("table_name"));
+                }
+                return Map.copyOf(tables);
+            }
         );
     }
 

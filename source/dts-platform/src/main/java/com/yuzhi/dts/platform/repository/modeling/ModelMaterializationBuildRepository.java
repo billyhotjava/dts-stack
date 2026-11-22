@@ -11,6 +11,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Ent
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateRetryDriftGate;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -26,6 +27,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -51,6 +53,7 @@ public class ModelMaterializationBuildRepository
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
     private final ModelMaterializationProperties properties;
+    private OdsTemplateRepository odsTemplateRepository;
 
     public ModelMaterializationBuildRepository(
         JdbcTemplate jdbcTemplate,
@@ -60,6 +63,11 @@ public class ModelMaterializationBuildRepository
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.properties = properties;
+    }
+
+    @Autowired(required = false)
+    void setOdsTemplateRepository(OdsTemplateRepository odsTemplateRepository) {
+        this.odsTemplateRepository = odsTemplateRepository;
     }
 
     @Transactional
@@ -1388,6 +1396,7 @@ public class ModelMaterializationBuildRepository
      * Resolves logical ModelSpec dependencies outside the current candidate to immutable,
      * revision-bound dbt proxy nodes. The latest observation in the same environment and
      * execution target must still represent the exact pinned model and implementation.
+     * Migrated ODS references are materialized by the scoped project's physical-table bridge.
      */
     @Transactional(readOnly = true)
     public List<BuildArtifact> loadPinnedDependencyArtifacts(
@@ -1456,6 +1465,9 @@ public class ModelMaterializationBuildRepository
             );
         }
 
+        Map<ModelRevisionRef, String> retiredOdsTables = pinnedRevisions.isEmpty() || odsTemplateRepository == null
+            ? Map.of()
+            : odsTemplateRepository.findRetiredModelTables(scope.tenantId(), pinnedRevisions.keySet());
         List<BuildArtifact> artifacts = new ArrayList<>();
         pinnedRevisions.entrySet().stream()
             .sorted(Map.Entry.comparingByKey())
@@ -1472,19 +1484,18 @@ public class ModelMaterializationBuildRepository
                     }
                     return;
                 }
-                PinnedDependencyRow dependency = loadPinnedDependency(
-                    scope,
-                    pin.getKey(),
-                    pin.getValue()
-                );
-                String selector = dbtSelector(dependency.dbtUniqueId());
+                String retiredOdsTable = retiredOdsTables.get(new ModelRevisionRef(pin.getKey(), pin.getValue()));
+                PinnedDependencyRow dependency = retiredOdsTable == null
+                    ? loadPinnedDependency(scope, pin.getKey(), pin.getValue())
+                    : null;
+                String selector = dependency == null ? retiredOdsTable : dbtSelector(dependency.dbtUniqueId());
                 UUID existingOwner = selectorOwners.putIfAbsent(
                     selector,
-                    dependency.modelSpecId()
+                    pin.getKey()
                 );
                 if (
                     existingOwner != null &&
-                    !existingOwner.equals(dependency.modelSpecId())
+                    !existingOwner.equals(pin.getKey())
                 ) {
                     throw failure(
                         "MODEL_UPSTREAM_SELECTOR_CONFLICT",
@@ -1493,6 +1504,7 @@ public class ModelMaterializationBuildRepository
                         Map.of("selector", selector)
                     );
                 }
+                if (dependency == null) return;
                 String content = pinnedDependencySql(dependency);
                 com.yuzhi.dts.platform.service.modeling.ModelingSqlReadSetGuard.requireDeclared(content,
                     List.of("\"" + dependency.databaseName() + "\".\"" + dependency.schemaName() + "\".\"" + dependency.identifier() + "\""));

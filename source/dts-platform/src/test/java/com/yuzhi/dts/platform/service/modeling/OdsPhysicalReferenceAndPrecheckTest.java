@@ -180,6 +180,47 @@ class OdsPhysicalReferenceAndPrecheckTest {
     }
 
     @Test
+    void precheckUsesPhysicalVarcharTypeForLegacyColumnsWithoutAKnownWidth() {
+        String table = "ods_finance_aux_balance_personal";
+        String tenant = "default";
+        var inspector = mock(OdsTargetSchemaInspector.class);
+        var templateService = mock(OdsTemplateService.class);
+        var legacyTemplate = mock(OdsTemplateView.class);
+        when(legacyTemplate.sourceOrigin()).thenReturn("LEGACY_MIGRATION");
+        when(legacyTemplate.columns()).thenReturn(List.of(
+            OdsTemplateColumn.of("legacy_code", "旧编码", "varchar", true, false, false, null, null),
+            OdsTemplateColumn.of("sized_code", "已约定宽度", "varchar(500)", true, false, false, null, null)
+        ));
+        when(templateService.findByTableNames(tenant, Set.of(table))).thenReturn(Map.of(table, legacyTemplate));
+        var structure = new OdsSchemaDiff.Table(
+            true, "BASE TABLE", 100L,
+            List.of(
+                new OdsSchemaDiff.Column("legacy_code", "character varying(500)", true, false, "NONE", null),
+                new OdsSchemaDiff.Column("sized_code", "character varying(250)", true, false, "NONE", null)
+            ),
+            List.of()
+        );
+        when(inspector.inspect(List.of(table))).thenReturn(Map.of(
+            table, new OdsTargetSchemaInspector.Observation("biadmin", "public", table, "a".repeat(64), Instant.now(), structure)
+        ));
+        var service = new OdsPhysicalTablePrecheckService(inspector, templateService);
+
+        var legacy = service.checkDownstreamReferences(tenant, List.of(), Set.of(table));
+
+        assertThat(legacy.passed()).isFalse();
+        assertThat(legacy.tables().getFirst().columnIssues())
+            .extracting(OdsPhysicalTablePrecheckService.ColumnIssue::columnName)
+            .containsExactly("sized_code");
+
+        when(legacyTemplate.sourceOrigin()).thenReturn("PACKAGE_IMPORT");
+        var imported = service.checkDownstreamReferences(tenant, List.of(), Set.of(table));
+
+        assertThat(imported.tables().getFirst().columnIssues())
+            .extracting(OdsPhysicalTablePrecheckService.ColumnIssue::columnName)
+            .containsExactly("legacy_code", "sized_code");
+    }
+
+    @Test
     void physicalReadinessListsMultiWritersAndSupportsHistoricalConfirmation() {
         OdsIngestionEvidenceClient client = mock(OdsIngestionEvidenceClient.class);
         OdsTemplateRepository repo = mock(OdsTemplateRepository.class);

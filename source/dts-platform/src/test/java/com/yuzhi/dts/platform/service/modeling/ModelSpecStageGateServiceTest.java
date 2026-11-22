@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.StoredModelSpec;
+import com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository;
 import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository;
 import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository.StoredDimensionDefinition;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
@@ -23,6 +24,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateService.Evidenc
 import com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateService.Stage;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class ModelSpecStageGateServiceTest {
 
@@ -580,6 +583,42 @@ class ModelSpecStageGateServiceTest {
         assertThat(ModelSpecStageGateService.evaluate(model, Stage.IMPLEMENTATION_READY, staleUpstream).blockers())
             .extracting(ModelSpecStageGateService.GateBlocker::code)
             .containsExactly("MODEL_SPEC_UPSTREAM_EVIDENCE_STALE");
+    }
+
+    @Test
+    void acceptsTheExactlyPinnedRetiredOdsModelOnlyWhenItsTemplateMatches() {
+        ModelRevisionRef upstream = new ModelRevisionRef(UUID.randomUUID(), 3);
+        ModelSpecView model = spy(view(ModelType.FACT, null, null, null, List.of(), List.of(upstream), List.of(), null));
+        when(model.implementationMode()).thenReturn(ImplementationMode.DBT_MANAGED);
+        ModelSpecView source = spy(view(ModelType.SOURCE, null, null, null, List.of(), List.of(), List.of(), null));
+        when(source.id()).thenReturn(upstream.modelSpecId());
+        when(source.revision()).thenReturn(upstream.revision());
+        when(source.layer()).thenReturn(Layer.ODS);
+
+        ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
+        when(modelSpecs.get("tenant-a", MODEL_ID)).thenReturn(model);
+        when(modelSpecs.revision("tenant-a", upstream)).thenReturn(source);
+        ModelSpecRepository repository = mock(ModelSpecRepository.class);
+        OdsTemplateRepository templates = mock(OdsTemplateRepository.class);
+        when(templates.findRetiredModelTables("tenant-a", List.of(upstream.modelSpecId()))).thenReturn(Map.of(upstream, "ods_orders"));
+        ModelSpecStageGateService gates = new ModelSpecStageGateService(
+            modelSpecs, repository, mock(ModelSpecStandardEvidencePort.class)
+        );
+        ReflectionTestUtils.setField(gates, "odsTemplates", templates);
+
+        assertThat(gates.evaluateAll("tenant-a", MODEL_ID))
+            .filteredOn(gate -> gate.stage() == Stage.IMPLEMENTATION_READY)
+            .singleElement()
+            .satisfies(gate -> assertThat(gate.status()).isEqualTo(GateStatus.READY));
+
+        var otherRevision = new ModelRevisionRef(upstream.modelSpecId(), upstream.revision() + 1);
+        when(templates.findRetiredModelTables("tenant-a", List.of(upstream.modelSpecId()))).thenReturn(Map.of(otherRevision, "ods_orders"));
+        assertThat(gates.evaluateAll("tenant-a", MODEL_ID))
+            .filteredOn(gate -> gate.stage() == Stage.IMPLEMENTATION_READY)
+            .singleElement()
+            .satisfies(gate -> assertThat(gate.blockers())
+                .extracting(ModelSpecStageGateService.GateBlocker::code)
+                .containsExactly("MODEL_SPEC_UPSTREAM_EVIDENCE_STALE"));
     }
 
     @Test
