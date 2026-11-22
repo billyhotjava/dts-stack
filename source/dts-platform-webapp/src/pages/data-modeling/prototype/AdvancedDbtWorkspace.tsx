@@ -12,6 +12,7 @@ import type { DbtEditorFocusLocation } from "./DbtCodeEditor";
 import { DbtFileTypeIcon, DbtProjectFiles } from "./DbtProjectFiles";
 import { dbtDraftStatusLabel } from "./dbtCodeEditorContract";
 import { isReadOnlyProjectPath } from "./dbtProjectFileOperations";
+import { hasStaleAuthoringImplementation } from "./modelAuthoringDraftLifecycle";
 import { ModelCodeEditorActions } from "./ModelCodeEditorActions";
 import { ModelCompactSecondaryActions } from "./ModelCompactEditorActions";
 import type { WorkbenchDialog } from "./ModelWorkbenchDialog";
@@ -154,6 +155,7 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 	} = props;
 
 	const draft = context?.openDraft || null;
+	const staleImplementation = hasStaleAuthoringImplementation(context);
 	const projection = context?.projection || null;
 	const filePolicy = context?.filePolicy?.schemaVersion === 1 ? context.filePolicy : null;
 
@@ -280,6 +282,7 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 			context.allowedActions.includes("EDIT_IMPLEMENTATION") &&
 			draft.state !== "COMMITTED" &&
 			!conflict &&
+			!staleImplementation &&
 			!busy,
 	);
 	const diagnostics = [
@@ -320,7 +323,7 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 				commit={commit}
 				dirty={dirty}
 				busy={busy}
-				conflict={conflict}
+				conflict={conflict || staleImplementation}
 				failure={failure}
 				canMaintain={canMaintain}
 				initialTargetPhysicalName={targetPhysicalName}
@@ -423,6 +426,22 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 			{failure ? (
 				<div className="dmx-inline-error" role="alert">
 					{failure}
+				</div>
+			) : null}
+			{staleImplementation &&
+			canMaintain &&
+			context?.model.id === model.id &&
+			context.allowedActions.includes("EDIT_IMPLEMENTATION") ? (
+				<div className="dmx-provenance-banner">
+					<span className="dmx-provenance-banner__text">新草稿将使用当前已提交的加工配置。</span>
+					<Button
+						primary
+						disabled={Boolean(busy) || dirty}
+						title={dirty ? "当前还有未保存的修改" : undefined}
+						onClick={() => onCreate("")}
+					>
+						{busy === "create" ? "创建中…" : "从最新加工配置创建新草稿"}
+					</Button>
 				</div>
 			) : null}
 

@@ -80,6 +80,7 @@ export function ModelWizardFrame({
 	step,
 	refreshKey,
 	onRefresh,
+	onRefreshModel,
 	canMaintain,
 	commandsBlocked,
 	uncommittedDraft = false,
@@ -97,6 +98,7 @@ export function ModelWizardFrame({
 	step: ModelWizardStep;
 	refreshKey: number;
 	onRefresh: () => void;
+	onRefreshModel?: () => void;
 	canMaintain: boolean;
 	commandsBlocked: boolean;
 	uncommittedDraft?: boolean;
@@ -193,6 +195,7 @@ export function ModelWizardFrame({
 						checksum={model.checksum}
 						environment={environment}
 						refreshKey={refreshKey}
+						onRefreshModel={onRefreshModel}
 					/>
 					<ModelPublishDialog
 						key={`${model.id}:${model.revision}:${environment}:${step}`}

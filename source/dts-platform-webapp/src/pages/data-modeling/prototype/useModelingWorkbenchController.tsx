@@ -272,6 +272,7 @@ export function useModelingWorkbenchController() {
 		dirty,
 		draft,
 		loadWorkbench: async (preferredModelId) => {
+			tabScopeRef.current?.invalidateContext();
 			await load(preferredModelId);
 		},
 		ownerId: ownerIdOf(userInfo),

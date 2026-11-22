@@ -1,4 +1,5 @@
 import type { ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
+import { hasStaleAuthoringImplementation } from "./modelAuthoringDraftLifecycle";
 import { ModelProgressStatusLine } from "./ModelProgressStatusLine";
 import {
 	ModelWorkbenchDangerActions,
@@ -259,7 +260,9 @@ export function ModelCompactEditorActions({
 						onOpenRelease={props.onNext}
 						refreshKey={props.materializationRefreshKey}
 						showInlineCheck={false}
-						uncommittedDraft={Boolean(context?.openDraft && context.openDraft.state !== "COMMITTED")}
+						uncommittedDraft={Boolean(
+							context?.openDraft && context.openDraft.state !== "COMMITTED" && !hasStaleAuthoringImplementation(context),
+						)}
 					/>
 				</ModelWorkbenchStatus>
 			</div>

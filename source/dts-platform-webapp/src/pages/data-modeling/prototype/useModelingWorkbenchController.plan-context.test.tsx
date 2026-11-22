@@ -7,7 +7,13 @@ import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Con
 import type { WarehousePlanSourceBindingView } from "@/api/warehousePlanApi";
 import type { ModelWorkbenchContext } from "./services/modelWorkbenchService";
 
-const mocks = vi.hoisted(() => ({ loadContext: vi.fn(), loadDraft: vi.fn(), sources: vi.fn(), catalogReload: null as (() => Promise<void>) | null }));
+const mocks = vi.hoisted(() => ({
+	loadContext: vi.fn(),
+	loadDraft: vi.fn(),
+	sources: vi.fn(),
+	catalogReload: null as (() => Promise<void>) | null,
+	authoringReload: null as ((modelId: string) => Promise<void>) | null,
+}));
 vi.mock("./services/modelWorkbenchService", async (original) => ({
 	...(await original<typeof import("./services/modelWorkbenchService")>()),
 	loadModelWorkbenchContext: mocks.loadContext,
@@ -22,7 +28,12 @@ vi.mock("./useModelingAccess", () => ({ useModelAccess: (ids: string[]) => ({
 	isError: false, data: Object.fromEntries(ids.map(id => [id, { canEdit: true }]))
 }) }));
 vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => true }));
-vi.mock("./useModelAuthoringSession", () => ({ useModelAuthoringSession: () => ({}) }));
+vi.mock("./useModelAuthoringSession", () => ({
+	useModelAuthoringSession: ({ loadWorkbench }: { loadWorkbench: (modelId: string) => Promise<void> }) => {
+		mocks.authoringReload = loadWorkbench;
+		return {};
+	},
+}));
 vi.mock("./useConceptDimensionWorkflow", () => ({ useConceptDimensionWorkflow: () => ({}) }));
 vi.mock("./useCatalogActions", () => ({ useCatalogActions: (options: { reload: () => Promise<void> }) => {
     mocks.catalogReload = options.reload;
@@ -151,6 +162,29 @@ it("loads sources when opening another model in a tab scope", async () => {
 	await act(async () => latest.chooseModel(another));
 	expect(container.querySelector("output")?.dataset.model).toBe("another");
 	expect(container.textContent).toBe("plan-c-source");
+});
+
+it("reloads the committed model version instead of reusing the tab context", async () => {
+	const committed = { ...foreign, revision: 2, checksum: "committed" };
+	const invalidateContext = vi.fn(() => mocks.loadContext.mockResolvedValue({ ...base, models: [committed, another] }));
+	const scope = {
+		active: true,
+		params: new URLSearchParams("modelSpecId=foreign"),
+		setParams: vi.fn(),
+		loadContext: mocks.loadContext,
+		invalidateContext,
+		register: vi.fn(),
+		unregister: vi.fn(),
+	} as unknown as WorkbenchTabScopeValue;
+	const router = createMemoryRouter([{
+		path: "/model",
+		element: <ModelWorkbenchTabScope.Provider value={scope}><Probe /></ModelWorkbenchTabScope.Provider>,
+	}], { initialEntries: ["/model"] });
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(latest.selectedModel?.revision).toBe(1);
+	await act(async () => mocks.authoringReload?.("foreign"));
+	expect(invalidateContext).toHaveBeenCalledOnce();
+	expect(latest.selectedModel).toBe(committed);
 });
 
 it("keeps a newly initialized public source plan as the default for later creation", async () => {

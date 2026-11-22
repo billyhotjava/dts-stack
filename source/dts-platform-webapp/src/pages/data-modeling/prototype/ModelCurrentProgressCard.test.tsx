@@ -22,12 +22,18 @@ afterEach(async () => {
 	client.clear();
 	container.remove();
 });
-async function mount() {
+async function mount(onRefreshModel?: () => void) {
 	await act(async () =>
 		root.render(
 			<QueryClientProvider client={client}>
 				<MemoryRouter>
-					<ModelCurrentProgressCard modelSpecId="model-1" revision={2} checksum="checksum" environment="prod" />
+					<ModelCurrentProgressCard
+						modelSpecId="model-1"
+						revision={2}
+						checksum="checksum"
+						environment="prod"
+						onRefreshModel={onRefreshModel}
+					/>
 				</MemoryRouter>
 			</QueryClientProvider>,
 		),
@@ -45,24 +51,37 @@ it("uses the selected environment and the shared backend state in the actual det
 			readState: "OK",
 			progress: {
 				state: "NEEDS_ATTENTION",
-				reasonCode: "ODS_ROWS_REJECTED",
-				message: "字段超长，拒绝 1 行",
-				taskId: 48,
+				reasonCode: "MODEL_STRUCTURE_FAILED",
+				message: "表结构准备失败，请查看构建记录",
 				upstreams: [],
 			},
 		},
 	]);
 	await mount();
 	expect(api.summaries).toHaveBeenCalledWith(["model-1"], "prod");
-	expect(container.textContent).toContain("需处理");
-	expect(container.textContent).toContain("字段超长，拒绝 1 行");
-	expect(container.querySelector("a")?.getAttribute("href")).toBe("#/foundation/data-sources/access/48");
+	expect(container.textContent).toContain("构建失败");
+	expect(container.textContent).toContain("表结构准备失败");
 });
 it("shows a request failure explicitly instead of an old success", async () => {
 	api.summaries.mockRejectedValue(new Error("unavailable"));
 	await mount();
 	expect(container.textContent).toContain("状态读取失败");
+	expect(container.textContent).not.toContain("构建失败");
 	expect(container.textContent).not.toContain("已就绪");
+	api.summaries.mockResolvedValue([
+		{
+			modelSpecId: "model-1",
+			modelRevision: 2,
+			modelChecksum: "checksum",
+			readState: "OK",
+			progress: { state: "READY", reasonCode: "MODEL_STRUCTURE_READY", message: "构建完成", upstreams: [] },
+		},
+	]);
+	await act(async () => {
+		container.querySelector("button")?.click();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	});
+	expect(container.textContent).toContain("构建完成");
 });
 it("does not borrow another model's summary", async () => {
 	api.summaries.mockResolvedValue([
@@ -72,7 +91,7 @@ it("does not borrow another model's summary", async () => {
 	expect(container.textContent).toContain("状态读取失败");
 });
 
-it.each([1, 2])("only links to the catalog for ready evidence matching the displayed revision (%s)", async (modelRevision) => {
+it.each([2, 3])("only links to the catalog for ready evidence matching the displayed revision (%s)", async (modelRevision) => {
 	api.summaries.mockResolvedValue([{
 		modelSpecId: "model-1",
 		modelRevision,
@@ -80,7 +99,8 @@ it.each([1, 2])("only links to the catalog for ready evidence matching the displ
 		readState: "OK",
 		progress: { state: "READY", message: "已就绪", upstreams: [] },
 	}]);
-	await mount();
+	const refreshModel = vi.fn();
+	await mount(refreshModel);
 	const link = container.querySelector('a[href^="/catalog/search"]');
 	if (modelRevision === 2) {
 		const url = new URL(link?.getAttribute("href") ?? "", "http://dts.local");
@@ -89,6 +109,9 @@ it.each([1, 2])("only links to the catalog for ready evidence matching the displ
 		expect(url.searchParams.get("returnTo")).toContain("step=verification");
 	} else {
 		expect(link).toBeNull();
-		expect(container.textContent).toContain("状态读取失败");
+		expect(container.textContent).toContain("模型版本已变化");
+		expect(container.textContent).not.toContain("构建失败");
+		await act(async () => container.querySelector("button")?.click());
+		expect(refreshModel).toHaveBeenCalledOnce();
 	}
 });

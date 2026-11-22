@@ -106,3 +106,29 @@ it("displays explicit read failure instead of fabricating readiness when fact qu
 	expect(container.textContent).toContain("读取失败");
 	expect(container.textContent).not.toContain("已建表");
 });
+
+it("shows the verified version when the observed table belongs to an earlier design revision", async () => {
+	api.scopes.mockResolvedValue([{ environment: "dev", executionTargetKey: "pg" }]);
+	api.facts.mockResolvedValue({
+		structure: {
+			referenceStatus: "KNOWN",
+			value: {
+				verified: true,
+				relationExists: true,
+				matchesRequestedDefinition: false,
+				model: { modelSpecId: model.id, revision: 1, checksum: "deployed" },
+				implementation: { id: "impl-1", revision: 3, checksum: "deployed-sql" },
+			},
+		},
+		implementation: { referenceStatus: "UNKNOWN", value: null },
+		jobs: { referenceStatus: "KNOWN", value: null },
+		runs: { referenceStatus: "KNOWN", value: null },
+		lastCommittedRun: { referenceStatus: "KNOWN", value: null },
+	});
+
+	await act(async () => root.render(<ModelHeaderFactCards model={model} dirty={false} />));
+
+	expect(container.textContent).toContain("已建表 · 已核验 r1");
+	expect(container.textContent).toContain("已核验加工 r3 · 未生成任务");
+	expect(container.textContent).not.toContain("与当前设计不同");
+});

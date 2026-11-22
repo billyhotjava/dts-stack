@@ -13,7 +13,7 @@ import {
 } from "@/api/modelAuthoringApi";
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { shouldPersistBeforeAuthoringValidation } from "./modelAuthoringDraftLifecycle";
+import { hasStaleAuthoringImplementation, shouldPersistBeforeAuthoringValidation } from "./modelAuthoringDraftLifecycle";
 import { newModelingIdempotencyKey } from "./modelingIdempotency";
 import { hasCurrentAuthoringValidation } from "./modelWorkflowAction";
 import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
@@ -94,6 +94,7 @@ export function useModelAuthoringSession({
 	const selectedModelIdValue = selectedModel?.id || "";
 	const selectedModelRevision = selectedModel?.revision;
 	const selectedModelChecksum = selectedModel?.checksum;
+	const staleImplementation = hasStaleAuthoringImplementation(authoringContext);
 
 	const reset = useCallback(() => {
 		loadEpoch.current += 1;
@@ -171,7 +172,7 @@ export function useModelAuthoringSession({
 		);
 		replaceDraft({
 			...(preserveEdits ? { ...draft, base: created.model } : hydrated),
-			physicalName: normalizedTarget || hydrated.physicalName,
+			physicalName: staleImplementation ? hydrated.physicalName : normalizedTarget || hydrated.physicalName,
 		});
 		if (!silent || authoringContext.publishedForkRequired) {
 			show(
@@ -260,6 +261,9 @@ export function useModelAuthoringSession({
 
 	const create = async (targetPhysicalName = "", options?: { silent?: boolean }) => {
 		if (busy || !canMaintain) return;
+		if (staleImplementation && (dirty || codeDirty || options?.silent || !authoringContext?.allowedActions.includes("EDIT_IMPLEMENTATION"))) {
+			return;
+		}
 		setBusy("create");
 		clearFailure();
 		try {
@@ -272,7 +276,7 @@ export function useModelAuthoringSession({
 	};
 
 	const save = async (activeView: AuthoringView) => {
-		if (busy || !canMaintain) return false;
+		if (busy || !canMaintain || staleImplementation) return false;
 		setBusy("save");
 		clearFailure();
 		try {
@@ -288,7 +292,7 @@ export function useModelAuthoringSession({
 	};
 
 	const validate = async (activeView: AuthoringView) => {
-		if (busy || !canMaintain) return;
+		if (busy || !canMaintain || staleImplementation) return;
 		setBusy("validate");
 		clearFailure();
 		try {
@@ -364,7 +368,7 @@ export function useModelAuthoringSession({
 	const commitDraft = async () => {
 		const open = authoringContext?.openDraft;
 		const checked = validation?.implementationValidation;
-		if (busy || !canMaintain || !authoringContext || !open || !checked) return false;
+		if (busy || !canMaintain || staleImplementation || !authoringContext || !open || !checked) return false;
 		setBusy("commit");
 		clearFailure();
 		try {
@@ -379,7 +383,7 @@ export function useModelAuthoringSession({
 	};
 	const submitting = useRef(false);
 	const submitImplementation = async (activeView: AuthoringView) => {
-		if (busy || submitting.current || !canMaintain || !selectedModelId) return false;
+		if (busy || submitting.current || !canMaintain || staleImplementation || !selectedModelId) return false;
 		submitting.current = true;
 		setBusy("validate");
 		clearFailure();
@@ -485,6 +489,12 @@ export function useModelAuthoringSession({
 						);
 					}
 				}
+				if (hasStaleAuthoringImplementation(value)) {
+					setConflict(true);
+					setAuthoringFailure(
+						"当前加工配置的版本已更新，旧草稿和已保存的 SQL 已保留。如需继续编辑，请在代码模式中从最新加工配置创建新草稿。",
+					);
+				}
 				return true;
 			} catch (error) {
 				if (loadEpoch.current !== epoch) return false;
@@ -513,6 +523,7 @@ export function useModelAuthoringSession({
 		commit,
 		commitDraft,
 		conflict,
+		staleImplementation,
 		context: authoringContext,
 		create,
 		failure,

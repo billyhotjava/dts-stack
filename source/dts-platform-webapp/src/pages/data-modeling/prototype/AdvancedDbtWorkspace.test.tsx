@@ -209,6 +209,45 @@ describe("AdvancedDbtWorkspace unified authoring view", () => {
 		expect(onAutoCreate).toHaveBeenCalledTimes(1);
 	});
 
+	it("offers an explicit new draft for a stale implementation without modifying the old files", async () => {
+		const openDraft = {
+			...context().openDraft!,
+			baseImplementationRevision: 2,
+			baseImplementationChecksum: "b".repeat(64),
+		};
+		const value = props({
+			context: context({
+				openDraft,
+				implementation: {
+					id: "impl-1",
+					implementationRevision: 3,
+					implementationChecksum: "c".repeat(64),
+				} as ModelAuthoringContext["implementation"],
+			}),
+			onAutoCreate: vi.fn(),
+			onSubmit: vi.fn(),
+		});
+		const button = (label: string) =>
+			Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((item) => item.textContent === label);
+		const newDraftLabel = "从最新加工配置创建新草稿";
+		await render(value);
+		expect(value.onAutoCreate).not.toHaveBeenCalled();
+		expect(button("提交加工配置")?.disabled).toBe(true);
+		expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="编辑 models/ads/biz_ads_patent_board.sql"]')?.disabled).toBe(true);
+		expect(button(newDraftLabel)?.disabled).toBe(false);
+		act(() => button(newDraftLabel)?.click());
+		expect(value.onCreate).toHaveBeenCalledWith("");
+		expect(value.onSave).not.toHaveBeenCalled();
+		expect(value.onFilesChange).not.toHaveBeenCalled();
+
+		await render({ ...value, dirty: true });
+		expect(button(newDraftLabel)?.disabled).toBe(true);
+		await render({ ...value, canMaintain: false });
+		expect(button(newDraftLabel)).toBeUndefined();
+		await render({ ...value, context: { ...value.context!, allowedActions: ["OPEN_CODE", "EDIT_MODEL", "SAVE"] } });
+		expect(button(newDraftLabel)).toBeUndefined();
+	});
+
 	it("keeps system dependencies immutable and uses the shared lifecycle callbacks", async () => {
 		const value = props({
 			dirty: true,

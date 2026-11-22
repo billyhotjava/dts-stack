@@ -138,12 +138,13 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 			? authoringContext.allowedActions
 			: null;
 	const authoringReadOnly =
-		authoringActions != null &&
-		!authoringActions.some((action) =>
-			wizardStep === "definition"
-				? action === "EDIT_MODEL" || action === "FORK_DRAFT"
-				: action === "EDIT_IMPLEMENTATION" || action === "SAVE" || action === "VALIDATE" || action === "COMMIT",
-		);
+		(wizardStep === "implementation" && authoring.staleImplementation) ||
+		(authoringActions != null &&
+			!authoringActions.some((action) =>
+				wizardStep === "definition"
+					? action === "EDIT_MODEL" || action === "FORK_DRAFT"
+					: action === "EDIT_IMPLEMENTATION" || action === "SAVE" || action === "VALIDATE" || action === "COMMIT",
+			));
 	const handleImportExcelFields =
 		draft && isModelSpecDraft(draft)
 			? (incoming: import("@/features/modeling/contracts/modelSpecV2Contract").ModelSpecField[]) => {
@@ -157,7 +158,9 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					invalidateValidation();
 				}
 			: undefined;
-	const hasUncommittedDraft = Boolean(authoringContext?.openDraft && authoringContext.openDraft.state !== "COMMITTED");
+	const hasUncommittedDraft = Boolean(
+		!authoring.staleImplementation && authoringContext?.openDraft && authoringContext.openDraft.state !== "COMMITTED",
+	);
 	const auxiliaryActions = draft ? (
 		<div className="dmx-workbench-utilities" aria-label="模型辅助操作">
 			{compactHeader ? <span className="dmx-more-menu__label">规划与字典</span> : null}
@@ -340,6 +343,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 								step={wizardStep}
 								refreshKey={materializationRefreshKey}
 								onRefresh={() => setMaterializationRefreshKey((value) => value + 1)}
+								onRefreshModel={refresh}
 								canMaintain={canMaintain}
 								commandsBlocked={unsavedChanges}
 								uncommittedDraft={hasUncommittedDraft}
