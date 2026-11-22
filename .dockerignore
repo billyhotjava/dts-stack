@@ -34,6 +34,7 @@ worklog/
 # Large build artifacts — exclude to prevent multi-GB context sent to Docker daemon
 builds/dist
 builds/legacy-dist
+builds/patch-dist
 builds/offline
 builds/dts-addax/release-cache
 builds/dts-addax/offline-deps
