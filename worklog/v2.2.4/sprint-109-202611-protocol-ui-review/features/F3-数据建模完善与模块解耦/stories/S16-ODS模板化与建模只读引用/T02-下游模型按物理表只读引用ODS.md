@@ -14,7 +14,7 @@
 
 ## 工作内容
 
-1. **引用解析**：dbt 工程生成（`DbtScopedProjectService`、`ModelImplementationSqlRenderer` 等）时，对 ODS 模板表名的 `ref()` 生成只读来源定义，指向运行配置中默认数据湖的同名表；dbt 运行选择 `+model` 时不再带上 ODS 节点。`ModelingSqlReadSetGuard` 把这些表计入读取范围。
+1. **引用解析（不改包内 SQL 源码与校验和）**：保持包内 `stg_*.sql` 的 `{{ ref('ods_xxx') }}` 原文及 `implementationChecksum` 不变；在 dbt 工程生成（`DbtScopedProjectService`、`ModelRunPlanArtifacts`、`PlanOperationalRunArtifactService` 等）时，对被引用的 ODS 模板自动渲染只读 `ephemeral` 桥接节点（`SELECT * FROM "<schema>"."<ods_table>"`）指向运行配置中默认数据湖的同名物理表，使原生 `dbt` 编译无缝通过，且运行选择 `+model` 时不会对 ODS 物理表执行任何 DDL。`ModelingSqlReadSetGuard` 把这些表计入读取范围。
 2. **构建与跑数前检查**：检查表存在、下游实际用到的字段存在且类型兼容（允许接入放宽类型、多出列）；不满足时列出表名和字段，提示到数据集成处理。查询失败与"表不存在"分开提示。
 3. **数据检查**：运行计划预检原来按"绑定该 ODS 模型的接入任务"判断已提交批次，改为按物理表调用 F2/S12/T01 接口，列出各写入任务最近一次成功提交；多个任务合写时不要求全部任务都有提交，由用户根据列表判断（沿用"已确认历史数据"的确认入口）。
 4. **删除 ODS 构建相关逻辑**（迁移完成后，与 T03 同批上线）：ODS 构建与 `dts_schema_only` 物化、`modeling_ods_target` 归属、ODS 认领（`ods-preparation/adopt`）、`ODS_TARGET_OWNERSHIP_REQUIRED` / `ODS_EMPTY_DATA_EVIDENCE_REQUIRED`、ODS 有损改表备份（`OdsTargetSchemaInspector` 相关）、`ModelIngestionTargetService` 中供接入绑定和自动跟随的接口、`OdsManagedTargetPolicy` 中的 ODS 归属判断（改为 F2/S14/T01 所需的"是否模型产出表"只读判断）。

@@ -8,7 +8,7 @@
 
 1. **先入湖，ODS 表由接入维护**：数据库、API、离线文件三类接入落地的 ODS 表都由接入维护（`SOURCE_MANAGED`）。建表、补列、放宽类型都由接入在页面上完成，现场实施不到服务器手工执行 ODS 建表语句。
 2. **模型包里的 ODS 定义只作建表参考（ODS 模板）**：可以按模板建表，并按模板的字段名和中文名自动对齐 Excel 字段（见 T04）。表建好以后与模型构建无关，接入保存和运行都不再依赖建模服务的状态。
-3. **新任务不再绑定模型表（`modelTarget`）**：存量绑定在升级时一次转换为普通写入同一张表（[F3/S16/T03](../../../F3-数据建模完善与模块解耦/stories/S16-ODS模板化与建模只读引用/T03-存量ODS模型与绑定任务一次性迁移.md)），转换后删除绑定相关代码，不保留新旧两套。
+3. **新任务不再绑定模型表（`modelTarget`）**：存量绑定在升级时通过幂等步骤转换为普通写入同一张表（[F3/S16/T03](../../../F3-数据建模完善与模块解耦/stories/S16-ODS模板化与建模只读引用/T03-存量ODS模型与绑定任务一次性迁移.md)）；本版本新建与编辑入口立即禁止保存 `modelTarget`，后端在升级过渡期保留对未迁移存量任务的只读兼容兜底，待现场升级对账核验完成后物理删除绑定相关代码。
 4. **保存时不硬拦**：目标表已存在、多个任务写同一张表，只做知情提示；会清掉其他任务数据或删表重建的操作，需要用户在页面上确认。
 5. **运行时管住"同一时刻写同一张表"**：同一物理表 `(目标数据源, schema, 表)` 上已有执行处于 `preparing / running` 时，手动触发明确提示对方任务和执行号，定时触发进入排队，前一个结束后接着跑。
 6. **提示写清楚**：显示具体 `schema.table`、任务名、`#任务号`、`#执行号` 和状态，只隐去密码、Token、连接串。看不到对方部门数据的用户，只显示"其他部门任务 #ID"。
@@ -34,8 +34,8 @@
 | [ManagedFileLandingGuard.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileLandingGuard.java) | 保存时扫描所有未删除任务（含草稿、目标数据源为空的任务），同名表报 `一张落地表只能由一个任务写入`；`create_new` 遇到已有表直接报错 | 删除跨任务检查和 `findForeignCreateNewTarget` 检查；只保留本任务的字段名格式和"追加 + 全量重建原表"互相矛盾的校验 |
 | [TargetTableProvisioner.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java) | ① `create_new` 遇到不是本任务建的表就报错；② 写模型 ODS 表时要求平台把本任务登记为老任务（`compatibleWriteObjectId` 依赖 `existingSourceTaskIds`），否则报 `MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING` | 已有表（模型产出表除外，见第 4 节）一律走 `ensureColumns` 兼容补列后写入；文件按 `_dts_task_id` 隔离替换（[ManagedFileTargetBinding.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileTargetBinding.java)、`ModelFileBatch`）；不再调用平台的 ODS 结构归属判断 |
 | [ModelTargetGuard.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuard.java)（由 [ManagedModelWriterGuard.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java)、[ApiRawLandingService.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java) 调用）及 `PlatformInfraClient.requireUnmanagedModelTargets / compatibleWriteObjectId` | 平台判定为模型 ODS 表就拦；平台不可达也拦（`MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE`） | 改为只问平台"这张表是不是模型产出表"。平台不可达时：已有表只写数据、不改结构，新表照常创建，不阻断入湖 |
-| `StagingTableService` 全量刷新 `TRUNCATE` 整表；`AtomicModelRefreshService` 绑定路径 `DELETE FROM` 整表 | 多个任务共用一张表时，每次全量刷新都会清掉其他任务的数据 | 共用表的全量刷新改为按 `_dts_task_id` 只删本任务数据再写入（数据库任务已写 `_dts_task_id`）；只有本任务写的表才整表清空；`AtomicModelRefreshService` 的绑定分支随绑定路径删除 |
-| [IngestionResourceAdmission.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionResourceAdmission.java) | `recreate_existing`、非文件的 `full_refresh`、`BACKFILL_RANGE` 已经互斥；追加、增量、文件按任务替换、API 落库之间不互斥。冲突提示 `SHARED_TARGET_CONFLICT` 不带对方任务；定时触发走 `requireScheduledSlot`，冲突时直接失败、不排队；排队最多等 `max-wait-seconds`（默认 30 秒） | 同一物理表上的执行一律互斥；提示带对方任务名、`#taskId`、`#executionId`；定时触发排队；同表等待单独设定上限（不受 30 秒限制，默认值按 F2 资源预算确定） |
+| [AddaxJobService.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java) `applyFullRefreshPreSql` 与 [AtomicModelRefreshService.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshService.java) | 数据库非绑定 `full_refresh` 在 `preSql` 执行 `ALTER COLUMN "_dts_execution_id" SET DEFAULT`（抢排他锁且中途失败留半截脏数据），`postSql` 执行 `DELETE WHERE "_dts_execution_id" <> ?` 清掉其他任务数据；绑定路径 `DELETE FROM` 整表 | 共用表的全量刷新统一改为复用独立暂存表（[AtomicModelRefreshPlan.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshPlan.java)）先灌入 `_dts_model_refresh_<executionId>`，核对行数完整后在单事务内 `DELETE FROM target WHERE "_dts_task_id" = ?` 并显式注入 `_dts_task_id` / `_dts_execution_id` 写入；只有单任务独占表才整表替换 |
+| [IngestionResourceAdmission.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionResourceAdmission.java) | `recreate_existing`、非文件的 `full_refresh`、`BACKFILL_RANGE` 已经互斥；追加、增量、文件按任务替换、API 落库之间不互斥。冲突提示 `SHARED_TARGET_CONFLICT` 不带对方任务；定时触发走 `requireScheduledSlot`，冲突时直接失败、不排队；排队最多等 `max-wait-seconds`（默认 30 秒） | 同一物理表上的执行一律互斥；提示带对方任务名、`#taskId`、`#executionId`；定时触发排队；同表等待有健康运行中的前序执行时使用独立上限 `target-wait-max-seconds`（不受 30 秒限制），无前序阻塞的孤儿 `preparing` 记录仍保留 30 秒短超时快速回收 |
 | [ApiExceptionHandler.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java)、[IngestionServiceClient.java](../../../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java)、`useAccessPlanWizard.ts` | 隐去冲突表名和任务名，并引导用户选择"追加写入已有模型表" | 删除隐去逻辑和旧文案；经 `IngestionSensitiveConfigSupport.sanitizeText` 去掉凭据后原样显示；按第 1 节第 6 条处理部门范围 |
 
 ---
@@ -46,9 +46,9 @@
 
 | 类别 | 怎么认定 | 接入能做什么 |
 |---|---|---|
-| 接入维护的表（含按模板建的 ODS 表） | 不属于下一类的 PostgreSQL 表 | 建表、补列、放宽类型、多任务合写；确认后可整表清空或删表重建 |
-| 模型产出的表 | 平台构建记录中的 DWD/DWS/ADS 表、stg 等视图（只读查询平台） | **禁止作为接入目标**，提示"该表由模型构建产生，接入写入会在下次构建时丢失" |
-| 外部未登记的表 | 平台和接入都没有记录 | 按接入维护的表处理 |
+| 接入维护的表（含按模板建的 ODS 表） | 不属于下一类及系统黑名单的 PostgreSQL 表 | 建表、补列、放宽类型、多任务合写；确认后可整表清空或删表重建 |
+| 模型产出的表与系统内部表 | 平台构建记录中的 DWD/DWS/ADS/dim 表、stg 等视图（只读查询平台），以及系统 Schema（`pg_catalog`、`information_schema`、平台/Airflow/OM 元数据 schema）和 `_dts_*` / `dbt_*` 内部暂存备份表 | **禁止作为接入目标**，提示"该表由模型构建产生或属系统内部表，不能作为接入落地目标" |
+| 外部未登记的表 | 平台和接入都没有记录且非系统/内部表 | 按接入维护的表处理 |
 
 迁移完成后已不存在"模型维护的 ODS 表"这一类（F3/S16/T03）。
 
