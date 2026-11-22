@@ -5,7 +5,13 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReverseModelingPage } from "./ReverseModelingPage";
 
-const api = vi.hoisted(() => ({ getRun: vi.fn(), submit: vi.fn(), getJob: vi.fn(), apply: vi.fn() }));
+const api = vi.hoisted(() => ({
+	getRun: vi.fn(),
+	submit: vi.fn(),
+	getJob: vi.fn(),
+	apply: vi.fn(),
+	loadContext: vi.fn(),
+}));
 vi.mock("@/api/modelSpecImportApi", () => ({
 	getModelSpecImportPreviewRun: api.getRun,
 	submitModelSpecImportPreviewJob: api.submit,
@@ -26,9 +32,7 @@ vi.mock("@/api/modelSpecImportApi", () => ({
 }));
 vi.mock("@/api/services/modelingImportContextService", () => ({
 	listModelingImportContexts: vi.fn().mockResolvedValue([{ id: "plan", name: "测试规划" }]),
-	loadModelingImportContext: vi
-		.fn()
-		.mockResolvedValue({ domains: [], sources: [], businessProcesses: [], dataMarts: [], subjectDomains: [] }),
+	loadModelingImportContext: api.loadContext,
 }));
 vi.mock("./useReverseImportDepartment", () => ({ useReverseImportDepartment: () => ({
 	code: "A", plans: [{ id: "plan", name: "规划部" }], loading: false, ready: true,
@@ -74,7 +78,7 @@ const preview = (runId = "restored", resolution = "KEEP_CURRENT") => ({
 			action: "UPDATE",
 			conversionMode: "DBT_BACKED",
 			issues: [],
-			proposedModelSpec: { name: "fact_budget", modelType: "FACT", layer: "DWD", fields: [] },
+			proposedModelSpec: { name: "fact_budget", domainId: "domain-pm", modelType: "FACT", layer: "DWD", fields: [] },
 			changeSummary: {
 				attributes: [],
 				fieldsAdded: [],
@@ -111,6 +115,13 @@ beforeEach(async () => {
 	api.getRun.mockImplementation(async (id: string) => (id === "restored" ? preview() : preview(id, "ACCEPT_INCOMING")));
 	api.submit.mockResolvedValue({ jobId: "job", status: "SUCCEEDED", runId: "repreviewed", done: 1, total: 1 });
 	api.getJob.mockResolvedValue({ jobId: "job", status: "SUCCEEDED", runId: "repreviewed", done: 1, total: 1 });
+	api.loadContext.mockResolvedValue({
+		domains: [{ domainId: "domain-pm", confirmationStatus: "CONFIRMED", resolutionStatus: "AVAILABLE", name: "项目管理域", code: "PM" }],
+		sources: [],
+		businessProcesses: [],
+		dataMarts: [],
+		subjectDomains: [],
+	});
 	host = document.createElement("div");
 	document.body.append(host);
 	root = createRoot(host);
@@ -155,5 +166,12 @@ describe("restored preview field decisions (S106 R09)", () => {
 			fieldResolutions: [{ dbtUniqueId: "model.pm.fact_budget", path: "businessName", resolution: "ACCEPT_INCOMING" }],
 		});
 		expect(button("生成模型").disabled).toBe(false);
+	});
+
+	it("loads platform data domains for a restored preview run so domain labels appear in step 3", async () => {
+		expect(api.loadContext).toHaveBeenCalledWith("plan");
+		const filter = host.querySelector<HTMLSelectElement>('select[aria-label="按数据域筛选预览"]');
+		expect(filter).not.toBeNull();
+		expect(Array.from(filter?.options || []).map((option) => option.textContent)).toContain("项目管理域");
 	});
 });

@@ -749,12 +749,10 @@ export default function SubjectAreasPage() {
 										<DataMartWorkspace
 											domainId={activeDomain.id as string}
 											domainOptions={domainOptions
-												.filter(
-													(domain): domain is DomainNode & { id: string } => Boolean(domain.id) && !domain.parentId,
-												)
+												.filter((domain): domain is DomainNode & { id: string } => Boolean(domain.id))
 												.map((domain) => ({
 													value: domain.id,
-													label: `${domain.name || "未命名分类"}${domain.code ? `（${domain.code}）` : ""}`,
+													label: `${domain.name || "未命名数据域"}${domain.code ? `（${domain.code}）` : ""}`,
 												}))}
 											canManage={canManage}
 										/>

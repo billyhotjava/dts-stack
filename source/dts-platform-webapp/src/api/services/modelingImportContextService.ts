@@ -3,7 +3,7 @@ import type { DimensionDefinitionView } from "@/features/modeling/contracts/dime
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { listDataMarts } from "../dataMartApi";
 import { getModelSpecCreationContext, initializeModelSpecCreationContext } from "../modelSpecApi";
-import { getDomainTree } from "../platformApi";
+import * as platformApi from "../platformApi";
 import { listBusinessProcessesApi, type Sprint64BusinessProcess } from "../sprint64GovernanceApi";
 import { listSubjectDomains } from "../subjectDomainApi";
 import {
@@ -43,36 +43,60 @@ type CatalogDomainNode = {
 
 const text = (value: unknown): string => (value == null ? "" : String(value).trim());
 
+function extractDomainNodes(raw: unknown): unknown[] {
+	if (Array.isArray(raw)) return raw;
+	if (!raw || typeof raw !== "object") return [];
+	const record = raw as Record<string, unknown>;
+	if (Array.isArray(record.tree)) return record.tree;
+	if (Array.isArray(record.content)) return record.content;
+	if (Array.isArray(record.data)) return record.data;
+	if (record.data && typeof record.data === "object") {
+		const inner = record.data as Record<string, unknown>;
+		if (Array.isArray(inner.tree)) return inner.tree;
+		if (Array.isArray(inner.content)) return inner.content;
+	}
+	return [];
+}
+
 function activeCatalogDataDomains(raw: unknown): WarehousePlanCategoryBindingView[] {
-	const roots = Array.isArray(raw)
-		? raw
-		: raw && typeof raw === "object" && Array.isArray((raw as Record<string, unknown>).data)
-			? ((raw as Record<string, unknown>).data as unknown[])
-			: [];
+	const roots = extractDomainNodes(raw);
+	const seen = new Set<string>();
 	const domains: WarehousePlanCategoryBindingView[] = [];
-	const visit = (nodes: unknown[], inheritedParentId: string | null) => {
+	const visit = (nodes: unknown[]) => {
 		for (const value of nodes) {
 			if (!value || typeof value !== "object") continue;
 			const node = value as CatalogDomainNode;
 			const domainId = text(node.id);
 			const code = text(node.code);
 			const name = text(node.name);
-			const parentId = text(node.parentId) || inheritedParentId;
 			const lifecycleStatus = text(node.lifecycleStatus).toUpperCase();
-			if (domainId && code && name && parentId && (!lifecycleStatus || lifecycleStatus === "ACTIVE")) {
+			if (domainId && (name || code) && (!lifecycleStatus || lifecycleStatus === "ACTIVE") && !seen.has(domainId)) {
+				seen.add(domainId);
 				domains.push({
 					domainId,
 					confirmationStatus: "CONFIRMED",
 					resolutionStatus: "AVAILABLE",
-					name,
-					code,
+					name: name || code,
+					...(code ? { code } : {}),
 				});
 			}
-			if (Array.isArray(node.children)) visit(node.children, domainId || parentId);
+			if (Array.isArray(node.children)) visit(node.children);
 		}
 	};
-	visit(roots, null);
+	visit(roots);
 	return domains;
+}
+
+async function loadActiveCatalogDomains(): Promise<WarehousePlanCategoryBindingView[]> {
+	const fromTree = activeCatalogDataDomains(await platformApi.getDomainTree().catch(() => null));
+	if (fromTree.length > 0) return fromTree;
+	try {
+		const fetchList = platformApi.listDomains;
+		if (typeof fetchList !== "function") return [];
+		return activeCatalogDataDomains(await fetchList(0, 500, ""));
+	} catch {
+		return [];
+	}
 }
 
 /**
@@ -139,21 +163,22 @@ export async function collectCurrentWarehousePlanSources(
 
 export async function loadModelingImportContext(contextId: string): Promise<ModelingImportContext> {
 	if (!contextId) return { domains: [], sources: [], businessProcesses: [], dataMarts: [], subjectDomains: [] };
-	const [categories, catalogDomains, sources, dataMarts, subjectDomains, dimensionDefinitions] = await Promise.all([
-		getWarehousePlanCategories(contextId),
-		getDomainTree().catch(() => null),
+	const [categories, globalDomains, sources, dataMarts, subjectDomains, dimensionDefinitions] = await Promise.all([
+		getWarehousePlanCategories(contextId).catch(() => ({ value: { domainBindings: [] } })),
+		loadActiveCatalogDomains(),
 		collectCurrentWarehousePlanSources(contextId),
 		listDataMarts({ status: "CURRENT", offset: 0, limit: 100 }),
 		listSubjectDomains({ status: "CURRENT", offset: 0, limit: 100 }),
 		// Dimension choices are optional in the wizard; a denied or oversized listing must not block the other choices.
 		loadCurrentImportDimensions().catch(() => []),
 	]);
-	const legacyDomains = categories.value.domainBindings.filter(
+	const legacyDomains = (categories?.value?.domainBindings || []).filter(
 		(item) => item.confirmationStatus === "CONFIRMED" && item.resolutionStatus === "AVAILABLE",
 	);
-	const globalDomains = activeCatalogDataDomains(catalogDomains);
 	const domains = globalDomains.length > 0 ? globalDomains : legacyDomains;
-	const businessProcesses = (await Promise.all(domains.map((domain) => listBusinessProcessesApi(domain.domainId))))
+	const businessProcesses = (
+		await Promise.all(domains.map((domain) => listBusinessProcessesApi(domain.domainId).catch(() => [])))
+	)
 		.flat()
 		.filter((process) => process.confirmed && String(process.lifecycleStatus || "ACTIVE").toUpperCase() !== "RETIRED");
 	return {

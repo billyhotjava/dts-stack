@@ -84,3 +84,48 @@ it("lists problems with what to do first, model by model", async () => {
 		"等数据 · dwd_patent：等待 ODS 表接入数据：ods_patent",
 	]);
 });
+
+it("merges identical and templated issues across multiple models with expand/collapse", async () => {
+	const sevenModels = Array.from({ length: 7 }, (_, index) =>
+		model(`dwd_order_${index + 1}`, [
+			{
+				category: "MODEL_CHANGE",
+				code: "MODEL_IMPLEMENTATION_REQUIRED",
+				message: "还没有保存加工配置",
+				blocking: true,
+			},
+			{
+				category: "TARGET",
+				code: "TARGET_REUSE_CONFIRMATION_REQUIRED",
+				message: `表 warehouse.public.dwd_order_${index + 1} 与模型字段匹配，确认后可复用现有表并保留数据`,
+				blocking: true,
+			},
+		]),
+	);
+	const check = result({
+		canBuild: false,
+		counts: { MODEL_CHANGE: 9, TARGET: 7 },
+		models: sevenModels,
+		general: [
+			{ category: "MODEL_CHANGE", code: "UPSTREAM_MISSING", message: "上游模型 ods_a：还没有保存加工配置", blocking: true },
+			{ category: "MODEL_CHANGE", code: "UPSTREAM_MISSING", message: "上游模型 ods_b：还没有保存加工配置", blocking: true },
+		],
+	});
+
+	await act(async () => root.render(<ModelCheckSummary check={check} />));
+
+	const items = Array.from(container.querySelectorAll("li"));
+	expect(items).toHaveLength(3);
+	expect(items[0].textContent).toContain("改模型 · 2 个上游模型：还没有保存加工配置");
+	expect(items[0].textContent).toContain("涉及上游模型：ods_a、ods_b");
+	expect(items[1].textContent).toContain("改模型 · 7 个模型：还没有保存加工配置");
+	expect(items[1].textContent).toContain("等 7 个");
+	expect(items[1].textContent).not.toContain("dwd_order_7");
+	expect(items[2].textContent).toContain("处理目标表 · 7 个模型：目标表与模型字段匹配，确认后可复用现有表并保留数据");
+
+	const expandButton = items[1].querySelector("button") as HTMLButtonElement;
+	expect(expandButton.textContent).toBe("展开全部");
+	await act(async () => expandButton.click());
+	expect(items[1].textContent).toContain("dwd_order_7");
+	expect(expandButton.textContent).toBe("收起");
+});

@@ -48,7 +48,8 @@ import { isInspectionCandidateSelectable } from "./services/reverseModelingInspe
 import { useReverseImportDepartment } from "./useReverseImportDepartment";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { resolveImportSourceReadiness } from "./services/importSourceMapping";
-import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
+import { initialImportOverrides, resolveImportDefaults, useImportBatchSettings } from "./ReverseImportBatchSettings";
+import { restoreImportInheritance } from "./ReverseImportValueSources";
 import {
 	applyKeyMappings,
 	type DomainSecurityLevels,
@@ -103,11 +104,11 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const department = useReverseImportDepartment();
 	const { plans, loading } = department;
 	const [inspectionPlanId, setInspectionPlanId] = useState("");
-	const planId = inspectionPlanId || plans[0]?.id || "";
 	const [planContext, setPlanContext] = useState<ModelingImportContext>(EMPTY_PLAN_CONTEXT);
 	const [archive, setArchive] = useState<File | null>(null);
 	const [inspection, setInspection] = useState<DbtArchiveInspection | null>(null);
 	const [preview, setPreview] = useState<ModelSpecImportPreview | null>(null);
+	const planId = inspectionPlanId || preview?.planId || plans[0]?.id || "";
 	const [result, setResult] = useState<ModelSpecImportApplyResult | null>(null);
 	const [selected, setSelected] = useState<string[]>([]);
 	const [requestedSelection, setRequestedSelection] = useState<string[]>([]);
@@ -171,7 +172,7 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	}, [restoredRunId]);
 
 	const [deliveryRunId, setDeliveryRunId] = useState("");
-	const needPlanContext = Boolean(planId && (inspection || deliveryRunId));
+	const needPlanContext = Boolean(planId && (inspection || preview || deliveryRunId));
 	useEffect(() => {
 		if (!needPlanContext || !planId) {
 			setPlanContext(EMPTY_PLAN_CONTEXT);
@@ -367,6 +368,97 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 				isStopped: () => previewStopped.current,
 			});
 			setRequestedSelection(selected);
+			setSelected(next.items.filter((item) => item.action !== "BLOCKED").map((item) => item.dbtUniqueId));
+			setPreview(next);
+			restoredRunRef.current = next.runId;
+			const params = new URLSearchParams(searchParams);
+			params.set("importRunId", next.runId);
+			params.delete("importPreviewJobId");
+			setSearchParams(params, { replace: true });
+			setConflictResolutions(defaultImportConflictResolutions(next));
+			setFieldResolutions(fieldResolutionsFromPreview(next));
+			setStep(2);
+		} catch (error) {
+			if (!(error instanceof PreviewJobCancelled)) setFailure(normalizeModelingRequestFailure(error, "导入预览生成失败。"));
+		} finally {
+			setPreviewJob(null);
+			setBusy("");
+		}
+	};
+
+	const repreviewWithDomain = async (targetDomainId: string) => {
+		if (!canMaintain || busy || !inspection || !planId || !targetDomainId) return;
+		const targetSelected = requestedSelection.length ? requestedSelection : selected;
+		const allModelIds = inspection.package.models.map((item) => item.dbtUniqueId);
+		const { DOMAIN: _removedDomainMappings, ...restKeyMappings } = keyMappings;
+		const nextDefaults = { ...batch.defaults, domainId: targetDomainId, businessProcessId: "" };
+		const nextCustomFields = restoreImportInheritance(batch.customFields, allModelIds, ["domainId", "businessProcessId"]);
+		const nextRawOverrides = Object.fromEntries(
+			Object.entries(semanticOverrides).map(([id, value]) => [
+				id,
+				{ ...value, domainId: undefined, businessProcessId: undefined },
+			]),
+		);
+		const nextEffective = resolveImportDefaults(
+			inspection,
+			nextRawOverrides,
+			nextDefaults,
+			Object.keys(nextCustomFields),
+			nextCustomFields,
+		);
+		const nextKeyedOverrides = applyKeyMappings(
+			inspection,
+			nextEffective,
+			restKeyMappings,
+			Object.keys(nextCustomFields),
+			domainLevels,
+			nextCustomFields,
+			planContext,
+			upstream.floors,
+		);
+		const nextDomainMappings = effectiveDomainMappings(packageDomains, {}, restKeyMappings, targetDomainId);
+
+		setDomainMappings({});
+		setKeyMappings(restKeyMappings);
+		batch.inheritMany(allModelIds, ["domainId", "businessProcessId"]);
+		setSemanticOverrides(nextRawOverrides);
+		batch.setDefaults(nextDefaults);
+
+		setBusy("preview");
+		setFailure(null);
+		try {
+			previewStopped.current = false;
+			const next = await runPreviewJob(
+				{
+					...previewPackageReference(inspection),
+					inspectionProof: inspection.inspectionProof,
+					context: {
+						planId,
+						domainMappings: nextDomainMappings,
+						sourceMappings: resolvedSourceMappings,
+						keyMappings: previewKeyMappings(restKeyMappings),
+					},
+					selectedUniqueIds: targetSelected,
+					semanticOverrides: Object.values(nextKeyedOverrides).filter((item) =>
+						targetSelected.includes(item.modelUniqueId),
+					),
+					renameMappings: renameMappingRequests(renameMappings),
+					fieldResolutions: fieldResolutionRequests(fieldResolutions),
+				},
+				{
+					onJob: (job) => {
+						setPreviewJob(job);
+						followedJobRef.current = job.jobId;
+						if (searchParams.get("importPreviewJobId") !== job.jobId) {
+							const params = new URLSearchParams(searchParams);
+							params.set("importPreviewJobId", job.jobId);
+							setSearchParams(params, { replace: true });
+						}
+					},
+					isStopped: () => previewStopped.current,
+				},
+			);
+			setRequestedSelection(targetSelected);
 			setSelected(next.items.filter((item) => item.action !== "BLOCKED").map((item) => item.dbtUniqueId));
 			setPreview(next);
 			restoredRunRef.current = next.runId;
@@ -711,6 +803,8 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 									setFieldResolutions((current) => ({ ...current, [id]: { ...(current[id] || {}), [path]: value } }))
 								}
 								onRepreview={canMaintain ? () => void createPreview() : undefined}
+								onApplyDomainAndRepreview={canMaintain ? (domainId) => void repreviewWithDomain(domainId) : undefined}
+								canRepreviewWithDomain={Boolean(inspection)}
 								repreviewing={busy === "preview"}
 								preview={preview}
 								requestedSelection={requestedSelection}

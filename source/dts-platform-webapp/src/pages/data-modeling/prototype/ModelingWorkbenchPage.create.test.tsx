@@ -154,6 +154,20 @@ it("creates a draft directly under the first available top-level data domain wit
 	expect(container.querySelector("[data-model-kind]")?.textContent).toBe("top-domain-id");
 });
 
+it.each(["top-domain-id", "child-domain-id"])("keeps the data domain %s selected in the creation link", async (domainId) => {
+	const domains = [
+		{ id: "top-domain-id", code: "FIN", name: "财务域", parentCode: null },
+		{ id: "child-domain-id", code: "BUDGET", name: "预算域", parentCode: "FIN" },
+	];
+	mocks.loadContext.mockResolvedValue({ ...context, domains });
+	const router = createMemoryRouter(
+		[{ path: "/model", element: <ModelingWorkbenchPage route={{ description: "测试" } as DataModelingRoute} /> }],
+		{ initialEntries: [`/model?createKind=fact&categoryId=${domainId}&step=definition&view=visual`] },
+	);
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(container.querySelector("[data-model-kind]")?.textContent).toBe(domainId);
+});
+
 it("shows the catalog before editor options arrive and then enables creation", async () => {
 	let finish!: (value: ModelWorkbenchContext) => void;
 	mocks.loadContext.mockImplementation((ready) => {

@@ -112,4 +112,19 @@ class ModelSpecImportPreviewRepositorySecurityTest {
         );
         assertThat(runSql.getValue()).doesNotContain("delete", "summary_json");
     }
+
+    @Test
+    void findPlatformDomainBindingsIncludesTopLevelAndChildActiveDomains() {
+        JdbcTemplate jdbc = org.mockito.Mockito.mock(JdbcTemplate.class);
+        ModelSpecImportPreviewRepository repository = new ModelSpecImportPreviewRepository(jdbc, new ObjectMapper());
+
+        repository.findPlatformDomainBindings();
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).query(sql.capture(), org.mockito.ArgumentMatchers.any(org.springframework.jdbc.core.RowMapper.class));
+        assertThat(sql.getValue())
+            .contains("from catalog_domain")
+            .contains("upper(coalesce(lifecycle_status, 'ACTIVE')) = 'ACTIVE'")
+            .doesNotContain("parent_id is not null");
+    }
 }

@@ -203,7 +203,7 @@ export function PreviewItemsTable({
 		<>
 			<div className="dmx-mapping-grid">
 				<label>
-					<span>数据域</span>
+					<span>按数据域筛选</span>
 					<select
 						aria-label="按数据域筛选预览"
 						value={scope.domain}
@@ -218,7 +218,7 @@ export function PreviewItemsTable({
 					</select>
 				</label>
 				<label>
-					<span>目标分层</span>
+					<span>按分层筛选</span>
 					<select
 						aria-label="按分层筛选预览"
 						value={scope.layer}

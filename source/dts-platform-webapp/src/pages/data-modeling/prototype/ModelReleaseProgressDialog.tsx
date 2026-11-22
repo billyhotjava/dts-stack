@@ -92,6 +92,48 @@ function fieldDifferences(row: OdsPreparation) {
 	});
 }
 
+const PREVIEW_LIMIT = 5;
+
+function formatModelPreview(names: string[], limit = PREVIEW_LIMIT) {
+	const unique = [...new Set(names.filter(Boolean))];
+	if (unique.length <= limit) return unique.join("、");
+	return `${unique.slice(0, limit).join("、")} 等 ${unique.length} 个`;
+}
+
+export function summarizeBuildNotice(
+	started: boolean,
+	targets: Array<{ modelSpecId?: string; modelName: string; action: string; reason?: string | null }> | undefined,
+	resolveName: (target: { modelSpecId?: string; modelName: string }) => string,
+	resolveSkipReason: (target: { modelSpecId?: string; reason?: string | null }) => string,
+): string {
+	const parts: string[] = [
+		started ? "表结构构建请求已提交。数据计算需另行确认运行计划。" : "本次无需构建表结构。",
+	];
+	const allTargets = targets || [];
+	const keptNames = allTargets.filter((target) => target.action === "KEEP").map(resolveName);
+	if (keptNames.length === 1) {
+		parts.push(`${keptNames[0]} 已复用，保留现有数据。`);
+	} else if (keptNames.length > 1) {
+		parts.push(`共 ${keptNames.length} 个模型已复用，保留现有数据（${formatModelPreview(keptNames)}）。`);
+	}
+	const skippedByReason = new Map<string, string[]>();
+	for (const target of allTargets) {
+		if (target.action !== "SKIPPED") continue;
+		const reason = resolveSkipReason(target) || "已跳过";
+		const list = skippedByReason.get(reason) || [];
+		list.push(resolveName(target));
+		skippedByReason.set(reason, list);
+	}
+	for (const [reason, names] of skippedByReason) {
+		if (names.length === 1) {
+			parts.push(`${names[0]} 已跳过，${reason}`);
+		} else {
+			parts.push(`共 ${names.length} 个模型已跳过（${reason}：${formatModelPreview(names)}）。`);
+		}
+	}
+	return parts.join(" ");
+}
+
 type Props = {
 	models: ModelSpecView[];
 	canMaintain: boolean;
@@ -283,6 +325,7 @@ export function ModelReleaseProgressDialog({
 			}
 			const reuseTargets = [];
 			const recreateTargets = [];
+			const unconfirmedTargets: Array<{ fullName: string; reuse: boolean }> = [];
 			for (const model of snapshot.models) {
 				if (skipped.has(model.modelSpecId)) continue;
 				const reuse = model.reuseTarget;
@@ -297,11 +340,30 @@ export function ModelReleaseProgressDialog({
 					continue;
 				}
 				const target = reuse || recreate!;
-				const fullName = [target.databaseName, target.schemaName, target.tableName].join(".");
+				unconfirmedTargets.push({
+					fullName: [target.databaseName, target.schemaName, target.tableName].join("."),
+					reuse: Boolean(reuse),
+				});
+			}
+			if (unconfirmedTargets.length === 1) {
+				const first = unconfirmedTargets[0];
 				setFailure(
-					reuse
-						? "请先确认是否复用 " + fullName + " 并保留数据（或勾选按新模型重建）。"
-						: "请先确认按新模型重建目标表 " + fullName + "（将清空旧派生数据）。",
+					first.reuse
+						? "请先确认是否复用 " + first.fullName + " 并保留数据（或勾选按新模型重建）。"
+						: "请先确认按新模型重建目标表 " + first.fullName + "（将清空旧派生数据）。",
+				);
+				return;
+			}
+			if (unconfirmedTargets.length > 1) {
+				setFailure(
+					"还有 " +
+						unconfirmedTargets.length +
+						" 张已有派生表未确认处理方式（如 " +
+						formatModelPreview(
+							unconfirmedTargets.map((item) => item.fullName),
+							3,
+						) +
+						"），请先勾选确认或使用一键确认。",
 				);
 				return;
 			}
@@ -309,6 +371,7 @@ export function ModelReleaseProgressDialog({
 				.map((model) => model.modelSpecId)
 				.filter((id) => !skipped.has(id));
 			const decisions: OdsSelection[] = [];
+			const missingChoiceTables: string[] = [];
 			for (const group of reviewTables(snapshot, activeIds)) {
 				const chosen = group.some((row) =>
 					["CREATE", "ADOPT", "MIGRATE", "REPLACE"].includes(selectedChoice(row) || ""),
@@ -322,8 +385,8 @@ export function ModelReleaseProgressDialog({
 							(row.review!.explicitChoiceRequired ||
 								(row.review!.options.length && (row.blockers.length || choices[row.modelSpecId])))
 						) {
-							setFailure("请先为 " + row.tableName + " 选择处理方式。");
-							return;
+							missingChoiceTables.push(row.tableName);
+							continue;
 						}
 						decisions.push({ modelSpecId: row.modelSpecId, baseline: row.review!.baseline, decision: null });
 						continue;
@@ -334,6 +397,21 @@ export function ModelReleaseProgressDialog({
 					}
 					decisions.push({ modelSpecId: row.modelSpecId, baseline: row.review!.baseline, decision });
 				}
+			}
+			const uniqueMissingChoiceTables = [...new Set(missingChoiceTables)];
+			if (uniqueMissingChoiceTables.length === 1) {
+				setFailure("请先为 " + uniqueMissingChoiceTables[0] + " 选择处理方式。");
+				return;
+			}
+			if (uniqueMissingChoiceTables.length > 1) {
+				setFailure(
+					"还有 " +
+						uniqueMissingChoiceTables.length +
+						" 张目标表未选择处理方式（" +
+						formatModelPreview(uniqueMissingChoiceTables, 3) +
+						"），请先选择后再构建。",
+				);
+				return;
 			}
 			const result = await startReleaseProgressBuild(planId, intent.current, {
 				environment,
@@ -352,23 +430,17 @@ export function ModelReleaseProgressDialog({
 			setProgress(result.progress);
 			accepted = true;
 			intent.current = null;
-			const skippedTargets = result.structureBuild?.targets?.filter((target) => target.action === "SKIPPED") || [];
 			setNotice(
-				[
-					result.started ? "表结构构建请求已提交。数据计算需另行确认运行计划。" : "本次无需构建表结构。",
-					...(result.structureBuild?.targets || [])
-						.filter((target) => target.action === "KEEP")
-						.map((target) => target.modelName + " 已复用，保留现有数据。"),
-					...skippedTargets.map(
-						(target) =>
-							(snapshot.models.find((model) => model.modelSpecId === target.modelSpecId)?.modelName ||
-								target.modelName) +
-							" 已跳过，" +
-							(skipped.has(target.modelSpecId) && !skippedIds.includes(target.modelSpecId)
-								? "随上游跳过"
-								: target.reason),
-					),
-				].join(" "),
+				summarizeBuildNotice(
+					Boolean(result.started),
+					result.structureBuild?.targets,
+					(target) =>
+						snapshot.models.find((model) => model.modelSpecId === target.modelSpecId)?.modelName || target.modelName,
+					(target) =>
+						target.modelSpecId && skipped.has(target.modelSpecId) && !skippedIds.includes(target.modelSpecId)
+							? "随上游跳过"
+							: target.reason || "",
+				),
 			);
 		} catch (error) {
 			const failure = normalizeModelingRequestFailure(error, "表结构构建未完成。");
@@ -394,7 +466,7 @@ export function ModelReleaseProgressDialog({
 					});
 					setFailure(
 						failure.code === "MODEL_BUILD_PREVIEW_VERSION_CHANGED"
-							? "请核对更新后的模型再构建。" + changes.join("、")
+							? "请核对更新后的模型再构建。" + formatModelPreview(changes)
 							: "目标表已变化，请核对更新后的结构和维护方。",
 					);
 				}
@@ -489,52 +561,181 @@ export function ModelReleaseProgressDialog({
 						</p>
 					) : null}
 					{check ? <ModelCheckSummary check={check} /> : null}
-					{check && check.models.length > 0 && (
-						<fieldset className="dmx-build-card dmx-build-skip-card">
-							<legend>本次跳过</legend>
-							<div className="dmx-build-skip-list">
-								{check.models.map((model) => {
-									const cascaded = skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId);
-									return (
-										<label
-											key={model.modelSpecId}
-											className={`dmx-build-skip-row${skipped.has(model.modelSpecId) ? " is-checked" : ""}`}
-										>
-											<input
-												type="checkbox"
-												disabled={busy || !canMaintain || cascaded}
-												checked={skipped.has(model.modelSpecId)}
-												onChange={(event) => {
-													intent.current = null;
-													setSkippedIds(
-														event.target.checked
-															? [...skippedIds, model.modelSpecId]
-															: skippedIds.filter((id) => id !== model.modelSpecId),
-													);
-												}}
-											/>
-											<span className="dmx-build-skip-row__name">{model.modelName}</span>
-											<span className="dmx-build-skip-row__meta">
-												· 设计 r{model.revision} · 加工 r{model.implementationRevision}
-												{cascaded ? "（随上游跳过）" : ""}
-											</span>
-										</label>
-									);
-								})}
-							</div>
-						</fieldset>
-					)}
+					{check && check.models.length > 0 && (() => {
+						const skipRows = check.models.map((model) => {
+							const cascaded = skipped.has(model.modelSpecId) && !skippedIds.includes(model.modelSpecId);
+							return (
+								<label
+									key={model.modelSpecId}
+									className={`dmx-build-skip-row${skipped.has(model.modelSpecId) ? " is-checked" : ""}`}
+								>
+									<input
+										type="checkbox"
+										disabled={busy || !canMaintain || cascaded}
+										checked={skipped.has(model.modelSpecId)}
+										onChange={(event) => {
+											intent.current = null;
+											setSkippedIds(
+												event.target.checked
+													? [...skippedIds, model.modelSpecId]
+													: skippedIds.filter((id) => id !== model.modelSpecId),
+											);
+										}}
+									/>
+									<span className="dmx-build-skip-row__name">{model.modelName}</span>
+									<span className="dmx-build-skip-row__meta">
+										· 设计 r{model.revision} · 加工 r{model.implementationRevision}
+										{cascaded ? "（随上游跳过）" : ""}
+									</span>
+								</label>
+							);
+						});
+						return (
+							<fieldset className="dmx-build-card dmx-build-skip-card">
+								<legend>本次跳过</legend>
+								{check.models.length > PREVIEW_LIMIT ? (
+									<details className="dmx-build-skip-disclosure">
+										<summary className="dmx-build-skip-disclosure__summary">
+											按需选择跳过的模型（已跳过 {skipped.size} / 共 {check.models.length} 个）
+										</summary>
+										<div className="dmx-build-skip-list dmx-build-skip-list--scroll">{skipRows}</div>
+									</details>
+								) : (
+									<div className="dmx-build-skip-list">{skipRows}</div>
+								)}
+							</fieldset>
+						);
+					})()}
 					{(() => {
 						const actionable = (check?.models || []).filter(
 							(model) => !skipped.has(model.modelSpecId) && (model.reuseTarget || model.recreateTarget),
 						);
 						if (!actionable.length) return null;
 						const hasRecreate = actionable.some((model) => model.recreateTarget);
+						const confirmedCount = actionable.filter(
+							(model) =>
+								(model.reuseTarget && confirmedTables[model.modelSpecId] === model.reuseTarget.baseline) ||
+								(model.recreateTarget && confirmedRecreates[model.modelSpecId] === model.recreateTarget.baseline),
+						).length;
+						const renderTargetRow = (model: (typeof actionable)[number], grouped: boolean) => {
+							const reuse = model.reuseTarget;
+							const recreate = model.recreateTarget;
+							const viewNote = recreate?.dependentViews?.length ? "；同步恢复视图 " + recreate.dependentViews.join("、") : "";
+							const target = reuse || recreate!;
+							const fullName = [target.databaseName, target.schemaName, target.tableName].join(".");
+							const reuseChecked = Boolean(reuse && confirmedTables[model.modelSpecId] === reuse.baseline);
+							const recreateChecked = Boolean(
+								recreate && confirmedRecreates[model.modelSpecId] === recreate.baseline,
+							);
+							const rowClass = grouped ? "dmx-build-reuse-row" : "dmx-dialog-actions dmx-build-reuse-card";
+							if (reuse && !recreate) {
+								return (
+									<label key={`target:${model.modelSpecId}`} className={rowClass}>
+										<input
+											type="checkbox"
+											disabled={!canMaintain || busy}
+											checked={reuseChecked}
+											onChange={(event) => {
+												intent.current = null;
+												const baseline = event.target.checked ? reuse.baseline : "";
+												setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
+											}}
+										/>
+										<span>
+											<strong>{model.modelName}</strong> · 确认复用 <code>{fullName}</code> 并保留现有数据（对象{" "}
+											{reuse.objectId}）
+										</span>
+									</label>
+								);
+							}
+							if (!reuse && recreate) {
+								return (
+									<label key={`target:${model.modelSpecId}`} className={rowClass}>
+										<input
+											type="checkbox"
+											disabled={!canMaintain || busy}
+											checked={recreateChecked}
+											onChange={(event) => {
+												intent.current = null;
+												const baseline = event.target.checked ? recreate.baseline : "";
+												setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: baseline }));
+											}}
+										/>
+										<span>
+											<strong>{model.modelName}</strong> · 确认按新模型重建 <code>{fullName}</code>{" "}
+											为空表（清空旧派生数据，对象 {recreate.objectId}）{viewNote}
+										</span>
+									</label>
+								);
+							}
+							return (
+								<div key={`target:${model.modelSpecId}`} className={`${rowClass} dmx-build-reuse-row--dual`}>
+									<label>
+										<input
+											type="checkbox"
+											disabled={!canMaintain || busy}
+											checked={reuseChecked}
+											onChange={(event) => {
+												intent.current = null;
+												const baseline = event.target.checked ? reuse!.baseline : "";
+												setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
+												if (event.target.checked) {
+													setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: "" }));
+												}
+											}}
+										/>{" "}
+										<span>
+											<strong>{model.modelName}</strong> · 确认复用 <code>{fullName}</code> 并保留现有数据（对象{" "}
+											{reuse!.objectId}）
+										</span>
+									</label>
+									<label>
+										<input
+											type="checkbox"
+											disabled={!canMaintain || busy}
+											checked={recreateChecked}
+											onChange={(event) => {
+												intent.current = null;
+												const baseline = event.target.checked ? recreate!.baseline : "";
+												setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: baseline }));
+												if (event.target.checked) {
+													setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: "" }));
+												}
+											}}
+										/>{" "}
+										<span>改按新模型重建为空表（清空旧派生数据）{viewNote}</span>
+									</label>
+								</div>
+							);
+						};
+						if (actionable.length === 1) {
+							return renderTargetRow(actionable[0], false);
+						}
 						return (
-							<>
-								{actionable.length > 1 ? (
-									<div className="dmx-dialog-actions dmx-build-reuse-card">
-										<span>共有 {actionable.length} 张已有派生表需要确认处理方式：</span>
+							<div className="dmx-build-reuse-group">
+								<div className="dmx-dialog-actions dmx-build-reuse-group__header">
+									<span>
+										共有 <strong>{actionable.length}</strong> 张已有派生表需要确认处理方式（已确认 {confirmedCount}/
+										{actionable.length}）：
+									</span>
+									<Button
+										disabled={!canMaintain || busy}
+										onClick={() => {
+											intent.current = null;
+											const nextReuse: Record<string, string> = {};
+											const nextRecreate: Record<string, string> = {};
+											for (const model of actionable) {
+												if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
+												else if (model.recreateTarget)
+													nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
+											}
+											setConfirmedTables(nextReuse);
+											setConfirmedRecreates(nextRecreate);
+										}}
+									>
+										一键全部确认（匹配表复用 / 变更表重建）
+									</Button>
+									{hasRecreate ? (
 										<Button
 											disabled={!canMaintain || busy}
 											onClick={() => {
@@ -542,289 +743,245 @@ export function ModelReleaseProgressDialog({
 												const nextReuse: Record<string, string> = {};
 												const nextRecreate: Record<string, string> = {};
 												for (const model of actionable) {
-													if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
-													else if (model.recreateTarget)
+													if (model.recreateTarget)
 														nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
+													else if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
 												}
 												setConfirmedTables(nextReuse);
 												setConfirmedRecreates(nextRecreate);
 											}}
 										>
-											一键全部确认（匹配表复用 / 变更表重建）
+											一键全部按新模型重建
 										</Button>
-										{hasRecreate ? (
-											<Button
-												disabled={!canMaintain || busy}
-												onClick={() => {
-													intent.current = null;
-													const nextReuse: Record<string, string> = {};
-													const nextRecreate: Record<string, string> = {};
-													for (const model of actionable) {
-														if (model.recreateTarget)
-															nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
-														else if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
-													}
-													setConfirmedTables(nextReuse);
-													setConfirmedRecreates(nextRecreate);
-												}}
-											>
-												一键全部按新模型重建
-											</Button>
-										) : null}
+									) : null}
+								</div>
+								<details className="dmx-build-reuse-group__details" open={actionable.length <= PREVIEW_LIMIT}>
+									<summary className="dmx-build-reuse-group__summary">
+										逐表查看与单独选择（共 {actionable.length} 张）
+									</summary>
+									<div className="dmx-build-reuse-group__list">
+										{actionable.map((model) => renderTargetRow(model, true))}
 									</div>
-								) : null}
-								{actionable.map((model) => {
-									const reuse = model.reuseTarget;
-									const recreate = model.recreateTarget;
-									const viewNote = recreate?.dependentViews?.length ? "；同步恢复视图 " + recreate.dependentViews.join("、") : "";
-									const target = reuse || recreate!;
-									const fullName = [target.databaseName, target.schemaName, target.tableName].join(".");
-									const reuseChecked = Boolean(reuse && confirmedTables[model.modelSpecId] === reuse.baseline);
-									const recreateChecked = Boolean(
-										recreate && confirmedRecreates[model.modelSpecId] === recreate.baseline,
-									);
-									if (reuse && !recreate) {
-										return (
-											<label key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
-												<input
-													type="checkbox"
-													disabled={!canMaintain || busy}
-													checked={reuseChecked}
-													onChange={(event) => {
-														intent.current = null;
-														const baseline = event.target.checked ? reuse.baseline : "";
-														setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
-													}}
-												/>
-												<span>
-													<strong>{model.modelName}</strong> · 确认复用 <code>{fullName}</code> 并保留现有数据（对象{" "}
-													{reuse.objectId}）
-												</span>
-											</label>
-										);
-									}
-									if (!reuse && recreate) {
-										return (
-											<label key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
-												<input
-													type="checkbox"
-													disabled={!canMaintain || busy}
-													checked={recreateChecked}
-													onChange={(event) => {
-														intent.current = null;
-														const baseline = event.target.checked ? recreate.baseline : "";
-														setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: baseline }));
-													}}
-												/>
-												<span>
-													<strong>{model.modelName}</strong> · 确认按新模型重建 <code>{fullName}</code>{" "}
-													为空表（清空旧派生数据，对象 {recreate.objectId}）{viewNote}
-												</span>
-											</label>
-										);
-									}
-									return (
-										<div key={model.modelSpecId} className="dmx-dialog-actions dmx-build-reuse-card">
-											<label>
-												<input
-													type="checkbox"
-													disabled={!canMaintain || busy}
-													checked={reuseChecked}
-													onChange={(event) => {
-														intent.current = null;
-														const baseline = event.target.checked ? reuse!.baseline : "";
-														setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: baseline }));
-														if (event.target.checked) {
-															setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: "" }));
-														}
-													}}
-												/>{" "}
-												<span>
-													<strong>{model.modelName}</strong> · 确认复用 <code>{fullName}</code> 并保留现有数据（对象{" "}
-													{reuse!.objectId}）
-												</span>
-											</label>
-											<label>
-												<input
-													type="checkbox"
-													disabled={!canMaintain || busy}
-													checked={recreateChecked}
-													onChange={(event) => {
-														intent.current = null;
-														const baseline = event.target.checked ? recreate!.baseline : "";
-														setConfirmedRecreates((old) => ({ ...old, [model.modelSpecId]: baseline }));
-														if (event.target.checked) {
-															setConfirmedTables((old) => ({ ...old, [model.modelSpecId]: "" }));
-														}
-													}}
-												/>{" "}
-												<span>改按新模型重建为空表（清空旧派生数据）{viewNote}</span>
-											</label>
-										</div>
-									);
-								})}
-							</>
+								</details>
+							</div>
 						);
 					})()}
-					{reviewTables(
-						check,
-						(check?.models || []).map((model) => model.modelSpecId).filter((id) => !skipped.has(id)),
-					).map((group) => {
-						const first = group[0];
-						const review = first.review!;
-						return (
-							<fieldset
-								key={first.dataSourceId + ":" + first.schemaName + ":" + first.tableName}
-								className="dmx-build-card dmx-build-review-card"
-							>
-								<legend>{[first.databaseName, first.schemaName, first.tableName].join(".")}</legend>
-								<p className="dmx-build-review-meta">
-									当前维护方 ·{" "}
-									{{ MODEL_DEPLOYED: "数据建模", SOURCE_MANAGED: "数据集成", NONE: "无" }[review.maintainer]}{" "}
-									{review.maintainerName && (departments[review.maintainerName] || review.maintainerName)}
-									{Object.entries(review.departments).map(
-										([dept, count]) => " · " + (departments[dept] || dept) + "（" + count + "）",
-									)}
-								</p>
-								{review.localModels?.length ? (
-									<p className="dmx-build-review-meta">本部门引用模型 · {review.localModels.join("、")}</p>
-								) : null}
-								{review.localWriters?.map((task, i) => (
-									<p key={i} className="dmx-build-review-meta">
-										接入任务 · {task.name} · {task.columns.join("、") || "尚无写入字段观测"}
-										{task.missingRequired.length ? " · 缺少必填字段 " + task.missingRequired.join("、") : ""}
-									</p>
-								))}
-								{review.bytes != null && (
+					{(() => {
+						const reviewGroups = reviewTables(
+							check,
+							(check?.models || []).map((model) => model.modelSpecId).filter((id) => !skipped.has(id)),
+						);
+						if (!reviewGroups.length) return null;
+						const renderGroup = (group: (typeof reviewGroups)[number]) => {
+							const first = group[0];
+							const review = first.review!;
+							return (
+								<fieldset
+									key={first.dataSourceId + ":" + first.schemaName + ":" + first.tableName}
+									className="dmx-build-card dmx-build-review-card"
+								>
+									<legend>{[first.databaseName, first.schemaName, first.tableName].join(".")}</legend>
 									<p className="dmx-build-review-meta">
-										占用 {review.bytes.toLocaleString()} 字节 ·{" "}
-										{review.estimatedRows != null && review.estimatedRows >= 0
-											? "估算 " + review.estimatedRows.toLocaleString() + " 行"
-											: "行数待统计"}
+										当前维护方 ·{" "}
+										{{ MODEL_DEPLOYED: "数据建模", SOURCE_MANAGED: "数据集成", NONE: "无" }[review.maintainer]}{" "}
+										{review.maintainerName && (departments[review.maintainerName] || review.maintainerName)}
+										{Object.entries(review.departments).map(
+											([dept, count]) => " · " + (departments[dept] || dept) + "（" + count + "）",
+										)}
 									</p>
-								)}
-								{group.map((row) => (
-									<div key={row.modelSpecId} className="dmx-build-review-row">
-										<label className="dmx-build-review-row__control">
-											<strong>{row.modelName}</strong>
-											{row.review!.options.length > 0 && (
-												<select
-													disabled={!canMaintain || busy}
-													value={selectedChoice(row) || ""}
-													onChange={(event) => {
-														intent.current = null;
-														const decision = (event.target.value as OdsTableDecision) || null;
-														setChoices((old) => ({
-															...old,
-															[row.modelSpecId]: {
-																modelSpecId: row.modelSpecId,
-																baseline: row.review!.baseline,
-																decision,
-															},
-														}));
-													}}
-												>
-													<option value="">选择处理方式</option>
-													{row.review!.options.map((value) => (
-														<option key={value} value={value}>
-															{decisionLabels[value]}
-														</option>
-													))}
-												</select>
-											)}
-										</label>
-										{fieldDifferences(row).map((difference) => (
-											<div key={difference} className="dmx-build-review-diff">
-												{difference}
-											</div>
-										))}
-										{row.review!.replacementChanges.map((change) => (
-											<div key={change.kind + ":" + change.field} className="dmx-build-review-diff">
-												{change.field} ·{" "}
-												{change.kind === "DROP_COLUMN"
-													? "删除字段（元数据变更）"
-													: change.kind === "REBUILD_VIEW"
-														? "重建依赖视图"
-														: (change.beforeType || "新增") +
-															" → " +
-															change.afterType +
-															(change.kind === "ALTER_TYPE" ? "（可能重写表）" : "")}
-												{row
-													.review!.localWriters?.filter((task) => task.columns.includes(change.field))
-													.map((task) => " · 涉及接入任务 " + task.name)}
-											</div>
+									{review.localModels?.length ? (
+										<p className="dmx-build-review-meta">本部门引用模型 · {review.localModels.join("、")}</p>
+									) : null}
+									{review.localWriters?.map((task, i) => (
+										<p key={i} className="dmx-build-review-meta">
+											接入任务 · {task.name} · {task.columns.join("、") || "尚无写入字段观测"}
+											{task.missingRequired.length ? " · 缺少必填字段 " + task.missingRequired.join("、") : ""}
+										</p>
+									))}
+									{review.bytes != null && (
+										<p className="dmx-build-review-meta">
+											占用 {review.bytes.toLocaleString()} 字节 ·{" "}
+											{review.estimatedRows != null && review.estimatedRows >= 0
+												? "估算 " + review.estimatedRows.toLocaleString() + " 行"
+												: "行数待统计"}
+										</p>
+									)}
+									{group.map((row) => (
+										<div key={row.modelSpecId} className="dmx-build-review-row">
+											<label className="dmx-build-review-row__control">
+												<strong>{row.modelName}</strong>
+												{row.review!.options.length > 0 && (
+													<select
+														disabled={!canMaintain || busy}
+														value={selectedChoice(row) || ""}
+														onChange={(event) => {
+															intent.current = null;
+															const decision = (event.target.value as OdsTableDecision) || null;
+															setChoices((old) => ({
+																...old,
+																[row.modelSpecId]: {
+																	modelSpecId: row.modelSpecId,
+																	baseline: row.review!.baseline,
+																	decision,
+																},
+															}));
+														}}
+													>
+														<option value="">选择处理方式</option>
+														{row.review!.options.map((value) => (
+															<option key={value} value={value}>
+																{decisionLabels[value]}
+															</option>
+														))}
+													</select>
+												)}
+											</label>
+											{fieldDifferences(row).map((difference) => (
+												<div key={difference} className="dmx-build-review-diff">
+													{difference}
+												</div>
+											))}
+											{row.review!.replacementChanges.map((change) => (
+												<div key={change.kind + ":" + change.field} className="dmx-build-review-diff">
+													{change.field} ·{" "}
+													{change.kind === "DROP_COLUMN"
+														? "删除字段（元数据变更）"
+														: change.kind === "REBUILD_VIEW"
+															? "重建依赖视图"
+															: (change.beforeType || "新增") +
+																" → " +
+																change.afterType +
+																(change.kind === "ALTER_TYPE" ? "（可能重写表）" : "")}
+													{row
+														.review!.localWriters?.filter((task) => task.columns.includes(change.field))
+														.map((task) => " · 涉及接入任务 " + task.name)}
+												</div>
+											))}
+										</div>
+									))}
+								</fieldset>
+							);
+						};
+						if (reviewGroups.length === 1) return renderGroup(reviewGroups[0]);
+						return (
+							<details className="dmx-build-card dmx-build-review-group" open={reviewGroups.length <= 3}>
+								<summary className="dmx-build-review-group__summary">
+									目标表处理方式确认（共 {reviewGroups.length} 张表）
+								</summary>
+								<div className="dmx-build-review-group__list">{reviewGroups.map(renderGroup)}</div>
+							</details>
+						);
+					})()}
+					{progress && !(embedded && selection.length === 1) ? (() => {
+						const statusCounts: Array<[ReleaseProgressStructureState, number]> = (
+							["READY", "BUILDING", "FAILED", "NONE"] as ReleaseProgressStructureState[]
+						)
+							.map((state) => [state, progress.models.filter((row) => row.structure === state).length] as [ReleaseProgressStructureState, number])
+							.filter(([, count]) => count > 0);
+						return (
+							<div className="dmx-build-table-card">
+								{progress.models.length > 1 ? (
+									<div className="dmx-build-table-card__summary">
+										<span>共 {progress.models.length} 个模型</span>
+										{statusCounts.map(([state, count]) => (
+											<span
+												key={state}
+												className={`dmx-build-structure-pill dmx-build-structure-pill--${STRUCTURE_TONE[state] || "neutral"}`}
+											>
+												{STRUCTURE_LABELS[state]} {count}
+											</span>
 										))}
 									</div>
-								))}
-							</fieldset>
-						);
-					})}
-					{progress && !(embedded && selection.length === 1) ? (
-						<div className="dmx-build-table-card">
-							<CompactTable
-								autoSort={false}
-								columns={[
-									{
-										title: "模型",
-										dataIndex: "modelName",
-										width: 240,
-										align: "left",
-										ellipsis: { showTitle: true },
-										render: (name: string) => <span className="dmx-build-table__name">{name}</span>,
-									},
-									{
-										title: "表结构",
-										dataIndex: "structure",
-										width: 108,
-										align: "left",
-										render: (value) => {
-											const state = value as ReleaseProgressStructureState;
-											return (
-												<span className={`dmx-build-structure-pill dmx-build-structure-pill--${STRUCTURE_TONE[state] || "neutral"}`}>
-													{STRUCTURE_LABELS[state]}
-												</span>
-											);
+								) : null}
+								<CompactTable
+									autoSort={false}
+									columns={[
+										{
+											title: "模型",
+											dataIndex: "modelName",
+											width: 240,
+											align: "left",
+											ellipsis: { showTitle: true },
+											render: (name: string) => <span className="dmx-build-table__name">{name}</span>,
 										},
-									},
-									{
-										title: "当前进度",
-										key: "progress",
-										align: "left",
-										render: (_, row) => (
-											<span className="dmx-build-progress-cell">
-												<ModelCurrentProgressBadge progress={row.progress} compact />
-												{row.note ? <span className="dmx-table-muted">{row.note}</span> : null}
-											</span>
-										),
-									},
-								]}
-								dataSource={progress.models}
-								rowKey="modelSpecId"
-								pagination={false}
-								scroll={{ x: 640 }}
-							/>
-						</div>
-					) : null}
-					{progress?.models
-						.filter(
+										{
+											title: "表结构",
+											dataIndex: "structure",
+											width: 108,
+											align: "left",
+											render: (value) => {
+												const state = value as ReleaseProgressStructureState;
+												return (
+													<span className={`dmx-build-structure-pill dmx-build-structure-pill--${STRUCTURE_TONE[state] || "neutral"}`}>
+														{STRUCTURE_LABELS[state]}
+													</span>
+												);
+											},
+										},
+										{
+											title: "当前进度",
+											key: "progress",
+											align: "left",
+											render: (_, row) => (
+												<span className="dmx-build-progress-cell">
+													<ModelCurrentProgressBadge progress={row.progress} compact />
+													{row.note ? <span className="dmx-table-muted">{row.note}</span> : null}
+												</span>
+											),
+										},
+									]}
+									dataSource={progress.models}
+									rowKey="modelSpecId"
+									pagination={false}
+									scroll={progress.models.length > 8 ? { x: 640, y: 320 } : { x: 640 }}
+								/>
+							</div>
+						);
+					})() : null}
+					{(() => {
+						const historyConfirmationModels = (progress?.models || []).filter(
 							(row) => row.historyConfirmationRequired || row.progress?.reasonCode === "ODS_HISTORY_CONFIRMATION_REQUIRED",
-						)
-						.map((row) => (
+						);
+						if (!historyConfirmationModels.length) return null;
+						const renderItem = (row: (typeof historyConfirmationModels)[number], compact: boolean) => (
 							<OdsHistoricalDataConfirmation
 								key={environment + ":" + row.modelSpecId}
 								modelId={row.modelSpecId}
 								name={row.modelName}
 								canMaintain={canMaintain && !busy}
+								compact={compact}
 								onConfirmed={() => {
 									setCheck(null);
 									void load();
 									onChanged?.();
 								}}
 							/>
-						))}
-					{selection.map((model) => (
-						<ModelModuleFactsPanel key={model.id} model={model} defaultOpen={embedded && selection.length === 1} />
-					))}
+						);
+						if (historyConfirmationModels.length === 1) {
+							return renderItem(historyConfirmationModels[0], false);
+						}
+						return (
+							<details
+								className="dmx-build-card dmx-build-history-card"
+								open={historyConfirmationModels.length <= PREVIEW_LIMIT}
+							>
+								<summary className="dmx-build-history-card__summary">
+									历史数据待确认（共 {historyConfirmationModels.length} 个复用原表的 ODS 模型）
+								</summary>
+								<div className="dmx-build-history-card__list">
+									{historyConfirmationModels.map((row) => renderItem(row, true))}
+								</div>
+							</details>
+						);
+					})()}
+					{selection.length > 0 ? (
+						<ModelModuleFactsPanel
+							key={`facts:${selection.length === 1 ? selection[0].id : "batch"}`}
+							model={selection[0]}
+							models={selection}
+							defaultOpen={embedded && selection.length === 1}
+						/>
+					) : null}
 					{!embedded ? (
 						<footer className="dmx-build-footer">
 							<span className="dmx-build-footer__summary">

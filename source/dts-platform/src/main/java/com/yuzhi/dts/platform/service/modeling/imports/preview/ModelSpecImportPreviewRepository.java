@@ -129,7 +129,7 @@ public class ModelSpecImportPreviewRepository {
             """
             select id as domain_id, 'CONFIRMED' as confirmation_status, last_modified_date as last_validated_at
               from catalog_domain
-             where lifecycle_status = 'ACTIVE'
+             where upper(coalesce(lifecycle_status, 'ACTIVE')) = 'ACTIVE'
              order by id
             """,
             (row, rowNumber) ->

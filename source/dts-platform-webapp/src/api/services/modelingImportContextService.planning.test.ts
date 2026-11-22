@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
 	getWarehousePlanCategories: vi.fn(),
 	getWarehousePlanSources: vi.fn(),
 	getDomainTree: vi.fn(),
+	listDomains: vi.fn(),
 	listDataMarts: vi.fn(),
 	listBusinessProcessesApi: vi.fn(),
 	listSubjectDomains: vi.fn(),
@@ -17,7 +18,7 @@ vi.mock("../warehousePlanApi", async (importOriginal) => ({
 	getWarehousePlanSources: mocks.getWarehousePlanSources,
 }));
 vi.mock("../dataMartApi", () => ({ listDataMarts: mocks.listDataMarts }));
-vi.mock("../platformApi", () => ({ getDomainTree: mocks.getDomainTree }));
+vi.mock("../platformApi", () => ({ getDomainTree: mocks.getDomainTree, listDomains: mocks.listDomains }));
 vi.mock("../sprint64GovernanceApi", () => ({ listBusinessProcessesApi: mocks.listBusinessProcessesApi }));
 vi.mock("../subjectDomainApi", () => ({ listSubjectDomains: mocks.listSubjectDomains }));
 vi.mock("../dimensionDefinitionApi", () => ({ listDimensionDefinitions: mocks.listDimensionDefinitions }));
@@ -29,6 +30,7 @@ describe("modeling import planning context", () => {
 		vi.clearAllMocks();
 		mocks.getWarehousePlanSources.mockResolvedValue({ bindings: [], totalPages: 1 });
 		mocks.getDomainTree.mockResolvedValue([]);
+		mocks.listDomains.mockResolvedValue({ content: [] });
 		mocks.listDataMarts.mockResolvedValue([{ id: "mart-1", status: "CURRENT" }]);
 		mocks.listSubjectDomains.mockResolvedValue([{ id: "subject-1", martId: "mart-1", status: "CURRENT" }]);
 		mocks.listDimensionDefinitions.mockResolvedValue([]);
@@ -114,6 +116,13 @@ describe("modeling import planning context", () => {
 
 		expect(context.domains).toEqual([
 			{
+				domainId: "category-1",
+				confirmationStatus: "CONFIRMED",
+				resolutionStatus: "AVAILABLE",
+				name: "研究所业务",
+				code: "INSTITUTE",
+			},
+			{
 				domainId: "domain-quality",
 				confirmationStatus: "CONFIRMED",
 				resolutionStatus: "AVAILABLE",
@@ -121,6 +130,7 @@ describe("modeling import planning context", () => {
 				code: "QUALITY",
 			},
 		]);
+		expect(mocks.listBusinessProcessesApi).toHaveBeenCalledWith("category-1");
 		expect(mocks.listBusinessProcessesApi).toHaveBeenCalledWith("domain-quality");
 	});
 	it("still loads the import context when dimension definitions cannot be read", async () => {
@@ -132,5 +142,42 @@ describe("modeling import planning context", () => {
 
 		expect(context.dataMarts).toEqual([{ id: "mart-1", status: "CURRENT" }]);
 		expect(context.dimensionDefinitions).toEqual([]);
+	});
+
+	it("keeps active domains without code, falls back to listDomains, and isolates auxiliary read errors", async () => {
+		mocks.getWarehousePlanCategories.mockRejectedValue(new Error("legacy categories unavailable"));
+		mocks.getDomainTree.mockRejectedValue(new Error("tree unavailable"));
+		mocks.listDomains.mockResolvedValue({
+			content: [
+				{ id: "domain-no-code", name: "无编码数据域", code: "", lifecycleStatus: "ACTIVE" },
+				{ id: "domain-with-code", name: "项目域", code: "PM", lifecycleStatus: "ACTIVE" },
+				{ id: "domain-archived", name: "已归档域", code: "OLD", lifecycleStatus: "ARCHIVED" },
+			],
+		});
+		mocks.listBusinessProcessesApi.mockImplementation(async (domainId: string) => {
+			if (domainId === "domain-no-code") throw new Error("process read failed");
+			return [{ id: "bp-1", domainId, confirmed: true, lifecycleStatus: "ACTIVE" }];
+		});
+
+		const context = await loadModelingImportContext("plan-1");
+
+		expect(context.domains).toEqual([
+			{
+				domainId: "domain-no-code",
+				confirmationStatus: "CONFIRMED",
+				resolutionStatus: "AVAILABLE",
+				name: "无编码数据域",
+			},
+			{
+				domainId: "domain-with-code",
+				confirmationStatus: "CONFIRMED",
+				resolutionStatus: "AVAILABLE",
+				name: "项目域",
+				code: "PM",
+			},
+		]);
+		expect(context.businessProcesses).toEqual([
+			{ id: "bp-1", domainId: "domain-with-code", confirmed: true, lifecycleStatus: "ACTIVE" },
+		]);
 	});
 });

@@ -21,9 +21,15 @@ vi.mock("./useModelingAccess", () => ({ useModelingAuthorization: () => ({ data:
 vi.mock("./DeliveryContainer", () => ({
 	DeliveryContainer: ({ children, embedded }: any) => <section data-embedded={String(embedded)}>{children}</section>,
 }));
-vi.mock("./ModelModuleFactsPanel", () => ({ ModelModuleFactsPanel: () => <span>独立运行事实</span> }));
+vi.mock("./ModelModuleFactsPanel", () => ({
+	ModelModuleFactsPanel: ({ models }: { models?: ModelSpecView[] }) => (
+		<span data-testid="facts-panel" data-model-count={String(models?.length ?? 1)}>
+			独立运行事实
+		</span>
+	),
+}));
 import { ModelPublishDialog } from "./ModelPublishDialog";
-import { releaseSelectionProblem } from "./ModelReleaseProgressDialog";
+import { releaseSelectionProblem, summarizeBuildNotice } from "./ModelReleaseProgressDialog";
 const model = {
 	id: "model-1",
 	planId: "plan-1",
@@ -432,4 +438,86 @@ it("passes WITH_MISSING_UPSTREAMS strategy to check and build when checked", asy
 		strategy: "WITH_MISSING_UPSTREAMS",
 		expectedVersions: [version],
 	});
+});
+
+it("merges facts panels, history confirmations, derived target confirmations, and notices for multi-model builds", async () => {
+	const batch = Array.from({ length: 6 }, (_, index) => ({
+		...model,
+		id: `model-${index + 1}`,
+		name: `模型_${index + 1}`,
+	}));
+	api.progress.mockResolvedValue({
+		environment: "dev",
+		summary: "批量",
+		primary: { action: "BUILD", label: "创建表结构", hint: null, candidateId: null, candidateVersion: null },
+		models: batch.map((item, index) => ({
+			modelSpecId: item.id,
+			modelName: item.name,
+			revision: 2,
+			structure: index < 2 ? "READY" : "NONE",
+			data: "NONE",
+			waitingFor: [],
+			candidateId: null,
+			note: null,
+			historyConfirmationRequired: index < 2,
+		})),
+	});
+	api.check.mockResolvedValue({
+		models: batch.map((item, index) => ({
+			modelSpecId: item.id,
+			modelName: item.name,
+			revision: 2,
+			implementationRevision: 1,
+			issues: [],
+			...(index < 2
+				? {
+						reuseTarget: {
+							databaseName: "warehouse",
+							schemaName: "public",
+							tableName: `dwd_${index + 1}`,
+							objectId: 10 + index,
+							baseline: `reuse-${index + 1}`,
+						},
+					}
+				: {}),
+		})),
+		general: [],
+		counts: {},
+		canBuild: false,
+		plan: { odsPreparation: [] },
+	});
+
+	await act(async () => root.render(<ModelPublishDialog models={batch} canMaintain onClose={() => {}} />));
+
+	const factsPanels = host.querySelectorAll('[data-testid="facts-panel"]');
+	expect(factsPanels).toHaveLength(1);
+	expect(factsPanels[0].getAttribute("data-model-count")).toBe("6");
+	expect(host.querySelectorAll(".dmx-build-history-card")).toHaveLength(1);
+	expect(host.textContent).toContain("历史数据待确认（共 2 个复用原表的 ODS 模型）");
+	expect(host.textContent).toContain("共 6 个模型");
+
+	await clickBuild();
+	expect(host.querySelector(".dmx-build-skip-disclosure")).not.toBeNull();
+	expect(host.querySelectorAll(".dmx-build-reuse-group")).toHaveLength(1);
+
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	expect(host.textContent).toContain("还有 2 张已有派生表未确认处理方式");
+});
+
+it("merges repeated KEEP and SKIPPED target notices in summarizeBuildNotice", () => {
+	const notice = summarizeBuildNotice(
+		true,
+		[
+			{ modelSpecId: "1", modelName: "m1", action: "KEEP" },
+			{ modelSpecId: "2", modelName: "m2", action: "KEEP" },
+			{ modelSpecId: "3", modelName: "m3", action: "SKIPPED", reason: "随上游跳过" },
+			{ modelSpecId: "4", modelName: "m4", action: "SKIPPED", reason: "随上游跳过" },
+		],
+		(target) => target.modelName,
+		(target) => target.reason || "",
+	);
+	expect(notice).toBe(
+		"表结构构建请求已提交。数据计算需另行确认运行计划。 共 2 个模型已复用，保留现有数据（m1、m2）。 共 2 个模型已跳过（随上游跳过：m3、m4）。",
+	);
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	getModelFactScopes,
 	getModelModuleFacts,
@@ -39,11 +39,23 @@ const factLabel = (fact: ModelFact<unknown>, empty: string) =>
 /** Embedded in the existing build card. Facts remain separate; this panel never enables an operation by inventing readiness. */
 export function ModelModuleFactsPanel({
 	model,
+	models,
 	defaultOpen = false,
 }: {
-	model: ModelSpecView;
+	model?: ModelSpecView;
+	models?: ModelSpecView[];
 	defaultOpen?: boolean;
 }) {
+	const candidates = useMemo(() => {
+		const source = models?.length ? models : model ? [model] : [];
+		return [...new Map(source.map((item) => [item.id, item])).values()];
+	}, [model, models]);
+	const [selectedModelId, setSelectedModelId] = useState<string>(() => candidates[0]?.id ?? "");
+	const activeModel = candidates.find((item) => item.id === selectedModelId) ?? candidates[0];
+	const activeModelId = activeModel?.id ?? "";
+	const activeModelRevision = activeModel?.revision ?? 0;
+	const activeModelChecksum = activeModel?.checksum ?? "";
+
 	const [opened, setOpened] = useState(defaultOpen);
 	const [scopes, setScopes] = useState<ModelFactScope[] | null>(null);
 	const [selected, setSelected] = useState("0");
@@ -55,11 +67,18 @@ export function ModelModuleFactsPanel({
 	const epoch = useRef(0),
 		scopeEpoch = useRef(0);
 	const loadScopes = useCallback(async () => {
+		if (!activeModelId) return;
 		const request = ++scopeEpoch.current;
+		epoch.current++;
 		setScopeLoading(true);
 		setScopeFailure("");
+		setScopes(null);
+		setFacts(null);
+		setFailure("");
+		setLoading(false);
+		setSelected("0");
 		try {
-			const result = await getModelFactScopes(model.id);
+			const result = await getModelFactScopes(activeModelId);
 			if (request === scopeEpoch.current) {
 				setScopes(result);
 				setSelected("0");
@@ -73,18 +92,19 @@ export function ModelModuleFactsPanel({
 		} finally {
 			if (request === scopeEpoch.current) setScopeLoading(false);
 		}
-	}, [model.id]);
+	}, [activeModelId]);
 	const load = useCallback(
 		async (scope: ModelFactScope, beforeRunId?: string, beforeBindingId?: string) => {
+			if (!activeModelId) return;
 			const request = ++epoch.current;
 			setLoading(true);
 			setFailure("");
 			setFacts(null);
 			try {
-				const result = await getModelModuleFacts(model.id, {
+				const result = await getModelModuleFacts(activeModelId, {
 					...scope,
-					revision: model.revision,
-					checksum: model.checksum,
+					revision: activeModelRevision,
+					checksum: activeModelChecksum,
 					beforeRunId,
 					beforeBindingId,
 					limit: 10,
@@ -97,15 +117,15 @@ export function ModelModuleFactsPanel({
 				if (request === epoch.current) setLoading(false);
 			}
 		},
-		[model.id, model.revision, model.checksum],
+		[activeModelId, activeModelRevision, activeModelChecksum],
 	);
 	useEffect(() => {
-		if (opened) void loadScopes();
+		if (opened && activeModelId) void loadScopes();
 		return () => {
 			scopeEpoch.current++;
 			epoch.current++;
 		};
-	}, [opened, loadScopes]);
+	}, [opened, activeModelId, loadScopes]);
 	const scope = scopes?.[Number(selected)];
 	useEffect(() => {
 		if (opened && scope) void load(scope);
@@ -113,15 +133,56 @@ export function ModelModuleFactsPanel({
 			epoch.current++;
 		};
 	}, [opened, scope, load]);
+	if (!activeModel) return null;
+	const multiModel = candidates.length > 1;
 	return (
 		<details
 			className="dmx-build-facts-disclosure"
 			open={opened}
 			onToggle={(event) => setOpened(event.currentTarget.open)}
 		>
-			<summary className="dmx-build-facts-disclosure__summary">各环节状态与版本记录</summary>
+			<summary className="dmx-build-facts-disclosure__summary">
+				{multiModel ? `各环节状态与版本记录（共 ${candidates.length} 个模型）` : "各环节状态与版本记录"}
+			</summary>
 			{opened ? (
 				<div className="dmx-build-facts-disclosure__body">
+					{multiModel || scope ? (
+						<div className="dmx-build-facts-disclosure__toolbar">
+							{multiModel ? (
+								<label className="dmx-build-facts-disclosure__field">
+									<span>查看模型</span>
+									<select
+										aria-label="查看模型"
+										value={activeModel.id}
+										onChange={(event) => setSelectedModelId(event.target.value)}
+									>
+										{candidates.map((item) => (
+											<option key={item.id} value={item.id}>
+												{item.name}（r{item.revision}）
+											</option>
+										))}
+									</select>
+								</label>
+							) : null}
+							{scope ? (
+								<>
+									<label className="dmx-build-facts-disclosure__field">
+										<span>执行环境</span>
+										<select value={selected} disabled={loading} onChange={(event) => setSelected(event.target.value)}>
+											{scopes?.map((item, index) => (
+												<option key={`${item.environment}:${item.executionTargetKey}`} value={index}>
+													{item.environment} · {item.executionTargetKey}
+												</option>
+											))}
+										</select>
+									</label>
+									<Button disabled={loading} onClick={() => void load(scope)}>
+										重新读取记录
+									</Button>
+								</>
+							) : null}
+						</div>
+					) : null}
 					{scopeLoading ? (
 						<p role="status">正在读取部署环境…</p>
 					) : scopeFailure ? (
@@ -130,21 +191,6 @@ export function ModelModuleFactsPanel({
 						</p>
 					) : scopes?.length === 0 ? (
 						<p>尚无结构部署或加工任务记录。</p>
-					) : null}
-					{scope ? (
-						<label>
-							执行环境{" "}
-							<select value={selected} disabled={loading} onChange={(event) => setSelected(event.target.value)}>
-								{scopes?.map((item, index) => (
-									<option key={`${item.environment}:${item.executionTargetKey}`} value={index}>
-										{item.environment} · {item.executionTargetKey}
-									</option>
-								))}
-							</select>{" "}
-							<Button disabled={loading} onClick={() => void load(scope)}>
-								重新读取记录
-							</Button>
-						</label>
 					) : null}
 					{loading ? <p role="status">正在读取模型状态记录…</p> : failure ? <p role="alert">{failure}</p> : null}
 					{facts ? (
@@ -182,7 +228,7 @@ export function ModelModuleFactsPanel({
 								</dd>
 							</dl>
 							<ModelOdsDraftEntry
-								model={model}
+								model={activeModel}
 								structure={facts.structure.value}
 								environment={facts.scope.environment}
 							/>
