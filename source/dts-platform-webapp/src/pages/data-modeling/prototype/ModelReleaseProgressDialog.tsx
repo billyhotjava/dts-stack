@@ -127,6 +127,8 @@ export function ModelReleaseProgressDialog({
 	const problem = releaseSelectionProblem(selection);
 	const planId = problem ? "" : selection[0].planId!;
 	const ids = useMemo(() => selection.map((model) => model.id), [selection]);
+	const [scopeIds, setScopeIds] = useState<string[] | null>(null);
+	const requestedIds = scopeIds ?? ids;
 	const [environment, setEnvironment] = useState(initialEnvironment);
 	const [progress, setProgress] = useState<ReleaseProgress | null>(null);
 	const [check, setCheck] = useState<ModelCheckResult | null>(null);
@@ -142,6 +144,15 @@ export function ModelReleaseProgressDialog({
 	const [pollTick, setPollTick] = useState(0);
 	const epoch = useRef(0);
 	const intent = useRef<string | null>(null);
+	const resetCheck = useCallback(() => {
+		setCheck(null);
+		setSkippedIds([]);
+		setConfirmedTables({});
+		setConfirmedRecreates({});
+		setFailure("");
+		setNotice("");
+		intent.current = null;
+	}, []);
 	const load = useCallback(async () => {
 		if (!planId) return;
 		const request = ++epoch.current;
@@ -161,17 +172,13 @@ export function ModelReleaseProgressDialog({
 	}, [planId, environment, ids]);
 	useEffect(() => {
 		setProgress(null);
-		setCheck(null);
-		setSkippedIds([]);
-		setConfirmedTables({});
-		setConfirmedRecreates({});
-		setNotice("");
-		intent.current = null;
+		setScopeIds(null);
+		resetCheck();
 		void load();
 		return () => {
 			epoch.current++;
 		};
-	}, [load]);
+	}, [load, resetCheck]);
 	const refreshAfter = progressRefreshDelay(progress);
 	useEffect(() => {
 		if (!refreshAfter || busy) return;
@@ -184,7 +191,7 @@ export function ModelReleaseProgressDialog({
 		try {
 			const updated = await checkModels(planId, {
 				environment,
-				modelSpecIds: ids,
+				modelSpecIds: requestedIds,
 				...(withUpstreams ? { strategy: "WITH_MISSING_UPSTREAMS" as const } : {}),
 			});
 			const priorModels = new Map(prior?.models.map((row) => [row.modelSpecId, row]));
@@ -290,7 +297,7 @@ export function ModelReleaseProgressDialog({
 			}
 			const result = await startReleaseProgressBuild(planId, intent.current, {
 				environment,
-				modelSpecIds: ids,
+				modelSpecIds: requestedIds,
 				...(includeMissingUpstreams ? { strategy: "WITH_MISSING_UPSTREAMS" as const } : {}),
 				expectedVersions: snapshot.models.map(({ modelSpecId, revision, implementationRevision }) => ({
 					modelSpecId,
@@ -301,8 +308,9 @@ export function ModelReleaseProgressDialog({
 				...(reuseTargets.length ? { reuseTargets } : {}),
 				...(recreateTargets.length ? { recreateTargets } : {}),
 			});
-			setProgress(result.progress);
 			accepted = true;
+			if (scopeIds) await load();
+			else setProgress(result.progress);
 			intent.current = null;
 			setNotice(
 				summarizeBuildNotice(
@@ -350,22 +358,27 @@ export function ModelReleaseProgressDialog({
 		}
 		if (accepted) onChanged?.();
 	};
+	const scopeProgress = progress?.models.filter((row) => requestedIds.includes(row.modelSpecId)) ?? [];
+	const canBuildScope = scopeIds
+		? !scopeProgress.some((row) => row.structure === "BUILDING") && scopeProgress.some((row) => row.structure !== "READY")
+		: progress?.primary.action === "BUILD";
 	const actionButtons = (
 		<>
 			<Button disabled={busy || loading} onClick={() => void load()}>
 				刷新进度
 			</Button>
-			<Button disabled={!canMaintain || busy || !environment.trim()} onClick={() => void runCheck()}>
+			<Button
+				disabled={!canMaintain || busy || !environment.trim() || !requestedIds.length}
+				onClick={() => void runCheck()}
+			>
 				检查模型
 			</Button>
 			<Button
 				primary
-				disabled={
-					!canMaintain || busy || loading || !progress || progress.primary.action !== "BUILD" || !environment.trim()
-				}
+				disabled={!canMaintain || busy || loading || !environment.trim() || !canBuildScope}
 				onClick={() => void build()}
 			>
-				{busy ? "处理中" : progress?.primary.label || "创建表结构"}
+				{busy ? "处理中" : scopeIds ? "创建表结构" : progress?.primary.label || "创建表结构"}
 			</Button>
 		</>
 	);
@@ -655,7 +668,7 @@ export function ModelReleaseProgressDialog({
 							<div className="dmx-build-table-card">
 								{progress.models.length > 1 ? (
 									<div className="dmx-build-table-card__summary">
-										<span>共 {progress.models.length} 个模型</span>
+										<span>本次选择 {requestedIds.length} / {progress.models.length} 个模型</span>
 										{statusCounts.map(([state, count]) => (
 											<span
 												key={state}
@@ -705,6 +718,22 @@ export function ModelReleaseProgressDialog({
 									]}
 									dataSource={progress.models}
 									rowKey="modelSpecId"
+									rowSelection={
+											canMaintain && selection.length > 1
+												? {
+														selectedRowKeys: requestedIds,
+														getCheckboxProps: (row) => ({
+															disabled: busy,
+															"aria-label": `本次构建 ${row.modelName}`,
+														}),
+														onChange: (keys) => {
+															if (busy) return;
+															setScopeIds(keys.length === ids.length ? null : keys.map(String));
+														resetCheck();
+														},
+													}
+												: undefined
+									}
 									pagination={false}
 									scroll={progress.models.length > 8 ? { x: 640, y: 320 } : { x: 640 }}
 								/>
@@ -758,7 +787,7 @@ export function ModelReleaseProgressDialog({
 					{!embedded ? (
 						<footer className="dmx-build-footer">
 							<span className="dmx-build-footer__summary">
-								共 {selection.length} 个模型 · 目标环境 <code>{environment || "—"}</code>
+								共 {requestedIds.length} 个模型 · 目标环境 <code>{environment || "—"}</code>
 							</span>
 							<div className="dmx-dialog-actions dmx-build-footer__actions">{actionButtons}</div>
 						</footer>

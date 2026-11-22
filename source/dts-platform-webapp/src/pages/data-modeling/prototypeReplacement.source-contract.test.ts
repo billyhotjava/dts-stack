@@ -280,7 +280,9 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(existsSync(new URL("./prototype/services/compileSelectedModels.ts", import.meta.url))).toBe(false);
 		expect(modelPublishDialog).not.toContain("ModelDefinitionPublicationPanel");
 		expect(modelPublishDialog).toContain("ModelReleaseProgressDialog");
-		expect(read("./prototype/ModelReleaseProgressDialog.tsx")).toContain("startReleaseProgressBuild");
+		const releaseProgressDialog = read("./prototype/ModelReleaseProgressDialog.tsx");
+		expect(releaseProgressDialog).toContain("startReleaseProgressBuild");
+		expect(releaseProgressDialog.match(/modelSpecIds: requestedIds/g)).toHaveLength(2);
 		expect(modelPublishDialog).not.toMatch(
 			/startModelBuildIntent|buildReleaseCandidate|runReleaseCandidateQuality|ModelPublishFlow/,
 		);

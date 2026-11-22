@@ -124,6 +124,33 @@ it("retains the same command identity when the first response is uncertain", asy
 	await clickBuild();
 	expect(api.build.mock.calls[0][1]).toBe(api.build.mock.calls[1][1]);
 });
+it("can narrow an incompatible batch before checking and sends the same scope to the build", async () => {
+	const research = { ...model, id: "research", name: "科研经费明细" };
+	const value = progress();
+	value.models.push({ ...value.models[0], modelSpecId: research.id, modelName: research.name, structure: "READY" });
+	api.progress.mockResolvedValue(value);
+	api.check.mockRejectedValueOnce(new Error("科研经费明细同时需要 r1、r2"));
+	await act(async () => root.render(<ModelPublishDialog models={[model, research]} canMaintain onClose={() => {}} />));
+
+	await clickBuild();
+	expect(api.check).toHaveBeenCalledWith("plan-1", { environment: "dev", modelSpecIds: [model.id, research.id] });
+	expect(host.textContent).toContain("科研经费明细同时需要 r1、r2");
+	const scopeCheckbox = host.querySelector<HTMLInputElement>('[aria-label="本次构建 科研经费明细"]');
+	expect(scopeCheckbox?.checked).toBe(true);
+	await act(async () => scopeCheckbox!.click());
+	expect(host.textContent).toContain("本次选择 1 / 2 个模型");
+
+	await clickBuild();
+	expect(api.check).toHaveBeenLastCalledWith("plan-1", { environment: "dev", modelSpecIds: [model.id] });
+	expect(api.build).not.toHaveBeenCalled();
+	await clickBuild();
+	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
+		environment: "dev",
+		modelSpecIds: [model.id],
+		expectedVersions: [version],
+	});
+	expect(host.textContent).toContain(research.name);
+});
 it("shows a failed data run without offering another structure build when structures are ready", async () => {
 	const value = progress();
 	value.primary.action = "NONE";

@@ -10,13 +10,13 @@ import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.InputMode;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -130,24 +130,27 @@ public class ModelImplementationDependencyService {
     private static void rejectConflictingRevisionPins(
         List<ModelImplementationDependencySnapshotResolver.ModelFact> models
     ) {
-        LinkedHashMap<UUID, Set<String>> pinsByModel = new LinkedHashMap<>();
+        LinkedHashMap<UUID, List<ModelSpecView>> versionsByModel = new LinkedHashMap<>();
         (models == null ? List.<ModelImplementationDependencySnapshotResolver.ModelFact>of() : models)
             .stream()
             .filter(Objects::nonNull)
             .map(ModelImplementationDependencySnapshotResolver.ModelFact::model)
             .filter(Objects::nonNull)
-            .forEach(model ->
-                pinsByModel
-                    .computeIfAbsent(model.id(), ignored -> new LinkedHashSet<>())
-                    .add(model.revision() + ":" + model.checksum())
-            );
-        pinsByModel.forEach((modelSpecId, pins) -> {
+            .forEach(model -> versionsByModel.computeIfAbsent(model.id(), ignored -> new ArrayList<>()).add(model));
+        versionsByModel.forEach((modelSpecId, versions) -> {
+            List<String> pins = versions.stream().map(model -> model.revision() + ":" + model.checksum()).distinct().sorted().toList();
             if (pins.size() > 1) {
+                List<Integer> revisions = versions.stream().map(ModelSpecView::revision).distinct().sorted().toList();
+                String labels = revisions.stream().map(revision -> "r" + revision).collect(Collectors.joining("、"));
+                String name = versions.getFirst().name();
                 throw new ModelSpecException(
                     "MODEL_MATERIALIZATION_DEPENDENCY_SELECTOR_CONFLICT",
-                    "The materialization dependency closure pins one model to multiple revisions",
+                    revisions.size() > 1
+                        ? "本次构建同时需要模型 " + name + " 的 " + labels +
+                            "。请缩小本次构建范围并重新检查，或更新引用旧版的下游模型再提交加工配置。"
+                        : "模型 " + name + " 的 " + labels + " 存在不同的版本校验值，请刷新后重新检查。",
                     ModelSpecException.Kind.CONFLICT,
-                    Map.of("modelSpecId", modelSpecId, "pins", pins.stream().sorted().toList())
+                    Map.of("modelSpecId", modelSpecId, "pins", pins)
                 );
             }
         });
