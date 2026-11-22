@@ -1295,7 +1295,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 409,
                 "Conflict",
                 None,
-                None,
+                io.BytesIO(b""),
             ),
         ):
             with self.assertRaises(RuntimeError) as raised:
