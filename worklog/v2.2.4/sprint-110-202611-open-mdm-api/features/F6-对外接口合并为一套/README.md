@@ -1,7 +1,7 @@
 # F6：对外接口合并为一套（外部应用统一接入）
 
 **优先级**：P0
-**状态**：IN_PROGRESS（2026-11-17 立项，方案经用户确认；代码与本机测试完成，提交 `063bd250b`；84.99 正式构建、部署、真实调用未执行）
+**状态**：IN_PROGRESS（2026-11-17 立项，方案经用户确认；代码与本机测试完成，提交 `063bd250b`；1120 已构建正式镜像，统一数据 API 的真实调用待复验）
 **归属**：原为独立的 Sprint111，2026-11-18 按用户要求取消该 Sprint，作为 Sprint110 的 F6 继续跟踪；内容和编号（T01～T08、D1～D4）不变。
 **分支**：`v2.2.4`
 **来源**：[Sprint110](../../README.md) ADR-5 原定“platform 的 `svc_token`、`/openapi/{code}` 保留但不再扩展，后续迁入 dataservice（另立 Sprint），避免长期两套令牌”。2026-11-17 用户检查“数据 API 管理”和“共享交换 → 外部应用”后要求“合并成一套，否则容易产生歧义”。
@@ -58,8 +58,8 @@
 | T03 | dts-platform + webapp | 数据 API 管理：去掉方法、QPS、日调用；路径显示为对外地址 `/openapi/data/v1/<编码>`；“测试调用”改为真实试查（前 10 行，按当前登录人的人员密级）；去掉一直禁用的“启用”“查看审计”和重复的“查看调用” | DONE（本机） |
 | T04 | dts-dataservice | `/openapi/data/v1/<编码>`（POST，含 `/batch`，JSON/XML）转发 platform；错误映射（不存在/未发布 404、参数错误 400、platform 不可用 503）；授权目录合并主数据 + 数据 API；外部应用新增可选“最高密级”（新列，Liquibase） | DONE（本机） |
 | T05 | webapp | “共享交换”去掉“我的令牌”页签，只保留外部应用（非所级管理员显示无权限提示）；外部应用表单加“最高密级（可选）”；接口授权按“主数据 / 数据 API”分组 | DONE（本机） |
-| T06 | 部署 | Traefik：dataservice 路由改为 `PathPrefix(/openapi)`；新增 `DTS_DATASERVICE_TO_PLATFORM_TOKEN`（platform 信任、dataservice 携带）；两份 compose 与升级说明 | DONE（本机，未部署） |
-| T07 | 验证 | 本机单测/集成测试；84.99 正式构建、部署、真实调用（含旧入口 410、个人令牌被拒、密级上限、platform 停机时数据接口 503 而主数据仍 200） | 本机 PASS；84.99 NOT_RUN |
+| T06 | 部署 | Traefik：dataservice 路由改为 `PathPrefix(/openapi)`；新增 `DTS_DATASERVICE_TO_PLATFORM_TOKEN`（platform 信任、dataservice 携带）；两份 compose 与升级说明 | 本机实现已验证；84.99 后续核对仍为旧路由和缺成对凭据，部署配置迁移待复验 |
+| T07 | 验证 | 本机单测/集成测试；84.99 正式构建、部署、真实调用（含旧入口 410、个人令牌被拒、密级上限、platform 停机时数据接口 503 而主数据仍 200） | 本机测试通过，1120 已构建，整链真实调用待复验 |
 | T09 | dts-platform + webapp | 服务编码（D5）：新建时按数据集表名带出（如 `v_svc_contract_subject` → `contract_subject`），可修改；格式“字母或数字开头，可含下划线、点和短横线，2～64 位”（与 dataservice 授权编码规则兼容）；查重不分大小写，提示被哪个 API 占用；编辑时编码不可改，后端拒绝修改。顺带修正：编辑表单原来把描述清空、保存后描述丢失，现在打开编辑时读取详情回填 | DONE（本机） |
 | T08 | 文档 | 接入指南补“数据接口”章节（指南由用户维护，先给出修改清单）、运维手册、S110 ADR-5 状态更新 | 运维手册、ADR-5 已更新；指南修改清单见下，指南正文待用户修改 |
 
@@ -104,7 +104,7 @@
 | webapp `tsc --noEmit`、external-apps vitest 20 个、`ServiceCenter.sprint45-actions` node:test 3 个 | PASS |
 | T09（2026-11-18）：`ApiCatalogServiceTest` 4 个（格式、查重不分大小写、编辑不能改编码）、`PlatformAuditObservedCoverageTest` 85 个；webapp `tsc --noEmit`、`ApiServicesPage.test.ts` 2 个、`ServiceCenter.sprint45-actions` node:test | PASS |
 
-84.99 正式构建、部署、真实调用：NOT_RUN（需用户确认后执行）。
+后续正式镜像、历史运行检查与待验收场景见 [F6～F8 交付状态](../../it/README.md#f6f8-交付状态)。
 
 ### 升级注意
 

@@ -43,7 +43,7 @@
 
 每批报告源码/测试、正式包、容器部署、真实页面/业务验收四个阶段；保留SHA、镜像ID、配置/迁移与回退范围。部署未执行就写NOT_RUN。
 
-模型主线设计入口：[model-lifecycle-decoupling-20261114](../../../../s10/model-lifecycle-decoupling-20261114/README.md)。这是后续模型架构草案，不是F2产品实现或已执行测试。
+模型主线设计入口：[model-lifecycle-decoupling-20261114](../../../../s10/temp/model-lifecycle-decoupling-20261114/README.md)。这是后续模型架构草案，不是F2产品实现或已执行测试。
 
 ## ETL/ELT补充交接（2026-11-14）
 

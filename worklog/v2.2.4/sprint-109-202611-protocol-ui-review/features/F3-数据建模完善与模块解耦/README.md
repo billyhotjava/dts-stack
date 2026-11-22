@@ -3,13 +3,13 @@
 稳定标识：`DTS-MODELING-LIFECYCLE-DECOUPLING`；Sprint：109；版本：v2.2.4；制定日期：2026-11-14。  
 状态：**IN_PROGRESS（当前加工子范围实现与验证，完整Feature未交付）**；负责人：当前 session 统一维护 F2/F3；估算/容量/时间盒：待确认。
 
-当前代码、迁移、ARM64 产物与待确认的测试栈升级统一见 [F2/F3 交付记录](../../it/f2-f3-unified-20261117/README.md)。
+当前交付与剩余验收见[产品验证、交付批次及待复验项](../../it/reports/README.md)。84.99 已部署前序切片，1120 镜像包含纯构建四态实现，最新源码验证需继续按受测版本归档。
 
 ## 目标与本轮交付
 
 先完成数仓规划。掌握必要来源元数据后，模型设计与ODS接入并行；模型定义发布、物理结构部署、ELT加工任务部署和数据运行分别推进。各模块维护自己的事实，消费方按当前操作判断条件；质量、资产或接入故障不把整个模型锁在处理中。共享身份、权限、凭据、审计和真实执行期输入约束继续保留。
 
-本Feature共 **15个Story、57个Task：57项IN_PROGRESS、0项DRAFT、0项DONE**（含已进入交付准备但尚待整栈联调、规模预算实测与客户验收的验证Task）。首轮已提供37项计划与F1生命周期Demo；本次按dbt/离线文件讨论新增20项详细产品Task及设计，新增交互已于2026-11-15补入F1静态原型。本批正式产品子范围已有实现及源码级验证，完整能力、统一整栈部署和真实业务验收尚未完成。F1原13 Story/147 Task及原Jira标识、状态保持不变。
+本Feature共 **15个Story、57个Task：57项IN_PROGRESS、0项DRAFT、0项DONE**（含已进入交付准备但尚待整栈联调、规模预算实测与客户验收的验证Task）。首轮已提供37项计划与F1生命周期Demo；本次按dbt/离线文件讨论新增20项详细产品Task及设计，新增交互已于2026-11-15补入F1静态原型。正式产品子范围已分批实现、验证和部署，完整联合验收仍待完成。F1原13 Story/147 Task及原Jira标识、状态保持不变。
 
 - [2026-11-15 F1加工与受控工程文件工作区走查](../F1-协议差距界面补齐与评审/assets/modeling-project-review-20261115.md)
 - [本轮静态交互验证](../../it/f3-modeling/prototype-verification-20261115.json)
@@ -24,7 +24,7 @@
 - [首轮37项及静态示例历史证据](../../it/f3-modeling/README.md)
 - [F1建模工作台Demo](../F1-协议差距界面补齐与评审/demo/modeling-native.html?view=dimensions-workbench&modelSpecId=model-published&step=delivery)
 - [F1原完整评审入口](../F1-协议差距界面补齐与评审/demo/index.html)
-- [前期架构分析](../../../s10/model-lifecycle-decoupling-20261114/README.md)
+- [前期架构分析](../../../s10/temp/model-lifecycle-decoupling-20261114/README.md)
 
 - [文本清洗当前契约与验证边界](assets/text-cleaning-contract-and-verification-20261115.md)
 
