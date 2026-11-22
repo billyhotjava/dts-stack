@@ -125,6 +125,10 @@ public class IngestionTask extends AbstractAuditingEntity {
     @Column(name = "pre_check_status", length = 20)
     private String preCheckStatus; // PENDING / CHECKING / PASSED / FAILED
 
+    @Size(max = 100)
+    @Column(name = "owner_dept", length = 100)
+    private String ownerDept;
+
     // Getters and Setters
 
     public Long getId() {
@@ -333,6 +337,14 @@ public class IngestionTask extends AbstractAuditingEntity {
 
     public void setPreCheckStatus(String preCheckStatus) {
         this.preCheckStatus = preCheckStatus;
+    }
+
+    public String getOwnerDept() {
+        return ownerDept;
+    }
+
+    public void setOwnerDept(String ownerDept) {
+        this.ownerDept = ownerDept;
     }
 
     @Override

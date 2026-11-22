@@ -567,35 +567,14 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void droppingAModelBindingAsksTheConfiguredRuleAndSavesNothingWhenRefused() {
-        Long taskId = 41L;
-        IngestionTask bound = createTestTaskEntity();
-        bound.setId(taskId);
-        var destination = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
-        destination.putObject("modelTarget").put("modelId", "m-1");
-        bound.setDestinationConfig(destination);
-        IngestionTaskDTO dto = createTestTaskDTO();
-        dto.setId(taskId);
-        doAnswer(invocation -> {
-            invocation.<IngestionTask>getArgument(0).setDestinationConfig(
-                new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("tableName", "ods_new_table"));
-            return null;
-        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(dto));
-        when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(bound));
-        var policy = mock(com.yuzhi.dts.ingestion.service.etl.ModelBindingRemovalPolicy.class);
-        doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
-            "MODEL_INGESTION_TARGET_BINDING_REQUIRED：该任务关联的模型仍在使用"))
-            .when(policy).requireRemovable(any(IngestionTask.class));
-        ingestionTaskService.setModelBindingRemovalPolicy(policy);
+    void rejectsNewModelTargetOnCreateWhileAllowingLegacyBindingRemovalOnUpdate() {
+        IngestionTaskDTO newBoundDto = createTestTaskDTO();
+        var newDest = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        newDest.putObject("modelTarget").put("modelSpecId", "m-1");
+        newBoundDto.setDestinationConfig(newDest);
+        assertThatThrownBy(() -> ingestionTaskService.create(newBoundDto))
+            .hasMessageContaining("INGESTION_MODEL_TARGET_DEPRECATED");
 
-        assertThatThrownBy(() -> ingestionTaskService.update(taskId, dto))
-            .hasMessageContaining("MODEL_INGESTION_TARGET_BINDING_REQUIRED").hasMessageContaining("仍在使用");
-        verify(policy).requireRemovable(argThat(task -> task.getDestinationConfig().has("modelTarget")));
-        verify(taskRepository, never()).save(any(IngestionTask.class));
-    }
-
-    @Test
-    void droppingAModelBindingThatTheRuleReleasesGoesThrough() {
         Long taskId = 42L;
         IngestionTask bound = createTestTaskEntity();
         bound.setId(taskId);
@@ -607,17 +586,14 @@ class IngestionTaskServiceTest {
         dto.setId(taskId);
         doAnswer(invocation -> {
             invocation.<IngestionTask>getArgument(0).setDestinationConfig(
-                new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("tableName", "ods_new_table"));
+                new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("table", "ods_new_table"));
             return null;
         }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(dto));
         when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(bound));
         when(taskRepository.save(any(IngestionTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(dto);
-        var policy = mock(com.yuzhi.dts.ingestion.service.etl.ModelBindingRemovalPolicy.class);
-        ingestionTaskService.setModelBindingRemovalPolicy(policy);
 
         assertThat(ingestionTaskService.update(taskId, dto)).isNotNull();
-        verify(policy).requireRemovable(any(IngestionTask.class));
         verify(taskRepository).save(argThat(task -> !task.getDestinationConfig().has("modelTarget")));
     }
 

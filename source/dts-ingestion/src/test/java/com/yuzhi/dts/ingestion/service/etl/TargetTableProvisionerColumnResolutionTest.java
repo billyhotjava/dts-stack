@@ -364,7 +364,7 @@ class TargetTableProvisionerColumnResolutionTest {
     }
 
     @Test
-    void shouldRefuseCreateNewOverExistingTableThisTaskDidNotLand() throws Exception {
+    void shouldReconcileExistingTableWithEnsureColumnsInsteadOfRejectingForeignCreateNew() throws Exception {
         JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
         TargetTableProvisioner provisioner = new TargetTableProvisioner(
             metadataService,
@@ -377,17 +377,14 @@ class TargetTableProvisionerColumnResolutionTest {
         IngestionTask task = managedFileTask("create_new", false);
         task.setId(7L);
 
-        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("目标表 public.ods_orders 已存在，且不是本任务建的");
+        provisioner.ensureTargetTables(task);
 
         verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
-        verify(targetConnection).rollback();
-        verify(targetConnection, never()).commit();
+        verify(targetConnection).commit();
     }
 
     @Test
-    void shouldReportExistingCreateNewTargetAtSaveTimeUnlessThisTaskLandedIt() throws Exception {
+    void shouldNotBlockExistingCreateNewTargetAtSaveTime() throws Exception {
         JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
         TargetTableProvisioner provisioner = new TargetTableProvisioner(
             metadataService,
@@ -399,7 +396,7 @@ class TargetTableProvisionerColumnResolutionTest {
         IngestionTask owner = managedFileTask("create_new", false);
         owner.setId(7L);
 
-        assertThat(provisioner.findForeignCreateNewTarget(managedFileTask("create_new", false))).isEqualTo("public.ods_orders");
+        assertThat(provisioner.findForeignCreateNewTarget(managedFileTask("create_new", false))).isNull();
         assertThat(provisioner.findForeignCreateNewTarget(owner)).isNull();
         assertThat(provisioner.findForeignCreateNewTarget(managedFileTask("recreate_existing", true))).isNull();
     }
@@ -614,14 +611,13 @@ class TargetTableProvisionerColumnResolutionTest {
 
         provisioner.ensureTargetTables(task);
 
-        ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> sent = ArgumentCaptor.forClass(
-            com.fasterxml.jackson.databind.JsonNode.class
-        );
-        verify(platform).requireUnmanagedModelTargets(sent.capture());
-        assertThat(sent.getValue().path("dataSourceId").asText()).isEqualTo(targetDataSourceId.toString());
-        assertThat(sent.getValue().path("targets").get(0).path("database").asText()).isEqualTo("biadmin");
-        assertThat(sent.getValue().path("targets").get(0).path("schema").asText()).isEqualTo("public");
-        assertThat(sent.getValue().path("targets").get(0).path("table").asText()).isEqualTo("ods_orders");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient.TargetPolicyQuery>> sent = ArgumentCaptor.forClass(List.class);
+        verify(platform).inspectTargetStructurePolicy(eq(targetDataSourceId), sent.capture(), any());
+        assertThat(sent.getValue()).hasSize(1);
+        assertThat(sent.getValue().get(0).database()).isEqualTo("biadmin");
+        assertThat(sent.getValue().get(0).schema()).isEqualTo("public");
+        assertThat(sent.getValue().get(0).table()).isEqualTo("ods_orders");
     }
 
     private IngestionSchemaSnapshotService snapshotsOwning(Long taskId, String schema, String table) {

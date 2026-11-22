@@ -1,0 +1,542 @@
+package com.yuzhi.dts.ingestion.service.etl;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
+import com.yuzhi.dts.ingestion.service.IngestionAccessContractService;
+import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+/**
+ * Non-destructive ODS template alignment for existing ingestion tasks (F2/S14/T04).
+ * Only adds nullable columns and widens existing column types; never drops columns or narrows types.
+ */
+@Service
+public class OdsTemplateAlignmentService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(OdsTemplateAlignmentService.class);
+    private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
+    private static final Pattern VARCHAR_LEN = Pattern.compile("^varchar\\((\\d+)\\)$");
+    private static final Pattern CHAR_LEN = Pattern.compile("^(?:char|character|bpchar)\\((\\d+)\\)$");
+    private static final Pattern NUMERIC_PS = Pattern.compile("^numeric\\((\\d+),(\\d+)\\)$");
+
+    private final IngestionTaskRepository taskRepository;
+    private final IngestionTargetResolver targetResolver;
+    private final IngestionSourceResolver sourceResolver;
+    private final JdbcMetadataService metadataService;
+    private final ModelTargetGuard modelTargetGuard;
+    private final PlatformInfraClient platformInfraClient;
+    private final IngestionAccessContractService accessContractService;
+    private final ObjectMapper objectMapper;
+
+    @Autowired
+    public OdsTemplateAlignmentService(
+        IngestionTaskRepository taskRepository,
+        IngestionTargetResolver targetResolver,
+        IngestionSourceResolver sourceResolver,
+        JdbcMetadataService metadataService,
+        ModelTargetGuard modelTargetGuard,
+        PlatformInfraClient platformInfraClient,
+        IngestionAccessContractService accessContractService,
+        ObjectMapper objectMapper
+    ) {
+        this.taskRepository = taskRepository;
+        this.targetResolver = targetResolver;
+        this.sourceResolver = sourceResolver;
+        this.metadataService = metadataService;
+        this.modelTargetGuard = modelTargetGuard;
+        this.platformInfraClient = platformInfraClient;
+        this.accessContractService = accessContractService;
+        this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
+    }
+
+    public record TemplateColumn(
+        String name,
+        String label,
+        String dataType,
+        Integer length,
+        Integer precision,
+        Integer scale,
+        Boolean nullable,
+        String comment,
+        String description
+    ) {}
+
+    public record AlignTemplateRequest(
+        String templateId,
+        String templateCode,
+        String tableName,
+        String revision,
+        Boolean strict,
+        List<TemplateColumn> columns
+    ) {}
+
+    public record WidenedColumn(String name, String fromType, String toType) {}
+
+    public record NarrowingSkipped(String name, String existingType, String requestedType, String reason) {}
+
+    public record AlignTemplateResult(
+        Long taskId,
+        String targetTable,
+        boolean tableCreated,
+        List<String> addedColumns,
+        List<WidenedColumn> widenedColumns,
+        List<String> preservedExtraColumns,
+        List<NarrowingSkipped> skippedNarrowingColumns,
+        List<String> warnings,
+        Map<String, Object> odsTemplateRef
+    ) {}
+
+    @Transactional
+    public AlignTemplateResult alignTaskToTemplate(Long taskId, AlignTemplateRequest request) {
+        if (taskId == null) {
+            throw new IllegalArgumentException("INGESTION_TEMPLATE_ALIGN_TASK_REQUIRED：任务 ID 不能为空");
+        }
+        IngestionTask task = taskRepository.findByIdForUpdate(taskId)
+            .orElseThrow(() -> new IllegalArgumentException("任务不存在: " + taskId));
+
+        ResolvedTemplateSpec spec = resolveTemplateSpec(task, request);
+        if (spec.columns().isEmpty()) {
+            throw new IllegalArgumentException("INGESTION_TEMPLATE_COLUMNS_REQUIRED：模板字段列表不能为空");
+        }
+        for (TemplateColumn col : spec.columns()) {
+            if (col == null || !StringUtils.hasText(col.name()) || !SAFE_IDENTIFIER.matcher(col.name().trim()).matches()) {
+                throw new IllegalArgumentException(
+                    "INGESTION_TEMPLATE_COLUMN_INVALID：非法模板字段名 " + (col == null ? "null" : col.name())
+                );
+            }
+        }
+
+        List<IngestionTargetResolver.ResolvedTarget> targets = targetResolver.resolveTaskTargets(task);
+        IngestionTargetResolver.ResolvedTarget target;
+        if (!targets.isEmpty()) {
+            target = targets.getFirst();
+        } else if (StringUtils.hasText(spec.tableName())) {
+            target = targetResolver.resolveExplicitTarget(spec.tableName(), null, null, null, task.getDestinationConfig());
+        } else {
+            throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_TARGET_REQUIRED：任务尚未配置目标表");
+        }
+
+        IngestionTargetResolver.requireNotSystemOrInternal(target.effectiveSchema(), target.tableName());
+        UUID dsUuid = target.dataSourceUuid();
+        if (dsUuid == null) {
+            throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_DATASOURCE_REQUIRED：任务缺少已登记的目标数据源 ID");
+        }
+        JdbcMetadataService.JdbcConnectionInfo targetInfo = sourceResolver.resolveJdbcInfo(dsUuid);
+        if (targetInfo == null || !StringUtils.hasText(targetInfo.jdbcUrl())
+            || !targetInfo.jdbcUrl().toLowerCase(Locale.ROOT).startsWith("jdbc:postgresql:")) {
+            throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_POSTGRES_REQUIRED：按模板补齐结构仅支持 PostgreSQL 目标库");
+        }
+
+        boolean strict = Boolean.TRUE.equals(request != null ? request.strict() : null);
+        boolean tableCreated = false;
+        List<String> addedColumns = new ArrayList<>();
+        List<WidenedColumn> widenedColumns = new ArrayList<>();
+        List<String> preservedExtraColumns = new ArrayList<>();
+        List<NarrowingSkipped> skippedNarrowing = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+
+        try (Connection connection = metadataService.openConnection(targetInfo)) {
+            if (modelTargetGuard != null) {
+                ModelTargetGuard.UnboundTargetPolicy policy = modelTargetGuard.checkUnboundTarget(
+                    task, connection, target.effectiveSchema(), target.tableName()
+                );
+                if (!policy.allowed()) {
+                    throw new IllegalStateException(
+                        IngestionTargetResolver.forbiddenDerivedReason(target.effectiveSchema(), target.tableName())
+                    );
+                }
+            }
+
+            connection.setAutoCommit(false);
+            try {
+                String schema = target.effectiveSchema();
+                String table = target.tableName();
+                String quotedSchema = AtomicModelRefreshPlan.quote(schema);
+                String quotedTable = quotedSchema + "." + AtomicModelRefreshPlan.quote(table);
+
+                Map<String, String> existingColumns = loadExistingColumns(connection, schema, table);
+                if (existingColumns.isEmpty()) {
+                    createTableFromTemplate(connection, quotedSchema, quotedTable, spec.columns());
+                    tableCreated = true;
+                    for (TemplateColumn col : spec.columns()) {
+                        addedColumns.add(col.name().trim().toLowerCase(Locale.ROOT));
+                    }
+                } else {
+                    Set<String> templateColNames = new LinkedHashSet<>();
+                    for (TemplateColumn col : spec.columns()) {
+                        String colName = col.name().trim().toLowerCase(Locale.ROOT);
+                        templateColNames.add(colName);
+                        String desiredType = renderSqlType(col);
+                        String currentType = existingColumns.get(colName);
+                        if (currentType == null) {
+                            try (Statement stmt = connection.createStatement()) {
+                                stmt.setQueryTimeout(15);
+                                stmt.execute("ALTER TABLE " + quotedTable + " ADD COLUMN IF NOT EXISTS "
+                                    + AtomicModelRefreshPlan.quote(colName) + " " + desiredType);
+                            }
+                            applyColumnComment(connection, quotedTable, colName, resolveComment(col));
+                            addedColumns.add(colName);
+                        } else if (!canonicalType(currentType).equals(canonicalType(desiredType))) {
+                            if (isSafeWidening(currentType, desiredType)) {
+                                try (Statement stmt = connection.createStatement()) {
+                                    stmt.setQueryTimeout(30);
+                                    stmt.execute("ALTER TABLE " + quotedTable + " ALTER COLUMN "
+                                        + AtomicModelRefreshPlan.quote(colName) + " TYPE " + desiredType);
+                                }
+                                applyColumnComment(connection, quotedTable, colName, resolveComment(col));
+                                widenedColumns.add(new WidenedColumn(colName, currentType, desiredType));
+                            } else {
+                                String reason = "拒绝自动收窄或不兼容变更：" + currentType + " -> " + desiredType;
+                                if (strict) {
+                                    throw new IllegalStateException(
+                                        "INGESTION_TEMPLATE_ALIGN_NARROWING_FORBIDDEN：字段 " + colName + " " + reason
+                                    );
+                                }
+                                skippedNarrowing.add(new NarrowingSkipped(colName, currentType, desiredType, reason));
+                                warnings.add("字段 " + colName + " " + reason + "，已保留原类型");
+                            }
+                        } else {
+                            applyColumnComment(connection, quotedTable, colName, resolveComment(col));
+                        }
+                    }
+                    // Ensure platform technical columns exist
+                    ensureTechnicalColumns(connection, quotedTable, existingColumns.keySet());
+                    // Record preserved extra columns (never drop!)
+                    for (String existingCol : existingColumns.keySet()) {
+                        if (!templateColNames.contains(existingCol) && !existingCol.startsWith("_dts_")) {
+                            preservedExtraColumns.add(existingCol);
+                        }
+                    }
+                }
+                connection.commit();
+            } catch (Exception ddlEx) {
+                try {
+                    connection.rollback();
+                } catch (Exception rollbackEx) {
+                    ddlEx.addSuppressed(rollbackEx);
+                }
+                throw ddlEx;
+            }
+        } catch (IllegalStateException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_FAILED：按模板补齐目标表结构失败：" + ex.getMessage(), ex);
+        }
+
+        // Update destinationConfig.odsTemplateRef on the task
+        ObjectNode destConfig = task.getDestinationConfig() != null && task.getDestinationConfig().isObject()
+            ? (ObjectNode) task.getDestinationConfig().deepCopy()
+            : objectMapper.createObjectNode();
+        ObjectNode refNode = objectMapper.createObjectNode();
+        if (StringUtils.hasText(spec.templateId())) refNode.put("templateId", spec.templateId());
+        if (StringUtils.hasText(spec.templateCode())) refNode.put("templateCode", spec.templateCode());
+        refNode.put("tableName", StringUtils.hasText(spec.tableName()) ? spec.tableName() : target.tableName());
+        if (StringUtils.hasText(spec.revision())) refNode.put("revision", spec.revision());
+        refNode.put("alignedAt", Instant.now().toString());
+        destConfig.set("odsTemplateRef", refNode);
+        task.setDestinationConfig(destConfig);
+        taskRepository.save(task);
+
+        if (accessContractService != null) {
+            try {
+                boolean active = "active".equalsIgnoreCase(task.getStatus());
+                accessContractService.recordDraftRevision(task, null, false);
+                if (active) {
+                    accessContractService.activateDraftRevision(task.getId());
+                }
+            } catch (Exception ex) {
+                LOG.warn("Skipped revision snapshot sync after template alignment for task={}: {}", taskId, ex.getMessage());
+            }
+        }
+
+        Map<String, Object> refMap = new LinkedHashMap<>();
+        if (StringUtils.hasText(spec.templateId())) refMap.put("templateId", spec.templateId());
+        if (StringUtils.hasText(spec.templateCode())) refMap.put("templateCode", spec.templateCode());
+        refMap.put("tableName", refNode.path("tableName").asText());
+        if (StringUtils.hasText(spec.revision())) refMap.put("revision", spec.revision());
+        refMap.put("alignedAt", refNode.path("alignedAt").asText());
+
+        return new AlignTemplateResult(
+            taskId,
+            target.qualifiedName(),
+            tableCreated,
+            List.copyOf(addedColumns),
+            List.copyOf(widenedColumns),
+            List.copyOf(preservedExtraColumns),
+            List.copyOf(skippedNarrowing),
+            List.copyOf(warnings),
+            Map.copyOf(refMap)
+        );
+    }
+
+    private record ResolvedTemplateSpec(
+        String templateId,
+        String templateCode,
+        String tableName,
+        String revision,
+        List<TemplateColumn> columns
+    ) {}
+
+    private ResolvedTemplateSpec resolveTemplateSpec(IngestionTask task, AlignTemplateRequest request) {
+        String templateId = request == null ? null : trimOrNull(request.templateId());
+        String templateCode = request == null ? null : trimOrNull(request.templateCode());
+        String tableName = request == null ? null : trimOrNull(request.tableName());
+        String revision = request == null ? null : trimOrNull(request.revision());
+        List<TemplateColumn> cols = request != null && request.columns() != null ? request.columns() : List.of();
+
+        if (task.getDestinationConfig() != null && task.getDestinationConfig().path("odsTemplateRef").isObject()) {
+            JsonNode existingRef = task.getDestinationConfig().path("odsTemplateRef");
+            if (templateId == null) templateId = trimOrNull(existingRef.path("templateId").asText(null));
+            if (templateCode == null) templateCode = trimOrNull(existingRef.path("templateCode").asText(null));
+            if (tableName == null) tableName = trimOrNull(existingRef.path("tableName").asText(null));
+        }
+
+        if (cols.isEmpty() && platformInfraClient != null) {
+            String lookupKey = StringUtils.hasText(templateCode) ? templateCode : tableName;
+            JsonNode fetched = platformInfraClient.fetchOdsTemplate(lookupKey);
+            if (fetched != null && fetched.isObject()) {
+                if (templateId == null) templateId = trimOrNull(fetched.path("id").asText(null));
+                if (templateCode == null) templateCode = trimOrNull(fetched.path("code").asText(null));
+                if (tableName == null) tableName = trimOrNull(fetched.path("tableName").asText(null));
+                if (revision == null) revision = trimOrNull(fetched.path("revision").asText(null));
+                List<TemplateColumn> parsed = new ArrayList<>();
+                JsonNode colsNode = fetched.path("columns");
+                if (colsNode.isArray()) {
+                    for (JsonNode c : colsNode) {
+                        if (!c.isObject()) continue;
+                        parsed.add(new TemplateColumn(
+                            trimOrNull(c.path("name").asText(null)),
+                            trimOrNull(c.path("label").asText(null)),
+                            trimOrNull(c.path("dataType").asText(null)),
+                            c.hasNonNull("length") ? c.path("length").asInt() : null,
+                            c.hasNonNull("precision") ? c.path("precision").asInt() : null,
+                            c.hasNonNull("scale") ? c.path("scale").asInt() : null,
+                            c.hasNonNull("nullable") ? c.path("nullable").asBoolean() : Boolean.TRUE,
+                            trimOrNull(c.path("comment").asText(null)),
+                            trimOrNull(c.path("description").asText(null))
+                        ));
+                    }
+                }
+                cols = parsed;
+            }
+        }
+        return new ResolvedTemplateSpec(templateId, templateCode, tableName, revision, cols);
+    }
+
+    private void createTableFromTemplate(
+        Connection connection,
+        String quotedSchema,
+        String quotedTable,
+        List<TemplateColumn> columns
+    ) throws Exception {
+        try (Statement stmt = connection.createStatement()) {
+            stmt.setQueryTimeout(15);
+            stmt.execute("CREATE SCHEMA IF NOT EXISTS " + quotedSchema);
+            List<String> defs = new ArrayList<>();
+            Set<String> seen = new LinkedHashSet<>();
+            for (TemplateColumn col : columns) {
+                String name = col.name().trim().toLowerCase(Locale.ROOT);
+                if (seen.add(name)) {
+                    defs.add(AtomicModelRefreshPlan.quote(name) + " " + renderSqlType(col));
+                }
+            }
+            if (seen.add(DtsOdsTechnicalColumns.TASK_ID)) defs.add("\"_dts_task_id\" VARCHAR(64)");
+            if (seen.add(DtsOdsTechnicalColumns.EXECUTION_ID)) defs.add("\"_dts_execution_id\" VARCHAR(128)");
+            if (seen.add(DtsOdsTechnicalColumns.BATCH_ID)) defs.add("\"_dts_batch_id\" VARCHAR(128)");
+            if (seen.add(DtsOdsTechnicalColumns.IMPORT_TIME)) defs.add("\"_dts_import_time\" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP");
+            stmt.execute("CREATE TABLE " + quotedTable + " (" + String.join(", ", defs) + ")");
+        }
+        for (TemplateColumn col : columns) {
+            applyColumnComment(connection, quotedTable, col.name().trim().toLowerCase(Locale.ROOT), resolveComment(col));
+        }
+    }
+
+    private void ensureTechnicalColumns(Connection connection, String quotedTable, Set<String> existingCols) throws Exception {
+        try (Statement stmt = connection.createStatement()) {
+            stmt.setQueryTimeout(15);
+            if (!existingCols.contains(DtsOdsTechnicalColumns.TASK_ID)) {
+                stmt.execute("ALTER TABLE " + quotedTable + " ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)");
+            }
+            if (!existingCols.contains(DtsOdsTechnicalColumns.EXECUTION_ID)) {
+                stmt.execute("ALTER TABLE " + quotedTable + " ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)");
+            }
+        }
+    }
+
+    private void applyColumnComment(Connection connection, String quotedTable, String colName, String comment) {
+        if (!StringUtils.hasText(comment)) return;
+        String escaped = comment.replace("'", "''");
+        try (Statement stmt = connection.createStatement()) {
+            stmt.setQueryTimeout(10);
+            stmt.execute("COMMENT ON COLUMN " + quotedTable + "." + AtomicModelRefreshPlan.quote(colName) + " IS '" + escaped + "'");
+        } catch (Exception ex) {
+            LOG.debug("Failed to set comment on {}.{}: {}", quotedTable, colName, ex.getMessage());
+        }
+    }
+
+    private Map<String, String> loadExistingColumns(Connection connection, String schema, String table) throws Exception {
+        Map<String, String> result = new LinkedHashMap<>();
+        try (PreparedStatement stmt = connection.prepareStatement("""
+            SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) AS physical_type
+              FROM pg_catalog.pg_attribute a
+              JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = ? AND c.relname = ? AND c.relkind IN ('r', 'p')
+               AND a.attnum > 0 AND NOT a.attisdropped
+             ORDER BY a.attnum
+            """)) {
+            stmt.setQueryTimeout(10);
+            stmt.setString(1, schema);
+            stmt.setString(2, table);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    result.put(rs.getString("attname").toLowerCase(Locale.ROOT), rs.getString("physical_type"));
+                }
+            }
+        }
+        return result;
+    }
+
+    static String renderSqlType(TemplateColumn col) {
+        String raw = col.dataType() == null ? "" : col.dataType().trim().toLowerCase(Locale.ROOT);
+        if (raw.isEmpty() || "string".equals(raw) || "text".equals(raw)) {
+            if (col.length() != null && col.length() > 0) {
+                return "VARCHAR(" + col.length() + ")";
+            }
+            return "TEXT";
+        }
+        if ("varchar".equals(raw) || "character varying".equals(raw)) {
+            return col.length() != null && col.length() > 0 ? "VARCHAR(" + col.length() + ")" : "TEXT";
+        }
+        if ("int".equals(raw) || "integer".equals(raw) || "int4".equals(raw)) return "INTEGER";
+        if ("bigint".equals(raw) || "long".equals(raw) || "int8".equals(raw)) return "BIGINT";
+        if ("smallint".equals(raw) || "short".equals(raw) || "int2".equals(raw)) return "SMALLINT";
+        if ("boolean".equals(raw) || "bool".equals(raw)) return "BOOLEAN";
+        if ("date".equals(raw)) return "DATE";
+        if ("timestamp".equals(raw) || "datetime".equals(raw)) return "TIMESTAMP";
+        if ("timestamptz".equals(raw) || "timestamp with time zone".equals(raw)) return "TIMESTAMPTZ";
+        if ("double".equals(raw) || "double precision".equals(raw) || "float8".equals(raw)) return "DOUBLE PRECISION";
+        if ("float".equals(raw) || "real".equals(raw) || "float4".equals(raw)) return "REAL";
+        if ("decimal".equals(raw) || "numeric".equals(raw)) {
+            if (col.precision() != null && col.precision() > 0) {
+                int scale = col.scale() == null ? 0 : Math.max(0, col.scale());
+                return "NUMERIC(" + col.precision() + "," + scale + ")";
+            }
+            return "NUMERIC";
+        }
+        if ("jsonb".equals(raw) || "json".equals(raw)) return raw.toUpperCase(Locale.ROOT);
+        // Allow already-parameterized safe PostgreSQL type specs like varchar(255), numeric(18,4)
+        if (raw.matches("^(varchar|character varying|numeric|decimal)\\(\\d+(?:,\\s*\\d+)?\\)$")) {
+            return raw.toUpperCase(Locale.ROOT);
+        }
+        return "TEXT";
+    }
+
+    static String canonicalType(String raw) {
+        if (raw == null) return "";
+        return raw.toLowerCase(Locale.ROOT)
+            .replace("character varying", "varchar")
+            .replace("double precision", "doubleprecision")
+            .replace("timestamp without time zone", "timestamp")
+            .replace("timestamp with time zone", "timestamptz")
+            .replace("decimal", "numeric")
+            .replace("int8", "bigint")
+            .replace("int4", "integer")
+            .replace("int2", "smallint")
+            .replace("float8", "doubleprecision")
+            .replace("float4", "real")
+            .replaceAll("\\s+", "");
+    }
+
+    /**
+     * Returns true ONLY when changing {@code fromRaw} to {@code toRaw} is a strictly non-destructive widening.
+     */
+    static boolean isSafeWidening(String fromRaw, String toRaw) {
+        String from = canonicalType(fromRaw);
+        String to = canonicalType(toRaw);
+        if (from.equals(to)) return true;
+
+        // Integer hierarchy
+        if ("smallint".equals(from) && Set.of("integer", "bigint", "numeric", "doubleprecision", "text").contains(to)) return true;
+        if ("integer".equals(from) && Set.of("bigint", "numeric", "doubleprecision", "text").contains(to)) return true;
+        if ("bigint".equals(from) && Set.of("numeric", "text").contains(to)) return true;
+
+        // Floating point hierarchy
+        if ("real".equals(from) && Set.of("doubleprecision", "numeric", "text").contains(to)) return true;
+        if ("doubleprecision".equals(from) && Set.of("numeric", "text").contains(to)) return true;
+
+        // Date / Timestamp widening
+        if ("date".equals(from) && Set.of("timestamp", "timestamptz", "text").contains(to)) return true;
+        if ("timestamp".equals(from) && Set.of("timestamptz", "text").contains(to)) return true;
+
+        // String / varchar widening
+        Matcher fromVarchar = VARCHAR_LEN.matcher(from);
+        Matcher toVarchar = VARCHAR_LEN.matcher(to);
+        if (fromVarchar.matches()) {
+            if ("text".equals(to) || "varchar".equals(to)) return true;
+            if (toVarchar.matches()) {
+                return Integer.parseInt(toVarchar.group(1)) > Integer.parseInt(fromVarchar.group(1));
+            }
+        }
+        Matcher fromChar = CHAR_LEN.matcher(from);
+        if (fromChar.matches()) {
+            if ("text".equals(to) || "varchar".equals(to)) return true;
+            if (toVarchar.matches()) {
+                return Integer.parseInt(toVarchar.group(1)) >= Integer.parseInt(fromChar.group(1));
+            }
+        }
+        if ("varchar".equals(from) && "text".equals(to)) return true;
+
+        // Numeric widening
+        Matcher fromNum = NUMERIC_PS.matcher(from);
+        Matcher toNum = NUMERIC_PS.matcher(to);
+        if (fromNum.matches()) {
+            if ("numeric".equals(to) || "text".equals(to)) return true;
+            if (toNum.matches()) {
+                int p1 = Integer.parseInt(fromNum.group(1));
+                int s1 = Integer.parseInt(fromNum.group(2));
+                int p2 = Integer.parseInt(toNum.group(1));
+                int s2 = Integer.parseInt(toNum.group(2));
+                return p2 >= p1 && s2 >= s1 && (p2 - s2) >= (p1 - s1);
+            }
+        }
+        if ("numeric".equals(from) && "text".equals(to)) return true;
+
+        return false;
+    }
+
+    private static String resolveComment(TemplateColumn col) {
+        if (StringUtils.hasText(col.comment())) return col.comment().trim();
+        if (StringUtils.hasText(col.label())) return col.label().trim();
+        if (StringUtils.hasText(col.description())) return col.description().trim();
+        return null;
+    }
+
+    private static String trimOrNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+}

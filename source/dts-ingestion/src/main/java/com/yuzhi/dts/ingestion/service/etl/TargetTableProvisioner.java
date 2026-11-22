@@ -50,16 +50,36 @@ public class TargetTableProvisioner {
     private final IngestionSchemaSnapshotService schemaSnapshotService;
     private final IngestionSourceResolver sourceResolver;
     private final ModelTargetGuard modelTargets;
+    private final com.yuzhi.dts.ingestion.repository.IngestionTaskRepository taskRepository;
+    private final IngestionTargetResolver targetResolver;
 
     public TargetTableProvisioner(JdbcMetadataService metadataService, ObjectMapper objectMapper,
         IngestionSchemaSnapshotService schemaSnapshotService, IngestionSourceResolver sourceResolver) {
-        this(metadataService, objectMapper, schemaSnapshotService, sourceResolver, null);
+        this(metadataService, objectMapper, schemaSnapshotService, sourceResolver, null, null, null);
     }
-    @org.springframework.beans.factory.annotation.Autowired
+
     public TargetTableProvisioner(JdbcMetadataService metadataService, ObjectMapper objectMapper,
         IngestionSchemaSnapshotService schemaSnapshotService, IngestionSourceResolver sourceResolver, ModelTargetGuard modelTargets) {
-        this.metadataService = metadataService; this.objectMapper = objectMapper;
-        this.schemaSnapshotService = schemaSnapshotService; this.sourceResolver = sourceResolver; this.modelTargets = modelTargets;
+        this(metadataService, objectMapper, schemaSnapshotService, sourceResolver, modelTargets, null, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TargetTableProvisioner(
+        JdbcMetadataService metadataService,
+        ObjectMapper objectMapper,
+        IngestionSchemaSnapshotService schemaSnapshotService,
+        IngestionSourceResolver sourceResolver,
+        ModelTargetGuard modelTargets,
+        com.yuzhi.dts.ingestion.repository.IngestionTaskRepository taskRepository,
+        IngestionTargetResolver targetResolver
+    ) {
+        this.metadataService = metadataService;
+        this.objectMapper = objectMapper;
+        this.schemaSnapshotService = schemaSnapshotService;
+        this.sourceResolver = sourceResolver;
+        this.modelTargets = modelTargets;
+        this.taskRepository = taskRepository;
+        this.targetResolver = targetResolver;
     }
 
     public void ensureTargetTables(IngestionTask task) {
@@ -167,19 +187,26 @@ public class TargetTableProvisioner {
                         modelTargets.validate(task, connection, effectiveSchema, plan.target().table(), plan.odsColumns());
                         continue;
                     }
-                    if (modelTargets != null && transactionalDdl) {
-                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
-                        Long oid = modelTargets.compatibleWriteObjectId(task, connection, effectiveSchema, plan.target().table());
-                        if (oid != null) {
-                            compatibleWriteOnly = true;
-                            modelTargets.validateColumns(connection, effectiveSchema, plan.target().table(), oid, null, plan.odsColumns());
-                            continue;
-                        }
-                    }
+                    String effectiveSchema = transactionalDdl
+                        ? resolveEffectivePostgresSchema(connection, plan.target().schema())
+                        : (StringUtils.hasText(plan.target().schema()) ? plan.target().schema() : IngestionTargetResolver.DEFAULT_SCHEMA);
+                    IngestionTargetResolver.requireNotSystemOrInternal(effectiveSchema, plan.target().table());
+                    ModelTargetGuard.UnboundTargetPolicy targetPolicy = (modelTargets != null && transactionalDdl)
+                        ? modelTargets.checkUnboundTarget(task, connection, effectiveSchema, plan.target().table())
+                        : new ModelTargetGuard.UnboundTargetPolicy(true, true, true);
+
                     createSchemaIfNeeded(connection, plan.target().schema());
                     boolean exists = tableExists(connection, plan.target());
-                    if (replay != null && exists && !ownsLandingTable(task, plan.target()))
-                        throw new IllegalStateException("INCREMENTAL_REPLAY_TARGET_OWNERSHIP_REQUIRED：回看只写入本任务管理的目标表");
+                    if (exists && !targetPolicy.structureMutationAllowed()) {
+                        // Platform unreachable on an existing table: write data only without mutating table structure.
+                        compatibleWriteOnly = true;
+                        LOG.warn(
+                            "Platform target policy unreachable for existing table {}, skipping DDL mutation for task {}",
+                            plan.target().qualifiedName(),
+                            task.getId()
+                        );
+                        continue;
+                    }
                     if (fileLandingPolicy != null && exists && !transactionalDdl) {
                         throw new IllegalStateException("替换已有文件落地表仅支持 PostgreSQL");
                     }
@@ -191,20 +218,16 @@ public class TargetTableProvisioner {
                         LOG.info("Auto-created table {} for task {}", plan.target().qualifiedName(), task.getId());
                     } else if ("create_new".equals(fileLandingPolicy.landingMode())) {
                         if (exists) {
-                            if (!ownsLandingTable(task, plan.target())) {
-                                throw new IllegalStateException(foreignCreateNewTargetMessage(displayName(plan.target())));
-                            }
-                            // Data replacement must never drop the last valid batch before the new load succeeds.
+                            // Non-destructive column reconciliation; file batches replace only this task's rows via _dts_task_id.
                             ensureColumns(connection, plan.target(), plan.odsColumns());
                             applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
-                            LOG.info("Kept managed file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
+                            LOG.info("Reconciled existing file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
                             continue;
                         }
                         createTable(connection, plan.target(), plan.odsColumns(), false, fileAutoId);
                         applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
                         LOG.info(
-                            "{} managed file landing table {} for task {}",
-                            exists ? "Recreated" : "Created",
+                            "Created managed file landing table {} for task {}",
                             plan.target().qualifiedName(),
                             task.getId()
                         );
@@ -248,11 +271,7 @@ public class TargetTableProvisioner {
                 );
             }
             if (execution != null && ManagedFileTargetBinding.candidate(task) && isPostgres(targetInfo.jdbcUrl())) {
-                String dataSourceId = null;
-                for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) {
-                    dataSourceId = normalizeText(writerConfig.get(key));
-                    if (StringUtils.hasText(dataSourceId)) break;
-                }
+                String dataSourceId = extractTargetDataSourceId(writerConfig);
                 if (!StringUtils.hasText(dataSourceId))
                     throw new IllegalStateException("FILE_ATOMIC_TARGET_DATASOURCE_REQUIRED：安全文件写入需要已登记的目标数据源");
                 var plan = plans.getFirst();
@@ -261,39 +280,112 @@ public class TargetTableProvisioner {
                 ManagedFileTargetBinding.capture(connection, task, execution, dataSourceId,
                     plan.target().schema(), plan.target().table(), compatibleWriteOnly ? Map.of() : expected);
             }
+            if (execution != null && execution.getId() != null
+                && SharedDatabaseTargetBinding.candidate(task) && isPostgres(targetInfo.jdbcUrl())) {
+                String dataSourceId = extractTargetDataSourceId(writerConfig);
+                if (StringUtils.hasText(dataSourceId)) {
+                    List<ProvisioningPlan> sharedPlans = new ArrayList<>();
+                    for (ProvisioningPlan plan : plans) {
+                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
+                        if (isSharedDatabaseTarget(connection, task, dataSourceId, effectiveSchema, plan.target().table())) {
+                            sharedPlans.add(plan);
+                        }
+                    }
+                    for (int i = 0; i < sharedPlans.size(); i++) {
+                        ProvisioningPlan plan = sharedPlans.get(i);
+                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
+                        String stageTable = AtomicModelRefreshPlan.stageName(execution.getId(), i, sharedPlans.size());
+                        SharedDatabaseTargetBinding.capture(
+                            connection, task, execution, dataSourceId, effectiveSchema, plan.target().table(), stageTable
+                        );
+                    }
+                }
+            }
         } catch (Exception ex) {
+            if (ex instanceof IllegalStateException ise && ise.getMessage() != null
+                && (ise.getMessage().startsWith("INGESTION_TARGET_FORBIDDEN_")
+                    || ise.getMessage().startsWith("MODEL_INGESTION_")
+                    || ise.getMessage().startsWith("DB_SHARED_"))) {
+                throw ise;
+            }
             throw new IllegalStateException("自动建表失败: " + ex.getMessage(), ex);
         }
     }
 
-    /**
-     * Save-time check for a "新建目标表" plan: returns the target when it already exists and this task
-     * did not create it, otherwise null. An unreadable plan or an unreachable target returns null,
-     * because {@link #ensureTargetTables} checks again before any DDL.
-     */
-    public String findForeignCreateNewTarget(IngestionTask task) {
-        if (task == null || ModelTargetGuard.isBound(task)) {
-            return null;
+    private String extractTargetDataSourceId(Map<String, Object> writerConfig) {
+        if (writerConfig == null) return null;
+        for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) {
+            String value = normalizeText(writerConfig.get(key));
+            if (StringUtils.hasText(value)) return value;
         }
-        try {
-            Map<String, Object> readerConfig = jsonNodeToMap(task.getSourceConfig());
-            Map<String, Object> writerConfig = jsonNodeToMap(task.getDestinationConfig());
-            JdbcMetadataService.JdbcConnectionInfo targetInfo = resolveTargetConnectionInfo(writerConfig);
-            if (!StringUtils.hasText(targetInfo.jdbcUrl())) {
-                return null;
+        return targetResolver == null ? null : targetResolver.resolveDefaultDataSourceId();
+    }
+
+    private boolean isSharedDatabaseTarget(
+        Connection connection,
+        IngestionTask selfTask,
+        String dataSourceId,
+        String schema,
+        String table
+    ) {
+        if (selfTask == null || selfTask.getId() == null) {
+            return false;
+        }
+        // 1. Check whether another non-deleted task targets the same physical table
+        if (taskRepository != null) {
+            IngestionTargetResolver resolver = targetResolver != null ? targetResolver : new IngestionTargetResolver();
+            var selfKey = new IngestionTargetResolver.ResolvedTarget(
+                dataSourceId,
+                null,
+                IngestionTargetResolver.normalizeIdentifier(schema, IngestionTargetResolver.DEFAULT_SCHEMA),
+                IngestionTargetResolver.normalizeIdentifier(table, table)
+            ).physicalKey();
+            for (IngestionTask other : taskRepository.findAll()) {
+                if (other == null || other.getId() == null || other.getId().equals(selfTask.getId())) continue;
+                if ("deleted".equalsIgnoreCase(other.getStatus())) continue;
+                for (var otherTarget : resolver.resolveTaskTargets(other)) {
+                    if (selfKey.equals(otherTarget.physicalKey())) {
+                        return true;
+                    }
+                }
             }
-            FileLandingPolicy policy = resolveFileLandingPolicy(readerConfig, writerConfig, targetInfo.jdbcUrl());
-            if (policy == null || !"create_new".equals(policy.landingMode())) {
-                return null;
-            }
-            try (Connection connection = metadataService.openConnection(targetInfo)) {
-                TableId target = policy.targetTable();
-                return tableExists(connection, target) && !ownsLandingTable(task, target) ? displayName(target) : null;
+        }
+        // 2. Check whether the physical table already contains rows owned by another _dts_task_id
+        String quotedTarget = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
+        try (var colCheck = connection.prepareStatement(
+            "SELECT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=?::regclass AND a.attname=? AND a.attnum>0 AND NOT a.attisdropped)"
+        )) {
+            colCheck.setQueryTimeout(5);
+            colCheck.setString(1, quotedTarget);
+            colCheck.setString(2, DtsOdsTechnicalColumns.TASK_ID);
+            try (ResultSet rs = colCheck.executeQuery()) {
+                if (!rs.next() || !rs.getBoolean(1)) {
+                    return false;
+                }
             }
         } catch (Exception ex) {
-            LOG.warn("Skip save-time landing target check for task {}: {}", task.getId(), ex.getMessage());
-            return null;
+            return false;
         }
+        String rowCheckSql = "SELECT EXISTS (SELECT 1 FROM " + quotedTarget
+            + " WHERE " + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " IS NOT NULL"
+            + " AND CAST(" + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " AS text) <> ?)";
+        try (var rowCheck = connection.prepareStatement(rowCheckSql)) {
+            rowCheck.setQueryTimeout(10);
+            rowCheck.setString(1, selfTask.getId().toString());
+            try (ResultSet rs = rowCheck.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        } catch (Exception ex) {
+            LOG.warn("Could not check foreign _dts_task_id rows on {}: {}", quotedTarget, ex.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Save-time non-blocking compatibility hook: existing source-managed tables are allowed under F2/S14.
+     */
+    public String findForeignCreateNewTarget(IngestionTask task) {
+        return null;
     }
 
     static String foreignCreateNewTargetMessage(String table) {

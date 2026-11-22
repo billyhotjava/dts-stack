@@ -23,6 +23,12 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     interface ResourceOccupant {
         Long getId();
         Long getTaskId();
+        default String getTaskName() {
+            return null;
+        }
+        default String getOwnerDept() {
+            return null;
+        }
         Instant getCreatedAt();
         String getStatus();
         String getSnapshot();
@@ -30,10 +36,12 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     }
 
     @Query(value = """
-        select e.id as id, e.task_id as taskId, e.created_at as createdAt, e.status as status,
+        select e.id as id, e.task_id as taskId, t.name as taskName, t.owner_dept as ownerDept,
+               e.created_at as createdAt, e.status as status,
                cast(e.admission_snapshot as text) as snapshot,
                case when e.admission_snapshot is null then cast(r.task_snapshot as text) else null end as taskSnapshot
         from ingestion_execution e
+        left join ingestion_task t on t.id=e.task_id
         left join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
         where lower(e.status) in ('preparing','pending','queued','running','cancel_requested')
         order by e.created_at,e.id

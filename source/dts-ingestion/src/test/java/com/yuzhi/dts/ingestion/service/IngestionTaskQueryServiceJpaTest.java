@@ -59,6 +59,32 @@ class IngestionTaskQueryServiceJpaTest {
         assertThat(result.getTotalElements()).isEqualTo(1);
     }
 
+    @Test
+    void querySearchesTargetTableNamesAcrossTableMappingDestinationAndFileLanding() throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        IngestionTask dbTask = task("db-sync-1", "active");
+        dbTask.setTableMapping(mapper.readTree("[{\"source\":\"src_orders\",\"target\":\"ods_erp_orders\"}]"));
+        taskRepository.save(dbTask);
+
+        IngestionTask fileTask = task("file-sync-1", "active");
+        fileTask.setSourceType("excelreader");
+        fileTask.setSourceConfig(mapper.readTree("{\"_fileLanding\":{\"targetTable\":\"ods_finance_budget_2026\"}}"));
+        taskRepository.save(fileTask);
+
+        IngestionTask apiTask = task("api-sync-1", "active");
+        apiTask.setSourceType("httpreader");
+        apiTask.setDestinationConfig(mapper.readTree("{\"table\":\"ods_api_hr_employees\"}"));
+        taskRepository.save(apiTask);
+        taskRepository.flush();
+
+        assertThat(queryService.findAll(null, null, "ods_erp_orders", null, null, PageRequest.of(0, 10)).getContent())
+            .extracting(IngestionTaskDTO::getName).containsExactly("db-sync-1");
+        assertThat(queryService.findAll(null, null, "ods_finance_budget_2026", null, null, PageRequest.of(0, 10)).getContent())
+            .extracting(IngestionTaskDTO::getName).containsExactly("file-sync-1");
+        assertThat(queryService.findAll(null, null, "ods_api_hr_employees", null, null, PageRequest.of(0, 10)).getContent())
+            .extracting(IngestionTaskDTO::getName).containsExactly("api-sync-1");
+    }
+
     private IngestionTask task(String name, String status) {
         IngestionTask task = new IngestionTask();
         task.setName(name);

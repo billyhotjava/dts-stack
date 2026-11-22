@@ -269,6 +269,12 @@ public class IngestionTaskService {
         boolean skipJob
     ) {
         assertNoRawTaskSecrets(dto);
+        if (hasModelTarget(dto.getDestinationConfig())) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "INGESTION_MODEL_TARGET_DEPRECATED：新建任务不再支持绑定模型表（modelTarget），请直接填写目标表名或改用 ODS 模板（odsTemplateRef）"
+            );
+        }
         log.info("Creating new ingestion task: {} (skipJob={})", dto.getName(), skipJob);
 
         if (!isFileSourceType(dto.getSourceType()) && dto.getSourceDataSourceId() == null) {
@@ -276,6 +282,10 @@ public class IngestionTaskService {
         }
 
         IngestionTask task = taskMapper.toEntity(dto);
+        if (!StringUtils.hasText(task.getOwnerDept())) {
+            com.yuzhi.dts.ingestion.security.SecurityUtils.getCurrentUserDepartment().ifPresent(task::setOwnerDept);
+        }
+        assertTargetsNotSystemOrInternal(task);
         if (isFileSourceType(task.getSourceType()) && task.getQualityPreCheckEnabled() == null) {
             task.setQualityPreCheckEnabled(true);
         }
@@ -459,13 +469,17 @@ public class IngestionTaskService {
                         : snapshot(existingTask);
                 IngestionTask candidate = snapshot(basePlan);
                 taskMapper.partialUpdate(candidate, dto);
-                if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(basePlan) &&
-                    !com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(candidate)) {
-                    if (modelBindingRemovalPolicy == null) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "MODEL_INGESTION_TARGET_BINDING_REQUIRED：已有模型绑定不能通过普通任务更新移除");
+                if (hasModelTarget(candidate.getDestinationConfig())) {
+                    JsonNode previousTarget = basePlan.getDestinationConfig() == null ? null : basePlan.getDestinationConfig().get("modelTarget");
+                    JsonNode proposedTarget = candidate.getDestinationConfig().get("modelTarget");
+                    if (previousTarget == null || !previousTarget.isObject() || !java.util.Objects.equals(previousTarget, proposedTarget)) {
+                        throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "INGESTION_MODEL_TARGET_DEPRECATED：编辑保存禁止新增或更改模型表绑定（modelTarget），请改为普通目标表配置或使用 odsTemplateRef"
+                        );
                     }
-                    modelBindingRemovalPolicy.requireRemovable(basePlan);
                 }
+                assertTargetsNotSystemOrInternal(candidate);
                 preserveAbsentManagedSecrets(basePlan, candidate, dto);
                 if (dto.getSyncConfig() != null) {
                     candidate.setSyncConfig(dto.getSyncConfig());
@@ -1270,9 +1284,11 @@ public class IngestionTaskService {
                         execution.getBackfillWindowStart(), execution.getBackfillWindowEnd())
                     : incrementalSyncService.buildReaderRuntimeOverrides(task, source, execution);
                 boolean managedFileCandidate = atomicModelRefresh.managedFileCandidate(task);
-                if (managedFileCandidate) {
+                boolean sharedDbCandidate = !managedFileCandidate && atomicModelRefresh.sharedDatabaseCandidate(task);
+                if (managedFileCandidate || sharedDbCandidate) {
                     targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
-                    if (atomicModelRefresh.managedFileBinding(execution) != null) {
+                    if (atomicModelRefresh.managedFileBinding(execution) != null
+                        || !atomicModelRefresh.sharedDatabaseBindings(execution).isEmpty()) {
                         Boolean bound = txTemplate.execute(status -> savePreparedFileTarget(execution));
                         if (!Boolean.TRUE.equals(bound)) {
                             completeCancelledPreparation(executionId, claimId);
@@ -1281,10 +1297,11 @@ public class IngestionTaskService {
                     }
                 }
                 task = prepareExecutionAddaxJob(task, source, readerOverrides, buildExecutionRuntimeContext(task, execution), execution);
-                execution.setDroppedTables(atomicModelRefresh.managedFileBinding(execution) == null
-                    ? resolveDroppedTables(task) : null);
+                boolean hasStagedTarget = atomicModelRefresh.managedFileBinding(execution) != null
+                    || !atomicModelRefresh.sharedDatabaseBindings(execution).isEmpty();
+                execution.setDroppedTables(!hasStagedTarget ? resolveDroppedTables(task) : null);
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
-                if (!managedFileCandidate && (!isFileSourceType(task.getSourceType()) || hasManagedFileLanding(task)
+                if (!managedFileCandidate && !sharedDbCandidate && (!isFileSourceType(task.getSourceType()) || hasManagedFileLanding(task)
                     || com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task))) {
                     targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
                 }
@@ -1381,6 +1398,32 @@ public class IngestionTaskService {
         return conf;
     }
 
+    private boolean hasModelTarget(JsonNode destinationConfig) {
+        return destinationConfig != null
+            && destinationConfig.hasNonNull("modelTarget")
+            && destinationConfig.get("modelTarget").isObject()
+            && !destinationConfig.get("modelTarget").isEmpty();
+    }
+
+    private void assertTargetsNotSystemOrInternal(IngestionTask task) {
+        if (task == null) {
+            return;
+        }
+        var resolver = new com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver();
+        for (var target : resolver.resolveTaskTargets(task)) {
+            if (com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver.isForbiddenSystemOrInternal(
+                target.effectiveSchema(), target.tableName()
+            )) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver.forbiddenSystemOrInternalReason(
+                        target.effectiveSchema(), target.tableName()
+                    )
+                );
+            }
+        }
+    }
+
     private boolean savePreparedFileTarget(IngestionExecution prepared) {
         var current = executionRepository.findByIdForUpdate(prepared.getId()).orElseThrow();
         if (!statusEquals(current.getStatus(), "preparing")
@@ -1388,6 +1431,9 @@ public class IngestionTaskService {
         JsonNode frozen = atomicModelRefresh.managedFileBinding(current);
         JsonNode proposed = atomicModelRefresh.managedFileBinding(prepared);
         if (frozen != null && !frozen.equals(proposed)) throw new IllegalStateException("FILE_TARGET_BINDING_ALREADY_FROZEN");
+        List<JsonNode> frozenDb = atomicModelRefresh.sharedDatabaseBindings(current);
+        List<JsonNode> proposedDb = atomicModelRefresh.sharedDatabaseBindings(prepared);
+        if (!frozenDb.isEmpty() && !frozenDb.equals(proposedDb)) throw new IllegalStateException("DB_SHARED_TARGET_BINDING_ALREADY_FROZEN");
         current.setTargetTables(prepared.getTargetTables().deepCopy());
         executionRepository.saveAndFlush(current);
         return true;
@@ -1924,6 +1970,11 @@ public class IngestionTaskService {
         JsonNode fileBinding = atomicModelRefresh.managedFileBinding(execution);
         if (fileBinding != null) context.put("fileWriteBinding", OBJECT_MAPPER.convertValue(fileBinding,
             new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>() {}));
+        List<JsonNode> dbBindings = atomicModelRefresh.sharedDatabaseBindings(execution);
+        if (!dbBindings.isEmpty()) {
+            context.put("dbWriteBinding", OBJECT_MAPPER.convertValue(dbBindings,
+                new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, Object>>>() {}));
+        }
         if (isBackfillExecution(execution)) {
             context.put("backfillColumn", execution.getBackfillColumn());
             context.put("backfillWindowStart", execution.getBackfillWindowStart().toString());

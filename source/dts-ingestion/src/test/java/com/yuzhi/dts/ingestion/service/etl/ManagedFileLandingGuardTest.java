@@ -1,11 +1,9 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -38,56 +36,46 @@ class ManagedFileLandingGuardTest {
     }
 
     @Test
-    void shouldRejectLandingTableAlreadyWrittenByAnotherTask() {
-        IngestionTask legacy = new IngestionTask();
-        legacy.setId(21L);
-        legacy.setName("ods_finance_research_fund");
-        legacy.setStatus("active");
-        legacy.setTableMapping(objectMapper.valueToTree(List.of(
-            Map.of("source", "ods_finance_research_fund", "target", "ods_finance_research_fund")
-        )));
-        legacy.setDestinationConfig(objectMapper.valueToTree(Map.of("targetDataSourceId", LAKE)));
-        when(taskRepository.findAll()).thenReturn(List.of(legacy));
+    void shouldAllowSharedLandingTableWithoutCrossTaskScanningOrForeignTableBlock() {
+        IngestionTask plan = filePlan("public.ods_finance_research_fund", "project_model");
 
-        assertThatThrownBy(() -> guard.validate(filePlan("public.ods_finance_research_fund", "project_model"), null))
+        assertThatCode(() -> guard.validate(plan, null)).doesNotThrowAnyException();
+
+        verifyNoInteractions(taskRepository, provisioner);
+    }
+
+    @Test
+    void shouldRejectAppendWithRecreateExisting() {
+        IngestionTask plan = filePlan("public.ods_orders", "order_no");
+        ObjectNode landing = (ObjectNode) plan.getSourceConfig().path("_fileLanding");
+        landing.put("loadMode", "append");
+        landing.put("landingMode", "recreate_existing");
+
+        assertThatThrownBy(() -> guard.validate(plan, null))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("已被入湖任务“ods_finance_research_fund”（ID 21）使用");
-
-        verifyNoInteractions(provisioner);
+            .hasMessageContaining("不能与“全量重建原表”同时使用");
     }
 
     @Test
-    void shouldIgnoreItselfDeletedTasksAndOtherTargetDataSources() {
-        when(taskRepository.findAll()).thenReturn(List.of(
-            writer(30L, "active", LAKE, "public.ods_orders"),
-            writer(31L, "deleted", LAKE, "public.ods_orders"),
-            writer(32L, "active", "b0000000-0000-0000-0000-000000000002", "ods_orders")
-        ));
-
-        guard.validate(filePlan("public.ods_orders", "order_no"), 30L);
-
-        verify(provisioner).findForeignCreateNewTarget(any());
-    }
-
-    @Test
-    void shouldRejectCreateNewOverAnExistingTable() {
-        when(taskRepository.findAll()).thenReturn(List.of());
-        when(provisioner.findForeignCreateNewTarget(any())).thenReturn("public.ods_orders");
-
-        assertThatThrownBy(() -> guard.validate(filePlan("public.ods_orders", "order_no"), null))
+    void shouldRejectSystemSchemaAndInternalStagingTables() {
+        assertThatThrownBy(() -> guard.validate(filePlan("pg_catalog.pg_class", "order_no"), null))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("目标表 public.ods_orders 已存在，且不是本任务建的");
+            .hasMessageContaining("INGESTION_TARGET_FORBIDDEN_SYSTEM");
+
+        assertThatThrownBy(() -> guard.validate(filePlan("public._dts_model_refresh_99", "order_no"), null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("INGESTION_TARGET_FORBIDDEN_SYSTEM");
+
+        assertThatThrownBy(() -> guard.validate(filePlan("public.dbt_tmp_orders", "order_no"), null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("INGESTION_TARGET_FORBIDDEN_SYSTEM");
     }
 
     @Test
-    void shouldLeaveLegacyAndModelBoundPlansToTheirOwnChecks() {
+    void shouldSkipPlansWithoutFileLandingMetadata() {
         IngestionTask legacy = filePlan("public.ods_orders", "dept_name\"");
         ((ObjectNode) legacy.getSourceConfig()).remove("_fileLanding");
-        guard.validate(legacy, null);
-
-        IngestionTask modelBound = filePlan("public.ods_orders", "order_no");
-        ((ObjectNode) modelBound.getDestinationConfig()).putObject("modelTarget").put("tableName", "ods_orders");
-        guard.validate(modelBound, null);
+        assertThatCode(() -> guard.validate(legacy, null)).doesNotThrowAnyException();
 
         verifyNoInteractions(taskRepository, provisioner);
     }
@@ -107,18 +95,6 @@ class ManagedFileLandingGuardTest {
         task.setSourceConfig(objectMapper.valueToTree(source));
         task.setDestinationConfig(objectMapper.valueToTree(Map.of("targetDataSourceId", LAKE)));
         task.setTableMapping(objectMapper.valueToTree(List.of(Map.of("source", "upload.xlsx", "target", targetTable))));
-        return task;
-    }
-
-    private IngestionTask writer(Long id, String status, String dataSourceId, String target) {
-        IngestionTask task = new IngestionTask();
-        task.setId(id);
-        task.setName("task-" + id);
-        task.setStatus(status);
-        task.setDestinationConfig(objectMapper.valueToTree(Map.of(
-            "targetDataSourceId", dataSourceId,
-            "connection", List.of(Map.of("table", List.of(target)))
-        )));
         return task;
     }
 }

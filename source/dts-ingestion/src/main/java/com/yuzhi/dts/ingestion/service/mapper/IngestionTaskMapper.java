@@ -39,6 +39,7 @@ public class IngestionTaskMapper {
         dto.setQualityPreCheckEnabled(entity.getQualityPreCheckEnabled());
         dto.setStagingTableName(entity.getStagingTableName());
         dto.setPreCheckStatus(entity.getPreCheckStatus());
+        dto.setOwnerDept(entity.getOwnerDept());
         dto.setStatus(entity.getStatus());
         dto.setLastExecutedAt(entity.getLastExecutedAt());
         dto.setLastExecutionStatus(entity.getLastExecutionStatus());
@@ -81,6 +82,7 @@ public class IngestionTaskMapper {
         entity.setQualityPreCheckEnabled(dto.getQualityPreCheckEnabled());
         entity.setStagingTableName(dto.getStagingTableName());
         entity.setPreCheckStatus(dto.getPreCheckStatus());
+        entity.setOwnerDept(dto.getOwnerDept());
         entity.setStatus(dto.getStatus());
         entity.setLastExecutedAt(dto.getLastExecutedAt());
         entity.setLastExecutionStatus(dto.getLastExecutionStatus());

@@ -3,6 +3,8 @@ package com.yuzhi.dts.ingestion.web.rest;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpException;
 import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
 import jakarta.validation.ConstraintViolationException;
+import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -11,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.BindException;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -24,16 +27,20 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class ApiExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
-    private static final Pattern FILE_TARGET_EXISTS_REASON = Pattern.compile(
-        "目标表 (?:[A-Za-z_][A-Za-z0-9_]*\\.)?[A-Za-z_][A-Za-z0-9_]* 已存在，且不是本任务建的；"
-            + "“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认"
+    private static final Pattern CODED_REASON = Pattern.compile("^([A-Z][A-Z0-9_]{2,80})(?:[：:]\\s*(.*))?$", Pattern.DOTALL);
+    private static final List<String> SAFE_PASS_THROUGH_PREFIXES = List.of(
+        "INGESTION_",
+        "MODEL_INGESTION_",
+        "MODEL_REFRESH_",
+        "FILE_",
+        "ODS_",
+        "RESOURCE_",
+        "TASK_CONCURRENCY_",
+        "SOURCE_CONCURRENCY_",
+        "PROJECT_CONCURRENCY_",
+        "EXECUTION_WINDOW_",
+        "SHARED_TARGET_"
     );
-    private static final Pattern FILE_TARGET_IN_USE_REASON = Pattern.compile(
-        "目标表 (?:[A-Za-z_][A-Za-z0-9_]*\\.)?[A-Za-z_][A-Za-z0-9_]* 已被入湖任务“[^\\r\\n]{1,200}”（ID \\d{1,19}）使用；"
-            + "一张落地表只能由一个任务写入，请换一个表名，或先删除原任务"
-    );
-    static final String FILE_TARGET_IN_USE_MESSAGE =
-        "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。";
 
     @ExceptionHandler(ApiHttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleApiHttp(ApiHttpException ex) {
@@ -55,18 +62,36 @@ public class ApiExceptionHandler {
             status,
             IngestionSensitiveConfigSupport.sanitizeText(ex.getMessage())
         );
-        if (status == HttpStatus.BAD_REQUEST.value() && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(ex.getReason())) {
+        String reason = ex.getReason();
+        if (status == HttpStatus.BAD_REQUEST.value() && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(reason)) {
             return stableError(status, "接入配置不能包含明文凭据，请使用托管连接或密钥引用", "INGESTION_RAW_CREDENTIALS_FORBIDDEN");
         }
-        if (status == HttpStatus.CONFLICT.value() && ex.getReason() != null
-            && FILE_TARGET_EXISTS_REASON.matcher(ex.getReason()).matches()) {
-            return stableError(status, "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。", "INGESTION_FILE_TARGET_EXISTS");
-        }
-        if (status == HttpStatus.CONFLICT.value() && ex.getReason() != null
-            && FILE_TARGET_IN_USE_REASON.matcher(ex.getReason()).matches()) {
-            return stableError(status, FILE_TARGET_IN_USE_MESSAGE, "INGESTION_FILE_TARGET_IN_USE");
+        if (StringUtils.hasText(reason)) {
+            Matcher matcher = CODED_REASON.matcher(reason.trim());
+            if (matcher.matches()) {
+                String code = matcher.group(1);
+                if (isSafePassThroughCode(code)) {
+                    String detail = matcher.group(2);
+                    String sanitized = StringUtils.hasText(detail)
+                        ? IngestionSensitiveConfigSupport.sanitizeText(detail.trim())
+                        : stableStatusMessage(status);
+                    return stableError(status, sanitized, code);
+                }
+            }
         }
         return stableError(status, stableStatusMessage(status), "HTTP_" + status);
+    }
+
+    private static boolean isSafePassThroughCode(String code) {
+        if (!StringUtils.hasText(code)) {
+            return false;
+        }
+        for (String prefix : SAFE_PASS_THROUGH_PREFIXES) {
+            if (code.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @ExceptionHandler({ MethodArgumentNotValidException.class, BindException.class })
@@ -136,7 +161,7 @@ public class ApiExceptionHandler {
         };
     }
 
-    private String summarizeErrors(java.util.List<ObjectError> errors) {
+    private String summarizeErrors(List<ObjectError> errors) {
         if (errors == null || errors.isEmpty()) {
             return "参数校验失败";
         }

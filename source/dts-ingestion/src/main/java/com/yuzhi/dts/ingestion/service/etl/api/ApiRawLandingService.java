@@ -261,9 +261,13 @@ public class ApiRawLandingService {
                         if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
                         modelTargets.validate(task, connection, effectiveSchema, target.table(), modelWriteColumns(includeTaskId));
                     } else {
-                        if (modelTargets != null)
-                            modelTargets.requireUnboundAllowed(task, connection, effectiveSchema, target.table());
-                        ensureLandingTable(connection, resource.targetTable());
+                        com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.UnboundTargetPolicy policy = modelTargets != null
+                            ? modelTargets.checkUnboundTarget(task, connection, effectiveSchema, target.table())
+                            : new com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.UnboundTargetPolicy(true, true, true);
+                        boolean tableAlreadyExists = physicalTableExists(connection, effectiveSchema, target.table());
+                        if (!tableAlreadyExists || policy.structureMutationAllowed()) {
+                            ensureLandingTable(connection, resource.targetTable());
+                        }
                     }
                     try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + target.qualifiedName()
                         + " (" + columns + ") SELECT " + columns + " FROM pg_temp." + quoteIdentifier(stage)
@@ -309,6 +313,20 @@ public class ApiRawLandingService {
                 // The commit is already confirmed; cleanup failure cannot turn it into a failed write.
                 org.slf4j.LoggerFactory.getLogger(ApiRawLandingService.class)
                     .warn("API batch committed but connection cleanup failed execution={}", execution.getId(), failure);
+            }
+        }
+    }
+
+    private boolean physicalTableExists(Connection connection, String schema, String table) throws Exception {
+        try (PreparedStatement stmt = connection.prepareStatement(
+            "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                + "WHERE n.nspname = ? AND c.relname = ? AND c.relkind IN ('r', 'p'))"
+        )) {
+            stmt.setQueryTimeout(queryTimeoutSeconds());
+            stmt.setString(1, schema);
+            stmt.setString(2, table);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
             }
         }
     }

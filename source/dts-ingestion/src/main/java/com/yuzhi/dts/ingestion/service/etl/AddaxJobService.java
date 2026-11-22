@@ -151,8 +151,10 @@ public class AddaxJobService {
         Map<String, Object> runtimeContext
     ) {
         Map<String, Object> resolvedJob = resolveJobConfig(readerType, readerConfig, writerType, writerConfig, jobConfig, runtimeContext);
+        boolean stagedFile = runtimeContext != null && runtimeContext.get(ManagedFileTargetBinding.KEY) instanceof Map<?, ?>;
+        boolean stagedSharedDb = runtimeContext != null && runtimeContext.get(SharedDatabaseTargetBinding.KEY) instanceof List<?> list && !list.isEmpty();
         if ("full_refresh".equalsIgnoreCase(syncMode) && !ModelTargetGuard.isBound(writerConfig)
-                && (runtimeContext == null || !(runtimeContext.get(ManagedFileTargetBinding.KEY) instanceof Map<?,?>))) {
+                && !stagedFile && !stagedSharedDb) {
             applyFullRefreshPreSql(resolvedJob, runtimeContext, appendedFileHash(readerConfig));
         }
         applyReaderRuntimeOverridesToJob(resolvedJob, runtimeReaderOverrides);
@@ -166,11 +168,15 @@ public class AddaxJobService {
                     runtimeContext);
             }
         }
-        if (!ModelTargetGuard.isBound(writerConfig) && "full_refresh".equalsIgnoreCase(syncMode)
-            && runtimeContext != null && runtimeContext.get(ManagedFileTargetBinding.KEY) instanceof Map<?,?> fileBinding) {
+        if (!ModelTargetGuard.isBound(writerConfig) && "full_refresh".equalsIgnoreCase(syncMode) && stagedFile) {
             @SuppressWarnings("unchecked")
-            Map<String,Object> binding = (Map<String,Object>) fileBinding;
+            Map<String, Object> binding = (Map<String, Object>) runtimeContext.get(ManagedFileTargetBinding.KEY);
             AtomicModelRefreshPlan.configureFile(resolvedJob, binding, runtimeContext);
+        }
+        if (!ModelTargetGuard.isBound(writerConfig) && "full_refresh".equalsIgnoreCase(syncMode) && stagedSharedDb) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> bindings = (List<Map<String, Object>>) runtimeContext.get(SharedDatabaseTargetBinding.KEY);
+            AtomicModelRefreshPlan.configureSharedDb(resolvedJob, bindings, runtimeContext);
         }
         ManagedExcelRowPlan.configure(resolvedJob, readerConfig);
         ManagedCsvRowPlan.configure(resolvedJob, readerConfig);

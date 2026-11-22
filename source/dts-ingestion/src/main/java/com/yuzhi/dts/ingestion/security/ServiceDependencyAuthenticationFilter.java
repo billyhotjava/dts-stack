@@ -83,7 +83,17 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                         null,
                         authorities
                     );
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    Object webDetails = new WebAuthenticationDetailsSource().buildDetails(request);
+                    String forwardedDept = normalizeIdentityHeader(request.getHeader(SecurityUtils.DEPT_HEADER));
+                    if (forwardedDept == null) {
+                        forwardedDept = normalizeIdentityHeader(request.getHeader(SecurityUtils.ACTIVE_DEPT_HEADER));
+                    }
+                    if (forwardedDept != null) {
+                        request.setAttribute(SecurityUtils.REQUEST_DEPT_ATTRIBUTE, forwardedDept);
+                        authentication.setDetails(new SecurityUtils.ForwardedUserContextDetails(webDetails, forwardedDept));
+                    } else {
+                        authentication.setDetails(webDetails);
+                    }
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                     log.debug(
                         "Authenticated internal service call service={} principal={}",

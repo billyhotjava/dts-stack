@@ -83,6 +83,235 @@ public class PlatformInfraClient {
             new HttpEntity<>(headers),Void.class);
     }
 
+    private volatile CachedDefaultLake cachedDefaultLake;
+
+    private record CachedDefaultLake(String dataSourceId, Instant fetchedAt) {}
+
+    public record TargetPolicyQuery(String database, String schema, String table) {}
+
+    public record DownstreamModelRef(String modelName, String layer) {}
+
+    public record TargetStructurePolicyItem(
+        String database,
+        String schema,
+        String table,
+        String category,
+        boolean ingestionAllowed,
+        boolean structureMutationAllowed,
+        List<DownstreamModelRef> downstreamModels
+    ) {
+        public boolean isModelDerived() {
+            return "MODEL_DERIVED".equalsIgnoreCase(category) || !ingestionAllowed;
+        }
+    }
+
+    public record TargetStructurePolicyResult(
+        boolean platformReachable,
+        Map<String, TargetStructurePolicyItem> items
+    ) {
+        public static TargetStructurePolicyResult unreachable() {
+            return new TargetStructurePolicyResult(false, Map.of());
+        }
+
+        public TargetStructurePolicyItem find(String schema, String table) {
+            if (items == null || items.isEmpty() || !StringUtils.hasText(table)) {
+                return null;
+            }
+            String effectiveSchema = StringUtils.hasText(schema) ? schema.trim().toLowerCase(java.util.Locale.ROOT) : "public";
+            String normalizedTable = table.trim().toLowerCase(java.util.Locale.ROOT);
+            TargetStructurePolicyItem exact = items.get(effectiveSchema + "." + normalizedTable);
+            if (exact != null) {
+                return exact;
+            }
+            return items.get(normalizedTable);
+        }
+    }
+
+    /**
+     * Read-only target structure policy lookup against dts-platform.
+     * Never throws on platform unavailability; callers receive platformReachable=false so ingestion is not blocked.
+     */
+    public TargetStructurePolicyResult inspectTargetStructurePolicy(
+        UUID dataSourceId,
+        List<TargetPolicyQuery> targets,
+        Long taskId
+    ) {
+        if (targets == null || targets.isEmpty()) {
+            return new TargetStructurePolicyResult(true, Map.of());
+        }
+        Map<String, TargetStructurePolicyItem> aggregated = new LinkedHashMap<>();
+        int batchSize = 500;
+        for (int start = 0; start < targets.size(); start += batchSize) {
+            List<TargetPolicyQuery> batch = targets.subList(start, Math.min(start + batchSize, targets.size()));
+            var payload = objectMapper.createObjectNode();
+            if (dataSourceId != null) {
+                payload.put("dataSourceId", dataSourceId.toString());
+            }
+            if (taskId != null) {
+                payload.put("taskId", taskId);
+            }
+            var array = payload.putArray("targets");
+            for (TargetPolicyQuery query : batch) {
+                var item = array.addObject();
+                item.put("database", StringUtils.hasText(query.database()) ? query.database().trim() : "default");
+                item.put("schema", StringUtils.hasText(query.schema()) ? query.schema().trim() : "public");
+                item.put("table", query.table().trim());
+            }
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            applyServiceHeaders(headers);
+            try {
+                ResponseEntity<JsonNode> response = restTemplate.exchange(
+                    buildUri("/internal/modeling/ingestion-targets/structure-policy"),
+                    HttpMethod.POST,
+                    new HttpEntity<>(payload, headers),
+                    JsonNode.class
+                );
+                JsonNode body = response.getBody();
+                if (!response.getStatusCode().is2xxSuccessful() || body == null) {
+                    return TargetStructurePolicyResult.unreachable();
+                }
+                JsonNode data = body.has("data") ? body.get("data") : body;
+                if (data == null || data.isNull()) {
+                    return TargetStructurePolicyResult.unreachable();
+                }
+                parsePolicyData(data, batch, aggregated);
+            } catch (Exception ex) {
+                LOG.warn("Platform target structure policy unavailable: {}", ex.getMessage());
+                return TargetStructurePolicyResult.unreachable();
+            }
+        }
+        return new TargetStructurePolicyResult(true, Map.copyOf(aggregated));
+    }
+
+    private void parsePolicyData(
+        JsonNode data,
+        List<TargetPolicyQuery> batch,
+        Map<String, TargetStructurePolicyItem> out
+    ) {
+        JsonNode itemsNode = data.isArray() ? data : data.path("items");
+        if (itemsNode != null && itemsNode.isArray() && !itemsNode.isEmpty()) {
+            for (JsonNode item : itemsNode) {
+                if (item == null || !item.isObject()) continue;
+                String schema = firstNonBlank(text(item.get("schema")), text(item.get("schemaName")));
+                if (!StringUtils.hasText(schema)) schema = "public";
+                String table = firstNonBlank(text(item.get("table")), text(item.get("tableName")));
+                if (!StringUtils.hasText(table)) continue;
+                String db = firstNonBlank(text(item.get("database")), text(item.get("databaseName")));
+                TargetStructurePolicyItem parsed = parseSinglePolicyItem(item, db, schema, table);
+                out.put(schema.toLowerCase(java.util.Locale.ROOT) + "." + table.toLowerCase(java.util.Locale.ROOT), parsed);
+            }
+            return;
+        }
+        // Single-item top-level response (or legacy structure-policy format)
+        for (TargetPolicyQuery query : batch) {
+            String schema = StringUtils.hasText(query.schema()) ? query.schema().trim() : "public";
+            String table = query.table().trim();
+            TargetStructurePolicyItem parsed = parseSinglePolicyItem(data, query.database(), schema, table);
+            out.put(schema.toLowerCase(java.util.Locale.ROOT) + "." + table.toLowerCase(java.util.Locale.ROOT), parsed);
+        }
+    }
+
+    private TargetStructurePolicyItem parseSinglePolicyItem(
+        JsonNode node,
+        String database,
+        String schema,
+        String table
+    ) {
+        String category = text(node.get("category"));
+        boolean hasCategory = StringUtils.hasText(category);
+        boolean ingestionAllowed;
+        if (node.has("ingestionAllowed") && node.get("ingestionAllowed").isBoolean()) {
+            ingestionAllowed = node.get("ingestionAllowed").asBoolean();
+        } else if (hasCategory) {
+            ingestionAllowed = !"MODEL_DERIVED".equalsIgnoreCase(category);
+        } else {
+            // Legacy platform without category field only flagged ODS ownership; do not reject as MODEL_DERIVED.
+            ingestionAllowed = true;
+        }
+        boolean structureMutationAllowed = node.has("structureMutationAllowed") && node.get("structureMutationAllowed").isBoolean()
+            ? node.get("structureMutationAllowed").asBoolean()
+            : ingestionAllowed;
+        if (!hasCategory) {
+            category = ingestionAllowed ? "INGESTION_ALLOWED" : "MODEL_DERIVED";
+        }
+        List<DownstreamModelRef> downstream = new ArrayList<>();
+        JsonNode modelsNode = node.path("downstreamModels");
+        if (modelsNode.isArray()) {
+            for (JsonNode m : modelsNode) {
+                if (m == null || !m.isObject()) continue;
+                String modelName = firstNonBlank(text(m.get("modelName")), text(m.get("name")));
+                if (!StringUtils.hasText(modelName)) continue;
+                downstream.add(new DownstreamModelRef(modelName, text(m.get("layer"))));
+            }
+        }
+        return new TargetStructurePolicyItem(
+            database,
+            schema,
+            table,
+            category,
+            ingestionAllowed,
+            structureMutationAllowed,
+            List.copyOf(downstream)
+        );
+    }
+
+    /** Fetch an ODS template definition from dts-platform by code or tableName (read-only). */
+    public JsonNode fetchOdsTemplate(String codeOrTableName) {
+        if (!StringUtils.hasText(codeOrTableName)) {
+            return null;
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        applyServiceHeaders(headers);
+        try {
+            ResponseEntity<JsonNode> response = restTemplate.exchange(
+                buildUri("/internal/modeling/ods-templates/" + codeOrTableName.trim()),
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                JsonNode.class
+            );
+            JsonNode body = response.getBody();
+            if (!response.getStatusCode().is2xxSuccessful() || body == null) {
+                return null;
+            }
+            return body.has("data") ? body.get("data") : body;
+        } catch (Exception ex) {
+            LOG.warn("Failed to fetch ODS template {}: {}", codeOrTableName, ex.getMessage());
+            return null;
+        }
+    }
+
+    /** Best-effort resolution of the platform's default target lake dataSourceId (cached 60s). */
+    public String resolveDefaultLakeDataSourceId() {
+        CachedDefaultLake cached = this.cachedDefaultLake;
+        Instant now = Instant.now();
+        if (cached != null && Duration.between(cached.fetchedAt(), now).toSeconds() < 60) {
+            return cached.dataSourceId();
+        }
+        String resolved = null;
+        if (settingsService != null) {
+            try {
+                var dbt = settingsService.getSettings(IngestionSettingsService.SERVICE_DBT);
+                resolved = firstNonBlank(
+                    dbt.getString("targetDataSourceId", null),
+                    dbt.getString("dataSourceId", null)
+                );
+                if (!StringUtils.hasText(resolved)) {
+                    var platformSettings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
+                    resolved = firstNonBlank(
+                        platformSettings.getString("defaultTargetDataSourceId", null),
+                        platformSettings.getString("defaultLakeDataSourceId", null)
+                    );
+                }
+            } catch (Exception ignored) {
+                // Fall back to null/default when settings repository is unavailable in tests.
+            }
+        }
+        this.cachedDefaultLake = new CachedDefaultLake(resolved, now);
+        return resolved;
+    }
+
     public void requireUnmanagedModelTargets(JsonNode targets) {
         if (!structurePolicy(targets).path("structureMutationAllowed").asBoolean(false)) throw managedTarget(targets);
     }

@@ -161,7 +161,19 @@ public class IngestionTaskQueryService {
                             criteriaBuilder.lower(criteriaBuilder.coalesce(root.<String>get("lastModifiedBy"), "")),
                             pattern
                         ),
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("sourceDataSourceId").as(String.class)), pattern)
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("sourceDataSourceId").as(String.class)), pattern),
+                        criteriaBuilder.like(
+                            criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("tableMapping").as(String.class), "")),
+                            pattern
+                        ),
+                        criteriaBuilder.like(
+                            criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("destinationConfig").as(String.class), "")),
+                            pattern
+                        ),
+                        criteriaBuilder.like(
+                            criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("sourceConfig").as(String.class), "")),
+                            pattern
+                        )
                     )
                 );
             }

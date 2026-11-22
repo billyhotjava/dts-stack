@@ -66,6 +66,8 @@ public class IngestionTaskDTO {
 
     private String preCheckStatus;
 
+    private String ownerDept;
+
     private String status;
 
     private Instant lastExecutedAt;
@@ -286,6 +288,14 @@ public class IngestionTaskDTO {
 
     public void setPreCheckStatus(String preCheckStatus) {
         this.preCheckStatus = preCheckStatus;
+    }
+
+    public String getOwnerDept() {
+        return ownerDept;
+    }
+
+    public void setOwnerDept(String ownerDept) {
+        this.ownerDept = ownerDept;
     }
 
     public String getStatus() {
