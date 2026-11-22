@@ -52,8 +52,12 @@ case "$mode" in
   *) usage; exit 1 ;;
 esac
 
-export DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-${SCRIPT_DIR}/services/dts-dbt}"
-export STACK_ROOT="${STACK_ROOT:-${SCRIPT_DIR}}"
+if [[ "$mode" == "app" && -f compose.yaml && -d .local/runtime/services ]]; then
+  compose_file="compose.yaml"
+else
+  export DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-${SCRIPT_DIR}/services/dts-dbt}"
+  export STACK_ROOT="${STACK_ROOT:-${SCRIPT_DIR}}"
+fi
 
 if docker compose version >/dev/null 2>&1; then
   compose_cmd=(docker compose)

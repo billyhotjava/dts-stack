@@ -5,6 +5,15 @@ cd "$SCRIPT_DIR"
 source "${SCRIPT_DIR}/bin/lib/dts-runtime-files.sh"
 source "${SCRIPT_DIR}/bin/lib/dts-keycloak-realm.sh"
 
+PROJECT_DIR="$SCRIPT_DIR"
+ENV_FILE="${PROJECT_DIR}/.env"
+LOCAL_COMPOSE_FILE=""
+if [[ -f "${PROJECT_DIR}/compose.yaml" && -d "${PROJECT_DIR}/.local/runtime/services" ]]; then
+  LOCAL_COMPOSE_FILE="${PROJECT_DIR}/compose.yaml"
+  SCRIPT_DIR="${PROJECT_DIR}/.local/runtime"
+  cd "$SCRIPT_DIR"
+fi
+
 MODE=""
 SECRET=""
 BASE_DOMAIN_ARG=""
@@ -60,14 +69,14 @@ prompt_base_domain(){
 #------------ helpers ------------
 pick_mode(){ echo "1) app"; read -rp "Choice: " c; case "$c" in 1|"") MODE=app;;*) exit 1;; esac; }
 read_secret(){ while true; do read -rsp "Password: " p1; echo; read -rsp "Confirm: " p2; echo; [[ "$p1" == "$p2" ]] || { echo "Mismatch"; continue; }; [[ ${#p1} -ge 10 && "$p1" =~ [A-Z] && "$p1" =~ [a-z] && "$p1" =~ [0-9] && "$p1" =~ [^A-Za-z0-9] ]] || { echo "Weak"; continue; }; SECRET="$p1"; break; done; }
-ensure_env(){ k="$1"; shift; v="$*"; if grep -qE "^${k}=" .env 2>/dev/null; then sed -i -E "s|^${k}=.*|${k}=${v}|g" .env; else echo "${k}=${v}" >> .env; fi; }
+ensure_env(){ k="$1"; shift; v="$*"; if grep -qE "^${k}=" "${ENV_FILE}" 2>/dev/null; then sed -i -E "s|^${k}=.*|${k}=${v}|g" "${ENV_FILE}"; else echo "${k}=${v}" >> "${ENV_FILE}"; fi; }
 load_img_versions(){
-  conf="imgversion.conf"
+  conf="${PROJECT_DIR}/imgversion.conf"
   [[ -f "$conf" ]] || return 0
   # Source into shell env (imgversion.conf overrides stale .env values and shell defaults).
   # This is critical: docker-compose prioritises shell env vars over .env file,
   # so we must update both the shell env AND the .env file.
-  set -a; . "./$conf"; set +a
+  set -a; . "$conf"; set +a
   # Also sync every key into .env so the file stays consistent.
   while IFS='=' read -r k v; do
     [[ -z "${k// }" || "${k#\#}" != "$k" ]] && continue
@@ -206,7 +215,7 @@ print_compose_info(){
 
 # Determine which optional services are enabled based on imgversion.conf
 determine_enabled_services(){
-  local conf="imgversion.conf"
+  local conf="${PROJECT_DIR}/imgversion.conf"
   ENABLE_MINIO="false"
   ENABLE_NESSIE="false"
   if [[ -f "$conf" ]]; then
@@ -231,7 +240,7 @@ set_default_log_root(){
 }
 
 detect_docker_api_version(){
-  if grep -qE "^DOCKER_API_VERSION=" .env 2>/dev/null; then
+  if grep -qE "^DOCKER_API_VERSION=" "${ENV_FILE}" 2>/dev/null; then
     return
   fi
   if ! command -v docker >/dev/null 2>&1; then
@@ -565,14 +574,14 @@ ensure_pg_triplets(){
     cid="$(docker ps --filter "name=dts-pg" -q 2>/dev/null | head -n 1 || true)"
   fi
 
-  if [[ -f .env ]]; then
+  if [[ -f "${ENV_FILE}" ]]; then
     while IFS='=' read -r k v; do
       case "${k}" in
         PG_DB_*|PG_USER_*|PG_PWD_*)
           exports+="export ${k}=$(quote_sh "${v}");"
           ;;
       esac
-    done < <(grep -E '^(PG_DB_|PG_USER_|PG_PWD_)' .env || true)
+    done < <(grep -E '^(PG_DB_|PG_USER_|PG_PWD_)' "${ENV_FILE}" || true)
   else
     while IFS='=' read -r k v; do
       case "${k}" in
@@ -614,11 +623,11 @@ ensure_pg_triplets(){
       u="${PG_USER_ANALYTICS:-}"
       db="${PG_DB_ANALYTICS:-}"
       pwd_len="${#PG_PWD_ANALYTICS}"
-      if [[ -f .env ]]; then
-        [[ -z "${u}" ]] && u="$(grep '^PG_USER_ANALYTICS=' .env | head -n 1 | cut -d= -f2- || true)"
-        [[ -z "${db}" ]] && db="$(grep '^PG_DB_ANALYTICS=' .env | head -n 1 | cut -d= -f2- || true)"
+      if [[ -f "${ENV_FILE}" ]]; then
+        [[ -z "${u}" ]] && u="$(grep '^PG_USER_ANALYTICS=' "${ENV_FILE}" | head -n 1 | cut -d= -f2- || true)"
+        [[ -z "${db}" ]] && db="$(grep '^PG_DB_ANALYTICS=' "${ENV_FILE}" | head -n 1 | cut -d= -f2- || true)"
         if [[ "${pwd_len}" == "0" ]]; then
-          pwd_len="$(grep '^PG_PWD_ANALYTICS=' .env | head -n 1 | cut -d= -f2- | wc -c | tr -d ' ' || true)"
+          pwd_len="$(grep '^PG_PWD_ANALYTICS=' "${ENV_FILE}" | head -n 1 | cut -d= -f2- | wc -c | tr -d ' ' || true)"
         fi
       fi
       echo "[init.sh] WARNING: Analytics DB connectivity check failed (user='${u}', db='${db}', pwd_len=${pwd_len})." >&2
@@ -775,8 +784,8 @@ urlencode_component(){
 
 generate_env_base(){
   local env_tmp=""
-  if [ -f .env ]; then
-    chmod 600 .env || { echo "[init.sh] ERROR: cannot secure existing .env permissions." >&2; return 1; }
+  if [ -f "${ENV_FILE}" ]; then
+    chmod 600 "${ENV_FILE}" || { echo "[init.sh] ERROR: cannot secure existing .env permissions." >&2; return 1; }
     # Source .env safely: export line-by-line to handle values with spaces
     # (plain `. ./.env` would treat "VAR=a b" as "set VAR=a then run b")
     while IFS= read -r _env_line || [[ -n "$_env_line" ]]; do
@@ -789,7 +798,7 @@ generate_env_base(){
         _env_val="${BASH_REMATCH[1]}"
       fi
       export "${_env_key}=${_env_val}"
-    done < .env
+    done < "${ENV_FILE}"
   fi
 
   : "${BASE_DOMAIN:=dts.local}"
@@ -1185,7 +1194,7 @@ generate_env_base(){
   DTS_ADMIN_JAVA_TOOL_OPTIONS_EXTRA_ENV=${DTS_ADMIN_JAVA_TOOL_OPTIONS_EXTRA_ENV//\"/\\\"}
   DTS_ADMIN_JAVA_TOOL_OPTIONS_EXTRA_ENV=${DTS_ADMIN_JAVA_TOOL_OPTIONS_EXTRA_ENV//$'\n'/ }
 
-  env_tmp="$(mktemp "${PWD}/.env.tmp.XXXXXX")" || return 1
+  env_tmp="$(mktemp "${ENV_FILE}.tmp.XXXXXX")" || return 1
   chmod 600 "${env_tmp}" || { rm -f -- "${env_tmp}"; return 1; }
   cat > "${env_tmp}" <<EOF
 # ====== Base & Traefik ======
@@ -1523,8 +1532,8 @@ EOF
   if [[ "${ENABLE_NESSIE:-false}" == "true" ]]; then
     echo "HOST_NESSIE=${HOST_NESSIE}" >> "${env_tmp}"
   fi
-  mv -f -- "${env_tmp}" .env
-  chmod 600 .env || { echo "[init.sh] ERROR: cannot secure generated .env permissions." >&2; return 1; }
+  mv -f -- "${env_tmp}" "${ENV_FILE}"
+  chmod 600 "${ENV_FILE}" || { echo "[init.sh] ERROR: cannot secure generated .env permissions." >&2; return 1; }
 }
 
 # ================= argument parsing (kept) =================
@@ -1559,11 +1568,22 @@ while (($#)); do
   esac; shift
 done
 
+if [[ -n "${LOCAL_COMPOSE_FILE}" ]]; then
+  if [[ "${LEGACY_STACK}" == "true" ]]; then
+    echo "[init.sh] ERROR: The local x86 Compose environment uses app mode." >&2
+    exit 1
+  fi
+  MODE="${MODE:-app}"
+  if [[ -z "${SECRET}" && -f "${ENV_FILE}" ]]; then
+    SECRET="$(sed -n 's/^PG_SUPER_PASSWORD=//p' "${ENV_FILE}")"
+  fi
+fi
+
 BASE_DOMAIN="${BASE_DOMAIN:-}"
 if [[ -n "$BASE_DOMAIN_ARG" ]]; then BASE_DOMAIN="$(normalize_base_domain "$BASE_DOMAIN_ARG")"; fi
 
-if [[ -z "$BASE_DOMAIN" && -f .env ]]; then
-  existing_base_domain="$(grep -E '^BASE_DOMAIN=' .env | head -n1 | cut -d= -f2- | tr -d '\r')"
+if [[ -z "$BASE_DOMAIN" && -f "${ENV_FILE}" ]]; then
+  existing_base_domain="$(grep -E '^BASE_DOMAIN=' "${ENV_FILE}" | head -n1 | cut -d= -f2- | tr -d '\r')"
   if [[ -n "${existing_base_domain}" ]]; then BASE_DOMAIN="$(normalize_base_domain "${existing_base_domain}")"; fi
 fi
 
@@ -1591,11 +1611,11 @@ if [[ -z "${SECRET}" ]]; then read_secret; else [[ ${#SECRET} -ge 10 && "$SECRET
 
 PG_MODE="${PG_MODE:-}"
 PG_HOST="${PG_HOST:-}"
-COMPOSE_FILE="docker-compose-app.yml"
+COMPOSE_FILE="${LOCAL_COMPOSE_FILE:-docker-compose-app.yml}"
 
 case "$MODE" in
   app)
-    COMPOSE_FILE="docker-compose-app.yml"
+    COMPOSE_FILE="${LOCAL_COMPOSE_FILE:-docker-compose-app.yml}"
     PG_MODE="${PG_MODE:-embedded}"
     PG_HOST="${PG_HOST:-dts-pg}"
     ;;
@@ -1642,7 +1662,7 @@ fi
 
 if [[ "${RESET_ENV}" == "true" ]]; then
   echo "[init.sh] Resetting .env (requested)."
-  rm -f .env
+  rm -f -- "${ENV_FILE}"
   generate_env_base
   load_img_versions
   if [[ "${LEGACY_STACK}" == "true" ]]; then
@@ -1765,10 +1785,10 @@ fi
 print_compose_info
 
 compose_run=("${compose_cli[@]}")
-if [[ -f .env ]]; then
+if [[ -f "${ENV_FILE}" ]]; then
   # Compose v2 supports --env-file; docker-compose v1 does not.
   if "${compose_cli[@]}" --help 2>/dev/null | grep -q -- '--env-file'; then
-    compose_run+=(--env-file .env)
+    compose_run+=(--env-file "${ENV_FILE}")
   fi
 fi
 if [[ -n "${COMPOSE_FILE}" ]]; then
@@ -1922,12 +1942,12 @@ host_vars=(HOST_SSO HOST_TRINO HOST_RANGER HOST_API HOST_ADMIN_UI HOST_PLATFORM_
 if [[ "${ENABLE_MINIO:-false}" == "true" ]]; then host_vars+=(HOST_MINIO); fi
 if [[ "${ENABLE_NESSIE:-false}" == "true" ]]; then host_vars+=(HOST_NESSIE); fi
 for host_var in "${host_vars[@]}"; do
-  host_value="$(grep "^${host_var}=" .env | cut -d= -f2-)"
+  host_value="$(grep "^${host_var}=" "${ENV_FILE}" | cut -d= -f2-)"
   if [[ -n "${host_value}" ]]; then echo "https://${host_value}"; fi
 done
-TRAEFIK_DASHBOARD_ENABLED="$(grep '^TRAEFIK_DASHBOARD=' .env | cut -d= -f2)"
+TRAEFIK_DASHBOARD_ENABLED="$(grep '^TRAEFIK_DASHBOARD=' "${ENV_FILE}" | cut -d= -f2)"
 if [[ "${TRAEFIK_DASHBOARD_ENABLED}" == "true" ]]; then
-  TRAEFIK_DASHBOARD_PORT_VALUE="$(grep '^TRAEFIK_DASHBOARD_PORT=' .env | cut -d= -f2)"
+  TRAEFIK_DASHBOARD_PORT_VALUE="$(grep '^TRAEFIK_DASHBOARD_PORT=' "${ENV_FILE}" | cut -d= -f2)"
   echo "http://localhost:${TRAEFIK_DASHBOARD_PORT_VALUE} (local Traefik dashboard via --api.insecure)"
 fi
 
