@@ -1,109 +1,133 @@
 # S14：三类接入目标表规则统一与去阻断重构
 
-归属：[F2 数据集成完善与稳定性治理](../../README.md)；唯一引用：`F2/S14`；状态：**DRAFT（设计已对齐定稿，待开发实施）**；优先级：P1；制定日期：2026-11-22。共 3 个 Task，原 F2 的 `S0`～`S13` 编号与状态保持不变。
+归属：[F2 数据集成完善与稳定性治理](../../README.md)；唯一引用：`F2/S14`；状态：**DRAFT（2026-11-22 二次评审后修订，待开发实施）**；优先级：P1；制定日期：2026-11-22。共 4 个 Task，原 F2 的 `S0`～`S13` 编号与状态保持不变。建模侧配套改造见 [F3/S16 ODS模板化与建模只读引用](../../../F3-数据建模完善与模块解耦/stories/S16-ODS模板化与建模只读引用/README.md)。
 
 ---
 
-## 1. 核心架构原则（2026-11-22 Review 确认定稿）
+## 1. 核心原则（2026-11-22 用户确认）
 
-1. **先入湖、ODS 不依赖建模绑定**：数据湖遵循“先入湖、后治理/建模”原则。ODS 层默认面向数据湖物理表直接入湖（`SOURCE_MANAGED`），支持直接新建表或写入任意已有湖表；关联数据建模表（`modelTarget`）仅作为可选能力保留，绝不作为入湖或多任务写同表的前置条件。
-2. **彻底废弃保存期硬阻断与跨模块阻塞耦合**：操作入湖的用户本身具备底座维护权限（`INFRA_MAINTAINERS`）。全面取消保存/生效期跨任务 `409` 硬封锁、草稿占坑锁表及对建模服务的阻塞式准入依赖；对已有物理表/多任务同表改为**非阻塞知情提示**（涉及整表 `TRUNCATE` 清空或 `DROP` 重建时，经用户页面显式确认即放行）。
-3. **严控运行期“同一时刻操作同一张物理表”**：真正的并发风险在运行时刻。当同一物理表 `(dataSourceId, schema, table)` 正有其他执行处于 `preparing / running` 时，手动触发明确提示当前正在操作该表的任务信息，定时调度支持自动进入等待队列接续执行。
-4. **冲突信息透明化 + 三类向导对齐**：仅保留密码/Token/连接串敏感脱敏底线，彻底取消抹除表名与任务名的“盲盒报错”，明文展示具体 `schema.table`、关联任务名称（`#ID`）与状态；同步打通文件选任意已有湖表、API 目标表名可见可改、数据库目标表映射预览及列表按表名搜索。
+1. **先入湖，ODS 表由接入维护**：数据库、API、离线文件三类接入落地的 ODS 表都由接入维护（`SOURCE_MANAGED`）。建表、补列、放宽类型都由接入在页面上完成，现场实施不到服务器手工执行 ODS 建表语句。
+2. **模型包里的 ODS 定义只作建表参考（ODS 模板）**：可以按模板建表，并按模板的字段名和中文名自动对齐 Excel 字段（见 T04）。表建好以后与模型构建无关，接入保存和运行都不再依赖建模服务的状态。
+3. **新任务不再绑定模型表（`modelTarget`）**：存量绑定在升级时一次转换为普通写入同一张表（[F3/S16/T03](../../../F3-数据建模完善与模块解耦/stories/S16-ODS模板化与建模只读引用/T03-存量ODS模型与绑定任务一次性迁移.md)），转换后删除绑定相关代码，不保留新旧两套。
+4. **保存时不硬拦**：目标表已存在、多个任务写同一张表，只做知情提示；会清掉其他任务数据或删表重建的操作，需要用户在页面上确认。
+5. **运行时管住"同一时刻写同一张表"**：同一物理表 `(目标数据源, schema, 表)` 上已有执行处于 `preparing / running` 时，手动触发明确提示对方任务和执行号，定时触发进入排队，前一个结束后接着跑。
+6. **提示写清楚**：显示具体 `schema.table`、任务名、`#任务号`、`#执行号` 和状态，只隐去密码、Token、连接串。看不到对方部门数据的用户，只显示"其他部门任务 #ID"。
+
+## 2. 本次决定与对原规则的调整
+
+| 原规则 | 2026-11-22 决定 |
+|---|---|
+| 2026-11-12：ODS 字段以平台模型为准，平台生成 `dts_columns`，接入不能改 ODS 结构 | ODS 字段以接入实际建出的表为准；模板只在建表和"按模板补齐"时作参考；仍然只放宽、不收窄 |
+| 2026-11-19：接入任务自动跟随模型构建（[S12/T02](../S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md)、F3/S4） | 对 ODS 不再适用。ODS 没有构建版本，接入不跟随；DWD/DWS/ADS 的调度自动跟随不变 |
+| 模型维护 ODS 结构（`modeling_ods_target` 归属、ODS 认领、ODS 有损改表备份） | 取消，由 F3/S16 清理 |
+| 一张表只能由一个任务写入 | 可以多个任务写同一张表，表结构只由接入维护 |
+| 模型包 | **不改**。导入时把 `dts_ods_landing=True` 的 `dts_schema_only` 定义识别为 ODS 模板（F3/S16/T01） |
+| 冲突提示中的其他部门任务（2026-11-22 用户确认） | 无权限看到对方部门数据时只显示"其他部门任务 #ID"，有权限时显示任务名 |
+| 多任务共用一张表的全量刷新（2026-11-22 用户确认） | 只删除本任务写入的数据（按 `_dts_task_id`），不整表清空（第 3 节） |
 
 ---
 
-## 2. 现状病灶与需拆除的硬阻断清单
+## 3. 现状问题与处置
 
-| 位置 | 现状硬阻断 / 漏洞行为 | 定稿处置方案 |
+| 位置 | 现状 | 处置 |
 |---|---|---|
-| [ManagedFileLandingGuard.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileLandingGuard.java) | 保存期全表扫描非 `deleted` 任务（含 `draft` 草稿、跨数据源空值），报 `一张落地表只能由一个任务写入`；`create_new` 遇到已有表直接 `409` 封死 | **拆除跨任务与物理表硬阻断**；仅保留单任务自身的字段标识符格式校验与 `append + recreate_existing` 自相矛盾参数校验 |
-| [TargetTableProvisioner.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java) | ① 文件 `create_new` 执行期遇到非本任务快照创建的已有表抛异常；② 未绑定任务遇到曾登记模型的表报 `MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING` | **打通已有湖表兼容写入**：物理表已存在且非 `recreate_existing` 时，统一走兼容列核验/补齐（`ensureColumns` + [ManagedFileTargetBinding.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileTargetBinding.java) 按 `_dts_task_id` 隔离原子提交），建模策略查询降级为非阻塞/仅校验物理列兼容 |
-| [ManagedModelWriterGuard.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java) & [ApiRawLandingService.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java) | 未绑定模型时跨服务强调 `requireUnmanagedModelTargets`，平台不可达或表曾登记模型即硬阻断入湖 | **解除跨模块阻塞耦合**：未绑定 `modelTarget` 的入湖任务直接基于目标库真实物理表结构做兼容写入，不因未绑模型或建模服务状态阻断入湖 |
-| [IngestionResourceAdmission.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionResourceAdmission.java) | 仅 `BACKFILL_RANGE` 标记了 `exclusive = true`；普通数据库全量刷新、文件落地、API 落库在同一秒并发操作同一物理表时**未互斥** | **补齐运行期同物理表并发控制**：所有指向同一 `(dataSourceId, schema, table)` 的活动执行（`preparing / running`）统一纳入物理表并发检测，手动触发透明提示、定时调度排队等待 |
-| [ApiExceptionHandler.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java) & [IngestionServiceClient.java](../../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java) | 抹除具体冲突表名、任务名与 ID，且诱导用户去选“追加写入已有模型表” | **移除盲盒抹除逻辑与旧诱导文案**：仅对敏感凭据脱敏，透明透传目标表名、关联任务名 `#ID` 与状态 |
+| [ManagedFileLandingGuard.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileLandingGuard.java) | 保存时扫描所有未删除任务（含草稿、目标数据源为空的任务），同名表报 `一张落地表只能由一个任务写入`；`create_new` 遇到已有表直接报错 | 删除跨任务检查和 `findForeignCreateNewTarget` 检查；只保留本任务的字段名格式和"追加 + 全量重建原表"互相矛盾的校验 |
+| [TargetTableProvisioner.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java) | ① `create_new` 遇到不是本任务建的表就报错；② 写模型 ODS 表时要求平台把本任务登记为老任务（`compatibleWriteObjectId` 依赖 `existingSourceTaskIds`），否则报 `MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING` | 已有表（模型产出表除外，见第 4 节）一律走 `ensureColumns` 兼容补列后写入；文件按 `_dts_task_id` 隔离替换（[ManagedFileTargetBinding.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileTargetBinding.java)、`ModelFileBatch`）；不再调用平台的 ODS 结构归属判断 |
+| [ModelTargetGuard.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuard.java)（由 [ManagedModelWriterGuard.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java)、[ApiRawLandingService.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java) 调用）及 `PlatformInfraClient.requireUnmanagedModelTargets / compatibleWriteObjectId` | 平台判定为模型 ODS 表就拦；平台不可达也拦（`MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE`） | 改为只问平台"这张表是不是模型产出表"。平台不可达时：已有表只写数据、不改结构，新表照常创建，不阻断入湖 |
+| `StagingTableService` 全量刷新 `TRUNCATE` 整表；`AtomicModelRefreshService` 绑定路径 `DELETE FROM` 整表 | 多个任务共用一张表时，每次全量刷新都会清掉其他任务的数据 | 共用表的全量刷新改为按 `_dts_task_id` 只删本任务数据再写入（数据库任务已写 `_dts_task_id`）；只有本任务写的表才整表清空；`AtomicModelRefreshService` 的绑定分支随绑定路径删除 |
+| [IngestionResourceAdmission.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionResourceAdmission.java) | `recreate_existing`、非文件的 `full_refresh`、`BACKFILL_RANGE` 已经互斥；追加、增量、文件按任务替换、API 落库之间不互斥。冲突提示 `SHARED_TARGET_CONFLICT` 不带对方任务；定时触发走 `requireScheduledSlot`，冲突时直接失败、不排队；排队最多等 `max-wait-seconds`（默认 30 秒） | 同一物理表上的执行一律互斥；提示带对方任务名、`#taskId`、`#executionId`；定时触发排队；同表等待单独设定上限（不受 30 秒限制，默认值按 F2 资源预算确定） |
+| [ApiExceptionHandler.java](../../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java)、[IngestionServiceClient.java](../../../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java)、`useAccessPlanWizard.ts` | 隐去冲突表名和任务名，并引导用户选择"追加写入已有模型表" | 删除隐去逻辑和旧文案；经 `IngestionSensitiveConfigSupport.sanitizeText` 去掉凭据后原样显示；按第 1 节第 6 条处理部门范围 |
 
 ---
 
-## 3. 统一目标表规则与全链路设计
+## 4. 目标表分类
 
-### 3.1 全生命周期决策流
+预检接口和执行前检查都按以下三类处理目标表：
+
+| 类别 | 怎么认定 | 接入能做什么 |
+|---|---|---|
+| 接入维护的表（含按模板建的 ODS 表） | 不属于下一类的 PostgreSQL 表 | 建表、补列、放宽类型、多任务合写；确认后可整表清空或删表重建 |
+| 模型产出的表 | 平台构建记录中的 DWD/DWS/ADS 表、stg 等视图（只读查询平台） | **禁止作为接入目标**，提示"该表由模型构建产生，接入写入会在下次构建时丢失" |
+| 外部未登记的表 | 平台和接入都没有记录 | 按接入维护的表处理 |
+
+迁移完成后已不存在"模型维护的 ODS 表"这一类（F3/S16/T03）。
+
+## 5. 处理流程
 
 ```mermaid
 flowchart TD
-    Config["1. 向导配置目标表 (Database / API / File)"] --> Inspect["轻量目标预检 API (/api/ingestion/targets/inspect)<br/>检查物理表是否存在、关联生效任务、是否有运行中执行"]
-    Inspect --> SafeCase{"目标表状态与写入模式?"}
-
-    SafeCase -- "目标物理表不存在" --> SaveDirect["直接保存并生效 (无阻断)"]
-    SafeCase -- "物理表已存在 / 有其他任务关联<br/>且为追加 / 增量 / 按 _dts_task_id 隔离写入" --> InfoNotice["展示非阻塞知情提示条<br/>(列出已存在表名及关联任务 #ID)<br/>直接允许保存并生效"]
-    SafeCase -- "物理表已存在 / 有其他任务关联<br/>且为整表清空 (full_refresh TRUNCATE) 或删表重建 (DROP)" --> ConfirmPrompt["前端展示覆盖/重建影响确认提示<br/>(用户勾选/点击确认继续即放行保存)"]
-
-    SaveDirect --> Runtime["2. 运行触发阶段 (手动执行 / 定时调度)"]
+    Config["1. 向导配置目标表（数据库 / API / 文件；可按模板建表）"] --> Inspect["目标预检 POST /api/ingestion/targets/inspect<br/>表是否存在、属于哪一类、哪些任务在写、有没有运行中的执行"]
+    Inspect --> Kind{"目标表类别"}
+    Kind -- "模型产出的表" --> Reject["不允许选用，说明原因"]
+    Kind -- "不存在" --> SaveDirect["直接保存"]
+    Kind -- "接入维护 / 外部表，追加、增量、按任务替换" --> InfoNotice["知情提示：列出表名和其他写入任务<br/>直接保存"]
+    Kind -- "接入维护 / 外部表，整表清空或删表重建" --> ConfirmPrompt["确认弹窗：列出会被清掉数据的其他任务<br/>和使用这张表的下游模型，确认后保存"]
+    SaveDirect --> Runtime["2. 运行（手动 / 定时）"]
     InfoNotice --> Runtime
     ConfirmPrompt --> Runtime
-
-    Runtime --> ConcurrentCheck{"同一时刻同一物理表<br/>(dataSourceId + schema + table)<br/>是否有其他 preparing / running 执行?"}
-    ConcurrentCheck -- "无并发执行" --> Execute["正常获取运行槽位并执行落库"]
-    ConcurrentCheck -- "存在并发执行 (手动触发)" --> ManualWarn["返回透明并发提示 (409 INGESTION_SHARED_TARGET_ACTIVE)<br/>“物理表 schema.table 正由任务‘XX’(#ID, 执行 #EID) 操作中，<br/>请等待完成后重试或选择排队执行”"]
-    ConcurrentCheck -- "存在并发执行 (定时调度 / 显式排队)" --> QueueWait["进入有界资源队列 (QUEUE)<br/>前序执行释放该物理表后自动接续运行"]
+    Runtime --> Busy{"同一物理表上有其他<br/>preparing / running 执行？"}
+    Busy -- "没有" --> Execute["正常执行落库"]
+    Busy -- "有，手动触发" --> ManualWarn["409 INGESTION_SHARED_TARGET_ACTIVE<br/>表 schema.table 正由任务“XX”（#ID，执行 #EID）写入，请稍后重试或选择排队"]
+    Busy -- "有，定时触发或选择排队" --> QueueWait["排队，前一个结束后接着执行"]
 ```
 
-### 3.2 三类接入在数据湖目标表上的写入语义对齐
+目标库暂时连不上时，预检返回 `inspectionSkipped: true`，不阻止保存；运行时仍按第 3、4 节检查。
 
-| 接入类型 | 新表入湖（物理表不存在） | 写入已有湖表（保留他方数据，支持多任务合写） | 覆盖/重建已有湖表（需页面显式知情确认） |
+## 6. 三类接入的写入方式
+
+| 接入类型 | 表不存在 | 写入已有表（保留其他任务数据） | 整表清空 / 删表重建（需确认） |
 |---|---|---|---|
-| **离线文件 (`file`)** | 自动按解析字段 + `_dts_*` 技术列建表并落库 | 直接搜索/填入已有湖表，自动兼容补齐缺失可空列，支持：<br/>• `replace`（通过 `ManagedFileTargetBinding` 仅按 `_dts_task_id` 原子替换本任务批次，不动其他任务数据）<br/>• `replace_scope`（按业务范围与期次替换）<br/>• `append`（追加新文件批次） | 显式选择 `recreate_existing`（全量重建原表）并确认：执行无 `CASCADE` 的 `DROP TABLE` 后重建（若下游有视图依赖由 PG 原生安全拒绝） |
-| **数据库 (`database`)** | 按源表结构 + `ODS 表前缀` 自动建表并落库 | 增量采集（`append_only` 追加 / `bounded_replay` 按主键回看更新）：自动 `ensureColumns` 兼容补齐列后安全写入，不清空已有数据 | 全量采集（`full_refresh`）：因执行 `TRUNCATE` 清空整表，预检发现目标表已存在或关联其他生效任务时弹出确认提示，用户确认后放行 |
-| **API (`api`)** | 按 `targetTable` 自动创建标准 JSONB 原始落地表 | 填入已有 API 原始表名：按 `(_dts_source_resource, _dts_record_hash) DO NOTHING` 天然支持多 API 任务幂等合写同一张原始表 | 若目标表已存在但非 API 原始表结构（缺少 `_dts_raw_record` 等核心列），预检即时给出字段不兼容提示引导换表名 |
+| **离线文件** | 按文件字段（或所选模板）加 `_dts_*` 技术列建表 | 选已有表或填表名，自动补齐缺少的可空列；`replace` 按 `_dts_task_id` 只替换本任务批次，`replace_scope` 按业务范围和期次替换，`append` 追加 | 选"全量重建原表"并确认：`DROP TABLE`（不加 `CASCADE`）后重建，确认框列出其他写入任务和下游模型 |
+| **数据库** | 按源表结构加 `ODS 表前缀` 建表 | 增量（`append_only` / `bounded_replay`）补列后写入；全量刷新在共用表上只删本任务数据 | 只有本任务写的表，全量刷新才整表清空；其他任务也在写时按左列处理，不整表清空 |
+| **API** | 按 `targetTable` 建标准 JSONB 原始表 | 填已有 API 原始表名，按 `(_dts_source_resource, _dts_record_hash)` 去重合写 | 已有表缺少 `_dts_raw_record` 等核心列时，预检提示字段不兼容，请换表名 |
 
-- **可选模型绑定（`modelTarget`）兼容保留**：若用户在特定场景下主动选择可选的“关联已有模型表”，既有 [ModelTargetGuard.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuard.java)（零 DDL、按模型版本自动跟随、物理列兼容校验）继续工作；未选模型绑定时，全流程纯数据湖独立运行，零跨模块阻塞。
+## 7. 按模板建表与批量对齐 Excel（T04）
 
----
-
-## 4. 前后端改造要点
-
-### 4.1 后端改造（`dts-ingestion` & `dts-platform`）
-1. **新增统一目标解析器 `IngestionTargetResolver` 与预检接口 `POST /api/ingestion/targets/inspect`**：
-   - 统一解析 Database、API、File 三类任务的 `(effectiveDataSourceId, effectiveSchema, tableName)` 集合；历史任务缺省 `targetDataSourceId` 时自动归一为平台默认数据湖 ID，PostgreSQL 未加引号标识符统一按小写 + 默认 `public` 归一化。
-   - 只读预检接口批量检查（最多 1000 张表）：目标库已存在物理表（含技术列特征）、指向同物理表的非 `deleted` 任务列表（明文返回 `{ taskId, taskName, status, sourceKind, syncMode }`）及当前活动执行 `{ taskId, taskName, executionId, status, startTime }`；目标库暂时不可达时返回 `inspectionSkipped: true` 而不阻塞草稿保存。
-2. **清理保存期与执行期硬阻断**：
-   - 精简 `ManagedFileLandingGuard`：移除跨任务扫描抛错与 `findForeignCreateNewTarget` 抛错；
-   - `TargetTableProvisioner` 在默认托管模式下遇到已存在物理表时走非破坏性 `ensureColumns` + `ManagedFileTargetBinding` 隔离写入；
-   - 未绑定 `modelTarget` 的任务不再跨服务强制调用 `requireUnmanagedModelTargets` 抛硬阻断。
-3. **补齐运行期同物理表并发控制（`IngestionResourceAdmission`）**：
-   - 所有指向同一 `(connection, schema.table)` 的活动执行（`preparing / running`）统一纳入并发检测；
-   - 手动触发返回 `INGESTION_SHARED_TARGET_ACTIVE`（HTTP 409）并明文提示占用任务名、`#taskId` 与 `#executionId`；定时调度（或 `QUEUE` 策略）自动进入等待队列，待前序释放后自动派发。
-4. **透明错误透传与列表按表名搜索**：
-   - `ApiExceptionHandler` 与 `IngestionServiceClient` 移除盲盒抹除逻辑，经 `IngestionSensitiveConfigSupport.sanitizeText` 过滤敏感凭据后透传明确提示；
-   - [IngestionTaskQueryService.java](../../../../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskQueryService.java) 的 `buildFilters` 扩展 `query` 覆盖 `tableMapping`、`destinationConfig` 与 `sourceConfig._fileLanding.targetTable`。
-
-### 4.2 前端向导改造（`dts-platform-webapp`）
-保持现有菜单层级与三步向导骨架（`来源连接 → 资源定义 → 落地策略`）不变：
-1. **离线文件接入（[FileAccessStep.tsx](../../../../../../source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx) & [LandingScheduleStep.tsx](../../../../../../source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx)）**：
-   - 去掉二元对立的 `新建目标表 | 写入已有模型表` 必选分叉：主界面直接面向数据湖配置目标数据源与目标表名（支持输入新表名，或下拉搜索已有任意 ODS 表并加载列模板对齐字段），模型绑定降级为可选关联项；
-   - 纯中文文件名无词典建议时生成带短哈希后缀（如 `file_a3f8`），不再全部退化为必撞车的固定 `ods_file`。
-2. **API 接入（[ApiAccessStep.tsx](../../../../../../source/dts-platform-webapp/src/pages/foundation/access/ApiAccessStep.tsx) & [accessPlanPayload.ts](../../../../../../source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts)）**：
-   - 显式开放 `目标表名` 输入框（默认自动联动预填 `ods_api_<system>_<resource>`，允许手动改名或填已有 API 原始表合写）。
-3. **数据库接入（[DatabaseAccessStep.tsx](../../../../../../source/dts-platform-webapp/src/pages/foundation/access/DatabaseAccessStep.tsx) & [AccessPlanReviewStep.tsx](../../../../../../source/dts-platform-webapp/src/pages/foundation/access/AccessPlanReviewStep.tsx)）**：
-   - 实时展示已选源表应用 `ODS 表前缀` 后的目标表名预览；
-   - 提交前调用预检：增量模式展示非阻塞知情提示并直接提交；全量刷新（`full_refresh`）命中已有表或关联任务时弹出确认框列出影响范围，用户确认即保存生效。
-4. **全局清理旧硬阻断文案**：清除前后端残余的 `一张落地表只能由一个任务写入`、`追加写入已有模型表` 等旧提示并同步更新单测与契约测试。
+1. **模板来源**：F3/S16/T01 提供的只读模板查询，包括模板编码、表名、字段、类型、中文名、技术列和模板版本。接入只读取模板，不调用建模的构建或状态接口。
+2. **批量配对**：一次选择多个模板和多份 Excel，按文件名、工作表名匹配模板，按表头与模板字段的中文名、字段名配对字段。没配上的字段和工作表标出来，由用户改或忽略；确认后一次生成多个接入任务。
+3. **建表**：表名默认用模板表名（与下游模型引用的表名一致，见 F3/S16/T02），字段类型取模板。Excel 比模板多出的列需要用户选择：忽略，或作为新增可空列。
+4. **任务记录**：任务上只记"参考的模板编码和版本"，作为说明使用，不是绑定。之后运行不再查询模板。
+5. **模板升级**：同一模板有新版本时，在接入详情中提示差异（新增列、放宽的类型），用户点"按模板补齐"后由接入补列或放宽类型；删列和收窄不自动执行。
+6. **表已存在**：按第 4 节处理，接入维护的表兼容写入，不重建。
 
 ---
 
-## 5. Task 与依赖
+## 8. 前后端改造要点
 
-| Task | 目标与工程产出 | 输入依赖 | 状态 |
+### 8.1 后端（`dts-ingestion`、`dts-platform`）
+1. 新增 `IngestionTargetResolver`：统一取出三类任务的 `(目标数据源ID, schema, 表)`；缺少 `targetDataSourceId` 的历史任务归到平台默认数据湖，PostgreSQL 不加引号的标识符统一转小写，默认 schema 为 `public`。
+2. 新增 `POST /api/ingestion/targets/inspect`（`dts-platform` 转发）：每次最多 1000 张表，返回表是否存在、类别、技术列、同表的未删除任务 `{ taskId, taskName, status, sourceKind, syncMode }`、运行中执行 `{ taskId, taskName, executionId, status, startTime }`；整表清空或重建时，同时返回使用这张表的下游模型（向平台只读查询，查询失败时注明"下游未核实"）。
+3. 按第 3、4 节删除保存和执行时的硬拦截，平台只提供"是否模型产出表"的只读判断。
+4. 共用表全量刷新按 `_dts_task_id` 删除（数据库、文件统一）。
+5. `IngestionResourceAdmission`：同表互斥、提示带任务和执行号、定时触发排队、同表等待单独上限。
+6. 错误提示按第 3 节显示；`IngestionTaskQueryService.buildFilters` 的 `query` 增加按 `tableMapping`、`destinationConfig`、`sourceConfig._fileLanding.targetTable` 搜索目标表名。
+7. 绑定路径删除（在 F3/S16/T03 迁移完成后）：`ModelTargetGuard`、`ManagedModelWriterGuard` 的绑定分支、`AtomicModelRefreshService` 的模型绑定分支、执行启动时拉取模型最新构建版本的逻辑、`MODEL_INGESTION_*` 绑定相关错误码。
+
+### 8.2 前端（`dts-platform-webapp`）
+保持现有菜单和三步向导（`来源连接 → 资源定义 → 落地策略`）不变：
+1. **离线文件**（[FileAccessStep.tsx](../../../../../../../source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx)、[LandingScheduleStep.tsx](../../../../../../../source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx)）：去掉 `新建目标表 | 写入已有模型表` 二选一，改为直接填表名或搜索已有 ODS 表（加载其字段对齐）；"写入已有模型表"入口（`ModelTargetBindingPicker`）改为"按模板建表"；纯中文文件名没有词典建议时，默认表名加短哈希后缀（如 `file_a3f8`），不再统一用 `ods_file`。
+2. **API**（[ApiAccessStep.tsx](../../../../../../../source/dts-platform-webapp/src/pages/foundation/access/ApiAccessStep.tsx)、[accessPlanPayload.ts](../../../../../../../source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts)）：显示可修改的 `目标表名`，未手动修改前按 `ods_api_<system>_<resource>` 自动填写。
+3. **数据库**（[DatabaseAccessStep.tsx](../../../../../../../source/dts-platform-webapp/src/pages/foundation/access/DatabaseAccessStep.tsx)、[AccessPlanReviewStep.tsx](../../../../../../../source/dts-platform-webapp/src/pages/foundation/access/AccessPlanReviewStep.tsx)）：实时显示加前缀后的目标表名；提交前调用预检，按第 5 节显示提示或确认框。
+4. **按模板批量建接入**（T04）：在接入工作台提供批量入口，按第 7 节完成配对、确认和生成。
+5. 删除 `一张落地表只能由一个任务写入`、`追加写入已有模型表` 等旧文案，同步更新单测和 `*.source-contract.test.ts`。
+
+---
+
+## 9. Task 与依赖
+
+| Task | 目标与产出 | 输入依赖 | 状态 |
 |---|---|---|---|
-| [T01 拆除目标表硬阻断并补齐非阻塞预检与表名检索](T01-拆除目标表硬阻断并补齐非阻塞预检与表名检索.md) | 移除保存/执行期跨任务与跨模块硬阻断，新增 `IngestionTargetResolver`、`/targets/inspect` 预检、透明错误透传及列表按表名搜索 | F2/S0/T02 | DRAFT |
-| [T02 补齐运行期同物理表并发互斥提示与调度排队](T02-补齐运行期同物理表并发互斥提示与调度排队.md) | 升级 `IngestionResourceAdmission` 覆盖三类接入同一时刻同物理表并发检测，手动触发透明提示占用任务/执行号、定时调度自动排队 | F2/S2/T03, F2/S14/T01 | DRAFT |
-| [T03 统一三类接入向导目标表配置与覆盖确认体验](T03-统一三类接入向导目标表配置与覆盖确认体验.md) | 离线文件直选任意已有湖表与模型可选化、API 目标表显式编辑、数据库映射预览与全量覆盖确认提示、默认表名防撞车及前端回归 | F2/S14/T01, F2/S14/T02 | DRAFT |
+| [T01 拆除目标表硬阻断并补齐非阻塞预检与表名检索](T01-拆除目标表硬阻断并补齐非阻塞预检与表名检索.md) | 删除保存和执行时的硬拦截，目标表三类判断，`IngestionTargetResolver`、`/targets/inspect`，共用表全量刷新只删本任务数据，提示原样显示，按表名搜索，迁移后删除绑定路径 | F2/S0/T02；删除绑定路径依赖 F3/S16/T03 | DRAFT |
+| [T02 补齐运行期同物理表并发互斥提示与调度排队](T02-补齐运行期同物理表并发互斥提示与调度排队.md) | 同表互斥、提示带任务和执行号、定时触发排队、同表等待上限 | F2/S2/T03、F2/S14/T01 | DRAFT |
+| [T03 统一三类接入向导目标表配置与覆盖确认体验](T03-统一三类接入向导目标表配置与覆盖确认体验.md) | 三类向导目标表填写、已有表选择、确认弹窗、旧文案清理 | F2/S14/T01、F2/S14/T02 | DRAFT |
+| [T04 按模板建表与批量对齐Excel字段](T04-按模板建表与批量对齐Excel字段.md) | 读取 ODS 模板，批量配对 Excel 并生成接入任务，按模板建表，模板升级时按模板补齐 | F3/S16/T01、F2/S14/T01、F2/S14/T03 | DRAFT |
 
 ---
 
-## 6. Story 完成标准
+## 10. Story 完成标准
 
-1. 数据库、API、离线文件三类接入均无需绑定数据建模即可新建 ODS 表或合写已有 ODS 湖表，保存与生效阶段不再因草稿、其他任务同表或建模未绑定返回硬阻断报错。
-2. 针对已有物理表的全量清空（`TRUNCATE`）或删表重建（`DROP TABLE`）提供清晰的影响表名与关联任务提示，用户显式确认后正常保存与运行。
-3. 同一时刻两个任务操作同一张物理表时，手动触发清晰返回正在运行的任务名、`#taskId` 与 `#executionId`（不含任何敏感凭据），定时调度可排队接续执行，目标表数据零串批、零锁死。
-4. 接入概览支持按目标表名搜索出全部关联任务；本机单元/组件/契约测试通过后，按 AGENTS 边界完成远程鲲鹏（ARM64）正式构建、经授权部署及真实页面验收。当前产品实现、正式构建、部署与页面验收均为 `NOT_RUN`。
+1. 三类接入都不需要绑定模型，就能新建 ODS 表或写入已有的接入维护表；保存和生效不再因为草稿、其他任务同表、模型未绑定或建模服务不可用而被拦。
+2. 模型产出的表不能被选为接入目标；整表清空或删表重建前，确认框列出受影响的其他任务和下游模型。共用表全量刷新后，其他任务的数据保持不变。
+3. 同一时刻两个任务写同一张表时，手动触发返回对方任务名、`#taskId`、`#executionId`（不含凭据）；定时触发排队后正常接着执行，数据不串批、不锁死。
+4. 用一个模型包的 ODS 模板和一批 Excel，可以在页面上一次生成接入任务并建表落库，不到服务器手工执行建表语句；下游模型能按表名读到这些表（与 F3/S16 联合验收）。
+5. 接入列表可以按目标表名搜到所有相关任务。本机单元、组件、契约测试通过后，按 AGENTS 边界完成鲲鹏（ARM64）正式构建、经授权部署和真实页面验收。当前产品实现、正式构建、部署和页面验收均为 `NOT_RUN`。
