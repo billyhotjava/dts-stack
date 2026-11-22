@@ -134,9 +134,7 @@ class DbtScopedProjectDeclarationConflictTest {
         );
         CandidateArtifactEntry dependent = entry(dependentId, stg);
         if (structureBuild) {
-            Files.createDirectories(workspace.resolve("macros"));
-            Files.writeString(workspace.resolve("macros/dts_structure_create.sql"),
-                "{% materialization dts_structure_table, adapter='postgres' %}{% endmaterialization %}\n");
+            ManagedDbtStructureMaterialization.installToWorkspace(workspace);
         }
 
         var project = service.prepareCandidate(List.of(selected, dependent),

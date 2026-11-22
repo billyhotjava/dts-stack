@@ -838,14 +838,17 @@ build_maven_module() {
   local out_jar="$3"
   local dbt_macro_mount=()
   if [[ "${module}" == "dts-platform" ]]; then
-    local dbt_macro_source="${REPO_ROOT}/services/dts-dbt/macros/dts_data_run.sql"
-    if [[ ! -f "${dbt_macro_source}" ]]; then
-      echo "[dts-build] ERROR: required platform dbt macro is missing: ${dbt_macro_source}" >&2
-      return 1
-    fi
-    # The Maven container mounts source/ at /workspace; the POM's canonical
-    # ../../services path therefore resolves under /services in this container.
-    dbt_macro_mount=(-v "${dbt_macro_source}:/services/dts-dbt/macros/dts_data_run.sql:ro")
+    local dbt_macro_name dbt_macro_source
+    for dbt_macro_name in dts_data_run.sql dts_structure_create.sql dts_schema_only.sql dts_empty_ref.sql; do
+      dbt_macro_source="${REPO_ROOT}/services/dts-dbt/macros/${dbt_macro_name}"
+      if [[ ! -f "${dbt_macro_source}" ]]; then
+        echo "[dts-build] ERROR: required platform dbt macro is missing: ${dbt_macro_source}" >&2
+        return 1
+      fi
+      # The Maven container mounts source/ at /workspace; the POM's canonical
+      # ../../services path therefore resolves under /services in this container.
+      dbt_macro_mount+=(-v "${dbt_macro_source}:/services/dts-dbt/macros/${dbt_macro_name}:ro")
+    done
   fi
   local repo_lock_id
   local maven_lock_file
@@ -1615,6 +1618,9 @@ pack_deployment() {
     services/dts-dbt/run-model-build.sh \
     services/dts-dbt/run-with-plan.py \
     services/dts-dbt/macros/dts_data_run.sql \
+    services/dts-dbt/macros/dts_structure_create.sql \
+    services/dts-dbt/macros/dts_schema_only.sql \
+    services/dts-dbt/macros/dts_empty_ref.sql \
     services/dts-airflow/extra/dts_runtime/dbt_task_factory.py \
     bin/lib/dts-runtime-files.sh \
     bin/lib/dts-keycloak-realm.sh \

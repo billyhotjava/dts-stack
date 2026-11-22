@@ -92,9 +92,7 @@ class DbtScopedExecutionSettingsTest {
 
     @Test
     void structureBuildStillAppliesItsCreateOnlyMaterializationLast() throws Exception {
-        Files.createDirectories(workspace.resolve("macros"));
-        Files.writeString(workspace.resolve("macros/dts_structure_create.sql"),
-            "{% materialization dts_structure_table, adapter='postgres' %}{% endmaterialization %}\n");
+        ManagedDbtStructureMaterialization.installToWorkspace(workspace);
         var project = service.prepareCandidate(
             List.of(entry(artifact(SQL, Map.of("unique_key", "id", "incremental_strategy", "delete+insert")))),
             CandidateOrigin.STRUCTURE_BUILD);

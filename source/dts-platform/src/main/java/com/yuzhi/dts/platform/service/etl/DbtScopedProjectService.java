@@ -139,10 +139,8 @@ public class DbtScopedProjectService {
         cleanupScopedRuns(scopedRoot);
         CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries, origin,
             dependencyBundleChecksum != null, deferManagedDependencies,plannedSqlPaths);
-        if (origin == CandidateOrigin.STRUCTURE_BUILD &&
-            !Files.isRegularFile(workspaceDir.resolve(STRUCTURE_MACRO), LinkOption.NOFOLLOW_LINKS)) {
-            throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
-                "建表运行环境未就绪，请联系管理员更新运行环境后重试");
+        if (origin == CandidateOrigin.STRUCTURE_BUILD) {
+            verifyStructureBuildRuntimeMacros(workspaceDir);
         }
         Path temporary = scopedRoot.resolve(".candidate-" + UUID.randomUUID());
         try {
@@ -150,6 +148,7 @@ public class DbtScopedProjectService {
             copyRootFiles(dependencyDir, temporary);
             if (!plannedSqlPaths.isEmpty()) writePlannedProjectConfiguration(temporary);
             copyDirectoryIfExists(dependencyDir.resolve("macros"), temporary.resolve("macros"));
+            if (origin == CandidateOrigin.STRUCTURE_BUILD) writeManagedStructureMacros(temporary);
             copyVendoredPackages(dependencyDir, temporary);
             copyDirectoryIfExists(dependencyDir.resolve("packages"), temporary.resolve("packages"));
             copyCandidateDependencies(dependencyDir, temporary, overlay);
@@ -371,6 +370,48 @@ public class DbtScopedProjectService {
         }
     }
 
+    private void verifyStructureBuildRuntimeMacros(Path workspaceDir) {
+        Path structureMacro = workspaceDir.resolve(STRUCTURE_MACRO);
+        if (!Files.isRegularFile(structureMacro, LinkOption.NOFOLLOW_LINKS)) {
+            throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
+                "建表运行环境未就绪，请联系管理员更新运行环境后重试");
+        }
+        for (CandidateArtifact expected : ManagedDbtStructureMaterialization.structureBuildArtifacts()) {
+            Path runtimeMacro = workspaceDir.resolve(expected.path());
+            if (!Files.exists(runtimeMacro, LinkOption.NOFOLLOW_LINKS)) {
+                continue;
+            }
+            if (!Files.isRegularFile(runtimeMacro, LinkOption.NOFOLLOW_LINKS)) {
+                throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_STALE",
+                    "建表运行环境宏文件无效，请同步更新 services/dts-dbt/macros 运行文件后重试");
+            }
+            try {
+                if (!expected.content().equals(Files.readString(runtimeMacro, StandardCharsets.UTF_8))) {
+                    throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_STALE",
+                        "建表运行环境宏版本与平台不一致，请同步更新 services/dts-dbt/macros 运行文件后重试");
+                }
+            } catch (IOException failure) {
+                throw new ScopedProjectException("MATERIALIZATION_WORKSPACE_READ_FAILED",
+                    "Unable to verify structure build runtime macro: " + expected.path(), failure);
+            }
+        }
+    }
+
+    private void writeManagedStructureMacros(Path project) throws IOException {
+        for (CandidateArtifact macro : ManagedDbtStructureMaterialization.structureBuildArtifacts()) {
+            Path target = project.resolve(macro.path()).normalize();
+            ensureInside(project, target);
+            Files.createDirectories(target.getParent());
+            Files.writeString(
+                target,
+                macro.content(),
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING
+            );
+        }
+    }
+
     private void writeStructureProof(Path project) throws IOException {
         Map<Object, Object> configuration = readProjectConfiguration(project);
         Object original = configuration.get("vars");
@@ -480,8 +521,8 @@ public class DbtScopedProjectService {
                     if (com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros.SCHEMA_PATH.equals(normalizedPath)) {
                         try {
                             Path runtimeMacro = workspaceDir.resolve(normalizedPath);
-                            if (!Files.isRegularFile(runtimeMacro) || !com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros
-                                .contains(normalizedPath, Files.readString(runtimeMacro, StandardCharsets.UTF_8))) {
+                            if (!Files.isRegularFile(runtimeMacro, LinkOption.NOFOLLOW_LINKS) ||
+                                !ManagedDbtStructureMaterialization.matchesSchemaOnly(Files.readString(runtimeMacro, StandardCharsets.UTF_8))) {
                                 throw macroConflict("The pinned platform schema-only macro is unavailable in the runtime workspace");
                             }
                         } catch (IOException failure) {
@@ -1059,11 +1100,20 @@ public class DbtScopedProjectService {
     private static final Pattern PLATFORM_INVOKED_MACRO = Pattern.compile(
         "generate_[a-z_]*_name|.*__.*|materialization_.*|test_.*|ensure_date_helpers|truncate_relation|"
             +"run_hooks|statement|noop_statement|run_query|make_temp_relation|get_create_table_as_sql|get_quoted_csv|"
-            +"load_relation|load_result|should_full_refresh|is_incremental|dts_data_run_abort"
+            +"load_relation|load_result|should_full_refresh|is_incremental|dts_data_run_abort|"
+            +"dts_structure_require_config|dts_structure_verify_existing|"
+            +"dts_create_declared_table|dts_validate_declared_columns|dts_schema_physical_type|"
+            +"dts_schema_existing_type_matches|dts_schema_existing_default_matches|dts_empty_relation"
     );
     private static final Pattern MACRO_DEFINITION = Pattern.compile("\\{%-?\\s*macro\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern MATERIALIZATION_DEFINITION = Pattern.compile("\\{%-?\\s*materialization\\b");
     private static final Pattern MANAGED_DATA_MATERIALIZATION = Pattern.compile("\\{%-?\\s*materialization\\s+dts_data_run\\b");
+    private static final Pattern MANAGED_STRUCTURE_CREATE_MATERIALIZATION = Pattern.compile(
+        "\\{%-?\\s*materialization\\s+dts_structure_(?:table|view|reuse|recreate)\\b"
+    );
+    private static final Pattern MANAGED_SCHEMA_ONLY_MATERIALIZATION = Pattern.compile(
+        "\\{%-?\\s*materialization\\s+dts_schema_only\\b"
+    );
 
     /**
      * Package macros may replace an ordinary workspace macro at the same path, so the macro the read-set guard expanded
@@ -1082,6 +1132,14 @@ public class DbtScopedProjectService {
                     if (!relative.equals(ManagedDbtDataMaterialization.artifact().path()) &&
                         (MANAGED_DATA_MATERIALIZATION.matcher(content).find() || macroNames(content).contains("dts_data_run_abort"))) {
                         throw macroConflict("Workspace business macro redefines the managed data materialization: " + relative);
+                    }
+                    if (!relative.equals(ManagedDbtStructureMaterialization.STRUCTURE_CREATE_PATH) &&
+                        MANAGED_STRUCTURE_CREATE_MATERIALIZATION.matcher(content).find()) {
+                        throw macroConflict("Workspace business macro redefines a managed structure materialization: " + relative);
+                    }
+                    if (!relative.equals(ManagedDbtStructureMaterialization.SCHEMA_ONLY_PATH) &&
+                        MANAGED_SCHEMA_ONLY_MATERIALIZATION.matcher(content).find()) {
+                        throw macroConflict("Workspace business macro redefines the managed schema-only materialization: " + relative);
                     }
                     workspaceContent.put(relative, content);
                     macroNames(content).forEach(name -> workspaceOwners.putIfAbsent(name, relative));
@@ -1104,6 +1162,10 @@ public class DbtScopedProjectService {
             }
             if (MANAGED_DATA_MATERIALIZATION.matcher(macro.content()).find()) {
                 throw macroConflict("Candidate business macro redefines the managed data materialization");
+            }
+            if (MANAGED_STRUCTURE_CREATE_MATERIALIZATION.matcher(macro.content()).find() ||
+                MANAGED_SCHEMA_ONLY_MATERIALIZATION.matcher(macro.content()).find()) {
+                throw macroConflict("Candidate business macro redefines a managed structure materialization");
             }
             for (String name : macroNames(macro.content())) {
                 if (PLATFORM_INVOKED_MACRO.matcher(name).matches()) {

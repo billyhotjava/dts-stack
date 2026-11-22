@@ -713,9 +713,7 @@ class DbtScopedProjectServiceTest {
     }
 
     private void structureMacroFixture() throws Exception {
-        Files.writeString(workspace.resolve("macros/dts_structure_create.sql"),
-            "{% materialization dts_structure_table, adapter='postgres' %}{% endmaterialization %}\n"
-                + "{% materialization dts_structure_view, adapter='postgres' %}{% endmaterialization %}\n");
+        ManagedDbtStructureMaterialization.installToWorkspace(workspace);
     }
 
     private static DbtScopedProjectService.CandidateArtifact structureArtifact(

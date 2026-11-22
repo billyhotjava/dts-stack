@@ -40,6 +40,9 @@ printf '%s\n' '# site-generated DAG must not ship' > \
 cp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" "${TEST_REPO}/services/dts-dbt/"
 cp "${REPO_ROOT}/services/dts-dbt/run-with-plan.py" "${TEST_REPO}/services/dts-dbt/"
 cp "${REPO_ROOT}/services/dts-dbt/macros/dts_data_run.sql" "${TEST_REPO}/services/dts-dbt/macros/"
+cp "${REPO_ROOT}/services/dts-dbt/macros/dts_structure_create.sql" "${TEST_REPO}/services/dts-dbt/macros/"
+cp "${REPO_ROOT}/services/dts-dbt/macros/dts_schema_only.sql" "${TEST_REPO}/services/dts-dbt/macros/"
+cp "${REPO_ROOT}/services/dts-dbt/macros/dts_empty_ref.sql" "${TEST_REPO}/services/dts-dbt/macros/"
 mkdir -p "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 cp "${REPO_ROOT}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py" \
   "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
@@ -330,7 +333,12 @@ test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/site_private.sql
 test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/profiles/site-custom.yml"
 cmp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" \
   "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/run-model-build.sh"
-for planned_runtime in run-with-plan.py macros/dts_data_run.sql; do
+for planned_runtime in \
+  run-with-plan.py \
+  macros/dts_data_run.sql \
+  macros/dts_structure_create.sql \
+  macros/dts_schema_only.sql \
+  macros/dts_empty_ref.sql; do
   cmp "${REPO_ROOT}/services/dts-dbt/${planned_runtime}" \
     "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/${planned_runtime}"
 done
