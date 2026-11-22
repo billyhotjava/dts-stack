@@ -11,6 +11,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnap
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.PhysicalSource;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.PhysicalSourceFact;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.Snapshot;
+import com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.FileInput;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationEvidencePort.ArtifactEvidence;
@@ -192,42 +193,54 @@ final class DbtCanonicalProjectReconstructor {
         Map<String, Map<String, ArtifactEvidence>> structured = new LinkedHashMap<>();
         // Import-time source pins (identity + binding id only) carry no #suffix; keep them as plain project files.
         LinkedHashMap<String, String> importedSources = new LinkedHashMap<>();
-        (artifacts == null ? List.<ArtifactEvidence>of() : artifacts)
+        List<ArtifactEvidence> orderedArtifacts = (artifacts == null ? List.<ArtifactEvidence>of() : artifacts)
             .stream()
             .filter(Objects::nonNull)
             .sorted(Comparator.comparing(ArtifactEvidence::artifactPath, Comparator.nullsFirst(String::compareTo)))
-            .forEach(artifact -> {
-                requireExactArtifact(
-                    artifact,
-                    modelSpecId,
-                    modelRevision,
-                    modelChecksum,
-                    implementationRevision,
-                    implementationChecksum
-                );
-                String type = Objects.toString(artifact.artifactType(), "").toUpperCase(Locale.ROOT);
-                if ("CONFIG".equals(type) && ".dts/dbt-project-bundle.json".equals(artifact.artifactPath())) return;
-                if ("SCHEMA".equals(type) && ImportedDbtSourceDefinitions.isImportedSource(artifact.artifactPath())) {
-                    String path = normalizedPath(artifact.artifactPath(), artifact.artifactContent());
-                    if (!path.endsWith(".yml") || importedSources.putIfAbsent(path, artifact.artifactContent()) != null) {
-                        throw unavailable();
-                    }
-                    return;
-                }
-                if ("SQL".equals(type)) {
-                    String path = normalizedPath(artifact.artifactPath(), artifact.artifactContent());
-                    if (!path.endsWith(".sql") || sql.putIfAbsent(path, artifact) != null) throw unavailable();
-                    return;
-                }
-                if (!STRUCTURED_TYPES.contains(type)) throw unavailable();
-                String suffix = "#" + type.toLowerCase(Locale.ROOT);
-                String path = Objects.toString(artifact.artifactPath(), "");
-                if (!path.endsWith(suffix)) throw unavailable();
-                String basePath = normalizedPath(path.substring(0, path.length() - suffix.length()), "");
-                if (structured.computeIfAbsent(basePath, ignored -> new LinkedHashMap<>()).putIfAbsent(type, artifact) != null) {
+            .toList();
+        // A runtime macro file can appear once per dbt macro node. Only omit a path when
+        // every SQL row at that path matches a reviewed runtime copy.
+        Map<String, Boolean> runtimeMacroByPath = new LinkedHashMap<>();
+        for (ArtifactEvidence artifact : orderedArtifacts) {
+            requireExactArtifact(
+                artifact,
+                modelSpecId,
+                modelRevision,
+                modelChecksum,
+                implementationRevision,
+                implementationChecksum
+            );
+            if ("SQL".equalsIgnoreCase(artifact.artifactType())) {
+                String path = DbtImplementationDraftContract.normalizePath(artifact.artifactPath());
+                runtimeMacroByPath.merge(path, RuntimeProvidedDbtMacros.contains(path, artifact.artifactContent()), Boolean::logicalAnd);
+            }
+        }
+        for (ArtifactEvidence artifact : orderedArtifacts) {
+            String type = Objects.toString(artifact.artifactType(), "").toUpperCase(Locale.ROOT);
+            if ("CONFIG".equals(type) && ".dts/dbt-project-bundle.json".equals(artifact.artifactPath())) continue;
+            if ("SCHEMA".equals(type) && ImportedDbtSourceDefinitions.isImportedSource(artifact.artifactPath())) {
+                String path = normalizedPath(artifact.artifactPath(), artifact.artifactContent());
+                if (!path.endsWith(".yml") || importedSources.putIfAbsent(path, artifact.artifactContent()) != null) {
                     throw unavailable();
                 }
-            });
+                continue;
+            }
+            if ("SQL".equals(type)) {
+                String path = normalizedPath(artifact.artifactPath(), artifact.artifactContent());
+                if (Boolean.TRUE.equals(runtimeMacroByPath.get(path))) continue;
+                if (!path.endsWith(".sql") || sql.putIfAbsent(path, artifact) != null) throw unavailable();
+                continue;
+            }
+            if (!STRUCTURED_TYPES.contains(type)) throw unavailable();
+            String suffix = "#" + type.toLowerCase(Locale.ROOT);
+            String path = Objects.toString(artifact.artifactPath(), "");
+            if (!path.endsWith(suffix)) throw unavailable();
+            String basePath = normalizedPath(path.substring(0, path.length() - suffix.length()), "");
+            if (Boolean.TRUE.equals(runtimeMacroByPath.get(basePath))) continue;
+            if (structured.computeIfAbsent(basePath, ignored -> new LinkedHashMap<>()).putIfAbsent(type, artifact) != null) {
+                throw unavailable();
+            }
+        }
         if (sql.isEmpty() || !structured.keySet().equals(sql.keySet())) throw unavailable();
 
         List<Map<String, Object>> schemaModels = new ArrayList<>();

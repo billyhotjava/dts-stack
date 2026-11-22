@@ -10,10 +10,14 @@ import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnap
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.PhysicalSourceFact;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.Snapshot;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
+import com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.AdvancedDbtDraftStaticValidator;
 import com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationEvidencePort.ArtifactEvidence;
 import com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationEvidencePort.ImplementationSnapshot;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -186,7 +190,7 @@ class DbtCanonicalProjectReconstructorTest {
     }
 
     @Test
-    void restoresPublishedOdsStructureWithIdentityAndRegisteredDefaults() {
+    void restoresPublishedOdsStructureWithIdentityAndRegisteredDefaults() throws IOException {
         ObjectMapper mapper = new ObjectMapper();
         String path = "models/ods/ods_quality_measure_v2.sql";
         String sql = "{{ config(materialized='dts_schema_only', alias='ods_quality_measure_v2', " +
@@ -202,20 +206,39 @@ class DbtCanonicalProjectReconstructorTest {
             ImplementationMode.DBT_MANAGED, PROJECT_KEY, "model." + PROJECT_KEY + ".ods_quality_measure_v2",
             "GENERATED", mapper.createArrayNode(), mapper.createArrayNode(), mapper.createObjectNode(), "table"
         );
+        Path relativeMacroPath = Path.of("services/dts-dbt/macros/dts_platform/dts_schema_only.sql");
+        Path repository = Path.of("").toAbsolutePath();
+        while (repository != null && !Files.isRegularFile(repository.resolve(relativeMacroPath))) {
+            repository = repository.getParent();
+        }
+        if (repository == null) throw new AssertionError("Reviewed runtime macro fixture unavailable");
+        String macroPath = RuntimeProvidedDbtMacros.SCHEMA_PATH;
+        String macroSql = Files.readString(repository.resolve(relativeMacroPath));
+        ArtifactEvidence macroSource = artifact("SQL", macroPath, macroSql);
+        ArtifactEvidence macroConfig = artifact("CONFIG", macroPath + "#config", "{}");
+        ArtifactEvidence macroSchema = artifact("SCHEMA", macroPath + "#schema", "{\"columns\":[],\"tests\":[]}");
         var canonical = new DbtCanonicalProjectReconstructor(mapper).reconstruct(
             implementation,
             List.of(
                 artifact("SQL", path, sql),
                 artifact("CONFIG", path + "#config", "{\"materialized\":\"dts_schema_only\",\"alias\":\"ods_quality_measure_v2\",\"enabled\":true}"),
                 artifact("SCHEMA", path + "#schema", schema),
-                artifact("DEPENDENCY", path + "#dependency", "[\"macro.pm_analytics_v3.materialization_dts_schema_only_postgres\"]")
+                artifact("DEPENDENCY", path + "#dependency", "[\"macro.pm_analytics_v3.materialization_dts_schema_only_postgres\"]"),
+                macroSource,
+                macroConfig,
+                macroSchema,
+                artifact("DEPENDENCY", macroPath + "#dependency", "[\"macro.pm_analytics_v3.dts_schema_physical_type\"]"),
+                macroSource,
+                macroConfig,
+                macroSchema,
+                artifact("DEPENDENCY", macroPath + "#dependency", "[]")
             ),
             MODEL_ID, 1, MODEL_CHECKSUM, 2, IMPLEMENTATION_CHECKSUM
         );
         var validated = new AdvancedDbtDraftStaticValidator().validate(canonical.files());
         var target = validated.nodes().stream().filter(node -> path.equals(node.resourcePath())).findFirst().orElseThrow();
 
-        assertThat(canonical.files()).containsEntry(path, sql);
+        assertThat(canonical.files()).containsOnlyKeys("dbt_project.yml", "models/schema.yml", path).containsEntry(path, sql);
         assertThat(target.dependencies()).containsExactlyElementsOf(canonical.expectedDependencies().get(path));
     }
 
