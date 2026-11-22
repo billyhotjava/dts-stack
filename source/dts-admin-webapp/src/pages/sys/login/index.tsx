@@ -19,7 +19,7 @@ function LoginPage() {
 	const bilingual = useBilingualText();
 
 	if (token.accessToken) {
-		return <Navigate to={GLOBAL_CONFIG.defaultRoute} replace />;
+		return <Navigate to="/admin" replace />;
 	}
 
 	const reason = searchParams.get("reason");

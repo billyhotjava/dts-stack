@@ -309,7 +309,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
 			setUserToken({ accessToken, refreshToken });
 			setUserInfo(user);
 			await hydratePortalMenusAfterLogin();
-			navigate(GLOBAL_CONFIG.defaultRoute, { replace: true });
+			navigate(resolveHomePathForRoles(rolesLower), { replace: true });
 			toast.success("登录成功", { closeButton: true });
 			await client.logout();
 			setPkiDialogOpen(false);
