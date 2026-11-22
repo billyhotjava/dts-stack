@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.etl.DbtConfigService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
+import com.yuzhi.dts.platform.service.etl.PlatformDbtMacrosFixture;
 import com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateColumn;
 import com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateView;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
@@ -35,6 +36,7 @@ class OdsPhysicalReferenceAndPrecheckTest {
     void scopedProjectRendersReadOnlyEphemeralOdsBridgeUsingRuntimeSchemaWithoutChangingStgSql(@TempDir Path workspace) throws Exception {
         Files.writeString(workspace.resolve("dbt_project.yml"), "name: dts\nversion: '1.0.0'\nmodel-paths: ['models']\n");
         Files.createDirectories(workspace.resolve("models"));
+        PlatformDbtMacrosFixture.install(workspace);
 
         DbtConfigService dbtConfig = mock(DbtConfigService.class);
         DbtConfigService.DbtWorkspaceConfig runtimeConfig = mock(DbtConfigService.DbtWorkspaceConfig.class);
