@@ -64,7 +64,7 @@ public class ModelStructureBuildService {
 
     public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
         List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets,
-        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds, List<ReuseSelection> recreateTargets) {
+        List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds, List<RecreateSelection> recreateTargets) {
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
                 List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections, List<ReuseSelection> reuseTargets,
                 List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds) {
@@ -123,6 +123,7 @@ public class ModelStructureBuildService {
     }
 
     public record ReuseSelection(UUID modelSpecId, String baseline) {}
+    public record RecreateSelection(UUID modelSpecId, String baseline, boolean confirmEmptyRebuild) {}
     public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason,
         ReviewedDownstreamTable reuseTarget, ReviewedDownstreamTable recreateTarget) {
         public TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason,
@@ -362,12 +363,18 @@ public class ModelStructureBuildService {
                 throw invalid("旧表复用选择无效或重复");
         }
         var confirmedRecreate = new LinkedHashMap<UUID, String>();
-        for (var choice : command.recreateTargets() == null ? List.<ReuseSelection>of() : command.recreateTargets()) {
+        for (var choice : command.recreateTargets() == null ? List.<RecreateSelection>of() : command.recreateTargets()) {
             if (choice != null && skipped.containsKey(choice.modelSpecId())) continue;
-            if (choice == null || choice.baseline() == null || confirmedRecreate.putIfAbsent(choice.modelSpecId(), choice.baseline()) != null)
+            if (choice == null || choice.modelSpecId() == null || choice.baseline() == null
+                || confirmedRecreate.putIfAbsent(choice.modelSpecId(), choice.baseline()) != null)
                 throw invalid("旧表重建选择无效或重复");
             if (confirmed.containsKey(choice.modelSpecId()))
                 throw invalid("同一目标表不能同时选择复用和重建");
+            if (!choice.confirmEmptyRebuild()) {
+                throw new ModelReleaseCandidateException("MODEL_TABLE_RECREATE_CONFIRMATION_REQUIRED",
+                    "请刷新构建页面并逐表确认按新模型重建，重建将清空旧数据", Kind.CONFLICT,
+                    Map.of("modelSpecId", choice.modelSpecId()));
+            }
         }
         targets.replaceAll(target -> {
             String baseline = confirmed.remove(target.modelSpecId());
@@ -530,7 +537,7 @@ public class ModelStructureBuildService {
                 var recreate = canRecreateExisting && blockedReason == null
                         ? new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(), observation.schema(), table,
                                 observation.structure().objectId(), observation.columnSignature(), observation.fingerprint() + "."
-                                + model.model().checksum() + "." + model.implementation().implementationChecksum(),
+                                + model.model().checksum() + "." + model.implementation().implementationChecksum() + ".recreate",
                                 ReviewedDownstreamTable.MODE_RECREATE, views)
                         : null;
                 if (!matches) {

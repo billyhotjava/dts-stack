@@ -29,6 +29,8 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Com
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CreateCandidateCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.RecreateSelection;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ReuseSelection;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.TargetAction;
 import java.time.Instant;
@@ -464,6 +466,67 @@ class ModelStructureBuildServiceTest {
 
         assertThat(result.targets().getFirst().action()).isEqualTo(TargetAction.VERIFY_EXISTING);
         verify(store).confirm(TENANT, draftId, DWD, review);
+    }
+
+    @Test
+    void recreatesOnlyIndividuallyConfirmedTablesWithRecreationBaselines() {
+        var reused = model(DWD, "detail_a", "detail_a", List.of("id"));
+        var firstRebuilt = model(DWS, "detail_b", "detail_b", List.of("id", "new_column"));
+        var secondRebuilt = model(DIM, "detail_c", "detail_c", List.of("id", "new_column"));
+        when(reused.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+        when(firstRebuilt.model().layer()).thenReturn(ModelSpecContract.Layer.DWS);
+        when(secondRebuilt.model().layer()).thenReturn(ModelSpecContract.Layer.ADS);
+        resolve(reused, firstRebuilt, secondRebuilt);
+        recorded(Map.of());
+        var observed = new java.util.LinkedHashMap<String, OdsTargetSchemaInspector.Observation>();
+        for (String name : List.of("detail_a", "detail_b", "detail_c")) {
+            var existing = table(name, true, "id");
+            observed.put(name, new OdsTargetSchemaInspector.Observation("db", "public", name, "fingerprint-" + name,
+                Instant.EPOCH, existing.structure(), DATA_SOURCE, "ingestion-fingerprint", 1L, 8192L, "column-signature"));
+        }
+        when(schemas.inspect(anyList())).thenReturn(observed);
+        var store = mock(ReviewedDownstreamTableRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "downstreamTables", store);
+
+        var targets = service.inspectTargets(TENANT, "dev", List.of(reused, firstRebuilt, secondRebuilt), Map.of(), List.of());
+        var reuseReview = targets.get(0).reuseTarget();
+        var alternateRecreateReview = targets.get(0).recreateTarget();
+        var firstRecreateReview = targets.get(1).recreateTarget();
+        var secondRecreateReview = targets.get(2).recreateTarget();
+        assertThat(alternateRecreateReview.baseline()).isNotEqualTo(reuseReview.baseline());
+
+        var unconfirmed = new RecreateSelection(DWD, alternateRecreateReview.baseline(), false);
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "unconfirmed-recreate", new StructureBuildCommand(
+            "dev", List.of(DWD), null, null, null, List.of(), List.of(), pins(DWD), List.of(), List.of(unconfirmed))))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_TABLE_RECREATE_CONFIRMATION_REQUIRED");
+                assertThat(failure.kind()).isEqualTo(ModelReleaseCandidateException.Kind.CONFLICT);
+            });
+        var swappedBaseline = new RecreateSelection(DWD, reuseReview.baseline(), true);
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "wrong-recreate-review", new StructureBuildCommand(
+            "dev", List.of(DWD), null, null, null, List.of(), List.of(), pins(DWD), List.of(), List.of(swappedBaseline))))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_TABLE_REUSE_STALE"));
+        verifyNoInteractions(commands, starts, store);
+        verify(repository, never()).lockPlanForCandidate(TENANT, PLAN);
+
+        var draft = candidate(DeliveryStatus.DRAFT);
+        var draftId = draft.id();
+        var created = new CommandResult(draft, false, List.of(), List.of());
+        var queued = started(candidate(DeliveryStatus.BUILDING));
+        when(commands.createStructureBuild(eq(TENANT), eq(ACTOR), any())).thenReturn(created);
+        when(starts.startWithBuild(eq(TENANT), eq(ACTOR), eq(draftId), eq(1), anyString(), anyString())).thenReturn(queued);
+
+        var result = service.start(TENANT, ACTOR, PLAN, "explicit-recreate", new StructureBuildCommand(
+            "dev", List.of(DWD, DWS, DIM), null, null, null, List.of(), List.of(new ReuseSelection(DWD, reuseReview.baseline())),
+            pins(DWD, DWS, DIM), List.of(), List.of(new RecreateSelection(DWS, firstRecreateReview.baseline(), true),
+                new RecreateSelection(DIM, secondRecreateReview.baseline(), true))));
+
+        assertThat(result.targets()).extracting(ModelStructureBuildService.TargetView::action)
+            .containsExactly(TargetAction.VERIFY_EXISTING, TargetAction.RECREATE, TargetAction.RECREATE);
+        verify(store).confirm(TENANT, draftId, DWD, reuseReview);
+        verify(store).confirm(TENANT, draftId, DWS, firstRecreateReview);
+        verify(store).confirm(TENANT, draftId, DIM, secondRecreateReview);
     }
 
     @Test

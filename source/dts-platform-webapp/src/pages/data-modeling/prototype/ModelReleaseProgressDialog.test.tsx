@@ -410,7 +410,66 @@ it("submits recreateTargets when user confirms rebuilding a schema-changed deriv
 	expect(confirmation.checked).toBe(false);
 	await act(async () => confirmation.click());
 	await clickBuild();
-	expect(api.build.mock.calls[0][2].recreateTargets).toEqual([{ modelSpecId: model.id, baseline: "recreate-91" }]);
+	expect(api.build.mock.calls[0][2].recreateTargets).toEqual([
+		{ modelSpecId: model.id, baseline: "recreate-91", confirmEmptyRebuild: true },
+	]);
+});
+
+it("confirms reuse in bulk and submits only explicitly selected rebuilds", async () => {
+	const rebuildOnly = { ...model, id: "rebuild-only", name: "待重建模型" };
+	const either = { ...model, id: "either", name: "可复用或重建模型" };
+	const target = { databaseName: "warehouse", schemaName: "public", objectId: 91 };
+	api.check.mockResolvedValueOnce({
+		models: [
+			{ ...checkedModel, reuseTarget: { ...target, tableName: "reuse_only", baseline: "reuse-1" } },
+			{
+				...checkedModel,
+				modelSpecId: rebuildOnly.id,
+				modelName: rebuildOnly.name,
+				recreateTarget: { ...target, tableName: "rebuild_only", baseline: "rebuild-2" },
+			},
+			{
+				...checkedModel,
+				modelSpecId: either.id,
+				modelName: either.name,
+				reuseTarget: { ...target, tableName: "either", baseline: "reuse-3" },
+				recreateTarget: { ...target, tableName: "either", baseline: "rebuild-3" },
+			},
+		],
+		general: [],
+		counts: {},
+		canBuild: false,
+		plan: { odsPreparation: [] },
+	});
+	await act(async () =>
+		root.render(<ModelPublishDialog models={[model, rebuildOnly, either]} canMaintain onClose={() => {}} />),
+	);
+	await clickBuild();
+
+	const group = host.querySelector(".dmx-build-reuse-group")!;
+	const bulk = [...group.querySelectorAll("button")].find((button) => button.textContent === "一键确认复用")!;
+	const inputs = [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+	const checked = () => inputs.map((input) => input.checked);
+	expect(group.textContent).not.toContain("一键全部按新模型重建");
+	expect(checked()).toEqual([false, false, false, false]);
+	await act(async () => bulk.click());
+	expect(checked()).toEqual([true, false, true, false]);
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+
+	await act(async () => inputs[3].click());
+	await act(async () => bulk.click());
+	expect(checked()).toEqual([true, false, false, true]);
+	const skip = [...host.querySelectorAll("fieldset label")]
+		.find((label) => label.textContent?.includes(rebuildOnly.name))!
+		.querySelector("input")!;
+	await act(async () => skip.click());
+	await clickBuild();
+	expect(api.build.mock.calls[0][2]).toMatchObject({
+		reuseTargets: [{ modelSpecId: model.id, baseline: "reuse-1" }],
+		recreateTargets: [{ modelSpecId: either.id, baseline: "rebuild-3", confirmEmptyRebuild: true }],
+		skippedModelIds: [rebuildOnly.id],
+	});
 });
 
 it("passes WITH_MISSING_UPSTREAMS strategy to check and build when checked", async () => {

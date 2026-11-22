@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ExpectedVersion;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.RecreateSelection;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ReuseSelection;
 import com.yuzhi.dts.platform.service.modeling.OdsPreparationService.Selection;
 import java.util.regex.Matcher;
@@ -250,7 +251,7 @@ public class ModelReleaseCandidateResource {
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy,
         List<Selection> odsSelections, List<ReuseSelection> reuseTargets,
         List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds,
-        List<ReuseSelection> recreateTargets
+        List<RecreateSelection> recreateTargets
     ) {}
 
     @GetMapping("/build-waits")
@@ -345,7 +346,7 @@ public class ModelReleaseCandidateResource {
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy,
         List<Selection> odsSelections, List<ReuseSelection> reuseTargets,
         List<ExpectedVersion> expectedVersions, List<UUID> skippedModelIds,
-        List<ReuseSelection> recreateTargets
+        List<RecreateSelection> recreateTargets
     ) {}
 
     @PutMapping("/{candidateId}/scope")

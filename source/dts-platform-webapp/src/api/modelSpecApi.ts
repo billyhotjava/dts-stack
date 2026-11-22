@@ -1465,7 +1465,7 @@ export type ReviewedStructureBuild = {
 	strategy?: MaterializationPlanStrategy;
 	odsSelections?: import("./odsPreparationApi").OdsSelection[];
 	reuseTargets?: {modelSpecId: string; baseline: string}[];
-	recreateTargets?: {modelSpecId: string; baseline: string}[];
+	recreateTargets?: {modelSpecId: string; baseline: string; confirmEmptyRebuild: true}[];
 };
 
 /** Creates the selected tables without upstream data (dbt run --empty); it is not a release. */

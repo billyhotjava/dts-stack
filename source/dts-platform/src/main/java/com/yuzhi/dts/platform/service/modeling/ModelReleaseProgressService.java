@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.RecreateSelection;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildResult;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +57,7 @@ public class ModelReleaseProgressService {
     public record ProgressView(String environment, String summary, Primary primary, List<ModelProgress> models) {}
     public record BuildCommand(String environment, List<UUID> modelSpecIds, Strategy strategy, List<OdsPreparationService.Selection> odsSelections, List<ModelStructureBuildService.ReuseSelection> reuseTargets,
         List<ModelStructureBuildService.ExpectedVersion> expectedVersions, List<UUID> skippedModelIds,
-        List<ModelStructureBuildService.ReuseSelection> recreateTargets) {
+        List<RecreateSelection> recreateTargets) {
         public BuildCommand(String environment, List<UUID> modelSpecIds, Strategy strategy, List<OdsPreparationService.Selection> odsSelections, List<ModelStructureBuildService.ReuseSelection> reuseTargets,
             List<ModelStructureBuildService.ExpectedVersion> expectedVersions, List<UUID> skippedModelIds) {
             this(environment, modelSpecIds, strategy, odsSelections, reuseTargets, expectedVersions, skippedModelIds, List.of());

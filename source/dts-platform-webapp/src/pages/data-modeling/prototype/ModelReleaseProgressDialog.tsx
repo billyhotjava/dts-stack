@@ -257,7 +257,7 @@ export function ModelReleaseProgressDialog({
 					continue;
 				}
 				if (recreate && confirmedRecreates[model.modelSpecId] === recreate.baseline) {
-					recreateTargets.push({ modelSpecId: model.modelSpecId, baseline: recreate.baseline });
+					recreateTargets.push({ modelSpecId: model.modelSpecId, baseline: recreate.baseline, confirmEmptyRebuild: true as const });
 					continue;
 				}
 				const target = reuse || recreate!;
@@ -270,8 +270,8 @@ export function ModelReleaseProgressDialog({
 				const first = unconfirmedTargets[0];
 				setFailure(
 					first.reuse
-						? "请先确认是否复用 " + first.fullName + " 并保留数据（或勾选按新模型重建）。"
-						: "请先确认按新模型重建目标表 " + first.fullName + "（将清空旧派生数据）。",
+						? "请先确认是否复用 " + first.fullName + " 并保留数据。"
+						: "请逐表确认按新模型重建 " + first.fullName + "（将清空旧派生数据），或跳过该模型。",
 				);
 				return;
 			}
@@ -284,7 +284,7 @@ export function ModelReleaseProgressDialog({
 							unconfirmedTargets.map((item) => item.fullName),
 							3,
 						) +
-						"），请先勾选确认或使用一键确认。",
+						"）。可复用的表可一键确认，需要重建的表请逐表确认或跳过。",
 				);
 				return;
 			}
@@ -485,7 +485,11 @@ export function ModelReleaseProgressDialog({
 							(model) => !skipped.has(model.modelSpecId) && (model.reuseTarget || model.recreateTarget),
 						);
 						if (!actionable.length) return null;
-						const hasRecreate = actionable.some((model) => model.recreateTarget);
+						const reusableTargets = actionable.flatMap(({ modelSpecId, reuseTarget, recreateTarget }) =>
+							reuseTarget && (!recreateTarget || confirmedRecreates[modelSpecId] !== recreateTarget.baseline)
+								? [[modelSpecId, reuseTarget.baseline] as const]
+								: [],
+						);
 						const confirmedCount = actionable.filter(
 							(model) =>
 								(model.reuseTarget && confirmedTables[model.modelSpecId] === model.reuseTarget.baseline) ||
@@ -592,40 +596,15 @@ export function ModelReleaseProgressDialog({
 										共有 <strong>{actionable.length}</strong> 张已有派生表需要确认处理方式（已确认 {confirmedCount}/
 										{actionable.length}）：
 									</span>
-									<Button
-										disabled={!canMaintain || busy}
-										onClick={() => {
-											intent.current = null;
-											const nextReuse: Record<string, string> = {};
-											const nextRecreate: Record<string, string> = {};
-											for (const model of actionable) {
-												if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
-												else if (model.recreateTarget)
-													nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
-											}
-											setConfirmedTables(nextReuse);
-											setConfirmedRecreates(nextRecreate);
-										}}
-									>
-										一键全部确认（匹配表复用 / 变更表重建）
-									</Button>
-									{hasRecreate ? (
+									{reusableTargets.length > 0 ? (
 										<Button
 											disabled={!canMaintain || busy}
 											onClick={() => {
 												intent.current = null;
-												const nextReuse: Record<string, string> = {};
-												const nextRecreate: Record<string, string> = {};
-												for (const model of actionable) {
-													if (model.recreateTarget)
-														nextRecreate[model.modelSpecId] = model.recreateTarget.baseline;
-													else if (model.reuseTarget) nextReuse[model.modelSpecId] = model.reuseTarget.baseline;
-												}
-												setConfirmedTables(nextReuse);
-												setConfirmedRecreates(nextRecreate);
+												setConfirmedTables((old) => ({ ...old, ...Object.fromEntries(reusableTargets) }));
 											}}
 										>
-											一键全部按新模型重建
+											一键确认复用
 										</Button>
 									) : null}
 								</div>
