@@ -1104,7 +1104,8 @@ class DbtImplementationDraftServiceSecurityTest {
         when(
             representationEvidence.findExact(TENANT, MODEL_ID, 3, MODEL_CHECKSUM, 2, true)
         ).thenReturn(Optional.of(importedRepresentation()));
-        when(validator.validate(any())).thenReturn(project());
+        var staticValidator = new AdvancedDbtDraftStaticValidator();
+        when(validator.validate(any())).thenAnswer(invocation -> staticValidator.validate(invocation.getArgument(0)));
         when(repository.create(any())).thenAnswer(invocation -> draft(invocation.getArgument(0)));
 
         var created = service.create(

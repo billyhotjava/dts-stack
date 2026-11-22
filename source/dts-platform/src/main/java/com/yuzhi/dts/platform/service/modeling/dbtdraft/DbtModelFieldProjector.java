@@ -20,6 +20,10 @@ final class DbtModelFieldProjector {
     private DbtModelFieldProjector() {}
 
     static List<ModelField> project(ObjectMapper objectMapper, String schema, List<ModelField> existingFields) {
+        return project(objectMapper, schema, existingFields, false);
+    }
+
+    static List<ModelField> project(ObjectMapper objectMapper, String schema, List<ModelField> existingFields, boolean useDesignDisplayNames) {
         JsonNode root;
         try {
             root = objectMapper.readTree(schema);
@@ -61,6 +65,10 @@ final class DbtModelFieldProjector {
                 throw invalidSchema("schema.yml 中字段 " + name + " 缺少 data_type 类型声明。");
             }
             String description = optionalText(column, "description");
+            String displayName = previous == null ? null : previous.displayName();
+            if (description != null && !(useDesignDisplayNames && displayName != null && !displayName.isBlank())) {
+                displayName = description;
+            }
             FieldRole role = role(column, previous);
             boolean notNull = hasTest(column.get("tests"), "not_null");
             Boolean nullable = notNull ? Boolean.FALSE : previous == null || previous.nullable() == null
@@ -69,7 +77,7 @@ final class DbtModelFieldProjector {
             projected.add(
                 new ModelField(
                     name,
-                    description == null ? previous == null || previous.displayName() == null ? name : previous.displayName() : description,
+                    displayName == null ? name : displayName,
                     dataType,
                     nullable,
                     previous == null ? null : previous.sourceFieldRef(),

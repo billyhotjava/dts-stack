@@ -123,8 +123,22 @@ public class AdvancedDbtDraftStaticValidator {
             modelPackage.packageChecksum(),
             modelPackage.dbt().projectName(),
             nodes,
-            diagnostics
+            diagnostics,
+            directDependenciesByPath(modelPackage)
         );
+    }
+
+    private static Map<String, List<String>> directDependenciesByPath(ModelPackage modelPackage) {
+        Map<String, List<String>> dependencies = new TreeMap<>();
+        for (PackageModel model : modelPackage.models()) {
+            dependencies.put(model.resourcePath(), List.copyOf(model.dependencies()));
+        }
+        for (TechnicalNode node : modelPackage.technicalNodes()) {
+            if ("model".equals(node.resourceType())) {
+                dependencies.put(node.resourcePath(), List.copyOf(node.dependencies()));
+            }
+        }
+        return dependencies;
     }
 
     private static RuntimeException validationFailure(Throwable failure) {
@@ -815,11 +829,23 @@ public class AdvancedDbtDraftStaticValidator {
         String packageChecksum,
         String projectKey,
         List<ValidatedNode> nodes,
-        List<StaticDiagnostic> diagnostics
+        List<StaticDiagnostic> diagnostics,
+        Map<String, List<String>> directDependenciesByPath
     ) {
+        public ValidatedProject(
+            String validatedChecksum,
+            String packageChecksum,
+            String projectKey,
+            List<ValidatedNode> nodes,
+            List<StaticDiagnostic> diagnostics
+        ) {
+            this(validatedChecksum, packageChecksum, projectKey, nodes, diagnostics, Map.of());
+        }
+
         public ValidatedProject {
             nodes = List.copyOf(nodes == null ? List.of() : nodes);
             diagnostics = List.copyOf(diagnostics == null ? List.of() : diagnostics);
+            directDependenciesByPath = Map.copyOf(directDependenciesByPath);
         }
     }
 

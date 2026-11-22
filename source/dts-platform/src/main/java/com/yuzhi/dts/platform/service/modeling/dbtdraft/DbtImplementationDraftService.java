@@ -1802,7 +1802,9 @@ public class DbtImplementationDraftService {
             unifiedAuthoring
         );
         ValidatedNode target = draftTarget(validated, current, baseImplementation);
-        var committedSnapshot = unifiedAuthoring ? snapshotDecoder.decode(jsonNode(current.modelSpecSnapshot())) : null;
+        JsonNode savedAuthoring = unifiedAuthoring ? jsonNode(current.modelSpecSnapshot()) : null;
+        boolean codeAuthoritative = savedAuthoring != null && savedAuthoring.path("codeAuthoritative").asBoolean(false);
+        var committedSnapshot = unifiedAuthoring ? snapshotDecoder.decode(savedAuthoring) : null;
         var visualCommand = committedSnapshot != null && committedSnapshot.valid() && committedSnapshot.visualImplementation() != null
             ? committedSnapshot.visualImplementation().command() : null;
         boolean schemaOnly = visualCommand != null &&
@@ -1814,11 +1816,14 @@ public class DbtImplementationDraftService {
             ? model
             : snapshotCodec.toUpdatedView(model, authoringSnapshot, model.revision(), now);
         requireMaterialization(authoredModel, target, schemaOnly);
+        boolean useDesignDisplayNames = unifiedAuthoring && !codeAuthoritative && visualCommand == null &&
+            baseImplementation != null && baseImplementation.ownership() == ImplementationMode.DBT_MANAGED;
         List<ModelField> projectedFields = DbtModelFieldProjector.withAggregateMeasures(
             DbtModelFieldProjector.project(
                 objectMapper,
                 target.schema(),
-                authoringSnapshot == null ? model.fields() : authoringSnapshot.fields()
+                authoringSnapshot == null ? model.fields() : authoringSnapshot.fields(),
+                useDesignDisplayNames
             ),
             authoredModel.modelType(),
             visualCommand == null ? null : visualCommand.settings()
@@ -1900,8 +1905,7 @@ public class DbtImplementationDraftService {
             ? visualImplementationConfig(current)
             : null;
         if (visualImplementation != null) generatedConfig.put("visualImplementation", visualImplementation);
-        JsonNode savedAuthoring = unifiedAuthoring ? jsonNode(current.modelSpecSnapshot()) : null;
-        if (savedAuthoring != null && savedAuthoring.path("codeAuthoritative").asBoolean(false)) {
+        if (codeAuthoritative) {
             generatedConfig.put("codeAuthoritative", true);
             if (savedAuthoring.path("visualReference").isObject()) {
                 generatedConfig.put("visualReference", objectMapper.convertValue(savedAuthoring.path("visualReference"),
@@ -2992,14 +2996,8 @@ public class DbtImplementationDraftService {
         }
         if (!Objects.equals(validated.projectKey(), canonical.projectKey())) throw sourceBundleUnavailable();
         canonical.expectedDependencies().forEach((path, expected) -> {
-            List<ValidatedNode> matches = validated.nodes().stream().filter(node -> Objects.equals(path, node.resourcePath())).toList();
-            if (
-                matches.size() != 1 ||
-                !Objects.equals(
-                    matches.getFirst().dependencies().stream().sorted().toList(),
-                    expected.stream().sorted().toList()
-                )
-            ) {
+            List<String> actual = validated.directDependenciesByPath().get(path);
+            if (actual == null || !actual.stream().sorted().toList().equals(expected.stream().sorted().toList())) {
                 throw sourceBundleUnavailable();
             }
         });

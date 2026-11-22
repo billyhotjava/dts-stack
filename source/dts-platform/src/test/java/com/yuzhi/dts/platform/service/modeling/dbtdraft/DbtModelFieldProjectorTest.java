@@ -50,6 +50,23 @@ class DbtModelFieldProjectorTest {
     }
 
     @Test
+    void keepsTheDesignDisplayNameWhenSubmittingAnImportedSqlModel() {
+        ModelField existing = new ModelField("id", "已保存的显示名", "text", true, null, FieldRole.KEY, null, null, false, null);
+        String schema = """
+            {"columns":[
+              {"name":"id","description":"原显示名","dataType":"bigint","tests":["not_null"]},
+              {"name":"amount","description":"经费","dataType":"numeric"}
+            ]}
+            """;
+
+        var projected = DbtModelFieldProjector.project(objectMapper, schema, List.of(existing), true);
+
+        assertThat(projected).extracting(ModelField::displayName).containsExactly("已保存的显示名", "经费");
+        assertThat(projected.getFirst().dataType()).isEqualTo("bigint");
+        assertThat(projected.getFirst().nullable()).isFalse();
+    }
+
+    @Test
     void rejectsDuplicateContractColumnsBeforeAnyModelWrite() {
         String schema =
             """

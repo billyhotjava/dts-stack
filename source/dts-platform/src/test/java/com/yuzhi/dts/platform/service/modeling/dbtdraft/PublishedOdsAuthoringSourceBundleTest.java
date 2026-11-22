@@ -119,6 +119,54 @@ class PublishedOdsAuthoringSourceBundleTest {
     }
 
     @Test
+    void restoresAnImportedStagingModelWithoutFlatteningItsSourceEvidence() {
+        String factPath = "models/dwd/fact_orders.sql";
+        String stagePath = "models/stg/stg_orders.sql";
+        String factSql = "{{ config(materialized='table') }}\nselect id from {{ ref('stg_orders') }}\n";
+        String stageSql = "{{ config(materialized='view', tags=['stg']) }}\nselect id from {{ ref('ods_orders') }}\n";
+        String factId = "model." + PROJECT + ".fact_orders";
+        var implementation = lifecycle.timeline(TENANT, MODEL).implementation();
+        when(implementation.dbtUniqueId()).thenReturn(factId);
+        var fact = new ImplementationSnapshot(IMPLEMENTATION, MODEL, PLAN, 1, SOURCE_CHECKSUM, 1, IMPLEMENTATION_CHECKSUM,
+            ImplementationMode.DBT_MANAGED, PROJECT, factId, "GENERATED", mapper.createArrayNode(), mapper.createArrayNode(),
+            mapper.createObjectNode(), "table");
+        var artifacts = List.of(
+            pinnedArtifact("SQL", factPath, factSql),
+            pinnedArtifact("CONFIG", factPath + "#config", "{\"materialized\":\"table\"}"),
+            pinnedArtifact("SCHEMA", factPath + "#schema", "{\"columns\":[{\"name\":\"id\",\"dataType\":\"bigint\"}],\"tests\":[]}"),
+            pinnedArtifact("DEPENDENCY", factPath + "#dependency", "[\"model." + PROJECT + ".stg_orders\"]"),
+            pinnedArtifact("SQL", stagePath, stageSql),
+            pinnedArtifact("CONFIG", stagePath + "#config", "{\"materialized\":\"view\"}"),
+            pinnedArtifact("SCHEMA", stagePath + "#schema", "{\"columns\":[],\"tests\":[]}"),
+            pinnedArtifact("DEPENDENCY", stagePath + "#dependency", "[\"model." + PROJECT + ".ods_orders\"]")
+        );
+        when(evidence.findExact(TENANT, MODEL, 1, SOURCE_CHECKSUM, 1, true))
+            .thenReturn(Optional.of(new RepresentationEvidence(fact, artifacts, null, null, null, List.of())));
+        when(repository.create(any())).thenAnswer(invocation -> {
+            NewDraft created = invocation.getArgument(0);
+            ObjectNode stored = mapper.valueToTree(created);
+            stored.put("state", "DRAFT");
+            stored.set("updatedAt", stored.get("createdAt"));
+            return mapper.treeToValue(stored, DraftRow.class);
+        });
+
+        var created = service.createAuthoring(TENANT, ACTOR, MODEL, request(), seed());
+
+        assertThat(created.baseModelRevision()).isEqualTo(2);
+        assertThat(created.state()).isEqualTo(DraftState.DRAFT);
+        assertThat(created.sourceBundle().files()).anySatisfy(file -> {
+            assertThat(file.path()).isEqualTo(stagePath);
+            assertThat(file.content()).isEqualTo(stageSql);
+            assertThat(file.checksum()).isEqualTo(ModelPackageChecksum.sha256Text(stageSql));
+        });
+    }
+
+    private static ArtifactEvidence pinnedArtifact(String type, String path, String content) {
+        return new ArtifactEvidence(type, path, ModelPackageChecksum.sha256Text(content),
+            "IMPORTED", content, MODEL, 1, SOURCE_CHECKSUM, 1, IMPLEMENTATION_CHECKSUM);
+    }
+
+    @Test
     void refusesAlteredSqlInsteadOfCreatingAnEmptyDraft() {
         sourceArtifacts(true, false);
         assertUnavailable();
