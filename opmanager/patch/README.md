@@ -9,7 +9,7 @@
 dts-patch-<名称>/
 ├── upgrade.sh      唯一入口：plan | apply | check | rollback
 ├── README.txt      本包内容与现场步骤
-├── patch.conf      补丁名、起点版本、目标版本
+├── patch.conf      补丁名（备份、check、rollback 按它对应）；FROM/TO 是 dts-stack/ 运行文件的起止版本，不代表镜像
 ├── SHA256SUMS      固定补丁文件的校验值
 ├── base.sha256     起点版本中被覆盖或删除文件的校验值（plan 用来发现现场手工改过的文件）
 ├── images/         现场投放要升级的 *.tar，按归档内的镜像名和标签加载
@@ -36,6 +36,10 @@ opmanager/patch/make-patch.sh --from <现场版本> --name 20261123 \
 
 输出在 `builds/patch-dist/`。现场版本取部署目录 `.dts-patch-history` 最后一条 apply 的 `to=`；
 没有记录时用上次交付包 `release-manifest.json` 的 `sourceCommit`。
+
+`images/` 里的 tar 可以随时替换，不用改 `patch.conf`。plan 按 tar 显示每个镜像的提交号和编译时间
+（镜像标签 `org.opencontainers.image.revision`、`com.yuzhi.dts.build.timestamp`）；apply 把实际装入的镜像写进
+`.dts-patch-history` 该行末尾的 `images=标签@提交号/编译时间,...`，备份目录的 `images.installed` 另记 tar 文件名。
 
 ## 现场
 

@@ -111,7 +111,7 @@ make_layered_tar() { # 文件 标签 层内容 [实际写入的层内容，用�
   mkdir -p "${dir}/l1"
   printf '%s' "$3" > "${dir}/l1/layer.tar"
   diff="$(sha256sum "${dir}/l1/layer.tar" | cut -c1-64)"
-  printf '{"rootfs":{"type":"layers","diff_ids":["sha256:%s"]}}' "${diff}" > "${dir}/config"
+  printf '{"config":{"Labels":{"org.opencontainers.image.revision":"3688f7c24ef584ff0260a4c9e3fa92cdec8a8e5e","com.yuzhi.dts.build.timestamp":"20261123060014"}},"rootfs":{"type":"layers","diff_ids":["sha256:%s"]}}' "${diff}" > "${dir}/config"
   config="$(sha256sum "${dir}/config" | cut -c1-64).json"
   mv "${dir}/config" "${dir}/${config}"
   printf '[{"Config":"%s","RepoTags":["%s"],"Layers":["l1/layer.tar"]}]' "${config}" "$2" > "${dir}/manifest.json"
@@ -354,6 +354,8 @@ grep -q '现场服务都在运行：只重建、重启受影响的服务' <<< "$
 grep -q '本次涉及的 3 个本机旧镜像导出' <<< "${plan_out}" || fail "plan misses image export: $(grep 导出 <<< "${plan_out}")"
 grep -q '本机没有、不导出：trinodb/trino:451' <<< "${plan_out}" && fail "unrelated image included in backup inventory"
 grep -q '\[通过\] platform rebuilt.tar' <<< "${plan_out}" || fail "image archive not checked"
+grep -q 'dts-platform:1.0.0    来自 platform rebuilt.tar，提交/编译 3688f7c24ef5/20261123060014' <<< "${plan_out}" || fail "plan misses image build: $(grep 'dts-platform:1.0.0 ' <<< "${plan_out}")"
+grep -q 'dts-addax:6.4.0    来自 new-addax.tar，提交/编译 -' <<< "${plan_out}" || fail "image without build labels not shown as -"
 grep -q '加载新镜像约 0 MB → .*/docker-root' <<< "${plan_out}" || fail "plan misses space for loading images"
 grep -q '两者在同一块盘上' <<< "${plan_out}" || fail "plan misses shared disk"
 
@@ -467,6 +469,11 @@ grep -q ' --force-recreate ' "${STATE}/docker.log" && fail "new containers must 
 grep -q '^dts-proxy' "${STATE}/containers.tsv" || fail "unchanged service was not started"
 grep -q ' restart ' "${STATE}/docker.log" && fail "nothing should be only restarted"
 grep -q ' apply t1 ' "${TARGET}/.dts-patch-history" || fail "history not written"
+grep -q ' images=dts-platform:1.0.0@3688f7c24ef5/20261123060014,dts-addax:6.4.0@-$' "${TARGET}/.dts-patch-history" ||
+  grep -q ' images=dts-addax:6.4.0@-,dts-platform:1.0.0@3688f7c24ef5/20261123060014$' "${TARGET}/.dts-patch-history" ||
+  fail "installed images not recorded: $(tail -n 1 "${TARGET}/.dts-patch-history")"
+grep -q "$(printf 'dts-platform:1.0.0\t3688f7c24ef5/20261123060014\tplatform rebuilt.tar')" "$(cat "${BACKUP}/patch-last")/images.installed" ||
+  fail "images.installed missing build info"
 [[ ! -d "${BACKUP}/.patch.lock" ]] || fail "lock left behind"
 
 # 镜像投放目录变化后，check 和 rollback 仍按实际升级记录工作。

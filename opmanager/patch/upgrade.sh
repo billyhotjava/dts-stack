@@ -39,6 +39,8 @@ EOF
 
 # ---------- 包内容 ----------
 
+# patch.conf：NAME 是补丁名（备份目录、check、rollback 都按它对应）；FROM/TO 是 dts-stack/ 运行文件的
+# 起止版本，不代表镜像。镜像以 images/ 中的 tar 为准，实际装入的版本写进 .dts-patch-history 的 images=。
 conf_get() { sed -n "s/^$1=//p" "$PKG/patch.conf" | head -n 1; }
 
 safe_rel() {
@@ -119,6 +121,28 @@ PY
   fi
 }
 
+# 每行 "标签 提交号 编译时间"，取自镜像配置中的 org.opencontainers.image.revision 和
+# com.yuzhi.dts.build.timestamp 标签；没有这些标签（例如第三方镜像）时为 "-"。
+tar_build_info() {
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 - "$1" <<'PY'
+import json, sys, tarfile
+try:
+    with tarfile.open(sys.argv[1]) as archive:
+        members = {m.name.lstrip("./"): m for m in archive.getmembers()}
+        for item in json.load(archive.extractfile(members["manifest.json"])):
+            config = json.load(archive.extractfile(members[item["Config"]]))
+            labels = (config.get("config") or {}).get("Labels") or {}
+            revision = labels.get("org.opencontainers.image.revision") or "-"
+            built = labels.get("com.yuzhi.dts.build.timestamp") or "-"
+            for tag in item.get("RepoTags") or []:
+                print(tag, revision, built)
+except (tarfile.TarError, OSError, ValueError, KeyError, EOFError) as error:
+    sys.stderr.write("  %s\n" % error)
+    sys.exit(1)
+PY
+}
+
 repo_of() {
   local last="${1##*/}"
   if [[ "$last" == *:* ]]; then printf '%s\n' "${1%:*}"; else printf '%s\n' "$1"; fi
@@ -127,8 +151,8 @@ repo_of() {
 load_image_tags() { # check 可传入该次 apply 记录的标签清单
   IMAGE_TARS=()
   IMAGE_TAGS=()
-  declare -gA TAG_OF_REPO=()
-  local tar tag tags repo
+  declare -gA TAG_OF_REPO=() BUILD_OF_TAG=() TAR_OF_TAG=()
+  local tar tag tags repo revision built builds
   if [[ $# -gt 0 ]]; then
     mapfile -t IMAGE_TAGS < "$1"
   else
@@ -137,7 +161,11 @@ load_image_tags() { # check 可传入该次 apply 记录的标签清单
       tags=$(tar_tags "$tar") || die "镜像归档损坏：${tar##*/}（读不出镜像清单）。请重新拷贝该文件，现场没有任何改动"
       [[ -n "$tags" ]] || die "镜像归档没有标签：${tar##*/}"
       IMAGE_TARS+=("$tar")
-      while IFS= read -r tag; do IMAGE_TAGS+=("$tag"); done <<< "$tags"
+      while IFS= read -r tag; do IMAGE_TAGS+=("$tag"); TAR_OF_TAG["$tag"]="${tar##*/}"; done <<< "$tags"
+      builds=$(tar_build_info "$tar") || die "镜像归档损坏：${tar##*/}（读不出镜像配置）。请重新拷贝该文件，现场没有任何改动"
+      while read -r tag revision built; do
+        if [[ -n "$tag" ]]; then BUILD_OF_TAG["$tag"]="$revision $built"; fi
+      done <<< "$builds"
     done
   fi
   for tag in "${IMAGE_TAGS[@]}"; do
@@ -206,6 +234,13 @@ PY
     fi
     ok "${tar##*/}"
   done
+}
+
+# "提交号前 12 位/编译时间"，没有编译标签时为 "-"。
+build_of() {
+  local revision=- built=-
+  if [[ -n "${BUILD_OF_TAG[$1]:-}" ]]; then read -r revision built <<< "${BUILD_OF_TAG[$1]}"; fi
+  if [[ "$revision" == - && "$built" == - ]]; then echo -; else echo "${revision:0:12}/$built"; fi
 }
 
 # ---------- 部署目录与 compose ----------
@@ -631,7 +666,7 @@ print_plan() {
   local tag current
   for tag in "${IMAGE_TAGS[@]}"; do
     current=$(docker image inspect -f '{{.Id}}' "$tag" 2>/dev/null || echo "现场没有")
-    info "$tag    现场：${current:0:19}"
+    info "$tag    来自 ${TAR_OF_TAG[$tag]:-}，提交/编译 $(build_of "$tag")    现场：${current:0:19}"
   done
   local file key old new
   while read -r file key old new; do
@@ -774,7 +809,11 @@ backup_before_apply() { # 备份目录 时间戳
   done
   if [[ -s "$dir/images.tsv" ]]; then ok "镜像已导出到 $image_dir"; fi
   : > "$dir/images.incoming"
-  for tag in "${IMAGE_TAGS[@]}"; do printf '%s\n' "$tag" >> "$dir/images.incoming"; done
+  : > "$dir/images.installed"
+  for tag in "${IMAGE_TAGS[@]}"; do
+    printf '%s\n' "$tag" >> "$dir/images.incoming"
+    printf '%s\t%s\t%s\n' "$tag" "$(build_of "$tag")" "${TAR_OF_TAG[$tag]:-}" >> "$dir/images.installed"
+  done
   printf '%s\n' "${RECREATE[@]}" > "$dir/services.recreate"
   printf '%s\n' "${RESTART[@]}" > "$dir/services.restart"
   printf '%s\n' "${STOPPED_BEFORE[@]}" > "$dir/services.start"
@@ -862,7 +901,10 @@ cmd_apply() {
   trap - ERR
 
   # 到这里补丁内容已全部更新，先记录；服务慢启动不算补丁失败。
-  printf '%s apply %s from=%s to=%s backup=%s\n' "$ts" "$NAME" "$FROM" "$TO" "$dir" >> "$TARGET/.dts-patch-history"
+  # images= 记录实际装入的镜像：标签@提交号前 12 位/编译时间，逗号分隔。
+  local installed="" tag
+  for tag in "${IMAGE_TAGS[@]}"; do installed+="${installed:+,}$tag@$(build_of "$tag")"; done
+  printf '%s apply %s from=%s to=%s backup=%s images=%s\n' "$ts" "$NAME" "$FROM" "$TO" "$dir" "${installed:--}" >> "$TARGET/.dts-patch-history"
   if ! wait_started "补丁内容已全部更新，上面列出的服务在 ${WAIT_TIMEOUT} 秒内还没就绪。"; then
     printf '         服务起来后执行：bash %q/upgrade.sh check\n' "$PKG" >&2
     printf '         确认是补丁导致服务起不来，再执行：bash %q/upgrade.sh rollback --from %q\n' "$PKG" "$dir" >&2
