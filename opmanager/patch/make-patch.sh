@@ -183,7 +183,8 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
   [[ ${#TOOL_FILES[@]} -eq 0 ]] || echo "  手工工具（不自动执行）：$(cd "$STAGE/tools" && ls | tr '\n' ' ')"
   cat <<'EOF'
 
-现场步骤（root，在本目录执行）：
+现场步骤（root，先把整个补丁目录拷到硬盘，在该目录执行）：
+  0. cd /data/dts-stack && ./start.sh，确认全部服务正常（有服务没起来时 apply 会直接停止）
   1. bash upgrade.sh plan       查看将要做的改动，现场不会被修改
   2. bash upgrade.sh apply      备份后执行；只重建或重启受影响的服务
   3. bash upgrade.sh check      检查是否生效，最后一行给出通过或不通过
@@ -191,7 +192,7 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
 
 说明：
   - 部署目录默认 /data/dts-stack，备份在 /data/dtsbackup/stack/<日期>/patch-<补丁名>-<时间>/。
-  - 旧镜像只打 rollback 标签保留在本机，回滚前不要执行 docker image prune。
+  - 旧镜像打 rollback 标签，并导出到本目录 rollback/ 下（需要可写、空间够）；回滚完成前不要删除本目录。
   - plan 中标为“现场文件和起点版本不同”的文件，说明现场手工改过；apply 会先备份再覆盖，请确认改动已不再需要。
 EOF
 } > "$STAGE/README.txt"

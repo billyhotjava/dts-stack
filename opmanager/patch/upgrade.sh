@@ -58,10 +58,11 @@ no_symlink_under_target() {
 
 verify_package() {
   [[ -f "$PKG/SHA256SUMS" && -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 SHA256SUMS 或 patch.conf"
-  [[ -z "$(find "$PKG" -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
+  # rollback/ 是 apply 导出的旧镜像，不属于补丁内容。
+  [[ -z "$(find "$PKG" -path "$PKG/rollback" -prune -o -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
   (cd "$PKG" && sha256sum --quiet --strict -c SHA256SUMS) || die "补丁文件校验失败，请重新拷贝补丁包"
   local unlisted
-  unlisted=$(comm -23 <(cd "$PKG" && find . -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) \
+  unlisted=$(comm -23 <(cd "$PKG" && find . -path ./rollback -prune -o -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) \
     <(sed -E 's/^[[:xdigit:]]{64}  //' "$PKG/SHA256SUMS" | LC_ALL=C sort))
   [[ -z "$unlisted" ]] || die "补丁目录中有未登记的文件：$(echo "$unlisted" | head -n 3 | tr '\n' ' ')"
 }
@@ -368,6 +369,60 @@ take_lock() {
 
 file_sha() { sha256sum -- "$1" | cut -d' ' -f1; }
 
+# 常驻服务（restart 策略不是 no）都应在正常运行：补丁只重建受影响的服务，
+# 数据库等依赖没在运行时，重建出来的服务也起不来。只运行一次的初始化容器正常退出不算问题。
+stack_problems() {
+  local service id status code policy health
+  while read -r service; do
+    [[ -n "$service" ]] || continue
+    # -a：docker compose v2 的 ps 默认不列出已停止的容器。
+    id=$(compose ps -a -q "$service" | head -n 1)
+    [[ -n "$id" ]] || continue
+    read -r status code policy health < <(docker inspect -f \
+      '{{.State.Status}} {{.State.ExitCode}} {{.HostConfig.RestartPolicy.Name}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")
+    case "$status" in
+      running)
+        if [[ -n "$health" && "$health" != healthy ]]; then printf '%s(%s)\n' "$service" "$health"; fi ;;
+      exited)
+        if [[ "$policy" != no && -n "$policy" ]] || [[ "$code" != 0 ]]; then printf '%s(exited %s)\n' "$service" "$code"; fi ;;
+      *) printf '%s(%s)\n' "$service" "$status" ;;
+    esac
+  done < <(compose config --services)
+  return 0
+}
+
+require_stack_running() {
+  local problems
+  problems=$(stack_problems)
+  [[ -z "$problems" ]] && return 0
+  die "以下服务没有正常运行：$(echo "$problems" | tr '\n' ' ')
+       补丁只重建受影响的服务，不会启动其它服务。请先执行 cd $TARGET && ./start.sh，
+       等全部服务正常后再执行补丁。现场没有任何改动。"
+}
+
+# 要导出备份的旧镜像总大小（字节）。
+old_images_bytes() {
+  local tag size total=0
+  for tag in "${IMAGE_TAGS[@]}"; do
+    if size=$(docker image inspect -f '{{.Size}}' "$tag" 2>/dev/null); then total=$((total + size)); fi
+  done
+  echo "$total"
+}
+
+require_image_backup_space() {
+  local need avail probe
+  need=$(old_images_bytes)
+  (( need > 0 )) || return 0
+  probe="$PKG/.write-test.$$"
+  if ! (: > "$probe") 2>/dev/null; then
+    die "补丁目录不可写（是否在光盘上直接运行？）：旧镜像要导出到 $PKG/rollback/。请把整个补丁目录拷到硬盘后再执行"
+  fi
+  rm -f "$probe"
+  avail=$(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ')
+  (( avail > need + 1073741824 )) ||
+    die "补丁目录所在磁盘空间不足：导出旧镜像约需 $((need / 1048576)) MB，另留 1 GB 余量，当前可用 $((avail / 1048576)) MB"
+}
+
 # ---------- plan ----------
 
 print_plan() {
@@ -433,6 +488,22 @@ print_plan() {
   say "服务"
   info "重建：${RECREATE[*]:-无}"
   info "重启：${RESTART[*]:-无}"
+  local problems
+  problems=$(stack_problems)
+  if [[ -n "$problems" ]]; then
+    warn "以下服务没有正常运行，apply 会停止：$(echo "$problems" | tr '\n' ' ')（请先执行 ./start.sh）"
+  else
+    info "现场常驻服务都在正常运行"
+  fi
+
+  say "旧镜像备份"
+  local need
+  need=$(old_images_bytes)
+  if (( need > 0 )); then
+    info "apply 时把现场旧镜像导出到 $PKG/rollback/（约 $((need / 1048576)) MB，当前可用 $(( $(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ') / 1048576 )) MB）"
+  else
+    info "现场没有同名旧镜像，无需导出"
+  fi
 }
 
 cmd_plan() {
@@ -488,11 +559,17 @@ backup_before_apply() { # 备份目录 时间戳
     if [[ -f "$TARGET/$file" ]]; then cp -p "$TARGET/$file" "$dir/config/$file"; fi
   done
   : > "$dir/images.tsv"
+  local image_dir="$PKG/rollback/${dir##*/}/images" archive rollback_tag
   for tag in "${IMAGE_TAGS[@]}"; do
     if id=$(docker image inspect -f '{{.Id}}' "$tag" 2>/dev/null); then
-      docker tag "$id" "$(repo_of "$tag"):rollback-$ts"
-      printf '%s\t%s\n' "$tag" "$id" >> "$dir/images.tsv"
-      ok "旧镜像 $tag 已打标签 $(repo_of "$tag"):rollback-$ts"
+      rollback_tag="$(repo_of "$tag"):rollback-$ts"
+      docker tag "$id" "$rollback_tag"
+      mkdir -p "$image_dir"
+      archive="$image_dir/$(printf '%s' "$tag" | tr '/:' '__').tar"
+      info "导出旧镜像 $tag → $archive"
+      docker save -o "$archive" "$rollback_tag"
+      printf '%s\t%s\t%s\n' "$tag" "$id" "$archive" >> "$dir/images.tsv"
+      ok "旧镜像 $tag 已打标签 $rollback_tag 并导出"
     else
       printf '%s\t-\n' "$tag" >> "$dir/images.tsv"
       info "现场没有 $tag，作为新镜像加载"
@@ -505,6 +582,8 @@ backup_before_apply() { # 备份目录 时间戳
 
 CURRENT_STEP=""
 apply_failed() {
+  # set -E 让子 shell 也会触发；只在主进程提示一次。
+  (( BASH_SUBSHELL == 0 )) || return 0
   printf '\n[失败] 补丁在“%s”这一步出错，现场可能已部分更新。\n' "$CURRENT_STEP" >&2
   printf '       查看上面的错误；需要恢复时执行：bash %s/upgrade.sh rollback\n' "$PKG" >&2
 }
@@ -516,6 +595,8 @@ cmd_apply() {
   detect_compose
   compute_services
   print_plan
+  require_stack_running
+  require_image_backup_space
   confirm "确认按以上计划执行补丁？"
   take_lock
 
@@ -676,6 +757,11 @@ cmd_rollback() {
   info "将恢复 $(grep -c . "$dir/replaced.list" || true) 个文件，删除 $(grep -c . "$dir/added.list" || true) 个新增文件"
   info "将恢复镜像标签：$(cut -f1 "$dir/images.tsv" | tr '\n' ' ')"
   info "重建：${recreate[*]:-无}；重启：${restart[*]:-无}"
+  local problems
+  problems=$(stack_problems)
+  if [[ -n "$problems" ]]; then
+    warn "以下服务没有正常运行：$(echo "$problems" | tr '\n' ' ')；回滚后请执行 ./start.sh 启动全部服务"
+  fi
   confirm "确认回滚？"
   take_lock
 
@@ -707,10 +793,16 @@ cmd_rollback() {
 
   say "恢复镜像标签"
   local tag id
-  while IFS=$'\t' read -r tag id; do
+  local archive
+  while IFS=$'\t' read -r tag id archive; do
     [[ -n "$tag" && "$id" != - ]] || continue
-    docker image inspect "$id" >/dev/null 2>&1 ||
-      die "本机找不到旧镜像 $id（$tag），可能已被清理；无法恢复该镜像"
+    if ! docker image inspect "$id" >/dev/null 2>&1; then
+      [[ -n "$archive" && -f "$archive" ]] ||
+        die "本机找不到旧镜像 $id（$tag），导出的备份 ${archive:-（无）} 也不存在；无法恢复该镜像"
+      info "本机没有旧镜像 $tag，从 $archive 加载"
+      docker load -i "$archive"
+      docker image inspect "$id" >/dev/null 2>&1 || die "$archive 中不是原来的镜像 $id"
+    fi
     docker tag "$id" "$tag"
     ok "$tag → ${id:0:19}"
   done < "$dir/images.tsv"

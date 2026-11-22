@@ -169,9 +169,16 @@ case "$1" in
   compose) exit 1 ;;
   image)
     [[ "$2" == inspect ]] || exit 2
-    ref="${@: -1}"; id="$(lookup "$ref")"; [[ -n "$id" ]] || exit 1; echo "$id" ;;
+    ref="${@: -1}"; id="$(lookup "$ref")"; [[ -n "$id" ]] || exit 1
+    if [[ "${4:-}" == '{{.Size}}' ]]; then echo 1048576; else echo "$id"; fi ;;
+  save) # 假导出：记下标签和镜像 ID
+    [[ "$2" == -o ]] || exit 2
+    printf 'fake-save\t%s\t%s\n' "$4" "$(lookup "$4")" > "$3" ;;
   tag) id="$(lookup "$2")"; [[ -n "$id" ]] || exit 1; set_tag "$3" "$id" ;;
   load)
+    if [[ "$(head -c 9 "$3")" == fake-save ]]; then
+      IFS=$'\t' read -r _ tag id < "$3"; set_tag "$tag" "$id"; exit 0
+    fi
     [[ -z "${DTS_FAKE_LOAD_FAIL:-}" ]] || { echo "Error processing tar file: unexpected EOF" >&2; exit 1; }
     for tag in $(tar -xOf "$3" manifest.json | grep -o '"RepoTags":\[[^]]*\]' | grep -o '"[^"]*"' | tr -d '"' | grep -v RepoTags); do
       set_tag "$tag" "sha256:new-${tag//[:\/]/-}"
@@ -179,6 +186,8 @@ case "$1" in
   inspect)
     case "$3" in
       '{{.Image}}') awk -F'\t' -v c="$4" '$1 == c { print $2 }' "$S/containers.tsv" ;;
+      '{{.State.Status}} {{.State.ExitCode}}'*)
+        if grep -qx "${4#cid-}" "$S/down" 2>/dev/null; then echo "exited 255 unless-stopped "; else echo "running 0 unless-stopped healthy"; fi ;;
       *) echo running ;;
     esac ;;
   *) exit 2 ;;
@@ -222,7 +231,7 @@ case "$1" in
     if [[ "${2:-}" == --services ]]; then config | sed -n 's/^  \([a-z0-9-]*\):$/\1/p'
     elif [[ "${2:-}" == -q ]]; then config >/dev/null
     else config; fi ;;
-  ps) echo "cid-$3" ;;
+  ps) echo "cid-${@: -1}" ;;
   exec) awk -F'\t' -v c="cid-$3" '$1 == c { print $3 }' "$S/containers.tsv" ;;
   up)
     shift; while [[ "$1" == -* ]]; do shift; done
@@ -259,6 +268,16 @@ grep -q 'will write marker' <<< "${plan_out}" || fail "step plan not shown"
 grep -q 'DTS_NEW_FLAG' <<< "${plan_out}" || fail "env addition not shown"
 grep -q 'LEGACY_STACK' <<< "$(grep -A3 '.env 新增键' <<< "${plan_out}")" && fail "existing env key must not be added"
 
+# 现场有常驻服务没在运行：plan 提示，apply 在任何改动前停止
+echo dts-pg > "${STATE}/down"
+grep -q '以下服务没有正常运行，apply 会停止：dts-pg(exited 255)' <<< "$(run plan)" || fail "plan misses stopped service"
+if run apply --yes > "${TMP_DIR}/down.log" 2>&1; then fail "apply ran with dts-pg stopped"; fi
+grep -q 'cd .*start.sh' "${TMP_DIR}/down.log" || { cat "${TMP_DIR}/down.log"; fail "stopped-stack hint missing"; }
+grep -q '补丁在' "${TMP_DIR}/down.log" && fail "stopped stack reported as a failed apply"
+[[ "$(snapshot)" == "${before}" ]] || fail "apply changed the site with dts-pg stopped"
+[[ ! -e "${PKG}/rollback" ]] || fail "image backup written before the stack check"
+rm "${STATE}/down"
+
 # 校验不通过时停在任何改动之前
 cp -a "${PKG}" "${TMP_DIR}/bad"
 echo tampered >> "${TMP_DIR}/bad/dts-stack/services/dts-airflow/extra/dts_runtime/op.py"
@@ -272,6 +291,7 @@ bash "${TMP_DIR}/bad/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACK
 # apply 中途失败：给出回滚提示，rollback 恢复现场
 if DTS_FAKE_LOAD_FAIL=1 run apply --yes > "${TMP_DIR}/failed.log" 2>&1; then fail "apply succeeded although docker load failed"; fi
 grep -q '补丁在“加载镜像”这一步出错' "${TMP_DIR}/failed.log" || { cat "${TMP_DIR}/failed.log"; fail "failure hint missing"; }
+[[ "$(grep -c '补丁在“加载镜像”这一步出错' "${TMP_DIR}/failed.log")" == 1 ]] || fail "failure hint printed more than once"
 [[ ! -d "${BACKUP}/.patch.lock" ]] || fail "lock left behind after failure"
 run rollback --yes > "${TMP_DIR}/rollback-failed.log" || { cat "${TMP_DIR}/rollback-failed.log"; fail "rollback after failure failed"; }
 [[ "$(snapshot)" == "${before}" ]] || fail "rollback after failed apply did not restore the site"
@@ -298,6 +318,9 @@ token="$(sed -n 's/^DTS_ADMIN_TO_INGESTION_TOKEN=//p' "${TARGET}/.env")"
 grep -q "${token}" "${TMP_DIR}/apply.log" && fail "token printed to the console"
 [[ "$(awk -F'\t' '$1 == "cid-dts-admin" { print $3 }' "${STATE}/containers.tsv")" == "${token}" ]] || fail "dts-admin not recreated with the token"
 grep -q 'docker tag sha256:old-platform dts-platform:rollback-' "${STATE}/docker.log" || fail "rollback tag missing"
+saved=("${PKG}"/rollback/*/images/dts-platform_1.0.0.tar)
+[[ "$(awk -F'\t' '{ print $3 }' "${saved[-1]}")" == sha256:old-platform ]] || fail "old platform image not exported into the package"
+bash "${PKG}/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null || fail "exported images broke package verification"
 grep -q 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate dts-admin dts-airflow-scheduler dts-ingestion dts-pg dts-platform' "${STATE}/docker.log" ||
   fail "recreate call missing: $(grep ' up ' "${STATE}/docker.log")"
 grep -q ' restart ' "${STATE}/docker.log" && fail "nothing should be only restarted"
@@ -309,11 +332,13 @@ grep -q 'dts-platform 使用新镜像' "${TMP_DIR}/check.log" || fail "check did
 grep -q 'dts-admin 与 dts-ingestion 使用同一份 DTS_ADMIN_TO_INGESTION_TOKEN' "${TMP_DIR}/check.log" || fail "token check missing"
 grep -q 'dts-airflow-scheduler: running' "${TMP_DIR}/check.log" || fail "check skipped a service recreated by apply"
 
-# rollback 恢复到 apply 之前
+# rollback 恢复到 apply 之前；本机旧镜像被清理时从补丁目录中的导出文件加载
+grep -v 'sha256:old-platform' "${STATE}/images.tsv" > "${STATE}/images.tsv.n"; mv "${STATE}/images.tsv.n" "${STATE}/images.tsv"
 run rollback --yes > "${TMP_DIR}/rollback.log" || { cat "${TMP_DIR}/rollback.log"; fail "rollback failed"; }
 [[ "$(snapshot)" == "${before}" ]] || { diff <(echo "${before}") <(snapshot) >&2 || true; fail "rollback did not restore the site"; }
 [[ "$(awk -F'\t' '$1 == "dts-platform:1.0.0" { print $2 }' "${STATE}/images.tsv")" == sha256:old-platform ]] ||
   fail "old image tag not restored"
+grep -q 'docker load -i .*/rollback/.*/images/dts-platform_1.0.0.tar' "${STATE}/docker.log" || fail "pruned old image not loaded from the export"
 grep -q ' rollback t1 ' "${TARGET}/.dts-patch-history" || fail "rollback not recorded"
 run rollback --yes >/dev/null 2>&1 && fail "second rollback of the same backup accepted"
 run check >/dev/null 2>&1 && fail "check passed after rollback"

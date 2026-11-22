@@ -46,6 +46,12 @@ bash upgrade.sh check      # 最后一行给出通过或不通过
 bash upgrade.sh rollback   # 恢复到最近一次 apply 之前（--from <备份目录> 指定某一次）
 ```
 
-旧镜像只打 `<镜像>:rollback-<时间>` 标签留在本机，回滚前不要执行 `docker image prune`。
+apply 先检查现场：常驻服务（restart 策略不是 no）有停止、重启中或不健康的，直接停止、现场不做任何改动，
+需要先 `./start.sh` 让全部服务正常。补丁只重建受影响的服务，依赖（数据库、Keycloak 等）没起来时新服务也起不来。
+
+旧镜像在本机打 `<镜像>:rollback-<时间>` 标签，同时 `docker save` 到补丁目录
+`rollback/<备份名>/images/`。所以补丁目录必须在可写的硬盘上（不能直接在光盘上执行），
+apply 前会检查剩余空间（旧镜像大小 + 1 GB）。回滚时本机旧镜像已被清理的，从这里加载。
+回滚完成前不要删除补丁目录。
 
 测试：`tests/test_dts_patch_upgrade.sh`。
