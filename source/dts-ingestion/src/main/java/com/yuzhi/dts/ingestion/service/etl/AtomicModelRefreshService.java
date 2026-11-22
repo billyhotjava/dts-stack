@@ -7,6 +7,8 @@ import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -326,12 +328,11 @@ public class AtomicModelRefreshService {
                 rows.next();
                 if(rows.getLong(1)!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");
             }
-            record TargetCol(String type, boolean nullable, boolean hasDefault) {}
+            record TargetCol(String type, boolean nullable, boolean hasDefault, boolean identity) {}
             var targetCols = new java.util.LinkedHashMap<String, TargetCol>();
-            var columnTypes = new java.util.LinkedHashMap<String, String>();
             try(var query=connection.prepareStatement("""
                 select a.attname,format_type(a.atttypid,a.atttypmod) as column_type,
-                       a.attnotnull, (a.atthasdef or a.attidentity <> '') as has_default
+                       a.attnotnull, (a.atthasdef or a.attidentity <> '') as has_default, a.attidentity <> '' as is_identity
                   from pg_attribute a join pg_class c on c.oid=a.attrelid
                   join pg_namespace n on n.oid=c.relnamespace
                  where n.nspname=? and c.relname=? and a.attnum>0 and not a.attisdropped and a.attgenerated=''
@@ -341,8 +342,7 @@ public class AtomicModelRefreshService {
                 try(var rows=query.executeQuery()){while(rows.next()) {
                     String colName = rows.getString(1);
                     String colType = rows.getString(2);
-                    targetCols.put(colName, new TargetCol(colType, !rows.getBoolean(3), rows.getBoolean(4)));
-                    columnTypes.put(colName, colType);
+                    targetCols.put(colName, new TargetCol(colType, !rows.getBoolean(3), rows.getBoolean(4), rows.getBoolean(5)));
                 }}
             }
             if(targetCols.isEmpty()) throw new IllegalStateException("MODEL_REFRESH_COLUMNS_MISSING");
@@ -376,10 +376,22 @@ public class AtomicModelRefreshService {
             String projection=String.join(",",columns);
             int inserted;
             if(fileBatch!=null) {
+                boolean modelBound = ModelTargetGuard.isBound(task);
                 var stageColumnTypes = new java.util.LinkedHashMap<String, String>();
-                stageCols.keySet().forEach(k -> stageColumnTypes.put(k, columnTypes.get(k)));
+                stageCols.keySet().forEach(name -> stageColumnTypes.put(name, targetCols.get(name).type()));
+                if (modelBound && targetCols.values().stream().anyMatch(TargetCol::identity)) {
+                    List<?> fileColumns = JSON.convertValue(task.getSourceConfig().get("_fileColumns"), List.class);
+                    JsonNode destination = task.getDestinationConfig();
+                    Set<String> mappedColumns = Set.copyOf(FileSourceColumnNames.protectedWriterTargetNames(
+                        fileColumns,
+                        JSON.convertValue(destination.get("_columnPrefix"), Object.class),
+                        JSON.convertValue(destination.get("_columnSuffix"), Object.class)
+                    ));
+                    // LIKE INCLUDING IDENTITY gives the stage its own sequence. Only mapped IDs came from the file.
+                    stageColumnTypes.keySet().removeIf(name -> targetCols.get(name).identity() && !mappedColumns.contains(name));
+                }
                 inserted=fileBatch.write(connection,target,stage,stageColumnTypes,
-                    !ModelTargetGuard.isBound(task) && task.getSourceConfig().path("_autoId").asBoolean(false), scope, execution);
+                    !modelBound && task.getSourceConfig().path("_autoId").asBoolean(false), scope, execution);
             } else {
                 sql.executeUpdate("DELETE FROM "+target);
                 inserted=sql.executeUpdate("INSERT INTO "+target+" ("+projection+") OVERRIDING SYSTEM VALUE SELECT "+projection+" FROM "+stage);

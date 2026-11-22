@@ -417,14 +417,9 @@ public class AddaxJobService {
         ensureDefaultExtraColumns(readerConfig, resolvedReader, resolvedWriter, readerType, writerType, runtimeContext);
         if (isFileReaderType(readerType) && protectedWriter) {
             // Bound targets still need an explicit file-to-writer projection, independently of DDL.
-            String prefix = normalizeText(resolvedWriter.get("_columnPrefix"));
-            String suffix = normalizeText(resolvedWriter.get("_columnSuffix"));
-            List<String> columns = new java.util.ArrayList<>();
-            for (Map<String, Object> column : fileColumns) {
-                String name = FileSourceColumnNames.resolveName(column);
-                if (!StringUtils.hasText(name)) throw new IllegalArgumentException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
-                columns.add(quoteIdentifier((prefix == null ? "" : prefix) + name + (suffix == null ? "" : suffix)));
-            }
+            List<String> columns = FileSourceColumnNames.protectedWriterTargetNames(
+                fileColumns, resolvedWriter.get("_columnPrefix"), resolvedWriter.get("_columnSuffix")
+            ).stream().map(this::quoteIdentifier).toList();
             if (columns.isEmpty()) throw new IllegalArgumentException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
             resolvedWriter.put("column", columns);
         }

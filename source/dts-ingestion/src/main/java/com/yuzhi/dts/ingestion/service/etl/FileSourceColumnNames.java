@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.util.StringUtils;
@@ -107,6 +108,19 @@ final class FileSourceColumnNames {
                     names.add(resolveName((Map<String, Object>) map));
                 }
             }
+        }
+        return names;
+    }
+
+    static List<String> protectedWriterTargetNames(List<?> fileColumns, Object rawPrefix, Object rawSuffix) {
+        String prefix = Objects.toString(normalizeText(rawPrefix), "");
+        String suffix = Objects.toString(normalizeText(rawSuffix), "");
+        List<String> names = new ArrayList<>();
+        for (String name : targetNames(fileColumns)) {
+            if (!StringUtils.hasText(name)) {
+                throw new IllegalArgumentException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
+            }
+            names.add(prefix + name + suffix);
         }
         return names;
     }
