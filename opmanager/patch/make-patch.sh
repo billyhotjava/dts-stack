@@ -175,7 +175,7 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
   echo "目标版本：$TO_SHA"
   echo
   echo "内容："
-  echo "  镜像：${#IMAGE_TARS[@]} 个"
+  echo "  随包提供的镜像：${#IMAGE_TARS[@]} 个（现场可按需换成实际要升级的 tar）"
   [[ ${#IMAGE_TARS[@]} -eq 0 ]] || for tar in "${IMAGE_TARS[@]}"; do echo "    ${tar##*/}"; done
   echo "  覆盖或新增运行文件：$file_count 个；删除旧文件：$remove_count 个"
   [[ -z "$ENV_ADD" ]] || echo "  .env 新增键：$(grep -cE '^[A-Za-z_]' "$STAGE/env.add") 个"
@@ -185,14 +185,16 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
 
 现场步骤（root，先把整个补丁目录拷到硬盘，在该目录执行）：
   0. 在 /data/dts-stack 执行 ./stop.sh 停止服务，按现场流程手工备份 PostgreSQL 数据
-  1. bash upgrade.sh plan       查看将要做的改动，现场不会被修改
-  2. bash upgrade.sh apply      导出旧镜像、备份运行文件、安装补丁、启动全栈并等待就绪
-  3. bash upgrade.sh check      检查是否生效，最后一行给出通过或不通过
+  1. 把实际要升级的 Docker 镜像 tar 放入 images/，每个镜像仓库放一个要升级的标签
+  2. bash upgrade.sh plan       查看将要做的改动，现场不会被修改
+  3. bash upgrade.sh apply      备份同名旧镜像和运行文件，安装补丁并启动全栈
+  4. bash upgrade.sh check      检查是否生效，最后一行给出通过或不通过
   需要恢复时：bash upgrade.sh rollback
 
 说明：
   - 部署目录默认 /data/dts-stack，备份在 /data/dtsbackup/stack/<日期>/patch-<补丁名>-<时间>/。
-  - 变更前将本机的现场旧镜像导出到本目录 rollback/ 下。plan 会列出预计所需和可用空间。
+  - 镜像名和标签读取 tar 的内容，文件名可以自定。SHA256SUMS 校验固定补丁文件。
+  - 本次涉及的旧镜像导出到本目录 rollback/ 下。plan 会列出预计所需和可用空间。
   - 请把本目录保留到回滚窗口结束。PostgreSQL 数据仍使用步骤 0 的备份。
   - plan 中标为“现场文件和起点版本不同”的文件，说明现场手工改过；apply 会先备份再覆盖，请确认改动已不再需要。
 EOF
@@ -201,7 +203,7 @@ EOF
 [[ "$file_count" -gt 0 || "$remove_count" -gt 0 || ${#IMAGE_TARS[@]} -gt 0 || -n "$ENV_ADD" || ${#STEP_FILES[@]} -gt 0 ]] ||
   die "补丁没有任何内容"
 
-(cd "$STAGE" && find . -type f -printf '%P\n' | LC_ALL=C sort | xargs -r -d '\n' sha256sum --) > "$WORK/SHA256SUMS"
+(cd "$STAGE" && find . -path ./images -prune -o -type f -printf '%P\n' | LC_ALL=C sort | xargs -r -d '\n' sha256sum --) > "$WORK/SHA256SUMS"
 mv "$WORK/SHA256SUMS" "$STAGE/SHA256SUMS"
 
 mkdir -p "$OUTPUT"

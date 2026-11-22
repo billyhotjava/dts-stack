@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # DTS 补丁升级。包内每个子目录对应一种动作，有才执行：
-#   images/*.tar  加载镜像；更新 .env / imgversion.conf 中同名镜像的版本；重建用到它们的服务
+#   images/*.tar  现场投放 Docker 镜像；读取归档标签，更新 .env / imgversion.conf，重建相关服务
 #   dts-stack/    本次改动的运行文件，路径对应部署目录，逐个覆盖
 #   remove.list   本次要删除的旧文件（相对部署目录）
 #   env.add       .env 需要新增的键（只加不改）
@@ -58,11 +58,13 @@ no_symlink_under_target() {
 
 verify_package() {
   [[ -f "$PKG/SHA256SUMS" && -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 SHA256SUMS 或 patch.conf"
-  # rollback/ 是 apply 导出的旧镜像，不属于补丁内容。
+  # images/ 由现场投放，rollback/ 保存现场备份。旧清单里的镜像条目也不参与校验。
   [[ -z "$(find "$PKG" -path "$PKG/rollback" -prune -o -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
-  (cd "$PKG" && sha256sum --quiet --strict -c SHA256SUMS) || die "补丁文件校验失败，请重新拷贝补丁包"
+  (cd "$PKG" && sed -E '/^[[:xdigit:]]{64} [ *](\.\/)?images\//d' SHA256SUMS | sha256sum --quiet --strict -c -) ||
+    die "补丁文件校验失败，请重新拷贝补丁包"
   local unlisted
-  unlisted=$(comm -23 <(cd "$PKG" && find . -path ./rollback -prune -o -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) \
+  unlisted=$(comm -23 <(cd "$PKG" && find . \( -path ./rollback -o -path ./images \) -prune -o \
+    -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) \
     <(sed -E 's/^[[:xdigit:]]{64}  //' "$PKG/SHA256SUMS" | LC_ALL=C sort))
   [[ -z "$unlisted" ]] || die "补丁目录中有未登记的文件：$(echo "$unlisted" | head -n 3 | tr '\n' ' ')"
 }
@@ -94,7 +96,6 @@ load_package() {
   if [[ -d "$PKG/steps" ]]; then
     mapfile -t STEPS < <(find "$PKG/steps" -maxdepth 1 -type f -name '*.sh' -printf '%f\n' | LC_ALL=C sort)
   fi
-  load_image_tags
 }
 
 # 镜像归档内 manifest.json 的 RepoTags。
@@ -118,25 +119,29 @@ repo_of() {
   if [[ "$last" == *:* ]]; then printf '%s\n' "${1%:*}"; else printf '%s\n' "$1"; fi
 }
 
-load_image_tags() {
+load_image_tags() { # check 可传入该次 apply 记录的标签清单
   IMAGE_TARS=()
   IMAGE_TAGS=()
   declare -gA TAG_OF_REPO=()
-  local tar tag repo
-  for tar in "$PKG"/images/*.tar; do
-    [[ -f "$tar" ]] || continue
-    IMAGE_TARS+=("$tar")
-    local tags
-    tags=$(tar_tags "$tar") || die "无法读取镜像归档中的标签：${tar##*/}"
-    [[ -n "$tags" ]] || die "镜像归档没有标签：${tar##*/}"
-    while IFS= read -r tag; do
-      repo=$(repo_of "$tag")
-      if [[ -n "${TAG_OF_REPO[$repo]:-}" && "${TAG_OF_REPO[$repo]}" != "$tag" ]]; then
-        die "补丁里同一镜像有两个版本：${TAG_OF_REPO[$repo]} 和 $tag"
-      fi
-      [[ -n "${TAG_OF_REPO[$repo]:-}" ]] || IMAGE_TAGS+=("$tag")
-      TAG_OF_REPO["$repo"]="$tag"
-    done <<< "$tags"
+  local tar tag tags repo
+  if [[ $# -gt 0 ]]; then
+    mapfile -t IMAGE_TAGS < "$1"
+  else
+    for tar in "$PKG"/images/*.tar; do
+      [[ -f "$tar" ]] || continue
+      tags=$(tar_tags "$tar") || die "无法读取镜像归档中的标签：${tar##*/}"
+      [[ -n "$tags" ]] || die "镜像归档没有标签：${tar##*/}"
+      IMAGE_TARS+=("$tar")
+      while IFS= read -r tag; do IMAGE_TAGS+=("$tag"); done <<< "$tags"
+    done
+  fi
+  for tag in "${IMAGE_TAGS[@]}"; do
+    repo=$(repo_of "$tag")
+    [[ -n "$repo" ]] || die "镜像归档含有空标签"
+    if [[ -n "${TAG_OF_REPO[$repo]:-}" ]]; then
+      die "images/ 含有同一镜像的多个条目：${TAG_OF_REPO[$repo]} 和 $tag。每个镜像仓库只保留一个要升级的标签。"
+    fi
+    TAG_OF_REPO["$repo"]="$tag"
   done
 }
 
@@ -469,20 +474,26 @@ bring_up() { # 要重建的服务数 要重建的服务... 要重启的服务...
   ok "服务已就绪"
 }
 
-# 现场镜像及 docker load 可能覆盖的本机标签。在修改现场文件前取清单。
+# 备份本次升级涉及的现场旧标签，以及 docker load 可能覆盖的同名标签。
 collect_site_images() {
-  local resolved images
+  SITE_IMAGES=()
+  (( ${#IMAGE_TAGS[@]} )) || return 0
+  local resolved images image repo
+  local -a config=("$TARGET/.env")
+  if [[ -f "$TARGET/imgversion.conf" ]]; then config+=("$TARGET/imgversion.conf"); fi
   resolved=$(compose config | awk '
     /^    image:/ || /^      (ADDAX_IMAGE|DTS_ADDAX_IMAGE|DBT_IMAGE):/ {
       gsub(/["\047]/, "", $2); print $2
     }')
   images=$({
-    sed -n 's/^IMAGE_[A-Za-z0-9_]*=[[:space:]]*//p' "$TARGET/.env" |
+    sed -n 's/^IMAGE_[A-Za-z0-9_]*=[[:space:]]*//p' "${config[@]}" |
       sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//' | tr -d "\r\"'"
     printf '%s\n' "$resolved" "${IMAGE_TAGS[@]}"
   } | awk 'NF' | LC_ALL=C sort -u)
-  SITE_IMAGES=()
-  if [[ -n "$images" ]]; then mapfile -t SITE_IMAGES <<< "$images"; fi
+  while IFS= read -r image; do
+    repo=$(repo_of "$image")
+    if [[ -n "${TAG_OF_REPO[$repo]:-}" ]]; then SITE_IMAGES+=("$image"); fi
+  done <<< "$images"
 }
 
 site_images_bytes() {
@@ -579,13 +590,14 @@ print_plan() {
   for image in "${SITE_IMAGES[@]}"; do
     if docker image inspect "$image" >/dev/null 2>&1; then present=$((present + 1)); else missing+=("$image"); fi
   done
-  info "apply 时把本机的 $present 个旧镜像全部导出到 $PKG/rollback/（约 $(( $(site_images_bytes) / 1048576 )) MB，当前可用 $(( $(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ') / 1048576 )) MB）"
+  info "apply 时把本次涉及的 $present 个本机旧镜像导出到 $PKG/rollback/（约 $(( $(site_images_bytes) / 1048576 )) MB，当前可用 $(( $(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ') / 1048576 )) MB）"
   if (( ${#missing[@]} )); then info "本机没有、不导出：${missing[*]}"; fi
 }
 
 cmd_plan() {
   verify_package
   load_package
+  load_image_tags
   detect_compose
   compute_services
   scan_stack
@@ -658,7 +670,9 @@ backup_before_apply() { # 备份目录 时间戳
       ok "$image 将被补丁覆盖，旧镜像另打标签 $(repo_of "$image"):rollback-$ts"
     fi
   done
-  ok "镜像已导出到 $image_dir"
+  if [[ -s "$dir/images.tsv" ]]; then ok "镜像已导出到 $image_dir"; fi
+  : > "$dir/images.incoming"
+  for tag in "${IMAGE_TAGS[@]}"; do printf '%s\n' "$tag" >> "$dir/images.incoming"; done
   printf '%s\n' "${RECREATE[@]}" > "$dir/services.recreate"
   printf '%s\n' "${RESTART[@]}" > "$dir/services.restart"
   printf '%s\n' "${STOPPED_BEFORE[@]}" > "$dir/services.start"
@@ -681,6 +695,7 @@ cmd_apply() {
   require_root
   verify_package
   load_package
+  load_image_tags
   detect_compose
   compute_services
   scan_stack
@@ -766,6 +781,18 @@ cmd_check() {
     if [[ -e "$TARGET/$rel" ]]; then bad "$rel 仍存在"; else ok "已删除 $rel"; fi
   done
 
+  local last=""
+  if [[ -f "$BACKUP_ROOT/patch-last" ]]; then last=$(cat "$BACKUP_ROOT/patch-last"); fi
+  if [[ ! -f "$last/patch.conf" || -f "$last/rolled-back" ||
+        "$(sed -n 's/^NAME=//p' "$last/patch.conf")" != "$NAME" ]]; then
+    last=""
+  fi
+  if [[ -n "$last" && -f "$last/images.incoming" ]]; then
+    load_image_tags "$last/images.incoming"
+  else
+    load_image_tags
+  fi
+
   local -A uses=()
   local service image id expected
   while read -r service image; do uses["$service"]="$image"; done < <(service_images)
@@ -785,11 +812,9 @@ cmd_check() {
   done
 
   # 检查最近一次 apply 实际重建、重启的服务；没有该补丁的记录时按当前现场计算。
-  local state last=""
+  local state
   local -a started=()
-  [[ -f "$BACKUP_ROOT/patch-last" ]] && last=$(cat "$BACKUP_ROOT/patch-last")
-  if [[ -n "$last" && -f "$last/patch.conf" && ! -f "$last/rolled-back" &&
-        "$(sed -n 's/^NAME=//p' "$last/patch.conf")" == "$NAME" ]]; then
+  if [[ -n "$last" ]]; then
     mapfile -t RECREATE < <(grep -v '^$' "$last/services.recreate" || true)
     mapfile -t RESTART < <(grep -v '^$' "$last/services.restart" || true)
     if [[ -f "$last/services.start" ]]; then

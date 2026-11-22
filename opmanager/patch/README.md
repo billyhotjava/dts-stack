@@ -10,9 +10,9 @@ dts-patch-<名称>/
 ├── upgrade.sh      唯一入口：plan | apply | check | rollback
 ├── README.txt      本包内容与现场步骤
 ├── patch.conf      补丁名、起点版本、目标版本
-├── SHA256SUMS      包内所有文件的校验值
+├── SHA256SUMS      固定补丁文件的校验值
 ├── base.sha256     起点版本中被覆盖或删除文件的校验值（plan 用来发现现场手工改过的文件）
-├── images/         *.tar：加载；同步 .env / imgversion.conf 中同名镜像的版本；重建用到它们的服务
+├── images/         现场投放要升级的 *.tar，按归档内的镜像名和标签加载
 ├── dts-stack/      两个版本之间改动过的运行文件，路径对应部署目录
 ├── remove.list     要删除的旧文件（先备份）
 ├── env.add         .env 需要新增的键（只加不改）
@@ -51,10 +51,13 @@ bash upgrade.sh rollback   # 恢复到最近一次 apply 之前（--from <备份
 - 常驻服务都在运行时，apply 只重建或重启受影响的服务。
 - 一次性初始化容器以退出码 0 结束时，通过就绪检查。
 
-apply 在加载补丁镜像前，将本机存在的现场镜像逐个导出至 `rollback/<备份名>/images/`。
-清单包含 `.env` 的 `IMAGE_*`、Compose 解析出的服务及 Addax/dbt 镜像，以及补丁将覆盖的本机同名标签。
+把实际要升级的 Docker 镜像 tar 放入 `images/`。文件名可以自定，脚本读取 tar 内的镜像名和标签。
+同一镜像仓库只放一个目标标签。`SHA256SUMS` 校验脚本、运行文件等固定内容。
+
+apply 在加载镜像前，将本机存在的同仓库旧镜像导出至 `rollback/<备份名>/images/`。
+清单包括现场配置引用的旧标签，以及本次加载会覆盖的本机标签。
 被同名覆盖的旧镜像另打 `<镜像>:rollback-<时间>` 标签。
-补丁目录必须在可写的硬盘上（不能直接在光盘上执行），apply 前检查剩余空间（全部镜像大小 + 1 GB）。
+补丁目录必须在可写的硬盘上（不能直接在光盘上执行），apply 前检查剩余空间（本次备份镜像大小 + 1 GB）。
 回滚时本机缺少的旧镜像从这里加载。回滚完成前不要删除补丁目录。
 
 测试：`tests/test_dts_patch_upgrade.sh`。

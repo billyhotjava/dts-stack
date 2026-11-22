@@ -106,7 +106,7 @@ make_image_tar() { # 文件 标签
   tar -cf "$1" -C "${dir}" manifest.json c.json
 }
 make_image_tar "${TMP_DIR}/dts-platform.tar" dts-platform:1.0.0
-make_image_tar "${TMP_DIR}/dts-addax.tar" dts-addax:6.4.0
+make_image_tar "${TMP_DIR}/dts-addax.tar" dts-addax:6.3.9
 printf 'DTS_NEW_FLAG=on\nLEGACY_STACK=false\n' > "${TMP_DIR}/env.add"
 cat > "${TMP_DIR}/20-mark.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -139,6 +139,12 @@ services/dts-dbt/macros/parse_numeric_safe.sql"
 grep -q '  bin/old-tool.sh$' "${PKG}/base.sha256" || fail "base checksum for removed file missing"
 grep -q '  services/dts-airflow/extra/dts_runtime/op.py$' "${PKG}/base.sha256" || fail "base checksum for updated file missing"
 (cd "${PKG}" && sha256sum --quiet -c SHA256SUMS) || fail "package checksums invalid"
+grep -q '  images/' "${PKG}/SHA256SUMS" && fail "site-supplied image archives must not be pinned"
+mv "${PKG}/images/dts-platform.tar" "${PKG}/images/platform rebuilt.tar"
+mv "${PKG}/images/dts-addax.tar" "${TMP_DIR}/generated-addax.tar"
+make_image_tar "${PKG}/images/new-addax.tar" dts-addax:6.4.0
+# 现场旧清单可能仍列出已更名或已删除的镜像。
+printf '%064x  images/dts-addax.tar\n' 0 >> "${PKG}/SHA256SUMS"
 
 # ---------- 模拟现场 ----------
 TARGET="${TMP_DIR}/site"
@@ -329,8 +335,19 @@ grep -q 'DTS_NEW_FLAG' <<< "${plan_out}" || fail "env addition not shown"
 grep -q 'LEGACY_STACK' <<< "$(grep -A3 '.env 新增键' <<< "${plan_out}")" && fail "existing env key must not be added"
 
 grep -q '现场服务都在运行：只重建、重启受影响的服务' <<< "${plan_out}" || fail "plan misses running stack state"
-grep -q '本机的 8 个旧镜像全部导出' <<< "${plan_out}" || fail "plan misses image export: $(grep 导出 <<< "${plan_out}")"
-grep -q '本机没有、不导出：trinodb/trino:451' <<< "${plan_out}" || fail "plan misses absent image"
+grep -q '本次涉及的 3 个本机旧镜像导出' <<< "${plan_out}" || fail "plan misses image export: $(grep 导出 <<< "${plan_out}")"
+grep -q '本机没有、不导出：trinodb/trino:451' <<< "${plan_out}" && fail "unrelated image included in backup inventory"
+
+cp -- "${PKG}/images/platform rebuilt.tar" "${PKG}/images/platform duplicate.tar"
+if run plan > "${TMP_DIR}/duplicate.log" 2>&1; then fail "duplicate image accepted"; fi
+grep -q '同一镜像的多个条目' "${TMP_DIR}/duplicate.log" || fail "duplicate image error missing"
+rm -- "${PKG}/images/platform duplicate.tar"
+
+mv "${PKG}/images" "${TMP_DIR}/plan-images"
+plan_out="$(run plan)"
+grep -q '镜像（0 个）' <<< "${plan_out}" || fail "missing images directory rejected"
+grep -q '本次涉及的 0 个本机旧镜像' <<< "${plan_out}" || fail "missing images produced a backup list"
+mv "${TMP_DIR}/plan-images" "${PKG}/images"
 echo dts-airflow-scheduler > "${STATE}/abnormal"
 grep -q '执行前已不正常的服务.*dts-airflow-scheduler(restarting)' <<< "$(run plan)" || fail "plan misses abnormal service"
 rm "${STATE}/abnormal"
@@ -347,7 +364,7 @@ bash "${TMP_DIR}/bad/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACK
 
 # docker save 失败时，运行文件和镜像都不更新，也不能指向别的补丁备份。
 : > "${STATE}/docker.log"
-if DTS_FAKE_SAVE_FAIL=postgres:17.6 run apply --yes > "${TMP_DIR}/save-failed.log" 2>&1; then
+if DTS_FAKE_SAVE_FAIL=dts-platform:1.0.0 run apply --yes > "${TMP_DIR}/save-failed.log" 2>&1; then
   fail "apply succeeded although docker save failed"
 fi
 grep -q '备份失败，未加载补丁镜像' "${TMP_DIR}/save-failed.log" || fail "backup failure hint missing"
@@ -393,13 +410,15 @@ token="$(sed -n 's/^DTS_ADMIN_TO_INGESTION_TOKEN=//p' "${TARGET}/.env")"
 [[ "${token}" =~ ^[0-9a-f]{64}$ ]] || fail "admin-ingestion token not generated"
 grep -q "${token}" "${TMP_DIR}/apply.log" && fail "token printed to the console"
 [[ "$(awk -F'\t' '$1 == "dts-admin" { print $4 }' "${STATE}/containers.tsv")" == "${token}" ]] || fail "dts-admin not recreated with the token"
-# 现场用到的全部镜像都导出到补丁目录；只有被同名覆盖的另打 rollback 标签
+# 只导出本次镜像仓库涉及的标签；会被同名覆盖的另打 rollback 标签
 last="$(cat "${BACKUP}/patch-last")"
 saved_dir="${PKG}/rollback/${last##*/}/images"
-[[ "$(cd "${saved_dir}" && ls | tr '\n' ' ')" == "dts-addax%3A6.3.0.tar dts-addax%3A6.4.0.tar dts-admin%3A1.0.0.tar dts-airflow-om%3A2.9.3-om.tar dts-ingestion%3A1.0.0.tar dts-platform%3A1.0.0.tar postgres%3A17.6.tar traefik%3Av3.5.2.tar " ]] ||
+[[ "$(cd "${saved_dir}" && ls | tr '\n' ' ')" == "dts-addax%3A6.3.0.tar dts-addax%3A6.4.0.tar dts-platform%3A1.0.0.tar " ]] ||
   fail "unexpected image export: $(ls "${saved_dir}")"
 [[ "$(cut -f3 "${saved_dir}/dts-platform%3A1.0.0.tar")" == sha256:old-platform ]] || fail "old platform image not exported"
-[[ "$(cut -f3 "${saved_dir}/postgres%3A17.6.tar")" == sha256:old-pg ]] || fail "unchanged image not exported"
+[[ "$(cut -f3 "${saved_dir}/dts-addax%3A6.3.0.tar")" == sha256:old-addax ]] || fail "previous tag was not exported"
+[[ "$(cut -f3 "${saved_dir}/dts-addax%3A6.4.0.tar")" == sha256:cached-addax ]] || fail "pre-existing unreferenced incoming tag was not exported"
+grep -q '^docker save .*postgres:17.6' "${STATE}/docker.log" && fail "unrelated image was exported"
 grep -q 'docker tag sha256:old-platform dts-platform:rollback-' "${STATE}/docker.log" || fail "rollback tag missing"
 grep -q 'docker tag sha256:old-pg' "${STATE}/docker.log" && fail "unchanged image must not get a rollback tag"
 bash "${PKG}/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null || fail "exported images broke package verification"
@@ -411,6 +430,10 @@ grep -q ' restart ' "${STATE}/docker.log" && fail "nothing should be only restar
 grep -q ' apply t1 ' "${TARGET}/.dts-patch-history" || fail "history not written"
 [[ ! -d "${BACKUP}/.patch.lock" ]] || fail "lock left behind"
 
+# 镜像投放目录变化后，check 和 rollback 仍按实际升级记录工作。
+mv "${PKG}/images" "${TMP_DIR}/applied-images"
+mkdir "${PKG}/images"
+echo incomplete > "${PKG}/images/next-upload.tar"
 run check > "${TMP_DIR}/check.log" || { cat "${TMP_DIR}/check.log"; fail "check failed after apply"; }
 grep -q 'dts-platform 使用新镜像' "${TMP_DIR}/check.log" || fail "check did not verify running image"
 grep -q 'dts-admin 与 dts-ingestion 使用同一份 DTS_ADMIN_TO_INGESTION_TOKEN' "${TMP_DIR}/check.log" || fail "token check missing"
@@ -432,6 +455,9 @@ grep -qx 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate 
   fail "rollback recreate call missing: $(grep ' up ' "${STATE}/docker.log")"
 grep -qx 'compose -f docker-compose.legacy.yml up -d' "${STATE}/docker.log" && fail "running stack must not be fully restarted"
 run rollback --yes >/dev/null 2>&1 && fail "second rollback of the same backup accepted"
+rm -- "${PKG}/images/next-upload.tar"
+rmdir "${PKG}/images"
+mv "${TMP_DIR}/applied-images" "${PKG}/images"
 run check >/dev/null 2>&1 && fail "check passed after rollback"
 
 echo "PASS: dts patch upgrade"
