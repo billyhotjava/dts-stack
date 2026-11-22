@@ -25,6 +25,22 @@ else
   exit 1
 fi
 
+services=(dts-admin dts-platform dts-ingestion dts-analytics dts-admin-webapp dts-platform-webapp)
+
+if [[ "$MODE" == "local" ]]; then
+  set -a
+  source "$SCRIPT_DIR/imgversion.conf"
+  set +a
+  compose_files=(--env-file "$SCRIPT_DIR/.env" -f "$SCRIPT_DIR/docker-compose-app.yml" -f "$SCRIPT_DIR/docker-compose.dev.yml")
+  if [[ -d .local/runtime/services ]]; then
+    compose_files=(--project-directory "$SCRIPT_DIR/.local/runtime" "${compose_files[@]}")
+  fi
+  echo "[dev-stop] Stopping local-dev services (core stack stays running) ..."
+  "${compose_cmd[@]}" "${compose_files[@]}" stop "${services[@]}"
+  echo "[dev-stop] Done. Restart with: ./dev-up.sh --mode local"
+  exit 0
+fi
+
 # Load envs if present to avoid compose warnings on missing variables
 if [[ -f ./.env ]]; then set -a; source ./.env; set +a; fi
 
@@ -43,14 +59,6 @@ set -a
 : "${PG_PWD_ANALYTICS:=dts_analytics}"
 set +a
 
-services=(dts-admin dts-platform dts-ingestion dts-analytics dts-admin-webapp dts-platform-webapp)
-
-if [[ "$MODE" == "local" ]]; then
-  echo "[dev-stop] Stopping local-dev services (core stack stays running) ..."
-  "${compose_cmd[@]}" -f docker-compose.dev.yml stop "${services[@]}"
-else
-  echo "[dev-stop] Stopping source dev services (core stack stays running) ..."
-  "${compose_cmd[@]}" -f docker-compose-app.yml stop "${services[@]}"
-fi
-
-echo "[dev-stop] Done. Restart with: ./dev-up.sh [--mode images|local]"
+echo "[dev-stop] Stopping application image services (core stack stays running) ..."
+"${compose_cmd[@]}" -f docker-compose-app.yml stop "${services[@]}"
+echo "[dev-stop] Done. Restart with: ./dev-up.sh --mode images"

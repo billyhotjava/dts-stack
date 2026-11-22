@@ -161,8 +161,8 @@ describe("PlanningPage", () => {
 		const route: DataModelingRoute = {
 			workspace: "planning",
 			view: "business-domains",
-			title: "业务分类与数据域",
-			description: "维护平台全局业务分类和数据域。",
+			title: "数据域",
+			description: "维护平台全局数据域。",
 		};
 
 		await act(async () =>
@@ -178,9 +178,11 @@ describe("PlanningPage", () => {
 		expect(container.querySelector('nav[aria-label="数仓规划目录"]')).toBeNull();
 		expect(container.querySelectorAll("a")).toHaveLength(0);
 		expect(
-			[...container.querySelectorAll("button")].find((button) => button.textContent?.includes("新建业务分类"))
-				?.disabled,
+			[...container.querySelectorAll("button")].find((button) => button.textContent?.includes("新建数据域"))?.disabled,
 		).toBe(false);
+		expect(
+			[...container.querySelectorAll("button")].find((button) => button.textContent?.includes("新建业务分类")),
+		).toBeUndefined();
 	});
 
 	it("renders layer rows with built-in protection and opens the create drawer", async () => {

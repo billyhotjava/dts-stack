@@ -111,7 +111,8 @@ describe("MetricEditor stable business context", () => {
 		});
 
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ businessProcessId: "process-row-1" }));
-		expect(container.querySelector<HTMLSelectElement>('select[aria-label="业务分类"]')?.value).toBe("category-1");
+		expect(container.querySelector<HTMLSelectElement>('select[aria-label="业务分类"]')).toBeNull();
+		expect(container.querySelector<HTMLSelectElement>('select[aria-label="数据域"]')?.value).toBe("domain-1");
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="来源模型"]')?.value).toBe("model-1@r7");
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="度量字段"]')?.value).toBe("amount");
 		expect(container.textContent).toContain("预算事实表（DWD）");
@@ -153,14 +154,14 @@ describe("MetricEditor stable business context", () => {
 		expect(container.querySelector('select[aria-label="来源模型"]')).toBeNull();
 		expect(container.querySelector('select[aria-label="度量字段"]')).toBeNull();
 
-		const categorySelect = container.querySelector<HTMLSelectElement>('select[aria-label="业务分类"]');
+		const domainSelect = container.querySelector<HTMLSelectElement>('select[aria-label="数据域"]');
 		await act(async () => {
 			const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
-			setter?.call(categorySelect, "category-1");
-			categorySelect?.dispatchEvent(new Event("change", { bubbles: true }));
+			setter?.call(domainSelect, "category-1");
+			domainSelect?.dispatchEvent(new Event("change", { bubbles: true }));
 		});
 		expect(onChange).toHaveBeenCalledWith(
-			expect.objectContaining({ category: "MODIFIER", businessCategoryId: "category-1" }),
+			expect.objectContaining({ category: "MODIFIER", dataDomainId: "category-1", businessCategoryId: "category-1" }),
 		);
 	});
 });

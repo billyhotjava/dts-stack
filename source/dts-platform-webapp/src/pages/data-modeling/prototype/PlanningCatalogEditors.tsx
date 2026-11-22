@@ -17,60 +17,70 @@ const asPlanningDomain = (value: unknown): PlanningCatalogDomain | null => {
 };
 
 /**
- * Drawer form for 业务分类 (root catalog domains) and 数据域 (child catalog domains).
- * Editing is driven by the selected row; the domain picker only offers business-category roots.
+ * Unified drawer form for 数据域 (optional parent hierarchy; top-level domains are directly usable).
  */
 export function CatalogDomainForm({
-	view,
+	view: _view,
 	initial,
- initialParentId="",
+	initialParentId = "",
 	canMaintain,
 	onDone,
 }: {
-	view: "business-categories" | "domains";
+	view?: "business-categories" | "domains";
 	initial: unknown;
- initialParentId?:string;
+	initialParentId?: string;
 	canMaintain: boolean;
 	onDone: (message: string) => Promise<void>;
 }) {
-	const isCategory = view === "business-categories";
-	const label = isCategory ? "业务分类" : "数据域";
+	const label = "数据域";
 	const editing = useMemo(() => asPlanningDomain(initial), [initial]);
-	const [categories, setCategories] = useState<PlanningCatalogDomain[]>([]);
+	const [domains, setDomains] = useState<PlanningCatalogDomain[]>([]);
 	const [code, setCode] = useState(editing?.code || "");
 	const [name, setName] = useState(editing?.name || "");
 	const [owner, setOwner] = useState(editing?.owner || "");
 	const [description, setDescription] = useState(editing?.description || "");
 	const [parentId, setParentId] = useState(editing?.parentId || initialParentId);
-	const [categoriesLoaded, setCategoriesLoaded] = useState(isCategory);
+	const [domainsLoaded, setDomainsLoaded] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 
 	useEffect(() => {
-		if (isCategory) return;
 		let active = true;
 		void (async () => {
 			try {
-				const domains = await listPlanningCatalogDomains();
+				const items = await listPlanningCatalogDomains();
 				if (!active) return;
-				const roots = domains.filter((domain) => !domain.parentId);
-				setCategories(roots);
-				setParentId((current) => current || (roots.length === 1 ? roots[0].id : ""));
+				setDomains(items);
 			} catch (cause) {
-				if (active) setError(normalizeModelingRequestFailure(cause, "业务分类读取失败。").message);
+				if (active) setError(normalizeModelingRequestFailure(cause, "数据域列表读取失败。").message);
 			} finally {
-				if (active) setCategoriesLoaded(true);
+				if (active) setDomainsLoaded(true);
 			}
 		})();
 		return () => {
 			active = false;
 		};
-	}, [isCategory]);
+	}, []);
+
+	const parentOptions = useMemo(() => {
+		if (!editing) return domains;
+		const excluded = new Set<string>([editing.id]);
+		let added = true;
+		while (added) {
+			added = false;
+			for (const item of domains) {
+				if (item.parentId && excluded.has(item.parentId) && !excluded.has(item.id)) {
+					excluded.add(item.id);
+					added = true;
+				}
+			}
+		}
+		return domains.filter((item) => !excluded.has(item.id));
+	}, [domains, editing]);
 
 	const save = async () => {
 		if (!canMaintain) return setError("当前菜单未授权维护操作");
 		if (!code.trim() || !name.trim()) return setError(`请补齐${label}编码和名称`);
-		if (!isCategory && !parentId) return setError("请选择所属业务分类");
 		setBusy(true);
 		setError("");
 		try {
@@ -79,7 +89,7 @@ export function CatalogDomainForm({
 				name: name.trim(),
 				owner: owner.trim() || undefined,
 				description: description.trim() || undefined,
-				parentId: isCategory ? null : parentId,
+				parentId: parentId || null,
 			};
 			if (editing) await updatePlanningCatalogDomain(editing.id, input);
 			else await createPlanningCatalogDomain(input);
@@ -130,14 +140,14 @@ export function CatalogDomainForm({
 					<span className="required">{label}名称</span>
 					<input disabled={!canMaintain || busy} onChange={(e) => setName(e.target.value)} value={name} />
 				</label>
-				{!isCategory && categoriesLoaded ? (
+				{domainsLoaded ? (
 					<label>
-						<span className="required">所属业务分类</span>
+						<span>上级数据域（可选）</span>
 						<select disabled={!canMaintain || busy} onChange={(e) => setParentId(e.target.value)} value={parentId}>
-							<option value="">请选择</option>
-							{categories.map((category) => (
-								<option key={category.id} value={category.id}>
-									{category.name} · {category.code}
+							<option value="">无（作为一级数据域）</option>
+							{parentOptions.map((item) => (
+								<option key={item.id} value={item.id}>
+									{item.name} · {item.code}
 								</option>
 							))}
 						</select>
@@ -156,13 +166,7 @@ export function CatalogDomainForm({
 					/>
 				</label>
 			</div>
-			{!isCategory && !categoriesLoaded ? <p className="dmx-capability-note">正在读取业务分类…</p> : null}
-			{!isCategory && categoriesLoaded && categories.length === 1 && parentId ? (
-				<p className="dmx-capability-note">
-					已预选唯一业务分类“{categories.find((category) => category.id === parentId)?.name || parentId}
-					”，仍可按实际归属调整。
-				</p>
-			) : null}
+			{!domainsLoaded ? <p className="dmx-capability-note">正在读取数据域列表…</p> : null}
 			{error ? (
 				<div className="dmx-inline-error" role="alert">
 					{error}

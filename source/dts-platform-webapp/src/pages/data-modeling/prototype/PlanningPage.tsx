@@ -190,12 +190,10 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 
 	const openRow = (row: PlanningProjectionRow) => {
 		setEditorDirty(false);
-		const source = row.source as { parentId?: string | null } | undefined;
 		setDrawer({
 			open: true,
 			editing: row.source,
-			catalogView:
-				route.view === "business-domains" ? (source?.parentId ? "domains" : "business-categories") : undefined,
+			catalogView: route.view === "business-domains" ? "domains" : undefined,
 		});
 		onActiveChange?.(row.id);
 	};
@@ -304,15 +302,11 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 			case "domains":
 				return (
 					<CatalogDomainForm
- initialParentId={scopeId}
+						initialParentId={scopeId}
 						canMaintain={canMaintain}
 						initial={drawer.editing}
 						onDone={handleDone}
-						view={
-							route.view === "business-domains"
-								? drawer.catalogView || "business-categories"
-								: (route.view as "business-categories" | "domains")
-						}
+						view="domains"
 					/>
 				);
 			case "processes":
@@ -373,7 +367,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 		[pageSize, sort],
 	);
 
-	const headerNames = route.view==="business-domains" ? projection?.headers.slice(1)||[] : projection?.headers || [];
+	const headerNames = projection?.headers || [];
 	const columns = useMemo<CompactColumns<ProjectionTableRow>>(() => {
 		const total = headerNames.length + (hasActions ? 1 : 0);
 		return [
@@ -421,22 +415,14 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 							<Button disabled={loading} onClick={() => void load()}>
 								刷新
 							</Button>
-							{creatable && route.view === "business-domains" ? (
-								<>
-									<Button
-										disabled={!canMaintain}
-										onClick={() => setDrawer({ open: true, editing: null, catalogView: "business-categories" })}
-									>
-										新建业务分类
-									</Button>
-									<Button
-										disabled={!canMaintain}
-										onClick={() => setDrawer({ open: true, editing: null, catalogView: "domains" })}
-										primary
-									>
-										新建数据域
-									</Button>
-								</>
+							{creatable && (route.view === "business-domains" || route.view === "business-categories" || route.view === "domains") ? (
+								<Button
+									disabled={!canMaintain}
+									onClick={() => setDrawer({ open: true, editing: null, catalogView: "domains" })}
+									primary
+								>
+									新建数据域
+								</Button>
 							) : creatable ? (
 								<Button disabled={!canMaintain} primary onClick={() => setDrawer({ open: true, editing: null })}>
 									新建{route.title}
@@ -457,7 +443,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 						title={failure.kind === "permission" ? "无权访问" : "读取失败"}
 					/>
 				) : projection ? (
-					<section className={route.view==="business-domains"?"dmx-catalog-panel dmx-planning-scoped":"dmx-catalog-panel"}>
+					<section className="dmx-catalog-panel">
                         <PlanningScopeNavigation view={route.view} rows={projection.rows} value={scopeId} onChange={id=>{setScopeId(id);setPage(1);}} onEditCategory={openRow} canMaintain={canMaintain}/>
                         <div className="dmx-planning-table-area">
 						{projection.headers.length ? (
@@ -527,7 +513,9 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 					footer={<Button onClick={closeDrawer}>关闭</Button>}
 					onClose={closeDrawer}
 					title={`${drawer.editing ? (canMaintain && !viewingRetiredMart && route.view !== "layers" ? "编辑" : "查看") : "新建"}${
-						route.view === "business-domains" ? (drawer.catalogView === "domains" ? "数据域" : "业务分类") : route.title
+						route.view === "business-domains" || route.view === "business-categories" || route.view === "domains"
+							? "数据域"
+							: route.title
 					}`}
 				>
 					<div onChange={()=>setEditorDirty(true)}>{renderEditor()}</div>

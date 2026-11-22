@@ -3,7 +3,7 @@ import { metricsServiceHrefFromPlatformLocation } from "@/routes/sections/dashbo
 
 const LEGACY_WORKSPACE_MODULES: Record<string, string> = {
 	home: "/data-modeling/home/workspace",
-	planning: "/data-modeling/planning/business-categories",
+	planning: "/data-modeling/planning/domains",
 	standards: "/data-modeling/standards/fields",
 	models: "/data-modeling/dimensions/workbench",
 	metrics: "/data-modeling/metrics/atomic",
@@ -24,7 +24,7 @@ export function legacyDataModelingTarget(pathname: string, search: string, hash 
 	}
 	if (pathname === "/studio/modeling") return "/data-modeling/home/workspace";
 	if (pathname.startsWith("/studio/modeling/warehouse-planning")) {
-		return "/data-modeling/planning/business-categories";
+		return "/data-modeling/planning/domains";
 	}
 	if (pathname.startsWith("/studio/modeling/standards")) return "/data-modeling/standards/fields";
 	if (pathname.startsWith("/studio/modeling/data-metrics")) return "/data-modeling/metrics/atomic";

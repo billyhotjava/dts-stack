@@ -192,8 +192,9 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 	]);
 	const standards = arrayPayload<Record<string, unknown>>(standardsRaw);
 	const indicators = arrayPayload<Record<string, unknown>>(indicatorsRaw);
-	const businessCategories = catalogDomains.filter((item) => !item.parentId);
-	const domainLabels = new Map(catalogDomains.filter((item) => item.parentId).map((item) => [item.id, item.name]));
+	const topLevelDomains = catalogDomains.filter((item) => !item.parentId);
+	const childDomains = catalogDomains.filter((item) => Boolean(item.parentId));
+	const domainLabels = new Map(catalogDomains.map((item) => [item.id, item.name]));
 	const reportedCount = (raw: unknown, rows: unknown[]) => {
 		const total = recordValue(raw, "totalElements") ?? recordValue(recordValue(raw, "data"), "totalElements");
 		return typeof total === "number" && Number.isSafeInteger(total) && total >= rows.length ? total : rows.length;
@@ -247,10 +248,12 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 	return {
 		stats: [
 			{
-				label: "业务分类",
-				value: businessCategories.length,
-				meta: `${catalogDomains.length - businessCategories.length} 个数据域`,
-				target: "planning/business-categories",
+				label: "数据域",
+				value: catalogDomains.length,
+				meta: childDomains.length
+					? `${topLevelDomains.length} 个一级域 · ${childDomains.length} 个子域`
+					: `${topLevelDomains.length} 个一级数据域`,
+				target: "planning/domains",
 			},
 			{
 				label: "逻辑模型",
@@ -318,20 +321,12 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 	if (view === "business-domains" || view === "domains" || view === "business-categories") {
 		const domains = await listPlanningCatalogDomains();
 		const names = new Map(domains.map((domain) => [domain.code, domain.name]));
-		const selected =
-			view === "business-domains"
-				? domains
-				: domains.filter((domain) => (view === "business-categories" ? !domain.parentId : Boolean(domain.parentId)));
-		const combined = view === "business-domains";
 		return {
 			...emptyProjection(),
-			headers: combined
-				? ["对象类型", "编码", "名称", "上级分类", "负责人", "说明"]
-				: [view === "business-categories" ? "分类编码" : "数据域编码", "名称", "上级分类", "负责人", "说明"],
-			rows: selected.map((domain) => ({
+			headers: ["数据域编码", "名称", "上级数据域", "负责人", "说明"],
+			rows: domains.map((domain) => ({
 				id: domain.id,
 				cells: [
-					...(combined ? [domain.parentId ? "数据域" : "业务分类"] : []),
 					domain.code,
 					domain.name,
 					domain.parentCode ? names.get(domain.parentCode) || domain.parentCode : "—",
@@ -343,7 +338,7 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 		};
 	}
 	if (view === "processes") {
-		const domains = (await listPlanningCatalogDomains()).filter((domain) => Boolean(domain.parentId));
+		const domains = await listPlanningCatalogDomains();
 		const entries = await Promise.all(
 			domains.map(async (domain) => ({ domain, processes: await listBusinessProcessesApi(domain.id) })),
 		);
@@ -392,18 +387,18 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 	}
 	if (view === "marts") {
 		const marts = await listDataMarts({ limit: 100 });
-		const categories = (await listPlanningCatalogDomains()).filter((item) => !item.parentId);
-		const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
+		const domains = await listPlanningCatalogDomains();
+		const domainNames = new Map(domains.map((item) => [item.id, item.name]));
 		const ownerLabels = await resolveOwnerLabels(marts.map((mart) => String(mart.ownerId || "")));
 		return {
 			...emptyProjection(),
-			headers: ["集市编码", "集市名称", "业务分类", "负责人", "状态"],
+			headers: ["集市编码", "集市名称", "关联数据域", "负责人", "状态"],
 			rows: marts.map((mart) => ({
 				id: mart.id,
 				cells: [
 					mart.code,
 					mart.name,
-					mart.businessCategoryIds.map((id) => categoryNames.get(id) || id).join("、") || "—",
+					mart.businessCategoryIds.map((id) => domainNames.get(id) || id).join("、") || "—",
 					mart.ownerId ? ownerLabels.get(String(mart.ownerId).trim()) || "—" : "—",
 					releaseStatusText(mart.status),
 				],

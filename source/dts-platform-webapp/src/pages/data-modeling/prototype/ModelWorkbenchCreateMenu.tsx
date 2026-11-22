@@ -22,13 +22,12 @@ const LOGICAL_CREATE_ENTRIES: Array<{
 ];
 
 export type ModelWorkbenchCreateMenuProps = {
-	categoryRoots: CatalogDomain[];
+	categoryRoots?: CatalogDomain[];
 	saving: boolean;
 	onCreate: (kind: ModelCreateKind, categoryId: string) => void;
 };
 
-export function ModelWorkbenchCreateMenu({ categoryRoots, saving, onCreate }: ModelWorkbenchCreateMenuProps) {
-	const [category, setCategory] = useState("");
+export function ModelWorkbenchCreateMenu({ saving, onCreate }: ModelWorkbenchCreateMenuProps) {
 	const [query, setQuery] = useState("");
 	const normalized = query.trim().toLowerCase();
 	const visible = (label: string) => !normalized || label.toLowerCase().includes(normalized);
@@ -36,14 +35,6 @@ export function ModelWorkbenchCreateMenu({ categoryRoots, saving, onCreate }: Mo
 	return (
 		<div className="dmx-create-menu">
 			<div className="dmx-create-menu-head">
-				<select aria-label="请选择业务分类" onChange={(event) => setCategory(event.target.value)} value={category}>
-					<option value="">请选择业务分类</option>
-					{categoryRoots.map((item) => (
-						<option key={item.id} value={item.id}>
-							{item.name}
-						</option>
-					))}
-				</select>
 				<div>
 					<Search size={13} />
 					<input
@@ -61,7 +52,7 @@ export function ModelWorkbenchCreateMenu({ categoryRoots, saving, onCreate }: Mo
 						{entry.label}
 					</Button>
 				) : (
-					<Button disabled={saving} key={entry.label} onClick={() => entry.kind && onCreate(entry.kind, category)}>
+					<Button disabled={saving} key={entry.label} onClick={() => entry.kind && onCreate(entry.kind, "")}>
 						{entry.label}
 					</Button>
 				),

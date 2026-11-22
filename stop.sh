@@ -52,11 +52,23 @@ case "$mode" in
   *) usage; exit 1 ;;
 esac
 
-if [[ "$mode" == "app" && -f compose.yaml && -d .local/runtime/services ]]; then
-  compose_file="compose.yaml"
+compose_files=(-f "$compose_file")
+if [[ "$mode" != "legacy" && -d .local/runtime/services ]]; then
+  compose_file="docker-compose.dev.yml"
+  compose_files=(--env-file "$SCRIPT_DIR/.env" --project-directory "$SCRIPT_DIR/.local/runtime"
+    -f "$SCRIPT_DIR/docker-compose-app.yml" -f "$SCRIPT_DIR/$compose_file")
 else
   export DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-${SCRIPT_DIR}/services/dts-dbt}"
   export STACK_ROOT="${STACK_ROOT:-${SCRIPT_DIR}}"
+  if [[ "$mode" == "dev" ]]; then
+    compose_files=(-f docker-compose-app.yml -f "$compose_file")
+  fi
+fi
+
+if [[ "$compose_file" == "docker-compose.dev.yml" ]]; then
+  set -a
+  source "$SCRIPT_DIR/imgversion.conf"
+  set +a
 fi
 
 if docker compose version >/dev/null 2>&1; then
@@ -74,4 +86,4 @@ if [[ ${#extra_args[@]} -eq 0 ]]; then
 fi
 
 echo "[stop.sh] Using ${compose_file} (mode: ${mode})."
-"${compose_cmd[@]}" -f "${compose_file}" down "${extra_args[@]}"
+"${compose_cmd[@]}" "${compose_files[@]}" down "${extra_args[@]}"

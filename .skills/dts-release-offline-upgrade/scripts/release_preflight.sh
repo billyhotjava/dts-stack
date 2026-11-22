@@ -64,7 +64,7 @@ if command -v docker >/dev/null 2>&1; then
   echo
   echo "Compose config check"
   docker compose -f docker-compose-app.yml config >/dev/null || failures=$((failures + 1))
-  docker compose -f docker-compose.dev.yml config >/dev/null || failures=$((failures + 1))
+  docker compose -f docker-compose-app.yml -f docker-compose.dev.yml config >/dev/null || failures=$((failures + 1))
   docker compose -f docker-compose.legacy.yml config >/dev/null || failures=$((failures + 1))
 fi
 

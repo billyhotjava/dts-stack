@@ -61,9 +61,13 @@ export async function modelCreateDraftQuery(
 function modelDraftForCategory(kind: ModelCreateKind, context: ModelWorkbenchContext, categoryId: string): ModelDraft {
 	const draft = emptyModelDraft(kind === "dimension" ? "dimension-table" : kind, context);
 	if (categoryId) {
-		const category = context.domains.find((domain) => domain.id === categoryId && !domain.parentCode);
-		const domains = category ? context.domains.filter((domain) => domain.parentCode === category.code) : [];
-		draft.domainId = domains.length === 1 ? domains[0].id : "";
+		const matched = context.domains.find((domain) => domain.id === categoryId);
+		if (matched) {
+			const children = context.domains.filter((domain) => domain.parentCode === matched.code);
+			draft.domainId = children.length === 1 ? children[0].id : matched.id;
+		} else {
+			draft.domainId = "";
+		}
 	}
 	return draft;
 }

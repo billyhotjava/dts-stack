@@ -82,12 +82,15 @@ describe("loadPlanningProjection catalog writes", () => {
 			{ id: "category-1", code: "FINANCE", name: "财务管理", parentId: null },
 			{ id: "domain-uuid", code: "FIN", name: "财务域", parentId: "category-1" },
 		]);
-		mocks.listBusinessProcessesApi.mockResolvedValue([
-			{ domainId: "domain-uuid", processId: "BUDGET", name: "预算管理", confirmed: true },
-		]);
+		mocks.listBusinessProcessesApi.mockImplementation(async (domainId: string) =>
+			domainId === "domain-uuid"
+				? [{ domainId: "domain-uuid", processId: "BUDGET", name: "预算管理", confirmed: true }]
+				: [],
+		);
 
 		const projection = await loadPlanningProjection("processes");
 
+		expect(mocks.listBusinessProcessesApi).toHaveBeenCalledWith("category-1");
 		expect(mocks.listBusinessProcessesApi).toHaveBeenCalledWith("domain-uuid");
 		expect(projection.rows[0]?.id).toBe("domain-uuid:BUDGET");
 	});

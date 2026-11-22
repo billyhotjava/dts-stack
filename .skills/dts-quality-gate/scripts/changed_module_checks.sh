@@ -65,7 +65,7 @@ for file in "${files[@]}"; do
     services/dts-dbt/*) add_cmd ".skills/dts-dbt-modeling-governance/scripts/dbt_guard.sh" ;;
     docker-compose*.yml|builds/*|services/*)
       add_cmd "docker compose -f docker-compose-app.yml config"
-      add_cmd "docker compose -f docker-compose.dev.yml config"
+      add_cmd "docker compose -f docker-compose-app.yml -f docker-compose.dev.yml config"
       add_cmd "docker compose -f docker-compose.legacy.yml config"
       ;;
     tests/api-e2e-java/*) add_cmd "cd tests/api-e2e-java && mvn test" ;;

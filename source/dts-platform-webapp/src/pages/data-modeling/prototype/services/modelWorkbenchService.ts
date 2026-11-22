@@ -248,7 +248,7 @@ export function emptyModelDraft(kind: ModelCreateKind, context: ModelWorkbenchCo
 			base: null,
 			definitionBase: null,
 			idempotencyKey: crypto.randomUUID(),
-			domainId: context.domains.find((item) => Boolean(item.parentCode))?.id || "",
+			domainId: context.domains[0]?.id || "",
 			name: "",
 			description: "",
 			reuseScope: "DOMAIN",
@@ -256,7 +256,7 @@ export function emptyModelDraft(kind: ModelCreateKind, context: ModelWorkbenchCo
 		};
 	}
 	const config = MODEL_KIND_CONFIG[kind];
-	const defaultDomainId = context.domains.find((item) => Boolean(item.parentCode))?.id || "";
+	const defaultDomainId = context.domains[0]?.id || "";
 	const implementationInputMode = context.implementationCapabilities.inputModesByModelType[config.modelType]?.[0] || "";
 	const loadStrategy = context.implementationCapabilities.loadStrategies[0];
 	const materialization = loadStrategy

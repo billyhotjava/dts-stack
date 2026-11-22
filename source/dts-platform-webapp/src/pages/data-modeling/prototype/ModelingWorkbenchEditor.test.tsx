@@ -407,7 +407,7 @@ describe("ModelingWorkbenchEditor", () => {
 		];
 		await render(props);
 		const warning = container.querySelector('[aria-label="归属待完善"]');
-		expect(warning?.textContent).toContain("数据集市所属业务分类与数据域不一致");
+		expect(warning?.textContent).toContain("数据集市关联数据域与当前模型数据域不一致");
 		expect(warning?.textContent).toContain("主题域不属于所选数据集市");
 		expect(warning?.textContent).not.toContain("可先保存草稿，后续在模型中补充或调整业务归属。");
 		expect(warning?.textContent).not.toContain("构建");
@@ -434,18 +434,18 @@ describe("ModelingWorkbenchEditor", () => {
 		expect(container.querySelector('[aria-label="归属待完善"]')).toBeNull();
 	});
 
-	it("shows the wrongly bound category and lets a draft choose only its child domains", async () => {
-		const categoryId = "10000000-0000-0000-0000-000000000001";
+	it("allows both top-level and child data domains to be selected directly on drafts", async () => {
+		const topDomainId = "10000000-0000-0000-0000-000000000001";
 		const childId = "20000000-0000-0000-0000-000000000001";
-		const props = makeProps({ definitionOnly: true, draft: makeDraft({ createKind: "fact", domainId: categoryId,
-			base: { id: "model", domainId: categoryId, status: "DRAFT", compatibilityMode: "CANONICAL" } as ModelSpecView,
+		const props = makeProps({ definitionOnly: true, draft: makeDraft({ createKind: "fact", domainId: topDomainId,
+			base: { id: "model", domainId: topDomainId, status: "DRAFT", compatibilityMode: "CANONICAL" } as ModelSpecView,
 		}) });
 		await render(props);
 		const select = container.querySelector<HTMLSelectElement>('select[aria-label="数据域"]')!;
 		expect(select.disabled).toBe(false);
-		expect(select.value).toBe(categoryId);
-		expect(select.selectedOptions[0].textContent).toContain("误选业务分类");
-		expect(Array.from(select.options).filter((option) => !option.disabled && option.value).map((option) => option.value)).toEqual([childId]);
+		expect(select.value).toBe(topDomainId);
+		expect(select.selectedOptions[0].textContent).not.toContain("误选业务分类");
+		expect(Array.from(select.options).filter((option) => !option.disabled && option.value).map((option) => option.value)).toEqual([topDomainId, childId]);
 		await act(async () => { select.value = childId; select.dispatchEvent(new Event("change", { bubbles: true })); });
 		expect(props.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ domainId: childId, businessProcessId: "" }));
 	});

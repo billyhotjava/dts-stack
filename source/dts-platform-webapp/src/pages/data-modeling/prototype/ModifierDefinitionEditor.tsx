@@ -6,19 +6,20 @@ export function ModifierDefinitionEditor({
 	values,
 	onChange,
 	codeLocked,
-	businessCategories,
+	businessCategories = [],
 	dataDomains,
 }: {
 	values: IndicatorEditValues;
 	onChange: (values: IndicatorEditValues) => void;
 	codeLocked: boolean;
-	businessCategories: PlanningCatalogDomain[];
+	businessCategories?: PlanningCatalogDomain[];
 	dataDomains: PlanningCatalogDomain[];
 }) {
 	const set = (key: keyof IndicatorEditValues, value: unknown) => onChange({ ...values, [key]: value });
-	const selectedBusinessCategoryId = String(values.businessCategoryId || "");
 	const selectedDomainId = String(values.dataDomainId || "");
-	const availableDomains = dataDomains.filter((item) => item.parentId === selectedBusinessCategoryId);
+	const allDomains = Array.from(
+		new Map([...businessCategories, ...dataDomains].map((item) => [item.id, item])).values(),
+	);
 	return (
 		<div className="dmx-metric-scroll">
 			<section className="dmx-metric-section">
@@ -38,39 +39,16 @@ export function ModifierDefinitionEditor({
 					<ModifierField label="对象类型">
 						<input disabled value={values.category === "TIME_PERIOD" ? "时间周期" : "修饰词"} />
 					</ModifierField>
-					<ModifierField label="业务分类">
-						<select
-							aria-label="业务分类"
-							onChange={(event) => {
-								const id = event.target.value;
-								const currentDomain = dataDomains.find((item) => item.id === selectedDomainId && item.parentId === id);
-								onChange({
-									...values,
-									category: values.category || "MODIFIER",
-									businessCategoryId: id || null,
-									dataDomainId: currentDomain?.id || null,
-									domain: currentDomain?.code || null,
-								});
-							}}
-							value={selectedBusinessCategoryId}
-						>
-							<option value="">全部业务分类</option>
-							{businessCategories.map((item) => (
-								<option key={item.id} value={item.id}>
-									{item.name}（{item.code}）
-								</option>
-							))}
-						</select>
-					</ModifierField>
 					<ModifierField label="数据域">
 						<select
-							disabled={!selectedBusinessCategoryId}
+							aria-label="数据域"
 							onChange={(event) => {
 								const id = event.target.value;
-								const dataDomain = dataDomains.find((item) => item.id === id);
+								const dataDomain = allDomains.find((item) => item.id === id);
 								onChange({
 									...values,
 									category: values.category || "MODIFIER",
+									businessCategoryId: dataDomain ? dataDomain.parentId || dataDomain.id : null,
 									dataDomainId: id || null,
 									domain: dataDomain?.code || null,
 								});
@@ -78,7 +56,7 @@ export function ModifierDefinitionEditor({
 							value={selectedDomainId}
 						>
 							<option value="">全部数据域</option>
-							{availableDomains.map((item) => (
+							{allDomains.map((item) => (
 								<option key={item.id} value={item.id}>
 									{item.name}（{item.code}）
 								</option>

@@ -37,7 +37,7 @@
           "path": "business-domains",
           "icon": "solar:globus-bold-duotone",
           "titleKey": "sys.nav.portal.architectureBusinessDomains",
-          "title": "业务分类与数据域",
+          "title": "数据域",
           "externalLink": "/data-architecture?view=business-domains"
         },
         {

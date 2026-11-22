@@ -7,7 +7,6 @@ ENV_BASE=".env"
 
 MODE="images"  # images | local
 WITH_WEBAPP_DEFAULT=1
-WITH_ANALYTICS_DEV=0
 WITH_ANALYTICS=0
 FORCE_AIRFLOW_BUILD=0
 
@@ -37,21 +36,6 @@ checksum_file() {
 }
 
 # Load image versions from imgversion.conf into env (non-destructive)
-load_img_versions_dev(){
-  local conf="imgversion.conf"
-  [[ -f "$conf" ]] || return 0
-  while IFS='=' read -r k v; do
-    # Skip blanks/comments
-    [[ -z "${k// }" || "${k#\#}" != "$k" ]] && continue
-    v="$(echo "$v" | sed -E 's/^\s+|\s+$//g')"
-    # Only export if not already set in environment
-    eval "__cur=\${$k-}"
-    if [[ -z "${__cur}" ]]; then
-      export "$k=$v"
-    fi
-  done < <(grep -E '^[[:space:]]*([A-Z0-9_]+)[[:space:]]*=' "$conf" || true)
-}
-
 # Detect optional services via imgversion.conf toggles
 determine_enabled_services(){
   local conf="imgversion.conf"
@@ -116,9 +100,7 @@ while (($#)); do
       shift; MODE="${1:-images}";;
     --no-webapp)
       WITH_WEBAPP_DEFAULT=0;;
-    --analytics-dev)
-      WITH_ANALYTICS_DEV=1;;
-    --analytics)
+    --analytics|--analytics-dev)
       WITH_ANALYTICS=1;;
     --force-airflow-build)
       FORCE_AIRFLOW_BUILD=1;;
@@ -130,9 +112,9 @@ while (($#)); do
   shift
 done
 
-# Local dev default: start all self-owned apps (incl. analytics) unless explicitly disabled.
-if [[ "$MODE" == "local" && "${WITH_ANALYTICS}" == "0" && "${WITH_ANALYTICS_DEV}" == "0" ]]; then
-  WITH_ANALYTICS_DEV=1
+# Local development runs analytics from the same image as the app stack.
+if [[ "$MODE" == "local" ]]; then
+  WITH_ANALYTICS=1
 fi
 
 # Skip webapp containers only when explicitly requested (USE_LOCAL_WEBAPP=1 or SKIP_WEBAPP=1).
@@ -148,12 +130,6 @@ if [[ "${AUTO_LOCAL_WEBAPP}" == "1" && "${USE_LOCAL_WEBAPP}" != "1" && "$MODE" =
     SKIP_WEBAPP=1
     echo "[dev-up] npm registry unreachable; skipping webapp containers and using local pnpm."
   fi
-fi
-
-# In local mode we always run analytics from source (like dts-admin/dts-platform).
-if [[ "$MODE" == "local" && "${WITH_ANALYTICS}" == "1" ]]; then
-  WITH_ANALYTICS="0"
-  WITH_ANALYTICS_DEV="1"
 fi
 
 # Default behavior: skip webapp build in images mode (use local mode or --no-webapp)
@@ -268,21 +244,22 @@ _detect_host_ip(){
   fi
   printf '%s' "${HOST_GATEWAY_IP:-172.17.0.1}"
 }
-_fresh_ip="$(_detect_host_ip)"
-if [[ -n "${_fresh_ip}" && "${_fresh_ip}" != "${HOST_GATEWAY_IP:-}" ]]; then
-  echo "[dev-up] HOST_GATEWAY_IP refreshed: ${HOST_GATEWAY_IP:-<unset>} -> ${_fresh_ip}"
-  export HOST_GATEWAY_IP="${_fresh_ip}"
-  export DOCKER_HOST_GATEWAY_IP="${_fresh_ip}"
-fi
-unset _fresh_ip
+if [[ "$MODE" == "images" ]]; then
+  _fresh_ip="$(_detect_host_ip)"
+  if [[ -n "${_fresh_ip}" && "${_fresh_ip}" != "${HOST_GATEWAY_IP:-}" ]]; then
+    echo "[dev-up] HOST_GATEWAY_IP refreshed: ${HOST_GATEWAY_IP:-<unset>} -> ${_fresh_ip}"
+    export HOST_GATEWAY_IP="${_fresh_ip}"
+    export DOCKER_HOST_GATEWAY_IP="${_fresh_ip}"
+  fi
+  unset _fresh_ip
 
-# Ensure source/logs does not get recreated; logs live at repo root.
-if [[ -d "source/logs" ]]; then
-  rm -rf "source/logs"
-fi
+  # Ensure source/logs does not get recreated; logs live at repo root.
+  if [[ -d "source/logs" ]]; then
+    rm -rf "source/logs"
+  fi
 
-# Ensure local bind-mount directories exist (avoid Docker creating them as root).
-mkdir -p logs/dts-admin logs/dts-platform logs/dts-analytics logs/dts-ingestion
+  mkdir -p logs/dts-admin logs/dts-platform logs/dts-analytics logs/dts-ingestion
+fi
 
 # Expose host-side dbt workspace path so the platform backend (running inside container) can
 # translate scoped-project paths to the host view Airflow needs for `docker -v HOST:CONTAINER`.
@@ -294,8 +271,10 @@ export DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-${SCRIPT_DIR}/servi
 # 显式 export 确保旧环境也能拿到正确的宿主机路径。
 export STACK_ROOT="${STACK_ROOT:-${SCRIPT_DIR}}"
 
-# Load optional image versions into current env (does not modify files)
-load_img_versions_dev
+# Apply imgversion.conf after loading .env so image tags match the manifest.
+set -a
+source "$SCRIPT_DIR/imgversion.conf"
+set +a
 
 # Build the OpenMetadata-enabled Airflow image when used in dev.
 build_airflow_om_image() {
@@ -333,17 +312,13 @@ set -a
 : "${PG_PWD_ANALYTICS:=dts_analytics}"
 set +a
 
+compose_files=(-f "$SCRIPT_DIR/docker-compose-app.yml")
 if [[ "$MODE" == "local" ]]; then
-  compose_files=(-f docker-compose.dev.yml)
-else
-  compose_files=(-f docker-compose-app.yml)
+  compose_files+=(-f "$SCRIPT_DIR/docker-compose.dev.yml")
+  if [[ -d .local/runtime/services ]]; then
+    compose_files=(--project-directory "$SCRIPT_DIR/.local/runtime" "${compose_files[@]}")
+  fi
 fi
-
-# Ensure required builder image defaults for local dev
-if [[ -z "${IMAGE_MAVEN:-}" ]]; then
-  IMAGE_MAVEN="maven:3.9.9-eclipse-temurin-21"
-fi
-export IMAGE_MAVEN
 
 # Fill MINIO-derived vars only when MinIO is enabled
 if [[ "${ENABLE_MINIO}" == "true" ]]; then
@@ -415,7 +390,9 @@ if [[ "$MODE" == "local" ]]; then
   fi
 fi
 
-build_airflow_om_image
+if [[ "$MODE" == "images" || "$FORCE_AIRFLOW_BUILD" == "1" ]]; then
+  build_airflow_om_image
+fi
 
 services=(dts-admin dts-platform dts-ingestion)
 
@@ -429,7 +406,7 @@ else
   echo "[dev-up] Webapp containers skipped (start frontend via pnpm locally)."
 fi
 
-if [[ "${WITH_ANALYTICS}" == "1" || "${WITH_ANALYTICS_DEV}" == "1" ]]; then
+if [[ "${WITH_ANALYTICS}" == "1" ]]; then
   services+=(dts-analytics)
   # dts-analytics-webapp-modern removed — analytics UI is now embedded in platform-webapp.
 fi
@@ -440,7 +417,7 @@ openmetadata_services=(dts-openmetadata)
 
 # Only rebuild our dev services; keep shared infra intact.
 dev_services=(dts-admin dts-platform dts-ingestion)
-if [[ "${WITH_ANALYTICS}" == "1" || "${WITH_ANALYTICS_DEV}" == "1" ]]; then
+if [[ "${WITH_ANALYTICS}" == "1" ]]; then
   dev_services+=(dts-analytics)
 fi
 other_services=()
@@ -470,8 +447,7 @@ for svc in "${services[@]}"; do
 done
 
 if [[ "$MODE" == "local" ]]; then
-  echo "[dev-up] Starting local-dev services (bind mounts + live reload) ..."
-  # Keep shared services stable; only force-recreate our dev containers.
+  echo "[dev-up] Starting services with backend images and Vite HMR ..."
   if [[ "${#other_services[@]}" -gt 0 ]]; then
     "${compose_cmd[@]}" "${compose_files[@]}" up -d "${other_services[@]}"
   fi
@@ -481,12 +457,7 @@ if [[ "$MODE" == "local" ]]; then
   fi
   "${compose_cmd[@]}" "${compose_files[@]}" up -d "${openmetadata_services[@]}" >/dev/null 2>&1 || true
   if [[ "${#dev_services[@]}" -gt 0 ]]; then
-    "${compose_cmd[@]}" "${compose_files[@]}" up -d --force-recreate "${dev_services[@]}"
-  fi
-  if [[ "$WITH_WEBAPP" != "0" && "${SKIP_WEBAPP:-0}" != "1" ]]; then
-    echo "[dev-up] Patching Vite env handling (best-effort) ..."
-    "${compose_cmd[@]}" "${compose_files[@]}" exec -T dts-admin-webapp sh -lc "sh /patches/patch-vite-env.sh || true" || true
-    "${compose_cmd[@]}" "${compose_files[@]}" exec -T dts-platform-webapp sh -lc "sh /patches/patch-vite-env.sh || true" || true
+    "${compose_cmd[@]}" "${compose_files[@]}" up -d "${dev_services[@]}"
   fi
 else
   echo "[dev-up] Starting source dev services with build ..."

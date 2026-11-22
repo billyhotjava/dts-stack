@@ -1883,9 +1883,9 @@ public class ModelSpecApplicationService {
     }
 
     private void requireDataDomain(DomainResolution domain) {
-        if (domain == null || domain.status() != CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE || domain.businessCategory()) {
+        if (domain == null || domain.status() != CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE) {
             throw new ModelSpecException("MODEL_SPEC_DATA_DOMAIN_REQUIRED",
-                "请选择业务分类下的数据域，不能将业务分类直接作为模型的数据域。",
+                "请选择有效的数据域。",
                 ModelSpecException.Kind.UNPROCESSABLE, List.of(fieldIssue("domainId", "请选择有效数据域")));
         }
     }

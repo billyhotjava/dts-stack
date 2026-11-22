@@ -147,7 +147,6 @@ export function ModelWorkbenchCatalogList({
 	const dimensionById = useMemo(() => new Map(dimensions.map((dimension) => [dimension.id, dimension])), [dimensions]);
 	const statusOptions = Object.keys(MODEL_CURRENT_PROGRESS_LABELS) as ModelCurrentProgressState[];
 	const normalized = query.trim().toLowerCase();
-	const categoryRoots = useMemo(() => domains.filter((domain) => !domain.parentCode), [domains]);
 
 	useEffect(() => {
 		const available = new Set(models.map((model) => model.id));
@@ -735,7 +734,6 @@ export function ModelWorkbenchCatalogList({
 			</div>
 			{createOpen ? (
 				<ModelWorkbenchCreateMenu
-					categoryRoots={categoryRoots}
 					onCreate={(kind, categoryId) => {
 						setCreateOpen(false);
 						onCreate(kind, categoryId);

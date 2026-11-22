@@ -37,7 +37,7 @@ afterEach(async () => {
 });
 
 describe("CatalogDomainForm global architecture context", () => {
-	it("loads root business categories directly and keeps the parent selector editable", async () => {
+	it("loads all active data domains directly and keeps the optional parent selector editable", async () => {
 		mocks.listPlanningCatalogDomains.mockResolvedValue([
 			{ id: "category-1", code: "FIN", name: "财务", parentId: null },
 			{ id: "category-2", code: "RND", name: "研发", parentId: null },
@@ -52,11 +52,12 @@ describe("CatalogDomainForm global architecture context", () => {
 		const selector = container.querySelector("select") as HTMLSelectElement;
 		expect(selector).not.toBeNull();
 		expect(selector.disabled).toBe(false);
-		expect([...selector.options].map((option) => option.value)).toEqual(["", "category-1", "category-2"]);
+		expect([...selector.options].map((option) => option.value)).toEqual(["", "category-1", "category-2", "domain-1"]);
+		expect(selector.value).toBe("");
 		expect(container.textContent).not.toContain("建模策略");
 	});
 
-	it("preselects the only root category without hiding the selector", async () => {
+	it("defaults to top-level data domain without requiring a parent when one domain exists", async () => {
 		mocks.listPlanningCatalogDomains.mockResolvedValue([
 			{ id: "category-1", code: "FIN", name: "财务", parentId: null },
 		]);
@@ -67,7 +68,7 @@ describe("CatalogDomainForm global architecture context", () => {
 		await act(async () => undefined);
 
 		const selector = container.querySelector("select") as HTMLSelectElement;
-		expect(selector.value).toBe("category-1");
-		expect(container.textContent).toContain("仍可按实际归属调整");
+		expect(selector.value).toBe("");
+		expect(container.textContent).toContain("上级数据域（可选）");
 	});
 });

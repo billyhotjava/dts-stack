@@ -37,7 +37,7 @@ export function MetricDefinitionBindingFields({
 			indicator.id &&
 			indicator.code &&
 			indicator.version &&
-			indicator.businessCategoryId &&
+			(indicator.dataDomainId || indicator.businessCategoryId) &&
 			String(indicator.status || "").toUpperCase() === "PUBLISHED" &&
 			String(indicator.code).toUpperCase() !== String(values.code || "").toUpperCase(),
 	);

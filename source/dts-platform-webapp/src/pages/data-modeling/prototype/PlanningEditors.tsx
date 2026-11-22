@@ -101,9 +101,8 @@ export function BusinessProcessForm({
 		void listPlanningCatalogDomains()
 			.then((items) => {
 				if (active) {
-					const dataDomains = items.filter((item) => Boolean(item.parentId));
-					setDomains(dataDomains);
-					setDomainId((current) => dataDomains.some(d=>d.id===current)?current:"");
+					setDomains(items);
+					setDomainId((current) => (items.some((d) => d.id === current) ? current : ""));
 				}
 			})
 			.catch((cause) => {
@@ -378,15 +377,13 @@ export function DataMartForm({
 		void listPlanningCatalogDomains()
 			.then((items) => {
 				if (active) {
-					const roots = items
-						.filter((item) => !item.parentId)
-						.map((item) => ({ id: item.id, code: item.code, name: item.name }));
-					setCategories(roots);
-					setBusinessCategoryId((current) => current || roots[0]?.id || "");
+					const options = items.map((item) => ({ id: item.id, code: item.code, name: item.name }));
+					setCategories(options);
+					setBusinessCategoryId((current) => current || options[0]?.id || "");
 				}
 			})
 			.catch((cause) => {
-				if (active) setError(normalizeModelingRequestFailure(cause, "业务分类读取失败。").message);
+				if (active) setError(normalizeModelingRequestFailure(cause, "数据域读取失败。").message);
 			});
 		return () => {
 			active = false;
@@ -398,7 +395,7 @@ export function DataMartForm({
 		if (retired) return setError(retiredMessage);
 		if (!ownerId) return setError("当前登录身份缺少人员 ID，不能维护数据集市");
 		if (!code.trim() || !name.trim() || !purpose.trim() || !businessCategoryId) {
-			return setError("请补齐编码、名称、用途和业务分类");
+			return setError("请补齐编码、名称、用途和关联数据域");
 		}
 		const normalizedCode = code.trim().toUpperCase();
 		if (!editing && !/^[A-Z][A-Z0-9_]{1,63}$/.test(normalizedCode)) {
@@ -506,7 +503,7 @@ export function DataMartForm({
 					<input disabled={!editable || busy} onChange={(event) => setName(event.target.value)} value={name} />
 				</label>
 				<label>
-					<span className="required">业务分类</span>
+					<span className="required">关联数据域</span>
 					<select
 						disabled={!editable || busy}
 						onChange={(event) => setBusinessCategoryId(event.target.value)}

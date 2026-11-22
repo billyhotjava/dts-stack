@@ -43,4 +43,20 @@ class DataMartRepositoryTest {
         assertThat(arguments.getAllValues().get(2))
             .containsSequence("tenant-a", planId, dataMartId, "actor-a", Timestamp.from(now));
     }
+
+    @Test
+    void allowsAnyExistingCatalogDomainAsDataMartScope() {
+        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
+        UUID domainId = UUID.fromString("30000000-0000-0000-0000-000000000001");
+        when(jdbcTemplate.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Integer.class), any(Object[].class)))
+            .thenReturn(1);
+        DataMartRepository repository = new DataMartRepository(jdbcTemplate);
+
+        boolean exists = repository.businessCategoriesExist(List.of(domainId));
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbcTemplate).queryForObject(sql.capture(), org.mockito.ArgumentMatchers.eq(Integer.class), any(Object[].class));
+        assertThat(exists).isTrue();
+        assertThat(sql.getValue()).contains("from catalog_domain where id in").doesNotContain("parent_id is null");
+    }
 }

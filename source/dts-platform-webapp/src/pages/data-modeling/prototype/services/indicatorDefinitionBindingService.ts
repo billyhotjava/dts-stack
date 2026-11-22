@@ -98,7 +98,7 @@ export function bindIndicatorDependencies(
 				indicator?.id &&
 					indicator.code &&
 					indicator.version &&
-					indicator.businessCategoryId &&
+					(indicator.dataDomainId || indicator.businessCategoryId) &&
 					String(indicator.status || "").toUpperCase() === "PUBLISHED",
 			),
 		);

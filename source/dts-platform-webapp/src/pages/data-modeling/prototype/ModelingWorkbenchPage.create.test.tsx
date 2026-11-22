@@ -134,15 +134,10 @@ it("retires legacy shared dimension deep links and clears dimensionDefinitionId 
 	expect(container.textContent).toContain("创建维度表");
 });
 
-it.each([1, 0, 2])("uses a child domain, never the selected category id (%s children)", async (count) => {
+it("creates a draft directly under the first available top-level data domain without requiring a business category selector", async () => {
 	const domains = [
-		{ id: "category-id", code: "CATEGORY", name: "业务分类", parentCode: null },
-		...Array.from({ length: count }, (_, i) => ({
-			id: `domain-${i}`,
-			code: `DOMAIN_${i}`,
-			name: `数据域${i}`,
-			parentCode: "CATEGORY",
-		})),
+		{ id: "top-domain-id", code: "FIN", name: "财务域", parentCode: null },
+		{ id: "child-domain-id", code: "BUDGET", name: "预算域", parentCode: "FIN" },
 	];
 	mocks.loadContext.mockResolvedValue({ ...context, domains });
 	const router = createMemoryRouter(
@@ -150,17 +145,13 @@ it.each([1, 0, 2])("uses a child domain, never the selected category id (%s chil
 		{ initialEntries: ["/model"] },
 	);
 	await act(async () => root.render(<RouterProvider router={router} />));
-	const category = container.querySelector<HTMLSelectElement>('select[aria-label="请选择业务分类"]')!;
-	await act(async () => {
-		category.value = "category-id";
-		category.dispatchEvent(new Event("change", { bubbles: true }));
-	});
+	expect(container.querySelector('select[aria-label="请选择业务分类"]')).toBeNull();
 	await act(async () =>
 		Array.from(container.querySelectorAll("button"))
 			.find((button) => button.textContent === "创建明细表")!
 			.click(),
 	);
-	expect(container.querySelector("[data-model-kind]")?.textContent).toBe(count === 1 ? "domain-0" : "");
+	expect(container.querySelector("[data-model-kind]")?.textContent).toBe("top-domain-id");
 });
 
 it("shows the catalog before editor options arrive and then enables creation", async () => {

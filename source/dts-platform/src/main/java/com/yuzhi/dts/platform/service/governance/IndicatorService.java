@@ -1855,6 +1855,7 @@ public class IndicatorService {
         if (!hasStableBusinessContext(entity)) {
             return;
         }
+        normalizeIndicatorBusinessCategory(entity);
         BusinessContext context = businessContext(entity);
         var result = IndicatorBusinessContextContract.validateDraft(context);
         if (!result.valid()) {
@@ -1948,22 +1949,73 @@ public class IndicatorService {
         }
     }
 
-    private void validateBusinessContextReferences(BusinessContext context) {
-        var category = businessContexts.domain(context.businessCategoryId()).orElse(null);
-        if (
-            context.businessCategoryId() != null &&
-            (category == null || category.parentId() != null || !"ACTIVE".equalsIgnoreCase(category.lifecycleStatus()))
-        ) {
-            throw new IndicatorRequestException("INDICATOR_BUSINESS_CATEGORY_INVALID: 业务分类必须是有效根节点");
+    private void normalizeIndicatorBusinessCategory(GovIndicatorDefinition entity) {
+        if (entity == null || entity.getDataDomainId() == null || entity.getBusinessCategoryId() != null) {
+            return;
         }
-        var domain = businessContexts.domain(context.dataDomainId()).orElse(null);
+        UUID rootId = resolveRootDomainId(entity.getDataDomainId());
+        if (rootId != null) {
+            entity.setBusinessCategoryId(rootId);
+        }
+    }
+
+    private UUID resolveRootDomainId(UUID domainId) {
+        UUID currentId = domainId;
+        Set<UUID> visited = new LinkedHashSet<>();
+        while (currentId != null && visited.add(currentId) && visited.size() <= 16) {
+            var node = businessContexts.domain(currentId).orElse(null);
+            if (node == null) {
+                return null;
+            }
+            if (node.parentId() == null) {
+                return node.id();
+            }
+            currentId = node.parentId();
+        }
+        return domainId;
+    }
+
+    private boolean isSameOrAncestorDomain(UUID candidateAncestorId, IndicatorBusinessContextReadPort.DomainNode domain) {
+        if (candidateAncestorId == null || domain == null) {
+            return false;
+        }
+        if (candidateAncestorId.equals(domain.id())) {
+            return true;
+        }
+        UUID cursor = domain.parentId();
+        Set<UUID> visited = new LinkedHashSet<>();
+        while (cursor != null && visited.add(cursor) && visited.size() <= 16) {
+            if (candidateAncestorId.equals(cursor)) {
+                return true;
+            }
+            cursor = businessContexts.domain(cursor).map(IndicatorBusinessContextReadPort.DomainNode::parentId).orElse(null);
+        }
+        return false;
+    }
+
+    private void validateBusinessContextReferences(BusinessContext context) {
+        var domain = context.dataDomainId() == null ? null : businessContexts.domain(context.dataDomainId()).orElse(null);
         if (
             context.dataDomainId() != null &&
-            (domain == null || !Objects.equals(domain.parentId(), context.businessCategoryId()) || !"ACTIVE".equalsIgnoreCase(domain.lifecycleStatus()))
+            (domain == null || !"ACTIVE".equalsIgnoreCase(domain.lifecycleStatus()))
         ) {
-            throw new IndicatorRequestException("INDICATOR_DATA_DOMAIN_INVALID: 数据域必须属于已选业务分类");
+            throw new IndicatorRequestException("INDICATOR_DATA_DOMAIN_INVALID: 所选数据域不存在或未启用");
         }
-        var process = businessContexts.businessProcess(context.businessProcessId()).orElse(null);
+        var category = context.businessCategoryId() == null ? null : businessContexts.domain(context.businessCategoryId()).orElse(null);
+        if (
+            context.businessCategoryId() != null &&
+            (category == null || !"ACTIVE".equalsIgnoreCase(category.lifecycleStatus()))
+        ) {
+            throw new IndicatorRequestException("INDICATOR_BUSINESS_CATEGORY_INVALID: 所选上级数据域不存在或未启用");
+        }
+        if (
+            context.businessCategoryId() != null &&
+            context.dataDomainId() != null &&
+            !isSameOrAncestorDomain(context.businessCategoryId(), domain)
+        ) {
+            throw new IndicatorRequestException("INDICATOR_DATA_DOMAIN_INVALID: 数据域与上级分类归属不一致");
+        }
+        var process = context.businessProcessId() == null ? null : businessContexts.businessProcess(context.businessProcessId()).orElse(null);
         if (
             context.businessProcessId() != null &&
             (process == null || !process.confirmed() || !Objects.equals(process.domainId(), context.dataDomainId()))

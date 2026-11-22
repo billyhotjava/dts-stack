@@ -112,7 +112,6 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 	const [values, setValues] = useState<IndicatorEditValues>({});
 	const [query, setQuery] = useState("");
 	const [domain, setDomain] = useState("");
-	const [businessCategoryId, setBusinessCategoryId] = useState("");
 	const [architecture, setArchitecture] = useState<PlanningCatalogDomain[]>([]);
 	const [processes, setProcesses] = useState<Sprint64BusinessProcess[]>([]);
 	const [metricModels, setMetricModels] = useState<ModelSpecView[]>([]);
@@ -235,7 +234,7 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 				if (active) setArchitecture(items);
 			})
 			.catch(() => {
-				if (active) setContextFailure("业务分类与数据域读取失败；已有指标仍可查看，但基础信息暂不可修改。");
+				if (active) setContextFailure("数据域读取失败；已有指标仍可查看，但基础信息暂不可修改。");
 			});
 		return () => {
 			active = false;
@@ -266,7 +265,6 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 		if (previousMetricType.current !== metricType) {
 			setQuery("");
 			setDomain("");
-			setBusinessCategoryId("");
 			setSelectedCalculationIds([]);
 			setCalculationBatch(null);
 			previousMetricType.current = metricType;
@@ -294,16 +292,11 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 	}, [canCalculate, selected?.id, selected?.status, historyReload]);
 
 	const visible = useMemo(
-		() => filterIndicators(catalog, { type: metricType, domain, businessCategoryId, query }),
-		[businessCategoryId, catalog, domain, metricType, query],
+		() => filterIndicators(catalog, { type: metricType, domain, query }),
+		[catalog, domain, metricType, query],
 	);
-	const businessCategories = useMemo(() => architecture.filter((item) => !item.parentId), [architecture]);
-	const dataDomains = useMemo(() => architecture.filter((item) => Boolean(item.parentId)), [architecture]);
+	const dataDomains = architecture;
 	const domainLabels = useMemo(() => new Map(dataDomains.map((item) => [item.id, item.name])), [dataDomains]);
-	const businessCategoryLabels = useMemo(
-		() => new Map(businessCategories.map((item) => [item.id, item.name])),
-		[businessCategories],
-	);
 	const choose = (row: IndicatorDefinition) => {
 		if(busy || row.id===selected?.id)return;
 		const next = new URLSearchParams(searchParams);
@@ -320,13 +313,11 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 	const create = () => {
 		const isModifier = metricType === "修饰词";
 		const selectedDomain = dataDomains.find((item) => item.id === domain);
-		const categoryId = businessCategoryId || selectedDomain?.parentId || "";
-		const selectedCategory = businessCategories.find((item) => item.id === categoryId);
 		select({
 			...createIndicatorDraft(metricType, selectedDomain?.code || ""),
-			businessCategoryId: categoryId || null,
+			businessCategoryId: selectedDomain ? selectedDomain.parentId || selectedDomain.id : null,
 			dataDomainId: selectedDomain?.id || null,
-			category: isModifier ? "MODIFIER" : metricType === "时间周期" ? "TIME_PERIOD" : selectedCategory?.name || null,
+			category: isModifier ? "MODIFIER" : metricType === "时间周期" ? "TIME_PERIOD" : selectedDomain?.name || null,
 		});
 		const next = new URLSearchParams(searchParams);
 		next.delete("indicatorId");
@@ -340,12 +331,6 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 			render: (value) => <strong className="dmx-code-cell">{String(value || "—")}</strong>,
 		},
 		{ title: "指标名称", dataIndex: "name", width: 180 },
-		{
-			title: "业务分类",
-			dataIndex: "businessCategoryId",
-			width: 150,
-			render: (value) => businessCategoryLabels.get(String(value || "")) || "—",
-		},
 		{
 			title: "数据域",
 			dataIndex: "dataDomainId",
@@ -586,7 +571,6 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 						{!canMaintain ? <div className="dmx-capability-note">当前账号只有指标查看权限。</div> : null}
 						<fieldset className="dmx-editor-fieldset" disabled={!canMaintain || Boolean(busy)}>
 							<MetricEditor
-								businessCategories={businessCategories}
 								codeLocked={Boolean(selected.id)}
 								dataDomains={dataDomains}
 								onChange={setValues}
@@ -651,32 +635,13 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 								value={query}
 							/>
 						</label>
-						<select
-							aria-label="按业务分类筛选"
-							onChange={(event) => {
-								setBusinessCategoryId(event.target.value);
-								if (domain && dataDomains.find((item) => item.id === domain)?.parentId !== event.target.value) {
-									setDomain("");
-								}
-							}}
-							value={businessCategoryId}
-						>
-							<option value="">全部业务分类</option>
-							{businessCategories.map((item) => (
+						<select aria-label="按数据域筛选" onChange={(event) => setDomain(event.target.value)} value={domain}>
+							<option value="">全部数据域</option>
+							{dataDomains.map((item) => (
 								<option key={item.id} value={item.id}>
 									{item.name}
 								</option>
 							))}
-						</select>
-						<select aria-label="按数据域筛选" onChange={(event) => setDomain(event.target.value)} value={domain}>
-							<option value="">全部数据域</option>
-							{dataDomains
-								.filter((item) => !businessCategoryId || item.parentId === businessCategoryId)
-								.map((item) => (
-									<option key={item.id} value={item.id}>
-										{item.name}
-									</option>
-								))}
 						</select>
 						{canCalculate ? (
 							<Button

@@ -55,12 +55,12 @@ class IndicatorBusinessContextContractTest {
     }
 
     @Test
-    void failsClosedForCrossCategoryDerivedOrCompositeIndicators() {
+    void allowsCompositeIndicatorsAcrossIndependentTopLevelDataDomains() {
         BusinessContext upstreamA = context(MetricType.ATOMIC, CATEGORY, DOMAIN, PROCESS, physicalSource("asset-a"));
         BusinessContext upstreamB = context(MetricType.ATOMIC, OTHER_CATEGORY, OTHER_DOMAIN, PROCESS, physicalSource("asset-b"));
         BusinessContext target = context(
             MetricType.COMPOSITE,
-            CATEGORY,
+            null,
             null,
             PROCESS,
             indicatorSource("indicator-a"),
@@ -69,8 +69,19 @@ class IndicatorBusinessContextContractTest {
 
         ValidationResult result = validateDeliverable(target, List.of(upstreamA, upstreamB));
 
-        assertThat(result.issues()).extracting(ValidationIssue::code)
-            .contains("INDICATOR_CROSS_CATEGORY_NOT_SUPPORTED");
+        assertThat(result.valid()).isTrue();
+        assertThat(result.issues()).isEmpty();
+    }
+
+    @Test
+    void acceptsAtomicContextWithDataDomainOnlyWithoutLegacyCategory() {
+        ValidationResult result = validateDeliverable(
+            context(MetricType.ATOMIC, null, DOMAIN, PROCESS, physicalSource("asset-1")),
+            List.of()
+        );
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.issues()).isEmpty();
     }
 
     @Test

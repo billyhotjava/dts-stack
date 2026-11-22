@@ -8,8 +8,8 @@ source "${SCRIPT_DIR}/bin/lib/dts-keycloak-realm.sh"
 PROJECT_DIR="$SCRIPT_DIR"
 ENV_FILE="${PROJECT_DIR}/.env"
 LOCAL_COMPOSE_FILE=""
-if [[ -f "${PROJECT_DIR}/compose.yaml" && -d "${PROJECT_DIR}/.local/runtime/services" ]]; then
-  LOCAL_COMPOSE_FILE="${PROJECT_DIR}/compose.yaml"
+if [[ -f "${PROJECT_DIR}/docker-compose.dev.yml" && -d "${PROJECT_DIR}/.local/runtime/services" ]]; then
+  LOCAL_COMPOSE_FILE="${PROJECT_DIR}/docker-compose.dev.yml"
   SCRIPT_DIR="${PROJECT_DIR}/.local/runtime"
   cd "$SCRIPT_DIR"
 fi
@@ -1690,6 +1690,9 @@ warn_if_ima_appraise
 
 # 记录部署模式
 if [[ -n "${MODE}" ]]; then ensure_env DEPLOY_MODE "${MODE}"; fi
+if [[ -n "${LOCAL_COMPOSE_FILE}" && -n "${DTS_DEV_TLS_BIND_IP:-}" ]]; then
+  ensure_env DTS_DEV_TLS_BIND_IP "${DTS_DEV_TLS_BIND_IP}"
+fi
 
 # 证书
 if [[ "${MODE}" == "app" ]]; then
@@ -1790,6 +1793,10 @@ if [[ -f "${ENV_FILE}" ]]; then
   if "${compose_cli[@]}" --help 2>/dev/null | grep -q -- '--env-file'; then
     compose_run+=(--env-file "${ENV_FILE}")
   fi
+fi
+if [[ -n "${LOCAL_COMPOSE_FILE}" ]]; then
+  export DTS_DEV_SOURCE_DIR="${DTS_DEV_SOURCE_DIR:-${PROJECT_DIR}/source}"
+  compose_run+=(--project-directory "${SCRIPT_DIR}" -f "${PROJECT_DIR}/docker-compose-app.yml")
 fi
 if [[ -n "${COMPOSE_FILE}" ]]; then
   compose_run+=(-f "${COMPOSE_FILE}")

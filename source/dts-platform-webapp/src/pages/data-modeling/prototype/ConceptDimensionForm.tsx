@@ -33,9 +33,7 @@ export function ConceptDimensionForm(props: ConceptDimensionFormProps) {
 						value={draft.domainId}
 					>
 						<option value="">请选择数据域</option>
-						{context.domains
-							.filter((item) => Boolean(item.parentCode))
-							.map((item) => (
+						{context.domains.map((item) => (
 								<option key={item.id} value={item.id}>
 									{item.name} · {item.code}
 								</option>

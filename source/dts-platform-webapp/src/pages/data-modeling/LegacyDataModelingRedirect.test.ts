@@ -11,7 +11,7 @@ describe("legacy data-modeling redirects", () => {
 		expect(legacyDataModelingTarget("/studio/sql-modeling", "")).toBe("/data-modeling/dimensions/workbench");
 		expect(legacyDataModelingTarget("/modeling/plans/example", "")).toBe("/data-modeling/planning/spaces");
 		expect(legacyDataModelingTarget("/studio/modeling/warehouse-planning", "")).toBe(
-			"/data-modeling/planning/business-categories",
+			"/data-modeling/planning/domains",
 		);
 		expect(legacyDataModelingTarget("/studio/modeling/standards/glossary", "")).toBe("/data-modeling/standards/fields");
 		expect(legacyDataModelingTarget("/modeling/metric-workbench", "")).toBe("/data-modeling/metrics/atomic");

@@ -1326,12 +1326,25 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void rejectsCreatingAModelUnderABusinessCategory() {
+    void allowsCreatingAModelUnderATopLevelDataDomain() {
+        CreateModelSpecCommand command = command("root-create", "valid_top_level_domain");
         when(domainResolution.resolve(DOMAIN_ID)).thenReturn(new DomainResolution(DOMAIN_ID,
-            CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE, "分类", "CATEGORY", "owner", null, true, null));
-        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command("root-create", "invalid_domain")))
+            CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE, "财务域", "FIN", "owner", null, true, null));
+        when(repository.findByIdempotencyKey(TENANT, "root-create")).thenReturn(Optional.empty());
+        when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
+
+        var result = service.create(TENANT, ACTOR, command);
+
+        assertThat(result.modelSpec().domainId()).isEqualTo(DOMAIN_ID);
+    }
+
+    @Test
+    void rejectsCreatingAModelUnderAnArchivedDataDomain() {
+        when(domainResolution.resolve(DOMAIN_ID)).thenReturn(new DomainResolution(DOMAIN_ID,
+            CatalogDomainResolutionPort.ResolutionStatus.ARCHIVED, "已归档域", "ARCHIVED", "owner", null, false, null));
+        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command("archived-create", "invalid_domain")))
             .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_DATA_DOMAIN_REQUIRED");
+            .extracting(error -> ((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_DOMAIN_ARCHIVED");
     }
 
     @Test

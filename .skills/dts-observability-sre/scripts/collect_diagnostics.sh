@@ -34,7 +34,7 @@ if command -v docker >/dev/null 2>&1; then
   run_capture docker-version docker --version
   run_capture compose-app-ps docker compose -f docker-compose-app.yml ps
   run_capture compose-app-config docker compose -f docker-compose-app.yml config
-  run_capture compose-dev-config docker compose -f docker-compose.dev.yml config
+  run_capture compose-dev-config docker compose -f docker-compose-app.yml -f docker-compose.dev.yml config
   run_capture compose-legacy-config docker compose -f docker-compose.legacy.yml config
 fi
 

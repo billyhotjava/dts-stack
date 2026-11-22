@@ -174,7 +174,6 @@ import yaml
 repo = pathlib.Path(sys.argv[1])
 compose_files = (
     "docker-compose-app.yml",
-    "docker-compose.dev.yml",
     "docker-compose.legacy.yml",
 )
 errors = []
@@ -271,30 +270,26 @@ for filename in compose_files:
                 f"{filename}: runtime mount must allow Docker to create the source"
             )
 
-    if filename == "docker-compose.dev.yml":
-        if "prepare-dbt-runtime-profile-root.sh" not in str(platform.get("command")):
-            errors.append(f"{filename}: dev startup must run the shared preflight")
-    else:
-        if platform.get("entrypoint") != "/bin/sh":
-            errors.append(f"{filename}: dts-platform must use the guarded entrypoint")
-        if "dts-platform-entrypoint.sh" not in str(platform.get("command")):
-            errors.append(f"{filename}: guarded entrypoint command is missing")
-        if "dts-platform-entrypoint.sh" not in platform_volume_text:
-            errors.append(f"{filename}: guarded entrypoint must be mounted read-only")
-        if filename == "docker-compose.legacy.yml":
-            for script_name in (
-                "prepare-dbt-runtime-profile-root.sh",
-                "dts-platform-entrypoint.sh",
-            ):
-                matching_mounts = [
-                    str(volume)
-                    for volume in platform_volumes
-                    if script_name in str(volume)
-                ]
-                if not matching_mounts or not matching_mounts[0].endswith(":ro,z"):
-                    errors.append(
-                        f"{filename}: {script_name} mount must be SELinux-readable (:ro,z)"
-                    )
+    if platform.get("entrypoint") != "/bin/sh":
+        errors.append(f"{filename}: dts-platform must use the guarded entrypoint")
+    if "dts-platform-entrypoint.sh" not in str(platform.get("command")):
+        errors.append(f"{filename}: guarded entrypoint command is missing")
+    if "dts-platform-entrypoint.sh" not in platform_volume_text:
+        errors.append(f"{filename}: guarded entrypoint must be mounted read-only")
+    if filename == "docker-compose.legacy.yml":
+        for script_name in (
+            "prepare-dbt-runtime-profile-root.sh",
+            "dts-platform-entrypoint.sh",
+        ):
+            matching_mounts = [
+                str(volume)
+                for volume in platform_volumes
+                if script_name in str(volume)
+            ]
+            if not matching_mounts or not matching_mounts[0].endswith(":ro,z"):
+                errors.append(
+                    f"{filename}: {script_name} mount must be SELinux-readable (:ro,z)"
+                )
 
 init_source = (repo / "init.sh").read_text(encoding="utf-8")
 prepare_match = re.search(

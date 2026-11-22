@@ -144,7 +144,7 @@ const toTreeNodes = (nodes: DomainNode[]): DataNode[] =>
 		key: node.id || Math.random().toString(36),
 		title: (
 			<Space size={6}>
-				<span>{node.name || "未命名业务分类"}</span>
+				<span>{node.name || "未命名数据域"}</span>
 				{node.code ? <Tag color="blue">{node.code}</Tag> : null}
 			</Space>
 		),
@@ -235,7 +235,7 @@ export default function SubjectAreasPage() {
 				setSelectedKey(ROOT_KEY);
 			}
 		} catch (err: any) {
-			toast.error(err?.message || "加载业务分类失败");
+			toast.error(err?.message || "加载数据域失败");
 		} finally {
 			setLoading(false);
 		}
@@ -324,7 +324,7 @@ export default function SubjectAreasPage() {
 		return [
 			{
 				key: ROOT_KEY,
-				title: "全部业务分类",
+				title: "全部数据域",
 				children,
 			},
 		];
@@ -462,13 +462,13 @@ export default function SubjectAreasPage() {
 			} as any;
 			if (editing?.id) {
 				if (editing.id === parentId) {
-					throw new Error("上级业务分类不能选择自身");
+					throw new Error("上级数据域不能选择自身");
 				}
 				await updateDomain(editing.id, payload);
-				toast.success("业务分类已更新");
+				toast.success("数据域已更新");
 			} else {
 				await createDomain(payload);
-				toast.success("业务分类已创建");
+				toast.success("数据域已创建");
 			}
 			setModalOpen(false);
 			setEditing(null);
@@ -487,14 +487,14 @@ export default function SubjectAreasPage() {
 		}
 		if (!domain?.id) return;
 		Modal.confirm({
-			title: "删除业务分类？",
+			title: "删除数据域？",
 			content: "删除后无法恢复，请确认该分类下没有关联资产。",
 			okText: "删除",
 			cancelText: "取消",
 			onOk: async () => {
 				try {
 					await deleteDomain(domain.id as string);
-					toast.success("业务分类已删除");
+					toast.success("数据域已删除");
 					setSelectedKey(ROOT_KEY);
 					await loadDomainTree();
 				} catch (err: any) {
@@ -512,7 +512,7 @@ export default function SubjectAreasPage() {
 	return (
 		<div className="space-y-4">
 			<Card
-				title="业务分类"
+				title="数据域"
 				extra={
 					<Space wrap>
 						{planningReturnRoute ? <Button onClick={returnToPlanning}>返回建设计划</Button> : null}
@@ -529,7 +529,7 @@ export default function SubjectAreasPage() {
 							}}
 						>
 							<Button type="primary" disabled={!canManage}>
-								新增业务分类
+								新增数据域
 							</Button>
 						</Dropdown>
 					</Space>
@@ -537,7 +537,7 @@ export default function SubjectAreasPage() {
 			>
 				<div className="mb-3 flex flex-wrap items-center gap-2">
 					<Input.Search
-						placeholder="搜索业务分类..."
+						placeholder="搜索数据域..."
 						style={{ width: 400 }}
 						value={keyword}
 						onChange={(e) => setKeyword(e.target.value)}
@@ -553,7 +553,7 @@ export default function SubjectAreasPage() {
 						className="overflow-hidden border-r border-slate-200 p-4"
 					>
 						<Space direction="vertical" className="w-full" size="middle">
-							<Text strong>业务分类目录</Text>
+							<Text strong>数据域目录</Text>
 							<Tree
 								showLine
 								defaultExpandedKeys={[ROOT_KEY]}
@@ -565,22 +565,22 @@ export default function SubjectAreasPage() {
 								}}
 							/>
 							{!loading && domainTree.length === 0 ? (
-								<EmptyState title="暂无业务分类" description="请先创建业务分类。" />
+								<EmptyState title="暂无数据域" description="请先创建数据域。" />
 							) : null}
 						</Space>
 					</Sider>
 					<Content className="min-w-0 p-3 sm:p-6">
 						{loading ? (
 							<div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500">
-								业务分类加载中...
+								数据域加载中...
 							</div>
 						) : !activeDomain ? (
 							<div className="rounded-[24px] border border-slate-200 bg-slate-50 px-6 py-6">
-								<Title level={4}>全部业务分类</Title>
-								<Text type="secondary">请选择左侧业务分类查看详情与治理指标。</Text>
+								<Title level={4}>全部数据域</Title>
+								<Text type="secondary">请选择左侧数据域查看详情与治理指标。</Text>
 								<Divider />
 								{domainTree.length === 0 ? (
-									<EmptyState title="暂无业务分类结构" description="请先创建业务分类后再进入详情视图。" />
+									<EmptyState title="暂无数据域结构" description="请先创建数据域后再进入详情视图。" />
 								) : (
 									<Space wrap>
 										{domainOptions.slice(0, 12).map((item) => (
@@ -596,7 +596,7 @@ export default function SubjectAreasPage() {
 									<div className="min-w-0">
 										<Space size={8} wrap>
 											<Title level={4} style={{ margin: 0 }}>
-												{activeDomain.name || "未命名业务分类"}
+												{activeDomain.name || "未命名数据域"}
 											</Title>
 											{activeDomain.code ? <Tag color="blue">{activeDomain.code}</Tag> : null}
 										</Space>
@@ -771,8 +771,8 @@ export default function SubjectAreasPage() {
 												<Alert
 													showIcon
 													type="warning"
-													message="当前业务分类暂不能维护数据标签"
-													description="请先补充业务分类编码，以建立稳定的资产标识。"
+													message="当前数据域暂不能维护数据标签"
+													description="请先补充数据域编码，以建立稳定的资产标识。"
 												/>
 											)}
 											<div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -854,7 +854,7 @@ export default function SubjectAreasPage() {
 
 			<Modal
 				open={modalOpen}
-				title={editing ? "编辑业务分类" : "新增业务分类"}
+				title={editing ? "编辑数据域" : "新增数据域"}
 				onCancel={() => setModalOpen(false)}
 				onOk={submit}
 				okText="保存"
@@ -863,27 +863,27 @@ export default function SubjectAreasPage() {
 				okButtonProps={{ disabled: !canManage }}
 			>
 				<Form layout="vertical" form={form}>
-					<Form.Item name="name" label="业务分类名称" rules={[{ required: true, message: "请输入业务分类名称" }]}>
+					<Form.Item name="name" label="数据域名称" rules={[{ required: true, message: "请输入数据域名称" }]}>
 						<Input placeholder="例如：财务管理" />
 					</Form.Item>
-					<Form.Item name="code" label="业务分类编码">
+					<Form.Item name="code" label="数据域编码">
 						<Input placeholder="FINANCE" />
 					</Form.Item>
 					<Form.Item name="owner" label="负责人">
 						<Input placeholder="负责人姓名" />
 					</Form.Item>
-					<Form.Item name="parentId" label="上级业务分类">
+					<Form.Item name="parentId" label="上级数据域">
 						<Select
 							allowClear
-							placeholder="无上级业务分类"
+							placeholder="无上级数据域"
 							options={parentOptions.map((item) => ({
-								label: item.name || item.code || "未命名业务分类",
+								label: item.name || item.code || "未命名数据域",
 								value: item.id,
 							}))}
 						/>
 					</Form.Item>
 					<Form.Item name="description" label="说明">
-						<Input.TextArea rows={3} placeholder="业务分类说明" />
+						<Input.TextArea rows={3} placeholder="数据域说明" />
 					</Form.Item>
 				</Form>
 			</Modal>

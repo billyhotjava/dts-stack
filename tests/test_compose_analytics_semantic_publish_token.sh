@@ -17,7 +17,7 @@ import yaml
 repo = pathlib.Path(sys.argv[1])
 errors = []
 
-for compose_file in ("docker-compose-app.yml", "docker-compose.dev.yml", "docker-compose.legacy.yml"):
+for compose_file in ("docker-compose-app.yml", "docker-compose.legacy.yml"):
     services = (yaml.safe_load((repo / compose_file).read_text(encoding="utf-8")) or {}).get("services") or {}
 
     def env(service):
@@ -39,5 +39,5 @@ for compose_file in ("docker-compose-app.yml", "docker-compose.dev.yml", "docker
 
 if errors:
     raise SystemExit("\n".join(errors))
-print("PASS: analytics semantic publish token is wired on both sides in every Compose file")
+print("PASS: analytics semantic publish token is wired on both sides in app and legacy Compose")
 PY

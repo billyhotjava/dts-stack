@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 
 const composeFiles = [
     'docker-compose-app.yml',
-    'docker-compose.dev.yml',
     'docker-compose.legacy.yml',
 ];
 

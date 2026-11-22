@@ -10,7 +10,7 @@ vi.mock("./planningCatalogDomainService", () => ({
 beforeEach(() => apiMocks.listPlanningCatalogDomains.mockReset());
 
 describe("loadDataMartCategoryOptions", () => {
-	it("exposes only business-category roots as data-mart scopes", async () => {
+	it("exposes all active data domains as data-mart scopes", async () => {
 		apiMocks.listPlanningCatalogDomains.mockResolvedValue([
 			{
 				id: "9bb4e351-41f7-4e2f-b27e-adb55ca6cb11",
@@ -31,6 +31,11 @@ describe("loadDataMartCategoryOptions", () => {
 				id: "9bb4e351-41f7-4e2f-b27e-adb55ca6cb11",
 				code: "FIN",
 				name: "财务管理",
+			},
+			{
+				id: "7aa4e351-0000-0000-0000-000000000002",
+				code: "FIN_DOMAIN",
+				name: "财务域",
 			},
 		]);
 	});

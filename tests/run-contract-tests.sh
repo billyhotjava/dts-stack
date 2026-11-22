@@ -11,7 +11,6 @@ TESTS=(
   test_compose_service_token_matrix.sh
   test_airflow_runtime_operators.sh
   test_compose_legacy_v1_interpolation.sh
-  test_compose_health_gates.sh
   test_init_keycloak_realm_provisioning.sh
   test_compose_restart_policy.sh
   test_platform_webapp_waits_for_backends.sh

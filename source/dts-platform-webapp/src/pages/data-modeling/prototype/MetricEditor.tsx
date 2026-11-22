@@ -15,7 +15,7 @@ export function MetricEditor({
 	values,
 	onChange,
 	codeLocked,
-	businessCategories,
+	businessCategories = [],
 	dataDomains,
 	processes,
 	metricModels = [],
@@ -24,7 +24,7 @@ export function MetricEditor({
 	values: IndicatorEditValues;
 	onChange: (values: IndicatorEditValues) => void;
 	codeLocked: boolean;
-	businessCategories: PlanningCatalogDomain[];
+	businessCategories?: PlanningCatalogDomain[];
 	dataDomains: PlanningCatalogDomain[];
 	processes: Sprint64BusinessProcess[];
 	metricModels?: ModelSpecView[];
@@ -32,22 +32,33 @@ export function MetricEditor({
 }) {
 	const set = (key: keyof IndicatorEditValues, value: unknown) => onChange({ ...values, [key]: value });
 	const isModifier = ["MODIFIER", "TIME_PERIOD"].includes(String(values.category || "").toUpperCase());
+	const allDomains = Array.from(
+		new Map([...businessCategories, ...dataDomains].map((item) => [item.id, item])).values(),
+	);
 	if (isModifier) {
 		return (
 			<ModifierDefinitionEditor
-				businessCategories={businessCategories}
 				codeLocked={codeLocked}
-				dataDomains={dataDomains}
+				dataDomains={allDomains}
 				onChange={onChange}
 				values={values}
 			/>
 		);
 	}
 	const metricType = String(values.metricType || "ATOMIC").toUpperCase();
-	const selectedBusinessCategoryId = String(values.businessCategoryId || "");
 	const selectedDomainId = String(values.dataDomainId || "");
-	const availableDomains = dataDomains.filter((item) => item.parentId === selectedBusinessCategoryId);
 	const processBinding = resolveBusinessProcessBinding(values.businessProcessId, processes);
+	const resolveRootDomain = (domain: PlanningCatalogDomain | undefined): PlanningCatalogDomain | undefined => {
+		let current = domain;
+		const visited = new Set<string>();
+		while (current?.parentId && !visited.has(current.id)) {
+			visited.add(current.id);
+			const parent = allDomains.find((item) => item.id === current?.parentId);
+			if (!parent) break;
+			current = parent;
+		}
+		return current;
+	};
 	return (
 		<div className="dmx-metric-scroll">
 			<section className="dmx-metric-section">
@@ -69,43 +80,17 @@ export function MetricEditor({
 							value={{ ATOMIC: "原子指标", DERIVED: "派生指标", COMPOSITE: "复合指标" }[metricType] || metricType}
 						/>
 					</MetricField>
-					<MetricField label="业务分类" required>
-						<select
-							aria-label="业务分类"
-							onChange={(event) => {
-								const id = event.target.value;
-								const category = businessCategories.find((item) => item.id === id);
-								const currentDomain = dataDomains.find((item) => item.id === selectedDomainId && item.parentId === id);
-								onChange({
-									...values,
-									businessCategoryId: id || null,
-									category: category?.name || null,
-									dataDomainId: currentDomain?.id || null,
-									businessProcessId: currentDomain ? values.businessProcessId : null,
-									domain: currentDomain?.code || null,
-								});
-							}}
-							value={selectedBusinessCategoryId}
-						>
-							<option value="">请选择业务分类</option>
-							{businessCategories.map((item) => (
-								<option key={item.id} value={item.id}>
-									{item.name}（{item.code}）
-								</option>
-							))}
-						</select>
-					</MetricField>
 					<MetricField label="数据域" required={metricType !== "COMPOSITE"}>
 						<select
-							disabled={!selectedBusinessCategoryId}
+							aria-label="数据域"
 							onChange={(event) => {
 								const id = event.target.value;
-								const dataDomain = dataDomains.find((item) => item.id === id);
-								const category = businessCategories.find((item) => item.id === dataDomain?.parentId);
+								const dataDomain = allDomains.find((item) => item.id === id);
+								const rootDomain = resolveRootDomain(dataDomain);
 								onChange({
 									...values,
-									businessCategoryId: category?.id || null,
-									category: category?.name || null,
+									businessCategoryId: rootDomain?.id || dataDomain?.id || null,
+									category: rootDomain?.name || dataDomain?.name || null,
 									dataDomainId: id || null,
 									businessProcessId: null,
 									domain: dataDomain?.code || null,
@@ -114,7 +99,7 @@ export function MetricEditor({
 							value={selectedDomainId}
 						>
 							<option value="">{metricType === "COMPOSITE" ? "跨域时留空" : "请选择数据域"}</option>
-							{availableDomains.map((item) => (
+							{allDomains.map((item) => (
 								<option key={item.id} value={item.id}>
 									{item.name}（{item.code}）
 								</option>
@@ -171,9 +156,7 @@ export function MetricEditor({
 						/>
 					</MetricField>
 					<MetricField label="兼容文本" wide>
-						<small>
-							旧业务分类：{String(values.category || "—")}；旧数据域：{String(values.domain || "—")}
-						</small>
+						<small>数据域编码：{String(values.domain || "—")}</small>
 					</MetricField>
 				</div>
 			</section>

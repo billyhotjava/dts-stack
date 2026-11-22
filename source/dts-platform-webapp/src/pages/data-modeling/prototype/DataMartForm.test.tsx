@@ -122,7 +122,7 @@ describe("data mart lifecycle and code validation", () => {
 	it("shows retired data marts as read-only and never sends a save request", async () => {
 		await render({ ...fixture, status: "RETIRED" });
 		expect(container.textContent).toContain("已退役的数据集市仅供查看");
-		for (const label of ["英文缩写", "中文名称", "业务分类", "用途说明"]) expect(input(label).disabled).toBe(true);
+		for (const label of ["英文缩写", "中文名称", "关联数据域", "用途说明"]) expect(input(label).disabled).toBe(true);
 		await save();
 		expect(mocks.update).not.toHaveBeenCalled();
 		expect(mocks.create).not.toHaveBeenCalled();

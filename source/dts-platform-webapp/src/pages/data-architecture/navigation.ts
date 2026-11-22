@@ -6,7 +6,7 @@ export type DataArchitectureView = (typeof DATA_ARCHITECTURE_VIEWS)[number];
 
 const VIEW_ROUTES: Record<DataArchitectureView, Pick<DataModelingRoute, "title" | "description">> = {
 	"business-domains": {
-		title: "业务分类与数据域",
+		title: "数据域",
 		description: "",
 	},
 	processes: {

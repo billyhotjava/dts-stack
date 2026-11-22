@@ -58,7 +58,7 @@ test("selected domain exposes one primary continuation action", () => {
 });
 
 test("subject administration converges into one create action and one overflow menu", () => {
-	assert.match(source, /<Dropdown[\s\S]*?新增业务分类[\s\S]*?<\/Dropdown>/);
+	assert.match(source, /<Dropdown[\s\S]*?新增数据域[\s\S]*?<\/Dropdown>/);
 	assert.match(source, /key:\s*"edit"[\s\S]*?key:\s*"delete"/);
 	assert.doesNotMatch(source, /<Button[^>]*>\s*编辑域属性\s*<\/Button>/);
 });
@@ -74,13 +74,13 @@ test("business category administration only returns to a whitelisted plan baseli
 	assert.doesNotMatch(source, /window\.location\s*=|location\.href\s*=/);
 });
 
-test("subject administration primary surfaces use business category language", () => {
-	assert.match(source, /title="业务分类"/);
-	assert.match(source, />\s*新增业务分类\s*</);
-	assert.match(source, /placeholder="搜索业务分类/);
-	assert.match(source, /title="暂无业务分类"/);
-	assert.match(source, /label="业务分类名称"/);
-	assert.match(source, /label="上级业务分类"/);
+test("subject administration primary surfaces use unified data domain language", () => {
+	assert.match(source, /title="数据域"/);
+	assert.match(source, />\s*新增数据域\s*</);
+	assert.match(source, /placeholder="搜索数据域/);
+	assert.match(source, /title="暂无数据域"/);
+	assert.match(source, /label="数据域名称"/);
+	assert.match(source, /label="上级数据域"/);
 	assert.doesNotMatch(source, /title="主题域管理"|>\s*新增主题域\s*<|placeholder="搜索主题域/);
 });
 

@@ -85,14 +85,14 @@ public class DataMartRepository {
         return jdbcTemplate.query(sql.toString(), this::map, parameters.toArray());
     }
 
-    /** Only business-category roots ({@code parent_id is null}) are valid data-mart scopes. */
+    /** Any existing data domain (top-level or child) is a valid data-mart scope. */
     public boolean businessCategoriesExist(List<UUID> businessCategoryIds) {
         if (businessCategoryIds.isEmpty()) {
             return false;
         }
         String placeholders = String.join(",", java.util.Collections.nCopies(businessCategoryIds.size(), "?"));
         Integer count = jdbcTemplate.queryForObject(
-            "select count(*) from catalog_domain where parent_id is null and id in (" + placeholders + ")",
+            "select count(*) from catalog_domain where id in (" + placeholders + ")",
             Integer.class,
             businessCategoryIds.toArray()
         );

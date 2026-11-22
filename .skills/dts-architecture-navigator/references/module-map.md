@@ -4,7 +4,7 @@
 
 - `AGENTS.md`: repository operating rules.
 - `docker-compose-app.yml`: self-contained x86 deployment stack.
-- `docker-compose.dev.yml`: self-contained local development stack with source mounts.
+- `docker-compose.dev.yml`: development overlay for `docker-compose-app.yml` with Vite HMR for both frontends. Start it with `./start.sh dev`.
 - `docker-compose.legacy.yml`: self-contained ARM/Kylin legacy deployment stack.
 - `builds/`: Dockerfiles and product image build scripts.
 - `services/`: runtime assets, certificates, dbt workspace, drivers, Airflow DAGs, OpenMetadata ingestion, Keycloak realm.

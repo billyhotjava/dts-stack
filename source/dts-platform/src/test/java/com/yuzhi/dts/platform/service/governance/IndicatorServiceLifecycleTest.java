@@ -527,6 +527,36 @@ class IndicatorServiceLifecycleTest {
     }
 
     @Test
+    void publishAcceptsTopLevelDataDomainWithoutSeparateBusinessCategory() throws Exception {
+        UUID topDomainId = UUID.randomUUID();
+        UUID processId = UUID.randomUUID();
+        GovIndicatorDefinition draft = indicator(UUID.randomUUID(), "REV", "Revenue", "DRAFT", "v1");
+        draft.setBusinessCategoryId(null);
+        draft.setDataDomainId(topDomainId);
+        draft.setBusinessProcessId(processId);
+        draft.setMetricType("ATOMIC");
+        draft.setMetricGroupCode("fin.rev");
+        draft.setSourceRefs(
+            objectMapper.writeValueAsString(List.of(new MetricSourceRef(SourceType.PHYSICAL_ASSET, "asset-rev", "v1")))
+        );
+        draft.setDatasetId(UUID.randomUUID().toString());
+        draft.setExpressionSql("select 1 as rev");
+        draft.setIsDerived(false);
+        markCurrentValidation(draft);
+
+        when(indicatorRepository.findByIdForUpdate(draft.getId())).thenReturn(Optional.of(draft));
+        when(businessContexts.domain(topDomainId)).thenReturn(Optional.of(new DomainNode(topDomainId, null, "ACTIVE")));
+        when(businessContexts.businessProcess(processId))
+            .thenReturn(Optional.of(new BusinessProcessNode(processId, topDomainId, true)));
+        when(versionRepository.findByIndicatorAndVersion(draft, "v1")).thenReturn(Optional.empty());
+
+        IndicatorDto published = service.publish(draft.getId(), null);
+
+        assertThat(published.getStatus()).isEqualTo("PUBLISHED");
+        assertThat(published.getDataDomainId()).isEqualTo(topDomainId);
+    }
+
+    @Test
     void publishRejectsDerivedMetricWhosePinnedVersionDoesNotExist() throws Exception {
         UUID categoryId = UUID.randomUUID();
         UUID domainId = UUID.randomUUID();

@@ -348,7 +348,6 @@ export function validateIndicatorDefinition(values: IndicatorEditValues): string
 				break;
 			}
 		}
-		if (!String(values.businessCategoryId ?? "").trim()) issues.push("业务分类不能为空");
 		if (metricType === "ATOMIC") {
 			if (!String(values.dataDomainId ?? "").trim()) issues.push("原子指标必须选择数据域");
 			if (!String(values.businessProcessId ?? "").trim()) issues.push("原子指标必须选择业务过程");

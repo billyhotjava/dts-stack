@@ -68,8 +68,8 @@ describe("data-modeling navigation", () => {
 		});
 		expect(resolveDataModelingRoute("/data-modeling/planning/system")).toMatchObject({
 			workspace: "planning",
-			view: "business-categories",
-			title: "业务分类",
+			view: "domains",
+			title: "数据域",
 		});
 	});
 });

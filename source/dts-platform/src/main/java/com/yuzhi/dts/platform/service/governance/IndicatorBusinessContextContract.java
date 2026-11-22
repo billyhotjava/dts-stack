@@ -70,9 +70,6 @@ public final class IndicatorBusinessContextContract {
             issue(issues, "INDICATOR_METRIC_TYPE_REQUIRED", "指标类型不能为空");
             return new ValidationResult(false, issues);
         }
-        if (target.businessCategoryId() == null) {
-            issue(issues, "INDICATOR_BUSINESS_CATEGORY_REQUIRED", "业务分类不能为空");
-        }
         ValidationResult draft = validateDraft(target);
         issues.addAll(draft.issues());
         List<BusinessContext> dependencies = upstream == null ? List.of() : upstream;
@@ -110,11 +107,7 @@ public final class IndicatorBusinessContextContract {
             return;
         }
         validateIndicatorVersionSources(target, issues);
-        Set<UUID> categories = values(upstream, BusinessContext::businessCategoryId);
         Set<UUID> domains = values(upstream, BusinessContext::dataDomainId);
-        if (categories.size() != 1 || categories.contains(null) || !categories.contains(target.businessCategoryId())) {
-            issue(issues, "INDICATOR_CROSS_CATEGORY_NOT_SUPPORTED", "首版不支持跨业务分类指标");
-        }
         if (domains.size() != 1 || domains.contains(null)) {
             issue(issues, "INDICATOR_CROSS_DOMAIN_NOT_SUPPORTED", "派生指标要求所有上游处于同一数据域");
         } else if (!domains.contains(target.dataDomainId())) {
@@ -129,10 +122,6 @@ public final class IndicatorBusinessContextContract {
             return;
         }
         validateIndicatorVersionSources(target, issues);
-        Set<UUID> categories = values(upstream, BusinessContext::businessCategoryId);
-        if (categories.size() != 1 || categories.contains(null) || !categories.contains(target.businessCategoryId())) {
-            issue(issues, "INDICATOR_CROSS_CATEGORY_NOT_SUPPORTED", "首版不支持跨业务分类指标");
-        }
         Set<UUID> domains = values(upstream, BusinessContext::dataDomainId);
         if (domains.size() == 1 && !domains.contains(null)) {
             if (!domains.contains(target.dataDomainId())) {

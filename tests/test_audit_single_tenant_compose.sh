@@ -14,10 +14,14 @@ for compose_file in \
   docker-compose.legacy.yml
 do
   rendered="${TEST_ROOT}/${compose_file}.rendered.yml"
+  compose_args=(-f "${REPO_ROOT}/${compose_file}")
+  if [[ "$compose_file" == "docker-compose.dev.yml" ]]; then
+    compose_args=(-f "${REPO_ROOT}/docker-compose-app.yml" "${compose_args[@]}")
+  fi
   env -u AUDIT_TENANCY_MODE -u AUDIT_TENANT_ID \
     docker compose \
       --env-file "${FILTERED_ENV}" \
-      -f "${REPO_ROOT}/${compose_file}" \
+      --project-directory "${REPO_ROOT}" "${compose_args[@]}" \
       config > "${rendered}"
 
   python3 - "${compose_file}" "${rendered}" <<'PY'

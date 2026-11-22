@@ -209,7 +209,7 @@ export function DataMartWorkspace({ domainId, domainOptions, canManage }: Props)
 				loading={loading}
 				dataSource={items}
 				pagination={{ pageSize: 10 }}
-				locale={{ emptyText: "当前业务分类尚未纳入数据集市" }}
+				locale={{ emptyText: "当前数据域尚未纳入数据集市" }}
 				columns={[
 					{
 						title: "数据集市",
@@ -224,7 +224,7 @@ export function DataMartWorkspace({ domainId, domainOptions, canManage }: Props)
 					{ title: "用途", dataIndex: "purpose", ellipsis: true },
 					{ title: "责任人", dataIndex: "ownerId", width: 140 },
 					{
-						title: "业务分类",
+						title: "关联数据域",
 						key: "domains",
 						width: 120,
 						render: (_, item) => `${item.businessCategoryIds.length} 个`,
@@ -323,13 +323,13 @@ export function DataMartWorkspace({ domainId, domainOptions, canManage }: Props)
 					</Form.Item>
 					<Form.Item
 						name="businessCategoryIds"
-						label="包含的业务分类"
+						label="关联数据域"
 						extra={
 							editing && editing.usageCount > 0
-								? "该数据集市已被规划、维度或模型使用；解除引用后才能调整业务分类。"
+								? "该数据集市已被规划、维度或模型使用；解除引用后才能调整关联数据域。"
 								: undefined
 						}
-						rules={[{ required: true, type: "array", min: 1, message: "至少选择一个业务分类" }]}
+						rules={[{ required: true, type: "array", min: 1, message: "至少选择一个数据域" }]}
 					>
 						<Select
 							mode="multiple"

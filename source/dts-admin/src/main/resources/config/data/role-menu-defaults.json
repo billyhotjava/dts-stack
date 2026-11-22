@@ -67,7 +67,7 @@
   },
   {
     "code": "sys.nav.portal.architectureBusinessDomains",
-    "title": "业务分类与数据域",
+    "title": "数据域",
     "route": "/data-architecture?view=business-domains",
     "requiredRoles": []
   },
@@ -103,7 +103,7 @@
   },
   {
     "code": "sys.nav.portal.planningBusinessCategories",
-    "title": "业务分类",
+    "title": "数据域",
     "route": "/data-modeling/planning/business-categories",
     "requiredRoles": []
   },

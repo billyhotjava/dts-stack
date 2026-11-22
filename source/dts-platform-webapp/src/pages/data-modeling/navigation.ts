@@ -6,7 +6,7 @@ const ROUTES: Record<string, Omit<DataModelingRoute, "workspace" | "view">> = {
 		description: "",
 	},
 	"planning/business-categories": {
-		title: "业务分类",
+		title: "数据域",
 		description: "",
 	},
 	"planning/layers": {
@@ -111,7 +111,7 @@ export const DEFAULT_DATA_MODELING_PATH = "/data-modeling/home/workspace";
 
 export const DATA_MODELING_WORKSPACE_DEFAULTS: Record<DataModelingWorkspace, string> = {
 	home: "workspace",
-	planning: "business-categories",
+	planning: "domains",
 	standards: "fields",
 	dimensions: "workbench",
 	metrics: "atomic",

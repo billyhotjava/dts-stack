@@ -73,46 +73,25 @@ async function render(props: Partial<Parameters<typeof PlanningScopeNavigation>[
 }
 
 describe("PlanningScopeNavigation", () => {
-	it("lists business categories in a table with an edit icon instead of a text link", async () => {
+	it("does not render a separate business-category sidebar for unified data domains", async () => {
 		await render();
-		const nav = container.querySelector('nav[aria-label="业务分类导航"]');
-		const headers = [...(nav?.querySelectorAll("thead th") ?? [])].map((th) => th.textContent?.trim());
-		expect(headers).toEqual(["分类名称", "编码", "数据域", "操作"]);
-		const row = nav?.querySelector('[data-row-key="cat-1"]');
-		expect([...(row?.querySelectorAll("td") ?? [])].slice(0, 3).map((td) => td.textContent)).toEqual([
-			"S10业务",
-			"S10_PRJ",
-			"2",
-		]);
-		expect(container.textContent).not.toContain("维护分类");
-		const edit = row?.querySelector('button[aria-label="编辑分类 S10业务"]');
-		expect(edit?.querySelector("svg")).not.toBeNull();
+		expect(container.querySelector('nav[aria-label="业务分类导航"]')).toBeNull();
+		expect(container.textContent).toBe("");
 	});
 
-	it("selects a category by row and edits it without changing the selection", async () => {
-		const { onChange, onEditCategory } = await render();
-		const row = container.querySelector<HTMLElement>('[data-row-key="cat-1"]');
-		await act(async () => row?.click());
-		expect(onChange).toHaveBeenCalledWith("cat-1");
-
-		onChange.mockClear();
-		const edit = row?.querySelector<HTMLButtonElement>('button[aria-label="编辑分类 S10业务"]');
-		await act(async () => edit?.click());
-		expect(onEditCategory).toHaveBeenCalledWith(category);
-		expect(onChange).not.toHaveBeenCalled();
-	});
-
-	it("marks the selected category and offers a view icon to read-only users", async () => {
-		const { onChange } = await render({ value: "cat-1", canMaintain: false });
-		expect(container.querySelector('[data-row-key="cat-1"]')?.classList.contains("selected")).toBe(true);
-		expect(container.querySelector('button[aria-label="查看分类 S10业务"]')).not.toBeNull();
-		const all = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("全部数据域"));
-		await act(async () => all?.click());
-		expect(onChange).toHaveBeenCalledWith("");
-	});
-
-	it("shows an empty hint when no category exists", async () => {
-		await render({ rows: [] });
-		expect(container.textContent).toContain("暂无业务分类，请先建立分类。");
+	it("renders a domain scope filter for business processes", async () => {
+		const processRows: PlanningProjectionRow[] = [
+			{ id: "domain-1:ORDER", cells: ["ORDER", "下单", "交易域", "已确认", "—"], source: { domainId: "domain-1" } },
+		];
+		const { onChange } = await render({ view: "processes", rows: processRows });
+		const select = container.querySelector<HTMLSelectElement>('select[aria-label="按数据域筛选业务过程"]');
+		expect(select).not.toBeNull();
+		expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(["", "domain-1"]);
+		await act(async () => {
+			if (!select) return;
+			select.value = "domain-1";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		expect(onChange).toHaveBeenCalledWith("domain-1");
 	});
 });
