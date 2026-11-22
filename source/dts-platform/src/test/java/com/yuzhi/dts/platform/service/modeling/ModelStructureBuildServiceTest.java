@@ -14,7 +14,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
+import com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository;
+import com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.PlanResolution;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
@@ -32,6 +35,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.ExpectedVersion;
 import org.junit.jupiter.api.BeforeEach;
@@ -406,6 +410,101 @@ class ModelStructureBuildServiceTest {
         var result=service.start(TENANT,ACTOR,PLAN,"confirmed",new StructureBuildCommand("dev",List.of(DWD),null,null,null,List.of(),List.of(accepted),pins(DWD),List.of()));
         assertThat(result.targets().getFirst().action()).isEqualTo(TargetAction.VERIFY_EXISTING);
         verify(store).confirm(TENANT,draft.id(),DWD,review);
+    }
+
+    @Test
+    void matchingLegacyTableRequiresTheUserToConfirmReuseOfTheObservedObject() {
+        var model = model(DWD, "detail", "detail", List.of("id"));
+        when(model.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+        when(model.model().checksum()).thenReturn("model-checksum");
+        when(model.implementation().implementationChecksum()).thenReturn("implementation-checksum");
+        resolve(model);
+        var records = mock(PhysicalRelationObservationRepository.class);
+        var properties = new ModelMaterializationProperties();
+        properties.setExecutionTargetKey("pg-main");
+        service.useBuildRecords(records, properties);
+        when(records.latestIdentities(TENANT, "dev", "pg-main", Set.of(DWD))).thenReturn(Map.of(DWD,
+            new PhysicalIdentity(null, "db", "public", "detail", null, true, true, DWD, null)));
+        var actual = table("detail", true, "id");
+        var observed = new OdsTargetSchemaInspector.Observation("db", "public", "detail", "fingerprint", Instant.EPOCH,
+            actual.structure(), DATA_SOURCE, "fingerprint", 24L, 8192L, "column-signature");
+        when(schemas.inspect(List.of("detail"))).thenReturn(Map.of("detail", observed));
+        var store = mock(ReviewedDownstreamTableRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "downstreamTables", store);
+
+        var target = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of(evidence(DWD))).getFirst();
+        assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
+        var review = new ReviewedDownstreamTable(DATA_SOURCE, "db", "public", "detail", 42L, "column-signature",
+            "fingerprint.model-checksum.implementation-checksum");
+        assertThat(target.reuseTarget()).isEqualTo(review);
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "unconfirmed-legacy", reviewed(DWD)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW"));
+        verifyNoInteractions(commands, starts, store);
+
+        var selection = new ModelStructureBuildService.ReuseSelection(DWD, review.baseline());
+        var command = new StructureBuildCommand("dev", List.of(DWD), null, null, null, List.of(), List.of(selection), pins(DWD), List.of());
+        var changed = new OdsTargetSchemaInspector.Observation("db", "public", "detail", "changed", Instant.EPOCH,
+            actual.structure(), DATA_SOURCE, "changed", 24L, 8192L, "other-signature");
+        when(schemas.inspect(List.of("detail"))).thenReturn(Map.of("detail", changed));
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "stale-legacy", command))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_TABLE_REUSE_STALE"));
+        verifyNoInteractions(commands, starts, store);
+
+        when(schemas.inspect(List.of("detail"))).thenReturn(Map.of("detail", observed));
+        var draft = candidate(DeliveryStatus.DRAFT);
+        var draftId = draft.id();
+        var created = new CommandResult(draft, false, List.of(), List.of());
+        var queued = started(candidate(DeliveryStatus.BUILDING));
+        when(commands.createStructureBuild(eq(TENANT), eq(ACTOR), any())).thenReturn(created);
+        when(starts.startWithBuild(eq(TENANT), eq(ACTOR), eq(draftId), eq(1), anyString(), anyString())).thenReturn(queued);
+
+        var result = service.start(TENANT, ACTOR, PLAN, "confirmed-legacy", command);
+
+        assertThat(result.targets().getFirst().action()).isEqualTo(TargetAction.VERIFY_EXISTING);
+        verify(store).confirm(TENANT, draftId, DWD, review);
+    }
+
+    @Test
+    void legacyTableReuseRequiresBothMissingIdsVerifiedMatchingCoordinatesAndMatchingColumns() {
+        var model = model(DWD, "detail", "detail", List.of("id"));
+        when(model.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+        var records = mock(PhysicalRelationObservationRepository.class);
+        var properties = new ModelMaterializationProperties();
+        properties.setExecutionTargetKey("pg-main");
+        service.useBuildRecords(records, properties);
+        var actual = table("detail", true, "id");
+        var observed = new OdsTargetSchemaInspector.Observation("db", "public", "detail", "fingerprint", Instant.EPOCH,
+            actual.structure(), DATA_SOURCE, "fingerprint", 24L, 8192L, "column-signature");
+        when(schemas.inspect(List.of("detail"))).thenReturn(Map.of("detail", observed));
+
+        var invalidForReuse = List.of(
+            new PhysicalIdentity(null, "other_db", "public", "detail", null, true, true, DWD, null),
+            new PhysicalIdentity(null, "db", "other_schema", "detail", null, true, true, DWD, null),
+            new PhysicalIdentity(null, "db", "public", "other_table", null, true, true, DWD, null),
+            new PhysicalIdentity(null, "db", "public", "detail", null, false, true, DWD, null),
+            new PhysicalIdentity(null, "db", "public", "detail", null, true, false, DWD, null),
+            new PhysicalIdentity(DATA_SOURCE, "db", "public", "detail", null, true, true, DWD, null),
+            new PhysicalIdentity(DATA_SOURCE, "db", "public", "detail", 99L, true, true, DWD, null)
+        );
+        for (var invalid : invalidForReuse) {
+            when(records.latestIdentities(TENANT, "dev", "pg-main", Set.of(DWD))).thenReturn(Map.of(DWD, invalid));
+            var target = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of()).getFirst();
+            assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
+            assertThat(target.reuseTarget()).isNull();
+        }
+
+        when(records.latestIdentities(TENANT, "dev", "pg-main", Set.of(DWD))).thenReturn(Map.of(DWD,
+            new PhysicalIdentity(null, "db", "public", "detail", null, true, true, DWD, null)));
+        var changedModel = model(DWD, "detail", "detail", List.of("id", "new_column"));
+        when(changedModel.model().layer()).thenReturn(ModelSpecContract.Layer.DWD);
+
+        var target = service.inspectTargets(TENANT, "dev", List.of(changedModel), Map.of(), List.of()).getFirst();
+
+        assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
+        assertThat(target.reason()).isEqualTo(ModelStructureBuildService.TargetView.COLUMNS_CHANGED);
+        assertThat(target.reuseTarget()).isNull();
     }
 
     private void recorded(Map<UUID, String> targets) {

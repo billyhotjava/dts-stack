@@ -29,6 +29,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * Deploy the selected model structures without scheduling a subsequent data run.
@@ -497,7 +498,14 @@ public class ModelStructureBuildService {
                 var identity = recorded.get(id);
                 boolean derivedLayer = model.model().layer() != null
                         && Set.of(ModelSpecContract.Layer.DWD,ModelSpecContract.Layer.DWS,ModelSpecContract.Layer.ADS).contains(model.model().layer());
-                boolean canConfirmExisting = identity == null && "TABLE".equals(kind) && derivedLayer;
+                // Older receipts identify the relation by name but still require explicit confirmation of its current object.
+                boolean legacyIdentityAtObservedTarget = identity != null && identity.verified() && identity.exists()
+                        && identity.dataSourceId() == null && identity.objectId() == null
+                        && StringUtils.hasText(identity.database()) && identity.database().equals(observation.database())
+                        && StringUtils.hasText(identity.schema()) && identity.schema().equals(observation.schema())
+                        && StringUtils.hasText(identity.identifier()) && identity.identifier().equals(observation.table());
+                boolean canConfirmExisting = "TABLE".equals(kind) && derivedLayer
+                        && (identity == null || legacyIdentityAtObservedTarget);
                 boolean canRecreateExisting = "TABLE".equals(kind) && "TABLE".equals(observation.structure().kind()) && derivedLayer
                         && observation.dataSourceId() != null && observation.columnSignature() != null;
                 if (matches && canConfirmExisting) {
@@ -540,7 +548,8 @@ public class ModelStructureBuildService {
                         targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE));
                         continue;
                     }
-                    var reuse = canConfirmExisting && observation.dataSourceId() != null && observation.columnSignature() != null
+                    var reuse = canConfirmExisting && observation.dataSourceId() != null && observation.structure().objectId() != null
+                            && observation.columnSignature() != null
                             ? new ReviewedDownstreamTable(observation.dataSourceId(),observation.database(),observation.schema(),table,
                                     observation.structure().objectId(),observation.columnSignature(),observation.fingerprint() + "." +
                                     model.model().checksum() + "." + model.implementation().implementationChecksum()) : null;

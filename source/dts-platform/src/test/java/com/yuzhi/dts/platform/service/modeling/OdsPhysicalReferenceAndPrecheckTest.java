@@ -189,6 +189,8 @@ class OdsPhysicalReferenceAndPrecheckTest {
         when(legacyTemplate.sourceOrigin()).thenReturn("LEGACY_MIGRATION");
         when(legacyTemplate.columns()).thenReturn(List.of(
             OdsTemplateColumn.of("legacy_code", "旧编码", "varchar", true, false, false, null, null),
+            OdsTemplateColumn.of("legacy_description", "旧说明", "text", true, false, false, null, null),
+            OdsTemplateColumn.of("wrong_type", "非字符列", "text", true, false, false, null, null),
             OdsTemplateColumn.of("sized_code", "已约定宽度", "varchar(500)", true, false, false, null, null)
         ));
         when(templateService.findByTableNames(tenant, Set.of(table))).thenReturn(Map.of(table, legacyTemplate));
@@ -196,6 +198,8 @@ class OdsPhysicalReferenceAndPrecheckTest {
             true, "BASE TABLE", 100L,
             List.of(
                 new OdsSchemaDiff.Column("legacy_code", "character varying(500)", true, false, "NONE", null),
+                new OdsSchemaDiff.Column("legacy_description", "varchar(500)", true, false, "NONE", null),
+                new OdsSchemaDiff.Column("wrong_type", "numeric", true, false, "NONE", null),
                 new OdsSchemaDiff.Column("sized_code", "character varying(250)", true, false, "NONE", null)
             ),
             List.of()
@@ -210,14 +214,14 @@ class OdsPhysicalReferenceAndPrecheckTest {
         assertThat(legacy.passed()).isFalse();
         assertThat(legacy.tables().getFirst().columnIssues())
             .extracting(OdsPhysicalTablePrecheckService.ColumnIssue::columnName)
-            .containsExactly("sized_code");
+            .containsExactly("wrong_type", "sized_code");
 
         when(legacyTemplate.sourceOrigin()).thenReturn("PACKAGE_IMPORT");
         var imported = service.checkDownstreamReferences(tenant, List.of(), Set.of(table));
 
         assertThat(imported.tables().getFirst().columnIssues())
             .extracting(OdsPhysicalTablePrecheckService.ColumnIssue::columnName)
-            .containsExactly("legacy_code", "sized_code");
+            .containsExactly("legacy_code", "legacy_description", "wrong_type", "sized_code");
     }
 
     @Test

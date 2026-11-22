@@ -173,13 +173,14 @@ public class OdsPhysicalTablePrecheckService {
                     continue;
                 }
                 String expectedType = expected.dataType();
-                // Legacy imports recorded bare varchar without preserving the physical width.
-                boolean legacyVarchar = "LEGACY_MIGRATION".equals(template.sourceOrigin())
+                String declaredType = OdsTemplateService.canonicalTypeForCompare(expectedType);
+                // Legacy templates could declare unbounded text without describing the original table's width.
+                boolean legacyText = "LEGACY_MIGRATION".equals(template.sourceOrigin())
                     && StringUtils.hasText(expectedType)
-                    && "varchar".equalsIgnoreCase(expectedType.trim())
+                    && ("text".equals(declaredType) || "varchar".equals(declaredType))
                     && ModelFieldPhysicalTypeContract.postgresTypesMatch(expectedType, actual.dataType());
                 if (StringUtils.hasText(expectedType)
-                    && !legacyVarchar
+                    && !legacyText
                     && !OdsTemplateService.isTypeCompatibleOrWider(expectedType, actual.dataType())) {
                     issues.add(new ColumnIssue(
                         tableName,
