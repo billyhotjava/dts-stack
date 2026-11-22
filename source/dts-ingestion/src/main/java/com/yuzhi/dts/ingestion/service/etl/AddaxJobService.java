@@ -422,12 +422,13 @@ public class AddaxJobService {
         ensureWriterConnection(writerType, resolvedWriter);
         ensureDefaultExtraColumns(readerConfig, resolvedReader, resolvedWriter, readerType, writerType, runtimeContext);
         if (isFileReaderType(readerType) && protectedWriter) {
-            // Bound targets still need an explicit file-to-writer projection, independently of DDL.
-            List<String> columns = FileSourceColumnNames.protectedWriterTargetNames(
-                fileColumns, resolvedWriter.get("_columnPrefix"), resolvedWriter.get("_columnSuffix")
-            ).stream().map(this::quoteIdentifier).toList();
+            Object prefix = resolvedWriter.get("_columnPrefix");
+            Object suffix = resolvedWriter.get("_columnSuffix");
+            List<String> columns = stagedFile && !ModelTargetGuard.isBound(writerConfig)
+                ? FileSourceColumnNames.managedWriterTargetNames(fileColumns, prefix, suffix, fileAutoId)
+                : FileSourceColumnNames.protectedWriterTargetNames(fileColumns, prefix, suffix);
             if (columns.isEmpty()) throw new IllegalArgumentException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
-            resolvedWriter.put("column", columns);
+            resolvedWriter.put("column", columns.stream().map(this::quoteIdentifier).toList());
         }
         if (isFileReaderType(readerType) && !fileColumns.isEmpty() && !protectedWriter) {
             injectFileSourceCreateTablePreSql(

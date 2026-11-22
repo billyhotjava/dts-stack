@@ -125,6 +125,14 @@ final class FileSourceColumnNames {
         return names;
     }
 
+    static List<String> managedWriterTargetNames(List<?> fileColumns, Object rawPrefix, Object rawSuffix, boolean autoId) {
+        Set<String> usedNames = reservedTechnicalNames();
+        if (autoId) usedNames.add("id");
+        return protectedWriterTargetNames(fileColumns, rawPrefix, rawSuffix).stream()
+            .map(name -> uniqueColumnName(name, usedNames))
+            .toList();
+    }
+
     static String uniqueColumnName(String rawName, Set<String> usedNames) {
         if (!StringUtils.hasText(rawName)) {
             return "";

@@ -21,6 +21,7 @@ import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import { listColumns, listTables, type TableInfo } from "@/api/sql-workbench";
 import { Upload as SecureUpload } from "@/components/upload";
 import { CLASSIFICATION_LABELS_ZH, type ClassificationLevel, classificationRank } from "@/utils/classification";
+import { fileReferenceKey } from "./accessManagedFile";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
 import { FileScopeFields } from "./FileScopeFields";
@@ -37,13 +38,14 @@ const LOAD_MODE_HELP = {
 
 const FORBIDDEN_SYSTEM_SCHEMAS = new Set(["pg_catalog", "information_schema", "pg_toast"]);
 const INTERNAL_TABLE_PREFIXES = ["_dts_", "dbt_"];
+const FILE_SCOPE_TABLES = new Set(["dts_file_scope_head", "dts_file_scope_batch"]);
 
 const isSelectableLakeTable = (table: TableInfo) => {
 	const schema = (table.schema || "").trim().toLowerCase();
 	const name = (table.name || "").trim().toLowerCase();
 	if (!name) return false;
 	if (schema && FORBIDDEN_SYSTEM_SCHEMAS.has(schema)) return false;
-	if (INTERNAL_TABLE_PREFIXES.some((prefix) => name.startsWith(prefix))) return false;
+	if (FILE_SCOPE_TABLES.has(name) || INTERNAL_TABLE_PREFIXES.some((prefix) => name.startsWith(prefix))) return false;
 	return true;
 };
 
@@ -122,6 +124,11 @@ export function FileAccessStep({
 }: Props) {
 	const targetDataSourceId = Form.useWatch("targetDataSourceId", _form);
 	const structureMode = Form.useWatch("fileStructureMode", _form) || "manual";
+	const fileReferenceTable = Form.useWatch("fileReferenceTable", _form);
+	const referenceKey =
+		phase === "resource"
+			? fileReferenceKey({ fileStructureMode: structureMode, targetDataSourceId, fileReferenceTable }, fileUploadResult)
+			: undefined;
 	const landingMode = Form.useWatch("fileLandingMode", _form) || "create_new";
 	const selectedLoadMode = Form.useWatch("fileLoadMode", _form);
 	const loadMode =
@@ -133,6 +140,10 @@ export function FileAccessStep({
 	const [targetColumns, setTargetColumns] = useState<TargetSchemaColumn[]>([]);
 	const [searchingTables, setSearchingTables] = useState(false);
 	const [loadingColumns, setLoadingColumns] = useState(false);
+	const [referenceError, setReferenceError] = useState("");
+	const latestSelection = useRef(0);
+	const appliedSelection = useRef(0);
+	const [referenceSelection, setReferenceSelection] = useState(0);
 
 	useEffect(() => {
 		if (phase !== "resource" || structureMode !== "reference_existing" || !targetDataSourceId) return;
@@ -197,38 +208,65 @@ export function FileAccessStep({
 		}
 	};
 
-	const selectReferenceTable = async (qualifiedTable: string) => {
-		if (!targetDataSourceId || !fileUploadResult) return;
-		const separator = qualifiedTable.indexOf(".");
-		if (separator <= 0 || separator >= qualifiedTable.length - 1) {
-			message.error("目标表标识无效");
-			return;
-		}
-		const schema = qualifiedTable.slice(0, separator);
-		const table = qualifiedTable.slice(separator + 1);
+	const selectReferenceTable = (qualifiedTable: string) => {
 		setSelectedTemplate(null);
 		alignedTemplateKey.current = "";
 		_form.setFieldsValue({
 			odsTemplateRef: undefined,
 			fileReferenceTable: qualifiedTable,
 			fileTargetTable: qualifiedTable,
+			fileVerifiedReferenceKey: undefined,
+			fileRecreateConfirmed: false,
 		});
-		setLoadingColumns(true);
-		try {
-			const columns = await listColumns(targetDataSourceId, schema, table);
-			const schemaColumns = (Array.isArray(columns) ? columns : []).map((column) => ({
-				...column,
-				ordinalPosition: Number(column.ordinalPosition) || undefined,
-			}));
-			setTargetColumns(schemaColumns);
-			updateFileColumns(applyTargetSchemaTemplate(fileUploadResult.columns, schemaColumns));
-		} catch {
-			setTargetColumns([]);
-			message.error("读取目标表字段失败");
-		} finally {
-			setLoadingColumns(false);
-		}
+		setReferenceSelection(++latestSelection.current);
 	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: referenceKey includes the data source, reference table and immutable file identity; column edits must not refetch the schema.
+	useEffect(() => {
+		setLoadingColumns(false);
+		setReferenceError("");
+		if (!referenceKey || !targetDataSourceId || !fileReferenceTable || !fileUploadResult) return;
+		_form.setFieldValue("fileVerifiedReferenceKey", undefined);
+		setTargetColumns([]);
+		const [schema, table] = fileReferenceTable.split(".");
+		if (!schema || !table) {
+			setReferenceError("目标表标识无效，请重新选择已有湖表");
+			return;
+		}
+		let active = true;
+		const isCurrent = () =>
+			active &&
+			latestSelection.current === referenceSelection &&
+			fileReferenceKey(_form.getFieldsValue(true), fileUploadResult) === referenceKey;
+		const showReadFailure = () => {
+			if (isCurrent()) setReferenceError("读取目标表字段失败，请重新选择已有湖表");
+		};
+		setLoadingColumns(true);
+		void listColumns(targetDataSourceId, schema, table)
+			.then((columns) => {
+				if (!isCurrent()) return;
+				if (!Array.isArray(columns) || !columns.length) {
+					showReadFailure();
+					return;
+				}
+				const schemaColumns = columns.map((column) => ({
+					...column,
+					ordinalPosition: Number(column.ordinalPosition) || undefined,
+				}));
+				setTargetColumns(schemaColumns);
+				if (referenceSelection !== appliedSelection.current) {
+					appliedSelection.current = referenceSelection;
+					updateFileColumns(applyTargetSchemaTemplate(fileUploadResult.columns, schemaColumns));
+				}
+				_form.setFieldValue("fileVerifiedReferenceKey", referenceKey);
+			}, showReadFailure)
+			.finally(() => {
+				if (isCurrent()) setLoadingColumns(false);
+			});
+		return () => {
+			active = false;
+		};
+	}, [_form, referenceKey, referenceSelection]);
 
 	const classificationOptions = CLASSIFICATION_OPTIONS.map((option) => ({
 		...option,
@@ -286,7 +324,12 @@ export function FileAccessStep({
 						showSearch
 						optionFilterProp="label"
 						onChange={() => {
-							_form.setFieldsValue({ fileReferenceTable: undefined, fileRecreateConfirmed: false });
+							appliedSelection.current = latestSelection.current;
+							_form.setFieldsValue({
+								fileReferenceTable: undefined,
+								fileVerifiedReferenceKey: undefined,
+								fileRecreateConfirmed: false,
+							});
 							setTargetColumns([]);
 							setTableResults([]);
 						}}
@@ -317,8 +360,10 @@ export function FileAccessStep({
 						<Radio.Group
 							onChange={(event) => {
 								if (event.target.value === "manual") {
+									appliedSelection.current = latestSelection.current;
 									_form.setFieldsValue({
 										fileReferenceTable: undefined,
+										fileVerifiedReferenceKey: undefined,
 										fileLandingMode: "create_new",
 										fileRecreateConfirmed: false,
 									});
@@ -349,7 +394,8 @@ export function FileAccessStep({
 						name="fileReferenceTable"
 						label="目标库已有湖表"
 						rules={[{ required: true, message: "请选择已有表结构" }]}
-						extra="选中后自动填充目标表名并加载其字段对齐；模型产出表与系统内部表不可作为接入目标。"
+						validateStatus={referenceError ? "error" : undefined}
+						extra={referenceError || "选中后自动填充目标表名并加载其字段对齐；模型产出表与系统内部表不可作为接入目标。"}
 					>
 						<Select
 							showSearch
@@ -357,7 +403,7 @@ export function FileAccessStep({
 							loading={searchingTables || loadingColumns}
 							placeholder="至少输入 2 个字符搜索目标库已有表，例如：ods_ 或 customer"
 							onSearch={setTableKeyword}
-							onSelect={(value) => void selectReferenceTable(value)}
+							onSelect={selectReferenceTable}
 							options={tableResults.map((table) => ({
 								label: `${table.schema}.${table.name}`,
 								value: `${table.schema}.${table.name}`,
@@ -390,7 +436,11 @@ export function FileAccessStep({
 					rules={[{ required: true, message: "请输入完整目标表名" }]}
 					extra="可使用 table 或 schema.table；若表已存在（模型产出表和系统内部表除外），系统将自动补齐缺少的可空列并按所选写入方式入湖。"
 				>
-					<Input disabled={landingMode === "recreate_existing"} placeholder="例如：public.ods_customer" />
+					<Input
+						disabled={landingMode === "recreate_existing"}
+						onChange={() => _form.setFieldValue("fileRecreateConfirmed", false)}
+						placeholder="例如：public.ods_customer"
+					/>
 				</Form.Item>
 				{landingMode === "recreate_existing" ? (
 					<Alert

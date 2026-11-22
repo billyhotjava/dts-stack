@@ -190,6 +190,38 @@ class DefaultDestinationSyncServiceTest {
     }
 
     @Test
+    void previewsTheSelectedWriterSchemaUsingTheSameConfigurationAsSave() {
+        UUID selectedSourceId = UUID.randomUUID();
+        InfraDataSource selected = source(selectedSourceId, "Reporting warehouse", "jdbc:postgresql://warehouse/ads", "POSTGRESQL");
+        selected.setProps("""
+            {"destinationConfig":{"schema":"reporting","schemas":["ignored"],"connection":{"schema":"also_ignored"}}}
+            """);
+        when(dataSourceRepository.findById(selectedSourceId)).thenReturn(Optional.of(selected));
+        when(secretService.readSecrets(selected)).thenReturn(Map.of());
+
+        assertThat(service.previewDestinationSchema(selectedSourceId)).isEqualTo("reporting");
+        assertThat(service.ensureDestination(selectedSourceId.toString()).destinationConfig()).containsEntry("schema", "reporting");
+        org.mockito.Mockito.verifyNoInteractions(adminInfraClient);
+    }
+
+    @Test
+    void previewsTheAdminWriterSchemaWithoutSynchronizingTheManagedMirror() throws Exception {
+        UUID platformSourceId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        InfraDataSource mirror = source(platformSourceId, "Warehouse", "jdbc:postgresql://warehouse/target", "POSTGRESQL");
+        mirror.setProps("""
+            {"source":"admin-default-data-lake","destinationConfig":{"schema":"old_schema"}}
+            """);
+        AdminInfraClient.AdminDataLakeConfig adminLake = adminLake("Warehouse", "jdbc:postgresql://warehouse/target", "postgresqlwriter");
+        setField(adminLake, "destinationConfig", Map.of("schemas", List.of("canonical_schema")));
+        when(dataSourceRepository.findById(platformSourceId)).thenReturn(Optional.of(mirror));
+        when(adminInfraClient.fetchDefaultDataLake()).thenReturn(Optional.of(adminLake));
+
+        assertThat(service.previewDestinationSchema(platformSourceId)).isEqualTo("canonical_schema");
+        org.mockito.Mockito.verify(dataSourceRepository, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.verifyNoInteractions(secretService);
+    }
+
+    @Test
     void checkDefaultDestinationStatus_doesNotReuseDifferentBiadminDatabase() {
         UUID staleSourceId = UUID.randomUUID();
         UUID canonicalSourceId = UUID.randomUUID();

@@ -1,9 +1,7 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.ingestion.config.AddaxProperties;
@@ -35,12 +33,11 @@ class ManagedExcelRowPlanTest {
         security.setKeyVersion("v1");
         var crypto = new InfraSettingsCryptoService(security);
         crypto.init();
-        var settings = mock(IngestionSettingsService.class);
-        when(settings.getSettings(anyString())).thenReturn(new IngestionSettingsService.SettingsSnapshot(
-            Map.of("jobDir", directory.toString(), "dagsDir", directory.toString(), "layerDir", "")));
+        var properties = new AddaxProperties();
+        properties.setJobDir(directory.toString());
         var mapper = new ObjectMapper();
-        service = new AddaxJobService(mock(AddaxProperties.class), settings, mapper, mock(JdbcMetadataService.class),
-            new AddaxJdbcConfigNormalizer(mapper), new MockEnvironment(), crypto);
+        service = new AddaxJobService(properties, mock(IngestionSettingsService.class), mapper,
+            mock(JdbcMetadataService.class), new AddaxJdbcConfigNormalizer(mapper), new MockEnvironment(), crypto);
     }
 
     @ParameterizedTest
@@ -58,6 +55,47 @@ class ManagedExcelRowPlanTest {
         assertThat((List<String>) writer.get("column")).containsExactly("\"name\"", "\"amount\"", "\"_dts_row_number\"");
         assertThat(writer.toString()).contains("_dts_model_refresh_42");
         assertThat(writer).doesNotContainKey("postSql");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void stagedWriterKeepsBusinessFieldsDistinctFromGeneratedAndTechnicalColumns() {
+        var source = source("xlsx", true);
+        source.put("_autoId", true);
+        source.put("_fileColumns", List.of(
+            Map.of("safeName", "ID", "type", "long"),
+            Map.of("safeName", "ID_2", "type", "long"),
+            Map.of("safeName", "_DTS_ROW_NUMBER", "type", "string")
+        ));
+        var result = service.createJob("source-id", "excelreader", source, "postgresqlwriter", writer(),
+            null, "full_refresh", null, Map.of("executionId", 42L,
+                "fileWriteBinding", Map.of("schemaName", "public", "tableName", "ods_rows",
+                    "bindingId", "1839b026-9b70-4b47-b56c-835bd2bef201")));
+
+        var parameters = (Map<?, ?>) ((Map<?, ?>) content(result.jobConfig()).get("writer")).get("parameter");
+        assertThat((List<String>) parameters.get("column"))
+            .containsExactly("\"id_2\"", "\"id_2_2\"", "\"_dts_row_number_2\"", "\"_dts_row_number\"");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void stagedWriterNormalizesPrefixAndSuffixBeforeDisambiguation() {
+        var source = source("xlsx", true);
+        source.put("_fileColumns", List.of(
+            Map.of("safeName", "DTS_TASK", "type", "string"),
+            Map.of("safeName", "DOC", "type", "string")
+        ));
+        var writer = writer();
+        writer.put("_columnPrefix", " _ ");
+        writer.put("_columnSuffix", " _ID ");
+        var result = service.createJob("source-prefix", "excelreader", source, "postgresqlwriter", writer,
+            null, "full_refresh", null, Map.of("executionId", 42L,
+                "fileWriteBinding", Map.of("schemaName", "public", "tableName", "ods_rows",
+                    "bindingId", "1839b026-9b70-4b47-b56c-835bd2bef201")));
+
+        var parameters = (Map<?, ?>) ((Map<?, ?>) content(result.jobConfig()).get("writer")).get("parameter");
+        assertThat((List<String>) parameters.get("column"))
+            .containsExactly("\"_dts_task_id_2\"", "\"_doc_id\"", "\"_dts_row_number\"");
     }
 
     @Test

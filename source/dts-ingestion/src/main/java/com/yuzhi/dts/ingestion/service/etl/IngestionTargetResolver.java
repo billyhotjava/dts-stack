@@ -47,7 +47,9 @@ public class IngestionTargetResolver {
     private static final Set<String> FORBIDDEN_INTERNAL_TABLES = Set.of(
         "dts_api_ingestion_checkpoint",
         "dts_api_commit_receipt",
-        "dts_file_scope_ledger"
+        "dts_file_scope_ledger",
+        "dts_file_scope_head",
+        "dts_file_scope_batch"
     );
 
     private static final Pattern API_SLUG_NON_ALNUM = Pattern.compile("[^a-z0-9_]+");

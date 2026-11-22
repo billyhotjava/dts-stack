@@ -71,6 +71,8 @@ class IngestionTargetResolverTest {
         assertThat(IngestionTargetResolver.isForbiddenSystemOrInternal("dts_platform", "modeling_ods_template")).isTrue();
         assertThat(IngestionTargetResolver.isForbiddenSystemOrInternal("public", "_dts_model_refresh_42")).isTrue();
         assertThat(IngestionTargetResolver.isForbiddenSystemOrInternal("public", "dbt_temp_123")).isTrue();
+        assertThat(IngestionTargetResolver.isForbiddenSystemOrInternal("public", "dts_file_scope_head")).isTrue();
+        assertThat(IngestionTargetResolver.isForbiddenSystemOrInternal("public", "DTS_FILE_SCOPE_BATCH")).isTrue();
         assertThat(IngestionTargetResolver.isForbiddenSystemOrInternal("public", "ods_orders")).isFalse();
 
         assertThatThrownBy(() -> IngestionTargetResolver.requireNotSystemOrInternal("pg_catalog", "pg_class"))

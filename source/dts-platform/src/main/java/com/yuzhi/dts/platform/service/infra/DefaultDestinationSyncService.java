@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.service.infra;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.common.ingestion.IngestionWriterSchema;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import java.util.LinkedHashMap;
@@ -134,11 +135,7 @@ public class DefaultDestinationSyncService {
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "目标数据源不存在: " + normalizedId));
         if (isManagedDefaultMirror(source)) {
-            LakeSnapshot adminLake = adminInfraClient
-                .fetchDefaultDataLake()
-                .map(LakeSnapshot::fromAdmin)
-                .orElseThrow(this::defaultLakeUnavailable);
-            requireAdminLakeReady(adminLake);
+            LakeSnapshot adminLake = requireManagedAdminLake();
             Map<String, Object> destinationConfig = resolveDestinationConfig(adminLake);
             String writerType = resolveWriterType(adminLake, destinationConfig);
             try {
@@ -149,6 +146,24 @@ public class DefaultDestinationSyncService {
             return buildDestinationSnapshot(adminLake.withDataSourceId(normalizedId), true);
         }
         return buildDestinationSnapshot(toLocalLakeSnapshot(source), true);
+    }
+
+    public String previewDestinationSchema(UUID dataSourceId) {
+        InfraDataSource source = dataSourceRepository
+            .findById(dataSourceId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "目标数据源不存在: " + dataSourceId));
+        LakeSnapshot lake = isManagedDefaultMirror(source) ? requireManagedAdminLake() : toLocalLakeSnapshot(source);
+        String schema = IngestionWriterSchema.configuredSchema(resolveDestinationConfig(lake));
+        return schema == null ? "public" : schema;
+    }
+
+    private LakeSnapshot requireManagedAdminLake() {
+        LakeSnapshot lake = adminInfraClient
+            .fetchDefaultDataLake()
+            .map(LakeSnapshot::fromAdmin)
+            .orElseThrow(this::defaultLakeUnavailable);
+        requireAdminLakeReady(lake);
+        return lake;
     }
 
     private DefaultDestinationSnapshot buildDestinationSnapshot(LakeSnapshot lake, boolean selectedById) {

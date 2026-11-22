@@ -2,6 +2,7 @@ package com.yuzhi.dts.ingestion.service.etl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.common.ingestion.IngestionWriterSchema;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionSchemaSnapshot;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
@@ -201,11 +202,17 @@ public class TargetTableProvisioner {
                     ModelTargetGuard.UnboundTargetPolicy targetPolicy = (modelTargets != null && transactionalDdl)
                         ? modelTargets.checkUnboundTarget(task, connection, effectiveSchema, plan.target().table())
                         : new ModelTargetGuard.UnboundTargetPolicy(true, true, true);
+                    if (fileLandingPolicy != null && "recreate_existing".equals(fileLandingPolicy.landingMode())
+                        && !targetPolicy.structureMutationAllowed()) {
+                        throw new IllegalStateException(
+                            "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法确认目标表允许全量重建，请在目标表策略恢复后重试"
+                        );
+                    }
 
                     boolean exists = tableExists(connection, plan.target());
                     if (exists && transactionalDdl && (reuseReferencedTable
                         || !targetPolicy.structureMutationAllowed() && ManagedFileTargetBinding.candidate(task))) {
-                        requireFileWriterColumns(connection, plan.target(), readerConfig, writerConfig);
+                        requireFileWriterColumns(connection, plan.target(), readerConfig, writerConfig, fileAutoId);
                     }
                     createSchemaIfNeeded(connection, plan.target().schema());
                     if (exists && !targetPolicy.structureMutationAllowed()) {
@@ -442,11 +449,11 @@ public class TargetTableProvisioner {
     }
 
     private void requireFileWriterColumns(
-        Connection connection, TableId target, Map<String, Object> readerConfig, Map<String, Object> writerConfig
+        Connection connection, TableId target, Map<String, Object> readerConfig, Map<String, Object> writerConfig, boolean fileAutoId
     ) throws SQLException {
         List<?> columns = readerConfig.get("_fileColumns") instanceof List<?> configured ? configured : List.of();
-        List<String> expectedNames = FileSourceColumnNames.protectedWriterTargetNames(
-            columns, writerConfig.get("_columnPrefix"), writerConfig.get("_columnSuffix")
+        List<String> expectedNames = FileSourceColumnNames.managedWriterTargetNames(
+            columns, writerConfig.get("_columnPrefix"), writerConfig.get("_columnSuffix"), fileAutoId
         );
         if (expectedNames.isEmpty()) throw new IllegalStateException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
 
@@ -1301,25 +1308,7 @@ public class TargetTableProvisioner {
     }
 
     private String resolveSchema(Map<String, Object> config) {
-        if (config == null || config.isEmpty()) {
-            return null;
-        }
-        String schema = normalizeText(config.get("schema"));
-        if (StringUtils.hasText(schema)) {
-            return schema;
-        }
-        Object schemas = config.get("schemas");
-        if (schemas instanceof List<?> list && !list.isEmpty()) {
-            String candidate = normalizeText(list.get(0));
-            if (StringUtils.hasText(candidate)) {
-                return candidate;
-            }
-        }
-        Object connection = config.get("connection");
-        if (connection instanceof Map<?, ?> map) {
-            return normalizeText(map.get("schema"));
-        }
-        return null;
+        return IngestionWriterSchema.configuredSchema(config);
     }
 
     private String resolveTablePrefix(Map<String, Object> config) {

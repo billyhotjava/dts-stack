@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateTargetInspection } from "./accessTargetInspect";
 
 describe("evaluateTargetInspection (F2/S14/T03)", () => {
-	it("never blocks saving when inspectionSkipped is true", () => {
+	it("allows database full refresh to save when the inspection is skipped", () => {
 		const verdict = evaluateTargetInspection(
 			{ inspectionSkipped: true, items: [] },
 			{ kind: "database", syncMode: "full_refresh" },
@@ -11,6 +11,14 @@ describe("evaluateTargetInspection (F2/S14/T03)", () => {
 		if (verdict.decision === "allow") {
 			expect(verdict.skipped).toBe(true);
 		}
+	});
+
+	it("blocks file recreation when the inspection is unavailable or the original table is missing", () => {
+		const context = { kind: "file", fileLandingMode: "recreate_existing", fileLoadMode: "replace" } as const;
+		for (const response of [undefined, { inspectionSkipped: true, items: [] }, { items: [] }]) {
+			expect(evaluateTargetInspection(response, context).decision).toBe("block");
+		}
+		expect(evaluateTargetInspection(undefined, { ...context, fileLandingMode: "create_new" }).decision).toBe("allow");
 	});
 
 	it("blocks MODEL_DERIVED and forbidden targets with a clear explanation", () => {

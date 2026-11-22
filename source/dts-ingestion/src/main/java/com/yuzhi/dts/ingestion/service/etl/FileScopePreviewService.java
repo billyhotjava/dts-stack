@@ -35,11 +35,15 @@ public class FileScopePreviewService {
         if (request.taskId() != null && !tasks.existsById(request.taskId()))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "接入任务不存在");
         String[] names = request.targetTable().trim().toLowerCase(Locale.ROOT).split("\\.", -1);
-        if (names.length < 1 || names.length > 2)
-            throw new IllegalArgumentException("目标表名须为table或schema.table");
+        if (names.length != 2)
+            throw new IllegalArgumentException("范围预览需要已解析的目标表名 schema.table");
         for (String name : names) if (!name.matches("[a-z_][a-z0-9_]*"))
             throw new IllegalArgumentException("目标表名格式无效");
-        String schema = names.length == 2 ? names[0] : "public", table = names[names.length - 1];
+        String schema = names[0], table = names[1];
+        if (IngestionTargetResolver.isForbiddenSystemOrInternal(schema, table)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                IngestionTargetResolver.forbiddenSystemOrInternalReason(schema, table));
+        }
         String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
         var info = sources.resolveJdbcInfo(request.dataSourceId());
         if (info.jdbcUrl() == null || !info.jdbcUrl().startsWith("jdbc:postgresql:"))

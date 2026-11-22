@@ -320,7 +320,7 @@ describe("requireSafeApiResourcePath", () => {
 });
 
 describe("toAccessPlanFormValues", () => {
-	it("restores the persisted file landing contract and editable column metadata", () => {
+	it("restores the persisted file landing contract and requires fresh recreation confirmation", () => {
 		const values = toAccessPlanFormValues({
 			id: 88,
 			name: "订单文件",
@@ -357,7 +357,7 @@ describe("toAccessPlanFormValues", () => {
 			fileLoadMode: "replace",
 			fileReferenceTable: "public.orders",
 			fileTargetTable: "public.orders",
-			fileRecreateConfirmed: true,
+			fileRecreateConfirmed: false,
 		});
 	});
 

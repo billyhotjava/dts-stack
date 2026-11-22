@@ -590,7 +590,9 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			const classification = normalizeClassification(form.getFieldValue("fileClassification"), undefined);
 			if (!classification) throw new Error("请选择有效的数据密级");
 			const requestId = ++fileUploadRequestIdRef.current;
-			const previousFile = state.fileUploadResult;
+			const previousFile =
+				state.fileUploadResult || (state.existingTask && extractManagedFileFromTask(state.existingTask));
+			form.setFieldsValue({ fileRecreateConfirmed: false, fileVerifiedReferenceKey: undefined });
 			setState((previous) => ({ ...previous, uploadingFile: true, fileUploadResult: null }));
 			try {
 				const uploaded = toManagedFile(
@@ -630,7 +632,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 				throw error;
 			}
 		},
-		[editId, form, state.fileUploadResult],
+		[editId, form, state.existingTask, state.fileUploadResult],
 	);
 
 	/**
@@ -679,15 +681,25 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			});
 			nextFile = { ...fileUploadResult, fieldClassifications: fields };
 		}
-		setState((previous) => ({
-			...previous,
-			fileUploadResult: nextFile,
-			uploadingFile: nextFile === null ? false : previous.uploadingFile,
-		}));
+		setState((previous) => {
+			if (
+				nextFile &&
+				(previous.fileUploadResult?.fileId !== nextFile.fileId ||
+					previous.fileUploadResult.sheetIndex !== nextFile.sheetIndex)
+			)
+				return previous;
+			return { ...previous, fileUploadResult: nextFile, uploadingFile: nextFile !== null && previous.uploadingFile };
+		});
 	}, []);
 
 	const inspectBeforeSave = useCallback(async (): Promise<TargetInspectVerdict> => {
 		const values = form.getFieldsValue(true) as AccessPlanFormValues;
+		const inspectionContext = {
+			kind,
+			syncMode: values.syncMode,
+			fileLandingMode: values.fileLandingMode,
+			fileLoadMode: values.fileLoadMode,
+		};
 		let discoveredNames = state.discoveredTables.map((table) =>
 			table.schema ? `${table.schema}.${table.name}` : table.name,
 		);
@@ -717,7 +729,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			discoveredTables: discoveredNames,
 		});
 		if (!targets.length) {
-			return { decision: "allow", skipped: false };
+			return evaluateTargetInspection({ items: [] }, inspectionContext);
 		}
 		try {
 			const response = await ingestionTaskAPI.inspectTargets({
@@ -728,14 +740,9 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 				landingMode: kind === "file" ? values.fileLandingMode || "create_new" : undefined,
 				targets: targets.slice(0, 1000),
 			});
-			return evaluateTargetInspection(response, {
-				kind,
-				syncMode: values.syncMode,
-				fileLandingMode: values.fileLandingMode,
-				fileLoadMode: values.fileLoadMode,
-			});
+			return evaluateTargetInspection(response, inspectionContext);
 		} catch {
-			return evaluateTargetInspection({ inspectionSkipped: true, items: [] }, { kind });
+			return evaluateTargetInspection(undefined, inspectionContext);
 		}
 	}, [editId, form, kind, state.discoveredTables, state.fileUploadResult]);
 

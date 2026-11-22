@@ -1,4 +1,9 @@
-import type { ClassificationSealReference, FileUploadResult, IngestionTaskDTO } from "@/api/ingestion";
+import type {
+	ClassificationSealReference,
+	FileUploadResult,
+	IngestionTaskDTO,
+	ManagedFileColumn,
+} from "@/api/ingestion";
 import type { ClassificationLevel } from "@/utils/classification";
 import { normalizeClassification } from "@/utils/classification";
 import { normalizeText } from "@/utils/textUtils";
@@ -181,19 +186,29 @@ export async function uploadTransformFileWithAdmission({
 	if (!preserveSavedMapping || !previousFile?.columns?.length || !uploaded.columns?.length) {
 		return uploaded;
 	}
-	const previousByLabel = new Map<string, FileUploadResult["columns"][number]>();
+	const previousByLabel = new Map<string, ManagedFileColumn[]>();
 	for (const column of previousFile.columns) {
 		const label = normalizeText(column.label).toLowerCase();
-		if (label) previousByLabel.set(label, column);
+		if (!label) continue;
+		const group = previousByLabel.get(label) || [];
+		group.push(column);
+		previousByLabel.set(label, group);
 	}
-	// Typed names count as much as template matches: dropping them here would regenerate names from
-	// the headers, and the next run would rebuild the landing table with those names.
-	const columns = uploaded.columns.map((column) => {
-		const previous = previousByLabel.get(normalizeText(column.label || column.name).toLowerCase());
-		const previousName = previous?.name?.trim();
-		return previousName && isTargetFieldIdentifier(previousName)
-			? { ...column, name: previousName, _odsMatched: Boolean((previous as Record<string, any>)._odsMatched) }
-			: column;
+	const labels = uploaded.columns.map((column) => normalizeText(column.label || column.name).toLowerCase());
+	const labelCounts = new Map<string, number>();
+	for (const label of labels) labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
+	const matchedCounts = new Map<string, number>();
+	const columns: ManagedFileColumn[] = uploaded.columns.map((column, index) => {
+		const label = labels[index];
+		const previousGroup = previousByLabel.get(label);
+		// Same-name headers retain their mappings in file order when their counts agree.
+		if (!previousGroup || previousGroup.length !== labelCounts.get(label)) return column;
+		const occurrence = matchedCounts.get(label) || 0;
+		matchedCounts.set(label, occurrence + 1);
+		const previous = previousGroup[occurrence];
+		if (!previous || !isTargetFieldIdentifier(previous.name.trim())) return column;
+		const { name, type, length, precision, scale, description, _odsMatched } = previous;
+		return { ...column, name: name.trim(), type, length, precision, scale, description, _odsMatched };
 	});
 	return mergeFileClassificationAdmission({ ...uploaded, columns }, previousFile);
 }

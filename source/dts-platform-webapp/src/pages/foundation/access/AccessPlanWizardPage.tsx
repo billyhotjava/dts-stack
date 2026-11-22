@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "@/routes/hooks";
 import { AccessPlanReviewStep } from "./AccessPlanReviewStep";
 import styles from "./AccessPlanWizardPage.module.css";
 import { ApiAccessStep } from "./ApiAccessStep";
+import { describeAccessPlanFileWrite, fileReferenceKey } from "./accessManagedFile";
 import { ACCESS_KIND_LABELS, type AccessPlanFormValues, type AccessPlanStep } from "./accessPlan.types";
 import { normalizeAccessKind, requireSafeApiResourcePath } from "./accessPlanPayload";
 import { acquireSingleFlight, releaseSingleFlight } from "./accessSingleFlight";
@@ -75,10 +76,20 @@ export default function AccessPlanWizardPage() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: changing the route edit target or access kind must restart the wizard at its first step.
 	useEffect(() => {
 		setCurrentStep(0);
+		setPendingConfirm(null);
 	}, [editId, kind]);
 
 	const validateCurrentStep = async () => {
 		if (wizard.uploadingFile) throw new Error("文件仍在上传解析，请等待完成后继续");
+		if (kind === "file" && currentStep > 0) {
+			const fileValues = form.getFieldsValue(true);
+			if (fileValues.fileStructureMode === "reference_existing") {
+				const referenceKey = fileReferenceKey(fileValues, wizard.fileUploadResult);
+				if (!referenceKey || fileValues.fileVerifiedReferenceKey !== referenceKey) {
+					throw new TargetInspectionBlockedError("请选用已有湖表并等待字段读取成功后继续");
+				}
+			}
+		}
 		if (currentStep === 0) {
 			const fields: Array<keyof AccessPlanFormValues> =
 				kind === "file" ? ["name", "fileClassification"] : ["name", "sourceDataSourceId"];
@@ -325,13 +336,7 @@ export default function AccessPlanWizardPage() {
 						type="info"
 						showIcon
 						message="上传新文件"
-						description={`在第一步上传新文件，其余配置沿用原任务；保存后回到任务详情，确认即执行。当前写入方式：${
-							values.fileLoadMode === "replace_scope"
-								? "按业务范围和期次替换"
-								: values.fileLoadMode === "append"
-									? "追加（保留以前的文件）"
-									: "替换（只替换本任务以前导入的数据）"
-						}，可在第二步修改。`}
+						description={`在第一步上传新文件，其余配置沿用原任务。保存后回到任务详情，确认即执行。当前写入方式为${describeAccessPlanFileWrite(values)}，可在第二步修改。`}
 					/>
 				) : null}
 				{wizard.error ? (

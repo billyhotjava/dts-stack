@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.service.infra.DefaultDestinationSyncService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
 import jakarta.validation.Valid;
@@ -26,17 +27,29 @@ public class FileScopePreviewProxyResource {
 
     private final IngestionServiceClient ingestion;
     private final IngestionAccessDecisionService access;
+    private final DefaultDestinationSyncService destinations;
 
-    public FileScopePreviewProxyResource(IngestionServiceClient ingestion, IngestionAccessDecisionService access) {
+    public FileScopePreviewProxyResource(
+        IngestionServiceClient ingestion, IngestionAccessDecisionService access, DefaultDestinationSyncService destinations
+    ) {
         this.ingestion = ingestion;
         this.access = access;
+        this.destinations = destinations;
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<Object>> preview(@Valid @RequestBody Request request) {
         if (request.taskId() != null) access.requireTaskAccess(request.taskId(), true);
         access.requireDataSourceAccess(request.dataSourceId(), true);
-        var response = access.sanitizeResponse(ingestion.previewFileScope(request));
+        String table = request.targetTable().trim();
+        Request scoped = table.contains(".") ? request : new Request(
+            request.taskId(),
+            request.dataSourceId(),
+            destinations.previewDestinationSchema(request.dataSourceId()) + "." + table,
+            request.scopeCode(),
+            request.periodCode()
+        );
+        var response = access.sanitizeResponse(ingestion.previewFileScope(scoped));
         return ResponseEntity.status(response.getStatus()).cacheControl(CacheControl.noStore()).body(response);
     }
 }

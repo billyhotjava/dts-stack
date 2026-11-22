@@ -549,7 +549,7 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 		fileExpectedBatchId: undefined,
 		fileScopeConfirmed: false,
 		fileReferenceTable: fileLanding?.referenceTable,
-		fileRecreateConfirmed: fileLanding?.recreateConfirmed === true,
+		fileRecreateConfirmed: false,
 		fileClassification: extractManagedFileFromTask(task)?.classification || "INTERNAL",
 	};
 };

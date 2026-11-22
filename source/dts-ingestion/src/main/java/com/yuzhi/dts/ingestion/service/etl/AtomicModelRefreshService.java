@@ -726,22 +726,20 @@ public class AtomicModelRefreshService {
             int inserted;
             if (fileBatch != null) {
                 boolean modelBound = ModelTargetGuard.isBound(task);
+                boolean autoId = !modelBound && "true".equalsIgnoreCase(task.getSourceConfig().path("_autoId").asText().trim());
                 var stageColumnTypes = new LinkedHashMap<String, String>();
                 stageCols.keySet().forEach(name -> stageColumnTypes.put(name, targetCols.get(name).type()));
-                if (modelBound && targetCols.values().stream().anyMatch(TargetCol::identity)) {
+                if (targetCols.values().stream().anyMatch(TargetCol::identity)) {
                     List<?> fileColumns = JSON.convertValue(task.getSourceConfig().get("_fileColumns"), List.class);
                     JsonNode destination = task.getDestinationConfig();
-                    Set<String> mappedColumns = Set.copyOf(FileSourceColumnNames.protectedWriterTargetNames(
-                        fileColumns,
-                        JSON.convertValue(destination.get("_columnPrefix"), Object.class),
-                        JSON.convertValue(destination.get("_columnSuffix"), Object.class)
-                    ));
+                    Object prefix = JSON.convertValue(destination.get("_columnPrefix"), Object.class);
+                    Object suffix = JSON.convertValue(destination.get("_columnSuffix"), Object.class);
+                    Set<String> mappedColumns = Set.copyOf(modelBound
+                        ? FileSourceColumnNames.protectedWriterTargetNames(fileColumns, prefix, suffix)
+                        : FileSourceColumnNames.managedWriterTargetNames(fileColumns, prefix, suffix, autoId));
                     stageColumnTypes.keySet().removeIf(name -> targetCols.get(name).identity() && !mappedColumns.contains(name));
                 }
-                inserted = fileBatch.write(
-                    connection, target, stage, stageColumnTypes,
-                    !modelBound && task.getSourceConfig().path("_autoId").asBoolean(false), scope, execution
-                );
+                inserted = fileBatch.write(connection, target, stage, stageColumnTypes, autoId, scope, execution);
             } else {
                 sql.executeUpdate("DELETE FROM " + target);
                 inserted = sql.executeUpdate("INSERT INTO " + target + " (" + projection + ") OVERRIDING SYSTEM VALUE SELECT " + projection + " FROM " + stage);

@@ -325,6 +325,32 @@ class TargetTableProvisionerColumnResolutionTest {
     }
 
     @Test
+    void shouldRejectConfirmedRecreateBeforeMutatingTableWhenPlatformPolicyIsUnavailable() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        ModelTargetGuard targetGuard = mock(ModelTargetGuard.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            mock(IngestionSchemaSnapshotService.class),
+            mock(IngestionSourceResolver.class),
+            targetGuard
+        );
+        Connection target = targetConnection(metadataService, true);
+        Statement sql = target.createStatement();
+        IngestionTask task = managedFileTask("recreate_existing", true);
+        when(targetGuard.checkUnboundTarget(task, target, "public", "ods_orders"))
+            .thenReturn(new ModelTargetGuard.UnboundTargetPolicy(true, false, false));
+
+        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
+            .hasMessageContaining("MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE")
+            .hasMessageContaining("全量重建");
+
+        verify(sql, never()).execute(any());
+        verify(target, never()).commit();
+        verify(target).rollback();
+    }
+
+    @Test
     void shouldRejectAppendingTogetherWithRecreate() throws Exception {
         JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
         TargetTableProvisioner provisioner = new TargetTableProvisioner(

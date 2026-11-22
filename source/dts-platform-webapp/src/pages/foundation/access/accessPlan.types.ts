@@ -73,6 +73,7 @@ export type AccessPlanFormValues = {
 	fileExpectedBatchId?: string | null;
 	fileExpectedObjectId?: number | null;
 	fileReferenceTable?: string;
+	fileVerifiedReferenceKey?: string;
 	fileRecreateConfirmed?: boolean;
 	fileAutoId: boolean;
 };

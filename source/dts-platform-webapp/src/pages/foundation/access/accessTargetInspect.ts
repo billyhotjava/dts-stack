@@ -42,7 +42,7 @@ const formatDownstreamLabels = (item: IngestionTargetInspectItem) =>
 
 /**
  * Translate /api/ingestion/targets/inspect into save behavior:
- * - inspectionSkipped -> never block saving
+ * - inspectionSkipped -> block file recreation, allow other modes with a notice
  * - forbidden / MODEL_DERIVED / incompatible API table -> block with clear reason
  * - destructive overwrite (recreate_existing or database full_refresh on existing table) -> require explicit confirm modal
  * - existing table / shared writers for incremental, append or per-task replace -> show info notice and save directly
@@ -56,17 +56,17 @@ export function evaluateTargetInspection(
 		fileLoadMode?: AccessPlanFormValues["fileLoadMode"];
 	},
 ): TargetInspectVerdict {
+	const isFileRecreate = context.kind === "file" && context.fileLandingMode === "recreate_existing";
+	const items = Array.isArray(response?.items) ? response.items : [];
 	if (!response || response.inspectionSkipped) {
+		if (isFileRecreate) {
+			return { decision: "block", items, message: "暂时无法检查目标原表，不能全量重建。请稍后重试。" };
+		}
 		return {
 			decision: "allow",
 			skipped: true,
 			notice: "目标库暂不可达，已跳过目标表预检；任务将直接保存并在执行时核验目标表。",
 		};
-	}
-
-	const items = Array.isArray(response.items) ? response.items : [];
-	if (!items.length) {
-		return { decision: "allow", skipped: false };
 	}
 
 	const forbiddenItems = items.filter(isForbiddenItem);
@@ -99,12 +99,14 @@ export function evaluateTargetInspection(
 	}
 
 	const existingItems = items.filter((item) => item.exists);
+	if (isFileRecreate && !existingItems.length) {
+		return { decision: "block", items, message: "目标原表不存在，无法全量重建。请重新选择已有湖表。" };
+	}
 	const sharedItems = items.filter(
 		(item) =>
 			item.exists || (item.relatedTasks && item.relatedTasks.length > 0) || (item.activeExecutions && item.activeExecutions.length > 0),
 	);
 
-	const isFileRecreate = context.kind === "file" && context.fileLandingMode === "recreate_existing";
 	const isDbFullRefresh = context.kind === "database" && (context.syncMode || "full_refresh") === "full_refresh";
 
 	if (existingItems.length && (isFileRecreate || isDbFullRefresh)) {

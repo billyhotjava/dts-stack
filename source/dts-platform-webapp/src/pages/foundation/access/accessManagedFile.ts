@@ -1,5 +1,6 @@
 import type { FileUploadResult, IngestionTaskDTO, ManagedFileUploadResult } from "@/api/ingestion";
 import { normalizeClassification } from "@/utils/classification";
+import type { AccessPlanFormValues } from "./accessPlan.types";
 import {
 	mergeFileClassificationAdmission,
 	resolveFileAdmissionState,
@@ -16,6 +17,11 @@ const asRecord = (value: unknown): Record<string, unknown> => {
 	} catch {
 		return {};
 	}
+};
+
+const savedColumnSize = (value: unknown) => {
+	if (typeof value === "number") return value;
+	return typeof value === "string" && /^[+-]?\d+$/.test(value.trim()) ? Number(value) : undefined;
 };
 
 /** Legacy admission helpers only inspect metadata. Empty paths never leave this adapter. */
@@ -94,7 +100,15 @@ export const extractManagedFileFromTask = (task: IngestionTaskDTO): ManagedFileU
 								name,
 								type: typeof column.type === "string" && column.type.trim() ? column.type : "string",
 								label: typeof column.label === "string" ? column.label : undefined,
-								description: typeof column.description === "string" ? column.description : undefined,
+								description:
+									typeof column.description === "string"
+										? column.description
+										: typeof column.comment === "string"
+											? column.comment
+											: undefined,
+								length: savedColumnSize(column.length),
+								precision: savedColumnSize(column.precision),
+								scale: savedColumnSize(column.scale),
 								_odsMatched: column._odsMatched === true || undefined,
 							},
 						]
@@ -134,6 +148,33 @@ export const extractManagedFileFromTask = (task: IngestionTaskDTO): ManagedFileU
 		fieldClassifications: (sourceConfig.fieldClassifications ||
 			task.fieldClassifications) as ManagedFileUploadResult["fieldClassifications"],
 	});
+};
+
+export const fileReferenceKey = (
+	values: Pick<AccessPlanFormValues, "fileStructureMode" | "targetDataSourceId" | "fileReferenceTable">,
+	file: ManagedFileUploadResult | null,
+) => {
+	if (
+		values.fileStructureMode !== "reference_existing" ||
+		!values.targetDataSourceId ||
+		!values.fileReferenceTable ||
+		!file
+	)
+		return undefined;
+	return JSON.stringify([values.targetDataSourceId, values.fileReferenceTable, file.fileId, file.sheetIndex]);
+};
+
+export const describeAccessPlanFileWrite = (values: AccessPlanFormValues) => {
+	if (values.fileLandingMode === "recreate_existing") return "全量重建原表（清空原表全部数据后写入）";
+	const scope = [values.fileScopeCode, values.filePeriodCode].filter(Boolean).join(" / ");
+	if (values.fileLoadMode === "replace_scope")
+		return scope ? `按业务范围和期次替换（${scope}）` : "按业务范围和期次替换";
+	if (values.fileLoadMode === "append") {
+		return values.fileScopedAppend
+			? `范围内追加${scope ? `（${scope}）` : ""}`
+			: "追加（保留以前的文件，同一文件重跑不重复）";
+	}
+	return "替换（只替换本任务以前导入的数据）";
 };
 
 export const extractFileLandingFromTask = (task: IngestionTaskDTO): FileLandingSpec | null => {
