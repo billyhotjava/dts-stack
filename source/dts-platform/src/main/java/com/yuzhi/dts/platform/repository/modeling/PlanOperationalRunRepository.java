@@ -349,6 +349,8 @@ public class PlanOperationalRunRepository {
                         and (
                             lower(a.path) like '%.yml'
                             or lower(a.path) like '%.yaml'
+                            or (a.status = 'COMPILED' and a.node_kind = 'MODEL'
+                                and a.dbt_unique_id = e.dbt_unique_id and lower(a.path) like 'models/%.sql#schema')
                         )
                     )
                )

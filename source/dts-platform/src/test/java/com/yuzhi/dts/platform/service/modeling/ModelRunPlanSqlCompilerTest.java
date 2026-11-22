@@ -43,26 +43,43 @@ class ModelRunPlanSqlCompilerTest {
             new Request(1,Mode.TRIAL,List.of(),request.outputRange(),request.budget()),Map.of(),List.of(upstream)).getFirst();
         assertThat(query.sql()).contains("\"dwd\".\"dim_customer\"").doesNotContain("ref(");
     }
-    @Test void migratedOdsTemplateReferencesCompileThroughPhysicalBridges() {
-        String stgSql = "select event_date, amount from {{ ref('ods_fin_research_fund') }}";
-        String dwdSql = "select event_date, sum(amount) as total_amount from {{ ref('stg_fin__research_fund') }} group by event_date";
-        var dwdEntry = new CandidateArtifactEntry(
-            model, 1, "a".repeat(64), 1, "b".repeat(64), "model.finance_analytics.biz_dwd_research_fund",
-            List.of(
-                new CandidateArtifact("models/stg/stg_fin__research_fund.sql", ModelRunPlanSqlCompiler.sha256(stgSql), stgSql, "STG", "view"),
-                new CandidateArtifact("models/dwd/biz_dwd_research_fund.sql", ModelRunPlanSqlCompiler.sha256(dwdSql), dwdSql, "MODEL", "table")
-            )
-        );
-        var planlessRequest = new Request(1, Mode.TRIAL, List.of(), request.outputRange(), request.budget());
-        var query = ModelRunPlanSqlCompiler.compile(
-            List.of(dwdEntry),
-            List.of(),
-            planlessRequest,
-            Map.of(),
-            List.of(),
-            Map.of("ods_fin_research_fund", "public")
-        ).getFirst();
-        assertThat(query.sql()).contains("\"public\".\"ods_fin_research_fund\"").doesNotContain("ref(");
+
+    @Test void migratedOdsRefsUseTheCommittedBatchAndPreserveUpstreamQueryShape() {
+        String root = "select event_date from {{ ref('staged_payments') }}";
+        String stage = """
+            select event_date, count(*) as payment_count, row_number() over (order by event_date) as rank
+            from {{ ref('ods_payments') }} group by event_date
+            """;
+        var templateInput = new InputFact(source, "v1", 7, 11, "batch-11", 5, "ods", "ods_payments",
+            input.dataSourceId(), null, Instant.EPOCH);
+        var candidate = new CandidateArtifactEntry(model, 1, "a".repeat(64), 1, "b".repeat(64), "model.dts.payments", List.of(
+            new CandidateArtifact("models/payments.sql", ModelRunPlanSqlCompiler.sha256(root), root, "MODEL", "table"),
+            new CandidateArtifact("models/staged_payments.sql", ModelRunPlanSqlCompiler.sha256(stage), stage, "EPHEMERAL", "ephemeral"),
+            OdsPhysicalReferenceBridge.renderArtifact("ods", "ods_payments")
+        ));
+
+        var query = ModelRunPlanSqlCompiler.compile(List.of(candidate), List.of(templateInput), request, Map.of(), List.of(),
+            Map.of("ods_payments", templateInput)).getFirst();
+
+        assertThat(query.sql()).contains("\"ods\".\"ods_payments\"", "\"_dts_task_id\"::text='7'", "\"_dts_batch_id\"::text='batch-11'")
+            .doesNotContain("ref(");
         assertThat(query.aggregates()).isTrue();
+        assertThat(query.analytics()).isTrue();
+    }
+
+    @Test void migratedOdsRefsRequireTheExactChosenBatch() {
+        var alteredInput = new InputFact(source, "v1", 7, 12, "batch-12", 5, "ods", "payments",
+            input.dataSourceId(), null, Instant.EPOCH);
+
+        assertThatThrownBy(() -> ModelRunPlanSqlCompiler.compile(
+            List.of(entry("select event_date from {{ ref('ods_payments') }}")), List.of(alteredInput), request,
+            Map.of(), List.of(), Map.of("ods_payments", alteredInput)
+        )).isInstanceOf(ModelSpecException.class).hasMessageContaining("缺少输入批次范围");
+    }
+
+    @Test void migratedOdsRefsCannotReplaceAnAuthoredModel() {
+        assertThatThrownBy(() -> ModelRunPlanSqlCompiler.compile(
+            List.of(entry("select 1")), List.of(input), request, Map.of(), List.of(), Map.of("payments", input)
+        )).isInstanceOf(ModelSpecException.class).hasMessageContaining("迁移来源与加工节点名称冲突");
     }
 }

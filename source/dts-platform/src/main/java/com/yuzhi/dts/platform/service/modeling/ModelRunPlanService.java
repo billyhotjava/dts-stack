@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Request;
@@ -33,12 +34,8 @@ public class ModelRunPlanService {
     private final Clock clock;
     @Autowired
     private ModelUpstreamDataPlanner upstreamData;
-    @Autowired(required = false)
-    private com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplates;
-    @Autowired(required = false)
-    private com.yuzhi.dts.platform.service.etl.DbtConfigService dbtConfig;
-    @Autowired(required = false)
-    private OdsPhysicalTablePrecheckService odsPhysicalPrecheck;
+    @Autowired
+    private DbtScopedProjectService scopedProjects;
 
     @Autowired
     public ModelRunPlanService(ModelRunPlanRepository plans,ModelSpecPlanWriteAccessPort access,ReleaseDutyResolver duties,
@@ -116,7 +113,8 @@ public class ModelRunPlanService {
             if (!clock.instant().isBefore(stored.expiresAt())) throw changed("运行计划已过期，请使用新幂等键重新生成");
             return stored;
         }
-        Map<UUID,String> required=requiredSources(scope);
+        var odsInputs = deployedOdsInputs(tenant, plan, scope.bundleChecksum());
+        Map<UUID,String> required=requiredSources(scope, odsInputs);
         ModelRunSchemaArtifacts.forDataRun(scope.entries(),request.mode()!=ModelRunPlanContract.Mode.TRIAL);
         for(var root:scope.inputs()) if("GENERATED".equals(root.inputMode())) for(var generator:read(root.inputsJson())) {
             if("SCHEMA_ONLY".equals(generator.path("generatorType").asText())
@@ -127,25 +125,16 @@ public class ModelRunPlanService {
         if (!required.keySet().equals(request.sources().stream().map(ModelRunPlanContract.SourceBatch::sourceBindingId)
             .collect(java.util.stream.Collectors.toSet()))) throw ModelRunPlanContract.invalid("输入批次必须完整对应任务的固定来源");
         var input=new java.util.ArrayList<InputFact>();
-        Map<String,InputFact> aliases=new LinkedHashMap<>();
         long deadline=System.nanoTime()+30_000_000_000L;
         for (var expected : request.sources()) {
             if (System.nanoTime()>=deadline) throw changed("读取输入批次超时，请缩小任务范围后重新计划");
             if (!Objects.equals(required.get(expected.sourceBindingId()),expected.resolvedVersion())) throw changed("输入来源版本不匹配");
-            var source=sources.resolveCurrentBindingForCompiler(tenant,plan,expected.sourceBindingId(),expected.resolvedVersion())
-                .orElseThrow(() -> changed("固定来源已变化或当前操作人无权读取"));
-            if (source.kind()!=ModelSpecContract.SourceKind.TABLE) throw changed("此来源尚不能固定到接入数据批次");
             var fact=facts.read(expected,scope.environment());
-            String reference=source.ref().contains(".") ? source.ref() : "ods."+source.ref();
-            if (!source.ref().equals(fact.schemaName()+"."+fact.tableName()) && !source.ref().equals(fact.tableName())) {
-                throw changed("批次物理目标与固定来源不一致");
-            }
-            aliases.put(reference.toLowerCase(java.util.Locale.ROOT),fact);
             input.add(fact);
         }
+        var inputAliases = inputAliases(tenant, plan, odsInputs, input);
         var upstreams=upstreamData.plan(tenant,plan,binding,scope.environment(),requiredUpstreams(scope),request.budget());
-        var odsBridges=resolveOdsBridgeSchemasByTable(tenant,scope,upstreams);
-        var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,aliases,upstreams,odsBridges);
+        var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,inputAliases.sources(),upstreams,inputAliases.odsRefs());
         if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && queries.stream().anyMatch(query ->
             query.aggregates() || codeOwned.contains(query.modelSpecId()) && query.analytics())) {
             throw ModelRunPlanContract.invalid("所选SQL含聚合或跨行窗口，无法证明变化批次能独立更新目标；请选择已确认完整输入范围的补数");
@@ -216,7 +205,7 @@ public class ModelRunPlanService {
             || !scope.environment().equals(policy.environment()) || !scope.targetKey().equals(policy.targetKey())) {
             throw changed("任务依赖版本或运行目标已变化，请重新确认定时配置");
         }
-        var required=requiredSources(scope);
+        var required=requiredSources(scope, deployedOdsInputs(run.tenantId(), run.planId(), scope.bundleChecksum()));
         var taskIds = new java.util.HashSet<Long>();
         for (var source : policy.sources()) {
             if (!required.containsKey(source.sourceBindingId())) throw changed("定时配置中的来源已不在任务范围内");
@@ -241,11 +230,11 @@ public class ModelRunPlanService {
     public Options options(String tenant, String actor, UUID plan, UUID binding) {
         requireOperator(tenant, actor, plan, binding);
         var scope = plans.scope(tenant, plan, binding);
+        var odsInputs = deployedOdsInputs(tenant, plan, scope.bundleChecksum());
         var options = new java.util.ArrayList<SourceOption>();
-        for (var entry : requiredSources(scope).entrySet()) {
-            var source = sources.resolveCurrentBindingForCompiler(tenant, plan, entry.getKey(), entry.getValue())
-                .orElseThrow(() -> changed("任务来源版本已变化或不可读取"));
-            options.add(new SourceOption(entry.getKey(), entry.getValue(), source.ref()));
+        for (var entry : requiredSources(scope, odsInputs).entrySet()) {
+            String reference = inputReference(tenant, plan, odsInputs, entry.getKey(), entry.getValue());
+            options.add(new SourceOption(entry.getKey(), entry.getValue(), reference));
         }
         return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget());
     }
@@ -263,15 +252,10 @@ public class ModelRunPlanService {
         return fact;
     }
 
-    public Map<String,InputFact> aliases(String tenant,UUID plan,View value) {
-        Map<String,InputFact> result=new LinkedHashMap<>();
-        for(var fact:value.inputs()) {
-            var source=sources.resolveCurrentBindingForCompiler(tenant,plan,fact.sourceBindingId(),fact.resolvedVersion())
-                .orElseThrow(() -> changed("固定来源已变化或不可读取"));
-            String reference=source.ref().contains(".")?source.ref():"ods."+source.ref();
-            result.put(reference.toLowerCase(java.util.Locale.ROOT),fact);
-        }
-        return result;
+    record InputAliases(Map<String, InputFact> sources, Map<String, InputFact> odsRefs) {}
+
+    InputAliases aliases(String tenant, UUID plan, View value) {
+        return inputAliases(tenant, plan, deployedOdsInputs(tenant, plan, value.bundleChecksum()), value.inputs());
     }
 
     public View requireCurrent(String tenant,String actor,UUID plan,UUID id,String expectedChecksum) {
@@ -282,19 +266,66 @@ public class ModelRunPlanService {
         }
         if (value.consumedRunGroupId()==null && !clock.instant().isBefore(value.expiresAt())) throw changed("运行计划已过期，请重新计划");
         requireScope(value,plans.scope(tenant,plan,value.bindingId()));
+        var odsInputs = deployedOdsInputs(tenant, plan, value.bundleChecksum());
         upstreamData.requireCurrent(tenant,plan,value.bindingId(),value.environment(),value.targetKey(),value.upstreams());
         for (var expected : value.request().sources()) {
             var current=facts.read(expected,value.environment());
             var pinned=value.inputs().stream().filter(f -> f.sourceBindingId().equals(expected.sourceBindingId())).findFirst().orElseThrow();
             if (!pinned.equals(current)) throw changed("输入数据批次已变化，请重新生成运行计划");
-            if (sources.resolveCurrentBindingForCompiler(tenant,plan,expected.sourceBindingId(),expected.resolvedVersion()).isEmpty()) {
-                throw changed("输入来源版本或权限已变化");
-            }
         }
+        inputAliases(tenant, plan, odsInputs, value.inputs());
         return value;
     }
 
-    private Map<UUID,String> requiredSources(Scope scope) {
+    private record OdsInput(String dbtRef, String reference, String version) {}
+
+    private Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, String checksum) {
+        if (checksum == null || !checksum.matches("[0-9a-f]{64}")) {
+            throw changed("任务尚未固定依赖包，请重新部署已发布版本");
+        }
+        Map<UUID, OdsInput> result = new LinkedHashMap<>();
+        var project = scopedProjects.verifyCandidateProject(checksum);
+        OdsPhysicalReferenceBridge.deployedTargets(project).forEach((ref, relation) -> {
+            String identity = "deployed-ods:" + tenant + ":" + plan + ":" + ref;
+            UUID source = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8));
+            result.put(source, new OdsInput(ref, relation, ModelRunPlanSqlCompiler.sha256(identity + ":" + relation)));
+        });
+        return result;
+    }
+
+    private String inputReference(String tenant, UUID plan, Map<UUID, OdsInput> odsInputs, UUID id, String version) {
+        var ods = odsInputs.get(id);
+        if (ods != null) {
+            if (!ods.version().equals(version)) throw changed("任务 ODS 来源版本已变化");
+            return ods.reference();
+        }
+        var source = sources.resolveCurrentBindingForCompiler(tenant, plan, id, version)
+            .orElseThrow(() -> changed("固定来源已变化或当前操作人无权读取"));
+        if (source.kind() != ModelSpecContract.SourceKind.TABLE) throw changed("此来源尚不能固定到接入数据批次");
+        return source.ref();
+    }
+
+    private InputAliases inputAliases(String tenant, UUID plan, Map<UUID, OdsInput> odsInputs, List<InputFact> facts) {
+        Map<String, InputFact> aliases = new LinkedHashMap<>();
+        Map<String, InputFact> odsRefs = new LinkedHashMap<>();
+        for (var fact : facts) {
+            String reference = inputReference(tenant, plan, odsInputs, fact.sourceBindingId(), fact.resolvedVersion());
+            if (!reference.equals(fact.schemaName() + "." + fact.tableName()) && !reference.equals(fact.tableName())) {
+                throw changed("批次物理目标与固定来源不一致");
+            }
+            var ods = odsInputs.get(fact.sourceBindingId());
+            if (ods != null) {
+                odsRefs.put(ods.dbtRef(), fact);
+            } else {
+                String alias = reference.contains(".") ? reference : "ods." + reference;
+                aliases.put(alias.toLowerCase(java.util.Locale.ROOT), fact);
+            }
+        }
+        if (odsRefs.size() != odsInputs.size()) throw changed("运行计划缺少已部署 ODS 来源的输入批次");
+        return new InputAliases(aliases, odsRefs);
+    }
+
+    private Map<UUID,String> requiredSources(Scope scope, Map<UUID, OdsInput> odsInputs) {
         Map<UUID,String> required=new LinkedHashMap<>();
         for (var root : scope.inputs()) {
             var inputs=read(root.inputsJson());
@@ -318,6 +349,9 @@ public class ModelRunPlanService {
                 } else if (!"GENERATED".equals(root.inputMode())) throw changed("固定实现的来源类型无法识别");
             }
         }
+        odsInputs.forEach((id, ods) -> {
+            if (required.putIfAbsent(id, ods.version()) != null) throw changed("任务包含冲突的来源标识");
+        });
         return required;
     }
     private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope) {
@@ -363,78 +397,5 @@ public class ModelRunPlanService {
     }
     private static ModelSpecException changed(String message) {
         return new ModelSpecException("MODEL_RUN_PLAN_STALE",message,ModelSpecException.Kind.CONFLICT);
-    }
-
-    private Map<String, String> resolveOdsBridgeSchemasByTable(
-        String tenant,
-        Scope scope,
-        List<ModelRunPlanContract.UpstreamInput> upstreams
-    ) {
-        if (odsTemplates == null || scope == null || scope.entries() == null || scope.entries().isEmpty()) {
-            return Map.of();
-        }
-        java.util.Set<String> internalOrUpstream = new java.util.LinkedHashSet<>();
-        if (upstreams != null) {
-            for (var upstream : upstreams) {
-                String uid = upstream.pin().dbtUniqueId();
-                int dot = uid.lastIndexOf('.');
-                if (dot >= 0 && dot + 1 < uid.length()) {
-                    internalOrUpstream.add(uid.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
-                }
-            }
-        }
-        java.util.List<String> sqlTexts = new java.util.ArrayList<>();
-        java.util.Set<String> rawRefs = new java.util.LinkedHashSet<>();
-        for (var entry : scope.entries()) {
-            for (var artifact : entry.artifacts()) {
-                if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql")) continue;
-                if (OdsPhysicalReferenceBridge.isBridgePath(artifact.path())) continue;
-                String name = artifact.path().substring(artifact.path().lastIndexOf('/') + 1, artifact.path().length() - 4);
-                internalOrUpstream.add(name.toLowerCase(java.util.Locale.ROOT));
-                sqlTexts.add(artifact.content());
-                rawRefs.addAll(OdsPhysicalTablePrecheckService.extractRefNames(artifact.content()));
-            }
-        }
-        rawRefs.removeAll(internalOrUpstream);
-        if (rawRefs.isEmpty()) {
-            return Map.of();
-        }
-        var found = odsTemplates.findByTableNames(tenant, rawRefs);
-        if (found == null || found.isEmpty()) {
-            return Map.of();
-        }
-        String runtimeSchema = null;
-        if (dbtConfig != null) {
-            try {
-                var cfg = dbtConfig.loadRuntimeConfig();
-                if (cfg != null && cfg.schema() != null && !cfg.schema().isBlank()) {
-                    runtimeSchema = cfg.schema().trim().toLowerCase(java.util.Locale.ROOT);
-                }
-            } catch (RuntimeException ignored) {}
-        }
-        Map<String, String> bridges = new LinkedHashMap<>();
-        for (var template : found) {
-            if (template == null || template.tableName() == null || template.tableName().isBlank()) continue;
-            String schema = runtimeSchema != null
-                ? runtimeSchema
-                : (template.schemaName() != null && !template.schemaName().isBlank()
-                    ? template.schemaName().trim().toLowerCase(java.util.Locale.ROOT)
-                    : "public");
-            bridges.put(template.tableName().trim().toLowerCase(java.util.Locale.ROOT), schema);
-        }
-        if (!bridges.isEmpty() && odsPhysicalPrecheck != null) {
-            var report = odsPhysicalPrecheck.checkDownstreamReferences(tenant, sqlTexts, bridges.keySet());
-            if (!report.passed()) {
-                var failedTable = report.tables().stream().filter(t -> !t.passed()).findFirst().orElse(null);
-                String code = failedTable != null && failedTable.statusCode() != null
-                    ? failedTable.statusCode()
-                    : (report.errorCode() != null ? report.errorCode() : "ODS_PHYSICAL_PRECHECK_BLOCKED");
-                String msg = failedTable != null && failedTable.message() != null
-                    ? failedTable.message()
-                    : report.message();
-                throw new ModelSpecException(code, msg, ModelSpecException.Kind.UNPROCESSABLE);
-            }
-        }
-        return Map.copyOf(bridges);
     }
 }

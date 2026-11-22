@@ -395,6 +395,8 @@ class PlanOperationalRunServiceTest {
         var planner=mock(ModelRunPlanService.class);
         when(planner.get("tenant-a","operator-a",PLAN_ID,plan.id())).thenReturn(plan);
         when(planner.createScheduled(any())).thenReturn(plan);
+        when(planner.aliases("tenant-a", PLAN_ID, plan))
+            .thenReturn(new ModelRunPlanService.InputAliases(Map.of(), Map.of()));
         var admission=mock(ModelRunPlanAdmission.class);
         when(admission.consume("tenant-a",plan,"prod",NOW)).thenReturn(opened("PENDING",false));
         org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",documents);

@@ -102,7 +102,6 @@ export function summarizeBuildNotice(
 	}
 	return parts.join(" ");
 }
-
 type Props = {
 	models: ModelSpecView[];
 	canMaintain: boolean;
@@ -309,6 +308,7 @@ export function ModelReleaseProgressDialog({
 				...(recreateTargets.length ? { recreateTargets } : {}),
 			});
 			accepted = true;
+			setCheck(null);
 			if (scopeIds) await load();
 			else setProgress(result.progress);
 			intent.current = null;
@@ -359,9 +359,10 @@ export function ModelReleaseProgressDialog({
 		if (accepted) onChanged?.();
 	};
 	const scopeProgress = progress?.models.filter((row) => requestedIds.includes(row.modelSpecId)) ?? [];
-	const canBuildScope = scopeIds
-		? !scopeProgress.some((row) => row.structure === "BUILDING") && scopeProgress.some((row) => row.structure !== "READY")
-		: progress?.primary.action === "BUILD";
+	const canBuildScope =
+		!scopeProgress.some((row) => row.structure === "BUILDING") &&
+		((scopeIds ? scopeProgress.some((row) => row.structure !== "READY") : progress?.primary.action === "BUILD") ||
+			check?.models.some((row) => !skipped.has(row.modelSpecId) && row.targetAction === "CREATE"));
 	const actionButtons = (
 		<>
 			<Button disabled={busy || loading} onClick={() => void load()}>
@@ -378,7 +379,7 @@ export function ModelReleaseProgressDialog({
 				disabled={!canMaintain || busy || loading || !environment.trim() || !canBuildScope}
 				onClick={() => void build()}
 			>
-				{busy ? "处理中" : scopeIds ? "创建表结构" : progress?.primary.label || "创建表结构"}
+				{busy ? "处理中" : scopeIds || canBuildScope ? "创建表结构" : progress?.primary.label || "创建表结构"}
 			</Button>
 		</>
 	);

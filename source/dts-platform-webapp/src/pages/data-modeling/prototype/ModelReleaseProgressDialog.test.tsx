@@ -171,6 +171,31 @@ it("shows a failed data run without offering another structure build when struct
 	expect(host.textContent).toContain("运行未完成");
 	expect([...host.querySelectorAll("button")].find((item) => item.textContent === "表结构已就绪")?.disabled).toBe(true);
 });
+it("enables structure repair when inspection finds an existing view needs its definition refreshed", async () => {
+	const value = progress();
+	value.primary.action = "NONE";
+	value.primary.label = "表结构已就绪";
+	value.models[0].structure = "READY";
+	api.progress.mockResolvedValue(value);
+	api.check.mockResolvedValueOnce({
+		models: [{ ...checkedModel, targetAction: "CREATE" }],
+		general: [],
+		counts: {},
+		canBuild: true,
+		plan: { odsPreparation: [] },
+	});
+	api.build.mockResolvedValueOnce({ started: true, structureBuild: null, progress: value });
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	const inspect = [...host.querySelectorAll("button")].find((item) => item.textContent === "检查模型");
+	await act(async () => inspect!.click());
+	await clickBuild();
+	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
+		environment: "dev",
+		modelSpecIds: [model.id],
+		expectedVersions: [version],
+	});
+	expect([...host.querySelectorAll("button")].find((item) => item.textContent === "表结构已就绪")?.disabled).toBe(true);
+});
 it("shows the ODS receipt without a contradictory data-run status", async () => {
 	const value = progress();
 	value.models[0].structure = "READY";

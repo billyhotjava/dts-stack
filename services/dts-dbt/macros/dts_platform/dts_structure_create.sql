@@ -133,6 +133,7 @@
   {% do dts_structure_require_config() %}
   {% set target_relation = this.incorporate(type='view') %}
   {% set existing = adapter.get_relation(database=this.database, schema=this.schema, identifier=this.identifier) %}
+  {% set definition = 'view ' ~ target_relation ~ ' as (\n' ~ sql.rstrip().rstrip(';') ~ '\n)' %}
   {% if existing is not none and existing.is_view %}
     {% set readers_sql %}
       select exists (
@@ -144,16 +145,26 @@
       )
     {% endset %}
     {% set deps = run_query(readers_sql) %}
-    {% if not deps.rows[0][0] %}
-      {% call statement('drop_existing_view') %}
-        drop view {{ target_relation }} restrict
-      {% endcall %}
-    {% endif %}
   {% endif %}
   {% call statement('main') %}
-    create {% if existing is not none and existing.is_view and deps.rows[0][0] %}or replace {% endif %}view {{ target_relation }} as (
-      {{ sql.rstrip().rstrip(';') }}
-    )
+    {% if existing is none or not existing.is_view %}
+      create {{ definition }}
+    {% elif deps.rows[0][0] %}
+      create or replace {{ definition }}
+    {% else %}
+      {# Preserve identity and grants when the old and new columns are compatible. #}
+      {% set replace_view = 'create or replace ' ~ definition %}
+      {% set create_view = 'create ' ~ definition %}
+      {% set replace_block %}
+        begin
+          execute E'{{ replace_view | replace("\\", "\\\\") | replace("'", "''") }}';
+        exception when invalid_table_definition then
+          drop view {{ target_relation }} restrict;
+          execute E'{{ create_view | replace("\\", "\\\\") | replace("'", "''") }}';
+        end
+      {% endset %}
+      do E'{{ replace_block | replace("\\", "\\\\") | replace("'", "''") }}'
+    {% endif %}
   {% endcall %}
   {% do adapter.commit() %}
   {{ return({'relations': [target_relation]}) }}

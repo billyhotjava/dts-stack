@@ -83,7 +83,7 @@ public class PlanExecutionDeploymentRepository {
                 on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
                and implementation.model_spec_id = e.model_spec_id
                and lower(coalesce(implementation.materialization, '')) in ('table', 'incremental')
-               and not (
+               and (
                    implementation.input_mode = 'GENERATED'
                    and (
                        implementation.inputs_json -> 0 ->> 'generatorType' = 'SCHEMA_ONLY'
@@ -92,7 +92,7 @@ public class PlanExecutionDeploymentRepository {
                            and implementation.inputs_json -> 0 -> 'config' ->> 'buildMode' = 'SCHEMA_ONLY'
                        )
                    )
-               )
+               ) is not true
               join lateral (%s) latest on true
               join modeling_pipeline_run pr
                 on pr.tenant_id = c.tenant_id and pr.id = latest.pipeline_run_id

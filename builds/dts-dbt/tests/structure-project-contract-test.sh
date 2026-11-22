@@ -18,11 +18,13 @@ cat > "$WORK/bin/dbt" <<'SH'
 #!/bin/sh
 set -eu
 printf '%s\n' "$@" > /qa/evidence/dbt.args
+chmod a+r /qa/evidence/dbt.args
 SH
 cat > "$WORK/bin/verify-dbt-runtime" <<'SH'
 #!/bin/sh
 set -eu
 printf '%s\n' "$@" > /qa/evidence/verifier.args
+chmod a+r /qa/evidence/verifier.args
 SH
 chmod -R a+rX "$WORK"
 chmod 0755 "$WORK/bin/dbt" "$WORK/bin/verify-dbt-runtime"
@@ -114,7 +116,7 @@ run_wrapper() {
     -v "$WORK/bin/verify-dbt-runtime":/usr/local/bin/verify-dbt-runtime:ro \
     -v "$WORK/evidence":/qa/evidence:rw \
     --entrypoint /bin/sh "$IMAGE_DBT" /qa/run-model-build.sh \
-    "$action" "$RUN_ID" "$BUNDLE" qa main /run/dts-dbt-runtime > "$LAST_LOG" 2>&1; then
+    "$action" "$RUN_ID" "$BUNDLE" qa main /run/dts-dbt-runtime "$RUN_ID" 30 1 > "$LAST_LOG" 2>&1; then
     LAST_STATUS=0
   else
     LAST_STATUS=$?
@@ -158,7 +160,7 @@ has_empty=false
 has_refresh=false
 grep -Fxq -- --empty "$WORK/evidence/dbt.args" && has_empty=true || true
 grep -Fxq -- --full-refresh "$WORK/evidence/dbt.args" && has_refresh=true || true
-check_eq 'valid structure run keeps empty flag' true "$has_empty"
+check_eq 'valid structure run does not inject empty filters into views' false "$has_empty"
 check_eq 'valid structure run keeps full-refresh flag' true "$has_refresh"
 
 prepare_project tampered-purpose valid
@@ -173,9 +175,7 @@ assert_blocked 'SQL changed after bundle creation' MATERIALIZATION_BUNDLE_CONFLI
 
 prepare_project ordinary-legacy absent
 run_wrapper ordinary-legacy build
-check_eq 'ordinary legacy data project succeeds' 0 "$LAST_STATUS"
-actual="$(head -n 1 "$WORK/evidence/dbt.args")"
-check_eq 'ordinary legacy data project invokes dbt build' build "$actual"
+assert_blocked 'unplanned legacy invocation' DBT_MANAGED_ACTION_INVALID
 
 printf 'structure-project-contract checks=%s failures=%s artifacts=%s\n' "$checks" "$failures" "$WORK"
 [ "$failures" -eq 0 ]

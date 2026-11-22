@@ -25,8 +25,15 @@ public final class ModelingSqlReadSetGuard {
 
     static String resolveStaticSelect(String sql,java.util.function.Function<String,String> model,
         java.util.function.BiFunction<String,String,String> source,ModelingSafeMacroLibrary macros) {
+        return resolveStaticSelectWithShape(sql, model, source, macros).sql();
+    }
+
+    record ResolvedSelect(String sql, QualitySqlScopeValidator.ModelingQueryShape shape) {}
+
+    static ResolvedSelect resolveStaticSelectWithShape(String sql,java.util.function.Function<String,String> model,
+        java.util.function.BiFunction<String,String,String> source,ModelingSafeMacroLibrary macros) {
         // Direct physical reads would bypass the immutable input snapshot, so this context admits templates only.
-        requireDeclared(sql,List.of(),macros,true);
+        var shape = requireDeclared(sql,List.of(),macros,true);
         String normalized = macros.expand(stripConfig(sql));
         var references = Pattern.compile("\\{\\{\\s*(ref|source)\\s*\\(\\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\\2"
             + "(?:\\s*,\\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\\4)?\\s*\\)\\s*}}", Pattern.CASE_INSENSITIVE).matcher(normalized);
@@ -44,7 +51,7 @@ public final class ModelingSqlReadSetGuard {
         }
         references.appendTail(result);
         if (result.indexOf("{{")>=0 || result.indexOf("{%")>=0 || result.indexOf("{#")>=0) throw denied(UNRESOLVED_JINJA);
-        return result.toString();
+        return new ResolvedSelect(result.toString(), shape);
     }
 
     static String rewriteStaticSources(String sql,java.util.function.BiFunction<String,String,String> source) {
@@ -90,9 +97,6 @@ public final class ModelingSqlReadSetGuard {
             if (!CODE.equals(failure.code())) throw failure;
             throw located(failure, path);
         }
-    }
-    static QualitySqlScopeValidator.ModelingQueryShape requireDeclaredShape(String sql, Collection<String> physicalReferences) {
-        return requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY, true);
     }
     private static QualitySqlScopeValidator.ModelingQueryShape requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, boolean checkTables) {
         Set<String> allowed = new HashSet<>();

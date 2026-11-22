@@ -702,6 +702,26 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void aRecordedViewWithThePreviousStructureFilterIsRepairedAndThenKept() {
+        String name = "ads_progress";
+        recorded(Map.of(DWS, name));
+        var view = model(DWS, name, name, List.of("id"));
+        when(view.implementation().materialization()).thenReturn("view");
+        var live = table(name, true, "id");
+        when(live.structure().kind()).thenReturn("v");
+        var filtered = new OdsTargetSchemaInspector.Observation(
+            live.database(), live.schema(), name, live.fingerprint(), live.inspectedAt(), live.structure(),
+            live.dataSourceId(), live.ingestionFingerprint(), 0L, 0L, null, true);
+        when(schemas.inspect(List.of(name))).thenReturn(Map.of(name, filtered), Map.of(name, live));
+        var evidence = List.of(evidence(DWS));
+
+        assertThat(service.inspectTargets(TENANT, "dev", List.of(view), Map.of(), evidence))
+            .singleElement().extracting(ModelStructureBuildService.TargetView::action).isEqualTo(TargetAction.CREATE);
+        assertThat(service.inspectTargets(TENANT, "dev", List.of(view), Map.of(), evidence))
+            .singleElement().extracting(ModelStructureBuildService.TargetView::action).isEqualTo(TargetAction.KEEP);
+    }
+
+    @Test
     void anExistingViewWhoseColumnsChangedIsReplacedDirectly() {
         recorded(Map.of());
         var model = model(DWS, "ads_progress", "ads_progress", List.of("id", "new_col"));

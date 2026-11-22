@@ -10,6 +10,9 @@ import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -18,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,34 +47,29 @@ public class PlanExecutionDeploymentService {
     @Transactional(readOnly=true)
     public List<Publication> publications(String tenant, String actor, UUID plan) {
         health.requireReadAccess(tenant, actor, plan);
+        var targets = deployments.publishedTargets(tenant, plan);
+        if (targets.isEmpty()) return List.of();
+        var modelNames = readableCalculableModels(tenant, plan);
         List<Publication> result = new ArrayList<>();
-        for (UUID id : deployments.publishedTargets(tenant, plan)) {
+        for (UUID id : targets) {
             var candidate = candidates.find(tenant, id).orElseThrow();
-            try {
-                if (candidate.status() == DeliveryStatus.STRUCTURE_READY) {
-                    var built = deployments.loadVerifiedStructureScope(
-                        tenant, plan, candidate.environment(), candidate.executionTargetKey());
-                    if (built == null || built.isEmpty()) continue;
-                    var entries = built.stream().map(entry -> new PublicationEntry(
-                        entry.entryId(), entry.modelSpecId(), entry.modelRevision(),
-                        models.get(tenant, entry.modelSpecId()).name())).toList();
-                    var names = entries.stream().map(entry -> entry.name() + " · r" + entry.modelRevision()).toList();
-                    var ids = entries.stream().map(PublicationEntry::releaseId).sorted().toList();
-                    result.add(new Publication(id, candidate.version(), candidate.environment(), names, ids,
-                        canOperate(tenant, actor, plan), entries));
-                    continue;
-                }
-                var scope = publications.loadPublishedScope(candidate);
-                if (scope.isEmpty()) continue;
-                var entries = scope.stream().map(entry -> new PublicationEntry(
-                    entry.releaseId(), entry.modelSpecId(), entry.modelRevision(),
-                    models.get(tenant, entry.modelSpecId()).name())).toList();
-                var names = entries.stream().map(entry -> entry.name() + " · r" + entry.modelRevision()).toList();
-                result.add(new Publication(id, candidate.version(), candidate.environment(), names, releaseIds(scope),
-                    canOperate(tenant, actor, plan), entries));
-            } catch (ModelSpecException denied) {
-                if (denied.kind() != ModelSpecException.Kind.FORBIDDEN && denied.kind() != ModelSpecException.Kind.NOT_FOUND) throw denied;
+            List<PublicationEntry> entries;
+            if (candidate.status() == DeliveryStatus.STRUCTURE_READY) {
+                entries = deployments.loadVerifiedStructureScope(tenant, plan, candidate.environment(), candidate.executionTargetKey())
+                    .stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
+                    .map(entry -> new PublicationEntry(entry.entryId(), entry.modelSpecId(), entry.modelRevision(),
+                        modelNames.get(entry.modelSpecId()))).toList();
+            } else {
+                entries = publications.loadPublishedScope(candidate)
+                    .stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
+                    .map(entry -> new PublicationEntry(entry.releaseId(), entry.modelSpecId(), entry.modelRevision(),
+                        modelNames.get(entry.modelSpecId()))).toList();
             }
+            if (entries.isEmpty()) continue;
+            var names = entries.stream().map(entry -> entry.name() + " · r" + entry.modelRevision()).toList();
+            var ids = entries.stream().map(PublicationEntry::releaseId).sorted().toList();
+            result.add(new Publication(id, candidate.version(), candidate.environment(), names, ids,
+                canOperate(tenant, actor, plan), entries));
         }
         return List.copyOf(result);
     }
@@ -126,6 +125,8 @@ public class PlanExecutionDeploymentService {
                 "所选模型包含重复产出表，请调整执行范围", Kind.CONFLICT);
         }
         access.requireOperation(tenant, selected.stream().map(PublishedModelBinding::modelSpecId).toList(), actor);
+        var modelNames = readableCalculableModels(tenant, plan);
+        if (selected.stream().anyMatch(entry -> !modelNames.containsKey(entry.modelSpecId()))) throw conflict();
         var project = scopedProjects.prepareDeployment(deployments.artifacts(candidate, selected));
         var result = deployments.createSnapshot(candidate, selected, request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
@@ -215,7 +216,13 @@ public class PlanExecutionDeploymentService {
     private void requireOperator(String tenant, String actor, UUID plan) {
         if (!canOperate(tenant, actor, plan)) throw new PlanExecutionException("MODEL_PLAN_DEPLOY_FORBIDDEN", "需要运行维护权限及建模规划操作权限", Kind.FORBIDDEN);
     }
-    private static List<UUID> releaseIds(List<PublishedModelBinding> scope) { return scope.stream().map(PublishedModelBinding::releaseId).sorted().toList(); }
+
+    private Map<UUID, String> readableCalculableModels(String tenant, UUID plan) {
+        return models.list(tenant, plan, null, null, null).stream()
+            .filter(model -> !(model.modelType() == ModelType.SOURCE && model.layer() == Layer.ODS))
+            .collect(Collectors.toMap(ModelSpecView::id, ModelSpecView::name));
+    }
+
     private static PlanExecutionException conflict() { return new PlanExecutionException("MODEL_PLAN_DEPLOY_CONFLICT", "构建范围或运行计划已变化，请刷新后重试", Kind.CONFLICT); }
     private static PlanExecutionException unavailable() { return new PlanExecutionException("MODEL_PLAN_DEPLOY_UNAVAILABLE", "暂时无法确认运行服务状态，请稍后重试", Kind.UNAVAILABLE); }
     public record Publication(UUID candidateId, int candidateVersion, String environment, List<String> models,

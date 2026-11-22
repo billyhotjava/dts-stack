@@ -153,7 +153,7 @@ for image in "${PG_IMAGES[@]}"; do
   before="$(snapshot qa_existing_table)"
   dir="$WORK/pg$index-existing-table"
   project "$dir" table qa_existing_table "select 100 as id, 'replacement'::text as value" structure
-  run_dbt "$dir" "pg$index-existing-table" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-existing-table" run --full-refresh
   check_refused 'existing table'
   actual="$(snapshot qa_existing_table)"
   check_eq 'existing table oid/count/content' "$before" "$actual"
@@ -163,7 +163,7 @@ for image in "${PG_IMAGES[@]}"; do
          create view qa_external_reader as select id from qa_existing_view;"
   dir="$WORK/pg$index-existing-view"
   project "$dir" view qa_existing_view "select 100 as id, 'replacement'::text as value" structure
-  run_dbt "$dir" "pg$index-existing-view" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-existing-view" run --full-refresh
   check_eq 'selected view replaced' 0 "$LAST_STATUS"
   check_eq 'external reader retained' 100 "$(query 'select id from qa_external_reader')"
 
@@ -183,12 +183,12 @@ for image in "${PG_IMAGES[@]}"; do
     dir="$WORK/pg$index-reviewed-budget"
     project "$dir" table qa_budget "select 1 as id" structure
     printf "{{ config(materialized='dts_structure_recreate', dts_reviewed_table=fromjson('%s')) }}\n" "$pin" >> "$dir/models/main.sql"
-    run_dbt "$dir" "pg$index-unselected-reader" run --empty
+    run_dbt "$dir" "pg$index-unselected-reader" run --full-refresh
     check_eq 'unselected reader blocks rebuild' 1 "$([ "$LAST_STATUS" != 0 ] && echo 1 || echo 0)"
     check_eq 'blocked rebuild preserves old rows and oid' "$before" "$(snapshot qa_budget)"
     check_eq 'unselected view remains readable' 23 "$(query 'select id from qa_unselected')"
     query "drop view qa_unselected"
-    run_dbt "$dir" "pg$index-reviewed-budget" run --empty
+    run_dbt "$dir" "pg$index-reviewed-budget" run --full-refresh
     check_eq 'reviewed rebuild succeeds' 0 "$LAST_STATUS"
     check_eq 'reviewed table rebuilt empty' 0 "$(query 'select count(*) from qa_budget')"
     check_eq 'selected view retains oid' "$view_id" "$(query "select 'qa_budget_view'::regclass::oid")"
@@ -205,7 +205,7 @@ for image in "${PG_IMAGES[@]}"; do
     dir="$WORK/pg$index-reviewed-budget-rename"
     project "$dir" table qa_budget "select 1 as new_id" structure
     printf "{{ config(materialized='dts_structure_recreate', dts_reviewed_table=fromjson('%s')) }}\n" "$pin2" >> "$dir/models/main.sql"
-    run_dbt "$dir" "pg$index-reviewed-budget-rename" run --empty
+    run_dbt "$dir" "pg$index-reviewed-budget-rename" run --full-refresh
     check_eq 'incompatible column change rebuild succeeds' 0 "$LAST_STATUS"
     check_eq 'new column present after rebuild' "new_id" "$(query "select attname from pg_attribute where attrelid='qa_budget'::regclass and attnum>0 and not attisdropped")"
     check_eq 'stale dependent view dropped cleanly for recreation' "f" "$(query "select to_regclass('public.qa_budget_view') is not null")"
@@ -216,11 +216,11 @@ for image in "${PG_IMAGES[@]}"; do
   project "$dir" table qa_race "select 100 as id, 'replacement'::text as value" structure
   actual="$(query "select to_regclass('public.qa_race') is null")"
   check_eq 'race target initially absent' t "$actual"
-  run_dbt "$dir" "pg$index-race-compile" compile --empty
+  run_dbt "$dir" "pg$index-race-compile" compile
   check_eq 'race candidate compiled before external CREATE' 0 "$LAST_STATUS"
   query "create table qa_race(id integer,value text); insert into qa_race values(9,'external-owner');"
   before="$(snapshot qa_race)"
-  run_dbt "$dir" "pg$index-race" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-race" run --full-refresh
   check_refused 'concurrent external CREATE'
   actual="$(snapshot qa_race)"
   check_eq 'external CREATE oid/count/content' "$before" "$actual"
@@ -228,16 +228,17 @@ for image in "${PG_IMAGES[@]}"; do
   # Missing relations are created; a constant dimension must still create zero stored rows.
   dir="$WORK/pg$index-new-table"
   project "$dir" table qa_new_table "select * from (values(1,'new-A'::text),(2,'new-B'::text)) as v(id,value)" structure
-  run_dbt "$dir" "pg$index-new-table" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-new-table" run --full-refresh
   check_eq 'missing table created' 0 "$LAST_STATUS"
   actual="$(query 'select count(*) from qa_new_table')"
   check_eq 'missing constant table has zero stored rows' 0 "$actual"
   dir="$WORK/pg$index-new-view"
   project "$dir" view qa_new_view "select id,value from {{ source('qa','qa_source_data') }}" structure
-  run_dbt "$dir" "pg$index-new-view" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-new-view" run --full-refresh
   check_eq 'missing view created' 0 "$LAST_STATUS"
   actual="$(query "select relkind from pg_class where oid='public.qa_new_view'::regclass")"
   check_eq 'missing relation is a view' v "$actual"
+  check_eq 'new view reads live source rows' 2 "$(query 'select count(*) from qa_new_view')"
 
   # A technical STG becomes ephemeral in a structure project and never replaces a stored STG view.
   query "create view qa_shared_stg as select * from qa_source_data where id=1;"
@@ -249,12 +250,32 @@ for image in "${PG_IMAGES[@]}"; do
 select id,value from {{ source('qa','qa_source_data') }} where id=2
 SQL
   if [ "$BASELINE" = false ]; then printf "{{ config(materialized='ephemeral') }}\n" >> "$dir/models/technical_stg.sql"; fi
-  run_dbt "$dir" "pg$index-stg" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-stg" run --full-refresh
   check_eq 'structure with technical STG created' 0 "$LAST_STATUS"
   actual="$(view_snapshot qa_shared_stg)"
   check_eq 'persistent STG oid/count/content/definition' "$before" "$actual"
   actual="$(query 'select count(*) from qa_stg_main')"
   check_eq 'structure consuming ephemeral STG has zero stored rows' 0 "$actual"
+
+  if [ "$BASELINE" = false ]; then
+    query "create sequence qa_view_reads;
+           create view qa_legacy_view as select id,0::bigint as evaluation
+             from (select id from qa_source_data where false limit 0) as old_source;
+           grant select on qa_legacy_view to public;"
+    before="$(query "select oid::text||'|'||relacl::text from pg_class where oid='qa_legacy_view'::regclass")"
+    check_eq 'legacy view starts empty' 0 "$(query 'select count(*) from qa_legacy_view')"
+    dir="$WORK/pg$index-repair-view"
+    project "$dir" view qa_legacy_view "select id,evaluation from {{ ref('technical_stg') }}" structure
+    cat > "$dir/models/technical_stg.sql" <<'SQL'
+{{ config(materialized='ephemeral') }}
+select id,nextval('qa_view_reads') as evaluation from {{ source('qa','qa_source_data') }}
+SQL
+    run_dbt "$dir" "pg$index-repair-view" run --full-refresh
+    check_eq 'legacy view repaired' 0 "$LAST_STATUS"
+    check_eq 'creating the view never runs source expressions' f "$(query 'select is_called from qa_view_reads')"
+    check_eq 'repaired view retains oid and grants' "$before" "$(query "select oid::text||'|'||relacl::text from pg_class where oid='qa_legacy_view'::regclass")"
+    check_eq 'repaired view reads the live ephemeral source' 2 "$(query 'select count(evaluation) from qa_legacy_view')"
+  fi
 
   # Ordinary data projects carry common macros but receive no structure override.
   for kind in table view incremental; do
@@ -289,7 +310,7 @@ dts_columns=[{'name':'ods_id','data_type':'bigint','nullable':false,'identity':t
 select null::bigint as ods_id,null::text as patent_no,null::timestamp as loaded_at where false
 SQL
   if [ "$BASELINE" = false ]; then printf "{{ config(materialized='dts_structure_table', dts_build_purpose='STRUCTURE_BUILD') }}\n" >> "$dir/models/main.sql"; fi
-  run_dbt "$dir" "pg$index-ods" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-ods" run --full-refresh
   check_eq 'ODS verified reuse succeeds' 0 "$LAST_STATUS"
   actual="$(snapshot qa_owned_ods)"
   check_eq 'ODS oid/count/content preserved' "$before" "$actual"
@@ -304,7 +325,7 @@ SQL
   dir="$WORK/pg$index-hooks"
   project "$dir" table qa_hooks "select 1 as id,'hook-target'::text as value" structure
   printf "{{ config(pre_hook='create table qa_hook_marker(id integer)') }}\n" >> "$dir/models/main.sql"
-  run_dbt "$dir" "pg$index-hooks" run --empty --full-refresh
+  run_dbt "$dir" "pg$index-hooks" run --full-refresh
   supported=false
   grep -q 'MODEL_STRUCTURE_CONFIG_UNSUPPORTED' "$LAST_LOG" && supported=true || true
   check_eq 'unsupported structure configuration is explicit' true "$supported"

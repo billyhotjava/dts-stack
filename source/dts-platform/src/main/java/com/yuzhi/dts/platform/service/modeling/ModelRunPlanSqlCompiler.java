@@ -36,47 +36,42 @@ public final class ModelRunPlanSqlCompiler {
 
     public static List<Query> compile(List<CandidateArtifactEntry> entries,List<InputFact> facts,Request request,
         Map<String,InputFact> declaredAliases,List<ModelRunPlanContract.UpstreamInput> upstreams) {
-        return compile(entries,facts,request,declaredAliases,upstreams,Map.of());
+        return compile(entries, facts, request, declaredAliases, upstreams, Map.of());
     }
 
-    public static List<Query> compile(List<CandidateArtifactEntry> entries,List<InputFact> facts,Request request,
-        Map<String,InputFact> declaredAliases,List<ModelRunPlanContract.UpstreamInput> upstreams,
-        Map<String,String> odsBridgeSchemasByTable) {
-        Map<String,String> odsBridges = new LinkedHashMap<>();
-        if (odsBridgeSchemasByTable != null) {
-            odsBridgeSchemasByTable.forEach((tableName, schemaName) -> {
-                if (tableName != null && !tableName.isBlank() && schemaName != null && !schemaName.isBlank()) {
-                    odsBridges.put(
-                        ModelRunPlanContract.identifier(tableName.trim().toLowerCase(Locale.ROOT)),
-                        ModelRunPlanContract.identifier(schemaName.trim().toLowerCase(Locale.ROOT))
-                    );
-                }
-            });
-        }
+    public static List<Query> compile(List<CandidateArtifactEntry> entries, List<InputFact> facts, Request request,
+        Map<String,InputFact> declaredAliases, List<ModelRunPlanContract.UpstreamInput> upstreams, Map<String,InputFact> migratedRefs) {
         Map<String,CandidateArtifact> models = new LinkedHashMap<>();
         var macros=ModelingSqlReadSetGuard.macroLibrary(entries);
         for (var entry : entries) for (var artifact : entry.artifacts()) {
             if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql")) continue;
             if (!sha256(artifact.content()).equals(artifact.contentChecksum())) throw invalid("编译文件校验失败");
-            if (OdsPhysicalReferenceBridge.isBridgePath(artifact.path())) {
-                String verified = OdsPhysicalReferenceBridge.extractVerifiedPhysicalTarget(artifact.path(), artifact.content());
-                if (verified == null) throw invalid("ODS物理桥接文件不合法");
-                int dot = verified.indexOf('.');
-                odsBridges.putIfAbsent(verified.substring(dot + 1), verified.substring(0, dot));
-                continue;
-            }
             String name = artifact.path().substring(artifact.path().lastIndexOf('/')+1,artifact.path().length()-4);
             if (!name.matches("[A-Za-z_][A-Za-z0-9_]*")) throw invalid("加工节点名称不合法");
+            var migrated = migratedRefs.get(name);
+            if (migrated != null && (migrated.schemaName() + "." + migrated.tableName()).equals(
+                OdsPhysicalReferenceBridge.extractVerifiedPhysicalTarget(artifact.path(), artifact.content())
+            )) continue;
             var old = models.putIfAbsent(name,artifact);
             if (old!=null && !old.contentChecksum().equals(artifact.contentChecksum())) throw invalid("编译节点名称冲突");
         }
         Map<String,InputFact> sources = new HashMap<>();
-        for (var fact : facts) put(sources,fact.schemaName()+"."+fact.tableName(),fact);
+        Map<UUID,InputFact> pinnedFacts = new HashMap<>();
+        for (var fact : facts) {
+            var previous = pinnedFacts.putIfAbsent(fact.sourceBindingId(), fact);
+            if (previous != null && !previous.equals(fact)) throw invalid("同一来源对应了冲突的输入批次");
+            put(sources,fact.schemaName()+"."+fact.tableName(),fact);
+        }
         declaredAliases.forEach((key,fact) -> put(sources,key,fact));
         for (var alias : ImportedDbtSourceDefinitions.storedDefinitions(entries)) {
             InputFact fact = facts.stream().filter(f -> f.sourceBindingId().equals(alias.sourceBindingId())).findFirst()
                 .orElseThrow(() -> invalid("导入来源没有对应的已提交输入批次"));
             put(sources,alias.sourceName()+"."+alias.tableName(),fact);
+        }
+        for (String name : migratedRefs.keySet()) {
+            if (models.containsKey(name) || upstreams.stream().anyMatch(upstream -> upstream.pin().dbtUniqueId().endsWith("." + name))) {
+                throw invalid("迁移来源与加工节点名称冲突");
+            }
         }
         List<Query> queries = new ArrayList<>();
         for (var entry : entries) {
@@ -85,48 +80,51 @@ public final class ModelRunPlanSqlCompiler {
             Map<String,String> ctes = new LinkedHashMap<>();
             var active = new HashSet<String>();
             class Render {
+                private boolean aggregates;
+                private boolean analytics;
+
                 String node(String name) {
+                    InputFact migrated = migratedRefs.get(name);
+                    if (migrated != null) return input(migrated);
                     String id = "dts_node_"+sha256(name).substring(0,24);
                     if (ctes.containsKey(id)) return quote(id);
                     if (!active.add(id)) throw invalid("加工依赖存在循环");
                     var artifact = models.get(name);
                     if (artifact==null) {
                         var upstream=upstreams.stream().filter(value -> value.pin().dbtUniqueId().endsWith("."+name)).toList();
-                        if(upstream.size()==1) {
-                            var value=upstream.getFirst();active.remove(id);
-                            ctes.put(id,"select * from "+quote(value.schemaName())+"."+quote(value.identifier()));
-                            return quote(id);
-                        }
-                        if(upstream.isEmpty()) {
-                            String normalizedName = name.toLowerCase(Locale.ROOT);
-                            String odsSchema = odsBridges.get(normalizedName);
-                            if (odsSchema != null) {
-                                active.remove(id);
-                                ctes.put(id,"select * from "+quote(odsSchema)+"."+quote(normalizedName));
-                                return quote(id);
-                            }
-                        }
-                        throw invalid("任务缺少唯一的固定上游数据版本");
+                        if(upstream.size()!=1) throw invalid("任务缺少唯一的固定上游数据版本");
+                        var value=upstream.getFirst();active.remove(id);
+                        ctes.put(id,"select * from "+quote(value.schemaName())+"."+quote(value.identifier()));
+                        return quote(id);
                     }
-                    String body = ModelingSqlReadSetGuard.resolveStaticSelect(artifact.content(),this::node,(namespace,table) -> {
+                    var body = ModelingSqlReadSetGuard.resolveStaticSelectWithShape(artifact.content(),this::node,(namespace,table) -> {
                         InputFact source = sources.get((namespace+"."+table).toLowerCase(Locale.ROOT));
                         if (source==null) throw invalid("来源未固定到已提交批次");
-                        String sourceId = "dts_source_"+source.sourceBindingId().toString().replace("-", "");
-                        if (!ctes.containsKey(sourceId)) {
-                            var selected = request.sources().stream().filter(s -> s.sourceBindingId().equals(source.sourceBindingId()))
-                                .findFirst().orElseThrow(() -> invalid("缺少输入批次范围"));
-                            String sourceSql = "select * from "+quote(source.schemaName())+"."+quote(source.tableName())
-                                + " where \"_dts_task_id\"::text='"+source.taskId()+"' and \"_dts_batch_id\"::text='"+source.batchId()+"'";
-                            ctes.put(sourceId,sourceSql+range(selected.range()));
-                        }
-                        return quote(sourceId);
+                        return input(source);
                     },macros);
+                    aggregates |= body.shape().aggregates();
+                    analytics |= body.shape().analytics();
                     active.remove(id);
-                    ctes.put(id,body);
+                    ctes.put(id,body.sql());
                     return quote(id);
                 }
+
+                String input(InputFact source) {
+                    if (!source.equals(pinnedFacts.get(source.sourceBindingId()))) throw invalid("来源未固定到已提交批次");
+                    var selected = request.sources().stream().filter(batch ->
+                        batch.sourceBindingId().equals(source.sourceBindingId()) && batch.resolvedVersion().equals(source.resolvedVersion())
+                            && batch.ingestionTaskId() == source.taskId() && batch.executionId() == source.executionId()
+                            && batch.batchId().equals(source.batchId()))
+                        .findFirst().orElseThrow(() -> invalid("缺少输入批次范围"));
+                    String sourceId = "dts_source_" + source.sourceBindingId().toString().replace("-", "");
+                    ctes.computeIfAbsent(sourceId, ignored -> "select * from " + quote(source.schemaName()) + "." + quote(source.tableName())
+                        + " where \"_dts_task_id\"::text='" + selected.ingestionTaskId() + "' and \"_dts_batch_id\"::text='" + selected.batchId() + "'"
+                        + range(selected.range()));
+                    return quote(sourceId);
+                }
             }
-            String selected = new Render().node(root);
+            var render = new Render();
+            String selected = render.node(root);
             StringBuilder sql = new StringBuilder("with ");
             for (var cte : ctes.entrySet()) {
                 if (sql.length()>5) sql.append(",\n");
@@ -134,11 +132,8 @@ public final class ModelRunPlanSqlCompiler {
                 if (sql.length()>ModelTransformPipeline.MAX_SQL_CHARACTERS) throw invalid("运行查询超出编译容量，请缩小模型范围");
             }
             sql.append("\nselect * from ").append(selected).append(" where true").append(range(request.outputRange()));
-            var allowed=new ArrayList<String>(facts.stream().map(f -> f.schemaName()+"."+f.tableName()).toList());
-            upstreams.forEach(upstream -> allowed.add(upstream.schemaName()+"."+upstream.identifier()));
-            odsBridges.forEach((tableName, schemaName) -> allowed.add(schemaName + "." + tableName));
-            var shape = ModelingSqlReadSetGuard.requireDeclaredShape(sql.toString(),allowed);
-            queries.add(new Query(entry.modelSpecId(),sql.toString(),shape.aggregates(),shape.analytics()));
+            // Every model query was admitted on its own AST. The wrapper contains only generated CTEs and pinned reads.
+            queries.add(new Query(entry.modelSpecId(),sql.toString(),render.aggregates,render.analytics));
         }
         return List.copyOf(queries);
     }

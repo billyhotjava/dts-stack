@@ -11,6 +11,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,7 +44,12 @@ public class OdsTargetSchemaInspector {
             Instant inspectedAt,
             OdsSchemaDiff.Table structure,
             java.util.UUID dataSourceId,
-            String ingestionFingerprint, Long estimatedRows, Long bytes, String columnSignature) {
+            String ingestionFingerprint, Long estimatedRows, Long bytes, String columnSignature, boolean legacyEmptyView) {
+        public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
+                OdsSchemaDiff.Table structure, java.util.UUID dataSourceId, String ingestionFingerprint, Long estimatedRows, Long bytes,
+                String columnSignature) {
+            this(database,schema,table,fingerprint,inspectedAt,structure,dataSourceId,ingestionFingerprint,estimatedRows,bytes,columnSignature,false);
+        }
         public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
                 OdsSchemaDiff.Table structure, java.util.UUID dataSourceId, String ingestionFingerprint, Long estimatedRows, Long bytes) {
             this(database,schema,table,fingerprint,inspectedAt,structure,dataSourceId,ingestionFingerprint,estimatedRows,bytes,null);
@@ -262,6 +268,7 @@ public class OdsTargetSchemaInspector {
             Map<String, Long> rowCounts = new LinkedHashMap<>(), sizes = new LinkedHashMap<>();
             Map<String, String> signatures = new LinkedHashMap<>();
             Map<String, String> kinds = new LinkedHashMap<>();
+            Set<String> legacyEmptyViews = new HashSet<>();
             Map<String, List<OdsSchemaDiff.Column>> columns = new LinkedHashMap<>();
             Map<String, List<String>> dependencies = new LinkedHashMap<>();
             try (var query =
@@ -269,6 +276,8 @@ public class OdsTargetSchemaInspector {
                             """
 select c.relname, c.oid::bigint as object_id, c.relkind::text, c.reltuples::bigint as estimated_rows,
        case when c.relkind in ('r','m') then pg_total_relation_size(c.oid) end as bytes,
+       case when c.relkind='v' then pg_catalog.pg_get_viewdef(c.oid) ~ 'WHERE false[[:space:]]+LIMIT 0[)]'
+            else false end as legacy_empty_view,
        md5(jsonb_build_array(
          (select jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,a.attidentity,
                    a.attgenerated,a.attcollation,d.adbin::text) order by a.attnum)
@@ -291,6 +300,7 @@ select c.relname, c.oid::bigint as object_id, c.relkind::text, c.reltuples::bigi
                         sizes.put(name,rows.getObject("bytes",Long.class));
                         String kind = rows.getString("relkind");
                         kinds.put(name, "r".equals(kind) ? "TABLE" : kind);
+                        if (rows.getBoolean("legacy_empty_view")) legacyEmptyViews.add(name);
                     }
                 }
             }
@@ -391,7 +401,8 @@ select c.relname, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod) as p
                                 fingerprint,
                                 inspectedAt,
                                 table,
-                                target.dataSourceId(), ingestionFingerprint, rowCounts.get(name), sizes.get(name), signatures.get(name)));
+                                target.dataSourceId(), ingestionFingerprint, rowCounts.get(name), sizes.get(name), signatures.get(name),
+                                legacyEmptyViews.contains(name)));
             }
             return Map.copyOf(result);
         } finally {

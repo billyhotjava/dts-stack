@@ -44,7 +44,7 @@ public final class ModelReleaseCandidateContract {
         SCHEMA_ONLY_INTENT,
         BATCH_WORKBENCH,
         /**
-         * Creates the selected tables without reading upstream data (dbt run --empty). It never
+         * Creates the selected relations without evaluating upstream rows. It never
          * occupies the plan, is not shown as a release and ends in STRUCTURE_READY or
          * STRUCTURE_FAILED, which release its model claims.
          */

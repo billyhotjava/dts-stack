@@ -254,8 +254,8 @@ stop_run() {
   cleanup_state
 }
 
-# $1: "run" executes a confirmed plan; "run-empty" creates structures only
-# (dbt run --empty --full-refresh): no upstream rows are read and no tests run.
+# $1: "run" executes a confirmed plan; "run-empty" uses the managed DDL-only
+# materializations. dbt --empty would store zero-row inputs inside view definitions.
 build_run() {
   dbt_action=$1
   shift
@@ -375,7 +375,7 @@ PY_THREAD
   trap 'if [ -n "$child_pid" ]; then kill -TERM -- "-$child_pid" 2>/dev/null || true; fi' HUP INT TERM
 
   if [ "$dbt_action" = run-empty ]; then
-    set -- dbt run --empty --full-refresh
+    set -- dbt run --full-refresh
   else
     set -- dbt "$dbt_action"
   fi

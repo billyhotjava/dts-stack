@@ -549,6 +549,10 @@ public class ModelStructureBuildService {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, Objects.requireNonNullElse(blockedReason, TargetView.COLUMNS_CHANGED), null, recreate));
                     continue;
                 }
+                if ("v".equals(kind) && observation.legacyEmptyView()) {
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.CREATE, "更新旧视图定义"));
+                    continue;
+                }
                 if (identity == null || !identity.matches(observation)) {
                     if ("v".equals(kind)) {
                         // A view holds no data: replacing an unrecorded view with the same columns keeps everything.

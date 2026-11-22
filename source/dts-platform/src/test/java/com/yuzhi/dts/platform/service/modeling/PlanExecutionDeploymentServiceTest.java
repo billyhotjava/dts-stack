@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -28,6 +29,7 @@ class PlanExecutionDeploymentServiceTest {
     final PlanExecutionDeploymentService service = new PlanExecutionDeploymentService(deployments, candidates, publications, models, access, duties, health, airflow, projects);
     final UUID plan = UUID.randomUUID(), id = UUID.randomUUID(), release = UUID.randomUUID(), model = UUID.randomUUID(), deploymentId = UUID.randomUUID();
     final CandidateView candidate = mock(CandidateView.class);
+    final ModelSpecContract.ModelSpecView visibleModel = mock(ModelSpecContract.ModelSpecView.class);
     final PublishedModelBinding entry = new PublishedModelBinding(model, release, 2, "model.dts.a", "a", "a".repeat(64), "b".repeat(64), UUID.randomUUID());
     @BeforeEach void setup() {
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
@@ -36,6 +38,11 @@ class PlanExecutionDeploymentServiceTest {
         when(candidate.tenantId()).thenReturn("t"); when(candidate.planId()).thenReturn(plan); when(candidate.id()).thenReturn(id);
         when(candidate.status()).thenReturn(DeliveryStatus.PUBLISHED); when(candidate.version()).thenReturn(9);
         when(candidate.environment()).thenReturn("prod"); when(candidate.executionTargetKey()).thenReturn("target");
+        when(visibleModel.id()).thenReturn(model);
+        when(visibleModel.name()).thenReturn("预算汇总");
+        when(visibleModel.modelType()).thenReturn(ModelSpecContract.ModelType.SUMMARY);
+        when(visibleModel.layer()).thenReturn(ModelSpecContract.Layer.DWS);
+        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel));
         when(publications.loadPublishedScope(candidate)).thenReturn(List.of(entry));
         when(deployments.artifacts(candidate, List.of(entry))).thenReturn(List.of());
         when(projects.prepareDeployment(List.of())).thenReturn(new DbtScopedProjectService.ScopedCandidateProject(
@@ -44,6 +51,50 @@ class PlanExecutionDeploymentServiceTest {
             .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
     }
     DeployRequest request() { return new DeployRequest(id, 9, List.of(release), deploymentId); }
+
+    @Test
+    void publishedScopeKeepsVisibleModelsWhenHistoricalSourcesAreMissing() {
+        UUID retiredOds = UUID.randomUUID();
+        UUID retiredRelease = UUID.randomUUID();
+        UUID privateModel = UUID.randomUUID();
+        UUID privateRelease = UUID.randomUUID();
+        UUID activeOds = UUID.randomUUID();
+        UUID activeOdsRelease = UUID.randomUUID();
+        var source = mock(ModelSpecContract.ModelSpecView.class);
+        when(source.id()).thenReturn(activeOds);
+        when(source.name()).thenReturn("ODS 来源");
+        when(source.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
+        when(source.layer()).thenReturn(ModelSpecContract.Layer.ODS);
+        when(deployments.publishedTargets("t", plan)).thenReturn(List.of(id));
+        when(publications.loadPublishedScope(candidate)).thenReturn(List.of(
+            new PublishedModelBinding(retiredOds, retiredRelease, 1, null, null, null, null, null),
+            entry,
+            new PublishedModelBinding(privateModel, privateRelease, 1, null, null, null, null, null),
+            new PublishedModelBinding(activeOds, activeOdsRelease, 1, null, null, null, null, null)
+        ));
+        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel, source));
+
+        assertThat(service.publications("t", "a", plan)).singleElement().satisfies(publication -> {
+            assertThat(publication.releaseIds()).containsExactly(release);
+            assertThat(publication.models()).containsExactly("预算汇总 · r2");
+            assertThat(publication.entries()).containsExactly(new PlanExecutionDeploymentService.PublicationEntry(release, model, 2, "预算汇总"));
+        });
+        verify(health).requireReadAccess("t", "a", plan);
+    }
+
+    @Test
+    void cannotDeployAnOdsReleaseFromAHistoricalPublication() {
+        when(visibleModel.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
+        when(visibleModel.layer()).thenReturn(ModelSpecContract.Layer.ODS);
+
+        assertThatThrownBy(() -> service.deploy("t", "a", plan, request()))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure ->
+                assertThat(failure.kind()).isEqualTo(PlanExecutionException.Kind.CONFLICT));
+
+        verify(access).requireOperation("t", List.of(model), "a");
+        verifyNoInteractions(projects, airflow);
+    }
+
     @Test void deploymentRequiresAnExplicitFrozenSelection() {
         service.deploy("t", "a", plan, request());
         verify(access).requireOperation("t", List.of(model), "a");

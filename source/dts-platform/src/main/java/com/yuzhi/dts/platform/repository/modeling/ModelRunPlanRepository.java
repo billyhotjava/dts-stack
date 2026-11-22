@@ -72,8 +72,15 @@ public class ModelRunPlanRepository {
               from modeling_execution_binding_entry_snapshot e
               join modeling_dbt_artifact a on a.model_spec_id=e.model_spec_id and a.revision=e.model_revision
                and a.model_checksum=e.model_checksum and a.implementation_revision=e.implementation_revision
-               and a.ownership=e.ownership and a.status in ('COMPILED','IMPORTED')
-               and a.artifact_type in ('SQL','STG_SQL','SCHEMA')
+               and a.ownership=e.ownership
+               and (a.status='COMPILED'
+                    or (a.status='IMPORTED' and a.node_kind in ('STG','EPHEMERAL') and lower(a.path) like 'models/%.sql')
+                    or (a.status='IMPORTED' and a.node_kind='SOURCE' and a.artifact_type='SCHEMA'
+                        and position('models/_dts_import_sources/' in lower(a.path))=1))
+               and (a.artifact_type in ('SQL','STG_SQL')
+                    or (a.artifact_type='SCHEMA' and (lower(a.path) like '%.yml' or lower(a.path) like '%.yaml'
+                        or (a.status='COMPILED' and a.node_kind='MODEL' and a.dbt_unique_id=e.dbt_unique_id
+                            and lower(a.path) like 'models/%.sql#schema'))))
               left join modeling_dbt_artifact cfg on cfg.model_spec_id=a.model_spec_id and cfg.revision=a.revision
                and cfg.model_checksum=a.model_checksum and cfg.implementation_revision=a.implementation_revision
                and cfg.ownership=a.ownership and cfg.artifact_type='CONFIG' and cfg.status in ('COMPILED','IMPORTED')
