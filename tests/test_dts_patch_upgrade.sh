@@ -20,6 +20,23 @@ echo "old tool" > "${REPO}/bin/old-tool.sh"
 echo "{% macro parse_numeric_safe(x) %}{{ x }}{% endmacro %}" > "${REPO}/services/dts-dbt/macros/parse_numeric_safe.sql"
 echo "notes v1" > "${REPO}/docs/notes.md"
 echo "IMAGE_DTS_PLATFORM=dts-platform:1.0.0" > "${REPO}/imgversion.conf"
+cat > "${REPO}/docker-compose.legacy.yml" <<'EOF'
+services:
+  dts-pg:
+    image: postgres:17.6
+  dts-admin:
+    image: dts-admin:1.0.0
+  dts-platform:
+    image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+  dts-ingestion:
+    image: ${IMAGE_DTS_INGESTION:?Set IMAGE_DTS_INGESTION}
+    environment:
+      DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
+  dts-airflow-scheduler:
+    image: ${IMAGE_AIRFLOW}
+volumes:
+  data:
+EOF
 git -C "${REPO}" init -q
 git -C "${REPO}" -c user.email=t@t -c user.name=t add -A
 git -C "${REPO}" -c user.email=t@t -c user.name=t commit -q -m from
@@ -34,6 +51,28 @@ git -C "${REPO}" mv services/dts-dbt/macros/parse_numeric_safe.sql services/dts-
 echo "{% macro nullif_placeholder(x) %}{{ x }}{% endmacro %}" > "${REPO}/services/dts-dbt/macros/dts_platform/nullif_placeholder.sql"
 echo "notes v2" > "${REPO}/docs/notes.md"
 echo "IMAGE_DTS_PLATFORM=dts-platform:2.0.0" > "${REPO}/imgversion.conf"
+cat > "${REPO}/docker-compose.legacy.yml" <<'EOF'
+services:
+  dts-pg:
+    image: postgres:17.6
+  dts-admin:
+    image: dts-admin:1.0.0
+    environment:
+      DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}
+  dts-platform:
+    image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+  dts-ingestion:
+    image: ${IMAGE_DTS_INGESTION:?Set IMAGE_DTS_INGESTION}
+    environment:
+      DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
+      DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}
+  dts-airflow-scheduler:
+    image: ${IMAGE_AIRFLOW}
+    environment:
+      AIRFLOW_FLAG: "1"
+volumes:
+  data:
+EOF
 git -C "${REPO}" -c user.email=t@t -c user.name=t add -A
 git -C "${REPO}" -c user.email=t@t -c user.name=t commit -q -m to
 
@@ -47,7 +86,7 @@ make_image_tar() { # 文件 标签
 make_image_tar "${TMP_DIR}/dts-platform.tar" dts-platform:1.0.0
 make_image_tar "${TMP_DIR}/dts-addax.tar" dts-addax:6.4.0
 printf 'DTS_NEW_FLAG=on\nLEGACY_STACK=false\n' > "${TMP_DIR}/env.add"
-cat > "${TMP_DIR}/10-mark.sh" <<'EOF'
+cat > "${TMP_DIR}/20-mark.sh" <<'EOF'
 #!/usr/bin/env bash
 # services: dts-pg
 set -euo pipefail
@@ -62,13 +101,14 @@ EOF
 OUT="${TMP_DIR}/dist"
 bash "${REPO}/opmanager/patch/make-patch.sh" --from "${FROM_SHA}" --name t1 --output "${OUT}" \
   --image-tar "${TMP_DIR}/dts-platform.tar" --image-tar "${TMP_DIR}/dts-addax.tar" \
-  --env-add "${TMP_DIR}/env.add" --step "${TMP_DIR}/10-mark.sh" >/dev/null
+  --env-add "${TMP_DIR}/env.add" --include docker-compose.legacy.yml \
+  --step "${ROOT_DIR}/opmanager/patch/steps/10-admin-ingestion-token.sh" --step "${TMP_DIR}/20-mark.sh" >/dev/null
 PKG="${OUT}/dts-patch-t1"
 [[ -f "${PKG}.tar.gz" ]] || fail "package archive missing"
 
 # 只放改动过的运行文件；文档和 imgversion.conf 不进包。
 [[ "$(cd "${PKG}/dts-stack" && find . -type f -printf '%P\n' | sort | tr '\n' ' ')" == \
-  "bin/new-tool.sh services/dts-airflow/extra/dts_runtime/op.py services/dts-dbt/macros/dts_platform/nullif_placeholder.sql services/dts-dbt/macros/dts_platform/parse_numeric_safe.sql " ]] ||
+  "bin/new-tool.sh docker-compose.legacy.yml services/dts-airflow/extra/dts_runtime/op.py services/dts-dbt/macros/dts_platform/nullif_placeholder.sql services/dts-dbt/macros/dts_platform/parse_numeric_safe.sql " ]] ||
   fail "unexpected dts-stack contents: $(cd "${PKG}/dts-stack" && find . -type f | sort | tr '\n' ' ')"
 [[ "$(stat -c %a "${PKG}/dts-stack/bin/new-tool.sh")" == 755 ]] || fail "executable mode lost"
 expect_file_content "${PKG}/remove.list" "bin/old-tool.sh
@@ -101,6 +141,8 @@ cat > "${TARGET}/docker-compose.legacy.yml" <<'EOF'
 services:
   dts-pg:
     image: postgres:17.6
+  dts-admin:
+    image: dts-admin:1.0.0
   dts-platform:
     image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
   dts-ingestion:
@@ -148,28 +190,49 @@ set -euo pipefail
 S="${DTS_FAKE_STATE}"
 echo "compose $*" >> "$S/docker.log"
 [[ "$1" == version ]] && { echo "docker-compose version 1.29.2"; exit 0; }
-[[ "$1" == -f ]] || exit 2
-file="$2"; shift 2
-resolved() { # 按 .env 展开 image 行
-  local -A env=()
-  while IFS='=' read -r k v; do [[ -n "$k" ]] && env["$k"]="$v"; done < <(grep -E '^[A-Za-z_]+=' .env)
-  awk '/^services:/{s=1;next} s&&/^[^ ]/{s=0} s&&/^  [a-z0-9-]+:$/{svc=$1; sub(/:$/,"",svc)} s&&/^    image:/{line=$0; sub(/^    image:[ ]*/,"",line); print svc, line}' "$file" |
-  while read -r svc image; do
-    if [[ "$image" =~ ^\$\{([A-Z_]+)[:?-]?.*\}$ ]]; then image="${env[${BASH_REMATCH[1]}]}"; fi
-    echo "$svc $image"
+file="" env_file=.env
+while [[ "$1" == --* || "$1" == -f ]]; do
+  case "$1" in
+    -f) file="$2" ;;
+    --env-file) env_file="$2" ;;
+    --project-directory) ;;
+    *) exit 2 ;;
+  esac
+  shift 2
+done
+[[ -n "$file" ]] || exit 2
+declare -A env=()
+while IFS='=' read -r k v; do [[ -n "$k" ]] && env["$k"]="$v"; done < <(grep -E '^[A-Za-z_]+=' "$env_file")
+resolve() { # 展开一行中的 ${VAR...}
+  local line="$1"
+  while [[ "$line" =~ \$\{([A-Z_]+)([:?-][^}]*)?\} ]]; do
+    local key="${BASH_REMATCH[1]}" value="${env[${BASH_REMATCH[1]}]:-}"
+    if [[ -z "$value" && "${BASH_REMATCH[2]}" == :-* ]]; then value="${BASH_REMATCH[2]#:-}"; fi
+    line="${line/"${BASH_REMATCH[0]}"/$value}"
   done
+  printf '%s\n' "$line"
 }
+config() { # 解析后的 services 段
+  echo services:
+  awk '/^services:/{s=1;next} s&&/^[^ ]/{s=0} s{print}' "$file" | while IFS= read -r line; do resolve "$line"; done
+}
+image_of() { config | awk -v s="  $1:" '$0 == s {f=1; next} /^  [a-z]/ {f=0} f && /^    image:/ {print $2; exit}'; }
 case "$1" in
   config)
-    if [[ "${2:-}" == --services ]]; then resolved | cut -d' ' -f1
-    else echo services:; resolved | while read -r s i; do printf '  %s:\n    image: %s\n' "$s" "$i"; done; fi ;;
+    if [[ "${2:-}" == --services ]]; then config | sed -n 's/^  \([a-z0-9-]*\):$/\1/p'
+    elif [[ "${2:-}" == -q ]]; then config >/dev/null
+    else config; fi ;;
   ps) echo "cid-$3" ;;
+  exec) awk -F'\t' -v c="cid-$3" '$1 == c { print $3 }' "$S/containers.tsv" ;;
   up)
     shift; while [[ "$1" == -* ]]; do shift; done
     for svc in "$@"; do
-      image="$(resolved | awk -v s="$svc" '$1 == s { print $2 }')"
-      id="$(awk -F'\t' -v k="$image" '$1 == k { print $2 }' "$S/images.tsv")"
-      { grep -v "^cid-$svc	" "$S/containers.tsv" 2>/dev/null || true; printf 'cid-%s\t%s\n' "$svc" "$id"; } > "$S/c.n"
+      id="$(awk -F'\t' -v k="$(image_of "$svc")" '$1 == k { print $2 }' "$S/images.tsv")"
+      token=""
+      if config | awk -v s="  $svc:" '$0 == s {f=1; next} /^  [a-z]/ {f=0} f' | grep -q DTS_ADMIN_TO_INGESTION_TOKEN; then
+        token="${env[DTS_ADMIN_TO_INGESTION_TOKEN]:-}"
+      fi
+      { grep -v "^cid-$svc	" "$S/containers.tsv" 2>/dev/null || true; printf 'cid-%s\t%s\t%s\n' "$svc" "$id" "$token"; } > "$S/c.n"
       mv "$S/c.n" "$S/containers.tsv"
     done ;;
   restart) ;;
@@ -189,8 +252,9 @@ plan_out="$(run plan)"
 grep -q '删除  bin/old-tool.sh（现场文件和起点版本不同' <<< "${plan_out}" || fail "plan misses edited removal: ${plan_out}"
 grep -q '删除  services/dts-dbt/macros/parse_numeric_safe.sql（先备份）' <<< "${plan_out}" || fail "plan misses plain removal"
 grep -q 'IMAGE_ADDAX dts-addax:6.3.0 → dts-addax:6.4.0' <<< "${plan_out}" || fail "plan misses image change"
-grep -q '重建：dts-ingestion dts-pg dts-platform' <<< "${plan_out}" || fail "unexpected recreate set: $(grep 重建 <<< "${plan_out}")"
-grep -q '重启：dts-airflow-scheduler' <<< "${plan_out}" || fail "unexpected restart set"
+# compose 中配置有变化的 dts-airflow-scheduler 改为重建，不再只是重启。
+grep -q '重建：dts-admin dts-airflow-scheduler dts-ingestion dts-pg dts-platform' <<< "${plan_out}" || fail "unexpected recreate set: $(grep 重建 <<< "${plan_out}")"
+grep -q '重启：无' <<< "${plan_out}" || fail "unexpected restart set: $(grep 重启 <<< "${plan_out}")"
 grep -q 'will write marker' <<< "${plan_out}" || fail "step plan not shown"
 grep -q 'DTS_NEW_FLAG' <<< "${plan_out}" || fail "env addition not shown"
 grep -q 'LEGACY_STACK' <<< "$(grep -A3 '.env 新增键' <<< "${plan_out}")" && fail "existing env key must not be added"
@@ -228,15 +292,22 @@ grep -qx 'DTS_NEW_FLAG=on' "${TARGET}/.env" || fail "env.add not applied"
 [[ "$(grep -c '^LEGACY_STACK=' "${TARGET}/.env")" == 1 ]] || fail "existing env key duplicated"
 [[ "$(stat -c %a "${TARGET}/.env")" == 600 ]] || fail ".env mode changed"
 expect_file_content "${TARGET}/step-marker" applied
+grep -q '^      DTS_ADMIN_TO_INGESTION_TOKEN: ' "${TARGET}/docker-compose.legacy.yml" || fail "compose not copied"
+token="$(sed -n 's/^DTS_ADMIN_TO_INGESTION_TOKEN=//p' "${TARGET}/.env")"
+[[ "${token}" =~ ^[0-9a-f]{64}$ ]] || fail "admin-ingestion token not generated"
+grep -q "${token}" "${TMP_DIR}/apply.log" && fail "token printed to the console"
+[[ "$(awk -F'\t' '$1 == "cid-dts-admin" { print $3 }' "${STATE}/containers.tsv")" == "${token}" ]] || fail "dts-admin not recreated with the token"
 grep -q 'docker tag sha256:old-platform dts-platform:rollback-' "${STATE}/docker.log" || fail "rollback tag missing"
-grep -q 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate dts-ingestion dts-pg dts-platform' "${STATE}/docker.log" ||
+grep -q 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate dts-admin dts-airflow-scheduler dts-ingestion dts-pg dts-platform' "${STATE}/docker.log" ||
   fail "recreate call missing: $(grep ' up ' "${STATE}/docker.log")"
-grep -q 'compose -f docker-compose.legacy.yml restart dts-airflow-scheduler' "${STATE}/docker.log" || fail "restart call missing"
+grep -q ' restart ' "${STATE}/docker.log" && fail "nothing should be only restarted"
 grep -q ' apply t1 ' "${TARGET}/.dts-patch-history" || fail "history not written"
 [[ ! -d "${BACKUP}/.patch.lock" ]] || fail "lock left behind"
 
 run check > "${TMP_DIR}/check.log" || { cat "${TMP_DIR}/check.log"; fail "check failed after apply"; }
 grep -q 'dts-platform 使用新镜像' "${TMP_DIR}/check.log" || fail "check did not verify running image"
+grep -q 'dts-admin 与 dts-ingestion 使用同一份 DTS_ADMIN_TO_INGESTION_TOKEN' "${TMP_DIR}/check.log" || fail "token check missing"
+grep -q 'dts-airflow-scheduler: running' "${TMP_DIR}/check.log" || fail "check skipped a service recreated by apply"
 
 # rollback 恢复到 apply 之前
 run rollback --yes > "${TMP_DIR}/rollback.log" || { cat "${TMP_DIR}/rollback.log"; fail "rollback failed"; }

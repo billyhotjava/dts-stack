@@ -1,7 +1,7 @@
 # DTS 补丁包
 
-日常补丁不走 opmanager，也不停整个系统：每个子目录对应一种动作，现场用 `upgrade.sh` 执行。
-大版本升级（停全站、改数据库结构、迁移 compose）仍用 `bin/dts-upgrade-lite`。
+补丁不走 opmanager，也不停整个系统：每个子目录对应一种动作，现场用 `upgrade.sh` 执行。
+补丁自带全部脚本，不依赖现场已有的 dts-upgrade-lite 或其它升级工具。
 
 ## 包结构
 
@@ -20,14 +20,18 @@ dts-patch-<名称>/
 └── tools/          手工排障脚本，不自动执行
 ```
 
-没有的目录就不执行对应动作。运行文件的范围与 dts-upgrade-lite 相同（`bin/lib/dts-runtime-files.sh`），
-文档、compose、`.env`、`imgversion.conf` 不会进入 `dts-stack/`。
+没有的目录就不执行对应动作。`dts-stack/` 默认只放运行文件（规则见 `bin/lib/dts-runtime-files.sh`）；
+compose 文件要随包更新时用 `--include docker-compose.legacy.yml` 显式放入，现场会先用自己的 `.env`
+校验新文件能否解析，并重建配置有变化的服务。`.env`、`imgversion.conf` 不会进入 `dts-stack/`。
+
+`steps/` 下有可直接复用的步骤，例如 `steps/10-admin-ingestion-token.sh`：为现场生成管理端到接入服务的凭据。
 
 ## 出包
 
 ```bash
 opmanager/patch/make-patch.sh --from <现场版本> --name 20261123 \
-  --image-tar <镜像.tar> [--image-tar ...] [--env-add env.add] [--step 10-xxx.sh] [--tool xxx.sh] [--remove <路径>]
+  --image-tar <镜像.tar> [--image-tar ...] [--include <路径>] [--env-add env.add] [--step 10-xxx.sh] \
+  [--tool xxx.sh] [--remove <路径>]
 ```
 
 输出在 `builds/patch-dist/`。现场版本取部署目录 `.dts-patch-history` 最后一条 apply 的 `to=`；

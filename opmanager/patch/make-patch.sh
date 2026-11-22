@@ -13,6 +13,7 @@ usage() {
   --to <commit>         目标版本，默认 HEAD
   --output <目录>       输出目录，默认 builds/patch-dist
   --image-tar <文件>    放入 images/ 的镜像归档，可重复
+  --include <路径>      目标版本中要随包覆盖到现场的其它文件（如 docker-compose.legacy.yml），可重复
   --env-add <文件>      .env 需要新增的键（KEY=VALUE 每行一个）
   --step <文件>         本次专用处理脚本（NN-说明.sh），可重复
   --tool <文件>         手工排障脚本，放入 tools/，可重复
@@ -24,7 +25,7 @@ EOF
 die() { printf '[make-patch] 错误：%s\n' "$*" >&2; exit 1; }
 
 FROM="" TO=HEAD NAME="" OUTPUT="$REPO/builds/patch-dist" ENV_ADD=""
-IMAGE_TARS=() STEP_FILES=() TOOL_FILES=() EXTRA_REMOVES=()
+IMAGE_TARS=() STEP_FILES=() TOOL_FILES=() EXTRA_REMOVES=() INCLUDES=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="${2:?}"; shift 2 ;;
@@ -36,6 +37,7 @@ while [[ $# -gt 0 ]]; do
     --step) STEP_FILES+=("${2:?}"); shift 2 ;;
     --tool) TOOL_FILES+=("${2:?}"); shift 2 ;;
     --remove) EXTRA_REMOVES+=("${2:?}"); shift 2 ;;
+    --include) INCLUDES+=("${2:?}"); shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "未知参数：$1" ;;
   esac
@@ -92,6 +94,12 @@ if git -C "$REPO" cat-file -e "$TO_SHA:services/dts-dbt/macros/dts_platform" 2>/
   done < <(git -C "$REPO" ls-tree --name-only "$TO_SHA" services/dts-dbt/macros/dts_platform/ | sed 's|.*/||')
 fi
 REMOVED+=("${EXTRA_REMOVES[@]}")
+for path in "${INCLUDES[@]}"; do
+  case "${path##*/}" in .env|.env.*|imgversion*.conf) die "--include 不能用于 $path：现场配置不随包覆盖" ;; esac
+  git -C "$REPO" cat-file -e "$TO_SHA:$path" 2>/dev/null || die "目标版本中没有 $path"
+  ADDED+=("$path")
+done
+mapfile -t ADDED < <(printf '%s\n' "${ADDED[@]}" | grep -v '^$' | LC_ALL=C sort -u)
 mapfile -t REMOVED < <(printf '%s\n' "${REMOVED[@]}" | grep -v '^$' | LC_ALL=C sort -u)
 
 for path in "${ADDED[@]}" "${REMOVED[@]}"; do

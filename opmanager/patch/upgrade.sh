@@ -177,6 +177,31 @@ compose() {
   )
 }
 
+# 用指定的 compose 文件和 env 文件解析配置，不改动现场。
+compose_config_with() { # compose 文件 env 文件
+  (
+    cd "$TARGET"
+    export DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-$TARGET/services/dts-dbt}"
+    export STACK_ROOT="${STACK_ROOT:-$TARGET}"
+    "${COMPOSE_CMD[@]}" --project-directory "$TARGET" --env-file "$2" -f "$1" config
+  )
+}
+
+# 每行 "服务 摘要"：解析后每个服务配置的摘要，用来找出 compose 文件改动影响的服务。
+service_digests() { # compose 文件 env 文件
+  local config service body
+  config=$(compose_config_with "$1" "$2") || return 1
+  awk '
+    /^services:/ { in_services = 1; next }
+    in_services && /^[^ ]/ { in_services = 0 }
+    in_services && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { service = $1; sub(/:$/, "", service); order[++n] = service; next }
+    in_services && service != "" { body[service] = body[service] $0 "\001" }
+    END { for (i = 1; i <= n; i++) print order[i] "\t" body[order[i]] }' <<< "$config" |
+    while IFS=$'\t' read -r service body; do
+      printf '%s %s\n' "$service" "$(printf '%s' "$body" | sha256sum | cut -c1-64)"
+    done
+}
+
 # 每行 "服务 镜像"，取自 compose 解析后的配置。
 service_images() {
   compose config | awk '
@@ -244,6 +269,24 @@ compute_services() {
     known["$service"]=1
     if [[ -n "${TAG_OF_REPO[$(repo_of "$image")]:-}" ]]; then recreate["$service"]=1; fi
   done < <(service_images)
+  # 补丁带来新的 compose 文件：配置有变化或新增的服务都要重建。
+  if [[ -n "${IN_PKG[$COMPOSE_FILE]:-}" ]]; then
+    local env_file before_digests after_digests digest
+    local -A before=()
+    env_file=$(mktemp)
+    { cat "$TARGET/.env"; env_additions; } > "$env_file"
+    before_digests=$(service_digests "$TARGET/$COMPOSE_FILE" "$env_file") ||
+      { rm -f "$env_file"; die "现场的 $COMPOSE_FILE 无法解析"; }
+    after_digests=$(service_digests "$PKG/dts-stack/$COMPOSE_FILE" "$env_file") ||
+      { rm -f "$env_file"; die "补丁中的 $COMPOSE_FILE 用现场 .env 无法解析，请检查缺少的配置"; }
+    rm -f "$env_file"
+    while read -r service digest; do before["$service"]="$digest"; done <<< "$before_digests"
+    while read -r service digest; do
+      [[ -n "$service" ]] || continue
+      known["$service"]=1
+      if [[ "${before[$service]:-}" != "$digest" ]]; then recreate["$service"]=1; fi
+    done <<< "$after_digests"
+  fi
   local -a keys=()
   mapfile -t keys < <({ image_env_changes | awk '{print $2}'; env_additions | cut -d= -f1; } | LC_ALL=C sort -u)
   while read -r service; do
@@ -253,6 +296,12 @@ compute_services() {
     for service in $(step_services "$step"); do recreate["$service"]=1; done
   done
   for rel in "${PKG_FILES[@]}" "${REMOVE_FILES[@]}"; do
+    # 现场已是补丁内容（或要删的文件已不在）就不必重启。
+    if [[ -n "${IN_PKG[$rel]:-}" ]]; then
+      if [[ -f "$TARGET/$rel" && "$(file_sha "$TARGET/$rel")" == "$(file_sha "$PKG/dts-stack/$rel")" ]]; then continue; fi
+    elif [[ ! -e "$TARGET/$rel" ]]; then
+      continue
+    fi
     while read -r service; do
       if [[ -n "$service" && -z "${recreate[$service]:-}" ]]; then restart["$service"]=1; fi
     done < <(services_for_file "$rel")
@@ -292,7 +341,8 @@ wait_ready() {
 }
 
 run_step() { # 动作 步骤文件 备份目录
-  DTS_TARGET="$TARGET" DTS_COMPOSE_FILE="$COMPOSE_FILE" DTS_STEP_BACKUP="$3" \
+  DTS_TARGET="$TARGET" DTS_COMPOSE_FILE="$COMPOSE_FILE" DTS_COMPOSE_CMD="${COMPOSE_CMD[*]}" DTS_STEP_BACKUP="$3" \
+    DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-$TARGET/services/dts-dbt}" STACK_ROOT="${STACK_ROOT:-$TARGET}" \
     bash "$PKG/steps/$2" "$1"
 }
 
@@ -575,8 +625,16 @@ cmd_check() {
     fi
   done
 
-  local state
-  compute_services
+  # 检查最近一次 apply 实际重建、重启的服务；没有该补丁的记录时按当前现场计算。
+  local state last=""
+  [[ -f "$BACKUP_ROOT/patch-last" ]] && last=$(cat "$BACKUP_ROOT/patch-last")
+  if [[ -n "$last" && -f "$last/patch.conf" && ! -f "$last/rolled-back" &&
+        "$(sed -n 's/^NAME=//p' "$last/patch.conf")" == "$NAME" ]]; then
+    mapfile -t RECREATE < <(grep -v '^$' "$last/services.recreate" || true)
+    mapfile -t RESTART < <(grep -v '^$' "$last/services.restart" || true)
+  else
+    compute_services
+  fi
   for service in "${RECREATE[@]}" "${RESTART[@]}"; do
     state=$(container_state "$service")
     if [[ "$state" == running || "$state" == running/healthy ]]; then ok "$service: $state"; else bad "$service: $state"; fi
