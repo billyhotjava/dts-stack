@@ -194,7 +194,8 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
 说明：
   - 部署目录默认 /data/dts-stack，备份在 /data/dtsbackup/stack/<日期>/patch-<补丁名>-<时间>/。
   - 镜像名和标签读取 tar 的内容，文件名可以自定。SHA256SUMS 校验固定补丁文件。
-  - 本次涉及的旧镜像导出到本目录 rollback/ 下。plan 会列出预计所需和可用空间。
+  - 本次涉及的旧镜像导出到本目录 rollback/ 下。plan 会检查镜像 tar 是否完整，并列出导出旧镜像、加载新镜像所需和可用空间。
+  - 服务等待就绪超时（整栈启动默认 30 分钟）时补丁内容已全部更新：先看日志，服务起来后执行 check，确认是补丁问题再 rollback。
   - 请把本目录保留到回滚窗口结束。PostgreSQL 数据仍使用步骤 0 的备份。
   - plan 中标为“现场文件和起点版本不同”的文件，说明现场手工改过；apply 会先备份再覆盖，请确认改动已不再需要。
 EOF

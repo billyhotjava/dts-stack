@@ -105,7 +105,20 @@ make_image_tar() { # 文件 标签
   echo '{}' > "${dir}/c.json"
   tar -cf "$1" -C "${dir}" manifest.json c.json
 }
-make_image_tar "${TMP_DIR}/dts-platform.tar" dts-platform:1.0.0
+# docker save 的老格式：<层>/layer.tar，配置文件名是自身的 sha256，rootfs.diff_ids 是各层的 sha256。
+make_layered_tar() { # 文件 标签 层内容 [实际写入的层内容，用来模拟损坏]
+  local dir="${TMP_DIR}/img-$RANDOM" diff config
+  mkdir -p "${dir}/l1"
+  printf '%s' "$3" > "${dir}/l1/layer.tar"
+  diff="$(sha256sum "${dir}/l1/layer.tar" | cut -c1-64)"
+  printf '{"rootfs":{"type":"layers","diff_ids":["sha256:%s"]}}' "${diff}" > "${dir}/config"
+  config="$(sha256sum "${dir}/config" | cut -c1-64).json"
+  mv "${dir}/config" "${dir}/${config}"
+  printf '[{"Config":"%s","RepoTags":["%s"],"Layers":["l1/layer.tar"]}]' "${config}" "$2" > "${dir}/manifest.json"
+  if [[ -n "${4:-}" ]]; then printf '%s' "$4" > "${dir}/l1/layer.tar"; fi
+  tar -cf "$1" -C "${dir}" manifest.json "${config}" l1
+}
+make_layered_tar "${TMP_DIR}/dts-platform.tar" dts-platform:1.0.0 "platform layer v2"
 make_image_tar "${TMP_DIR}/dts-addax.tar" dts-addax:6.3.9
 printf 'DTS_NEW_FLAG=on\nLEGACY_STACK=false\n' > "${TMP_DIR}/env.add"
 cat > "${TMP_DIR}/20-mark.sh" <<'EOF'
@@ -150,7 +163,7 @@ printf '%064x  images/dts-addax.tar\n' 0 >> "${PKG}/SHA256SUMS"
 TARGET="${TMP_DIR}/site"
 BACKUP="${TMP_DIR}/backup"
 STATE="${TMP_DIR}/docker-state"
-mkdir -p "${TARGET}/bin" "${TARGET}/services/dts-airflow/extra/dts_runtime" "${TARGET}/services/dts-dbt/macros" "${STATE}"
+mkdir -p "${TARGET}/bin" "${TARGET}/services/dts-airflow/extra/dts_runtime" "${TARGET}/services/dts-dbt/macros" "${STATE}/docker-root"
 echo "op v1" > "${TARGET}/services/dts-airflow/extra/dts_runtime/op.py"
 echo "old tool, edited on site" > "${TARGET}/bin/old-tool.sh"
 echo "{% macro parse_numeric_safe(x) %}{{ x }}{% endmacro %}" > "${TARGET}/services/dts-dbt/macros/parse_numeric_safe.sql"
@@ -211,6 +224,7 @@ set_tag() { { grep -v "^$1	" "$S/images.tsv" || true; printf '%s\t%s\n' "$1" "$2
 service_of() { local c="${1#c_}"; echo "${c%_*}"; }
 case "$1" in
   compose) exit 1 ;;
+  info) echo "$S/docker-root" ;;
   image)
     [[ "$2" == inspect ]] || exit 2
     ref="${@: -1}"; id="$(lookup "$ref")"; [[ -n "$id" ]] || exit 1
@@ -240,7 +254,9 @@ case "$1" in
         elif grep -qx "$svc" "$S/abnormal" 2>/dev/null; then echo "restarting 1 unless-stopped unhealthy"
         else echo "running 0 unless-stopped healthy"; fi ;;
       *) if [[ "$svc" == dts-dbt-runtime-init ]]; then echo exited/0
-         elif $down; then echo exited; else echo running/healthy; fi ;;
+         elif $down; then echo exited
+         elif [[ " ${DTS_FAKE_STUCK:-} " == *" $svc "* ]]; then echo restarting
+         else echo running/healthy; fi ;;
     esac ;;
   *) exit 2 ;;
 esac
@@ -337,6 +353,22 @@ grep -q 'LEGACY_STACK' <<< "$(grep -A3 '.env 新增键' <<< "${plan_out}")" && f
 grep -q '现场服务都在运行：只重建、重启受影响的服务' <<< "${plan_out}" || fail "plan misses running stack state"
 grep -q '本次涉及的 3 个本机旧镜像导出' <<< "${plan_out}" || fail "plan misses image export: $(grep 导出 <<< "${plan_out}")"
 grep -q '本机没有、不导出：trinodb/trino:451' <<< "${plan_out}" && fail "unrelated image included in backup inventory"
+grep -q '\[通过\] platform rebuilt.tar' <<< "${plan_out}" || fail "image archive not checked"
+grep -q '加载新镜像约 0 MB → .*/docker-root' <<< "${plan_out}" || fail "plan misses space for loading images"
+grep -q '两者在同一块盘上' <<< "${plan_out}" || fail "plan misses shared disk"
+
+# 拷贝损坏的镜像归档在任何改动之前被发现
+cp -a "${PKG}" "${TMP_DIR}/bad"
+make_layered_tar "${TMP_DIR}/bad/images/platform rebuilt.tar" dts-platform:1.0.0 "platform layer v2" "platform layer v?"
+if bash "${TMP_DIR}/bad/upgrade.sh" apply --yes --target "${TARGET}" --backup-root "${BACKUP}" > "${TMP_DIR}/corrupt.log" 2>&1; then
+  fail "corrupted image archive applied"
+fi
+grep -q '镜像归档损坏：platform rebuilt.tar（l1/layer.tar 内容与校验值不符）' "${TMP_DIR}/corrupt.log" || { cat "${TMP_DIR}/corrupt.log"; fail "corruption not reported"; }
+head -c 100 "${PKG}/images/platform rebuilt.tar" > "${TMP_DIR}/bad/images/platform rebuilt.tar"
+bash "${TMP_DIR}/bad/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" > "${TMP_DIR}/corrupt.log" 2>&1 && fail "truncated image archive accepted"
+grep -q '镜像归档损坏：platform rebuilt.tar' "${TMP_DIR}/corrupt.log" || fail "truncation not reported"
+rm -rf "${TMP_DIR}/bad"
+[[ ! -e "${PKG}/rollback" ]] || fail "corrupted archive caused an image export"
 
 cp -- "${PKG}/images/platform rebuilt.tar" "${PKG}/images/platform duplicate.tar"
 if run plan > "${TMP_DIR}/duplicate.log" 2>&1; then fail "duplicate image accepted"; fi
@@ -369,6 +401,7 @@ if DTS_FAKE_SAVE_FAIL=dts-platform:1.0.0 run apply --yes > "${TMP_DIR}/save-fail
 fi
 grep -q '备份失败，未加载补丁镜像' "${TMP_DIR}/save-failed.log" || fail "backup failure hint missing"
 grep -q 'upgrade.sh rollback' "${TMP_DIR}/save-failed.log" && fail "failed backup suggested rollback"
+[[ -z "$(find "${PKG}/rollback" -type f 2>/dev/null)" ]] || fail "half-finished image export left behind: $(find "${PKG}/rollback" -type f)"
 grep -q '^docker load ' "${STATE}/docker.log" && fail "loaded images despite failed backup"
 [[ ! -e "${BACKUP}/patch-last" && "$(snapshot)" == "${before}" ]] || fail "failed backup modified the site"
 
@@ -390,7 +423,13 @@ grep -q '现场有 6 个常驻服务已停止或容器不存在' <<< "${plan_out
 rm "${STATE}/down"
 plan_out="$(run plan)"
 grep -q '现场有 6 个常驻服务已停止或容器不存在' <<< "${plan_out}" || fail "plan misses stack removed by compose down"
-run apply --yes > "${TMP_DIR}/apply.log" || { cat "${TMP_DIR}/apply.log"; fail "apply failed"; }
+# 有服务到超时还没就绪：内容已全部更新，提示先看日志、再 check，不当作补丁出错。
+if DTS_FAKE_STUCK=dts-proxy run apply --yes > "${TMP_DIR}/apply.log" 2>&1; then fail "apply ignored a service that never became ready"; fi
+grep -q '\[未就绪\] 补丁内容已全部更新' "${TMP_DIR}/apply.log" || { cat "${TMP_DIR}/apply.log"; fail "not-ready hint missing"; }
+grep -q '仍未就绪： dts-proxy(restarting)' "${TMP_DIR}/apply.log" || fail "pending service not named"
+grep -q 'upgrade.sh check' "${TMP_DIR}/apply.log" || fail "check not suggested after timeout"
+grep -q '补丁在“' "${TMP_DIR}/apply.log" && fail "slow start reported as a failed apply step"
+grep -q '最多 5 秒' "${TMP_DIR}/apply.log" || fail "timeout override ignored"
 expect_file_content "${TARGET}/services/dts-airflow/extra/dts_runtime/op.py" "op v2"
 [[ "$(stat -c %a "${TARGET}/bin/new-tool.sh")" == 755 ]] || fail "new tool mode"
 [[ ! -e "${TARGET}/bin/old-tool.sh" ]] || fail "old tool not removed"

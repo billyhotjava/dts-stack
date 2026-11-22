@@ -15,7 +15,8 @@ TARGET=/data/dts-stack
 BACKUP_ROOT=/data/dtsbackup/stack
 ASSUME_YES=false
 ROLLBACK_FROM=""
-READY_TIMEOUT="${DTS_PATCH_READY_TIMEOUT:-600}"
+# 等待服务就绪的秒数。整栈启动（停服后执行）默认 1800，只重建受影响的服务默认 600。
+READY_TIMEOUT="${DTS_PATCH_READY_TIMEOUT:-}"
 
 say() { printf '\n==== %s\n' "$*"; }
 ok() { printf '  [通过] %s\n' "$*"; }
@@ -103,11 +104,15 @@ tar_tags() {
   if command -v python3 >/dev/null 2>&1; then
     python3 - "$1" <<'PY'
 import json, sys, tarfile
-with tarfile.open(sys.argv[1]) as archive:
-    member = next(m for m in archive.getmembers() if m.name.lstrip("./") == "manifest.json")
-    for item in json.load(archive.extractfile(member)):
-        for tag in item.get("RepoTags") or []:
-            print(tag)
+try:
+    with tarfile.open(sys.argv[1]) as archive:
+        member = next(m for m in archive.getmembers() if m.name.lstrip("./") == "manifest.json")
+        for item in json.load(archive.extractfile(member)):
+            for tag in item.get("RepoTags") or []:
+                print(tag)
+except (tarfile.TarError, OSError, ValueError, StopIteration, EOFError) as error:
+    sys.stderr.write("  %s\n" % (error if not isinstance(error, StopIteration) else "缺少 manifest.json"))
+    sys.exit(1)
 PY
   else
     tar -xOf "$1" manifest.json | grep -o '"RepoTags":\[[^]]*\]' | grep -o '"[^"]*"' | tr -d '"' | grep -v '^RepoTags$'
@@ -129,7 +134,7 @@ load_image_tags() { # check 可传入该次 apply 记录的标签清单
   else
     for tar in "$PKG"/images/*.tar; do
       [[ -f "$tar" ]] || continue
-      tags=$(tar_tags "$tar") || die "无法读取镜像归档中的标签：${tar##*/}"
+      tags=$(tar_tags "$tar") || die "镜像归档损坏：${tar##*/}（读不出镜像清单）。请重新拷贝该文件，现场没有任何改动"
       [[ -n "$tags" ]] || die "镜像归档没有标签：${tar##*/}"
       IMAGE_TARS+=("$tar")
       while IFS= read -r tag; do IMAGE_TAGS+=("$tag"); done <<< "$tags"
@@ -142,6 +147,64 @@ load_image_tags() { # check 可传入该次 apply 记录的标签清单
       die "images/ 含有同一镜像的多个条目：${TAG_OF_REPO[$repo]} 和 $tag。每个镜像仓库只保留一个要升级的标签。"
     fi
     TAG_OF_REPO["$repo"]="$tag"
+  done
+}
+
+# 完整读取镜像归档，按配置中的层校验值核对每一层，在任何改动之前发现拷贝损坏的 tar。
+verify_image_archives() {
+  (( ${#IMAGE_TARS[@]} )) || return 0
+  say "检查镜像归档"
+  local tar result
+  for tar in "${IMAGE_TARS[@]}"; do
+    if command -v python3 >/dev/null 2>&1; then
+      result=$(python3 - "$tar" <<'PY'
+import hashlib, json, re, sys, tarfile
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+try:
+    archive = tarfile.open(sys.argv[1])
+    members = {m.name.lstrip("./"): m for m in archive.getmembers()}
+
+    def sha256(name):
+        stream = archive.extractfile(members[name]) if name in members else None
+        if stream is None:
+            fail("缺少 " + name)
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+        return digest.hexdigest()
+
+    def digest_in_name(name):  # blobs/sha256/<值> 或 <值>.json
+        match = re.search(r"(?:^|/)([0-9a-f]{64})(?:\.json)?$", name)
+        return match.group(1) if match else None
+
+    if "manifest.json" not in members:
+        fail("缺少 manifest.json")
+    for item in json.load(archive.extractfile(members["manifest.json"])):
+        config_name = item["Config"]
+        expected = digest_in_name(config_name)
+        if expected and sha256(config_name) != expected:
+            fail(config_name + " 内容与校验值不符")
+        config = json.load(archive.extractfile(members[config_name]))
+        diff_ids = [d.split(":", 1)[-1] for d in (config.get("rootfs") or {}).get("diff_ids") or []]
+        layers = item.get("Layers") or []
+        if diff_ids and len(diff_ids) != len(layers):
+            fail("层数与镜像配置不符")
+        for index, layer in enumerate(layers):
+            expected = digest_in_name(layer) or (diff_ids[index] if diff_ids else None)
+            if expected and sha256(layer) != expected:
+                fail(layer + " 内容与校验值不符")
+except (tarfile.TarError, OSError, ValueError, KeyError, EOFError) as error:
+    fail("无法读取：%s" % error)
+PY
+      ) || die "镜像归档损坏：${tar##*/}（$result）。请重新拷贝该文件，现场没有任何改动"
+    else
+      tar -tf "$tar" >/dev/null || die "镜像归档损坏：${tar##*/}。请重新拷贝该文件，现场没有任何改动"
+    fi
+    ok "${tar##*/}"
   done
 }
 
@@ -335,9 +398,10 @@ container_state() {
 
 state_ready() { [[ "$1" == running || "$1" == running/healthy || "$1" == exited/0 ]]; }
 
-wait_ready() {
+wait_ready() { # 秒数 服务...
+  local deadline=$((SECONDS + $1)) service state pending
+  shift
   [[ $# -gt 0 ]] || return 0
-  local deadline=$((SECONDS + READY_TIMEOUT)) service state pending
   while :; do
     pending=""
     for service in "$@"; do
@@ -436,11 +500,15 @@ print_stack_state() {
 
 # 起服务。有常驻服务停止时先 compose up -d 启动全部服务（等同 ./start.sh），compose 会重建镜像或配置
 # 有变化的服务；容器没被换掉的再强制重建（例如只由专用处理声明的服务）。服务都在运行时只处理受影响的服务。
-bring_up() { # 要重建的服务数 要重建的服务... 要重启的服务...
+# 这里的失败是真正的出错；之后等待就绪由 wait_started 处理。
+WAIT_SERVICES=()
+WAIT_TIMEOUT=0
+start_services() { # 要重建的服务数 要重建的服务... 要重启的服务...
   local count="$1" service id
   shift
   local -a recreate=("${@:1:count}") restart=("${@:count+1}") forced=() restarted=()
   if (( ${#STOPPED_BEFORE[@]} )); then
+    WAIT_TIMEOUT="${READY_TIMEOUT:-1800}"
     compose up -d
     ok "已启动全部服务"
     for service in "${recreate[@]}"; do
@@ -448,6 +516,7 @@ bring_up() { # 要重建的服务数 要重建的服务... 要重启的服务...
       if [[ "$id" == "${CONTAINER_BEFORE[$service]:-}" ]]; then forced+=("$service"); fi
     done
   else
+    WAIT_TIMEOUT="${READY_TIMEOUT:-600}"
     forced=("${recreate[@]}")
   fi
   if (( ${#forced[@]} )); then
@@ -465,13 +534,19 @@ bring_up() { # 要重建的服务数 要重建的服务... 要重启的服务...
     compose restart "${restarted[@]}"
     ok "已重启：${restarted[*]}"
   fi
-  say "等待服务就绪（最多 ${READY_TIMEOUT} 秒）"
-  if ! wait_ready "${recreate[@]}" "${restart[@]}" "${STOPPED_BEFORE[@]}"; then
-    printf '\n[失败] 服务没有在规定时间内就绪。查看日志：cd %s && %s -f %s logs --tail 200 <服务>\n' \
-      "$TARGET" "${COMPOSE_CMD[*]}" "$COMPOSE_FILE" >&2
-    return 1
+  WAIT_SERVICES=("${recreate[@]}" "${restart[@]}" "${STOPPED_BEFORE[@]}")
+}
+
+# 等待就绪。超时不等于补丁失败：内容已全部更新，服务可能只是还在启动。
+wait_started() { # 超时后的说明
+  say "等待服务就绪（最多 ${WAIT_TIMEOUT} 秒）"
+  if wait_ready "$WAIT_TIMEOUT" "${WAIT_SERVICES[@]}"; then
+    ok "服务已就绪"
+    return 0
   fi
-  ok "服务已就绪"
+  printf '\n[未就绪] %s\n' "$1" >&2
+  printf '         查看日志：cd %s && %s -f %s logs --tail 200 <服务>\n' "$TARGET" "${COMPOSE_CMD[*]}" "$COMPOSE_FILE" >&2
+  return 1
 }
 
 # 备份本次升级涉及的现场旧标签，以及 docker load 可能覆盖的同名标签。
@@ -504,18 +579,43 @@ site_images_bytes() {
   echo "$total"
 }
 
-require_image_backup_space() {
-  local need avail probe
-  need=$(site_images_bytes)
-  (( need > 0 )) || return 0
-  probe="$PKG/.write-test.$$"
-  if ! (: > "$probe") 2>/dev/null; then
-    die "补丁目录不可写（是否在光盘上直接运行？）：旧镜像要导出到 $PKG/rollback/。请把整个补丁目录拷到硬盘后再执行"
+avail_bytes() { df -B1 --output=avail "$1" | tail -n 1 | tr -d ' '; }
+mb() { echo $(( $1 / 1048576 )); }
+
+# 旧镜像导出到补丁目录，新镜像加载到 Docker 目录；两者在同一块盘上时合计，另留 1 GB 余量。
+check_disk_space() { # plan | apply
+  local backup incoming=0 tar docker_root pkg_avail docker_avail margin=1073741824 problem=""
+  backup=$(site_images_bytes)
+  for tar in "${IMAGE_TARS[@]}"; do incoming=$((incoming + $(stat -c %s "$tar"))); done
+  if (( backup + incoming == 0 )); then
+    info "没有要导出或加载的镜像"
+    return 0
   fi
-  rm -f "$probe"
-  avail=$(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ')
-  (( avail > need + 1073741824 )) ||
-    die "补丁目录所在磁盘空间不足：导出旧镜像约需 $((need / 1048576)) MB，另留 1 GB 余量，当前可用 $((avail / 1048576)) MB"
+  if (( backup > 0 )) && ! (: > "$PKG/.write-test.$$") 2>/dev/null; then
+    problem="补丁目录不可写（是否在光盘上直接运行？）：旧镜像要导出到 $PKG/rollback/。请把整个补丁目录拷到硬盘后再执行"
+  fi
+  rm -f "$PKG/.write-test.$$"
+  docker_root=$(docker info -f '{{.DockerRootDir}}')
+  pkg_avail=$(avail_bytes "$PKG")
+  docker_avail=$(avail_bytes "$docker_root")
+  info "导出旧镜像约 $(mb "$backup") MB → $PKG/rollback/（可用 $(mb "$pkg_avail") MB）"
+  info "加载新镜像约 $(mb "$incoming") MB → $docker_root（可用 $(mb "$docker_avail") MB）"
+  if [[ "$(stat -c %d "$PKG")" == "$(stat -c %d "$docker_root")" ]]; then
+    info "两者在同一块盘上，合计约 $(mb $((backup + incoming))) MB"
+    if [[ -z "$problem" ]] && (( pkg_avail < backup + incoming + margin )); then
+      problem="磁盘空间不足：导出旧镜像和加载新镜像合计约 $(mb $((backup + incoming))) MB，另留 1 GB 余量，当前可用 $(mb "$pkg_avail") MB"
+    fi
+  else
+    if [[ -z "$problem" ]] && (( pkg_avail < backup + margin )); then
+      problem="补丁目录所在磁盘空间不足：导出旧镜像约需 $(mb "$backup") MB，另留 1 GB 余量，当前可用 $(mb "$pkg_avail") MB"
+    fi
+    if [[ -z "$problem" ]] && (( docker_avail < incoming + margin )); then
+      problem="Docker 目录 $docker_root 空间不足：加载新镜像约需 $(mb "$incoming") MB，另留 1 GB 余量，当前可用 $(mb "$docker_avail") MB"
+    fi
+  fi
+  [[ -n "$problem" ]] || return 0
+  [[ "$1" != apply ]] || die "$problem。现场没有任何改动"
+  warn "$problem（apply 会停止）"
 }
 
 # ---------- plan ----------
@@ -585,24 +685,26 @@ print_plan() {
   info "重启：${RESTART[*]:-无}"
   print_stack_state
 
-  say "现场镜像备份"
+  say "现场镜像备份与磁盘空间"
   local image present=0 missing=()
   for image in "${SITE_IMAGES[@]}"; do
     if docker image inspect "$image" >/dev/null 2>&1; then present=$((present + 1)); else missing+=("$image"); fi
   done
-  info "apply 时把本次涉及的 $present 个本机旧镜像导出到 $PKG/rollback/（约 $(( $(site_images_bytes) / 1048576 )) MB，当前可用 $(( $(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ') / 1048576 )) MB）"
+  info "apply 时把本次涉及的 $present 个本机旧镜像导出到 $PKG/rollback/"
   if (( ${#missing[@]} )); then info "本机没有、不导出：${missing[*]}"; fi
+  check_disk_space "$1"
 }
 
 cmd_plan() {
   verify_package
   load_package
   load_image_tags
+  verify_image_archives
   detect_compose
   compute_services
   scan_stack
   collect_site_images
-  print_plan
+  print_plan plan
   say "以上为计划，现场没有任何改动。执行：bash $PKG/upgrade.sh apply"
 }
 
@@ -684,7 +786,10 @@ apply_failed() {
   # set -E 让子 shell 也会触发；只在主进程提示一次。
   (( BASH_SUBSHELL == 0 )) || return 0
   if [[ "$CURRENT_STEP" == 备份 ]]; then
+    # 半截的导出文件只占空间，重新执行时会再导出一份。
+    rm -rf -- "$PKG/rollback/${1##*/}"
     printf '\n[失败] 旧镜像或运行文件备份失败，未加载补丁镜像，未修改现场运行文件。\n' >&2
+    printf '       已删除本次导出到一半的镜像文件（%s）。\n' "$PKG/rollback/${1##*/}" >&2
   else
     printf '\n[失败] 补丁在“%s”这一步出错，现场可能已部分更新。\n' "$CURRENT_STEP" >&2
     printf '       查看上面的错误；需要恢复时执行：bash %q/upgrade.sh rollback --from %q\n' "$PKG" "$1" >&2
@@ -696,12 +801,12 @@ cmd_apply() {
   verify_package
   load_package
   load_image_tags
+  verify_image_archives
   detect_compose
   compute_services
   scan_stack
   collect_site_images
-  print_plan
-  require_image_backup_space
+  print_plan apply
   confirm "确认按以上计划执行补丁？"
   take_lock
 
@@ -753,10 +858,16 @@ cmd_apply() {
 
   CURRENT_STEP="启动与重建服务"
   say "6. 启动与重建服务"
-  bring_up "${#RECREATE[@]}" "${RECREATE[@]}" "${RESTART[@]}"
+  start_services "${#RECREATE[@]}" "${RECREATE[@]}" "${RESTART[@]}"
   trap - ERR
 
+  # 到这里补丁内容已全部更新，先记录；服务慢启动不算补丁失败。
   printf '%s apply %s from=%s to=%s backup=%s\n' "$ts" "$NAME" "$FROM" "$TO" "$dir" >> "$TARGET/.dts-patch-history"
+  if ! wait_started "补丁内容已全部更新，上面列出的服务在 ${WAIT_TIMEOUT} 秒内还没就绪。"; then
+    printf '         服务起来后执行：bash %q/upgrade.sh check\n' "$PKG" >&2
+    printf '         确认是补丁导致服务起不来，再执行：bash %q/upgrade.sh rollback --from %q\n' "$PKG" "$dir" >&2
+    exit 1
+  fi
   say "补丁 $NAME 执行完成"
   info "备份目录：$dir"
   info "下一步检查：bash $PKG/upgrade.sh check"
@@ -912,9 +1023,10 @@ cmd_rollback() {
   done < "$dir/images.tsv"
 
   say "启动与重建服务"
-  bring_up "${#recreate[@]}" "${recreate[@]}" "${restart[@]}"
+  start_services "${#recreate[@]}" "${recreate[@]}" "${restart[@]}"
   date +%Y%m%d-%H%M%S > "$dir/rolled-back"
   printf '%s rollback %s backup=%s\n' "$(date +%Y%m%d-%H%M%S)" "$NAME" "$dir" >> "$TARGET/.dts-patch-history"
+  wait_started "文件、配置和镜像已恢复到补丁之前，上面列出的服务在 ${WAIT_TIMEOUT} 秒内还没就绪。" || exit 1
   say "回滚完成"
 }
 
