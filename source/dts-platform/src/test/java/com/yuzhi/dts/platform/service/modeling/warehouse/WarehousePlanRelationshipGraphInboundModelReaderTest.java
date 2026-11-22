@@ -105,6 +105,8 @@ class WarehousePlanRelationshipGraphInboundModelReaderTest {
             .trim();
         assertThat(normalizedSql)
             .contains(
+                "s.status <> 'RETIRED_TO_TEMPLATE'",
+                "s.import_reset_id is null",
                 "s.domain_id = ANY (?::uuid[])",
                 "s.depends_on @> cast(? as jsonb)",
                 "s.dimension_refs @> cast(? as jsonb)",

@@ -248,4 +248,33 @@ class OdsPhysicalReferenceAndPrecheckTest {
         assertThat(result.getFirst().ready()).isTrue();
         assertThat(result.getFirst().writers()).hasSize(2);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void findRetiredModelTablesResolvesAllHistoricalRevisionsAndCustomTableNames() {
+        var namedJdbc = mock(org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate.class);
+        var jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var repo = new OdsTemplateRepository(jdbc, mapper);
+        org.springframework.test.util.ReflectionTestUtils.setField(repo, "namedJdbc", namedJdbc);
+        UUID retiredOdsId = UUID.fromString("339a5e8b-ed87-3f74-8962-0bf1253a36f6");
+
+        var sqlCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(namedJdbc.query(sqlCaptor.capture(), org.mockito.ArgumentMatchers.anyMap(), org.mockito.ArgumentMatchers.any(org.springframework.jdbc.core.ResultSetExtractor.class)))
+            .thenReturn(Map.of(
+                new com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef(retiredOdsId, 1), "ods_fin_research_fund",
+                new com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef(retiredOdsId, 2), "ods_fin_research_fund"
+            ));
+
+        var resolved = repo.findRetiredModelTables("default", List.of(retiredOdsId));
+
+        assertThat(resolved).hasSize(2);
+        String sql = sqlCaptor.getValue().replaceAll("\\s+", " ");
+        assertThat(sql)
+            .contains("join modeling_model_spec_revision rev")
+            .contains("spec.status = 'RETIRED_TO_TEMPLATE'")
+            .contains("template.package_key = 'platform_ods'")
+            .doesNotContain("implementation.model_revision = spec.revision")
+            .doesNotContain("split_part(implementation.dbt_unique_id");
+    }
 }

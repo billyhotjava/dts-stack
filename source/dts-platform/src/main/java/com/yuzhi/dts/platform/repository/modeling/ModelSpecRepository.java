@@ -399,6 +399,7 @@ public class ModelSpecRepository {
               from modeling_model_spec_revision r
               join modeling_model_spec s on s.id = r.model_spec_id and s.tenant_id = r.tenant_id
              where r.tenant_id = ? and r.contract_version = 2 and s.contract_version = 2
+               and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null
             """
         );
         List<Object> arguments = new ArrayList<>();

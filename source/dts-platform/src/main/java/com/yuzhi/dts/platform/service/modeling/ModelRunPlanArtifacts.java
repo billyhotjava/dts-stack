@@ -68,7 +68,7 @@ public final class ModelRunPlanArtifacts {
                 additional.add(OdsPhysicalReferenceBridge.renderArtifact(schemaName,tableName)));
         }
         List<QueryFile> queryFiles=new ArrayList<>();
-        for(var query:ModelRunPlanSqlCompiler.compile(entries,plan.inputs(),plan.request(),aliases,plan.upstreams())) {
+        for(var query:ModelRunPlanSqlCompiler.compile(entries,plan.inputs(),plan.request(),aliases,plan.upstreams(),odsBridgeSchemasByTable)) {
             String path=".dts-runtime/trial/"+query.modelSpecId()+".json";
             additional.add(artifact(path,encode(json,Map.of("sql",query.sql())),null,null));
             queryFiles.add(new QueryFile(query.modelSpecId().toString(),path));

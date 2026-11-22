@@ -1591,6 +1591,160 @@ class DbtImplementationDraftServiceSecurityTest {
     }
 
     @Test
+    void commitsRepairableCodeAuthoringDraftReferencingMigratedOdsTemplate() throws Exception {
+        String projectYml = "name: sprint83\nversion: 1.0\n";
+        String odsStubSql = "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\nselect 1 as _dts_dependency_placeholder where 1 = 0\n";
+        String stagingSql = "{{ config(materialized='ephemeral') }}\nselect id from {{ ref('ods_fin_research_fund') }}\n";
+        String targetSql = "select id from {{ ref('stg_orders') }}\n";
+        String targetSchema = "{\"columns\":[{\"name\":\"id\",\"dataType\":\"bigint\",\"role\":\"KEY\",\"tests\":[\"not_null\"]}]}";
+        List<FileRow> files = List.of(
+            new FileRow(
+                "dbt_project.yml",
+                projectYml,
+                ModelPackageChecksum.sha256Text(projectYml),
+                projectYml.length()
+            ),
+            new FileRow(
+                "models/.dts_dependencies/ods_fin_research_fund.sql",
+                odsStubSql,
+                ModelPackageChecksum.sha256Text(odsStubSql),
+                odsStubSql.length()
+            ),
+            files().get(1),
+            new FileRow(
+                "models/stg_orders.sql",
+                stagingSql,
+                ModelPackageChecksum.sha256Text(stagingSql),
+                stagingSql.length()
+            )
+        );
+        ValidatedNode targetWithOds = new ValidatedNode(
+            "model.sprint83.orders",
+            "orders",
+            "models/orders.sql",
+            "table",
+            "MODEL",
+            targetSql,
+            ModelPackageChecksum.sha256Text(targetSql),
+            targetSchema,
+            ModelPackageChecksum.sha256Text(targetSchema),
+            List.of("model.sprint83.ods_fin_research_fund"),
+            List.of()
+        );
+        ValidatedProject project = new ValidatedProject(
+            VALIDATED_CHECKSUM,
+            "b".repeat(64),
+            "sprint83",
+            List.of(targetWithOds),
+            List.of()
+        );
+        BundleSnapshot bundle = bundle(files, project);
+        String validatedDependencyChecksum = "9".repeat(64);
+        SourceBundleView sourceBundleWithoutBaseline = new SourceBundleView(
+            "sprint83",
+            bundle.projectChecksum(),
+            bundle.bundleChecksum(),
+            SourceBundleKind.CANONICAL_ARTIFACT_RECONSTRUCTION,
+            false,
+            files.stream().map(f -> new DbtImplementationDraftContract.BundleFileView(f.path(), f.content(), f.checksum(), f.byteSize())).toList(),
+            null,
+            null,
+            Map.of()
+        );
+        String sourceBundleJson = objectMapper.writeValueAsString(sourceBundleWithoutBaseline);
+        String derivedKey = commitKey("commit-ods", VALIDATED_CHECKSUM, bundle.bundleChecksum(), validatedDependencyChecksum);
+        var codeSnapshot = versionedVisualSnapshot();
+        codeSnapshot.remove("visualImplementation");
+        codeSnapshot.put("codeAuthoritative", true);
+
+        DraftRow validated = org.mockito.Mockito.spy(withSourceBundle(
+            row(DraftState.VALIDATED, "etag", NOW.plusSeconds(60), VALIDATED_CHECKSUM,
+                bundle.projectChecksum(), bundle.bundleChecksum(), bundle.manifest(), null, null),
+            sourceBundleJson
+        ));
+        when(validated.modelSpecSnapshot()).thenReturn(objectMapper.writeValueAsString(codeSnapshot));
+        when(validated.validationSummary()).thenReturn(objectMapper.writeValueAsString(Map.of(
+            "dependencyValidation", Map.of("dependencyChecksum", validatedDependencyChecksum)
+        )));
+        when(validated.baseImplementationRevision()).thenReturn(1);
+        when(validated.baseImplementationChecksum()).thenReturn(IMPLEMENTATION_CHECKSUM);
+
+        DraftRow claimed = withSourceBundle(
+            row(DraftState.COMMITTING, "claimed-etag", NOW.plusSeconds(60), VALIDATED_CHECKSUM,
+                bundle.projectChecksum(), bundle.bundleChecksum(), bundle.manifest(), derivedKey, null),
+            sourceBundleJson
+        );
+        DraftRow committed = row(DraftState.COMMITTED, "committed-etag", NOW.plusSeconds(60), VALIDATED_CHECKSUM,
+            bundle.projectChecksum(), bundle.bundleChecksum(), bundle.manifest(), derivedKey, IMPLEMENTATION_ID);
+
+        when(repository.findForActor(TENANT, MODEL_ID, DRAFT_ID, ACTOR)).thenReturn(Optional.of(validated));
+        when(repository.listFiles(DRAFT_ID)).thenReturn(files);
+        when(validator.validate(any())).thenReturn(project);
+        ModelSpecView modelRev2 = model(3, MODEL_CHECKSUM);
+        when(modelRev2.id()).thenReturn(MODEL_ID);
+        ModelSpecView syncedModel = model(4, "e".repeat(64));
+        when(modelSpecs.get(TENANT, MODEL_ID)).thenReturn(modelRev2);
+        when(modelSpecs.synchronizeAuthoringDraft(eq(TENANT), eq(ACTOR), eq(MODEL_ID), any(), any())).thenReturn(syncedModel);
+        when(writeAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+
+        ImplementationView staleR1Impl = org.mockito.Mockito.mock(ImplementationView.class);
+        when(staleR1Impl.id()).thenReturn(IMPLEMENTATION_ID);
+        when(staleR1Impl.modelSpecId()).thenReturn(MODEL_ID);
+        when(staleR1Impl.revision()).thenReturn(1);
+        when(staleR1Impl.implementationRevision()).thenReturn(1);
+        when(staleR1Impl.implementationChecksum()).thenReturn(IMPLEMENTATION_CHECKSUM);
+        when(staleR1Impl.ownership()).thenReturn(ImplementationMode.DBT_MANAGED);
+        when(staleR1Impl.projectKey()).thenReturn("sprint83");
+        when(staleR1Impl.dbtUniqueId()).thenReturn("model.sprint83.orders");
+        TimelineView timeline = org.mockito.Mockito.mock(TimelineView.class);
+        when(timeline.implementation()).thenReturn(staleR1Impl);
+        when(lifecycle.timeline(TENANT, MODEL_ID)).thenReturn(timeline);
+
+        when(repository.claimCommit(any(), any(), any(), any(), any(), any(), eq(derivedKey), any(), any()))
+            .thenReturn(Optional.of(claimed));
+        ImplementationView savedImpl = org.mockito.Mockito.mock(ImplementationView.class);
+        when(savedImpl.id()).thenReturn(IMPLEMENTATION_ID);
+        when(savedImpl.implementationRevision()).thenReturn(2);
+        when(savedImpl.implementationChecksum()).thenReturn(IMPLEMENTATION_CHECKSUM);
+        when(lifecycle.saveImportedDbtImplementation(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+            .thenReturn(savedImpl);
+        ImportResult importResult = org.mockito.Mockito.mock(ImportResult.class);
+        when(importResult.artifactCount()).thenReturn(3);
+        when(artifactImports.importArtifacts(any())).thenReturn(importResult);
+        when(repository.completeCommit(any(), any(), any(), any(), any(), any(), any(), anyInt(), any(), anyInt(), any()))
+            .thenReturn(committed);
+
+        ModelImplementationDependencyService dependencyService = org.mockito.Mockito.mock(ModelImplementationDependencyService.class);
+        Snapshot authoredDependencies = new Snapshot(MODEL_ID, 3, MODEL_CHECKSUM, 1, "0".repeat(64),
+            List.of(), List.of(), validatedDependencyChecksum);
+        when(dependencyService.resolveForDraft(eq(TENANT), any(), org.mockito.ArgumentMatchers.isNull(), eq("sprint83"), eq("orders")))
+            .thenReturn(new Resolution(authoredDependencies, Map.of()));
+        when(dependencyService.reconcile(eq(authoredDependencies), eq(List.of())))
+            .thenReturn(new Reconciliation(List.of(), List.of(), List.of()));
+
+        var odsTemplates = org.mockito.Mockito.mock(com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository.class);
+        var odsView = org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateView.class);
+        when(odsView.tableName()).thenReturn("ods_fin_research_fund");
+        when(odsTemplates.findByTableNames(eq(TENANT), any())).thenReturn(List.of(odsView));
+
+        DbtImplementationDraftService dependencyAwareService = new DbtImplementationDraftService(
+            repository, modelSpecs, lifecycle, writeAccess, validator, artifactImports, representationEvidence,
+            audit, objectMapper, dependencyService, org.mockito.Mockito.mock(ModelLifecycleCompilerPort.class),
+            Clock.fixed(NOW, ZoneOffset.UTC)
+        );
+        dependencyAwareService.setOdsTemplates(odsTemplates);
+
+        CommitView receipt = dependencyAwareService.commit(
+            TENANT, ACTOR, MODEL_ID, DRAFT_ID,
+            new CommitDraftRequest("etag", VALIDATED_CHECKSUM, validatedDependencyChecksum, "commit-ods")
+        );
+
+        assertThat(receipt.modelRevision()).isEqualTo(4);
+        verify(dependencyService, org.mockito.Mockito.never()).resolveForDraft(eq(TENANT), eq(modelRev2), eq(staleR1Impl), any(), any());
+        verify(dependencyService).reconcile(authoredDependencies, List.of());
+    }
+
+    @Test
     void commitsUnifiedAuthoringSnapshotAndProjectedFieldsThroughOneModelRevisionBoundary() throws Exception {
         List<FileRow> files = files();
         ValidatedProject project = project();

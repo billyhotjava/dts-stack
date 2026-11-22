@@ -115,6 +115,10 @@ public class DbtImplementationDraftService {
     @org.springframework.beans.factory.annotation.Autowired
     public void setSourceFields(com.yuzhi.dts.platform.service.modeling.ModelSourceFieldsService sourceFields) { this.sourceFields = sourceFields; }
 
+    private com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplates;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOdsTemplates(com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplates) { this.odsTemplates = odsTemplates; }
+
     private final ModelLifecycleService lifecycle;
     private final ModelSpecPlanWriteAccessPort writeAccess;
     private final AdvancedDbtDraftStaticValidator validator;
@@ -1521,6 +1525,9 @@ public class DbtImplementationDraftService {
                     "Structure-only authoring must retain the registered empty-table materialization");
             }
             current = resolveDependencies(tenantId, authoredModel, authoredImplementation, validated.projectKey(), ownedTarget.name());
+        } else if (unifiedAuthoring && source.dependencySnapshot() == null) {
+            ModelSpecView authoredModel = snapshotCodec.toUpdatedView(model, requireValidModelSnapshot(draft), model.revision(), clock.instant());
+            current = resolveDependencies(tenantId, authoredModel, null, validated.projectKey(), ownedTarget.name());
         } else {
             current = resolveDependencies(tenantId, model, implementation, validated.projectKey(), ownedTarget.name());
             if (source.dependencySnapshot() != null &&
@@ -1533,10 +1540,15 @@ public class DbtImplementationDraftService {
                 current = resolveDependencies(tenantId, authoredModel, null, validated.projectKey(), ownedTarget.name());
             }
         }
-        List<String> parsed = externalDependencies(
-            validated,
-            ownedTarget,
-            dependencyAliases(validated.projectKey(), current, source.managedDependencyAliases())
+        List<String> parsed = filterDeclaredOdsTemplateDependencies(
+            tenantId,
+            validated.projectKey(),
+            current.snapshot(),
+            externalDependencies(
+                validated,
+                ownedTarget,
+                dependencyAliases(validated.projectKey(), current, source.managedDependencyAliases())
+            )
         );
         Reconciliation reconciliation;
         try {
@@ -1555,6 +1567,72 @@ public class DbtImplementationDraftService {
             reconciliation.missing(),
             reconciliation.undeclared()
         );
+    }
+
+    private List<String> filterDeclaredOdsTemplateDependencies(
+        String tenantId,
+        String projectKey,
+        com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.Snapshot snapshot,
+        List<String> parsed
+    ) {
+        if (odsTemplates == null || parsed == null || parsed.isEmpty() || projectKey == null || projectKey.isBlank()) {
+            return parsed == null ? List.of() : parsed;
+        }
+        java.util.Set<String> expectedModelIds = new java.util.LinkedHashSet<>();
+        if (snapshot != null && snapshot.modelInputs() != null) {
+            snapshot.modelInputs().forEach(input -> {
+                if (input != null && input.dbtUniqueId() != null) {
+                    expectedModelIds.add(input.dbtUniqueId());
+                }
+            });
+        }
+        String sameProjectPrefix = "model." + dbtSegment(projectKey) + ".";
+        java.util.Set<String> candidateTails = new java.util.LinkedHashSet<>();
+        for (String dep : parsed) {
+            if (dep == null || expectedModelIds.contains(dep) || !dep.startsWith(sameProjectPrefix)) {
+                continue;
+            }
+            String tail = dep.substring(sameProjectPrefix.length()).trim().toLowerCase(Locale.ROOT);
+            if (!tail.isEmpty()) {
+                candidateTails.add(tail);
+            }
+        }
+        if (candidateTails.isEmpty()) {
+            return parsed;
+        }
+        java.util.Set<String> registeredOdsTables = resolveReferencedOdsTemplateTables(tenantId, candidateTails);
+        if (registeredOdsTables.isEmpty()) {
+            return parsed;
+        }
+        return parsed.stream()
+            .filter(dep -> {
+                if (dep == null || expectedModelIds.contains(dep) || !dep.startsWith(sameProjectPrefix)) {
+                    return true;
+                }
+                String tail = dep.substring(sameProjectPrefix.length()).trim().toLowerCase(Locale.ROOT);
+                return !registeredOdsTables.contains(tail);
+            })
+            .toList();
+    }
+
+    private java.util.Set<String> resolveReferencedOdsTemplateTables(
+        String tenantId,
+        java.util.Collection<String> refNames
+    ) {
+        if (odsTemplates == null || tenantId == null || tenantId.isBlank() || refNames == null || refNames.isEmpty()) {
+            return java.util.Set.of();
+        }
+        var found = odsTemplates.findByTableNames(tenantId, refNames);
+        if (found == null || found.isEmpty()) {
+            return java.util.Set.of();
+        }
+        java.util.Set<String> result = new java.util.LinkedHashSet<>();
+        for (var template : found) {
+            if (template != null && template.tableName() != null && !template.tableName().isBlank()) {
+                result.add(template.tableName().trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        return java.util.Set.copyOf(result);
     }
 
     /**
@@ -2423,6 +2501,13 @@ public class DbtImplementationDraftService {
                 break;
             }
         }
+        java.util.Set<String> odsTemplateRefs = resolveReferencedOdsTemplateTables(tenantId, externalRefs);
+        for (String odsTable : odsTemplateRefs) {
+            if (!allDeclaredModels.contains(odsTable) && !existingManagedModels.contains(odsTable) && !internalModels.contains(odsTable)) {
+                missingStubForRef = true;
+                break;
+            }
+        }
         boolean checksumChanged = !Objects.equals(frozen.dependencyChecksum(), resolution.snapshot().dependencyChecksum());
         if (!checksumChanged && !missingStubForRef) {
             return new CodeAuthoringSync(draft, nextSnapshot, files);
@@ -2445,9 +2530,11 @@ public class DbtImplementationDraftService {
             frozen.managedDependencyAliases() == null ? Map.of() : frozen.managedDependencyAliases()
         );
         String normalizedProject = dbtSegment(frozen.projectKey());
+        java.util.Set<String> coveredModelInputTails = new java.util.LinkedHashSet<>();
         for (var input : resolution.snapshot().modelInputs()) {
             String proxy = DbtCanonicalProjectReconstructor.modelProxyName(input.modelSpecId());
             String natural = tailDbtModelName(input.dbtUniqueId());
+            if (natural != null) coveredModelInputTails.add(natural.toLowerCase(Locale.ROOT));
             boolean alreadyOutsideManaged = (natural != null && allDeclaredModels.contains(natural.toLowerCase(Locale.ROOT)))
                 || allDeclaredModels.contains(proxy.toLowerCase(Locale.ROOT));
             if (alreadyOutsideManaged) {
@@ -2468,6 +2555,17 @@ public class DbtImplementationDraftService {
                     + "select 1 as _dts_dependency_placeholder where 1 = 0\n"
             );
             nextAliases.put("model." + normalizedProject + "." + dbtSegment(stubName), input.dbtUniqueId());
+        }
+        for (String odsTable : odsTemplateRefs) {
+            if (coveredModelInputTails.contains(odsTable) || allDeclaredModels.contains(odsTable) || internalModels.contains(odsTable)) {
+                continue;
+            }
+            mergedFiles.putIfAbsent(
+                "models/.dts_dependencies/" + odsTable + ".sql",
+                "{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n"
+                    + "-- Managed dependency proxy for model." + normalizedProject + "." + dbtSegment(odsTable) + ". Do not rename or delete.\n"
+                    + "select 1 as _dts_dependency_placeholder where 1 = 0\n"
+            );
         }
         List<FileInput> updatedFiles = DbtImplementationDraftContract.normalizeFiles(
             mergedFiles.entrySet().stream().map(entry -> new FileInput(entry.getKey(), entry.getValue())).toList()

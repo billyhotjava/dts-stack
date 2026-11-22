@@ -42,6 +42,8 @@ public class PlanOperationalRunService {
     private com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository planDocuments;
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper planJson;
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplates;
     private final PlanOperationalRunRepository runs;
     private final DbtScopedProjectService scopedProjects;
     private final ModelMaterializationSourceAvailabilityGuard sourceAvailability;
@@ -356,7 +358,11 @@ public class PlanOperationalRunService {
         var pinnedSources = inputSnapshot.sources();
         var baseEntries=ModelRunSchemaArtifacts.forDataRun(scope.entries(),
             plan.request().mode()!=ModelRunPlanContract.Mode.TRIAL);
-        ModelingSqlReadSetGuard.requireArtifacts(baseEntries, pinnedSources);
+        var odsBridgeSchemasByTable = resolveOdsBridgeSchemasByTable(opened.tenantId(), scope.entries(), plan.upstreams());
+        var allowedPhysicalOdsTables = odsBridgeSchemasByTable.entrySet().stream()
+            .map(entry -> entry.getValue() + "." + entry.getKey())
+            .toList();
+        ModelingSqlReadSetGuard.requireArtifacts(baseEntries, pinnedSources, allowedPhysicalOdsTables);
         Optional<PreparedDispatch> existing = runs.findPrepared(
             opened.pipelineRunGroupId()
         );
@@ -414,7 +420,7 @@ public class PlanOperationalRunService {
             ), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, dependencyBundleChecksum);
         {
             var aliases=runPlans.aliases(opened.tenantId(),opened.planId(),plan);
-            var overlay=ModelRunPlanArtifacts.attach(scope.entries(),plan,aliases,planJson,opened.tenantId(),opened.pipelineRunGroupId());
+            var overlay=ModelRunPlanArtifacts.attach(scope.entries(),plan,aliases,odsBridgeSchemasByTable,planJson,opened.tenantId(),opened.pipelineRunGroupId());
             overlay=ImportedDbtSourceDefinitions.attach(PinnedDbtSourceArtifacts.attach(overlay,pinnedSources),pinnedSources,
                 scopedProjects.sourceDefinitions(dependencyBundleChecksum));
             project=scopedProjects.preparePlannedRun(project,overlay);
@@ -608,6 +614,62 @@ public class PlanOperationalRunService {
         Kind kind
     ) {
         return new PlanExecutionException(code, message, kind);
+    }
+
+    private Map<String, String> resolveOdsBridgeSchemasByTable(
+        String tenant,
+        java.util.List<DbtScopedProjectService.CandidateArtifactEntry> entries,
+        java.util.List<ModelRunPlanContract.UpstreamInput> upstreams
+    ) {
+        if (odsTemplates == null || entries == null || entries.isEmpty()) {
+            return Map.of();
+        }
+        java.util.Set<String> internalOrUpstream = new java.util.LinkedHashSet<>();
+        if (upstreams != null) {
+            for (var upstream : upstreams) {
+                String uid = upstream.pin().dbtUniqueId();
+                int dot = uid.lastIndexOf('.');
+                if (dot >= 0 && dot + 1 < uid.length()) {
+                    internalOrUpstream.add(uid.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+        }
+        java.util.Set<String> rawRefs = new java.util.LinkedHashSet<>();
+        for (var entry : entries) {
+            for (var artifact : entry.artifacts()) {
+                if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql")) continue;
+                if (OdsPhysicalReferenceBridge.isBridgePath(artifact.path())) continue;
+                String name = artifact.path().substring(artifact.path().lastIndexOf('/') + 1, artifact.path().length() - 4);
+                internalOrUpstream.add(name.toLowerCase(java.util.Locale.ROOT));
+                rawRefs.addAll(OdsPhysicalTablePrecheckService.extractRefNames(artifact.content()));
+            }
+        }
+        rawRefs.removeAll(internalOrUpstream);
+        if (rawRefs.isEmpty()) {
+            return Map.of();
+        }
+        var found = odsTemplates.findByTableNames(tenant, rawRefs);
+        if (found == null || found.isEmpty()) {
+            return Map.of();
+        }
+        String runtimeSchema = null;
+        try {
+            var cfg = dbtConfig.loadRuntimeConfig();
+            if (cfg != null && cfg.schema() != null && !cfg.schema().isBlank()) {
+                runtimeSchema = cfg.schema().trim().toLowerCase(java.util.Locale.ROOT);
+            }
+        } catch (RuntimeException ignored) {}
+        java.util.LinkedHashMap<String, String> bridges = new java.util.LinkedHashMap<>();
+        for (var template : found) {
+            if (template == null || template.tableName() == null || template.tableName().isBlank()) continue;
+            String schema = runtimeSchema != null
+                ? runtimeSchema
+                : (template.schemaName() != null && !template.schemaName().isBlank()
+                    ? template.schemaName().trim().toLowerCase(java.util.Locale.ROOT)
+                    : "public");
+            bridges.put(template.tableName().trim().toLowerCase(java.util.Locale.ROOT), schema);
+        }
+        return Map.copyOf(bridges);
     }
 
     private record Target(String executionTargetKey, String targetName) {}

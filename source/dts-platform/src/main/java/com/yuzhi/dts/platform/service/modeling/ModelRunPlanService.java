@@ -33,6 +33,12 @@ public class ModelRunPlanService {
     private final Clock clock;
     @Autowired
     private ModelUpstreamDataPlanner upstreamData;
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplates;
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.etl.DbtConfigService dbtConfig;
+    @Autowired(required = false)
+    private OdsPhysicalTablePrecheckService odsPhysicalPrecheck;
 
     @Autowired
     public ModelRunPlanService(ModelRunPlanRepository plans,ModelSpecPlanWriteAccessPort access,ReleaseDutyResolver duties,
@@ -138,7 +144,8 @@ public class ModelRunPlanService {
             input.add(fact);
         }
         var upstreams=upstreamData.plan(tenant,plan,binding,scope.environment(),requiredUpstreams(scope),request.budget());
-        var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,aliases,upstreams);
+        var odsBridges=resolveOdsBridgeSchemasByTable(tenant,scope,upstreams);
+        var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,aliases,upstreams,odsBridges);
         if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && queries.stream().anyMatch(query ->
             query.aggregates() || codeOwned.contains(query.modelSpecId()) && query.analytics())) {
             throw ModelRunPlanContract.invalid("所选SQL含聚合或跨行窗口，无法证明变化批次能独立更新目标；请选择已确认完整输入范围的补数");
@@ -356,5 +363,78 @@ public class ModelRunPlanService {
     }
     private static ModelSpecException changed(String message) {
         return new ModelSpecException("MODEL_RUN_PLAN_STALE",message,ModelSpecException.Kind.CONFLICT);
+    }
+
+    private Map<String, String> resolveOdsBridgeSchemasByTable(
+        String tenant,
+        Scope scope,
+        List<ModelRunPlanContract.UpstreamInput> upstreams
+    ) {
+        if (odsTemplates == null || scope == null || scope.entries() == null || scope.entries().isEmpty()) {
+            return Map.of();
+        }
+        java.util.Set<String> internalOrUpstream = new java.util.LinkedHashSet<>();
+        if (upstreams != null) {
+            for (var upstream : upstreams) {
+                String uid = upstream.pin().dbtUniqueId();
+                int dot = uid.lastIndexOf('.');
+                if (dot >= 0 && dot + 1 < uid.length()) {
+                    internalOrUpstream.add(uid.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+        }
+        java.util.List<String> sqlTexts = new java.util.ArrayList<>();
+        java.util.Set<String> rawRefs = new java.util.LinkedHashSet<>();
+        for (var entry : scope.entries()) {
+            for (var artifact : entry.artifacts()) {
+                if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql")) continue;
+                if (OdsPhysicalReferenceBridge.isBridgePath(artifact.path())) continue;
+                String name = artifact.path().substring(artifact.path().lastIndexOf('/') + 1, artifact.path().length() - 4);
+                internalOrUpstream.add(name.toLowerCase(java.util.Locale.ROOT));
+                sqlTexts.add(artifact.content());
+                rawRefs.addAll(OdsPhysicalTablePrecheckService.extractRefNames(artifact.content()));
+            }
+        }
+        rawRefs.removeAll(internalOrUpstream);
+        if (rawRefs.isEmpty()) {
+            return Map.of();
+        }
+        var found = odsTemplates.findByTableNames(tenant, rawRefs);
+        if (found == null || found.isEmpty()) {
+            return Map.of();
+        }
+        String runtimeSchema = null;
+        if (dbtConfig != null) {
+            try {
+                var cfg = dbtConfig.loadRuntimeConfig();
+                if (cfg != null && cfg.schema() != null && !cfg.schema().isBlank()) {
+                    runtimeSchema = cfg.schema().trim().toLowerCase(java.util.Locale.ROOT);
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        Map<String, String> bridges = new LinkedHashMap<>();
+        for (var template : found) {
+            if (template == null || template.tableName() == null || template.tableName().isBlank()) continue;
+            String schema = runtimeSchema != null
+                ? runtimeSchema
+                : (template.schemaName() != null && !template.schemaName().isBlank()
+                    ? template.schemaName().trim().toLowerCase(java.util.Locale.ROOT)
+                    : "public");
+            bridges.put(template.tableName().trim().toLowerCase(java.util.Locale.ROOT), schema);
+        }
+        if (!bridges.isEmpty() && odsPhysicalPrecheck != null) {
+            var report = odsPhysicalPrecheck.checkDownstreamReferences(tenant, sqlTexts, bridges.keySet());
+            if (!report.passed()) {
+                var failedTable = report.tables().stream().filter(t -> !t.passed()).findFirst().orElse(null);
+                String code = failedTable != null && failedTable.statusCode() != null
+                    ? failedTable.statusCode()
+                    : (report.errorCode() != null ? report.errorCode() : "ODS_PHYSICAL_PRECHECK_BLOCKED");
+                String msg = failedTable != null && failedTable.message() != null
+                    ? failedTable.message()
+                    : report.message();
+                throw new ModelSpecException(code, msg, ModelSpecException.Kind.UNPROCESSABLE);
+            }
+        }
+        return Map.copyOf(bridges);
     }
 }

@@ -158,28 +158,37 @@ public class OdsTemplateRepository {
         );
     }
 
-    /** Finds the physical selectors that replaced the exact current heads retired by ODS migration. */
+    /** Finds the physical selectors that replaced retired ODS model revisions across all stored revisions. */
     public Map<ModelRevisionRef, String> findRetiredModelTables(String tenantId, Collection<UUID> modelSpecIds) {
         if (modelSpecIds.isEmpty()) {
             return Map.of();
         }
         return namedJdbc.query(
             """
-            select spec.id, spec.revision, template.table_name
+            select spec.id, rev.revision, template.table_name
               from modeling_model_spec spec
-              join modeling_model_implementation implementation
+              join modeling_model_spec_revision rev
+                on rev.model_spec_id = spec.id
+               and rev.tenant_id = spec.tenant_id
+               and rev.contract_version = 2
+              left join modeling_model_implementation implementation
                 on implementation.model_spec_id = spec.id
                and implementation.tenant_id = spec.tenant_id
-               and implementation.model_revision = spec.revision
-               and implementation.model_checksum = spec.current_checksum
                and implementation.import_reset_id = spec.import_reset_id
                and implementation.status = 'ACTIVE'
-               and implementation.ownership = 'DBT_MANAGED'
               join modeling_ods_template template
                 on template.tenant_id = spec.tenant_id
-               and template.package_key = lower(btrim(implementation.project_key))
-               and template.source_dbt_unique_id = implementation.dbt_unique_id
-               and template.table_name = lower(split_part(implementation.dbt_unique_id, '.', 3))
+               and (
+                   (implementation.ownership = 'DBT_MANAGED'
+                    and template.package_key = lower(btrim(implementation.project_key))
+                    and template.source_dbt_unique_id = implementation.dbt_unique_id)
+                   or (template.package_key = 'platform_ods'
+                       and template.source_dbt_unique_id is null
+                       and template.table_name = lower(coalesce(
+                           nullif(btrim(implementation.settings_json ->> 'targetPhysicalName'), ''),
+                           spec.name
+                       )))
+               )
              where spec.tenant_id = :tenantId
                and spec.id in (:modelSpecIds)
                and spec.contract_version = 2

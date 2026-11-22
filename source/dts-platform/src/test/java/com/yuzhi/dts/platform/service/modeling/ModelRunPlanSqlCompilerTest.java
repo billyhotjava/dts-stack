@@ -43,4 +43,26 @@ class ModelRunPlanSqlCompilerTest {
             new Request(1,Mode.TRIAL,List.of(),request.outputRange(),request.budget()),Map.of(),List.of(upstream)).getFirst();
         assertThat(query.sql()).contains("\"dwd\".\"dim_customer\"").doesNotContain("ref(");
     }
+    @Test void migratedOdsTemplateReferencesCompileThroughPhysicalBridges() {
+        String stgSql = "select event_date, amount from {{ ref('ods_fin_research_fund') }}";
+        String dwdSql = "select event_date, sum(amount) as total_amount from {{ ref('stg_fin__research_fund') }} group by event_date";
+        var dwdEntry = new CandidateArtifactEntry(
+            model, 1, "a".repeat(64), 1, "b".repeat(64), "model.finance_analytics.biz_dwd_research_fund",
+            List.of(
+                new CandidateArtifact("models/stg/stg_fin__research_fund.sql", ModelRunPlanSqlCompiler.sha256(stgSql), stgSql, "STG", "view"),
+                new CandidateArtifact("models/dwd/biz_dwd_research_fund.sql", ModelRunPlanSqlCompiler.sha256(dwdSql), dwdSql, "MODEL", "table")
+            )
+        );
+        var planlessRequest = new Request(1, Mode.TRIAL, List.of(), request.outputRange(), request.budget());
+        var query = ModelRunPlanSqlCompiler.compile(
+            List.of(dwdEntry),
+            List.of(),
+            planlessRequest,
+            Map.of(),
+            List.of(),
+            Map.of("ods_fin_research_fund", "public")
+        ).getFirst();
+        assertThat(query.sql()).contains("\"public\".\"ods_fin_research_fund\"").doesNotContain("ref(");
+        assertThat(query.aggregates()).isTrue();
+    }
 }

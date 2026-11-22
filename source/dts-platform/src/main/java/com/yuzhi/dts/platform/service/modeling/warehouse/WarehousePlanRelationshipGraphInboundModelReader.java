@@ -57,6 +57,8 @@ class WarehousePlanRelationshipGraphInboundModelReader {
              where s.tenant_id = ?
                and s.plan_id = ?
                and s.contract_version = 2
+               and s.status <> 'RETIRED_TO_TEMPLATE'
+               and s.import_reset_id is null
             """
         );
         List<Object> arguments = new ArrayList<>();
@@ -105,6 +107,8 @@ class WarehousePlanRelationshipGraphInboundModelReader {
              where s.tenant_id = ?
                and s.plan_id = ?
                and s.contract_version = 2
+               and s.status <> 'RETIRED_TO_TEMPLATE'
+               and s.import_reset_id is null
             """
         );
         List<Object> arguments = new ArrayList<>();
