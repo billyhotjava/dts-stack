@@ -29,16 +29,16 @@ VERSION = "4"
 RUNTIME_FILES = (
     "services/dts-dbt/run-model-build.sh",
     "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py",
-    "services/dts-dbt/macros/get_custom_schema.sql",
-    "services/dts-dbt/macros/dts_schema_only.sql",
-    "services/dts-dbt/macros/dts_structure_create.sql",
-    "services/dts-dbt/macros/dts_empty_ref.sql",
-    "services/dts-dbt/macros/ensure_date_helpers.sql",
-    "services/dts-dbt/macros/parse_date_safe.sql",
-    "services/dts-dbt/macros/parse_numeric_safe.sql",
-    "services/dts-dbt/macros/nullif_placeholder.sql",
-    "services/dts-dbt/macros/truncate_relation.sql",
-    "services/dts-dbt/macros/dts_unique_combination.sql",
+    "services/dts-dbt/macros/dts_platform/get_custom_schema.sql",
+    "services/dts-dbt/macros/dts_platform/dts_schema_only.sql",
+    "services/dts-dbt/macros/dts_platform/dts_structure_create.sql",
+    "services/dts-dbt/macros/dts_platform/dts_empty_ref.sql",
+    "services/dts-dbt/macros/dts_platform/ensure_date_helpers.sql",
+    "services/dts-dbt/macros/dts_platform/parse_date_safe.sql",
+    "services/dts-dbt/macros/dts_platform/parse_numeric_safe.sql",
+    "services/dts-dbt/macros/dts_platform/nullif_placeholder.sql",
+    "services/dts-dbt/macros/dts_platform/truncate_relation.sql",
+    "services/dts-dbt/macros/dts_platform/dts_unique_combination.sql",
 )
 CHECKSUM = re.compile(r"^[0-9a-f]{64}$")
 IMAGE_ID = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -709,7 +709,7 @@ def run_dbt_diagnostics(args, report):
     x_ok = raw.strip() == 'X_OK' if raw else None
     report.emit('PASS' if x_ok else 'FAIL' if x_ok is False else 'INCOMPLETE', 'verifier_test_x', {'x_ok': x_ok})
     probe = report.probe('dbt_runtime', args.dbt_container, DBT_PROBE,
-                         {'DIAG_MACROS': json.dumps([Path(p).name for p in RUNTIME_FILES if '/macros/' in p])})
+                         {'DIAG_MACROS': json.dumps([p.split('/macros/', 1)[1] for p in RUNTIME_FILES if '/macros/' in p])})
     if probe:
         claude_runtime_prechecks(report, probe, args.build_action)
         missing = [name for name, value in probe['files'].items() if value.get('error_type')]

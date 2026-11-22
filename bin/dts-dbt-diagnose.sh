@@ -598,16 +598,16 @@ fi
 runtime_files=(
     services/dts-dbt/run-model-build.sh
     services/dts-airflow/extra/dts_runtime/dbt_task_factory.py
-    services/dts-dbt/macros/get_custom_schema.sql
-    services/dts-dbt/macros/dts_schema_only.sql
-    services/dts-dbt/macros/dts_structure_create.sql
-    services/dts-dbt/macros/dts_empty_ref.sql
-    services/dts-dbt/macros/ensure_date_helpers.sql
-    services/dts-dbt/macros/parse_date_safe.sql
-    services/dts-dbt/macros/parse_numeric_safe.sql
-    services/dts-dbt/macros/nullif_placeholder.sql
-    services/dts-dbt/macros/truncate_relation.sql
-    services/dts-dbt/macros/dts_unique_combination.sql
+    services/dts-dbt/macros/dts_platform/get_custom_schema.sql
+    services/dts-dbt/macros/dts_platform/dts_schema_only.sql
+    services/dts-dbt/macros/dts_platform/dts_structure_create.sql
+    services/dts-dbt/macros/dts_platform/dts_empty_ref.sql
+    services/dts-dbt/macros/dts_platform/ensure_date_helpers.sql
+    services/dts-dbt/macros/dts_platform/parse_date_safe.sql
+    services/dts-dbt/macros/dts_platform/parse_numeric_safe.sql
+    services/dts-dbt/macros/dts_platform/nullif_placeholder.sql
+    services/dts-dbt/macros/dts_platform/truncate_relation.sql
+    services/dts-dbt/macros/dts_platform/dts_unique_combination.sql
 )
 declare -A actual_hash=()
 file_hash() {
@@ -1164,7 +1164,7 @@ if out['exists'] and not out['parent_symlink']:
         out.update(checksum=name[len('candidate-'):], mtime_ns=stamp)
 print('DTS_DIAG_JSON=' + json.dumps(out))
 '''
-os.environ["DIAG_MACROS"] = '["get_custom_schema.sql", "dts_schema_only.sql", "dts_structure_create.sql", "dts_empty_ref.sql", "ensure_date_helpers.sql", "parse_date_safe.sql", "parse_numeric_safe.sql", "nullif_placeholder.sql", "truncate_relation.sql", "dts_unique_combination.sql"]'
+os.environ["DIAG_MACROS"] = '["dts_platform/get_custom_schema.sql", "dts_platform/dts_schema_only.sql", "dts_platform/dts_structure_create.sql", "dts_platform/dts_empty_ref.sql", "dts_platform/ensure_date_helpers.sql", "dts_platform/parse_date_safe.sql", "dts_platform/parse_numeric_safe.sql", "dts_platform/nullif_placeholder.sql", "dts_platform/truncate_relation.sql", "dts_platform/dts_unique_combination.sql"]'
 
 def emit(status, section, details):
     print('DTS_DIAG_EVENT\t' + status + '\t' + section + '\t' + json.dumps(details, ensure_ascii=True, sort_keys=True))

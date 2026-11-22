@@ -150,24 +150,7 @@ public class ModelScheduleAutoFollowService {
                     next
                 ));
             } else {
-                PublicationOrigin origin = switch (current.publicationKind()) {
-                    case "LEGACY_RELEASE" -> new LegacyPublication(current.publicationId());
-                    case "DEFINITION_PUBLICATION" -> new DefinitionPublication(
-                        current.publicationId(), current.modelChecksum(), current.implementationId(),
-                        current.implementationRevision(), current.implementationChecksum());
-                    default -> new StructureBuildPublication(
-                        current.publicationId(), current.modelChecksum(), current.implementationId(),
-                        current.implementationRevision(), current.implementationChecksum());
-                };
-                updatedEntries.add(new DeploymentEntry(
-                    current.modelSpecId(),
-                    current.modelRevision(),
-                    current.dbtUniqueId(),
-                    current.targetIdentifier(),
-                    current.artifactChecksum(),
-                    current.dependencySnapshotChecksum(),
-                    origin
-                ));
+                updatedEntries.add(deployedEntry(current));
                 pins.add(new PinnedArtifactRef(
                     current.modelSpecId(),
                     current.modelRevision(),
@@ -265,6 +248,93 @@ public class ModelScheduleAutoFollowService {
             binding.tenantId(),
             binding.id()
         );
+        return true;
+    }
+
+    private static DeploymentEntry deployedEntry(SnapshotRow current) {
+        PublicationOrigin origin = switch (current.publicationKind()) {
+            case "LEGACY_RELEASE" -> new LegacyPublication(current.publicationId());
+            case "DEFINITION_PUBLICATION" -> new DefinitionPublication(
+                current.publicationId(), current.modelChecksum(), current.implementationId(),
+                current.implementationRevision(), current.implementationChecksum());
+            default -> new StructureBuildPublication(
+                current.publicationId(), current.modelChecksum(), current.implementationId(),
+                current.implementationRevision(), current.implementationChecksum());
+        };
+        return new DeploymentEntry(
+            current.modelSpecId(),
+            current.modelRevision(),
+            current.dbtUniqueId(),
+            current.targetIdentifier(),
+            current.artifactChecksum(),
+            current.dependencySnapshotChecksum(),
+            origin
+        );
+    }
+
+    /** Bindings whose scheduled runs build from a frozen deployment bundle. */
+    public List<UUID> bindingsWithDeploymentBundles() {
+        return jdbc.queryForList("""
+            select id from modeling_plan_execution_binding
+             where dependency_bundle_checksum is not null
+             order by id
+            """, UUID.class);
+    }
+
+    /**
+     * Moves a binding whose frozen bundle predates this platform's dbt macros onto a regenerated bundle. Only the
+     * platform macros change; the deployed models stay, and the prior scope is archived as an auto-follow switch does.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean refreshPlatformMacros(UUID bindingId, String actor, Instant now) {
+        var owners = jdbc.query("""
+            select tenant_id, plan_id from modeling_plan_execution_binding where id = ?
+            """, (row, n) -> Map.entry(row.getString("tenant_id"), row.getObject("plan_id", UUID.class)), bindingId);
+        if (owners.isEmpty()) return false;
+        candidates.lockPlanForCandidate(owners.getFirst().getKey(), owners.getFirst().getValue());
+        var headers = jdbc.query("""
+            select b.id, b.tenant_id, b.plan_id, b.environment, b.execution_target_key,
+                   b.version, b.desired_scope_checksum, b.dependency_bundle_checksum
+              from modeling_plan_execution_binding b
+             where b.id = ? and b.dependency_bundle_checksum is not null
+             for update
+            """, (row, n) -> new BindingHeader(
+                row.getObject("id", UUID.class),
+                row.getString("tenant_id"),
+                row.getObject("plan_id", UUID.class),
+                row.getString("environment"),
+                row.getString("execution_target_key"),
+                row.getInt("version"),
+                row.getString("desired_scope_checksum"),
+                row.getString("dependency_bundle_checksum")
+            ), bindingId);
+        if (headers.isEmpty()) return false;
+        BindingHeader binding = headers.getFirst();
+        if (!scopedProjects.deploymentBundleNeedsPlatformMacros(binding.dependencyBundleChecksum())) return false;
+        List<SnapshotRow> rows = loadBindingSnapshotRows(binding.tenantId(), binding.planId(), binding.id());
+        if (rows.isEmpty()) return false;
+        List<DeploymentEntry> entries = new ArrayList<>(rows.stream().map(ModelScheduleAutoFollowService::deployedEntry).toList());
+        entries.sort(Comparator.comparing(DeploymentEntry::modelSpecId));
+        String bundle = scopedProjects.refreshDeploymentPlatformMacros(binding.dependencyBundleChecksum());
+        String scope = PlanExecutionDeploymentRepository.computeScopeChecksum(bundle, entries);
+        archiveCurrentScope(binding, rows, now);
+        jdbc.update("""
+            update modeling_plan_execution_binding
+               set dependency_bundle_checksum = ?,
+                   desired_scope_checksum = ?,
+                   last_modified_by = ?,
+                   last_modified_date = ?
+             where tenant_id = ? and id = ?
+            """,
+            bundle,
+            scope,
+            actor,
+            Timestamp.from(now),
+            binding.tenantId(),
+            binding.id()
+        );
+        LOG.info("event=deployment_platform_macros_refreshed binding={} fromBundle={} toBundle={}",
+            binding.id(), binding.dependencyBundleChecksum(), bundle);
         return true;
     }
 

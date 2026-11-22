@@ -1232,6 +1232,14 @@ upgrade_sync_new_files() {
     upgrade_append_log "synced runtime file ${relative_path}"
   done < <(find "${source_root}" -type f | sort)
 
+  # dbt loads every macro under macros/; an old copy beside macros/dts_platform would be a duplicate.
+  while IFS= read -r -d '' relative_path; do
+    dts_no_symlink_path "${target_dir}" "${relative_path}" || upgrade_die "unsafe platform macro path: ${relative_path}"
+    upgrade_backup_target_file "${target_dir}" "${target_dir}/${relative_path}"
+    rm -f -- "${target_dir}/${relative_path}"
+    upgrade_append_summary "- platform macro retired (backed up): ${relative_path}"
+  done < <(dts_retired_platform_macros "${source_root}" "${target_dir}")
+
   dts_prepare_runtime_permissions "${target_dir}"
   upgrade_append_summary "- runtime files synced: total=${synced_count}, updated=${updated_count}, added=${added_count}"
 }

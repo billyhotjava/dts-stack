@@ -55,6 +55,14 @@ while IFS= read -r -d '' file; do
   mkdir -p "$(dirname -- "${target_root}/${rel}")"
   cp --preserve=mode -- "${file}" "${target_root}/${rel}"
 done < <(find "${source_root}" -type f -print0)
+# dbt loads every macro under macros/; an old copy beside macros/dts_platform would be a duplicate.
+while IFS= read -r -d '' rel; do
+  dts_no_symlink_path "${target_root}" "${rel}"
+  mkdir -p "${backup_root}/files/$(dirname -- "${rel}")"
+  cp -a -- "${target_root}/${rel}" "${backup_root}/files/${rel}"
+  printf '%s\n' "${rel}" >> "${backup_root}/backed-up-files.txt"
+  rm -f -- "${target_root}/${rel}"
+done < <(dts_retired_platform_macros "${source_root}" "${target_root}")
 dts_prepare_runtime_permissions "${target_root}"
 
 cp -a -- "${target_root}/.env" "${backup_root}/files/.env"

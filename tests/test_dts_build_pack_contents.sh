@@ -39,10 +39,7 @@ printf '%s\n' '# site-generated DAG must not ship' > \
   "${TEST_REPO}/services/dts-airflow/dags/dts_release_build_postgres_primary.py"
 cp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" "${TEST_REPO}/services/dts-dbt/"
 cp "${REPO_ROOT}/services/dts-dbt/run-with-plan.py" "${TEST_REPO}/services/dts-dbt/"
-cp "${REPO_ROOT}/services/dts-dbt/macros/dts_data_run.sql" "${TEST_REPO}/services/dts-dbt/macros/"
-cp "${REPO_ROOT}/services/dts-dbt/macros/dts_structure_create.sql" "${TEST_REPO}/services/dts-dbt/macros/"
-cp "${REPO_ROOT}/services/dts-dbt/macros/dts_schema_only.sql" "${TEST_REPO}/services/dts-dbt/macros/"
-cp "${REPO_ROOT}/services/dts-dbt/macros/dts_empty_ref.sql" "${TEST_REPO}/services/dts-dbt/macros/"
+cp -R "${REPO_ROOT}/services/dts-dbt/macros/dts_platform" "${TEST_REPO}/services/dts-dbt/macros/"
 mkdir -p "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 cp "${REPO_ROOT}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py" \
   "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
@@ -70,7 +67,7 @@ cp "${REPO_ROOT}/services/dts-dbt/packages.yml" "${REPO_ROOT}/services/dts-dbt/d
   "${TEST_REPO}/services/dts-dbt/"
 cp -R "${REPO_ROOT}/services/dts-dbt/dbt_packages" "${TEST_REPO}/services/dts-dbt/dbt_packages"
 
-printf 'product macro\n' > "${TEST_REPO}/services/dts-dbt/macros/parse_date_safe.sql"
+printf 'old flat copy\n' > "${TEST_REPO}/services/dts-dbt/macros/parse_date_safe.sql"
 printf 'business macro\n' > "${TEST_REPO}/services/dts-dbt/macros/site_private.sql"
 printf 'private profile\n' > "${TEST_REPO}/services/dts-dbt/profiles/site-custom.yml"
 
@@ -328,17 +325,15 @@ assert manifest['imagesIncluded'] is False
 PY
 (cd "${PACKAGE_EXTRACT}" && sha256sum -c extra/files-checksums.txt >/dev/null)
 test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-airflow/dags/dts_release_build_postgres_primary.py"
-test -f "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/parse_date_safe.sql"
+# Only the platform macro directory ships, whole; nothing directly under macros/.
+diff -r "${REPO_ROOT}/services/dts-dbt/macros/dts_platform" \
+  "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/dts_platform"
+test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/parse_date_safe.sql"
 test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/site_private.sql"
 test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/profiles/site-custom.yml"
 cmp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" \
   "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/run-model-build.sh"
-for planned_runtime in \
-  run-with-plan.py \
-  macros/dts_data_run.sql \
-  macros/dts_structure_create.sql \
-  macros/dts_schema_only.sql \
-  macros/dts_empty_ref.sql; do
+for planned_runtime in run-with-plan.py; do
   cmp "${REPO_ROOT}/services/dts-dbt/${planned_runtime}" \
     "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/${planned_runtime}"
 done

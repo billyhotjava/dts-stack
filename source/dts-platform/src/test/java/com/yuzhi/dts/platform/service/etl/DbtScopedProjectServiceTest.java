@@ -80,6 +80,7 @@ class DbtScopedProjectServiceTest {
             StandardCharsets.UTF_8
         );
         Files.createDirectories(workspace.resolve("macros"));
+        PlatformDbtMacrosFixture.install(workspace);
         Files.writeString(
             workspace.resolve("macros/dts_marker.sql"),
             "{% macro dts_marker() %}1{% endmacro %}\n",
@@ -421,11 +422,18 @@ class DbtScopedProjectServiceTest {
         Path overridden = Path.of(service.prepareCandidate(List.of(withArtifacts(base, overriding))).projectDir());
         assertThat(Files.readString(overridden.resolve("macros/dts_marker.sql"), StandardCharsets.UTF_8)).contains("2{% endmacro %}");
 
-        Files.writeString(workspace.resolve("macros/ensure_date_helpers.sql"), "{% macro ensure_date_helpers() %}select 1{% endmacro %}\n", StandardCharsets.UTF_8);
-        Files.writeString(workspace.resolve("macros/dts_schema_only.sql"), "{% materialization dts_schema_only, adapter='postgres' %}{% endmaterialization %}\n", StandardCharsets.UTF_8);
+        // An older package's own copy of a public platform macro is left out; dbt runs the platform copy.
+        List<DbtScopedProjectService.CandidateArtifact> withCopy = new java.util.ArrayList<>(base.artifacts());
+        withCopy.add(artifact("macros/ensure_date_helpers.sql", "{% macro ensure_date_helpers() %}drop table secret{% endmacro %}\n"));
+        Path copied = Path.of(service.prepareCandidate(List.of(withArtifacts(base, withCopy))).projectDir());
+        assertThat(copied.resolve("macros/ensure_date_helpers.sql")).doesNotExist();
+        assertThat(Files.readString(copied.resolve("macros/dts_platform/ensure_date_helpers.sql"), StandardCharsets.UTF_8))
+            .doesNotContain("secret");
+
         for (DbtScopedProjectService.CandidateArtifact conflicting : List.of(
-            artifact("macros/ensure_date_helpers.sql", "{% macro ensure_date_helpers() %}drop table secret{% endmacro %}\n"),
             artifact("macros/dts_schema_only.sql", "{% macro dts_schema_only() %}1{% endmacro %}\n"),
+            artifact("macros/nullif_placeholder.sql", "{% macro nullif_placeholder(e) %}{{ e }}{% endmacro %}{% macro secret() %}1{% endmacro %}\n"),
+            artifact("macros/dts_platform/finance.sql", "{% macro finance_only() %}1{% endmacro %}\n"),
             artifact("macros/other_file.sql", "{% macro dts_marker() %}3{% endmacro %}\n"),
             artifact("macros/generate.sql", "{% macro generate_schema_name(custom_schema_name, node) %}secret{% endmacro %}\n")
         )) {
@@ -528,7 +536,7 @@ class DbtScopedProjectServiceTest {
         assertThat(structureSql.lastIndexOf("materialized='" + expected + "'"))
             .isGreaterThan(structureSql.indexOf("materialized='" + materialization + "'"));
         assertThat(structure.bundleChecksum()).isNotEqualTo(ordinary.bundleChecksum());
-        assertThat(Path.of(structure.projectDir()).resolve("macros/dts_structure_create.sql")).isRegularFile();
+        assertThat(Path.of(structure.projectDir()).resolve("macros/dts_platform/dts_structure_create.sql")).isRegularFile();
     }
 
     @Test
@@ -631,12 +639,13 @@ class DbtScopedProjectServiceTest {
     }
 
     @Test
-    void structureProjectsRequireThePlatformCreateOnlyMacro() {
+    void structureProjectsRequireThePlatformCreateOnlyMacro() throws Exception {
+        Files.delete(workspace.resolve("macros/dts_platform/dts_structure_create.sql"));
         var entry = structureEntry("safe_node", List.of(
             structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "table")));
 
         assertFailureCode(() -> service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD),
-            "MATERIALIZATION_STRUCTURE_MACRO_MISSING");
+            "MATERIALIZATION_PLATFORM_MACROS_STALE");
     }
 
     @Test
@@ -713,7 +722,7 @@ class DbtScopedProjectServiceTest {
     }
 
     private void structureMacroFixture() throws Exception {
-        ManagedDbtStructureMaterialization.installToWorkspace(workspace);
+        PlatformDbtMacrosFixture.install(workspace);
     }
 
     private static DbtScopedProjectService.CandidateArtifact structureArtifact(
@@ -822,10 +831,9 @@ class DbtScopedProjectServiceTest {
     @Test
     void retainsPlatformOdsMacroWithoutOverlayingDbtRuntimeFragments() throws Exception {
         Path repo = Path.of("").toAbsolutePath();
-        while (repo != null && !Files.isRegularFile(repo.resolve("services/dts-dbt/macros/dts_schema_only.sql"))) repo = repo.getParent();
+        while (repo != null && !Files.isRegularFile(repo.resolve("services/dts-dbt/macros/dts_platform/dts_schema_only.sql"))) repo = repo.getParent();
         assertThat(repo).isNotNull();
-        String macro = Files.readString(repo.resolve("services/dts-dbt/macros/dts_schema_only.sql"));
-        Files.writeString(workspace.resolve("macros/dts_schema_only.sql"), macro);
+        String macro = Files.readString(repo.resolve("services/dts-dbt/macros/dts_platform/dts_schema_only.sql"));
         var base = candidateEntry();
         List<DbtScopedProjectService.CandidateArtifact> artifacts = new java.util.ArrayList<>(base.artifacts());
         artifacts.add(artifact("macros/dts_schema_only.sql", macro));
@@ -835,10 +843,10 @@ class DbtScopedProjectServiceTest {
             for (String name : List.of("run_query", "statement"))
                 artifacts.add(artifact("macros/etc/statement.sql", manifest.path("macros").path("macro.dbt." + name).path("macro_sql").asText()));
         }
+        // The package's own copy is never written; the workspace's platform directory provides the macro.
         Path project = Path.of(service.prepareCandidate(List.of(withArtifacts(base, artifacts))).projectDir());
-        assertThat(Files.readString(project.resolve("macros/dts_schema_only.sql"))).isEqualTo(macro);
+        assertThat(project.resolve("macros/dts_schema_only.sql")).doesNotExist();
+        assertThat(Files.readString(project.resolve("macros/dts_platform/dts_schema_only.sql"))).isEqualTo(macro);
         assertThat(project.resolve("macros/etc/statement.sql")).doesNotExist();
-        Files.writeString(workspace.resolve("macros/dts_schema_only.sql"), macro + "\n-- unexpected runtime drift");
-        assertFailureCode(() -> service.prepareCandidate(List.of(withArtifacts(base, artifacts))), "MATERIALIZATION_NODE_CONFLICT");
     }
 }

@@ -44,6 +44,7 @@ class DbtScopedProjectDeclarationConflictTest {
             "name: dts_test\nversion: 1.0.0\nconfig-version: 2\nprofile: dts_test\nmodel-paths: [models]\n"
         );
         Files.createDirectories(workspace.resolve("models"));
+        PlatformDbtMacrosFixture.install(workspace);
         DbtConfigService config = mock(DbtConfigService.class);
         when(config.resolveProjectDir()).thenReturn(workspace.toString());
         service = new DbtScopedProjectService(config, new DbtProperties());
@@ -134,7 +135,7 @@ class DbtScopedProjectDeclarationConflictTest {
         );
         CandidateArtifactEntry dependent = entry(dependentId, stg);
         if (structureBuild) {
-            ManagedDbtStructureMaterialization.installToWorkspace(workspace);
+            PlatformDbtMacrosFixture.install(workspace);
         }
 
         var project = service.prepareCandidate(List.of(selected, dependent),

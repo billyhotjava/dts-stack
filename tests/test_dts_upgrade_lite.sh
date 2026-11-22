@@ -163,6 +163,12 @@ printf 'new_factory\n' > "${SOURCE_ROOT}/${RUNTIME_REL}"
 printf 'old_factory\n' > "${TARGET_DIR}/${RUNTIME_REL}"
 printf 'package_setting\n' > "${SOURCE_ROOT}/${SITE_REL}"
 printf 'site_setting\n' > "${TARGET_DIR}/${SITE_REL}"
+# Platform dbt macros moved into macros/dts_platform; the old flat copy must not stay beside it.
+PLATFORM_MACRO_REL="services/dts-dbt/macros/dts_platform/dts_data_run.sql"
+LEGACY_MACRO_REL="services/dts-dbt/macros/dts_data_run.sql"
+mkdir -p "$(dirname "${SOURCE_ROOT}/${PLATFORM_MACRO_REL}")" "$(dirname "${TARGET_DIR}/${LEGACY_MACRO_REL}")"
+printf 'platform_macro\n' > "${SOURCE_ROOT}/${PLATFORM_MACRO_REL}"
+printf 'legacy_macro\n' > "${TARGET_DIR}/${LEGACY_MACRO_REL}"
 
 printf 'image-tar' > "${IMAGES_DIR}/dts-admin.tar"
 (cd "${IMAGES_DIR}" && sha256sum dts-admin.tar) > "${EXTRA_DIR}/checksums.txt"
@@ -253,6 +259,7 @@ if ! grep -Fq "默认不覆盖现场 compose" "${PLAN_REPORT}/risk-list.txt"; th
   echo "expected compose preservation risk note" >&2
   exit 1
 fi
+grep -Fq "BACKUP_AND_REMOVE: ${LEGACY_MACRO_REL}" "${PLAN_REPORT}/summary.md"
 
 PATH="${FAKE_BIN}:${PATH}" \
   FAKE_DOCKER_LOG="${DOCKER_LOG}" \
@@ -338,6 +345,9 @@ fi
 grep -Fq 'new_factory' "${TARGET_DIR}/${RUNTIME_REL}"
 grep -Fq 'old_factory' "${BACKUP_DIR}/${RUNTIME_REL}"
 grep -Fq 'site_setting' "${TARGET_DIR}/${SITE_REL}"
+grep -Fq 'platform_macro' "${TARGET_DIR}/${PLATFORM_MACRO_REL}"
+test ! -e "${TARGET_DIR}/${LEGACY_MACRO_REL}"
+grep -Fq 'legacy_macro' "${BACKUP_DIR}/${LEGACY_MACRO_REL}"
 test -f "${APPLY_REPORT}/runtime-conflicts/${SITE_REL}.new"
 (cd "${TMP_DIR}" && sha256sum -c extra/files-checksums.txt >/dev/null)
 
@@ -362,3 +372,5 @@ if [[ -f "${TARGET_DIR}/bin/new-tool.sh" ]]; then
 fi
 grep -Fq 'old_factory' "${TARGET_DIR}/${RUNTIME_REL}"
 grep -Fq 'echo old' "${TARGET_DIR}/bin/existing-tool.sh"
+grep -Fq 'legacy_macro' "${TARGET_DIR}/${LEGACY_MACRO_REL}"
+test ! -e "${TARGET_DIR}/${PLATFORM_MACRO_REL}"

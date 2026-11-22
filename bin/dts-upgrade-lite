@@ -702,6 +702,9 @@ write_runtime_file_plan() {
     fi
     append_line "${SUMMARY_FILE}" "- ${action}: ${rel}"
   done < <(find "${SOURCE_ROOT}" -type f -print0)
+  while IFS= read -r -d '' rel; do
+    append_line "${SUMMARY_FILE}" "- BACKUP_AND_REMOVE: ${rel}"
+  done < <(dts_retired_platform_macros "${SOURCE_ROOT}" "${TARGET_DIR}")
 }
 
 write_html_report() {
@@ -988,8 +991,20 @@ sync_new_runtime_files() {
     cp -p "${source_file}" "${target_file}"
     cmp -s "${source_file}" "${target_file}" || die "runtime copy verification failed: ${rel}"
   done
+  retire_platform_macros
   dts_prepare_runtime_permissions "${TARGET_DIR}"
   append_line "${SUMMARY_FILE}" "- runtime sync: managed code updated with backup; site files preserved"
+}
+
+# dbt loads every macro under macros/; an old copy beside macros/dts_platform would be a duplicate.
+retire_platform_macros() {
+  local rel
+  while IFS= read -r -d '' rel; do
+    dts_no_symlink_path "${TARGET_DIR}" "${rel}" || die "unsafe platform macro path: ${rel}"
+    backup_file "${TARGET_DIR}/${rel}"
+    rm -f -- "${TARGET_DIR}/${rel}"
+    append_line "${SUMMARY_FILE}" "- platform macro retired (backed up): ${rel}"
+  done < <(dts_retired_platform_macros "${SOURCE_ROOT}" "${TARGET_DIR}")
 }
 
 stop_stack() {

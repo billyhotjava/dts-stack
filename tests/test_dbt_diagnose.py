@@ -141,7 +141,7 @@ class DiagnosticTests(unittest.TestCase):
         result = self.records()[-1]
         self.assertEqual(result['status'], 'WARN')
         self.assertEqual(result['data']['mismatches'], [])
-        self.assertIn('services/dts-dbt/macros/parse_date_safe.sql', result['data']['reference_unavailable'])
+        self.assertIn('services/dts-dbt/macros/dts_platform/parse_date_safe.sql', result['data']['reference_unavailable'])
 
     def test_empty_reference_is_incomplete_instead_of_pass(self):
         reference = self.root / 'reference'

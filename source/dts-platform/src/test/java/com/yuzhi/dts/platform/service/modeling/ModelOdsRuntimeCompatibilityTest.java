@@ -11,7 +11,7 @@ class ModelOdsRuntimeCompatibilityTest {
     @Test
     void acceptsTheReviewedCurrentPlatformMacro() throws Exception {
         String macro = Files.readString(ModelingIntegratedOdsBuildTest.repositoryFile(
-            "services/dts-dbt/macros/dts_schema_only.sql"));
+            "services/dts-dbt/macros/dts_platform/dts_schema_only.sql"));
         assertThat(RuntimeProvidedDbtMacros.contains(RuntimeProvidedDbtMacros.SCHEMA_PATH, macro)).isTrue();
     }
 

@@ -53,7 +53,6 @@ public class DbtScopedProjectService {
         Pattern.CASE_INSENSITIVE
     );
     private static final String SCOPED_ROOT_DIR = ".dts-scoped-runs";
-    private static final String STRUCTURE_MACRO = "macros/dts_structure_create.sql";
     private static final String STRUCTURE_PROOF = "dts_structure_build";
     private static final String ACTIVE_MARKER = ".dts-active";
     private static final String DEPLOYMENT_MARKER = ".dts-deployment";
@@ -118,6 +117,7 @@ public class DbtScopedProjectService {
     /** The base is verified first; only its selected SQL can receive the server-generated plan overlay. */
     public ScopedCandidateProject preparePlannedRun(ScopedCandidateProject base,List<CandidateArtifactEntry> plannedEntries) {
         Path frozen=verifyCandidateProject(base.bundleChecksum());
+        PlatformDbtMacros.requireDeploymentBundle(frozen);
         validateCandidateOverlay(frozen,base.entries(),CandidateOrigin.BATCH_WORKBENCH,true,false);
         var allowed=base.entries().stream().flatMap(entry -> entry.artifacts().stream()).map(CandidateArtifact::path)
             .filter(path -> path.endsWith(".sql")).collect(java.util.stream.Collectors.toSet());
@@ -137,18 +137,19 @@ public class DbtScopedProjectService {
             ? workspaceDir : verifyCandidateProject(dependencyBundleChecksum);
         Path scopedRoot = workspaceDir.resolve(SCOPED_ROOT_DIR);
         cleanupScopedRuns(scopedRoot);
+        if (dependencyBundleChecksum == null) {
+            PlatformDbtMacros.requireWorkspace(dependencyDir);
+        } else {
+            PlatformDbtMacros.requireDeploymentBundle(dependencyDir);
+        }
         CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries, origin,
             dependencyBundleChecksum != null, deferManagedDependencies,plannedSqlPaths);
-        if (origin == CandidateOrigin.STRUCTURE_BUILD) {
-            verifyStructureBuildRuntimeMacros(workspaceDir);
-        }
         Path temporary = scopedRoot.resolve(".candidate-" + UUID.randomUUID());
         try {
             Files.createDirectories(temporary);
             copyRootFiles(dependencyDir, temporary);
             if (!plannedSqlPaths.isEmpty()) writePlannedProjectConfiguration(temporary);
             copyDirectoryIfExists(dependencyDir.resolve("macros"), temporary.resolve("macros"));
-            if (origin == CandidateOrigin.STRUCTURE_BUILD) writeManagedStructureMacros(temporary);
             copyVendoredPackages(dependencyDir, temporary);
             copyDirectoryIfExists(dependencyDir.resolve("packages"), temporary.resolve("packages"));
             copyCandidateDependencies(dependencyDir, temporary, overlay);
@@ -246,6 +247,69 @@ public class DbtScopedProjectService {
         } catch (IOException failure) {
             throw new ScopedProjectException("MODEL_DEPLOYMENT_BUNDLE_RETAIN_FAILED",
                 "Unable to retain the deployed dbt dependency bundle", failure);
+        }
+    }
+
+    /** Whether a dbt workspace is configured on this node at all; nodes without dbt have nothing to prepare. */
+    public boolean hasWorkspace() {
+        String projectDir = dbtConfigService.resolveProjectDir();
+        return StringUtils.hasText(projectDir) && Files.isRegularFile(Path.of(projectDir).resolve("dbt_project.yml"));
+    }
+
+    /** Problems of the live workspace's platform macros; empty when deployed bundles can be regenerated from it. */
+    public List<String> workspacePlatformMacroProblems() {
+        return PlatformDbtMacros.problems(resolveWorkspaceDir());
+    }
+
+    /** Whether a deployed bundle still carries platform macros other than the ones this platform runs with. */
+    public boolean deploymentBundleNeedsPlatformMacros(String bundleChecksum) {
+        return !PlatformDbtMacros.problems(verifyCandidateProject(bundleChecksum)).isEmpty();
+    }
+
+    /**
+     * Regenerates a deployed bundle with the workspace's platform macros. Every other file stays as deployed, so the
+     * task keeps its models, business macros, packages and sources. The new bundle is retained like a deployment.
+     */
+    public String refreshDeploymentPlatformMacros(String bundleChecksum) {
+        Path workspaceDir = resolveWorkspaceDir();
+        PlatformDbtMacros.requireWorkspace(workspaceDir);
+        Path source = verifyCandidateProject(bundleChecksum);
+        Path scopedRoot = workspaceDir.resolve(SCOPED_ROOT_DIR);
+        Path temporary = scopedRoot.resolve(".candidate-" + UUID.randomUUID());
+        try {
+            copyBundleInputs(source, temporary);
+            PlatformDbtMacros.replaceInBundle(temporary, workspaceDir);
+            PlatformDbtMacros.requireDeploymentBundle(temporary);
+            BundleDigest digest = digestDirectory(temporary);
+            Path stableProject = scopedRoot.resolve("candidate-" + digest.checksum());
+            promoteCandidateProject(temporary, stableProject, digest.checksum());
+            retainDeploymentProject(digest.checksum());
+            return digest.checksum();
+        } catch (IOException failure) {
+            deleteRecursively(temporary);
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_WRITE_FAILED",
+                "Unable to regenerate the deployed dbt bundle", failure);
+        } catch (RuntimeException failure) {
+            deleteRecursively(temporary);
+            throw failure;
+        }
+    }
+
+    /** Copies exactly the files a bundle checksum covers. */
+    private void copyBundleInputs(Path bundle, Path target) throws IOException {
+        List<Path> inputs;
+        try (var walk = Files.walk(bundle)) {
+            inputs = walk.filter(Files::isRegularFile)
+                .filter(path -> !ACTIVE_MARKER.equals(path.getFileName().toString()))
+                .filter(path -> !isDbtRuntimeOutput(bundle, path))
+                .toList();
+        }
+        Files.createDirectories(target);
+        for (Path input : inputs) {
+            Path copy = target.resolve(bundle.relativize(input).toString()).normalize();
+            ensureInside(target, copy);
+            Files.createDirectories(copy.getParent());
+            Files.copy(input, copy);
         }
     }
 
@@ -370,48 +434,6 @@ public class DbtScopedProjectService {
         }
     }
 
-    private void verifyStructureBuildRuntimeMacros(Path workspaceDir) {
-        Path structureMacro = workspaceDir.resolve(STRUCTURE_MACRO);
-        if (!Files.isRegularFile(structureMacro, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
-                "建表运行环境未就绪，请联系管理员更新运行环境后重试");
-        }
-        for (CandidateArtifact expected : ManagedDbtStructureMaterialization.structureBuildArtifacts()) {
-            Path runtimeMacro = workspaceDir.resolve(expected.path());
-            if (!Files.exists(runtimeMacro, LinkOption.NOFOLLOW_LINKS)) {
-                continue;
-            }
-            if (!Files.isRegularFile(runtimeMacro, LinkOption.NOFOLLOW_LINKS)) {
-                throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_STALE",
-                    "建表运行环境宏文件无效，请同步更新 services/dts-dbt/macros 运行文件后重试");
-            }
-            try {
-                if (!expected.content().equals(Files.readString(runtimeMacro, StandardCharsets.UTF_8))) {
-                    throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_STALE",
-                        "建表运行环境宏版本与平台不一致，请同步更新 services/dts-dbt/macros 运行文件后重试");
-                }
-            } catch (IOException failure) {
-                throw new ScopedProjectException("MATERIALIZATION_WORKSPACE_READ_FAILED",
-                    "Unable to verify structure build runtime macro: " + expected.path(), failure);
-            }
-        }
-    }
-
-    private void writeManagedStructureMacros(Path project) throws IOException {
-        for (CandidateArtifact macro : ManagedDbtStructureMaterialization.structureBuildArtifacts()) {
-            Path target = project.resolve(macro.path()).normalize();
-            ensureInside(project, target);
-            Files.createDirectories(target.getParent());
-            Files.writeString(
-                target,
-                macro.content(),
-                StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING
-            );
-        }
-    }
-
     private void writeStructureProof(Path project) throws IOException {
         Map<Object, Object> configuration = readProjectConfiguration(project);
         Object original = configuration.get("vars");
@@ -516,19 +538,10 @@ public class DbtScopedProjectService {
                         "Candidate artifact checksum does not match content: " + normalizedPath
                     );
                 }
-                // Manifest fragments of installed dbt macros share paths; none may override the runtime.
-                if (com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros.contains(normalizedPath, artifact.content())) {
-                    if (com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros.SCHEMA_PATH.equals(normalizedPath)) {
-                        try {
-                            Path runtimeMacro = workspaceDir.resolve(normalizedPath);
-                            if (!Files.isRegularFile(runtimeMacro, LinkOption.NOFOLLOW_LINKS) ||
-                                !ManagedDbtStructureMaterialization.matchesSchemaOnly(Files.readString(runtimeMacro, StandardCharsets.UTF_8))) {
-                                throw macroConflict("The pinned platform schema-only macro is unavailable in the runtime workspace");
-                            }
-                        } catch (IOException failure) {
-                            throw macroConflict("Unable to verify the platform schema-only macro");
-                        }
-                    }
+                // Package copies of platform macros and dbt manifest fragments are never written: the checked
+                // macros/dts_platform directory provides them.
+                if (com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros.contains(normalizedPath, artifact.content())
+                    || isPackageCopyOfPlatformMacro(workspaceDir, normalizedPath, artifact.content())) {
                     continue;
                 }
                 CandidateArtifact normalized = new CandidateArtifact(
@@ -1107,12 +1120,10 @@ public class DbtScopedProjectService {
     );
     private static final Pattern MACRO_DEFINITION = Pattern.compile("\\{%-?\\s*macro\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern MATERIALIZATION_DEFINITION = Pattern.compile("\\{%-?\\s*materialization\\b");
-    private static final Pattern MANAGED_DATA_MATERIALIZATION = Pattern.compile("\\{%-?\\s*materialization\\s+dts_data_run\\b");
-    private static final Pattern MANAGED_STRUCTURE_CREATE_MATERIALIZATION = Pattern.compile(
-        "\\{%-?\\s*materialization\\s+dts_structure_(?:table|view|reuse|recreate)\\b"
-    );
-    private static final Pattern MANAGED_SCHEMA_ONLY_MATERIALIZATION = Pattern.compile(
-        "\\{%-?\\s*materialization\\s+dts_schema_only\\b"
+    private static final Pattern DEFINITION = Pattern.compile("\\{%-?\\s*(macro|test|materialization)\\s+([A-Za-z_][A-Za-z0-9_]*)");
+    /** Materializations only macros/dts_platform may define. */
+    private static final Pattern MANAGED_MATERIALIZATION = Pattern.compile(
+        "\\{%-?\\s*materialization\\s+(?:dts_data_run|dts_schema_only|dts_structure_(?:table|view|reuse|recreate))\\b"
     );
 
     /**
@@ -1129,17 +1140,8 @@ public class DbtScopedProjectService {
                 for (Path file : files.filter(Files::isRegularFile).filter(file -> file.toString().endsWith(".sql")).sorted().toList()) {
                     String relative = workspaceDir.relativize(file).toString().replace('\\', '/');
                     String content = Files.readString(file, StandardCharsets.UTF_8);
-                    if (!relative.equals(ManagedDbtDataMaterialization.artifact().path()) &&
-                        (MANAGED_DATA_MATERIALIZATION.matcher(content).find() || macroNames(content).contains("dts_data_run_abort"))) {
-                        throw macroConflict("Workspace business macro redefines the managed data materialization: " + relative);
-                    }
-                    if (!relative.equals(ManagedDbtStructureMaterialization.STRUCTURE_CREATE_PATH) &&
-                        MANAGED_STRUCTURE_CREATE_MATERIALIZATION.matcher(content).find()) {
-                        throw macroConflict("Workspace business macro redefines a managed structure materialization: " + relative);
-                    }
-                    if (!relative.equals(ManagedDbtStructureMaterialization.SCHEMA_ONLY_PATH) &&
-                        MANAGED_SCHEMA_ONLY_MATERIALIZATION.matcher(content).find()) {
-                        throw macroConflict("Workspace business macro redefines the managed schema-only materialization: " + relative);
+                    if (!PlatformDbtMacros.isPlatformPath(relative) && redefinesManagedMaterialization(content)) {
+                        throw macroConflict("Workspace business macro redefines a platform materialization: " + relative);
                     }
                     workspaceContent.put(relative, content);
                     macroNames(content).forEach(name -> workspaceOwners.putIfAbsent(name, relative));
@@ -1150,22 +1152,11 @@ public class DbtScopedProjectService {
         }
         for (CandidateArtifact macro : artifacts) {
             if (!isMacroPath(macro.path())) continue;
-            if (macro.path().equals(ManagedDbtDataMaterialization.artifact().path())) {
-                if (!ManagedDbtDataMaterialization.matches(macro)) {
-                    throw macroConflict("Candidate macro replaces the platform data materialization");
-                }
-                String runtimeCopy = workspaceContent.get(macro.path());
-                if (runtimeCopy != null && !runtimeCopy.equals(macro.content())) {
-                    throw macroConflict("The frozen runtime data materialization differs from the platform version");
-                }
-                continue;
+            if (PlatformDbtMacros.isPlatformPath(macro.path())) {
+                throw macroConflict("Candidate macro is placed in the platform macro directory: " + macro.path());
             }
-            if (MANAGED_DATA_MATERIALIZATION.matcher(macro.content()).find()) {
-                throw macroConflict("Candidate business macro redefines the managed data materialization");
-            }
-            if (MANAGED_STRUCTURE_CREATE_MATERIALIZATION.matcher(macro.content()).find() ||
-                MANAGED_SCHEMA_ONLY_MATERIALIZATION.matcher(macro.content()).find()) {
-                throw macroConflict("Candidate business macro redefines a managed structure materialization");
+            if (redefinesManagedMaterialization(macro.content())) {
+                throw macroConflict("Candidate business macro redefines a platform materialization");
             }
             for (String name : macroNames(macro.content())) {
                 if (PLATFORM_INVOKED_MACRO.matcher(name).matches()) {
@@ -1182,6 +1173,40 @@ public class DbtScopedProjectService {
                 throw macroConflict("Candidate macro conflicts with a platform workspace macro: " + macro.path());
             }
         }
+    }
+
+    /**
+     * Older packages ship their own copy of a public platform macro at its old flat path (macros/nullif_placeholder.sql
+     * and the like). dbt runs the platform copy in macros/dts_platform, so the package copy is left out; a file there
+     * that also defines something else would lose it, and is rejected instead.
+     */
+    private static boolean isPackageCopyOfPlatformMacro(Path workspaceDir, String path, String content) {
+        if (!PlatformDbtMacros.isLegacyPlatformPath(path)) return false;
+        Path platformFile = workspaceDir.resolve(PlatformDbtMacros.DIRECTORY).resolve(path.substring("macros/".length()));
+        String platformContent;
+        try {
+            platformContent = Files.readString(platformFile, StandardCharsets.UTF_8);
+        } catch (IOException failure) {
+            throw new ScopedProjectException("MATERIALIZATION_WORKSPACE_READ_FAILED", "Unable to read platform macro " + platformFile, failure);
+        }
+        Set<String> extra = new java.util.TreeSet<>(definitions(content));
+        extra.removeAll(definitions(platformContent));
+        if (!extra.isEmpty()) {
+            throw macroConflict("包内 " + path + " 是平台宏的旧位置，运行时由平台版本替代，但它还定义了 "
+                + String.join("、", extra) + "，请把这些定义移到其它宏文件");
+        }
+        return true;
+    }
+
+    private static Set<String> definitions(String content) {
+        Set<String> names = new LinkedHashSet<>();
+        Matcher matcher = DEFINITION.matcher(content == null ? "" : content);
+        while (matcher.find()) names.add(matcher.group(1) + " " + matcher.group(2));
+        return names;
+    }
+
+    private static boolean redefinesManagedMaterialization(String content) {
+        return MANAGED_MATERIALIZATION.matcher(content).find() || macroNames(content).contains("dts_data_run_abort");
     }
 
     private static Set<String> macroNames(String content) {

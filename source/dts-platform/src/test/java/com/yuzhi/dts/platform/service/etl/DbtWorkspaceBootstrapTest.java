@@ -49,17 +49,8 @@ class DbtWorkspaceBootstrapTest {
         assertThat(projectDir.resolve("models/dws")).isDirectory();
         assertThat(projectDir.resolve("models/ads")).isDirectory();
         assertThat(projectDir.resolve("models/ods_sources.yml")).exists();
-        assertThat(projectDir.resolve("macros/get_custom_schema.sql")).exists();
-        assertThat(projectDir.resolve("macros/nullif_placeholder.sql")).exists();
-        assertThat(projectDir.resolve("macros/parse_numeric_safe.sql")).exists();
-        assertThat(projectDir.resolve("macros/parse_date_safe.sql")).exists();
-        assertThat(Files.readString(projectDir.resolve("macros/parse_date_safe.sql"))).contains("\\d{1,2}").contains("make_date(");
-        assertThat(projectDir.resolve("macros/truncate_relation.sql")).exists();
-        assertThat(Files.readString(projectDir.resolve("macros/dts_unique_combination.sql")))
-            .contains("{% test dts_unique_combination(model, combination_of_columns) %}")
-            .contains("group by")
-            .contains("having count(*) > 1")
-            .doesNotContain("concat(", "||");
+        // Platform macros come only from the upgrade package (macros/dts_platform), never from the platform itself.
+        assertThat(projectDir.resolve("macros")).isEmptyDirectory();
         assertThat(projectDir.resolve("seeds")).isDirectory();
         assertThat(projectDir.resolve("tests")).isDirectory();
         assertThat(projectDir.resolve("analyses")).isDirectory();

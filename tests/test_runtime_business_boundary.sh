@@ -7,7 +7,7 @@ mkdir -p "${FIXTURE_ROOT}/bin/lib"
 cp "${REPO_ROOT}/bin/dts-reset" "${FIXTURE_ROOT}/bin/"
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${FIXTURE_ROOT}/bin/lib/"
 source "${FIXTURE_ROOT}/bin/lib/dts-runtime-files.sh"
-mkdir -p "${FIXTURE_ROOT}/services/dts-dbt/macros" "${FIXTURE_ROOT}/services/dts-dbt/models/plan-a" \
+mkdir -p "${FIXTURE_ROOT}/services/dts-dbt/macros/dts_platform" "${FIXTURE_ROOT}/services/dts-dbt/models/plan-a" \
   "${FIXTURE_ROOT}/services/dts-dbt/.dts-scoped-runs/candidate-test/target" \
   "${FIXTURE_ROOT}/services/dts-dbt/.dts-run-artifacts/group/target" \
   "${FIXTURE_ROOT}/services/dts-dbt/dbt_model/models" "${FIXTURE_ROOT}/services/dts-dbt/profiles" \
@@ -15,7 +15,7 @@ mkdir -p "${FIXTURE_ROOT}/services/dts-dbt/macros" "${FIXTURE_ROOT}/services/dts
   "${FIXTURE_ROOT}/services/dts-airflow/runner/build" "${FIXTURE_ROOT}/services/dts-pg/data"
 for name in get_custom_schema.sql dts_schema_only.sql dts_structure_create.sql dts_empty_ref.sql ensure_date_helpers.sql \
   parse_date_safe.sql parse_numeric_safe.sql nullif_placeholder.sql truncate_relation.sql dts_unique_combination.sql; do
-  printf 'product macro\n' > "${FIXTURE_ROOT}/services/dts-dbt/macros/${name}"
+  printf 'product macro\n' > "${FIXTURE_ROOT}/services/dts-dbt/macros/dts_platform/${name}"
 done
 for relative in services/dts-dbt/run-model-build.sh services/dts-dbt/dbt_project.yml \
   services/dts-dbt/dbt_model/models/preset.sql services/dts-dbt/profiles/profiles.yml \
@@ -35,7 +35,7 @@ bash "${FIXTURE_ROOT}/bin/dts-reset" --help >/dev/null
 bash "${FIXTURE_ROOT}/bin/dts-reset" --dry-run > "${FIXTURE_ROOT}/plan.log"
 test -f "${FIXTURE_ROOT}/services/dts-dbt/models/plan-a/model.sql"
 grep -q 'macros/site.sql' "${FIXTURE_ROOT}/plan.log"
-if grep -q 'DELETE\|macros/parse_date_safe.sql' "${FIXTURE_ROOT}/plan.log"; then exit 1; fi
+if grep -q 'DELETE\|dts_platform' "${FIXTURE_ROOT}/plan.log"; then exit 1; fi
 # This contract remains runnable without a host Docker daemon.
 mkdir -p "${FIXTURE_ROOT}/fake-bin"
 cat > "${FIXTURE_ROOT}/fake-bin/docker" <<'DOCKER'
@@ -56,7 +56,7 @@ if PATH="${FIXTURE_ROOT}/fake-bin:$PATH" RESET_TEST_API_ERROR=1 bash "${FIXTURE_
 grep -q 'Cannot verify stopped services' "${FIXTURE_ROOT}/api-error.log"
 test -f "${FIXTURE_ROOT}/services/dts-dbt/models/plan-a/model.sql"
 PATH="${FIXTURE_ROOT}/fake-bin:$PATH" bash "${FIXTURE_ROOT}/bin/dts-reset" --force >/dev/null
-for relative in services/dts-dbt/macros/parse_date_safe.sql services/dts-dbt/macros/dts_unique_combination.sql \
+for relative in services/dts-dbt/macros/dts_platform/parse_date_safe.sql services/dts-dbt/macros/dts_platform/dts_unique_combination.sql \
   services/dts-dbt/run-model-build.sh services/dts-dbt/dbt_model/models/preset.sql services/dts-dbt/profiles/profiles.yml \
   services/dts-airflow/extra/dts_runtime/dbt_task_factory.py services/dts-airflow/runner/build/addax-env-runner.jar \
   services/dts-pg/data/PG_VERSION services/dts-airflow/dags/.airflowignore; do

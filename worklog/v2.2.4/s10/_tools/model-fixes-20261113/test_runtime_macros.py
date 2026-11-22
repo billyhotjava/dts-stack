@@ -5,7 +5,7 @@ from jinja2 import Environment, StrictUndefined
 from test_parsers import ROOT, execute, scalar, macros
 
 REPO = ROOT.parents[4]
-FOLDERS = [REPO / "services/dts-dbt/macros", REPO / "services/dts-dbt/dbt_model/macros"]
+FOLDERS = [REPO / "services/dts-dbt/macros/dts_platform", REPO / "services/dts-dbt/dbt_model/macros"]
 
 def runtime_module(folder):
     text = "\n".join((folder / (name + ".sql")).read_text()

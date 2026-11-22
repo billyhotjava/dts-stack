@@ -16,11 +16,17 @@ dts_managed_runtime_file services/dts-dbt/dbt_packages.sha256
 dts_managed_runtime_file services/dts-dbt/dbt_packages/dbt_utils/macros/generic_tests/accepted_range.sql
 if dts_managed_runtime_file services/dts-dbt/models/site_generated.sql; then exit 1; fi
 if dts_managed_runtime_file services/dts-dbt/profiles/profiles.yml; then exit 1; fi
-dts_managed_runtime_file services/dts-dbt/macros/parse_date_safe.sql
-dts_managed_runtime_file services/dts-dbt/macros/dts_unique_combination.sql
-dts_managed_runtime_file services/dts-dbt/macros/dts_data_run.sql
+dts_managed_runtime_file services/dts-dbt/macros/dts_platform/parse_date_safe.sql
+dts_managed_runtime_file services/dts-dbt/macros/dts_platform/dts_unique_combination.sql
+dts_managed_runtime_file services/dts-dbt/macros/dts_platform/dts_data_run.sql
+dts_managed_runtime_file services/dts-dbt/macros/dts_platform/dts_platform_contract.sql
 dts_managed_runtime_file services/dts-dbt/run-with-plan.py
+# Platform macros live only in macros/dts_platform; the old flat names are no longer product files.
 for business_file in services/dts-dbt/macros/site_macro.sql \
+  services/dts-dbt/macros/parse_date_safe.sql \
+  services/dts-dbt/macros/dts_data_run.sql \
+  services/dts-dbt/macros/dts_platform/site/extra.sql \
+  services/dts-dbt/macros/dts_platform/notes.md \
   services/dts-dbt/dbt_model/macros/dts_data_run.sql \
   services/dts-dbt/macros/site/dts_data_run.sql \
   services/dts-dbt/macros/site/get_custom_schema.sql \
@@ -99,6 +105,15 @@ for relative in services/dts-airflow/dags/dts_release_build_site.py services/dts
   printf 'package business\n' > "${SOURCE_ROOT}/${relative}"
   printf 'site business\n' > "${TARGET_DIR}/${relative}"
 done
+# A target from before macros/dts_platform keeps old flat copies, and a file the new
+# package dropped from macros/dts_platform; both would load twice in dbt.
+PLATFORM_MACRO_REL="services/dts-dbt/macros/dts_platform/dts_data_run.sql"
+LEGACY_MACRO_REL="services/dts-dbt/macros/dts_data_run.sql"
+DROPPED_MACRO_REL="services/dts-dbt/macros/dts_platform/dropped.sql"
+mkdir -p "$(dirname "${SOURCE_ROOT}/${PLATFORM_MACRO_REL}")" "$(dirname "${TARGET_DIR}/${DROPPED_MACRO_REL}")"
+printf 'new platform macro\n' > "${SOURCE_ROOT}/${PLATFORM_MACRO_REL}"
+printf 'old flat platform macro\n' > "${TARGET_DIR}/${LEGACY_MACRO_REL}"
+printf 'dropped platform macro\n' > "${TARGET_DIR}/${DROPPED_MACRO_REL}"
 # Refresh the verified package manifest for the added fixture files.
 python3 "${REPO_ROOT}/builds/write-release-metadata.py" --root "${PACKAGE_ROOT}" --metadata-dir extra --revision 0123456789abcdef
 
@@ -115,8 +130,15 @@ grep -Fq 'site config' "${TARGET_DIR}/${SITE_REL}"
 grep -Fq 'site business' "${TARGET_DIR}/services/dts-airflow/dags/dts_release_build_site.py"
 grep -Fq 'site business' "${TARGET_DIR}/services/dts-dbt/macros/site.sql"
 test -f "${TARGET_DIR}/${NEW_REL}"
+cmp "${SOURCE_ROOT}/${PLATFORM_MACRO_REL}" "${TARGET_DIR}/${PLATFORM_MACRO_REL}"
+test ! -e "${TARGET_DIR}/${LEGACY_MACRO_REL}"
+test ! -e "${TARGET_DIR}/${DROPPED_MACRO_REL}"
+grep -Fq 'old flat platform macro' "${UPGRADE_BACKUP_DIR}/${LEGACY_MACRO_REL}"
 dts_verify_package_files "${SOURCE_ROOT}" "${EXTRA_DIR}"
 upgrade_restore_backed_up_files "${TARGET_DIR}" "${UPGRADE_BACKUP_DIR}" "${UPGRADE_BACKUP_DIR}/rollback-manifest.json"
+grep -Fq 'old flat platform macro' "${TARGET_DIR}/${LEGACY_MACRO_REL}"
+grep -Fq 'dropped platform macro' "${TARGET_DIR}/${DROPPED_MACRO_REL}"
+test ! -e "${TARGET_DIR}/${PLATFORM_MACRO_REL}"
 grep -Fq "old ingestion" "${TARGET_DIR}/${OM_REL}"
 grep -Fq "old template" "${TARGET_DIR}/${OM_CONFIG_REL}"
 grep -Fq 'old factory' "${TARGET_DIR}/${RUNTIME_REL}"

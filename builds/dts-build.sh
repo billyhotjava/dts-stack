@@ -836,20 +836,6 @@ build_maven_module() {
   local module="$1"
   local jar_glob="$2"
   local out_jar="$3"
-  local dbt_macro_mount=()
-  if [[ "${module}" == "dts-platform" ]]; then
-    local dbt_macro_name dbt_macro_source
-    for dbt_macro_name in dts_data_run.sql dts_structure_create.sql dts_schema_only.sql dts_empty_ref.sql; do
-      dbt_macro_source="${REPO_ROOT}/services/dts-dbt/macros/${dbt_macro_name}"
-      if [[ ! -f "${dbt_macro_source}" ]]; then
-        echo "[dts-build] ERROR: required platform dbt macro is missing: ${dbt_macro_source}" >&2
-        return 1
-      fi
-      # The Maven container mounts source/ at /workspace; the POM's canonical
-      # ../../services path therefore resolves under /services in this container.
-      dbt_macro_mount+=(-v "${dbt_macro_source}:/services/dts-dbt/macros/${dbt_macro_name}:ro")
-    done
-  fi
   local repo_lock_id
   local maven_lock_file
   local maven_lock_fd
@@ -970,7 +956,6 @@ SETTINGS_EOF
         ${security_opts[@]+"${security_opts[@]}"} \
         --entrypoint /bin/bash \
         -v "${REPO_ROOT}/source:/workspace" \
-        ${dbt_macro_mount[@]+"${dbt_macro_mount[@]}"} \
         -v "${MAVEN_SETTINGS_DIR}:${MAVEN_SETTINGS_DIR}" \
         -w /workspace \
         "$MAVEN_IMAGE" \
@@ -983,7 +968,6 @@ SETTINGS_EOF
         -e "JAVA_HOME=${MAVEN_CONTAINER_JAVA_HOME}" \
         -e "PATH=${container_path}" \
         -v "${REPO_ROOT}/source:/workspace" \
-        ${dbt_macro_mount[@]+"${dbt_macro_mount[@]}"} \
         -v "${MAVEN_SETTINGS_DIR}:${MAVEN_SETTINGS_DIR}" \
         -w /workspace \
         "$MAVEN_IMAGE" \
@@ -1459,13 +1443,14 @@ pack_deployment() {
     fi
   done
 
-  # Business macros and local profiles never cross the release boundary.
-  mkdir -p "${pack_dir}/services/dts-dbt/macros" "${pack_dir}/services/dts-dbt/profiles"
+  # Business macros and local profiles never cross the release boundary; the
+  # platform macro directory ships whole.
+  mkdir -p "${pack_dir}/services/dts-dbt/macros/dts_platform" "${pack_dir}/services/dts-dbt/profiles"
   if [[ -f "${REPO_ROOT}/services/dts-dbt/profiles/profiles.example.yml" ]]; then
     cp -- "${REPO_ROOT}/services/dts-dbt/profiles/profiles.example.yml" "${pack_dir}/services/dts-dbt/profiles/"
   fi
   local public_macro macro_rel
-  for public_macro in "${REPO_ROOT}/services/dts-dbt/macros/"*.sql; do
+  for public_macro in "${REPO_ROOT}/services/dts-dbt/macros/dts_platform/"*.sql; do
     [[ -f "${public_macro}" ]] || continue
     macro_rel="${public_macro#${REPO_ROOT}/}"
     dts_managed_runtime_file "${macro_rel}" || continue
@@ -1617,10 +1602,11 @@ pack_deployment() {
   for required_runtime_file in \
     services/dts-dbt/run-model-build.sh \
     services/dts-dbt/run-with-plan.py \
-    services/dts-dbt/macros/dts_data_run.sql \
-    services/dts-dbt/macros/dts_structure_create.sql \
-    services/dts-dbt/macros/dts_schema_only.sql \
-    services/dts-dbt/macros/dts_empty_ref.sql \
+    services/dts-dbt/macros/dts_platform/dts_platform_contract.sql \
+    services/dts-dbt/macros/dts_platform/dts_data_run.sql \
+    services/dts-dbt/macros/dts_platform/dts_structure_create.sql \
+    services/dts-dbt/macros/dts_platform/dts_schema_only.sql \
+    services/dts-dbt/macros/dts_platform/dts_empty_ref.sql \
     services/dts-airflow/extra/dts_runtime/dbt_task_factory.py \
     bin/lib/dts-runtime-files.sh \
     bin/lib/dts-keycloak-realm.sh \

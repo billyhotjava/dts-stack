@@ -57,13 +57,3 @@ services/dts-dbt/profiles/.user.yml
 /.env
 /.env.*
 /services
-
-# Maven embeds this platform-owned macro from its canonical source. Keep all
-# other service files (including business macros and profiles) outside the context.
-!/services/
-/services/*
-!/services/dts-dbt/
-/services/dts-dbt/*
-!/services/dts-dbt/macros/
-/services/dts-dbt/macros/*
-!/services/dts-dbt/macros/dts_data_run.sql

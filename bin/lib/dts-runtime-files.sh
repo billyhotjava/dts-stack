@@ -1,13 +1,34 @@
 #!/usr/bin/env bash
 
 # Shared by both offline upgraders; no Python or network access required.
-# Reserved product macros; imported/site macros are business-owned even in macros/.
-# Two macros are bootstrapped by DbtConfigService and have the same ownership.
-dts_public_dbt_macro() {
+# Platform dbt macros ship as one directory, macros/dts_platform, replaced as a whole by
+# upgrades. Every other file under macros/ belongs to the site or a business package.
+# Releases before that directory installed these names directly under macros/.
+dts_legacy_platform_dbt_macro() {
   case "$1" in
     get_custom_schema.sql|dts_schema_only.sql|dts_structure_create.sql|dts_data_run.sql|dts_empty_ref.sql|ensure_date_helpers.sql|parse_date_safe.sql|parse_numeric_safe.sql|nullif_placeholder.sql|truncate_relation.sql|dts_unique_combination.sql) return 0 ;;
     *) return 1 ;;
   esac
+}
+
+# Target files an upgrade must back up and remove so dbt never loads a platform macro
+# twice: old copies directly under macros/, and files in macros/dts_platform the new
+# package no longer ships. Prints NUL-separated paths relative to the target root.
+dts_retired_platform_macros() {
+  local source_root="${1%/}" target_root="${2%/}" file name
+  local platform=services/dts-dbt/macros/dts_platform
+  [[ -d "${source_root}/${platform}" ]] || return 0
+  for file in "${target_root}/services/dts-dbt/macros/"*.sql; do
+    [[ -f "${file}" && ! -L "${file}" ]] || continue
+    name="${file##*/}"
+    dts_legacy_platform_dbt_macro "${name}" && printf '%s\0' "services/dts-dbt/macros/${name}"
+  done
+  for file in "${target_root}/${platform}/"*; do
+    [[ -f "${file}" && ! -L "${file}" ]] || continue
+    name="${file##*/}"
+    [[ -f "${source_root}/${platform}/${name}" ]] || printf '%s\0' "${platform}/${name}"
+  done
+  return 0
 }
 
 dts_managed_runtime_file() {
@@ -17,8 +38,8 @@ dts_managed_runtime_file() {
     services/dts-airflow/extra/*.py|services/dts-airflow/extra/*.sh|services/dts-airflow/extra/*.j2|services/dts-airflow/extra/*.html|services/dts-airflow/plugins/*.py) return 0 ;;
     # All DAGs are generated from platform/ingestion records, including release DAGs.
     services/dts-airflow/dags/*|services/dts-dbt/.dts-scoped-runs/*|services/dts-dbt/.dts-run-artifacts/*|services/dts-dbt/models/*|services/dts-dbt/target/*|services/dts-dbt/logs/*|services/dts-dbt/seeds/*) return 1 ;;
-    services/dts-dbt/macros/*)
-      [[ "${1%/*}" == services/dts-dbt/macros ]] && dts_public_dbt_macro "${1##*/}" ;;
+    services/dts-dbt/macros/dts_platform/*.sql)
+      [[ "${1%/*}" == services/dts-dbt/macros/dts_platform ]] ;;
     services/dts-dbt/run-model-build.sh|services/dts-dbt/run-tests.sh|services/dts-dbt/run-with-plan.py) return 0 ;;
     services/dts-openmetadata/ingestion/run-dbt-ingestion.sh|services/dts-openmetadata/ingestion/dbt.yml) return 0 ;;
     services/dts-dbt/dbt_project.yml) return 0 ;;

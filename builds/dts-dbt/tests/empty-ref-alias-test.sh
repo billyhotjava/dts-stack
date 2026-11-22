@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Structure builds run "dbt run --empty". dbt then renders each ref/source as
 # "(select ... limit 0) _dbt_limit_subq_x", and a model that aliases its upstream
-# ("ref('dim_x') t") fails with a syntax error. services/dts-dbt/macros/dts_empty_ref.sql
+# ("ref('dim_x') t") fails with a syntax error. services/dts-dbt/macros/dts_platform/dts_empty_ref.sql
 # drops dbt's own alias on PostgreSQL 16+. This test runs real dbt against disposable,
 # network-isolated PostgreSQL containers and checks, per server:
 #   - with the macro: --empty builds every model empty, a normal run fills them;
@@ -29,7 +29,7 @@ trap cleanup EXIT
 docker network create --internal "$NET" >/dev/null
 
 mkdir -p "$WORK/proj/models" "$WORK/proj/macros" "$WORK/profiles"
-cp "$ROOT/services/dts-dbt/macros/dts_empty_ref.sql" "$WORK/proj/macros/"
+cp "$ROOT/services/dts-dbt/macros/dts_platform/dts_empty_ref.sql" "$WORK/proj/macros/"
 cat > "$WORK/proj/dbt_project.yml" <<'YAML'
 name: empty_ref_qa
 version: '1.0'

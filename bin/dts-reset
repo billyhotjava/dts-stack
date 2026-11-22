@@ -92,6 +92,8 @@ if [[ -L "${DBT_DIR}/macros" ]]; then
 elif [[ -d "${DBT_DIR}/macros" ]]; then
   while IFS= read -r -d '' path; do
     [[ "${path##*/}" == .gitkeep ]] && continue
+    # The platform macro directory is product code, owned by upgrades.
+    [[ "${path}" == "${DBT_DIR}/macros/dts_platform" ]] && continue
     if dts_managed_runtime_file "${path#${PROJECT_ROOT}/}"; then
       continue
     fi

@@ -26,7 +26,7 @@ def inside(output: Path) -> None:
     project = output / "project"
     (project / "models").mkdir(parents=True, exist_ok=True)
     (project / "macros").mkdir(exist_ok=True)
-    shutil.copyfile(ROOT / "services/dts-dbt/macros/dts_schema_only.sql", project / "macros/dts_schema_only.sql")
+    shutil.copyfile(ROOT / "services/dts-dbt/macros/dts_platform/dts_schema_only.sql", project / "macros/dts_schema_only.sql")
     (project / "dbt_project.yml").write_text("name: ods_compat_qa\nversion: '1.0'\nconfig-version: 2\nprofile: qa\n")
     profiles = output / "profiles"
     profiles.mkdir(exist_ok=True)

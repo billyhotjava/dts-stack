@@ -29,7 +29,7 @@ for image in "$DBT_IMAGE" "${PG_IMAGES[@]}"; do
   docker image inspect "$image" >/dev/null || { echo "required existing image unavailable: $image" >&2; exit 2; }
 done
 if [ "$BASELINE" = false ]; then
-  [ -f "$TEST_ROOT/services/dts-dbt/macros/dts_structure_create.sql" ] || { echo 'structure macro is missing' >&2; exit 2; }
+  [ -f "$TEST_ROOT/services/dts-dbt/macros/dts_platform/dts_structure_create.sql" ] || { echo 'structure macro is missing' >&2; exit 2; }
 fi
 
 WORK="$(mktemp -d "${TMPDIR:-/var/tmp}/dts-structure-create.XXXXXX")"
@@ -91,9 +91,9 @@ project() { # directory original-materialization alias SQL structure|data
   local directory="$1" original="$2" alias="$3" sql="$4" purpose="$5" selected
   mkdir -p "$directory/models" "$directory/macros"
   printf "name: structure_qa\nversion: '1.0'\nconfig-version: 2\nprofile: qa\n" > "$directory/dbt_project.yml"
-  cp "$TEST_ROOT/services/dts-dbt/macros/dts_schema_only.sql" "$directory/macros/"
-  cp "$TEST_ROOT/services/dts-dbt/macros/dts_empty_ref.sql" "$directory/macros/"
-  if [ "$BASELINE" = false ]; then cp "$TEST_ROOT/services/dts-dbt/macros/dts_structure_create.sql" "$directory/macros/"; fi
+  cp "$TEST_ROOT/services/dts-dbt/macros/dts_platform/dts_schema_only.sql" "$directory/macros/"
+  cp "$TEST_ROOT/services/dts-dbt/macros/dts_platform/dts_empty_ref.sql" "$directory/macros/"
+  if [ "$BASELINE" = false ]; then cp "$TEST_ROOT/services/dts-dbt/macros/dts_platform/dts_structure_create.sql" "$directory/macros/"; fi
   cat > "$directory/models/sources.yml" <<'YAML'
 version: 2
 sources:

@@ -39,6 +39,7 @@ class DbtScopedExecutionSettingsTest {
         Files.writeString(workspace.resolve("dbt_project.yml"),
             "name: dts_test\nversion: '1.0'\nconfig-version: 2\nprofile: dts_test\n");
         Files.createDirectories(workspace.resolve("models"));
+        PlatformDbtMacrosFixture.install(workspace);
         DbtConfigService config = mock(DbtConfigService.class);
         when(config.resolveProjectDir()).thenReturn(workspace.toString());
         service = new DbtScopedProjectService(config, new DbtProperties());
@@ -92,7 +93,7 @@ class DbtScopedExecutionSettingsTest {
 
     @Test
     void structureBuildStillAppliesItsCreateOnlyMaterializationLast() throws Exception {
-        ManagedDbtStructureMaterialization.installToWorkspace(workspace);
+        PlatformDbtMacrosFixture.install(workspace);
         var project = service.prepareCandidate(
             List.of(entry(artifact(SQL, Map.of("unique_key", "id", "incremental_strategy", "delete+insert")))),
             CandidateOrigin.STRUCTURE_BUILD);

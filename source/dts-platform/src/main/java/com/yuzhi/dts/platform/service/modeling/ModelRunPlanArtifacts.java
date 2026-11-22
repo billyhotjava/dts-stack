@@ -35,7 +35,6 @@ public final class ModelRunPlanArtifacts {
         entries=ModelRunSchemaArtifacts.forDataRun(entries,plan.request().mode()!=Mode.TRIAL);
         List<CandidateArtifact> additional=new ArrayList<>();
         var macros=ModelingSqlReadSetGuard.macroLibrary(entries);
-        if(plan.request().mode()!=Mode.TRIAL) additional.add(com.yuzhi.dts.platform.service.etl.ManagedDbtDataMaterialization.artifact());
         var yaml=new StringBuilder("version: 2\nsources:\n  - name: __dts_plan_inputs\n    schema: "+schema(plan)+"\n    tables:\n");
         for(var fact:plan.inputs()) {
             String name=inputName(fact);

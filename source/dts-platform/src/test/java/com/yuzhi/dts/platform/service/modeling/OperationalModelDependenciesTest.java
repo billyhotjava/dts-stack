@@ -147,6 +147,7 @@ class OperationalModelDependenciesTest {
 
         Files.writeString(directory.resolve("dbt_project.yml"), "name: dts_test\nversion: 1.0.0\nconfig-version: 2\nprofile: dts_test\nmodel-paths: [models]\n");
         Files.createDirectories(directory.resolve("models"));
+        com.yuzhi.dts.platform.service.etl.PlatformDbtMacrosFixture.install(directory);
         Files.writeString(directory.resolve("models/parent.sql"), "select stale_editor_head()\n");
         var config = mock(DbtConfigService.class);
         when(config.resolveProjectDir()).thenReturn(directory.toString());
@@ -218,6 +219,7 @@ class OperationalModelDependenciesTest {
     private DbtScopedProjectService projects() throws IOException {
         Files.writeString(directory.resolve("dbt_project.yml"), "name: dts_test\nversion: 1.0.0\nconfig-version: 2\nprofile: dts_test\nmodel-paths: [models]\n");
         Files.createDirectories(directory.resolve("models"));
+        com.yuzhi.dts.platform.service.etl.PlatformDbtMacrosFixture.install(directory);
         var config = mock(DbtConfigService.class);
         when(config.resolveProjectDir()).thenReturn(directory.toString());
         return new DbtScopedProjectService(config, new DbtProperties());

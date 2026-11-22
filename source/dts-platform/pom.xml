@@ -459,18 +459,6 @@
                     <exclude>config/**/*.yml</exclude>
                 </excludes>
             </resource>
-            <!-- Platform runtime macros have one source; preserve SQL/Jinja bytes in the JAR. -->
-            <resource>
-                <directory>${project.basedir}/../../services/dts-dbt/macros</directory>
-                <targetPath>dbt-runtime</targetPath>
-                <filtering>false</filtering>
-                <includes>
-                    <include>dts_data_run.sql</include>
-                    <include>dts_structure_create.sql</include>
-                    <include>dts_schema_only.sql</include>
-                    <include>dts_empty_ref.sql</include>
-                </includes>
-            </resource>
         </resources>
         <plugins>
             <plugin>
@@ -517,31 +505,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-enforcer-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>require-packaged-dbt-macro</id>
-                        <phase>prepare-package</phase>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <requireFilesExist>
-                                    <files>
-                                        <file>${project.build.outputDirectory}/dbt-runtime/dts_data_run.sql</file>
-                                        <file>${project.build.outputDirectory}/dbt-runtime/dts_structure_create.sql</file>
-                                        <file>${project.build.outputDirectory}/dbt-runtime/dts_schema_only.sql</file>
-                                        <file>${project.build.outputDirectory}/dbt-runtime/dts_empty_ref.sql</file>
-                                    </files>
-                                </requireFilesExist>
-                            </rules>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

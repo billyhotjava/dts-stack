@@ -12,12 +12,12 @@ import org.junit.jupiter.api.Test;
 class ModelingIntegratedOdsBuildTest {
     static Path repositoryFile(String relative) {
         Path root = Path.of("").toAbsolutePath();
-        while (root != null && !Files.isRegularFile(root.resolve("services/dts-dbt/macros/dts_schema_only.sql"))) root = root.getParent();
+        while (root != null && !Files.isRegularFile(root.resolve("services/dts-dbt/macros/dts_platform/dts_schema_only.sql"))) root = root.getParent();
         if (root == null) throw new AssertionError("Repository fixture unavailable");
         return root.resolve(relative);
     }
     static String schemaMacro() throws Exception {
-        return Files.readString(repositoryFile("services/dts-dbt/macros/dts_schema_only.sql"));
+        return Files.readString(repositoryFile("services/dts-dbt/macros/dts_platform/dts_schema_only.sql"));
     }
     private static void require(List<CandidateArtifact> artifacts) {
         ModelingSqlReadSetGuard.requireArtifacts(List.of(new CandidateArtifactEntry(UUID.randomUUID(), 1, "m", 1, "i",

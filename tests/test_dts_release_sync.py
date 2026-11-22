@@ -114,7 +114,7 @@ class ReleaseSyncTests(unittest.TestCase):
         dag = repo / 'services/dts-airflow/dags/dts_release_build_example.py'
         dag.parent.mkdir(parents=True)
         dag.write_text('# required generated static DAG\n')
-        macro = repo / 'services/dts-dbt/macros/parse_date_safe.sql'
+        macro = repo / 'services/dts-dbt/macros/dts_platform/parse_date_safe.sql'
         macro.parent.mkdir(parents=True)
         macro.write_text('-- required generated macro\n')
         (repo / 'services/dts-dbt/run-model-build.sh').write_text('# source-only helper\n')
