@@ -288,7 +288,7 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         if (rows.isEmpty()) return rows;
         Set<UUID> visible = visibleDomains();
         return rows.stream().filter(row -> ModelingIdentity.department(row.department()) &&
-            (row.domainId() == null ? "DRAFT".equals(row.status()) : visible.contains(row.domainId()))).toList();
+            (row.domainId() == null ? Set.of("DRAFT", "RETIRED_TO_TEMPLATE").contains(row.status()) : visible.contains(row.domainId()))).toList();
     }
     private Set<UUID> visibleDomains() {
         var request = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
@@ -303,7 +303,7 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
             (user.roles().contains(AuthoritiesConstants.DEPT_LEADER) || ("APPLICATION".equals(row.type()) && user.id().equals(row.ownerId()))));
     }
     private boolean editable(Row row) {
-        if (Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus())) return false;
+        if ("RETIRED_TO_TEMPLATE".equals(row.status()) || Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus())) return false;
         return !"APPLICATION".equals(row.type()) || manager(row) || (row.department().equals(ModelingIdentity.current().deptCode()) && row.granted());
     }
     private void requireAds(Row row) { if (!"APPLICATION".equals(row.type())) throw new ModelSpecException("MODEL_ACCESS_LAYER_NOT_SHAREABLE", "仅应用层模型支持共享编辑权", ModelSpecException.Kind.UNPROCESSABLE); }

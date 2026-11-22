@@ -15,16 +15,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /** Commits a complete staged batch while retaining target identity and the last valid data. */
 @Service
 public class AtomicModelRefreshService {
+    private static final int DEFAULT_LOCK_TIMEOUT_SECONDS = 15;
+    private static final int DEFAULT_STATEMENT_TIMEOUT_SECONDS = 600;
+
     private final IngestionSourceResolver sources;
     private final JdbcMetadataService metadata;
     private final PlatformInfraClient platform;
     private final JdbcTemplate ledger;
+    private final int lockTimeoutSeconds;
+    private final int statementTimeoutSeconds;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     public AtomicModelRefreshService(
@@ -33,10 +40,28 @@ public class AtomicModelRefreshService {
         PlatformInfraClient platform,
         JdbcTemplate ledger
     ) {
+        this(sources, metadata, platform, ledger, DEFAULT_LOCK_TIMEOUT_SECONDS, DEFAULT_STATEMENT_TIMEOUT_SECONDS);
+    }
+
+    @Autowired
+    public AtomicModelRefreshService(
+        IngestionSourceResolver sources,
+        JdbcMetadataService metadata,
+        PlatformInfraClient platform,
+        JdbcTemplate ledger,
+        @Value("${dts.ingestion.atomic-refresh.lock-timeout-seconds:15}") int lockTimeoutSeconds,
+        @Value("${dts.ingestion.atomic-refresh.statement-timeout-seconds:600}") int statementTimeoutSeconds
+    ) {
+        if (lockTimeoutSeconds < 1 || lockTimeoutSeconds > 3600
+            || statementTimeoutSeconds < 1 || statementTimeoutSeconds > 86400) {
+            throw new IllegalArgumentException("ATOMIC_REFRESH_TIMEOUT_INVALID");
+        }
         this.sources = sources;
         this.metadata = metadata;
         this.platform = platform;
         this.ledger = ledger;
+        this.lockTimeoutSeconds = lockTimeoutSeconds;
+        this.statementTimeoutSeconds = statementTimeoutSeconds;
     }
 
     /** Addax inspects writer metadata before running preSql, so its scratch table must already exist. */
@@ -347,8 +372,8 @@ public class AtomicModelRefreshService {
         String stage = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(stageTable);
         String marker = stageMarker(task, binding, execution.getId());
         try (var sql = connection.createStatement()) {
-            sql.execute("SET LOCAL lock_timeout='5s'");
-            sql.execute("SET LOCAL statement_timeout='60s'");
+            sql.execute("SET LOCAL lock_timeout='" + lockTimeoutSeconds + "s'");
+            sql.execute("SET LOCAL statement_timeout='" + statementTimeoutSeconds + "s'");
             sql.execute("LOCK TABLE " + target + " IN SHARE ROW EXCLUSIVE MODE");
             if (requireStageOwner(connection, stage, marker)) {
                 try (var rows = sql.executeQuery("select count(*) from " + stage)) {
@@ -598,8 +623,8 @@ public class AtomicModelRefreshService {
         String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
         String stage = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(execution.getId()));
         try (var sql = connection.createStatement()) {
-            sql.execute("SET LOCAL lock_timeout='5s'");
-            sql.execute("SET LOCAL statement_timeout='60s'");
+            sql.execute("SET LOCAL lock_timeout='" + lockTimeoutSeconds + "s'");
+            sql.execute("SET LOCAL statement_timeout='" + statementTimeoutSeconds + "s'");
             sql.execute("LOCK TABLE " + target + " IN SHARE ROW EXCLUSIVE MODE");
             if (requireStageOwner(connection, stage, stageMarker(task, binding, execution.getId()))) return;
             long expectedOid = binding.path("objectId").asLong(-1);

@@ -251,18 +251,12 @@ public class IngestionTargetResolver {
                     return boundDs;
                 }
             }
-        }
-        String defaultLake = resolveDefaultDataSourceId();
-        if (!DEFAULT_DATASOURCE.equals(defaultLake)) {
-            return defaultLake;
-        }
-        if (destinationConfig != null && destinationConfig.isObject()) {
             String jdbcUrl = firstText(destinationConfig, "jdbcUrl");
             if (StringUtils.hasText(jdbcUrl)) {
                 return "jdbc:" + sha256Hex(jdbcUrl.split("[?;]", 2)[0].toLowerCase(Locale.ROOT)).substring(0, 16);
             }
         }
-        return DEFAULT_DATASOURCE;
+        return resolveDefaultDataSourceId();
     }
 
     public String resolveDefaultDataSourceId() {
@@ -271,6 +265,9 @@ public class IngestionTargetResolver {
             if (StringUtils.hasText(resolved)) {
                 return resolved.trim();
             }
+            throw new IllegalStateException(
+                "DEFAULT_LAKE_NOT_CONFIGURED：未配置默认入湖数据源，请先配置默认数据湖或显式指定目标数据源"
+            );
         }
         return DEFAULT_DATASOURCE;
     }

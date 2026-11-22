@@ -48,6 +48,7 @@ class OdsManagedTargetPolicyTest {
             when(rs.getString("table_name")).thenReturn("ods_finance_budget");
             when(rs.getString("model_name")).thenReturn("dwd_finance_budget");
             when(rs.getString("layer")).thenReturn("DWD");
+            when(rs.getString("owner_dept")).thenReturn("dept-fin");
             handler.processRow(rs);
             return null;
         }).when(namedJdbc).query(anyString(), any(java.util.Map.class), any(RowCallbackHandler.class));
@@ -70,9 +71,9 @@ class OdsManagedTargetPolicyTest {
         assertThat(derived.items().get(1).category()).isEqualTo("INGESTION_ALLOWED");
         assertThat(derived.items().get(1).ingestionAllowed()).isTrue();
         assertThat(derived.items().get(1).downstreamModels())
-            .containsExactly(new OdsManagedTargetPolicy.DownstreamModelSummary("dwd_finance_budget", "DWD"));
+            .containsExactly(new OdsManagedTargetPolicy.DownstreamModelSummary("dwd_finance_budget", "DWD", "dept-fin"));
 
-        // Single ODS table request is INGESTION_ALLOWED with downstream summary
+        // Single ODS table request is INGESTION_ALLOWED with downstream summary including ownerDept
         OdsManagedTargetPolicy.Decision allowed = policy.inspect(new OdsManagedTargetPolicy.Request(
             lakeId,
             List.of(new OdsManagedTargetPolicy.Target("biadmin", "public", "ods_finance_budget"))
@@ -81,7 +82,7 @@ class OdsManagedTargetPolicyTest {
         assertThat(allowed.ingestionAllowed()).isTrue();
         assertThat(allowed.structureMutationAllowed()).isTrue();
         assertThat(allowed.downstreamModels())
-            .containsExactly(new OdsManagedTargetPolicy.DownstreamModelSummary("dwd_finance_budget", "DWD"));
+            .containsExactly(new OdsManagedTargetPolicy.DownstreamModelSummary("dwd_finance_budget", "DWD", "dept-fin"));
     }
 
     @Test

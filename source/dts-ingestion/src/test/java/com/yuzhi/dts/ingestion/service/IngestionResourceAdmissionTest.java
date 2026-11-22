@@ -12,6 +12,7 @@ import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.security.AuthoritiesConstants;
 import com.yuzhi.dts.ingestion.security.SecurityUtils;
 import com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver;
+import com.yuzhi.dts.ingestion.service.mapper.IngestionExecutionMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
@@ -57,7 +58,15 @@ class IngestionResourceAdmissionTest {
         String reason = IngestionResourceAdmission.blocked(append, List.of(parallel), 8);
         assertThat(reason)
             .startsWith("INGESTION_SHARED_TARGET_ACTIVE")
-            .contains("ods.orders", "任务-2", "#2", "执行 #1002");
+            .contains("ods.orders", "任务-2", "#2", "执行 #1002")
+            .doesNotContain("或选择排队执行");
+
+        // Same task conflicting with its own running execution says "正由本任务"
+        var selfOther = spec(1, "s1", 2, 0, "p", 0, "db|ods.orders", false);
+        assertThat(IngestionResourceAdmission.blocked(append, List.of(selfOther), 8))
+            .contains("正由本任务（#1")
+            .doesNotContain("其他任务")
+            .doesNotContain("或选择排队执行");
 
         // Cross-department viewer sees masked label
         setViewer("dept-b", AuthoritiesConstants.DEPT_DATA_OWNER);
@@ -65,7 +74,8 @@ class IngestionResourceAdmissionTest {
         assertThat(maskedReason)
             .startsWith("INGESTION_SHARED_TARGET_ACTIVE")
             .contains("ods.orders", "其他部门任务 #2", "执行 #1002")
-            .doesNotContain("任务-2");
+            .doesNotContain("任务-2")
+            .doesNotContain("或选择排队执行");
     }
 
     @Test
@@ -146,22 +156,97 @@ class IngestionResourceAdmissionTest {
     }
 
     @Test
-    void targetWaitTimeoutIncludesPredecessorDetailsWhenExceedingTargetWaitMaxSeconds() throws Exception {
-        setViewer("finance", AuthoritiesConstants.ADMIN);
+    void targetWaitTimeoutPersistsNeutralMessageAndResolvesViewerSpecificMaskingAtReadTime() throws Exception {
         IngestionExecution exec = execution();
         service.observe(exec, exec.getTask());
         ObjectNode snap = (ObjectNode) exec.getAdmissionSnapshot();
         snap.put("reserved", false)
             .put("waitingForTarget", "ods.orders")
             .put("waitingForTaskId", 11L)
-            .put("waitingForTaskName", "订单同步A")
+            .put("waitingForTaskName", "绝密财务同步")
+            .put("waitingForOwnerDept", "finance")
             .put("waitingForExecutionId", 201L);
         exec.setCreatedAt(Instant.now().minusSeconds(3700));
 
         assertThat(service.dispatch(exec)).isFalse();
         assertThat(exec.getStatus()).isEqualTo("failed");
         assertThat(exec.getFailureCategory()).isEqualTo("GOVERNANCE_QUEUE_TIMEOUT");
-        assertThat(exec.getErrorMessage()).contains("ods.orders", "订单同步A", "#11", "#201");
+        // Persisted DB errorMessage never stores cross-task plaintext name
+        assertThat(exec.getErrorMessage())
+            .contains("ods.orders", "#11", "#201")
+            .doesNotContain("绝密财务同步");
+
+        IngestionExecutionMapper dtoMapper = new IngestionExecutionMapper();
+        setViewer("finance", AuthoritiesConstants.DEPT_DATA_OWNER);
+        assertThat(dtoMapper.toDto(exec).getErrorMessage())
+            .contains("ods.orders", "绝密财务同步", "#11", "#201");
+
+        setViewer("other-dept", AuthoritiesConstants.DEPT_DATA_OWNER);
+        assertThat(dtoMapper.toDto(exec).getErrorMessage())
+            .contains("ods.orders", "其他部门任务 #11", "#201")
+            .doesNotContain("绝密财务同步");
+    }
+
+    @Test
+    void longTargetWaitFollowedByGlobalCapacityBlockDoesNotImmediatelyExpireOnNextPoll() throws Exception {
+        IngestionResourceAdmission singleSlotService = new IngestionResourceAdmission(
+            entity, executions, json, metrics, 1, 20, 30, 3600, new IngestionTargetResolver()
+        );
+        Query lock = mock(Query.class);
+        when(entity.createNativeQuery(anyString())).thenReturn(lock);
+        when(lock.getSingleResult()).thenReturn(true);
+
+        IngestionTask task2 = new IngestionTask();
+        task2.setId(12L);
+        task2.setName("订单同步B");
+        task2.setOwnerDept("finance");
+        task2.setSyncMode("full_refresh");
+        task2.setDestinationConfig(json.readTree("{\"targetDataSourceId\":\"ds-1\",\"schema\":\"ods\",\"table\":\"ods_orders\"}"));
+
+        IngestionExecution exec2 = new IngestionExecution();
+        exec2.setId(202L);
+        exec2.setTask(task2);
+        exec2.setStatus("preparing");
+        exec2.setTriggerMode("SCHEDULED");
+        exec2.setCreatedAt(Instant.now());
+
+        IngestionExecutionRepository.ResourceOccupant sameTableHolder = occupant(
+            201L, 11L, "订单同步A", "finance", "running",
+            "{\"taskId\":11,\"taskName\":\"订单同步A\",\"ownerDept\":\"finance\",\"executionId\":201,\"source\":\"\",\"project\":\"default\",\"taskLimit\":1,\"sourceLimit\":0,\"projectLimit\":0,\"targets\":[\"ds-1|ods.ods_orders\"],\"exclusive\":true,\"priority\":2,\"reserved\":true}"
+        );
+        when(executions.findResourceOccupants(any())).thenReturn(List.of(sameTableHolder));
+        assertThat(singleSlotService.submit(exec2, task2)).isFalse();
+
+        // Simulate 10 minutes waiting on same-table predecessor
+        exec2.setCreatedAt(Instant.now().minusSeconds(600));
+        assertThat(singleSlotService.dispatch(exec2)).isFalse();
+        assertThat(exec2.getStatus()).isEqualTo("preparing");
+
+        // Predecessor finishes, but global maxActive=1 is momentarily occupied by an unrelated task
+        IngestionExecutionRepository.ResourceOccupant otherTableHolder = occupant(
+            203L, 13L, "库存同步", "finance", "running",
+            "{\"taskId\":13,\"taskName\":\"库存同步\",\"ownerDept\":\"finance\",\"executionId\":203,\"source\":\"\",\"project\":\"default\",\"taskLimit\":1,\"sourceLimit\":0,\"projectLimit\":0,\"targets\":[\"ds-1|ods.ods_stock\"],\"exclusive\":true,\"priority\":2,\"reserved\":true}"
+        );
+        when(executions.findResourceOccupants(any())).thenReturn(List.of(otherTableHolder));
+        assertThat(singleSlotService.dispatch(exec2)).isFalse();
+        assertThat(exec2.getStatus()).isEqualTo("preparing");
+        assertThat(exec2.getAdmissionSnapshot().has("waitingForTarget")).isFalse();
+
+        // Next poll 5s later (waitingOnTarget=false, createdAt=10m ago) MUST NOT falsely fail with GOVERNANCE_QUEUE_TIMEOUT!
+        assertThat(singleSlotService.dispatch(exec2)).isFalse();
+        assertThat(exec2.getStatus()).isEqualTo("preparing");
+
+        // Slot frees up within maxWaitSeconds -> dispatches cleanly!
+        when(executions.findResourceOccupants(any())).thenReturn(List.of());
+        assertThat(singleSlotService.dispatch(exec2)).isTrue();
+        assertThat(exec2.getAdmissionSnapshot().path("reserved").asBoolean()).isTrue();
+    }
+
+    @Test
+    void targetlessTaskDoesNotAcquireDatasourceWildcardLock() {
+        var run = execution();
+        service.observe(run, run.getTask());
+        assertThat(run.getAdmissionSnapshot().path("targets")).isEmpty();
     }
 
     private IngestionExecution execution() {

@@ -65,6 +65,26 @@ class PlatformInfraClientManagedFileTest {
         server.verify();
     }
 
+    @Test
+    void targetStructurePolicyFailsClosedOn4xxAndReturnsUnreachableOnlyOn5xx() {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        var queries = java.util.List.of(new PlatformInfraClient.TargetPolicyQuery("biadmin", "public", "dwd_orders"));
+
+        server.expect(requestTo("http://platform.test/api/internal/modeling/ingestion-targets/structure-policy"))
+            .andRespond(withBadRequest().body("{\"code\":\"ODS_TARGET_IDENTITY_REQUIRED\"}").contentType(MediaType.APPLICATION_JSON));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.inspectTargetStructurePolicy(null, queries, 1L))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("INGESTION_TARGET_POLICY_REJECTED");
+        server.verify();
+
+        MockRestServiceServer server5xx = server(client);
+        server5xx.expect(requestTo("http://platform.test/api/internal/modeling/ingestion-targets/structure-policy"))
+            .andRespond(withServerError());
+        assertThat(client.inspectTargetStructurePolicy(null, queries, 1L).platformReachable()).isFalse();
+        server5xx.verify();
+    }
+
     private PlatformInfraClient client() {
         var properties = new IngestionOutboundPlatformProperties();
         properties.setBaseUrl("http://platform.test");

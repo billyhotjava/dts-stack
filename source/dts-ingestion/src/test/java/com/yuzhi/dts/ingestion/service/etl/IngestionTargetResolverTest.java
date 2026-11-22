@@ -77,4 +77,26 @@ class IngestionTargetResolverTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("INGESTION_TARGET_FORBIDDEN_SYSTEM");
     }
+
+    @Test
+    void failsFastInsteadOfFallingBackToDefaultKeyWhenDefaultLakeIsMissingOrSettingsFail() throws Exception {
+        PlatformInfraClient unconfiguredPlatform = mock(PlatformInfraClient.class);
+        when(unconfiguredPlatform.resolveDefaultLakeDataSourceId()).thenReturn(null);
+        IngestionTargetResolver resolver = new IngestionTargetResolver(unconfiguredPlatform);
+
+        IngestionTask dbTask = new IngestionTask();
+        dbTask.setSourceType("mysqlreader");
+        dbTask.setDestinationConfig(mapper.readTree("{\"schema\":\"ods\"}"));
+        dbTask.setTableMapping(mapper.readTree("[{\"source\":\"orders\",\"target\":\"ods_orders\"}]"));
+
+        assertThatThrownBy(() -> resolver.resolveTaskTargets(dbTask))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("DEFAULT_LAKE_NOT_CONFIGURED");
+
+        when(unconfiguredPlatform.resolveDefaultLakeDataSourceId())
+            .thenThrow(new IllegalStateException("DEFAULT_LAKE_RESOLUTION_FAILED：db error"));
+        assertThatThrownBy(() -> resolver.resolveTaskTargets(dbTask))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("DEFAULT_LAKE_RESOLUTION_FAILED");
+    }
 }

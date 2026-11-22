@@ -10,11 +10,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,11 +24,15 @@ import org.springframework.util.StringUtils;
 /**
  * Idempotent, re-entrant platform-side migration service (F3/S16/T03):
  * converts legacy SOURCE/ODS ModelSpecs into {@code modeling_ods_template}, detaches downstream
- * references to ODS ModelSpec revisions without ever deleting downstream models, preserves confirmed
- * historical readiness at physical-table granularity, and removes ODS target/preparation/rebuild/schedule entries.
+ * active references without deleting downstream models or historical run/release records, preserves
+ * confirmed historical readiness at physical-table granularity, removes blocking ODS operational rows
+ * (target, preparation, fence, rebuild, build_wait, schedule entries), and retires ODS ModelSpecs in place
+ * with {@code status = 'RETIRED_TO_TEMPLATE'} and {@code import_reset_id}.
  */
 @Service
 public class OdsTemplateMigrationService {
+
+    public static final String RETIRED_STATUS = "RETIRED_TO_TEMPLATE";
 
     private final JdbcTemplate jdbc;
     private final OdsTemplateService templateService;
@@ -115,6 +117,10 @@ public class OdsTemplateMigrationService {
     ) {
         public ExecuteResult {
             warnings = warnings == null ? List.of() : List.copyOf(warnings);
+        }
+
+        public int odsModelsRetired() {
+            return odsModelsRemoved;
         }
     }
 
@@ -211,12 +217,19 @@ public class OdsTemplateMigrationService {
         String effectiveActor = StringUtils.hasText(actor) ? actor.trim() : "system-migration";
         List<LegacyOdsModel> models = loadLegacyOdsModels(tenant);
         if (models.isEmpty()) {
-            // Re-entrant cleanup for any orphan ODS target/preparation/rebuild rows
-            int orphanRebuilds = jdbc.update("delete from modeling_ods_generation_fence where tenant_id = ?", tenant);
-            orphanRebuilds += jdbc.update("delete from modeling_ods_rebuild where tenant_id = ?", tenant);
-            int orphanPreps = jdbc.update("delete from modeling_ods_preparation where tenant_id = ?", tenant);
-            int orphanTargets = preserveConfirmationsAndDeleteAllTargets(tenant);
-            return new ExecuteResult(true, 0, 0, 0, 0, 0, 0, orphanTargets, orphanPreps, orphanRebuilds, 0, List.of());
+            // Re-entrant cleanup strictly scoped to already-retired SOURCE/ODS models; never touches non-ODS tenant rows.
+            List<UUID> retiredIds = loadAllOdsModelIds(tenant);
+            if (retiredIds.isEmpty()) {
+                return new ExecuteResult(true, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of());
+            }
+            UUID[] odsIds = retiredIds.toArray(UUID[]::new);
+            int preserved = preserveConfirmedReadiness(tenant, odsIds);
+            int detached = detachDownstreamReferences(tenant, odsIds);
+            BlockingCleanupCounts cleaned = removeBlockingOdsControlRows(tenant, odsIds);
+            return new ExecuteResult(
+                true, 0, 0, 0, preserved, detached,
+                cleaned.scheduleEntries(), cleaned.targets(), cleaned.preparations(), cleaned.rebuilds(), 0, List.of()
+            );
         }
 
         int activeOps = countActiveOdsOperations(tenant, models);
@@ -243,7 +256,7 @@ public class OdsTemplateMigrationService {
             if (tableCounts.getOrDefault(m.tableName().toLowerCase(Locale.ROOT), 0) > 1) {
                 warnings.add("物理表 " + m.tableName() + " 对应多个存量 ODS 模型，已分别生成独立模板并保留唯一物理表");
             }
-            List<OdsTemplateColumn> columns = extractLegacyColumns(tenant, m);
+            List<OdsTemplateColumn> columns = extractLegacyColumns(m);
             List<String> pks = columns.stream().filter(OdsTemplateColumn::primaryKey).map(OdsTemplateColumn::name).toList();
             String schema = StringUtils.hasText(m.schemaName()) ? m.schemaName() : defaultSchema;
             var res = templateService.upsert(new UpsertCommand(
@@ -275,29 +288,14 @@ public class OdsTemplateMigrationService {
         UUID[] odsIds = models.stream().map(LegacyOdsModel::id).toArray(UUID[]::new);
         int preserved = preserveConfirmedReadiness(tenant, odsIds);
 
-        // 3. Detach downstream references to ODS ModelSpecs WITHOUT deleting any downstream model!
+        // 3. Detach active downstream head references to ODS ModelSpecs without deleting downstream models or history
         int detachedDownstreams = detachDownstreamReferences(tenant, odsIds);
 
-        // 4. Remove ODS entries from schedules (keeping downstream models in shared bindings intact!)
-        int schedRemoved = jdbc.update(
-            "delete from modeling_plan_execution_binding_entry where tenant_id = ? and model_spec_id = any(?)",
-            tenant,
-            odsIds
-        );
+        // 4. Remove only operational/blocking ODS control records (keeping run & release history intact!)
+        BlockingCleanupCounts cleaned = removeBlockingOdsControlRows(tenant, odsIds);
 
-        // 5. Remove ODS-specific target/preparation/rebuild/fence/evidence records
-        jdbc.update("delete from modeling_ods_generation_fence where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        jdbc.update(
-            "delete from modeling_ods_ingestion_evidence where target_id in (select id from modeling_ods_target where tenant_id = ? and model_spec_id = any(?))",
-            tenant,
-            odsIds
-        );
-        int rebuildsRemoved = jdbc.update("delete from modeling_ods_rebuild where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        int prepsRemoved = jdbc.update("delete from modeling_ods_preparation where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        int targetsRemoved = jdbc.update("delete from modeling_ods_target where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-
-        // 6. Remove ODS model metadata cleanly (dedicated migration path; never touches downstream models!)
-        int modelsRemoved = deleteOdsModelMetadataOnly(tenant, odsIds);
+        // 5. Retire ODS ModelSpecs and implementations in place (status = RETIRED_TO_TEMPLATE + import_reset_id)
+        int modelsRetired = retireOdsModelsInPlace(tenant, odsIds);
 
         return new ExecuteResult(
             true,
@@ -306,11 +304,11 @@ public class OdsTemplateMigrationService {
             skipped,
             preserved,
             detachedDownstreams,
-            schedRemoved,
-            targetsRemoved,
-            prepsRemoved,
-            rebuildsRemoved,
-            modelsRemoved,
+            cleaned.scheduleEntries(),
+            cleaned.targets(),
+            cleaned.preparations(),
+            cleaned.rebuilds(),
+            modelsRetired,
             warnings
         );
     }
@@ -323,23 +321,39 @@ public class OdsTemplateMigrationService {
     @Transactional(readOnly = true)
     public VerifyResult verify(String tenantId) {
         String tenant = effectiveTenant(tenantId);
-        int remainingOdsModels = countQuery(
-            "select count(*) from modeling_model_spec where tenant_id = ? and upper(coalesce(model_type, '')) = 'SOURCE' and upper(coalesce(layer, '')) = 'ODS'",
+        int remainingOdsModels = countIfTableExists(
+            "modeling_model_spec",
+            """
+            select count(*)
+              from modeling_model_spec
+             where tenant_id = ?
+               and upper(coalesce(model_type, '')) = 'SOURCE'
+               and upper(coalesce(layer, '')) = 'ODS'
+               and upper(coalesce(status, '')) <> 'RETIRED_TO_TEMPLATE'
+            """,
             tenant
         );
-        int remainingTargets = countQuery("select count(*) from modeling_ods_target where tenant_id = ?", tenant);
-        int remainingPreps = countQuery("select count(*) from modeling_ods_preparation where tenant_id = ?", tenant);
-        int remainingRebuilds = countQuery("select count(*) from modeling_ods_rebuild where tenant_id = ?", tenant);
-        int migratedTemplates = countQuery("select count(*) from modeling_ods_template where tenant_id = ?", tenant);
-        int preservedConfirmations = countQuery("select count(*) from modeling_ods_table_readiness_confirmation where tenant_id = ?", tenant);
+        int remainingTargets = countOdsScopedRows(tenant, "modeling_ods_target");
+        int remainingPreps = countOdsScopedRows(tenant, "modeling_ods_preparation");
+        int remainingRebuilds = countOdsScopedRows(tenant, "modeling_ods_rebuild");
+        int migratedTemplates = countIfTableExists(
+            "modeling_ods_template",
+            "select count(*) from modeling_ods_template where tenant_id = ?",
+            tenant
+        );
+        int preservedConfirmations = countIfTableExists(
+            "modeling_ods_table_readiness_confirmation",
+            "select count(*) from modeling_ods_table_readiness_confirmation where tenant_id = ?",
+            tenant
+        );
         int danglingDownstreams = countDanglingDownstreamRefs(tenant);
 
         List<String> findings = new ArrayList<>();
-        if (remainingOdsModels > 0) findings.add("仍有 " + remainingOdsModels + " 个未迁移的 SOURCE/ODS 模型");
-        if (remainingTargets > 0) findings.add("仍有 " + remainingTargets + " 条未清理的 modeling_ods_target 记录");
-        if (remainingPreps > 0) findings.add("仍有 " + remainingPreps + " 条未清理的 modeling_ods_preparation 记录");
-        if (remainingRebuilds > 0) findings.add("仍有 " + remainingRebuilds + " 条未清理的 modeling_ods_rebuild 记录");
-        if (danglingDownstreams > 0) findings.add("检测到 " + danglingDownstreams + " 条下游悬空模型依赖引用");
+        if (remainingOdsModels > 0) findings.add("仍有 " + remainingOdsModels + " 个未退役的 SOURCE/ODS 模型");
+        if (remainingTargets > 0) findings.add("仍有 " + remainingTargets + " 条未清理的 ODS modeling_ods_target 记录");
+        if (remainingPreps > 0) findings.add("仍有 " + remainingPreps + " 条未清理的 ODS modeling_ods_preparation 记录");
+        if (remainingRebuilds > 0) findings.add("仍有 " + remainingRebuilds + " 条未清理的 ODS modeling_ods_rebuild 记录");
+        if (danglingDownstreams > 0) findings.add("检测到 " + danglingDownstreams + " 条下游未解耦或悬空的模型依赖引用");
 
         boolean passed = findings.isEmpty();
         return new VerifyResult(
@@ -355,7 +369,86 @@ public class OdsTemplateMigrationService {
         );
     }
 
+    private record BlockingCleanupCounts(int scheduleEntries, int targets, int preparations, int rebuilds) {}
+
+    private BlockingCleanupCounts removeBlockingOdsControlRows(String tenant, UUID[] odsIds) {
+        int schedRemoved = updateIfTableExists(
+            "modeling_plan_execution_binding_entry",
+            "delete from modeling_plan_execution_binding_entry where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
+        updateIfTableExists(
+            "modeling_build_wait",
+            "delete from modeling_build_wait where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
+        updateIfTableExists(
+            "modeling_ods_generation_fence",
+            "delete from modeling_ods_generation_fence where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
+        if (tableExists("modeling_ods_ingestion_evidence") && tableExists("modeling_ods_target")) {
+            jdbc.update(
+                "delete from modeling_ods_ingestion_evidence where target_id in (select id from modeling_ods_target where tenant_id = ? and model_spec_id = any(?))",
+                tenant,
+                odsIds
+            );
+        }
+        int rebuildsRemoved = updateIfTableExists(
+            "modeling_ods_rebuild",
+            "delete from modeling_ods_rebuild where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
+        int prepsRemoved = updateIfTableExists(
+            "modeling_ods_preparation",
+            "delete from modeling_ods_preparation where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
+        int targetsRemoved = updateIfTableExists(
+            "modeling_ods_target",
+            "delete from modeling_ods_target where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
+        return new BlockingCleanupCounts(schedRemoved, targetsRemoved, prepsRemoved, rebuildsRemoved);
+    }
+
+    private int retireOdsModelsInPlace(String tenant, UUID[] odsIds) {
+        updateIfTableExists(
+            "modeling_model_implementation",
+            """
+            update modeling_model_implementation
+               set import_reset_id = coalesce(import_reset_id, md5('ods-template-migration:' || model_spec_id::text)::uuid),
+                   last_modified_date = current_timestamp
+             where tenant_id = ? and model_spec_id = any(?)
+            """,
+            tenant,
+            odsIds
+        );
+        return jdbc.update(
+            """
+            update modeling_model_spec
+               set status = 'RETIRED_TO_TEMPLATE',
+                   import_reset_id = coalesce(import_reset_id, md5('ods-template-migration:' || id::text)::uuid),
+                   last_modified_date = current_timestamp
+             where tenant_id = ?
+               and id = any(?)
+               and upper(coalesce(status, '')) <> 'RETIRED_TO_TEMPLATE'
+            """,
+            tenant,
+            odsIds
+        );
+    }
+
     private int preserveConfirmedReadiness(String tenant, UUID[] odsIds) {
+        if (!tableExists("modeling_ods_target")) {
+            return 0;
+        }
         List<Map<String, Object>> confirmedRows = jdbc.queryForList(
             """
             select data_source_id, database_name, schema_name, identifier, object_id, confirmed_by, confirmed_at
@@ -380,36 +473,6 @@ public class OdsTemplateMigrationService {
             );
         }
         return confirmedRows.size();
-    }
-
-    private int preserveConfirmationsAndDeleteAllTargets(String tenant) {
-        List<Map<String, Object>> confirmedRows = jdbc.queryForList(
-            """
-            select data_source_id, database_name, schema_name, identifier, object_id, confirmed_by, confirmed_at
-              from modeling_ods_target
-             where tenant_id = ? and data_state = 'READY_CONFIRMED'
-            """,
-            tenant
-        );
-        for (Map<String, Object> row : confirmedRows) {
-            Timestamp confirmedTs = (Timestamp) row.get("confirmed_at");
-            templateRepository.upsertTableReadinessConfirmation(
-                tenant,
-                (UUID) row.get("data_source_id"),
-                (String) row.get("database_name"),
-                (String) row.get("schema_name"),
-                (String) row.get("identifier"),
-                row.get("object_id") instanceof Number n ? n.longValue() : null,
-                (String) row.get("confirmed_by"),
-                confirmedTs == null ? Instant.now() : confirmedTs.toInstant(),
-                "LEGACY_MIGRATION"
-            );
-        }
-        jdbc.update(
-            "delete from modeling_ods_ingestion_evidence where target_id in (select id from modeling_ods_target where tenant_id = ?)",
-            tenant
-        );
-        return jdbc.update("delete from modeling_ods_target where tenant_id = ?", tenant);
     }
 
     private int detachDownstreamReferences(String tenant, UUID[] odsIds) {
@@ -443,31 +506,67 @@ public class OdsTemplateMigrationService {
             odsIdTexts,
             odsIdTexts
         );
-        int updatedImpls = jdbc.update(
-            """
-            update modeling_model_implementation i
-               set inputs_json = coalesce(
-                   (select jsonb_agg(elem)
-                      from jsonb_array_elements(coalesce(i.inputs_json, '[]'::jsonb)) elem
-                     where not (coalesce(elem->>'modelSpecId', '') = any(?))),
-                   '[]'::jsonb
-               )
-             where i.tenant_id = ?
-               and not (i.model_spec_id = any(?))
-               and exists (select 1 from jsonb_array_elements(coalesce(i.inputs_json, '[]'::jsonb)) elem where coalesce(elem->>'modelSpecId', '') = any(?))
-            """,
-            odsIdTexts,
-            tenant,
-            odsIds,
-            odsIdTexts
-        );
-        deleteIfTableExists(
+        int updatedImpls = 0;
+        if (tableExists("modeling_model_implementation")) {
+            // Preserve ck_modeling_implementation_input_payload: if removing ODS upstream inputs empties an UPSTREAM_MODEL array,
+            // transition input_mode to GENERATED with a valid DBT generator descriptor and strip joins.
+            updatedImpls = jdbc.update(
+                """
+                with filtered as (
+                    select i.id,
+                           coalesce(
+                               (select jsonb_agg(elem)
+                                  from jsonb_array_elements(coalesce(i.inputs_json, '[]'::jsonb)) elem
+                                 where not (coalesce(elem->>'modelSpecId', '') = any(?))),
+                               '[]'::jsonb
+                           ) as remaining_inputs,
+                           i.project_key,
+                           i.dbt_unique_id,
+                           coalesce(i.settings_json, '{}'::jsonb) - 'joins' as clean_settings
+                      from modeling_model_implementation i
+                     where i.tenant_id = ?
+                       and not (i.model_spec_id = any(?))
+                       and i.input_mode = 'UPSTREAM_MODEL'
+                       and exists (
+                           select 1 from jsonb_array_elements(coalesce(i.inputs_json, '[]'::jsonb)) elem
+                            where coalesce(elem->>'modelSpecId', '') = any(?)
+                       )
+                )
+                update modeling_model_implementation target
+                   set input_mode = case when jsonb_array_length(f.remaining_inputs) = 0 then 'GENERATED' else target.input_mode end,
+                       inputs_json = case
+                           when jsonb_array_length(f.remaining_inputs) = 0 then
+                               jsonb_build_array(
+                                   jsonb_build_object(
+                                       'generatorType', 'DBT',
+                                       'config', jsonb_build_object(
+                                           'projectKey', coalesce(f.project_key, 'legacy'),
+                                           'dbtUniqueId', coalesce(f.dbt_unique_id, 'model.legacy.migrated')
+                                       )
+                                   )
+                               )
+                           else f.remaining_inputs
+                       end,
+                       field_mappings_json = case when jsonb_array_length(f.remaining_inputs) = 0 then '[]'::jsonb else target.field_mappings_json end,
+                       settings_json = case when jsonb_array_length(f.remaining_inputs) <= 1 then f.clean_settings else target.settings_json end
+                  from filtered f
+                 where target.id = f.id
+                """,
+                odsIdTexts,
+                tenant,
+                odsIds,
+                odsIdTexts
+            );
+        }
+        updateIfTableExists(
+            "modeling_model_definition_input",
             "delete from modeling_model_definition_input where tenant_id = ? and upstream_model_id = any(?) and not (owner_model_id = any(?))",
             tenant,
             odsIds,
             odsIds
         );
-        jdbc.update(
+        updateIfTableExists(
+            "modeling_lineage_edge",
             "delete from modeling_lineage_edge where from_model_spec_id = any(?) or to_model_spec_id = any(?)",
             odsIds,
             odsIds
@@ -475,63 +574,51 @@ public class OdsTemplateMigrationService {
         return Math.max(updatedSpecs, updatedImpls);
     }
 
-    private int deleteOdsModelMetadataOnly(String tenant, UUID[] odsIds) {
-        deleteIfTableExists("delete from modeling_build_wait where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_release_candidate_entry where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_physical_relation_observation where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_pipeline_run where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_definition_input where tenant_id = ? and owner_model_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_definition_event where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_definition_restore where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_lifecycle_event where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_reclassification_command where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_implementation_command_receipt where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists(
-            "delete from modeling_model_implementation_revision where tenant_id = ? and implementation_id in (select id from modeling_model_implementation where tenant_id = ? and model_spec_id = any(?))",
-            tenant,
-            tenant,
-            odsIds
-        );
-        deleteIfTableExists("delete from modeling_model_implementation where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_dbt_implementation_draft where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_dbt_artifact where model_spec_id = any(?)", (Object) odsIds);
-        deleteIfTableExists("delete from modeling_catalog_model_serving_projection where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_context_migration_evidence where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_context_migration_issue where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_model_access where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
-        deleteIfTableExists("delete from modeling_standard_binding where model_spec_id = any(?)", (Object) odsIds);
-        deleteIfTableExists("delete from modeling_model_spec_revision where model_spec_id = any(?)", (Object) odsIds);
-        return jdbc.update("delete from modeling_model_spec where tenant_id = ? and id = any(?)", tenant, odsIds);
-    }
-
-    private void deleteIfTableExists(String sql, Object... args) {
-        try {
-            jdbc.update(sql, args);
-        } catch (org.springframework.jdbc.BadSqlGrammarException ignored) {
-            // Optional table not present in minimal test schemas
+    private List<UUID> loadAllOdsModelIds(String tenant) {
+        if (!tableExists("modeling_model_spec")) {
+            return List.of();
         }
+        List<UUID> ids = jdbc.query(
+            """
+            select id
+              from modeling_model_spec
+             where tenant_id = ?
+               and upper(coalesce(model_type, '')) = 'SOURCE'
+               and upper(coalesce(layer, '')) = 'ODS'
+             order by id
+            """,
+            (rs, n) -> rs.getObject("id", UUID.class),
+            tenant
+        );
+        return ids == null ? List.of() : ids;
     }
 
     private List<LegacyOdsModel> loadLegacyOdsModels(String tenant) {
         return jdbc.query(
             """
             select s.id, s.name, s.plan_id, s.domain_id, s.status, s.revision,
-                   s.dbt_project_key, s.dbt_unique_id, s.grain_statement,
+                   s.grain_statement,
+                   s.fields::text as spec_fields_json,
+                   i.project_key as dbt_project_key,
+                   i.dbt_unique_id as dbt_unique_id,
                    p.owner_department_id as owner_dept,
                    t.schema_name as target_schema,
                    coalesce(
                        t.identifier,
                        i.settings_json->>'targetPhysicalName',
-                       nullif(split_part(coalesce(s.dbt_unique_id, ''), '.', 3), ''),
+                       nullif(split_part(coalesce(i.dbt_unique_id, ''), '.', 3), ''),
                        s.name
                    ) as table_name
               from modeling_model_spec s
               left join modeling_warehouse_plan p on p.id = s.plan_id and p.tenant_id = s.tenant_id
               left join modeling_ods_target t on t.model_spec_id = s.id and t.tenant_id = s.tenant_id
-              left join modeling_model_implementation i on i.model_spec_id = s.id and i.tenant_id = s.tenant_id and i.status = 'ACTIVE'
+              left join modeling_model_implementation i
+                on i.model_spec_id = s.id and i.tenant_id = s.tenant_id and i.import_reset_id is null
              where s.tenant_id = ?
                and upper(coalesce(s.model_type, '')) = 'SOURCE'
                and upper(coalesce(s.layer, '')) = 'ODS'
+               and upper(coalesce(s.status, '')) <> 'RETIRED_TO_TEMPLATE'
+               and s.import_reset_id is null
              order by s.name, s.id
             """,
             (rs, n) -> {
@@ -549,6 +636,7 @@ public class OdsTemplateMigrationService {
                     pkg.trim().toLowerCase(Locale.ROOT),
                     rs.getString("dbt_unique_id"),
                     rs.getString("grain_statement"),
+                    rs.getString("spec_fields_json"),
                     rs.getString("owner_dept"),
                     rs.getString("target_schema"),
                     tbl.trim().toLowerCase(Locale.ROOT)
@@ -558,56 +646,81 @@ public class OdsTemplateMigrationService {
         );
     }
 
-    private List<OdsTemplateColumn> extractLegacyColumns(String tenant, LegacyOdsModel model) {
+    private List<OdsTemplateColumn> extractLegacyColumns(LegacyOdsModel model) {
         // 1. Try dts_columns from modeling_dbt_artifact SQL
-        List<String> sqls = jdbc.queryForList(
-            "select content from modeling_dbt_artifact where model_spec_id = ? and artifact_type = 'SQL' order by revision desc limit 1",
-            String.class,
-            model.id()
-        );
-        if (!sqls.isEmpty() && StringUtils.hasText(sqls.getFirst()) && sqls.getFirst().contains("dts_columns")) {
-            try {
-                List<Map<String, Object>> declared = OdsDeclaredColumns.fromModelSql(sqls.getFirst());
-                List<OdsTemplateColumn> cols = new ArrayList<>(declared.size());
-                for (Map<String, Object> c : declared) {
-                    String name = String.valueOf(c.getOrDefault("name", "")).trim().toLowerCase(Locale.ROOT);
-                    if (name.isEmpty()) continue;
-                    String type = String.valueOf(c.getOrDefault("data_type", "text"));
-                    boolean nullable = !Boolean.FALSE.equals(c.get("nullable"));
-                    boolean identity = Boolean.TRUE.equals(c.get("identity"));
-                    String def = c.get("default") == null ? null : String.valueOf(c.get("default"));
-                    cols.add(OdsTemplateColumn.of(name, name, type, nullable, identity, identity, def, null));
-                }
-                if (!cols.isEmpty()) return cols;
-            } catch (IllegalArgumentException ignored) {}
-        }
-        // 2. Fallback to latest modeling_model_spec_revision spec_json fields
-        List<String> specs = jdbc.queryForList(
-            "select spec_json from modeling_model_spec_revision where model_spec_id = ? order by revision desc limit 1",
-            String.class,
-            model.id()
-        );
-        if (!specs.isEmpty() && StringUtils.hasText(specs.getFirst())) {
-            try {
-                JsonNode root = objectMapper.readTree(specs.getFirst());
-                JsonNode fields = root.path("fields");
-                if (fields.isArray()) {
-                    List<OdsTemplateColumn> cols = new ArrayList<>();
-                    for (JsonNode f : fields) {
-                        String name = f.path("name").asText("").trim().toLowerCase(Locale.ROOT);
+        if (tableExists("modeling_dbt_artifact")) {
+            List<String> sqls = jdbc.queryForList(
+                "select content from modeling_dbt_artifact where model_spec_id = ? and artifact_type = 'SQL' order by revision desc limit 1",
+                String.class,
+                model.id()
+            );
+            if (sqls != null && !sqls.isEmpty() && StringUtils.hasText(sqls.getFirst()) && sqls.getFirst().contains("dts_columns")) {
+                try {
+                    List<Map<String, Object>> declared = OdsDeclaredColumns.fromModelSql(sqls.getFirst());
+                    List<OdsTemplateColumn> cols = new ArrayList<>(declared.size());
+                    for (Map<String, Object> c : declared) {
+                        String name = String.valueOf(c.getOrDefault("name", "")).trim().toLowerCase(Locale.ROOT);
                         if (name.isEmpty()) continue;
-                        String type = f.path("dataType").asText("text");
-                        String label = f.path("displayName").asText(f.path("description").asText(name));
-                        String desc = f.path("description").asText(null);
-                        boolean nullable = f.path("nullable").asBoolean(true);
-                        boolean pk = "KEY".equalsIgnoreCase(f.path("role").asText(""));
-                        cols.add(OdsTemplateColumn.of(name, label, type, nullable && !pk, pk, false, null, desc));
+                        String type = String.valueOf(c.getOrDefault("data_type", "text"));
+                        boolean nullable = !Boolean.FALSE.equals(c.get("nullable"));
+                        boolean identity = Boolean.TRUE.equals(c.get("identity"));
+                        String def = c.get("default") == null ? null : String.valueOf(c.get("default"));
+                        cols.add(OdsTemplateColumn.of(name, name, type, nullable, identity, identity, def, null));
                     }
                     if (!cols.isEmpty()) return cols;
-                }
-            } catch (Exception ignored) {}
+                } catch (IllegalArgumentException ignored) {}
+            }
+        }
+        // 2. Try fields array directly on modeling_model_spec
+        List<OdsTemplateColumn> fromSpecFields = parseFieldsJsonArray(model.specFieldsJson());
+        if (!fromSpecFields.isEmpty()) {
+            return fromSpecFields;
+        }
+        // 3. Fallback to latest modeling_model_spec_revision snapshot_json -> fields
+        if (tableExists("modeling_model_spec_revision")) {
+            List<String> snapshots = jdbc.queryForList(
+                "select snapshot_json::text from modeling_model_spec_revision where model_spec_id = ? order by revision desc limit 1",
+                String.class,
+                model.id()
+            );
+            if (snapshots != null && !snapshots.isEmpty() && StringUtils.hasText(snapshots.getFirst())) {
+                try {
+                    JsonNode root = objectMapper.readTree(snapshots.getFirst());
+                    List<OdsTemplateColumn> cols = parseFieldsNode(root.path("fields"));
+                    if (!cols.isEmpty()) return cols;
+                } catch (Exception ignored) {}
+            }
         }
         return List.of();
+    }
+
+    private List<OdsTemplateColumn> parseFieldsJsonArray(String rawJson) {
+        if (!StringUtils.hasText(rawJson)) {
+            return List.of();
+        }
+        try {
+            return parseFieldsNode(objectMapper.readTree(rawJson));
+        } catch (Exception ignored) {
+            return List.of();
+        }
+    }
+
+    private static List<OdsTemplateColumn> parseFieldsNode(JsonNode fields) {
+        if (fields == null || !fields.isArray()) {
+            return List.of();
+        }
+        List<OdsTemplateColumn> cols = new ArrayList<>();
+        for (JsonNode f : fields) {
+            String name = f.path("name").asText("").trim().toLowerCase(Locale.ROOT);
+            if (name.isEmpty()) continue;
+            String type = f.path("dataType").asText("text");
+            String label = f.path("displayName").asText(f.path("description").asText(name));
+            String desc = f.path("description").asText(null);
+            boolean nullable = f.path("nullable").asBoolean(true);
+            boolean pk = "KEY".equalsIgnoreCase(f.path("role").asText(""));
+            cols.add(OdsTemplateColumn.of(name, label, type, nullable && !pk, pk, false, null, desc));
+        }
+        return cols;
     }
 
     private List<DownstreamModelRef> findDownstreamModels(String tenant, UUID odsModelId) {
@@ -619,6 +732,7 @@ public class OdsTemplateMigrationService {
               from modeling_model_spec s
              where s.tenant_id = ?
                and s.id <> ?
+               and upper(coalesce(s.status, '')) <> 'RETIRED_TO_TEMPLATE'
                and (
                    exists (select 1 from jsonb_array_elements(coalesce(s.depends_on, '[]'::jsonb)) elem where elem->>'modelSpecId' = ?)
                    or exists (select 1 from modeling_model_implementation i where i.tenant_id = s.tenant_id and i.model_spec_id = s.id
@@ -644,18 +758,21 @@ public class OdsTemplateMigrationService {
         if (models.isEmpty()) return 0;
         UUID[] odsIds = models.stream().map(LegacyOdsModel::id).toArray(UUID[]::new);
         int active = 0;
-        active += countQuery(
+        active += countIfTableExists(
+            "modeling_ods_rebuild",
             "select count(*) from modeling_ods_rebuild where tenant_id = ? and model_spec_id = any(?) and state = 'ACTIVE'",
             tenant,
             odsIds
         );
-        active += countQuery(
+        active += countIfTableExists(
+            "modeling_ods_preparation",
             "select count(*) from modeling_ods_preparation where tenant_id = ? and model_spec_id = any(?) and state = 'RUNNING'",
             tenant,
             odsIds
         );
-        active += countQuery(
-            "select count(*) from modeling_pipeline_run where tenant_id = ? and model_spec_id = any(?) and status in ('PENDING','CLAIMED','QUEUED','SUBMITTED','RUNNING')",
+        active += countIfTableExists(
+            "modeling_pipeline_run",
+            "select count(*) from modeling_pipeline_run where tenant_id = ? and model_spec_id = any(?) and status in ('PENDING','CLAIMED','QUEUED','SUBMITTED','RUNNING','UNKNOWN','CANCEL_REQUESTED')",
             tenant,
             odsIds
         );
@@ -663,7 +780,8 @@ public class OdsTemplateMigrationService {
     }
 
     private boolean hasConfirmedTarget(String tenant, UUID modelSpecId) {
-        return countQuery(
+        return countIfTableExists(
+            "modeling_ods_target",
             "select count(*) from modeling_ods_target where tenant_id = ? and model_spec_id = ? and data_state = 'READY_CONFIRMED'",
             tenant,
             modelSpecId
@@ -673,32 +791,63 @@ public class OdsTemplateMigrationService {
     private int countTableRowsForOds(String tenant, String table, List<LegacyOdsModel> models) {
         if (models.isEmpty()) return 0;
         UUID[] odsIds = models.stream().map(LegacyOdsModel::id).toArray(UUID[]::new);
-        return countQuery("select count(*) from " + table + " where tenant_id = ? and model_spec_id = any(?)", tenant, odsIds);
+        return countIfTableExists(
+            table,
+            "select count(*) from " + table + " where tenant_id = ? and model_spec_id = any(?)",
+            tenant,
+            odsIds
+        );
     }
 
     private int countScheduleEntriesForOds(String tenant, List<LegacyOdsModel> models) {
         if (models.isEmpty()) return 0;
         UUID[] odsIds = models.stream().map(LegacyOdsModel::id).toArray(UUID[]::new);
-        return countQuery(
+        return countIfTableExists(
+            "modeling_plan_execution_binding_entry",
             "select count(*) from modeling_plan_execution_binding_entry where tenant_id = ? and model_spec_id = any(?)",
             tenant,
             odsIds
         );
     }
 
+    private int countOdsScopedRows(String tenant, String table) {
+        return countIfTableExists(
+            table,
+            """
+            select count(*)
+              from %s t
+              join modeling_model_spec s on s.id = t.model_spec_id and s.tenant_id = t.tenant_id
+             where t.tenant_id = ?
+               and upper(coalesce(s.model_type, '')) = 'SOURCE'
+               and upper(coalesce(s.layer, '')) = 'ODS'
+            """.formatted(table),
+            tenant
+        );
+    }
+
     private int countDanglingDownstreamRefs(String tenant) {
-        return countQuery(
+        return countIfTableExists(
+            "modeling_model_spec",
             """
             select count(*)
               from modeling_model_spec s
              where s.tenant_id = ?
+               and upper(coalesce(s.status, '')) <> 'RETIRED_TO_TEMPLATE'
                and exists (
                    select 1
                      from jsonb_array_elements(coalesce(s.depends_on, '[]'::jsonb)) elem
                     where elem->>'modelSpecId' is not null
-                      and not exists (
-                          select 1 from modeling_model_spec u
-                           where u.tenant_id = s.tenant_id and u.id::text = elem->>'modelSpecId'
+                      and (
+                          not exists (
+                              select 1 from modeling_model_spec u
+                               where u.tenant_id = s.tenant_id and u.id::text = elem->>'modelSpecId'
+                          )
+                          or exists (
+                              select 1 from modeling_model_spec u
+                               where u.tenant_id = s.tenant_id
+                                 and u.id::text = elem->>'modelSpecId'
+                                 and upper(coalesce(u.status, '')) = 'RETIRED_TO_TEMPLATE'
+                          )
                       )
                )
             """,
@@ -706,13 +855,29 @@ public class OdsTemplateMigrationService {
         );
     }
 
-    private int countQuery(String sql, Object... args) {
-        try {
-            Integer count = jdbc.queryForObject(sql, Integer.class, args);
-            return count == null ? 0 : count;
-        } catch (org.springframework.jdbc.BadSqlGrammarException ignored) {
+    private boolean tableExists(String tableName) {
+        Boolean exists = jdbc.queryForObject(
+            "select to_regclass(current_schema() || '.' || ?) is not null",
+            Boolean.class,
+            tableName
+        );
+        // When JdbcTemplate is an unstubbed Mockito mock in unit tests, queryForObject returns null.
+        return exists == null || exists;
+    }
+
+    private int updateIfTableExists(String tableName, String sql, Object... args) {
+        if (!tableExists(tableName)) {
             return 0;
         }
+        return jdbc.update(sql, args);
+    }
+
+    private int countIfTableExists(String tableName, String sql, Object... args) {
+        if (!tableExists(tableName)) {
+            return 0;
+        }
+        Integer count = jdbc.queryForObject(sql, Integer.class, args);
+        return count == null ? 0 : count;
     }
 
     private String resolveRuntimeSchema() {
@@ -741,6 +906,7 @@ public class OdsTemplateMigrationService {
         String packageKey,
         String dbtUniqueId,
         String grainStatement,
+        String specFieldsJson,
         String ownerDept,
         String schemaName,
         String tableName

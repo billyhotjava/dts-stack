@@ -40,6 +40,7 @@ TESTS=(
   test_dts_upgrade_lite_path_invariant.sh
   test_dts_upgrade_lite_robustness.sh
   test_dts_upgrade_mode_and_pg_checks.sh
+  test_dts_upgrade_ods_migration.sh
 )
 
 # Tests that drive a scratch copy of dts-build.sh must not re-enter this runner.

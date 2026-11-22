@@ -25,6 +25,7 @@ FORCE_RECREATE=0
 HAS_IMAGE_CHANGE=0
 SHARING_UPGRADE=0
 ADMIN_SETTINGS_UPGRADE=0
+ODS_MIGRATION_UPGRADE=0
 
 info() {
   echo "[dts-upgrade-lite] $*"
@@ -484,6 +485,25 @@ plan_admin_settings() {
   append_line "${SUMMARY_FILE}" "- 管理端与接入服务将使用现场独立凭据；新接入执行使用交付镜像。"
 }
 
+plan_ods_migration() {
+  if [[ "${DTS_RUN_ODS_MIGRATION:-0}" == "1" ]]; then
+    ODS_MIGRATION_UPGRADE=1
+    append_line "${SUMMARY_FILE}" "- 存量 ODS 模板与接入任务迁移：已启用（platform -> ingestion -> verify）。"
+    return 0
+  fi
+  [[ -f "${SOURCE_ROOT}/services/dts-dbt/macros/dts_platform/dts_empty_ref.sql" ]] || return 0
+  local manifest="${EXTRA_DIR}/release-manifest.json" key
+  if [[ -f "${manifest}" ]]; then
+    for key in IMAGE_DTS_PLATFORM IMAGE_DTS_INGESTION; do
+      [[ -n "${SOURCE_VALUES[$key]:-}" ]] && grep -Fq "\"${SOURCE_VALUES[$key]}\"" "${manifest}" || return 0
+    done
+  else
+    [[ -n "${SOURCE_VALUES[IMAGE_DTS_PLATFORM]:-}" && -n "${SOURCE_VALUES[IMAGE_DTS_INGESTION]:-}" ]] || return 0
+  fi
+  ODS_MIGRATION_UPGRADE=1
+  append_line "${SUMMARY_FILE}" "- 存量 ODS 模板与接入任务迁移：将在启动后按顺序执行（platform -> ingestion -> verify）。"
+}
+
 migrate_admin_settings_compose() {
   [[ "$ADMIN_SETTINGS_UPGRADE" == 1 ]] || return 0
   local compose="${TARGET_DIR}/${COMPOSE_FILE}" candidate
@@ -585,6 +605,23 @@ check_database_upgrade_blockers() {
       "SELECT count(*) FROM pg_database WHERE datname='${ds_db}';" 2>/dev/null | tr -d '[:space:]' || true)"
     if [[ "${ds_exists}" == "0" ]]; then
       append_line "${RISK_FILE}" "交付包包含 dts-dataservice，但 dts-pg 尚未创建数据库 ${ds_db}；首次引入 dataservice 前须先建库并合入 Compose 服务段。"
+    fi
+  fi
+
+  if [[ "${ODS_MIGRATION_UPGRADE}" == 1 ]]; then
+    local ingestion_db active_ods_rebuilds active_model_ingestions
+    ingestion_db="${TARGET_VALUES[PG_DB_INGESTION]:-dts_ingestion}"
+    active_ods_rebuilds="$(docker exec -i "${pg_cid}" psql -U "${pg_user}" -d "${platform_db}" -tAc \
+      "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='modeling_ods_rebuild' AND column_name='state') THEN (SELECT count(*) FROM modeling_ods_rebuild WHERE state = 'ACTIVE') ELSE 0 END;" \
+      2>/dev/null | tr -d '[:space:]' || true)"
+    if [[ "${active_ods_rebuilds}" =~ ^[0-9]+$ && "${active_ods_rebuilds}" -gt 0 ]]; then
+      append_line "${RISK_FILE}" "dts_platform 存在 ${active_ods_rebuilds} 条进行中的 ODS 重建任务，将阻断存量 ODS 模板迁移；请等待完成或取消后再升级。"
+    fi
+    active_model_ingestions="$(docker exec -i "${pg_cid}" psql -U "${pg_user}" -d "${ingestion_db}" -tAc \
+      "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='ingestion_execution') AND EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='ingestion_task') THEN (SELECT count(*) FROM ingestion_execution e JOIN ingestion_task t ON t.id = e.task_id WHERE lower(coalesce(e.status,'')) IN ('preparing','pending','queued','running','cancel_requested') AND t.destination_config ? 'modelTarget') ELSE 0 END;" \
+      2>/dev/null | tr -d '[:space:]' || true)"
+    if [[ "${active_model_ingestions}" =~ ^[0-9]+$ && "${active_model_ingestions}" -gt 0 ]]; then
+      append_line "${RISK_FILE}" "dts_ingestion 存在 ${active_model_ingestions} 条绑定旧版 modelTarget 的活动接入执行，将阻断存量 ODS 接入迁移；请停止或等待结束后再升级。"
     fi
   fi
 }
@@ -767,6 +804,7 @@ run_plan() {
   add_shipped_compose_image_defaults
   plan_product_sharing
   plan_admin_settings
+  plan_ods_migration
   check_postgres_major
   check_database_upgrade_blockers
   write_runtime_checks
@@ -1054,6 +1092,11 @@ postcheck() {
     die "cannot inspect services for runtime import postcheck"
   dts_check_airflow_runtime_import "${configured}" run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" ||
     die "Airflow runtime import postcheck failed"
+  if [[ "${ACTION}" == "apply" && "${ODS_MIGRATION_UPGRADE}" == 1 ]]; then
+    dts_run_ods_template_migration "${configured}" run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" ||
+      die "ODS template & modelTarget migration postcheck failed"
+    append_line "${SUMMARY_FILE}" "- ODS migration: platform -> ingestion -> verify passed"
+  fi
   append_line "${SUMMARY_FILE}" "- postcheck services: ${running//$'\n'/, }"
 }
 
@@ -1154,6 +1197,7 @@ run_apply() {
   add_shipped_compose_image_defaults
   plan_product_sharing
   plan_admin_settings
+  plan_ods_migration
   check_postgres_major
   check_database_upgrade_blockers
   write_runtime_checks

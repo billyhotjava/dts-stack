@@ -1,6 +1,7 @@
 package com.yuzhi.dts.ingestion.service.mapper;
 
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
+import com.yuzhi.dts.ingestion.security.DepartmentVisibilitySupport;
 import com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO;
 import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
 import java.time.Duration;
@@ -44,12 +45,18 @@ public class IngestionExecutionMapper {
         dto.setRowsRead(entity.getRowsRead());
         dto.setRowsWritten(entity.getRowsWritten());
         dto.setRowsFailed(entity.getRowsFailed());
-        dto.setErrorMessage(entity.getErrorMessage());
+        Long taskId = entity.getTask() != null ? entity.getTask().getId() : null;
+        String resolvedErrorMessage = DepartmentVisibilitySupport.resolveExecutionErrorMessage(
+            entity.getAdmissionSnapshot(),
+            taskId,
+            entity.getErrorMessage()
+        );
+        dto.setErrorMessage(resolvedErrorMessage);
 
         String failureCategory = entity.getFailureCategory();
         String failureAdvice = entity.getFailureAdvice();
-        if (!StringUtils.hasText(failureCategory) && StringUtils.hasText(entity.getErrorMessage())) {
-            failureCategory = ExecutionFailureClassifier.classify(entity.getErrorMessage());
+        if (!StringUtils.hasText(failureCategory) && StringUtils.hasText(resolvedErrorMessage)) {
+            failureCategory = ExecutionFailureClassifier.classify(resolvedErrorMessage);
         }
         if (!StringUtils.hasText(failureAdvice) && StringUtils.hasText(failureCategory)) {
             failureAdvice = ExecutionFailureClassifier.advice(failureCategory);

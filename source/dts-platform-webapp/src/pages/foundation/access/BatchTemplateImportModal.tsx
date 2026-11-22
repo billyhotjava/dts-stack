@@ -75,6 +75,7 @@ type CreatedResultItem = {
 	taskName: string;
 	targetTable: string;
 	taskId?: number;
+	pendingAdmitTaskId?: number;
 	error?: string;
 };
 
@@ -268,6 +269,92 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 		setStep(1);
 	};
 
+	const executeBatchItems = async (targetItems: BatchItem[], previousByKey?: Map<string, CreatedResultItem>) => {
+		const selectedTarget = targetDataSources.find((item) => item.id === targetDataSourceId);
+		const owner = userInfo?.username || userInfo?.login;
+		const batchResults: CreatedResultItem[] = [];
+
+		for (const item of targetItems) {
+			const previous = previousByKey?.get(item.key);
+			const tpl = item.templateId ? templateById.get(item.templateId) || null : null;
+			const finalColumns = resolveBatchFinalColumns(item.file.columns, item.columnPlans, tpl);
+			if (!finalColumns.length) {
+				batchResults.push({
+					key: item.key,
+					taskName: item.taskName,
+					targetTable: item.targetTable,
+					error: "没有可保留的列，无法生成接入任务",
+				});
+				continue;
+			}
+			const fileWithAlignedColumns: ManagedFileUploadResult = {
+				...item.file,
+				columns: finalColumns,
+			};
+			const formValues: AccessPlanFormValues = {
+				name: item.taskName.trim() || item.file.originalName,
+				description: tpl ? `按 ODS 模板 ${tpl.code}（v${tpl.revision}）批量创建` : "批量文件接入",
+				targetDataSourceId,
+				tableSelectionMode: "manual",
+				selectedTables: [],
+				syncMode: "full_refresh",
+				scheduleType: "manual",
+				airflowEnabled: true,
+				runNow: false,
+				apiMethod: "GET",
+				fileClassification: classification,
+				fileTargetTable: item.targetTable.trim(),
+				fileStructureMode: "manual",
+				fileLandingMode: "create_new",
+				fileLoadMode: item.loadMode,
+				fileRecreateConfirmed: false,
+				fileAutoId: !tpl,
+				odsTemplateRef: tpl ? toOdsTemplateRef(tpl) : undefined,
+			};
+			let createdId = previous?.pendingAdmitTaskId;
+			try {
+				if (!createdId) {
+					const payload = buildAccessPlanCreateRequest({
+						kind: "file",
+						values: formValues,
+						owner,
+						defaultDestination,
+						selectedTarget,
+						fileUploadResult: fileWithAlignedColumns,
+					});
+					const created = await createIngestionTask(payload);
+					const parsedId = Number(resolveCreatedTaskId(created));
+					if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+						batchResults.push({
+							key: item.key,
+							taskName: formValues.name,
+							targetTable: item.targetTable.trim(),
+							error: "返回任务编号无效",
+						});
+						continue;
+					}
+					createdId = parsedId;
+				}
+				await ingestionTaskAPI.admitTask(createdId);
+				batchResults.push({
+					key: item.key,
+					taskName: formValues.name,
+					targetTable: item.targetTable.trim(),
+					taskId: createdId,
+				});
+			} catch (error) {
+				batchResults.push({
+					key: item.key,
+					taskName: formValues.name,
+					targetTable: item.targetTable.trim(),
+					pendingAdmitTaskId: createdId,
+					error: safeAccessPlanErrorMessage(error, createdId ? `任务 #${createdId} 生效失败` : "创建或生效失败"),
+				});
+			}
+		}
+		return batchResults;
+	};
+
 	const handleBatchGenerate = async () => {
 		setInspectError("");
 		setInspectNotice("");
@@ -307,89 +394,45 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 				setInspectNotice("目标库暂不可达，已跳过保存前目标表预检。");
 			}
 
-			const selectedTarget = targetDataSources.find((item) => item.id === targetDataSourceId);
-			const owner = userInfo?.username || userInfo?.login;
-			const createdResults: CreatedResultItem[] = [];
-
-			for (const item of activeItems) {
-				const tpl = item.templateId ? templateById.get(item.templateId) || null : null;
-				const finalColumns = resolveBatchFinalColumns(item.file.columns, item.columnPlans, tpl);
-				if (!finalColumns.length) {
-					createdResults.push({
-						key: item.key,
-						taskName: item.taskName,
-						targetTable: item.targetTable,
-						error: "没有可保留的列，无法生成接入任务",
-					});
-					continue;
-				}
-				const fileWithAlignedColumns: ManagedFileUploadResult = {
-					...item.file,
-					columns: finalColumns,
-				};
-				const formValues: AccessPlanFormValues = {
-					name: item.taskName.trim() || item.file.originalName,
-					description: tpl ? `按 ODS 模板 ${tpl.code}（v${tpl.revision}）批量创建` : "批量文件接入",
-					targetDataSourceId,
-					tableSelectionMode: "manual",
-					selectedTables: [],
-					syncMode: "full_refresh",
-					scheduleType: "manual",
-					airflowEnabled: true,
-					runNow: false,
-					apiMethod: "GET",
-					fileClassification: classification,
-					fileTargetTable: item.targetTable.trim(),
-					fileStructureMode: "manual",
-					fileLandingMode: "create_new",
-					fileLoadMode: item.loadMode,
-					fileRecreateConfirmed: false,
-					fileAutoId: !tpl,
-					odsTemplateRef: tpl ? toOdsTemplateRef(tpl) : undefined,
-				};
-				try {
-					const payload = buildAccessPlanCreateRequest({
-						kind: "file",
-						values: formValues,
-						owner,
-						defaultDestination,
-						selectedTarget,
-						fileUploadResult: fileWithAlignedColumns,
-					});
-					const created = await createIngestionTask(payload);
-					const taskId = Number(resolveCreatedTaskId(created));
-					if (Number.isSafeInteger(taskId) && taskId > 0) {
-						await ingestionTaskAPI.admitTask(taskId);
-						createdResults.push({
-							key: item.key,
-							taskName: formValues.name,
-							targetTable: item.targetTable.trim(),
-							taskId,
-						});
-					} else {
-						createdResults.push({
-							key: item.key,
-							taskName: formValues.name,
-							targetTable: item.targetTable.trim(),
-							error: "返回任务编号无效",
-						});
-					}
-				} catch (error) {
-					createdResults.push({
-						key: item.key,
-						taskName: formValues.name,
-						targetTable: item.targetTable.trim(),
-						error: safeAccessPlanErrorMessage(error, "创建或生效失败"),
-					});
-				}
-			}
-
+			const createdResults = await executeBatchItems(activeItems);
 			setResults(createdResults);
 			setStep(2);
 			const successCount = createdResults.filter((r) => r.taskId).length;
+			const failedCount = createdResults.filter((r) => r.error).length;
 			if (successCount > 0) {
-				toast.success(`已批量生成 ${successCount} 个生效接入任务`);
 				onCreated();
+			}
+			if (failedCount > 0) {
+				toast.warning(`已建 ${successCount} 个、失败 ${failedCount} 个，可点击“重试失败项”继续处理`);
+			} else if (successCount > 0) {
+				toast.success(`已建 ${successCount} 个、失败 0 个`);
+			}
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	const handleRetryFailed = async () => {
+		const failedKeys = new Set(results.filter((r) => r.error && !r.taskId).map((r) => r.key));
+		const retryItems = activeItems.filter((item) => failedKeys.has(item.key));
+		if (!retryItems.length) return;
+		setSubmitting(true);
+		try {
+			const prevMap = new Map(results.map((r) => [r.key, r]));
+			const retried = await executeBatchItems(retryItems, prevMap);
+			const retriedByKey = new Map(retried.map((r) => [r.key, r]));
+			const merged = results.map((r) => retriedByKey.get(r.key) || r);
+			setResults(merged);
+			const newlySucceeded = retried.filter((r) => r.taskId).length;
+			if (newlySucceeded > 0) {
+				onCreated();
+			}
+			const totalSuccess = merged.filter((r) => r.taskId).length;
+			const totalFailed = merged.filter((r) => r.error).length;
+			if (totalFailed > 0) {
+				toast.warning(`重试完成：已建 ${totalSuccess} 个、失败 ${totalFailed} 个`);
+			} else {
+				toast.success(`全部完成：已建 ${totalSuccess} 个、失败 0 个`);
 			}
 		} finally {
 			setSubmitting(false);
@@ -543,9 +586,16 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 						</Button>
 					</Space>
 				) : (
-					<Button type="primary" onClick={onClose}>
-						完成
-					</Button>
+					<Space>
+						{results.some((r) => r.error && !r.taskId) ? (
+							<Button loading={submitting} onClick={() => void handleRetryFailed()}>
+								重试失败项（{results.filter((r) => r.error && !r.taskId).length}）
+							</Button>
+						) : null}
+						<Button type="primary" disabled={submitting} onClick={onClose}>
+							完成
+						</Button>
+					</Space>
 				)
 			}
 		>
@@ -787,7 +837,14 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 						<Alert
 							type={results.some((r) => r.error) ? "warning" : "success"}
 							showIcon
-							message={`批量生成完成：成功 ${results.filter((r) => r.taskId).length} 个，失败 ${results.filter((r) => r.error).length} 个`}
+							message={`已建 ${results.filter((r) => r.taskId).length} 个、失败 ${results.filter((r) => r.error).length} 个`}
+							action={
+								results.some((r) => r.error && !r.taskId) ? (
+									<Button size="small" loading={submitting} onClick={() => void handleRetryFailed()}>
+										重试失败项
+									</Button>
+								) : null
+							}
 						/>
 						<Table<CreatedResultItem>
 							size="small"

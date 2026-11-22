@@ -119,54 +119,21 @@ public class IngestionResourceAdmission {
         metrics.counter("dts.ingestion.admission", "outcome", "legacy_observed").increment();
     }
 
-    /**
-     * Scheduled runs encountering a same-table conflict queue in {@code preparing} rather than failing
-     * immediately; returns {@code true} when a slot is reserved immediately and {@code false} when queued.
-     */
-    public boolean acquireScheduledSlot(IngestionExecution execution, IngestionTask task) {
-        if (execution.getAdmissionSnapshot() != null
-            && execution.getAdmissionSnapshot().path("reserved").asBoolean()
-            && !execution.getAdmissionSnapshot().path("observed").asBoolean()) {
-            return true;
-        }
-        if (execution.getAdmissionSnapshot() == null) {
-            ObjectNode snapshot = spec(task, execution.getId()).json(mapper).put("version", 2)
-                .put("reserved", false).put("observed", false).put("legacyScheduled", true);
-            execution.setAdmissionSnapshot(snapshot);
-        }
-        ReservationResult result = reserveDetailed(execution);
-        if (result.admitted()) {
-            return true;
-        }
-        if (result.sharedTargetConflict()) {
-            execution.setStatus("preparing");
-            applyWaitMetadata(execution, result, Instant.now());
-            executions.saveAndFlush(execution);
-            metrics.counter("dts.ingestion.admission", "outcome", "queued").increment();
-            return false;
-        }
-        throw new IllegalStateException(result.reason());
-    }
-
-    public void requireScheduledSlot(IngestionExecution execution, IngestionTask task) {
-        acquireScheduledSlot(execution, task);
-    }
-
     public boolean dispatch(IngestionExecution execution) {
         if (!"preparing".equalsIgnoreCase(execution.getStatus()) || execution.getPreparationClaimId() != null) return false;
         Instant now = Instant.now();
         JsonNode snapshot = execution.getAdmissionSnapshot();
         boolean waitingOnTarget = snapshot != null && snapshot.hasNonNull("waitingForTarget");
 
-        // Orphan preparing records (no healthy target predecessor recorded) expire quickly under maxWaitSeconds.
-        if (!waitingOnTarget && execution.getCreatedAt().plusSeconds(maxWaitSeconds).isBefore(now)) {
+        // Orphan preparing records or post-target-wait records expire under maxWaitSeconds from short timeout base.
+        if (!waitingOnTarget && resolveShortTimeoutBase(execution, snapshot).plusSeconds(maxWaitSeconds).isBefore(now)) {
             expireExecution(execution, "GOVERNANCE_QUEUE_TIMEOUT：资源等待超过配置时限，本次执行未启动");
             return false;
         }
 
         // Queue items explicitly waiting on a same-table predecessor use the dedicated targetWaitMaxSeconds budget.
         if (waitingOnTarget && execution.getCreatedAt().plusSeconds(targetWaitMaxSeconds).isBefore(now)) {
-            expireExecution(execution, formatTargetWaitTimeout(snapshot));
+            expireExecutionForTargetTimeout(execution, snapshot);
             return false;
         }
 
@@ -174,7 +141,7 @@ public class IngestionResourceAdmission {
         if (result.admitted()) {
             execution.setErrorMessage(null);
             ObjectNode mutable = (ObjectNode) execution.getAdmissionSnapshot();
-            clearWaitMetadata(mutable);
+            clearAllWaitMetadata(mutable);
             mutable.put("dispatchedAt", now.toString());
             return true;
         }
@@ -182,21 +149,21 @@ public class IngestionResourceAdmission {
         if (result.sharedTargetConflict() && result.blocker() != null) {
             // Still blocked by a healthy active predecessor on the same physical table -> stay under targetWaitMaxSeconds.
             if (execution.getCreatedAt().plusSeconds(targetWaitMaxSeconds).isBefore(now)) {
-                expireExecution(execution, formatTargetWaitTimeout(result));
+                expireExecutionForTargetTimeout(execution, result);
                 return false;
             }
             applyWaitMetadata(execution, result, now);
             return false;
         }
 
-        // Predecessor finished (or never existed); immediately fall back to the short orphan/resource timeout.
+        // Predecessor finished (or never existed); fall back to the short resource timeout anchored at target wait end.
         Instant shortWindowBase = resolveShortTimeoutBase(execution, snapshot);
         if (shortWindowBase.plusSeconds(maxWaitSeconds).isBefore(now)) {
             expireExecution(execution, "GOVERNANCE_QUEUE_TIMEOUT：资源等待超过配置时限，本次执行未启动");
             return false;
         }
         if (snapshot instanceof ObjectNode mutable) {
-            clearWaitMetadata(mutable);
+            clearTargetWaitOnly(mutable, now);
         }
         execution.setErrorMessage(result.reason() + "；正在等待可用资源");
         return false;
@@ -204,20 +171,27 @@ public class IngestionResourceAdmission {
 
     private Instant resolveShortTimeoutBase(IngestionExecution execution, JsonNode snapshot) {
         Instant base = execution.getCreatedAt();
-        if (snapshot != null && snapshot.hasNonNull("lastBlockedAt")) {
-            try {
-                Instant lastBlocked = Instant.parse(snapshot.path("lastBlockedAt").asText());
-                if (lastBlocked.isAfter(base)) {
-                    return lastBlocked;
+        if (snapshot != null) {
+            for (String field : List.of("lastBlockedAt", "targetWaitEndedAt")) {
+                if (snapshot.hasNonNull(field)) {
+                    try {
+                        Instant candidate = Instant.parse(snapshot.path(field).asText());
+                        if (candidate.isAfter(base)) {
+                            base = candidate;
+                        }
+                    } catch (Exception ignored) {
+                        // Keep existing base when timestamp cannot be parsed.
+                    }
                 }
-            } catch (Exception ignored) {
-                // Keep createdAt when timestamp cannot be parsed.
             }
         }
         return base;
     }
 
     private void expireExecution(IngestionExecution execution, String errorMessage) {
+        if (execution.getAdmissionSnapshot() instanceof ObjectNode mutable) {
+            clearTargetWaitOnly(mutable, null);
+        }
         execution.setStatus("failed");
         execution.setEndTime(Instant.now());
         execution.setErrorMessage(errorMessage);
@@ -230,35 +204,53 @@ public class IngestionResourceAdmission {
         metrics.counter("dts.ingestion.admission", "outcome", "expired").increment();
     }
 
-    private String formatTargetWaitTimeout(JsonNode snapshot) {
+    private void expireExecutionForTargetTimeout(IngestionExecution execution, JsonNode snapshot) {
         String target = snapshot.path("waitingForTarget").asText("目标表");
         Long blockerTaskId = snapshot.hasNonNull("waitingForTaskId") ? snapshot.path("waitingForTaskId").asLong() : null;
         String blockerTaskName = snapshot.path("waitingForTaskName").asText(null);
         String blockerDept = snapshot.path("waitingForOwnerDept").asText(null);
         Long blockerExecId = snapshot.hasNonNull("waitingForExecutionId") ? snapshot.path("waitingForExecutionId").asLong() : null;
-        var masked = DepartmentVisibilitySupport.maskTask(blockerTaskId, blockerTaskName, blockerDept);
-        String ownerDesc = masked.crossDepartment()
-            ? masked.displayLabel()
-            : "任务“" + masked.displayLabel() + "”（#" + blockerTaskId + "）";
-        String execPart = blockerExecId == null ? "" : "（执行 #" + blockerExecId + "）";
-        return "GOVERNANCE_QUEUE_TIMEOUT：等待目标表 " + target + " 上前序" + ownerDesc + execPart + "释放超过配置时限，本次执行未启动";
+        recordTargetTimeoutAndExpire(execution, target, blockerTaskId, blockerTaskName, blockerDept, blockerExecId);
     }
 
-    private String formatTargetWaitTimeout(ReservationResult result) {
+    private void expireExecutionForTargetTimeout(IngestionExecution execution, ReservationResult result) {
         Spec blocker = result.blocker();
         String target = result.conflictTarget() == null ? "目标表" : result.conflictTarget();
-        if (blocker == null) {
-            return "GOVERNANCE_QUEUE_TIMEOUT：等待目标表 " + target + " 释放超过配置时限，本次执行未启动";
+        recordTargetTimeoutAndExpire(
+            execution,
+            target,
+            blocker == null ? null : blocker.taskId(),
+            blocker == null ? null : blocker.taskName(),
+            blocker == null ? null : blocker.ownerDept(),
+            blocker == null ? null : blocker.executionId()
+        );
+    }
+
+    private void recordTargetTimeoutAndExpire(
+        IngestionExecution execution,
+        String target,
+        Long blockerTaskId,
+        String blockerTaskName,
+        String blockerDept,
+        Long blockerExecId
+    ) {
+        Long selfTaskId = resolveExecutionTaskId(execution);
+        String neutralMsg = DepartmentVisibilitySupport.formatNeutralTargetWaitTimeout(
+            target, selfTaskId, blockerTaskId, blockerExecId
+        );
+        expireExecution(execution, neutralMsg);
+        if (execution.getAdmissionSnapshot() instanceof ObjectNode mutable) {
+            mutable.put("timeoutTarget", target == null ? "目标表" : target);
+            if (blockerTaskId != null) mutable.put("timeoutBlockerTaskId", blockerTaskId);
+            if (StringUtils.hasText(blockerTaskName)) mutable.put("timeoutBlockerTaskName", blockerTaskName);
+            if (StringUtils.hasText(blockerDept)) mutable.put("timeoutBlockerOwnerDept", blockerDept);
+            if (blockerExecId != null) mutable.put("timeoutBlockerExecutionId", blockerExecId);
+            mutable.put(DepartmentVisibilitySupport.SNAPSHOT_ERROR_KIND, DepartmentVisibilitySupport.KIND_TIMEOUT_TARGET);
         }
-        var masked = DepartmentVisibilitySupport.maskTask(blocker.taskId(), blocker.taskName(), blocker.ownerDept());
-        String ownerDesc = masked.crossDepartment()
-            ? masked.displayLabel()
-            : "任务“" + masked.displayLabel() + "”（#" + blocker.taskId() + "）";
-        String execPart = blocker.executionId() == null ? "" : "（执行 #" + blocker.executionId() + "）";
-        return "GOVERNANCE_QUEUE_TIMEOUT：等待目标表 " + target + " 上前序" + ownerDesc + execPart + "释放超过配置时限，本次执行未启动";
     }
 
     private void applyWaitMetadata(IngestionExecution execution, ReservationResult result, Instant now) {
+        Long selfTaskId = resolveExecutionTaskId(execution);
         if (execution.getAdmissionSnapshot() instanceof ObjectNode snapshot) {
             if (result.sharedTargetConflict() && result.blocker() != null) {
                 snapshot.put("waitingForTarget", result.conflictTarget() == null ? "" : result.conflictTarget());
@@ -278,21 +270,48 @@ public class IngestionResourceAdmission {
                 } else {
                     snapshot.remove("waitingForExecutionId");
                 }
+                snapshot.remove("targetWaitEndedAt");
                 snapshot.put("lastBlockedAt", now.toString());
-            } else {
-                clearWaitMetadata(snapshot);
+                snapshot.put(DepartmentVisibilitySupport.SNAPSHOT_ERROR_KIND, DepartmentVisibilitySupport.KIND_WAITING_TARGET);
+                String neutralConflict = DepartmentVisibilitySupport.formatNeutralActiveTargetConflict(
+                    result.conflictTarget(),
+                    selfTaskId,
+                    result.blocker().taskId(),
+                    result.blocker().executionId()
+                );
+                execution.setErrorMessage(neutralConflict + "；正在排队等待前序执行结束");
+                return;
             }
+            clearTargetWaitOnly(snapshot, now);
         }
         execution.setErrorMessage(result.reason() + "；正在排队等待前序执行结束");
     }
 
-    private static void clearWaitMetadata(ObjectNode snapshot) {
+    private static Long resolveExecutionTaskId(IngestionExecution execution) {
+        if (execution.getTask() != null && execution.getTask().getId() != null) {
+            return execution.getTask().getId();
+        }
+        JsonNode snap = execution.getAdmissionSnapshot();
+        return snap != null && snap.hasNonNull("taskId") ? snap.path("taskId").asLong() : null;
+    }
+
+    private static void clearTargetWaitOnly(ObjectNode snapshot, Instant endedAt) {
+        boolean hadTargetWait = snapshot.hasNonNull("waitingForTarget");
         snapshot.remove("waitingForTarget");
         snapshot.remove("waitingForTaskId");
         snapshot.remove("waitingForTaskName");
         snapshot.remove("waitingForOwnerDept");
         snapshot.remove("waitingForExecutionId");
+        snapshot.remove(DepartmentVisibilitySupport.SNAPSHOT_ERROR_KIND);
+        if (hadTargetWait && endedAt != null) {
+            snapshot.put("targetWaitEndedAt", endedAt.toString());
+        }
+    }
+
+    private static void clearAllWaitMetadata(ObjectNode snapshot) {
+        clearTargetWaitOnly(snapshot, null);
         snapshot.remove("lastBlockedAt");
+        snapshot.remove("targetWaitEndedAt");
     }
 
     public void dispatchRejected(IngestionExecution execution) {
@@ -371,6 +390,23 @@ public class IngestionResourceAdmission {
     }
 
     static ReservationResult evaluateBlock(Spec requested, List<Spec> active, int maxActive) {
+        // Check same-table exclusivity BEFORE global active capacity so scheduled/queued executions on an active
+        // target table always classify as sharedTargetConflict even when all worker slots are occupied.
+        for (Spec other : active) {
+            String overlapping = findOverlappingTarget(requested.targets(), other.targets());
+            if (overlapping != null) {
+                String tableDisplay = extractDisplayTable(overlapping);
+                String msg = DepartmentVisibilitySupport.formatActiveTargetConflict(
+                    tableDisplay,
+                    requested.taskId(),
+                    other.taskId(),
+                    other.taskName(),
+                    other.ownerDept(),
+                    other.executionId()
+                );
+                return ReservationResult.blockedResult(msg, true, other, tableDisplay);
+            }
+        }
         if (active.size() >= maxActive) {
             return ReservationResult.blockedResult("RESOURCE_ACTIVE_LIMIT：运行资源已达上限", false, null, null);
         }
@@ -388,19 +424,6 @@ public class IngestionResourceAdmission {
             if (requested.project().equals(other.project())) {
                 projects++;
                 projectLimit = minimum(projectLimit, other.projectLimit());
-            }
-            // All executions targeting the same physical table are mutually exclusive regardless of write mode (F2/S14/T02).
-            String overlapping = findOverlappingTarget(requested.targets(), other.targets());
-            if (overlapping != null) {
-                String tableDisplay = extractDisplayTable(overlapping);
-                String msg = DepartmentVisibilitySupport.formatActiveTargetConflict(
-                    tableDisplay,
-                    other.taskId(),
-                    other.taskName(),
-                    other.ownerDept(),
-                    other.executionId()
-                );
-                return ReservationResult.blockedResult(msg, true, other, tableDisplay);
             }
         }
         if (taskLimit > 0 && tasks >= taskLimit) {
@@ -451,17 +474,13 @@ public class IngestionResourceAdmission {
 
     private Spec spec(JsonNode task, long taskId, String taskName, String ownerDept, Long executionId) {
         JsonNode governance = task.path("syncConfig").path("governance");
-        JsonNode destination = task.path("destinationConfig");
-        JsonNode landing = task.path("sourceConfig").path("_fileLanding");
 
         Set<String> tables = new LinkedHashSet<>();
         for (var resolved : targetResolver.resolveSnapshotTargets(task)) {
             tables.add(resolved.physicalKey());
         }
-        if (tables.isEmpty()) {
-            String effectiveDs = targetResolver.resolveEffectiveDataSourceId(destination, null);
-            tables.add(effectiveDs + "|*");
-        }
+        // Tasks with no resolved target table do not lock the entire target datasource;
+        // task/source/project concurrency limits still govern them.
         if (tables.size() > 256) throw new IllegalArgumentException("RESOURCE_TARGET_LIMIT：单任务目标表超过256个");
         boolean exclusive = true; // All executions on the same physical table are mutually exclusive under F2/S14/T02.
         int taskLimit = governance.path("maxConcurrentRuns").asInt(1);

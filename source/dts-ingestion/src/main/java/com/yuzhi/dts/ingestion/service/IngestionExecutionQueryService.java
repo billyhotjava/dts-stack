@@ -6,6 +6,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionSchemaSnapshotRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
+import com.yuzhi.dts.ingestion.security.DepartmentVisibilitySupport;
 import com.yuzhi.dts.ingestion.service.etl.AirflowAdapter;
 import com.yuzhi.dts.ingestion.service.etl.AirflowClient;
 import com.yuzhi.dts.ingestion.service.etl.AirflowDagService;
@@ -71,8 +72,13 @@ public class IngestionExecutionQueryService {
         result.put("rowsRead", execution.getRowsRead());
         result.put("rowsWritten", execution.getRowsWritten());
         result.put("logPath", execution.getLogPath());
-        if (StringUtils.hasText(execution.getErrorMessage())) {
-            result.put("errorMessage", execution.getErrorMessage());
+        String resolvedTraceError = DepartmentVisibilitySupport.resolveExecutionErrorMessage(
+            execution.getAdmissionSnapshot(),
+            task != null ? task.getId() : null,
+            execution.getErrorMessage()
+        );
+        if (StringUtils.hasText(resolvedTraceError)) {
+            result.put("errorMessage", resolvedTraceError);
         }
         if (task != null) {
             Map<String, Object> taskPayload = new LinkedHashMap<>();
@@ -232,7 +238,11 @@ public class IngestionExecutionQueryService {
         }
 
         String filteredLog = filterLogByKeyword(log, keyword);
-        String errorMessage = execution.getErrorMessage();
+        String errorMessage = DepartmentVisibilitySupport.resolveExecutionErrorMessage(
+            execution.getAdmissionSnapshot(),
+            taskId,
+            execution.getErrorMessage()
+        );
         String failureCategory = StringUtils.hasText(execution.getFailureCategory()) ? execution.getFailureCategory() : null;
         String failureAdvice = StringUtils.hasText(execution.getFailureAdvice()) ? execution.getFailureAdvice() : null;
         if (!StringUtils.hasText(failureCategory) && StringUtils.hasText(errorMessage)) {

@@ -86,4 +86,36 @@
    </sql>
   </rollback>
  </changeSet>
+ <changeSet id="20261122-02-retire-ods-model-status" author="dts" dbms="postgresql">
+  <comment>Allow RETIRED_TO_TEMPLATE status on modeling_model_spec so legacy ODS models keep run/release history without deletion or ARCHIVED cascade (F3/S16/T03).</comment>
+  <sql splitStatements="false"><![CDATA[
+   do $$
+   begin
+    if exists (
+     select 1 from pg_catalog.pg_constraint c
+      join pg_catalog.pg_class r on r.oid = c.conrelid
+      join pg_catalog.pg_namespace n on n.oid = r.relnamespace
+     where n.nspname = current_schema()
+       and r.relname = 'modeling_model_spec'
+       and c.conname = 'ck_model_spec_v2_identity'
+    ) then
+     perform set_config('lock_timeout', '3s', true);
+     perform set_config('statement_timeout', '30s', true);
+     alter table modeling_model_spec drop constraint ck_model_spec_v2_identity;
+     alter table modeling_model_spec add constraint ck_model_spec_v2_identity check (
+      contract_version = 2 and plan_id is not null
+      and (domain_id is not null or status in ('DRAFT', 'RETIRED_TO_TEMPLATE'))
+      and status in ('DRAFT', 'DESIGNING', 'VALIDATING', 'READY_TO_PUBLISH', 'PUBLISHED', 'ARCHIVED', 'RETIRED_TO_TEMPLATE')
+      and current_checksum ~ '^[0-9a-f]{64}$'
+      and idempotency_key is not null and btrim(idempotency_key) <> ''
+      and idempotency_request_hash ~ '^[0-9a-f]{64}$'
+      and idempotency_response_snapshot is not null
+      and jsonb_typeof(idempotency_response_snapshot) = 'object'
+     ) not valid;
+     alter table modeling_model_spec validate constraint ck_model_spec_v2_identity;
+    end if;
+   end $$;
+  ]]></sql>
+  <rollback><sql>select 1;</sql></rollback>
+ </changeSet>
 </databaseChangeLog>

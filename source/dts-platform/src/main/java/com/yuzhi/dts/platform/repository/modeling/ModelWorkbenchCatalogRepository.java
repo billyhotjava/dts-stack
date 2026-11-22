@@ -84,6 +84,8 @@ public class ModelWorkbenchCatalogRepository {
                    and r.contract_version = 2
                  where s.tenant_id = ?
                    and s.contract_version = 2
+                   and s.status <> 'RETIRED_TO_TEMPLATE'
+                   and s.import_reset_id is null
                    and (s.domain_id in (%s) or (s.domain_id is null and s.status = 'DRAFT'))
                    and exists(select 1 from modeling_warehouse_plan p where p.tenant_id=s.tenant_id and p.id=s.plan_id and (? or p.owner_department_id=?))
             )

@@ -36,6 +36,15 @@ final class InternalServiceRequestPolicy {
             return "dts-platform".equals(service) && "POST".equals(verb) && "/api/ingestion/internal/model-deletions".equals(path)
                 ? new Grant(true,service,false) : Grant.denied();
         }
+        if (path.startsWith("/api/ingestion/internal/ods-migration")) {
+            boolean validMigrationRoute =
+                "/api/ingestion/internal/ods-migration/preview".equals(path) ||
+                "/api/ingestion/internal/ods-migration/execute".equals(path) ||
+                "/api/ingestion/internal/ods-migration/verify".equals(path);
+            return "dts-platform".equals(service) && "POST".equals(verb) && validMigrationRoute
+                ? new Grant(true, service, false)
+                : Grant.denied();
+        }
         if ("dts-platform".equals(service) && "GET".equals(verb) && MODEL_INPUT_FACTS.matcher(path).matches()) {
             return new Grant(true, service, false);
         }

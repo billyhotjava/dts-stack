@@ -45,6 +45,8 @@ public class ModelMaterializationPlanService {
     private OdsPreparationService odsPreparation;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository builds;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplates;
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ModelMaterializationPlanService.class);
     /** Parsing large imported SQL takes up to a second; previews repeat for the same compiled artifacts. */
     private final Map<String, List<ModelingSqlReadSetGuard.SyntaxProblem>> syntaxChecks = java.util.Collections.synchronizedMap(
@@ -106,7 +108,8 @@ public class ModelMaterializationPlanService {
         Map<UUID, RelationObservation> observations = relations.findLatest(tenantId, command.planId(),
             command.environment(), executionTargetKey, adapter, snapshots, command.includeStructureReady());
         Set<UUID> requested = Set.copyOf(command.requestedModelSpecIds());
-        Set<UUID> included = requiredNodes(resolution, requested, observations, executionTargetKey, adapter);
+        Set<UUID> retiredOdsModels = findRetiredTemplateOdsModels(tenantId, resolution);
+        Set<UUID> included = requiredNodes(resolution, requested, retiredOdsModels, observations, executionTargetKey, adapter);
         Map<UUID, Set<DependencyRole>> roles = dependencyRoles(resolution, requested, included);
         Map<UUID, Integer> levels = topologyLevels(resolution, included);
         List<Blocker> blockers = new ArrayList<>();
@@ -183,6 +186,7 @@ public class ModelMaterializationPlanService {
         if (odsPreparation != null) {
             try {
                 ods = odsPreparation.preview(tenantId, command.environment(), resolution.models().values().stream()
+                    .filter(node -> !retiredOdsModels.contains(node.model().id()))
                     .sorted(java.util.Comparator.comparing(node -> node.model().id())).toList());
                 for (var item : ods) {
                     if (!included.contains(item.modelSpecId())) continue;
@@ -212,7 +216,7 @@ public class ModelMaterializationPlanService {
                 String reason = inspectionFailure(unavailable);
                 LOG.warn("event=ods_schema_inspection_unavailable plan={} reason={}", command.planId(), reason, unavailable);
                 for (var node : resolution.models().values()) {
-                    if (OdsPreparationService.structure(node.model(),node.implementation())) {
+                    if (!retiredOdsModels.contains(node.model().id()) && OdsPreparationService.structure(node.model(),node.implementation())) {
                         blockers.add(new Blocker("ODS_SCHEMA_INSPECTION_UNAVAILABLE",node.model().id(),
                             "无法检查 ODS 实际结构（" + reason + "），请核对数仓配置及读取权限后重新检查",Map.of()));
                     }
@@ -357,9 +361,44 @@ public class ModelMaterializationPlanService {
         return text.length() > 200 ? text.substring(0, 200) + "…" : text;
     }
 
+    private Set<UUID> findRetiredTemplateOdsModels(String tenantId, PlanResolution resolution) {
+        if (odsTemplates == null || resolution == null || resolution.models().isEmpty()) {
+            return Set.of();
+        }
+        Set<UUID> retired = new HashSet<>();
+        for (ResolvedModel node : resolution.models().values()) {
+            if (node.model() == null
+                || node.model().modelType() != ModelSpecContract.ModelType.SOURCE
+                || node.model().layer() != ModelSpecContract.Layer.ODS) {
+                continue;
+            }
+            String candidateTable = null;
+            if (node.implementation() != null && node.implementation().settings() != null) {
+                Object physical = node.implementation().settings().get("targetPhysicalName");
+                if (physical != null && !physical.toString().isBlank()) {
+                    candidateTable = physical.toString().trim();
+                }
+            }
+            if (candidateTable == null || candidateTable.isBlank()) {
+                candidateTable = node.model().name();
+            }
+            if (candidateTable != null && !candidateTable.isBlank()) {
+                try {
+                    if (odsTemplates.findByCodeOrTableName(tenantId, candidateTable).isPresent()) {
+                        retired.add(node.model().id());
+                    }
+                } catch (RuntimeException ignored) {
+                    // Leave legacy ODS node in graph if template table is not yet initialized.
+                }
+            }
+        }
+        return Set.copyOf(retired);
+    }
+
     private static Set<UUID> requiredNodes(
         PlanResolution resolution,
         Set<UUID> requested,
+        Set<UUID> retiredOdsModels,
         Map<UUID, RelationObservation> observations,
         String executionTargetKey,
         String adapter
@@ -368,6 +407,7 @@ public class ModelMaterializationPlanService {
         requested.stream().sorted().forEach(root -> includeRequired(
                 root,
                 true,
+                retiredOdsModels,
                 resolution,
                 observations,
                 executionTargetKey,
@@ -380,12 +420,14 @@ public class ModelMaterializationPlanService {
     private static void includeRequired(
         UUID modelSpecId,
         boolean root,
+        Set<UUID> retiredOdsModels,
         PlanResolution resolution,
         Map<UUID, RelationObservation> observations,
         String executionTargetKey,
         String adapter,
         Set<UUID> included
     ) {
+        if (!root && retiredOdsModels.contains(modelSpecId)) return;
         if (!included.add(modelSpecId)) return;
         ResolvedModel node = resolution.models().get(modelSpecId);
         if (node == null) return;
@@ -402,6 +444,7 @@ public class ModelMaterializationPlanService {
             .forEach(upstream -> includeRequired(
                     upstream,
                     false,
+                    retiredOdsModels,
                     resolution,
                     observations,
                     executionTargetKey,

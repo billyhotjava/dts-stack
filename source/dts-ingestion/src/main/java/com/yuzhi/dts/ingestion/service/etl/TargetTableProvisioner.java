@@ -283,22 +283,25 @@ public class TargetTableProvisioner {
             if (execution != null && execution.getId() != null
                 && SharedDatabaseTargetBinding.candidate(task) && isPostgres(targetInfo.jdbcUrl())) {
                 String dataSourceId = extractTargetDataSourceId(writerConfig);
-                if (StringUtils.hasText(dataSourceId)) {
-                    List<ProvisioningPlan> sharedPlans = new ArrayList<>();
-                    for (ProvisioningPlan plan : plans) {
-                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
-                        if (isSharedDatabaseTarget(connection, task, dataSourceId, effectiveSchema, plan.target().table())) {
-                            sharedPlans.add(plan);
-                        }
+                if (!StringUtils.hasText(dataSourceId)) {
+                    throw new IllegalStateException(
+                        "DB_SHARED_TARGET_DATASOURCE_REQUIRED：数据库全量刷新需要已登记的目标数据源以校验共用表保护"
+                    );
+                }
+                List<ProvisioningPlan> sharedPlans = new ArrayList<>();
+                for (ProvisioningPlan plan : plans) {
+                    String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
+                    if (isSharedDatabaseTarget(connection, task, dataSourceId, effectiveSchema, plan.target().table())) {
+                        sharedPlans.add(plan);
                     }
-                    for (int i = 0; i < sharedPlans.size(); i++) {
-                        ProvisioningPlan plan = sharedPlans.get(i);
-                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
-                        String stageTable = AtomicModelRefreshPlan.stageName(execution.getId(), i, sharedPlans.size());
-                        SharedDatabaseTargetBinding.capture(
-                            connection, task, execution, dataSourceId, effectiveSchema, plan.target().table(), stageTable
-                        );
-                    }
+                }
+                for (int i = 0; i < sharedPlans.size(); i++) {
+                    ProvisioningPlan plan = sharedPlans.get(i);
+                    String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
+                    String stageTable = AtomicModelRefreshPlan.stageName(execution.getId(), i, sharedPlans.size());
+                    SharedDatabaseTargetBinding.capture(
+                        connection, task, execution, dataSourceId, effectiveSchema, plan.target().table(), stageTable
+                    );
                 }
             }
         } catch (Exception ex) {
@@ -350,34 +353,57 @@ public class TargetTableProvisioner {
                 }
             }
         }
-        // 2. Check whether the physical table already contains rows owned by another _dts_task_id
+        // 2. Check whether the physical table already contains rows owned by another _dts_task_id.
+        // Never fail open on SQL/timeout errors: falling back to exclusive TRUNCATE would wipe shared rows!
         String quotedTarget = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
-        try (var colCheck = connection.prepareStatement(
-            "SELECT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=?::regclass AND a.attname=? AND a.attnum>0 AND NOT a.attisdropped)"
-        )) {
-            colCheck.setQueryTimeout(5);
-            colCheck.setString(1, quotedTarget);
-            colCheck.setString(2, DtsOdsTechnicalColumns.TASK_ID);
-            try (ResultSet rs = colCheck.executeQuery()) {
-                if (!rs.next() || !rs.getBoolean(1)) {
-                    return false;
+        try {
+            boolean tableExists;
+            try (var relCheck = connection.prepareStatement(
+                "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                    + "WHERE n.nspname = ? AND c.relname = ? AND c.relkind IN ('r', 'p'))"
+            )) {
+                relCheck.setQueryTimeout(5);
+                relCheck.setString(1, schema);
+                relCheck.setString(2, table);
+                try (ResultSet rs = relCheck.executeQuery()) {
+                    tableExists = rs.next() && rs.getBoolean(1);
+                }
+            }
+            if (!tableExists) {
+                return false;
+            }
+            boolean hasTaskIdCol;
+            try (var colCheck = connection.prepareStatement(
+                "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid "
+                    + "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                    + "WHERE n.nspname = ? AND c.relname = ? AND a.attname = ? AND a.attnum > 0 AND NOT a.attisdropped)"
+            )) {
+                colCheck.setQueryTimeout(5);
+                colCheck.setString(1, schema);
+                colCheck.setString(2, table);
+                colCheck.setString(3, DtsOdsTechnicalColumns.TASK_ID);
+                try (ResultSet rs = colCheck.executeQuery()) {
+                    hasTaskIdCol = rs.next() && rs.getBoolean(1);
+                }
+            }
+            if (!hasTaskIdCol) {
+                return false;
+            }
+            String rowCheckSql = "SELECT EXISTS (SELECT 1 FROM " + quotedTarget
+                + " WHERE " + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " IS NOT NULL"
+                + " AND CAST(" + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " AS text) <> ?)";
+            try (var rowCheck = connection.prepareStatement(rowCheckSql)) {
+                rowCheck.setQueryTimeout(10);
+                rowCheck.setString(1, selfTask.getId().toString());
+                try (ResultSet rs = rowCheck.executeQuery()) {
+                    return rs.next() && rs.getBoolean(1);
                 }
             }
         } catch (Exception ex) {
-            return false;
-        }
-        String rowCheckSql = "SELECT EXISTS (SELECT 1 FROM " + quotedTarget
-            + " WHERE " + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " IS NOT NULL"
-            + " AND CAST(" + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " AS text) <> ?)";
-        try (var rowCheck = connection.prepareStatement(rowCheckSql)) {
-            rowCheck.setQueryTimeout(10);
-            rowCheck.setString(1, selfTask.getId().toString());
-            try (ResultSet rs = rowCheck.executeQuery()) {
-                return rs.next() && rs.getBoolean(1);
-            }
-        } catch (Exception ex) {
-            LOG.warn("Could not check foreign _dts_task_id rows on {}: {}", quotedTarget, ex.getMessage());
-            return false;
+            throw new IllegalStateException(
+                "DB_SHARED_TARGET_CHECK_FAILED：校验目标表 " + quotedTarget + " 共用写入状态失败: " + ex.getMessage(),
+                ex
+            );
         }
     }
 

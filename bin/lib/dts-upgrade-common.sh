@@ -381,6 +381,21 @@ upgrade_postcheck() {
   dts_check_airflow_runtime_import "${configured_services}" upgrade_run_target_compose "${target_dir}" UPGRADE_RUNTIME_COMPOSE_FILES ||
     upgrade_die "Airflow runtime import postcheck failed"
 
+  if [[ "${DTS_RUN_ODS_MIGRATION:-0}" == "1" || ( -n "${SOURCE_ROOT:-}" && -f "${SOURCE_ROOT}/services/dts-dbt/macros/dts_platform/dts_empty_ref.sql" ) ]]; then
+    dts_run_ods_template_migration "${configured_services}" upgrade_run_target_compose "${target_dir}" UPGRADE_RUNTIME_COMPOSE_FILES ||
+      upgrade_die "ODS template & modelTarget migration postcheck failed"
+    case $'\n'"${configured_services}"$'\n' in
+      *$'\n'dts-platform$'\n'*)
+        case $'\n'"${configured_services}"$'\n' in
+          *$'\n'dts-ingestion$'\n'*)
+            upgrade_append_log "postcheck ODS migration: platform -> ingestion -> verify passed"
+            upgrade_append_summary "- ODS migration: platform -> ingestion -> verify passed"
+            ;;
+        esac
+        ;;
+    esac
+  fi
+
   upgrade_append_log "postcheck running services: ${running_services//$'\n'/, }"
   upgrade_append_summary "- running services: ${running_services//$'\n'/, }"
 }

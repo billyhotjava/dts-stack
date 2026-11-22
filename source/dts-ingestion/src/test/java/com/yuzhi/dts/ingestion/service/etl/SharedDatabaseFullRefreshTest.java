@@ -1,6 +1,7 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -158,12 +159,16 @@ class SharedDatabaseFullRefreshTest {
             mock(IngestionSourceResolver.class),
             mock(JdbcMetadataService.class),
             mock(PlatformInfraClient.class),
-            mock(JdbcTemplate.class)
+            mock(JdbcTemplate.class),
+            20,
+            900
         );
 
         long written = service.replaceSharedDbTable(connection, task, binding, execution, true);
 
         assertThat(written).isEqualTo(3L);
+        verify(stmt).execute("SET LOCAL lock_timeout='20s'");
+        verify(stmt).execute("SET LOCAL statement_timeout='900s'");
         verify(deleteStmt).setString(1, "42");
         verify(deleteStmt).executeUpdate();
         verify(insertStmt).setString(1, "42");
@@ -171,5 +176,41 @@ class SharedDatabaseFullRefreshTest {
         verify(insertStmt).executeUpdate();
         verify(stmt).executeUpdate("COMMENT ON TABLE \"ods\".\"_dts_model_refresh_88\" IS '"
             + AtomicModelRefreshPlan.sharedDbMarker(bindingId, 88L) + ":committed'");
+    }
+
+    @Test
+    void isSharedDatabaseTargetFailsClosedOnSqlErrorInsteadOfFallingBackToExclusiveTruncate() throws Exception {
+        Connection connection = mock(Connection.class);
+        when(connection.prepareStatement(anyString())).thenThrow(new java.sql.SQLException("statement timeout"));
+
+        IngestionTask task = new IngestionTask();
+        task.setId(42L);
+
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            mock(JdbcMetadataService.class),
+            mapper,
+            mock(IngestionSchemaSnapshotService.class),
+            mock(IngestionSourceResolver.class)
+        );
+
+        java.lang.reflect.Method method = TargetTableProvisioner.class.getDeclaredMethod(
+            "isSharedDatabaseTarget",
+            Connection.class,
+            IngestionTask.class,
+            String.class,
+            String.class,
+            String.class
+        );
+        method.setAccessible(true);
+
+        assertThatThrownBy(() -> {
+            try {
+                method.invoke(provisioner, connection, task, UUID.randomUUID().toString(), "ods", "ods_orders");
+            } catch (java.lang.reflect.InvocationTargetException ite) {
+                throw ite.getTargetException();
+            }
+        })
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("DB_SHARED_TARGET_CHECK_FAILED");
     }
 }

@@ -63,7 +63,11 @@ public class OdsManagedTargetPolicy {
         }
     }
 
-    public record DownstreamModelSummary(String modelName, String layer) {}
+    public record DownstreamModelSummary(String modelName, String layer, String ownerDept) {
+        public DownstreamModelSummary(String modelName, String layer) {
+            this(modelName, layer, null);
+        }
+    }
 
     public record TargetDecision(
         String database,
@@ -170,6 +174,7 @@ public class OdsManagedTargetPolicy {
         params.put("source", dataSourceId);
         params.put("execution", properties.getExecutionTargetKey());
         params.put("matchesRuntime", matchesRuntimeLake);
+        params.put("runtimeSchema", loadRuntimeSchema());
         List<String> rows = new ArrayList<>(targets.size());
         for (int i = 0; i < targets.size(); i++) {
             NormalizedTarget t = targets.get(i);
@@ -190,7 +195,8 @@ public class OdsManagedTargetPolicy {
                    join modeling_model_spec m on m.id = o.model_spec_id and m.tenant_id = o.tenant_id
                   where o.verified = true
                     and o.relation_exists = true
-                    and upper(coalesce(m.status, '')) <> 'DELETED'
+                    and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+                    and m.import_reset_id is null
                     and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
                     and lower(o.schema_name) = r.schema_name
                     and lower(o.identifier) = r.identifier
@@ -206,8 +212,10 @@ public class OdsManagedTargetPolicy {
                        from modeling_model_implementation i
                        join modeling_model_spec m on m.id = i.model_spec_id and m.tenant_id = i.tenant_id
                       where i.status = 'ACTIVE'
-                        and upper(coalesce(m.status, '')) <> 'DELETED'
+                        and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+                        and m.import_reset_id is null
                         and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+                        and lower(coalesce(nullif(i.settings_json->>'targetSchema', ''), cast(:runtimeSchema as text))) = r.schema_name
                         and lower(coalesce(i.settings_json->>'targetPhysicalName', '')) = r.identifier
                  )
              )
@@ -215,9 +223,11 @@ public class OdsManagedTargetPolicy {
                  :matchesRuntime and exists (
                      select 1
                        from modeling_dbt_artifact a
-                       join modeling_model_spec m on m.id = a.model_spec_id
+                       join modeling_model_spec m on m.id = a.model_spec_id and a.revision = m.revision
                       where a.node_kind = 'STG'
-                        and upper(coalesce(m.status, '')) <> 'DELETED'
+                        and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+                        and m.import_reset_id is null
+                        and lower(cast(:runtimeSchema as text)) = r.schema_name
                         and lower(split_part(a.dbt_unique_id, '.', 3)) = r.identifier
                  )
              )
@@ -230,7 +240,7 @@ public class OdsManagedTargetPolicy {
 
     /**
      * Read-only summary of downstream non-ODS models referencing the requested physical tables.
-     * Deliberately returns only {modelName, layer} without cross-department IDs or mapping internals.
+     * Includes ownerDept so dts-ingestion can mask cross-department model names per viewer visibility.
      */
     private Map<String, List<DownstreamModelSummary>> findDownstreamModelSummaries(Set<String> tableNames) {
         if (tableNames == null || tableNames.isEmpty()) {
@@ -242,10 +252,25 @@ public class OdsManagedTargetPolicy {
         jdbc.query(
             """
             with requested_tables(table_name) as (select unnest(cast(:tables as text[])))
-            select distinct rt.table_name, m.name as model_name, coalesce(m.layer, m.model_type, 'MODEL') as layer
+            select distinct rt.table_name,
+                            m.name as model_name,
+                            coalesce(m.layer, m.model_type, 'MODEL') as layer,
+                            p.owner_department_id as owner_dept
               from requested_tables rt
+              join modeling_model_spec m
+                on upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+               and m.import_reset_id is null
+               and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+              left join modeling_warehouse_plan p
+                on p.id = m.plan_id and p.tenant_id = m.tenant_id
+              left join modeling_model_implementation i
+                on i.model_spec_id = m.id and i.tenant_id = m.tenant_id and i.status = 'ACTIVE'
               join modeling_dbt_artifact a
-                on a.artifact_type = 'SQL'
+                on a.model_spec_id = m.id
+               and a.revision = m.revision
+               and (i.id is null or a.implementation_revision = i.implementation_revision)
+               and a.artifact_type = 'SQL'
+               and position('ref(' in lower(a.content)) > 0
                and (
                    lower(a.content) like '%ref(''' || rt.table_name || ''')%'
                    or lower(a.content) like '%ref("' || rt.table_name || '")%'
@@ -254,9 +279,6 @@ public class OdsManagedTargetPolicy {
                    or lower(a.content) like '%, ''' || rt.table_name || ''')%'
                    or lower(a.content) like '%, "' || rt.table_name || '")%'
                )
-              join modeling_model_spec m on m.id = a.model_spec_id
-             where upper(coalesce(m.status, '')) <> 'DELETED'
-               and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
              order by rt.table_name, m.name
             """,
             params,
@@ -264,16 +286,31 @@ public class OdsManagedTargetPolicy {
                 String tbl = rs.getString("table_name");
                 String modelName = rs.getString("model_name");
                 String layer = rs.getString("layer");
+                String ownerDept = rs.getString("owner_dept");
                 if (StringUtils.hasText(tbl) && StringUtils.hasText(modelName)) {
                     byTable
                         .computeIfAbsent(tbl.toLowerCase(Locale.ROOT), ignored -> new LinkedHashSet<>())
-                        .add(new DownstreamModelSummary(modelName, layer));
+                        .add(new DownstreamModelSummary(modelName, layer, ownerDept));
                 }
             }
         );
         Map<String, List<DownstreamModelSummary>> result = new LinkedHashMap<>();
         byTable.forEach((k, v) -> result.put(k, List.copyOf(v)));
         return result;
+    }
+
+    private String loadRuntimeSchema() {
+        if (config == null) {
+            return "public";
+        }
+        try {
+            var runtime = config.loadRuntimeConfig();
+            return runtime != null && StringUtils.hasText(runtime.schema())
+                ? runtime.schema().trim().toLowerCase(Locale.ROOT)
+                : "public";
+        } catch (RuntimeException ignored) {
+            return "public";
+        }
     }
 
     private UUID loadRuntimeTargetDataSourceId() {

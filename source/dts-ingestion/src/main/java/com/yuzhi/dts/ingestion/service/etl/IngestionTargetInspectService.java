@@ -195,7 +195,12 @@ public class IngestionTargetInspectService {
             if (task == null || task.getId() == null) continue;
             if ("deleted".equalsIgnoreCase(task.getStatus())) continue;
             if (Objects.equals(task.getId(), request.taskId())) continue;
-            List<IngestionTargetResolver.ResolvedTarget> taskTargets = targetResolver.resolveTaskTargets(task);
+            List<IngestionTargetResolver.ResolvedTarget> taskTargets;
+            try {
+                taskTargets = targetResolver.resolveTaskTargets(task);
+            } catch (RuntimeException ignored) {
+                continue;
+            }
             if (taskTargets.isEmpty()) continue;
             DepartmentVisibilitySupport.MaskedTaskIdentity identity = DepartmentVisibilitySupport.maskTask(
                 task.getId(), task.getName(), task.getOwnerDept(), globalVisibility, viewerDept
@@ -222,7 +227,12 @@ public class IngestionTargetInspectService {
         for (IngestionExecution exec : activeExecutions) {
             if (exec == null || exec.getTask() == null || exec.getTask().getId() == null) continue;
             IngestionTask execTask = exec.getTask();
-            List<IngestionTargetResolver.ResolvedTarget> execTargets = targetResolver.resolveTaskTargets(execTask);
+            List<IngestionTargetResolver.ResolvedTarget> execTargets;
+            try {
+                execTargets = targetResolver.resolveTaskTargets(execTask);
+            } catch (RuntimeException ignored) {
+                continue;
+            }
             if (execTargets.isEmpty()) continue;
             DepartmentVisibilitySupport.MaskedTaskIdentity identity = DepartmentVisibilitySupport.maskTask(
                 execTask.getId(), execTask.getName(), execTask.getOwnerDept(), globalVisibility, viewerDept
@@ -270,7 +280,12 @@ public class IngestionTargetInspectService {
                     policyResult.find(target.effectiveSchema(), target.tableName());
                 if (policyItem != null && policyItem.downstreamModels() != null) {
                     downstreamModels = policyItem.downstreamModels().stream()
-                        .map(m -> new DownstreamModelInfo(m.modelName(), m.layer()))
+                        .map(m -> new DownstreamModelInfo(
+                            DepartmentVisibilitySupport.canViewDepartment(m.ownerDept(), globalVisibility, viewerDept)
+                                ? m.modelName()
+                                : "其他部门模型",
+                            m.layer()
+                        ))
                         .toList();
                 }
                 if (policyItem != null && policyItem.isModelDerived()) {

@@ -14,6 +14,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.IngestionAccessContractService;
+import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -115,9 +116,18 @@ class OdsModelTargetMigrationServiceTest {
         var snapshotService = mock(IngestionSchemaSnapshotService.class);
         when(snapshotService.findByTask(101L)).thenReturn(List.of());
         var contractService = mock(IngestionAccessContractService.class);
+        var platformClient = mock(PlatformInfraClient.class);
+        when(platformClient.fetchOdsTemplate("ods_orders")).thenReturn(mapper.readTree("""
+            {
+              "id": "22222222-2222-2222-2222-222222222222",
+              "code": "fin_pkg:ods_orders",
+              "packageKey": "fin_pkg",
+              "revision": 4
+            }
+            """));
 
         var service = new OdsModelTargetMigrationService(
-            taskRepo, execRepo, sourceResolver, metadata, snapshotService, contractService, mapper
+            taskRepo, execRepo, sourceResolver, metadata, snapshotService, contractService, mapper, platformClient, new IngestionTargetResolver()
         );
 
         var result = service.execute(false);
@@ -132,11 +142,19 @@ class OdsModelTargetMigrationServiceTest {
         assertThat(tbl.addedTechnicalColumns()).isTrue();
         assertThat(tbl.backfilledNullRows()).isEqualTo(25L);
 
-        // Task metadata converted: modelTarget removed, odsTemplateRef & plain table config written
+        // Task metadata converted: modelTarget removed, odsTemplateRef populated from platform migrated template
         assertThat(ModelTargetGuard.isBound(legacy)).isFalse();
         assertThat(legacy.getDestinationConfig().path("targetDataSourceId").asText()).isEqualTo(LAKE_ID.toString());
         assertThat(legacy.getDestinationConfig().path("schema").asText()).isEqualTo("ods");
         assertThat(legacy.getDestinationConfig().path("table").asText()).isEqualTo("ods_orders");
+        assertThat(legacy.getDestinationConfig().path("odsTemplateRef").path("templateId").asText())
+            .isEqualTo("22222222-2222-2222-2222-222222222222");
+        assertThat(legacy.getDestinationConfig().path("odsTemplateRef").path("templateCode").asText())
+            .isEqualTo("fin_pkg:ods_orders");
+        assertThat(legacy.getDestinationConfig().path("odsTemplateRef").path("packageKey").asText())
+            .isEqualTo("fin_pkg");
+        assertThat(legacy.getDestinationConfig().path("odsTemplateRef").path("revision").asInt())
+            .isEqualTo(4);
         assertThat(legacy.getDestinationConfig().path("odsTemplateRef").path("source").asText()).isEqualTo("LEGACY_MIGRATION");
         assertThat(legacy.getDestinationConfig().path("odsTemplateRef").path("tableName").asText()).isEqualTo("ods_orders");
 

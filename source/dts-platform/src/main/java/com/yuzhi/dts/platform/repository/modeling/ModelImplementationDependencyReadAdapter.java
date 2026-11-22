@@ -118,7 +118,7 @@ public class ModelImplementationDependencyReadAdapter implements ModelImplementa
               join modeling_model_spec spec
                 on spec.tenant_id = revision.tenant_id
                and spec.id = revision.model_spec_id
-               and (spec.plan_id = ? or spec.status = 'PUBLISHED')
+               and (spec.plan_id = ? or spec.status = 'PUBLISHED' or spec.status = 'RETIRED_TO_TEMPLATE')
                and spec.contract_version = 2
               left join modeling_model_implementation implementation
                 on implementation.tenant_id = revision.tenant_id
@@ -170,6 +170,7 @@ public class ModelImplementationDependencyReadAdapter implements ModelImplementa
                 select spec.id, spec.revision
                   from modeling_model_spec spec
                  where spec.tenant_id = ? and spec.plan_id = ? and spec.contract_version = 2
+                   and spec.status <> 'RETIRED_TO_TEMPLATE'
                    and spec.id in (%s)
                 union
                 select cast(edge.value ->> 'modelSpecId' as uuid),
@@ -228,7 +229,7 @@ public class ModelImplementationDependencyReadAdapter implements ModelImplementa
               join modeling_model_spec spec
                 on spec.tenant_id = revision.tenant_id
                and spec.id = revision.model_spec_id
-               and (spec.plan_id = ? or spec.status = 'PUBLISHED')
+               and (spec.plan_id = ? or spec.status = 'PUBLISHED' or spec.status = 'RETIRED_TO_TEMPLATE')
                and spec.contract_version = 2
               left join modeling_model_implementation implementation
                 on implementation.tenant_id = revision.tenant_id

@@ -209,3 +209,113 @@ dts_check_airflow_runtime_import() {
     }
   done
 }
+
+# Executes one-time idempotent ODS migration strictly in order with fail-fast (F3/S16/T03):
+#   1) dts-platform: preview -> execute -> verify (creates modeling_ods_template & retires ODS model_spec)
+#   2) dts-ingestion: preview -> execute -> verify (rewrites legacy modelTarget -> odsTemplateRef & backfills columns)
+dts_run_ods_template_migration() {
+  local services="$1" ready_timeout="${DTS_ODS_MIGRATION_READY_SECONDS:-180}"
+  shift
+  case $'\n'"${services}"$'\n' in
+    *$'\n'dts-platform$'\n'*) ;;
+    *) return 0 ;;
+  esac
+  case $'\n'"${services}"$'\n' in
+    *$'\n'dts-ingestion$'\n'*) ;;
+    *) return 0 ;;
+  esac
+
+  "$@" exec -T dts-platform sh -ceu '
+    ready_timeout="$1"
+    port="${SERVER_PORT:-8081}"
+    token="${DTS_INBOUND_FROM_ADMIN:-}"
+    if [ -z "${token}" ]; then
+      echo "[dts-ods-migration] dts-platform missing DTS_INBOUND_FROM_ADMIN" >&2
+      exit 1
+    fi
+    base="http://127.0.0.1:${port}/api/internal/modeling/ods-template-migrations"
+    elapsed=0
+    preview=""
+    while :; do
+      if preview="$(curl -fsS -H "X-DTS-Service: dts-admin" -H "X-DTS-Service-Token: ${token}" "${base}/preview" 2>/dev/null)"; then
+        break
+      fi
+      if [ "${elapsed}" -ge "${ready_timeout}" ]; then
+        echo "[dts-ods-migration] timed out waiting for dts-platform migration preview endpoint" >&2
+        exit 1
+      fi
+      sleep 2
+      elapsed=$((elapsed + 2))
+    done
+    printf "%s" "${preview}" | grep -Eq "\"canExecute\"[[:space:]]*:[[:space:]]*true" || {
+      echo "[dts-ods-migration] dts-platform preview blocked: ${preview}" >&2
+      exit 1
+    }
+    exec_resp="$(curl -fsS -X POST -H "X-DTS-Service: dts-admin" -H "X-DTS-Service-Token: ${token}" "${base}/execute")" || {
+      echo "[dts-ods-migration] dts-platform execute request failed" >&2
+      exit 1
+    }
+    printf "%s" "${exec_resp}" | grep -Eq "\"success\"[[:space:]]*:[[:space:]]*true" || {
+      echo "[dts-ods-migration] dts-platform execute failed: ${exec_resp}" >&2
+      exit 1
+    }
+    verify_resp="$(curl -fsS -H "X-DTS-Service: dts-admin" -H "X-DTS-Service-Token: ${token}" "${base}/verify")" || {
+      echo "[dts-ods-migration] dts-platform verify request failed" >&2
+      exit 1
+    }
+    printf "%s" "${verify_resp}" | grep -Eq "\"passed\"[[:space:]]*:[[:space:]]*true" || {
+      echo "[dts-ods-migration] dts-platform verify failed: ${verify_resp}" >&2
+      exit 1
+    }
+  ' sh "${ready_timeout}" || {
+    echo "[dts-runtime] Platform ODS template migration failed; aborting before ingestion migration" >&2
+    return 1
+  }
+
+  "$@" exec -T dts-ingestion sh -ceu '
+    ready_timeout="$1"
+    port="${SERVER_PORT:-8083}"
+    token="${DTS_INGESTION_FROM_PLATFORM_TOKEN:-}"
+    if [ -z "${token}" ]; then
+      echo "[dts-ods-migration] dts-ingestion missing DTS_INGESTION_FROM_PLATFORM_TOKEN" >&2
+      exit 1
+    fi
+    base="http://127.0.0.1:${port}/api/ingestion/internal/ods-migration"
+    elapsed=0
+    preview=""
+    while :; do
+      if preview="$(curl -fsS -X POST -H "X-DTS-Service: dts-platform" -H "X-DTS-Service-Token: ${token}" "${base}/preview" 2>/dev/null)"; then
+        break
+      fi
+      if [ "${elapsed}" -ge "${ready_timeout}" ]; then
+        echo "[dts-ods-migration] timed out waiting for dts-ingestion migration preview endpoint" >&2
+        exit 1
+      fi
+      sleep 2
+      elapsed=$((elapsed + 2))
+    done
+    printf "%s" "${preview}" | grep -Eq "\"canExecute\"[[:space:]]*:[[:space:]]*true" || {
+      echo "[dts-ods-migration] dts-ingestion preview blocked: ${preview}" >&2
+      exit 1
+    }
+    exec_resp="$(curl -fsS -X POST -H "X-DTS-Service: dts-platform" -H "X-DTS-Service-Token: ${token}" "${base}/execute?dryRun=false")" || {
+      echo "[dts-ods-migration] dts-ingestion execute request failed" >&2
+      exit 1
+    }
+    printf "%s" "${exec_resp}" | grep -Eq "\"dryRun\"[[:space:]]*:[[:space:]]*false" || {
+      echo "[dts-ods-migration] dts-ingestion execute failed: ${exec_resp}" >&2
+      exit 1
+    }
+    verify_resp="$(curl -fsS -X POST -H "X-DTS-Service: dts-platform" -H "X-DTS-Service-Token: ${token}" "${base}/verify")" || {
+      echo "[dts-ods-migration] dts-ingestion verify request failed" >&2
+      exit 1
+    }
+    printf "%s" "${verify_resp}" | grep -Eq "\"verified\"[[:space:]]*:[[:space:]]*true" || {
+      echo "[dts-ods-migration] dts-ingestion verify failed: ${verify_resp}" >&2
+      exit 1
+    }
+  ' sh "${ready_timeout}" || {
+    echo "[dts-runtime] Ingestion ODS modelTarget migration failed" >&2
+    return 1
+  }
+}

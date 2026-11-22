@@ -161,7 +161,10 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
             return isGet(method, path, DATA_API_PREFIX + "catalog") || isDataApiQuery(method, path);
         }
         if ("dts-admin".equals(service)) {
-            return isPost(method, path, "/api/internal/asset-permission/sessions/revoke-user");
+            return isPost(method, path, "/api/internal/asset-permission/sessions/revoke-user")
+                || isGet(method, path, "/api/internal/modeling/ods-template-migrations/preview")
+                || isPost(method, path, "/api/internal/modeling/ods-template-migrations/execute")
+                || isGet(method, path, "/api/internal/modeling/ods-template-migrations/verify");
         }
         return false;
     }

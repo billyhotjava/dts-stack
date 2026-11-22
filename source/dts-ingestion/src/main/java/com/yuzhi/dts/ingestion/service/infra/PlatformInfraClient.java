@@ -89,7 +89,11 @@ public class PlatformInfraClient {
 
     public record TargetPolicyQuery(String database, String schema, String table) {}
 
-    public record DownstreamModelRef(String modelName, String layer) {}
+    public record DownstreamModelRef(String modelName, String layer, String ownerDept) {
+        public DownstreamModelRef(String modelName, String layer) {
+            this(modelName, layer, null);
+        }
+    }
 
     public record TargetStructurePolicyItem(
         String database,
@@ -167,6 +171,11 @@ public class PlatformInfraClient {
                     new HttpEntity<>(payload, headers),
                     JsonNode.class
                 );
+                if (response.getStatusCode().is4xxClientError()) {
+                    throw new IllegalStateException(
+                        "INGESTION_TARGET_POLICY_REJECTED：平台拒绝目标表策略校验（HTTP " + response.getStatusCode().value() + "）"
+                    );
+                }
                 JsonNode body = response.getBody();
                 if (!response.getStatusCode().is2xxSuccessful() || body == null) {
                     return TargetStructurePolicyResult.unreachable();
@@ -176,6 +185,21 @@ public class PlatformInfraClient {
                     return TargetStructurePolicyResult.unreachable();
                 }
                 parsePolicyData(data, batch, aggregated);
+            } catch (HttpStatusCodeException ex) {
+                if (ex.getStatusCode().is4xxClientError()) {
+                    throw new IllegalStateException(
+                        "INGESTION_TARGET_POLICY_REJECTED：平台拒绝目标表策略校验（HTTP " + ex.getStatusCode().value() + "）",
+                        ex
+                    );
+                }
+                LOG.warn("Platform target structure policy unavailable (HTTP {}): {}", ex.getStatusCode().value(), ex.getMessage());
+                return TargetStructurePolicyResult.unreachable();
+            } catch (IllegalStateException ex) {
+                if (ex.getMessage() != null && ex.getMessage().startsWith("INGESTION_TARGET_POLICY_REJECTED")) {
+                    throw ex;
+                }
+                LOG.warn("Platform target structure policy unavailable: {}", ex.getMessage());
+                return TargetStructurePolicyResult.unreachable();
             } catch (Exception ex) {
                 LOG.warn("Platform target structure policy unavailable: {}", ex.getMessage());
                 return TargetStructurePolicyResult.unreachable();
@@ -242,7 +266,8 @@ public class PlatformInfraClient {
                 if (m == null || !m.isObject()) continue;
                 String modelName = firstNonBlank(text(m.get("modelName")), text(m.get("name")));
                 if (!StringUtils.hasText(modelName)) continue;
-                downstream.add(new DownstreamModelRef(modelName, text(m.get("layer"))));
+                String ownerDept = firstNonBlank(text(m.get("ownerDept")), text(m.get("ownerDepartmentId")));
+                downstream.add(new DownstreamModelRef(modelName, text(m.get("layer")), ownerDept));
             }
         }
         return new TargetStructurePolicyItem(
@@ -282,34 +307,42 @@ public class PlatformInfraClient {
         }
     }
 
-    /** Best-effort resolution of the platform's default target lake dataSourceId (cached 60s). */
+    /** Resolves the platform's default target lake dataSourceId (cached 60s when non-blank). Never swallows settings errors. */
     public String resolveDefaultLakeDataSourceId() {
         CachedDefaultLake cached = this.cachedDefaultLake;
         Instant now = Instant.now();
-        if (cached != null && Duration.between(cached.fetchedAt(), now).toSeconds() < 60) {
+        if (cached != null && StringUtils.hasText(cached.dataSourceId())
+            && Duration.between(cached.fetchedAt(), now).toSeconds() < 60) {
             return cached.dataSourceId();
         }
         String resolved = null;
         if (settingsService != null) {
             try {
                 var dbt = settingsService.getSettings(IngestionSettingsService.SERVICE_DBT);
-                resolved = firstNonBlank(
-                    dbt.getString("targetDataSourceId", null),
-                    dbt.getString("dataSourceId", null)
-                );
-                if (!StringUtils.hasText(resolved)) {
-                    var platformSettings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
+                if (dbt != null) {
                     resolved = firstNonBlank(
-                        platformSettings.getString("defaultTargetDataSourceId", null),
-                        platformSettings.getString("defaultLakeDataSourceId", null)
+                        dbt.getString("targetDataSourceId", null),
+                        dbt.getString("dataSourceId", null)
                     );
                 }
-            } catch (Exception ignored) {
-                // Fall back to null/default when settings repository is unavailable in tests.
+                if (!StringUtils.hasText(resolved)) {
+                    var platformSettings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
+                    if (platformSettings != null) {
+                        resolved = firstNonBlank(
+                            platformSettings.getString("defaultTargetDataSourceId", null),
+                            platformSettings.getString("defaultLakeDataSourceId", null)
+                        );
+                    }
+                }
+            } catch (Exception ex) {
+                throw new IllegalStateException("DEFAULT_LAKE_RESOLUTION_FAILED：解析默认入湖数据源失败: " + ex.getMessage(), ex);
             }
         }
-        this.cachedDefaultLake = new CachedDefaultLake(resolved, now);
-        return resolved;
+        if (StringUtils.hasText(resolved)) {
+            this.cachedDefaultLake = new CachedDefaultLake(resolved.trim(), now);
+            return resolved.trim();
+        }
+        return null;
     }
 
     public void requireUnmanagedModelTargets(JsonNode targets) {

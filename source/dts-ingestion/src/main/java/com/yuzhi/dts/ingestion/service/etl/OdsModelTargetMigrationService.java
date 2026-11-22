@@ -9,6 +9,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.IngestionAccessContractService;
+import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -56,8 +57,9 @@ public class OdsModelTargetMigrationService {
     private final IngestionSchemaSnapshotService schemaSnapshotService;
     private final IngestionAccessContractService accessContractService;
     private final ObjectMapper objectMapper;
+    private PlatformInfraClient platformInfraClient;
+    private IngestionTargetResolver targetResolver;
 
-    @Autowired
     public OdsModelTargetMigrationService(
         IngestionTaskRepository taskRepository,
         IngestionExecutionRepository executionRepository,
@@ -67,6 +69,31 @@ public class OdsModelTargetMigrationService {
         IngestionAccessContractService accessContractService,
         ObjectMapper objectMapper
     ) {
+        this(
+            taskRepository,
+            executionRepository,
+            sourceResolver,
+            metadataService,
+            schemaSnapshotService,
+            accessContractService,
+            objectMapper,
+            null,
+            null
+        );
+    }
+
+    @Autowired
+    public OdsModelTargetMigrationService(
+        IngestionTaskRepository taskRepository,
+        IngestionExecutionRepository executionRepository,
+        IngestionSourceResolver sourceResolver,
+        JdbcMetadataService metadataService,
+        IngestionSchemaSnapshotService schemaSnapshotService,
+        IngestionAccessContractService accessContractService,
+        ObjectMapper objectMapper,
+        PlatformInfraClient platformInfraClient,
+        IngestionTargetResolver targetResolver
+    ) {
         this.taskRepository = taskRepository;
         this.executionRepository = executionRepository;
         this.sourceResolver = sourceResolver;
@@ -74,6 +101,8 @@ public class OdsModelTargetMigrationService {
         this.schemaSnapshotService = schemaSnapshotService;
         this.accessContractService = accessContractService;
         this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
+        this.platformInfraClient = platformInfraClient;
+        this.targetResolver = targetResolver;
     }
 
     public record ActiveExecutionBlocker(Long executionId, Long taskId, String taskName, String status) {}
@@ -353,9 +382,29 @@ public class OdsModelTargetMigrationService {
             destConfig.put("table", table);
         }
         ObjectNode templateRef = objectMapper.createObjectNode();
-        templateRef.put("templateCode", table != null ? table : "");
+        JsonNode platformTemplate = platformInfraClient != null && StringUtils.hasText(table)
+            ? platformInfraClient.fetchOdsTemplate(table)
+            : null;
+        if (platformTemplate != null && platformTemplate.isObject()) {
+            String tplId = trimOrNull(platformTemplate.path("id").asText(null));
+            String tplCode = trimOrNull(platformTemplate.path("code").asText(null));
+            String pkgKey = trimOrNull(platformTemplate.path("packageKey").asText(null));
+            if (tplId != null) templateRef.put("templateId", tplId);
+            templateRef.put("templateCode", tplCode != null ? tplCode : (table != null ? table : ""));
+            if (pkgKey != null) templateRef.put("packageKey", pkgKey);
+            if (platformTemplate.hasNonNull("revision")) {
+                templateRef.put("revision", platformTemplate.path("revision").asInt());
+            } else if (mt.hasNonNull("modelRevision")) {
+                templateRef.put("revision", mt.path("modelRevision").asText());
+            }
+        } else {
+            templateRef.put("templateCode", table != null ? table : "");
+            if (mt.hasNonNull("modelRevision")) templateRef.put("revision", mt.path("modelRevision").asText());
+            if (platformInfraClient != null && StringUtils.hasText(table)) {
+                warnings.add("任务 #" + task.getId() + " 未在平台找到对应的 ODS 模板 " + table + "，请确认已先执行平台侧 ODS 模板迁移");
+            }
+        }
         templateRef.put("tableName", table != null ? table : "");
-        if (mt.hasNonNull("modelRevision")) templateRef.put("revision", mt.path("modelRevision").asText());
         templateRef.put("source", LEGACY_MIGRATION_SOURCE);
         if (mt.hasNonNull("modelSpecId")) templateRef.put("legacyModelSpecId", mt.path("modelSpecId").asText());
         if (mt.hasNonNull("physicalVersion")) templateRef.put("legacyPhysicalVersion", mt.path("physicalVersion").asText());
@@ -464,12 +513,16 @@ public class OdsModelTargetMigrationService {
 
     private Map<TableKey, Set<Long>> collectAllTasksByTable() {
         Map<TableKey, Set<Long>> map = new LinkedHashMap<>();
-        IngestionTargetResolver resolver = new IngestionTargetResolver();
+        IngestionTargetResolver resolver = targetResolver != null ? targetResolver : new IngestionTargetResolver();
         for (IngestionTask task : taskRepository.findAll()) {
             if (task == null || task.getId() == null || "deleted".equalsIgnoreCase(task.getStatus())) continue;
-            for (var target : resolver.resolveTaskTargets(task)) {
-                map.computeIfAbsent(new TableKey(target.effectiveDataSourceId(), target.effectiveSchema(), target.tableName()),
-                    k -> new LinkedHashSet<>()).add(task.getId());
+            try {
+                for (var target : resolver.resolveTaskTargets(task)) {
+                    map.computeIfAbsent(new TableKey(target.effectiveDataSourceId(), target.effectiveSchema(), target.tableName()),
+                        k -> new LinkedHashSet<>()).add(task.getId());
+                }
+            } catch (RuntimeException ignored) {
+                // Unresolved unrelated tasks do not block sole-ownership check on modelTarget tables.
             }
         }
         return map;

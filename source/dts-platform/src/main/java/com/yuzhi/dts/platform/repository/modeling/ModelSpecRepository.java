@@ -49,7 +49,7 @@ public class ModelSpecRepository {
     public Optional<StoredModelSpec> findCurrent(String tenantId, UUID modelSpecId) {
         return jdbcTemplate
             .query(
-                CURRENT_COLUMNS + " where s.tenant_id = ? and s.id = ? and s.contract_version = 2",
+                CURRENT_COLUMNS + " where s.tenant_id = ? and s.id = ? and s.contract_version = 2 and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null",
                 ModelSpecRepository::mapStored,
                 tenantId,
                 modelSpecId
@@ -67,7 +67,7 @@ public class ModelSpecRepository {
         args.addAll(ids);
         String placeholders = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
         return jdbcTemplate.query(CURRENT_COLUMNS +
-            " where s.tenant_id = ? and s.contract_version = 2 and s.id in (" + placeholders + ")",
+            " where s.tenant_id = ? and s.contract_version = 2 and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null and s.id in (" + placeholders + ")",
             ModelSpecRepository::mapStored, args.toArray());
     }
 
@@ -205,7 +205,7 @@ public class ModelSpecRepository {
     public Optional<StoredModelSpec> findByIdempotencyKey(String tenantId, String idempotencyKey) {
         return jdbcTemplate
             .query(
-                CURRENT_COLUMNS + " where s.tenant_id = ? and s.contract_version = 2 and s.idempotency_key = ?",
+                CURRENT_COLUMNS + " where s.tenant_id = ? and s.contract_version = 2 and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null and s.idempotency_key = ?",
                 ModelSpecRepository::mapStored,
                 tenantId,
                 idempotencyKey
@@ -215,7 +215,7 @@ public class ModelSpecRepository {
     }
 
     public List<StoredModelSpec> listCurrent(String tenantId, ListFilter filter) {
-        StringBuilder sql = new StringBuilder(CURRENT_COLUMNS).append(" where s.tenant_id = ? and s.contract_version = 2");
+        StringBuilder sql = new StringBuilder(CURRENT_COLUMNS).append(" where s.tenant_id = ? and s.contract_version = 2 and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null");
         List<Object> arguments = new ArrayList<>();
         arguments.add(tenantId);
         ListFilter effective = filter == null ? new ListFilter(null, null, null, null) : filter;
@@ -280,7 +280,7 @@ public class ModelSpecRepository {
         List<UUID> orderedDomainIds = effectiveVisibleDomainIds.stream().filter(java.util.Objects::nonNull).sorted().toList();
         if (orderedDomainIds.isEmpty()) return List.of();
         StringBuilder sql = new StringBuilder(CURRENT_COLUMNS)
-            .append(" where s.tenant_id = ? and s.plan_id = ? and s.contract_version = 2");
+            .append(" where s.tenant_id = ? and s.plan_id = ? and s.contract_version = 2 and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null");
         List<Object> arguments = new ArrayList<>();
         arguments.add(tenantId);
         arguments.add(planId);

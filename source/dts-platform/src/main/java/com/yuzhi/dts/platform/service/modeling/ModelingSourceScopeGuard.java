@@ -42,14 +42,25 @@ public class ModelingSourceScopeGuard {
                 select s.id from catalog_asset_producer_ref r
                 left join modeling_model_spec s on s.id::text = r.producer_id and s.tenant_id = ?
                 where r.asset_key = ? and r.producer_kind = 'MODELING' and r.valid_to is null
+                  and (s.id is null or (s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null))
                 """, (rs,n) -> rs.getObject(1, UUID.class), tenant, key.orElseThrow()));
         }
         if (type == SourceType.DBT_NODE) {
-            models.addAll(jdbc.query("select model_spec_id from modeling_model_implementation where tenant_id=? and project_key=? and dbt_unique_id=?", (rs,n) -> rs.getObject(1, UUID.class), tenant, locator.projectKey(), locator.uniqueId()));
+            models.addAll(jdbc.query("""
+                select i.model_spec_id from modeling_model_implementation i
+                join modeling_model_spec s on s.id = i.model_spec_id and s.tenant_id = i.tenant_id
+                where i.tenant_id=? and i.project_key=? and i.dbt_unique_id=?
+                  and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null
+                """, (rs,n) -> rs.getObject(1, UUID.class), tenant, locator.projectKey(), locator.uniqueId()));
         }
         if (type == SourceType.CONNECTION_TABLE && locator.namespace() != null && locator.objectName() != null) {
             // Physical aliases cannot conceal an output that has already been observed as governed.
-            models.addAll(jdbc.query("select distinct model_spec_id from modeling_physical_relation_observation where tenant_id=? and schema_name=? and identifier=? and verified=true and relation_exists=true", (rs,n) -> rs.getObject(1, UUID.class), tenant, locator.namespace(), locator.objectName()));
+            models.addAll(jdbc.query("""
+                select distinct o.model_spec_id from modeling_physical_relation_observation o
+                join modeling_model_spec s on s.id = o.model_spec_id and s.tenant_id = o.tenant_id
+                where o.tenant_id=? and o.schema_name=? and o.identifier=? and o.verified=true and o.relation_exists=true
+                  and s.status <> 'RETIRED_TO_TEMPLATE' and s.import_reset_id is null
+                """, (rs,n) -> rs.getObject(1, UUID.class), tenant, locator.namespace(), locator.objectName()));
         }
         if (models.stream().anyMatch(Objects::isNull)) throw unverifiable();
         requireModels(tenant, targetPlan, models);

@@ -108,7 +108,10 @@ class IngestionTargetInspectServiceTest {
                 Map.of(
                     "public.ods_orders", new PlatformInfraClient.TargetStructurePolicyItem(
                         "default", "public", "ods_orders", "INGESTION_ALLOWED", true, true,
-                        List.of(new PlatformInfraClient.DownstreamModelRef("dwd_orders", "DWD"))
+                        List.of(
+                            new PlatformInfraClient.DownstreamModelRef("dwd_orders", "DWD", "dept-a"),
+                            new PlatformInfraClient.DownstreamModelRef("ads_secret_kpi", "ADS", "dept-secret")
+                        )
                     ),
                     "dwd.dwd_orders", new PlatformInfraClient.TargetStructurePolicyItem(
                         "default", "dwd", "dwd_orders", "MODEL_DERIVED", false, false, List.of()
@@ -144,7 +147,7 @@ class IngestionTargetInspectServiceTest {
         assertThat(odsItem.target()).isEqualTo("public.ods_orders");
         assertThat(odsItem.forbidden()).isFalse();
         assertThat(odsItem.downstreamModels()).extracting(IngestionTargetInspectService.DownstreamModelInfo::modelName)
-            .containsExactly("dwd_orders");
+            .containsExactly("dwd_orders", "其他部门模型");
         assertThat(odsItem.relatedTasks()).hasSize(2);
         var visibleRel = odsItem.relatedTasks().stream().filter(t -> t.taskId().equals(10L)).findFirst().orElseThrow();
         assertThat(visibleRel.crossDepartment()).isFalse();

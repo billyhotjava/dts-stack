@@ -187,17 +187,24 @@ class ApiRawLandingServiceTest {
 
     @Test void unboundApiPublicationResolvesConnectionSchemaWhenModelTargetGuardIsInjected() throws Exception {
         var platform = mock(com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient.class);
+        org.mockito.Mockito.when(platform.inspectTargetStructurePolicy(
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyList(),
+            org.mockito.ArgumentMatchers.any()
+        )).thenReturn(com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient.TargetStructurePolicyResult.unreachable());
         var guard = new com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard(platform);
         var landing = new ApiRawLandingService(metadata, null, objectMapper, new ApiProperties(), guard, null);
 
         var result = landing.land(plan(), task(), execution(), List.of(page("orders", 1, objectMapper.readTree("{\"id\":7}"))));
 
         assertThat(result.rowsWritten()).isEqualTo(1);
-        var sent = org.mockito.ArgumentCaptor.forClass(JsonNode.class);
-        verify(platform).requireUnmanagedModelTargets(sent.capture());
-        var target = sent.getValue().path("targets").get(0);
-        assertThat(target.path("schema").asText()).isEqualTo("public");
-        assertThat(target.path("table").asText()).isEqualTo("ods_api_crm_orders");
+        @SuppressWarnings("unchecked")
+        var sent = (org.mockito.ArgumentCaptor<List<com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient.TargetPolicyQuery>>)
+            (org.mockito.ArgumentCaptor<?>) org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(platform).inspectTargetStructurePolicy(org.mockito.ArgumentMatchers.isNull(), sent.capture(), org.mockito.ArgumentMatchers.eq(10L));
+        assertThat(sent.getValue()).hasSize(1);
+        assertThat(sent.getValue().getFirst().schema()).isEqualTo("public");
+        assertThat(sent.getValue().getFirst().table()).isEqualTo("ods_api_crm_orders");
     }
 
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }
