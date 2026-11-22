@@ -494,6 +494,7 @@ public class PlanOperationalRunArtifactService {
             JsonNode node = candidate.getValue();
             if (
                 "model".equals(node.path("resource_type").asText()) &&
+                !isOdsBridgeManifestNode(node) &&
                 entry
                     .modelSpecId()
                     .toString()
@@ -524,6 +525,21 @@ public class PlanOperationalRunArtifactService {
             );
         }
         return matches.getFirst();
+    }
+
+    private static boolean isOdsBridgeManifestNode(JsonNode node) {
+        if (node == null || !"ephemeral".equalsIgnoreCase(node.path("config").path("materialized").asText())) {
+            return false;
+        }
+        JsonNode tags = node.path("config").path("tags");
+        if (tags.isArray()) {
+            for (JsonNode tag : tags) {
+                if ("dts-ods-bridge".equals(tag.asText())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static List<EvidenceEntry> validateResults(

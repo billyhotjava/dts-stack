@@ -325,4 +325,5 @@
     <include file="config/liquibase/changelog/20261119_01_product_sharing.sql"/>
     <include file="config/liquibase/changelog/20261119_02_structure_build_schedule_follow.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261121_01_model_delete_cleanup_product_members.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261122_01_modeling_ods_template.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

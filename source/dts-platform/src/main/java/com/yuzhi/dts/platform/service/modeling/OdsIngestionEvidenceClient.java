@@ -86,6 +86,18 @@ public class OdsIngestionEvidenceClient {
         return List.of(response);
     }
 
+    /**
+     * Physical-table-based writer & committed-batch lookup for pre-run ODS readiness checks (F3/S16/T02).
+     * Queries ingestion by (dataSourceId, schema, tables) without modelTarget binding.
+     */
+    public List<TargetUsage> queryPhysicalTableWriters(UUID dataSourceId, String schema, List<String> tables) {
+        if (dataSourceId == null || tables == null || tables.isEmpty()) {
+            return List.of();
+        }
+        String effectiveSchema = (schema == null || schema.isBlank()) ? "public" : schema.trim().toLowerCase(java.util.Locale.ROOT);
+        return sourceMaintainers(dataSourceId, effectiveSchema, tables);
+    }
+
     public Evidence latest(UUID model, UUID version, Long oid) {
         if (!properties.isEnabled()
                 || properties.getBaseUrl() == null

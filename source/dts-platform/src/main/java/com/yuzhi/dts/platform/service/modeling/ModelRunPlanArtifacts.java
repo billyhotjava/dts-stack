@@ -27,6 +27,11 @@ public final class ModelRunPlanArtifacts {
 
     public static List<CandidateArtifactEntry> attach(List<CandidateArtifactEntry> entries,View plan,
         Map<String,InputFact> declaredAliases,ObjectMapper json,String tenant,java.util.UUID group) {
+        return attach(entries,plan,declaredAliases,Map.of(),json,tenant,group);
+    }
+
+    public static List<CandidateArtifactEntry> attach(List<CandidateArtifactEntry> entries,View plan,
+        Map<String,InputFact> declaredAliases,Map<String,String> odsBridgeSchemasByTable,ObjectMapper json,String tenant,java.util.UUID group) {
         Map<String,InputFact> aliases=new LinkedHashMap<>(declaredAliases);
         for(var definition:ImportedDbtSourceDefinitions.storedDefinitions(entries)) {
             var source=plan.inputs().stream().filter(f -> f.sourceBindingId().equals(definition.sourceBindingId())).findFirst().orElseThrow();
@@ -58,6 +63,10 @@ public final class ModelRunPlanArtifacts {
             additional.add(artifact("models/.dts-pinned-dependencies/"+selector+".sql",sql,"EPHEMERAL","ephemeral"));
         }
         if(!plan.inputs().isEmpty() || !plan.upstreams().isEmpty()) additional.add(artifact("models/_dts_run_plan/inputs.yml",yaml.toString(),"SOURCE",null));
+        if(odsBridgeSchemasByTable!=null && !odsBridgeSchemasByTable.isEmpty()) {
+            odsBridgeSchemasByTable.forEach((tableName,schemaName) ->
+                additional.add(OdsPhysicalReferenceBridge.renderArtifact(schemaName,tableName)));
+        }
         List<QueryFile> queryFiles=new ArrayList<>();
         for(var query:ModelRunPlanSqlCompiler.compile(entries,plan.inputs(),plan.request(),aliases,plan.upstreams())) {
             String path=".dts-runtime/trial/"+query.modelSpecId()+".json";
@@ -73,6 +82,7 @@ public final class ModelRunPlanArtifacts {
             List<CandidateArtifact> files=new ArrayList<>();
             for(var original:entry.artifacts()) {
                 if(original.path().startsWith("models/_dts_run_plan/") || original.path().startsWith(".dts-runtime/")) throw invalid("模型文件占用了受控运行目录");
+                if(OdsPhysicalReferenceBridge.isBridgePath(original.path())) { files.add(original);continue; }
                 if(!original.path().startsWith("models/") || !original.path().endsWith(".sql")) { files.add(original);continue; }
                 String sql=ModelingSqlReadSetGuard.rewriteStaticSources(original.content(),(namespace,table) -> {
                     var fact=aliases.get((namespace+"."+table).toLowerCase(Locale.ROOT));

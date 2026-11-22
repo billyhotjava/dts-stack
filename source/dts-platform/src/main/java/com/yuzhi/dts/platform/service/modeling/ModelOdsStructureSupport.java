@@ -12,8 +12,47 @@ import java.util.Set;
 public final class ModelOdsStructureSupport {
     public static final String MATERIALIZATION = "dts_schema_only";
     public static final String MARKER = "dts_ods_landing";
+    private static final java.util.regex.Pattern SQL_SCHEMA_ONLY = java.util.regex.Pattern.compile(
+        "\\bmaterialized\\s*=\\s*['\"]dts_schema_only['\"]",
+        java.util.regex.Pattern.CASE_INSENSITIVE
+    );
+    private static final java.util.regex.Pattern SQL_ODS_LANDING = java.util.regex.Pattern.compile(
+        "\\bdts_ods_landing\\s*=\\s*true\\b",
+        java.util.regex.Pattern.CASE_INSENSITIVE
+    );
 
     private ModelOdsStructureSupport() {}
+
+    /**
+     * Identifies an ODS landing definition in a dbt model package (F3/S16/T01):
+     * {@code materialized='dts_schema_only'} AND {@code dts_ods_landing=True}, whether parsed
+     * from compiled manifest config or raw dbt source-project SQL.
+     */
+    public static boolean isOdsLandingTemplate(PackageModel model) {
+        if (model == null) return false;
+        Map<String, Object> cfg = model.config();
+        boolean configMarker = cfg != null && isTrueFlag(cfg.get(MARKER));
+        boolean configSchemaOnly = MATERIALIZATION.equalsIgnoreCase(model.materialization())
+            || (cfg != null && MATERIALIZATION.equalsIgnoreCase(String.valueOf(cfg.get("materialized"))));
+        if (configMarker && configSchemaOnly) {
+            return true;
+        }
+        String sql = model.sql() == null ? null : model.sql().effectiveSql();
+        if (sql == null || sql.isBlank()) {
+            return false;
+        }
+        return isOdsLandingSql(sql);
+    }
+
+    public static boolean isOdsLandingSql(String sql) {
+        if (sql == null || sql.isBlank()) return false;
+        return SQL_SCHEMA_ONLY.matcher(sql).find() && SQL_ODS_LANDING.matcher(sql).find();
+    }
+
+    private static boolean isTrueFlag(Object value) {
+        if (value instanceof Boolean b) return b;
+        return value != null && "true".equalsIgnoreCase(String.valueOf(value).trim());
+    }
 
     public static String materialization(String raw, SemanticMetadata semantics, Map<String, Object> config) {
         if (!Boolean.TRUE.equals(config.get(MARKER))) return raw;

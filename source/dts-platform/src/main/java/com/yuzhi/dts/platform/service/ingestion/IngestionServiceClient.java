@@ -50,6 +50,8 @@ public class IngestionServiceClient {
     private static final String SERVICE_TOKEN_HEADER = "X-DTS-Service-Token";
     private static final String USER_HEADER = "X-DTS-User";
     private static final String ROLES_HEADER = "X-DTS-Roles";
+    private static final String DEPT_HEADER = "X-DTS-Dept";
+    private static final String ACTIVE_DEPT_HEADER = "X-Active-Dept";
     private static final String UPLOAD_TRACE_HEADER = "X-DTS-Upload-Trace";
     private static final String REQUEST_ID_HEADER = "X-Request-Id";
     private static final String UNKNOWN_REQUEST_ID = "unknown";
@@ -143,6 +145,18 @@ public class IngestionServiceClient {
 
     public ApiResponse<Map<String, Object>> createIngestionTask(Object payload) {
         return exchangeTaskLong("/api/ingestion/tasks", HttpMethod.POST, payload);
+    }
+
+    public ApiResponse<Object> inspectTargets(Object payload) {
+        return exchangeObject("/api/ingestion/targets/inspect", HttpMethod.POST, payload, null, restTemplate);
+    }
+
+    public ApiResponse<Map<String, Object>> alignTaskTemplate(Long id, Object payload) {
+        return exchangeTaskLong("/api/ingestion/tasks/" + id + "/align-template", HttpMethod.POST, payload);
+    }
+
+    public ApiResponse<Object> batchCreateTasks(Object payload) {
+        return exchangeObject("/api/ingestion/tasks/batch-create", HttpMethod.POST, payload, null, longRestTemplate);
     }
 
     public ApiResponse<Map<String, Object>> listTasks(Map<String, ?> params) {
@@ -848,8 +862,16 @@ public class IngestionServiceClient {
         }
     }
 
-    private static final String FILE_TARGET_IN_USE_MESSAGE =
-        "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。";
+    private static final Pattern SAFE_INGESTION_ERROR_CODE = Pattern.compile(
+        "^(?:INGESTION_(?:SHARED_TARGET|TARGET_FORBIDDEN|MODEL_TARGET|TEMPLATE|TASK|SCHEMA|BATCH)[A-Z0-9_]{0,60}|VALIDATION_ERROR)$"
+    );
+    private static final Pattern SENSITIVE_KV = Pattern.compile(
+        "(?i)(password|passwd|pwd|secret|token|apikey|api_key|access_key|secret_key|authorization)\\s*[:=]\\s*[^\\s,;'\")\\]}]+"
+    );
+    private static final Pattern BEARER_TOKEN = Pattern.compile("(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+");
+    private static final Pattern JDBC_URI = Pattern.compile("(?i)jdbc:[a-z0-9:_-]+://[^\\s,;'\")\\]}]+");
+    private static final Pattern CREDENTIAL_URL = Pattern.compile("(?i)https?://[^/\\s:@]+:[^/\\s@]+@[^\\s,;'\")\\]}]+");
+    private static final int MAX_SAFE_ERROR_MESSAGE_LENGTH = 600;
 
     private static <T> ApiResponse<T> safeManagedTaskHttpFailure(HttpStatusCodeException failure) {
         int status = failure.getStatusCode().value();
@@ -872,20 +894,36 @@ public class IngestionServiceClient {
         }
         String code = body.path("code").textValue();
         String message = body.path("message").textValue();
+        if (!StringUtils.hasText(code) || !StringUtils.hasText(message)) {
+            return generic;
+        }
         if (status == 400 && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(code) &&
             "接入配置不能包含明文凭据，请使用托管连接或密钥引用".equals(message)) {
             return new ApiResponse<>(400, "接入配置不能包含明文凭据，请使用托管连接或密钥引用",
                 "INGESTION_RAW_CREDENTIALS_FORBIDDEN", null);
         }
-        if (status == 409 && "INGESTION_FILE_TARGET_EXISTS".equals(code) &&
-            "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。".equals(message)) {
-            return new ApiResponse<>(409, "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
-                "INGESTION_FILE_TARGET_EXISTS", null);
-        }
-        if (status == 409 && "INGESTION_FILE_TARGET_IN_USE".equals(code) && FILE_TARGET_IN_USE_MESSAGE.equals(message)) {
-            return new ApiResponse<>(409, FILE_TARGET_IN_USE_MESSAGE, "INGESTION_FILE_TARGET_IN_USE", null);
+        if (SAFE_INGESTION_ERROR_CODE.matcher(code).matches()) {
+            String sanitized = sanitizeErrorMessage(message);
+            if (StringUtils.hasText(sanitized)) {
+                return new ApiResponse<>(status, sanitized, code, null);
+            }
         }
         return generic;
+    }
+
+    static String sanitizeErrorMessage(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        String clean = raw.replace('\r', ' ').replace('\n', ' ').trim();
+        clean = SENSITIVE_KV.matcher(clean).replaceAll("$1=***");
+        clean = BEARER_TOKEN.matcher(clean).replaceAll("Bearer ***");
+        clean = JDBC_URI.matcher(clean).replaceAll("jdbc:***");
+        clean = CREDENTIAL_URL.matcher(clean).replaceAll("https://***@***");
+        if (clean.length() > MAX_SAFE_ERROR_MESSAGE_LENGTH) {
+            clean = clean.substring(0, MAX_SAFE_ERROR_MESSAGE_LENGTH);
+        }
+        return clean;
     }
 
     private void applyForwardHeaders(HttpHeaders headers, Map<String, String> forwardHeaders) {
@@ -1115,7 +1153,25 @@ public class IngestionServiceClient {
         if (!roles.isEmpty()) {
             headers.set(ROLES_HEADER, String.join(",", roles));
         }
+        String dept = resolveCurrentDeptHeader();
+        if (StringUtils.hasText(dept)) {
+            headers.set(DEPT_HEADER, dept);
+            headers.set(ACTIVE_DEPT_HEADER, dept);
+        }
         return headers;
+    }
+
+    private String resolveCurrentDeptHeader() {
+        try {
+            var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra) {
+                String activeDept = sra.getRequest().getHeader(ACTIVE_DEPT_HEADER);
+                if (StringUtils.hasText(activeDept)) {
+                    return activeDept.trim();
+                }
+            }
+        } catch (RuntimeException ignored) {}
+        return SecurityUtils.getCurrentUserDept().orElse(null);
     }
 
     private URI buildAbsoluteUri(String suffix) {

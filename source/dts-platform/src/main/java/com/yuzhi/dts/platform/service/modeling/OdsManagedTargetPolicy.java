@@ -1,84 +1,296 @@
 package com.yuzhi.dts.platform.service.modeling;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.service.etl.DbtConfigService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-/** Internal deny-only policy: an unbound writer cannot change a canonical model's target. */
+/**
+ * Internal read-only target classification policy (F2/S14/T01):
+ * determines whether requested physical tables/views belong to model-derived outputs (DWD/DWS/ADS/DIM/STG).
+ * ODS tables are maintained by ingestion and are no longer blocked by modeling ownership or existingSourceTaskIds.
+ */
 @Service
 public class OdsManagedTargetPolicy {
+
+    public static final int MAX_TARGETS = 1000;
+    public static final String CATEGORY_MODEL_DERIVED = "MODEL_DERIVED";
+    public static final String CATEGORY_INGESTION_ALLOWED = "INGESTION_ALLOWED";
+
     private final NamedParameterJdbcTemplate jdbc;
     private final DbtConfigService config;
     private final ModelMaterializationProperties properties;
-    public OdsManagedTargetPolicy(JdbcTemplate jdbc,DbtConfigService config,ModelMaterializationProperties properties) {
-        this.jdbc=new NamedParameterJdbcTemplate(jdbc);this.config=config;this.properties=properties;
+
+    public OdsManagedTargetPolicy(JdbcTemplate jdbc, DbtConfigService config, ModelMaterializationProperties properties) {
+        this.jdbc = new NamedParameterJdbcTemplate(jdbc);
+        this.config = config;
+        this.properties = properties;
     }
+
     /** Older writers may still send relationInspected/objectId; they are ignored. */
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    public record Target(@NotBlank @Size(max=128) String database,
-        @NotBlank @Pattern(regexp="[A-Za-z_][A-Za-z0-9_]{0,62}") String schema,
-        @NotBlank @Pattern(regexp="[A-Za-z_][A-Za-z0-9_]{0,62}") String table) {}
-    public record Request(UUID dataSourceId,@NotEmpty @Size(max=100) List<@NotNull @Valid Target> targets, Long taskId) {
-        public Request(UUID dataSourceId,List<Target> targets) {this(dataSourceId,targets,null);}
+    public record Target(
+        @Size(max = 128) String database,
+        @Pattern(regexp = "|[A-Za-z_][A-Za-z0-9_]{0,62}") String schema,
+        @NotBlank @Pattern(regexp = "[A-Za-z_][A-Za-z0-9_]{0,62}") String table
+    ) {}
+
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record Request(
+        UUID dataSourceId,
+        @NotEmpty @Size(max = MAX_TARGETS) List<@NotNull @Valid Target> targets,
+        Long taskId
+    ) {
+        public Request(UUID dataSourceId, List<Target> targets) {
+            this(dataSourceId, targets, null);
+        }
     }
-    public record Decision(boolean structureMutationAllowed, Long compatibleWriteObjectId) {}
+
+    public record DownstreamModelSummary(String modelName, String layer) {}
+
+    public record TargetDecision(
+        String database,
+        String schema,
+        String table,
+        String category,
+        boolean ingestionAllowed,
+        boolean structureMutationAllowed,
+        List<DownstreamModelSummary> downstreamModels
+    ) {
+        public TargetDecision {
+            downstreamModels = downstreamModels == null ? List.of() : List.copyOf(downstreamModels);
+        }
+    }
+
+    public record Decision(
+        String category,
+        boolean ingestionAllowed,
+        boolean structureMutationAllowed,
+        Long compatibleWriteObjectId,
+        List<DownstreamModelSummary> downstreamModels,
+        List<TargetDecision> items
+    ) {
+        public Decision {
+            downstreamModels = downstreamModels == null ? List.of() : List.copyOf(downstreamModels);
+            items = items == null ? List.of() : List.copyOf(items);
+        }
+    }
+
     public Decision inspect(Request request) {
-        if(request==null || request.targets()==null || request.targets().isEmpty() || request.targets().size()>100)
+        if (request == null || request.targets() == null || request.targets().isEmpty() || request.targets().size() > MAX_TARGETS) {
             throw new IllegalArgumentException("ODS_TARGET_IDENTITY_REQUIRED");
-        // One bounded query, without returning model IDs, ownership or another department's details.
-        var parameters=new java.util.HashMap<String,Object>();
-        parameters.put("source",request.dataSourceId());parameters.put("execution",properties.getExecutionTargetKey());
-        UUID runtimeSource=config.loadRuntimeConfig().targetDataSourceId();
-        parameters.put("legacy",request.dataSourceId()==null || request.dataSourceId().equals(runtimeSource));
-        var rows=new java.util.ArrayList<String>();
-        for(int i=0;i<request.targets().size();i++) {
-            var t=request.targets().get(i);
-            parameters.put("d"+i,t.database());parameters.put("s"+i,t.schema());parameters.put("t"+i,t.table());
-            rows.add("(cast(:d"+i+" as text),cast(:s"+i+" as text),cast(:t"+i+" as text))");
         }
-        // A live owner or an active rebuild protects the target; otherwise a deleted model holds nothing.
-        Boolean managed=jdbc.queryForObject("""
-            with requested(database_name,schema_name,identifier) as (values %s)
-            select exists(select 1 from modeling_ods_target t
-                join requested r on (r.database_name,r.schema_name,r.identifier)=(t.database_name,t.schema_name,t.identifier)
-              where (cast(:source as uuid) is null or t.data_source_id=cast(:source as uuid))
-                and (not %s or exists(select 1 from modeling_ods_rebuild j
-                    where j.target_id=t.id and j.state='ACTIVE')))
-            or (:legacy and exists(select 1 from modeling_physical_relation_observation o
-                join requested r on (r.database_name,r.schema_name,r.identifier)=(o.database_name,o.schema_name,o.identifier)
-                join modeling_model_release_candidate c on c.id=o.release_candidate_id and c.tenant_id=o.tenant_id
-                join modeling_model_spec m on m.id=o.model_spec_id and m.tenant_id=o.tenant_id
-              where c.execution_target_key=:execution and o.verified=true and o.relation_exists=true
-                and m.model_type='SOURCE' and m.layer='ODS'
-                and not exists (select 1 from modeling_ods_preparation a where a.tenant_id=o.tenant_id
-                     and a.candidate_id=c.id and a.model_spec_id=o.model_spec_id and a.state='SUCCEEDED'
-                     and a.expected_json->'review'->>'decision'='OBSERVE')))
-            """.formatted(String.join(",",rows),
-                com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository.ownerDeleted("t")),parameters,Boolean.class);
-        Long objectId = null;
-        if (Boolean.TRUE.equals(managed) && request.dataSourceId()!=null && request.taskId()!=null && request.targets().size()==1) {
-            parameters.put("task",request.taskId().toString());
-            objectId = jdbc.queryForObject("""
-                select max(t.object_id) from modeling_ods_target t
-                 where t.data_source_id=cast(:source as uuid) and t.execution_target_key=:execution
-                   and (t.database_name,t.schema_name,t.identifier)=(:d0,:s0,:t0)
-                   and not exists(select 1 from modeling_ods_rebuild j where j.target_id=t.id and j.state='ACTIVE')
-                   and exists(select 1 from modeling_ods_preparation a where a.tenant_id=t.tenant_id
-                       and a.model_spec_id=t.model_spec_id and a.state='SUCCEEDED'
-                       and a.original_object_id=t.object_id and a.expected_json->>'effectiveVersion'=t.physical_version::text
-                       and a.expected_json->>'dataSourceId'=t.data_source_id::text
-                       and a.expected_json->>'databaseName'=t.database_name and a.expected_json->>'schemaName'=t.schema_name
-                       and a.expected_json->>'tableName'=t.identifier
-                       and jsonb_exists(a.expected_json->'existingSourceTaskIds',:task))
-                """,parameters,Long.class);
+        UUID runtimeSource = loadRuntimeTargetDataSourceId();
+        boolean matchesRuntimeLake = request.dataSourceId() == null || request.dataSourceId().equals(runtimeSource);
+
+        List<NormalizedTarget> normalized = new ArrayList<>(request.targets().size());
+        for (Target t : request.targets()) {
+            normalized.add(new NormalizedTarget(
+                t.database() == null ? "" : t.database().trim().toLowerCase(Locale.ROOT),
+                StringUtils.hasText(t.schema()) ? t.schema().trim().toLowerCase(Locale.ROOT) : "public",
+                t.table().trim().toLowerCase(Locale.ROOT)
+            ));
         }
-        return new Decision(!Boolean.TRUE.equals(managed),objectId);
+
+        Set<String> derivedKeys = findDerivedTargetKeys(request.dataSourceId(), matchesRuntimeLake, normalized);
+        Set<String> allowedTableNames = new LinkedHashSet<>();
+        for (NormalizedTarget nt : normalized) {
+            if (!derivedKeys.contains(nt.key())) {
+                allowedTableNames.add(nt.table());
+            }
+        }
+        Map<String, List<DownstreamModelSummary>> downstreamByTable = matchesRuntimeLake
+            ? findDownstreamModelSummaries(allowedTableNames)
+            : Map.of();
+
+        List<TargetDecision> items = new ArrayList<>(normalized.size());
+        boolean anyDerived = false;
+        LinkedHashSet<DownstreamModelSummary> aggregatedDownstream = new LinkedHashSet<>();
+        for (NormalizedTarget nt : normalized) {
+            boolean derived = derivedKeys.contains(nt.key());
+            if (derived) {
+                anyDerived = true;
+                items.add(new TargetDecision(
+                    nt.database(),
+                    nt.schema(),
+                    nt.table(),
+                    CATEGORY_MODEL_DERIVED,
+                    false,
+                    false,
+                    List.of()
+                ));
+            } else {
+                List<DownstreamModelSummary> refs = downstreamByTable.getOrDefault(nt.table(), List.of());
+                aggregatedDownstream.addAll(refs);
+                items.add(new TargetDecision(
+                    nt.database(),
+                    nt.schema(),
+                    nt.table(),
+                    CATEGORY_INGESTION_ALLOWED,
+                    true,
+                    true,
+                    refs
+                ));
+            }
+        }
+        String topCategory = anyDerived ? CATEGORY_MODEL_DERIVED : CATEGORY_INGESTION_ALLOWED;
+        boolean allowed = !anyDerived;
+        return new Decision(
+            topCategory,
+            allowed,
+            allowed,
+            null,
+            List.copyOf(aggregatedDownstream),
+            List.copyOf(items)
+        );
+    }
+
+    private Set<String> findDerivedTargetKeys(UUID dataSourceId, boolean matchesRuntimeLake, List<NormalizedTarget> targets) {
+        if (targets.isEmpty()) {
+            return Set.of();
+        }
+        Map<String, Object> params = new HashMap<>();
+        params.put("source", dataSourceId);
+        params.put("execution", properties.getExecutionTargetKey());
+        params.put("matchesRuntime", matchesRuntimeLake);
+        List<String> rows = new ArrayList<>(targets.size());
+        for (int i = 0; i < targets.size(); i++) {
+            NormalizedTarget t = targets.get(i);
+            params.put("d" + i, t.database());
+            params.put("s" + i, t.schema());
+            params.put("t" + i, t.table());
+            rows.add("(cast(:d" + i + " as text),cast(:s" + i + " as text),cast(:t" + i + " as text))");
+        }
+        String valuesClause = String.join(",", rows);
+        List<String> matched = jdbc.query(
+            """
+            with requested(database_name, schema_name, identifier) as (values %s)
+            select distinct r.database_name || '|' || r.schema_name || '|' || r.identifier as target_key
+              from requested r
+             where exists (
+                 select 1
+                   from modeling_physical_relation_observation o
+                   join modeling_model_spec m on m.id = o.model_spec_id and m.tenant_id = o.tenant_id
+                  where o.verified = true
+                    and o.relation_exists = true
+                    and upper(coalesce(m.status, '')) <> 'DELETED'
+                    and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+                    and lower(o.schema_name) = r.schema_name
+                    and lower(o.identifier) = r.identifier
+                    and (r.database_name = '' or lower(o.database_name) = r.database_name)
+                    and (
+                        (cast(:source as uuid) is not null and o.data_source_id = cast(:source as uuid))
+                        or (:matchesRuntime and (o.data_source_id is null or cast(:source as uuid) is null))
+                    )
+             )
+             or (
+                 :matchesRuntime and exists (
+                     select 1
+                       from modeling_model_implementation i
+                       join modeling_model_spec m on m.id = i.model_spec_id and m.tenant_id = i.tenant_id
+                      where i.status = 'ACTIVE'
+                        and upper(coalesce(m.status, '')) <> 'DELETED'
+                        and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+                        and lower(coalesce(i.settings_json->>'targetPhysicalName', '')) = r.identifier
+                 )
+             )
+             or (
+                 :matchesRuntime and exists (
+                     select 1
+                       from modeling_dbt_artifact a
+                       join modeling_model_spec m on m.id = a.model_spec_id
+                      where a.node_kind = 'STG'
+                        and upper(coalesce(m.status, '')) <> 'DELETED'
+                        and lower(split_part(a.dbt_unique_id, '.', 3)) = r.identifier
+                 )
+             )
+            """.formatted(valuesClause),
+            params,
+            (rs, n) -> rs.getString("target_key")
+        );
+        return Set.copyOf(matched);
+    }
+
+    /**
+     * Read-only summary of downstream non-ODS models referencing the requested physical tables.
+     * Deliberately returns only {modelName, layer} without cross-department IDs or mapping internals.
+     */
+    private Map<String, List<DownstreamModelSummary>> findDownstreamModelSummaries(Set<String> tableNames) {
+        if (tableNames == null || tableNames.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, LinkedHashSet<DownstreamModelSummary>> byTable = new LinkedHashMap<>();
+        List<String> lowerTables = tableNames.stream().map(t -> t.toLowerCase(Locale.ROOT)).toList();
+        Map<String, Object> params = Map.of("tables", lowerTables);
+        jdbc.query(
+            """
+            with requested_tables(table_name) as (select unnest(cast(:tables as text[])))
+            select distinct rt.table_name, m.name as model_name, coalesce(m.layer, m.model_type, 'MODEL') as layer
+              from requested_tables rt
+              join modeling_dbt_artifact a
+                on a.artifact_type = 'SQL'
+               and (
+                   lower(a.content) like '%ref(''' || rt.table_name || ''')%'
+                   or lower(a.content) like '%ref("' || rt.table_name || '")%'
+                   or lower(a.content) like '%,''' || rt.table_name || ''')%'
+                   or lower(a.content) like '%,"' || rt.table_name || '")%'
+                   or lower(a.content) like '%, ''' || rt.table_name || ''')%'
+                   or lower(a.content) like '%, "' || rt.table_name || '")%'
+               )
+              join modeling_model_spec m on m.id = a.model_spec_id
+             where upper(coalesce(m.status, '')) <> 'DELETED'
+               and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+             order by rt.table_name, m.name
+            """,
+            params,
+            rs -> {
+                String tbl = rs.getString("table_name");
+                String modelName = rs.getString("model_name");
+                String layer = rs.getString("layer");
+                if (StringUtils.hasText(tbl) && StringUtils.hasText(modelName)) {
+                    byTable
+                        .computeIfAbsent(tbl.toLowerCase(Locale.ROOT), ignored -> new LinkedHashSet<>())
+                        .add(new DownstreamModelSummary(modelName, layer));
+                }
+            }
+        );
+        Map<String, List<DownstreamModelSummary>> result = new LinkedHashMap<>();
+        byTable.forEach((k, v) -> result.put(k, List.copyOf(v)));
+        return result;
+    }
+
+    private UUID loadRuntimeTargetDataSourceId() {
+        if (config == null) {
+            return null;
+        }
+        try {
+            var runtime = config.loadRuntimeConfig();
+            return runtime == null ? null : runtime.targetDataSourceId();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private record NormalizedTarget(String database, String schema, String table) {
+        String key() {
+            return database + "|" + schema + "|" + table;
+        }
     }
 }

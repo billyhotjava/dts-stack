@@ -41,10 +41,16 @@ public class ModelSpecImportCandidateTransactionWorker {
     private final ModelSpecImportApplyRepository applyRepository;
 
     private ModelImplementationMaintenanceService maintenance;
+    private com.yuzhi.dts.platform.service.modeling.OdsTemplateService odsTemplates;
 
     @Autowired(required = false)
     void setMaintenance(ModelImplementationMaintenanceService maintenance) {
         this.maintenance = maintenance;
+    }
+
+    @Autowired(required = false)
+    void setOdsTemplates(com.yuzhi.dts.platform.service.modeling.OdsTemplateService odsTemplates) {
+        this.odsTemplates = odsTemplates;
     }
 
     public ModelSpecImportCandidateTransactionWorker(
@@ -64,6 +70,9 @@ public class ModelSpecImportCandidateTransactionWorker {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public CandidateResult execute(Execution command) {
         Candidate candidate = command.candidate();
+        if (com.yuzhi.dts.platform.service.modeling.imports.OdsTemplatePackageImportSupport.isOdsTemplateCandidate(candidate)) {
+            return executeOdsTemplate(command);
+        }
         if (maintenance != null && "UPDATE".equals(candidate.action())) {
             maintenance.requireImportMaintenance(command.tenantId(), candidate.targetModelSpecId(), ModelImportMaintenanceExpectation.expected(candidate));
         }
@@ -247,6 +256,105 @@ public class ModelSpecImportCandidateTransactionWorker {
             command.ownerToken(),
             result
         );
+    }
+
+    private CandidateResult executeOdsTemplate(Execution command) {
+        Candidate candidate = command.candidate();
+        if (odsTemplates == null) {
+            throw new IllegalStateException("OdsTemplateService is not configured");
+        }
+        ResultStatus status = ResultStatus.SKIPPED;
+        int revision = Math.max(1, candidate.targetRevision());
+        String projectKey = "default";
+        if (!"CANCEL".equals(candidate.action())) {
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = EVIDENCE_READER
+                    .copy()
+                    .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+                com.fasterxml.jackson.databind.JsonNode payload = mapper.readTree(command.applyPayloadJson());
+                projectKey = payload.path("dbt").path("projectName").asText("default");
+                com.fasterxml.jackson.databind.JsonNode evidence = candidate.evidenceJson() == null
+                    ? mapper.createObjectNode()
+                    : mapper.readTree(candidate.evidenceJson());
+                UUID planId = parseUuid(evidence.path("planId").asText(null));
+                UUID domainId = parseUuid(evidence.path("domainId").asText(null));
+                String ownerDept = textOrNull(evidence.path("ownerDept").asText(null));
+                String packageChecksum = textOrNull(evidence.path("packageChecksum").asText(null));
+                ModelPackageContract.PackageModel matchedModel = null;
+                for (com.fasterxml.jackson.databind.JsonNode node : payload.path("models")) {
+                    if (candidate.dbtUniqueId().equals(node.path("dbtUniqueId").asText(null))) {
+                        matchedModel = mapper.treeToValue(node, ModelPackageContract.PackageModel.class);
+                        break;
+                    }
+                }
+                if (matchedModel == null) {
+                    throw new IllegalStateException("ODS template model missing from apply payload: " + candidate.dbtUniqueId());
+                }
+                var upsertCmd = odsTemplates.extractCommand(
+                    command.tenantId(),
+                    matchedModel,
+                    projectKey,
+                    packageChecksum,
+                    null,
+                    planId,
+                    domainId,
+                    ownerDept,
+                    command.actorId()
+                );
+                var upserted = odsTemplates.upsert(upsertCmd);
+                revision = upserted.template().revision();
+                if (upserted.created()) {
+                    status = ResultStatus.CREATED;
+                } else if (upserted.revisionBumped()) {
+                    status = ResultStatus.UPDATED;
+                } else {
+                    status = ResultStatus.SKIPPED;
+                }
+            } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                throw new IllegalStateException("Failed to decode ODS template apply payload", ex);
+            }
+        }
+        CandidateResult result = new CandidateResult(
+            UUID.randomUUID(),
+            command.sequence(),
+            candidate.dbtUniqueId(),
+            command.candidateIdempotencyKey(),
+            command.candidateRequestHash(),
+            status,
+            null,
+            revision,
+            candidate.proposedModelSpecChecksum(),
+            revision,
+            candidate.proposedImplementationChecksum(),
+            0,
+            List.of(),
+            Instant.now(),
+            candidate.action(),
+            projectKey,
+            null,
+            null,
+            List.of()
+        );
+        return applyRepository.recordSuccess(
+            command.tenantId(),
+            command.runId(),
+            command.attemptId(),
+            command.ownerToken(),
+            result
+        );
+    }
+
+    private static UUID parseUuid(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static String textOrNull(String raw) {
+        return raw == null || raw.isBlank() ? null : raw.trim();
     }
 
     private ModelImportIdentityReassociation identities;

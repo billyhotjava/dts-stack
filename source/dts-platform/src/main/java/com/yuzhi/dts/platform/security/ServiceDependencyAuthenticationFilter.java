@@ -123,6 +123,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
         String service = serviceName.trim().toLowerCase(java.util.Locale.ROOT);
         if ("dts-ingestion".equals(service)) {
             return isGetRuntimeDetail(method, path)
+                || isGetOdsTemplate(method, path)
                 || isPost(method, path, "/api/internal/modeling/model-specs/existence")
                 || ("DELETE".equals(method) && path.matches("/api/catalog/lineage/ingestion-tasks/[1-9][0-9]*/receipt"))
                 || isPost(method, path, "/api/internal/modeling/ingestion-targets/validate")
@@ -368,6 +369,28 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
             && path != null
             && path.startsWith("/api/infra/data-sources/")
             && path.endsWith("/runtime-detail");
+    }
+
+    private boolean isGetOdsTemplate(String method, String path) {
+        if (!HttpMethod.GET.matches(method) || path == null) {
+            return false;
+        }
+        String base = "/api/internal/modeling/ods-templates";
+        if (base.equals(path)) {
+            return true;
+        }
+        if (!path.startsWith(base + "/")) {
+            return false;
+        }
+        String remainder = path.substring(base.length() + 1);
+        if (remainder.isEmpty()) {
+            return false;
+        }
+        if (remainder.endsWith("/diff")) {
+            String key = remainder.substring(0, remainder.length() - "/diff".length());
+            return !key.isEmpty() && !key.contains("/");
+        }
+        return !remainder.contains("/");
     }
 
     private boolean isGetInfraDataSourceDetail(String method, String path) {

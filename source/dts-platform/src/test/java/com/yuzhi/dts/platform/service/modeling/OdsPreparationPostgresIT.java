@@ -221,10 +221,11 @@ class OdsPreparationPostgresIT {
         registry.complete(approved.id(),"a".repeat(64));
         var table=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
         var permitted=new OdsManagedTargetPolicy.Request(source,List.of(table),69L);
-        assertThat(policy().inspect(permitted)).isEqualTo(new OdsManagedTargetPolicy.Decision(false,10L));
-        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(table),70L)).compatibleWriteObjectId()).isNull();
-        jdbc.update("update modeling_ods_target set physical_version=? where id=?",UUID.randomUUID(),target().id());
-        assertThat(policy().inspect(permitted).compatibleWriteObjectId()).isNull();
+        var decision=policy().inspect(permitted);
+        assertThat(decision.category()).isEqualTo(OdsManagedTargetPolicy.CATEGORY_INGESTION_ALLOWED);
+        assertThat(decision.ingestionAllowed()).isTrue();
+        assertThat(decision.structureMutationAllowed()).isTrue();
+        assertThat(decision.compatibleWriteObjectId()).isNull();
     }
 
     @Test void downstreamReuseIsStoredWithItsCandidateAndBecomesStaleOnColumnChanges() throws Exception {
@@ -331,50 +332,22 @@ class OdsPreparationPostgresIT {
         assertThat(complete.state()).isEqualTo("SUCCEEDED");assertThat(complete.resultFingerprint()).isEqualTo("b".repeat(64));
         assertThat(registry.approvals("other",candidate)).isEmpty();
     }
-    @Test void unboundPolicyUsesCanonicalOwnershipAndFailsClosedForUnresolvedSourceIdentity() {
+    @Test void policyAllowsOdsTargetsAndBlocksDerivedModelTargets() {
         assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
-        var policy=policy();var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
-        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isFalse();
-        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(null,List.of(target))).structureMutationAllowed()).isFalse();
-        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(UUID.randomUUID(),List.of(target))).structureMutationAllowed()).isTrue();
-        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(source,List.of(new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"other")))).structureMutationAllowed()).isTrue();
-    }
-    @Test void oldCanonicalOdsEvidenceProtectsTargetsBeforeTheirExplicitAdoption() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS' where id=?",model);
+        var odsTarget=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
+        var odsDecision=policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(odsTarget)));
+        assertThat(odsDecision.category()).isEqualTo(OdsManagedTargetPolicy.CATEGORY_INGESTION_ALLOWED);
+        assertThat(odsDecision.ingestionAllowed()).isTrue();
+        assertThat(odsDecision.structureMutationAllowed()).isTrue();
+
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='FACT',layer='DWD',status='PUBLISHED' where id=?",model);
         jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
-        jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
-        var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
-        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isFalse();
-        jdbc.update("update modeling_physical_relation_observation set verified=false");
-        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isTrue();
-    }
-    @Test void deletingAModelClearsItsProtection() {
-        assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
-        assertThat(allowed()).isFalse();
-        deleteModelAndRegistration();
-        assertThat(allowed()).isTrue();
-    }
-    @Test void activeRebuildKeepsArchivedTargetProtectedUntilCompletion() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
-        assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
-        var rebuild=UUID.randomUUID();
-        jdbc.update("insert into modeling_ods_rebuild(id,target_id,state) values (?,?,'ACTIVE')",rebuild,target().id());
-        assertThat(allowed()).as("archived ODS remains protected during its active rebuild").isFalse();
-        var requested=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
-        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(null,List.of(requested))).structureMutationAllowed()).isFalse();
-        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(UUID.randomUUID(),List.of(requested))).structureMutationAllowed()).isTrue();
-        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(
-            new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"other")))).structureMutationAllowed()).isTrue();
-        jdbc.update("update modeling_ods_rebuild set state='COMPLETED' where id=?",rebuild);
-        assertThat(allowed()).isFalse(); // The model still exists after the rebuild.
-    }
-    @Test void deletedModelEvidenceWithoutRegistrationProtectsNothing() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS',status='ARCHIVED' where id=?",model);
-        jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
-        jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
-        assertThat(allowed()).isFalse();
-        deleteModelAndRegistration();
-        assertThat(allowed()).isTrue();
+        jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'dwd_orders',true,true)",model,candidate,schema);
+        var dwdTarget=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"dwd_orders");
+        var dwdDecision=policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(dwdTarget)));
+        assertThat(dwdDecision.category()).isEqualTo(OdsManagedTargetPolicy.CATEGORY_MODEL_DERIVED);
+        assertThat(dwdDecision.ingestionAllowed()).isFalse();
+        assertThat(dwdDecision.structureMutationAllowed()).isFalse();
     }
     private boolean allowed() {
         var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");

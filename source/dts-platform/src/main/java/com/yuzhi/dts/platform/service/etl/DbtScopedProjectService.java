@@ -79,10 +79,28 @@ public class DbtScopedProjectService {
 
     private final DbtConfigService dbtConfigService;
     private final DbtProperties dbtProperties;
+    private com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplateRepository;
+    private String odsTemplateTenantId = "default";
 
     public DbtScopedProjectService(DbtConfigService dbtConfigService, DbtProperties dbtProperties) {
         this.dbtConfigService = dbtConfigService;
         this.dbtProperties = dbtProperties;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOdsTemplateRepository(
+        com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository odsTemplateRepository
+    ) {
+        this.odsTemplateRepository = odsTemplateRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setOdsTemplateTenantId(
+        @org.springframework.beans.factory.annotation.Value("${dts.platform.modeling.default-tenant-id:default}") String tenantId
+    ) {
+        if (StringUtils.hasText(tenantId)) {
+            this.odsTemplateTenantId = tenantId.trim();
+        }
     }
 
     /**
@@ -607,7 +625,8 @@ public class DbtScopedProjectService {
             if (workspaceNode == null) continue;
             CandidateArtifact artifact = node.getValue();
             if(frozenDependencies && plannedSqlPaths.contains(artifact.path())) continue;
-            if (frozenDependencies && artifact.path().startsWith("models/.dts-pinned-dependencies/")
+            if (frozenDependencies && (artifact.path().startsWith("models/.dts-pinned-dependencies/")
+                || com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.isBridgePath(artifact.path()))
                 && "EPHEMERAL".equals(artifact.nodeKind()) && "ephemeral".equals(artifact.materialization())) continue;
             try {
                 String workspaceContent = Files.readString(workspaceNode, StandardCharsets.UTF_8);
@@ -868,6 +887,13 @@ public class DbtScopedProjectService {
                 copyResourceWithCompanions(workspaceDir, scopedProjectDir, snapshotsByName.get(reference));
                 continue;
             }
+            com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.BridgeTarget odsBridge =
+                resolveOdsTemplateBridge(reference);
+            if (odsBridge != null) {
+                if (!visitedWorkspaceNodes.add(reference)) continue;
+                writeOdsBridgeFile(scopedProjectDir, odsBridge);
+                continue;
+            }
             Path workspaceNode = workspaceNodes.get(reference);
             if (workspaceNode == null) {
                 throw new ScopedProjectException(
@@ -894,6 +920,59 @@ public class DbtScopedProjectService {
 
     private static boolean isManagedPlanFile(String path) {
         return ".dts-runtime/run-plan.json".equals(path) || path.matches("\\.dts-runtime/trial/[0-9a-f-]{36}\\.json");
+    }
+
+    private com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.BridgeTarget resolveOdsTemplateBridge(
+        String reference
+    ) {
+        if (odsTemplateRepository == null || !StringUtils.hasText(reference)) {
+            return null;
+        }
+        var stored = odsTemplateRepository.findByCodeOrTableName(odsTemplateTenantId, reference);
+        if (stored.isEmpty()) {
+            return null;
+        }
+        var view = stored.orElseThrow().view();
+        if (!reference.equalsIgnoreCase(view.tableName())) {
+            return null;
+        }
+        String schema = resolveRuntimeTargetSchema(view.schemaName());
+        return new com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.BridgeTarget(
+            schema,
+            view.tableName()
+        );
+    }
+
+    private String resolveRuntimeTargetSchema(String templateSchemaFallback) {
+        if (dbtConfigService != null) {
+            try {
+                var runtime = dbtConfigService.loadRuntimeConfig();
+                if (runtime != null && StringUtils.hasText(runtime.schema())) {
+                    return runtime.schema().trim().toLowerCase(Locale.ROOT);
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        if (StringUtils.hasText(templateSchemaFallback)) {
+            return templateSchemaFallback.trim().toLowerCase(Locale.ROOT);
+        }
+        return "public";
+    }
+
+    private void writeOdsBridgeFile(
+        Path scopedProjectDir,
+        com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.BridgeTarget target
+    ) throws IOException {
+        String relativePath = com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.bridgePath(target.tableName());
+        Path file = scopedProjectDir.resolve(relativePath).normalize();
+        ensureInside(scopedProjectDir, file);
+        Files.createDirectories(file.getParent());
+        Files.writeString(
+            file,
+            com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.renderSql(target.schemaName(), target.tableName()),
+            StandardCharsets.UTF_8,
+            StandardOpenOption.CREATE,
+            StandardOpenOption.TRUNCATE_EXISTING
+        );
     }
 
     private void writeCandidateArtifacts(

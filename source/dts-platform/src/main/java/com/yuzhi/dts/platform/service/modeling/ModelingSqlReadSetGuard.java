@@ -206,10 +206,35 @@ public final class ModelingSqlReadSetGuard {
     }
     public static void requireArtifacts(java.util.List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries,
         java.util.List<ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition> sources) {
-        var references = sources.stream().map(source -> source.schemaName() + "." + source.tableName()).toList();
+        requireArtifacts(entries, sources, List.of());
+    }
+
+    /**
+     * Verifies candidate SQL read sets while also admitting server-rendered read-only ODS ephemeral bridge targets
+     * and any explicitly resolved physical ODS tables (F3/S16/T02).
+     */
+    public static void requireArtifacts(
+        java.util.List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries,
+        java.util.List<ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition> sources,
+        Collection<String> allowedPhysicalOdsTables
+    ) {
+        Set<String> references = new LinkedHashSet<>();
+        if (sources != null) {
+            sources.forEach(source -> references.add(source.schemaName() + "." + source.tableName()));
+        }
+        if (allowedPhysicalOdsTables != null) {
+            allowedPhysicalOdsTables.stream().filter(Objects::nonNull).forEach(references::add);
+        }
         ModelingSafeMacroLibrary macros = macroLibrary(entries);
-        sqlArtifacts(entries).stream().filter(artifact -> !isMacro(artifact))
-            .forEach(artifact -> requireDeclared(artifact.content(), references, macros, artifact.path(), true));
+        for (var artifact : sqlArtifacts(entries)) {
+            if (isMacro(artifact)) continue;
+            String verifiedBridgeTarget = OdsPhysicalReferenceBridge.extractVerifiedPhysicalTarget(artifact.path(), artifact.content());
+            if (verifiedBridgeTarget != null) {
+                references.add(verifiedBridgeTarget);
+                continue;
+            }
+            requireDeclared(artifact.content(), references, macros, artifact.path(), true);
+        }
     }
 
     /** One model's first text problem found by {@link #syntaxProblems}. */

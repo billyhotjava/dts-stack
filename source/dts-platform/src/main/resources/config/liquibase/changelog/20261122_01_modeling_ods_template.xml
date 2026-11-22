@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="20261122-01-modeling-ods-template" author="dts" dbms="postgresql">
+  <comment>ODS template registry, append-only revision history, and physical-table readiness confirmations (F3/S16).</comment>
+  <sql splitStatements="true"><![CDATA[
+   create table if not exists modeling_ods_template (
+    id uuid primary key,
+    tenant_id varchar(128) not null default 'default',
+    code varchar(256) not null,
+    package_key varchar(128) not null,
+    schema_name varchar(128) not null default 'public',
+    table_name varchar(128) not null,
+    display_name varchar(256),
+    description text,
+    domain_id uuid,
+    domain_code varchar(128),
+    plan_id uuid,
+    owner_dept varchar(128),
+    tags_json jsonb not null default '[]'::jsonb,
+    columns_json jsonb not null default '[]'::jsonb,
+    primary_keys_json jsonb not null default '[]'::jsonb,
+    revision integer not null default 1,
+    content_checksum varchar(64) not null,
+    source_origin varchar(64) not null default 'PACKAGE_IMPORT',
+    source_package_checksum varchar(64),
+    source_package_date varchar(64),
+    source_dbt_unique_id varchar(256),
+    created_by varchar(128),
+    created_at timestamptz not null default current_timestamp,
+    updated_by varchar(128),
+    updated_at timestamptz not null default current_timestamp,
+    constraint uk_modeling_ods_template_tenant_code unique(tenant_id, code),
+    constraint uk_modeling_ods_template_tenant_pkg_table unique(tenant_id, package_key, table_name),
+    constraint ck_modeling_ods_template_revision check(revision >= 1)
+   );
+   create index if not exists ix_modeling_ods_template_table on modeling_ods_template(tenant_id, table_name);
+   create index if not exists ix_modeling_ods_template_domain on modeling_ods_template(tenant_id, domain_id);
+   create index if not exists ix_modeling_ods_template_plan on modeling_ods_template(tenant_id, plan_id);
+
+   create table if not exists modeling_ods_template_revision (
+    id uuid primary key,
+    tenant_id varchar(128) not null default 'default',
+    template_id uuid not null references modeling_ods_template(id) on delete cascade,
+    revision integer not null,
+    content_checksum varchar(64) not null,
+    schema_name varchar(128) not null,
+    table_name varchar(128) not null,
+    display_name varchar(256),
+    description text,
+    columns_json jsonb not null default '[]'::jsonb,
+    primary_keys_json jsonb not null default '[]'::jsonb,
+    diff_json jsonb,
+    source_origin varchar(64) not null default 'PACKAGE_IMPORT',
+    source_package_checksum varchar(64),
+    source_package_date varchar(64),
+    created_by varchar(128),
+    created_at timestamptz not null default current_timestamp,
+    constraint uk_modeling_ods_template_revision unique(template_id, revision),
+    constraint ck_modeling_ods_template_revision_num check(revision >= 1)
+   );
+   create index if not exists ix_modeling_ods_template_rev_tenant on modeling_ods_template_revision(tenant_id, template_id, revision desc);
+
+   create table if not exists modeling_ods_table_readiness_confirmation (
+    id uuid primary key,
+    tenant_id varchar(128) not null default 'default',
+    data_source_id uuid,
+    database_name varchar(128) not null default '',
+    schema_name varchar(128) not null default 'public',
+    table_name varchar(128) not null,
+    object_id bigint,
+    confirmed_by varchar(128),
+    confirmed_at timestamptz not null default current_timestamp,
+    source_note varchar(256),
+    created_at timestamptz not null default current_timestamp,
+    constraint uk_modeling_ods_table_readiness unique(tenant_id, data_source_id, database_name, schema_name, table_name)
+   );
+   create index if not exists ix_modeling_ods_table_readiness_table on modeling_ods_table_readiness_confirmation(tenant_id, schema_name, table_name);
+  ]]></sql>
+  <rollback>
+   <sql splitStatements="true">
+    drop table if exists modeling_ods_table_readiness_confirmation;
+    drop table if exists modeling_ods_template_revision;
+    drop table if exists modeling_ods_template;
+   </sql>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

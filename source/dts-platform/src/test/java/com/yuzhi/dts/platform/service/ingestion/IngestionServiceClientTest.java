@@ -352,37 +352,95 @@ class IngestionServiceClientTest {
 
     private static Stream<Arguments> managedTaskCreateErrors() {
         String rawMessage = "接入配置不能包含明文凭据，请使用托管连接或密钥引用";
-        String targetMessage = "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。";
+        String sharedActiveMessage = "目标表 public.ods_orders 正由任务“订单接入”（#12，执行 #99）写入，请稍后重试或选择排队";
+        String derivedMessage = "目标表 public.dwd_orders 由模型构建产生，不能作为接入落地目标";
         String generic = "ingestion service error";
         String rawBody = """
             {"status":400,"code":"INGESTION_RAW_CREDENTIALS_FORBIDDEN","message":"接入配置不能包含明文凭据，请使用托管连接或密钥引用","data":null}
             """;
-        String targetBody = """
+        String sharedActiveBody = """
+            {"status":409,"code":"INGESTION_SHARED_TARGET_ACTIVE","message":"目标表 public.ods_orders 正由任务“订单接入”（#12，执行 #99）写入，请稍后重试或选择排队","data":null}
+            """;
+        String derivedBody = """
+            {"status":400,"code":"INGESTION_TARGET_FORBIDDEN_DERIVED","message":"目标表 public.dwd_orders 由模型构建产生，不能作为接入落地目标","data":null}
+            """;
+        String legacyInUseBody = """
+            {"status":409,"code":"INGESTION_FILE_TARGET_IN_USE","message":"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。","data":null}
+            """;
+        String legacyExistsBody = """
             {"status":409,"code":"INGESTION_FILE_TARGET_EXISTS","message":"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。","data":null}
             """;
-        String inUseMessage = "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。";
-        String inUseBody = "{\"status\":409,\"code\":\"INGESTION_FILE_TARGET_IN_USE\",\"message\":\"" + inUseMessage + "\",\"data\":null}";
+        String secretBearingConflict = """
+            {"status":409,"code":"INGESTION_SHARED_TARGET_ACTIVE","message":"目标表 public.ods_orders 冲突 password=opaque-secret jdbc:postgresql://db:5432/app","data":null}
+            """;
         return Stream.of(
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody, rawMessage, "INGESTION_RAW_CREDENTIALS_FORBIDDEN"),
-            Arguments.of(HttpStatus.CONFLICT, targetBody, targetMessage, "INGESTION_FILE_TARGET_EXISTS"),
-            Arguments.of(HttpStatus.CONFLICT, inUseBody, inUseMessage, "INGESTION_FILE_TARGET_IN_USE"),
-            Arguments.of(HttpStatus.BAD_REQUEST, inUseBody, generic, null),
-            Arguments.of(HttpStatus.CONFLICT, inUseBody.replace(inUseMessage, inUseMessage + " SELECT raw_sql"), generic, null),
+            Arguments.of(HttpStatus.CONFLICT, sharedActiveBody, sharedActiveMessage, "INGESTION_SHARED_TARGET_ACTIVE"),
+            Arguments.of(HttpStatus.BAD_REQUEST, derivedBody, derivedMessage, "INGESTION_TARGET_FORBIDDEN_DERIVED"),
+            Arguments.of(
+                HttpStatus.CONFLICT,
+                secretBearingConflict,
+                "目标表 public.ods_orders 冲突 password=*** jdbc:***",
+                "INGESTION_SHARED_TARGET_ACTIVE"
+            ),
+            Arguments.of(HttpStatus.CONFLICT, legacyInUseBody, generic, null),
+            Arguments.of(HttpStatus.CONFLICT, legacyExistsBody, generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("INGESTION_RAW_CREDENTIALS_FORBIDDEN", "REMOTE_REJECTED"), generic, null),
             Arguments.of(HttpStatus.CONFLICT, rawBody, generic, null),
-            Arguments.of(HttpStatus.BAD_REQUEST, targetBody, generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("\"status\":400", "\"status\":409"), generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace(rawMessage, rawMessage + " password=opaque-secret"), generic, null),
-            Arguments.of(HttpStatus.CONFLICT, targetBody.replace(targetMessage, targetMessage + " SELECT raw_sql"), generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("\"data\":null", "\"data\":{\"password\":\"opaque-secret\"}"), generic, null),
-            Arguments.of(HttpStatus.CONFLICT, targetBody.replace("\"data\":null", "\"data\":null,\"detail\":\"SELECT raw_sql\""), generic, null),
+            Arguments.of(HttpStatus.CONFLICT, sharedActiveBody.replace("\"data\":null", "\"data\":null,\"detail\":\"SELECT raw_sql\""), generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("\"code\":\"INGESTION_RAW_CREDENTIALS_FORBIDDEN\",", ""), generic, null),
             Arguments.of(HttpStatus.CONFLICT, "{\"status\":409,\"code\":\"HTTP_409\",\"message\":\"请求状态冲突\",\"data\":null}", generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, "{not-json password=opaque-secret", generic, null),
-            Arguments.of(HttpStatus.CONFLICT, targetBody + "{\"password\":\"opaque-secret\"}", generic, null),
+            Arguments.of(HttpStatus.CONFLICT, sharedActiveBody + "{\"password\":\"opaque-secret\"}", generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, "[]", generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, "null", generic, null)
         );
+    }
+
+    @Test
+    void shouldForwardTargetInspectAlignTemplateAndDeptHeaders() {
+        RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(client, "restTemplate");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
+        var req = new org.springframework.mock.web.MockHttpServletRequest();
+        req.addHeader("X-Active-Dept", "DEPT_FIN");
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+            new org.springframework.web.context.request.ServletRequestAttributes(req)
+        );
+        try {
+            server
+                .expect(requestTo("http://ingestion.test/api/ingestion/targets/inspect"))
+                .andExpect(method(POST))
+                .andExpect(header("X-DTS-Dept", "DEPT_FIN"))
+                .andExpect(header("X-Active-Dept", "DEPT_FIN"))
+                .andRespond(
+                    withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"status\":200,\"message\":\"ok\",\"data\":{\"inspectionSkipped\":false,\"items\":[]}}")
+                );
+            longServer
+                .expect(requestTo("http://ingestion.test/api/ingestion/tasks/9/align-template"))
+                .andExpect(method(POST))
+                .andExpect(header("X-DTS-Dept", "DEPT_FIN"))
+                .andRespond(
+                    withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"status\":200,\"message\":\"ok\",\"data\":{\"aligned\":true}}")
+                );
+
+            ApiResponse<Object> inspected = client.inspectTargets(Map.of("targets", java.util.List.of("ods_finance_budget")));
+            ApiResponse<Map<String, Object>> aligned = client.alignTaskTemplate(9L, Map.of("templateCode", "finance:ods_finance_budget"));
+
+            assertThat(inspected.getStatus()).isEqualTo(200);
+            assertThat(aligned.getStatus()).isEqualTo(200);
+            assertThat(aligned.getData()).containsEntry("aligned", true);
+            server.verify();
+            longServer.verify();
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
     }
 
     @Test

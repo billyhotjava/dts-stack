@@ -269,6 +269,9 @@ public class ModelSpecImportApplyPreflightService {
             if ("BLOCKED".equals(candidate.action()) || "CONFLICT".equals(candidate.action())) {
                 throw conflict("MODEL_IMPORT_CONVERSION_BLOCKED", "所选对象中有不能导入的模型，请取消勾选后再导入");
             }
+            if (com.yuzhi.dts.platform.service.modeling.imports.OdsTemplatePackageImportSupport.isOdsTemplateCandidate(candidate)) {
+                continue;
+            }
             ModelOwnershipSnapshot current = previewRepository.findOwnership(tenantId, projectKey, uniqueId).orElse(null);
             // S106 F5-T03: a rename candidate is owned under its former id until its apply moves the identity.
             String renamedFrom = ModelImportIdentityReassociation.renamedFrom(candidate.evidenceJson());

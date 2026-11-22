@@ -218,7 +218,12 @@ final class DbtSourceProjectModelPackageAdapter {
             ConversionResult conversion = classifier.classify(
                 new ClassificationInput("model", seed.materialization(), seed.sql(), semantics, technical)
             );
+            boolean odsLandingTemplate = com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.isOdsLandingSql(seed.sql());
+            if (odsLandingTemplate && conversion.mode() == ConversionMode.BLOCKED) {
+                conversion = new ConversionResult(ConversionMode.DBT_BACKED, List.of("ODS_LANDING_TEMPLATE"));
+            }
             if (
+                !odsLandingTemplate &&
                 conversion.mode() == ConversionMode.BLOCKED &&
                 conversion.reasonCodes() != null &&
                 !conversion.reasonCodes().isEmpty() &&
@@ -236,6 +241,10 @@ final class DbtSourceProjectModelPackageAdapter {
             }
 
             Map<String, Object> config = new LinkedHashMap<>(seed.config());
+            if (odsLandingTemplate) {
+                config.put(com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.MARKER, Boolean.TRUE);
+                config.put("materialized", com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.MATERIALIZATION);
+            }
             config.put("sourceProjectEvidence", seed.evidenceSource());
             config.put("implementationOwnership", "DBT_MANAGED");
             config.put("sourceConfigurationProvenance", "DECLARED");

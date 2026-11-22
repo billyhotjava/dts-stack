@@ -221,6 +221,64 @@ public class IngestionTaskProxyResource {
         return ApiResponses.ok(status);
     }
 
+    @PostMapping("/targets/inspect")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> inspectTargets(@RequestBody(required = false) Map<String, Object> payload) {
+        Map<String, Object> resolved = payload == null ? new LinkedHashMap<>() : new LinkedHashMap<>(payload);
+        if (!StringUtils.hasText(asText(resolved.get("targetDataSourceId")))) {
+            try {
+                DefaultDestinationSyncService.DefaultDestinationSnapshot snapshot = destinationSyncService.ensureDefaultDestination();
+                if (snapshot != null && StringUtils.hasText(snapshot.dataSourceId())) {
+                    resolved.put("targetDataSourceId", snapshot.dataSourceId());
+                }
+            } catch (RuntimeException ignored) {
+                // Keep non-blocking inspection behavior when default destination is unavailable.
+            }
+        }
+        ApiResponse<Object> response = ingestionClient.inspectTargets(resolved);
+        int status = response != null && response.getStatus() >= 100 && response.getStatus() < 600 ? response.getStatus() : 200;
+        return ResponseEntity.status(status).body(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @PostMapping("/tasks/{id}/align-template")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> alignTaskTemplate(
+        @PathVariable("id") Long id,
+        @RequestBody(required = false) Map<String, Object> payload
+    ) {
+        ApiResponse<Map<String, Object>> response = auditedIngestionCall(
+            "INGESTION_TASK_UPDATE",
+            String.valueOf(id),
+            "开始按 ODS 模板补齐接入目标表结构",
+            "按 ODS 模板补齐目标表结构成功",
+            "按 ODS 模板补齐目标表结构失败",
+            Map.of("taskId", id),
+            () -> {
+                accessDecisionService.requireTaskAccess(id, true);
+                return ingestionClient.alignTaskTemplate(id, payload == null ? Map.of() : payload);
+            }
+        );
+        int status = response != null && response.getStatus() >= 100 && response.getStatus() < 600 ? response.getStatus() : 200;
+        return ResponseEntity.status(status).body(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @PostMapping("/tasks/batch-create")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> batchCreateTasks(@RequestBody Map<String, Object> payload) {
+        Map<String, Object> resolved = payload == null ? new LinkedHashMap<>() : new LinkedHashMap<>(payload);
+        if (!StringUtils.hasText(asText(resolved.get("targetDataSourceId")))) {
+            try {
+                DefaultDestinationSyncService.DefaultDestinationSnapshot snapshot = destinationSyncService.ensureDefaultDestination();
+                if (snapshot != null && StringUtils.hasText(snapshot.dataSourceId())) {
+                    resolved.put("targetDataSourceId", snapshot.dataSourceId());
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        ApiResponse<Object> response = ingestionClient.batchCreateTasks(resolved);
+        int status = response != null && response.getStatus() >= 100 && response.getStatus() < 600 ? response.getStatus() : 200;
+        return ResponseEntity.status(status).body(accessDecisionService.sanitizeResponse(response));
+    }
+
     @GetMapping("/tasks/list")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Map<String, Object>>> listTasks(@RequestParam MultiValueMap<String, String> params) {

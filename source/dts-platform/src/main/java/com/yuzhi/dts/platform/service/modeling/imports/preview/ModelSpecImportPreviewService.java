@@ -181,6 +181,9 @@ public class ModelSpecImportPreviewService {
     @Autowired(required = false)
     private ModelImportDownstreamAssets downstreamAssets;
 
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.OdsTemplateService odsTemplates;
+
     /** Server-staged packages may exceed the 16 MiB browser default up to the configured package-bytes limit. */
     @Autowired(required = false)
     void setImportLimits(ModelImportLimits limits) {
@@ -760,10 +763,19 @@ public class ModelSpecImportPreviewService {
         PackageGraph graph = PackageGraph.from(input.modelPackage());
         var assetLookup = downstreamAssets == null ? null : downstreamAssets.lookup(actor.ownerDepartmentId());
         Set<String> cycleNodes = graph.cycleNodes();
+        Set<String> odsTemplateIds = input
+            .models()
+            .values()
+            .stream()
+            .filter(com.yuzhi.dts.platform.service.modeling.imports.OdsTemplatePackageImportSupport::isOdsTemplateModel)
+            .map(PackageModel::dbtUniqueId)
+            .collect(java.util.stream.Collectors.toSet());
         Map<String, TreeSet<String>> canonicalDependencies = new TreeMap<>();
         Map<String, TreeSet<String>> reachableSources = new TreeMap<>();
         for (String uniqueId : input.selectedUniqueIds()) {
-            canonicalDependencies.put(uniqueId, graph.canonicalDependencies(uniqueId, input.selectedUniqueIds()));
+            TreeSet<String> deps = new TreeSet<>(graph.canonicalDependencies(uniqueId, input.selectedUniqueIds()));
+            deps.removeAll(odsTemplateIds);
+            canonicalDependencies.put(uniqueId, deps);
             reachableSources.put(uniqueId, graph.reachableSources(uniqueId));
         }
         List<String> order = stableTopologicalOrder(input.selectedUniqueIds(), canonicalDependencies);
@@ -773,18 +785,21 @@ public class ModelSpecImportPreviewService {
         ModelSpecImportPreviewProgress.report(0, order.size());
         for (String uniqueId : order) {
             PackageModel model = input.models().get(uniqueId);
-            PendingItem item = evaluateItem(
-                input,
-                plan,
-                context,
-                graph,
-                cycleNodes,
-                model,
-                canonicalDependencies.getOrDefault(uniqueId, new TreeSet<>()),
-                reachableSources.getOrDefault(uniqueId, new TreeSet<>()),
-                projectedDependencies,
-                assetLookup
-            );
+            PendingItem item = odsTemplateIds.contains(uniqueId)
+                ? evaluateOdsTemplateItem(input, plan, context, model)
+                : evaluateItem(
+                    input,
+                    plan,
+                    context,
+                    graph,
+                    cycleNodes,
+                    model,
+                    canonicalDependencies.getOrDefault(uniqueId, new TreeSet<>()),
+                    reachableSources.getOrDefault(uniqueId, new TreeSet<>()),
+                    projectedDependencies,
+                    assetLookup,
+                    odsTemplateIds
+                );
             pending.add(item);
             projectedDependencies.put(uniqueId, item);
             ModelSpecImportPreviewProgress.report(pending.size(), order.size());
@@ -852,6 +867,120 @@ public class ModelSpecImportPreviewService {
         );
     }
 
+    private PendingItem evaluateOdsTemplateItem(
+        ValidatedInput input,
+        PlanSnapshot plan,
+        ResolvedContext context,
+        PackageModel model
+    ) {
+        String projectKey = input.modelPackage().dbt() == null ? "default" : input.modelPackage().dbt().projectName();
+        List<PreviewIssue> domainIssues = new ArrayList<>();
+        ResolvedDomain domain = resolveDomainForModel(input, context.domains(), model, domainIssues);
+        UUID domainId = domain == null ? null : domain.domainId();
+        String ownerDept = plan == null || plan.header() == null ? null : plan.header().ownerDepartmentId();
+        String packageChecksum = input.modelPackage().packageChecksum();
+        Action action = Action.CREATE;
+        int currentRevision = 0;
+        int targetRevision = 1;
+        com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.UpsertCommand extracted = null;
+        com.yuzhi.dts.platform.service.modeling.OdsTemplateContract.OdsTemplateDiff diff = null;
+        if (odsTemplates != null) {
+            extracted = odsTemplates.extractCommand(
+                serverTenantId,
+                model,
+                projectKey,
+                packageChecksum,
+                null,
+                plan == null ? null : plan.id(),
+                domainId,
+                ownerDept,
+                "preview"
+            );
+            diff = odsTemplates.previewDiffAgainstStored(
+                serverTenantId,
+                model,
+                projectKey,
+                plan == null ? null : plan.id(),
+                domainId,
+                ownerDept
+            );
+            if (diff.fromRevision() > 0) {
+                currentRevision = diff.fromRevision();
+                if (diff.toRevision() == diff.fromRevision()) {
+                    action = Action.SKIP;
+                    targetRevision = currentRevision;
+                } else {
+                    action = Action.UPDATE;
+                    targetRevision = diff.toRevision();
+                }
+            }
+        }
+        String tableName = extracted != null ? extracted.tableName() : model.name();
+        String schemaName = extracted != null ? extracted.schemaName() : "public";
+        ObjectNode proposedSpec = objectMapper.createObjectNode();
+        proposedSpec.put("kind", "ODS_TEMPLATE");
+        proposedSpec.put("packageKey", projectKey);
+        proposedSpec.put("tableName", tableName);
+        proposedSpec.put("schemaName", schemaName);
+        if (domainId != null) proposedSpec.put("domainId", domainId.toString());
+        if (extracted != null) {
+            proposedSpec.put("displayName", extracted.displayName());
+            if (extracted.description() != null) proposedSpec.put("description", extracted.description());
+            proposedSpec.set("columns", objectMapper.valueToTree(extracted.columns()));
+            proposedSpec.set("primaryKeys", objectMapper.valueToTree(extracted.primaryKeys()));
+        }
+        ObjectNode proposedImpl = objectMapper.createObjectNode();
+        proposedImpl.put("mode", "ODS_TEMPLATE");
+        proposedImpl.put("noWarehouseDdl", true);
+        ObjectNode dependencyProjection = objectMapper.createObjectNode();
+        dependencyProjection.set("canonicalDependencies", objectMapper.createArrayNode());
+        dependencyProjection.set("technicalPathNodes", objectMapper.createArrayNode());
+        dependencyProjection.set("sourceNodes", objectMapper.createArrayNode());
+        dependencyProjection.set("sourceNodeBindings", objectMapper.createObjectNode());
+        ObjectNode evidence = objectMapper.createObjectNode();
+        evidence.put(com.yuzhi.dts.platform.service.modeling.imports.OdsTemplatePackageImportSupport.EVIDENCE_ODS_TEMPLATE_KEY, true);
+        evidence.put("packageKey", projectKey);
+        evidence.put("tableName", tableName);
+        evidence.put("schemaName", schemaName);
+        if (plan != null && plan.id() != null) evidence.put("planId", plan.id().toString());
+        if (domainId != null) evidence.put("domainId", domainId.toString());
+        if (ownerDept != null) evidence.put("ownerDept", ownerDept);
+        if (packageChecksum != null) evidence.put("packageChecksum", packageChecksum);
+        String checksum = checksumModelSpecProjection(proposedSpec);
+        ObjectNode changeSummary = diff == null ? null : objectMapper.valueToTree(diff);
+        UUID templateTargetId = UUID.nameUUIDFromBytes(
+            ("ods-template:" + serverTenantId + ":" + projectKey + ":" + tableName).getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+        return new PendingItem(
+            model.dbtUniqueId(),
+            action,
+            ConversionMode.DBT_BACKED,
+            proposedSpec,
+            proposedImpl,
+            List.of(),
+            checksum,
+            null,
+            currentRevision == 0 ? null : currentRevision,
+            dependencyProjection,
+            objectMapper.createArrayNode(),
+            "ods-template:" + projectKey + ":" + tableName,
+            checksum,
+            model.sql() == null ? checksum : model.sql().effectiveSqlChecksum(),
+            templateTargetId,
+            targetRevision,
+            targetRevision,
+            currentRevision,
+            null,
+            null,
+            currentRevision,
+            null,
+            ModelType.SOURCE,
+            objectMapper.createObjectNode(),
+            evidence,
+            changeSummary
+        );
+    }
+
     private PendingItem evaluateItem(
         ValidatedInput input,
         PlanSnapshot plan,
@@ -862,7 +991,8 @@ public class ModelSpecImportPreviewService {
         TreeSet<String> dependencies,
         TreeSet<String> sourceNodeIds,
         Map<String, PendingItem> projectedDependencies,
-        ModelImportDownstreamAssets.Lookup assetLookup
+        ModelImportDownstreamAssets.Lookup assetLookup,
+        Set<String> odsTemplateIds
     ) {
         List<PreviewIssue> issues = new ArrayList<>();
         // S106 F5-T03: a rename keeps the model; its identity moves from the former id to this one at apply.
@@ -911,6 +1041,7 @@ public class ModelSpecImportPreviewService {
         List<String> unselectedDependencies = graph
             .canonicalDependencies(model.dbtUniqueId(), input.models().keySet())
             .stream()
+            .filter(dependency -> !odsTemplateIds.contains(dependency))
             .filter(dependency -> !selected.contains(dependency))
             .toList();
         if (!unselectedDependencies.isEmpty()) {
