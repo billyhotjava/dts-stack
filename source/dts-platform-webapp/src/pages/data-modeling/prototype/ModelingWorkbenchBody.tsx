@@ -3,6 +3,7 @@ import { ModelHeaderFactCards } from "./ModelHeaderFactCards";
 import { ModelWorkbenchHeader } from "./ModelWorkbenchHeader";
 import "./modelWorkbenchLayout.css";
 import { Button as AntButton, Space } from "antd";
+import { AlertTriangle } from "lucide-react";
 import { Link } from "react-router";
 import { ModelAccessDrawer } from "./ModelAccessDrawer";
 import { ModelMetadataActions } from "./ModelMetadataActions";
@@ -218,6 +219,15 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					<RequestState description="正在读取模型列表和数据域。" kind="loading" title="正在加载模型工作台" />
 				) : failure?.kind === "permission" ? (
 					<RequestState description={failure.message} kind="permission" title="无权访问模型工作台" />
+				) : failure?.kind === "unavailable" ? (
+					<div className="dmx-request-state dmx-request-state--error" role="alert">
+						<AlertTriangle size={24} aria-hidden="true" />
+						<div>
+							<strong>模型不可打开</strong>
+							<p>{failure.message}</p>
+						</div>
+						<Button onClick={returnToList}>返回模型列表</Button>
+					</div>
 				) : listContext && !draft && !editorLoading ? (
 					<ModelWorkbenchCatalogList
 						busy={saving}

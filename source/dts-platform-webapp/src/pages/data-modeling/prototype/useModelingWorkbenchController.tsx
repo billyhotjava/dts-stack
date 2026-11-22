@@ -119,7 +119,9 @@ export function useModelingWorkbenchController() {
 	const [contextReady, setContextReady] = useState(false);
 	const [editorLoading, setEditorLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [failure, setFailure] = useState<{ kind: "permission" | "request"; message: string } | null>(null);
+	const [failure, setFailure] = useState<{ kind: "permission" | "request" | "unavailable"; message: string } | null>(
+		null,
+	);
 	const { message, show } = useTransientMessage();
 	const draftBase = draft && isModelSpecDraft(draft) ? draft.base : null;
 	const selectedModel = draftBase;
@@ -159,6 +161,7 @@ export function useModelingWorkbenchController() {
 			setContextReady(false);
 			setEditorLoading(false);
 			setFailure(null);
+			let openingModel = false;
 			try {
 				const next = await loadContext((catalog) => {
 					if (requestEpoch.current === epoch) setCatalogContext(catalog);
@@ -193,6 +196,7 @@ export function useModelingWorkbenchController() {
 					replaceDraft(null);
 					return null;
 				}
+				openingModel = true;
 				let { selectedModel } = resolveRequestedModelSelection(next.models, targetId);
 				if (!selectedModel) selectedModel = await getModelSpec(targetId);
 				const revision = searchParamsRef.current.get("revision");
@@ -240,7 +244,20 @@ export function useModelingWorkbenchController() {
 				setSelectedModelId("");
 				setSelectedDimensionId("");
 				replaceDraft(null);
-				setFailure(normalizeModelingRequestFailure(error, "模型列表读取失败。"));
+				const requestFailure = normalizeModelingRequestFailure(
+					error,
+					openingModel ? "模型详情读取失败。" : "模型列表读取失败。",
+				);
+				setFailure(
+					openingModel && requestFailure.code === "MODEL_SPEC_NOT_FOUND"
+						? {
+								kind: "unavailable",
+								message: searchParamsRef.current.has("revision")
+									? "该模型或指定设计版本不存在，或当前账号无权查看。"
+									: "该模型不存在，或当前账号无权查看。",
+							}
+						: requestFailure,
+				);
 				return null;
 			} finally {
 				if (requestEpoch.current === epoch) setLoading(false);
@@ -519,7 +536,12 @@ export function useModelingWorkbenchController() {
 	};
 	const returnToList = () => {
 		if (tabScope) {
-			tabScope.directory();
+			if (failure?.kind === "unavailable") {
+				tabScope.invalidateContext();
+				tabScope.closeToDirectory();
+			} else {
+				tabScope.directory();
+			}
 			return;
 		}
 		if (savingRef.current || !confirmDiscard()) return;
@@ -535,6 +557,7 @@ export function useModelingWorkbenchController() {
 		syncWorkbenchUrl((params) => {
 			params.delete("modelSpecId");
 			params.delete("dimensionDefinitionId");
+			params.delete("revision");
 			params.delete("open");
 			params.delete("view");
 			params.delete("step");

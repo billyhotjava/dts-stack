@@ -772,6 +772,41 @@ async function installGlobalCatalogFixture(page: Page, canSelectDepartment = fal
 	return { models, otherDomain, network, errors };
 }
 
+test("dismisses a restored model tab when the model is no longer available", async ({ page }) => {
+	const fixture = await installGlobalCatalogFixture(page);
+	const modelId = "10000000-0000-0000-0000-000000000099";
+	const tabId = "missing-model";
+	const storageKey = "dts.modeling.tabs.v1::PATENT";
+	await page.addInitScript(({ storageKey, tabId, modelId }) => {
+		localStorage.setItem(storageKey, JSON.stringify([{ id: tabId, query: `modelSpecId=${modelId}` }]));
+	}, { storageKey, tabId, modelId });
+	await page.route(`**/api/modeling/model-specs/${modelId}`, (route) =>
+		route.fulfill({
+			status: 404,
+			json: { status: -1, message: "ModelSpec was not found", code: "MODEL_SPEC_NOT_FOUND", data: { modelSpecId: modelId } },
+		}),
+	);
+
+	await page.goto("/#/data-modeling/dimensions/workbench");
+	const tabs = page.getByRole("tablist", { name: "打开的模型" });
+	const missingTab = tabs.locator(`button[aria-controls="model-tab-${tabId}"]`);
+	const list = page.getByRole("region", { name: "模型列表管理" });
+	const modelName = fixture.models[0].name;
+	await list.getByRole("row").filter({ hasText: modelName }).getByRole("button", { name: /^编\s*辑$/ }).click();
+	const modelTab = tabs.getByRole("tab", { name: modelName, exact: true });
+	await expect(modelTab).toHaveAttribute("aria-selected", "true");
+	await missingTab.click();
+	await expect(page.getByText("模型不可打开", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "返回模型列表", exact: true }).click();
+
+	await expect(list.getByText(modelName, { exact: true })).toBeVisible();
+	await expect(page).toHaveURL(/#\/data-modeling\/dimensions\/workbench$/);
+	await expect(missingTab).toHaveCount(0);
+	await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), storageKey)).not.toContain(modelId);
+	await modelTab.click();
+	await expect(page.getByRole("button", { name: "业务定义", exact: true })).toBeVisible();
+});
+
 for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
 	test(`chooses department only for a new model at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
 		await page.setViewportSize(viewport);

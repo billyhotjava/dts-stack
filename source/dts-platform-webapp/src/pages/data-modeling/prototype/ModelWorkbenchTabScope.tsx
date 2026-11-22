@@ -21,6 +21,7 @@ export type WorkbenchTabScopeValue = {
 	openDimension: (id: string) => void;
 	create: (kind: ModelCreateKind, category?: string) => void;
 	directory: () => void;
+	closeToDirectory: () => void;
 	register: (handle: WorkbenchEditorHandle) => void;
 	unregister: () => void;
 	loadContext: (onCatalog?: (context: ModelWorkbenchCatalogContext) => void) => Promise<ModelWorkbenchContext>;

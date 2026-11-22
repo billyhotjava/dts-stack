@@ -11,8 +11,9 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		const workspace = source("AdvancedDbtWorkspace.tsx");
 		expect(page).toContain('params.set("view", view)');
 		expect(page).toContain('params.delete("open")');
-		expect(page.indexOf("▤")).toBeLessThan(page.indexOf("返回模型列表"));
-		expect(page).toContain('className="dmx-editor-tab__back dmx-table-action"');
+		const editorHeader = page.slice(page.indexOf("▤"), page.indexOf("</ModelWorkbenchHeader>"));
+		expect(editorHeader).toContain('className="dmx-editor-tab__back dmx-table-action"');
+		expect(editorHeader).toContain("返回模型列表");
 		expect(editor).toContain("可视化模式");
 		expect(editor).toContain("代码模式");
 		expect(workspace).toContain("返回可视化模式");

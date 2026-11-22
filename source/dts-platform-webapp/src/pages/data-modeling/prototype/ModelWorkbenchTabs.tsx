@@ -122,7 +122,7 @@ export function ModelWorkbenchTabs({
 		[setParams],
 	);
 	const remove = useCallback(
-		(id: string) => {
+		(id: string, nextActiveTab?: WorkbenchTab) => {
 			if (id === "directory") return;
 			const next = tabsRef.current.filter((t) => t.id !== id);
 			handles.current.delete(id);
@@ -134,9 +134,9 @@ export function ModelWorkbenchTabs({
 			});
 			setCloseId(null);
 			if (activeRef.current === id) {
-				const last = next[next.length - 1] || directory;
-				setActive(last.id);
-				setParams(new URLSearchParams(last.query), { replace: true });
+				const nextActive = nextActiveTab ?? next[next.length - 1] ?? directory;
+				setActive(nextActive.id);
+				setParams(new URLSearchParams(nextActive.query), { replace: true });
 			}
 		},
 		[setParams],
@@ -339,6 +339,7 @@ export function ModelWorkbenchTabs({
 							loadContext={loadContext}
 							invalidateContext={invalidateContext}
 							directory={() => activate("directory")}
+							closeToDirectory={() => remove(t.id, directory)}
 						/>
 					))}
 				</div>
@@ -377,6 +378,7 @@ function TabPane({
 	loadContext,
 	invalidateContext,
 	directory: goDirectory,
+	closeToDirectory,
 }: {
 	tab: WorkbenchTab;
 	hasCreationDepartment: boolean;
@@ -388,6 +390,7 @@ function TabPane({
 	register: (id: string, handle: WorkbenchEditorHandle) => void;
 	unregister: (id: string) => void;
 	directory: () => void;
+	closeToDirectory: () => void;
 	loadContext: (onCatalog?: (catalog: ModelWorkbenchCatalogContext) => void) => Promise<ModelWorkbenchContext>;
 	invalidateContext: () => void;
 }) {
@@ -411,10 +414,11 @@ function TabPane({
 			loadContext,
 			invalidateContext,
 			directory: goDirectory,
+			closeToDirectory,
 			register: (handle: WorkbenchEditorHandle) => register(tab.id, handle),
 			unregister: () => unregister(tab.id),
 		}),
-		[tab.id, update, open, register, unregister, goDirectory, loadContext, invalidateContext],
+		[tab.id, update, open, register, unregister, goDirectory, closeToDirectory, loadContext, invalidateContext],
 	);
 	const value = useMemo(() => ({ ...operations, params, active }), [operations, params, active]);
 	return (
