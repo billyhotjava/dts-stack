@@ -14,13 +14,16 @@ import type {
 	AccessPlanFormValues,
 	AccessPlanPayloadContext,
 } from "./accessPlan.types";
+import { extractOdsTemplateRef } from "./accessTargetSummary";
 import {
 	FILE_APPEND_RECREATE_CONFLICT,
 	type FileLandingSpec,
 	validateFileTargetColumns,
 } from "./shared/fileTargetSchemaMapping";
 import {
+	applyPrefixToTables,
 	applyReaderTypeToConfig,
+	buildApiOdsTableName,
 	buildApiReaderConfig,
 	buildFileTableBaseName,
 	buildReaderConfig,
@@ -28,6 +31,7 @@ import {
 	buildSyncScheduleSpec,
 	buildSyncScheduleText,
 	mapTaskToForm,
+	normalizeIdentifier,
 	normalizeTableName,
 	normalizeText,
 	resolveReaderTypeFromDataSource,
@@ -110,16 +114,20 @@ const buildDestination = (context: AccessPlanPayloadContext) => {
 	if (!context.defaultDestination.writerTypeReady || !context.defaultDestination.writerConfigReady) {
 		throw new Error("平台默认数据湖配置不完整");
 	}
+	const odsTemplateRef = context.values.odsTemplateRef;
 	return {
 		usePlatformDefault: true as const,
 		type: resolveWriterType(context.selectedTarget, context.defaultDestination.writerType),
 		config: {
 			targetDataSourceId,
-			...(context.values.modelTarget
+			...(odsTemplateRef
 				? {
-						modelTarget: context.values.modelTarget,
-						schema: context.values.modelTarget.schemaName,
-						table: [`${context.values.modelTarget.schemaName}.${context.values.modelTarget.tableName}`],
+						odsTemplateRef: {
+							templateId: odsTemplateRef.templateId,
+							templateCode: odsTemplateRef.templateCode,
+							tableName: odsTemplateRef.tableName,
+							revision: odsTemplateRef.revision,
+						},
 					}
 				: {}),
 		},
@@ -280,7 +288,22 @@ const buildApiRequest = (context: AccessPlanPayloadContext): AccessPlanCreateReq
 	};
 };
 
-const resolveFileTable = (values: AccessPlanFormValues, file: ManagedFileUploadResult) => {
+export const resolveApiTargetTable = (values: Pick<AccessPlanFormValues, "apiTargetTable" | "sourceSystem" | "apiResourceId" | "apiResourcePath">) => {
+	const explicit = normalizeText(values.apiTargetTable);
+	if (explicit) {
+		const normalized = normalizeTableName(explicit);
+		if (!normalized) throw new Error("目标表名格式不合法");
+		return normalized;
+	}
+	const path = normalizeText(values.apiResourcePath);
+	const resourceId =
+		normalizeText(values.apiResourceId) ||
+		normalizeIdentifier(path.replace(/^\//, "").replace(/[?#].*$/, "")) ||
+		"api_resource";
+	return buildApiOdsTableName(normalizeText(values.sourceSystem), resourceId);
+};
+
+export const resolveFileTable = (values: AccessPlanFormValues, file: ManagedFileUploadResult) => {
 	const normalizeQualifiedTableName = (value: unknown) => {
 		const text = normalizeText(value == null ? undefined : String(value));
 		if (!text) return "";
@@ -292,6 +315,28 @@ const resolveFileTable = (values: AccessPlanFormValues, file: ManagedFileUploadR
 	if (normalizeText(values.fileTargetTable) && !requested) throw new Error("目标表名格式不合法");
 	const generated = normalizeTableName(`${normalizeText(values.syncPrefix)}${buildFileTableBaseName(file)}`);
 	return requested || generated || "ods_file_import";
+};
+
+export const resolveAccessPlanInspectTargets = (
+	kind: AccessKind,
+	values: AccessPlanFormValues,
+	options?: { fileUploadResult?: ManagedFileUploadResult | null; discoveredTables?: string[] },
+): string[] => {
+	if (kind === "file") {
+		if (options?.fileUploadResult) {
+			return [resolveFileTable(values, options.fileUploadResult)];
+		}
+		const explicit = normalizeText(values.fileTargetTable);
+		return explicit ? [explicit] : [];
+	}
+	if (kind === "api") {
+		return [resolveApiTargetTable(values)];
+	}
+	const sourceTables =
+		values.tableSelectionMode === "manual"
+			? (values.selectedTables || []).map(normalizeText).filter(Boolean)
+			: (options?.discoveredTables || []).map(normalizeText).filter(Boolean);
+	return applyPrefixToTables(sourceTables, values.syncPrefix);
 };
 
 const buildFileLandingSpec = (
@@ -348,23 +393,8 @@ const buildFileLandingSpec = (
 const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRequest => {
 	const { values, fileUploadResult } = context;
 	if (!fileUploadResult) throw new Error("请先上传并解析文件");
-	const target = values.modelTarget;
-	const table = target ? `${target.schemaName}.${target.tableName}` : resolveFileTable(values, fileUploadResult);
-	// The model contract owns DDL. Keep legacy landing metadata neutral; the server's
-	// ModelTargetGuard validates the bound table and enforces append-only execution.
-	const landing = buildFileLandingSpec(
-		target
-			? {
-					...values,
-					fileStructureMode: "manual",
-					fileLandingMode: "create_new",
-					fileRecreateConfirmed: false,
-					fileReferenceTable: undefined,
-				}
-			: values,
-		fileUploadResult,
-		table,
-	);
+	const table = resolveFileTable(values, fileUploadResult);
+	const landing = buildFileLandingSpec(values, fileUploadResult, table);
 	const admission = buildManagedFileAdmissionFields(fileUploadResult);
 	const destination = buildDestination(context);
 	return {
@@ -373,7 +403,7 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 		owner: context.owner,
 		source: {
 			type: "txtfilereader",
-			config: buildManagedFileSourceConfig(fileUploadResult, target ? false : values.fileAutoId, landing),
+			config: buildManagedFileSourceConfig(fileUploadResult, values.fileAutoId, landing),
 		},
 		destination: {
 			...destination,
@@ -390,29 +420,12 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 };
 
 export const buildAccessPlanCreateRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRequest => {
-	const target = context.values.modelTarget;
-	if (
-		target &&
-		(target.dataSourceId !== context.values.targetDataSourceId || context.values.syncMode !== "full_refresh")
-	)
-		throw new Error("模型目标身份已变化或加载方式不支持，请重新绑定");
-	if (
-		target &&
-		context.kind === "database" &&
-		(context.values.tableSelectionMode !== "manual" || context.values.selectedTables.length !== 1)
-	)
-		throw new Error("已有模型表一次只能绑定一张来源表");
 	const request =
 		context.kind === "api"
 			? buildApiRequest(context)
 			: context.kind === "file"
 				? buildFileRequest(context)
 				: buildDatabaseRequest(context);
-	if (target && context.kind === "api") {
-		const resource = requireApiResource(request.source.config.resource);
-		const bound = { ...resource, targetTable: `${target.schemaName}.${target.tableName}` };
-		request.source.config = { ...request.source.config, resource: bound, resources: [bound] };
-	}
 	return request;
 };
 
@@ -424,9 +437,8 @@ export const buildAccessPlanUpdateDTO = (
 	const request = buildAccessPlanCreateRequest(context);
 	const resource = context.kind === "api" ? requireApiResource(request.source.config.resource) : undefined;
 	const sourceTables = request.streams.include || [];
-	const targetTables = context.values.modelTarget
-		? [`${context.values.modelTarget.schemaName}.${context.values.modelTarget.tableName}`]
-		: context.kind === "api"
+	const targetTables =
+		context.kind === "api"
 			? [normalizeText(resource?.targetTable) || `ods_api_${sourceTables[0] || "resource"}`]
 			: context.kind === "file"
 				? sourceTables
@@ -496,13 +508,14 @@ const optionalText = (value: unknown) => normalizeText(typeof value === "string"
 
 export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPlanFormValues> => {
 	const legacy = mapTaskToForm(task);
-	const modelTarget = task.destinationConfig?.modelTarget as AccessPlanFormValues["modelTarget"];
+	const legacyModelTarget = task.destinationConfig?.modelTarget as AccessPlanFormValues["modelTarget"];
+	const odsTemplateRef = extractOdsTemplateRef(task) || undefined;
 	const fileLanding = extractFileLandingFromTask(task);
 	const pagination = parseObject(legacy.apiPaginationJson);
 	const cursor = parseObject(legacy.apiCursorJson);
 	return {
 		...(legacy as Omit<Partial<AccessPlanFormValues>, "tableSelectionMode" | "selectedTables">),
-		modelTarget,
+		odsTemplateRef,
 		sourceTimeZone: optionalText(task.syncConfig?.sourceTimeZone),
 		incrementalStrategy: task.syncConfig?.incrementalPolicy?.strategy,
 		incrementalKeyColumns: Array.isArray(task.syncConfig?.incrementalPolicy?.keyColumns)
@@ -511,17 +524,22 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 		replayLookbackSeconds: task.syncConfig?.incrementalPolicy?.lookbackSeconds,
 		replayNumericLookback: task.syncConfig?.incrementalPolicy?.numericLookback,
 		incrementalSourceContractConfirmed: false,
-		fileAutoId: modelTarget ? false : legacy.fileAutoId,
+		fileAutoId: legacyModelTarget ? false : legacy.fileAutoId,
 		tableSelectionMode: legacy.tableSelectionMode === "manual" ? "manual" : "all",
 		selectedTables: parseTableEntries(legacy.selectedTables || legacy.readerTables),
+		apiTargetTable:
+			legacy.apiTargetTable ||
+			(legacyModelTarget ? `${legacyModelTarget.schemaName}.${legacyModelTarget.tableName}` : undefined),
 		apiPageParam: optionalText(pagination.pageParam),
 		apiSizeParam: optionalText(pagination.sizeParam),
 		apiPageSize: Number(pagination.pageSize) > 0 ? Number(pagination.pageSize) : undefined,
 		apiCursorField: optionalText(cursor.field),
 		apiCursorParam: optionalText(cursor.parameterName),
-		fileTargetTable: modelTarget
-			? `${modelTarget.schemaName}.${modelTarget.tableName}`
-			: fileLanding?.targetTable || normalizeText(legacy.fileTableName) || undefined,
+		fileTargetTable:
+			fileLanding?.targetTable ||
+			(legacyModelTarget ? `${legacyModelTarget.schemaName}.${legacyModelTarget.tableName}` : undefined) ||
+			normalizeText(legacy.fileTableName) ||
+			undefined,
 		fileStructureMode: fileLanding?.structureMode || "manual",
 		fileLandingMode: fileLanding?.landingMode || "create_new",
 		fileLoadMode: fileLanding?.loadMode || "replace",

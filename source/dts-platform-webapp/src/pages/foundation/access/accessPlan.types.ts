@@ -7,6 +7,7 @@ import type {
 	TableInfo,
 } from "@/api/ingestion";
 import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
+import type { OdsTemplateRef } from "@/api/odsTemplateApi";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
 import type { ClassificationLevel } from "@/utils/classification";
 import type { FileLandingMode, FileLoadMode, FileStructureMode } from "./shared/fileTargetSchemaMapping";
@@ -17,10 +18,11 @@ export type AccessScheduleType = "manual" | "interval" | "cron";
 export type AccessSyncMode = "full_refresh" | "incremental";
 
 export type AccessPlanFormValues = {
+	/** Informational reference to an ODS template used when creating or aligning the target table (never binds execution to modeling). */
+	odsTemplateRef?: OdsTemplateRef;
+	/** Legacy read-only field kept for type compatibility with historical tasks; new/edited tasks never save modelTarget. */
 	modelTarget?: ModelIngestionTarget;
-	/** Set by the model picker when the bound model has been deleted or is unreadable; saving waits until it is rebound or dropped. */
 	modelTargetUnavailable?: boolean;
-	/** File kind, step 2: append to an existing model table instead of defining a new target table. */
 	fileAppendToModel?: boolean;
 	name: string;
 	description?: string;
@@ -51,6 +53,7 @@ export type AccessPlanFormValues = {
 	apiResourceId?: string;
 	apiResourceDisplayName?: string;
 	apiResourcePath?: string;
+	apiTargetTable?: string;
 	apiMethod: "GET" | "POST" | "PUT" | "PATCH";
 	apiRecordPath?: string;
 	apiPageParam?: string;
@@ -103,7 +106,7 @@ export type AccessPlanCreateRequest = {
 	destination: {
 		usePlatformDefault: true;
 		type: string;
-		config: { targetDataSourceId: string; modelTarget?: ModelIngestionTarget; schema?: string; table?: string[] };
+		config: { targetDataSourceId: string; odsTemplateRef?: OdsTemplateRef; schema?: string; table?: string[] };
 	};
 	sync: Record<string, unknown>;
 	streams: {

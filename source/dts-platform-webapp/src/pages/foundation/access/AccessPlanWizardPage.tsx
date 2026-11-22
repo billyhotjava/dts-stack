@@ -1,6 +1,7 @@
-import { Alert, Button, Form, Space, Spin, Steps, Tag, Typography } from "antd";
+import { Alert, Button, Form, Modal, Space, Spin, Steps, Tag, Typography } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import type { IngestionTargetInspectItem } from "@/api/ingestion";
 import { PageHeader } from "@/components/page-header";
 import { useRouter, useSearchParams } from "@/routes/hooks";
 import { AccessPlanReviewStep } from "./AccessPlanReviewStep";
@@ -13,8 +14,7 @@ import { DatabaseAccessStep } from "./DatabaseAccessStep";
 import { FileAccessStep } from "./FileAccessStep";
 import { LandingScheduleStep } from "./LandingScheduleStep";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
-import { ModelTargetColumnsError, modelTargetColumnIssues } from "./shared/modelTargetFileColumns";
-import { MODEL_TARGET_UNAVAILABLE_MESSAGE, safeAccessPlanErrorMessage, useAccessPlanWizard } from "./useAccessPlanWizard";
+import { safeAccessPlanErrorMessage, TargetInspectionBlockedError, useAccessPlanWizard } from "./useAccessPlanWizard";
 
 const STEP_ITEMS = [{ title: "来源连接" }, { title: "资源定义" }, { title: "落地策略" }];
 
@@ -36,7 +36,6 @@ const initialValues: AccessPlanFormValues = {
 	fileLoadMode: "replace",
 	fileRecreateConfirmed: false,
 	fileAutoId: true,
-	fileAppendToModel: false,
 };
 
 const parseEditId = (value: string | null) => {
@@ -44,14 +43,22 @@ const parseEditId = (value: string | null) => {
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 };
 
+type PendingOverwriteConfirm = {
+	title: string;
+	summary: string;
+	items: IngestionTargetInspectItem[];
+};
+
 export default function AccessPlanWizardPage() {
 	const searchParams = useSearchParams();
 	const router = useRouter();
 	const kind = useMemo(() => normalizeAccessKind(searchParams.get("kind")), [searchParams]);
 	const editId = useMemo(() => parseEditId(searchParams.get("editId")), [searchParams]);
+	const initialTemplateId = useMemo(() => searchParams.get("templateId")?.trim() || undefined, [searchParams]);
 	const executeAfterSave = kind === "file" && editId !== undefined && searchParams.get("next") === "execute";
 	const [currentStep, setCurrentStep] = useState<AccessPlanStep>(0);
 	const [submitError, setSubmitError] = useState("");
+	const [pendingConfirm, setPendingConfirm] = useState<PendingOverwriteConfirm | null>(null);
 	const [form] = Form.useForm<AccessPlanFormValues>();
 	const submitLockRef = useRef(false);
 	const wizard = useAccessPlanWizard({ kind, editId, form });
@@ -59,6 +66,10 @@ export default function AccessPlanWizardPage() {
 	const values = { ...initialValues, ...form.getFieldsValue(true), ...(watchedValues || {}) } as AccessPlanFormValues;
 	const sourceName = wizard.sourceDataSources.find((item) => item.id === values.sourceDataSourceId)?.name;
 	const targetName = wizard.targetDataSources.find((item) => item.id === values.targetDataSourceId)?.name;
+	const discoveredTableNames = useMemo(
+		() => (wizard.discoveredTables || []).map((table) => (table.schema ? `${table.schema}.${table.name}` : table.name)),
+		[wizard.discoveredTables],
+	);
 	const listPath = kind === "file" ? "/foundation/data-sources/files" : `/foundation/data-sources/${kind}`;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: changing the route edit target or access kind must restart the wizard at its first step.
@@ -86,18 +97,10 @@ export default function AccessPlanWizardPage() {
 				throw new Error("请选择需要接入的源表");
 			}
 			if (kind === "api") {
-				await form.validateFields(["apiMethod", "apiResourcePath"]);
+				await form.validateFields(["apiMethod", "apiResourcePath", "apiTargetTable"]);
 				requireSafeApiResourcePath(values.apiResourcePath);
 			}
-			if (values.modelTarget && values.modelTargetUnavailable) throw new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE);
-			if (kind === "file" && (values.fileAppendToModel || values.modelTarget)) {
-				if (!values.modelTarget) throw new Error("请选择要追加写入的模型表");
-				const columns = wizard.fileUploadResult?.columns || [];
-				const issues = modelTargetColumnIssues(columns, values.modelTarget);
-				if (issues.length) throw new ModelTargetColumnsError(issues);
-				const issue = validateFileTargetColumns(columns)[0];
-				if (issue) throw new Error(issue.message);
-			} else if (kind === "file") {
+			if (kind === "file") {
 				await form.validateFields([
 					"targetDataSourceId",
 					"fileStructureMode",
@@ -114,15 +117,9 @@ export default function AccessPlanWizardPage() {
 			}
 			return;
 		}
-		if (values.modelTarget && values.modelTargetUnavailable) throw new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE);
-		if (kind === "file" && values.modelTarget) {
-			// Checked in step 2 already; repeated before saving in case the file was re-parsed since.
-			const issues = modelTargetColumnIssues(wizard.fileUploadResult?.columns || [], values.modelTarget);
-			if (issues.length) throw new ModelTargetColumnsError(issues);
-		}
 		const fields: Array<keyof AccessPlanFormValues> = ["targetDataSourceId", "scheduleType"];
 		if (values.scheduleType === "cron") fields.push("scheduleCron");
-		if (kind !== "file" && values.syncMode === "incremental") fields.push("incrementalColumn");
+		if (kind === "database" && values.syncMode === "incremental") fields.push("incrementalColumn");
 		await form.validateFields(fields);
 	};
 
@@ -135,12 +132,19 @@ export default function AccessPlanWizardPage() {
 		}
 	};
 
-	const submit = async () => {
-		let result: Awaited<ReturnType<typeof wizard.submit>>;
+	const finishSave = (result: Awaited<ReturnType<typeof wizard.submit>>) => {
+		toast.success(result.updated ? "接入计划已更新并生效" : "接入计划已保存并生效");
+		if (result.taskId)
+			router.push(`/foundation/data-sources/access/${result.taskId}${executeAfterSave ? "?confirm=execute" : ""}`);
+		else router.push(listPath);
+	};
+
+	const executeConfirmedSave = async () => {
 		if (!acquireSingleFlight(submitLockRef)) return;
+		setPendingConfirm(null);
 		setSubmitError("");
+		let result: Awaited<ReturnType<typeof wizard.submit>>;
 		try {
-			await validateCurrentStep();
 			result = await wizard.submit();
 		} catch (error: unknown) {
 			const message = safeAccessPlanErrorMessage(error, "接入任务保存失败，请核对配置后重试；当前输入已保留。");
@@ -150,10 +154,40 @@ export default function AccessPlanWizardPage() {
 		} finally {
 			releaseSingleFlight(submitLockRef);
 		}
-		toast.success(result.updated ? "接入计划已更新并生效" : "接入计划已保存并生效");
-		if (result.taskId)
-			router.push(`/foundation/data-sources/access/${result.taskId}${executeAfterSave ? "?confirm=execute" : ""}`);
-		else router.push(listPath);
+		finishSave(result);
+	};
+
+	const submit = async () => {
+		let result: Awaited<ReturnType<typeof wizard.submit>>;
+		if (!acquireSingleFlight(submitLockRef)) return;
+		setSubmitError("");
+		try {
+			await validateCurrentStep();
+			const verdict = wizard.inspectBeforeSave ? await wizard.inspectBeforeSave() : undefined;
+			if (verdict?.decision === "block") {
+				throw new TargetInspectionBlockedError(verdict.message);
+			}
+			if (verdict?.decision === "confirm") {
+				setPendingConfirm({
+					title: verdict.title,
+					summary: verdict.summary,
+					items: verdict.items,
+				});
+				return;
+			}
+			if (verdict?.decision === "info" || (verdict?.decision === "allow" && verdict.notice)) {
+				toast.info(verdict.notice);
+			}
+			result = await wizard.submit();
+		} catch (error: unknown) {
+			const message = safeAccessPlanErrorMessage(error, "接入任务保存失败，请核对配置后重试；当前输入已保留。");
+			setSubmitError(message);
+			toast.error(message);
+			return;
+		} finally {
+			releaseSingleFlight(submitLockRef);
+		}
+		finishSave(result);
 	};
 
 	const sourceStep =
@@ -260,6 +294,7 @@ export default function AccessPlanWizardPage() {
 				}}
 				targetDataSources={wizard.targetDataSources}
 				defaultDestination={wizard.defaultDestination}
+				initialTemplateId={initialTemplateId}
 			/>
 		);
 
@@ -333,6 +368,7 @@ export default function AccessPlanWizardPage() {
 									targetName={targetName}
 									fileUploadResult={wizard.fileUploadResult}
 									apiPreview={wizard.apiPreview}
+									discoveredTableNames={discoveredTableNames}
 								/>
 							</Space>
 						) : null}
@@ -359,6 +395,77 @@ export default function AccessPlanWizardPage() {
 					</div>
 				</Form>
 			</div>
+			<Modal
+				open={Boolean(pendingConfirm)}
+				title={pendingConfirm?.title || "确认覆盖已有目标表"}
+				width={680}
+				okText="确认并保存"
+				okButtonProps={{ danger: kind === "file" && values.fileLandingMode === "recreate_existing", loading: wizard.saving }}
+				cancelText="取消"
+				onCancel={() => setPendingConfirm(null)}
+				onOk={() => void executeConfirmedSave()}
+			>
+				{pendingConfirm ? (
+					<Space direction="vertical" size={12} className="w-full">
+						<Alert
+							type={kind === "file" && values.fileLandingMode === "recreate_existing" ? "error" : "warning"}
+							showIcon
+							message={pendingConfirm.summary}
+						/>
+						<div className="max-h-80 space-y-3 overflow-y-auto">
+							{pendingConfirm.items.map((item) => (
+								<div key={item.target} className="rounded border border-gray-200 p-3 text-sm">
+									<div className="font-medium">
+										目标表：<Typography.Text code>{item.target}</Typography.Text>
+									</div>
+									{item.relatedTasks && item.relatedTasks.length > 0 ? (
+										<div className="mt-1">
+											<Typography.Text type="secondary">受影响的其他写入任务：</Typography.Text>
+											<Space wrap size={[4, 4]} className="mt-1">
+												{item.relatedTasks.map((related) => (
+													<Tag key={related.taskId} color="orange">
+														{related.displayLabel || related.taskName || `任务 #${related.taskId}`}（{related.status}）
+													</Tag>
+												))}
+											</Space>
+										</div>
+									) : (
+										<div className="mt-1 text-gray-500">当前无其他接入任务写入此表。</div>
+									)}
+									{item.activeExecutions && item.activeExecutions.length > 0 ? (
+										<div className="mt-1">
+											<Typography.Text type="danger">正在执行的写入：</Typography.Text>
+											<Space wrap size={[4, 4]} className="mt-1">
+												{item.activeExecutions.map((exec) => (
+													<Tag key={exec.executionId} color="red">
+														{exec.displayLabel || exec.taskName || `任务 #${exec.taskId}`} · 执行 #{exec.executionId}（
+														{exec.status}）
+													</Tag>
+												))}
+											</Space>
+										</div>
+									) : null}
+									{item.downstreamModels && item.downstreamModels.length > 0 ? (
+										<div className="mt-1">
+											<Typography.Text type="secondary">引用此表的下游模型：</Typography.Text>
+											<Space wrap size={[4, 4]} className="mt-1">
+												{item.downstreamModels.map((model, idx) => (
+													<Tag key={`${model.modelName}-${idx}`} color="blue">
+														{model.modelName}
+														{model.layer ? `（${model.layer}）` : ""}
+													</Tag>
+												))}
+											</Space>
+										</div>
+									) : (
+										<div className="mt-1 text-gray-500">未发现引用此表的下游模型（或下游暂未核实）。</div>
+									)}
+								</div>
+							))}
+						</div>
+					</Space>
+				) : null}
+			</Modal>
 		</div>
 	);
 }

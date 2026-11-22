@@ -67,11 +67,12 @@ describe("access plan steps", () => {
 
 		expect(html).toContain("发现源表");
 		expect(html).toContain("crm.customer");
+		expect(html).toContain("目标表名预览");
 		expect(html).not.toContain("secret-host");
 		expect(html).not.toContain("root");
 	});
 
-	it("renders typed API paging controls without a raw JSON editor", () => {
+	it("renders typed API paging controls and editable target table without a raw JSON editor", () => {
 		const html = renderInForm((form) => (
 			<ApiAccessStep
 				form={form}
@@ -83,6 +84,7 @@ describe("access plan steps", () => {
 			/>
 		));
 
+		expect(html).toContain("目标表名");
 		expect(html).toContain("资源路径");
 		expect(html).toContain("分页参数");
 		expect(html).toContain("增量游标");
@@ -150,10 +152,12 @@ describe("access plan steps", () => {
 		));
 
 		expect(html).toContain("字段结构定义");
-		expect(html).toContain("引用已有表结构");
+		expect(html).toContain("选用已有湖表并对齐字段");
+		expect(html).toContain("按 ODS 模板建表 / 对齐字段");
 		expect(html).toContain("按顺序填充未匹配字段");
-		expect(html).toContain("新建目标表");
+		expect(html).toContain("标准落库（自动建表 / 已有表兼容写入）");
 		expect(html).toContain("全量重建原表");
+		expect(html).not.toContain("写入已有模型表");
 		expect(html).toContain("平台默认湖");
 		expect(html).toContain("字段映射与数据预览");
 		expect(html).toContain("第 1 列");

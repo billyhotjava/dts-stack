@@ -531,40 +531,51 @@ describe("buildAccessPlanUpdateDTO", () => {
 	});
 });
 
-const boundTarget = {
-	schemaVersion: 1 as const,
-	modelSpecId: "ods-model",
-	modelRevision: 3,
-	modelChecksum: "a".repeat(64),
-	implementationRevision: 2,
-	implementationChecksum: "b".repeat(64),
-	environment: "dev",
-	candidateId: "candidate",
-	runGroupId: "run",
-	dataSourceId: "22222222-2222-2222-2222-222222222222",
-	databaseName: "warehouse",
-	schemaName: "ods",
-	tableName: "model_customer",
-	columns: [{ name: "customer_id", dataType: "bigint", nullable: false, primaryKey: true }],
-};
-it("pins an existing model target for save and reopen without starting ingestion", () => {
-	const ctx = context("database", baseValues({ modelTarget: boundTarget }));
+it("stores odsTemplateRef as informational metadata without writing modelTarget (F2/S14/T03)", () => {
+	const odsTemplateRef = {
+		templateId: "tpl-1",
+		templateCode: "ods_customer",
+		tableName: "public.ods_customer",
+		revision: 3,
+	};
+	const file: ManagedFileUploadResult = {
+		fileType: "csv",
+		originalName: "customer.csv",
+		fileId: "file-tpl-1",
+		columns: [{ name: "customer_id", type: "bigint" }],
+		classification: "INTERNAL",
+	};
+	const ctx = context(
+		"file",
+		baseValues({ fileTargetTable: "public.ods_customer", odsTemplateRef }),
+		{ fileUploadResult: file },
+	);
 	const created = buildAccessPlanCreateRequest(ctx);
-	expect(created.destination.config).toMatchObject({ modelTarget: boundTarget, table: ["ods.model_customer"] });
+	expect(created.destination.config).toMatchObject({ odsTemplateRef, table: ["public.ods_customer"] });
+	expect(created.destination.config).not.toHaveProperty("modelTarget");
 	expect(created.runNow).toBe(false);
+
 	const updated = buildAccessPlanUpdateDTO({ id: 7 } as IngestionTaskDTO, ctx);
-	expect(updated.tableMapping).toEqual([{ source: "crm.customer", target: "ods.model_customer" }]);
-	expect(toAccessPlanFormValues(updated).modelTarget).toEqual(boundTarget);
-	expect(() =>
-		buildAccessPlanCreateRequest(
-			context("database", baseValues({ modelTarget: boundTarget, selectedTables: ["a", "b"] })),
-		),
-	).toThrow("一张来源表");
-	expect(() =>
-		buildAccessPlanCreateRequest(
-			context("database", baseValues({ modelTarget: boundTarget, targetDataSourceId: "another" })),
-		),
-	).toThrow("目标身份");
+	expect(updated.destinationConfig).toMatchObject({ odsTemplateRef, table: ["public.ods_customer"] });
+	expect(updated.destinationConfig).not.toHaveProperty("modelTarget");
+	expect(toAccessPlanFormValues(updated).odsTemplateRef).toEqual(odsTemplateRef);
+});
+
+it("persists and restores a custom editable API target table name (F2/S14/T03)", () => {
+	const ctx = context(
+		"api",
+		baseValues({
+			sourceSystem: "CRM",
+			apiResourceId: "orders",
+			apiResourcePath: "/v1/orders",
+			apiTargetTable: "public.ods_custom_orders",
+		}),
+	);
+	const created = buildAccessPlanCreateRequest(ctx);
+	expect(created.source.config.resource).toMatchObject({ targetTable: "public.ods_custom_orders" });
+	const updated = buildAccessPlanUpdateDTO({ id: 18 } as IngestionTaskDTO, ctx);
+	expect(updated.tableMapping).toEqual([{ source: "orders", target: "public.ods_custom_orders" }]);
+	expect(toAccessPlanFormValues(updated).apiTargetTable).toBe("public.ods_custom_orders");
 });
 
 describe("source-specific sync policies", () => {

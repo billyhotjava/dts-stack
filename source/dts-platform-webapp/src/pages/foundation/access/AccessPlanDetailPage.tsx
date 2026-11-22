@@ -27,11 +27,13 @@ import {
 	releaseOwnedSingleFlight,
 	resetOwnedSingleFlight,
 } from "./accessSingleFlight";
-import { accessTargetMappings, isModelBoundAccess } from "./accessTargetSummary";
+import { accessTargetMappings, extractOdsTemplateRef, isModelBoundAccess } from "./accessTargetSummary";
+import { OdsTemplateAlignmentBanner } from "./OdsTemplateAlignmentBanner";
 import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
 import { executionStatusPresentation } from "./shared/executionState";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
+import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 const CHANGE_TYPE_LABELS: Record<string, string> = {
 	TASK_CREATE: "新建任务",
@@ -118,7 +120,7 @@ const WRITE_MODE_LABELS: Record<string, string> = {
 const writeStrategyLabel = (task: IngestionTaskDTO) => {
 	const fileMode = inferAccessKind(task) === "file" ? fileWriteModeLabel(task, isModelBoundAccess(task)) : null;
 	if (fileMode) return fileMode;
-	if (isModelBoundAccess(task)) return "追加写入已有模型表（不清空、不重建）";
+	if (isModelBoundAccess(task)) return "兼容写入目标表（不清空、不重建）";
 	const writeMode = String(task.syncConfig?.writeMode || task.syncConfig?.replaceMode || "")
 		.trim()
 		.toLowerCase();
@@ -381,9 +383,9 @@ export default function AccessPlanDetailPage() {
 					toast.success("任务已提交，后台正在触发执行");
 					setActiveTab("history");
 					await loadDetail();
-				} catch {
+				} catch (err) {
 					if (routeTaskIdRef.current === operationTaskId && ownsSingleFlight(operationLockRef, operationOwner)) {
-						toast.error("任务提交失败，请稍后重试");
+						toast.error(safeAccessPlanErrorMessage(err, "任务提交失败，请稍后重试"));
 					}
 				} finally {
 					const released = releaseOwnedSingleFlight(operationLockRef, operationOwner);
@@ -483,8 +485,17 @@ export default function AccessPlanDetailPage() {
 
 	const effectiveClassification = task.classificationSeal?.effectiveLevel;
 
+	const odsTemplateRef = extractOdsTemplateRef(task);
+
 	const overview = (
 		<div className={styles.tabStack}>
+			<OdsTemplateAlignmentBanner
+				taskId={taskId}
+				task={task}
+				odsTemplateRef={odsTemplateRef}
+				disabled={taskDeleted || operation !== null}
+				onAligned={() => void loadDetail()}
+			/>
 			<AccessDataFactsPanel
 				taskId={taskId}
 				key={`${taskId}:${latestExecution?.id || ""}:${latestExecution?.status || ""}:${task.lastModifiedDate || ""}`}

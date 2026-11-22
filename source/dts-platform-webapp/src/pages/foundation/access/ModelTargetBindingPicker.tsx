@@ -1,198 +1,213 @@
-import { Alert, Button, Form, Select } from "antd";
+import { Alert, Button, Form, Select, Space, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
-import { isAxiosError } from "axios";
 import { useEffect, useId, useRef, useState } from "react";
 import {
-	getModelIngestionTarget,
-	listModelIngestionCandidates,
-	type ModelIngestionTarget,
-} from "@/api/modelIngestionTargetApi";
-import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { formatDateTime } from "@/utils/format";
+	getOdsTemplate,
+	listOdsTemplates,
+	type OdsTemplate,
+	odsTemplateQualifiedTableName,
+	toOdsTemplateRef,
+} from "@/api/odsTemplateApi";
 import type { AccessPlanFormValues } from "./accessPlan.types";
-import { type ModelFieldLabels, modelFieldLabels } from "./shared/modelTargetFileColumns";
+import { odsTemplateBusinessColumns } from "./shared/odsTemplateColumns";
 
-function bindingFailure(error: unknown): string {
-	const body = isAxiosError(error) ? error.response?.data : undefined;
-	const code = body?.errorCode || body?.error || body?.code;
-	if (code === "MODEL_SPEC_NOT_FOUND") return "该模型已删除或不可读取，请改选当前可用的模型表";
-	if (code === "MODEL_INGESTION_TARGET_NOT_MATERIALIZED")
-		return "该模型还没有可用的贴源表构建记录，请先在数据建模中构建贴源表，并确认执行环境";
-	if (code === "MODEL_INGESTION_TARGET_FORBIDDEN") return "只能关联本部门的模型表；院级数据角色可以关联全部模型表";
-	return error instanceof Error ? error.message : "目标不可关联，请先构建模型";
-}
-
-function BindingValue(_props: { value?: unknown; onChange?: unknown }) {
+function TemplateRefValue(_props: { value?: unknown; onChange?: unknown }) {
 	return null;
 }
-export function ModelTargetBindingPicker({
-	form,
-	onBound,
-	onLabelsChange,
-	label = "已有模型表（可选）",
-	compact = false,
-}: {
+
+export type OdsTemplatePickerProps = {
 	form: FormInstance<AccessPlanFormValues>;
-	/** Called once the bound model table is known, so file fields can follow its columns and Chinese names. */
-	onBound?: (target: ModelIngestionTarget, labels: ModelFieldLabels) => void;
-	/** The bound model's field Chinese names, also for a binding loaded with a saved task. */
-	onLabelsChange?: (labels: ModelFieldLabels) => void;
+	/** Called once an ODS template is selected or cleared so file columns can align to it. */
+	onTemplateSelected?: (template: OdsTemplate | null) => void;
+	/** Optional initial templateId (e.g. deep-linked from Data Modeling ODS Templates view). */
+	initialTemplateId?: string;
 	label?: string;
-	/** Leave the column list out of the summary when the page shows the fields itself. */
 	compact?: boolean;
-}) {
-	const binding = Form.useWatch("modelTarget", { form, preserve: true }) as AccessPlanFormValues["modelTarget"];
-	const [models, setModels] = useState<ModelSpecView[]>([]);
+};
+
+export function OdsTemplateBindingPicker({
+	form,
+	onTemplateSelected,
+	initialTemplateId,
+	label = "按 ODS 模板建表 / 对齐字段（可选）",
+	compact = false,
+}: OdsTemplatePickerProps) {
+	const templateRef = Form.useWatch("odsTemplateRef", { form, preserve: true }) as AccessPlanFormValues["odsTemplateRef"];
+	const [templates, setTemplates] = useState<OdsTemplate[]>([]);
+	const [selectedTemplate, setSelectedTemplate] = useState<OdsTemplate | null>(null);
 	const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
-	const [busy, setBusy] = useState(false),
-		[failure, setFailure] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [failure, setFailure] = useState("");
 	const request = useRef(0);
+	const appliedInitialRef = useRef<string>("");
 	const selectId = useId();
 	const [reload, setReload] = useState(0);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reload only re-runs the list request after a failure.
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reload only re-runs the template list request after a failure.
 	useEffect(() => {
 		let live = true;
 		setListState("loading");
-		void listModelIngestionCandidates()
+		void listOdsTemplates()
 			.then((items) => {
-				if (live) {
-					setModels(items.filter((item) => item.modelType === "SOURCE"));
-					setListState("ready");
-				}
+				if (!live) return;
+				setTemplates(Array.isArray(items) ? items : []);
+				setListState("ready");
 			})
 			.catch(() => {
 				if (live) setListState("error");
 			});
 		return () => {
 			live = false;
-			request.current++;
+			request.current += 1;
 		};
 	}, [reload]);
-	const boundModelId = binding?.modelSpecId;
-	useEffect(() => {
-		if (!onLabelsChange) return;
-		onLabelsChange(modelFieldLabels(models.find((model) => model.id === boundModelId)?.fields));
-	}, [models, boundModelId, onLabelsChange]);
-	const bind = async (id: string) => {
+
+	const selectTemplate = async (id: string) => {
 		const sequence = ++request.current;
 		setBusy(true);
 		setFailure("");
 		try {
-			const target = await getModelIngestionTarget(id, binding?.environment || "dev");
+			const cached = templates.find((item) => item.id === id);
+			const detail = cached?.columns?.length ? cached : await getOdsTemplate(id);
 			if (sequence !== request.current) return;
+			const ref = toOdsTemplateRef(detail);
+			const qualifiedTable = odsTemplateQualifiedTableName(detail) || detail.tableName;
+			setSelectedTemplate(detail);
 			form.setFieldsValue({
-				modelTarget: target,
-				targetDataSourceId: target.dataSourceId,
-				fileTargetTable: `${target.schemaName}.${target.tableName}`,
+				odsTemplateRef: ref,
+				fileTargetTable: qualifiedTable,
+				fileStructureMode: "manual",
+				fileReferenceTable: undefined,
 				fileLandingMode: "create_new",
 				fileRecreateConfirmed: false,
-				tableSelectionMode: "manual",
-				syncMode: "full_refresh",
 			});
-			onBound?.(target, modelFieldLabels(models.find((model) => model.id === id)?.fields));
+			onTemplateSelected?.(detail);
 		} catch (error) {
-			if (sequence === request.current) setFailure(bindingFailure(error));
+			if (sequence === request.current) {
+				setFailure(error instanceof Error && error.message ? error.message : "ODS 模板读取失败，请重试");
+			}
 		} finally {
 			if (sequence === request.current) setBusy(false);
 		}
 	};
-	const boundModel = models.find((model) => model.id === boundModelId);
-	const missingBinding = Boolean(binding && listState === "ready" && !boundModel);
-	const newerDefinition = Boolean(binding && boundModel && boundModel.revision > binding.modelRevision);
-	const bindingDescription = binding
-		? [
-				newerDefinition
-					? `当前模型定义为 r${boundModel?.revision}，本任务继续写入已部署的 r${binding.modelRevision}。`
-					: "",
-				compact ? "" : `字段：${binding.columns.map((column) => `${column.name} ${column.dataType}`).join("，")}`,
-			]
-				.filter(Boolean)
-				.join(" ") || undefined
-		: undefined;
-	// The existing wizard validation flag also prevents saving a binding whose model has been deleted.
-	useEffect(() => {
-		if (listState !== "ready") return;
-		if (Boolean(form.getFieldValue("modelTargetUnavailable")) !== missingBinding)
-			form.setFieldsValue({ modelTargetUnavailable: missingBinding });
-	}, [form, listState, missingBinding]);
-	const clearBinding = () => {
-		request.current++;
+
+	const clearTemplate = () => {
+		request.current += 1;
 		setBusy(false);
 		setFailure("");
-		form.setFieldsValue({ modelTarget: undefined, modelTargetUnavailable: false });
-		onLabelsChange?.({});
+		setSelectedTemplate(null);
+		form.setFieldsValue({ odsTemplateRef: undefined });
+		onTemplateSelected?.(null);
 	};
-	const available = models;
-	const names = new Map<string, number>();
-	for (const model of available) names.set(model.name, (names.get(model.name) || 0) + 1);
-	const baseOptions = available.map((model) => ({
-		value: model.id,
-		label: `${model.name} · ${model.id === boundModelId && newerDefinition ? `写入 r${binding?.modelRevision} · 当前定义 r${model.revision}` : `r${model.revision}`}${(names.get(model.name) || 0) > 1 ? ` · 更新于 ${formatDateTime(model.updatedAt)}` : ""}`,
-		disabled: false,
-	}));
-	const labels = new Map<string, number>();
-	for (const option of baseOptions) labels.set(option.label, (labels.get(option.label) || 0) + 1);
-	const options = baseOptions.map((option) => ({
-		...option,
-		label: (labels.get(option.label) || 0) > 1 ? `${option.label} · 标识 ${option.value}` : option.label,
-	}));
-	if (binding && !boundModel) {
+
+	// Auto-apply deep-linked templateId from Data Modeling once templates finish loading.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: selectTemplate depends on loaded templates.
+	useEffect(() => {
+		if (!initialTemplateId || listState !== "ready" || appliedInitialRef.current === initialTemplateId) return;
+		if (templateRef?.templateId === initialTemplateId) {
+			appliedInitialRef.current = initialTemplateId;
+			return;
+		}
+		const hit = templates.find((item) => item.id === initialTemplateId || item.code === initialTemplateId);
+		if (hit) {
+			appliedInitialRef.current = initialTemplateId;
+			void selectTemplate(hit.id);
+		}
+	}, [initialTemplateId, listState, templates, templateRef?.templateId]);
+
+	const activeTemplate =
+		selectedTemplate && selectedTemplate.id === templateRef?.templateId
+			? selectedTemplate
+			: templates.find((item) => item.id === templateRef?.templateId) || null;
+	const newerRevision = Boolean(templateRef && activeTemplate && activeTemplate.revision > templateRef.revision);
+
+	const options = templates.map((item) => {
+		const qualified = odsTemplateQualifiedTableName(item) || item.tableName;
+		const title = item.displayName && item.displayName !== item.code ? `${item.displayName}（${item.code}）` : item.code;
+		const meta = [qualified, `v${item.revision}`, item.packageKey ? `包 ${item.packageKey}` : null]
+			.filter(Boolean)
+			.join(" · ");
+		return {
+			value: item.id,
+			label: `${title} · ${meta}`,
+		};
+	});
+
+	if (templateRef && !templates.some((item) => item.id === templateRef.templateId)) {
 		options.push({
-			value: binding.modelSpecId,
-			label: `${binding.schemaName}.${binding.tableName} · r${binding.modelRevision} · 当前绑定（模型信息${listState === "loading" ? "读取中" : "不可读取"}）`,
-			disabled: true,
+			value: templateRef.templateId,
+			label: `${templateRef.templateCode} · ${templateRef.tableName} · v${templateRef.revision}（当前参考模板）`,
 		});
 	}
+
+	const businessCols = activeTemplate ? odsTemplateBusinessColumns(activeTemplate) : [];
+
 	return (
-		<div>
-			<Form.Item name="modelTarget" hidden>
-				<BindingValue />
+		<div className="space-y-2">
+			<Form.Item name="odsTemplateRef" hidden>
+				<TemplateRefValue />
 			</Form.Item>
-			<label htmlFor={selectId}>{label}</label>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<label htmlFor={selectId} className="font-medium">
+					{label}
+				</label>
+				<Typography.Text type="secondary">仅作建表与字段对齐参考，表建好后归数据集成维护，不绑定模型构建状态</Typography.Text>
+			</div>
 			<Select
 				id={selectId}
-				aria-label="已有模型表"
+				aria-label="ODS 模板"
 				style={{ width: "100%" }}
 				loading={busy || listState === "loading"}
 				disabled={busy}
-				allowClear={!compact}
+				allowClear
 				showSearch
 				optionFilterProp="label"
-				placeholder="选择已构建贴源表"
-				value={binding?.modelSpecId}
+				placeholder="可选：选择模型包导入的 ODS 模板，自动填写表名并按中英文名对齐字段"
+				value={templateRef?.templateId}
 				options={options.map((option) => ({ ...option, title: option.label }))}
 				optionRender={(option) => (
 					<span style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{option.label}</span>
 				)}
-				onChange={(id) => (id ? void bind(id) : clearBinding())}
+				onChange={(id) => (id ? void selectTemplate(id) : clearTemplate())}
 			/>
 			{listState === "error" ? (
 				<Alert
-					type="error"
-					message="模型列表读取失败，当前绑定保持不变，请重试"
+					type="warning"
+					showIcon
+					message="ODS 模板列表暂不可用，不影响直接填写目标表名并保存"
 					action={
-						<Button disabled={busy} onClick={() => setReload((n) => n + 1)}>
+						<Button size="small" disabled={busy} onClick={() => setReload((n) => n + 1)}>
 							重试列表
 						</Button>
 					}
 				/>
 			) : null}
-			{failure ? <Alert type="error" message={failure} /> : null}
-			{missingBinding ? (
-				<Alert
-					type="warning"
-					showIcon
-					message="当前绑定的模型已删除或不在可见范围内，请核对权限、选择其他模型或清除绑定后保存"
-				/>
-			) : null}
-			{binding ? (
+			{failure ? <Alert type="error" showIcon message={failure} /> : null}
+			{templateRef ? (
 				<Alert
 					type="info"
 					showIcon
-					message={`写入 ${binding.databaseName}.${binding.schemaName}.${binding.tableName}（r${binding.modelRevision}）`}
-					description={bindingDescription}
+					message={
+						<Space wrap size={6}>
+							<span>
+								已选参考模板：{templateRef.templateCode}（{templateRef.tableName} · v{templateRef.revision}）
+							</span>
+							{newerRevision ? <Tag color="orange">最新模板 v{activeTemplate?.revision}</Tag> : null}
+						</Space>
+					}
+					description={
+						compact || !businessCols.length
+							? "字段已按模板英文名和中文名自动对齐，您仍可在下方继续调整或保留 Excel 新增列。"
+							: `模板业务字段（${businessCols.length} 个）：${businessCols
+									.slice(0, 8)
+									.map((col) => `${col.name}${col.label ? `(${col.label})` : ""} ${col.dataType}`)
+									.join("，")}${businessCols.length > 8 ? " 等" : ""}`
+					}
 				/>
 			) : null}
 		</div>
 	);
 }
+
+/** Compatibility export name kept while transitioning callers to ODS templates. */
+export const ModelTargetBindingPicker = OdsTemplateBindingPicker;

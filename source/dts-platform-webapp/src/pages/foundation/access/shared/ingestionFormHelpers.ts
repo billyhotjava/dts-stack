@@ -170,11 +170,27 @@ export const normalizeTableName = (value?: string) => {
 	return normalized.join(".");
 };
 
+const shortDeterministicHash = (input: string): string => {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < input.length; i += 1) {
+		hash ^= input.charCodeAt(i);
+		hash = Math.imul(hash, 0x01000193);
+	}
+	return ((hash >>> 0) & 0xffff).toString(16).padStart(4, "0");
+};
+
 export const buildFileBaseName = (filename?: string) => {
-	const base = normalizeText(filename || "file").replace(/\.[^.]+$/, "");
+	const raw = normalizeText(filename);
+	if (!raw) return "file";
+	const base = raw.replace(/\.[^.]+$/, "").trim();
+	if (!base) return "file";
 	const safe = normalizeIdentifier(base);
-	// 表名不沿用字段名的 col_ 前缀：项目1014.xlsx 至少得到 file_1014 而不是 col_1014（S10DC-173）
-	return safe.startsWith("col_") ? `file_${safe.slice(4)}` : safe || "file";
+	if (safe) {
+		// 表名不沿用字段名的 col_ 前缀：项目1014.xlsx 至少得到 file_1014 而不是 col_1014（S10DC-173）
+		return safe.startsWith("col_") ? `file_${safe.slice(4)}` : safe;
+	}
+	// 纯中文或无 ASCII 字符的文件名加确定性短哈希后缀，避免多个文件全部退化为固定 file / ods_file（F2/S14/T03）
+	return `file_${shortDeterministicHash(base)}`;
 };
 
 /** 文件接入默认目标表基名：优先使用服务端按词典生成的可读建议名（project_1014），否则退化为文件名 ASCII 部分。 */
@@ -897,11 +913,18 @@ export const buildApiReaderConfig = (values: Record<string, any>) => {
 		normalizeText(values.apiResourceId) ||
 		normalizeIdentifier(path.replace(/^\//, "").replace(/[?#].*$/, "")) ||
 		"api_resource";
+	const explicitTargetTable = normalizeText(values.apiTargetTable);
+	const resolvedTargetTable = explicitTargetTable
+		? normalizeTableName(explicitTargetTable)
+		: buildApiOdsTableName(sourceSystem, resourceId);
+	if (explicitTargetTable && !resolvedTargetTable) {
+		throw new Error("目标表名格式不合法");
+	}
 	const resource: Record<string, any> = {
 		resourceId,
 		path,
 		method,
-		targetTable: buildApiOdsTableName(sourceSystem, resourceId),
+		targetTable: resolvedTargetTable || buildApiOdsTableName(sourceSystem, resourceId),
 		landing: {
 			mode: "raw_record",
 			rawRecordColumn: API_RAW_RECORD_COLUMN,
@@ -1219,6 +1242,7 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		apiResourceId: normalizeText(apiResource.resourceId) || undefined,
 		apiResourceDisplayName: normalizeText(apiResource.displayName) || undefined,
 		apiResourcePath: normalizeText(apiResource.path) || undefined,
+		apiTargetTable: normalizeText(apiResource.targetTable) || undefined,
 		apiMethod: normalizeText(apiResource.method) || "GET",
 		apiRecordPath: normalizeText(apiResource.recordPath) || undefined,
 		apiQueryJson: apiResource.query ? JSON.stringify(apiResource.query, null, 2) : undefined,

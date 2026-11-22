@@ -31,7 +31,7 @@ test("field mapping preview carries no per-field classification setting (S10DC-1
 	assert.doesNotMatch(STEP_SOURCE, /FileFieldClassificationSelect/);
 });
 
-test("switching a file target clears the model availability guard", () => {
-    assert.match(STEP_SOURCE, /modelTargetUnavailable: false/);
-    assert.doesNotMatch(STEP_SOURCE, /modelTargetArchived/);
+test("offline file landing removes model-binding fork and uses optional ODS template alignment (F2/S14/T03)", () => {
+	assert.match(STEP_SOURCE, /<OdsTemplateBindingPicker/);
+	assert.doesNotMatch(STEP_SOURCE, /fileAppendToModel|写入已有模型表|追加写入已有模型表|modelTargetArchived/);
 });

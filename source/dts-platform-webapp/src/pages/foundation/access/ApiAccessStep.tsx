@@ -1,9 +1,11 @@
 import { Alert, Button, Form, Input, InputNumber, Select, Space, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import type { ApiConnectionTestResultDTO } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import type { AccessPlanFormValues } from "./accessPlan.types";
+import { buildApiOdsTableName, normalizeIdentifier, normalizeText } from "./shared/ingestionFormHelpers";
 
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
@@ -16,7 +18,7 @@ type Props = {
 };
 
 export function ApiAccessStep({
-	form: _form,
+	form,
 	phase = "resource",
 	dataSources,
 	preview,
@@ -25,6 +27,35 @@ export function ApiAccessStep({
 	onPreviewInputChange,
 }: Props) {
 	const navigate = useNavigate();
+	const sourceSystem = Form.useWatch("sourceSystem", form);
+	const apiResourceId = Form.useWatch("apiResourceId", form);
+	const apiResourcePath = Form.useWatch("apiResourcePath", form);
+	const apiTargetTable = Form.useWatch("apiTargetTable", form);
+	const manualTargetRef = useRef(false);
+	const lastAutoTargetRef = useRef("");
+
+	const derivedResourceId =
+		normalizeText(apiResourceId) ||
+		normalizeIdentifier(normalizeText(apiResourcePath).replace(/^\//, "").replace(/[?#].*$/, "")) ||
+		"resource";
+	const suggestedTargetTable = buildApiOdsTableName(sourceSystem, derivedResourceId);
+
+	useEffect(() => {
+		if (phase !== "resource") return;
+		const current = normalizeText(apiTargetTable);
+		if (current && !lastAutoTargetRef.current && current !== suggestedTargetTable) {
+			// Editing an existing task with a custom target table: respect it until cleared.
+			manualTargetRef.current = true;
+			return;
+		}
+		if (!manualTargetRef.current) {
+			if (current !== suggestedTargetTable) {
+				lastAutoTargetRef.current = suggestedTargetTable;
+				form.setFieldValue("apiTargetTable", suggestedTargetTable);
+			}
+		}
+	}, [apiTargetTable, form, phase, suggestedTargetTable]);
+
 	if (phase === "source") {
 		return (
 			<div className="space-y-5">
@@ -81,6 +112,24 @@ export function ApiAccessStep({
 					<Input placeholder="订单" />
 				</Form.Item>
 			</div>
+			<Form.Item
+				name="apiTargetTable"
+				label="目标表名"
+				rules={[{ required: true, message: "请输入 API 目标表名" }]}
+				extra="未手动修改前自动按 ods_api_<来源系统>_<资源标识> 生成；可使用 table 或 schema.table，支持写入已有的兼容 API 原始表。"
+			>
+				<Input
+					placeholder={suggestedTargetTable}
+					onChange={(event) => {
+						const next = event.target.value.trim();
+						if (!next) {
+							manualTargetRef.current = false;
+						} else if (next !== lastAutoTargetRef.current) {
+							manualTargetRef.current = true;
+						}
+					}}
+				/>
+			</Form.Item>
 			<div className="grid gap-4 md:grid-cols-[140px_1fr]">
 				<Form.Item name="apiMethod" label="请求方法" rules={[{ required: true }]}>
 					<Select

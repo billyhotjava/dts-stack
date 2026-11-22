@@ -1268,6 +1268,113 @@ class IngestionTaskAPI {
 			responseType: "blob",
 		} as any);
 	}
+
+	async inspectTargets(data: IngestionTargetInspectRequest): Promise<IngestionTargetInspectResponse> {
+		const payload: unknown = await api.post({
+			url: "/ingestion/targets/inspect",
+			data,
+			_skipErrorToast: true,
+		} as any);
+		const unwrapped = this.resolveWrappedResponse<Partial<IngestionTargetInspectResponse>>(payload as any);
+		return {
+			inspectionSkipped: Boolean(unwrapped?.inspectionSkipped),
+			items: Array.isArray(unwrapped?.items) ? unwrapped.items : [],
+		};
+	}
+
+	async alignTaskTemplate(
+		taskId: number,
+		data: IngestionTaskAlignTemplateRequest,
+	): Promise<IngestionTaskAlignTemplateResult> {
+		const payload: unknown = await api.post({
+			url: `/ingestion/tasks/${taskId}/align-template`,
+			data,
+			_skipErrorToast: true,
+		} as any);
+		return this.resolveWrappedResponse<IngestionTaskAlignTemplateResult>(payload as any);
+	}
+}
+
+export interface IngestionTargetRelatedTask {
+	taskId: number;
+	taskName?: string | null;
+	displayLabel: string;
+	status: string;
+	sourceKind?: string;
+	syncMode?: string;
+	crossDepartment?: boolean;
+}
+
+export interface IngestionTargetActiveExecution {
+	taskId: number;
+	taskName?: string | null;
+	displayLabel: string;
+	executionId: number;
+	status: string;
+	startTime?: string;
+}
+
+export interface IngestionTargetDownstreamModel {
+	modelName: string;
+	layer?: string;
+}
+
+export interface IngestionTargetInspectItem {
+	target: string;
+	category: string;
+	forbidden?: boolean;
+	forbiddenReason?: string;
+	exists: boolean;
+	hasTaskIdColumn?: boolean;
+	hasApiRawColumns?: boolean;
+	relatedTasks?: IngestionTargetRelatedTask[];
+	activeExecutions?: IngestionTargetActiveExecution[];
+	downstreamModels?: IngestionTargetDownstreamModel[];
+}
+
+export interface IngestionTargetInspectRequest {
+	taskId?: number;
+	targetDataSourceId?: string;
+	kind?: "database" | "api" | "file" | string;
+	syncMode?: string;
+	landingMode?: string;
+	targets: string[];
+}
+
+export interface IngestionTargetInspectResponse {
+	inspectionSkipped?: boolean;
+	items: IngestionTargetInspectItem[];
+}
+
+export interface IngestionTaskAlignTemplateColumn {
+	name: string;
+	label?: string | null;
+	dataType: string;
+	length?: number | null;
+	precision?: number | null;
+	scale?: number | null;
+	nullable?: boolean;
+	primaryKey?: boolean;
+	defaultValue?: string | null;
+	description?: string | null;
+}
+
+export interface IngestionTaskAlignTemplateRequest {
+	templateId?: string;
+	templateCode?: string;
+	tableName?: string;
+	revision?: number;
+	columns: IngestionTaskAlignTemplateColumn[];
+}
+
+export interface IngestionTaskAlignTemplateResult {
+	taskId?: number;
+	tableName?: string;
+	addedColumns?: string[];
+	widenedColumns?: string[];
+	skippedColumns?: string[];
+	revision?: number;
+	message?: string;
 }
 
 export interface StagingRuleErrorSummary {

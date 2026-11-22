@@ -1,8 +1,7 @@
-import { OdsRebuildDialog } from "./OdsRebuildDialog";
 import { OdsColumnComparison } from "./OdsColumnComparison";
 import { Link } from "react-router";
 import { useEffect, useRef, useState } from "react";
-import { adoptOdsTarget, confirmOdsData, type OdsPreparation } from "@/api/odsPreparationApi";
+import { confirmOdsData, type OdsPreparation } from "@/api/odsPreparationApi";
 import { Button, Modal } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -26,9 +25,7 @@ export function OdsPreparationPanel({
 	onChanged: () => Promise<unknown>;
 }) {
 	const [page, setPage] = useState(0);
- const [rebuild,setRebuild]=useState<OdsPreparation|null>(null);
-	const [dialog, setDialog] = useState<{ p: OdsPreparation; mode: "adopt" | "data" } | null>(null);
-	const [target, setTarget] = useState("");
+	const [dialog, setDialog] = useState<OdsPreparation | null>(null);
 	const [confirmed, setConfirmed] = useState(false);
 	const [working, setWorking] = useState(false);
 	const [error, setError] = useState("");
@@ -39,9 +36,8 @@ export function OdsPreparationPanel({
 		},
 		[],
 	);
-	const open = (p: OdsPreparation, mode: "adopt" | "data") => {
-		setDialog({ p, mode });
-		setTarget("");
+	const open = (p: OdsPreparation) => {
+		setDialog(p);
 		setConfirmed(false);
 		setError("");
 	};
@@ -51,8 +47,7 @@ export function OdsPreparationPanel({
 		setWorking(true);
 		setError("");
 		try {
-			if (dialog.mode === "adopt") await adoptOdsTarget(dialog.p.modelSpecId, dialog.p.fingerprint, target);
-			else await confirmOdsData(dialog.p.modelSpecId, dialog.p.fingerprint);
+			await confirmOdsData(dialog.modelSpecId, dialog.fingerprint);
 			if (sequence !== request.current) return;
 			setDialog(null);
 			await onChanged();
@@ -107,20 +102,12 @@ export function OdsPreparationPanel({
 							))}
 						</ul>
 					) : null}
-                    {p.managed && p.objectId ? <details><summary>更多操作</summary>
-                      <Button disabled={!canMaintain||busy||working} onClick={()=>setRebuild(p)}>重建与恢复（需数仓管理权限）</Button>
-                    </details>:null}
 					<OdsColumnComparison key={p.fingerprint} preparation={p} />
-					{!p.managed && p.action === "BLOCKED" && p.blockers.includes("ODS_TARGET_OWNERSHIP_REQUIRED") ? (
-						<Button disabled={!canMaintain || busy || working} onClick={() => open(p, "adopt")}>
-							确认旧表归属（需数仓管理权限）
-						</Button>
-					) : null}
 					{p.managed &&
 					p.action === "REUSE" &&
 					!p.blockers.length &&
 					p.dataState === "EXISTING_UNVERIFIED" ? (
-						<Button disabled={!canMaintain || busy || working} onClick={() => open(p, "data")}>
+						<Button disabled={!canMaintain || busy || working} onClick={() => open(p)}>
 							确认现有数据可用于分析
 						</Button>
 					) : null}
@@ -139,10 +126,9 @@ export function OdsPreparationPanel({
 					</Button>
 				</nav>
 			) : null}
-            {rebuild?<OdsRebuildDialog preparation={rebuild} onClose={()=>setRebuild(null)} onChanged={onChanged}/>:null}
 			{dialog ? (
 				<Modal
-					title={dialog.mode === "adopt" ? "确认旧表管理归属" : "确认现有数据"}
+					title="确认现有数据"
 					onClose={() => {
 						if (!working) setDialog(null);
 					}}
@@ -153,14 +139,7 @@ export function OdsPreparationPanel({
 							</Button>
 							<Button
 								primary
-								disabled={
-									working ||
-									!canMaintain ||
-									busy ||
-									!confirmed ||
-									(dialog.mode === "adopt" &&
-										target !== `${dialog.p.databaseName}.${dialog.p.schemaName}.${dialog.p.tableName}`)
-								}
+								disabled={working || !canMaintain || busy || !confirmed}
 								onClick={() => void submit()}
 							>
 								{working ? "提交中…" : "确认并重新检查"}
@@ -169,26 +148,11 @@ export function OdsPreparationPanel({
 					}
 				>
 					<p>
-						{dialog.mode === "adopt"
-							? "此操作仅登记管理归属，不修改表或数据，也不自动确认数据完整。"
-							: "请核对数据来源、范围和更新时点。此操作是人工业务确认，不代表系统已完成全量核验。空表需由已完成接入提供有效零行证据。"}
+						请核对数据来源、范围和更新时点。此操作是人工业务确认，不代表系统已完成全量核验。空表需由已完成接入提供有效零行证据。
 					</p>
-					{dialog.mode === "adopt" ? (
-						<label>
-							完整目标表名
-							<input
-								value={target}
-								maxLength={321}
-								onChange={(e) => setTarget(e.target.value)}
-								placeholder={`${dialog.p.databaseName}.${dialog.p.schemaName}.${dialog.p.tableName}`}
-							/>
-						</label>
-					) : null}
 					<label>
 						<input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-						{dialog.mode === "adopt"
-							? "我已核对数仓、模型和接入任务，确认该表由此模型管理"
-							: "我已核对现有数据满足本次分析范围"}
+						我已核对现有数据满足本次分析范围
 					</label>
 					{error ? <p role="alert">{error}</p> : null}
 				</Modal>

@@ -1,19 +1,16 @@
 import { Alert, Button, Checkbox, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
 import type { DefaultDestinationStatus } from "@/api/ingestion";
-import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import type { AccessKind, AccessPlanFormValues } from "./accessPlan.types";
-import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
 	kind: AccessKind;
-	editing: boolean;
+	editing?: boolean;
 	targetDataSources: InfraDataSource[];
 	defaultDestination: DefaultDestinationStatus | null;
-	onModelTargetBound?: (target: ModelIngestionTarget) => void;
-	/** File kind: the model table is chosen with the field mapping, so this returns to that step. */
+	/** File kind: returns to step 2 where the target table and ODS template are configured. */
 	onChangeModelTarget?: () => void;
 };
 
@@ -22,10 +19,12 @@ export function LandingScheduleStep({
 	kind,
 	targetDataSources,
 	defaultDestination,
-	onModelTargetBound,
 	onChangeModelTarget,
 }: Props) {
-	const modelTarget = Form.useWatch("modelTarget", { form, preserve: true }) as AccessPlanFormValues["modelTarget"];
+	const odsTemplateRef = Form.useWatch("odsTemplateRef", {
+		form,
+		preserve: true,
+	}) as AccessPlanFormValues["odsTemplateRef"];
 	const scheduleType = Form.useWatch("scheduleType", form) || "manual";
 	const syncMode = Form.useWatch("syncMode", form) || "full_refresh";
 	const incrementalType = Form.useWatch("incrementalType", form) || "datetime";
@@ -47,13 +46,12 @@ export function LandingScheduleStep({
 					.filter(Boolean)
 					.join(" · ")}
 			/>
-			{kind !== "file" ? (
-				<ModelTargetBindingPicker form={form} onBound={onModelTargetBound} />
-			) : modelTarget ? (
+			{kind === "file" && odsTemplateRef ? (
 				<Alert
 					type="info"
 					showIcon
-					message={`写入模型表 ${modelTarget.databaseName}.${modelTarget.schemaName}.${modelTarget.tableName}（r${modelTarget.modelRevision}）`}
+					message={`参考 ODS 模板：${odsTemplateRef.templateCode}（${odsTemplateRef.tableName} · v${odsTemplateRef.revision}）`}
+					description="模板仅作建表与字段对齐参考，运行时不依赖模型构建状态。"
 					action={
 						onChangeModelTarget ? (
 							<Button size="small" type="link" onClick={onChangeModelTarget}>
@@ -70,7 +68,6 @@ export function LandingScheduleStep({
 					rules={[{ required: true, message: "请选择目标数据源" }]}
 				>
 					<Select
-						disabled={Boolean(modelTarget)}
 						showSearch
 						optionFilterProp="label"
 						options={targetDataSources.map((item) => ({
@@ -83,7 +80,7 @@ export function LandingScheduleStep({
 			{kind === "file" ? (
 				<Space>
 					<Typography.Text>同步模式</Typography.Text>
-					<Tag color="blue">{modelTarget ? "完整文件导入，按所选方式写入模型表" : "完整文件导入"}</Tag>
+					<Tag color="blue">完整文件导入</Tag>
 				</Space>
 			) : (
 				<Form.Item name="syncMode" label="采集方式">

@@ -42,10 +42,10 @@ import {
 	loadAccessPlanBootstrap,
 	loadAccessPlanEdit,
 	loadAccessPlanInitialization,
-	MODEL_TARGET_UNAVAILABLE_MESSAGE,
 	resolveUserClassificationRank,
 	safeAccessPlanErrorMessage,
 	saveAccessPlan,
+	TargetInspectionBlockedError,
 } from "./useAccessPlanWizard";
 
 const values: AccessPlanFormValues = {
@@ -90,21 +90,34 @@ describe("resolveUserClassificationRank", () => {
 });
 
 describe("safeAccessPlanErrorMessage", () => {
-	it("shows why a model binding must stay, as the ingestion service words it (S10DC-237)", () => {
-		const error = Object.assign(new Error("Request failed with status code 409"), {
+	it("passes through sanitized runtime shared-target and derived-table conflict messages (F2/S14)", () => {
+		const sharedTargetErr = Object.assign(new Error("Request failed with status code 409"), {
 			response: {
+				status: 409,
 				data: {
-					detail:
-						"MODEL_INGESTION_TARGET_BINDING_REQUIRED：该任务关联的模型仍在使用，不能改为新建目标表；模型归档后才可以解除关联，或改选其他模型表",
+					code: "INGESTION_SHARED_TARGET_ACTIVE",
+					message: "目标表 public.ods_budget 正由任务“预算入湖”（#12，执行 #45）写入，请稍后重试或选择排队",
 				},
 			},
 		});
-		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
-			"该任务关联的模型仍在使用，不能改为新建目标表；模型归档后才可以解除关联，或改选其他模型表",
+		expect(safeAccessPlanErrorMessage(sharedTargetErr, "保存失败")).toBe(
+			"目标表 public.ods_budget 正由任务“预算入湖”（#12，执行 #45）写入，请稍后重试或选择排队",
 		);
-		expect(safeAccessPlanErrorMessage(new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE), "保存失败")).toBe(
-			MODEL_TARGET_UNAVAILABLE_MESSAGE,
+		const derivedErr = Object.assign(new Error("Request failed with status code 409"), {
+			response: {
+				status: 409,
+				data: {
+					code: "INGESTION_TARGET_FORBIDDEN_DERIVED",
+					detail: "该表由模型构建产生或属系统内部表，不能作为接入落地目标",
+				},
+			},
+		});
+		expect(safeAccessPlanErrorMessage(derivedErr, "保存失败")).toBe(
+			"该表由模型构建产生或属系统内部表，不能作为接入落地目标",
 		);
+		expect(
+			safeAccessPlanErrorMessage(new TargetInspectionBlockedError("目标表 public.dwd_orders 属于模型产出表"), "保存失败"),
+		).toBe("目标表 public.dwd_orders 属于模型产出表");
 	});
 
 	it("shows the model table field mismatch as written", () => {
@@ -516,63 +529,17 @@ describe("access save diagnostics (S10DC-218/219)", () => {
 		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe("接入配置不能包含明文凭据，请使用托管连接或密钥引用");
 	});
 
-	it.each([
-		["proxy message", new Error("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。")],
-		[
-			"HTTP safe message",
-			Object.assign(new Error("Request failed with status code 409"), {
-				response: {
-					status: 409,
-					data: {
-						status: 409,
-						code: "INGESTION_FILE_TARGET_EXISTS",
-						message: "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
-					},
+	it("blocks sensitive credentials even when a known safe error code is present", () => {
+		const leaked = Object.assign(new Error("Request failed with status code 409"), {
+			response: {
+				status: 409,
+				data: {
+					code: "INGESTION_SHARED_TARGET_ACTIVE",
+					detail: "password=never-display jdbc:postgresql://secret/db",
 				},
-			}),
-		],
-	])("shows the fixed safe existing-table guidance (%s)", (_label, error) => {
-		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
-			"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
-		);
-	});
-
-	it.each([
-		[
-			"proxy message",
-			new Error(
-				"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
-			),
-		],
-		[
-			"HTTP safe message",
-			Object.assign(new Error("Request failed with status code 409"), {
-				response: {
-					status: 409,
-					data: {
-						status: 409,
-						code: "INGESTION_FILE_TARGET_IN_USE",
-						message:
-							"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
-					},
-				},
-			}),
-		],
-	])("explains a landing table already written by another task (%s)", (_label, error) => {
-		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
-			"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
-		);
-	});
-
-	it("keeps the raw in-use reason, which names another task, off the page", () => {
-		expect(
-			safeAccessPlanErrorMessage(
-				new Error(
-					"目标表 public.ods_budget_v2 已被入湖任务“项目预算1”（ID 33）使用；一张落地表只能由一个任务写入，请换一个表名，或先删除原任务",
-				),
-				"保存失败",
-			),
-		).toBe("保存失败");
+			},
+		});
+		expect(safeAccessPlanErrorMessage(leaked, "保存失败")).toBe("保存失败");
 	});
 
 	it.each([
@@ -589,26 +556,10 @@ describe("access save diagnostics (S10DC-218/219)", () => {
 			response: { status: 500, data: { detail: "SQLSTATE 42P07: relation already exists" } },
 		}),
 		new Error("接入配置不能包含明文凭据，请使用托管连接或密钥引用 password=never-display"),
-		new Error(
-			"目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认",
-		),
-		Object.assign(new Error("Request failed with status code 409"), {
-			response: {
-				status: 409,
-				data: {
-					detail:
-						"目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认",
-				},
-			},
-		}),
-		new Error("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。 password=never-display"),
 		Object.assign(new Error("请求状态冲突"), {
 			response: { status: 409, data: { code: "HTTP_409", detail: "SQLSTATE 42P07 password=never-display" } },
 		}),
-		new Error(
-			"目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认 password=never-display",
-		),
-	])("does not expose unknown or augmented backend details", (error) => {
+	])("does not expose unknown or credential-bearing backend details", (error) => {
 		expect(safeAccessPlanErrorMessage(error, "保存失败；当前输入已保留")).toBe("保存失败；当前输入已保留");
 	});
 
@@ -634,7 +585,15 @@ describe("access save diagnostics (S10DC-218/219)", () => {
 	it("keeps the saved draft number and safe reason when activation fails", async () => {
 		mocks.createTask.mockResolvedValueOnce({ taskId: 31 });
 		mocks.admitTask.mockRejectedValueOnce(
-			new Error("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。"),
+			Object.assign(new Error("Request failed with status code 409"), {
+				response: {
+					status: 409,
+					data: {
+						code: "INGESTION_TARGET_FORBIDDEN_DERIVED",
+						message: "目标表 public.dwd_orders 属于模型产出表，不能作为接入落地目标",
+					},
+				},
+			}),
 		);
 		const onTaskSaved = vi.fn();
 		let failure: unknown;
@@ -651,9 +610,7 @@ describe("access save diagnostics (S10DC-218/219)", () => {
 		}
 		const message = safeAccessPlanErrorMessage(failure, "保存失败");
 		expect(message).toContain("任务草稿 31 已保存，但尚未生效");
-		expect(message).toContain("请选择已有模型表或更换新表名");
-		expect(message).not.toContain("public.ods_patent_register");
-		expect(message).not.toContain("全量重建");
+		expect(message).toContain("目标表 public.dwd_orders 属于模型产出表，不能作为接入落地目标");
 		expect(onTaskSaved).toHaveBeenCalledWith(31);
 	});
 });

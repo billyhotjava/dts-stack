@@ -5,6 +5,7 @@ import type { TableInfo } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import { CompactTable } from "@/components/table";
 import type { AccessPlanFormValues } from "./accessPlan.types";
+import { applyPrefixToTables } from "./shared/ingestionFormHelpers";
 
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
@@ -32,6 +33,10 @@ export function DatabaseAccessStep({
 	const navigate = useNavigate();
 	const selectionMode = Form.useWatch("tableSelectionMode", form) || "all";
 	const selectedTables = Form.useWatch("selectedTables", form) || [];
+	const syncPrefix = Form.useWatch("syncPrefix", form) || "";
+	const previewSourceTables =
+		selectionMode === "manual" ? selectedTables : discoveredTables.map((table) => tableKey(table));
+	const previewTargetTables = applyPrefixToTables(previewSourceTables, syncPrefix);
 
 	if (phase === "source") {
 		return (
@@ -122,10 +127,19 @@ export function DatabaseAccessStep({
 							),
 						},
 						{
+							title: "目标表名预览",
+							key: "targetPreview",
+							render: (_value, row) => (
+								<Typography.Text code style={{ overflowWrap: "anywhere" }}>
+									{applyPrefixToTables([tableKey(row)], syncPrefix)[0] || row.name}
+								</Typography.Text>
+							),
+						},
+						{
 							title: "表别名（源表注释）",
 							dataIndex: "comment",
 							key: "comment",
-							width: "40%",
+							width: "32%",
 							render: (value: string | null | undefined) => (
 								<span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{value?.trim() || "—"}</span>
 							),
@@ -135,9 +149,28 @@ export function DatabaseAccessStep({
 			) : (
 				<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未发现源表" />
 			)}
-			<Form.Item name="syncPrefix" label="ODS 表前缀">
+			<Form.Item name="syncPrefix" label="ODS 表前缀" extra="实时拼接到已选源表名前形成目标表名。">
 				<Input placeholder="例如：ods_crm_" />
 			</Form.Item>
+			{previewTargetTables.length > 0 ? (
+				<Alert
+					type="info"
+					showIcon
+					message={`目标表名预览（共 ${previewTargetTables.length} 张）`}
+					description={
+						<Space wrap size={[6, 6]}>
+							{previewTargetTables.slice(0, 8).map((target) => (
+								<Tag key={target} color="blue">
+									{target}
+								</Tag>
+							))}
+							{previewTargetTables.length > 8 ? (
+								<Typography.Text type="secondary">等 {previewTargetTables.length} 张表</Typography.Text>
+							) : null}
+						</Space>
+					}
+				/>
+			) : null}
 		</div>
 	);
 }

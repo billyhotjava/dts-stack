@@ -25,6 +25,7 @@ import {
 	toAccessWorkspaceRows,
 } from "./accessWorkspaceAdapter";
 import { executionStatusPresentation, isExecutionInProgress } from "./shared/executionState";
+import { BatchTemplateImportModal } from "./BatchTemplateImportModal";
 
 const { Text } = Typography;
 
@@ -117,6 +118,7 @@ export default function AccessWorkspace() {
 	const [sort, setSort] = useState(DEFAULT_SORT);
 	const loadRequestIdRef = useRef(0);
 	const [deletingKey, setDeletingKey] = useState<string>();
+	const [batchModalOpen, setBatchModalOpen] = useState(false);
 
 	const load = useCallback(async () => {
 		const requestId = ++loadRequestIdRef.current;
@@ -359,6 +361,9 @@ export default function AccessWorkspace() {
 	const createAction = (
 		<Space wrap>
 			<Button onClick={() => navigate("/foundation/connections")}>连接管理</Button>
+			{kind === "overview" || kind === "file" ? (
+				<Button onClick={() => setBatchModalOpen(true)}>按模板批量接入</Button>
+			) : null}
 			{kind === "overview" ? (
 				<Dropdown
 					trigger={["click"]}
@@ -397,7 +402,7 @@ export default function AccessWorkspace() {
 							if (!next) syncKeyword("");
 						}}
 						onSearch={syncKeyword}
-						placeholder="搜索任务名称、描述、接入类型或负责人"
+						placeholder="搜索任务名称、目标表名、描述、接入类型或负责人"
 					/>
 					<Select
 						className={styles.select}
@@ -435,6 +440,11 @@ export default function AccessWorkspace() {
 					onChange={onTableChange}
 				/>
 			</section>
+			<BatchTemplateImportModal
+				open={batchModalOpen}
+				onClose={() => setBatchModalOpen(false)}
+				onCreated={() => void load()}
+			/>
 		</div>
 	);
 }

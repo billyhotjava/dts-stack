@@ -214,8 +214,8 @@ it.each([false, true])(
 	},
 );
 
-function checkedTarget(defaultDecision: "ADOPT" | null) {
-	return {
+it("does not render obsolete ODS ownership adoption controls or submit odsSelections (F3/S16/T02)", async () => {
+	api.check.mockResolvedValueOnce({
 		models: [checkedModel],
 		general: [],
 		counts: {},
@@ -232,60 +232,55 @@ function checkedTarget(defaultDecision: "ADOPT" | null) {
 					blockers: ["ODS_TARGET_OWNERSHIP_REQUIRED"],
 					review: {
 						baseline: "original",
-						maintainer: defaultDecision ? "NONE" : "SOURCE_MANAGED",
+						maintainer: "NONE",
 						departments: {},
 						options: ["OBSERVE", "ADOPT"],
-						defaultDecision,
+						defaultDecision: "ADOPT",
 						replacementChanges: [],
 					},
 				},
 			],
 		},
-	};
-}
-
-it("submits the reviewed physical baseline with the default adoption in one build", async () => {
-	api.check.mockResolvedValueOnce(checkedTarget("ADOPT"));
+	});
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
 	await clickBuild();
-	expect(api.build).not.toHaveBeenCalled();
+	expect(host.querySelector("fieldset select")).toBeNull();
+	expect(host.textContent).not.toContain("将结构维护方设为此模型");
 	await clickBuild();
 	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
 		environment: "dev",
 		modelSpecIds: [model.id],
 		expectedVersions: [version],
-		odsSelections: [{ modelSpecId: model.id, baseline: "original", decision: "ADOPT" }],
 	});
+	expect(api.build.mock.calls[0][2]).not.toHaveProperty("odsSelections");
 });
 
-it("waits for a per-table choice when another department uses the target", async () => {
-	api.check.mockResolvedValueOnce(checkedTarget(null));
-	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
-	await clickBuild();
-	expect(api.build).not.toHaveBeenCalled();
-	const select = host.querySelector("fieldset select") as HTMLSelectElement;
-	await act(async () => {
-		select.value = "OBSERVE";
-		select.dispatchEvent(new Event("change", { bubbles: true }));
+it("shows read-only ODS physical table blockers without ownership claim controls (F3/S16/T02)", async () => {
+	api.check.mockResolvedValueOnce({
+		models: [checkedModel],
+		general: [],
+		counts: {},
+		canBuild: false,
+		plan: {
+			odsPreparation: [
+				{
+					modelSpecId: model.id,
+					modelName: model.name,
+					databaseName: "warehouse",
+					schemaName: "public",
+					dataSourceId: "source",
+					tableName: "ods_payment",
+					blockers: ["ODS_MISSING_COLUMN:amount"],
+					reasons: ["物理表 public.ods_payment 缺少下游模型所需字段 amount，请到数据集成补齐"],
+				},
+			],
+		},
 	});
-	await clickBuild();
-	expect(api.build.mock.calls[0][2].odsSelections).toEqual([
-		{ modelSpecId: model.id, baseline: "original", decision: "OBSERVE" },
-	]);
-});
-
-it("requests a fresh decision when the maintenance baseline changes after review", async () => {
-	const updated = checkedTarget("ADOPT");
-	updated.plan.odsPreparation[0].review.baseline = "changed";
-	api.check.mockResolvedValueOnce(checkedTarget("ADOPT")).mockResolvedValueOnce(updated);
-	api.build.mockRejectedValueOnce({ response: { status: 409, data: { code: "ODS_SCHEMA_PREVIEW_STALE" } } });
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
 	await clickBuild();
-	await clickBuild();
-	expect(api.check).toHaveBeenCalledTimes(2);
-	expect((host.querySelector("fieldset select") as HTMLSelectElement).value).toBe("");
-	await clickBuild();
-	expect(api.build).toHaveBeenCalledTimes(1);
+	expect(host.textContent).toContain("引用 ODS 物理表只读检查");
+	expect(host.textContent).toContain("物理表 public.ods_payment 缺少下游模型所需字段 amount");
+	expect(host.querySelector("fieldset select")).toBeNull();
 });
 
 it("only submits a matching downstream table after the user confirms that table", async () => {

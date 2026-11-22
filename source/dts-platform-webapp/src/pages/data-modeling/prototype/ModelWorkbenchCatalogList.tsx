@@ -17,6 +17,7 @@ import type { DimensionDefinitionView } from "@/features/modeling/contracts/dime
 import type { ModelSpecLayer, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelWorkbenchCreateMenu } from "./ModelWorkbenchCreateMenu";
 import { ModelBuildSummaryCell } from "./ModelWorkbenchSummaryCells";
+import { OdsTemplateCatalogPanel } from "./OdsTemplateCatalogPanel";
 import { Button, RequestState } from "./PrototypePrimitives";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
@@ -105,6 +106,7 @@ export function ModelWorkbenchCatalogList({
 		[permissions.data, permissions.isError],
 	);
 	const [createOpen, setCreateOpen] = useState(false);
+	const [catalogView, setCatalogView] = useState<"models" | "ods_templates">("models");
 	const [query, setQuery] = useState("");
 	const [domainFilter, setDomainFilter] = useState("");
 	const [planFilter, setPlanFilter] = useState("");
@@ -612,6 +614,28 @@ export function ModelWorkbenchCatalogList({
 
 	return (
 		<section className="dmx-model-list-workspace" aria-label="模型列表管理">
+			<div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="建模目录视图">
+				<Button
+					primary={catalogView === "models"}
+					onClick={() => setCatalogView("models")}
+					aria-selected={catalogView === "models"}
+					role="tab"
+				>
+					模型列表
+				</Button>
+				<Button
+					primary={catalogView === "ods_templates"}
+					onClick={() => setCatalogView("ods_templates")}
+					aria-selected={catalogView === "ods_templates"}
+					role="tab"
+				>
+					ODS 模板
+				</Button>
+			</div>
+			{catalogView === "ods_templates" ? (
+				<OdsTemplateCatalogPanel domains={domains} />
+			) : (
+				<>
 			<div className="dmx-model-list-toolbar">
 				<label>
 					<Search size={15} />
@@ -779,6 +803,8 @@ export function ModelWorkbenchCatalogList({
 				/>
 			) : (
 				<RequestState description="请调整搜索关键词后重试。" kind="empty" title="没有匹配模型" />
+			)}
+				</>
 			)}
 		</section>
 	);

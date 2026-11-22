@@ -6,8 +6,7 @@ import {
 	startReleaseProgressBuild,
 } from "@/api/modelReleaseProgressApi";
 import { checkModels, type ModelCheckResult } from "@/api/modelSpecApi";
-import type { OdsPreparation, OdsSelection, OdsTableDecision } from "@/api/odsPreparationApi";
-import { listDepartments } from "@/api/services/deptService";
+import type { OdsPreparation } from "@/api/odsPreparationApi";
 import { CompactTable } from "@/components/table";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { DeliveryContainer } from "./DeliveryContainer";
@@ -38,22 +37,16 @@ export function releaseSelectionProblem(models: ModelSpecView[]): string {
 export const progressRefreshDelay = (progress: Pick<ReleaseProgress, "models"> | null) =>
 	progress?.models.some((row) => row.progress?.state === "PROCESSING") ? IN_FLIGHT_REFRESH_MS : 0;
 
-const decisionLabels: Record<OdsTableDecision, string> = {
-	CREATE: "以此模型定义创建并维护目标表",
-	OBSERVE: "仅复用现有结构，保留维护方",
-	ADOPT: "将结构维护方设为此模型",
-	MIGRATE: "按兼容差异更新结构，由此模型维护",
-	REPLACE: "备份后按此模型定义变更结构，由此模型维护",
-};
-
-function reviewTables(check: ModelCheckResult | null, selected: string[]) {
-	const groups = new Map<string, OdsPreparation[]>();
+function readOnlyOdsIssues(check: ModelCheckResult | null, selected: string[]) {
+	const rows: OdsPreparation[] = [];
 	for (const row of check?.plan?.odsPreparation || []) {
-		if (!selected.includes(row.modelSpecId) || !row.review) continue;
-		const key = JSON.stringify([row.dataSourceId, row.databaseName, row.schemaName, row.tableName]);
-		groups.set(key, [...(groups.get(key) || []), row]);
+		if (!selected.includes(row.modelSpecId)) continue;
+		const nonOwnershipBlockers = (row.blockers || []).filter((code) => code !== "ODS_TARGET_OWNERSHIP_REQUIRED");
+		if (nonOwnershipBlockers.length > 0) {
+			rows.push({ ...row, blockers: nonOwnershipBlockers });
+		}
 	}
-	return [...groups.values()];
+	return rows;
 }
 
 function skippedWithDependents(check: ModelCheckResult | null, selected: string[]) {
@@ -66,30 +59,6 @@ function skippedWithDependents(check: ModelCheckResult | null, selected: string[
 		}
 	} while (skipped.size > size);
 	return skipped;
-}
-
-function fieldDifferences(row: OdsPreparation) {
-	if (!row.actualColumns?.length) return [];
-	const declared = new Map(row.declaredColumns.map((column) => [column.name, column]));
-	const actual = new Map(row.actualColumns.map((column) => [column.name, column]));
-	const describe = (column: OdsPreparation["actualColumns"][number]) =>
-		[
-			column.dataType,
-			column.nullable ? "可空" : "必填",
-			column.primaryKey && "主键",
-			column.defaultValue && "默认值 " + column.defaultValue,
-			column.generation !== "NONE" && column.generation,
-		]
-			.filter(Boolean)
-			.join(" · ");
-	return [...new Set([...declared.keys(), ...actual.keys()])].flatMap((name) => {
-		const before = actual.get(name),
-			after = declared.get(name);
-		if (before && after && describe(before) === describe(after)) return [];
-		return [
-			name + "　实表 " + (before ? describe(before) : "无此列") + "　模型 " + (after ? describe(after) : "未声明"),
-		];
-	});
 }
 
 const PREVIEW_LIMIT = 5;
@@ -165,36 +134,7 @@ export function ModelReleaseProgressDialog({
 	const [confirmedTables, setConfirmedTables] = useState<Record<string, string>>({});
 	const [confirmedRecreates, setConfirmedRecreates] = useState<Record<string, string>>({});
 	const [skippedIds, setSkippedIds] = useState<string[]>([]);
-	const [choices, setChoices] = useState<Record<string, OdsSelection>>({});
-	const [departments, setDepartments] = useState<Record<string, string>>({});
-	const hasDepartmentUses = check?.plan?.odsPreparation?.some(
-		(row) => row.review && Object.keys(row.review.departments).length > 0,
-	);
-	useEffect(() => {
-		if (!hasDepartmentUses) return;
-		let active = true;
-		void listDepartments(undefined, { strict: true, availableOnly: false }).then(
-			(rows) => {
-				if (active)
-					setDepartments(
-						Object.fromEntries(
-							rows.flatMap((row) => (row.aliases || [row.code]).map((alias) => [alias, row.nameZh || row.code])),
-						),
-					);
-			},
-			() => {
-				if (active) setDepartments({});
-			},
-		);
-		return () => {
-			active = false;
-		};
-	}, [hasDepartmentUses]);
 	const skipped = skippedWithDependents(check, skippedIds);
-	const selectedChoice = (row: OdsPreparation) =>
-		choices[row.modelSpecId]?.baseline === row.review?.baseline
-			? choices[row.modelSpecId]?.decision
-			: row.review?.defaultDecision;
 	const [loading, setLoading] = useState(true);
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState("");
@@ -222,7 +162,6 @@ export function ModelReleaseProgressDialog({
 	useEffect(() => {
 		setProgress(null);
 		setCheck(null);
-		setChoices({});
 		setSkippedIds([]);
 		setConfirmedTables({});
 		setConfirmedRecreates({});
@@ -284,24 +223,6 @@ export function ModelReleaseProgressDialog({
 						.map((model) => [model.modelSpecId, old[model.modelSpecId]]),
 				),
 			);
-			const checkedIds = updated.models.map((row) => row.modelSpecId);
-			const previous = new Map(
-				reviewTables(prior, checkedIds)
-					.flat()
-					.map((row) => [row.modelSpecId, row.review!.baseline]),
-			);
-			setChoices((old) => {
-				const next = { ...old };
-				for (const row of reviewTables(updated, checkedIds).flat()) {
-					if (
-						previous.has(row.modelSpecId) &&
-						(revised.has(row.modelSpecId) || previous.get(row.modelSpecId) !== row.review!.baseline) &&
-						row.review!.options.length
-					)
-						next[row.modelSpecId] = { modelSpecId: row.modelSpecId, baseline: row.review!.baseline, decision: null };
-				}
-				return next;
-			});
 			setCheck(updated);
 			return updated;
 		} catch (error) {
@@ -367,52 +288,6 @@ export function ModelReleaseProgressDialog({
 				);
 				return;
 			}
-			const activeIds = snapshot.models
-				.map((model) => model.modelSpecId)
-				.filter((id) => !skipped.has(id));
-			const decisions: OdsSelection[] = [];
-			const missingChoiceTables: string[] = [];
-			for (const group of reviewTables(snapshot, activeIds)) {
-				const chosen = group.some((row) =>
-					["CREATE", "ADOPT", "MIGRATE", "REPLACE"].includes(selectedChoice(row) || ""),
-				);
-				let maintainers = 0;
-				for (const row of group) {
-					const decision = selectedChoice(row);
-					if (!decision) {
-						if (
-							!chosen &&
-							(row.review!.explicitChoiceRequired ||
-								(row.review!.options.length && (row.blockers.length || choices[row.modelSpecId])))
-						) {
-							missingChoiceTables.push(row.tableName);
-							continue;
-						}
-						decisions.push({ modelSpecId: row.modelSpecId, baseline: row.review!.baseline, decision: null });
-						continue;
-					}
-					if (decision !== "OBSERVE" && ++maintainers > 1) {
-						setFailure(row.tableName + " 只能选定一个结构维护方。");
-						return;
-					}
-					decisions.push({ modelSpecId: row.modelSpecId, baseline: row.review!.baseline, decision });
-				}
-			}
-			const uniqueMissingChoiceTables = [...new Set(missingChoiceTables)];
-			if (uniqueMissingChoiceTables.length === 1) {
-				setFailure("请先为 " + uniqueMissingChoiceTables[0] + " 选择处理方式。");
-				return;
-			}
-			if (uniqueMissingChoiceTables.length > 1) {
-				setFailure(
-					"还有 " +
-						uniqueMissingChoiceTables.length +
-						" 张目标表未选择处理方式（" +
-						formatModelPreview(uniqueMissingChoiceTables, 3) +
-						"），请先选择后再构建。",
-				);
-				return;
-			}
 			const result = await startReleaseProgressBuild(planId, intent.current, {
 				environment,
 				modelSpecIds: ids,
@@ -423,7 +298,6 @@ export function ModelReleaseProgressDialog({
 					implementationRevision,
 				})),
 				...(skipped.size ? { skippedModelIds: [...skipped] } : {}),
-				...(decisions.length ? { odsSelections: decisions } : {}),
 				...(reuseTargets.length ? { reuseTargets } : {}),
 				...(recreateTargets.length ? { recreateTargets } : {}),
 			});
@@ -767,109 +641,29 @@ export function ModelReleaseProgressDialog({
 						);
 					})()}
 					{(() => {
-						const reviewGroups = reviewTables(
+						const odsIssues = readOnlyOdsIssues(
 							check,
 							(check?.models || []).map((model) => model.modelSpecId).filter((id) => !skipped.has(id)),
 						);
-						if (!reviewGroups.length) return null;
-						const renderGroup = (group: (typeof reviewGroups)[number]) => {
-							const first = group[0];
-							const review = first.review!;
-							return (
-								<fieldset
-									key={first.dataSourceId + ":" + first.schemaName + ":" + first.tableName}
-									className="dmx-build-card dmx-build-review-card"
-								>
-									<legend>{[first.databaseName, first.schemaName, first.tableName].join(".")}</legend>
-									<p className="dmx-build-review-meta">
-										当前维护方 ·{" "}
-										{{ MODEL_DEPLOYED: "数据建模", SOURCE_MANAGED: "数据集成", NONE: "无" }[review.maintainer]}{" "}
-										{review.maintainerName && (departments[review.maintainerName] || review.maintainerName)}
-										{Object.entries(review.departments).map(
-											([dept, count]) => " · " + (departments[dept] || dept) + "（" + count + "）",
-										)}
-									</p>
-									{review.localModels?.length ? (
-										<p className="dmx-build-review-meta">本部门引用模型 · {review.localModels.join("、")}</p>
-									) : null}
-									{review.localWriters?.map((task, i) => (
-										<p key={i} className="dmx-build-review-meta">
-											接入任务 · {task.name} · {task.columns.join("、") || "尚无写入字段观测"}
-											{task.missingRequired.length ? " · 缺少必填字段 " + task.missingRequired.join("、") : ""}
-										</p>
-									))}
-									{review.bytes != null && (
-										<p className="dmx-build-review-meta">
-											占用 {review.bytes.toLocaleString()} 字节 ·{" "}
-											{review.estimatedRows != null && review.estimatedRows >= 0
-												? "估算 " + review.estimatedRows.toLocaleString() + " 行"
-												: "行数待统计"}
-										</p>
-									)}
-									{group.map((row) => (
-										<div key={row.modelSpecId} className="dmx-build-review-row">
-											<label className="dmx-build-review-row__control">
-												<strong>{row.modelName}</strong>
-												{row.review!.options.length > 0 && (
-													<select
-														disabled={!canMaintain || busy}
-														value={selectedChoice(row) || ""}
-														onChange={(event) => {
-															intent.current = null;
-															const decision = (event.target.value as OdsTableDecision) || null;
-															setChoices((old) => ({
-																...old,
-																[row.modelSpecId]: {
-																	modelSpecId: row.modelSpecId,
-																	baseline: row.review!.baseline,
-																	decision,
-																},
-															}));
-														}}
-													>
-														<option value="">选择处理方式</option>
-														{row.review!.options.map((value) => (
-															<option key={value} value={value}>
-																{decisionLabels[value]}
-															</option>
-														))}
-													</select>
-												)}
-											</label>
-											{fieldDifferences(row).map((difference) => (
-												<div key={difference} className="dmx-build-review-diff">
-													{difference}
-												</div>
-											))}
-											{row.review!.replacementChanges.map((change) => (
-												<div key={change.kind + ":" + change.field} className="dmx-build-review-diff">
-													{change.field} ·{" "}
-													{change.kind === "DROP_COLUMN"
-														? "删除字段（元数据变更）"
-														: change.kind === "REBUILD_VIEW"
-															? "重建依赖视图"
-															: (change.beforeType || "新增") +
-																" → " +
-																change.afterType +
-																(change.kind === "ALTER_TYPE" ? "（可能重写表）" : "")}
-													{row
-														.review!.localWriters?.filter((task) => task.columns.includes(change.field))
-														.map((task) => " · 涉及接入任务 " + task.name)}
-												</div>
-											))}
-										</div>
-									))}
-								</fieldset>
-							);
-						};
-						if (reviewGroups.length === 1) return renderGroup(reviewGroups[0]);
+						if (!odsIssues.length) return null;
 						return (
-							<details className="dmx-build-card dmx-build-review-group" open={reviewGroups.length <= 3}>
-								<summary className="dmx-build-review-group__summary">
-									目标表处理方式确认（共 {reviewGroups.length} 张表）
-								</summary>
-								<div className="dmx-build-review-group__list">{reviewGroups.map(renderGroup)}</div>
-							</details>
+							<div className="dmx-build-card dmx-build-review-card" role="region" aria-label="引用 ODS 物理表只读检查">
+								<p className="dmx-build-review-meta">
+									<strong>引用 ODS 物理表只读检查</strong>（ODS 物理表由数据集成维护，构建不会改表或认领归属）
+								</p>
+								{odsIssues.map((row) => (
+									<div key={`${row.modelSpecId}:${row.schemaName}.${row.tableName}`} className="dmx-build-review-row">
+										<strong>
+											{[row.databaseName, row.schemaName, row.tableName].filter(Boolean).join(".")}
+										</strong>
+										{(row.reasons?.length ? row.reasons : row.blockers).map((reason, idx) => (
+											<div key={`${row.modelSpecId}-${idx}`} className="dmx-build-review-diff">
+												{reason}
+											</div>
+										))}
+									</div>
+								))}
+							</div>
 						);
 					})()}
 					{progress && !(embedded && selection.length === 1) ? (() => {

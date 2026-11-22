@@ -31,8 +31,10 @@ import {
 	buildAccessPlanUpdateDTO,
 	buildManagedApiConnectionTestRequest,
 	inferAccessKind,
+	resolveAccessPlanInspectTargets,
 	toAccessPlanFormValues,
 } from "./accessPlanPayload";
+import { evaluateTargetInspection, type TargetInspectVerdict } from "./accessTargetInspect";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
 import {
 	buildFileTableBaseName,
@@ -81,13 +83,31 @@ export async function loadAccessPlanEdit(editId: number, expectedKind: AccessKin
 
 type EditResult = Awaited<ReturnType<typeof loadAccessPlanEdit>>;
 
-/** S10DC-237: an archived model binding must be rebound or dropped before the task is saved. */
-export const MODEL_TARGET_UNAVAILABLE_MESSAGE = "当前关联的模型已删除或不可读取，请改选其他模型表，或改为写入新表后再保存";
+export class TargetInspectionBlockedError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "TargetInspectionBlockedError";
+	}
+}
+
+/** Safe backend error codes whose sanitized message may be displayed directly to the user (F2/S14). */
+const PASSTHROUGH_SAFE_ERROR_CODES = new Set([
+	"INGESTION_SHARED_TARGET_ACTIVE",
+	"INGESTION_TARGET_FORBIDDEN_DERIVED",
+	"INGESTION_TARGET_FORBIDDEN_SYSTEM",
+	"INGESTION_API_TARGET_INCOMPATIBLE",
+	"INGESTION_FILE_LANDING_INVALID",
+	"INGESTION_TEMPLATE_ALIGN_FAILED",
+	"SHARED_TARGET_CONFLICT",
+]);
+
+const SENSITIVE_DETAIL_PATTERN =
+	/password\s*=|passwd\s*=|secret\s*=|token\s*=|authorization\s*:|jdbc:|sqlstate|select\s+\*\s+from|access\s+denied/i;
+
+const containsPassthroughCode = (value: string) =>
+	Array.from(PASSTHROUGH_SAFE_ERROR_CODES).some((code) => value.includes(code));
 
 const SAFE_ACCESS_PLAN_MESSAGES = new Set([
-	MODEL_TARGET_UNAVAILABLE_MESSAGE,
-	"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
-	"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
 	"接入配置不能包含明文凭据，请使用托管连接或密钥引用",
 	"缺少 API 资源路径",
 	"API 资源路径必须是站内相对路径",
@@ -97,6 +117,7 @@ const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 	"缺少 API 资源标识",
 	"缺少 API 请求方法",
 	"缺少 API 目标表",
+	"请输入 API 目标表名",
 	"请选择目标数据源",
 	"平台默认数据湖不可用",
 	"平台默认数据湖配置不完整",
@@ -106,9 +127,9 @@ const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 	"请选择 API 连接",
 	"请输入任务名称",
 	"请选择需要接入的表",
+	"请选择需要接入的源表",
 	"目标表名格式不合法",
 	"请先上传并解析文件",
-	"请选择要追加写入的模型表",
 	"编辑任务缺少 ID",
 	"编辑任务尚未加载完成，不能创建新任务",
 	"新建任务上下文尚未初始化，不能更新旧任务",
@@ -145,23 +166,34 @@ const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 ]);
 
 export const safeAccessPlanErrorMessage = (error: unknown, fallback: string) => {
-	if (error instanceof AccessPlanAdmissionError || error instanceof ModelTargetColumnsError) return error.message;
+	if (
+		error instanceof AccessPlanAdmissionError ||
+		error instanceof ModelTargetColumnsError ||
+		error instanceof TargetInspectionBlockedError
+	) {
+		return error.message;
+	}
 	const data = (error as { response?: { data?: { code?: unknown; detail?: unknown; message?: unknown } } } | null)
 		?.response?.data;
+	const code = typeof data?.code === "string" ? data.code.trim() : "";
 	const messages = [
 		error instanceof Error ? normalizeText(error.message) : "",
 		...[data?.detail, data?.message].filter((value): value is string => typeof value === "string").map(normalizeText),
-	];
+	].filter(Boolean);
 	if (messages.some((message) => /\bCLASSIFICATION_SEAL_STALE\b/.test(message))) {
 		return "数据密级记录已变化，本次配置尚未生效。请重新进入编辑页核对配置；如更换文件或调整字段密级，请重新上传并确认封存后保存。";
 	}
-	// The ingestion service explains in plain words why a model binding must stay (S10DC-237).
-	const bindingRequired = messages
-		.map((value) => /MODEL_INGESTION_TARGET_BINDING_REQUIRED[：:]\s*(.+)$/.exec(value)?.[1]?.trim())
-		.find(Boolean);
-	if (bindingRequired) return bindingRequired;
-	if (data?.code === "INGESTION_RAW_CREDENTIALS_FORBIDDEN") {
+	if (code === "INGESTION_RAW_CREDENTIALS_FORBIDDEN") {
 		return "接入配置不能包含明文凭据，请使用托管连接或密钥引用";
+	}
+	const safePassthrough = messages.find(
+		(value) =>
+			(PASSTHROUGH_SAFE_ERROR_CODES.has(code) || containsPassthroughCode(value)) &&
+			!SENSITIVE_DETAIL_PATTERN.test(value) &&
+			!/^Request failed with status code \d+/i.test(value),
+	);
+	if (safePassthrough) {
+		return safePassthrough.replace(/^(?:INGESTION_[A-Z0-9_]+|SHARED_TARGET_CONFLICT)[：:]\s*/, "");
 	}
 	const message = messages.find(
 		(value) =>
@@ -654,6 +686,59 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		}));
 	}, []);
 
+	const inspectBeforeSave = useCallback(async (): Promise<TargetInspectVerdict> => {
+		const values = form.getFieldsValue(true) as AccessPlanFormValues;
+		let discoveredNames = state.discoveredTables.map((table) =>
+			table.schema ? `${table.schema}.${table.name}` : table.name,
+		);
+		if (kind === "database" && values.tableSelectionMode === "all" && !discoveredNames.length) {
+			const sourceDataSourceId = normalizeText(values.sourceDataSourceId);
+			if (sourceDataSourceId) {
+				try {
+					const tables = await ingestionTaskAPI.discoverTables({
+						source: { dataSourceId: sourceDataSourceId },
+						filter: {
+							schema: normalizeText(values.readerSchema) || undefined,
+							tablePattern: normalizeText(values.readerTablePattern) || undefined,
+							limit: 0,
+							includeColumns: false,
+						},
+					});
+					discoveredNames = (Array.isArray(tables) ? tables : []).map((table) =>
+						table.schema ? `${table.schema}.${table.name}` : table.name,
+					);
+				} catch {
+					return evaluateTargetInspection({ inspectionSkipped: true, items: [] }, { kind });
+				}
+			}
+		}
+		const targets = resolveAccessPlanInspectTargets(kind, values, {
+			fileUploadResult: state.fileUploadResult,
+			discoveredTables: discoveredNames,
+		});
+		if (!targets.length) {
+			return { decision: "allow", skipped: false };
+		}
+		try {
+			const response = await ingestionTaskAPI.inspectTargets({
+				taskId: editId ?? savedTaskIdRef.current,
+				targetDataSourceId: normalizeText(values.targetDataSourceId) || undefined,
+				kind,
+				syncMode: kind === "file" ? "full_refresh" : values.syncMode || "full_refresh",
+				landingMode: kind === "file" ? values.fileLandingMode || "create_new" : undefined,
+				targets: targets.slice(0, 1000),
+			});
+			return evaluateTargetInspection(response, {
+				kind,
+				syncMode: values.syncMode,
+				fileLandingMode: values.fileLandingMode,
+				fileLoadMode: values.fileLoadMode,
+			});
+		} catch {
+			return evaluateTargetInspection({ inspectionSkipped: true, items: [] }, { kind });
+		}
+	}, [editId, form, kind, state.discoveredTables, state.fileUploadResult]);
+
 	const submit = useCallback(async () => {
 		const existingTaskMatches = editId === undefined ? state.existingTask === null : state.existingTask?.id === editId;
 		if (state.loading || state.loadedContextKey !== contextKey || !existingTaskMatches) {
@@ -662,7 +747,6 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		if (state.uploadingFile) throw new Error("文件仍在上传解析，请等待完成后再保存");
 		await form.validateFields();
 		const values = form.getFieldsValue(true);
-		if (values.modelTarget && values.modelTargetUnavailable) throw new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE);
 		if (
 			kind === "database" &&
 			values.tableSelectionMode === "manual" &&
@@ -729,6 +813,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		selectFileSheet,
 		canSelectFileSheet: uploadedFileRef.current !== null,
 		setFileUploadResult,
+		inspectBeforeSave,
 		submit,
 	};
 }

@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { evaluateTargetInspection } from "./accessTargetInspect";
+
+describe("evaluateTargetInspection (F2/S14/T03)", () => {
+	it("never blocks saving when inspectionSkipped is true", () => {
+		const verdict = evaluateTargetInspection(
+			{ inspectionSkipped: true, items: [] },
+			{ kind: "database", syncMode: "full_refresh" },
+		);
+		expect(verdict.decision).toBe("allow");
+		if (verdict.decision === "allow") {
+			expect(verdict.skipped).toBe(true);
+		}
+	});
+
+	it("blocks MODEL_DERIVED and forbidden targets with a clear explanation", () => {
+		const verdict = evaluateTargetInspection(
+			{
+				items: [
+					{
+						target: "public.dwd_orders",
+						category: "MODEL_DERIVED",
+						forbidden: true,
+						forbiddenReason: "该表由模型构建产生，不能作为接入落地目标",
+						exists: true,
+					},
+				],
+			},
+			{ kind: "file", fileLandingMode: "create_new", fileLoadMode: "replace" },
+		);
+		expect(verdict.decision).toBe("block");
+		if (verdict.decision === "block") {
+			expect(verdict.message).toContain("public.dwd_orders");
+			expect(verdict.message).toContain("模型构建产生");
+		}
+	});
+
+	it("blocks API target when an existing table lacks API raw columns", () => {
+		const verdict = evaluateTargetInspection(
+			{
+				items: [
+					{
+						target: "public.plain_table",
+						category: "INGESTION_ALLOWED",
+						exists: true,
+						hasApiRawColumns: false,
+					},
+				],
+			},
+			{ kind: "api", syncMode: "full_refresh" },
+		);
+		expect(verdict.decision).toBe("block");
+		if (verdict.decision === "block") {
+			expect(verdict.message).toContain("_dts_raw_record");
+		}
+	});
+
+	it("shows non-blocking info notice for existing table with related tasks in append/incremental/file-replace mode", () => {
+		const verdict = evaluateTargetInspection(
+			{
+				items: [
+					{
+						target: "public.ods_budget",
+						category: "INGESTION_ALLOWED",
+						exists: true,
+						relatedTasks: [
+							{
+								taskId: 42,
+								taskName: null,
+								displayLabel: "其他部门任务 #42",
+								status: "active",
+								crossDepartment: true,
+							},
+						],
+					},
+				],
+			},
+			{ kind: "file", fileLandingMode: "create_new", fileLoadMode: "replace" },
+		);
+		expect(verdict.decision).toBe("info");
+		if (verdict.decision === "info") {
+			expect(verdict.notice).toContain("public.ods_budget");
+			expect(verdict.notice).toContain("其他部门任务 #42");
+		}
+	});
+
+	it("requires explicit confirmation modal for recreate_existing or database full_refresh on existing tables", () => {
+		const response = {
+			items: [
+				{
+					target: "public.ods_orders",
+					category: "INGESTION_ALLOWED",
+					exists: true,
+					relatedTasks: [
+						{
+							taskId: 19,
+							taskName: null,
+							displayLabel: "其他部门任务 #19",
+							status: "active",
+							crossDepartment: true,
+						},
+					],
+					downstreamModels: [{ modelName: "stg_orders", layer: "STG" }],
+				},
+			],
+		};
+
+		const fileRecreate = evaluateTargetInspection(response, {
+			kind: "file",
+			fileLandingMode: "recreate_existing",
+			fileLoadMode: "replace",
+		});
+		expect(fileRecreate.decision).toBe("confirm");
+		if (fileRecreate.decision === "confirm") {
+			expect(fileRecreate.title).toContain("全量重建");
+			expect(fileRecreate.items[0].relatedTasks?.[0].displayLabel).toBe("其他部门任务 #19");
+			expect(fileRecreate.items[0].downstreamModels?.[0].modelName).toBe("stg_orders");
+		}
+
+		const dbFullRefresh = evaluateTargetInspection(response, {
+			kind: "database",
+			syncMode: "full_refresh",
+		});
+		expect(dbFullRefresh.decision).toBe("confirm");
+
+		const dbIncremental = evaluateTargetInspection(response, {
+			kind: "database",
+			syncMode: "incremental",
+		});
+		expect(dbIncremental.decision).toBe("info");
+	});
+});
