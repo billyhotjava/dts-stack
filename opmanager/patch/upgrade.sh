@@ -6,7 +6,7 @@
 #   env.add       .env 需要新增的键（只加不改）
 #   steps/*.sh    本次专用处理，按文件名顺序执行，参数为 plan|apply|check|rollback
 #   tools/        手工排障脚本，不自动执行
-# 不停整个系统，只重建或重启受影响的服务。所有改动先备份，可用 rollback 恢复。
+# 升级前备份镜像和运行文件。停服升级后启动整套服务，在线升级只处理受影响的服务。
 # -E：函数内的失败也触发 apply 的失败提示。
 set -eEuo pipefail
 
@@ -323,10 +323,12 @@ compute_services() {
 
 container_state() {
   local id
-  id=$(compose ps -q "$1" | head -n 1)
+  id=$(compose ps -a -q "$1" | sed -n '1p') || return 1
   [[ -n "$id" ]] || { echo missing; return; }
-  docker inspect -f '{{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$id"
+  docker inspect -f '{{.State.Status}}{{if eq .HostConfig.RestartPolicy.Name "no"}}{{if eq .State.Status "exited"}}/{{.State.ExitCode}}{{else}}/oneshot{{end}}{{else if .State.Health}}/{{.State.Health.Status}}{{end}}' "$id"
 }
+
+state_ready() { [[ "$1" == running || "$1" == running/healthy || "$1" == exited/0 ]]; }
 
 wait_ready() {
   [[ $# -gt 0 ]] || return 0
@@ -334,8 +336,8 @@ wait_ready() {
   while :; do
     pending=""
     for service in "$@"; do
-      state=$(container_state "$service")
-      [[ "$state" == running || "$state" == running/healthy ]] || pending+=" $service($state)"
+      state=$(container_state "$service") || return 1
+      state_ready "$state" || pending+=" $service($state)"
     done
     [[ -z "$pending" ]] && return 0
     (( SECONDS < deadline )) || { info "仍未就绪：$pending"; return 1; }
@@ -371,49 +373,129 @@ take_lock() {
 
 file_sha() { sha256sum -- "$1" | cut -d' ' -f1; }
 
-# 常驻服务（restart 策略不是 no）都应在正常运行：补丁只重建受影响的服务，
-# 数据库等依赖没在运行时，重建出来的服务也起不来。只运行一次的初始化容器正常退出不算问题。
-stack_problems() {
-  local service id status code policy health
-  while read -r service; do
+# 执行前的服务状态。现场通常先停全部服务、备份数据库再执行补丁：常驻服务（restart 策略不是 no）
+# 有停止的，apply 最后按 ./start.sh 启动全部服务；都在运行时只重建、重启受影响的服务。
+# 只运行一次的初始化容器（restart 策略 no）正常退出不算停止。
+declare -A CONTAINER_BEFORE=() STATUS_BEFORE=()
+STOPPED_BEFORE=()
+ABNORMAL_BEFORE=()
+scan_stack() {
+  local service id status code policy health services inspected
+  CONTAINER_BEFORE=(); STATUS_BEFORE=(); STOPPED_BEFORE=(); ABNORMAL_BEFORE=()
+  services=$(compose config | awk '
+    /^services:/ { in_services = 1; next }
+    in_services && /^[^ ]/ { in_services = 0 }
+    in_services && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ {
+      service = $1; sub(/:$/, "", service); order[++n] = service
+    }
+    in_services && /^    restart:/ { gsub(/["\047]/, "", $2); policy[service] = $2 }
+    END { for (i = 1; i <= n; i++) print order[i], policy[order[i]] }')
+  while read -r service policy; do
     [[ -n "$service" ]] || continue
     # -a：docker compose v2 的 ps 默认不列出已停止的容器。
-    id=$(compose ps -a -q "$service" | head -n 1)
-    [[ -n "$id" ]] || continue
-    read -r status code policy health < <(docker inspect -f \
+    id=$(compose ps -a -q "$service" | sed -n '1p')
+    if [[ -z "$id" ]]; then
+      # stop.sh 使用 compose down，现场可能没有任何旧容器。
+      if [[ -n "$policy" && "$policy" != no ]]; then STOPPED_BEFORE+=("$service"); fi
+      continue
+    fi
+    inspected=$(docker inspect -f \
       '{{.State.Status}} {{.State.ExitCode}} {{.HostConfig.RestartPolicy.Name}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")
+    read -r status code policy health <<< "$inspected"
+    CONTAINER_BEFORE["$service"]="$id"
+    STATUS_BEFORE["$service"]="$status"
+    if [[ "$policy" == no || -z "$policy" ]]; then
+      if [[ "$status" == exited && "$code" != 0 ]]; then ABNORMAL_BEFORE+=("$service(exited $code)"); fi
+      continue
+    fi
     case "$status" in
       running)
-        if [[ -n "$health" && "$health" != healthy ]]; then printf '%s(%s)\n' "$service" "$health"; fi ;;
-      exited)
-        if [[ "$policy" != no && -n "$policy" ]] || [[ "$code" != 0 ]]; then printf '%s(exited %s)\n' "$service" "$code"; fi ;;
-      *) printf '%s(%s)\n' "$service" "$status" ;;
+        if [[ -n "$health" && "$health" != healthy ]]; then ABNORMAL_BEFORE+=("$service($health)"); fi ;;
+      exited|created) STOPPED_BEFORE+=("$service") ;;
+      *) ABNORMAL_BEFORE+=("$service($status)") ;;
     esac
-  done < <(compose config --services)
+  done <<< "$services"
   return 0
 }
 
-require_stack_running() {
-  local problems
-  problems=$(stack_problems)
-  [[ -z "$problems" ]] && return 0
-  die "以下服务没有正常运行：$(echo "$problems" | tr '\n' ' ')
-       补丁只重建受影响的服务，不会启动其它服务。请先执行 cd $TARGET && ./start.sh，
-       等全部服务正常后再执行补丁。现场没有任何改动。"
+print_stack_state() {
+  if (( ${#STOPPED_BEFORE[@]} )); then
+    info "现场有 ${#STOPPED_BEFORE[@]} 个常驻服务已停止或容器不存在：完成后按 ./start.sh 启动全部服务"
+  else
+    info "现场服务都在运行：只重建、重启受影响的服务"
+  fi
+  if (( ${#ABNORMAL_BEFORE[@]} )); then
+    warn "执行前已不正常的服务：${ABNORMAL_BEFORE[*]}"
+  fi
 }
 
-# 要导出备份的旧镜像总大小（字节）。
-old_images_bytes() {
-  local tag size total=0
-  for tag in "${IMAGE_TAGS[@]}"; do
-    if size=$(docker image inspect -f '{{.Size}}' "$tag" 2>/dev/null); then total=$((total + size)); fi
+# 起服务。有常驻服务停止时先 compose up -d 启动全部服务（等同 ./start.sh），compose 会重建镜像或配置
+# 有变化的服务；容器没被换掉的再强制重建（例如只由专用处理声明的服务）。服务都在运行时只处理受影响的服务。
+bring_up() { # 要重建的服务数 要重建的服务... 要重启的服务...
+  local count="$1" service id
+  shift
+  local -a recreate=("${@:1:count}") restart=("${@:count+1}") forced=() restarted=()
+  if (( ${#STOPPED_BEFORE[@]} )); then
+    compose up -d
+    ok "已启动全部服务"
+    for service in "${recreate[@]}"; do
+      id=$(compose ps -a -q "$service" | sed -n '1p')
+      if [[ "$id" == "${CONTAINER_BEFORE[$service]:-}" ]]; then forced+=("$service"); fi
+    done
+  else
+    forced=("${recreate[@]}")
+  fi
+  if (( ${#forced[@]} )); then
+    compose up -d --no-deps --force-recreate "${forced[@]}"
+    ok "已重建：${forced[*]}"
+  fi
+  # 停止后刚被启动的服务已经读到新文件，不用再重启。
+  for service in "${restart[@]}"; do
+    case "${STATUS_BEFORE[$service]:-}" in
+      ''|exited|created) ;;
+      *) restarted+=("$service") ;;
+    esac
+  done
+  if (( ${#restarted[@]} )); then
+    compose restart "${restarted[@]}"
+    ok "已重启：${restarted[*]}"
+  fi
+  say "等待服务就绪（最多 ${READY_TIMEOUT} 秒）"
+  if ! wait_ready "${recreate[@]}" "${restart[@]}" "${STOPPED_BEFORE[@]}"; then
+    printf '\n[失败] 服务没有在规定时间内就绪。查看日志：cd %s && %s -f %s logs --tail 200 <服务>\n' \
+      "$TARGET" "${COMPOSE_CMD[*]}" "$COMPOSE_FILE" >&2
+    return 1
+  fi
+  ok "服务已就绪"
+}
+
+# 现场镜像及 docker load 可能覆盖的本机标签。在修改现场文件前取清单。
+collect_site_images() {
+  local resolved images
+  resolved=$(compose config | awk '
+    /^    image:/ || /^      (ADDAX_IMAGE|DTS_ADDAX_IMAGE|DBT_IMAGE):/ {
+      gsub(/["\047]/, "", $2); print $2
+    }')
+  images=$({
+    sed -n 's/^IMAGE_[A-Za-z0-9_]*=[[:space:]]*//p' "$TARGET/.env" |
+      sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//' | tr -d "\r\"'"
+    printf '%s\n' "$resolved" "${IMAGE_TAGS[@]}"
+  } | awk 'NF' | LC_ALL=C sort -u)
+  SITE_IMAGES=()
+  if [[ -n "$images" ]]; then mapfile -t SITE_IMAGES <<< "$images"; fi
+}
+
+site_images_bytes() {
+  local image size total=0
+  for image in "${SITE_IMAGES[@]}"; do
+    if size=$(docker image inspect -f '{{.Size}}' "$image" 2>/dev/null); then total=$((total + size)); fi
   done
   echo "$total"
 }
 
 require_image_backup_space() {
   local need avail probe
-  need=$(old_images_bytes)
+  need=$(site_images_bytes)
   (( need > 0 )) || return 0
   probe="$PKG/.write-test.$$"
   if ! (: > "$probe") 2>/dev/null; then
@@ -490,22 +572,15 @@ print_plan() {
   say "服务"
   info "重建：${RECREATE[*]:-无}"
   info "重启：${RESTART[*]:-无}"
-  local problems
-  problems=$(stack_problems)
-  if [[ -n "$problems" ]]; then
-    warn "以下服务没有正常运行，apply 会停止：$(echo "$problems" | tr '\n' ' ')（请先执行 ./start.sh）"
-  else
-    info "现场常驻服务都在正常运行"
-  fi
+  print_stack_state
 
-  say "旧镜像备份"
-  local need
-  need=$(old_images_bytes)
-  if (( need > 0 )); then
-    info "apply 时把现场旧镜像导出到 $PKG/rollback/（约 $((need / 1048576)) MB，当前可用 $(( $(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ') / 1048576 )) MB）"
-  else
-    info "现场没有同名旧镜像，无需导出"
-  fi
+  say "现场镜像备份"
+  local image present=0 missing=()
+  for image in "${SITE_IMAGES[@]}"; do
+    if docker image inspect "$image" >/dev/null 2>&1; then present=$((present + 1)); else missing+=("$image"); fi
+  done
+  info "apply 时把本机的 $present 个旧镜像全部导出到 $PKG/rollback/（约 $(( $(site_images_bytes) / 1048576 )) MB，当前可用 $(( $(df -B1 --output=avail "$PKG" | tail -n 1 | tr -d ' ') / 1048576 )) MB）"
+  if (( ${#missing[@]} )); then info "本机没有、不导出：${missing[*]}"; fi
 }
 
 cmd_plan() {
@@ -513,6 +588,8 @@ cmd_plan() {
   load_package
   detect_compose
   compute_services
+  scan_stack
+  collect_site_images
   print_plan
   say "以上为计划，现场没有任何改动。执行：bash $PKG/upgrade.sh apply"
 }
@@ -560,25 +637,31 @@ backup_before_apply() { # 备份目录 时间戳
   for file in .env imgversion.conf; do
     if [[ -f "$TARGET/$file" ]]; then cp -p "$TARGET/$file" "$dir/config/$file"; fi
   done
+  # 现场旧镜像逐个导出到补丁目录；会被补丁同名覆盖的再打 rollback 标签留在本机。
   : > "$dir/images.tsv"
-  local image_dir="$PKG/rollback/${dir##*/}/images" archive rollback_tag
-  for tag in "${IMAGE_TAGS[@]}"; do
-    if id=$(docker image inspect -f '{{.Id}}' "$tag" 2>/dev/null); then
-      rollback_tag="$(repo_of "$tag"):rollback-$ts"
-      docker tag "$id" "$rollback_tag"
-      mkdir -p "$image_dir"
-      archive="$image_dir/$(printf '%s' "$tag" | tr '/:' '__').tar"
-      info "导出旧镜像 $tag → $archive"
-      docker save -o "$archive" "$rollback_tag"
-      printf '%s\t%s\t%s\n' "$tag" "$id" "$archive" >> "$dir/images.tsv"
-      ok "旧镜像 $tag 已打标签 $rollback_tag 并导出"
-    else
-      printf '%s\t-\n' "$tag" >> "$dir/images.tsv"
-      info "现场没有 $tag，作为新镜像加载"
+  local image_dir="$PKG/rollback/${dir##*/}/images" archive image
+  local -A overwritten=()
+  for tag in "${IMAGE_TAGS[@]}"; do overwritten["$tag"]=1; done
+  for image in "${SITE_IMAGES[@]}"; do
+    if ! id=$(docker image inspect -f '{{.Id}}' "$image" 2>/dev/null); then
+      info "本机没有 $image，不导出"
+      continue
+    fi
+    mkdir -p "$image_dir"
+    archive="${image//\//%2F}"
+    archive="$image_dir/${archive//:/%3A}.tar"
+    info "导出 $image → ${archive##*/}"
+    docker save -o "$archive" "$image"
+    printf '%s\t%s\t%s\n' "$image" "$id" "$archive" >> "$dir/images.tsv"
+    if [[ -n "${overwritten[$image]:-}" ]]; then
+      docker tag "$id" "$(repo_of "$image"):rollback-$ts"
+      ok "$image 将被补丁覆盖，旧镜像另打标签 $(repo_of "$image"):rollback-$ts"
     fi
   done
+  ok "镜像已导出到 $image_dir"
   printf '%s\n' "${RECREATE[@]}" > "$dir/services.recreate"
   printf '%s\n' "${RESTART[@]}" > "$dir/services.restart"
+  printf '%s\n' "${STOPPED_BEFORE[@]}" > "$dir/services.start"
   printf '%s\n' "$dir" > "$BACKUP_ROOT/patch-last"
 }
 
@@ -586,8 +669,12 @@ CURRENT_STEP=""
 apply_failed() {
   # set -E 让子 shell 也会触发；只在主进程提示一次。
   (( BASH_SUBSHELL == 0 )) || return 0
-  printf '\n[失败] 补丁在“%s”这一步出错，现场可能已部分更新。\n' "$CURRENT_STEP" >&2
-  printf '       查看上面的错误；需要恢复时执行：bash %s/upgrade.sh rollback\n' "$PKG" >&2
+  if [[ "$CURRENT_STEP" == 备份 ]]; then
+    printf '\n[失败] 旧镜像或运行文件备份失败，未加载补丁镜像，未修改现场运行文件。\n' >&2
+  else
+    printf '\n[失败] 补丁在“%s”这一步出错，现场可能已部分更新。\n' "$CURRENT_STEP" >&2
+    printf '       查看上面的错误；需要恢复时执行：bash %q/upgrade.sh rollback --from %q\n' "$PKG" "$1" >&2
+  fi
 }
 
 cmd_apply() {
@@ -596,8 +683,9 @@ cmd_apply() {
   load_package
   detect_compose
   compute_services
+  scan_stack
+  collect_site_images
   print_plan
-  require_stack_running
   require_image_backup_space
   confirm "确认按以上计划执行补丁？"
   take_lock
@@ -609,7 +697,7 @@ cmd_apply() {
   dir=$(mktemp -d "$BACKUP_ROOT/${ts%%-*}/patch-$NAME-$ts.XXXX")
   ts="${dir##*/patch-"$NAME"-}"
   CURRENT_STEP="备份"
-  trap apply_failed ERR
+  trap 'apply_failed "$dir"' ERR
   say "1. 备份到 $dir"
   backup_before_apply "$dir" "$ts"
   ok "备份完成"
@@ -648,22 +736,10 @@ cmd_apply() {
     run_step apply "$step" "$dir/steps/$step"
   done
 
-  CURRENT_STEP="重建服务"
-  say "6. 重建与重启服务"
-  if (( ${#RECREATE[@]} )); then
-    compose up -d --no-deps --force-recreate "${RECREATE[@]}"
-    ok "已重建：${RECREATE[*]}"
-  fi
-  if (( ${#RESTART[@]} )); then
-    compose restart "${RESTART[@]}"
-    ok "已重启：${RESTART[*]}"
-  fi
+  CURRENT_STEP="启动与重建服务"
+  say "6. 启动与重建服务"
+  bring_up "${#RECREATE[@]}" "${RECREATE[@]}" "${RESTART[@]}"
   trap - ERR
-
-  say "7. 等待服务就绪（最多 ${READY_TIMEOUT} 秒）"
-  wait_ready "${RECREATE[@]}" "${RESTART[@]}" ||
-    die "服务没有在规定时间内就绪。查看日志：cd $TARGET && ${COMPOSE_CMD[*]} -f $COMPOSE_FILE logs --tail 200 <服务>；需要恢复时执行 rollback"
-  ok "服务已就绪"
 
   printf '%s apply %s from=%s to=%s backup=%s\n' "$ts" "$NAME" "$FROM" "$TO" "$dir" >> "$TARGET/.dts-patch-history"
   say "补丁 $NAME 执行完成"
@@ -699,7 +775,7 @@ cmd_check() {
       bad "$service 配置的镜像是 ${uses[$service]}，补丁是 ${TAG_OF_REPO[$(repo_of "${uses[$service]}")]}"
       continue
     fi
-    id=$(compose ps -q "$service" | head -n 1)
+    id=$(compose ps -a -q "$service" | sed -n '1p')
     expected=$(docker image inspect -f '{{.Id}}' "${uses[$service]}")
     if [[ -n "$id" && "$(docker inspect -f '{{.Image}}' "$id")" == "$expected" ]]; then
       ok "$service 使用新镜像 ${uses[$service]}"
@@ -710,17 +786,21 @@ cmd_check() {
 
   # 检查最近一次 apply 实际重建、重启的服务；没有该补丁的记录时按当前现场计算。
   local state last=""
+  local -a started=()
   [[ -f "$BACKUP_ROOT/patch-last" ]] && last=$(cat "$BACKUP_ROOT/patch-last")
   if [[ -n "$last" && -f "$last/patch.conf" && ! -f "$last/rolled-back" &&
         "$(sed -n 's/^NAME=//p' "$last/patch.conf")" == "$NAME" ]]; then
     mapfile -t RECREATE < <(grep -v '^$' "$last/services.recreate" || true)
     mapfile -t RESTART < <(grep -v '^$' "$last/services.restart" || true)
+    if [[ -f "$last/services.start" ]]; then
+      mapfile -t started < <(grep -v '^$' "$last/services.start" || true)
+    fi
   else
     compute_services
   fi
-  for service in "${RECREATE[@]}" "${RESTART[@]}"; do
+  for service in $(printf '%s\n' "${RECREATE[@]}" "${RESTART[@]}" "${started[@]}" | LC_ALL=C sort -u); do
     state=$(container_state "$service")
-    if [[ "$state" == running || "$state" == running/healthy ]]; then ok "$service: $state"; else bad "$service: $state"; fi
+    if state_ready "$state"; then ok "$service: $state"; else bad "$service: $state"; fi
   done
 
   local step
@@ -757,13 +837,10 @@ cmd_rollback() {
   say "回滚补丁 $NAME"
   info "备份目录：$dir"
   info "将恢复 $(grep -c . "$dir/replaced.list" || true) 个文件，删除 $(grep -c . "$dir/added.list" || true) 个新增文件"
-  info "将恢复镜像标签：$(cut -f1 "$dir/images.tsv" | tr '\n' ' ')"
+  info "将恢复 $(grep -c . "$dir/images.tsv" || true) 个镜像标签（本机缺少的从导出文件加载）"
   info "重建：${recreate[*]:-无}；重启：${restart[*]:-无}"
-  local problems
-  problems=$(stack_problems)
-  if [[ -n "$problems" ]]; then
-    warn "以下服务没有正常运行：$(echo "$problems" | tr '\n' ' ')；回滚后请执行 ./start.sh 启动全部服务"
-  fi
+  scan_stack
+  print_stack_state
   confirm "确认回滚？"
   take_lock
 
@@ -809,10 +886,8 @@ cmd_rollback() {
     ok "$tag → ${id:0:19}"
   done < "$dir/images.tsv"
 
-  say "重建与重启服务"
-  if (( ${#recreate[@]} )); then compose up -d --no-deps --force-recreate "${recreate[@]}"; fi
-  if (( ${#restart[@]} )); then compose restart "${restart[@]}"; fi
-  wait_ready "${recreate[@]}" "${restart[@]}" || die "服务没有在规定时间内就绪，请查看容器日志"
+  say "启动与重建服务"
+  bring_up "${#recreate[@]}" "${recreate[@]}" "${restart[@]}"
   date +%Y%m%d-%H%M%S > "$dir/rolled-back"
   printf '%s rollback %s backup=%s\n' "$(date +%Y%m%d-%H%M%S)" "$NAME" "$dir" >> "$TARGET/.dts-patch-history"
   say "回滚完成"

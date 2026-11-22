@@ -184,15 +184,16 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
   cat <<'EOF'
 
 现场步骤（root，先把整个补丁目录拷到硬盘，在该目录执行）：
-  0. cd /data/dts-stack && ./start.sh，确认全部服务正常（有服务没起来时 apply 会直接停止）
+  0. 在 /data/dts-stack 执行 ./stop.sh 停止服务，按现场流程手工备份 PostgreSQL 数据
   1. bash upgrade.sh plan       查看将要做的改动，现场不会被修改
-  2. bash upgrade.sh apply      备份后执行；只重建或重启受影响的服务
+  2. bash upgrade.sh apply      导出旧镜像、备份运行文件、安装补丁、启动全栈并等待就绪
   3. bash upgrade.sh check      检查是否生效，最后一行给出通过或不通过
   需要恢复时：bash upgrade.sh rollback
 
 说明：
   - 部署目录默认 /data/dts-stack，备份在 /data/dtsbackup/stack/<日期>/patch-<补丁名>-<时间>/。
-  - 旧镜像打 rollback 标签，并导出到本目录 rollback/ 下（需要可写、空间够）；回滚完成前不要删除本目录。
+  - 变更前将本机的现场旧镜像导出到本目录 rollback/ 下。plan 会列出预计所需和可用空间。
+  - 请把本目录保留到回滚窗口结束。PostgreSQL 数据仍使用步骤 0 的备份。
   - plan 中标为“现场文件和起点版本不同”的文件，说明现场手工改过；apply 会先备份再覆盖，请确认改动已不再需要。
 EOF
 } > "$STAGE/README.txt"

@@ -24,16 +24,27 @@ cat > "${REPO}/docker-compose.legacy.yml" <<'EOF'
 services:
   dts-pg:
     image: postgres:17.6
+    restart: unless-stopped
+  dts-proxy:
+    image: traefik:v3.5.2
+    restart: unless-stopped
+  dts-dbt-runtime-init:
+    image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+    restart: "no"
   dts-admin:
     image: dts-admin:1.0.0
+    restart: unless-stopped
   dts-platform:
     image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+    restart: unless-stopped
   dts-ingestion:
     image: ${IMAGE_DTS_INGESTION:?Set IMAGE_DTS_INGESTION}
+    restart: unless-stopped
     environment:
       DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
   dts-airflow-scheduler:
     image: ${IMAGE_AIRFLOW}
+    restart: unless-stopped
 volumes:
   data:
 EOF
@@ -55,19 +66,30 @@ cat > "${REPO}/docker-compose.legacy.yml" <<'EOF'
 services:
   dts-pg:
     image: postgres:17.6
+    restart: unless-stopped
+  dts-proxy:
+    image: traefik:v3.5.2
+    restart: unless-stopped
+  dts-dbt-runtime-init:
+    image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+    restart: "no"
   dts-admin:
     image: dts-admin:1.0.0
+    restart: unless-stopped
     environment:
       DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}
   dts-platform:
     image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+    restart: unless-stopped
   dts-ingestion:
     image: ${IMAGE_DTS_INGESTION:?Set IMAGE_DTS_INGESTION}
+    restart: unless-stopped
     environment:
       DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
       DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}
   dts-airflow-scheduler:
     image: ${IMAGE_AIRFLOW}
+    restart: unless-stopped
     environment:
       AIRFLOW_FLAG: "1"
 volumes:
@@ -134,6 +156,7 @@ IMAGE_DTS_PLATFORM=dts-platform:1.0.0
 IMAGE_DTS_INGESTION=dts-ingestion:1.0.0
 IMAGE_ADDAX=dts-addax:6.3.0
 IMAGE_AIRFLOW=dts-airflow-om:2.9.3-om
+IMAGE_TRINO=trinodb/trino:451
 EOF
 chmod 600 "${TARGET}/.env"
 printf 'IMAGE_ADDAX=dts-addax:6.3.0\nIMAGE_DTS_PLATFORM=dts-platform:1.0.0\n' > "${TARGET}/imgversion.conf"
@@ -141,23 +164,37 @@ cat > "${TARGET}/docker-compose.legacy.yml" <<'EOF'
 services:
   dts-pg:
     image: postgres:17.6
+    restart: unless-stopped
+  dts-proxy:
+    image: traefik:v3.5.2
+    restart: unless-stopped
+  dts-dbt-runtime-init:
+    image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+    restart: "no"
   dts-admin:
     image: dts-admin:1.0.0
+    restart: unless-stopped
   dts-platform:
     image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM}
+    restart: unless-stopped
   dts-ingestion:
     image: ${IMAGE_DTS_INGESTION:?Set IMAGE_DTS_INGESTION}
+    restart: unless-stopped
     environment:
       DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
   dts-airflow-scheduler:
     image: ${IMAGE_AIRFLOW}
+    restart: unless-stopped
 volumes:
   data:
 EOF
-printf 'dts-platform:1.0.0\tsha256:old-platform\ndts-addax:6.3.0\tsha256:old-addax\n' > "${STATE}/images.tsv"
+printf '%s\t%s\n' dts-platform:1.0.0 sha256:old-platform dts-addax:6.3.0 sha256:old-addax postgres:17.6 sha256:old-pg \
+  dts-admin:1.0.0 sha256:old-admin dts-ingestion:1.0.0 sha256:old-ingestion dts-airflow-om:2.9.3-om sha256:old-airflow \
+  traefik:v3.5.2 sha256:old-proxy dts-addax:6.4.0 sha256:cached-addax > "${STATE}/images.tsv"
 
 FAKE_BIN="${TMP_DIR}/bin"
 mkdir -p "${FAKE_BIN}"
+# 容器 ID 为 c_<服务>_<代数>；containers.tsv：服务 代数 镜像ID 凭据。down 中的服务处于停止状态。
 cat > "${FAKE_BIN}/docker" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -165,16 +202,19 @@ S="${DTS_FAKE_STATE}"
 echo "docker $*" >> "$S/docker.log"
 lookup() { awk -F'\t' -v k="$1" '$1 == k || $2 == k { print $2; exit }' "$S/images.tsv"; }
 set_tag() { { grep -v "^$1	" "$S/images.tsv" || true; printf '%s\t%s\n' "$1" "$2"; } > "$S/images.tsv.n"; mv "$S/images.tsv.n" "$S/images.tsv"; }
+service_of() { local c="${1#c_}"; echo "${c%_*}"; }
 case "$1" in
   compose) exit 1 ;;
   image)
     [[ "$2" == inspect ]] || exit 2
     ref="${@: -1}"; id="$(lookup "$ref")"; [[ -n "$id" ]] || exit 1
     if [[ "${4:-}" == '{{.Size}}' ]]; then echo 1048576; else echo "$id"; fi ;;
+  tag) id="$(lookup "$2")"; [[ -n "$id" ]] || exit 1; set_tag "$3" "$id" ;;
   save) # 假导出：记下标签和镜像 ID
     [[ "$2" == -o ]] || exit 2
-    printf 'fake-save\t%s\t%s\n' "$4" "$(lookup "$4")" > "$3" ;;
-  tag) id="$(lookup "$2")"; [[ -n "$id" ]] || exit 1; set_tag "$3" "$id" ;;
+    [[ "${DTS_FAKE_SAVE_FAIL:-}" != "$4" ]] || { echo "simulated docker save failure" >&2; exit 1; }
+    id="$(lookup "$4")"; [[ -n "$id" ]] || exit 1
+    printf 'fake-save\t%s\t%s\n' "$4" "$id" > "$3" ;;
   load)
     if [[ "$(head -c 9 "$3")" == fake-save ]]; then
       IFS=$'\t' read -r _ tag id < "$3"; set_tag "$tag" "$id"; exit 0
@@ -184,11 +224,17 @@ case "$1" in
       set_tag "$tag" "sha256:new-${tag//[:\/]/-}"
     done ;;
   inspect)
+    svc="$(service_of "$4")"
+    down=false; grep -qx "$svc" "$S/down" 2>/dev/null && down=true
     case "$3" in
-      '{{.Image}}') awk -F'\t' -v c="$4" '$1 == c { print $2 }' "$S/containers.tsv" ;;
+      '{{.Image}}') awk -F'\t' -v s="$svc" '$1 == s { print $3 }' "$S/containers.tsv" ;;
       '{{.State.Status}} {{.State.ExitCode}}'*)
-        if grep -qx "${4#cid-}" "$S/down" 2>/dev/null; then echo "exited 255 unless-stopped "; else echo "running 0 unless-stopped healthy"; fi ;;
-      *) echo running ;;
+        if [[ "$svc" == dts-dbt-runtime-init ]]; then echo "exited 0 no"
+        elif $down; then echo "exited 0 unless-stopped "
+        elif grep -qx "$svc" "$S/abnormal" 2>/dev/null; then echo "restarting 1 unless-stopped unhealthy"
+        else echo "running 0 unless-stopped healthy"; fi ;;
+      *) if [[ "$svc" == dts-dbt-runtime-init ]]; then echo exited/0
+         elif $down; then echo exited; else echo running/healthy; fi ;;
     esac ;;
   *) exit 2 ;;
 esac
@@ -225,31 +271,45 @@ config() { # 解析后的 services 段
   echo services:
   awk '/^services:/{s=1;next} s&&/^[^ ]/{s=0} s{print}' "$file" | while IFS= read -r line; do resolve "$line"; done
 }
-image_of() { config | awk -v s="  $1:" '$0 == s {f=1; next} /^  [a-z]/ {f=0} f && /^    image:/ {print $2; exit}'; }
+image_of() { config | awk -v s="  $1:" '$0 == s {f=1; next} /^  [a-z]/ {f=0} f && /^    image:/ {print $2}'; }
+row() { awk -F'\t' -v s="$1" '$1 == s' "$S/containers.tsv"; }
 case "$1" in
   config)
     if [[ "${2:-}" == --services ]]; then config | sed -n 's/^  \([a-z0-9-]*\):$/\1/p'
     elif [[ "${2:-}" == -q ]]; then config >/dev/null
     else config; fi ;;
-  ps) echo "cid-${@: -1}" ;;
-  exec) awk -F'\t' -v c="cid-$3" '$1 == c { print $3 }' "$S/containers.tsv" ;;
+  ps)
+    svc="${@: -1}"; gen="$(row "$svc" | cut -f2)"
+    if [[ -n "$gen" ]]; then echo "c_${svc}_${gen}"; fi ;;
+  exec) row "$3" | cut -f4 ;;
   up)
-    shift; while [[ "$1" == -* ]]; do shift; done
-    for svc in "$@"; do
+    shift; force=false
+    while [[ "${1:-}" == -* ]]; do [[ "$1" == --force-recreate ]] && force=true; shift; done
+    services=("$@")
+    (( ${#services[@]} )) || mapfile -t services < <(config | sed -n 's/^  \([a-z0-9-]*\):$/\1/p')
+    for svc in "${services[@]}"; do
       id="$(awk -F'\t' -v k="$(image_of "$svc")" '$1 == k { print $2 }' "$S/images.tsv")"
       token=""
-      if config | awk -v s="  $svc:" '$0 == s {f=1; next} /^  [a-z]/ {f=0} f' | grep -q DTS_ADMIN_TO_INGESTION_TOKEN; then
+      if config | awk -v s="  $svc:" '$0 == s {f=1; next} /^  [a-z]/ {f=0} f' | grep DTS_ADMIN_TO_INGESTION_TOKEN >/dev/null; then
         token="${env[DTS_ADMIN_TO_INGESTION_TOKEN]:-}"
       fi
-      { grep -v "^cid-$svc	" "$S/containers.tsv" 2>/dev/null || true; printf 'cid-%s\t%s\t%s\n' "$svc" "$id" "$token"; } > "$S/c.n"
-      mv "$S/c.n" "$S/containers.tsv"
+      IFS=$'\t' read -r _ gen old_id old_token <<< "$(row "$svc")"
+      if $force || [[ "$id" != "${old_id:-}" || "$token" != "${old_token:-}" ]]; then
+        { grep -v "^$svc	" "$S/containers.tsv" || true; printf '%s\t%s\t%s\t%s\n' "$svc" "$(( ${gen:-0} + 1 ))" "$id" "$token"; } > "$S/c.n"
+        mv "$S/c.n" "$S/containers.tsv"
+      fi
+      if [[ -f "$S/down" ]]; then grep -vx "$svc" "$S/down" > "$S/d.n" || true; mv "$S/d.n" "$S/down"; fi
     done ;;
   restart) ;;
   *) exit 2 ;;
 esac
 EOF
 chmod +x "${FAKE_BIN}/docker" "${FAKE_BIN}/docker-compose"
-: > "${STATE}/containers.tsv"
+# 现场原有容器：第 0 代，使用旧镜像
+printf '%s\t0\t%s\t\n' dts-pg sha256:old-pg dts-admin sha256:old-admin dts-platform sha256:old-platform \
+  dts-ingestion sha256:old-ingestion dts-airflow-scheduler sha256:old-airflow dts-proxy sha256:old-proxy \
+  dts-dbt-runtime-init sha256:old-platform > "${STATE}/containers.tsv"
+SERVICES="dts-pg dts-admin dts-platform dts-ingestion dts-airflow-scheduler dts-proxy"
 export PATH="${FAKE_BIN}:${PATH}" DTS_FAKE_STATE="${STATE}" DTS_PATCH_ALLOW_NON_ROOT=1 DTS_PATCH_READY_TIMEOUT=5
 run() { bash "${PKG}/upgrade.sh" "$@" --target "${TARGET}" --backup-root "${BACKUP}"; }
 snapshot() { (cd "${TARGET}" && find . -type f ! -name .dts-patch-history -printf '%P %m\n' | sort && find . -type f ! -name .dts-patch-history -print0 | sort -z | xargs -0 sha256sum); }
@@ -262,21 +322,18 @@ grep -q '删除  bin/old-tool.sh（现场文件和起点版本不同' <<< "${pla
 grep -q '删除  services/dts-dbt/macros/parse_numeric_safe.sql（先备份）' <<< "${plan_out}" || fail "plan misses plain removal"
 grep -q 'IMAGE_ADDAX dts-addax:6.3.0 → dts-addax:6.4.0' <<< "${plan_out}" || fail "plan misses image change"
 # compose 中配置有变化的 dts-airflow-scheduler 改为重建，不再只是重启。
-grep -q '重建：dts-admin dts-airflow-scheduler dts-ingestion dts-pg dts-platform' <<< "${plan_out}" || fail "unexpected recreate set: $(grep 重建 <<< "${plan_out}")"
+grep -q '重建：dts-admin dts-airflow-scheduler dts-dbt-runtime-init dts-ingestion dts-pg dts-platform' <<< "${plan_out}" || fail "unexpected recreate set: $(grep 重建 <<< "${plan_out}")"
 grep -q '重启：无' <<< "${plan_out}" || fail "unexpected restart set: $(grep 重启 <<< "${plan_out}")"
 grep -q 'will write marker' <<< "${plan_out}" || fail "step plan not shown"
 grep -q 'DTS_NEW_FLAG' <<< "${plan_out}" || fail "env addition not shown"
 grep -q 'LEGACY_STACK' <<< "$(grep -A3 '.env 新增键' <<< "${plan_out}")" && fail "existing env key must not be added"
 
-# 现场有常驻服务没在运行：plan 提示，apply 在任何改动前停止
-echo dts-pg > "${STATE}/down"
-grep -q '以下服务没有正常运行，apply 会停止：dts-pg(exited 255)' <<< "$(run plan)" || fail "plan misses stopped service"
-if run apply --yes > "${TMP_DIR}/down.log" 2>&1; then fail "apply ran with dts-pg stopped"; fi
-grep -q 'cd .*start.sh' "${TMP_DIR}/down.log" || { cat "${TMP_DIR}/down.log"; fail "stopped-stack hint missing"; }
-grep -q '补丁在' "${TMP_DIR}/down.log" && fail "stopped stack reported as a failed apply"
-[[ "$(snapshot)" == "${before}" ]] || fail "apply changed the site with dts-pg stopped"
-[[ ! -e "${PKG}/rollback" ]] || fail "image backup written before the stack check"
-rm "${STATE}/down"
+grep -q '现场服务都在运行：只重建、重启受影响的服务' <<< "${plan_out}" || fail "plan misses running stack state"
+grep -q '本机的 8 个旧镜像全部导出' <<< "${plan_out}" || fail "plan misses image export: $(grep 导出 <<< "${plan_out}")"
+grep -q '本机没有、不导出：trinodb/trino:451' <<< "${plan_out}" || fail "plan misses absent image"
+echo dts-airflow-scheduler > "${STATE}/abnormal"
+grep -q '执行前已不正常的服务.*dts-airflow-scheduler(restarting)' <<< "$(run plan)" || fail "plan misses abnormal service"
+rm "${STATE}/abnormal"
 
 # 校验不通过时停在任何改动之前
 cp -a "${PKG}" "${TMP_DIR}/bad"
@@ -288,6 +345,16 @@ rm -rf "${TMP_DIR}/bad"; cp -a "${PKG}" "${TMP_DIR}/bad"; echo x > "${TMP_DIR}/b
 bash "${TMP_DIR}/bad/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null 2>&1 && fail "unlisted file accepted"
 [[ "$(snapshot)" == "${before}" ]] || fail "failed apply changed the site"
 
+# docker save 失败时，运行文件和镜像都不更新，也不能指向别的补丁备份。
+: > "${STATE}/docker.log"
+if DTS_FAKE_SAVE_FAIL=postgres:17.6 run apply --yes > "${TMP_DIR}/save-failed.log" 2>&1; then
+  fail "apply succeeded although docker save failed"
+fi
+grep -q '备份失败，未加载补丁镜像' "${TMP_DIR}/save-failed.log" || fail "backup failure hint missing"
+grep -q 'upgrade.sh rollback' "${TMP_DIR}/save-failed.log" && fail "failed backup suggested rollback"
+grep -q '^docker load ' "${STATE}/docker.log" && fail "loaded images despite failed backup"
+[[ ! -e "${BACKUP}/patch-last" && "$(snapshot)" == "${before}" ]] || fail "failed backup modified the site"
+
 # apply 中途失败：给出回滚提示，rollback 恢复现场
 if DTS_FAKE_LOAD_FAIL=1 run apply --yes > "${TMP_DIR}/failed.log" 2>&1; then fail "apply succeeded although docker load failed"; fi
 grep -q '补丁在“加载镜像”这一步出错' "${TMP_DIR}/failed.log" || { cat "${TMP_DIR}/failed.log"; fail "failure hint missing"; }
@@ -296,7 +363,16 @@ grep -q '补丁在“加载镜像”这一步出错' "${TMP_DIR}/failed.log" || 
 run rollback --yes > "${TMP_DIR}/rollback-failed.log" || { cat "${TMP_DIR}/rollback-failed.log"; fail "rollback after failure failed"; }
 [[ "$(snapshot)" == "${before}" ]] || fail "rollback after failed apply did not restore the site"
 
-# apply
+# apply：按现场做法先停全部服务（备份数据库）再执行，完成后启动全部服务
+printf '%s\n' ${SERVICES} > "${STATE}/down"
+: > "${STATE}/docker.log"
+plan_out="$(run plan)"
+grep -q '现场有 6 个常驻服务已停止或容器不存在' <<< "${plan_out}" || fail "plan misses stopped stack"
+# stop.sh 的 compose down 会移除容器。数据库等常驻服务仍需完整启动。
+: > "${STATE}/containers.tsv"
+rm "${STATE}/down"
+plan_out="$(run plan)"
+grep -q '现场有 6 个常驻服务已停止或容器不存在' <<< "${plan_out}" || fail "plan misses stack removed by compose down"
 run apply --yes > "${TMP_DIR}/apply.log" || { cat "${TMP_DIR}/apply.log"; fail "apply failed"; }
 expect_file_content "${TARGET}/services/dts-airflow/extra/dts_runtime/op.py" "op v2"
 [[ "$(stat -c %a "${TARGET}/bin/new-tool.sh")" == 755 ]] || fail "new tool mode"
@@ -316,13 +392,21 @@ grep -q '^      DTS_ADMIN_TO_INGESTION_TOKEN: ' "${TARGET}/docker-compose.legacy
 token="$(sed -n 's/^DTS_ADMIN_TO_INGESTION_TOKEN=//p' "${TARGET}/.env")"
 [[ "${token}" =~ ^[0-9a-f]{64}$ ]] || fail "admin-ingestion token not generated"
 grep -q "${token}" "${TMP_DIR}/apply.log" && fail "token printed to the console"
-[[ "$(awk -F'\t' '$1 == "cid-dts-admin" { print $3 }' "${STATE}/containers.tsv")" == "${token}" ]] || fail "dts-admin not recreated with the token"
+[[ "$(awk -F'\t' '$1 == "dts-admin" { print $4 }' "${STATE}/containers.tsv")" == "${token}" ]] || fail "dts-admin not recreated with the token"
+# 现场用到的全部镜像都导出到补丁目录；只有被同名覆盖的另打 rollback 标签
+last="$(cat "${BACKUP}/patch-last")"
+saved_dir="${PKG}/rollback/${last##*/}/images"
+[[ "$(cd "${saved_dir}" && ls | tr '\n' ' ')" == "dts-addax%3A6.3.0.tar dts-addax%3A6.4.0.tar dts-admin%3A1.0.0.tar dts-airflow-om%3A2.9.3-om.tar dts-ingestion%3A1.0.0.tar dts-platform%3A1.0.0.tar postgres%3A17.6.tar traefik%3Av3.5.2.tar " ]] ||
+  fail "unexpected image export: $(ls "${saved_dir}")"
+[[ "$(cut -f3 "${saved_dir}/dts-platform%3A1.0.0.tar")" == sha256:old-platform ]] || fail "old platform image not exported"
+[[ "$(cut -f3 "${saved_dir}/postgres%3A17.6.tar")" == sha256:old-pg ]] || fail "unchanged image not exported"
 grep -q 'docker tag sha256:old-platform dts-platform:rollback-' "${STATE}/docker.log" || fail "rollback tag missing"
-saved=("${PKG}"/rollback/*/images/dts-platform_1.0.0.tar)
-[[ "$(awk -F'\t' '{ print $3 }' "${saved[-1]}")" == sha256:old-platform ]] || fail "old platform image not exported into the package"
+grep -q 'docker tag sha256:old-pg' "${STATE}/docker.log" && fail "unchanged image must not get a rollback tag"
 bash "${PKG}/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null || fail "exported images broke package verification"
-grep -q 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate dts-admin dts-airflow-scheduler dts-ingestion dts-pg dts-platform' "${STATE}/docker.log" ||
-  fail "recreate call missing: $(grep ' up ' "${STATE}/docker.log")"
+# 从 compose down 恢复时，一次 up 即可重建所有容器。
+grep -qx 'compose -f docker-compose.legacy.yml up -d' "${STATE}/docker.log" || fail "whole stack not started: $(grep ' up ' "${STATE}/docker.log")"
+grep -q ' --force-recreate ' "${STATE}/docker.log" && fail "new containers must not be recreated a second time"
+grep -q '^dts-proxy' "${STATE}/containers.tsv" || fail "unchanged service was not started"
 grep -q ' restart ' "${STATE}/docker.log" && fail "nothing should be only restarted"
 grep -q ' apply t1 ' "${TARGET}/.dts-patch-history" || fail "history not written"
 [[ ! -d "${BACKUP}/.patch.lock" ]] || fail "lock left behind"
@@ -331,15 +415,22 @@ run check > "${TMP_DIR}/check.log" || { cat "${TMP_DIR}/check.log"; fail "check 
 grep -q 'dts-platform 使用新镜像' "${TMP_DIR}/check.log" || fail "check did not verify running image"
 grep -q 'dts-admin 与 dts-ingestion 使用同一份 DTS_ADMIN_TO_INGESTION_TOKEN' "${TMP_DIR}/check.log" || fail "token check missing"
 grep -q 'dts-airflow-scheduler: running' "${TMP_DIR}/check.log" || fail "check skipped a service recreated by apply"
+grep -q 'dts-dbt-runtime-init: exited/0' "${TMP_DIR}/check.log" || fail "successful one-shot service treated as failure"
+grep -q 'dts-proxy: running' "${TMP_DIR}/check.log" || fail "check skipped an unchanged service started by apply"
 
 # rollback 恢复到 apply 之前；本机旧镜像被清理时从补丁目录中的导出文件加载
 grep -v 'sha256:old-platform' "${STATE}/images.tsv" > "${STATE}/images.tsv.n"; mv "${STATE}/images.tsv.n" "${STATE}/images.tsv"
+: > "${STATE}/docker.log"
 run rollback --yes > "${TMP_DIR}/rollback.log" || { cat "${TMP_DIR}/rollback.log"; fail "rollback failed"; }
 [[ "$(snapshot)" == "${before}" ]] || { diff <(echo "${before}") <(snapshot) >&2 || true; fail "rollback did not restore the site"; }
 [[ "$(awk -F'\t' '$1 == "dts-platform:1.0.0" { print $2 }' "${STATE}/images.tsv")" == sha256:old-platform ]] ||
   fail "old image tag not restored"
-grep -q 'docker load -i .*/rollback/.*/images/dts-platform_1.0.0.tar' "${STATE}/docker.log" || fail "pruned old image not loaded from the export"
+grep -q 'docker load -i .*/rollback/.*/images/dts-platform%3A1.0.0.tar' "${STATE}/docker.log" || fail "pruned old image not loaded from the export"
 grep -q ' rollback t1 ' "${TARGET}/.dts-patch-history" || fail "rollback not recorded"
+# 服务都在运行时只重建受影响的服务，不启动全部
+grep -qx 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate dts-admin dts-airflow-scheduler dts-dbt-runtime-init dts-ingestion dts-pg dts-platform' "${STATE}/docker.log" ||
+  fail "rollback recreate call missing: $(grep ' up ' "${STATE}/docker.log")"
+grep -qx 'compose -f docker-compose.legacy.yml up -d' "${STATE}/docker.log" && fail "running stack must not be fully restarted"
 run rollback --yes >/dev/null 2>&1 && fail "second rollback of the same backup accepted"
 run check >/dev/null 2>&1 && fail "check passed after rollback"
 
