@@ -164,6 +164,8 @@ detect_compose() {
     COMPOSE_CMD=(docker compose)
   elif command -v docker-compose >/dev/null 2>&1; then
     COMPOSE_CMD=(docker-compose)
+    # 现场 docker-compose 1.x 跑在 python3.7 上，每次调用都打印 cryptography 弃用警告。
+    export PYTHONWARNINGS=ignore
   else
     die "没有 docker compose 或 docker-compose"
   fi
