@@ -193,6 +193,22 @@ for image in "${PG_IMAGES[@]}"; do
     check_eq 'reviewed table rebuilt empty' 0 "$(query 'select count(*) from qa_budget')"
     check_eq 'selected view retains oid' "$view_id" "$(query "select 'qa_budget_view'::regclass::oid")"
     check_eq 'selected view reads new table' 0 "$(query 'select count(*) from qa_budget_view')"
+
+    # Incompatible column rename/drop: approved view with no external readers is dropped via RESTRICT so its node can recreate it.
+    pin2="$(query "select jsonb_build_object('databaseName',current_database(),'schemaName','public','tableName','qa_budget',
+       'objectId',c.oid::bigint,'dependentViews',jsonb_build_array('public.qa_budget_view'),
+       'columnSignature',md5(jsonb_build_array(
+         (select jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,a.attidentity,a.attgenerated,a.attcollation,d.adbin::text)
+            order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+           where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
+         null)::text)) from pg_class c where c.oid='qa_budget'::regclass")"
+    dir="$WORK/pg$index-reviewed-budget-rename"
+    project "$dir" table qa_budget "select 1 as new_id" structure
+    printf "{{ config(materialized='dts_structure_recreate', dts_reviewed_table=fromjson('%s')) }}\n" "$pin2" >> "$dir/models/main.sql"
+    run_dbt "$dir" "pg$index-reviewed-budget-rename" run --empty
+    check_eq 'incompatible column change rebuild succeeds' 0 "$LAST_STATUS"
+    check_eq 'new column present after rebuild' "new_id" "$(query "select attname from pg_attribute where attrelid='qa_budget'::regclass and attnum>0 and not attisdropped")"
+    check_eq 'stale dependent view dropped cleanly for recreation' "f" "$(query "select to_regclass('public.qa_budget_view') is not null")"
   fi
 
   # The relation appears after candidate SQL compilation: CREATE must still refuse atomically.

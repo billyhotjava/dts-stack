@@ -95,8 +95,15 @@
     {% endif %}
   {% endcall %}
   {% for view, definition in views %}
+    {% set view_sql = 'create or replace view ' ~ (view | string) ~ ' as ' ~ definition %}
     {% call statement('rebind_view_' ~ loop.index) %}
-      create or replace view {{ view }} as {{ definition }}
+      do $dts_rebind_view$
+      begin
+        execute '{{ view_sql | replace("'", "''") }}';
+      exception when undefined_column or datatype_mismatch or invalid_table_definition then
+        drop view {{ view }} restrict;
+      end
+      $dts_rebind_view$;
     {% endcall %}
   {% endfor %}
   {% call statement('drop_reviewed_table') %}

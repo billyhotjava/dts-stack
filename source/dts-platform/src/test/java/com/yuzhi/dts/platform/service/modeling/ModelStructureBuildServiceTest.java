@@ -609,14 +609,14 @@ class ModelStructureBuildServiceTest {
         when(schemas.inspect(anyList())).thenReturn(Map.of("budget", existing, "report", report));
         var blocked = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of()).getFirst();
         assertThat(blocked.recreateTarget()).isNull();
-        assertThat(blocked.reason()).contains("public.report");
+        assertThat(blocked.reason()).contains("public.report", "一并勾选").doesNotContain("VIEW:");
         var allowed = service.inspectTargets(TENANT, "dev", List.of(model, view), Map.of(), List.of()).getFirst();
         assertThat(allowed.recreateTarget().dependentViews()).containsExactly("public.report");
         when(raw.structure().dependencies()).thenReturn(List.of("VIEW_IN_USE:public.report"));
         when(report.structure().dependencies()).thenReturn(List.of("VIEW:public.external_reader"));
         var external = service.inspectTargets(TENANT, "dev", List.of(model, view), Map.of(), List.of()).getFirst();
         assertThat(external.recreateTarget()).isNull();
-        assertThat(external.reason()).contains("public.external_reader");
+        assertThat(external.reason()).contains("public.external_reader").doesNotContain("VIEW:");
     }
 
     @Test

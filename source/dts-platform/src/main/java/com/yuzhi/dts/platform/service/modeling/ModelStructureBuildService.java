@@ -516,7 +516,9 @@ public class ModelStructureBuildService {
                 if (canRecreateExisting) {
                     inspectViewDependencies(observation, observed, selectedViews, new java.util.HashSet<>(), views, blockingObjects);
                 }
-                String blockedReason = blockingObjects.isEmpty() ? null : "重建受依赖对象阻挡：" + String.join("、", blockingObjects);
+                String blockedReason = blockingObjects.isEmpty() ? null
+                    : "重建受依赖对象阻挡（" + blockingObjects.stream().map(ModelStructureBuildService::displayDependency)
+                        .collect(Collectors.joining("、")) + "），请将依赖视图一并勾选后重建";
                 var recreate = canRecreateExisting && blockedReason == null
                         ? new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(), observation.schema(), table,
                                 observation.structure().objectId(), observation.columnSignature(), observation.fingerprint() + "."
@@ -591,6 +593,14 @@ public class ModelStructureBuildService {
             if (directViews != null) directViews.add(relation);
             inspectViewDependencies(view, observed, selectedViews, visited, null, blockers);
         }
+    }
+
+    private static String displayDependency(String dependency) {
+        if (dependency == null) return "";
+        int separator = dependency.indexOf(':');
+        return separator >= 0 && separator + 1 < dependency.length()
+            ? dependency.substring(separator + 1)
+            : dependency;
     }
 
     /** Same rule as the build snapshot: the visual target name wins when present, then settings, then the dbt name. */
