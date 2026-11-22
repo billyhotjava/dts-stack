@@ -73,6 +73,7 @@ builds/dist/
 builds/legacy-dist/
 builds/opmanager-dist/
 builds/opmanager-legacy-dist/
+builds/patch-dist/
 
 .m2/
 .env.bak

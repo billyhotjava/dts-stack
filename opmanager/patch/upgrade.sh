@@ -1,0 +1,692 @@
+#!/usr/bin/env bash
+# DTS 补丁升级。包内每个子目录对应一种动作，有才执行：
+#   images/*.tar  加载镜像；更新 .env / imgversion.conf 中同名镜像的版本；重建用到它们的服务
+#   dts-stack/    本次改动的运行文件，路径对应部署目录，逐个覆盖
+#   remove.list   本次要删除的旧文件（相对部署目录）
+#   env.add       .env 需要新增的键（只加不改）
+#   steps/*.sh    本次专用处理，按文件名顺序执行，参数为 plan|apply|check|rollback
+#   tools/        手工排障脚本，不自动执行
+# 不停整个系统，只重建或重启受影响的服务。所有改动先备份，可用 rollback 恢复。
+# -E：函数内的失败也触发 apply 的失败提示。
+set -eEuo pipefail
+
+PKG=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+TARGET=/data/dts-stack
+BACKUP_ROOT=/data/dtsbackup/stack
+ASSUME_YES=false
+ROLLBACK_FROM=""
+READY_TIMEOUT="${DTS_PATCH_READY_TIMEOUT:-600}"
+
+say() { printf '\n==== %s\n' "$*"; }
+ok() { printf '  [通过] %s\n' "$*"; }
+info() { printf '  %s\n' "$*"; }
+warn() { printf '  [提示] %s\n' "$*"; }
+bad() { printf '  [不通过] %s\n' "$*"; FAILED=$((FAILED + 1)); }
+die() { printf '\n[停止] %s\n' "$*" >&2; exit 1; }
+FAILED=0
+
+usage() {
+  cat <<'EOF'
+用法（在补丁目录执行，需要 root）：
+  bash upgrade.sh plan       列出将要做的改动，不改动现场
+  bash upgrade.sh apply      备份后执行补丁（加 --yes 跳过确认）
+  bash upgrade.sh check      检查补丁是否已生效
+  bash upgrade.sh rollback   恢复到最近一次 apply 之前（--from <备份目录> 指定某一次）
+可选参数：--target <部署目录，默认 /data/dts-stack>  --backup-root <默认 /data/dtsbackup/stack>
+EOF
+}
+
+# ---------- 包内容 ----------
+
+conf_get() { sed -n "s/^$1=//p" "$PKG/patch.conf" | head -n 1; }
+
+safe_rel() {
+  [[ -n "$1" && "$1" != /* && "$1" != *$'\r'* && "$1" != *\\* ]] || return 1
+  case "/$1/" in */../*|*/./*|*//*) return 1 ;; esac
+}
+
+# 部署目录内路径的每一级都不能是符号链接，防止写到部署目录以外。
+no_symlink_under_target() {
+  local rel="$1" current="$TARGET" part
+  local -a parts=()
+  IFS=/ read -r -a parts <<< "$rel"
+  for part in "${parts[@]}"; do
+    current="$current/$part"
+    [[ ! -L "$current" ]] || return 1
+  done
+}
+
+verify_package() {
+  [[ -f "$PKG/SHA256SUMS" && -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 SHA256SUMS 或 patch.conf"
+  [[ -z "$(find "$PKG" -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
+  (cd "$PKG" && sha256sum --quiet --strict -c SHA256SUMS) || die "补丁文件校验失败，请重新拷贝补丁包"
+  local unlisted
+  unlisted=$(comm -23 <(cd "$PKG" && find . -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) \
+    <(sed -E 's/^[[:xdigit:]]{64}  //' "$PKG/SHA256SUMS" | LC_ALL=C sort))
+  [[ -z "$unlisted" ]] || die "补丁目录中有未登记的文件：$(echo "$unlisted" | head -n 3 | tr '\n' ' ')"
+}
+
+load_package() {
+  NAME=$(conf_get NAME)
+  FROM=$(conf_get FROM)
+  TO=$(conf_get TO)
+  [[ -n "$NAME" && -n "$TO" ]] || die "patch.conf 缺少 NAME 或 TO"
+  PKG_FILES=()
+  if [[ -d "$PKG/dts-stack" ]]; then
+    mapfile -t PKG_FILES < <(cd "$PKG/dts-stack" && find . -type f -printf '%P\n' | LC_ALL=C sort)
+  fi
+  REMOVE_FILES=()
+  if [[ -f "$PKG/remove.list" ]]; then
+    mapfile -t REMOVE_FILES < <(grep -v -e '^[[:space:]]*$' -e '^#' "$PKG/remove.list" || true)
+  fi
+  local rel
+  declare -gA IN_PKG=()
+  for rel in "${PKG_FILES[@]}"; do
+    safe_rel "$rel" || die "dts-stack/ 中有不安全的路径：$rel"
+    IN_PKG["$rel"]=1
+  done
+  for rel in "${REMOVE_FILES[@]}"; do
+    safe_rel "$rel" || die "remove.list 中有不安全的路径：$rel"
+    [[ -z "${IN_PKG[$rel]:-}" ]] || die "同一文件既要覆盖又要删除：$rel"
+  done
+  STEPS=()
+  if [[ -d "$PKG/steps" ]]; then
+    mapfile -t STEPS < <(find "$PKG/steps" -maxdepth 1 -type f -name '*.sh' -printf '%f\n' | LC_ALL=C sort)
+  fi
+  load_image_tags
+}
+
+# 镜像归档内 manifest.json 的 RepoTags。
+tar_tags() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$1" <<'PY'
+import json, sys, tarfile
+with tarfile.open(sys.argv[1]) as archive:
+    member = next(m for m in archive.getmembers() if m.name.lstrip("./") == "manifest.json")
+    for item in json.load(archive.extractfile(member)):
+        for tag in item.get("RepoTags") or []:
+            print(tag)
+PY
+  else
+    tar -xOf "$1" manifest.json | grep -o '"RepoTags":\[[^]]*\]' | grep -o '"[^"]*"' | tr -d '"' | grep -v '^RepoTags$'
+  fi
+}
+
+repo_of() {
+  local last="${1##*/}"
+  if [[ "$last" == *:* ]]; then printf '%s\n' "${1%:*}"; else printf '%s\n' "$1"; fi
+}
+
+load_image_tags() {
+  IMAGE_TARS=()
+  IMAGE_TAGS=()
+  declare -gA TAG_OF_REPO=()
+  local tar tag repo
+  for tar in "$PKG"/images/*.tar; do
+    [[ -f "$tar" ]] || continue
+    IMAGE_TARS+=("$tar")
+    local tags
+    tags=$(tar_tags "$tar") || die "无法读取镜像归档中的标签：${tar##*/}"
+    [[ -n "$tags" ]] || die "镜像归档没有标签：${tar##*/}"
+    while IFS= read -r tag; do
+      repo=$(repo_of "$tag")
+      if [[ -n "${TAG_OF_REPO[$repo]:-}" && "${TAG_OF_REPO[$repo]}" != "$tag" ]]; then
+        die "补丁里同一镜像有两个版本：${TAG_OF_REPO[$repo]} 和 $tag"
+      fi
+      [[ -n "${TAG_OF_REPO[$repo]:-}" ]] || IMAGE_TAGS+=("$tag")
+      TAG_OF_REPO["$repo"]="$tag"
+    done <<< "$tags"
+  done
+}
+
+# ---------- 部署目录与 compose ----------
+
+env_value() { [[ -f "$1" ]] && sed -n "s/^$2=//p" "$1" | head -n 1 | tr -d '\r' || true; }
+
+detect_compose() {
+  [[ -f "$TARGET/.env" ]] || die "$TARGET 下没有 .env"
+  local legacy mode
+  legacy=$(env_value "$TARGET/.env" LEGACY_STACK)
+  mode=$(env_value "$TARGET/.env" DEPLOY_MODE)
+  if [[ "$legacy" == true ]]; then
+    COMPOSE_FILE=docker-compose.legacy.yml
+  else
+    case "$mode" in
+      app|single|images|"") COMPOSE_FILE=docker-compose-app.yml ;;
+      *) die "不支持的部署模式 DEPLOY_MODE=$mode（补丁只用于现场部署）" ;;
+    esac
+    [[ ! -d "$TARGET/.local/runtime/services" ]] || die "这是开发环境目录，补丁只用于现场部署"
+  fi
+  [[ -f "$TARGET/$COMPOSE_FILE" ]] || die "$TARGET 下没有 $COMPOSE_FILE"
+  # 与 start.sh 选用同一个 compose 命令。
+  if docker compose version >/dev/null 2>&1; then
+    COMPOSE_CMD=(docker compose)
+  elif command -v docker-compose >/dev/null 2>&1; then
+    COMPOSE_CMD=(docker-compose)
+  else
+    die "没有 docker compose 或 docker-compose"
+  fi
+}
+
+compose() {
+  (
+    cd "$TARGET"
+    export DTS_DBT_HOST_PROJECT_DIR="${DTS_DBT_HOST_PROJECT_DIR:-$TARGET/services/dts-dbt}"
+    export STACK_ROOT="${STACK_ROOT:-$TARGET}"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" "$@"
+  )
+}
+
+# 每行 "服务 镜像"，取自 compose 解析后的配置。
+service_images() {
+  compose config | awk '
+    /^services:/ { in_services = 1; next }
+    in_services && /^[^ ]/ { in_services = 0 }
+    in_services && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { service = $1; sub(/:$/, "", service) }
+    in_services && /^    image:/ { image = $2; gsub(/["\047]/, "", image); print service, image }'
+}
+
+# compose 文件中引用了这些变量的服务。
+services_using_vars() {
+  [[ $# -gt 0 ]] || return 0
+  awk -v keys="$*" '
+    BEGIN { n = split(keys, list, " ") }
+    /^services:/ { in_services = 1; next }
+    in_services && /^[^ #]/ { in_services = 0 }
+    in_services && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { service = $1; sub(/:$/, "", service); next }
+    in_services && service != "" {
+      for (i = 1; i <= n; i++) if (index($0, "${" list[i]) || index($0, "$" list[i])) print service
+    }' "$TARGET/$COMPOSE_FILE" | LC_ALL=C sort -u
+}
+
+# 运行文件变动后需要重启的服务。
+services_for_file() {
+  case "$1" in
+    services/dts-airflow/*) printf '%s\n' dts-airflow-scheduler dts-airflow-webserver dts-airflow-triggerer ;;
+    # 平台启动时用新的平台宏重新生成调度任务的部署包。
+    services/dts-dbt/macros/dts_platform/*) printf '%s\n' dts-platform ;;
+  esac
+}
+
+step_services() { sed -n 's/^# services:[[:space:]]*//p' "$PKG/steps/$1" | head -n 1; }
+
+# 每行 "文件 键 旧值 新值"。
+image_env_changes() {
+  local file key value tag
+  for file in .env imgversion.conf; do
+    [[ -f "$TARGET/$file" ]] || continue
+    while IFS='=' read -r key value; do
+      value="${value%$'\r'}"
+      tag="${TAG_OF_REPO[$(repo_of "$value")]:-}"
+      if [[ -n "$tag" && "$tag" != "$value" ]]; then printf '%s %s %s %s\n' "$file" "$key" "$value" "$tag"; fi
+    done < <(grep -E '^IMAGE_[A-Z0-9_]+=' "$TARGET/$file" || true)
+  done
+  return 0
+}
+
+# env.add 中 .env 还没有的键，每行 "键=值"。
+env_additions() {
+  [[ -f "$PKG/env.add" ]] || return 0
+  local line key
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ -z "${line//[[:space:]]/}" || "$line" == \#* ]]; then continue; fi
+    [[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)= ]] || die "env.add 格式错误：$line"
+    key="${BASH_REMATCH[1]}"
+    grep -q "^$key=" "$TARGET/.env" || printf '%s\n' "$line"
+  done < "$PKG/env.add"
+  return 0
+}
+
+compute_services() {
+  local -A known=() recreate=() restart=()
+  local service image rel key step
+  while read -r service image; do
+    known["$service"]=1
+    if [[ -n "${TAG_OF_REPO[$(repo_of "$image")]:-}" ]]; then recreate["$service"]=1; fi
+  done < <(service_images)
+  local -a keys=()
+  mapfile -t keys < <({ image_env_changes | awk '{print $2}'; env_additions | cut -d= -f1; } | LC_ALL=C sort -u)
+  while read -r service; do
+    if [[ -n "$service" ]]; then recreate["$service"]=1; fi
+  done < <(services_using_vars "${keys[@]}")
+  for step in "${STEPS[@]}"; do
+    for service in $(step_services "$step"); do recreate["$service"]=1; done
+  done
+  for rel in "${PKG_FILES[@]}" "${REMOVE_FILES[@]}"; do
+    while read -r service; do
+      if [[ -n "$service" && -z "${recreate[$service]:-}" ]]; then restart["$service"]=1; fi
+    done < <(services_for_file "$rel")
+  done
+  RECREATE=()
+  RESTART=()
+  for service in $(printf '%s\n' "${!recreate[@]}" | LC_ALL=C sort); do
+    [[ -n "${known[$service]:-}" ]] || die "补丁要重建的服务 $service 不在 $COMPOSE_FILE 中"
+    RECREATE+=("$service")
+  done
+  for service in $(printf '%s\n' "${!restart[@]}" | LC_ALL=C sort); do
+    if [[ -n "${known[$service]:-}" ]]; then RESTART+=("$service"); fi
+  done
+  return 0
+}
+
+container_state() {
+  local id
+  id=$(compose ps -q "$1" | head -n 1)
+  [[ -n "$id" ]] || { echo missing; return; }
+  docker inspect -f '{{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$id"
+}
+
+wait_ready() {
+  [[ $# -gt 0 ]] || return 0
+  local deadline=$((SECONDS + READY_TIMEOUT)) service state pending
+  while :; do
+    pending=""
+    for service in "$@"; do
+      state=$(container_state "$service")
+      [[ "$state" == running || "$state" == running/healthy ]] || pending+=" $service($state)"
+    done
+    [[ -z "$pending" ]] && return 0
+    (( SECONDS < deadline )) || { info "仍未就绪：$pending"; return 1; }
+    sleep 5
+  done
+}
+
+run_step() { # 动作 步骤文件 备份目录
+  DTS_TARGET="$TARGET" DTS_COMPOSE_FILE="$COMPOSE_FILE" DTS_STEP_BACKUP="$3" \
+    bash "$PKG/steps/$2" "$1"
+}
+
+require_root() {
+  [[ $(id -u) -eq 0 || "${DTS_PATCH_ALLOW_NON_ROOT:-}" == 1 ]] || die "请用 root 执行"
+}
+
+confirm() {
+  [[ "$ASSUME_YES" == true ]] && return 0
+  local answer
+  printf '%s\n请输入 yes 继续，其他任意内容退出：' "$1"
+  read -r answer
+  [[ "$answer" == yes ]] || die "已取消，没有做任何改动"
+}
+
+LOCK_DIR=""
+take_lock() {
+  mkdir -p "$BACKUP_ROOT"
+  mkdir "$BACKUP_ROOT/.patch.lock" 2>/dev/null || die "另一个补丁操作正在执行（$BACKUP_ROOT/.patch.lock）；确认没有在执行后删除该目录再试"
+  LOCK_DIR="$BACKUP_ROOT/.patch.lock"
+  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+}
+
+file_sha() { sha256sum -- "$1" | cut -d' ' -f1; }
+
+# ---------- plan ----------
+
+print_plan() {
+  say "补丁 $NAME（起点 ${FROM:0:12}，目标 ${TO:0:12}）"
+  info "部署目录：$TARGET（$COMPOSE_FILE）"
+  if [[ -f "$TARGET/.dts-patch-history" ]]; then
+    info "现场最近记录：$(tail -n 1 "$TARGET/.dts-patch-history")"
+  fi
+
+  say "镜像（${#IMAGE_TAGS[@]} 个）"
+  local tag current
+  for tag in "${IMAGE_TAGS[@]}"; do
+    current=$(docker image inspect -f '{{.Id}}' "$tag" 2>/dev/null || echo "现场没有")
+    info "$tag    现场：${current:0:19}"
+  done
+  local file key old new
+  while read -r file key old new; do
+    if [[ -n "$file" ]]; then info "$file：$key $old → $new"; fi
+  done < <(image_env_changes)
+
+  say "运行文件"
+  local -A base=()
+  local digest rel
+  if [[ -f "$PKG/base.sha256" ]]; then
+    while read -r digest rel; do base["$rel"]="$digest"; done < "$PKG/base.sha256"
+  fi
+  for rel in "${PKG_FILES[@]}"; do
+    if [[ ! -e "$TARGET/$rel" ]]; then
+      info "新增  $rel"
+    elif [[ "$(file_sha "$TARGET/$rel")" == "$(file_sha "$PKG/dts-stack/$rel")" ]]; then
+      info "相同  $rel（现场已是新内容）"
+    elif [[ -n "${base[$rel]:-}" && "$(file_sha "$TARGET/$rel")" != "${base[$rel]}" ]]; then
+      warn "覆盖  $rel（现场文件和起点版本不同，会先备份再覆盖）"
+    else
+      info "覆盖  $rel"
+    fi
+  done
+  for rel in "${REMOVE_FILES[@]}"; do
+    if [[ ! -e "$TARGET/$rel" ]]; then
+      info "已无  $rel"
+    elif [[ -n "${base[$rel]:-}" && "$(file_sha "$TARGET/$rel")" != "${base[$rel]}" ]]; then
+      warn "删除  $rel（现场文件和起点版本不同，先备份）"
+    else
+      info "删除  $rel（先备份）"
+    fi
+  done
+  (( ${#PKG_FILES[@]} + ${#REMOVE_FILES[@]} > 0 )) || info "无"
+
+  local line
+  say ".env 新增键"
+  local added=0
+  while IFS= read -r line; do info "${line%%=*}"; added=1; done < <(env_additions)
+  (( added )) || info "无"
+
+  say "本次专用处理"
+  local step
+  for step in "${STEPS[@]}"; do
+    info "$step"
+    run_step plan "$step" "" | sed 's/^/    /'
+  done
+  (( ${#STEPS[@]} )) || info "无"
+
+  say "服务"
+  info "重建：${RECREATE[*]:-无}"
+  info "重启：${RESTART[*]:-无}"
+}
+
+cmd_plan() {
+  verify_package
+  load_package
+  detect_compose
+  compute_services
+  print_plan
+  say "以上为计划，现场没有任何改动。执行：bash $PKG/upgrade.sh apply"
+}
+
+# ---------- apply ----------
+
+write_env_changes() {
+  local file key old new tmp
+  while read -r file key old new; do
+    [[ -n "$file" ]] || continue
+    tmp=$(mktemp "$TARGET/.$file.patch-XXXXXX")
+    awk -v key="$key" -v value="$new" 'index($0, key "=") == 1 { print key "=" value; next } { print }' \
+      "$TARGET/$file" > "$tmp"
+    chmod --reference="$TARGET/$file" "$tmp"
+    mv "$tmp" "$TARGET/$file"
+    ok "$file：$key=$new"
+  done < <(image_env_changes)
+  local line
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    printf '%s\n' "$line" >> "$TARGET/.env"
+    ok ".env 新增 ${line%%=*}"
+  done < <(env_additions)
+}
+
+backup_before_apply() { # 备份目录 时间戳
+  local dir="$1" ts="$2" rel tag id
+  mkdir -p "$dir/files" "$dir/config" "$dir/steps"
+  cp -p "$PKG/patch.conf" "$dir/patch.conf"
+  printf '%s\n' "$PKG" > "$dir/package.path"
+  : > "$dir/replaced.list"
+  : > "$dir/added.list"
+  for rel in "${PKG_FILES[@]}" "${REMOVE_FILES[@]}"; do
+    no_symlink_under_target "$rel" || die "部署目录中的路径经过符号链接，停止：$rel"
+    if [[ -e "$TARGET/$rel" ]]; then
+      [[ -f "$TARGET/$rel" ]] || die "要覆盖或删除的不是普通文件：$TARGET/$rel"
+      mkdir -p "$dir/files/$(dirname -- "$rel")"
+      cp -p -- "$TARGET/$rel" "$dir/files/$rel"
+      printf '%s\n' "$rel" >> "$dir/replaced.list"
+    elif [[ -n "${IN_PKG[$rel]:-}" ]]; then
+      printf '%s\n' "$rel" >> "$dir/added.list"
+    fi
+  done
+  local file
+  for file in .env imgversion.conf; do
+    if [[ -f "$TARGET/$file" ]]; then cp -p "$TARGET/$file" "$dir/config/$file"; fi
+  done
+  : > "$dir/images.tsv"
+  for tag in "${IMAGE_TAGS[@]}"; do
+    if id=$(docker image inspect -f '{{.Id}}' "$tag" 2>/dev/null); then
+      docker tag "$id" "$(repo_of "$tag"):rollback-$ts"
+      printf '%s\t%s\n' "$tag" "$id" >> "$dir/images.tsv"
+      ok "旧镜像 $tag 已打标签 $(repo_of "$tag"):rollback-$ts"
+    else
+      printf '%s\t-\n' "$tag" >> "$dir/images.tsv"
+      info "现场没有 $tag，作为新镜像加载"
+    fi
+  done
+  printf '%s\n' "${RECREATE[@]}" > "$dir/services.recreate"
+  printf '%s\n' "${RESTART[@]}" > "$dir/services.restart"
+  printf '%s\n' "$dir" > "$BACKUP_ROOT/patch-last"
+}
+
+CURRENT_STEP=""
+apply_failed() {
+  printf '\n[失败] 补丁在“%s”这一步出错，现场可能已部分更新。\n' "$CURRENT_STEP" >&2
+  printf '       查看上面的错误；需要恢复时执行：bash %s/upgrade.sh rollback\n' "$PKG" >&2
+}
+
+cmd_apply() {
+  require_root
+  verify_package
+  load_package
+  detect_compose
+  compute_services
+  print_plan
+  confirm "确认按以上计划执行补丁？"
+  take_lock
+
+  local ts dir
+  ts=$(date +%Y%m%d-%H%M%S)
+  mkdir -p "$BACKUP_ROOT/${ts%%-*}"
+  # 每次 apply 一个新目录，同一秒内重复执行也不会混用备份。
+  dir=$(mktemp -d "$BACKUP_ROOT/${ts%%-*}/patch-$NAME-$ts.XXXX")
+  ts="${dir##*/patch-"$NAME"-}"
+  CURRENT_STEP="备份"
+  trap apply_failed ERR
+  say "1. 备份到 $dir"
+  backup_before_apply "$dir" "$ts"
+  ok "备份完成"
+
+  CURRENT_STEP="加载镜像"
+  say "2. 加载镜像"
+  local tar
+  for tar in "${IMAGE_TARS[@]}"; do
+    docker load -i "$tar"
+  done
+  (( ${#IMAGE_TARS[@]} )) || info "无"
+
+  CURRENT_STEP="更新 .env / imgversion.conf"
+  say "3. 更新 .env / imgversion.conf"
+  write_env_changes
+
+  CURRENT_STEP="同步运行文件"
+  say "4. 同步运行文件"
+  local rel mode
+  for rel in "${PKG_FILES[@]}"; do
+    mode=$(stat -c %a "$PKG/dts-stack/$rel")
+    install -D -m "$mode" -- "$PKG/dts-stack/$rel" "$TARGET/$rel"
+    ok "$rel"
+  done
+  for rel in "${REMOVE_FILES[@]}"; do
+    [[ -e "$TARGET/$rel" ]] || continue
+    rm -f -- "$TARGET/$rel"
+    ok "已删除 $rel"
+  done
+
+  local step
+  for step in "${STEPS[@]}"; do
+    CURRENT_STEP="专用处理 $step"
+    say "5. 专用处理 $step"
+    mkdir -p "$dir/steps/$step"
+    run_step apply "$step" "$dir/steps/$step"
+  done
+
+  CURRENT_STEP="重建服务"
+  say "6. 重建与重启服务"
+  if (( ${#RECREATE[@]} )); then
+    compose up -d --no-deps --force-recreate "${RECREATE[@]}"
+    ok "已重建：${RECREATE[*]}"
+  fi
+  if (( ${#RESTART[@]} )); then
+    compose restart "${RESTART[@]}"
+    ok "已重启：${RESTART[*]}"
+  fi
+  trap - ERR
+
+  say "7. 等待服务就绪（最多 ${READY_TIMEOUT} 秒）"
+  wait_ready "${RECREATE[@]}" "${RESTART[@]}" ||
+    die "服务没有在规定时间内就绪。查看日志：cd $TARGET && ${COMPOSE_CMD[*]} -f $COMPOSE_FILE logs --tail 200 <服务>；需要恢复时执行 rollback"
+  ok "服务已就绪"
+
+  printf '%s apply %s from=%s to=%s backup=%s\n' "$ts" "$NAME" "$FROM" "$TO" "$dir" >> "$TARGET/.dts-patch-history"
+  say "补丁 $NAME 执行完成"
+  info "备份目录：$dir"
+  info "下一步检查：bash $PKG/upgrade.sh check"
+}
+
+# ---------- check ----------
+
+cmd_check() {
+  verify_package
+  load_package
+  detect_compose
+  say "检查补丁 $NAME"
+  local rel
+  for rel in "${PKG_FILES[@]}"; do
+    if [[ -f "$TARGET/$rel" && "$(file_sha "$TARGET/$rel")" == "$(file_sha "$PKG/dts-stack/$rel")" ]]; then
+      ok "$rel"
+    else
+      bad "$rel 不是补丁中的内容"
+    fi
+  done
+  for rel in "${REMOVE_FILES[@]}"; do
+    if [[ -e "$TARGET/$rel" ]]; then bad "$rel 仍存在"; else ok "已删除 $rel"; fi
+  done
+
+  local -A uses=()
+  local service image id expected
+  while read -r service image; do uses["$service"]="$image"; done < <(service_images)
+  for service in "${!uses[@]}"; do
+    [[ -n "${TAG_OF_REPO[$(repo_of "${uses[$service]}")]:-}" ]] || continue
+    if [[ "${uses[$service]}" != "${TAG_OF_REPO[$(repo_of "${uses[$service]}")]}" ]]; then
+      bad "$service 配置的镜像是 ${uses[$service]}，补丁是 ${TAG_OF_REPO[$(repo_of "${uses[$service]}")]}"
+      continue
+    fi
+    id=$(compose ps -q "$service" | head -n 1)
+    expected=$(docker image inspect -f '{{.Id}}' "${uses[$service]}")
+    if [[ -n "$id" && "$(docker inspect -f '{{.Image}}' "$id")" == "$expected" ]]; then
+      ok "$service 使用新镜像 ${uses[$service]}"
+    else
+      bad "$service 没有使用新镜像 ${uses[$service]}（需要重建）"
+    fi
+  done
+
+  local state
+  compute_services
+  for service in "${RECREATE[@]}" "${RESTART[@]}"; do
+    state=$(container_state "$service")
+    if [[ "$state" == running || "$state" == running/healthy ]]; then ok "$service: $state"; else bad "$service: $state"; fi
+  done
+
+  local step
+  for step in "${STEPS[@]}"; do
+    run_step check "$step" "" || bad "专用处理 $step 检查未通过"
+  done
+  if (( FAILED )); then
+    say "检查未通过（$FAILED 项）"
+    exit 1
+  fi
+  say "检查通过"
+}
+
+# ---------- rollback ----------
+
+cmd_rollback() {
+  require_root
+  local dir="$ROLLBACK_FROM"
+  if [[ -z "$dir" ]]; then
+    [[ -f "$BACKUP_ROOT/patch-last" ]] || die "没有找到最近一次补丁的备份（$BACKUP_ROOT/patch-last）"
+    dir=$(cat "$BACKUP_ROOT/patch-last")
+  fi
+  [[ -d "$dir" && -f "$dir/patch.conf" ]] || die "备份目录无效：$dir"
+  [[ ! -f "$dir/rolled-back" ]] || die "该备份已经回滚过：$dir"
+  verify_package
+  load_package
+  detect_compose
+  local backup_name
+  backup_name=$(sed -n 's/^NAME=//p' "$dir/patch.conf")
+  [[ "$backup_name" == "$NAME" ]] || die "备份属于补丁 $backup_name，请在该补丁目录执行回滚"
+  local -a recreate=() restart=()
+  mapfile -t recreate < <(grep -v '^$' "$dir/services.recreate" || true)
+  mapfile -t restart < <(grep -v '^$' "$dir/services.restart" || true)
+  say "回滚补丁 $NAME"
+  info "备份目录：$dir"
+  info "将恢复 $(grep -c . "$dir/replaced.list" || true) 个文件，删除 $(grep -c . "$dir/added.list" || true) 个新增文件"
+  info "将恢复镜像标签：$(cut -f1 "$dir/images.tsv" | tr '\n' ' ')"
+  info "重建：${recreate[*]:-无}；重启：${restart[*]:-无}"
+  confirm "确认回滚？"
+  take_lock
+
+  local i step
+  for (( i=${#STEPS[@]}-1; i>=0; i-- )); do
+    step="${STEPS[$i]}"
+    [[ -d "$dir/steps/$step" ]] || continue
+    say "撤销专用处理 $step"
+    run_step rollback "$step" "$dir/steps/$step"
+  done
+
+  say "恢复文件与配置"
+  local rel
+  while IFS= read -r rel; do
+    [[ -n "$rel" ]] || continue
+    mkdir -p "$TARGET/$(dirname -- "$rel")"
+    cp -p -- "$dir/files/$rel" "$TARGET/$rel"
+    ok "恢复 $rel"
+  done < "$dir/replaced.list"
+  while IFS= read -r rel; do
+    [[ -n "$rel" ]] || continue
+    rm -f -- "$TARGET/$rel"
+    ok "删除新增的 $rel"
+  done < "$dir/added.list"
+  local file
+  for file in .env imgversion.conf; do
+    if [[ -f "$dir/config/$file" ]]; then cp -p "$dir/config/$file" "$TARGET/$file"; ok "恢复 $file"; fi
+  done
+
+  say "恢复镜像标签"
+  local tag id
+  while IFS=$'\t' read -r tag id; do
+    [[ -n "$tag" && "$id" != - ]] || continue
+    docker image inspect "$id" >/dev/null 2>&1 ||
+      die "本机找不到旧镜像 $id（$tag），可能已被清理；无法恢复该镜像"
+    docker tag "$id" "$tag"
+    ok "$tag → ${id:0:19}"
+  done < "$dir/images.tsv"
+
+  say "重建与重启服务"
+  if (( ${#recreate[@]} )); then compose up -d --no-deps --force-recreate "${recreate[@]}"; fi
+  if (( ${#restart[@]} )); then compose restart "${restart[@]}"; fi
+  wait_ready "${recreate[@]}" "${restart[@]}" || die "服务没有在规定时间内就绪，请查看容器日志"
+  date +%Y%m%d-%H%M%S > "$dir/rolled-back"
+  printf '%s rollback %s backup=%s\n' "$(date +%Y%m%d-%H%M%S)" "$NAME" "$dir" >> "$TARGET/.dts-patch-history"
+  say "回滚完成"
+}
+
+# ---------- 入口 ----------
+
+ACTION="${1:-}"
+[[ $# -gt 0 ]] && shift
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --target) TARGET="${2:?--target 需要目录}"; shift 2 ;;
+    --backup-root) BACKUP_ROOT="${2:?--backup-root 需要目录}"; shift 2 ;;
+    --from) ROLLBACK_FROM="${2:?--from 需要备份目录}"; shift 2 ;;
+    --yes) ASSUME_YES=true; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage; die "未知参数：$1" ;;
+  esac
+done
+TARGET="${TARGET%/}"
+[[ -d "$TARGET" ]] || die "部署目录不存在：$TARGET"
+
+case "$ACTION" in
+  plan) cmd_plan ;;
+  apply) cmd_apply ;;
+  check) cmd_check ;;
+  rollback) cmd_rollback ;;
+  *) usage; exit 1 ;;
+esac
