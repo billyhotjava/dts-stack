@@ -627,20 +627,13 @@ public class PlatformInfraClient {
     }
 
     private String resolveServiceName() {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
-        String fallback = StringUtils.hasText(outboundProps.getServiceName()) ? outboundProps.getServiceName().trim() : "dts-ingestion";
-        return settings.getString("serviceName", fallback);
+        return StringUtils.hasText(outboundProps.getServiceName()) ? outboundProps.getServiceName().trim() : "dts-ingestion";
     }
 
     private String resolveServiceToken() {
-        String configuredToken = StringUtils.hasText(outboundProps.getServiceToken())
+        return StringUtils.hasText(outboundProps.getServiceToken())
             ? outboundProps.getServiceToken().trim()
             : null;
-        if (StringUtils.hasText(configuredToken)) {
-            return configuredToken;
-        }
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
-        return settings.getString("serviceToken", null);
     }
 
     private List<Map<String, Object>> openLineageDatasets(JsonNode datasets, Long rowCount, String rowField) {
@@ -707,9 +700,8 @@ public class PlatformInfraClient {
     }
 
     private URI buildUri(String path) {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
-        String baseUrl = settings.getString("baseUrl", outboundProps.getBaseUrl());
-        String apiPath = settings.getString("apiPath", outboundProps.getApiPath());
+        String baseUrl = outboundProps.getBaseUrl();
+        String apiPath = outboundProps.getApiPath();
         if (!StringUtils.hasText(baseUrl)) {
             baseUrl = "http://dts-platform:8081";
         }

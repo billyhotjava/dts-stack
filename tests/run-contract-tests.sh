@@ -8,6 +8,8 @@ set -uo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TESTS=(
   test_compose_analytics_semantic_publish_token.sh
+  test_compose_service_token_matrix.sh
+  test_airflow_runtime_operators.sh
   test_compose_legacy_v1_interpolation.sh
   test_compose_health_gates.sh
   test_init_keycloak_realm_provisioning.sh
@@ -35,6 +37,7 @@ TESTS=(
   test_dts_upgrade_backup_and_rollback.sh
   test_dts_upgrade_rollback.sh
   test_dts_upgrade_lite.sh
+  test_dts_upgrade_lite_admin_settings.sh
   test_dts_upgrade_lite_path_invariant.sh
   test_dts_upgrade_lite_robustness.sh
   test_dts_upgrade_mode_and_pg_checks.sh

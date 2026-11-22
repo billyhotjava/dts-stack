@@ -294,10 +294,10 @@ public class AirflowAdapter {
         if (!addaxEnabled || !airflowEnabled) {
             return null;
         }
-        String jobDir = addaxSettings.getString("jobDir", addaxProperties.getJobDir());
-        String dagsDir = airflowSettings.getString("dagsDir", properties.getDagsDir());
+        String jobDir = addaxProperties.getJobDir();
+        String dagsDir = properties.getDagsDir();
         if (!StringUtils.hasText(jobDir) || !StringUtils.hasText(dagsDir)) {
-            return "请先在集成配置中补齐 Addax 作业目录与 Airflow DAG 目录";
+            return "未配置部署 Addax 作业目录与 Airflow DAG 目录";
         }
         if (!pathEquals(jobDir, dagsDir)) {
             return "Addax 作业目录与 Airflow DAG 目录必须保持一致";

@@ -65,7 +65,6 @@ public class IngestionSettingsSeeder implements ApplicationRunner {
     private Map<String, Object> buildAddaxSettings() {
         Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("enabled", addaxProperties.isEnabled());
-        putIfText(settings, "jobDir", addaxProperties.getJobDir());
         return settings;
     }
 
@@ -77,7 +76,6 @@ public class IngestionSettingsSeeder implements ApplicationRunner {
         putIfText(settings, "username", airflowProperties.getUsername());
         putIfText(settings, "password", airflowProperties.getPassword());
         putIfText(settings, "dagId", airflowProperties.getDagId());
-        putIfText(settings, "dagsDir", airflowProperties.getDagsDir());
         putIfNumber(settings, "dagReadyWaitSeconds", airflowProperties.getDagReadyWaitSeconds());
         putIfNumber(settings, "dagReadyPollSeconds", airflowProperties.getDagReadyPollSeconds());
         putIfNumber(settings, "dagTriggerRetrySeconds", airflowProperties.getDagTriggerRetrySeconds());
@@ -112,18 +110,6 @@ public class IngestionSettingsSeeder implements ApplicationRunner {
     private Map<String, Object> buildPlatformSettings() {
         Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("catalogSyncOnDataSource", Boolean.TRUE);
-        String baseUrl = StringUtils.hasText(outboundPlatformProperties.getBaseUrl())
-            ? outboundPlatformProperties.getBaseUrl()
-            : "http://dts-platform:8081";
-        String apiPath = StringUtils.hasText(outboundPlatformProperties.getApiPath())
-            ? outboundPlatformProperties.getApiPath()
-            : "/api";
-        settings.put("baseUrl", baseUrl);
-        settings.put("apiPath", apiPath);
-        // Sprint-28 F4 修复:之前不 seed serviceToken 与 serviceName,导致部署只能靠 @Value env 注入,settings 库里永远空。
-        // 现在 seeder 把启动时 yml/env 解析到的值同步到 settings 表,后台 UI 可见可改,运行时仍走 settings 优先 fallback 链。
-        putIfText(settings, "serviceToken", outboundPlatformProperties.getServiceToken());
-        putIfText(settings, "serviceName", outboundPlatformProperties.getServiceName());
         return settings;
     }
 

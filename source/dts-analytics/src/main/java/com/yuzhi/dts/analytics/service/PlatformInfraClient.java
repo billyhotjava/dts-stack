@@ -64,9 +64,18 @@ public class PlatformInfraClient {
                 return selectable;
             }
         } catch (HttpStatusCodeException ex) {
+            int code = ex.getStatusCode().value();
+            if (code == 401 || code == 403) {
+                LOG.error(
+                    "Platform rejected analytics service auth on data source selection status={} body={}",
+                    code,
+                    ex.getResponseBodyAsString()
+                );
+                throw ex;
+            }
             LOG.warn(
                 "Platform data source selection failed status={} body={}; falling back to legacy list",
-                ex.getStatusCode().value(),
+                code,
                 ex.getResponseBodyAsString()
             );
         } catch (RuntimeException ex) {

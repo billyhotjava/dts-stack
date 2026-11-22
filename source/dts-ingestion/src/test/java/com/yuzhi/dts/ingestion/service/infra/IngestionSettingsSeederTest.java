@@ -53,6 +53,9 @@ class IngestionSettingsSeederTest {
         for (String service : new String[] {"addax", "airflow", "openmetadata", "platform"}) {
             verify(repository).upsert(eq(service), anyMap(), eq("system"));
         }
+        verify(repository).upsert(eq("addax"), argThat(map -> !map.containsKey("image") && !map.containsKey("jobDir")), eq("system"));
+        verify(repository).upsert(eq("airflow"), argThat(map -> !map.containsKey("dagsDir")), eq("system"));
+        verify(repository).upsert(eq("platform"), argThat(map -> !map.containsKey("baseUrl") && !map.containsKey("apiPath") && !map.containsKey("serviceToken") && !map.containsKey("serviceName")), eq("system"));
     }
 
     private IngestionSettingsSeeder seeder(InfraServiceSettingsRepository repository) {

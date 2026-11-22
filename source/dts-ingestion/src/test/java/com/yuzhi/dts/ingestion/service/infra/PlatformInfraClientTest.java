@@ -107,12 +107,12 @@ class PlatformInfraClientTest {
     }
 
     @Test
-    void fetchDataSourceDetailFallsBackToLegacySettingsTokenWhenConfiguredTokenBlank() {
+    void fetchDataSourceDetailDoesNotReadLegacyDatabaseTokenWhenDeploymentTokenBlank() {
         PlatformInfraClient client = buildClient(props(null));
         MockRestServiceServer server = bindServer(client);
         server
             .expect(requestTo("http://platform.test/api/infra/data-sources/" + DATA_SOURCE_ID + "/runtime-detail"))
-            .andExpect(header("X-DTS-Service-Token", "db-runtime-secret"))
+            .andExpect(headerDoesNotExist("X-DTS-Service-Token"))
             .andRespond(withSuccess(SUCCESS_BODY, MediaType.APPLICATION_JSON));
 
         client.fetchDataSourceDetail(DATA_SOURCE_ID);

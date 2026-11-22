@@ -55,7 +55,13 @@ function ServicePanel({ service, title, restartHint, capability, formContent }: 
 		try {
 			const values = await form.validateFields();
 			const payload = buildSettingsPayload(values);
-			if (service === "addax") delete payload.image;
+			if (service === "addax") {
+				delete payload.image;
+				delete payload.jobDir;
+			}
+			if (service === "airflow") {
+				delete payload.dagsDir;
+			}
 			await adminApi.updateIntegrationSettings(service, payload);
 			toast.success("配置已保存");
 			if (restartHint) {
@@ -72,7 +78,13 @@ function ServicePanel({ service, title, restartHint, capability, formContent }: 
 		try {
 			const values = await form.validateFields();
 			const payload = buildSettingsPayload(values);
-			if (service === "addax") delete payload.image;
+			if (service === "addax") {
+				delete payload.image;
+				delete payload.jobDir;
+			}
+			if (service === "airflow") {
+				delete payload.dagsDir;
+			}
 			const result = await adminApi.testIntegrationSettings(service, payload);
 			setTestResult(result || null);
 			if (result?.success) {
@@ -183,11 +195,10 @@ export default function InfraSettingsView() {
 								<Switch />
 							</Form.Item>
 							<Form.Item
-								label="作业目录"
+								label="当前作业目录"
 								name="jobDir"
-								rules={[{ required: true, message: "请输入作业目录" }]}
 							>
-								<Input placeholder="/opt/airflow/dags" />
+								<Input readOnly placeholder="/opt/airflow/dags" />
 							</Form.Item>
 							<Form.Item
 								label="当前运行镜像"
@@ -197,7 +208,7 @@ export default function InfraSettingsView() {
 								<Input readOnly />
 							</Form.Item>
 							<div className="xl:col-span-2 rounded-2xl border border-border/70 bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
-								Addax 作业目录需与 Airflow DAG 目录一致。写入器通用模板请在数据湖管理中维护，任务侧只填写表名与差异化参数。
+								Addax 镜像与作业目录由部署配置托管，仅只读展示。写入器通用模板请在数据湖管理中维护，任务侧只填写表名与差异化参数。
 							</div>
 						</>
 					)}
@@ -229,11 +240,10 @@ export default function InfraSettingsView() {
 								<Input placeholder="/api/v1" />
 							</Form.Item>
 							<Form.Item
-								label="DAG 目录"
+								label="当前 DAG 目录"
 								name="dagsDir"
-								rules={[{ required: true, message: "请输入 DAG 目录" }]}
 							>
-								<Input placeholder="/opt/airflow/dags" />
+								<Input readOnly placeholder="/opt/airflow/dags" />
 							</Form.Item>
 							<Form.Item
 								label="用户名"

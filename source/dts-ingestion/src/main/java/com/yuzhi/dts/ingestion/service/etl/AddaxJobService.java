@@ -747,8 +747,7 @@ public class AddaxJobService {
     }
 
     private String resolveJobDir() {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_ADDAX);
-        String jobDir = settings.getString("jobDir", properties.getJobDir());
+        String jobDir = properties.getJobDir();
         if (!StringUtils.hasText(jobDir)) {
             throw new IllegalStateException("未配置 Addax 作业目录");
         }

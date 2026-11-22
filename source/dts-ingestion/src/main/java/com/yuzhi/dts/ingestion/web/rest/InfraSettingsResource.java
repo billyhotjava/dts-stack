@@ -2,6 +2,8 @@ package com.yuzhi.dts.ingestion.web.rest;
 
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.ingestion.config.AddaxProperties;
+import com.yuzhi.dts.ingestion.config.AirflowProperties;
+import com.yuzhi.dts.ingestion.config.IngestionOutboundPlatformProperties;
 import com.yuzhi.dts.ingestion.security.SecurityUtils;
 import com.yuzhi.dts.ingestion.service.audit.AuditService;
 import com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService;
@@ -41,13 +43,12 @@ public class InfraSettingsResource {
 
     private static final SettingsDefinition ADDAX_DEF = new SettingsDefinition(
         Set.of(
-            "enabled",
-            "jobDir"
+            "enabled"
         ),
         Set.of()
     );
     private static final SettingsDefinition AIRFLOW_DEF = new SettingsDefinition(
-        Set.of("enabled", "baseUrl", "apiPath", "username", "password", "dagId", "dagsDir"),
+        Set.of("enabled", "baseUrl", "apiPath", "username", "password", "dagId"),
         Set.of("password")
     );
     private static final SettingsDefinition OPEN_METADATA_DEF = new SettingsDefinition(
@@ -76,7 +77,7 @@ public class InfraSettingsResource {
         Set.of("password", "token")
     );
     private static final SettingsDefinition PLATFORM_DEF = new SettingsDefinition(
-        Set.of("catalogSyncOnDataSource", "baseUrl", "apiPath", "serviceToken"),
+        Set.of("catalogSyncOnDataSource"),
         Set.of("serviceToken")
     );
 
@@ -84,16 +85,22 @@ public class InfraSettingsResource {
     private final RestTemplate restTemplate;
     private final AuditService auditService;
     private final AddaxProperties addaxProperties;
+    private final AirflowProperties airflowProperties;
+    private final IngestionOutboundPlatformProperties outboundPlatformProperties;
 
     public InfraSettingsResource(
         RestTemplateBuilder builder,
         IngestionSettingsService settingsService,
         AuditService auditService,
-        AddaxProperties addaxProperties
+        AddaxProperties addaxProperties,
+        AirflowProperties airflowProperties,
+        IngestionOutboundPlatformProperties outboundPlatformProperties
     ) {
         this.settingsService = settingsService;
         this.auditService = auditService;
         this.addaxProperties = addaxProperties;
+        this.airflowProperties = airflowProperties;
+        this.outboundPlatformProperties = outboundPlatformProperties;
         RestTemplateBuilder baseBuilder = builder.setConnectTimeout(Duration.ofSeconds(5));
         this.restTemplate = baseBuilder.setReadTimeout(Duration.ofSeconds(10)).build();
     }
@@ -200,9 +207,9 @@ public class InfraSettingsResource {
         if (!enabled) {
             return Map.of("success", true, "message", "Addax 未启用");
         }
-        String jobDir = stringValue(settings.get("jobDir"));
+        String jobDir = stringValue(addaxProperties.getJobDir());
         if (!StringUtils.hasText(jobDir)) {
-            return Map.of("success", false, "message", "请先填写 Addax 作业目录");
+            return Map.of("success", false, "message", "未配置部署 Addax 作业目录");
         }
         java.nio.file.Path path = java.nio.file.Paths.get(jobDir);
         if (!java.nio.file.Files.exists(path)) {
@@ -216,9 +223,9 @@ public class InfraSettingsResource {
         if (!StringUtils.hasText(baseUrl)) {
             return Map.of("success", false, "message", "请先填写 Airflow 地址");
         }
-        String dagsDir = stringValue(settings.get("dagsDir"));
+        String dagsDir = stringValue(airflowProperties.getDagsDir());
         if (!StringUtils.hasText(dagsDir)) {
-            return Map.of("success", false, "message", "请先填写 Airflow DAG 目录");
+            return Map.of("success", false, "message", "未配置部署 Airflow DAG 目录");
         }
         java.nio.file.Path path = java.nio.file.Paths.get(dagsDir);
         if (!java.nio.file.Files.exists(path)) {
@@ -282,14 +289,14 @@ public class InfraSettingsResource {
 
         boolean addaxEnabled = booleanValue(addaxSettings.get("enabled"));
         boolean airflowEnabled = booleanValue(airflowSettings.get("enabled"));
-        String jobDir = stringValue(addaxSettings.get("jobDir"));
-        String dagsDir = stringValue(airflowSettings.get("dagsDir"));
+        String jobDir = stringValue(addaxProperties.getJobDir());
+        String dagsDir = stringValue(airflowProperties.getDagsDir());
 
         if (addaxEnabled && !StringUtils.hasText(jobDir)) {
-            return "请先填写 Addax 作业目录";
+            return "未配置部署 Addax 作业目录";
         }
         if (airflowEnabled && !StringUtils.hasText(dagsDir)) {
-            return "请先填写 Airflow DAG 目录";
+            return "未配置部署 Airflow DAG 目录";
         }
         if (addaxEnabled && airflowEnabled) {
             String left = normalizeDirPath(jobDir);
@@ -338,6 +345,23 @@ public class InfraSettingsResource {
         Map<String, Object> filtered = new LinkedHashMap<>();
         if (definition == ADDAX_DEF) {
             filtered.put("image", addaxProperties.getImage());
+            if (StringUtils.hasText(addaxProperties.getJobDir())) {
+                filtered.put("jobDir", addaxProperties.getJobDir());
+            }
+        } else if (definition == AIRFLOW_DEF) {
+            if (StringUtils.hasText(airflowProperties.getDagsDir())) {
+                filtered.put("dagsDir", airflowProperties.getDagsDir());
+            }
+        } else if (definition == PLATFORM_DEF) {
+            if (StringUtils.hasText(outboundPlatformProperties.getBaseUrl())) {
+                filtered.put("baseUrl", outboundPlatformProperties.getBaseUrl());
+            }
+            if (StringUtils.hasText(outboundPlatformProperties.getApiPath())) {
+                filtered.put("apiPath", outboundPlatformProperties.getApiPath());
+            }
+            if (StringUtils.hasText(outboundPlatformProperties.getServiceName())) {
+                filtered.put("serviceName", outboundPlatformProperties.getServiceName());
+            }
         }
         for (String key : definition.allowedKeys()) {
             if (settings.containsKey(key)) {

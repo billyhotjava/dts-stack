@@ -489,22 +489,64 @@ migrate_admin_settings_compose() {
   local compose="${TARGET_DIR}/${COMPOSE_FILE}" candidate
   candidate="$(mktemp "${compose}.admin-settings-XXXXXX")"
   if ! awk '
-    /^  [a-zA-Z0-9_-]+:/ { service=$1; env=0 }
-    /^    [a-zA-Z0-9_-]+:/ { env=($1=="environment:") }
-    env && (service=="dts-admin:" || service=="dts-ingestion:") {
-      if ($1=="environment:") {
-        print
-        print "      DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}"
-        found[service]++
-        next
+    function flush_pending() {
+      if (in_env && !has_key) {
+        if (style == "list") {
+          print indent "- DTS_ADMIN_TO_INGESTION_TOKEN=${DTS_ADMIN_TO_INGESTION_TOKEN:-}"
+        } else {
+          print indent "DTS_ADMIN_TO_INGESTION_TOKEN: ${DTS_ADMIN_TO_INGESTION_TOKEN:-}"
+        }
+        has_key = 1
       }
-      if ($1=="DTS_ADMIN_TO_INGESTION_TOKEN:") {
-        if ($2!="${DTS_ADMIN_TO_INGESTION_TOKEN:-}") exit 1
+      in_env = 0
+    }
+    /^  [a-zA-Z0-9_-]+:/ {
+      flush_pending()
+      service = $1
+      next_line = 0
+    }
+    /^    [a-zA-Z0-9_-]+:/ {
+      if (in_env) flush_pending()
+      if ((service == "dts-admin:" || service == "dts-ingestion:") && $1 == "environment:") {
+        in_env = 1
+        has_key = 0
+        style = ""
+        indent = "      "
+        found[service]++
+        print
         next
       }
     }
+    in_env {
+      if ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*#/) {
+        print
+        next
+      }
+      if ($0 ~ /^      - /) {
+        if (style == "") { style = "list"; indent = "      " }
+        if ($0 ~ /^      - DTS_ADMIN_TO_INGESTION_TOKEN=/) {
+          if ($0 !~ /^      - DTS_ADMIN_TO_INGESTION_TOKEN=\$\{DTS_ADMIN_TO_INGESTION_TOKEN:-\}[[:space:]]*$/) exit 1
+          has_key = 1
+        }
+        print
+        next
+      }
+      if ($0 ~ /^      [A-Za-z0-9_]+:/) {
+        if (style == "") { style = "map"; indent = "      " }
+        if ($1 == "DTS_ADMIN_TO_INGESTION_TOKEN:") {
+          if ($2 != "${DTS_ADMIN_TO_INGESTION_TOKEN:-}") exit 1
+          has_key = 1
+        }
+        print
+        next
+      }
+      flush_pending()
+    }
     { print }
-    END { if (found["dts-admin:"]!=1 || found["dts-ingestion:"]!=1) exit 1 }
+    END {
+      flush_pending()
+      if (found["dts-admin:"] != 1 || found["dts-ingestion:"] != 1) exit 1
+    }
   ' "$compose" > "$candidate" || ! run_compose "$TARGET_DIR" -f "$candidate" config -q; then
     rm -f "$candidate"
     die "无法核验管理端与接入服务的 Compose 凭据映射"
@@ -515,6 +557,35 @@ migrate_admin_settings_compose() {
     backup_file "$compose"
     chmod --reference="$compose" "$candidate"
     mv "$candidate" "$compose"
+  fi
+}
+
+check_database_upgrade_blockers() {
+  command -v docker >/dev/null 2>&1 || return 0
+  local pg_cid pg_user platform_db ds_db active_runs ds_exists
+  pg_cid="$(run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" ps -q dts-pg 2>/dev/null | head -n 1 || true)"
+  [[ -n "${pg_cid}" ]] || return 0
+  [[ "$(docker inspect -f '{{.State.Running}}' "${pg_cid}" 2>/dev/null || echo false)" == "true" ]] || return 0
+
+  pg_user="${TARGET_VALUES[PG_SUPER_USER]:-postgres}"
+  platform_db="${TARGET_VALUES[PG_DB_DTPS]:-dts_platform}"
+  ds_db="${TARGET_VALUES[PG_DB_DATASERVICE]:-dts_dataservice}"
+
+  active_runs="$(docker exec -i "${pg_cid}" psql -U "${pg_user}" -d "${platform_db}" -tAc \
+    "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='modeling_pipeline_run' AND column_name='operational_active_claim_key') THEN (SELECT count(*) FROM modeling_pipeline_run WHERE run_purpose='OPERATIONAL_RUN' AND operational_active_claim_key IS NOT NULL) ELSE 0 END;" \
+    2>/dev/null | tr -d '[:space:]' || true)"
+  if [[ "${active_runs}" =~ ^[0-9]+$ && "${active_runs}" -gt 0 ]]; then
+    append_line "${RISK_FILE}" "dts_platform 存在 ${active_runs} 条在途业务模型运行占用（operational_active_claim_key 非空），将阻断平台迁移 20261117_23_model_output_claim；升级前请在页面取消或等待其结束。"
+  fi
+
+  local manifest="${EXTRA_DIR}/release-manifest.json"
+  if [[ -n "${SOURCE_VALUES[IMAGE_DTS_DATASERVICE]:-}" && -f "${manifest}" ]] \
+    && grep -Fq "\"${SOURCE_VALUES[IMAGE_DTS_DATASERVICE]}\"" "${manifest}"; then
+    ds_exists="$(docker exec -i "${pg_cid}" psql -U "${pg_user}" -d postgres -tAc \
+      "SELECT count(*) FROM pg_database WHERE datname='${ds_db}';" 2>/dev/null | tr -d '[:space:]' || true)"
+    if [[ "${ds_exists}" == "0" ]]; then
+      append_line "${RISK_FILE}" "交付包包含 dts-dataservice，但 dts-pg 尚未创建数据库 ${ds_db}；首次引入 dataservice 前须先建库并合入 Compose 服务段。"
+    fi
   fi
 }
 
@@ -694,6 +765,7 @@ run_plan() {
   plan_product_sharing
   plan_admin_settings
   check_postgres_major
+  check_database_upgrade_blockers
   write_runtime_checks
   write_env_plan
   write_diffs
@@ -1068,6 +1140,7 @@ run_apply() {
   plan_product_sharing
   plan_admin_settings
   check_postgres_major
+  check_database_upgrade_blockers
   write_runtime_checks
   write_env_plan
   write_diffs

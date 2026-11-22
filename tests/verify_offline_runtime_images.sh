@@ -61,8 +61,104 @@ from openmetadata_managed_apis.workflows.ingestion.registry import build_registr
 from airflow.providers.docker.operators.docker import DockerOperator
 from metadata.pii.algorithms.presidio_utils import load_nlp_engine
 load_nlp_engine()
-import dbt.version, dts_runtime.dbt_task_factory
+import dbt.version, dts_runtime.dbt_task_factory, dts_runtime.ingestion_operator
 print("airflow-om offline imports ok; dbt", dbt.version.__version__)
+'
+}
+
+airflow_ingestion_operator_offline() {
+  # Execute the real Airflow DockerOperator subclass (no parent class mock) inside the
+  # offline airflow-om container with a stub Docker API client, proving the bound image ID
+  # launches without invoking cli.images() or cli.pull().
+  "${RUN[@]}" -v "${REPO_ROOT}/services/dts-airflow/extra:/opt/airflow/extra:ro" \
+    -e PYTHONPATH=/opt/airflow/extra --entrypoint python "${IMAGE_AIRFLOW}" -c '
+import json, tempfile
+from pathlib import Path
+from types import SimpleNamespace
+from airflow.providers.docker.operators.docker import DockerOperator
+from dts_runtime import ingestion_operator as op_mod
+
+assert issubclass(op_mod.DtsIngestionDockerOperator, DockerOperator)
+
+image_id = "sha256:" + "a" * 64
+revision = "b" * 40
+calls = {"pull": 0, "images": 0, "create": []}
+
+class StubDockerClient:
+    def inspect_image(self, ref):
+        assert ref in ("dts-addax:6.3.0", image_id), f"unexpected inspect ref: {ref}"
+        return {
+            "Id": image_id,
+            "Config": {
+                "Labels": {
+                    op_mod.IMAGE_CONTRACT_LABEL: "1",
+                    "org.opencontainers.image.revision": revision,
+                }
+            },
+        }
+    def images(self, *args, **kwargs):
+        calls["images"] += 1
+        raise AssertionError("offline provider path must not call cli.images()")
+    def pull(self, *args, **kwargs):
+        calls["pull"] += 1
+        raise AssertionError("offline provider path must not call cli.pull()")
+    def create_host_config(self, **kwargs):
+        return kwargs
+    def create_container(self, **kwargs):
+        calls["create"].append(kwargs)
+        return {"Id": "c" * 64}
+    def start(self, container):
+        assert container == "c" * 64
+    def attach(self, container, stdout=True, stderr=True, stream=True):
+        return iter([b"offline-provider-ok\n"])
+    def wait(self, container):
+        return {"StatusCode": 0}
+    def inspect_container(self, container):
+        return {"Id": container, "Image": image_id, "State": {"Running": False, "Restarting": False}}
+    def remove_container(self, container):
+        pass
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    dag_file = root / "dag_offline.py"
+    dag_file.write_text("# stub\n", encoding="utf-8")
+    control_dir = op_mod.control_directory(dag_file, "dag_offline", "run_offline")
+    control_dir.mkdir(parents=True)
+    manifest = {
+        "schemaVersion": 1,
+        "dagId": "dag_offline",
+        "runId": "run_offline",
+        "nonce": "f" * 32,
+        "writerTaskIds": ["writer"],
+        "requiresCommitRecovery": False,
+        "runtimeImageContractVersion": 1,
+        "runtimeImageRef": "dts-addax:6.3.0",
+    }
+    (control_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    operator = op_mod.DtsIngestionDockerOperator(
+        task_id="writer",
+        image="dts-addax:6.3.0",
+        auto_remove="never",
+    )
+    stub_cli = StubDockerClient()
+    operator.hook = SimpleNamespace(get_conn=lambda: stub_cli, api_client=stub_cli)
+    operator.__dict__["cli"] = stub_cli
+    context = {
+        "dag": SimpleNamespace(dag_id="dag_offline", fileloc=str(dag_file)),
+        "run_id": "run_offline",
+        "ti": SimpleNamespace(map_index=-1, try_number=1),
+        "dag_run": SimpleNamespace(conf={"dts_stop_protocol": 1}),
+    }
+    operator.execute(context)
+
+    assert calls["pull"] == 0 and calls["images"] == 0, calls
+    assert len(calls["create"]) == 1, calls
+    assert calls["create"][0]["image"] == image_id, calls["create"][0]
+    assert (control_dir / "image.json").is_file()
+    assert len(list(control_dir.glob("start-*.json"))) == 1
+    assert len(list(control_dir.glob("stop-*.json"))) == 1
+print("airflow-om real DockerOperator offline execution ok")
 '
 }
 
@@ -93,11 +189,16 @@ EOF_JOB
   chmod 0644 "${job_dir}/job.json"
   local rc=0
   "${RUN[@]}" -v "${job_dir}:/job:ro" "${IMAGE_ADDAX}" /job/job.json || rc=$?
+  if [[ "${rc}" -eq 0 ]]; then
+    "${RUN[@]}" -v "${job_dir}:/job:ro" --entrypoint java "${IMAGE_ADDAX}" \
+      -jar /opt/addax/addax-env-runner.jar /job/job.json || rc=$?
+  fi
   rm -rf -- "${job_dir}"
   return "${rc}"
 }
 
 [[ -n "${IMAGE_AIRFLOW}" ]] && check "dts-airflow-om ${IMAGE_AIRFLOW}: imports, spaCy model, PII engine" airflow_imports
+[[ -n "${IMAGE_AIRFLOW}" ]] && check "dts-airflow-om ${IMAGE_AIRFLOW}: real DockerOperator offline launch (zero pull)" airflow_ingestion_operator_offline
 [[ -n "${IMAGE_AIRFLOW}" ]] && check "dts-airflow-om ${IMAGE_AIRFLOW}: no startup pip install" airflow_no_startup_install
 [[ -n "${IMAGE_DBT}" ]] && check "dts-dbt ${IMAGE_DBT}: runtime verify" dbt_runtime
 [[ -n "${IMAGE_ADDAX}" ]] && check "dts-addax ${IMAGE_ADDAX}: stream job" addax_job

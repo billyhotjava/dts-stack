@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 @Component
@@ -33,6 +34,7 @@ public class PlatformInfraClient {
         new ParameterizedTypeReference<>() {};
 
     static final String SERVICE_HEADER = "X-DTS-Service";
+    static final String SERVICE_TOKEN_HEADER = "X-DTS-Service-Token";
 
     private final RestTemplate restTemplate;
     private final PlatformIntegrationProperties properties;
@@ -52,6 +54,9 @@ public class PlatformInfraClient {
         try {
             restTemplate.exchange(uri, HttpMethod.POST, entity, Void.class);
             log.info("Synchronized Inceptor data source to platform service");
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
+            log.error("Platform rejected admin service auth on POST {}: status={}", uri.getPath(), ex.getStatusCode().value());
+            throw ex;
         } catch (Exception ex) {
             log.warn("Failed to sync Inceptor data source to platform: {}", ex.getMessage());
             log.debug("Platform publish failure stack", ex);
@@ -67,6 +72,9 @@ public class PlatformInfraClient {
         HttpEntity<Void> entity = new HttpEntity<>(headers);
         try {
             restTemplate.exchange(uri, HttpMethod.POST, entity, Void.class);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
+            log.error("Platform rejected admin service auth on POST {}: status={}", uri.getPath(), ex.getStatusCode().value());
+            throw ex;
         } catch (Exception ex) {
             log.warn("Failed to trigger platform Inceptor refresh: {}", ex.getMessage());
             log.debug("Platform refresh failure stack", ex);
@@ -99,6 +107,9 @@ public class PlatformInfraClient {
                 return Optional.of(failure);
             }
             log.debug("Platform test returned status {}", response.getStatusCode());
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
+            log.error("Platform rejected admin service auth on POST {}: status={}", uri.getPath(), ex.getStatusCode().value());
+            throw ex;
         } catch (Exception ex) {
             log.warn("Failed to test Inceptor connection via platform: {}", ex.getMessage());
             log.debug("Platform test failure stack", ex);
@@ -132,6 +143,9 @@ public class PlatformInfraClient {
                 return Optional.of(failure);
             }
             log.debug("Platform JDBC test returned status {}", response.getStatusCode());
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
+            log.error("Platform rejected admin service auth on POST {}: status={}", uri.getPath(), ex.getStatusCode().value());
+            throw ex;
         } catch (Exception ex) {
             log.warn("Failed to test JDBC connection via platform: {}", ex.getMessage());
             log.debug("Platform JDBC test failure stack", ex);
@@ -158,6 +172,9 @@ public class PlatformInfraClient {
                 return payload.getData();
             }
             log.debug("Platform driver list returned status {}", response.getStatusCode());
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
+            log.error("Platform rejected admin service auth on GET {}: status={}", uri.getPath(), ex.getStatusCode().value());
+            throw ex;
         } catch (Exception ex) {
             log.warn("Failed to fetch JDBC driver list from platform: {}", ex.getMessage());
             log.debug("Platform driver list failure stack", ex);
@@ -186,7 +203,10 @@ public class PlatformInfraClient {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (StringUtils.hasText(properties.getServiceName())) {
-            headers.set(SERVICE_HEADER, properties.getServiceName());
+            headers.set(SERVICE_HEADER, properties.getServiceName().trim());
+        }
+        if (StringUtils.hasText(properties.getServiceToken())) {
+            headers.set(SERVICE_TOKEN_HEADER, properties.getServiceToken().trim());
         }
         return headers;
     }

@@ -5,6 +5,7 @@ import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.ingestion.config.AddaxProperties;
 import com.yuzhi.dts.ingestion.config.AirflowProperties;
 import com.yuzhi.dts.ingestion.config.ApiProperties;
+import com.yuzhi.dts.ingestion.config.IngestionOutboundPlatformProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService;
@@ -43,6 +44,7 @@ public class AirflowDagService {
     private final IngestionSettingsService settingsService;
     private final AirflowClient airflowClient;
     private final ApiProperties apiProperties;
+    private final IngestionOutboundPlatformProperties outboundPlatformProperties;
 
     /** A DAG rendered outside Airflow's *.py discovery surface until admission commits. */
     public record StagedDag(String dagId, Path stagedPath, Path finalPath) {}
@@ -53,7 +55,17 @@ public class AirflowDagService {
         IngestionSettingsService settingsService,
         AirflowClient airflowClient
     ) {
-        this(properties, addaxProperties, settingsService, airflowClient, new ApiProperties());
+        this(properties, addaxProperties, settingsService, airflowClient, new ApiProperties(), new IngestionOutboundPlatformProperties());
+    }
+
+    public AirflowDagService(
+        AirflowProperties properties,
+        AddaxProperties addaxProperties,
+        IngestionSettingsService settingsService,
+        AirflowClient airflowClient,
+        ApiProperties apiProperties
+    ) {
+        this(properties, addaxProperties, settingsService, airflowClient, apiProperties, new IngestionOutboundPlatformProperties());
     }
 
     @Autowired
@@ -62,13 +74,17 @@ public class AirflowDagService {
         AddaxProperties addaxProperties,
         IngestionSettingsService settingsService,
         AirflowClient airflowClient,
-        ApiProperties apiProperties
+        ApiProperties apiProperties,
+        IngestionOutboundPlatformProperties outboundPlatformProperties
     ) {
         this.properties = properties;
         this.addaxProperties = addaxProperties;
         this.settingsService = settingsService;
         this.airflowClient = airflowClient;
         this.apiProperties = apiProperties;
+        this.outboundPlatformProperties = outboundPlatformProperties == null
+            ? new IngestionOutboundPlatformProperties()
+            : outboundPlatformProperties;
     }
 
     /** Writes only the one-off writer DAG of a persisted execution; scheduled plans use sealed staging. */
@@ -332,20 +348,7 @@ public class AirflowDagService {
     }
 
     private String resolveDagsBaseDir() {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW);
-        String configured = settings.getString("dagsDir", null);
-        String fallback = properties.getDagsDir();
-        String normalized = normalizePath(configured);
-        if (StringUtils.hasText(normalized)) {
-            return normalized;
-        }
-        if (StringUtils.hasText(fallback)) {
-            if (StringUtils.hasText(configured)) {
-                LOG.warn("[airflow] dagsDir {} not found, fallback to {}", configured, fallback);
-            }
-            return fallback;
-        }
-        return null;
+        return normalizePath(properties.getDagsDir());
     }
 
     private String resolveLayerDir(IngestionTask task) {
@@ -1011,9 +1014,12 @@ public class AirflowDagService {
     }
 
     private String resolveOpenLineageUrl() {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_PLATFORM);
-        String baseUrl = settings.getString("baseUrl", "http://dts-platform:8081");
-        String apiPath = settings.getString("apiPath", "/api");
+        String baseUrl = StringUtils.hasText(outboundPlatformProperties.getBaseUrl())
+            ? outboundPlatformProperties.getBaseUrl().trim()
+            : "http://dts-platform:8081";
+        String apiPath = StringUtils.hasText(outboundPlatformProperties.getApiPath())
+            ? outboundPlatformProperties.getApiPath().trim()
+            : "/api";
         return joinUrl(joinUrl(baseUrl, apiPath), "/internal/lineage/openlineage");
     }
 
@@ -1070,10 +1076,8 @@ public class AirflowDagService {
     }
 
     private String resolveAddaxJobDir() {
-        IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_ADDAX);
-        String configured = settings.getString("jobDir", null);
         String fallback = addaxProperties.getJobDir();
-        return normalizePath(configured, fallback != null ? fallback : "/opt/airflow/dags");
+        return normalizePath(fallback, "/opt/airflow/dags");
     }
 
     private String resolveDefaultJobPath(IngestionTask task) {
