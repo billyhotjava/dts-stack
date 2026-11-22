@@ -464,14 +464,11 @@ class DbtTaskFactoryTest(unittest.TestCase):
 
     def test_cleanup_invokes_the_wrapper_without_stopping_the_service(self):
         runtime = self.runtime_spec()
-        with (
-            mock.patch.object(
-                self.factory,
-                "_docker_engine_request",
-                return_value=self.container_inspection(),
-            ),
-            mock.patch.object(self.factory.subprocess, "run") as run,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_docker_engine_request",
+            return_value=self.container_inspection(),
+        ), mock.patch.object(self.factory.subprocess, "run") as run:
             self.factory._stop_dbt_execution(
                 "dts-dbt",
                 runtime["profileLeaseId"],
@@ -540,26 +537,21 @@ class DbtTaskFactoryTest(unittest.TestCase):
         process = FakeProcess([0])
         paths = []
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=lambda path, **_kwargs: (
-                    paths.append(path) or self.lease_response()
-                ),
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=lambda path, **_kwargs: (
+                paths.append(path) or self.lease_response()
             ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ) as build,
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
-            mock.patch.object(self.factory.subprocess, "run") as legacy_run,
-        ):
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ) as build, mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ), mock.patch.object(self.factory.subprocess, "run") as legacy_run:
             self.factory._dbt_build_task(ti=task_instance)
 
         self.assertEqual(
@@ -570,9 +562,9 @@ class DbtTaskFactoryTest(unittest.TestCase):
             ],
         )
         self.assertEqual(process.wait_timeouts, [60.0])
-        self.assertEqual(build.call_args.kwargs["container_name"], "dts-dbt")
+        self.assertEqual(build.call_args[1]["container_name"], "dts-dbt")
         self.assertEqual(
-            build.call_args.kwargs["profile_container_root"],
+            build.call_args[1]["profile_container_root"],
             "/run/dts-dbt-runtime",
         )
         legacy_run.assert_not_called()
@@ -586,30 +578,28 @@ class DbtTaskFactoryTest(unittest.TestCase):
         process = FakeProcess([timeout, timeout, 0])
         paths = []
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=lambda path, **_kwargs: (
-                    paths.append(path) or self.lease_response()
-                ),
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=lambda path, **_kwargs: (
+                paths.append(path) or self.lease_response()
             ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ) as popen,
-            mock.patch.object(self.factory.subprocess, "run") as legacy_run,
-        ):
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ) as popen, mock.patch.object(
+            self.factory.subprocess,
+            "run",
+        ) as legacy_run:
             self.factory._dbt_build_task(ti=task_instance)
 
         popen.assert_called_once()
-        self.assertEqual(popen.call_args.args, (command,))
+        self.assertEqual(popen.call_args[0], (command,))
         self.assertEqual(
             paths,
             [
@@ -673,27 +663,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
             ]
         )
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                return_value=self.lease_response(),
-            ),
-            mock.patch.object(
-                self.factory,
-                "_validated_profile_lease_renew_interval",
-                side_effect=[60.0, 5.0],
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            return_value=self.lease_response(),
+        ), mock.patch.object(
+            self.factory,
+            "_validated_profile_lease_renew_interval",
+            side_effect=[60.0, 5.0],
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
         ):
             self.factory._dbt_build_task(ti=task_instance)
 
@@ -703,15 +688,17 @@ class DbtTaskFactoryTest(unittest.TestCase):
         task_instance = mock.Mock()
         task_instance.xcom_pull.return_value = self.runtime_spec()
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=RuntimeError("profile lease consume rejected"),
-            ),
-            mock.patch.object(self.factory, "_build_docker_command") as build,
-            mock.patch.object(self.factory.subprocess, "Popen") as popen,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=RuntimeError("profile lease consume rejected"),
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+        ) as build, mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+        ) as popen:
             with self.assertRaisesRegex(RuntimeError, "consume rejected"):
                 self.factory._dbt_build_task(ti=task_instance)
 
@@ -738,27 +725,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 return self.lease_response()
             raise RuntimeError("profile lease renewal rejected")
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=request,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-            ) as stop_container,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=request,
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ) as stop_container:
             with self.assertRaisesRegex(RuntimeError, "renewal rejected"):
                 self.factory._dbt_build_task(ti=task_instance)
 
@@ -796,27 +778,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
             ]
         )
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=lambda _path, **_kwargs: next(responses),
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-            ) as stop_container,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=lambda _path, **_kwargs: next(responses),
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ) as stop_container:
             with self.assertRaisesRegex(
                 RuntimeError,
                 "renew response does not match runtime",
@@ -866,27 +843,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 raise response
             return response
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=request,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-            ) as stop_container,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=request,
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ) as stop_container:
             with self.assertRaisesRegex(RuntimeError, "renewal rejected"):
                 self.factory._dbt_build_task(ti=task_instance)
 
@@ -931,27 +903,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 raise response
             return response
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=request,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-                side_effect=OSError("docker engine unavailable"),
-            ),
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=request,
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+            side_effect=OSError("docker engine unavailable"),
         ):
             with self.assertRaisesRegex(RuntimeError, "renewal rejected"):
                 self.factory._dbt_build_task(ti=task_instance)
@@ -974,27 +941,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
         command = ["docker", "exec", "dts-dbt", "build"]
         process = FakeProcess([7])
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                return_value=self.lease_response(),
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-            ) as stop_container,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            return_value=self.lease_response(),
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ) as stop_container:
             with self.assertRaises(
                 self.factory.DbtBuildProcessError
             ) as raised:
@@ -1016,25 +978,25 @@ class DbtTaskFactoryTest(unittest.TestCase):
         task_instance = mock.Mock()
         task_instance.xcom_pull.return_value = runtime
         process = FakeProcess([exit_code], output=output)
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                return_value=self.lease_response(),
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=["docker", "exec", "dts-dbt", "build"],
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                return_value=process,
-            ) as popen,
-            mock.patch.object(self.factory, "_stop_dbt_execution"),
-            self.assertLogs("dts_runtime.dbt_task_factory", "INFO") as logs,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            return_value=self.lease_response(),
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=["docker", "exec", "dts-dbt", "build"],
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            return_value=process,
+        ) as popen, mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ), self.assertLogs(
+            "dts_runtime.dbt_task_factory",
+            "INFO",
+        ) as logs:
             raised = None
             try:
                 self.factory._dbt_build_task(ti=task_instance)
@@ -1063,7 +1025,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 "dbt | 10:14:44  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 TOTAL=7",
             ],
         )
-        kwargs = popen.call_args.kwargs
+        kwargs = popen.call_args[1]
         self.assertIs(kwargs["stdout"], self.factory.subprocess.PIPE)
         self.assertIs(kwargs["stderr"], self.factory.subprocess.STDOUT)
         self.assertTrue(kwargs["text"])
@@ -1102,9 +1064,14 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertFalse(any("s3cr3t" in line for line in relayed))
 
     def test_long_output_is_capped_with_a_notice(self):
-        with (
-            mock.patch.object(self.factory, "_DBT_OUTPUT_MAX_LINES", 3),
-            mock.patch.object(self.factory, "_DBT_OUTPUT_MAX_LINE_CHARS", 20),
+        with mock.patch.object(
+            self.factory,
+            "_DBT_OUTPUT_MAX_LINES",
+            3,
+        ), mock.patch.object(
+            self.factory,
+            "_DBT_OUTPUT_MAX_LINE_CHARS",
+            20,
         ):
             _, raised, relayed, logs = self.run_build_with_output(
                 "".join(f"line {index} " + "x" * 30 + "\n" for index in range(6)),
@@ -1124,27 +1091,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
         task_instance.xcom_pull.return_value = runtime
         command = ["docker", "exec", "dts-dbt", "build"]
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                return_value=self.lease_response(),
-            ),
-            mock.patch.object(
-                self.factory,
-                "_build_docker_command",
-                return_value=command,
-            ),
-            mock.patch.object(
-                self.factory.subprocess,
-                "Popen",
-                side_effect=OSError("process acquisition failed"),
-            ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-            ) as stop_container,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            return_value=self.lease_response(),
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+            return_value=command,
+        ), mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+            side_effect=OSError("process acquisition failed"),
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ) as stop_container:
             with self.assertRaisesRegex(
                 OSError,
                 "process acquisition failed",
@@ -1163,15 +1125,17 @@ class DbtTaskFactoryTest(unittest.TestCase):
         task_instance = mock.Mock()
         task_instance.xcom_pull.return_value = runtime
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                return_value={"profileLeaseId": mismatched_lease_id},
-            ),
-            mock.patch.object(self.factory, "_build_docker_command") as build,
-            mock.patch.object(self.factory.subprocess, "Popen") as popen,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            return_value={"profileLeaseId": mismatched_lease_id},
+        ), mock.patch.object(
+            self.factory,
+            "_build_docker_command",
+        ) as build, mock.patch.object(
+            self.factory.subprocess,
+            "Popen",
+        ) as popen:
             with self.assertRaisesRegex(
                 RuntimeError,
                 "consume response does not match runtime",
@@ -1196,19 +1160,16 @@ class DbtTaskFactoryTest(unittest.TestCase):
         ]
         requests = []
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=lambda path, **kwargs: (
-                    requests.append((path, kwargs)) or {}
-                ),
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=lambda path, **kwargs: (
+                requests.append((path, kwargs)) or {}
             ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-                side_effect=RuntimeError("cleanup unconfirmed"),
-            ),
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+            side_effect=RuntimeError("cleanup unconfirmed"),
         ):
             with self.assertRaisesRegex(RuntimeError, "upstream task failed"):
                 self.factory._finalize_task(
@@ -1242,17 +1203,14 @@ class DbtTaskFactoryTest(unittest.TestCase):
             )
         ]
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                return_value={},
-            ) as platform_request,
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-            ) as stop_container,
-        ):
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            return_value={},
+        ) as platform_request, mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+        ) as stop_container:
             with self.assertRaisesRegex(
                 RuntimeError,
                 "materialization upstream task failed",
@@ -1285,25 +1243,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
         ]
         events = []
 
-        with (
-            mock.patch.object(
-                self.factory,
-                "_platform_request",
-                side_effect=lambda _path, **kwargs: (
-                    events.append(
-                        "delete"
-                        if kwargs.get("method") == "DELETE"
-                        else "finalize"
-                    )
-                    or {"status": "BUILT"}
-                ),
+        with mock.patch.object(
+            self.factory,
+            "_platform_request",
+            side_effect=lambda _path, **kwargs: (
+                events.append(
+                    "delete"
+                    if kwargs.get("method") == "DELETE"
+                    else "finalize"
+                )
+                or {"status": "BUILT"}
             ),
-            mock.patch.object(
-                self.factory,
-                "_stop_dbt_execution",
-                side_effect=lambda *_args, **_kwargs: events.append("cleanup"),
-            ) as stop_container,
-        ):
+        ), mock.patch.object(
+            self.factory,
+            "_stop_dbt_execution",
+            side_effect=lambda *_args, **_kwargs: events.append("cleanup"),
+        ) as stop_container:
             self.factory._finalize_task(
                 ti=task_instance,
                 dag_run=dag_run,
@@ -1325,25 +1280,22 @@ class DbtTaskFactoryTest(unittest.TestCase):
         )
         full_url = "http://dts-platform:8080" + path
 
-        with (
-            mock.patch.dict(
-                os.environ,
-                {
-                    "DTS_PLATFORM_INTERNAL_BASE_URL":
-                        "http://dts-platform:8080",
-                    "DTS_AIRFLOW_TO_PLATFORM_TOKEN": "opaque",
-                },
-            ),
-            mock.patch.object(
-                self.factory.urllib_request,
-                "urlopen",
-                side_effect=self.factory.urllib_error.HTTPError(
-                    full_url,
-                    409,
-                    "Conflict",
-                    None,
-                    None,
-                ),
+        with mock.patch.dict(
+            os.environ,
+            {
+                "DTS_PLATFORM_INTERNAL_BASE_URL":
+                    "http://dts-platform:8080",
+                "DTS_AIRFLOW_TO_PLATFORM_TOKEN": "opaque",
+            },
+        ), mock.patch.object(
+            self.factory.urllib_request,
+            "urlopen",
+            side_effect=self.factory.urllib_error.HTTPError(
+                full_url,
+                409,
+                "Conflict",
+                None,
+                None,
             ),
         ):
             with self.assertRaises(RuntimeError) as raised:

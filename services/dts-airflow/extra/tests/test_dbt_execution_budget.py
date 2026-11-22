@@ -44,21 +44,19 @@ class DbtExecutionBudgetTest(unittest.TestCase):
         ti.xcom_pull.return_value = self.runtime
         timeout = self.factory.subprocess.TimeoutExpired("dbt", 2)
         process = factory_tests.FakeProcess([timeout, -15])
-        with (
-            mock.patch.object(self.factory, "_require_dbt_runtime_container", return_value="a" * 64),
-            mock.patch.object(self.factory, "_platform_request", return_value={
-                "profileLeaseId": self.runtime["profileLeaseId"], "expiresAt": "2099-01-01T00:00:00Z"}),
-            mock.patch.object(self.factory, "_stop_dbt_execution") as stop,
-            mock.patch.object(self.factory.subprocess, "Popen", return_value=process),
-            self.assertRaises(self.factory.DbtBuildProcessError) as raised,
-        ):
+        with mock.patch.object(self.factory, "_require_dbt_runtime_container", return_value="a" * 64), \
+             mock.patch.object(self.factory, "_platform_request", return_value={
+                 "profileLeaseId": self.runtime["profileLeaseId"], "expiresAt": "2099-01-01T00:00:00Z"}), \
+             mock.patch.object(self.factory, "_stop_dbt_execution") as stop, \
+             mock.patch.object(self.factory.subprocess, "Popen", return_value=process), \
+             self.assertRaises(self.factory.DbtBuildProcessError) as raised:
             self.factory._dbt_build_task(ti=ti)
         self.assertEqual(raised.exception.failure_code, "DBT_EXECUTION_TIMEOUT")
         self.assertEqual(raised.exception.returncode, 124)
         self.assertEqual(process.wait_timeouts[0], 2)
         stop.assert_called_once()
         self.assertEqual(process.terminate_calls, 1)
-        receipt = ti.xcom_push.call_args.kwargs["value"]
+        receipt = ti.xcom_push.call_args[1]["value"]
         self.assertEqual(receipt["errorCode"], "DBT_EXECUTION_TIMEOUT")
         self.assertEqual(receipt["pipelineRunGroupId"], self.runtime["pipelineRunGroupId"])
 
@@ -71,11 +69,9 @@ class DbtExecutionBudgetTest(unittest.TestCase):
             if path.endswith("/renew"):
                 self.clock.advance(10)
             return {"profileLeaseId": self.runtime["profileLeaseId"], "expiresAt": "2099-01-01T00:00:00Z"}
-        with (
-            mock.patch.object(self.factory, "_require_dbt_runtime_container", return_value="a" * 64),
-            mock.patch.object(self.factory, "_platform_request", side_effect=response) as request,
-            mock.patch.object(self.factory.subprocess, "Popen", return_value=process),
-        ):
+        with mock.patch.object(self.factory, "_require_dbt_runtime_container", return_value="a" * 64), \
+             mock.patch.object(self.factory, "_platform_request", side_effect=response) as request, \
+             mock.patch.object(self.factory.subprocess, "Popen", return_value=process):
             self.factory._dbt_build_task(ti=ti)
         self.assertEqual(process.wait_timeouts, [60, 5])
         self.assertEqual(request.call_count, 2)
@@ -86,14 +82,12 @@ class DbtExecutionBudgetTest(unittest.TestCase):
         ti = mock.Mock()
         ti.xcom_pull.return_value = self.runtime
         process = factory_tests.FakeProcess([137], elapsed_results=[12])
-        with (
-            mock.patch.object(self.factory, "_require_dbt_runtime_container", return_value="a" * 64),
-            mock.patch.object(self.factory, "_platform_request", return_value={
-                "profileLeaseId": self.runtime["profileLeaseId"], "expiresAt": "2099-01-01T00:00:00Z"}),
-            mock.patch.object(self.factory, "_stop_dbt_execution"),
-            mock.patch.object(self.factory.subprocess, "Popen", return_value=process),
-            self.assertRaises(self.factory.DbtBuildProcessError) as raised,
-        ):
+        with mock.patch.object(self.factory, "_require_dbt_runtime_container", return_value="a" * 64), \
+             mock.patch.object(self.factory, "_platform_request", return_value={
+                 "profileLeaseId": self.runtime["profileLeaseId"], "expiresAt": "2099-01-01T00:00:00Z"}), \
+             mock.patch.object(self.factory, "_stop_dbt_execution"), \
+             mock.patch.object(self.factory.subprocess, "Popen", return_value=process), \
+             self.assertRaises(self.factory.DbtBuildProcessError) as raised:
             self.factory._dbt_build_task(ti=ti)
         self.assertEqual(raised.exception.failure_code, "DBT_EXECUTION_TIMEOUT")
         self.assertEqual(raised.exception.returncode, 137)

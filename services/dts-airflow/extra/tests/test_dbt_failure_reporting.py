@@ -98,7 +98,7 @@ class DbtFailureReportingTest(unittest.TestCase):
         dag = SimpleNamespace(get_task_instance=lambda **kw: SimpleNamespace(state='failed'))
         with mock.patch.object(self.factory, '_platform_request') as request:
             self.factory._sync_manifest_and_probe_task(ti=self.task(receipt), dag_run=dag)
-        self.assertTrue(request.call_args.args[0].endswith('/sync-probe'))
+        self.assertTrue(request.call_args[0][0].endswith('/sync-probe'))
 
     def test_finalizer_reports_original_code_for_release_and_operational_runs(self):
         for purpose, owner in [('RELEASE_BUILD', 'materialization'), ('OPERATIONAL_RUN', 'execution-bindings')]:
@@ -115,10 +115,10 @@ class DbtFailureReportingTest(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, 'upstream task failed'):
                         self.factory._finalize_task(ti=ti, dag_run=dag)
                 call = request.call_args_list[0]
-                self.assertIn('/' + owner + '/run-groups/', call.args[0])
+                self.assertIn('/' + owner + '/run-groups/', call[0][0])
                 expected = {'outcome': 'FAILED', 'dbtFailure': self.receipt}
                 if purpose == 'OPERATIONAL_RUN': expected['stoppedLeaseId'] = self.runtime['profileLeaseId']
-                self.assertEqual(call.kwargs['payload'], expected)
+                self.assertEqual(call[1]['payload'], expected)
 
     def test_invalid_optional_receipt_still_finalizes_the_failed_run(self):
         for receipt in [dict(self.receipt, errorCode='password=private'),
@@ -136,7 +136,7 @@ class DbtFailureReportingTest(unittest.TestCase):
                             self.factory._finalize_task(ti=self.task(receipt), dag_run=dag)
                     expected = {'outcome': 'FAILED'}
                     if purpose == 'OPERATIONAL_RUN': expected['stoppedLeaseId'] = self.runtime['profileLeaseId']
-                    self.assertEqual(request.call_args_list[0].kwargs['payload'], expected)
+                    self.assertEqual(request.call_args_list[0][1]['payload'], expected)
                     self.assertNotIn('private', '\n'.join(logs.output))
 
     def test_failed_process_without_artifacts_skips_sync_and_keeps_its_code(self):
