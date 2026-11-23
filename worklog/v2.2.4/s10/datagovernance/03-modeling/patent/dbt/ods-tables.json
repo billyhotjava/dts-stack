@@ -23,62 +23,62 @@
         },
         {
           "name": "seq_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "patent_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "patent_type",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "patent_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "application_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "authorization_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "first_publication_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "patentee",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "inventors",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "department_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "agency_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "patent_status",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {

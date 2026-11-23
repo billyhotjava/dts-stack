@@ -22,32 +22,32 @@
         },
         {
           "name": "seq_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "device_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "device_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "node_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "plan_finish_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "actual_finish_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -133,42 +133,42 @@
         },
         {
           "name": "seq_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "device_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "device_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "payment_node_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "payment_condition",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "payment_ratio",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "plan_payment_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "actual_payment_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -256,62 +256,62 @@
         },
         {
           "name": "seq_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "parent_device_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "device_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "device_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_unit",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_person",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "capability_deadline",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "approved_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "paid_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "unpaid_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "deduction_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -403,62 +403,62 @@
         },
         {
           "name": "seq_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "project_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "project_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "risk_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "risk_desc",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "risk_category",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "control_finish_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "actual_finish_date",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "lead_leader",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "lead_dept",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_person",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "risk_level",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {

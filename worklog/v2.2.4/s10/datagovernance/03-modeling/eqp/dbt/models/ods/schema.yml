@@ -42,22 +42,22 @@ models:
           severity: warn
   - name: seq_no
     description: seq_no
-    data_type: varchar(500)
+    data_type: text
   - name: device_no
     description: device_no
-    data_type: varchar(500)
+    data_type: text
   - name: device_name
     description: device_name
-    data_type: varchar(500)
+    data_type: text
   - name: node_name
     description: node_name
-    data_type: varchar(500)
+    data_type: text
   - name: plan_finish_date
     description: plan_finish_date
-    data_type: varchar(500)
+    data_type: text
   - name: actual_finish_date
     description: actual_finish_date
-    data_type: varchar(500)
+    data_type: text
   - name: _dts_source_system
     description: _dts_source_system
     data_type: varchar(200)
@@ -132,28 +132,28 @@ models:
           severity: warn
   - name: seq_no
     description: seq_no
-    data_type: varchar(500)
+    data_type: text
   - name: device_no
     description: device_no
-    data_type: varchar(500)
+    data_type: text
   - name: device_name
     description: device_name
-    data_type: varchar(500)
+    data_type: text
   - name: payment_node_name
     description: payment_node_name
-    data_type: varchar(500)
+    data_type: text
   - name: payment_condition
     description: payment_condition
-    data_type: varchar(500)
+    data_type: text
   - name: payment_ratio
     description: payment_ratio
-    data_type: varchar(500)
+    data_type: text
   - name: plan_payment_date
     description: plan_payment_date
-    data_type: varchar(500)
+    data_type: text
   - name: actual_payment_date
     description: actual_payment_date
-    data_type: varchar(500)
+    data_type: text
   - name: _dts_source_system
     description: _dts_source_system
     data_type: varchar(200)
@@ -232,40 +232,40 @@ models:
           severity: warn
   - name: seq_no
     description: seq_no
-    data_type: varchar(500)
+    data_type: text
   - name: parent_device_no
     description: parent_device_no
-    data_type: varchar(500)
+    data_type: text
   - name: device_no
     description: device_no
-    data_type: varchar(500)
+    data_type: text
   - name: device_name
     description: device_name
-    data_type: varchar(500)
+    data_type: text
   - name: resp_unit
     description: resp_unit
-    data_type: varchar(500)
+    data_type: text
   - name: resp_person
     description: resp_person
-    data_type: varchar(500)
+    data_type: text
   - name: capability_deadline
     description: capability_deadline
-    data_type: varchar(500)
+    data_type: text
   - name: approved_amount
     description: approved_amount
-    data_type: varchar(500)
+    data_type: text
   - name: contract_amount
     description: contract_amount
-    data_type: varchar(500)
+    data_type: text
   - name: paid_amount
     description: paid_amount
-    data_type: varchar(500)
+    data_type: text
   - name: unpaid_amount
     description: unpaid_amount
-    data_type: varchar(500)
+    data_type: text
   - name: deduction_amount
     description: deduction_amount
-    data_type: varchar(500)
+    data_type: text
   - name: _dts_source_system
     description: _dts_source_system
     data_type: varchar(200)
@@ -344,40 +344,40 @@ models:
           severity: warn
   - name: seq_no
     description: seq_no
-    data_type: varchar(500)
+    data_type: text
   - name: project_no
     description: project_no
-    data_type: varchar(500)
+    data_type: text
   - name: project_name
     description: project_name
-    data_type: varchar(500)
+    data_type: text
   - name: risk_name
     description: risk_name
-    data_type: varchar(500)
+    data_type: text
   - name: risk_desc
     description: risk_desc
-    data_type: varchar(500)
+    data_type: text
   - name: risk_category
     description: risk_category
-    data_type: varchar(500)
+    data_type: text
   - name: control_finish_date
     description: control_finish_date
-    data_type: varchar(500)
+    data_type: text
   - name: actual_finish_date
     description: actual_finish_date
-    data_type: varchar(500)
+    data_type: text
   - name: lead_leader
     description: lead_leader
-    data_type: varchar(500)
+    data_type: text
   - name: lead_dept
     description: lead_dept
-    data_type: varchar(500)
+    data_type: text
   - name: resp_person
     description: resp_person
-    data_type: varchar(500)
+    data_type: text
   - name: risk_level
     description: risk_level
-    data_type: varchar(500)
+    data_type: text
   - name: _dts_source_system
     description: _dts_source_system
     data_type: varchar(200)
