@@ -151,7 +151,7 @@ class CatalogDomainResourceFactsTest {
         when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
         when(visibilityService.canMaintain(any(CatalogDomain.class))).thenReturn(true);
 
-        CatalogDomain saved = resource.updateDomain(id, patch).getData();
+        CatalogDomain saved = (CatalogDomain) resource.updateDomain(id, patch, false).getData();
 
         assertThat(saved.getLifecycleStatus()).isEqualTo(ARCHIVED);
         assertThat(saved.getAccessPolicy()).isEqualTo(RESTRICTED);
@@ -168,7 +168,7 @@ class CatalogDomainResourceFactsTest {
         assertThatThrownBy(() -> resource.createDomain(create))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("403 FORBIDDEN");
-        assertThatThrownBy(() -> resource.updateDomain(existing.getId(), patch))
+        assertThatThrownBy(() -> resource.updateDomain(existing.getId(), patch, false))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("403 FORBIDDEN");
 
@@ -209,7 +209,7 @@ class CatalogDomainResourceFactsTest {
         when(domainRepository.findById(restricted.getId())).thenReturn(Optional.of(restricted));
         when(visibilityService.canMaintain(restricted)).thenReturn(false);
 
-        assertThatThrownBy(() -> resource.updateDomain(restricted.getId(), publicPatch))
+        assertThatThrownBy(() -> resource.updateDomain(restricted.getId(), publicPatch, false))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("403 FORBIDDEN");
         assertThat(restricted.getAccessPolicy()).isEqualTo(RESTRICTED);
@@ -240,7 +240,7 @@ class CatalogDomainResourceFactsTest {
         when(domainRepository.findById(target.getId())).thenReturn(Optional.of(target));
         when(visibilityService.findVisibleById(parentRef.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> resource.updateDomain(target.getId(), patch))
+        assertThatThrownBy(() -> resource.updateDomain(target.getId(), patch, false))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("404 NOT_FOUND");
         assertThat(target.getParent()).isNull();

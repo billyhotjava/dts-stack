@@ -105,7 +105,9 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 		setLoading(true);
 		setFailure(null);
 		try {
-			const next = await loadPlanningProjection(route.view);
+			const next = await loadPlanningProjection(route.view, {
+				includeUncodedDomains: surface === "architecture" && route.view === "business-domains",
+			});
 			if (requestEpoch.current !== epoch) return;
 			setProjection(next);
 		} catch (error) {
@@ -115,7 +117,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 		} finally {
 			if (requestEpoch.current === epoch) setLoading(false);
 		}
-	}, [route.title, route.view]);
+	}, [route.title, route.view, surface]);
 
 	useEffect(() => {
 		void load();

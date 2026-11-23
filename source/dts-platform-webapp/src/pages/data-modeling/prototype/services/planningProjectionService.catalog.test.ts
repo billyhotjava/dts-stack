@@ -77,6 +77,23 @@ describe("loadPlanningProjection catalog writes", () => {
 		expect(projection.readOnlyReason).toContain("暂未配置建模空间");
 	});
 
+	it("shows uncoded management rows and looks up parents by id", async () => {
+		mocks.listPlanningCatalogDomains.mockResolvedValue([
+			{ id: "device", code: "", name: "设备域", parentId: null, parentCode: null },
+			{ id: "project", code: "", name: "项目域", parentId: null, parentCode: null },
+			{ id: "procurement", code: "PROC", name: "采购域", parentId: "device", parentCode: null },
+		]);
+
+		const projection = await loadPlanningProjection("business-domains", { includeUncodedDomains: true });
+
+		expect(mocks.listPlanningCatalogDomains).toHaveBeenCalledWith({ includeUncoded: true });
+		expect(projection.rows.map(({ id, cells }) => [id, ...cells.slice(0, 3)])).toEqual([
+			["device", "未设置", "设备域", "—"],
+			["project", "未设置", "项目域", "—"],
+			["procurement", "PROC", "采购域", "设备域"],
+		]);
+	});
+
 	it("uses the stable domain id instead of the display code for business-process APIs", async () => {
 		mocks.listPlanningCatalogDomains.mockResolvedValue([
 			{ id: "category-1", code: "FINANCE", name: "财务管理", parentId: null },

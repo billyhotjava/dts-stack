@@ -17,11 +17,15 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogDomainAccessPolicy;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainLifecycleStatus;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 class CatalogDomainCommandServiceTest {
@@ -52,12 +56,13 @@ class CatalogDomainCommandServiceTest {
     void createOwnsDefaultsPersistenceAndStrictAudit() {
         CatalogDomain request = new CatalogDomain();
         request.setName("研发项目");
-        request.setCode("rd_project");
+        request.setCode("  rd_project  ");
 
         CatalogDomain saved = service.create(request);
 
         assertThat(saved.getLifecycleStatus()).isEqualTo(CatalogDomainLifecycleStatus.ACTIVE);
         assertThat(saved.getAccessPolicy()).isEqualTo(CatalogDomainAccessPolicy.PUBLIC);
+        assertThat(saved.getCode()).isEqualTo("rd_project");
         verify(writeGuard).requireWriteAccess();
         verify(domainRepository).save(request);
         verify(auditService).auditActionStrict(
@@ -75,7 +80,7 @@ class CatalogDomainCommandServiceTest {
         CatalogDomain patch = domain(null, CatalogDomainAccessPolicy.PUBLIC);
         when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
 
-        service.update(id, patch);
+        service.update(id, patch, false);
         service.move(id, null);
         service.delete(id);
 
@@ -83,6 +88,74 @@ class CatalogDomainCommandServiceTest {
         verify(auditService).auditActionStrict("CATALOG_DOMAIN_UPDATE", AuditStage.SUCCESS, id.toString(), null);
         verify(auditService).auditActionStrict("CATALOG_DOMAIN_MOVE", AuditStage.SUCCESS, id.toString(), null);
         verify(auditService).auditActionStrict("CATALOG_DOMAIN_DELETE", AuditStage.SUCCESS, id.toString(), null);
+    }
+
+    @Test
+    void fillsMissingCodeOnTheOriginalDomain() {
+        UUID id = UUID.randomUUID();
+        CatalogDomain existing = domain(id, CatalogDomainAccessPolicy.PUBLIC);
+        existing.setCode(null);
+        CatalogDomain patch = domain(null, CatalogDomainAccessPolicy.PUBLIC);
+        patch.setCode("  EQP  ");
+        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        CatalogDomain saved = service.update(id, patch, true);
+
+        assertThat(saved.getId()).isEqualTo(id);
+        assertThat(saved.getCode()).isEqualTo("EQP");
+        verify(domainRepository).save(existing);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void onlyClearsTheExistingParentIfVisibleDuringCodeFill(boolean parentVisible) {
+        UUID id = UUID.randomUUID();
+        CatalogDomain parent = domain(UUID.randomUUID(), CatalogDomainAccessPolicy.RESTRICTED);
+        CatalogDomain existing = domain(id, CatalogDomainAccessPolicy.PUBLIC);
+        existing.setCode(null);
+        existing.setParent(parent);
+        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(visibilityService.findVisibleById(parent.getId())).thenReturn(parentVisible ? Optional.of(parent) : Optional.empty());
+
+        CatalogDomain saved = service.update(id, domain(null, CatalogDomainAccessPolicy.PUBLIC), true);
+
+        assertThat(saved.getParent()).isSameAs(parentVisible ? null : parent);
+    }
+
+    @Test
+    void rejectsAnExistingCodeWithoutWritingTheDomain() {
+        UUID id = UUID.randomUUID();
+        CatalogDomain existing = domain(id, CatalogDomainAccessPolicy.PUBLIC);
+        existing.setCode(null);
+        CatalogDomain patch = domain(null, CatalogDomainAccessPolicy.PUBLIC);
+        patch.setCode("  eqp  ");
+        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(domainRepository.findIdsByNormalizedCode("eqp")).thenReturn(List.of(UUID.randomUUID()));
+
+        assertThatThrownBy(() -> service.update(id, patch, true))
+            .isInstanceOfSatisfying(ErrorResponseException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                assertThat(exception.getBody().getProperties()).containsEntry("code", "CATALOG_DOMAIN_CODE_CONFLICT");
+            });
+        assertThat(existing.getCode()).isNull();
+        verify(domainRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsAStaleFillWithoutOverwritingTheFirstCode() {
+        UUID id = UUID.randomUUID();
+        CatalogDomain existing = domain(id, CatalogDomainAccessPolicy.PUBLIC);
+        CatalogDomain patch = domain(null, CatalogDomainAccessPolicy.PUBLIC);
+        patch.setCode("different_code");
+        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.update(id, patch, true))
+            .isInstanceOfSatisfying(ErrorResponseException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                assertThat(exception.getBody().getProperties()).containsEntry("code", "CATALOG_DOMAIN_CODE_ALREADY_SET");
+            });
+        assertThat(existing.getCode()).isEqualTo("rd_project");
+        verify(domainRepository, never()).save(any());
     }
 
     @Test

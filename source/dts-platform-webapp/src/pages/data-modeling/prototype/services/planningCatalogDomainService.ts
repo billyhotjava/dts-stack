@@ -8,6 +8,7 @@ export type PlanningCatalogDomain = {
 	description: string;
 	parentId: string | null;
 	parentCode: string | null;
+	parentName?: string;
 };
 
 export type PlanningCatalogDomainInput = {
@@ -29,7 +30,12 @@ const domainNodes = (raw: unknown): unknown[] => {
 	return [];
 };
 
-export function normalizePlanningCatalogDomains(raw: unknown): PlanningCatalogDomain[] {
+type PlanningCatalogDomainReadOptions = { includeUncoded?: boolean };
+
+export function normalizePlanningCatalogDomains(
+	raw: unknown,
+	{ includeUncoded = false }: PlanningCatalogDomainReadOptions = {},
+): PlanningCatalogDomain[] {
 	const result: PlanningCatalogDomain[] = [];
 	const visit = (nodes: unknown[], parent: PlanningCatalogDomain | null) => {
 		for (const value of nodes) {
@@ -38,7 +44,7 @@ export function normalizePlanningCatalogDomains(raw: unknown): PlanningCatalogDo
 			const id = text(node.id);
 			const code = text(node.code ?? node.key);
 			const name = text(node.name ?? node.nameZh ?? node.label);
-			if (!id || !code || !name) continue;
+			if (!id || (!code && !includeUncoded) || !name) continue;
 			const normalized: PlanningCatalogDomain = {
 				id,
 				code,
@@ -47,6 +53,7 @@ export function normalizePlanningCatalogDomains(raw: unknown): PlanningCatalogDo
 				description: text(node.description),
 				parentId: parent?.id || null,
 				parentCode: parent?.code || null,
+				...(includeUncoded && parent ? { parentName: parent.name } : {}),
 			};
 			if (text(node.lifecycleStatus).toUpperCase() === "ACTIVE") result.push(normalized);
 			if (Array.isArray(node.children)) visit(node.children, normalized);
@@ -56,8 +63,9 @@ export function normalizePlanningCatalogDomains(raw: unknown): PlanningCatalogDo
 	return result;
 }
 
-export const listPlanningCatalogDomains = async (): Promise<PlanningCatalogDomain[]> =>
-	normalizePlanningCatalogDomains(await getDomainTree());
+export const listPlanningCatalogDomains = async (
+	options?: PlanningCatalogDomainReadOptions,
+): Promise<PlanningCatalogDomain[]> => normalizePlanningCatalogDomains(await getDomainTree(), options);
 
 const writePayload = (input: PlanningCatalogDomainInput) => ({
 	code: input.code.trim(),
@@ -69,7 +77,10 @@ const writePayload = (input: PlanningCatalogDomainInput) => ({
 
 export const createPlanningCatalogDomain = (input: PlanningCatalogDomainInput) => createDomain(writePayload(input));
 
-export const updatePlanningCatalogDomain = (id: string, input: PlanningCatalogDomainInput) =>
-	updateDomain(id, writePayload(input));
+export const updatePlanningCatalogDomain = (
+	id: string,
+	input: PlanningCatalogDomainInput,
+	options?: { fillMissingCode: boolean },
+) => updateDomain(id, writePayload(input), options);
 
 export const deletePlanningCatalogDomain = (id: string) => deleteDomain(id);

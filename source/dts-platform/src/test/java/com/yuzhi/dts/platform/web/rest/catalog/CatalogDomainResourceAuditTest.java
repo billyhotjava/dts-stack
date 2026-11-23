@@ -40,7 +40,7 @@ class CatalogDomainResourceAuditTest {
         service.create(domain(null, "合同域", "contract"));
         verify(auditService).auditActionStrict(eq("CATALOG_DOMAIN_CREATE"), eq(AuditStage.SUCCESS), eq(id.toString()), eq(null));
 
-        service.update(id, domain(null, "合同域2", "contract2"));
+        service.update(id, domain(null, "合同域2", "contract2"), false);
         verify(auditService).auditActionStrict(eq("CATALOG_DOMAIN_UPDATE"), eq(AuditStage.SUCCESS), eq(id.toString()), eq(null));
 
         service.delete(id);

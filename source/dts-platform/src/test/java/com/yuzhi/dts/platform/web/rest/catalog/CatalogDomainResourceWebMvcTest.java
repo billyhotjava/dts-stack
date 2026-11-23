@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest.catalog;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,11 +17,12 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.security.session.PortalSessionInactivityFilter;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.ArchitectureDictionaryWriteGuard;
-import com.yuzhi.dts.platform.service.catalog.CatalogAssetRegistrationService;
+import com.yuzhi.dts.platform.service.catalog.CatalogAssetPortalService;
 import com.yuzhi.dts.platform.service.catalog.CatalogDomainCommandService;
 import com.yuzhi.dts.platform.service.catalog.CatalogDomainVisibilityService;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftRejectionAudit;
 import com.yuzhi.dts.platform.web.filter.AuditLoggingFilter;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +63,7 @@ class CatalogDomainResourceWebMvcTest {
     private CatalogDomainVisibilityService visibilityService;
 
     @MockBean
-    private CatalogAssetRegistrationService assetRegistrationService;
+    private CatalogAssetPortalService assetPortalService;
 
     @MockBean
     private CatalogResourceHelper catalogResourceHelper;
@@ -155,6 +157,59 @@ class CatalogDomainResourceWebMvcTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.lifecycleStatus").value("ARCHIVED"))
             .andExpect(jsonPath("$.data.accessPolicy").value("RESTRICTED"));
+    }
+
+    @Test
+    void fillMissingCodeReportsAConflictWithAStableCode() throws Exception {
+        UUID id = UUID.randomUUID();
+        CatalogDomain existing = new CatalogDomain();
+        existing.setId(id);
+        existing.setName("设备域");
+        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(domainRepository.findIdsByNormalizedCode("eqp")).thenReturn(List.of(UUID.randomUUID()));
+
+        mockMvc
+            .perform(
+                put("/api/catalog/domains/{id}", id)
+                    .param("fillMissingCode", "true")
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"设备域\",\"code\":\"eqp\"}")
+            )
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("CATALOG_DOMAIN_CODE_CONFLICT"))
+            .andExpect(jsonPath("$.detail").value("数据域编码已存在，请使用其他编码"));
+
+        verify(domainRepository, never()).save(any(CatalogDomain.class));
+    }
+
+    @Test
+    void fillMissingCodePreservesButDoesNotExposeTheHiddenParent() throws Exception {
+        UUID id = UUID.randomUUID();
+        CatalogDomain parent = new CatalogDomain();
+        parent.setId(UUID.randomUUID());
+        parent.setName("受限上级域");
+        CatalogDomain existing = new CatalogDomain();
+        existing.setId(id);
+        existing.setName("设备域");
+        existing.setParent(parent);
+        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(visibilityService.findVisibleById(parent.getId())).thenReturn(Optional.empty());
+
+        mockMvc
+            .perform(
+                put("/api/catalog/domains/{id}", id)
+                    .param("fillMissingCode", "true")
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"设备域\",\"code\":\"EQP\"}")
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.id").value(id.toString()))
+            .andExpect(jsonPath("$.data.code").value("EQP"))
+            .andExpect(jsonPath("$.data.parent").doesNotExist());
+
+        assertThat(existing.getParent()).isSameAs(parent);
     }
 
     @Test

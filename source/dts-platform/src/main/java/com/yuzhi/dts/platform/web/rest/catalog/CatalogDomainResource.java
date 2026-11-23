@@ -95,8 +95,17 @@ public class CatalogDomainResource {
 
     @PutMapping("/domains/{id}")
     @PreAuthorize(WRITE_EXPRESSION)
-    public ApiResponse<CatalogDomain> updateDomain(@PathVariable UUID id, @Valid @RequestBody CatalogDomain patch) {
-        return ApiResponses.ok(commandService.update(id, patch));
+    public ApiResponse<?> updateDomain(
+        @PathVariable UUID id,
+        @Valid @RequestBody CatalogDomain patch,
+        @RequestParam(defaultValue = "false") boolean fillMissingCode
+    ) {
+        CatalogDomain updated = commandService.update(id, patch, fillMissingCode);
+        if (fillMissingCode) {
+            UUID requestedParentId = patch.getParent() == null ? null : patch.getParent().getId();
+            return ApiResponses.ok(toListItem(updated, requestedParentId == null ? Set.of() : Set.of(requestedParentId)));
+        }
+        return ApiResponses.ok(updated);
     }
 
     @DeleteMapping("/domains/{id}")

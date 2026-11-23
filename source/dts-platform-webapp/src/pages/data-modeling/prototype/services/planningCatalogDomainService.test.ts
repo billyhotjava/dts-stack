@@ -66,4 +66,25 @@ describe("normalizePlanningCatalogDomains", () => {
 		])).toEqual([]);
 	});
 
+	it("includes uncoded active records only for the management list", () => {
+		const tree = [
+			{
+				id: "legacy-root",
+				code: null,
+				name: "设备域",
+				lifecycleStatus: "ACTIVE",
+				children: [{ id: "legacy-child", code: "  ", name: "设备采购域", lifecycleStatus: "ACTIVE" }],
+			},
+			{ id: "coded", code: "FINANCE", name: "财务管理域", lifecycleStatus: "ACTIVE" },
+			{ id: "archived", code: null, name: "旧项目域", lifecycleStatus: "ARCHIVED" },
+		];
+
+		expect(normalizePlanningCatalogDomains(tree).map(({ id }) => id)).toEqual(["coded"]);
+		const managementRows = normalizePlanningCatalogDomains(tree, { includeUncoded: true });
+		expect(managementRows.map(({ id, code, parentId }) => ({ id, code, parentId }))).toEqual([
+			{ id: "legacy-root", code: "", parentId: null },
+			{ id: "legacy-child", code: "", parentId: "legacy-root" },
+			{ id: "coded", code: "FINANCE", parentId: null },
+		]);
+	});
 });

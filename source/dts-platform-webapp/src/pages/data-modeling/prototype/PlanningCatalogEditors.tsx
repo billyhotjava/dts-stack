@@ -13,8 +13,13 @@ import { normalizeModelingRequestFailure } from "./services/planningProjectionSe
 const asPlanningDomain = (value: unknown): PlanningCatalogDomain | null => {
 	if (!value || typeof value !== "object") return null;
 	const candidate = value as Partial<PlanningCatalogDomain>;
-	return candidate.id && candidate.code && candidate.name ? (candidate as PlanningCatalogDomain) : null;
+	return candidate.id && candidate.name ? (candidate as PlanningCatalogDomain) : null;
 };
+
+const domainCodeErrors = new Map([
+	["CATALOG_DOMAIN_CODE_CONFLICT", "数据域编码已存在，请使用其他编码。"],
+	["CATALOG_DOMAIN_CODE_ALREADY_SET", "该数据域已补充编码，请关闭后刷新列表。"],
+]);
 
 /**
  * Unified drawer form for 数据域 (optional parent hierarchy; top-level domains are directly usable).
@@ -39,7 +44,7 @@ export function CatalogDomainForm({
 	const [name, setName] = useState(editing?.name || "");
 	const [owner, setOwner] = useState(editing?.owner || "");
 	const [description, setDescription] = useState(editing?.description || "");
-	const [parentId, setParentId] = useState(editing?.parentId || initialParentId);
+	const [parentId, setParentId] = useState(editing ? editing.parentId || "" : initialParentId);
 	const [domainsLoaded, setDomainsLoaded] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -77,6 +82,7 @@ export function CatalogDomainForm({
 		}
 		return domains.filter((item) => !excluded.has(item.id));
 	}, [domains, editing]);
+	const existingParentId = editing?.parentId;
 
 	const save = async () => {
 		if (!canMaintain) return setError("当前菜单未授权维护操作");
@@ -91,11 +97,15 @@ export function CatalogDomainForm({
 				description: description.trim() || undefined,
 				parentId: parentId || null,
 			};
-			if (editing) await updatePlanningCatalogDomain(editing.id, input);
-			else await createPlanningCatalogDomain(input);
+			if (editing) {
+				await updatePlanningCatalogDomain(editing.id, input, editing.code ? undefined : { fillMissingCode: true });
+			} else {
+				await createPlanningCatalogDomain(input);
+			}
 			await onDone(`${label}已${editing ? "更新" : "创建"}`);
 		} catch (cause) {
-			setError(normalizeModelingRequestFailure(cause, `${label}保存失败。`).message);
+			const failure = normalizeModelingRequestFailure(cause, `${label}保存失败。`);
+			setError(domainCodeErrors.get(failure.code ?? "") ?? failure.message);
 		} finally {
 			setBusy(false);
 		}
@@ -131,7 +141,7 @@ export function CatalogDomainForm({
 				<label>
 					<span className="required">{label}编码</span>
 					<input
-						disabled={Boolean(editing) || !canMaintain || busy}
+						disabled={Boolean(editing?.code) || !canMaintain || busy}
 						onChange={(e) => setCode(e.target.value)}
 						value={code}
 					/>
@@ -145,6 +155,9 @@ export function CatalogDomainForm({
 						<span>上级数据域（可选）</span>
 						<select disabled={!canMaintain || busy} onChange={(e) => setParentId(e.target.value)} value={parentId}>
 							<option value="">无（作为一级数据域）</option>
+						{existingParentId && !parentOptions.some((item) => item.id === existingParentId) ? (
+							<option value={existingParentId}>{editing?.parentName || editing?.parentCode || "当前上级数据域"}</option>
+						) : null}
 							{parentOptions.map((item) => (
 								<option key={item.id} value={item.id}>
 									{item.name} · {item.code}
@@ -176,7 +189,7 @@ export function CatalogDomainForm({
 				<Button disabled={!canMaintain || busy} primary onClick={() => void save()}>
 					{busy ? "处理中…" : editing ? `保存${label}` : `新建${label}`}
 				</Button>
-				{editing ? (
+				{editing?.code ? (
 					<Button danger disabled={!canMaintain || busy} onClick={() => void remove()}>
 						删除
 					</Button>

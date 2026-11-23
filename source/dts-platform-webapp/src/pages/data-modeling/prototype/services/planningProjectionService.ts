@@ -314,22 +314,25 @@ const emptyProjection = (readOnlyReason: string | null = null): PlanningProjecti
 	readOnlyReason,
 });
 
-export async function loadPlanningProjection(view: string): Promise<PlanningProjection> {
+export async function loadPlanningProjection(
+	view: string,
+	{ includeUncodedDomains = false }: { includeUncodedDomains?: boolean } = {},
+): Promise<PlanningProjection> {
 	if (view === "spaces") {
 		return emptyProjection("暂未配置建模空间。");
 	}
 	if (view === "business-domains" || view === "domains" || view === "business-categories") {
-		const domains = await listPlanningCatalogDomains();
-		const names = new Map(domains.map((domain) => [domain.code, domain.name]));
+		const domains = await listPlanningCatalogDomains({ includeUncoded: includeUncodedDomains });
+		const names = new Map(domains.map((domain) => [domain.id, domain.name]));
 		return {
 			...emptyProjection(),
 			headers: ["数据域编码", "名称", "上级数据域", "负责人", "说明"],
 			rows: domains.map((domain) => ({
 				id: domain.id,
 				cells: [
-					domain.code,
+					domain.code || "未设置",
 					domain.name,
-					domain.parentCode ? names.get(domain.parentCode) || domain.parentCode : "—",
+					(domain.parentId && names.get(domain.parentId)) || domain.parentName || domain.parentCode || "—",
 					domain.owner || "—",
 					domain.description || "—",
 				],

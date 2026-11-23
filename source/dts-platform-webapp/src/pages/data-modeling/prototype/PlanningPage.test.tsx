@@ -173,6 +173,7 @@ describe("PlanningPage", () => {
 			),
 		);
 
+		expect(mocks.loadPlanningProjection).toHaveBeenCalledWith("business-domains", { includeUncodedDomains: true });
 		expect(container.textContent).toContain("数仓规划 / 平台规划");
 		expect(container.textContent).not.toContain("平台数仓规划");
 		expect(container.querySelector('nav[aria-label="数仓规划目录"]')).toBeNull();

@@ -32,8 +32,8 @@ export const getCatalogConfig = () => api.get({ url: "/catalog/config" });
 export const listDomains = (page = 0, size = 10, keyword = "") =>
 	api.get({ url: "/catalog/domains", params: { page, size, keyword } });
 export const createDomain = (data: any) => afterCatalogDomainMutation(api.post({ url: "/catalog/domains", data }));
-export const updateDomain = (id: string, data: any) =>
-	afterCatalogDomainMutation(api.put({ url: `/catalog/domains/${id}`, data }));
+export const updateDomain = (id: string, data: any, params?: { fillMissingCode: boolean }) =>
+	afterCatalogDomainMutation(api.put({ url: `/catalog/domains/${id}`, data, params }));
 export const deleteDomain = (id: string) => afterCatalogDomainMutation(api.delete({ url: `/catalog/domains/${id}` }));
 
 export const listDatasets = (params: any = {}) => api.get({ url: "/catalog/datasets", params });

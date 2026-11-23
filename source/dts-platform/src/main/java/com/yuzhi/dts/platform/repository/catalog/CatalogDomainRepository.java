@@ -22,6 +22,18 @@ public interface CatalogDomainRepository extends JpaRepository<CatalogDomain, UU
 
     boolean existsByParentId(UUID parentId);
 
+    @Query(value = "select pg_advisory_xact_lock(hashtextextended('catalog-domain-code', 0))", nativeQuery = true)
+    Object lockDomainCodeWrites();
+
+    @Query(
+        value = """
+            select id from catalog_domain
+            where lower(regexp_replace(code, '^[[:space:]]+|[[:space:]]+$', '', 'g')) = lower(:code)
+            """,
+        nativeQuery = true
+    )
+    List<UUID> findIdsByNormalizedCode(@Param("code") String code);
+
     @Query("select d from CatalogDomain d where lower(d.code) in :codes")
     List<CatalogDomain> findByCodeLowerIn(@Param("codes") Collection<String> codes);
 
