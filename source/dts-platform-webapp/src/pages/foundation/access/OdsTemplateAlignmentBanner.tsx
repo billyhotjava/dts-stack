@@ -159,6 +159,18 @@ export function OdsTemplateAlignmentBanner({
 	const canAlign = Boolean(
 		latestTemplate && !hasOlderRevision && !checkedLatest && (hasNewerRevision || !diff || diff.hasApplicableChanges),
 	);
+	const onlyFileTextExpansion =
+		canAlign &&
+		inferAccessKind(task) === "file" &&
+		diff !== null &&
+		diff.addedColumns.length === 0 &&
+		diff.ignoredChanges.length === 0 &&
+		diff.widenedColumns.length > 0 &&
+		diff.widenedColumns.every(
+			({ beforeType, afterType }) =>
+				/^(?:varchar|character\s+varying)\s*\(\s*\d+\s*\)$/i.test(beforeType.trim()) &&
+				afterType.trim().toLowerCase() === "text",
+		);
 
 	const handleAlign = async () => {
 		if (!latestTemplate || !canAlign || disabled || !acquireSingleFlight(alignLock)) return;
@@ -200,7 +212,7 @@ export function OdsTemplateAlignmentBanner({
 			)}
 			{alignError && <Alert type="error" showIcon message={alignError} />}
 			<Alert
-				type={canAlign ? "warning" : "info"}
+				type={canAlign && !onlyFileTextExpansion ? "warning" : "info"}
 				showIcon
 				message={
 					<Space wrap size={6}>
@@ -212,7 +224,7 @@ export function OdsTemplateAlignmentBanner({
 							<Tag color="blue">可新增 {diff?.addedColumns.length} 列</Tag>
 						)}
 						{canAlign && Boolean(diff?.widenedColumns.length) && (
-							<Tag color="orange">可放宽 {diff?.widenedColumns.length} 列类型</Tag>
+							<Tag color={onlyFileTextExpansion ? "blue" : "orange"}>可放宽 {diff?.widenedColumns.length} 列类型</Tag>
 						)}
 					</Space>
 				}
@@ -242,6 +254,7 @@ export function OdsTemplateAlignmentBanner({
 								{diff.widenedColumns.map((col) => `${col.name}：${col.beforeType} → ${col.afterType}`).join("、")}
 							</div>
 						) : null}
+						{onlyFileTextExpansion && <div>文件仍按目标表字段的现有长度上限写入，超长内容需先扩容再导入。</div>}
 						{!checkedLatest && Boolean(diff?.ignoredChanges.length) && (
 							<div>有 {diff?.ignoredChanges.length} 项字段差异需人工核对，补齐会保留这些字段。</div>
 						)}

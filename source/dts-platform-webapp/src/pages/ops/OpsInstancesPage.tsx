@@ -384,9 +384,18 @@ export default function OpsInstancesPage() {
 		{ title: "日志位置", dataIndex: "logPath" },
 	];
 
+	const openScheduleLogCenter = (runId: string, dagId?: string) => {
+		const params = new URLSearchParams({ entryKey: "AIRFLOW_DAG", runId });
+		if (dagId) params.set("dagId", dagId);
+		navigate(journeyRoute(`/ops/logs?${params.toString()}`));
+	};
+
 	return (
 		<div className="space-y-6 px-6 py-6" style={{ minWidth: 0 }}>
-			<PageHeader title="任务实例监控" />
+			<PageHeader
+				title="任务实例监控"
+				actions={<Button onClick={() => navigate(journeyRoute("/ops/logs"))}>日志查看</Button>}
+			/>
 			<JourneyContextBar stage="evidence" />
 			<JourneyGateEvidenceSummary stage="evidence" />
 			<Tabs
@@ -400,6 +409,7 @@ export default function OpsInstancesPage() {
 			{activeTab === "schedule" ? (
 				<PlanExecutionSchedulePanel
 					focusPlanId={planId || undefined}
+					onOpenLogs={openScheduleLogCenter}
 					onViewRun={(runId, dagId) =>
 						updateFilters({ tab: "", runId, dagId: dagId || "", keyword: "", status: "", entryKey: "" })
 					}

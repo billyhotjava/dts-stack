@@ -16,6 +16,7 @@ import {
 	BreadcrumbSeparator,
 } from "@/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
+import { OPS_MENUS } from "@/utils/menuRouteAccess";
 
 interface BreadCrumbProps {
 	maxItems?: number;
@@ -33,6 +34,25 @@ interface BreadcrumbItemData {
 		label: string;
 	}>;
 }
+
+const INTERNAL_BREADCRUMB_PARENTS: Record<string, { hosts: string[]; label: string }> = {
+	"/ops/logs": {
+		hosts: ["/ops/instances", ...OPS_MENUS.filter((path) => path !== "/ops/instances")],
+		label: "日志查看",
+	},
+	"/ops/events": {
+		hosts: OPS_MENUS,
+		label: "事件观测",
+	},
+	"/ops/audit-evidence": {
+		hosts: OPS_MENUS,
+		label: "审计证据链",
+	},
+	"/ops/release-governance": {
+		hosts: OPS_MENUS,
+		label: "发布治理",
+	},
+};
 
 export default function BreadCrumb({ maxItems = 3 }: BreadCrumbProps) {
 	const { t } = useLocale();
@@ -66,9 +86,23 @@ export default function BreadCrumb({ maxItems = 3 }: BreadCrumbProps) {
 		if (!deepestPath) return [];
 
 		const navItems = navData.flatMap((section) => section.items);
+		const normalizedDeepestPath = deepestPath.replace(/\/$/, "") || "/";
 		let pathItems = findPathInNavData(deepestPath, navItems);
-		// 详情页（如 /foundation/connections/:id）不在菜单中：回退到最近的菜单祖先，再追加"详情"，避免面包屑空白
+		// 无独立菜单的站内下钻页（如 /ops/logs）按托管父菜单补齐面包屑归属，避免顶部空白
 		let detailLeaf: BreadcrumbItemData | null = null;
+		if (pathItems.length === 0) {
+			const internalParent = INTERNAL_BREADCRUMB_PARENTS[normalizedDeepestPath];
+			if (internalParent) {
+				for (const hostPath of internalParent.hosts) {
+					pathItems = findPathInNavData(hostPath, navItems);
+					if (pathItems.length > 0) {
+						detailLeaf = { key: normalizedDeepestPath, label: internalParent.label, items: [] };
+						break;
+					}
+				}
+			}
+		}
+		// 详情页（如 /foundation/connections/:id）不在菜单中：回退到最近的菜单祖先，再追加"详情"，避免面包屑空白
 		if (pathItems.length === 0) {
 			const segments = deepestPath.split("/").filter(Boolean);
 			for (let length = segments.length - 1; length > 0 && pathItems.length === 0; length--) {

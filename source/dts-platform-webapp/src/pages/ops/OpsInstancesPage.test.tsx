@@ -11,6 +11,12 @@ const api = vi.hoisted(() => ({
 	modelTasks: vi.fn(),
 	taskInstances: vi.fn(),
 	openLogPreview: vi.fn(),
+	navigate: vi.fn(),
+	scheduleProps: vi.fn(),
+}));
+vi.mock("react-router", async (original) => ({
+	...(await original<typeof import("react-router")>()),
+	useNavigate: () => api.navigate,
 }));
 vi.mock("@/api/services/opsService", async (original) => ({
 	...(await original<typeof import("@/api/services/opsService")>()),
@@ -27,8 +33,20 @@ vi.mock("@/components/journey", () => ({
 	JourneyGateEvidenceSummary: () => null,
 	buildJourneyUrl: (route: string) => route,
 }));
-vi.mock("@/components/page-header", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
-vi.mock("./PlanExecutionSchedulePanel", () => ({ PlanExecutionSchedulePanel: () => <div>调度计划内容</div> }));
+vi.mock("@/components/page-header", () => ({
+	PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
+		<div>
+			<h1>{title}</h1>
+			{actions}
+		</div>
+	),
+}));
+vi.mock("./PlanExecutionSchedulePanel", () => ({
+	PlanExecutionSchedulePanel: (props: { onOpenLogs?: (runId: string, dagId?: string) => void }) => {
+		api.scheduleProps(props);
+		return <div>调度计划内容</div>;
+	},
+}));
 vi.mock("antd", async (original) => {
 	const actual = await original<typeof import("antd")>();
 	return {
@@ -260,4 +278,15 @@ it("keeps the ingestion run focus when opening its shared log preview", async ()
 			dagRunId: "ingestion-one",
 		}),
 	);
+});
+
+it("links directly to the log center from the page header and schedule tab", async () => {
+	await mount("/ops/instances?tab=schedule");
+	await act(async () => button("日志查看")?.click());
+	expect(api.navigate).toHaveBeenCalledWith("/ops/logs");
+
+	const props = api.scheduleProps.mock.lastCall?.[0] as { onOpenLogs?: (runId: string, dagId?: string) => void };
+	expect(props?.onOpenLogs).toBeTypeOf("function");
+	props?.onOpenLogs?.("run-42", "dts_plan_a");
+	expect(api.navigate).toHaveBeenCalledWith("/ops/logs?entryKey=AIRFLOW_DAG&runId=run-42&dagId=dts_plan_a");
 });

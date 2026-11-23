@@ -6,6 +6,10 @@ const STEP_SOURCE = readFileSync(new URL("./FileAccessStep.tsx", import.meta.url
 const GRID_SOURCE = readFileSync(new URL("./FileFieldMappingEditor.tsx", import.meta.url), "utf8");
 const HELPER_SOURCE = readFileSync(new URL("./shared/filePreview.ts", import.meta.url), "utf8");
 
+test("offline file upload spans the source form width", () => {
+	assert.match(STEP_SOURCE, /<Space direction="vertical" size=\{10\} className="w-full">[\s\S]*?<SecureUpload/);
+});
+
 // Original row retrieval, failures and stale file/sheet responses are exercised in FileSourceRowLookup.test.tsx.
 // The parsed sample preview below remains inside the existing field grid.
 test("offline file preview stays inside the existing horizontal field grid", () => {

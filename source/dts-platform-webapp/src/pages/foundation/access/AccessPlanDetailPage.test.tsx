@@ -233,6 +233,32 @@ it("uses the actual non-public target structure and distinguishes an existing un
 	expect(fixture.router.push).toHaveBeenLastCalledWith("/foundation/data-sources/access/new?kind=file&editId=67");
 });
 
+it.each([false, true])(
+	"explains bounded text widening without hiding missing columns (missing: %s)",
+	async (missing) => {
+		prepareTemplateTask();
+		fixture.columns.mockResolvedValue([
+			{ name: "id", type: "bigint" },
+			{ name: "project_code", type: "character varying", columnSize: 500 },
+			...(missing ? [] : [{ name: "resp_person", type: "text" }]),
+		]);
+
+		await renderDetail();
+
+		const notice = [...host.querySelectorAll(".ant-alert")].find((alert) =>
+			alert.textContent?.includes("参考 ODS 模板"),
+		);
+		expect(notice?.classList.contains(missing ? "ant-alert-warning" : "ant-alert-info")).toBe(true);
+		expect(notice?.textContent).toContain("project_code：varchar(500) → text");
+		if (missing) {
+			expect(notice?.textContent).toContain("可新增 1 列");
+		} else {
+			expect(notice?.textContent).toContain("超长内容需先扩容再导入");
+		}
+		expect(findButton("按模板补齐")).toBeDefined();
+	},
+);
+
 it("reports a no-op after the detail reload even when the physical metadata read is forbidden", async () => {
 	prepareTemplateTask();
 	fixture.columns.mockRejectedValue(new Error("403"));

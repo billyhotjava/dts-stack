@@ -611,7 +611,7 @@ export function FileAccessStep({
 			<Form.Item name="description" label="用途说明">
 				<Input.TextArea rows={2} />
 			</Form.Item>
-			<Space direction="vertical" size={10}>
+			<Space direction="vertical" size={10} className="w-full">
 				{userClassificationRank === undefined ? (
 					<Alert type="error" showIcon message="当前用户密级未下发，已禁止文件上传" />
 				) : null}

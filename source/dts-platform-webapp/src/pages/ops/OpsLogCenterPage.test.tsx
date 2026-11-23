@@ -12,6 +12,12 @@ const api = vi.hoisted(() => ({
 	modelTasks: vi.fn(),
 	modelLog: vi.fn(),
 	preview: vi.fn(),
+	navigate: vi.fn(),
+	canAccessRoute: vi.fn(),
+}));
+vi.mock("react-router", async (original) => ({
+	...(await original<typeof import("react-router")>()),
+	useNavigate: () => api.navigate,
 }));
 vi.mock("@/api/services/opsService", async (original) => ({
 	...(await original<typeof import("@/api/services/opsService")>()),
@@ -24,7 +30,21 @@ vi.mock("@/api/platformApi", () => ({ listAirflowTaskInstances: api.tasks, getDb
 vi.mock("@/components/log-preview/LogPreviewContext", () => ({
 	useLogPreview: () => ({ openLogPreview: api.preview }),
 }));
-vi.mock("@/components/page-header", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
+vi.mock("@/hooks/useMenuRouteAccess", () => ({
+	useMenuRouteAccess: () => api.canAccessRoute,
+}));
+vi.mock("@/components/page-header", () => ({
+	PageHeader: ({ title, onBack, backLabel = "返回" }: { title: string; onBack?: () => void; backLabel?: string }) => (
+		<div>
+			{onBack ? (
+				<button aria-label={backLabel} onClick={onBack} type="button">
+					{backLabel}
+				</button>
+			) : null}
+			<h1>{title}</h1>
+		</div>
+	),
+}));
 
 import OpsLogCenterPage from "./OpsLogCenterPage";
 
@@ -46,6 +66,7 @@ beforeAll(() => {
 	});
 });
 beforeEach(() => {
+	api.canAccessRoute.mockImplementation((route) => route === "/ops/instances");
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	container = document.createElement("div");
 	document.body.append(container);
@@ -89,7 +110,7 @@ afterEach(() => {
 async function mount(path: string) {
 	await act(async () =>
 		root.render(
-			<MemoryRouter initialEntries={[path]}>
+			<MemoryRouter key={path} initialEntries={[path]}>
 				<OpsLogCenterPage />
 			</MemoryRouter>,
 		),
@@ -185,4 +206,43 @@ it("retains ingestion run focus in the shared log preview", async () => {
 			dagRunId: "ingestion-one",
 		}),
 	);
+});
+
+it("navigates back to previous page when history exists and falls back to schedule or instances on direct entry", async () => {
+	window.history.replaceState({ idx: 2 }, "", "/");
+	await mount("/ops/logs?entryKey=AIRFLOW_DAG&runId=run-one&dagId=dts_plan_a");
+	const backButton = container.querySelector<HTMLButtonElement>('button[aria-label="返回"]');
+	expect(backButton).not.toBeNull();
+	await act(async () => backButton?.click());
+	expect(api.navigate).toHaveBeenCalledWith(-1);
+
+	api.navigate.mockClear();
+	window.history.replaceState({ idx: 0 }, "", "/");
+	await act(async () => backButton?.click());
+	expect(api.navigate).toHaveBeenCalledWith("/ops/instances?tab=schedule");
+
+	api.navigate.mockClear();
+	await mount("/ops/logs");
+	await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="返回"]')?.click());
+	expect(api.navigate).toHaveBeenCalledWith("/ops/instances");
+});
+
+it("returns directly to an available operations menu when the instances menu is unavailable", async () => {
+	api.canAccessRoute.mockImplementation((route) => route === "/ops/backfill");
+	window.history.replaceState({ idx: 0 }, "", "/");
+	await mount("/ops/logs?entryKey=AIRFLOW_DAG&runId=run-one&dagId=dts_plan_a");
+	await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="返回"]')?.click());
+	expect(api.navigate).toHaveBeenCalledWith("/ops/backfill");
+});
+
+it("surfaces permission and service unavailability reasons when run query fails", async () => {
+	api.modelRun.mockRejectedValueOnce({ response: { status: 403 } });
+	await mount("/ops/logs?entryKey=AIRFLOW_DAG&runId=run-one&dagId=dts_plan_a");
+	expect(container.textContent).toContain("运行记录读取失败");
+	expect(container.textContent).toContain("无权查看");
+
+	api.instances.mockRejectedValueOnce({ response: { status: 503 } });
+	await mount("/ops/logs");
+	expect(container.textContent).toContain("运行记录读取失败");
+	expect(container.textContent).toContain("服务暂不可用");
 });

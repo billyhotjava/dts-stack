@@ -648,3 +648,19 @@ it("reports the failed terminal result of an idempotent replay", async () => {
 	expect(buttonIn(rows()[0], "查看日志")).toBeDefined();
 	expect(buttonIn(container, "查看本次实例")).toBeUndefined();
 });
+
+it("opens the log center directly for a scheduled model run when onOpenLogs is provided", async () => {
+	const onOpenLogs = vi.fn();
+	await act(async () => root.render(<PlanExecutionSchedulePanel onOpenLogs={onOpenLogs} />));
+	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
+	await act(async () => buttonIn(finance, "重新计算")?.click());
+	await act(async () => buttonIn(container, "提交已确认计划")?.click());
+
+	const logCenterBtn = buttonIn(
+		rows().find((row) => row.textContent?.includes("财务规划")),
+		"日志中心",
+	);
+	expect(logCenterBtn).toBeDefined();
+	await act(async () => logCenterBtn?.click());
+	expect(onOpenLogs).toHaveBeenCalledWith(runReceipt.airflowRunId, runReceipt.airflowDagId);
+});

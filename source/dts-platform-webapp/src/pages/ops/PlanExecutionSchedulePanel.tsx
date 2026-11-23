@@ -99,9 +99,11 @@ const formatTime = (value?: string | null) => {
 
 export function PlanExecutionSchedulePanel({
 	focusPlanId,
+	onOpenLogs,
 	onViewRun,
 }: {
 	focusPlanId?: string;
+	onOpenLogs?: (runId: string, dagId?: string) => void;
 	onViewRun?: (runId: string, dagId?: string) => void;
 }) {
 	const [page, setPage] = useState(1);
@@ -530,6 +532,16 @@ export function PlanExecutionSchedulePanel({
 							{airflowRunId && row.binding.airflowDagId ? (
 								<Space wrap size={[8, 0]}>
 									<ModelRunLogButton key={airflowRunId} dagId={row.binding.airflowDagId} runId={airflowRunId} />
+									{onOpenLogs ? (
+										<Button
+											type="link"
+											size="small"
+											style={{ paddingInline: 0 }}
+											onClick={() => onOpenLogs(airflowRunId, row.binding.airflowDagId || undefined)}
+										>
+											日志中心
+										</Button>
+									) : null}
 									{onViewRun ? (
 										<Button
 											type="link"
@@ -602,7 +614,18 @@ export function PlanExecutionSchedulePanel({
 				},
 			},
 		],
-		[busyBinding, departmentNames, expandedScopeId, repair, enable, pause, onViewRun, cancelRun, recoverRun],
+		[
+			busyBinding,
+			departmentNames,
+			expandedScopeId,
+			repair,
+			enable,
+			pause,
+			onOpenLogs,
+			onViewRun,
+			cancelRun,
+			recoverRun,
+		],
 	);
 
 	const submittedRun = typeof notice === "string" ? undefined : notice;
@@ -653,10 +676,19 @@ export function PlanExecutionSchedulePanel({
 					type={runFeedback?.type ?? "info"}
 					message={typeof notice === "string" ? notice : runFeedback?.message}
 					action={
-						submittedRun?.airflowRunId && onViewRun ? (
-							<Button onClick={() => onViewRun(submittedRun.airflowRunId, submittedRun.airflowDagId)}>
-								查看本次实例
-							</Button>
+						submittedRun?.airflowRunId && (onViewRun || onOpenLogs) ? (
+							<Space size={8}>
+								{onViewRun ? (
+									<Button onClick={() => onViewRun(submittedRun.airflowRunId, submittedRun.airflowDagId)}>
+										查看本次实例
+									</Button>
+								) : null}
+								{onOpenLogs && submittedRun.airflowDagId ? (
+									<Button onClick={() => onOpenLogs(submittedRun.airflowRunId, submittedRun.airflowDagId)}>
+										日志中心
+									</Button>
+								) : null}
+							</Space>
 						) : undefined
 					}
 					closable

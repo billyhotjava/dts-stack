@@ -11,6 +11,7 @@ const views = [
 	["marts", "数据集市"],
 	["subjects", "主题域"],
 ] as const;
+let opsMenuPath: string | undefined;
 vi.mock("@/locales/use-locale", () => ({ default: () => ({ t: (value: string) => value }) }));
 vi.mock("@/layouts/dashboard/nav", () => ({
 	useFilteredNavData: () => [
@@ -27,6 +28,22 @@ vi.mock("@/layouts/dashboard/nav", () => ({
 					title: "数据集成",
 					children: [{ path: "/foundation/connections", title: "连接管理" }],
 				},
+				{
+					path: "/studio",
+					title: "数据开发与运维",
+					children: [
+						{
+							path: "/studio/ops-center",
+							title: "运维中心",
+							children: [
+								{ path: "/ops/overview", title: "运行概览" },
+								{ path: "/ops/instances", title: "任务实例监控" },
+								{ path: "/ops/alerts", title: "告警" },
+								{ path: "/ops/backfill", title: "补数" },
+							].filter(({ path }) => !opsMenuPath || path === opsMenuPath),
+						},
+					],
+				},
 			],
 		},
 	],
@@ -37,6 +54,7 @@ import BreadCrumb from "./bread-crumb";
 let root: Root;
 let container: HTMLDivElement;
 beforeEach(() => {
+	opsMenuPath = undefined;
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	container = document.createElement("div");
 	document.body.appendChild(container);
@@ -82,4 +100,26 @@ it("falls back to the nearest menu ancestor for detail routes outside the menu (
 	expect(container.textContent).toContain("数据集成");
 	expect(container.textContent).toContain("连接管理");
 	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe("详情");
+});
+
+it("resolves internal ops subpages such as /ops/logs under the ops center menu tree", async () => {
+	const router = createMemoryRouter([{ path: "/ops/logs", element: <BreadCrumb /> }], {
+		initialEntries: ["/ops/logs?entryKey=AIRFLOW_DAG&runId=run-1&dagId=dts_plan_a"],
+	});
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(container.textContent).toContain("数据开发与运维");
+	expect(container.textContent).toContain("任务实例监控");
+	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe("日志查看");
+});
+
+it.each([
+	["/ops/alerts", "告警", "/ops/events", "事件观测"],
+	["/ops/backfill", "补数", "/ops/audit-evidence", "审计证据链"],
+	["/ops/backfill", "补数", "/ops/release-governance", "发布治理"],
+])("uses the granted %s menu for an internal operations page", async (host, hostLabel, path, label) => {
+	opsMenuPath = host;
+	const router = createMemoryRouter([{ path, element: <BreadCrumb /> }], { initialEntries: [path] });
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(container.textContent).toContain(hostLabel);
+	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(label);
 });

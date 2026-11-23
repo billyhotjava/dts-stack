@@ -2,7 +2,7 @@ import { Alert, Button, Card, Input, InputNumber, Select, Space, Tag, Typography
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { type AirflowTaskInstance, getDbtRunLog, listAirflowTaskInstances } from "@/api/platformApi";
 import opsService, {
 	getModelRunInstance,
@@ -14,6 +14,8 @@ import opsService, {
 import { useLogPreview } from "@/components/log-preview/LogPreviewContext";
 import { PageHeader } from "@/components/page-header";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
+import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
+import { OPS_MENUS } from "@/utils/menuRouteAccess";
 import {
 	executionStepLabel,
 	formatRunDuration,
@@ -42,7 +44,27 @@ const STATUS_OPTIONS = [
 	{ label: "失败", value: "FAILED" },
 ];
 
+function formatRunLoadFailure(error: unknown): string {
+	const status = Number((error as { response?: { status?: unknown } } | null)?.response?.status ?? 0);
+	if (status === 401) {
+		return "运行记录读取失败：请重新登录后再试。";
+	}
+	if (status === 403) {
+		return "运行记录读取失败：当前账号无权查看该运行记录，请联系管理员确认权限。";
+	}
+	if (status === 404) {
+		return "运行记录读取失败：未找到对应运行记录。";
+	}
+	if (status === 502 || status === 503 || status === 504) {
+		return "运行记录读取失败：调度或运行服务暂不可用，请稍后重新读取。";
+	}
+	return "运行记录读取失败，请重新读取。";
+}
+
 export default function OpsLogCenterPage() {
+	const navigate = useNavigate();
+	const canAccessRoute = useMenuRouteAccess();
+	const location = useLocation();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const entryKey = searchParams.get("entryKey") || "";
 	const status = searchParams.get("status") || "";
@@ -106,13 +128,13 @@ export default function OpsLogCenterPage() {
 					next.find((record) => record.entryKey !== "INGESTION_TASK" && record.dagId && record.externalRunId)?.id ||
 						null,
 				);
-		} catch {
+		} catch (error) {
 			if (current !== sequence.current) return;
 			if (exact) {
 				setRecords([]);
 				setExpandedRowId(null);
 			}
-			setFailure("运行记录读取失败，请重新读取。");
+			setFailure(formatRunLoadFailure(error));
 		} finally {
 			if (current === sequence.current) setLoading(false);
 		}
@@ -253,10 +275,25 @@ export default function OpsLogCenterPage() {
 			{ width: 200, fixed: "right" },
 		),
 	];
+	const handleBack = useCallback(() => {
+		const historyState = window.history.state as { idx?: unknown } | null;
+		const canStepBack =
+			typeof historyState?.idx === "number"
+				? historyState.idx > 0
+				: location.key !== "default" && window.history.length > 1;
+		if (canStepBack) {
+			navigate(-1);
+			return;
+		}
+		const instancesPath = "/ops/instances";
+		const fallback = canAccessRoute(instancesPath) ? instancesPath : (OPS_MENUS.find(canAccessRoute) ?? "/workbench");
+		navigate(fallback === instancesPath && exactModelRun ? `${fallback}?tab=schedule` : fallback);
+	}, [canAccessRoute, exactModelRun, location.key, navigate]);
+
 	const columns = appendDetailAction(baseColumns, (row) => setDetailRow(row));
 	return (
 		<div className="space-y-6 px-6 py-6" style={{ minWidth: 0 }}>
-			<PageHeader title="日志查看" />
+			<PageHeader title="日志查看" onBack={handleBack} />
 			<Card>
 				<Space wrap style={{ marginBottom: 16 }}>
 					<Input.Search

@@ -79,7 +79,7 @@ const INTERNAL_CORE_PATHS = new Set(["/", "/dashboard", "/settings/profile", "/h
 
 const CATALOG_MENUS = ["/catalog/assets", "/catalog/search", "/catalog/metadata-management", "/catalog/data-products"];
 const BI_MENUS = ["/bi/dashboards", "/bi/questions", "/bi/data", "/bi/portal"];
-const OPS_MENUS = ["/ops/overview", "/ops/instances", "/ops/alerts", "/ops/backfill"];
+export const OPS_MENUS = ["/ops/overview", "/ops/instances", "/ops/alerts", "/ops/backfill"];
 const ACCESS_APPROVAL_MENUS = ["/security/dataset-access-approval", "/security/data-security"];
 
 /**
