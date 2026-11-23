@@ -128,6 +128,7 @@ export default function UserManagementView() {
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [accountStatus, setAccountStatus] = useState<StatusFilter>("all");
   const [mdmStatus, setMdmStatus] = useState<StatusFilter>("all");
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([
     { value: "all", label: "全部" },
   ]);
@@ -510,139 +511,184 @@ export default function UserManagementView() {
     [getRoleChips, push, renderRolePreview],
   );
 
+  const advancedFilterSummary = [
+    { label: "角色", value: roleFilter, options: roleFilterOptions },
+    { label: "人员密级", value: personSecurityLevel, options: SECURITY_LEVEL_FILTER_OPTIONS },
+    { label: "院级状态", value: mdmStatus, options: STATUS_FILTER_OPTIONS },
+  ]
+    .filter(({ value }) => value !== "all")
+    .map(({ label, value, options }) => `${label}：${options.find((option) => option.value === value)?.label ?? value}`);
+
+  const fieldClass = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+  const filterGridClass = "grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4";
+
   return (
     <TooltipProvider>
-      <div className="w-full max-w-none px-6 py-6 space-y-6">
+      <div className="min-w-0 w-full max-w-none space-y-4 px-3 py-6 sm:px-6">
         <div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
           <Icon icon="mdi:star" className="h-5 w-5 text-red-500" />
           <span className="text-center">非密模块禁止处理涉密数据</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Text variant="body1" className="text-lg font-semibold">
-            用户管理
-          </Text>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
-              <span className="whitespace-nowrap">所属部门</span>
-              <Select<string>
-                aria-label="按所属部门过滤"
-                value={department}
-                options={departmentOptions}
-                showSearch
-                optionFilterProp="label"
-                onChange={(value) => {
-                  setDepartment(value);
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }}
-                className="w-[140px]"
-              />
-            </label>
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
-              <span className="whitespace-nowrap">人员密级</span>
-              <Select<SecurityLevelFilter>
-                aria-label="按人员密级过滤"
-                value={personSecurityLevel}
-                options={SECURITY_LEVEL_FILTER_OPTIONS}
-                onChange={(value) => {
-                  setPersonSecurityLevel(value);
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }}
-                className="w-[96px]"
-              />
-            </label>
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
-              <span className="whitespace-nowrap">角色</span>
-              <Select<string>
-                aria-label="按角色过滤"
-                value={roleFilter}
-                options={roleFilterOptions}
-                showSearch
-                optionFilterProp="label"
-                onChange={(value) => {
-                  setRoleFilter(value);
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }}
-                className="w-[160px]"
-              />
-            </label>
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
-              <span className="whitespace-nowrap">账号状态</span>
-              <Select<StatusFilter>
-                aria-label="按账号状态过滤"
-                value={accountStatus}
-                options={STATUS_FILTER_OPTIONS}
-                onChange={(value) => {
-                  setAccountStatus(value);
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }}
-                className="w-[96px]"
-              />
-            </label>
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
-              <span className="whitespace-nowrap">院级状态</span>
-              <Select<StatusFilter>
-                aria-label="按院级状态过滤"
-                value={mdmStatus}
-                options={STATUS_FILTER_OPTIONS}
-                onChange={(value) => {
-                  setMdmStatus(value);
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }}
-                className="w-[96px]"
-              />
-            </label>
-            <Input
-              aria-label="按姓名过滤"
-              placeholder="按姓名搜索"
-              value={fullNameInput}
-              onChange={(e) => setFullNameInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  setFullName(fullNameInput.trim());
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }
-              }}
-              className="w-[160px]"
-            />
-            <Input
-              placeholder="按用户名搜索"
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  const nextKeyword = keywordInput.trim();
-                  if (nextKeyword.length === 1) {
-                    toast.warning("关键字至少输入 2 个字符");
-                    return;
-                  }
-                  setKeyword(nextKeyword.length >= 2 ? nextKeyword : "");
-                  setFullName(fullNameInput.trim());
-                  setPagination((prev) => ({ ...prev, current: 1 }));
-                }
-              }}
-              className="w-[180px]"
-            />
-            <Button
-              type="default"
-              onClick={() => {
+        <Card className="gap-4 py-4">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 px-4 sm:px-6">
+            <h1 className="text-lg font-semibold">用户管理</h1>
+            <Button onClick={() => setModalState({ open: true, mode: "create" })}>
+              新建用户
+            </Button>
+          </CardHeader>
+          <CardContent className="px-4 sm:px-6">
+            <form
+              role="search"
+              aria-label="用户搜索条件"
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
                 const nextKeyword = keywordInput.trim();
                 if (nextKeyword.length === 1) {
                   toast.warning("关键字至少输入 2 个字符");
                   return;
                 }
-                setKeyword(nextKeyword.length >= 2 ? nextKeyword : "");
+                setKeyword(nextKeyword);
                 setFullName(fullNameInput.trim());
                 setPagination((prev) => ({ ...prev, current: 1 }));
               }}
             >
-              搜索
-            </Button>
-            <Button type="primary" onClick={() => setModalState({ open: true, mode: "create" })}>
-              新建用户
-            </Button>
-          </div>
-        </div>
+              <div className={filterGridClass}>
+                <label className={fieldClass}>
+                  <span>姓名</span>
+                  <Input
+                    aria-label="按姓名过滤"
+                    placeholder="按姓名搜索"
+                    value={fullNameInput}
+                    onChange={(event) => setFullNameInput(event.target.value)}
+                    className="h-8"
+                  />
+                </label>
+                <label className={fieldClass}>
+                  <span>用户名</span>
+                  <Input
+                    aria-label="按用户名过滤"
+                    placeholder="按用户名搜索"
+                    value={keywordInput}
+                    onChange={(event) => setKeywordInput(event.target.value)}
+                    className="h-8"
+                  />
+                </label>
+                <label className={fieldClass}>
+                  <span>所属部门</span>
+                  <Select<string>
+                    aria-label="按所属部门过滤"
+                    value={department}
+                    options={departmentOptions}
+                    showSearch
+                    optionFilterProp="label"
+                    onChange={(value) => {
+                      setDepartment(value);
+                      setPagination((prev) => ({ ...prev, current: 1 }));
+                    }}
+                    className="w-full"
+                  />
+                </label>
+                <label className={fieldClass}>
+                  <span>账号状态</span>
+                  <Select<StatusFilter>
+                    aria-label="按账号状态过滤"
+                    value={accountStatus}
+                    options={STATUS_FILTER_OPTIONS}
+                    onChange={(value) => {
+                      setAccountStatus(value);
+                      setPagination((prev) => ({ ...prev, current: 1 }));
+                    }}
+                    className="w-full"
+                  />
+                </label>
+              </div>
+              <div id="user-advanced-filters" hidden={!moreFiltersOpen}>
+                <div className={filterGridClass}>
+                  <label className={fieldClass}>
+                    <span>角色</span>
+                    <Select<string>
+                      aria-label="按角色过滤"
+                      value={roleFilter}
+                      options={roleFilterOptions}
+                      showSearch
+                      optionFilterProp="label"
+                      onChange={(value) => {
+                        setRoleFilter(value);
+                        setPagination((prev) => ({ ...prev, current: 1 }));
+                      }}
+                      className="w-full"
+                    />
+                  </label>
+                  <label className={fieldClass}>
+                    <span>人员密级</span>
+                    <Select<SecurityLevelFilter>
+                      aria-label="按人员密级过滤"
+                      value={personSecurityLevel}
+                      options={SECURITY_LEVEL_FILTER_OPTIONS}
+                      onChange={(value) => {
+                        setPersonSecurityLevel(value);
+                        setPagination((prev) => ({ ...prev, current: 1 }));
+                      }}
+                      className="w-full"
+                    />
+                  </label>
+                  <label className={fieldClass}>
+                    <span>院级状态</span>
+                    <Select<StatusFilter>
+                      aria-label="按院级状态过滤"
+                      value={mdmStatus}
+                      options={STATUS_FILTER_OPTIONS}
+                      onChange={(value) => {
+                        setMdmStatus(value);
+                        setPagination((prev) => ({ ...prev, current: 1 }));
+                      }}
+                      className="w-full"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Button
+                  type="link"
+                  className="!px-0"
+                  aria-expanded={moreFiltersOpen}
+                  aria-controls="user-advanced-filters"
+                  onClick={() => setMoreFiltersOpen((open) => !open)}
+                >
+                  {moreFiltersOpen ? "收起搜索条件" : "更多搜索条件"}
+                </Button>
+                {!moreFiltersOpen && advancedFilterSummary.length > 0 && (
+                  <span className="min-w-0 break-words text-sm text-muted-foreground">
+                    {advancedFilterSummary.join(" · ")}
+                  </span>
+                )}
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    onClick={() => {
+                      setFullNameInput("");
+                      setFullName("");
+                      setKeywordInput("");
+                      setKeyword("");
+                      setDepartment("all");
+                      setAccountStatus("all");
+                      setRoleFilter("all");
+                      setPersonSecurityLevel("all");
+                      setMdmStatus("all");
+                      setPagination((prev) => ({ ...prev, current: 1 }));
+                    }}
+                  >
+                    重置
+                  </Button>
+                  <Button type="primary" htmlType="submit">
+                    搜索
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader className="pb-2">
