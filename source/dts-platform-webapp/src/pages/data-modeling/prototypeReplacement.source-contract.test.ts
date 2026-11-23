@@ -249,6 +249,7 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(catalogActions).toContain("数仓物理表和数据保留");
 		expect(catalogList).toContain("全部状态");
 		expect(catalogList).toContain("全部数据域");
+		expect(catalogList).toMatch(/title: "版本号",\s*dataIndex: "revision"/);
 		expect(catalogList).not.toContain("planId.slice(0, 8)");
 		expect(catalogList).toContain("MODEL_CURRENT_PROGRESS_LABELS[status]");
         expect(catalogList).not.toContain("statusLabel(row.status)");

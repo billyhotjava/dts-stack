@@ -541,7 +541,7 @@ describe("ModelWorkbenchCatalogList", () => {
 				totalPages: 2,
 			})
 			.mockResolvedValueOnce({
-				content: [entry(models[10])],
+				content: [{ ...entry(models[10]), revision: 3 }],
 				totalElements: 11,
 				page: 1,
 				size: 10,
@@ -583,6 +583,9 @@ describe("ModelWorkbenchCatalogList", () => {
 
 		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, size: 10 }));
 		const last = container.querySelector<HTMLInputElement>('input[aria-label="选择 模型 11"]');
+		expect(Array.from(last?.closest("tr")?.querySelectorAll("td") ?? []).map((cell) => cell.textContent)).toContain(
+			"r3",
+		);
 		await act(async () => last?.click());
 		const materialize = Array.from(container.querySelectorAll("button")).find((button) =>
 			button.textContent?.includes("生成构建发布单（11）"),

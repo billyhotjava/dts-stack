@@ -528,6 +528,12 @@ export function ModelWorkbenchCatalogList({
 					]
 				: []),
 			{
+				title: "版本号",
+				dataIndex: "revision",
+				width: 80,
+				render: (revision: number) => `r${revision}`,
+			},
+			{
 				title: "当前状态",
 				key: "latest-build",
 				render: (_, row) =>
