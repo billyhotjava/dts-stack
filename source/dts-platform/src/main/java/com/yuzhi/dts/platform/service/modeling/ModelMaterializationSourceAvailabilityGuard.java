@@ -12,6 +12,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvaila
 import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvailabilityPort.CurrentSource;
 import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvailabilityPort.ExpectedSource;
 import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvailabilityPort.SourceDescriptor;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceKind;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceRef;
@@ -97,6 +98,16 @@ public class ModelMaterializationSourceAvailabilityGuard {
 
     @Transactional(readOnly = true)
     public OperationalInputs pinnedOperationalInputs(UUID groupId) {
+        return readOperationalInputs(groupId, null);
+    }
+
+    /** Omitted managed models in a partial run are read through the approved data receipts. */
+    @Transactional(readOnly = true)
+    public OperationalInputs pinnedOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams) {
+        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams));
+    }
+
+    private OperationalInputs readOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams) {
         List<InputSnapshot> roots = snapshots.findOperationalInputs(groupId);
         Map<ModelPin, InputSnapshot> external = new java.util.LinkedHashMap<>();
         List<PinnedSourceDefinition> sources = requireCurrent(roots, groupId, false, external)
@@ -107,10 +118,14 @@ public class ModelMaterializationSourceAvailabilityGuard {
                 .thenComparing(PinnedSourceDefinition::tableName)
                 .thenComparing(definition -> definition.sourceBindingId().toString()))
             .toList();
-        List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact> dependencies = external.isEmpty()
-            ? List.of() : operationalDependencies.resolve(groupId, roots.getFirst().tenantId(), roots.getFirst().planId(),
-                external.keySet().stream().map(pin -> new OperationalModelDependencies.Pin(pin.modelSpecId(), pin.revision(),
-                    pin.checksum(), pin.implementationRevision(), pin.implementationChecksum(), pin.dbtUniqueId())).toList());
+        var required = external.keySet().stream().map(pin -> new OperationalModelDependencies.Pin(pin.modelSpecId(), pin.revision(),
+            pin.checksum(), pin.implementationRevision(), pin.implementationChecksum(), pin.dbtUniqueId())).toList();
+        if (approvedUpstreams != null && !approvedUpstreams.containsAll(required)) {
+            throw unavailable(groupId, null, "已确认的运行计划缺少任务固定的上游版本");
+        }
+        var selected = approvedUpstreams == null ? required : approvedUpstreams;
+        List<CandidateArtifact> dependencies = selected.isEmpty() ? List.of()
+            : operationalDependencies.resolve(groupId, roots.getFirst().tenantId(), roots.getFirst().planId(), selected);
         return new OperationalInputs(sources, dependencies);
     }
 

@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,6 +48,23 @@ public class PlanOperationalRunRepository {
         String expectedDeploymentChecksum,
         Instant now
     ) {
+        return open(tenantId, planId, bindingId, dagRunId, triggerType, logicalDate, targetName,
+            expectedDeploymentChecksum, now, List.of());
+    }
+
+    @Transactional
+    public OpenedRun open(
+        String tenantId,
+        UUID planId,
+        UUID bindingId,
+        String dagRunId,
+        String triggerType,
+        Instant logicalDate,
+        String targetName,
+        String expectedDeploymentChecksum,
+        Instant now,
+        List<UUID> selectedModelSpecIds
+    ) {
         String tenant = required(tenantId, "tenantId");
         String trigger = required(triggerType, "triggerType");
         if (
@@ -56,7 +74,7 @@ public class PlanOperationalRunRepository {
             now == null ||
             !List.of("MANUAL", "CRON").contains(trigger) ||
             ("MANUAL".equals(trigger) && logicalDate != null) ||
-            ("CRON".equals(trigger) && logicalDate == null)
+            ("CRON".equals(trigger) && (logicalDate == null || !selectedModelSpecIds.isEmpty()))
         ) {
             throw failure(
                 "MODEL_OPERATIONAL_RUN_REQUEST_INVALID",
@@ -136,6 +154,13 @@ public class PlanOperationalRunRepository {
                 "Plan execution binding has no published models",
                 Kind.CONFLICT
             );
+        }
+        if (!selectedModelSpecIds.isEmpty()) {
+            Set<UUID> selected = Set.copyOf(selectedModelSpecIds);
+            entries = entries.stream().filter(entry -> selected.contains(entry.modelSpecId())).toList();
+            if (entries.size() != selectedModelSpecIds.size()) {
+                throw failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", "所选模型不完整或已超出任务部署范围", Kind.CONFLICT);
+            }
         }
         UUID groupId = stableUuid(
             "plan-operational-run:" +

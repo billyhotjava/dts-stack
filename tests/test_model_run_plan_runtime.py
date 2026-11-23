@@ -95,7 +95,8 @@ class InputSnapshotPostgresTest(unittest.TestCase):
             "sourceBindingId": str(uuid4()), "taskId": 7, "batchId": "batch-a", "committedRows": 2,
             "schemaName": self.source_schema, "tableName": "payments", "objectId": oid,
         }
-        self.plan = {"inputs": [self.fact], "upstreams": [], "request": {"budget": {"maxInputRows": 10, "timeoutSeconds": 10}}}
+        self.plan = {"inputs": [self.fact], "upstreams": [], "request": {
+            "mode": "INCREMENTAL", "budget": {"maxInputRows": 10, "timeoutSeconds": 10}}}
 
     def drop_owned_schemas(self):
         with self.connection.cursor() as cursor:
@@ -114,6 +115,66 @@ class InputSnapshotPostgresTest(unittest.TestCase):
             cursor.execute(sql.SQL("select amount from {}.{} order by amount").format(
                 sql.Identifier(self.snapshot_schema), sql.Identifier("input_" + self.fact["sourceBindingId"].replace("-", ""))))
             self.assertEqual(cursor.fetchall(), [(10,), (20,)])
+
+    def test_initialization_rejects_another_batch_task_or_untagged_row(self):
+        self.plan["request"]["mode"] = "INITIALIZE"
+        relation = sql.Identifier(self.source_schema, "payments")
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("delete from {} where amount in (999,888)").format(relation))
+            for task, batch in ((7, "batch-b"), (8, "batch-a"), (None, "batch-a"), (7, None)):
+                with self.subTest(task=task, batch=batch):
+                    cursor.execute(sql.SQL("insert into {} values (%s,%s,30)").format(relation), (task, batch))
+                    try:
+                        with self.assertRaises(runtime.PlanFailure) as rejected:
+                            runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+                        self.assertEqual(rejected.exception.code, "MODEL_RUN_INITIALIZE_INPUT_INCOMPLETE")
+                        self.assert_snapshot_absent()
+                    finally:
+                        cursor.execute(sql.SQL("delete from {} where amount=30").format(relation))
+
+    def test_initialization_accepts_a_batch_covering_the_whole_relation(self):
+        self.plan["request"]["mode"] = "INITIALIZE"
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("delete from {}.payments where amount in (999,888)").format(sql.Identifier(self.source_schema)))
+        self.assertEqual(runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")["inputRows"], 2)
+
+    def test_direct_input_without_oid_is_locked_before_upstream_verification(self):
+        self.fact["objectId"] = None
+
+        def check_lock(cursor, plan, tenant):
+            with self.connection.cursor() as writer:
+                writer.execute("set lock_timeout='100ms'")
+                with self.assertRaises(psycopg2.errors.LockNotAvailable):
+                    writer.execute(sql.SQL("alter table {}.payments add column test_lock text").format(sql.Identifier(self.source_schema)))
+
+        with patch.object(runtime, "verify_upstream_receipts", side_effect=check_lock) as verified:
+            self.assertEqual(runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")["inputRows"], 2)
+        verified.assert_called_once()
+
+    def test_incomplete_initialization_stops_before_writing_receipts_or_running_dbt(self):
+        group, identifier, source_id = str(uuid4()), str(uuid4()), str(uuid4())
+        checksum = "a" * 64
+        self.fact["dataSourceId"] = source_id
+        self.plan.update(id=identifier, checksum=checksum, expiresAt=(datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat(),
+                         target={"database": self.config["dbname"], "schema": "public", "dataSourceId": source_id})
+        self.plan["request"].update(mode="INITIALIZE", sources=[{}])
+        document = {"schemaVersion": 1, "tenantId": "tenant-a", "pipelineRunGroupId": group, "plan": self.plan}
+        args = ["lease", "project", group, identifier, checksum, "INITIALIZE", "dev", "--", "dbt"]
+        with (
+            patch.object(runtime, "verify_project"),
+            patch.object(runtime, "read_json", return_value=document),
+            patch.object(runtime, "profile", return_value=self.config),
+            patch.object(runtime.signal, "signal"),
+            patch.object(runtime, "prepare_data_receipts") as receipts_table,
+            patch.object(runtime, "write_input_receipt") as input_receipt,
+            patch.object(runtime.subprocess, "run") as run_dbt,
+        ):
+            with self.assertRaises(runtime.PlanFailure) as rejected:
+                runtime.execute(args)
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INITIALIZE_INPUT_INCOMPLETE")
+        receipts_table.assert_not_called()
+        input_receipt.assert_not_called()
+        run_dbt.assert_not_called()
 
     def test_confirmed_history_is_a_whole_relation_and_rechecks_physical_identity(self):
         model = str(uuid4())
@@ -167,6 +228,8 @@ class InputSnapshotPostgresTest(unittest.TestCase):
     def test_trial_count_check_uses_a_read_only_transaction(self):
         with psycopg2.connect(self.dsn) as connection:
             connection.set_session(readonly=True, autocommit=False)
+            with connection.cursor() as cursor:
+                runtime.lock_upstreams(cursor, self.plan)
             self.assertEqual(runtime.verify_counts(connection, [self.fact], 10), 2)
         self.assert_snapshot_absent()
 

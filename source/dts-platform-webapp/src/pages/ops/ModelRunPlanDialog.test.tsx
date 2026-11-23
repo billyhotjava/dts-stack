@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { ModelRunSelection } from "@/api/modelRunPlanApi";
 
 const api = vi.hoisted(() => ({ options: vi.fn(), batch: vi.fn(), create: vi.fn(), run: vi.fn(), policy: vi.fn() }));
 vi.mock("@/api/modelRunPlanApi", () => ({
@@ -164,4 +165,82 @@ it("keeps an expired plan visible and refuses to submit it", async () => {
 	expect(button("提交只读试算").disabled).toBe(true);
 	expect(api.run).not.toHaveBeenCalled();
 	expect(document.body.textContent).toContain("运行计划已过期");
+});
+
+const selected = { selectedModelSpecIds: ["model-1"], includeDownstream: true } satisfies ModelRunSelection;
+const effectiveModels = [
+	{ modelSpecId: "model-1", name: "预算明细" },
+	{ modelSpecId: "model-2", name: "预算下游汇总" },
+];
+
+async function mountScoped(unavailableModelIds?: string[]) {
+	api.options.mockResolvedValue({
+		bindingVersion: 3,
+		sources: [],
+		models: effectiveModels,
+		executorLimits: { timeoutSeconds: 300, threads: 4 },
+	});
+	await act(async () =>
+		root.render(
+			<ModelRunPlanDialog
+				planId="warehouse-plan"
+				planName="付款模型"
+				bindingId="job-1"
+				selection={selected}
+				unavailableModelIds={unavailableModelIds}
+				onClose={() => {}}
+				onSubmitted={submitted}
+				onPolicySaved={api.policy}
+			/>,
+		),
+	);
+	await input("日期字段", "event_date");
+	await input("开始日期（含）", "2026-11-01");
+	await input("结束日期（不含）", "2026-12-01");
+}
+
+it("previews and submits a signed selected-model plan without changing periodic policy", async () => {
+	api.create.mockResolvedValueOnce({ ...plan(), request: { selectedModelSpecIds: ["model-2", "model-1"] } });
+	await mountScoped();
+	expect(api.options).toHaveBeenCalledExactlyOnceWith("warehouse-plan", "job-1", selected);
+	expect(document.body.textContent).toContain("本次运行模型（2） · 含任务内下游");
+	expect(document.body.textContent).toContain("预算下游汇总");
+	expect(api.run).not.toHaveBeenCalled();
+	await act(async () => button("估算运行成本").click());
+	expect(api.create).toHaveBeenCalledWith(
+		"warehouse-plan",
+		"job-1",
+		expect.any(String),
+		expect.objectContaining(selected),
+	);
+	await act(async () => button("提交只读试算").click());
+	expect(api.run).toHaveBeenCalledExactlyOnceWith("warehouse-plan", "job-1", expect.any(String), {
+		runPlanId: "bounded-plan",
+		checksum: "a".repeat(64),
+	});
+	const selector = document.body.querySelector('input[aria-label="运行方式"]')?.closest(".ant-select-selector");
+	await act(async () => selector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+	const incremental = [...document.body.querySelectorAll<HTMLElement>(".ant-select-item-option")].find(
+		(option) => option.textContent === "增量运行",
+	);
+	await act(async () => incremental?.click());
+	expect(button("保存为定时运行配置")).toBeUndefined();
+	expect(api.policy).not.toHaveBeenCalled();
+});
+
+it("refuses to submit a plan when the server freezes a different model range", async () => {
+	api.create.mockResolvedValueOnce({ ...plan(), request: { selectedModelSpecIds: ["model-1", "other-model"] } });
+	await mountScoped();
+	await act(async () => button("估算运行成本").click());
+	expect(document.body.textContent).toContain("可运行的模型范围已变化");
+	expect(button("提交只读试算").disabled).toBe(true);
+	expect(api.run).not.toHaveBeenCalled();
+});
+
+it("blocks cost estimation when an included downstream model needs a task version update", async () => {
+	await mountScoped(["model-2"]);
+	expect(document.body.textContent).toContain("本次范围包含版本尚未同步的模型");
+	expect(document.body.textContent).toContain("预算下游汇总");
+	expect(button("估算运行成本").disabled).toBe(true);
+	expect(api.create).not.toHaveBeenCalled();
 });

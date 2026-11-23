@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.etl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.DbtProperties;
+import com.yuzhi.dts.platform.service.modeling.ManagedDbtDependencyProxy;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -297,7 +298,19 @@ public class DbtScopedProjectService {
 
     /** Whether a deployed bundle still carries platform macros other than the ones this platform runs with. */
     public boolean deploymentBundleNeedsPlatformMacros(String bundleChecksum) {
-        return !PlatformDbtMacros.problems(verifyCandidateProject(bundleChecksum)).isEmpty();
+        Path bundle = verifyCandidateProject(bundleChecksum);
+        if (!PlatformDbtMacros.problems(bundle).isEmpty()) return true;
+        Path installedMacros = resolveWorkspaceDir().resolve(PlatformDbtMacros.DIRECTORY);
+        Path frozenMacros = bundle.resolve(PlatformDbtMacros.DIRECTORY);
+        try {
+            for (String file : PlatformDbtMacros.FILES) {
+                if (Files.mismatch(installedMacros.resolve(file), frozenMacros.resolve(file)) != -1) return true;
+            }
+            return false;
+        } catch (IOException failure) {
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_READ_FAILED",
+                "无法核对已部署任务与当前平台宏文件", failure);
+        }
     }
 
     /**
@@ -416,6 +429,51 @@ public class DbtScopedProjectService {
                 "Unable to verify the candidate dbt project",
                 failure
             );
+        }
+    }
+
+    /** Compares verified deployment inputs, ignoring only the generated identity suffix on the exact root models. */
+    public boolean sameScheduledProject(String earlierChecksum, List<CandidateArtifactEntry> earlierRoots,
+        String laterChecksum, List<CandidateArtifactEntry> laterRoots) {
+        if (earlierChecksum.equals(laterChecksum)) return true;
+        Path earlier = verifyCandidateProject(earlierChecksum);
+        Path later = verifyCandidateProject(laterChecksum);
+        Map<String, CandidateArtifactEntry> oldSelectors = new LinkedHashMap<>();
+        Map<String, CandidateArtifactEntry> newSelectors = new LinkedHashMap<>();
+        for (var root : earlierRoots) oldSelectors.put(dbtSelector(root.dbtUniqueId()), root);
+        for (var root : laterRoots) newSelectors.put(dbtSelector(root.dbtUniqueId()), root);
+        if (!oldSelectors.keySet().equals(newSelectors.keySet())) return false;
+        try {
+            List<Path> oldFiles = scheduledProjectFiles(earlier);
+            if (!oldFiles.equals(scheduledProjectFiles(later))) return false;
+            for (Path relative : oldFiles) {
+                Path before = earlier.resolve(relative);
+                Path after = later.resolve(relative);
+                if (Files.mismatch(before, after) == -1) continue;
+                String selector = sqlNodeName(relative.toString().replace('\\', '/'));
+                var oldIdentity = oldSelectors.get(selector);
+                var newIdentity = newSelectors.get(selector);
+                if (oldIdentity == null || newIdentity == null) return false;
+                String oldContent = Files.readString(before, StandardCharsets.UTF_8);
+                String newContent = Files.readString(after, StandardCharsets.UTF_8);
+                String oldSuffix = releaseIdentityConfig(oldIdentity);
+                String newSuffix = releaseIdentityConfig(newIdentity);
+                if (!oldContent.endsWith(oldSuffix) || !newContent.endsWith(newSuffix)
+                    || !oldContent.substring(0, oldContent.length() - oldSuffix.length())
+                        .equals(newContent.substring(0, newContent.length() - newSuffix.length()))) return false;
+            }
+            return true;
+        } catch (IOException failure) {
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_READ_FAILED",
+                "无法核对定时任务前后版本的固定工程", failure);
+        }
+    }
+
+    private static List<Path> scheduledProjectFiles(Path project) throws IOException {
+        try (var files = Files.walk(project)) {
+            return files.filter(Files::isRegularFile)
+                .filter(path -> !ACTIVE_MARKER.equals(path.getFileName().toString()) && !isDbtRuntimeOutput(project, path))
+                .map(project::relativize).sorted().toList();
         }
     }
 
@@ -658,7 +716,15 @@ public class DbtScopedProjectService {
                 String workspaceChecksum = sha256(workspaceContent.getBytes(StandardCharsets.UTF_8));
                 CandidateArtifactEntry identity = entries.stream()
                     .filter(entry -> dbtSelector(entry.dbtUniqueId()).equals(node.getKey())).findFirst().orElse(null);
-                boolean exactFrozenArtifact = frozenDependencies && workspaceContent.equals(artifactContent(artifact, identity, origin));
+                boolean exactFrozenArtifact = false;
+                if (frozenDependencies) {
+                    String rendered = artifactContent(artifact, identity, origin);
+                    exactFrozenArtifact = workspaceContent.equals(rendered);
+                    var managed = ManagedDbtDependencyProxy.target(artifact.path(), artifact.content());
+                    if (!exactFrozenArtifact && managed != null && workspaceDir.resolve(artifact.path()).equals(workspaceNode)) {
+                        exactFrozenArtifact = workspaceContent.equals(managed.boundSql(rendered));
+                    }
+                }
                 if (!workspaceChecksum.equals(artifact.contentChecksum()) && !exactFrozenArtifact) {
                     throw new ScopedProjectException(
                         "MATERIALIZATION_NODE_CONFLICT",
@@ -732,31 +798,21 @@ public class DbtScopedProjectService {
         Map<String, CandidateArtifact> artifactsByNode,
         boolean deferBinding
     ) {
-        Pattern placeholder = Pattern.compile(
-            "\\A" + Pattern.quote("{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n"
-                + "-- Managed dependency proxy for ")
-                + "(model\\.[A-Za-z_][A-Za-z0-9_]*\\.([A-Za-z_][A-Za-z0-9_]*))"
-                + Pattern.quote(". Do not rename or delete.\nselect 1 as _dts_dependency_placeholder where 1 = 0")
-                + "\\n?\\z"
-        );
         for (CandidateArtifact artifact : List.copyOf(artifactsByPath.values())) {
-            if (!artifact.path().startsWith("models/.dts_dependencies/dts_ref_")) continue;
-            Matcher match = placeholder.matcher(artifact.content());
-            if (!match.matches()) {
+            if (!ManagedDbtDependencyProxy.isOwnedPath(artifact.path())) continue;
+            var target = ManagedDbtDependencyProxy.target(artifact.path(), artifact.content());
+            if (target == null) {
                 throw new ScopedProjectException("MODEL_DBT_DEPENDENCY_PROXY_INVALID",
                     "Managed upstream placeholder was modified: " + artifact.path());
             }
             if (deferBinding) continue;
-            String selector = match.group(2);
+            String selector = target.selector();
             String proxy = sqlNodeName(artifact.path());
             if (selector.equals(proxy) || !artifactsByNode.containsKey(selector)) {
                 throw new ScopedProjectException("MODEL_DBT_DEPENDENCY_PROXY_UNBOUND",
-                    "Managed upstream has no pinned runtime model: " + match.group(1));
+                    "Managed upstream has no pinned runtime model: " + target.dbtUniqueId());
             }
-            String sql = artifact.content().replace(
-                "select 1 as _dts_dependency_placeholder where 1 = 0",
-                "select * from {{ ref('" + selector + "') }}"
-            );
+            String sql = target.boundSql(artifact.content());
             CandidateArtifact bound = new CandidateArtifact(
                 artifact.path(), sha256(sql.getBytes(StandardCharsets.UTF_8)), sql, "EPHEMERAL", "ephemeral",
                 artifact.executionSettings()

@@ -140,6 +140,21 @@ it("lists each plan's bindings with its state and puts the focused plan first", 
 	expect(rows()[1].textContent).toContain("仅手动运行");
 });
 
+it("explains why an incomplete source batch stopped full recomputation", async () => {
+	api.listWarehousePlans.mockResolvedValue([plan("plan-a", "财务规划")]);
+	api.getPlanExecutionWorkspace.mockResolvedValue({
+		planId: "plan-a",
+		state: "READY",
+		bindings: [
+			binding("binding-a", ["RUN_NOW"], {
+				latestOperationalRun: { status: "FAILED", errorCode: "MODEL_RUN_INITIALIZE_INPUT_INCOMPLETE" },
+			}),
+		],
+	});
+	await mount("plan-a");
+	expect(rows()[0].textContent).toContain("全量重算已停止，所选接入批次未覆盖来源表中的全部记录。");
+});
+
 it("runs a binding now and repairs another only through the actions the server allows", async () => {
 	await mount();
 	const finance = rows().find((row) => row.textContent?.includes("财务规划"));

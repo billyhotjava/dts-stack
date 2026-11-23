@@ -113,8 +113,6 @@ def verify_source_identity(cursor, fact):
         return
     expected = integer(fact["objectId"], 4294967295, 1)
     schema, table = name(fact["schemaName"]), name(fact["tableName"])
-    # Keep the checked relation stable until the input snapshot transaction ends.
-    cursor.execute(sql.SQL("lock table {}.{} in access share mode").format(sql.Identifier(schema), sql.Identifier(table)))
     cursor.execute("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=%s and c.relname=%s", (schema, table))
     require(cursor.fetchone()[0] == expected, "MODEL_RUN_INPUT_OBJECT_CHANGED", "Input relation was replaced; create a new plan")
 
@@ -137,10 +135,12 @@ def verify_counts(connection, facts, maximum):
 
 
 def lock_upstreams(cursor, plan):
-    relations = sorted({(name(item["schemaName"]), name(item["identifier"])) for item in plan.get("upstreams", [])})
+    # Lock every fixed input before the first repeatable-read snapshot query, even when a receipt lacks an OID.
+    relations = {(name(fact["schemaName"]), name(fact["tableName"])) for fact in plan["inputs"]}
+    relations.update((name(item["schemaName"]), name(item["identifier"])) for item in plan.get("upstreams", []))
     if relations:
         cursor.execute(sql.SQL("lock table ") + sql.SQL(",").join(sql.SQL("{}.{}").format(sql.Identifier(schema), sql.Identifier(table))
-                       for schema, table in relations) + sql.SQL(" in access share mode"))
+                       for schema, table in sorted(relations)) + sql.SQL(" in access share mode"))
 
 
 def verify_upstream_receipts(cursor, plan, tenant):
@@ -168,24 +168,41 @@ def verify_upstream_receipts(cursor, plan, tenant):
         require(cursor.fetchone()[0] == 1, "MODEL_RUN_UPSTREAM_DATA_CHANGED", "Upstream data version changed after planning")
 
 
+def require_complete_batch(cursor, fact):
+    schema, table = name(fact["schemaName"]), name(fact["tableName"])
+    predicate, values = batch_predicate(fact)
+    cursor.execute(sql.SQL("select exists(select 1 from {} where (").format(sql.Identifier(schema, table))
+                   + predicate + sql.SQL(") is not true limit 1)"), values)
+    require(not cursor.fetchone()[0], "MODEL_RUN_INITIALIZE_INPUT_INCOMPLETE",
+            f"Initialization input {schema}.{table} contains rows outside the approved batch")
+
+
 def prepare_inputs(config, plan, schema, tenant):
     budget = plan["request"]["budget"]
     maximum = integer(budget["maxInputRows"], minimum=1)
+    facts = plan["inputs"]
+    committed_counts = [integer(fact["committedRows"]) for fact in facts]
+    require(sum(committed_counts) <= maximum, "MODEL_RUN_INPUT_BUDGET_EXCEEDED", "Committed inputs exceed the approved budget")
+    initialize = plan["request"]["mode"] == "INITIALIZE"
     with closing(connect(config, integer(budget["timeoutSeconds"], 86400, 1))) as connection, connection:
         with connection.cursor() as cursor:
             lock_upstreams(cursor, plan)
+            if initialize:
+                # PostgreSQL rejects a query affected by row-level security instead of silently filtering it.
+                cursor.execute("set local row_security=off")
             verify_upstream_receipts(cursor, plan, tenant)
             cursor.execute("select exists(select 1 from pg_namespace where nspname=%s)", (schema,))
             require(not cursor.fetchone()[0], "MODEL_RUN_INPUT_SNAPSHOT_EXISTS", "Previous snapshot needs confirmed cleanup before retry")
+            for fact in facts:
+                verify_source_identity(cursor, fact)
+                if initialize:
+                    require_complete_batch(cursor, fact)
             cursor.execute(sql.SQL("create schema {} authorization current_user").format(sql.Identifier(schema)))
             cursor.execute(sql.SQL("revoke all on schema {} from public").format(sql.Identifier(schema)))
             total = 0
             source_rows = {}
             upstream_rows = {}
-            for fact in plan["inputs"]:
-                verify_source_identity(cursor, fact)
-                expected = integer(fact["committedRows"])
-                require(expected <= maximum - total, "MODEL_RUN_INPUT_BUDGET_EXCEEDED", "Committed inputs exceed the approved budget")
+            for fact, expected in zip(facts, committed_counts, strict=True):
                 predicate, values = batch_predicate(fact)
                 output = "input_" + UUID(fact["sourceBindingId"]).hex
                 statement = sql.SQL("create table {}.{} as select * from {}.{} where ").format(
@@ -338,10 +355,10 @@ def execute(args):
         trial(config, project, document, group)
         return 0
     schema = name("__dts_plan_" + UUID(identifier).hex)
-    prepare_data_receipts(config)
     try:
         started = datetime.now(timezone.utc)
         inputs = prepare_inputs(config, plan, schema, document["tenantId"])
+        prepare_data_receipts(config)
         write_input_receipt(group, plan, started, inputs)
         result = subprocess.run(args[8:], check=False)
     except BaseException as failure:

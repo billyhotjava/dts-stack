@@ -13,9 +13,35 @@
   {% if target is none or target.type != 'table' %}
     {% do dts_data_run_abort('MODEL_STRUCTURE_DEPLOYMENT_REQUIRED') %}
   {% endif %}
+  {% set stage_sql = sql %}
+  {% if config.get('contract').enforced %}
+    {% set declared_bigints = [] %}
+    {% for column in model['columns'].values() %}
+      {% if column.get('data_type', '') | trim | lower in ['bigint', 'int8', 'pg_catalog.int8'] %}
+        {% do declared_bigints.append(column.name if column.get('quote') else column.name | lower) %}
+      {% endif %}
+    {% endfor %}
+    {% if declared_bigints %}
+      {% set projection = [] %}
+      {% set widened = [] %}
+      {% for column in get_column_schema_from_query(sql, config.get('sql_header', none)) %}
+        {% set name = adapter.quote(column.name) %}
+        {# This PostgreSQL adapter reports int2 and int4 as INTEGER and int8 as LONGINTEGER. #}
+        {% if column.name in declared_bigints and column.dtype | upper == 'INTEGER' %}
+          {% do projection.append(name ~ '::pg_catalog.int8 as ' ~ name) %}
+          {% do widened.append(column.name) %}
+        {% else %}
+          {% do projection.append(name) %}
+        {% endif %}
+      {% endfor %}
+      {% if widened %}
+        {% set stage_sql = 'select ' ~ projection | join(', ') ~ ' from (' ~ sql ~ ') as __dts_widened' %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
   {% set stage = make_temp_relation(this).incorporate(type='table') %}
   {% call statement('create_stage', auto_begin=true) %}
-    {{ get_create_table_as_sql(true, stage, sql) }}
+    {{ get_create_table_as_sql(true, stage, stage_sql) }}
   {% endcall %}
   {# The computation finishes before locking; verify the catalog and staged values before any target writes. #}
   {% call statement('lock_target', auto_begin=true) %}
@@ -41,18 +67,26 @@
         (s.atttypid=t.atttypid and s.atttypmod=t.atttypmod)
         or (s.atttypid in ('pg_catalog.text'::pg_catalog.regtype,'pg_catalog.varchar'::pg_catalog.regtype)
             and t.atttypid in ('pg_catalog.text'::pg_catalog.regtype,'pg_catalog.varchar'::pg_catalog.regtype))
-        or (s.atttypid=t.atttypid and t.atttypid='pg_catalog.numeric'::pg_catalog.regtype and t.atttypmod=-1)
+        or (s.atttypid=t.atttypid and t.atttypid='pg_catalog.numeric'::pg_catalog.regtype)
+        or (s.atttypid='pg_catalog.int2'::pg_catalog.regtype
+            and t.atttypid in ('pg_catalog.int4'::pg_catalog.regtype,'pg_catalog.int8'::pg_catalog.regtype))
+        or (s.atttypid='pg_catalog.int4'::pg_catalog.regtype and t.atttypid='pg_catalog.int8'::pg_catalog.regtype)
       ) as compatible,
       {# PostgreSQL stores the width of varchar(n) as n + 4. #}
       case when t.atttypid='pg_catalog.varchar'::pg_catalog.regtype and t.atttypmod>=4
              and (s.atttypmod=-1 or s.atttypmod>t.atttypmod)
-           then t.atttypmod-4 end as max_characters
+           then t.atttypmod-4 end as max_characters,
+      {# PostgreSQL stores numeric precision and signed 11-bit scale in atttypmod minus 4. #}
+      case when t.atttypid='pg_catalog.numeric'::pg_catalog.regtype and t.atttypmod>=4 and s.atttypmod<>t.atttypmod
+           then (t.atttypmod-4) >> 16 end as numeric_precision,
+      case when t.atttypid='pg_catalog.numeric'::pg_catalog.regtype and t.atttypmod>=4 and s.atttypmod<>t.atttypmod
+           then (((t.atttypmod-4) & 2047) # 1024) - 1024 end as numeric_scale
       from stage_columns s full join target_columns t on s.attname=t.attname
       order by s.attnum nulls last, t.attnum
   {% endcall %}
   {% set fields = [] %}
-  {% set width_checks = [] %}
-  {% for stage_field, target_field, compatible, max_characters in load_result('inspect_columns')['data'] %}
+  {% set value_checks = [] %}
+  {% for stage_field, target_field, compatible, max_characters, precision, scale in load_result('inspect_columns')['data'] %}
     {% if stage_field is none or target_field is none %}
       {% do dts_data_run_abort('MODEL_STRUCTURE_COLUMNS_CHANGED') %}
     {% endif %}
@@ -60,19 +94,25 @@
       {% do dts_data_run_abort('MODEL_STRUCTURE_TYPES_CHANGED') %}
     {% endif %}
     {% do fields.append(stage_field) %}
+    {% set column = adapter.quote(stage_field) %}
     {% if max_characters is not none %}
-      {% do width_checks.append('pg_catalog.char_length(' ~ adapter.quote(stage_field) ~ ') > ' ~ max_characters) %}
+      {% do value_checks.append('pg_catalog.char_length(' ~ column ~ ') > ' ~ max_characters) %}
+    {% endif %}
+    {% if precision is not none %}
+      {% set limit = "'1e" ~ ((precision | int) - (scale | int)) ~ "'::pg_catalog.numeric" %}
+      {% do value_checks.append("(" ~ column ~ " <> 'NaN'::pg_catalog.numeric and (pg_catalog.abs(" ~ column ~
+        ") >= " ~ limit ~ " or pg_catalog.trunc(" ~ column ~ ", " ~ scale ~ ") <> " ~ column ~ "))") %}
     {% endif %}
   {% endfor %}
   {% if not fields %}
     {% do dts_data_run_abort('MODEL_STRUCTURE_COLUMNS_CHANGED') %}
   {% endif %}
-  {# Implicit INSERT can silently discard excess trailing spaces for a bounded varchar. #}
-  {% if width_checks %}
-    {% call statement('check_text_width', fetch_result=true, auto_begin=true) %}
-      select exists(select 1 from {{ stage }} where {{ width_checks | join(' or ') }})
+  {# Check before implicit INSERT can discard trailing spaces or round a decimal. #}
+  {% if value_checks %}
+    {% call statement('check_target_values', fetch_result=true, auto_begin=true) %}
+      select exists(select 1 from {{ stage }} where {{ value_checks | join(' or ') }})
     {% endcall %}
-    {% if load_result('check_text_width')['data'][0][0] %}
+    {% if load_result('check_target_values')['data'][0][0] %}
       {% do dts_data_run_abort('MODEL_STRUCTURE_TYPES_CHANGED') %}
     {% endif %}
   {% endif %}

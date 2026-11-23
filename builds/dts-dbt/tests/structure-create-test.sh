@@ -298,8 +298,13 @@ SQL
     # Existing verified targets accept lossless values without changing their schema.
     query "create table qa_run_types(id int primary key,label varchar(3),note text,amount numeric);
            insert into qa_run_types values(1,'old','before',1.2);
-           create table qa_run_amount(id int primary key,amount numeric(5,2));
-           insert into qa_run_amount values(1,2.00);"
+           create table qa_run_amount(id bigint primary key, code integer, external_id bigint,
+              amount numeric(5,2), coarse numeric(3,-2), fraction numeric(2,4));
+           insert into qa_run_amount values(1,0,0,2.00,0,0);
+           create sequence qa_run_amount_pre_hook;
+           create table qa_run_amount_input(id integer, code smallint, external_id integer,
+              amount numeric(7,3), coarse numeric, fraction numeric(5,5));
+           insert into qa_run_amount_input values(1,32767,2147483647,-999.990,-99900,0.00990);"
     dir="$WORK/pg$index-run-types"
     project "$dir" dts_data_run qa_run_types "select 1 as id,'中ab'::text as label,'源'::varchar(1) as note,3.2::numeric(4,1) as amount" data
     cp "$TEST_ROOT/services/dts-dbt/macros/dts_platform/dts_data_run.sql" "$dir/macros/"
@@ -318,15 +323,57 @@ SQL
     check_eq 'overlength reports type error' MODEL_STRUCTURE_TYPES_CHANGED "$(grep -m1 -o MODEL_STRUCTURE_TYPES_CHANGED "$LAST_LOG")"
     check_eq 'overlength preserves target rows' "$before" "$(snapshot qa_run_types)"
 
-    before="$(snapshot qa_run_amount)"
     dir="$WORK/pg$index-run-numeric"
-    project "$dir" dts_data_run qa_run_amount "select 1 as id,1.239::numeric as amount" data
+    project "$dir" dts_data_run qa_run_amount \
+      "select id,code,external_id,amount,coarse,fraction from {{ source('qa', 'qa_run_amount_input') }}" data
     cp "$TEST_ROOT/services/dts-dbt/macros/dts_platform/dts_data_run.sql" "$dir/macros/"
-    printf "{{ config(dts_operation_mode='INCREMENTAL', dts_max_target_rows=10) }}\n" >> "$dir/models/main.sql"
-    run_dbt "$dir" "pg$index-narrow-numeric-data" run
-    check_eq 'unproven decimal narrowing rejected' 1 "$LAST_STATUS"
-    check_eq 'decimal narrowing reports type error' MODEL_STRUCTURE_TYPES_CHANGED "$(grep -m1 -o MODEL_STRUCTURE_TYPES_CHANGED "$LAST_LOG")"
-    check_eq 'decimal narrowing preserves target rows' "$before" "$(snapshot qa_run_amount)"
+    printf '      - name: qa_run_amount_input\n' >> "$dir/models/sources.yml"
+    cat >> "$dir/models/main.sql" <<'SQL'
+{{ config(dts_operation_mode='INCREMENTAL', dts_max_target_rows=10,
+          pre_hook="select nextval('qa_run_amount_pre_hook')") }}
+SQL
+    cat > "$dir/models/contract.yml" <<'YAML'
+version: 2
+models:
+  - name: main
+    config:
+      contract:
+        enforced: true
+    columns:
+      - {name: id, data_type: bigint}
+      - {name: code, data_type: smallint}
+      - {name: external_id, data_type: integer}
+      - {name: amount, data_type: 'numeric(5,2)'}
+      - {name: coarse, data_type: 'numeric(3,-2)'}
+      - {name: fraction, data_type: 'numeric(2,4)'}
+YAML
+    before_oid="$(query "select 'qa_run_amount'::regclass::oid")"
+    run_dbt "$dir" "pg$index-lossless-contract-types" run
+    check_eq 'lossless integer and decimal writes under enforced contract succeed' 0 "$LAST_STATUS"
+    check_eq 'widened integers and bounded decimals preserve values' '1|32767|2147483647|-999.99|-99900|0.0099' \
+      "$(query "select id||'|'||code||'|'||external_id||'|'||amount||'|'||coarse||'|'||fraction from qa_run_amount")"
+    check_eq 'compatible data run preserves physical table' "$before_oid" "$(query "select 'qa_run_amount'::regclass::oid")"
+    before="$(snapshot qa_run_amount)"
+    before_hook="$(query 'select last_value::text||is_called::text from qa_run_amount_pre_hook')"
+    for sample in rounding:amount=1.239 overflow:amount=1000.000 coarse:coarse=-99901 infinity:coarse="'Infinity'" fraction:fraction=0.01000; do
+      assignment="${sample#*:}"
+      query "update qa_run_amount_input set amount=-999.990, coarse=-99900, fraction=0.00990"
+      query "update qa_run_amount_input set $assignment"
+      run_dbt "$dir" "pg$index-decimal-${sample%%:*}" run
+      check_eq "unsafe $assignment rejected" 1 "$LAST_STATUS"
+      check_eq "unsafe $assignment reports type error" MODEL_STRUCTURE_TYPES_CHANGED "$(grep -m1 -o MODEL_STRUCTURE_TYPES_CHANGED "$LAST_LOG" || true)"
+      check_eq "unsafe $assignment leaves target rows and hooks untouched" "$before|$before_hook" \
+        "$(snapshot qa_run_amount)|$(query 'select last_value::text||is_called::text from qa_run_amount_pre_hook')"
+    done
+
+    # Native contract errors still prevent writes after the integer-widening projection.
+    query "update qa_run_amount_input set fraction=0.00990"
+    sed -i 's/name: external_id, data_type: integer/name: external_id, data_type: text/' "$dir/models/contract.yml"
+    run_dbt "$dir" "pg$index-contract-mismatch" run
+    check_eq 'unrelated type mismatch still fails the enforced dbt contract' 1 "$LAST_STATUS"
+    check_eq 'dbt contract failure is retained' 'enforced contract that failed' "$(grep -m1 -o 'enforced contract that failed' "$LAST_LOG" || true)"
+    check_eq 'dbt contract failure leaves target rows and hooks untouched' "$before|$before_hook" \
+      "$(snapshot qa_run_amount)|$(query 'select last_value::text||is_called::text from qa_run_amount_pre_hook')"
   fi
 
   # ODS still delegates to the verified schema-only materialization, including identity/default/PK.

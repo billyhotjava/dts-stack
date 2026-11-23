@@ -29,8 +29,9 @@ class PlanExecutionDeploymentServiceTest {
     final AirflowClient airflow = mock(AirflowClient.class);
     final DbtScopedProjectService projects = mock(DbtScopedProjectService.class);
     final GeneratedModelDependencyPins dependencyPins = mock(GeneratedModelDependencyPins.class);
+    final ModelScheduleAutoFollowService scheduleScopes = mock(ModelScheduleAutoFollowService.class);
     final PlanExecutionDeploymentService service = new PlanExecutionDeploymentService(deployments, candidates, publications,
-        models, access, duties, health, airflow, projects, dependencyPins);
+        models, access, duties, health, airflow, projects, dependencyPins, scheduleScopes);
     final UUID plan = UUID.randomUUID(), id = UUID.randomUUID(), release = UUID.randomUUID(), model = UUID.randomUUID(), deploymentId = UUID.randomUUID();
     final CandidateView candidate = mock(CandidateView.class);
     final ModelSpecContract.ModelSpecView visibleModel = mock(ModelSpecContract.ModelSpecView.class);
@@ -55,6 +56,36 @@ class PlanExecutionDeploymentServiceTest {
             .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
     }
     DeployRequest request() { return new DeployRequest(id, 9, List.of(release), deploymentId); }
+
+    @Test
+    void defaultScopeRequiresCurrentConfirmationAndExplicitlyAdoptsChosenTask() {
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
+        var verified = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 2, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.a", "a", "c".repeat(64), "d".repeat(64));
+        UUID active = UUID.randomUUID();
+        var prior = new PlanExecutionDeploymentRepository.PlanningBinding(active, 3, 1, "e".repeat(64), false, true, List.of(model));
+        when(deployments.planningBindings(target)).thenReturn(List.of(prior));
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(verified));
+        var preview = service.planningDefault("t", "a", plan, "prod", "target");
+        assertThat(preview.bindingId()).isNull();
+        assertThat(preview.eligibleExistingBindings()).singleElement().satisfies(item -> assertThat(item.bindingId()).isEqualTo(active));
+        clearInvocations(access, deployments);
+
+        var stale = new PlanExecutionDeploymentService.PlanningDefaultSync("prod", "target", active, 3, "0".repeat(64), deploymentId);
+        assertThatThrownBy(() -> service.syncPlanningDefault("t", "a", plan, stale)).isInstanceOfSatisfying(PlanExecutionException.class,
+            failure -> assertThat(failure.code()).isEqualTo("MODEL_PLANNING_SYNC_CHANGED"));
+        verifyNoInteractions(scheduleScopes);
+
+        var request = new PlanExecutionDeploymentService.PlanningDefaultSync("prod", "target", active, 3, preview.previewChecksum(), deploymentId);
+        var deployed = new PlanExecutionDeploymentRepository.Deployment(active, 1, "d".repeat(64), false);
+        when(scheduleScopes.syncPlanningScope(eq(target), eq(prior), eq(List.of(PlanExecutionDeploymentRepository.structureEntry(verified))),
+            eq("f".repeat(64)), eq("a"), any())).thenReturn(deployed);
+        assertThat(service.syncPlanningDefault("t", "a", plan, request)).isEqualTo(deployed);
+        verify(access).requireBindingOperation("t", plan, active, "a");
+        verify(access).requireOperation("t", List.of(model), "a");
+        verify(deployments).recordPlanningSync(eq(target), eq(deploymentId), eq("a"), anyString(), eq(deployed));
+        verifyNoInteractions(airflow);
+    }
 
     @Test
     void publishedScopeKeepsVisibleModelsWhenHistoricalSourcesAreMissing() {

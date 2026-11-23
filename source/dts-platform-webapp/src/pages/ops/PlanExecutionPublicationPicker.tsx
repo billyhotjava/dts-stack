@@ -6,8 +6,10 @@ import {
 	type PlanExecutionDeployment,
 	type PlanExecutionPublication,
 } from "@/api/modelSpecApi";
+import type { PlanningDefaultTarget } from "@/api/planExecutionDefaultApi";
 import type { WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { PlanningDefaultSyncDialog } from "./PlanningDefaultSyncDialog";
 
 type Choice = { plan: WarehousePlanHeader; publication: PlanExecutionPublication };
 const ENV: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
@@ -29,6 +31,7 @@ export function PlanExecutionPublicationPicker({
 	const [notice, setNotice] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [confirming, setConfirming] = useState(false);
+	const [defaultScope, setDefaultScope] = useState<{ plan: WarehousePlanHeader; target: PlanningDefaultTarget }>();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey is the explicit publication refresh trigger.
 	useEffect(() => {
 		let current = true;
@@ -99,7 +102,13 @@ export function PlanExecutionPublicationPicker({
 						placeholder="选择规划与环境"
 						options={choices.map(({ plan, publication }) => ({
 							value: publication.candidateId,
-							label: `${plan.name} · ${ENV[publication.environment] || publication.environment}`,
+							label: [
+								plan.name,
+								ENV[publication.environment] || publication.environment,
+								publication.executionTargetKey,
+							]
+								.filter(Boolean)
+								.join(" · "),
 							disabled: !publication.canDeploy,
 						}))}
 					/>
@@ -111,6 +120,21 @@ export function PlanExecutionPublicationPicker({
 						}}
 					>
 						部署所选模型
+					</Button>
+					<Button
+						disabled={busy || !choice?.publication.canDeploy || !choice.publication.executionTargetKey}
+						onClick={() => {
+							if (choice?.publication.executionTargetKey)
+								setDefaultScope({
+									plan: choice.plan,
+									target: {
+										environment: choice.publication.environment,
+										executionTargetKey: choice.publication.executionTargetKey,
+									},
+								});
+						}}
+					>
+						同步默认加工任务
 					</Button>
 					<Button disabled={busy} onClick={() => void onDeployed()}>
 						刷新
@@ -165,6 +189,23 @@ export function PlanExecutionPublicationPicker({
 					</ul>
 					<p>本次部署保存独立任务版本，默认暂停、仅支持手动运行。已有任务保留原来的模型与调度配置。</p>
 				</Modal>
+				{defaultScope ? (
+					<PlanningDefaultSyncDialog
+						planId={defaultScope.plan.id}
+						planName={defaultScope.plan.name}
+						target={defaultScope.target}
+						onClose={() => setDefaultScope(undefined)}
+						onSynced={(result) => {
+							setDefaultScope(undefined);
+							setNotice(`默认加工任务 r${result.jobRevision} 的范围已保存，可在下方查看任务状态。`);
+							void onDeployed().catch((error) => {
+								setFailure(
+									normalizeModelingRequestFailure(error, "默认任务范围已保存，列表刷新失败，请点击刷新。").message,
+								);
+							});
+						}}
+					/>
+				) : null}
 			</div>
 		</section>
 	);

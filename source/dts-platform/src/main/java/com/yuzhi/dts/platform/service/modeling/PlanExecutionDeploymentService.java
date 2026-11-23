@@ -4,7 +4,10 @@ import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationRepository
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationRepository.PublishedModelBinding;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.Deployment;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.DeploymentTarget;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.PinnedArtifactRef;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.PlanningBinding;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildBinding;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
@@ -16,10 +19,12 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -37,14 +42,16 @@ public class PlanExecutionDeploymentService {
     private final AirflowClient airflow;
     private final DbtScopedProjectService scopedProjects;
     private final GeneratedModelDependencyPins dependencyPins;
+    private final ModelScheduleAutoFollowService scheduleScopes;
 
     public PlanExecutionDeploymentService(PlanExecutionDeploymentRepository deployments, ModelReleaseCandidateRepository candidates,
         CandidatePublicationRepository publications, ModelSpecApplicationService models, ModelSpecPlanWriteAccessPort access,
         ReleaseDutyResolver duties, PlanExecutionHealthService health, AirflowClient airflow, DbtScopedProjectService scopedProjects,
-        GeneratedModelDependencyPins dependencyPins) {
+        GeneratedModelDependencyPins dependencyPins, ModelScheduleAutoFollowService scheduleScopes) {
         this.deployments=deployments; this.candidates=candidates; this.publications=publications; this.models=models;
         this.access=access; this.duties=duties; this.health=health; this.airflow=airflow; this.scopedProjects=scopedProjects;
         this.dependencyPins=dependencyPins;
+        this.scheduleScopes=scheduleScopes;
     }
 
     @Transactional(readOnly=true)
@@ -71,10 +78,125 @@ public class PlanExecutionDeploymentService {
             if (entries.isEmpty()) continue;
             var names = entries.stream().map(entry -> entry.name() + " · r" + entry.modelRevision()).toList();
             var ids = entries.stream().map(PublicationEntry::releaseId).sorted().toList();
-            result.add(new Publication(id, candidate.version(), candidate.environment(), names, ids,
+            result.add(new Publication(id, candidate.version(), candidate.environment(), candidate.executionTargetKey(), names, ids,
                 canOperate(tenant, actor, plan), entries));
         }
         return List.copyOf(result);
+    }
+
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public PlanningDefaultPreview planningDefault(String tenant, String actor, UUID plan, String environment, String targetKey) {
+        health.requireReadAccess(tenant, actor, plan);
+        return planningScope(planningTarget(tenant, plan, environment, targetKey), actor).preview();
+    }
+
+    @Transactional
+    public Deployment syncPlanningDefault(String tenant, String actor, UUID plan, PlanningDefaultSync request) {
+        requireOperator(tenant, actor, plan);
+        if (request == null || request.deploymentId() == null || !checksum(request.previewChecksum())
+            || (request.bindingId() == null) != (request.expectedBindingVersion() == null)) {
+            throw planningInvalid();
+        }
+        var target = planningTarget(tenant, plan, request.environment(), request.executionTargetKey());
+        String requestChecksum = PlanExecutionDeploymentRepository.digest(List.of(target.environment(), target.executionTargetKey(),
+            Objects.toString(request.bindingId(), ""), Objects.toString(request.expectedBindingVersion(), ""), request.previewChecksum()));
+        candidates.lockPlanForCandidate(tenant, plan);
+        var replay = deployments.replayPlanningSync(target, request.deploymentId(), actor, requestChecksum);
+        if (replay.isPresent()) {
+            access.requireBindingOperation(tenant, plan, replay.orElseThrow().bindingId(), actor);
+            return replay.orElseThrow();
+        }
+
+        var scope = planningScope(target, actor);
+        if (!scope.preview().canSync() || !scope.preview().previewChecksum().equals(request.previewChecksum())) {
+            throw planningChanged();
+        }
+        PlanningBinding binding = null;
+        if (request.bindingId() != null) {
+            binding = scope.eligible().stream().filter(item -> item.id().equals(request.bindingId())
+                && item.version() == request.expectedBindingVersion()).findFirst().orElseThrow(PlanExecutionDeploymentService::planningChanged);
+            access.requireBindingOperation(tenant, plan, binding.id(), actor);
+        } else if (scope.preview().bindingId() != null) {
+            throw planningChanged();
+        }
+        var selected = scope.entries();
+        access.requireOperation(tenant, selected.stream().map(StructureBuildBinding::modelSpecId).toList(), actor);
+        var pins = selected.stream().map(entry -> new PinnedArtifactRef(entry.modelSpecId(), entry.modelRevision(),
+            entry.modelChecksum(), entry.implementationRevision(), entry.implementationChecksum(), entry.dbtUniqueId())).toList();
+        var artifacts = deployments.artifactsForPins(tenant, plan, pins);
+        var sourceCandidates = selected.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
+        var upstreamPins = dependencyPins.freeze(tenant, plan, target.environment(), target.executionTargetKey(), artifacts, sourceCandidates);
+        var project = scopedProjects.prepareDeployment(artifacts, upstreamPins);
+        var entries = selected.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList();
+        Instant now = Instant.now();
+        Deployment result;
+        if (binding == null) {
+            result = deployments.createSnapshot(target, entries, UUID.randomUUID(), actor, now, project.bundleChecksum(), null);
+            deployments.markPlanningDefault(target, result.bindingId());
+        } else {
+            result = scheduleScopes.syncPlanningScope(target, binding, entries, project.bundleChecksum(), actor, now);
+        }
+        deployments.recordPlanningSync(target, request.deploymentId(), actor, requestChecksum, result);
+        scopedProjects.retainDeploymentProject(project.bundleChecksum());
+        return result;
+    }
+
+    private PlanningScope planningScope(DeploymentTarget target, String actor) {
+        var modelNames = readableCalculableModels(target.tenantId(), target.planId());
+        var verified = deployments.loadVerifiedStructureScope(target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
+        var entries = verified.stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
+            .sorted(Comparator.comparing(StructureBuildBinding::modelSpecId)).toList();
+        var selectedModels = entries.stream().map(StructureBuildBinding::modelSpecId).collect(Collectors.toSet());
+        var bindings = deployments.planningBindings(target);
+        var current = bindings.stream().filter(PlanningBinding::planningDefault).findFirst().orElse(null);
+        var eligible = bindings.stream().filter(binding -> (current == null || current.id().equals(binding.id()))
+            && binding.adoptable() && selectedModels.containsAll(binding.modelIds())).toList();
+        var listed = eligible.stream().map(binding -> new ExistingPlanningBinding(binding.id(), binding.version(),
+            binding.jobRevision(), binding.modelIds().size(), binding.planningDefault())).toList();
+        var currentModels = current == null ? List.<UUID>of() : current.modelIds();
+        var models = entries.stream().map(entry -> new PlanningDefaultModel(entry.modelSpecId(), modelNames.get(entry.modelSpecId()),
+            entry.modelRevision(), entry.implementationRevision(), entry.targetIdentifier(), currentModels.contains(entry.modelSpecId()))).toList();
+        boolean validScope = !entries.isEmpty() && entries.size() == verified.size() && entries.size() <= 100
+            && entries.stream().allMatch(PlanExecutionDeploymentService::verifiedPin)
+            && entries.stream().map(StructureBuildBinding::targetIdentifier).distinct().count() == entries.size();
+        boolean canSync = canOperate(target.tenantId(), actor, target.planId()) && validScope && (current == null || !eligible.isEmpty());
+        List<String> fingerprint = new ArrayList<>(List.of(target.tenantId(), target.planId().toString(), target.environment(),
+            target.executionTargetKey(), Objects.toString(current == null ? null : current.id(), "")));
+        if (validScope) {
+            fingerprint.add(PlanExecutionDeploymentRepository.computeScopeChecksum("planning-default-preview",
+                entries.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList()));
+        }
+        for (var binding : eligible) {
+            fingerprint.addAll(List.of(binding.id().toString(), Integer.toString(binding.version()), binding.scopeChecksum()));
+        }
+        var preview = new PlanningDefaultPreview(target.environment(), target.executionTargetKey(), current == null ? null : current.id(),
+            current == null ? null : current.version(), current == null ? null : current.scopeChecksum(), models, listed, canSync,
+            PlanExecutionDeploymentRepository.digest(fingerprint));
+        return new PlanningScope(preview, eligible, entries);
+    }
+
+    private static boolean verifiedPin(StructureBuildBinding entry) {
+        return entry.modelRevision() > 0 && entry.implementationRevision() > 0 && entry.implementationId() != null
+            && checksum(entry.modelChecksum()) && checksum(entry.implementationChecksum())
+            && checksum(entry.artifactChecksum()) && checksum(entry.dependencySnapshotChecksum())
+            && entry.dbtUniqueId() != null && entry.dbtUniqueId().matches("^model\\.[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$")
+            && entry.targetIdentifier() != null && entry.targetIdentifier().matches("^[A-Za-z_][A-Za-z0-9_]*$");
+    }
+
+    private static DeploymentTarget planningTarget(String tenant, UUID plan, String environment, String target) {
+        String identifier = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}";
+        if (environment == null || !environment.matches(identifier) || target == null || !target.matches(identifier)) throw planningInvalid();
+        return new DeploymentTarget(tenant, plan, environment, target);
+    }
+
+    private static boolean checksum(String value) { return value != null && value.matches("[0-9a-f]{64}"); }
+
+    private static PlanExecutionException planningInvalid() {
+        return new PlanExecutionException("MODEL_PLANNING_SYNC_INVALID", "请选择运行环境和目标，并确认本次同步范围", Kind.INVALID);
+    }
+
+    private static PlanExecutionException planningChanged() {
+        return new PlanExecutionException("MODEL_PLANNING_SYNC_CHANGED", "默认任务或可用模型范围已变化，请刷新预览后确认", Kind.CONFLICT);
     }
 
     @Transactional(readOnly=true)
@@ -237,8 +359,17 @@ public class PlanExecutionDeploymentService {
 
     private static PlanExecutionException conflict() { return new PlanExecutionException("MODEL_PLAN_DEPLOY_CONFLICT", "构建范围或运行计划已变化，请刷新后重试", Kind.CONFLICT); }
     private static PlanExecutionException unavailable() { return new PlanExecutionException("MODEL_PLAN_DEPLOY_UNAVAILABLE", "暂时无法确认运行服务状态，请稍后重试", Kind.UNAVAILABLE); }
-    public record Publication(UUID candidateId, int candidateVersion, String environment, List<String> models,
+    public record Publication(UUID candidateId, int candidateVersion, String environment, String executionTargetKey, List<String> models,
         List<UUID> releaseIds, boolean canDeploy, List<PublicationEntry> entries) {}
     public record PublicationEntry(UUID releaseId, UUID modelSpecId, int modelRevision, String name) {}
     public record DeployRequest(UUID candidateId, int candidateVersion, List<UUID> releaseIds, UUID deploymentId) {}
+    public record PlanningDefaultSync(String environment, String executionTargetKey, UUID bindingId, Integer expectedBindingVersion,
+        String previewChecksum, UUID deploymentId) {}
+    public record PlanningDefaultPreview(String environment, String executionTargetKey, UUID bindingId, Integer bindingVersion,
+        String scopeChecksum, List<PlanningDefaultModel> models, List<ExistingPlanningBinding> eligibleExistingBindings,
+        boolean canSync, String previewChecksum) {}
+    public record PlanningDefaultModel(UUID modelSpecId, String name, int modelRevision, int implementationRevision,
+        String targetIdentifier, boolean inCurrentScope) {}
+    public record ExistingPlanningBinding(UUID bindingId, int bindingVersion, int jobRevision, int modelCount, boolean defaultBinding) {}
+    private record PlanningScope(PlanningDefaultPreview preview, List<PlanningBinding> eligible, List<StructureBuildBinding> entries) {}
 }

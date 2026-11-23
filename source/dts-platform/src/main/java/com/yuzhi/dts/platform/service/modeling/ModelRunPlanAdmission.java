@@ -21,7 +21,10 @@ public class ModelRunPlanAdmission {
             throw stale();
         }
         String dagRun="dts_plan_"+expected.bindingId().toString().replace("-", "")+"_bounded_"+expected.id().toString().replace("-", "");
-        var opened=runs.open(tenant,expected.planId(),expected.bindingId(),dagRun,"MANUAL",null,targetName,null,now);
+        var selection=locked.request().selectedModelSpecIds();
+        var opened=selection.isEmpty()
+            ? runs.open(tenant,expected.planId(),expected.bindingId(),dagRun,"MANUAL",null,targetName,null,now)
+            : runs.open(tenant,expected.planId(),expected.bindingId(),dagRun,"MANUAL",null,targetName,null,now,selection);
         if(locked.consumedRunGroupId()==null) {
             ModelRunPlanService.requireScope(expected,plans.scope(tenant,expected.planId(),expected.bindingId()));
             if (expected.request().mode()!=ModelRunPlanContract.Mode.TRIAL) runs.claimOutputs(opened.pipelineRunGroupId(),expected.target());
@@ -37,6 +40,10 @@ public class ModelRunPlanAdmission {
     public void consumeScheduled(String tenant,ModelRunPlanContract.View expected,java.util.UUID group,Instant now) {
         var locked=plans.lock(tenant,expected.planId(),expected.id());
         if(!locked.checksum().equals(expected.checksum()) || (locked.consumedRunGroupId()==null && !now.isBefore(locked.expiresAt()))) throw stale();
+        if (locked.consumedRunGroupId() != null) {
+            if (!locked.consumedRunGroupId().equals(group)) throw stale();
+            return;
+        }
         ModelRunPlanService.requireScope(expected,plans.scope(tenant,expected.planId(),expected.bindingId()));
         if (expected.request().mode()!=ModelRunPlanContract.Mode.TRIAL) runs.claimOutputs(group,expected.target());
         if(!plans.consume(tenant,expected.id(),expected.checksum(),group,now)) throw stale();

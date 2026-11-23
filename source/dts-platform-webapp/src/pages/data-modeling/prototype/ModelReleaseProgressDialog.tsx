@@ -14,6 +14,7 @@ import { IN_FLIGHT_REFRESH_MS } from "./ModelBuildProgressNotice";
 import { ModelCheckSummary } from "./ModelCheckSummary";
 import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { ModelModuleFactsPanel } from "./ModelModuleFactsPanel";
+import { BuildRecomputePreviewAction } from "./ModelRecomputePreviewAction";
 import { ModelWorkbenchPrimaryActions } from "./ModelWorkbenchHeader";
 import { OdsHistoricalDataConfirmation } from "./OdsHistoricalDataConfirmation";
 import { Button, RequestState } from "./PrototypePrimitives";
@@ -381,6 +382,13 @@ export function ModelReleaseProgressDialog({
 			>
 				{busy ? "处理中" : scopeIds || canBuildScope ? "创建表结构" : progress?.primary.label || "创建表结构"}
 			</Button>
+			<BuildRecomputePreviewAction
+				models={selection}
+				selectedIds={requestedIds.filter((id) => !skipped.has(id))}
+				environment={environment}
+				progress={progress}
+				disabled={busy || loading || Boolean(failure)}
+			/>
 		</>
 	);
 	const STRUCTURE_TONE: Record<ReleaseProgressStructureState, string> = {

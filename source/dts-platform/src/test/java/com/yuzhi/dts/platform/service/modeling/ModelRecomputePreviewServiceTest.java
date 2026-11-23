@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -12,10 +13,14 @@ import static org.mockito.Mockito.when;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.RecomputeEvidence;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.RecomputeModel;
+import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildBinding;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.ModelRecomputeInputEvidence.Comparison;
+import com.yuzhi.dts.platform.service.modeling.ModelRecomputeInputEvidence.PreviewComparisons;
 import com.yuzhi.dts.platform.service.modeling.ModelRecomputePreviewService.Item;
 import com.yuzhi.dts.platform.service.modeling.ModelRecomputePreviewService.Status;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Budget;
@@ -39,7 +44,9 @@ class ModelRecomputePreviewServiceTest {
     private final ModelSpecPlanWriteAccessPort access = mock(ModelSpecPlanWriteAccessPort.class);
     private final ReleaseDutyResolver duties = mock(ReleaseDutyResolver.class);
     private final ModelRecomputeInputEvidence inputs = mock(ModelRecomputeInputEvidence.class);
-    private final ModelRecomputePreviewService service = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs);
+    private final ModelRecomputeModelReads reads = mock(ModelRecomputeModelReads.class);
+    private final ModelRecomputeUpstreamEvidence upstreams = mock(ModelRecomputeUpstreamEvidence.class);
+    private final ModelRecomputePreviewService service = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs, reads, upstreams);
 
     @Test
     void identifiesChangedVerifiedBuildAndHistoricalRunVersionWithoutReadingInputs() {
@@ -57,6 +64,7 @@ class ModelRecomputePreviewServiceTest {
         assertThat(preview.models()).extracting(Item::status).containsExactly(
             Status.RECOMPUTE_NEEDED, Status.RECOMPUTE_NEEDED, Status.NEEDS_EVIDENCE, Status.NEEDS_EVIDENCE);
         assertThat(preview.models().get(1).lastSucceededAt()).isEqualTo(Instant.EPOCH);
+        assertThat(preview.models().getFirst().readyForRun()).isFalse();
         verifyNoInteractions(inputs);
     }
 
@@ -76,12 +84,12 @@ class ModelRecomputePreviewServiceTest {
         var scopeChanged = model("changed scope", run(Mode.INITIALIZE), true, false);
         var models = List.of(direct, shared, matching, unknown, incremental, scopeChanged);
         scope(models, models.stream().map(model -> build(model, 1)).toList());
-        when(inputs.compare(eq("dev"), anyCollection())).thenAnswer(invocation -> {
-            assertThat(invocation.<java.util.Collection<View>>getArgument(1)).containsExactly(latestDirect, latestShared, latestMatch, latestUnknown);
+        when(inputs.compare(eq("dev"), eq(Map.of()), anyCollection())).thenAnswer(invocation -> {
+            assertThat(invocation.<java.util.Collection<View>>getArgument(2)).containsExactly(latestDirect, latestShared, latestMatch, latestUnknown);
             var changed = new Comparison(ModelRecomputeInputEvidence.Status.CHANGED, "接入批次有更新");
-            return Map.of(latestDirect.id(), changed, latestShared.id(), changed,
+            return new PreviewComparisons(Map.of(), Map.of(latestDirect.id(), changed, latestShared.id(), changed,
                 latestMatch.id(), new Comparison(ModelRecomputeInputEvidence.Status.MATCH, "接入批次一致"),
-                latestUnknown.id(), new Comparison(ModelRecomputeInputEvidence.Status.UNKNOWN, "缺少输入记录"));
+                latestUnknown.id(), new Comparison(ModelRecomputeInputEvidence.Status.UNKNOWN, "缺少输入记录")));
         });
 
         var entries = service.preview("tenant", "operator", plan, binding).models();
@@ -102,11 +110,67 @@ class ModelRecomputePreviewServiceTest {
         verifyNoInteractions(inputs);
     }
 
+    @Test
+    void keepsAnUnrelatedModelOutOfAnAffectedDownstreamChain() {
+        var receipt = run(Mode.INITIALIZE);
+        var source = model("source", receipt, true, true);
+        var child = model("child", receipt, true, true);
+        var independent = model("independent", receipt, true, true);
+        var models = List.of(child, independent, source);
+        scope(models, models.stream().map(model -> build(model, 1)).toList());
+        var origin = source.modelSpecId();
+        var downstream = child.modelSpecId();
+        var unrelated = independent.modelSpecId();
+        var noParents = new ModelRecomputeModelReads.Inputs(List.of(), List.of(), Set.of(), Set.of());
+        var recorded = Map.of(origin, noParents, downstream, noParents, unrelated, noParents);
+        when(reads.resolve(eq("tenant"), eq(plan), eq(binding), anyMap()))
+            .thenReturn(new ModelRecomputeModelReads.Evidence(recorded, Map.of(downstream, Set.of(origin))));
+        var matching = new Comparison(ModelRecomputeInputEvidence.Status.MATCH, "输入一致");
+        when(inputs.compare("dev", recorded, List.of())).thenReturn(new PreviewComparisons(Map.of(downstream, matching, unrelated, matching,
+            origin, new Comparison(ModelRecomputeInputEvidence.Status.CHANGED, "接入批次有更新")), Map.of()));
+
+        var preview = service.preview("tenant", "operator", plan, binding);
+        assertThat(preview.models()).extracting(Item::status).containsExactly(
+            Status.RECOMPUTE_NEEDED, Status.INPUTS_MATCH, Status.RECOMPUTE_NEEDED);
+        assertThat(preview.models().getFirst().reason()).contains("source");
+    }
+
+    @Test
+    void propagatesAChangedUpstreamThroughTheFixedGraphWithoutMatchingRunHistory() {
+        var before = run(Mode.INITIALIZE);
+        var upstream = model("budget", before, false, false);
+        var child = model("summary", before, true, false);
+        var unrelated = model("unrelated", before, true, false);
+        var models = List.of(child, unrelated, upstream);
+        scope(models, models.stream().map(model -> build(model, 1)).toList());
+        when(plans.scope("tenant", plan, binding)).thenReturn(new Scope(plan, binding, 2, "dev", "postgres-primary", "new-scope",
+            "deployment", "new-bundle", List.of(artifact(upstream, "select 1 as amount"),
+                artifact(child, "select amount from {{ ref('budget') }}"), artifact(unrelated, "select 2 as amount")), List.of()));
+        var runPlans = mock(ModelRunPlanService.class);
+        when(runPlans.deployedOdsInputs("tenant", plan, "new-bundle")).thenReturn(Map.of());
+        var fixedService = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs,
+            new ModelRecomputeModelReads(plans, runPlans), upstreams);
+
+        var preview = fixedService.preview("tenant", "operator", plan, binding);
+        assertThat(preview.models()).extracting(Item::status).containsExactly(
+            Status.RECOMPUTE_NEEDED, Status.NEEDS_EVIDENCE, Status.RECOMPUTE_NEEDED);
+        assertThat(preview.models().getFirst().reason()).contains("budget");
+        verifyNoInteractions(inputs, upstreams);
+    }
+
+    private static CandidateArtifactEntry artifact(RecomputeModel model, String sql) {
+        return new CandidateArtifactEntry(model.modelSpecId(), model.modelRevision(), model.modelChecksum(), model.implementationRevision(),
+            model.implementationChecksum(), "model.project." + model.name(), List.of(new CandidateArtifact(
+                "models/" + model.name() + ".sql", ModelRunPlanSqlCompiler.sha256(sql), sql, "MODEL", "table")));
+    }
+
     private void scope(List<RecomputeModel> models, List<StructureBuildBinding> builds) {
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(access.canMaintain("tenant", plan, "operator")).thenReturn(true);
         when(plans.recomputeEvidence("tenant", plan, binding)).thenReturn(new RecomputeEvidence("dev", "postgres-primary", models));
         when(deployments.loadVerifiedStructureScope("tenant", plan, "dev", "postgres-primary")).thenReturn(builds);
+        when(reads.resolve(eq("tenant"), eq(plan), eq(binding), anyMap()))
+            .thenReturn(new ModelRecomputeModelReads.Evidence(Map.of(), Map.of()));
     }
 
     private static RecomputeModel model(String name, View run, boolean versionMatches, boolean scopeMatches) {

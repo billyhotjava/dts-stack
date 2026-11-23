@@ -147,6 +147,42 @@ class DbtScopedProjectServiceTest {
     }
 
     @Test
+    void partialProjectUsesPinnedProxyInsteadOfCopyingAnOmittedDeployedRoot() throws Exception {
+        String upstreamSql = "select 2 as id\n";
+        String summarySql = "select id from {{ ref('budget') }}\n";
+        var upstream = new DbtScopedProjectService.CandidateArtifactEntry(UUID.randomUUID(), 1, "c".repeat(64), 1,
+            "d".repeat(64), "model.dts_test.budget", List.of(structureArtifact("models/budget.sql", upstreamSql, "MODEL", "table")));
+        var summaryRoot = structureArtifact("models/budget_summary.sql", summarySql, "MODEL", "table");
+        var summary = structureEntry("budget_summary", List.of(summaryRoot));
+        var full = service.prepareCandidate(List.of(upstream, summary));
+        String proxyPath = "models/.dts-pinned-dependencies/budget.sql";
+        var proxy = structureArtifact(proxyPath,
+            "{{ config(materialized='ephemeral', tags=['dts-pinned-dependency']) }}\nselect * from \"warehouse\".\"dwd\".\"budget\"\n",
+            "EPHEMERAL", "ephemeral");
+        var partial = service.prepareCandidate(List.of(withArtifacts(summary, List.of(summaryRoot, proxy))),
+            CandidateOrigin.BATCH_WORKBENCH, full.bundleChecksum());
+        var boundedProxy = structureArtifact(proxyPath,
+            "{{ config(materialized='ephemeral', tags=['dts-pinned-dependency']) }}\nselect * from {{ source('__dts_plan_inputs','upstream_budget') }}\n",
+            "EPHEMERAL", "ephemeral");
+        var boundedSource = artifact("models/_dts_run_plan/inputs.yml", """
+            version: 2
+            sources:
+              - name: __dts_plan_inputs
+                schema: __dts_plan_example
+                tables:
+                  - name: upstream_budget
+            """);
+        var finalProject = service.preparePlannedRun(partial, List.of(withArtifacts(summary, List.of(summaryRoot, boundedProxy, boundedSource))));
+
+        assertThat(full.selector()).contains("budget", "budget_summary");
+        assertThat(partial.selector()).isEqualTo("budget_summary");
+        assertThat(finalProject.selector()).isEqualTo("budget_summary");
+        assertThat(Path.of(partial.projectDir()).resolve("models/budget.sql")).doesNotExist();
+        assertThat(Path.of(finalProject.projectDir()).resolve("models/budget.sql")).doesNotExist();
+        assertThat(Files.readString(Path.of(finalProject.projectDir()).resolve(proxyPath))).contains("upstream_budget");
+    }
+
+    @Test
     void writesCandidateIdentityAfterFrozenSqlConfigSoDbtCannotRestoreStalePins() throws Exception {
         DbtScopedProjectService.CandidateArtifactEntry entry = candidateEntry();
         String targetPath = entry.artifacts().stream()

@@ -9,6 +9,7 @@ import {
 	type ModelRunMode,
 	type ModelRunOptions,
 	type ModelRunPlan,
+	type ModelRunSelection,
 	saveModelRunPolicy,
 } from "@/api/modelRunPlanApi";
 import { type PlanOperationalRunResult, runPlanExecutionNow } from "@/api/modelSpecApi";
@@ -19,9 +20,12 @@ type Props = {
 	planId: string;
 	planName: string;
 	bindingId: string;
+	zIndex?: number;
+	selection?: ModelRunSelection;
+	unavailableModelIds?: string[];
 	onClose: () => void;
 	onSubmitted: (run: PlanOperationalRunResult) => void;
-	onPolicySaved: () => void;
+	onPolicySaved?: () => void;
 };
 const MODES = [
 	{ value: "TRIAL", label: "只读试算" },
@@ -30,7 +34,17 @@ const MODES = [
 	{ value: "INITIALIZE", label: "初始化全量数据" },
 ];
 
-export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSubmitted, onPolicySaved }: Props) {
+export function ModelRunPlanDialog({
+	planId,
+	planName,
+	bindingId,
+	zIndex,
+	selection,
+	unavailableModelIds,
+	onClose,
+	onSubmitted,
+	onPolicySaved,
+}: Props) {
 	const [options, setOptions] = useState<ModelRunOptions>();
 	const [failure, setFailure] = useState("");
 	const [loading, setLoading] = useState(true);
@@ -71,7 +85,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 	useEffect(() => {
 		mounted.current = true;
 		let active = true;
-		getModelRunOptions(planId, bindingId)
+		getModelRunOptions(planId, bindingId, selection)
 			.then(
 				(value) => {
 					if (!active) return;
@@ -95,7 +109,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 			sequence.current++;
 			window.clearInterval(timer);
 		};
-	}, [planId, bindingId]);
+	}, [planId, bindingId, selection]);
 
 	const readBatch = async (source: string) => {
 		const task = taskIds[source];
@@ -104,7 +118,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 		const current = sequence.current;
 		setReading(source);
 		try {
-			const value = await getModelRunCommittedBatch(planId, bindingId, source, task);
+			const value = await getModelRunCommittedBatch(planId, bindingId, source, task, selection);
 			if (mounted.current && sequence.current === current) setInputs((old) => ({ ...old, [source]: value }));
 		} catch (error) {
 			if (mounted.current && sequence.current === current)
@@ -140,8 +154,21 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 				replacementReason: mode === "BACKFILL" ? replacementReason : null,
 				completeRangeReplacementConfirmed: mode === "BACKFILL" && replaceConfirmed,
 				changeIntent: modelChangeIntent(change, mode, outputRange),
+				...selection,
 			});
 			if (mounted.current && sequence.current === current) {
+				if (selection) {
+					const reviewedModelIds = new Set(options.models.map(({ modelSpecId }) => modelSpecId));
+					const approvedModelIds = new Set(result.request.selectedModelSpecIds);
+					if (
+						approvedModelIds.size !== reviewedModelIds.size ||
+						[...approvedModelIds].some((id) => !reviewedModelIds.has(id))
+					) {
+						setFailure("可运行的模型范围已变化，请关闭运行计划后重新选择任务和模型。");
+						return;
+					}
+				}
+				setNow(Date.now());
 				setApproved(result);
 				submitKey.current = crypto.randomUUID();
 			}
@@ -152,15 +179,22 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 			if (mounted.current) setBusy(false);
 		}
 	};
-	const submit = async () => {
+	const currentApproval = () => {
 		if (!approved) return;
+		const clickedAt = Date.now();
+		if (Date.parse(approved.expiresAt) > clickedAt) return approved;
+		setNow(clickedAt);
+	};
+	const submit = async () => {
+		const plan = currentApproval();
+		if (!plan) return;
 		setBusy(true);
 		setFailure("");
 		let result: PlanOperationalRunResult;
 		try {
 			result = await runPlanExecutionNow(planId, bindingId, submitKey.current, {
-				runPlanId: approved.id,
-				checksum: approved.checksum,
+				runPlanId: plan.id,
+				checksum: plan.checksum,
 			});
 		} catch (error) {
 			if (mounted.current) {
@@ -175,11 +209,12 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 		}
 	};
 	const savePolicy = async () => {
-		if (!approved) return;
+		const plan = currentApproval();
+		if (!plan) return;
 		setBusy(true);
 		setFailure("");
 		try {
-			await saveModelRunPolicy(planId, bindingId, approved);
+			await saveModelRunPolicy(planId, bindingId, plan);
 		} catch (error) {
 			if (mounted.current) {
 				setFailure(normalizeModelingRequestFailure(error, "定时运行配置保存失败").message);
@@ -189,10 +224,13 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 		}
 		if (mounted.current) {
 			setBusy(false);
-			onPolicySaved();
+			onPolicySaved?.();
 		}
 	};
 	const complete = options?.sources.every((source) => inputs[source.sourceBindingId]);
+	const unavailable = options?.models?.filter(({ modelSpecId }) => unavailableModelIds?.includes(modelSpecId)) ?? [];
+	const scopeReady = !selection || (Boolean(options?.models?.length) && unavailable.length === 0);
+	const modelNames = new Map(options?.models?.map(({ modelSpecId, name }) => [modelSpecId, name]));
 	const rangeValid = field && from && to && from < to;
 	const needsRange = mode === "TRIAL" || mode === "BACKFILL";
 	const changeValid =
@@ -218,6 +256,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 			open
 			title={`${planName} · 运行计划`}
 			width={980}
+			zIndex={zIndex}
 			onCancel={busy ? undefined : onClose}
 			maskClosable={false}
 			footer={
@@ -230,6 +269,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 						disabled={
 							loading ||
 							!complete ||
+							!scopeReady ||
 							Boolean(reading) ||
 							(needsRange && !rangeValid) ||
 							!changeValid ||
@@ -240,7 +280,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 					>
 						估算运行成本
 					</Button>
-					{mode === "INCREMENTAL" ? (
+					{mode === "INCREMENTAL" && !selection && onPolicySaved ? (
 						<Button disabled={!approved || expired || busy} onClick={() => void savePolicy()}>
 							保存为定时运行配置
 						</Button>
@@ -263,8 +303,29 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 			}
 		>
 			{failure ? <Alert type="error" showIcon message={failure} style={{ marginBottom: 12 }} /> : null}
+			{unavailable.length > 0 ? (
+				<Alert
+					type="warning"
+					showIcon
+					message="本次范围包含版本尚未同步的模型，请先更新加工任务后重试。"
+					description={unavailable.map(({ name }) => name).join("、")}
+					style={{ marginBottom: 12 }}
+				/>
+			) : null}
 			<Spin spinning={loading}>
 				<Space direction="vertical" size="middle" style={{ width: "100%" }}>
+					{options?.models?.length ? (
+						<details>
+							<summary>
+								本次运行模型（{options.models.length}）{selection?.includeDownstream ? " · 含任务内下游" : ""}
+							</summary>
+							<ul>
+								{options.models.map(({ modelSpecId, name }) => (
+									<li key={modelSpecId}>{name}</li>
+								))}
+							</ul>
+						</details>
+					) : null}
 					<Space wrap>
 						<Typography.Text>运行方式</Typography.Text>
 						<Select
@@ -426,13 +487,18 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 						))}
 					</Space>
 					{mode === "INITIALIZE" ? (
-						<Checkbox
-							disabled={busy}
-							checked={initializeConfirmed}
-							onChange={(event) => setInitializeConfirmed(event.target.checked)}
-						>
-							确认所选输入覆盖完整业务范围，重新生成所选模型的全部目标数据
-						</Checkbox>
+						<>
+							{options?.sources.length ? (
+								<Typography.Text type="secondary">全量重算要求所选批次覆盖来源表的全部记录，运行前会校验。</Typography.Text>
+							) : null}
+							<Checkbox
+								disabled={busy}
+								checked={initializeConfirmed}
+								onChange={(event) => setInitializeConfirmed(event.target.checked)}
+							>
+								确认所选输入覆盖完整业务范围，重新生成所选模型的全部目标数据
+							</Checkbox>
+						</>
 					) : null}
 					{mode === "BACKFILL" ? (
 						<>
@@ -481,7 +547,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 									{
 										title: "对象",
 										render: (_, row) =>
-											`${row.kind === "INPUT" ? "输入" : row.kind === "UPSTREAM" ? "外部上游" : "模型"} ${row.objectId}`,
+											`${row.kind === "INPUT" ? "输入" : row.kind === "UPSTREAM" ? "外部上游" : "模型"} ${modelNames.get(row.objectId) ?? row.objectId}`,
 									},
 									{ title: "估算行数", dataIndex: "outputRows" },
 									{ title: "估算成本", dataIndex: "totalCost" },

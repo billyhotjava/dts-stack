@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -24,6 +25,8 @@ public class ModelRecomputeInputEvidence {
 
     public record Comparison(Status status, String reason) {}
 
+    record PreviewComparisons(Map<UUID, Comparison> byModel, Map<UUID, Comparison> byPlan) {}
+
     private record LatestBatch(InputFact fact, String unavailableReason) {}
 
     private final ModelRunInputFactsClient factsClient;
@@ -32,14 +35,20 @@ public class ModelRecomputeInputEvidence {
         this.factsClient = factsClient;
     }
 
-    public Map<UUID, Comparison> compare(String environment, Collection<View> previousPlans) {
-        Map<UUID, Comparison> comparisons = new LinkedHashMap<>();
+    PreviewComparisons compare(String environment, Map<UUID, ModelRecomputeModelReads.Inputs> models,
+        Collection<View> previousPlans) {
         Map<Long, LatestBatch> latestByTask = new HashMap<>();
         long deadline = System.nanoTime() + LOOKUP_WINDOW_NANOS;
+        Map<UUID, Comparison> byModel = new LinkedHashMap<>();
+        models.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            var reads = entry.getValue();
+            byModel.put(entry.getKey(), compareBatches(environment, reads.sources(), reads.facts(), null, latestByTask, deadline));
+        });
+        Map<UUID, Comparison> byPlan = new LinkedHashMap<>();
         for (var plan : previousPlans) {
-            comparisons.put(plan.id(), comparePlan(environment, plan, latestByTask, deadline));
+            byPlan.put(plan.id(), comparePlan(environment, plan, latestByTask, deadline));
         }
-        return Map.copyOf(comparisons);
+        return new PreviewComparisons(Map.copyOf(byModel), Map.copyOf(byPlan));
     }
 
     private Comparison comparePlan(String environment, View plan, Map<Long, LatestBatch> latestByTask, long deadline) {
@@ -51,10 +60,15 @@ public class ModelRecomputeInputEvidence {
             return unknown(plan.upstreams().isEmpty() ? "缺少可核对的历史接入批次" : "尚未核对外部上游的数据回执");
         }
 
+        String unknownReason = plan.upstreams().isEmpty() ? null : "尚未核对外部上游的数据回执";
+        return compareBatches(environment, plan.request().sources(), plan.inputs(), unknownReason, latestByTask, deadline);
+    }
+
+    private Comparison compareBatches(String environment, List<SourceBatch> sources, List<InputFact> previousInputs,
+        String unknownReason, Map<Long, LatestBatch> latestByTask, long deadline) {
         Map<UUID, InputFact> previousByBinding = new HashMap<>();
         var duplicateBindings = new HashSet<UUID>();
-        String unknownReason = plan.upstreams().isEmpty() ? null : "尚未核对外部上游的数据回执";
-        for (var previous : plan.inputs()) {
+        for (var previous : previousInputs) {
             if (previous == null) {
                 unknownReason = "部分历史接入批次缺少回执";
             } else if (previousByBinding.putIfAbsent(previous.sourceBindingId(), previous) != null) {
@@ -62,11 +76,11 @@ public class ModelRecomputeInputEvidence {
                 unknownReason = "部分历史接入批次的回执重复";
             }
         }
-        if (previousByBinding.size() != plan.request().sources().size()) {
+        if (previousByBinding.size() != sources.size()) {
             unknownReason = "部分历史接入批次缺少回执";
         }
 
-        for (var source : plan.request().sources()) {
+        for (var source : sources) {
             InputFact previous = previousByBinding.get(source.sourceBindingId());
             if (duplicateBindings.contains(source.sourceBindingId()) || !matchesHistoricalBatch(source, previous)) {
                 unknownReason = "部分历史接入批次缺少可核对的回执";

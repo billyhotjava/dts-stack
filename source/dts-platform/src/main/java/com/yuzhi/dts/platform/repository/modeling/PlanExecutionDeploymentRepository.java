@@ -169,6 +169,67 @@ public class PlanExecutionDeploymentRepository {
                 row.getString("dag_id"), row.getString("deployment_status"), row.getBoolean("running")), tenant, plan);
     }
 
+    public List<PlanningBinding> planningBindings(DeploymentTarget target) {
+        return jdbc.query("""
+            select b.id, b.version, b.job_revision, b.desired_scope_checksum, b.planning_default,
+                   b.deployment_status='ACTIVE' and b.desired_deployment_checksum=b.deployed_checksum
+                   and b.dependency_bundle_checksum is not null and e.model_count>0
+                   and e.model_count=s.snapshot_count as adoptable, e.model_ids
+              from modeling_plan_execution_binding b
+              cross join lateral (
+                select count(*) as model_count, array_agg(e.model_spec_id order by e.model_spec_id) as model_ids
+                  from modeling_plan_execution_binding_entry e where e.tenant_id=b.tenant_id and e.binding_id=b.id
+              ) e
+              cross join lateral (
+                select count(*) as snapshot_count from modeling_execution_binding_entry_snapshot s
+                 where s.tenant_id=b.tenant_id and s.binding_id=b.id
+              ) s
+             where b.tenant_id=? and b.plan_id=? and b.environment=? and b.execution_target_key=?
+               and (b.planning_default is true or b.deployment_status='ACTIVE')
+             order by b.id
+            """, (row, n) -> {
+                var ids = row.getArray("model_ids");
+                List<UUID> modelIds = ids == null ? List.of() : List.of((UUID[]) ids.getArray());
+                return new PlanningBinding(row.getObject("id", UUID.class), row.getInt("version"),
+                    row.getInt("job_revision"), row.getString("desired_scope_checksum"), row.getBoolean("planning_default"),
+                    row.getBoolean("adoptable"), modelIds);
+            }, target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
+    }
+
+    public Optional<Deployment> replayPlanningSync(DeploymentTarget target, UUID requestId, String actor, String checksum) {
+        return jdbc.query("""
+            select tenant_id, plan_id, actor_id, request_checksum, binding_id, job_revision, scope_checksum
+              from modeling_planning_default_sync_request where request_id=?
+            """, (row, n) -> {
+                if (!target.tenantId().equals(row.getString("tenant_id")) || !target.planId().equals(row.getObject("plan_id", UUID.class))
+                    || !actor.equals(row.getString("actor_id")) || !checksum.equals(row.getString("request_checksum"))) {
+                    throw planningRequestConflict();
+                }
+                return new Deployment(row.getObject("binding_id", UUID.class), row.getInt("job_revision"),
+                    row.getString("scope_checksum"), true);
+            }, requestId).stream().findFirst();
+    }
+
+    public void recordPlanningSync(DeploymentTarget target, UUID requestId, String actor, String checksum, Deployment result) {
+        if (jdbc.update("""
+            insert into modeling_planning_default_sync_request
+                (request_id, tenant_id, plan_id, actor_id, request_checksum, binding_id, job_revision, scope_checksum)
+            values (?,?,?,?,?,?,?,?) on conflict (request_id) do nothing
+            """, requestId, target.tenantId(), target.planId(), actor, checksum, result.bindingId(),
+            result.jobRevision(), result.scopeChecksum()) != 1) throw planningRequestConflict();
+    }
+
+    public void markPlanningDefault(DeploymentTarget target, UUID bindingId) {
+        jdbc.update("""
+            update modeling_plan_execution_binding set planning_default=true
+             where tenant_id=? and plan_id=? and environment=? and execution_target_key=? and id=?
+            """, target.tenantId(), target.planId(), target.environment(), target.executionTargetKey(), bindingId);
+    }
+
+    private static PlanExecutionException planningRequestConflict() {
+        return new PlanExecutionException("MODEL_PLANNING_SYNC_REQUEST_CONFLICT", "同步请求标识已被使用", Kind.CONFLICT);
+    }
+
     public Optional<Deployment> replay(String tenant, UUID plan, UUID id, String actor, List<UUID> releaseIds) {
         var existing = jdbc.query("""
             select tenant_id, plan_id, created_by, job_revision, desired_scope_checksum, deployment_request_checksum
@@ -210,14 +271,18 @@ public class PlanExecutionDeploymentRepository {
 
     public Deployment createStructureSnapshot(CandidateView candidate, List<StructureBuildBinding> selected,
         List<UUID> requestedEntryIds, UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
-        List<DeploymentEntry> entries = selected.stream().map(entry -> new DeploymentEntry(
-            entry.modelSpecId(), entry.modelRevision(), entry.dbtUniqueId(), entry.targetIdentifier(),
-            entry.artifactChecksum(), entry.dependencySnapshotChecksum(),
-            new StructureBuildPublication(entry.candidateId(), entry.modelChecksum(), entry.implementationId(),
-                entry.implementationRevision(), entry.implementationChecksum()))).toList();
+        List<DeploymentEntry> entries = selected.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList();
         String requestChecksum = digest(requestedEntryIds.stream().map(UUID::toString).sorted().toList());
         return createSnapshot(new DeploymentTarget(candidate.tenantId(), candidate.planId(), candidate.environment(),
             candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum, requestChecksum);
+    }
+
+    public static DeploymentEntry structureEntry(StructureBuildBinding entry) {
+        return new DeploymentEntry(
+            entry.modelSpecId(), entry.modelRevision(), entry.dbtUniqueId(), entry.targetIdentifier(),
+            entry.artifactChecksum(), entry.dependencySnapshotChecksum(),
+            new StructureBuildPublication(entry.candidateId(), entry.modelChecksum(), entry.implementationId(),
+                entry.implementationRevision(), entry.implementationChecksum()));
     }
 
     /** The caller holds the plan and selected model locks; publication and implementation pins are immutable. */
@@ -244,6 +309,21 @@ public class PlanExecutionDeploymentRepository {
             """, deploymentId,target.tenantId(),target.planId(),target.environment(),target.executionTargetKey(),
             jobKey,jobRevision,dependencyBundleChecksum,requestChecksum,scopeChecksum,deploymentChecksum,dagId,
             actor,Timestamp.from(now),actor,Timestamp.from(now));
+        writeScopeEntries(target.tenantId(), deploymentId, entries, now, false);
+        return new Deployment(deploymentId,jobRevision,scopeChecksum,false);
+    }
+
+    /** Existing entry IDs remain stable under an explicit scope expansion. */
+    public void writeScopeEntries(String tenant, UUID bindingId, List<DeploymentEntry> entries, Instant now, boolean updateExisting) {
+        String update = updateExisting ? """
+            on conflict (binding_id, model_spec_id) do update set
+                published_release_id=excluded.published_release_id, model_revision=excluded.model_revision,
+                dbt_unique_id=excluded.dbt_unique_id, target_identifier=excluded.target_identifier,
+                artifact_checksum=excluded.artifact_checksum, dependency_snapshot_checksum=excluded.dependency_snapshot_checksum,
+                definition_publication_id=excluded.definition_publication_id, structure_candidate_id=excluded.structure_candidate_id,
+                model_checksum=excluded.model_checksum, implementation_id=excluded.implementation_id,
+                implementation_revision=excluded.implementation_revision, implementation_checksum=excluded.implementation_checksum
+            """ : "";
         for (DeploymentEntry entry : entries) {
             DefinitionPublication definition = entry.origin() instanceof DefinitionPublication value ? value : null;
             StructureBuildPublication structure = entry.origin() instanceof StructureBuildPublication value ? value : null;
@@ -262,7 +342,7 @@ public class PlanExecutionDeploymentRepository {
                     definition_publication_id,structure_candidate_id,model_checksum,implementation_id,
                     implementation_revision,implementation_checksum
                 ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                """,UUID.randomUUID(),target.tenantId(),deploymentId,entry.modelSpecId(),
+                """ + update,UUID.randomUUID(),tenant,bindingId,entry.modelSpecId(),
                 entry.origin() instanceof LegacyPublication legacy ? legacy.id() : null,
                 entry.modelRevision(),entry.dbtUniqueId(),entry.targetIdentifier(),entry.artifactChecksum(),
                 entry.dependencySnapshotChecksum(),Timestamp.from(now),
@@ -270,7 +350,6 @@ public class PlanExecutionDeploymentRepository {
                 structure == null ? null : structure.id(),
                 modelChecksum, implementationId, implementationRevision, implementationChecksum);
         }
-        return new Deployment(deploymentId,jobRevision,scopeChecksum,false);
     }
 
     public static String computeScopeChecksum(String dependencyBundleChecksum, List<DeploymentEntry> sortedEntries) {
@@ -550,5 +629,7 @@ public class PlanExecutionDeploymentRepository {
     }
 
     public record Deployment(UUID bindingId, int jobRevision, String scopeChecksum, boolean replayed) {}
+    public record PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
+        boolean adoptable, List<UUID> modelIds) {}
     public record Binding(UUID id, int version, String environment, String target, String dagId, String status, boolean running) {}
 }

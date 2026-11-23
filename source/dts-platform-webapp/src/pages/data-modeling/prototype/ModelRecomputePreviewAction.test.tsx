@@ -3,17 +3,36 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type { ModelRecomputePreview } from "@/api/modelRunPlanApi";
+import type { ModelRecomputePreview, ModelRunSelection } from "@/api/modelRunPlanApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelRecomputePreviewAction } from "./ModelRecomputePreviewAction";
 
-const api = vi.hoisted(() => ({ workspace: vi.fn(), preview: vi.fn() }));
+const api = vi.hoisted(() => ({ workspace: vi.fn(), preview: vi.fn(), configureRun: vi.fn() }));
 vi.mock("@/api/modelSpecApi", () => ({ getPlanExecutionWorkspace: api.workspace }));
 vi.mock("@/api/modelRunPlanApi", () => ({ getModelRecomputePreview: api.preview }));
+vi.mock("@/pages/ops/ModelRunPlanDialog", () => ({
+	ModelRunPlanDialog: ({
+		bindingId,
+		selection,
+		onClose,
+	}: {
+		bindingId: string;
+		selection: ModelRunSelection;
+		onClose: () => void;
+	}) => {
+		api.configureRun(bindingId, selection);
+		return (
+			<button type="button" onClick={onClose}>
+				返回预览
+			</button>
+		);
+	},
+}));
 
 const selected = [
 	{ id: "chosen", planId: "plan", name: "本次选中模型", modelType: "FACT", layer: "DWD" },
 	{ id: "outside", planId: "plan", name: "其他加工任务的模型", modelType: "FACT", layer: "DWD" },
+	{ id: "blocked", planId: "plan", name: "任务版本落后的模型", modelType: "FACT", layer: "DWD" },
 ] as ModelSpecView[];
 const tasks = [
 	{ id: "binding-1", environment: "dev", jobRevision: 1, modelCount: 1 },
@@ -48,6 +67,14 @@ const preview: ModelRecomputePreview = {
 			name: "首次运行模型",
 			status: "NEEDS_EVIDENCE",
 			reason: "缺少运行记录",
+			lastSucceededAt: null,
+		},
+		{
+			modelSpecId: "blocked",
+			name: "任务版本落后的模型",
+			status: "RECOMPUTE_NEEDED",
+			readyForRun: false,
+			reason: "需同步任务范围",
 			lastSucceededAt: null,
 		},
 	],
@@ -111,9 +138,23 @@ it("previews the selected task only and exposes states and the existing schedule
 	expect(document.body.textContent).toContain("与上次成功运行输入一致");
 	expect(document.body.textContent).toContain("需要重算");
 	expect(document.body.textContent).toContain("待核对运行记录");
+	expect(document.body.textContent).toContain("需核对部署");
 	expect(document.body.textContent).toContain("其他加工任务的模型");
+	expect(document.body.textContent).toContain("本次勾选中需先更新加工任务版本的模型（1）");
 	expect(document.body.textContent).toContain("postgres-primary");
 	expect(document.querySelector("a")?.getAttribute("href")).toBe("/ops/instances?tab=schedule&planId=plan");
+});
+
+it("does not silently use the first plan when the caller supplies models in different plans", async () => {
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<ModelRecomputePreviewAction disabled={false} models={[...selected, { ...selected[0], planId: "another-plan" }]} />
+			</MemoryRouter>,
+		),
+	);
+	expect(container.querySelector("button")?.disabled).toBe(true);
+	expect(api.workspace).not.toHaveBeenCalled();
 });
 
 it("keeps a failed workspace distinct from an empty task list and allows retry", async () => {
@@ -142,4 +183,47 @@ it("automatically previews a sole task and respects the operator gate", async ()
 	await mount();
 	await act(async () => container.querySelector("button")!.click());
 	expect(api.preview).toHaveBeenCalledExactlyOnceWith("plan", "binding-2");
+});
+
+it("requires explicit task selection within a build environment even for one matching task", async () => {
+	api.workspace.mockResolvedValue({ bindings: tasks });
+	api.preview.mockResolvedValue(preview);
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<ModelRecomputePreviewAction models={selected} disabled={false} environment="test" />
+			</MemoryRouter>,
+		),
+	);
+	await act(async () => container.querySelector("button")!.click());
+	expect(api.preview).not.toHaveBeenCalled();
+	expect([...document.querySelectorAll("select option")].map((item) => item.getAttribute("value"))).toEqual([
+		"",
+		"binding-2",
+	]);
+	await chooseTask("binding-2");
+	expect(api.preview).toHaveBeenCalledExactlyOnceWith("plan", "binding-2");
+	expect(document.body.textContent).toContain("postgres-primary");
+});
+
+it("opens the same confirmation for selected models or the entire task's pending models", async () => {
+	const expectedBinding = { ...tasks[1], allowedActions: ["RUN_NOW"] };
+	api.workspace.mockResolvedValue({ bindings: [expectedBinding] });
+	api.preview.mockResolvedValue(preview);
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+	const button = (text: string) =>
+		Array.from(document.querySelectorAll("button")).find((node) => node.textContent === text)!;
+	await act(async () => button("配置并运行所选模型（1）").click());
+	expect(api.configureRun).toHaveBeenLastCalledWith("binding-2", {
+		selectedModelSpecIds: ["chosen"],
+		includeDownstream: false,
+	});
+	await act(async () => button("返回预览").click());
+	await act(async () => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+	await act(async () => button("配置运行待重算模型（1）").click());
+	expect(api.configureRun).toHaveBeenLastCalledWith("binding-2", {
+		selectedModelSpecIds: ["added"],
+		includeDownstream: true,
+	});
 });

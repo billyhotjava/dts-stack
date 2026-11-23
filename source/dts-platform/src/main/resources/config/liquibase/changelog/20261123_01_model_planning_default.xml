@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261123-01-model-planning-default" author="dts" dbms="postgresql">
+  <addColumn tableName="modeling_plan_execution_binding">
+   <column name="planning_default" type="boolean"/>
+  </addColumn>
+  <sql><![CDATA[
+   CREATE TABLE modeling_planning_default_sync_request (
+    request_id uuid PRIMARY KEY,
+    tenant_id varchar(64) NOT NULL,
+    plan_id uuid NOT NULL,
+    actor_id varchar(128) NOT NULL,
+    request_checksum varchar(64) NOT NULL,
+    binding_id uuid NOT NULL REFERENCES modeling_plan_execution_binding(id) ON DELETE CASCADE,
+    job_revision int NOT NULL,
+    scope_checksum varchar(64) NOT NULL
+   );
+  ]]></sql>
+  <rollback>
+   <dropTable tableName="modeling_planning_default_sync_request"/>
+   <dropColumn tableName="modeling_plan_execution_binding" columnName="planning_default"/>
+  </rollback>
+ </changeSet>
+ <changeSet id="20261123-01-model-planning-default-unique" author="dts" dbms="postgresql">
+  <sql>CREATE UNIQUE INDEX uq_model_execution_planning_default
+   ON modeling_plan_execution_binding(tenant_id, plan_id, environment, execution_target_key) WHERE planning_default IS TRUE</sql>
+  <rollback><sql>DROP INDEX uq_model_execution_planning_default</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

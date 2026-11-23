@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.View;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Planning returns immutable evidence only; creation never starts Airflow, DDL or model computation. */
@@ -49,15 +51,19 @@ public class ModelRunPlanResource {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(null));
     }
     @GetMapping("/execution-bindings/{bindingId}/run-plan-options")
-    public ResponseEntity<ApiResponse<ModelRunPlanService.Options>> options(@PathVariable UUID planId, @PathVariable UUID bindingId) {
+    public ResponseEntity<ApiResponse<ModelRunPlanService.Options>> options(@PathVariable UUID planId, @PathVariable UUID bindingId,
+        @RequestParam(required = false) List<UUID> selectedModelSpecIds,
+        @RequestParam(defaultValue = "false") boolean includeDownstream) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
-            service.options(tenant, actors.currentActor().ownerId(), planId, bindingId)));
+            service.options(tenant, actors.currentActor().ownerId(), planId, bindingId, selectedModelSpecIds, includeDownstream)));
     }
     @GetMapping("/execution-bindings/{bindingId}/sources/{sourceId}/committed-batch/{taskId}")
     public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact>> selectBatch(
-        @PathVariable UUID planId, @PathVariable UUID bindingId, @PathVariable UUID sourceId, @PathVariable long taskId) {
+        @PathVariable UUID planId, @PathVariable UUID bindingId, @PathVariable UUID sourceId, @PathVariable long taskId,
+        @RequestParam(required = false) List<UUID> selectedModelSpecIds,
+        @RequestParam(defaultValue = "false") boolean includeDownstream) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
-            service.selectBatch(tenant, actors.currentActor().ownerId(), planId, bindingId, sourceId, taskId)));
+            service.selectBatch(tenant, actors.currentActor().ownerId(), planId, bindingId, sourceId, taskId, selectedModelSpecIds, includeDownstream)));
     }
     private static ResponseEntity<ApiResponse<View>> response(View value) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"model-run-plan:"+value.id()+":"+value.checksum()+"\"")

@@ -1,7 +1,9 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -79,13 +82,14 @@ class Sprint109FourStateAutoFollowPostgresIT {
                 desired_scope_checksum text, desired_deployment_checksum text, deployed_checksum text, dag_id text,
                 deployment_status text, activation_required boolean, airflow_paused boolean, created_by text, created_date timestamptz,
                 last_modified_by text, last_modified_date timestamptz, last_error_code text, last_error_message text,
-                job_key text, job_revision int, dependency_bundle_checksum text, deployment_request_checksum text);
+                job_key text, job_revision int, dependency_bundle_checksum text, deployment_request_checksum text, run_policy jsonb);
             create table modeling_plan_execution_binding_entry (id uuid primary key, tenant_id text, binding_id uuid,
                 model_spec_id uuid, published_release_id uuid, model_revision int, dbt_unique_id text, target_identifier text,
                 artifact_checksum text, dependency_snapshot_checksum text, created_date timestamptz,
                 definition_publication_id uuid, structure_candidate_id uuid, model_checksum text, implementation_id uuid,
                 implementation_revision int, implementation_checksum text,
-                constraint ck_model_execution_entry_origin check (true));
+                constraint ck_model_execution_entry_origin check (true), unique(binding_id, model_spec_id));
+            create table modeling_run_plan (tenant_id text, binding_id uuid, consumed_run_group_id uuid);
             create table modeling_operational_run_dispatch (id uuid primary key, tenant_id text, binding_id uuid,
                 binding_version int, trigger_type text, logical_date timestamptz, execution_target_key text, target_name text,
                 airflow_dag_id text, airflow_run_id text, scope_checksum text, initiator_id text, status text,
@@ -125,6 +129,12 @@ class Sprint109FourStateAutoFollowPostgresIT {
             int e = xml.indexOf("]]></sql>", s);
             jdbc.execute(xml.substring(s, e));
         }
+        var migration = new SpringLiquibase();
+        migration.setDataSource(jdbc.getDataSource());
+        migration.setDefaultSchema(schema);
+        migration.setChangeLog("classpath:config/liquibase/changelog/20261123_01_model_planning_default.xml");
+        migration.setTestRollbackOnUpdate(true);
+        migration.afterPropertiesSet();
 
         UUID planId = UUID.randomUUID();
         UUID modelId = UUID.randomUUID();
@@ -278,6 +288,9 @@ class Sprint109FourStateAutoFollowPostgresIT {
         var autoFollow = new ModelScheduleAutoFollowService(
             jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects, mock(GeneratedModelDependencyPins.class));
 
+        int preparing = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
+        assertThat(preparing).isZero();
+        jdbc.update("insert into modeling_run_plan values ('t', ?, ?)", bindingId, opGroupR1);
         int switched = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
         assertThat(switched).isEqualTo(1);
 
@@ -297,6 +310,11 @@ class Sprint109FourStateAutoFollowPostgresIT {
         assertThat(switchRow.get("trigger_candidate_id")).isEqualTo(candidateR2);
         assertThat(switchRow.get("switched_by")).isEqualTo("bob");
 
+        int replayedOlder = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR1, "alice", Instant.now()));
+        assertThat(replayedOlder).isZero();
+        assertThat(deployments.fixedScope("t", planId, bindingId)).singleElement()
+            .satisfies(entry -> assertThat(entry.modelRevision()).isEqualTo(2));
+
         // 3) Finish R1 run, then open next scheduled run -> automatically uses R2 without Airflow DAG redeploy!
         jdbc.update("update modeling_pipeline_run set status='SUCCEEDED', operational_active_claim_key=null where airflow_run_id='dag-run-r1'");
         tx.executeWithoutResult(s -> operationalRuns.open(
@@ -310,6 +328,132 @@ class Sprint109FourStateAutoFollowPostgresIT {
         assertThat(r2Scope.artifacts().getFirst().content()).isEqualTo("select 99 as account_id, 1 as bonus");
         var r2Evidence = operationalRuns.loadEvidenceScope(opGroupR2).entries().getFirst();
         assertThat(r2Evidence.expectedColumns()).containsExactly("account_id", "bonus");
+
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", planId, "dev", "postgres-primary");
+        var oldBinding = deployments.planningBindings(target).getFirst();
+        assertThat(oldBinding.adoptable()).isTrue();
+        assertThat(oldBinding.modelIds()).containsExactly(modelId);
+        assertThat(oldBinding.planningDefault()).isFalse();
+        var selected = deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary").stream()
+            .map(PlanExecutionDeploymentRepository::structureEntry).toList();
+        String refreshedBundle = "8".repeat(64);
+        assertThatThrownBy(() -> tx.execute(s -> autoFollow.syncPlanningScope(target, oldBinding, selected, refreshedBundle, "bob", Instant.now())))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_PLANNING_SYNC_RUN_PREPARING"));
+        when(scopedProjects.deploymentBundleNeedsPlatformMacros(bundleR2)).thenReturn(true);
+        boolean refreshedWhilePreparing = tx.execute(s -> autoFollow.refreshPlatformMacros(bindingId, "system:upgrade", Instant.now()));
+        assertThat(refreshedWhilePreparing).isFalse();
+        assertThat(operationalRuns.deploymentBundleChecksum(opGroupR2)).isEqualTo(bundleR2);
+        when(scopedProjects.deploymentBundleNeedsPlatformMacros(bundleR2)).thenReturn(false);
+        jdbc.update("insert into modeling_run_plan values ('t', ?, ?)", bindingId, opGroupR2);
+        jdbc.update("""
+            update modeling_plan_execution_binding set run_policy=jsonb_build_object('scopeChecksum', cast(? as text),
+                'bundleChecksum', cast(? as text), 'environment', 'dev', 'targetKey', 'postgres-primary', 'mode', 'INCREMENTAL',
+                'sources', jsonb_build_array(1)) where id=?
+            """, oldBinding.scopeChecksum(), bundleR2, bindingId);
+        when(scopedProjects.sameScheduledProject(eq(bundleR2), anyList(), eq(refreshedBundle), anyList())).thenReturn(true);
+        var synced = Objects.requireNonNull(tx.execute(s -> autoFollow.syncPlanningScope(
+            target, oldBinding, selected, refreshedBundle, "bob", Instant.now())));
+        assertThat(synced.bindingId()).isEqualTo(bindingId);
+        assertThat(synced.jobRevision()).isEqualTo(oldBinding.jobRevision());
+        var updated = deployments.planningBindings(target).getFirst();
+        assertThat(updated.planningDefault()).isTrue();
+        assertThat(updated.version()).isEqualTo(oldBinding.version() + 1);
+        assertThat(updated.scopeChecksum()).isEqualTo(synced.scopeChecksum()).isNotEqualTo(oldBinding.scopeChecksum());
+        assertThat(operationalRuns.loadScope(opGroupR2).entries()).containsExactly(r2Scope);
+        assertThat(jdbc.queryForObject("select run_policy ->> 'scopeChecksum' from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(updated.scopeChecksum());
+        assertThat(jdbc.queryForObject("select run_policy ->> 'bundleChecksum' from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(refreshedBundle);
+
+        UUID addedModel = UUID.randomUUID(), addedImpl = UUID.randomUUID(), addedEntry = UUID.randomUUID();
+        UUID addedRun = UUID.randomUUID(), addedInvocation = UUID.randomUUID();
+        String addedChecksum = "3".repeat(64), addedImplChecksum = "4".repeat(64), addedSqlChecksum = "5".repeat(64);
+        jdbc.update("insert into modeling_model_spec values (?, 't', ?, 2, 'DRAFT', 1, ?, 'dws_fund', 'SUMMARY', 'DWS', null)",
+            addedModel, planId, addedChecksum);
+        jdbc.update("insert into modeling_model_spec_revision values ('t', ?, 1, ?, 2, '{\"name\":\"dws_fund\",\"fields\":[{\"name\":\"id\"}]}'::jsonb)",
+            addedModel, addedChecksum);
+        jdbc.update("""
+            insert into modeling_model_implementation values (?, 't', ?, ?, 'ACTIVE', 1, ?, 1, ?, 'DESIGNER_GENERATED',
+                'model.dts.dws_fund', 'table', 'SQL', '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb)
+            """, addedImpl, planId, addedModel, addedChecksum, addedImplChecksum);
+        jdbc.update("""
+            insert into modeling_model_implementation_revision values ('t', ?, 1, ?, 'DESIGNER_GENERATED',
+                'table', 'SQL', '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb)
+            """, addedImpl, addedImplChecksum);
+        jdbc.update("""
+            insert into modeling_dbt_artifact values (?, ?, ?, 1, ?, 1, 'DESIGNER_GENERATED', 'model.dts.dws_fund',
+                'models/dws/dws_fund.sql', 'models/dws/dws_fund.sql', ?, 'select 42 as id', 'MODEL', 'table', 'SQL', 'COMPILED')
+            """, UUID.randomUUID(), planId, addedModel, addedChecksum, addedSqlChecksum);
+        jdbc.update("""
+            insert into modeling_model_release_candidate_entry (id, tenant_id, candidate_id, plan_id, model_spec_id,
+                revision, checksum, implementation_id, implementation_mode, status, implementation_revision,
+                implementation_checksum, dbt_unique_id, target_identifier, artifact_bundle_checksum, dependency_snapshot_checksum)
+            values (?, 't', ?, ?, ?, 1, ?, ?, 'DESIGNER_GENERATED', 'STRUCTURE_READY', 1, ?, 'model.dts.dws_fund', 'dws_fund', ?, ?)
+            """, addedEntry, candidateR2, planId, addedModel, addedChecksum, addedImpl, addedImplChecksum, artCsumR2, depCsum);
+        jdbc.update("""
+            insert into modeling_pipeline_run (id, tenant_id, pipeline_run_group_id, release_candidate_id,
+                release_candidate_entry_id, run_purpose, status, model_revision, model_checksum,
+                implementation_revision, implementation_checksum, target, dbt_invocation_id, model_spec_id,
+                release_candidate_version, scoped_bundle_checksum, attempt, created_date)
+            values (?, 't', ?, ?, ?, 'RELEASE_BUILD', 'BUILT', 1, ?, 1, ?, 'dws_fund', ?, ?, 1, ?, 1, now())
+            """, addedRun, groupR2, candidateR2, addedEntry, addedChecksum, addedImplChecksum, addedInvocation, addedModel, artCsumR2);
+        jdbc.update("""
+            insert into modeling_physical_relation_observation values (?, 't', ?, ?, ?, ?, 1, ?, 1, ?, 'postgres',
+                'biadmin', 'public', 'dws_fund', 'TABLE', '[]'::jsonb, ?, now(), 1, now(), true, true, 1, ?, ?, 'RELEASE_BUILD')
+            """, UUID.randomUUID(), candidateR2, groupR2, addedRun, addedModel, addedChecksum, addedImplChecksum, addedChecksum,
+            addedInvocation, artCsumR2);
+
+        int autoEnrolled = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
+        assertThat(autoEnrolled).isZero();
+        assertThat(deployments.planningBindings(target).getFirst().modelIds()).containsExactly(modelId);
+        var expanded = deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary").stream()
+            .map(PlanExecutionDeploymentRepository::structureEntry).sorted(java.util.Comparator.comparing(
+                PlanExecutionDeploymentRepository.DeploymentEntry::modelSpecId)).toList();
+        assertThat(expanded).extracting(PlanExecutionDeploymentRepository.DeploymentEntry::modelSpecId)
+            .containsExactlyInAnyOrder(modelId, addedModel);
+        UUID owner = UUID.randomUUID();
+        deployments.createSnapshot(target, expanded.stream().filter(item -> item.modelSpecId().equals(addedModel)).toList(), owner,
+            "alice", Instant.now(), refreshedBundle, null);
+        jdbc.update("update modeling_plan_execution_binding set deployment_status='ACTIVE', deployed_checksum=desired_deployment_checksum where id=?", owner);
+        var priorOwner = deployments.bindings("t", planId, false).stream().filter(item -> item.id().equals(owner)).findFirst().orElseThrow();
+        assertThat(deployments.enable("t", priorOwner, "alice")).isTrue();
+
+        String expandedBundle = "9".repeat(64);
+        assertThatThrownBy(() -> tx.execute(s -> autoFollow.syncPlanningScope(target, updated, expanded, expandedBundle, "bob", Instant.now())))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_TASK_OUTPUT_VERSION_ACTIVE"));
+        assertThat(deployments.planningBindings(target).stream().filter(PlanExecutionDeploymentRepository.PlanningBinding::planningDefault))
+            .containsExactly(updated);
+        priorOwner = deployments.bindings("t", planId, false).stream().filter(item -> item.id().equals(owner)).findFirst().orElseThrow();
+        assertThat(deployments.pause("t", priorOwner, "alice")).isTrue();
+        var expansion = Objects.requireNonNull(tx.execute(s -> autoFollow.syncPlanningScope(
+            target, updated, expanded, expandedBundle, "bob", Instant.now())));
+        assertThat(expansion.bindingId()).isEqualTo(bindingId);
+        assertThat(deployments.planningBindings(target).stream().filter(PlanExecutionDeploymentRepository.PlanningBinding::planningDefault))
+            .singleElement().satisfies(current -> assertThat(current.modelIds()).containsExactlyInAnyOrder(modelId, addedModel));
+        assertThat(operationalRuns.loadScope(opGroupR2).entries()).containsExactly(r2Scope);
+        assertThat(jdbc.queryForObject("select run_policy ->> 'scopeChecksum' from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(updated.scopeChecksum()).isNotEqualTo(expansion.scopeChecksum());
+
+        // A startup macro refresh archives the existing deployment, keeping admitted groups on their original bundle.
+        String upgradedMacroBundle = "a".repeat(64);
+        when(scopedProjects.hasWorkspace()).thenReturn(true);
+        when(scopedProjects.deploymentBundleNeedsPlatformMacros(expandedBundle)).thenReturn(true);
+        when(scopedProjects.refreshDeploymentPlatformMacros(expandedBundle)).thenReturn(upgradedMacroBundle);
+        var macroRefresher = new DeploymentPlatformMacroRefresher(scopedProjects, autoFollow);
+        tx.executeWithoutResult(s -> macroRefresher.refreshAfterStartup());
+        assertThat(operationalRuns.deploymentBundleChecksum(opGroupR2)).isEqualTo(bundleR2);
+        String upgradedScope = jdbc.queryForObject("select desired_scope_checksum from modeling_plan_execution_binding where id=?",
+            String.class, bindingId);
+        assertThat(upgradedScope).isNotEqualTo(expansion.scopeChecksum());
+        assertThat(jdbc.queryForObject("select dependency_bundle_checksum from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(upgradedMacroBundle);
+        assertThat(jdbc.queryForObject("select run_policy ->> 'scopeChecksum' from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(updated.scopeChecksum());
+        tx.executeWithoutResult(s -> macroRefresher.refreshAfterStartup());
+        assertThat(jdbc.queryForObject("select desired_scope_checksum from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(upgradedScope);
     }
 
     @Test

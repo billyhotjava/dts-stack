@@ -8,17 +8,22 @@ import com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.P
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.etl.DbtConfigService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.ScopedProjectException;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.ScopedCandidateProject;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -295,7 +300,8 @@ public class PlanOperationalRunService {
             }
             if (unavailable instanceof PlanExecutionException execution) {
                 if ("MODEL_OPERATIONAL_AIRFLOW_SUBMISSION_UNKNOWN".equals(execution.code())) return;
-                if (Set.of("MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISSING", "MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISMATCH", "MODEL_DEPLOYMENT_BUNDLE_REQUIRED")
+                if (Set.of("MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISSING", "MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISMATCH",
+                    "MODEL_DEPLOYMENT_BUNDLE_REQUIRED", "MODEL_OPERATIONAL_RUN_SCOPE_CHANGED")
                     .contains(execution.code())) {
                     runs.finalizeFailed(opened.pipelineRunGroupId(), execution.code(), now);
                     return;
@@ -352,9 +358,22 @@ public class PlanOperationalRunService {
         }
         var plan=planDocuments.findByGroup(opened.pipelineRunGroupId()).orElseThrow(() ->
             failure("MODEL_RUN_PLAN_REQUIRED", "运行必须绑定已确认的运行计划", Kind.CONFLICT));
-        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId());
+        var selection = plan.request().selectedModelSpecIds();
+        if (!selection.isEmpty()) {
+            var expectedModels = Set.copyOf(selection);
+            var scopeModels = scope.entries().stream().map(CandidateArtifactEntry::modelSpecId).collect(Collectors.toSet());
+            var estimatedModels = plan.estimates().stream().filter(estimate -> "MODEL".equals(estimate.kind()))
+                .map(ModelRunPlanContract.Estimate::objectId).collect(Collectors.toSet());
+            if (!expectedModels.equals(scopeModels) || !expectedModels.equals(estimatedModels)) {
+                throw failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", "运行实例与已确认的模型范围不一致", Kind.CONFLICT);
+            }
+        }
+        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId(),
+            plan.upstreams().stream().map(ModelRunPlanContract.UpstreamInput::pin).toList());
         var pinnedSources = inputSnapshot.sources();
-        var baseEntries=ModelRunSchemaArtifacts.forDataRun(scope.entries(),
+        var aliases = selection.isEmpty() ? null : runPlans.aliases(opened.tenantId(), opened.planId(), plan);
+        var entries = aliases == null ? scope.entries() : ModelRunSelection.projectArtifacts(scope.entries(), aliases.odsRefs().keySet());
+        var baseEntries=ModelRunSchemaArtifacts.forDataRun(entries,
             plan.request().mode()!=ModelRunPlanContract.Mode.TRIAL);
         ModelingSqlReadSetGuard.requireArtifacts(baseEntries, pinnedSources);
         Optional<PreparedDispatch> existing = runs.findPrepared(
@@ -406,15 +425,17 @@ public class PlanOperationalRunService {
             );
         }
         String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
+        if (aliases == null) aliases=runPlans.aliases(opened.tenantId(),opened.planId(),plan);
+        var dependencies = new ArrayList<>(inputSnapshot.dependencies());
+        dependencies.addAll(managedOdsBridges(baseEntries, aliases.odsRefs()));
         ScopedCandidateProject project =
             scopedProjects.prepareCandidate(ImportedDbtSourceDefinitions.attach(
-                PinnedDbtSourceArtifacts.attach(OperationalModelDependencies.attach(baseEntries, inputSnapshot.dependencies()), pinnedSources),
+                PinnedDbtSourceArtifacts.attach(OperationalModelDependencies.attach(baseEntries, dependencies), pinnedSources),
                 pinnedSources,
                 scopedProjects.sourceDefinitions(dependencyBundleChecksum)
             ), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, dependencyBundleChecksum);
         {
-            var aliases=runPlans.aliases(opened.tenantId(),opened.planId(),plan);
-            var overlay=ModelRunPlanArtifacts.attach(scope.entries(),plan,aliases.sources(),aliases.odsRefs(),
+            var overlay=ModelRunPlanArtifacts.attach(entries,plan,aliases.sources(),aliases.odsRefs(),
                 planJson,opened.tenantId(),opened.pipelineRunGroupId());
             overlay=ImportedDbtSourceDefinitions.attach(PinnedDbtSourceArtifacts.attach(overlay,pinnedSources),pinnedSources,
                 scopedProjects.sourceDefinitions(dependencyBundleChecksum));
@@ -442,6 +463,18 @@ public class PlanOperationalRunService {
             project.bundleChecksum(),
             issued.token()
         );
+    }
+
+    private static List<CandidateArtifact> managedOdsBridges(List<CandidateArtifactEntry> entries,
+        Map<String, ModelRunPlanContract.InputFact> odsRefs) {
+        if (odsRefs.isEmpty()) return List.of();
+        var artifacts = entries.stream().flatMap(entry -> entry.artifacts().stream()).toList();
+        var paths = artifacts.stream().map(CandidateArtifact::path).collect(Collectors.toSet());
+        return artifacts.stream().filter(artifact -> ManagedDbtDependencyProxy.isOwnedPath(artifact.path()))
+            .map(artifact -> ManagedDbtDependencyProxy.target(artifact.path(), artifact.content()))
+            .filter(Objects::nonNull).map(ManagedDbtDependencyProxy.Target::selector).distinct()
+            .filter(selector -> odsRefs.containsKey(selector) && !paths.contains(OdsPhysicalReferenceBridge.bridgePath(selector)))
+            .map(odsRefs::get).map(fact -> OdsPhysicalReferenceBridge.renderArtifact(fact.schemaName(), fact.tableName())).toList();
     }
 
     private void submitManual(

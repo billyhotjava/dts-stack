@@ -42,6 +42,11 @@ public final class ModelRunPlanSqlCompiler {
     public static List<Query> compile(List<CandidateArtifactEntry> entries, List<InputFact> facts, Request request,
         Map<String,InputFact> declaredAliases, List<ModelRunPlanContract.UpstreamInput> upstreams, Map<String,InputFact> migratedRefs) {
         Map<String,CandidateArtifact> models = new LinkedHashMap<>();
+        Map<String,String> rootIds = new HashMap<>();
+        for (var entry : entries) {
+            String uniqueId = entry.dbtUniqueId();
+            rootIds.put(uniqueId.substring(uniqueId.lastIndexOf('.') + 1), uniqueId);
+        }
         var macros=ModelingSqlReadSetGuard.macroLibrary(entries);
         for (var entry : entries) for (var artifact : entry.artifacts()) {
             if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql")) continue;
@@ -96,6 +101,18 @@ public final class ModelRunPlanSqlCompiler {
                         var value=upstream.getFirst();active.remove(id);
                         ctes.put(id,"select * from "+quote(value.schemaName())+"."+quote(value.identifier()));
                         return quote(id);
+                    }
+                    if (ManagedDbtDependencyProxy.isOwnedPath(artifact.path())) {
+                        var target = ManagedDbtDependencyProxy.target(artifact.path(), artifact.content());
+                        if (target == null) throw invalid("固定的上游引用文件无效");
+                        String selector = target.selector();
+                        boolean pinned = models.containsKey(selector) ? target.dbtUniqueId().equals(rootIds.get(selector))
+                            : migratedRefs.containsKey(selector) || upstreams.stream()
+                                .anyMatch(value -> target.dbtUniqueId().equals(value.pin().dbtUniqueId()));
+                        if (!pinned) throw invalid("任务缺少与固定引用一致的上游数据版本");
+                        String resolved = node(selector);
+                        active.remove(id);
+                        return resolved;
                     }
                     var body = ModelingSqlReadSetGuard.resolveStaticSelectWithShape(artifact.content(),this::node,(namespace,table) -> {
                         InputFact source = sources.get((namespace+"."+table).toLowerCase(Locale.ROOT));

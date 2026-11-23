@@ -6,11 +6,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentity;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import java.sql.ResultSet;
 import java.time.Instant;
@@ -22,6 +25,78 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 class PlanOperationalRunRepositoryTest {
+
+    @Test
+    void manualSubsetPersistsOnlySelectedRunRowsAndRejectsModelsOutsideTheBinding() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        UUID binding = UUID.randomUUID();
+        UUID plan = UUID.randomUUID();
+        UUID budget = UUID.randomUUID();
+        UUID budgetSummary = UUID.randomUUID();
+        Instant now = Instant.parse("2026-11-23T08:00:00Z");
+        String scopeChecksum = "a".repeat(64);
+        ResultSet bindingRow = mock(ResultSet.class);
+        when(bindingRow.getObject("id", UUID.class)).thenReturn(binding);
+        when(bindingRow.getObject("plan_id", UUID.class)).thenReturn(plan);
+        when(bindingRow.getString("tenant_id")).thenReturn("tenant-a");
+        when(bindingRow.getString("environment")).thenReturn("dev");
+        when(bindingRow.getString("execution_target_key")).thenReturn("postgres-primary");
+        when(bindingRow.getInt("version")).thenReturn(4);
+        when(bindingRow.getString("dag_id")).thenReturn("dts_plan_" + binding.toString().replace("-", ""));
+        when(bindingRow.getString("deployment_status")).thenReturn("ACTIVE");
+        when(bindingRow.getString("desired_scope_checksum")).thenReturn(scopeChecksum);
+        when(bindingRow.getString("desired_deployment_checksum")).thenReturn("b".repeat(64));
+        when(bindingRow.getString("deployed_checksum")).thenReturn("b".repeat(64));
+        when(bindingRow.getString("dependency_bundle_checksum")).thenReturn("c".repeat(64));
+        when(bindingRow.getObject("airflow_paused", Boolean.class)).thenReturn(false);
+        ResultSet budgetRow = scopeEntry(budget, "budget");
+        ResultSet summaryRow = scopeEntry(budgetSummary, "budget_summary");
+        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Object>>any(), any(Object[].class)))
+            .thenAnswer(invocation -> {
+                String sql = invocation.getArgument(0);
+                RowMapper<?> mapper = invocation.getArgument(1);
+                if (sql.contains("from modeling_warehouse_plan plan")) return List.of(plan);
+                if (sql.contains("from modeling_plan_execution_binding") && sql.contains("for update")) {
+                    return List.of(mapper.mapRow(bindingRow, 0));
+                }
+                if (sql.contains("from modeling_execution_binding_entry_snapshot e")) {
+                    return List.of(mapper.mapRow(budgetRow, 0), mapper.mapRow(summaryRow, 1));
+                }
+                return List.of();
+            });
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("tenant-a"), eq(binding))).thenReturn(2);
+
+        var runs = new PlanOperationalRunRepository(jdbc);
+        assertThatThrownBy(() -> runs.open("tenant-a", plan, binding, "out-of-scope", "MANUAL", null, "dev", null, now,
+                List.of(budgetSummary, UUID.randomUUID())))
+            .isInstanceOfSatisfying(PlanExecutionException.class, error -> assertThat(error.code())
+                .isEqualTo("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+
+        ModelingUser operator = mock(ModelingUser.class);
+        when(operator.id()).thenReturn("operator-a");
+        try (var identity = mockStatic(ModelingIdentity.class)) {
+            identity.when(ModelingIdentity::current).thenReturn(operator);
+            var opened = runs.open("tenant-a", plan, binding, "subset", "MANUAL", null, "dev", null, now, List.of(budgetSummary));
+            assertThat(opened.scopeChecksum()).isEqualTo(scopeChecksum);
+        }
+
+        var insertArguments = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("insert into modeling_pipeline_run"), insertArguments.capture());
+        assertThat(insertArguments.getValue()).contains(budgetSummary, "budget_summary", scopeChecksum).doesNotContain(budget, "budget");
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("insert into modeling_operational_run_dispatch"), any(Object[].class));
+    }
+
+    private static ResultSet scopeEntry(UUID model, String name) throws Exception {
+        ResultSet row = mock(ResultSet.class);
+        when(row.getObject("model_spec_id", UUID.class)).thenReturn(model);
+        when(row.getInt("model_revision")).thenReturn(3);
+        when(row.getString("model_checksum")).thenReturn("d".repeat(64));
+        when(row.getInt("implementation_revision")).thenReturn(2);
+        when(row.getString("implementation_checksum")).thenReturn("e".repeat(64));
+        when(row.getString("dbt_unique_id")).thenReturn("model.dts." + name);
+        return row;
+    }
 
     @Test
     void loadScopeOnlySelectsRunnableSqlAndYamlArtifacts() {

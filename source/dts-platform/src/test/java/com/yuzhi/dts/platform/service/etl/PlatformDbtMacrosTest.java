@@ -167,6 +167,38 @@ class PlatformDbtMacrosTest {
     }
 
     @Test
+    void sameContractMacroChangeRefreshesOnlyTheManagedFilesAndLeavesThePreviousBundleUsable() throws Exception {
+        Path businessMacro = Path.of("macros/site_helper.sql");
+        Path platformMacro = Path.of(PlatformDbtMacros.DIRECTORY, "dts_data_run.sql");
+        String oldBusiness = "{% macro site_helper() %}1{% endmacro %}\n";
+        Files.writeString(workspace.resolve(businessMacro), oldBusiness);
+        var root = entry(List.of());
+        var deployed = projects.prepareDeployment(List.of(root));
+        Path frozen = projects.verifyCandidateProject(deployed.bundleChecksum());
+        String oldPlatform = Files.readString(frozen.resolve(platformMacro));
+
+        Files.writeString(workspace.resolve(businessMacro), "{% macro site_helper() %}2{% endmacro %}\n");
+        assertThat(projects.deploymentBundleNeedsPlatformMacros(deployed.bundleChecksum())).isFalse();
+        String newPlatform = oldPlatform + "\n-- updated managed data run\n";
+        Files.writeString(workspace.resolve(platformMacro), newPlatform);
+
+        assertThat(PlatformDbtMacros.problems(frozen)).isEmpty();
+        assertThat(PlatformDbtMacros.problems(workspace)).isEmpty();
+        assertThat(projects.deploymentBundleNeedsPlatformMacros(deployed.bundleChecksum())).isTrue();
+        String refreshed = projects.refreshDeploymentPlatformMacros(deployed.bundleChecksum());
+        assertThat(refreshed).isNotEqualTo(deployed.bundleChecksum());
+        Path current = projects.verifyCandidateProject(refreshed);
+        assertThat(Files.readString(current.resolve(platformMacro))).isEqualTo(newPlatform);
+        assertThat(Files.readString(current.resolve(businessMacro))).isEqualTo(oldBusiness);
+        for (var artifact : root.artifacts()) {
+            assertThat(Files.mismatch(frozen.resolve(artifact.path()), current.resolve(artifact.path()))).isEqualTo(-1);
+        }
+        assertThat(projects.deploymentBundleNeedsPlatformMacros(refreshed)).isFalse();
+        var replay = projects.preparePlannedRun(deployed, List.of(root));
+        assertThat(Files.readString(Path.of(replay.projectDir()).resolve(platformMacro))).isEqualTo(oldPlatform);
+    }
+
+    @Test
     void olderPackageCopiesOfPublicPlatformMacrosGiveWayToThePlatformCopy() throws Exception {
         var deployed = projects.prepareDeployment(List.of(entry(List.of(OLD_PACKAGE_COPY))));
         var planned = projects.preparePlannedRun(deployed, List.of(entry(List.of(OLD_PACKAGE_COPY))));

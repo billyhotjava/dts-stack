@@ -31,7 +31,9 @@ export type ModelRunOptions = {
 	bindingVersion: number;
 	sources: { sourceBindingId: string; resolvedVersion: string; reference: string }[];
 	executorLimits: { timeoutSeconds: number; threads: number };
+	models: { modelSpecId: string; name: string }[];
 };
+export type ModelRunSelection = { selectedModelSpecIds: string[]; includeDownstream: boolean };
 export type ModelRunRequest = {
 	bindingVersion: number;
 	mode: ModelRunMode;
@@ -48,7 +50,7 @@ export type ModelRunRequest = {
 	replacementReason?: string | null;
 	completeRangeReplacementConfirmed?: boolean;
 	changeIntent?: ModelChangeIntent | null;
-};
+} & Partial<ModelRunSelection>;
 export type ModelRunPlan = {
 	id: string;
 	checksum: string;
@@ -69,9 +71,10 @@ export type ModelRunPlan = {
 };
 const resource = (plan: string, binding: string) =>
 	`/modeling/plans/${encodeURIComponent(plan)}/execution-bindings/${encodeURIComponent(binding)}`;
-export const getModelRunOptions = (plan: string, binding: string) =>
+export const getModelRunOptions = (plan: string, binding: string, selection?: ModelRunSelection) =>
 	api.get<ModelRunOptions>({
 		url: `${resource(plan, binding)}/run-plan-options`,
+		...(selection ? { params: selection, paramsSerializer: { indexes: null } } : {}),
 		_skipErrorToast: true,
 	} as any);
 
@@ -79,6 +82,7 @@ export type ModelRecomputePreviewRow = {
 	modelSpecId: string;
 	name: string;
 	status: "RECOMPUTE_NEEDED" | "INPUTS_MATCH" | "NEEDS_EVIDENCE";
+	readyForRun?: boolean;
 	reason: string;
 	lastSucceededAt: string | null;
 };
@@ -96,9 +100,16 @@ export const getModelRecomputePreview = (plan: string, binding: string) =>
 		_skipErrorToast: true,
 	} as any);
 
-export const getModelRunCommittedBatch = (plan: string, binding: string, source: string, taskId: number) =>
+export const getModelRunCommittedBatch = (
+	plan: string,
+	binding: string,
+	source: string,
+	taskId: number,
+	selection?: ModelRunSelection,
+) =>
 	api.get<ModelRunInput>({
 		url: `${resource(plan, binding)}/sources/${encodeURIComponent(source)}/committed-batch/${taskId}`,
+		...(selection ? { params: selection, paramsSerializer: { indexes: null } } : {}),
 		_skipErrorToast: true,
 	} as any);
 export const createModelRunPlan = (plan: string, binding: string, key: string, data: ModelRunRequest) =>

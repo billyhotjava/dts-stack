@@ -19,6 +19,8 @@ import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.View;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
@@ -42,7 +44,7 @@ class ModelRecomputeInputEvidenceTest {
         when(factsClient.latest(newer.sourceBindingId(), newer.resolvedVersion(), 8L, ENVIRONMENT))
             .thenReturn(fact(newer, 12, "batch-12", TABLE, NEW_COMMIT));
 
-        assertThat(evidence.compare(ENVIRONMENT, List.of(prior)).get(prior.id()).status()).isEqualTo(Status.CHANGED);
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(prior)).byPlan().get(prior.id()).status()).isEqualTo(Status.CHANGED);
     }
 
     @Test
@@ -53,7 +55,7 @@ class ModelRecomputeInputEvidenceTest {
         var secondPlan = previousPlan(List.of(second), List.of(previous(second)), List.of());
         when(factsClient.latest(first.sourceBindingId(), first.resolvedVersion(), 7L, ENVIRONMENT)).thenReturn(previous(first));
 
-        assertThat(evidence.compare(ENVIRONMENT, List.of(firstPlan, secondPlan)))
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(firstPlan, secondPlan)).byPlan())
             .hasSize(2)
             .allSatisfy((id, comparison) -> assertThat(comparison.status()).isEqualTo(Status.MATCH));
         verify(factsClient, times(1)).latest(any(), anyString(), eq(7L), eq(ENVIRONMENT));
@@ -74,7 +76,7 @@ class ModelRecomputeInputEvidenceTest {
         when(factsClient.latest(reusedBatchId.sourceBindingId(), reusedBatchId.resolvedVersion(), 9L, ENVIRONMENT))
             .thenReturn(fact(reusedBatchId, 12, reusedBatchId.batchId(), TABLE, NEW_COMMIT));
 
-        assertThat(evidence.compare(ENVIRONMENT, List.of(movedPlan, reorderedPlan, reusedBatchPlan)))
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(movedPlan, reorderedPlan, reusedBatchPlan)).byPlan())
             .allSatisfy((id, comparison) -> assertThat(comparison.status()).isEqualTo(Status.UNKNOWN));
     }
 
@@ -84,7 +86,7 @@ class ModelRecomputeInputEvidenceTest {
         var prior = previousPlan(List.of(source), List.of(previous(source)), externalUpstreams());
         when(factsClient.latest(source.sourceBindingId(), source.resolvedVersion(), 7L, ENVIRONMENT)).thenReturn(previous(source));
 
-        assertThat(evidence.compare(ENVIRONMENT, List.of(prior)).get(prior.id()).status()).isEqualTo(Status.UNKNOWN);
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(prior)).byPlan().get(prior.id()).status()).isEqualTo(Status.UNKNOWN);
     }
 
     @Test
@@ -93,23 +95,30 @@ class ModelRecomputeInputEvidenceTest {
         var absent = previousPlan(List.of(), List.of(), List.of());
         var inconsistent = previousPlan(List.of(source), List.of(fact(source, 12, "batch-12", TABLE, NEW_COMMIT)), List.of());
 
-        assertThat(evidence.compare(ENVIRONMENT, List.of(absent, inconsistent)))
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(absent, inconsistent)).byPlan())
             .allSatisfy((id, comparison) -> assertThat(comparison.status()).isEqualTo(Status.UNKNOWN));
         verifyNoInteractions(factsClient);
     }
 
     @Test
-    void tasksBeyondTheLookupLimitRemainUnknown() {
+    void modelAndTaskComparisonsShareTheSameLookupsAndLimit() {
         var sources = LongStream.rangeClosed(1, 9).mapToObj(ModelRecomputeInputEvidenceTest::source).toList();
-        var plans = sources.stream().map(source -> previousPlan(List.of(source), List.of(previous(source)), List.of())).toList();
-        for (var source : sources) {
+        var modelSources = sources.subList(0, 8);
+        for (var source : modelSources) {
             when(factsClient.latest(source.sourceBindingId(), source.resolvedVersion(), source.ingestionTaskId(), ENVIRONMENT))
                 .thenReturn(previous(source));
         }
+        var fixed = new ModelRecomputeModelReads.Inputs(modelSources, modelSources.stream().map(ModelRecomputeInputEvidenceTest::previous).toList(),
+            Set.of(), Set.of());
+        var sameTask = source(1);
+        var fallback = previousPlan(List.of(sameTask), List.of(previous(sameTask)), List.of());
+        var overLimit = previousPlan(List.of(sources.getLast()), List.of(previous(sources.getLast())), List.of());
+        UUID model = UUID.randomUUID();
 
-        var comparisons = evidence.compare(ENVIRONMENT, plans);
-        assertThat(comparisons.get(plans.getFirst().id()).status()).isEqualTo(Status.MATCH);
-        assertThat(comparisons.get(plans.getLast().id()).status()).isEqualTo(Status.UNKNOWN);
+        var comparisons = evidence.compare(ENVIRONMENT, Map.of(model, fixed), List.of(fallback, overLimit));
+        assertThat(comparisons.byModel().get(model).status()).isEqualTo(Status.MATCH);
+        assertThat(comparisons.byPlan().get(fallback.id()).status()).isEqualTo(Status.MATCH);
+        assertThat(comparisons.byPlan().get(overLimit.id()).status()).isEqualTo(Status.UNKNOWN);
         verify(factsClient, times(8)).latest(any(), anyString(), anyLong(), eq(ENVIRONMENT));
     }
 

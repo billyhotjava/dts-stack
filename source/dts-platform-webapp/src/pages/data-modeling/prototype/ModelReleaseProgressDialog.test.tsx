@@ -171,6 +171,31 @@ it("shows a failed data run without offering another structure build when struct
 	expect(host.textContent).toContain("运行未完成");
 	expect([...host.querySelectorAll("button")].find((item) => item.textContent === "表结构已就绪")?.disabled).toBe(true);
 });
+
+it.each([false, true])("offers recompute preview after the selected table finishes building (embedded=%s)", async (embedded) => {
+	const calculable = { ...model, modelType: "FACT", layer: "DWD", materialization: "table" } satisfies ModelSpecView;
+	const ready = progress();
+	ready.models[0].structure = "READY";
+	ready.primary = { ...ready.primary, action: "NONE", label: "表结构已就绪" };
+	api.build.mockResolvedValueOnce({ started: true, structureBuild: null, progress: ready });
+	await act(async () => root.render(<ModelPublishDialog models={[calculable]} canMaintain step={embedded ? "verification" : undefined} onClose={() => {}} />));
+	const preview = () => [...host.querySelectorAll("button")].find((item) => item.textContent === "重算预览");
+	expect(preview()).toBeUndefined();
+	await clickBuild();
+	await clickBuild();
+	expect(preview()?.disabled).toBe(false);
+});
+
+it.each(["revision", "target", "view"])("hides build preview without current calculable evidence (%s)", async (variant) => {
+	const candidate = { ...model, modelType: "FACT", layer: "DWD", materialization: variant === "view" ? "view" : "table" } satisfies ModelSpecView;
+	const value = progress();
+	value.models[0].structure = "READY";
+	if (variant === "revision") value.models[0].revision--;
+	if (variant === "target") value.environment = "test";
+	api.progress.mockResolvedValueOnce(value);
+	await act(async () => root.render(<ModelPublishDialog models={[candidate]} canMaintain onClose={() => {}} />));
+	expect([...host.querySelectorAll("button")].some((item) => item.textContent === "重算预览")).toBe(false);
+});
 it("enables structure repair when inspection finds an existing view needs its definition refreshed", async () => {
 	const value = progress();
 	value.primary.action = "NONE";

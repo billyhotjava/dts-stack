@@ -1,24 +1,35 @@
-import { Alert, Modal, Space } from "antd";
+import { Alert, Checkbox, Modal, Space } from "antd";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import type { ReleaseProgress } from "@/api/modelReleaseProgressApi";
 import {
 	getModelRecomputePreview,
 	type ModelRecomputePreview,
 	type ModelRecomputePreviewRow,
+	type ModelRunSelection,
 } from "@/api/modelRunPlanApi";
-import { getPlanExecutionWorkspace, type PlanExecutionBinding } from "@/api/modelSpecApi";
+import {
+	getPlanExecutionWorkspace,
+	type PlanExecutionBinding,
+	type PlanOperationalRunResult,
+} from "@/api/modelSpecApi";
 import { CompactTable, type CompactColumns } from "@/components/table";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { ModelRunPlanDialog } from "@/pages/ops/ModelRunPlanDialog";
 import { formatDateTime } from "@/utils/format";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 import { type ModelingRequestFailure, normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
 const ENVIRONMENT_LABELS: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
+const BUILD_PREVIEW_Z_INDEX = 1101; // The structure-build dialog backdrop uses 1100.
 const RESULT_LABELS = {
 	RECOMPUTE_NEEDED: { label: "需要重算", tone: "warning" },
 	INPUTS_MATCH: { label: "与上次成功运行输入一致", tone: "success" },
 	NEEDS_EVIDENCE: { label: "待核对运行记录", tone: "neutral" },
-} satisfies Record<ModelRecomputePreviewRow["status"], { label: string; tone: string }>;
+	DEPLOYMENT_REQUIRED: { label: "需核对部署", tone: "warning" },
+} satisfies Record<ModelRecomputePreviewRow["status"] | "DEPLOYMENT_REQUIRED", { label: string; tone: string }>;
+
+type RecomputeRunChoice = { selection: ModelRunSelection; unavailableModelIds: string[] };
 
 const COLUMNS: CompactColumns<ModelRecomputePreviewRow> = [
 	{ title: "模型", dataIndex: "name", width: 180 },
@@ -27,9 +38,9 @@ const COLUMNS: CompactColumns<ModelRecomputePreviewRow> = [
 		dataIndex: "status",
 		width: 195,
 		filters: Object.entries(RESULT_LABELS).map(([value, { label }]) => ({ text: label, value })),
-		onFilter: (value, row) => row.status === value,
-		render: (status: ModelRecomputePreviewRow["status"]) => {
-			const { label, tone } = RESULT_LABELS[status];
+		onFilter: (value, row) => (row.readyForRun === false ? "DEPLOYMENT_REQUIRED" : row.status) === value,
+		render: (status: ModelRecomputePreviewRow["status"], row) => {
+			const { label, tone } = RESULT_LABELS[row.readyForRun === false ? "DEPLOYMENT_REQUIRED" : status];
 			return <Status tone={tone}>{label}</Status>;
 		},
 	},
@@ -46,14 +57,19 @@ function TaskRecomputePreview({
 	planId,
 	bindingId,
 	models,
+	runBlocker,
+	onConfigureRun,
 }: {
 	planId: string;
 	bindingId: string;
 	models: ModelSpecView[];
+	runBlocker: string;
+	onConfigureRun: (choice: RecomputeRunChoice) => void;
 }) {
 	const [preview, setPreview] = useState<ModelRecomputePreview>();
 	const [failure, setFailure] = useState<ModelingRequestFailure>();
 	const [attempt, setAttempt] = useState(0);
+	const [includeDownstream, setIncludeDownstream] = useState(false);
 	useEffect(() => {
 		let current = true;
 		void getModelRecomputePreview(planId, bindingId).then(
@@ -88,6 +104,20 @@ function TaskRecomputePreview({
 	if (!preview) return <RequestState kind="loading" title="正在读取重算预览" />;
 	const inTask = new Set(preview.models.map(({ modelSpecId }) => modelSpecId));
 	const outsideTask = models.filter(({ id }) => !inTask.has(id));
+	const selected = new Set(models.map(({ id }) => id));
+	const blocked = preview.models.filter(({ readyForRun }) => readyForRun === false);
+	const blockedSelection = blocked.filter(({ modelSpecId }) => selected.has(modelSpecId));
+	const selectedIds = preview.models
+		.filter((row) => selected.has(row.modelSpecId) && row.readyForRun !== false)
+		.map(({ modelSpecId }) => modelSpecId);
+	const pendingIds = preview.models
+		.filter(({ status, readyForRun }) => status === "RECOMPUTE_NEEDED" && readyForRun !== false)
+		.map(({ modelSpecId }) => modelSpecId);
+	const configureRun = (selectedModelSpecIds: string[]) =>
+		onConfigureRun({
+			selection: { selectedModelSpecIds, includeDownstream },
+			unavailableModelIds: blocked.map(({ modelSpecId }) => modelSpecId),
+		});
 	return (
 		<Space direction="vertical" style={{ width: "100%" }}>
 			<p>
@@ -101,6 +131,30 @@ function TaskRecomputePreview({
 					description={outsideTask.map(({ name }) => name).join("、")}
 				/>
 			) : null}
+			{blockedSelection.length > 0 ? (
+				<Alert
+					type="warning"
+					showIcon
+					message={`本次勾选中需先更新加工任务版本的模型（${blockedSelection.length}）`}
+					description={blockedSelection.map(({ name }) => name).join("、")}
+				/>
+			) : null}
+			<Space wrap>
+				<Checkbox
+					checked={includeDownstream}
+					disabled={Boolean(runBlocker)}
+					onChange={(event) => setIncludeDownstream(event.target.checked)}
+				>
+					一并运行任务内下游模型
+				</Checkbox>
+				<Button disabled={Boolean(runBlocker) || !selectedIds.length} onClick={() => configureRun(selectedIds)}>
+					配置并运行所选模型（{selectedIds.length}）
+				</Button>
+				<Button disabled={Boolean(runBlocker) || !pendingIds.length} onClick={() => configureRun(pendingIds)}>
+					配置运行待重算模型（{pendingIds.length}）
+				</Button>
+			</Space>
+			{runBlocker ? <p>{runBlocker}</p> : null}
 			<CompactTable
 				columns={COLUMNS}
 				dataSource={preview.models}
@@ -116,16 +170,20 @@ function TaskRecomputePreview({
 function ModelRecomputePreviewDialog({
 	planId,
 	models,
+	environment,
 	onClose,
 }: {
 	planId: string;
 	models: ModelSpecView[];
+	environment?: string;
 	onClose: () => void;
 }) {
 	const [bindings, setBindings] = useState<PlanExecutionBinding[]>();
 	const [bindingId, setBindingId] = useState("");
 	const [failure, setFailure] = useState<ModelingRequestFailure>();
 	const [attempt, setAttempt] = useState(0);
+	const [runSelection, setRunSelection] = useState<RecomputeRunChoice>();
+	const [submitted, setSubmitted] = useState<PlanOperationalRunResult>();
 	useEffect(() => {
 		let current = true;
 		void getPlanExecutionWorkspace(planId).then(
@@ -133,10 +191,12 @@ function ModelRecomputePreviewDialog({
 				if (!current) return;
 				const deployed = workspace.bindings.filter(
 					(binding) =>
-						binding.deploymentStatus === "ACTIVE" && binding.desiredDeploymentChecksum === binding.deployedChecksum,
+						binding.deploymentStatus === "ACTIVE" &&
+						binding.desiredDeploymentChecksum === binding.deployedChecksum &&
+						(!environment || binding.environment === environment),
 				);
 				setBindings(deployed);
-				if (deployed.length === 1) setBindingId(deployed[0].id);
+				if (!environment && deployed.length === 1) setBindingId(deployed[0].id);
 			},
 			(error: unknown) => {
 				if (current) setFailure(normalizeModelingRequestFailure(error, "加工任务读取失败。"));
@@ -145,11 +205,61 @@ function ModelRecomputePreviewDialog({
 		return () => {
 			current = false;
 		};
-	}, [planId, attempt]);
+	}, [planId, environment, attempt]);
 	const schedule = `/ops/instances?${new URLSearchParams({ tab: "schedule", planId })}`;
+	const binding = bindings?.find((item) => item.id === bindingId);
+	const zIndex = environment ? BUILD_PREVIEW_Z_INDEX : undefined;
+	if (runSelection && binding) {
+		return (
+			<ModelRunPlanDialog
+				planId={planId}
+				planName={`${ENVIRONMENT_LABELS[binding.environment] || binding.environment} · 加工任务 r${binding.jobRevision}`}
+				bindingId={binding.id}
+				zIndex={zIndex}
+				{...runSelection}
+				onClose={() => setRunSelection(undefined)}
+				onSubmitted={(result) => {
+					setRunSelection(undefined);
+					setSubmitted(result);
+				}}
+			/>
+		);
+	}
+	const runBlocker =
+		submitted?.bindingId === bindingId
+			? "本次运行已提交，可在任务实例查看进度。"
+			: binding?.allowedActions?.includes("RUN_NOW")
+				? ""
+				: binding?.primaryBlocker?.message || "当前加工任务暂不可运行，请前往调度计划查看状态。";
 	return (
-		<Modal open onCancel={onClose} title="重算预览" width={920} footer={<Link to={schedule}>前往调度计划</Link>}>
+		<Modal
+			open
+			onCancel={onClose}
+			title="重算预览"
+			width={920}
+			zIndex={zIndex}
+			footer={<Link to={schedule}>前往调度计划</Link>}
+		>
 			<p>预览按已部署的加工任务核对。</p>
+			{environment ? (
+				<p>构建环境 {ENVIRONMENT_LABELS[environment] || environment}，请选择该环境下的加工任务。</p>
+			) : null}
+			{submitted ? (
+				<Alert
+					type="success"
+					showIcon
+					message="运行已提交"
+					action={
+						submitted.airflowRunId ? (
+							<Link
+								to={`/ops/instances?${new URLSearchParams({ planId, runId: submitted.airflowRunId, dagId: submitted.airflowDagId })}`}
+							>
+								查看本次实例
+							</Link>
+						) : null
+					}
+				/>
+			) : null}
 			{failure ? (
 				<RequestState
 					kind={failure.kind === "permission" ? "permission" : "error"}
@@ -167,13 +277,17 @@ function ModelRecomputePreviewDialog({
 			) : !bindings ? (
 				<RequestState kind="loading" title="正在读取加工任务" />
 			) : bindings.length === 0 ? (
-				<RequestState kind="empty" title="该规划暂无已部署的加工任务" description="可前往调度计划部署已构建的模型。" />
+				<RequestState
+					kind="empty"
+					title={environment ? "该环境暂无已部署的加工任务" : "该规划暂无已部署的加工任务"}
+					description="可前往调度计划部署已构建的模型。"
+				/>
 			) : (
 				<Space direction="vertical" style={{ width: "100%" }}>
 					<label style={{ display: "grid", gap: 6 }}>
 						加工任务
 						<select value={bindingId} onChange={(event) => setBindingId(event.target.value)} style={{ width: "100%" }}>
-							{bindings.length > 1 ? <option value="">请选择加工任务</option> : null}
+							{environment || bindings.length > 1 ? <option value="">请选择加工任务</option> : null}
 							{bindings.map((binding) => (
 								<option key={binding.id} value={binding.id}>
 									{ENVIRONMENT_LABELS[binding.environment] || binding.environment} · 任务 r{binding.jobRevision} ·{" "}
@@ -182,8 +296,15 @@ function ModelRecomputePreviewDialog({
 							))}
 						</select>
 					</label>
-					{bindingId ? (
-						<TaskRecomputePreview key={bindingId} planId={planId} bindingId={bindingId} models={models} />
+					{binding ? (
+						<TaskRecomputePreview
+							key={bindingId}
+							planId={planId}
+							bindingId={bindingId}
+							models={models}
+							runBlocker={runBlocker}
+							onConfigureRun={setRunSelection}
+						/>
 					) : null}
 				</Space>
 			)}
@@ -191,16 +312,27 @@ function ModelRecomputePreviewDialog({
 	);
 }
 
-export function ModelRecomputePreviewAction({ models, disabled }: { models: ModelSpecView[]; disabled: boolean }) {
-	const [selection, setSelection] = useState<{ planId: string; models: ModelSpecView[] }>();
+export function ModelRecomputePreviewAction({
+	models,
+	disabled,
+	environment,
+}: {
+	models: ModelSpecView[];
+	disabled: boolean;
+	environment?: string;
+}) {
+	const [selection, setSelection] = useState<{ planId: string; models: ModelSpecView[]; environment?: string }>();
 	const planId = models[0]?.planId;
-	const canPreview = planId && models.some((model) => model.modelType !== "SOURCE" || model.layer !== "ODS");
+	const canPreview =
+		planId &&
+		models.every((model) => model.planId === planId) &&
+		models.some((model) => model.modelType !== "SOURCE" || model.layer !== "ODS");
 	return (
 		<>
 			<Button
 				disabled={disabled || !canPreview}
 				onClick={() => {
-					if (planId) setSelection({ planId, models });
+					if (planId) setSelection({ planId, models, environment });
 				}}
 			>
 				重算预览
@@ -208,4 +340,39 @@ export function ModelRecomputePreviewAction({ models, disabled }: { models: Mode
 			{selection ? <ModelRecomputePreviewDialog {...selection} onClose={() => setSelection(undefined)} /> : null}
 		</>
 	);
+}
+
+export function BuildRecomputePreviewAction({
+	models,
+	selectedIds,
+	environment,
+	progress,
+	disabled,
+}: {
+	models: ModelSpecView[];
+	selectedIds: string[];
+	environment: string;
+	progress: ReleaseProgress | null;
+	disabled: boolean;
+}) {
+	if (!progress?.environment || progress.environment !== environment.trim()) return null;
+	const selected = new Set(selectedIds);
+	const statuses = new Map(progress.models.map((item) => [item.modelSpecId, item]));
+	if (progress.models.some((item) => selected.has(item.modelSpecId) && item.structure === "BUILDING")) return null;
+	const calculable = models.filter(
+		(model) =>
+			selected.has(model.id) &&
+			model.modelType !== "SOURCE" &&
+			model.generationStrategy?.type !== "SCHEMA_ONLY" &&
+			["table", "incremental"].includes(model.materialization?.toLowerCase() ?? ""),
+	);
+	if (
+		!calculable.length ||
+		!calculable.every((model) => {
+			const status = statuses.get(model.id);
+			return status?.structure === "READY" && status.revision === model.revision;
+		})
+	)
+		return null;
+	return <ModelRecomputePreviewAction models={calculable} environment={progress.environment} disabled={disabled} />;
 }

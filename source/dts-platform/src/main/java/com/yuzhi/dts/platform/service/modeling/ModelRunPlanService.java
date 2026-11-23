@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact;
@@ -16,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,8 @@ public class ModelRunPlanService {
     private ModelUpstreamDataPlanner upstreamData;
     @Autowired
     private DbtScopedProjectService scopedProjects;
+    @Autowired
+    private PlanExecutionDeploymentRepository deployments;
 
     @Autowired
     public ModelRunPlanService(ModelRunPlanRepository plans,ModelSpecPlanWriteAccessPort access,ReleaseDutyResolver duties,
@@ -55,17 +59,24 @@ public class ModelRunPlanService {
         return createCore(tenant,actor,plan,binding,key,request);
     }
 
-    private View createCore(String tenant,String actor,UUID plan,UUID binding,String key,Request request) {
-        if (key==null || key.isBlank() || key.length()>200 || request==null) throw ModelRunPlanContract.invalid("请提供幂等键和运行计划");
-        ModelChangeImpactPolicy.requireSupported(request);
+    private View createCore(String tenant,String actor,UUID plan,UUID binding,String key,Request proposed) {
+        if (key==null || key.isBlank() || key.length()>200 || proposed==null) throw ModelRunPlanContract.invalid("请提供幂等键和运行计划");
+        ModelChangeImpactPolicy.requireSupported(proposed);
         UUID id=UUID.nameUUIDFromBytes(("model-run-plan:"+tenant+":"+actor+":"+plan+":"+binding+":"+key).getBytes(StandardCharsets.UTF_8));
-        Scope scope=plans.scope(tenant,plan,binding);
-        if (scope.bundleChecksum()==null || !scope.bundleChecksum().matches("[0-9a-f]{64}")) {
+        Scope full=plans.scope(tenant,plan,binding);
+        if (full.bundleChecksum()==null || !full.bundleChecksum().matches("[0-9a-f]{64}")) {
             throw changed("任务尚未固定依赖包，请重新部署已发布版本");
         }
-        if (scope.bindingVersion()!=request.bindingVersion()) throw changed("任务版本已变化，请重新生成运行计划");
+        if (full.bindingVersion()!=proposed.bindingVersion()) throw changed("任务版本已变化，请重新生成运行计划");
+        var deployment = verifiedDeployment(full.bundleChecksum());
+        var knownOds = deployedOdsInputs(tenant, plan, deployment);
+        var selection = selectModels(full, proposed.selectedModelSpecIds(), proposed.includeDownstream(), knownOds);
+        requireCurrentSelection(tenant, plan, full, selection);
+        Scope scope = selection.scope();
+        Request request = selection.modelIds().isEmpty() ? proposed : proposed.freezeModelSelection(selection.modelIds());
         var codeOwned = new java.util.HashSet<UUID>();
         for(var fixed:plans.fixedSettings(tenant,plan,binding)) {
+            if (!selection.modelIds().isEmpty() && !selection.modelIds().contains(fixed.modelSpecId())) continue;
             if ("DBT_MANAGED".equals(fixed.ownership())) codeOwned.add(fixed.modelSpecId());
             if(!"DESIGNER_GENERATED".equals(fixed.ownership())) continue;
             try {
@@ -113,8 +124,7 @@ public class ModelRunPlanService {
             if (!clock.instant().isBefore(stored.expiresAt())) throw changed("运行计划已过期，请使用新幂等键重新生成");
             return stored;
         }
-        var deployment = verifiedDeployment(scope.bundleChecksum());
-        var odsInputs = deployedOdsInputs(tenant, plan, deployment);
+        var odsInputs = selectedOdsInputs(knownOds, selection);
         Map<UUID,String> required=requiredSources(scope, odsInputs);
         ModelRunSchemaArtifacts.forDataRun(scope.entries(),request.mode()!=ModelRunPlanContract.Mode.TRIAL);
         for(var root:scope.inputs()) if("GENERATED".equals(root.inputMode())) for(var generator:read(root.inputsJson())) {
@@ -134,7 +144,12 @@ public class ModelRunPlanService {
             input.add(fact);
         }
         var inputAliases = inputAliases(tenant, plan, odsInputs, input);
-        var upstreams=upstreamData.plan(tenant,plan,binding,scope.environment(),requiredUpstreams(scope, deployment),request.budget());
+        var pins = selection.modelIds().isEmpty() ? requiredUpstreams(scope, deployment) : subsetUpstreams(full, selection, deployment);
+        var upstreams=upstreamData.plan(tenant,plan,binding,scope.environment(),pins,request.budget());
+        if (!selection.modelIds().isEmpty() && upstreams.stream().anyMatch(upstream -> upstream.confirmedTable() != null
+            && full.entries().stream().anyMatch(entry -> entry.modelSpecId().equals(upstream.pin().modelSpecId())))) {
+            throw changed("未选中的上游模型缺少成功运行的数据回执，请将它加入本次运行");
+        }
         var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,inputAliases.sources(),upstreams,inputAliases.odsRefs());
         if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && queries.stream().anyMatch(query ->
             query.aggregates() || codeOwned.contains(query.modelSpecId()) && query.analytics())) {
@@ -186,6 +201,9 @@ public class ModelRunPlanService {
 
     public void savePolicy(String tenant,String actor,UUID plan,UUID binding,UUID runPlanId,String checksum) {
         var value=requireCurrent(tenant,actor,plan,runPlanId,checksum);
+        if(!value.request().selectedModelSpecIds().isEmpty()) {
+            throw ModelRunPlanContract.invalid("定时运行配置必须覆盖整个加工任务");
+        }
         if(!value.bindingId().equals(binding) || value.request().mode()!=ModelRunPlanContract.Mode.INCREMENTAL)
             throw ModelRunPlanContract.invalid("定时任务只支持逐键增量；范围替换须逐次确认完整输入后人工发起");
         plans.savePolicy(tenant,value);
@@ -226,22 +244,39 @@ public class ModelRunPlanService {
     }
 
     public record SourceOption(UUID sourceBindingId, String resolvedVersion, String reference) {}
-    public record Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits) {}
+    public record ModelOption(UUID modelSpecId, String name) {}
+    public record Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits, List<ModelOption> models) {}
 
     public Options options(String tenant, String actor, UUID plan, UUID binding) {
+        return options(tenant, actor, plan, binding, List.of(), false);
+    }
+
+    public Options options(String tenant, String actor, UUID plan, UUID binding, List<UUID> selected, boolean includeDownstream) {
         requireOperator(tenant, actor, plan, binding);
-        var scope = plans.scope(tenant, plan, binding);
-        var odsInputs = deployedOdsInputs(tenant, plan, scope.bundleChecksum());
+        var full = plans.scope(tenant, plan, binding);
+        var knownOds = deployedOdsInputs(tenant, plan, full.bundleChecksum());
+        var selection = selectModels(full, ModelRunPlanContract.validateModelSelection(selected, includeDownstream), includeDownstream, knownOds);
+        requireCurrentSelection(tenant, plan, full, selection);
+        return options(tenant, plan, selection.scope(), selectedOdsInputs(knownOds, selection));
+    }
+
+    private Options options(String tenant, UUID plan, Scope scope, Map<UUID, OdsInput> odsInputs) {
         var options = new java.util.ArrayList<SourceOption>();
         for (var entry : requiredSources(scope, odsInputs).entrySet()) {
             String reference = inputReference(tenant, plan, odsInputs, entry.getKey(), entry.getValue());
             options.add(new SourceOption(entry.getKey(), entry.getValue(), reference));
         }
-        return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget());
+        var models = scope.entries().stream().map(entry -> new ModelOption(entry.modelSpecId(), ModelRunSelection.selector(entry))).toList();
+        return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget(), models);
     }
 
     public InputFact selectBatch(String tenant, String actor, UUID plan, UUID binding, UUID sourceId, long taskId) {
-        var option = options(tenant, actor, plan, binding).sources().stream()
+        return selectBatch(tenant, actor, plan, binding, sourceId, taskId, List.of(), false);
+    }
+
+    public InputFact selectBatch(String tenant, String actor, UUID plan, UUID binding, UUID sourceId, long taskId,
+        List<UUID> selected, boolean includeDownstream) {
+        var option = options(tenant, actor, plan, binding, selected, includeDownstream).sources().stream()
             .filter(value -> value.sourceBindingId().equals(sourceId)).findFirst()
             .orElseThrow(() -> ModelRunPlanContract.invalid("所选来源不在任务版本范围内"));
         var scope = plans.scope(tenant, plan, binding);
@@ -256,7 +291,12 @@ public class ModelRunPlanService {
     record InputAliases(Map<String, InputFact> sources, Map<String, InputFact> odsRefs) {}
 
     InputAliases aliases(String tenant, UUID plan, View value) {
-        return inputAliases(tenant, plan, deployedOdsInputs(tenant, plan, value.bundleChecksum()), value.inputs());
+        var odsInputs = deployedOdsInputs(tenant, plan, value.bundleChecksum());
+        if (!value.request().selectedModelSpecIds().isEmpty()) {
+            var pinnedSources = value.inputs().stream().map(InputFact::sourceBindingId).collect(java.util.stream.Collectors.toSet());
+            odsInputs.keySet().retainAll(pinnedSources);
+        }
+        return inputAliases(tenant, plan, odsInputs, value.inputs());
     }
 
     public View requireCurrent(String tenant,String actor,UUID plan,UUID id,String expectedChecksum) {
@@ -266,19 +306,57 @@ public class ModelRunPlanService {
             throw changed("运行计划校验和不匹配");
         }
         if (value.consumedRunGroupId()==null && !clock.instant().isBefore(value.expiresAt())) throw changed("运行计划已过期，请重新计划");
-        requireScope(value,plans.scope(tenant,plan,value.bindingId()));
-        var odsInputs = deployedOdsInputs(tenant, plan, value.bundleChecksum());
+        var full = plans.scope(tenant, plan, value.bindingId());
+        requireScope(value, full);
+        if (!value.request().selectedModelSpecIds().isEmpty()) {
+            var selection = selectModels(full, value.request().selectedModelSpecIds(), false,
+                deployedOdsInputs(tenant, plan, value.bundleChecksum()));
+            requireCurrentSelection(tenant, plan, full, selection);
+        }
         upstreamData.requireCurrent(tenant,plan,value.bindingId(),value.environment(),value.targetKey(),value.upstreams());
         for (var expected : value.request().sources()) {
             var current=facts.read(expected,value.environment());
             var pinned=value.inputs().stream().filter(f -> f.sourceBindingId().equals(expected.sourceBindingId())).findFirst().orElseThrow();
             if (!pinned.equals(current)) throw changed("输入数据批次已变化，请重新生成运行计划");
         }
-        inputAliases(tenant, plan, odsInputs, value.inputs());
+        aliases(tenant, plan, value);
         return value;
     }
 
-    private record OdsInput(String dbtRef, String reference, String version) {}
+    record OdsInput(String dbtRef, String reference, String version) {}
+
+    private static ModelRunSelection.Selection selectModels(Scope full, List<UUID> models, boolean includeDownstream,
+        Map<UUID, OdsInput> odsInputs) {
+        Set<String> odsRefs = odsInputs.values().stream().map(OdsInput::dbtRef).collect(java.util.stream.Collectors.toSet());
+        return ModelRunSelection.resolve(full, models, includeDownstream, odsRefs);
+    }
+
+    private void requireCurrentSelection(String tenant, UUID plan, Scope full, ModelRunSelection.Selection selection) {
+        if (selection.modelIds().isEmpty()) return;
+        var fixed = new java.util.HashMap<UUID, DbtScopedProjectService.CandidateArtifactEntry>();
+        for (var entry : full.entries()) {
+            if (selection.modelIds().contains(entry.modelSpecId()) || selection.references().contains(ModelRunSelection.selector(entry))) {
+                fixed.put(entry.modelSpecId(), entry);
+            }
+        }
+        for (var build : deployments.loadVerifiedStructureScope(tenant, plan, full.environment(), full.targetKey())) {
+            var entry = fixed.get(build.modelSpecId());
+            if (entry != null && (entry.modelRevision() != build.modelRevision() || !entry.modelChecksum().equals(build.modelChecksum())
+                || entry.implementationRevision() != build.implementationRevision()
+                || !entry.implementationChecksum().equals(build.implementationChecksum()))) {
+                throw changed("所选范围含有更新的已核验模型，请先在调度计划同步加工任务");
+            }
+        }
+    }
+
+    private static Map<UUID, OdsInput> selectedOdsInputs(Map<UUID, OdsInput> all, ModelRunSelection.Selection selection) {
+        if (selection.modelIds().isEmpty()) return all;
+        var result = new LinkedHashMap<UUID, OdsInput>();
+        all.forEach((id, input) -> {
+            if (selection.references().contains(input.dbtRef())) result.put(id, input);
+        });
+        return result;
+    }
 
     private java.nio.file.Path verifiedDeployment(String checksum) {
         if (checksum == null || !checksum.matches("[0-9a-f]{64}")) {
@@ -287,7 +365,7 @@ public class ModelRunPlanService {
         return scopedProjects.verifyCandidateProject(checksum);
     }
 
-    private Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, String checksum) {
+    Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, String checksum) {
         return deployedOdsInputs(tenant, plan, verifiedDeployment(checksum));
     }
 
@@ -363,8 +441,12 @@ public class ModelRunPlanService {
         return required;
     }
     private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope, java.nio.file.Path deployment) {
+        return requiredUpstreams(scope, GeneratedModelDependencyPins.readDeployment(deployment));
+    }
+
+    private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope, List<OperationalModelDependencies.Pin> generated) {
         var required=new LinkedHashMap<UUID,OperationalModelDependencies.Pin>();
-        GeneratedModelDependencyPins.readDeployment(deployment).forEach(pin -> required.put(pin.modelSpecId(), pin));
+        generated.forEach(pin -> required.put(pin.modelSpecId(), pin));
         for(var root:scope.inputs()) if("UPSTREAM_MODEL".equals(root.inputMode())) for(var input:read(root.inputsJson())) {
             UUID id=UUID.fromString(input.path("modelSpecId").asText());
             if(scope.inputs().stream().anyMatch(parent -> parent.modelSpecId().equals(id))) continue;
@@ -372,6 +454,29 @@ public class ModelRunPlanService {
                 input.path("implementationRevision").asInt(),input.path("implementationChecksum").asText(),input.path("dbtUniqueId").asText());
             var old=required.putIfAbsent(id,pin);
             if(old!=null && !old.equals(pin)) throw changed("外部上游包含冲突的版本");
+        }
+        return List.copyOf(required.values());
+    }
+
+    private List<OperationalModelDependencies.Pin> subsetUpstreams(Scope full, ModelRunSelection.Selection selection,
+        java.nio.file.Path deployment) {
+        var required = new LinkedHashMap<UUID, OperationalModelDependencies.Pin>();
+        var generated = GeneratedModelDependencyPins.readDeployment(deployment).stream()
+            .filter(pin -> selection.references().contains(ModelRunSelection.selector(pin.dbtUniqueId()))).toList();
+        for (var pin : requiredUpstreams(selection.scope(), generated)) required.put(pin.modelSpecId(), pin);
+        for (var entry : full.entries()) {
+            if (!selection.references().contains(ModelRunSelection.selector(entry))) continue;
+            var pin = new OperationalModelDependencies.Pin(entry.modelSpecId(), entry.modelRevision(), entry.modelChecksum(),
+                entry.implementationRevision(), entry.implementationChecksum(), entry.dbtUniqueId());
+            var previous = required.putIfAbsent(entry.modelSpecId(), pin);
+            if (previous != null && !previous.equals(pin)) throw changed("选中的模型与未选上游版本不一致");
+        }
+        for (var target : selection.managedTargets()) {
+            if (!selection.odsRefs().contains(target.selector())
+                && required.values().stream().noneMatch(pin -> target.dbtUniqueId().equals(pin.dbtUniqueId()))
+                && selection.scope().entries().stream().noneMatch(entry -> target.dbtUniqueId().equals(entry.dbtUniqueId()))) {
+                throw changed("任务缺少与固定引用一致的上游数据版本");
+            }
         }
         return List.copyOf(required.values());
     }

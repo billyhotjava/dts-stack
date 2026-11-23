@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -58,7 +59,14 @@ public final class ModelRunPlanContract {
 
     public record Request(int bindingVersion, Mode mode, List<SourceBatch> sources,
                           DateRange outputRange, Budget budget,String replacementReason, boolean completeRangeReplacementConfirmed,
-                          ChangeIntent changeIntent) {
+                          ChangeIntent changeIntent,
+                          @JsonInclude(JsonInclude.Include.NON_EMPTY) List<UUID> selectedModelSpecIds,
+                          @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean includeDownstream) {
+        public Request(int bindingVersion, Mode mode, List<SourceBatch> sources, DateRange outputRange, Budget budget,
+            String replacementReason, boolean completeRangeReplacementConfirmed, ChangeIntent changeIntent) {
+            this(bindingVersion, mode, sources, outputRange, budget, replacementReason, completeRangeReplacementConfirmed,
+                changeIntent, List.of(), false);
+        }
         public Request(int bindingVersion,Mode mode,List<SourceBatch> sources,DateRange outputRange,Budget budget) {
             this(bindingVersion,mode,sources,outputRange,budget,null,false,null);
         }
@@ -75,6 +83,7 @@ public final class ModelRunPlanContract {
                 throw invalid("请明确任务版本、运行方式、输入批次和资源预算");
             }
             sources = List.copyOf(sources);
+            selectedModelSpecIds = validateModelSelection(selectedModelSpecIds, includeDownstream);
             var seen = new HashSet<UUID>();
             for (var source : sources) {
                 if (!seen.add(source.sourceBindingId())) throw invalid("同一来源不能重复指定批次");
@@ -89,6 +98,22 @@ public final class ModelRunPlanContract {
                 throw invalid("范围替换前须确认所选输入包含该业务范围的完整有效明细（含未变更行）；仅有变化行请先准备完整范围输入");
             }
         }
+
+        Request freezeModelSelection(List<UUID> modelIds) {
+            return new Request(bindingVersion, mode, sources, outputRange, budget, replacementReason,
+                completeRangeReplacementConfirmed, changeIntent, modelIds, false);
+        }
+    }
+
+    static List<UUID> validateModelSelection(List<UUID> ids, boolean includeDownstream) {
+        if (ids == null || ids.isEmpty()) {
+            if (includeDownstream) throw invalid("请先选择需要计算的模型");
+            return List.of();
+        }
+        if (ids.size() > 100 || ids.stream().anyMatch(java.util.Objects::isNull) || new HashSet<>(ids).size() != ids.size()) {
+            throw invalid("请选择不重复的模型，单次最多 100 个");
+        }
+        return List.copyOf(ids);
     }
 
     public record InputFact(UUID sourceBindingId, String resolvedVersion, long taskId, long executionId,

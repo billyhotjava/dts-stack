@@ -1486,6 +1486,7 @@ export type PlanExecutionPublication = {
 	candidateId: string;
 	candidateVersion: number;
 	environment: string;
+	executionTargetKey?: string;
 	models: string[];
 	releaseIds: string[];
 	canDeploy: boolean;

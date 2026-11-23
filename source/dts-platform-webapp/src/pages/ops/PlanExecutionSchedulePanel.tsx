@@ -275,6 +275,11 @@ export function PlanExecutionSchedulePanel({
 								{formatTime(run.finishedAt || run.startedAt || run.createdAt)}
 								{run.errorCode ? ` · ${run.errorCode}` : ""}
 							</Typography.Text>
+							{run.errorCode === "MODEL_RUN_INITIALIZE_INPUT_INCOMPLETE" ? (
+								<Typography.Text type="danger" style={{ fontSize: 12 }}>
+									全量重算已停止，所选接入批次未覆盖来源表中的全部记录。
+								</Typography.Text>
+							) : null}
 						</Space>
 					);
 				},

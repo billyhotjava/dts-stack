@@ -167,6 +167,33 @@ class ModelMaterializationSourceAvailabilityGuardTest {
     }
 
     @Test
+    void partialGeneratedRunUsesApprovedPhysicalUpstreamWithoutTraversingItsSources() {
+        UUID omitted = UUID.randomUUID();
+        var approved = new OperationalModelDependencies.Pin(omitted, 3, "b".repeat(64), 4, "c".repeat(64), "model.dts.upstream");
+        var root = new InputSnapshot("tenant-a", PLAN, MODEL, 2, "a".repeat(64), "GENERATED",
+            "[{\"generatorType\":\"SQL\"}]", "[]", 1, "d".repeat(64), "model.dts.child");
+        when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root));
+        var artifact = OdsPhysicalReferenceBridge.renderArtifact("dwd", "upstream");
+        when(dependencies.resolve(DISPATCH, "tenant-a", PLAN, List.of(approved))).thenReturn(List.of(artifact));
+
+        var inputs = guard.pinnedOperationalInputs(DISPATCH, List.of(approved));
+        assertThat(inputs.sources()).isEmpty();
+        assertThat(inputs.dependencies()).containsExactly(artifact);
+        verify(dependencies).resolve(DISPATCH, "tenant-a", PLAN, List.of(approved));
+        org.mockito.Mockito.verifyNoInteractions(sourceValidation, catalogAvailability);
+    }
+
+    @Test
+    void partialRunFailsIfItsApprovalOmitsAnExternalPinFromTheFixedInputSnapshot() {
+        var root = operationalChild(UUID.randomUUID(), "c".repeat(64));
+        when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root));
+
+        assertThatThrownBy(() -> guard.pinnedOperationalInputs(DISPATCH, List.of()))
+            .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("缺少任务固定的上游版本");
+        org.mockito.Mockito.verifyNoInteractions(dependencies);
+    }
+
+    @Test
     void fencedPhysicalSourceFailsClosed() {
         when(snapshots.findCandidateInputs("tenant-a", CANDIDATE, 4)).thenReturn(List.of(physical(MODEL)));
 

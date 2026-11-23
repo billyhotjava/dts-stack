@@ -83,6 +83,11 @@ public final class ModelRunPlanArtifacts {
             List<CandidateArtifact> files=new ArrayList<>();
             for(var original:entry.artifacts()) {
                 if(original.path().startsWith("models/_dts_run_plan/") || original.path().startsWith(".dts-runtime/")) throw invalid("模型文件占用了受控运行目录");
+                if (ManagedDbtDependencyProxy.isOwnedPath(original.path())) {
+                    if (ManagedDbtDependencyProxy.target(original.path(), original.content()) == null) throw invalid("固定的上游引用文件无效");
+                    files.add(original);
+                    continue;
+                }
                 if(OdsPhysicalReferenceBridge.isBridgePath(original.path())) {
                     if (odsRefs.keySet().stream().noneMatch(ref -> OdsPhysicalReferenceBridge.bridgePath(ref).equals(original.path()))) {
                         throw invalid("运行计划缺少 ODS 来源的已确认批次");

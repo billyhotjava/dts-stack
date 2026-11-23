@@ -2,6 +2,8 @@ package com.yuzhi.dts.platform.web.rest;
 
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.DeployRequest;
+import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.PlanningDefaultPreview;
+import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.PlanningDefaultSync;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.Publication;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
@@ -35,6 +37,18 @@ public class PlanExecutionDeploymentResource {
     public ResponseEntity<ApiResponse<Deployment>> deploy(@PathVariable UUID planId, @RequestBody DeployRequest request) {
         Deployment result = service.deploy(tenant, actors.currentActor().ownerId(), planId, request);
         return ResponseEntity.status(result.replayed() ? 200 : 202).body(ApiResponses.ok(result));
+    }
+    @GetMapping("/planning-default")
+    @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_DUTIES)")
+    public ApiResponse<PlanningDefaultPreview> planningDefault(@PathVariable UUID planId, @RequestParam String environment,
+        @RequestParam String executionTargetKey) {
+        return ApiResponses.ok(service.planningDefault(tenant, actors.currentActor().ownerId(), planId, environment, executionTargetKey));
+    }
+    @PostMapping("/planning-default/sync")
+    @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_OPERATORS)")
+    public ResponseEntity<ApiResponse<Deployment>> syncPlanningDefault(@PathVariable UUID planId, @RequestBody PlanningDefaultSync request) {
+        Deployment result = service.syncPlanningDefault(tenant, actors.currentActor().ownerId(), planId, request);
+        return ResponseEntity.status(result.replayed() || request.bindingId() != null ? 200 : 202).body(ApiResponses.ok(result));
     }
     @PostMapping("/{bindingId}/enable")
     @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_OPERATORS)")
