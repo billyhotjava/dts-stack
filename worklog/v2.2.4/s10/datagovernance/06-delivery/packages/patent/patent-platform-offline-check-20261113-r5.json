@@ -1,0 +1,26 @@
+{
+  "rules" : "dts-model-import-rules/v1",
+  "archive" : "/delivery/patent-dbt-model-20261113-r5-integrated.zip",
+  "packageChecksum" : "3a53e5bdea00955bddd8547bbb5a6d2ccb6d8bbf3c1c4480584fd4b39fdcd763",
+  "models" : 6,
+  "technicalNodes" : 32,
+  "errors" : 0,
+  "warnings" : 0,
+  "findings" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "model" : null,
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+  } ],
+  "toolVersion" : "development",
+  "toolCommit" : "unknown",
+  "rootCauses" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+    "recoveryAction" : null,
+    "occurrences" : 1,
+    "models" : [ ],
+    "files" : [ ]
+  } ]
+}

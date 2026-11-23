@@ -292,7 +292,7 @@
       "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip"
     },
     "patent": {
-      "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
+      "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
       "sqlModels": 7,
       "fixtureRows": 100,
       "excel": [
@@ -370,7 +370,7 @@
       "excelCsv": {
         "02-ingestion/patent/9259_专利测试数据_20260204.xlsx": "02-ingestion/patent/ods_patent_register.csv"
       },
-      "currentModelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip"
+      "currentModelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip"
     },
     "research-contract": {
       "sqlModels": 4,
@@ -441,7 +441,7 @@
     {
       "path": "01-planning/index.html",
       "kind": "support",
-      "sha256": "ddf2cf14ecc52cab83dd5d5a1759d90bdb113d7a5b41ad6ad16c36252fdcf9c5"
+      "sha256": "58daadd82fa8152f3f8a127b773ade9ab5c72308902ac97c2974834870d6cc7b"
     },
     {
       "path": "01-planning/overview.html",
@@ -456,7 +456,7 @@
     {
       "path": "01-planning/patent/index.html",
       "kind": "support",
-      "sha256": "3b8acd9e77483cb7aa3546158a00d0a895ecd49b195c3a948593de93af4a0736"
+      "sha256": "99f644d49495ddd8510eca80091d3511e35dfe876a0b848a45e46640705eddcc"
     },
     {
       "path": "01-planning/patent/model-map.csv",
@@ -491,7 +491,7 @@
     {
       "path": "01-planning/references/content-index.html",
       "kind": "support",
-      "sha256": "008161cb87a474d7ad20703f99426aeb1e56672c654173a8af24b7f11dfa1852"
+      "sha256": "78c287132e28d180f0d47e711eacc9bc67ae0981cc232dadb882d495bd185cb9"
     },
     {
       "path": "01-planning/references/data-marts.html",
@@ -501,7 +501,7 @@
     {
       "path": "01-planning/references/delivery-manifest.html",
       "kind": "support",
-      "sha256": "51d43d97a140e601141c16689f6f24218b91487f803f557b58421cc03247606c"
+      "sha256": "a93bf35bd14fb9541f581697afd471d825c598a5f578cac5493d27ef79cd2949"
     },
     {
       "path": "01-planning/references/subject-domains.html",
@@ -1456,7 +1456,7 @@
     {
       "path": "03-modeling/patent/dbt/file-ods-contract.json",
       "kind": "source",
-      "sha256": "fe55835bbc7fdc82ea96671b340a54599cdb316daa63179e296538693835d1b8"
+      "sha256": "22218392c7951ecfcd6667a036ce5d9c58b8a81162281c5fbc3b2fa7645724b4"
     },
     {
       "path": "03-modeling/patent/dbt/index.html",
@@ -1516,12 +1516,12 @@
     {
       "path": "03-modeling/patent/dbt/models/ods/ods_patent_register.sql",
       "kind": "source",
-      "sha256": "33c92e7e82c7f5df051c5691b7eae06f2b3b5be9b67d6728284ee07876595034"
+      "sha256": "6c585feca329e3eb7738f1df34c5650c5f3cf8a37055f8d8adbc172323148203"
     },
     {
       "path": "03-modeling/patent/dbt/models/schema.yml",
       "kind": "source",
-      "sha256": "c8ceaab885bc1782ad9184ff1b21100c7908236d92b2f7306ca0140d7012f35e"
+      "sha256": "f6ce83d48c3f4b07b5d5ee8231d347f5005a27e678006752cb76df584a7d44ed"
     },
     {
       "path": "03-modeling/patent/dbt/models/stg/stg_patent__register.sql",
@@ -1531,7 +1531,7 @@
     {
       "path": "03-modeling/patent/dbt/ods-tables.json",
       "kind": "source",
-      "sha256": "fae7ec2b0e067ec12f72e1946705572e1f3553b9f874b8ce8979ac11ed71ec8a"
+      "sha256": "b938757e17d79d1495f5e2825687a5a2c50901a4c041c424e8e9793f6d392798"
     },
     {
       "path": "03-modeling/patent/dbt/package-build-evidence.json",
@@ -1556,7 +1556,7 @@
     {
       "path": "03-modeling/patent/index.html",
       "kind": "source",
-      "sha256": "32196032205905c82c00b45959955b23fbd8c95960718b831772f2d284678458"
+      "sha256": "b9cde50e4ac4724a63b1b65f219926cf4d284b3ca7da56a01a159ae19d869caa"
     },
     {
       "path": "03-modeling/pjm/dbt/dbt_project.yml",
@@ -2356,12 +2356,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "86a6f71680c4cfa53026c0a7a3d52884ec0bef622a75707248a576026aef7b15"
+      "sha256": "3553900b7354c50efd68a08fd274174fab34fafb2d987098a6522439393b3a49"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "f9a75a012ad9769c99466e110c8ade783b983bc798c2a3bb83d25895e3b29ff3"
+      "sha256": "1b67862130f912586ed7706e14ba14558a194fe3343fb10fd647e1d95b0d794e"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2457,6 +2457,26 @@
       "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r4.json",
       "kind": "support",
       "sha256": "df2a60c070ddb5cc344e70902c81fa41f5c38f12a4e5e81d4c06a413119bef66"
+    },
+    {
+      "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
+      "kind": "model",
+      "sha256": "47ebf43d4ddc7b5f07c3be6ccc1250c1c60df593b5e1c4026587331d2f920f2e"
+    },
+    {
+      "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "8b95eaa63d2dd2a849f1432f695637043aee9805fec1956393df2df5216706e3"
+    },
+    {
+      "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r5.json",
+      "kind": "support",
+      "sha256": "67483f573587967eb0997f5be28ffe472fceef5187ab46812ca2947f07aeae62"
+    },
+    {
+      "path": "06-delivery/packages/patent/patent-platform-offline-check-20261113-r5.json",
+      "kind": "support",
+      "sha256": "b6c49a879cbb2e6749e0a2efe3783d668f2544612f0e8883473e64ec96fa8d42"
     },
     {
       "path": "06-delivery/packages/pjm/MIGRATE-PJM-ODS-TEXT.md",
@@ -2616,7 +2636,7 @@
     {
       "path": "departments/patent/index.html",
       "kind": "support",
-      "sha256": "1ae2447382fecdad1bee5e2dfa438f7a7047de8d1fea5b5728baa4f84fd1514a"
+      "sha256": "87a92b815bb0399f2af05a4cdf7b73768216efc81e67504eb5d934b39d258b32"
     },
     {
       "path": "departments/pjm/index.html",
@@ -2626,7 +2646,7 @@
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "a17f36c95e8ac5ec4644e1c15dfda7d49a9f7159e40a999ec7245bf1d6b6489f"
+      "sha256": "13016ed957a74acffe49aa0cf9e2505cf4c8476971800684271d1eccc09e6323"
     },
     {
       "path": "index.html",

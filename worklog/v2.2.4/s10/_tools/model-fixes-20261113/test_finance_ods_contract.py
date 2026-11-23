@@ -101,3 +101,15 @@ class FinanceOdsContractTest(unittest.TestCase):
                         self.assertEqual(sum(f'"{field}" text' in statement.lower() for statement in statements), 3)
                     self.assertNotIn('"_dts_source_file" text', "\n".join(statements).lower())
             self.assertEqual(business_columns, expected_business_columns)
+
+    def test_reverse_modeling_counts_match_inventory(self):
+        # The platform import check rejects the package when these counts disagree.
+        for path in sorted(ROOT.glob("*/dbt/package-contract.yml")):
+            contract = yaml.safe_load(path.read_text(encoding="utf-8"))
+            reverse = contract.get("reverseModeling") or {}
+            if "technicalNodes" not in reverse:
+                continue
+            with self.subTest(domain=path.parts[-3]):
+                inventory = contract["inventory"]
+                self.assertEqual(reverse["technicalNodes"], inventory["technicalNodes"]["total"])
+                self.assertEqual(reverse["modelSpecs"], inventory["modelSpecs"])

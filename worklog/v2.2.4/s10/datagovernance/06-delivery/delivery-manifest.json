@@ -130,9 +130,9 @@
       "platformOfflineCheck": "06-delivery/packages/finance/finance-platform-offline-check-20261113-r4.json"
     },
     "patent": {
-      "package": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
-      "sha256": "855b4466149feff05b71b98339c6038bbe23fab9bb03a77a3e3483bf200a35c9",
-      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "package": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
+      "sha256": "47ebf43d4ddc7b5f07c3be6ccc1250c1c60df593b5e1c4026587331d2f920f2e",
+      "sourceCommit": "5f39faea9a2b95af317b37295d73ebec6b400fdc",
       "currentSourceDirectory": "03-modeling/patent/dbt",
       "sourceFiles": 22,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
@@ -144,8 +144,8 @@
       "technicalModels": 1,
       "odsModels": 1,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r4.json",
-      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "buildEvidence": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r5.json",
+      "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
@@ -167,7 +167,9 @@
         "pass": 18,
         "warn": 1
       },
-      "fullReloadBusinessDataUnchanged": true
+      "fullReloadBusinessDataUnchanged": true,
+      "architecture": "linux/arm64",
+      "platformOfflineCheck": "06-delivery/packages/patent/patent-platform-offline-check-20261113-r5.json"
     },
     "research-contract": {
       "package": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r3-integrated.zip",
@@ -538,8 +540,8 @@
     },
     {
       "file": "03-modeling/patent/dbt/file-ods-contract.json",
-      "sha256": "fe55835bbc7fdc82ea96671b340a54599cdb316daa63179e296538693835d1b8",
-      "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#file-ods-contract.json"
+      "sha256": "22218392c7951ecfcd6667a036ce5d9c58b8a81162281c5fbc3b2fa7645724b4",
+      "origin": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip#file-ods-contract.json"
     },
     {
       "file": "03-modeling/patent/dbt/macros/dts_schema_only.sql",
@@ -578,13 +580,13 @@
     },
     {
       "file": "03-modeling/patent/dbt/models/ods/ods_patent_register.sql",
-      "sha256": "33c92e7e82c7f5df051c5691b7eae06f2b3b5be9b67d6728284ee07876595034",
-      "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#models/ods/ods_patent_register.sql"
+      "sha256": "6c585feca329e3eb7738f1df34c5650c5f3cf8a37055f8d8adbc172323148203",
+      "origin": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip#models/ods/ods_patent_register.sql"
     },
     {
       "file": "03-modeling/patent/dbt/models/schema.yml",
-      "sha256": "c8ceaab885bc1782ad9184ff1b21100c7908236d92b2f7306ca0140d7012f35e",
-      "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#models/schema.yml"
+      "sha256": "f6ce83d48c3f4b07b5d5ee8231d347f5005a27e678006752cb76df584a7d44ed",
+      "origin": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip#models/schema.yml"
     },
     {
       "file": "03-modeling/patent/dbt/models/stg/stg_patent__register.sql",
@@ -593,8 +595,8 @@
     },
     {
       "file": "03-modeling/patent/dbt/ods-tables.json",
-      "sha256": "fae7ec2b0e067ec12f72e1946705572e1f3553b9f874b8ce8979ac11ed71ec8a",
-      "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#ods-tables.json"
+      "sha256": "b938757e17d79d1495f5e2825687a5a2c50901a4c041c424e8e9793f6d392798",
+      "origin": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip#ods-tables.json"
     },
     {
       "file": "03-modeling/patent/dbt/package-build-evidence.json",
@@ -620,6 +622,26 @@
       "file": "06-delivery/packages/patent/patent-integrated-build-evidence-20261101-r3.json",
       "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07",
       "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
+      "sha256": "47ebf43d4ddc7b5f07c3be6ccc1250c1c60df593b5e1c4026587331d2f920f2e",
+      "origin": "5f39faea9a2b95af317b37295d73ebec6b400fdc"
+    },
+    {
+      "file": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip.sha256",
+      "sha256": "8b95eaa63d2dd2a849f1432f695637043aee9805fec1956393df2df5216706e3",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r5.json",
+      "sha256": "67483f573587967eb0997f5be28ffe472fceef5187ab46812ca2947f07aeae62",
+      "origin": "ARM64 model package build"
+    },
+    {
+      "file": "06-delivery/packages/patent/patent-platform-offline-check-20261113-r5.json",
+      "sha256": "b6c49a879cbb2e6749e0a2efe3783d668f2544612f0e8883473e64ec96fa8d42",
+      "origin": "platform image sha256:5d8a1de3d6fb3503abab5b874fccc6427ea8fbe7adfba7c39fd724109d924311"
     },
     {
       "file": "05-applications/finance/current/s10-fin-budget-execution.json",
