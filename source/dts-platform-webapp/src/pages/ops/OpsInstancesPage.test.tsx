@@ -7,10 +7,17 @@ import type { OpsInstance } from "@/api/services/opsService";
 
 const api = vi.hoisted(() => ({
 	instances: vi.fn(),
+	modelRun: vi.fn(),
+	modelTasks: vi.fn(),
 	taskInstances: vi.fn(),
 	openLogPreview: vi.fn(),
 }));
-vi.mock("@/api/services/opsService", () => ({ default: { instances: api.instances } }));
+vi.mock("@/api/services/opsService", async (original) => ({
+	...(await original<typeof import("@/api/services/opsService")>()),
+	default: { instances: api.instances },
+	getModelRunInstance: api.modelRun,
+	listModelRunTasks: api.modelTasks,
+}));
 vi.mock("@/api/platformApi", () => ({ listAirflowTaskInstances: api.taskInstances }));
 vi.mock("@/components/log-preview/LogPreviewContext", () => ({
 	useLogPreview: () => ({ openLogPreview: api.openLogPreview }),
@@ -163,6 +170,51 @@ it("opens the actual failed step and its observed attempt for a managed model DA
 			tryNumber: 3,
 		}),
 	);
+});
+
+it("reads a plan instance and its steps without relying on synchronized ops records", async () => {
+	const dagId = "dts_plan_a";
+	api.modelRun.mockResolvedValue(record("预算模型", { dagId, platformStatus: "RUNNING" }));
+	api.modelTasks.mockResolvedValue({
+		task_instances: [{ task_id: "dbt_build", state: "failed", try_number: 3 }],
+	});
+	await mount(`/ops/instances?runId=manual__one&dagId=${dagId}`);
+	expect(api.modelRun).toHaveBeenCalledWith(dagId, "manual__one");
+	expect(api.instances).not.toHaveBeenCalled();
+	expect(container.textContent).toContain("预算模型");
+	expect(container.textContent).toContain("失败");
+	expect(container.textContent).toContain("数据结果待核验");
+	await act(async () => button("查看日志")?.click());
+	expect(api.modelTasks).toHaveBeenCalledWith(dagId, "manual__one");
+	expect(api.taskInstances).not.toHaveBeenCalled();
+	expect(api.openLogPreview).toHaveBeenCalledWith(
+		expect.objectContaining({ dagId, dagRunId: "manual__one", taskId: "dbt_build", tryNumber: 3 }),
+	);
+});
+
+it("can read plan steps again after waiting for the steps to appear", async () => {
+	const dagId = "dts_plan_a";
+	api.modelRun.mockResolvedValue(record("预算模型", { dagId, status: "SUBMITTED" }));
+	api.modelTasks
+		.mockResolvedValueOnce({ task_instances: [{ task_id: "dbt_build", state: "queued", try_number: 1 }] })
+		.mockResolvedValueOnce({ task_instances: [{ task_id: "dbt_build", try_number: 1 }] });
+	await mount(`/ops/instances?runId=manual__one&dagId=${dagId}`);
+	await act(async () => button("查看日志")?.click());
+	expect(container.textContent).toContain("暂无已开始的执行步骤");
+	expect(api.openLogPreview).not.toHaveBeenCalled();
+	await act(async () => button("查看日志")?.click());
+	expect(api.modelTasks).toHaveBeenCalledTimes(2);
+	expect(api.openLogPreview).toHaveBeenCalledWith(expect.objectContaining({ dagId, taskId: "dbt_build" }));
+});
+
+it("keeps an exact plan read failure distinct from an absent run", async () => {
+	api.modelRun.mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce(null);
+	await mount("/ops/instances?runId=manual__one&dagId=dts_plan_a");
+	expect(container.textContent).toContain("本次模型加工实例读取失败");
+	expect(container.textContent).not.toContain("暂未查到本次模型加工实例");
+	await act(async () => button("重新读取")?.click());
+	expect(container.textContent).toContain("暂未查到本次模型加工实例");
+	expect(api.instances).not.toHaveBeenCalled();
 });
 
 it("keeps the primary operation area compact and displays business labels", async () => {

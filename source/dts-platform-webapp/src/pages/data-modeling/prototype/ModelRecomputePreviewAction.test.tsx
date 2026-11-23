@@ -7,7 +7,7 @@ import type { ModelRecomputePreview, ModelRunSelection } from "@/api/modelRunPla
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelRecomputePreviewAction } from "./ModelRecomputePreviewAction";
 
-const api = vi.hoisted(() => ({ workspace: vi.fn(), preview: vi.fn(), configureRun: vi.fn() }));
+const api = vi.hoisted(() => ({ workspace: vi.fn(), preview: vi.fn(), configureRun: vi.fn(), runReceipt: vi.fn() }));
 vi.mock("@/api/modelSpecApi", () => ({ getPlanExecutionWorkspace: api.workspace }));
 vi.mock("@/api/modelRunPlanApi", () => ({ getModelRecomputePreview: api.preview }));
 vi.mock("@/pages/ops/ModelRunPlanDialog", () => ({
@@ -15,16 +15,23 @@ vi.mock("@/pages/ops/ModelRunPlanDialog", () => ({
 		bindingId,
 		selection,
 		onClose,
+		onSubmitted,
 	}: {
 		bindingId: string;
 		selection: ModelRunSelection;
 		onClose: () => void;
+		onSubmitted: (result: unknown) => void;
 	}) => {
 		api.configureRun(bindingId, selection);
 		return (
-			<button type="button" onClick={onClose}>
-				返回预览
-			</button>
+			<>
+				<button type="button" onClick={onClose}>
+					返回预览
+				</button>
+				<button type="button" onClick={() => onSubmitted(api.runReceipt())}>
+					提交计划
+				</button>
+			</>
 		);
 	},
 }));
@@ -145,11 +152,39 @@ it("previews the selected task only and exposes states and the existing schedule
 	expect(document.querySelector("a")?.getAttribute("href")).toBe("/ops/instances?tab=schedule&planId=plan");
 });
 
+it("links a stopped replay to its exact instance and reports the existing outcome", async () => {
+	api.workspace.mockResolvedValue({ bindings: [{ ...tasks[1], allowedActions: ["RUN_NOW"] }] });
+	api.preview.mockResolvedValue(preview);
+	api.runReceipt.mockReturnValue({
+		bindingId: "binding-2",
+		airflowDagId: "dts_plan_exact",
+		airflowRunId: "stopped-run",
+		status: "CANCELLED",
+		replayed: true,
+	});
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+	const configure = [...document.querySelectorAll("button")].find((item) =>
+		item.textContent?.includes("配置运行待重算模型"),
+	);
+	await act(async () => configure?.click());
+	const submit = [...document.querySelectorAll("button")].find((item) => item.textContent === "提交计划");
+	await act(async () => submit?.click());
+
+	expect(document.body.textContent).toContain("已核对原运行。本次运行已停止");
+	expect(document.body.textContent).not.toContain("运行已提交");
+	const instance = [...document.querySelectorAll("a")].find((item) => item.textContent === "查看本次实例");
+	expect(instance?.getAttribute("href")).toBe("/ops/instances?planId=plan&runId=stopped-run&dagId=dts_plan_exact");
+});
+
 it("does not silently use the first plan when the caller supplies models in different plans", async () => {
 	await act(async () =>
 		root.render(
 			<MemoryRouter>
-				<ModelRecomputePreviewAction disabled={false} models={[...selected, { ...selected[0], planId: "another-plan" }]} />
+				<ModelRecomputePreviewAction
+					disabled={false}
+					models={[...selected, { ...selected[0], planId: "another-plan" }]}
+				/>
 			</MemoryRouter>,
 		),
 	);

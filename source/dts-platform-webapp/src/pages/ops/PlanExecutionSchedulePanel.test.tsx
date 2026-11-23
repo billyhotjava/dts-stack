@@ -14,8 +14,23 @@ const api = vi.hoisted(() => ({
 	listPlanExecutionPublications: vi.fn(),
 	enablePlanExecution: vi.fn(),
 	deployPlanExecution: vi.fn(),
+	listModelRunTasks: vi.fn(),
+	listAirflowTaskInstances: vi.fn(),
+	openLogPreview: vi.fn(),
+	runReceipt: vi.fn(),
 }));
 
+vi.mock("@/api/services/opsService", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/services/opsService")>()),
+	listModelRunTasks: api.listModelRunTasks,
+}));
+vi.mock("@/api/platformApi", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/platformApi")>()),
+	listAirflowTaskInstances: api.listAirflowTaskInstances,
+}));
+vi.mock("@/components/log-preview/LogPreviewContext", () => ({
+	useLogPreview: () => ({ openLogPreview: api.openLogPreview }),
+}));
 vi.mock("@/api/warehousePlanApi", () => ({ listWarehousePlans: api.listWarehousePlans }));
 vi.mock("@/api/modelingAccessApi", () => ({ getModelingAuthorization: api.getModelingAuthorization }));
 vi.mock("@/api/planExecutionScopeApi", () => ({ getFixedTaskScope: api.getFixedTaskScope }));
@@ -35,22 +50,7 @@ vi.mock("./ModelRunPlanDialog", () => ({
 		initialMode?: string;
 		onSubmitted: (value: unknown) => void;
 	}) => (
-		<button
-			type="button"
-			data-initial-mode={initialMode}
-			onClick={() =>
-				onSubmitted({
-					pipelineRunGroupId: "group-one",
-					bindingId: "binding-a",
-					bindingVersion: 4,
-					triggerType: "MANUAL",
-					airflowDagId: "dts_plan_finance",
-					airflowRunId: "manual__finance_one",
-					status: "SUBMITTED",
-					replayed: false,
-				})
-			}
-		>
+		<button type="button" data-initial-mode={initialMode} onClick={() => onSubmitted(api.runReceipt())}>
 			提交已确认计划
 		</button>
 	),
@@ -80,6 +80,16 @@ let root: Root;
 let container: HTMLDivElement;
 
 const plan = (id: string, name: string) => ({ id, name, code: id, tenantId: "t", ownerId: "o" });
+const runReceipt = {
+	pipelineRunGroupId: "group-one",
+	bindingId: "binding-a",
+	bindingVersion: 4,
+	triggerType: "MANUAL",
+	airflowDagId: "dts_plan_finance",
+	airflowRunId: "manual__finance_one",
+	status: "SUBMITTED",
+	replayed: false,
+};
 const binding = (
 	id: string,
 	allowedActions: PlanExecutionBinding["allowedActions"],
@@ -127,6 +137,7 @@ beforeEach(() => {
 	api.enablePlanExecution.mockResolvedValue({});
 	api.runPlanExecutionNow.mockResolvedValue({});
 	api.repairPlanExecutionBinding.mockResolvedValue({});
+	api.runReceipt.mockReturnValue(runReceipt);
 });
 
 afterEach(() => {
@@ -491,16 +502,6 @@ it("enables a deployed plan without submitting a run", async () => {
 
 it("links the submitted run using the server-returned DAG and run identities", async () => {
 	const onViewRun = vi.fn();
-	api.runPlanExecutionNow.mockResolvedValue({
-		pipelineRunGroupId: "group-one",
-		bindingId: "binding-a",
-		bindingVersion: 4,
-		triggerType: "MANUAL",
-		airflowDagId: "dts_plan_finance",
-		airflowRunId: "manual__finance_one",
-		status: "SUBMITTED",
-		replayed: false,
-	});
 	await act(async () => root.render(<PlanExecutionSchedulePanel onViewRun={onViewRun} />));
 	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
 	await act(async () => buttonIn(finance, "重新计算")?.click());
@@ -515,4 +516,133 @@ it("links the submitted run using the server-returned DAG and run identities", a
 	expect(view).toBeDefined();
 	await act(async () => view?.click());
 	expect(onViewRun).toHaveBeenCalledWith("manual__finance_one", "dts_plan_finance");
+});
+
+it("opens logs for the exact submitted run from its row and allows retry before a step starts", async () => {
+	await mount();
+	await act(async () => buttonIn(rows()[0], "重新计算")?.click());
+	await act(async () => buttonIn(container, "提交已确认计划")?.click());
+
+	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
+	expect(finance?.textContent).toContain("已提交");
+	expect(finance?.textContent).toContain(`运行编号 ${runReceipt.airflowRunId}`);
+	expect(finance?.textContent).not.toContain("暂无运行记录");
+	expect(buttonIn(finance, "重新计算")?.hasAttribute("disabled")).toBe(true);
+	api.listModelRunTasks
+		.mockResolvedValueOnce({ task_instances: [{ task_id: "prepare_runtime", try_number: 0 }] })
+		.mockResolvedValueOnce({ task_instances: [{ task_id: "dbt_build", try_number: 2, state: "failed" }] });
+
+	await act(async () => buttonIn(finance, "查看日志")?.click());
+	expect(finance?.textContent).toContain("暂无已开始的执行步骤");
+	expect(api.openLogPreview).not.toHaveBeenCalled();
+	await act(async () => buttonIn(finance, "查看日志")?.click());
+	expect(api.listModelRunTasks).toHaveBeenCalledTimes(2);
+	expect(api.listModelRunTasks).toHaveBeenLastCalledWith(runReceipt.airflowDagId, runReceipt.airflowRunId);
+	expect(api.openLogPreview).toHaveBeenCalledWith(
+		expect.objectContaining({
+			dagId: runReceipt.airflowDagId,
+			dagRunId: runReceipt.airflowRunId,
+			taskId: "dbt_build",
+			tryNumber: 2,
+		}),
+	);
+});
+
+it("refreshes only active plans until their run results settle", async () => {
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	try {
+		await mount();
+		await act(async () => buttonIn(rows()[0], "重新计算")?.click());
+		await act(async () => buttonIn(container, "提交已确认计划")?.click());
+		const latest = {
+			pipelineRunGroupId: runReceipt.pipelineRunGroupId,
+			airflowRunId: runReceipt.airflowRunId,
+		};
+		api.getPlanExecutionWorkspace.mockResolvedValue({
+			bindings: [binding("binding-a", ["RUN_NOW"], { latestOperationalRun: { ...latest, status: "COMPLETED" } })],
+		});
+
+		await act(async () => vi.advanceTimersByTimeAsync(5000));
+		expect(api.getPlanExecutionWorkspace.mock.calls.map(([id]) => id)).toEqual(["plan-a", "plan-b", "plan-a"]);
+		expect(rows()[0].textContent).toContain("已完成");
+		expect(buttonIn(rows()[0], "重新计算")?.hasAttribute("disabled")).toBe(false);
+		await act(async () => vi.advanceTimersByTimeAsync(10000));
+		expect(api.getPlanExecutionWorkspace).toHaveBeenCalledTimes(3);
+		expect(api.listPlanExecutionPublications).toHaveBeenCalledTimes(2);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+it("keeps historical release-build logs on the existing Airflow task API", async () => {
+	const dagId = "dts_release_build_historical";
+	api.getPlanExecutionWorkspace.mockResolvedValue({
+		bindings: [
+			binding("binding-a", [], {
+				airflowDagId: dagId,
+				latestDagRun: { dagRunId: "historic-run", state: "success" },
+			}),
+		],
+	});
+	api.listWarehousePlans.mockResolvedValue([plan("plan-a", "财务规划")]);
+	api.listAirflowTaskInstances.mockResolvedValue({
+		task_instances: [{ task_id: "dbt_build", try_number: 1, state: "success" }],
+	});
+	await mount();
+
+	await act(async () => buttonIn(rows()[0], "查看日志")?.click());
+	expect(api.listAirflowTaskInstances).toHaveBeenCalledExactlyOnceWith(dagId, "historic-run");
+	expect(api.listModelRunTasks).not.toHaveBeenCalled();
+	expect(api.openLogPreview).toHaveBeenCalledWith(
+		expect.objectContaining({ dagId, dagRunId: "historic-run", taskId: "dbt_build" }),
+	);
+});
+
+it("shows the scheduler outcome separately while the data write still requires confirmation", async () => {
+	const schedulerStart = "2026-11-23T07:00:04Z";
+	const schedulerEnd = "2026-11-23T07:00:48Z";
+	api.getPlanExecutionWorkspace.mockImplementation(async (planId: string) => ({
+		bindings:
+			planId === "plan-a"
+				? [
+						binding("binding-a", ["RECOVER_RUN"], {
+							latestOperationalRun: {
+								status: "UNKNOWN",
+								airflowRunId: "same-run",
+								errorCode: "MODEL_RUN_COMMIT_STATE_UNKNOWN",
+								startedAt: "2026-11-23T07:00:00Z",
+								finishedAt: "2026-11-23T07:00:40Z",
+							},
+							latestDagRun: {
+								dagRunId: "same-run",
+								state: "failed",
+								startedAt: schedulerStart,
+								finishedAt: schedulerEnd,
+							},
+						}),
+					]
+				: [binding("binding-b", [], { runHistoryUnavailable: true })],
+	}));
+
+	await mount();
+	expect(rows()[0].textContent).toContain("写入结果待核实");
+	expect(rows()[0].textContent).toContain("调度执行失败");
+	expect(Array.from(rows()[0].querySelectorAll("time"), (time) => time.dateTime)).toEqual([
+		schedulerEnd,
+		schedulerStart,
+	]);
+	expect(rows()[1].textContent).toContain("运行记录暂时无法读取");
+	expect(rows()[1].textContent).not.toContain("暂无运行记录");
+});
+
+it("reports the failed terminal result of an idempotent replay", async () => {
+	api.runReceipt.mockReturnValue({ ...runReceipt, status: "FAILED", replayed: true });
+	await mount();
+	await act(async () => buttonIn(rows()[0], "重新计算")?.click());
+	await act(async () => buttonIn(container, "提交已确认计划")?.click());
+
+	expect(container.textContent).toContain("已核对原运行。本次运行已失败");
+	expect(container.textContent).not.toContain("运行已提交");
+	expect(buttonIn(rows()[0], "查看日志")).toBeDefined();
+	expect(buttonIn(container, "查看本次实例")).toBeUndefined();
 });

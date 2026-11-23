@@ -1,8 +1,10 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionHealthRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionHealthRepository.BindingHealthRecord;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
+import com.yuzhi.dts.platform.service.etl.AirflowClient.AirflowApiException;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import java.time.Instant;
@@ -153,6 +155,7 @@ public class PlanExecutionHealthService {
             actual.paused(),
             actual.nextRunAt(),
             actual.latestDagRun(),
+            actual.runHistoryUnavailable(),
             new OperationalRunView(
                 binding.latestRunGroupId(),
                 binding.latestAirflowRunId(),
@@ -182,27 +185,33 @@ public class PlanExecutionHealthService {
 
     private AirflowActual airflowActual(BindingHealthRecord binding) {
         if (!operationalDagMatches(binding)) return AirflowActual.notRegistered();
+        Map<String, Object> value;
         try {
             var dag = airflow.getDag(binding.airflowDagId());
             if (dag.isEmpty()) {
                 return AirflowActual.notRegistered();
             }
-            Map<String, Object> value = dag.orElseThrow();
-            DagRunActual latest = airflow
-                .listDagRuns(binding.airflowDagId(), 1)
-                .map(PlanExecutionHealthService::latestDagRun)
-                .orElse(null);
-            return new AirflowActual(
-                "OBSERVED",
-                schedule(value.get("schedule_interval")),
-                text(value.get("timezone")),
-                bool(value.get("is_paused")),
-                instant(value.get("next_dagrun")),
-                latest
-            );
-        } catch (RuntimeException unavailable) {
+            value = dag.orElseThrow();
+        } catch (AirflowApiException unavailable) {
             return AirflowActual.unknown();
         }
+
+        DagRunActual latest = null;
+        boolean runHistoryUnavailable = false;
+        try {
+            latest = latestDagRun(airflow.readDagRuns(binding.airflowDagId(), 1));
+        } catch (AirflowApiException unavailable) {
+            runHistoryUnavailable = true;
+        }
+        return new AirflowActual(
+            "OBSERVED",
+            schedule(value.get("schedule_interval")),
+            text(value.get("timezone")),
+            bool(value.get("is_paused")),
+            instant(value.get("next_dagrun")),
+            latest,
+            runHistoryUnavailable
+        );
     }
 
     private static boolean operationalDagMatches(BindingHealthRecord binding) {
@@ -210,21 +219,20 @@ public class PlanExecutionHealthService {
             .equals(binding.airflowDagId());
     }
 
-    private static DagRunActual latestDagRun(
-        Map<String, Object> response
-    ) {
-        Object raw = response.get("dag_runs");
-        if (!(raw instanceof List<?> values) || values.isEmpty()) {
-            return null;
+    private static DagRunActual latestDagRun(JsonNode response) {
+        JsonNode run = response.path("dag_runs").path(0);
+        if (run.isMissingNode()) return null;
+        String runId = run.path("dag_run_id").asText(null);
+        String state = run.path("state").asText(null);
+        if (runId == null || state == null) {
+            throw new AirflowApiException("Unexpected Airflow run response", null);
         }
-        Object first = values.getFirst();
-        if (!(first instanceof Map<?, ?> run)) return null;
         return new DagRunActual(
-            text(run.get("dag_run_id")),
-            text(run.get("state")),
-            instant(run.get("logical_date")),
-            instant(run.get("start_date")),
-            instant(run.get("end_date"))
+            runId,
+            state,
+            instant(run.path("logical_date").asText(null)),
+            instant(run.path("start_date").asText(null)),
+            instant(run.path("end_date").asText(null))
         );
     }
 
@@ -442,7 +450,8 @@ public class PlanExecutionHealthService {
         String timezone,
         Boolean paused,
         Instant nextRunAt,
-        DagRunActual latestDagRun
+        DagRunActual latestDagRun,
+        boolean runHistoryUnavailable
     ) {
         static AirflowActual unknown() {
             return new AirflowActual(
@@ -451,7 +460,8 @@ public class PlanExecutionHealthService {
                 null,
                 null,
                 null,
-                null
+                null,
+                true
             );
         }
 
@@ -462,7 +472,8 @@ public class PlanExecutionHealthService {
                 null,
                 null,
                 null,
-                null
+                null,
+                false
             );
         }
     }
@@ -493,6 +504,7 @@ public class PlanExecutionHealthService {
         Boolean airflowPaused,
         Instant nextRunAt,
         DagRunActual latestDagRun,
+        boolean runHistoryUnavailable,
         OperationalRunView latestOperationalRun,
         RelationEvidenceView latestRelation,
         BlockerView primaryBlocker,

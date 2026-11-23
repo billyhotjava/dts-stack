@@ -5,9 +5,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionHealthRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionHealthRepository.BindingHealthRecord;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
+import com.yuzhi.dts.platform.service.etl.AirflowClient.AirflowApiException;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import java.time.Instant;
 import java.util.HashMap;
@@ -29,7 +31,7 @@ class PlanExecutionHealthServiceTest {
     void reportsAirflowUnavailableWithoutInventingActualSchedule() {
         Fixture fixture = fixture(binding("MANUAL_ONLY", null, null));
         when(fixture.airflow.getDag("dts_plan_20000000000000000000000000000002"))
-            .thenThrow(new IllegalStateException("offline"));
+            .thenThrow(new AirflowApiException("offline", null));
 
         var binding = fixture.service
             .workspace("tenant-a", "operator-a", PLAN_ID)
@@ -58,8 +60,6 @@ class PlanExecutionHealthServiceTest {
         actual.put("next_dagrun", null);
         when(fixture.airflow.getDag("dts_plan_20000000000000000000000000000002"))
             .thenReturn(Optional.of(actual));
-        when(fixture.airflow.listDagRuns("dts_plan_20000000000000000000000000000002", 1))
-            .thenReturn(Optional.empty());
 
         var binding = fixture.service
             .workspace("tenant-a", "operator-a", PLAN_ID)
@@ -73,6 +73,22 @@ class PlanExecutionHealthServiceTest {
         assertThat(binding.lastDeploymentAt()).isEqualTo(Instant.parse("2026-07-28T07:05:00Z"));
         assertThat(binding.defaultBinding()).isTrue();
         assertThat(binding.latestOperationalRun().createdAt()).isNull();
+        assertThat(binding.runHistoryUnavailable()).isFalse();
+    }
+
+    @Test
+    void distinguishesMissingHistoryFromAnAirflowReadFailure() {
+        String dagId = "dts_plan_20000000000000000000000000000002";
+        Fixture fixture = fixture(binding("MANUAL_ONLY", null, null));
+        when(fixture.airflow.getDag(dagId)).thenReturn(Optional.of(Map.of("is_paused", false, "timezone", "UTC")));
+        when(fixture.airflow.readDagRuns(dagId, 1)).thenThrow(new AirflowApiException("temporarily unavailable", null));
+
+        var binding = fixture.service.workspace("tenant-a", "operator-a", PLAN_ID).bindings().getFirst();
+
+        assertThat(binding.airflowState()).isEqualTo("OBSERVED");
+        assertThat(binding.latestDagRun()).isNull();
+        assertThat(binding.runHistoryUnavailable()).isTrue();
+        assertThat(binding.allowedActions()).containsExactly("RUN_NOW", "PAUSE");
     }
 
     @Test
@@ -119,8 +135,6 @@ class PlanExecutionHealthServiceTest {
                     )
                 )
             );
-        when(fixture.airflow.listDagRuns("dts_plan_20000000000000000000000000000002", 1))
-            .thenReturn(Optional.empty());
 
         var binding = fixture.service
             .workspace("tenant-a", "operator-a", PLAN_ID)
@@ -170,6 +184,9 @@ class PlanExecutionHealthServiceTest {
         when(repository.findByPlan("tenant-a", PLAN_ID))
             .thenReturn(List.of(binding));
         AirflowClient airflow = mock(AirflowClient.class);
+        var emptyHistory = JsonNodeFactory.instance.objectNode();
+        emptyHistory.putArray("dag_runs");
+        when(airflow.readDagRuns("dts_plan_20000000000000000000000000000002", 1)).thenReturn(emptyHistory);
         ModelSpecPlanWriteAccessPort access =
             mock(ModelSpecPlanWriteAccessPort.class);
         when(access.canMaintain("tenant-a", PLAN_ID, "operator-a"))

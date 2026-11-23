@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.etl.DbtRunResultService;
 import com.yuzhi.dts.platform.service.etl.DbtSourceService;
 import com.yuzhi.dts.platform.service.governance.IndicatorRunTracker;
 import com.yuzhi.dts.platform.service.ops.ExternalRunLogService;
+import com.yuzhi.dts.platform.service.ops.ModelRunReadService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ public class EtlResource {
     private final ExternalRunLogService externalRunLogService;
     private final AuditService auditService;
     private final IndicatorRunTracker indicatorRunTracker;
+    private final ModelRunReadService modelRuns;
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(EtlResource.class);
 
@@ -66,7 +68,8 @@ public class EtlResource {
         AirflowProperties airflowProperties,
         ExternalRunLogService externalRunLogService,
         AuditService auditService,
-        IndicatorRunTracker indicatorRunTracker
+        IndicatorRunTracker indicatorRunTracker,
+        ModelRunReadService modelRuns
     ) {
         this.dbtConfigService = dbtConfigService;
         this.manifestService = manifestService;
@@ -80,6 +83,7 @@ public class EtlResource {
         this.externalRunLogService = externalRunLogService;
         this.auditService = auditService;
         this.indicatorRunTracker = indicatorRunTracker;
+        this.modelRuns = modelRuns;
     }
 
     @GetMapping("/dbt/config")
@@ -174,6 +178,9 @@ public class EtlResource {
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
         String effectiveDagId = resolveRunDagId(dagId);
+        if (ModelRunReadService.isPlanDag(effectiveDagId)) {
+            modelRuns.requireDagAccess(effectiveDagId);
+        }
         Map<String, Object> payload = new LinkedHashMap<>(
             airflowClient.listDagRuns(effectiveDagId, Math.max(1, Math.min(limit, 50))).orElse(Map.of())
         );
@@ -202,7 +209,9 @@ public class EtlResource {
             dagId = airflowProperties.getDagId();
         }
         int safeTryNumber = Math.max(1, tryNumber);
-        String log = airflowClient.getTaskInstanceLog(dagId, dagRunId, taskId, safeTryNumber);
+        String log = ModelRunReadService.isPlanDag(dagId)
+            ? modelRuns.log(dagId, dagRunId, taskId, safeTryNumber)
+            : airflowClient.getTaskInstanceLog(dagId, dagRunId, taskId, safeTryNumber);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("dagId", dagId);
         result.put("dagRunId", dagRunId);
@@ -286,6 +295,9 @@ public class EtlResource {
         @RequestParam(defaultValue = "20") int limit,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
+        if (ModelRunReadService.isPlanDag(dagId)) {
+            modelRuns.requireDagAccess(dagId);
+        }
         Map<String, Object> payload = airflowClient.listDagRuns(dagId, Math.max(1, Math.min(limit, 200))).orElse(Map.of());
         try {
             externalRunLogService.syncAirflowRuns(ExternalRunLogService.ENTRY_AIRFLOW, dagId, payload, activeDept);
@@ -322,7 +334,9 @@ public class EtlResource {
         if (!airflowProperties.isEnabled()) {
             return ApiResponses.error("Airflow integration is not enabled");
         }
-        com.fasterxml.jackson.databind.JsonNode result = airflowClient.listTaskInstances(dagId, dagRunId);
+        com.fasterxml.jackson.databind.JsonNode result = ModelRunReadService.isPlanDag(dagId)
+            ? modelRuns.tasks(dagId, dagRunId)
+            : airflowClient.listTaskInstances(dagId, dagRunId);
         auditService.auditAction("ETL_AIRFLOW_TASK_INSTANCES_READ", AuditStage.SUCCESS, dagId + "/" + dagRunId, null);
         return ApiResponses.ok(result);
     }
@@ -341,7 +355,9 @@ public class EtlResource {
             return ApiResponses.error("taskId is required");
         }
         int safeTryNumber = Math.max(1, tryNumber);
-        String log = airflowClient.getTaskInstanceLog(dagId, dagRunId, taskId, safeTryNumber);
+        String log = ModelRunReadService.isPlanDag(dagId)
+            ? modelRuns.log(dagId, dagRunId, taskId, safeTryNumber)
+            : airflowClient.getTaskInstanceLog(dagId, dagRunId, taskId, safeTryNumber);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("dagId", dagId);
         result.put("dagRunId", dagRunId);

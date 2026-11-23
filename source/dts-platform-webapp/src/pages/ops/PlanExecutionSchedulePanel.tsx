@@ -15,7 +15,9 @@ import {
 import { listWarehousePlans, type WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { ModelRunLogButton } from "./ModelRunLogButton";
 import { ModelRunPlanDialog } from "./ModelRunPlanDialog";
+import { modelRunSubmissionFeedback } from "./modelRunSubmissionFeedback";
 import { formatRunDuration, instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
 import { formatSchedulePlanLabel, PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
 import { PlanExecutionScopeDetails } from "./PlanExecutionScopeDetails";
@@ -23,6 +25,7 @@ import { PlanExecutionScopeDetails } from "./PlanExecutionScopeDetails";
 type ScheduleRow = { plan: WarehousePlanHeader; binding: PlanExecutionBinding };
 
 const PAGE_SIZE = 10;
+const RUN_REFRESH_INTERVAL = 5000;
 const ENVIRONMENT_LABELS: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
 const STATE_LABELS: Record<PlanExecutionBinding["state"], { label: string; color: string }> = {
 	ONLINE: { label: "已启用", color: "green" },
@@ -45,29 +48,46 @@ function scheduleTaskLabel(row: ScheduleRow, departmentNames: ReadonlyMap<string
 const WAITING_RUN_STATES = new Set(["PENDING", "CLAIMED", "QUEUED", "SUBMITTED", "SCHEDULED"]);
 const ACTIVE_RUN_STATES = new Set([...WAITING_RUN_STATES, "RUNNING", "CANCEL_REQUESTED", "UNKNOWN"]);
 
-function scheduleRun({ latestOperationalRun: run, latestDagRun: dag }: PlanExecutionBinding): PlanOperationalRun {
+type ScheduleRun = PlanOperationalRun & {
+	schedulerTerminal?: string;
+	schedulerFinishedAt?: string | null;
+	schedulerOnly?: boolean;
+};
+
+function scheduleRun({ latestOperationalRun: run, latestDagRun: dag }: PlanExecutionBinding): ScheduleRun {
 	const status = run?.status?.toUpperCase();
 	const dagStatus = dag?.state?.toUpperCase();
 	const sameDagRun = run?.airflowRunId && run.airflowRunId === dag?.dagRunId ? dag : undefined;
+	const schedulerTerminal = dagStatus === "SUCCESS" || dagStatus === "FAILED" ? dagStatus : undefined;
 	const lastRunTime = run?.finishedAt ?? run?.startedAt ?? run?.createdAt;
-	// A scheduled run can start in Airflow before the platform records its dispatch.
-	const newerDagRunning =
+	const dagTime = dag?.startedAt ?? dag?.logicalDate ?? dag?.finishedAt;
+	// A scheduler run can appear before the platform records its dispatch.
+	const newerDag =
 		!sameDagRun &&
 		status &&
 		!ACTIVE_RUN_STATES.has(status) &&
-		dagStatus === "RUNNING" &&
-		dag?.startedAt &&
+		dagStatus &&
+		dagTime &&
 		lastRunTime &&
-		Date.parse(dag.startedAt) > Date.parse(lastRunTime);
-	if (!status || newerDagRunning) {
-		return { status: dagStatus, startedAt: dag?.startedAt, finishedAt: dag?.finishedAt, airflowRunId: dag?.dagRunId };
+		Date.parse(dagTime) > Date.parse(lastRunTime);
+	if (!status || newerDag) {
+		return {
+			status: dagStatus,
+			startedAt: dag?.startedAt,
+			finishedAt: dag?.finishedAt,
+			airflowRunId: dag?.dagRunId,
+			schedulerOnly: true,
+			schedulerTerminal,
+		};
 	}
 
 	return {
 		...run,
 		status: WAITING_RUN_STATES.has(status) && sameDagRun && dagStatus === "RUNNING" ? "RUNNING" : status,
-		startedAt: run.startedAt ?? sameDagRun?.startedAt,
+		startedAt: sameDagRun?.startedAt ?? run.startedAt,
 		finishedAt: run.finishedAt ?? sameDagRun?.finishedAt,
+		schedulerTerminal: sameDagRun ? schedulerTerminal : undefined,
+		schedulerFinishedAt: sameDagRun?.finishedAt,
 	};
 }
 
@@ -96,8 +116,8 @@ export function PlanExecutionSchedulePanel({
 	const [failure, setFailure] = useState("");
 	const [partial, setPartial] = useState(0);
 	const [busyBinding, setBusyBinding] = useState("");
-	const [notice, setNotice] = useState("");
-	const [submittedRun, setSubmittedRun] = useState<PlanOperationalRunResult | null>(null);
+	const [notice, setNotice] = useState<string | PlanOperationalRunResult>("");
+	const [runRefreshFailed, setRunRefreshFailed] = useState(false);
 	const [expandedScopeId, setExpandedScopeId] = useState<string | null>(null);
 	const [runScope, setRunScope] = useState<ScheduleRow | null>(null);
 	const recoveryKeys = useRef<Record<string, string>>({});
@@ -172,6 +192,50 @@ export function PlanExecutionSchedulePanel({
 		};
 	}, [load]);
 
+	const activeBindings = rows
+		.filter(({ binding }) => ACTIVE_RUN_STATES.has(scheduleRun(binding).status ?? ""))
+		.map(({ plan, binding }) => `${plan.id}/${binding.id}`)
+		.join(",");
+	useEffect(() => {
+		if (!activeBindings) return;
+		const bindingKeys = new Set(activeBindings.split(","));
+		const planIds = [...new Set(Array.from(bindingKeys, (key) => key.split("/")[0]))];
+		let current = true;
+		let timer: number;
+		const refreshRuns = async () => {
+			if (document.visibilityState === "visible") {
+				const before = sequence.current;
+				const refreshed = await Promise.allSettled(planIds.map(getPlanExecutionWorkspace));
+				if (!current) return;
+				if (before === sequence.current) {
+					const bindings = new Map<string, PlanExecutionBinding>();
+					for (const result of refreshed) {
+						if (result.status === "fulfilled") {
+							for (const binding of result.value.bindings) bindings.set(binding.id, binding);
+						}
+					}
+					setRunRefreshFailed(refreshed.some((result) => result.status === "rejected"));
+					setRows((previous) =>
+						previous.map((row) => {
+							const binding = bindings.get(row.binding.id);
+							return binding &&
+								bindingKeys.has(`${row.plan.id}/${row.binding.id}`) &&
+								ACTIVE_RUN_STATES.has(scheduleRun(row.binding).status ?? "")
+								? { ...row, binding }
+								: row;
+						}),
+					);
+				}
+			}
+			timer = window.setTimeout(() => void refreshRuns(), RUN_REFRESH_INTERVAL);
+		};
+		timer = window.setTimeout(() => void refreshRuns(), RUN_REFRESH_INTERVAL);
+		return () => {
+			current = false;
+			window.clearTimeout(timer);
+		};
+	}, [activeBindings]);
+
 	const cancelRun = useCallback(
 		async (row: ScheduleRow) => {
 			const group = row.binding.latestOperationalRun.pipelineRunGroupId;
@@ -217,7 +281,6 @@ export function PlanExecutionSchedulePanel({
 
 	const repair = useCallback(
 		async (row: ScheduleRow) => {
-			setSubmittedRun(null);
 			setBusyBinding(row.binding.id);
 			setNotice("");
 			try {
@@ -235,7 +298,6 @@ export function PlanExecutionSchedulePanel({
 
 	const enable = useCallback(
 		async (row: ScheduleRow) => {
-			setSubmittedRun(null);
 			setBusyBinding(row.binding.id);
 			try {
 				await enablePlanExecution(row.plan.id, row.binding.id, row.binding.version);
@@ -376,18 +438,59 @@ export function PlanExecutionSchedulePanel({
 				width: 200,
 				render: (_, row) => {
 					const run = scheduleRun(row.binding);
-					if (!run.status) return <Typography.Text type="secondary">暂无运行记录</Typography.Text>;
+					if (!run.status)
+						return (
+							<Typography.Text type={row.binding.runHistoryUnavailable ? "danger" : "secondary"}>
+								{row.binding.runHistoryUnavailable ? "运行记录暂时无法读取" : "暂无运行记录"}
+							</Typography.Text>
+						);
+					const active = ACTIVE_RUN_STATES.has(run.status);
+					const awaitingResult = Boolean(run.schedulerTerminal && active);
+					const schedulerOnly = Boolean(run.schedulerTerminal && run.schedulerOnly);
+					const airflowRunId = run.airflowRunId;
 					// A model can finish before the other models in the run have finished.
-					const finishedAt = ACTIVE_RUN_STATES.has(run.status) ? null : run.finishedAt;
-					const statusLabel =
-						run.status === "SUBMITTED"
-							? "已提交"
-							: run.status === "CLAIMED"
-								? "正在准备"
-								: instanceStatusLabel(run.status);
+					const finishedAt = active ? null : run.finishedAt;
+					const statusLabel = awaitingResult
+						? "写入结果待核实"
+						: schedulerOnly
+							? "加工结果待核实"
+							: run.status === "SUBMITTED"
+								? "已提交"
+								: run.status === "CLAIMED"
+									? "正在准备"
+									: run.errorCode === "MODEL_RUN_CANCELLED"
+										? "已停止"
+										: instanceStatusLabel(run.status);
 					return (
 						<Space direction="vertical" size={0}>
-							<Tag color={instanceStatusColor(run.status)}>{statusLabel}</Tag>
+							<Tag color={awaitingResult || schedulerOnly ? "orange" : instanceStatusColor(run.status)}>
+								{statusLabel}
+							</Tag>
+							{airflowRunId ? (
+								<Typography.Text
+									type="secondary"
+									ellipsis={{ tooltip: airflowRunId }}
+									style={{ fontSize: 12, maxWidth: 182 }}
+								>
+									运行编号 {airflowRunId}
+								</Typography.Text>
+							) : null}
+							{awaitingResult || schedulerOnly ? (
+								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+									{run.schedulerTerminal === "SUCCESS" ? "调度已结束" : "调度执行失败"}
+									{awaitingResult && run.schedulerFinishedAt ? (
+										<>
+											{" "}
+											<time dateTime={run.schedulerFinishedAt}>{formatTime(run.schedulerFinishedAt)}</time>
+										</>
+									) : null}
+								</Typography.Text>
+							) : null}
+							{row.binding.runHistoryUnavailable ? (
+								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+									调度运行记录读取失败
+								</Typography.Text>
+							) : null}
 							{run.startedAt || run.createdAt ? (
 								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
 									{run.startedAt ? "开始" : "发起"}{" "}
@@ -395,7 +498,7 @@ export function PlanExecutionSchedulePanel({
 										{formatTime(run.startedAt || run.createdAt)}
 									</time>
 								</Typography.Text>
-							) : run.status === "RUNNING" ? (
+							) : run.status === "RUNNING" && !awaitingResult ? (
 								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
 									开始时间待同步
 								</Typography.Text>
@@ -424,6 +527,21 @@ export function PlanExecutionSchedulePanel({
 									全量重算已停止，所选接入批次未覆盖来源表中的全部记录。
 								</Typography.Text>
 							) : null}
+							{airflowRunId && row.binding.airflowDagId ? (
+								<Space wrap size={[8, 0]}>
+									<ModelRunLogButton key={airflowRunId} dagId={row.binding.airflowDagId} runId={airflowRunId} />
+									{onViewRun ? (
+										<Button
+											type="link"
+											size="small"
+											style={{ paddingInline: 0 }}
+											onClick={() => onViewRun(airflowRunId, row.binding.airflowDagId)}
+										>
+											查看实例
+										</Button>
+									) : null}
+								</Space>
+							) : null}
 						</Space>
 					);
 				},
@@ -431,17 +549,12 @@ export function PlanExecutionSchedulePanel({
 			{
 				title: "操作",
 				key: "actions",
-				width: 340,
+				width: 280,
 				onCell: () => ({ style: { maxWidth: "none" } }),
 				render: (_, row) => {
-					const { airflowRunId, status } = scheduleRun(row.binding);
+					const { status } = scheduleRun(row.binding);
 					return (
 						<Space size={6} style={{ whiteSpace: "nowrap" }}>
-							{airflowRunId && onViewRun ? (
-								<Button size="small" onClick={() => onViewRun(airflowRunId, row.binding.airflowDagId || undefined)}>
-									查看实例
-								</Button>
-							) : null}
 							{row.binding.allowedActions.includes("PAUSE") ? (
 								<Button size="small" disabled={!!busyBinding} onClick={() => void pause(row)}>
 									暂停后续触发
@@ -454,7 +567,7 @@ export function PlanExecutionSchedulePanel({
 							) : null}
 							{row.binding.allowedActions.includes("RUN_NOW") ? (
 								<Button
-									disabled={Boolean(busyBinding) || status === "RUNNING"}
+									disabled={Boolean(busyBinding) || ACTIVE_RUN_STATES.has(status ?? "")}
 									loading={busyBinding === row.binding.id}
 									onClick={() => setRunScope(row)}
 									size="small"
@@ -492,6 +605,21 @@ export function PlanExecutionSchedulePanel({
 		[busyBinding, departmentNames, expandedScopeId, repair, enable, pause, onViewRun, cancelRun, recoverRun],
 	);
 
+	const submittedRun = typeof notice === "string" ? undefined : notice;
+	const observedRun =
+		submittedRun && rows.find(({ binding }) => binding.id === submittedRun.bindingId)?.binding.latestOperationalRun;
+	const runFeedback = submittedRun
+		? modelRunSubmissionFeedback({
+				...submittedRun,
+				status:
+					observedRun?.airflowRunId === submittedRun.airflowRunId && observedRun?.status
+						? observedRun.errorCode === "MODEL_RUN_CANCELLED"
+							? "CANCELLED"
+							: observedRun.status
+						: submittedRun.status,
+			})
+		: undefined;
+
 	return (
 		<section aria-label="调度计划">
 			{failure ? (
@@ -511,11 +639,19 @@ export function PlanExecutionSchedulePanel({
 					style={{ marginBottom: 12 }}
 				/>
 			) : null}
+			{activeBindings && runRefreshFailed ? (
+				<Alert
+					type="warning"
+					showIcon
+					message="部分运行状态暂时无法刷新，已保留最近读取的结果。"
+					style={{ marginBottom: 12 }}
+				/>
+			) : null}
 			{notice ? (
 				<Alert
 					showIcon
-					type="info"
-					message={notice}
+					type={runFeedback?.type ?? "info"}
+					message={typeof notice === "string" ? notice : runFeedback?.message}
 					action={
 						submittedRun?.airflowRunId && onViewRun ? (
 							<Button onClick={() => onViewRun(submittedRun.airflowRunId, submittedRun.airflowDagId)}>
@@ -536,7 +672,7 @@ export function PlanExecutionSchedulePanel({
 					setDepartmentRefreshKey((key) => key + 1);
 					void load();
 				}}
-				refreshKey={rows}
+				refreshKey={visiblePlans}
 			/>
 			<Pagination
 				current={page}
@@ -551,7 +687,7 @@ export function PlanExecutionSchedulePanel({
 			/>
 			<CompactTable<ScheduleRow>
 				pagination={false}
-				scroll={{ x: 1352 }}
+				scroll={{ x: 1292 }}
 				expandable={{
 					showExpandColumn: false,
 					expandedRowKeys: expandedScopeId ? [expandedScopeId] : [],
@@ -587,9 +723,29 @@ export function PlanExecutionSchedulePanel({
 					onClose={() => setRunScope(null)}
 					onSubmitted={(run) => {
 						setRunScope(null);
-						setSubmittedRun(run);
-						setNotice("运行已提交，可在任务实例查看进度和结果。");
-						void load();
+						setNotice(run);
+						setRows((previous) =>
+							previous.map((row) => {
+								if (row.binding.id !== run.bindingId) return row;
+								const latest = row.binding.latestOperationalRun;
+								const sameRun = latest.airflowRunId === run.airflowRunId;
+								return {
+									...row,
+									binding: {
+										...row.binding,
+										airflowDagId: run.airflowDagId,
+										latestOperationalRun: {
+											...(sameRun ? latest : {}),
+											pipelineRunGroupId: run.pipelineRunGroupId,
+											airflowRunId: run.airflowRunId,
+											triggerType: run.triggerType,
+											status:
+												sameRun && latest.status && !ACTIVE_RUN_STATES.has(latest.status) ? latest.status : run.status,
+										},
+									},
+								};
+							}),
+						);
 					}}
 				/>
 			) : null}

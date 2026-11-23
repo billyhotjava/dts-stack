@@ -314,9 +314,6 @@ public class OpsService {
         String normalizedKeyword = normalize(keyword);
         int cap = Math.max(1, Math.min(limit, 200));
         for (InfraExternalRunLog run : runs) {
-            if (normalizedEntry != null && !normalizedEntry.equalsIgnoreCase(normalize(run.getEntryKey()))) {
-                continue;
-            }
             if (normalizedStatus != null) {
                 String actual = normalizeStatus(run.getStatus());
                 boolean matchesStatus = switch (normalizedStatus) {
@@ -328,6 +325,18 @@ public class OpsService {
                 if (!matchesStatus) continue;
             }
             if (normalizedKeyword != null && !matches(run, normalizedKeyword)) {
+                continue;
+            }
+            Map<String, Object> metrics = parseMetrics(run.getMetricsJson());
+            Object dagId = StringUtils.hasText(safeText(metrics.get("dagId"))) ? metrics.get("dagId") : metrics.get("airflowDagId");
+            String entryType = run.getEntryKey();
+            if (ExternalRunLogService.ENTRY_AIRFLOW.equalsIgnoreCase(entryType)) {
+                String dag = safeText(dagId);
+                if (ModelRunReadService.isPlanDag(dag) || dag.startsWith("dts_release_build_")) {
+                    entryType = ExternalRunLogService.ENTRY_DBT;
+                }
+            }
+            if (normalizedEntry != null && !normalizedEntry.equalsIgnoreCase(entryType)) {
                 continue;
             }
             Map<String, Object> row = new LinkedHashMap<>();
@@ -343,9 +352,8 @@ public class OpsService {
             row.put("finishedAt", run.getFinishedAt());
             row.put("durationMs", run.getDurationMs());
             row.put("message", run.getMessage());
-            Map<String, Object> metrics = parseMetrics(run.getMetricsJson());
             row.put("logPath", metrics.get("logPath"));
-            row.put("dagId", StringUtils.hasText(safeText(metrics.get("dagId"))) ? metrics.get("dagId") : metrics.get("airflowDagId"));
+            row.put("dagId", dagId);
             row.put("ingestionTaskId", metrics.get("taskId"));
             row.put("executionId", metrics.get("executionDbId"));
             row.put("sourceId", toUuid(metrics.get("sourceId")));

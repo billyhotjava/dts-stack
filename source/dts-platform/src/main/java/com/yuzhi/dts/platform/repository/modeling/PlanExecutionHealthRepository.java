@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -129,6 +130,34 @@ public class PlanExecutionHealthRepository {
             planId
         );
     }
+
+    @Transactional(readOnly = true)
+    public Optional<RunScope> findRunScope(String tenantId, UUID bindingId, String dagId, String runId) {
+        return jdbcTemplate.query(
+            """
+            select b.plan_id, d.id as run_group_id, d.status, d.last_error_code
+              from modeling_plan_execution_binding b
+              left join modeling_operational_run_dispatch d
+                on d.tenant_id = b.tenant_id
+               and d.binding_id = b.id
+               and d.airflow_dag_id = b.dag_id
+               and d.airflow_run_id = ?
+             where b.tenant_id = ? and b.id = ? and b.dag_id = ?
+            """,
+            (row, index) -> new RunScope(
+                row.getObject("plan_id", UUID.class),
+                row.getObject("run_group_id", UUID.class),
+                row.getString("status"),
+                row.getString("last_error_code")
+            ),
+            runId,
+            required(tenantId, "tenantId"),
+            bindingId,
+            dagId
+        ).stream().findFirst();
+    }
+
+    public record RunScope(UUID planId, UUID groupId, String status, String errorCode) {}
 
     private BindingHealthRecord map(ResultSet row, int rowNumber)
         throws SQLException {

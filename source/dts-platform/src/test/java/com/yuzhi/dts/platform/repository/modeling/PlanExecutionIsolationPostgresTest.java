@@ -64,7 +64,7 @@ class PlanExecutionIsolationPostgresTest {
             create table modeling_operational_run_dispatch (id uuid primary key, tenant_id text, binding_id uuid,
                 binding_version int, trigger_type text, logical_date timestamptz, execution_target_key text, target_name text,
                 airflow_dag_id text, airflow_run_id text, scope_checksum text, initiator_id text, status text,
-                dispatch_attempts int, next_attempt_at timestamptz, created_at timestamptz, last_modified_at timestamptz, project_bundle_checksum text, profile_lease_id uuid);
+                dispatch_attempts int, next_attempt_at timestamptz, created_at timestamptz, last_modified_at timestamptz, project_bundle_checksum text, profile_lease_id uuid, last_error_code text);
             create table modeling_dbt_runtime_profile_lease (id uuid primary key, tenant_id text, credential_version_ref text);
             """);
         UUID plan=UUID.randomUUID(), model=UUID.randomUUID(), release=UUID.randomUUID(), candidateId=UUID.randomUUID();
@@ -181,6 +181,15 @@ class PlanExecutionIsolationPostgresTest {
         UUID lease = UUID.randomUUID();
         jdbc.update("insert into modeling_dbt_runtime_profile_lease values (?, 't', 'test-credential-version')", lease);
         jdbc.update("update modeling_operational_run_dispatch set profile_lease_id=?, status='SUBMITTED'", lease);
+        var runReader = new PlanExecutionHealthRepository(jdbc);
+        String dagId = jdbc.queryForObject("select airflow_dag_id from modeling_operational_run_dispatch", String.class);
+        var runScope = runReader.findRunScope("t", bindingId, dagId, "run-1").orElseThrow();
+        assertThat(runScope.planId()).isEqualTo(plan);
+        assertThat(runScope.groupId()).isEqualTo(groupId);
+        assertThat(runScope.status()).isEqualTo("SUBMITTED");
+        assertThat(runReader.findRunScope("t", bindingId, dagId, "another-run").orElseThrow().groupId()).isNull();
+        assertThat(runReader.findRunScope("other", bindingId, dagId, "run-1")).isEmpty();
+        assertThat(runReader.findRunScope("t", bindingId, dagId + "_other", "run-1")).isEmpty();
         var evidence = runs.loadEvidenceScope(groupId).entries().getFirst();
         assertThat(evidence.implementationMode()).isEqualTo("DESIGNER_GENERATED");
         assertThat(evidence.dbtUniqueId()).isEqualTo("model.dts.budget");

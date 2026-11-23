@@ -71,6 +71,21 @@ class OpsServiceInstanceMonitoringTest {
     }
 
     @Test
+    void modelProcessingFilterIncludesManagedDagsAndLegacyDbtRuns() {
+        when(runLogs.findTop200ByOrderByStartedAtDesc()).thenReturn(List.of(
+            run("AIRFLOW_DAG", "recompute", "recompute", "SUCCESS", "{\"dagId\":\"dts_plan_example\"}"),
+            run("AIRFLOW_DAG", "build", "build", "SUCCESS", "{\"dagId\":\"dts_release_build_postgres_primary\"}"),
+            run("DBT_RUN", "legacy", "legacy", "SUCCESS", "{}"),
+            run("AIRFLOW_DAG", "other", "other", "SUCCESS", "{\"dagId\":\"other_dag\"}")
+        ));
+
+        assertThat(service.listInstances("DBT_RUN", null, null, 200))
+            .extracting(row -> row.get("externalRunId")).containsExactly("recompute", "build", "legacy");
+        assertThat(service.listInstances("AIRFLOW_DAG", null, null, 200))
+            .extracting(row -> row.get("externalRunId")).containsExactly("other");
+    }
+
+    @Test
     void controlledModelDagsCannotBeTriggeredThroughTheGenericBackfillPayload() {
         for (String dag : List.of("dts_release_build_postgres_primary", "dts_plan_example")) {
             assertThatThrownBy(() -> service.createBackfill("operator", dag,

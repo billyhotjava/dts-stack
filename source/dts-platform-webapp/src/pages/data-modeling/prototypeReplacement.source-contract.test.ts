@@ -350,6 +350,7 @@ it("opens read-only recompute evidence from the current model workbench selectio
 	const runApi = read("../../api/modelRunPlanApi.ts");
 	expect(catalog).toMatch(/<ModelRecomputePreviewAction models=\{selectedModels\}/);
 	expect(preview).toContain('tab: "schedule", planId');
+	expect(preview).toContain("modelRunSubmissionFeedback(submitted)");
 	expect(preview).not.toMatch(/deployPlanExecution|runPlanExecutionNow/);
 	expect(runApi).toMatch(/api\.get<ModelRecomputePreview>\(\{\s*url: `[^`]*\/recompute-preview`/);
 });

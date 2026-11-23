@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ingestionTaskAPI } from "@/api/ingestion";
 import { getAirflowTaskLog, getDbtRunLog } from "@/api/platformApi";
+import { getModelRunTaskLog, isModelRunDag } from "@/api/services/opsService";
 import type { LogPreviewParams } from "./LogPreviewContext";
 import { useLogPreview } from "./LogPreviewContext";
 
@@ -48,7 +49,8 @@ export function extractDirtyColumnDiagnostics(logText: string): string[] {
 			const limit = Number.parseInt(varcharMatch[1], 10);
 			const recordIdx = rawJson.indexOf('"record"');
 			if (recordIdx >= 0 && Number.isFinite(limit)) {
-				const cellRegex = /\{\s*"byteSize"\s*:\s*(\d+)\s*,\s*"rawData"\s*:\s*"((?:\\.|[^"\\])*)"\s*,\s*"type"\s*:\s*"[^"]*"\s*\}/g;
+				const cellRegex =
+					/\{\s*"byteSize"\s*:\s*(\d+)\s*,\s*"rawData"\s*:\s*"((?:\\.|[^"\\])*)"\s*,\s*"type"\s*:\s*"[^"]*"\s*\}/g;
 				const cells = [...rawJson.slice(recordIdx).matchAll(cellRegex)];
 				const hits: string[] = [];
 				let maxByteIdx = -1;
@@ -98,6 +100,7 @@ function buildLogCenterUrl(params: LogPreviewParams | null): string {
 	if (params.dagRunId) q.set("runId", params.dagRunId);
 	if (params.dagId) q.set("dagId", params.dagId);
 	if (params.taskId) q.set("taskId", params.taskId);
+	if (params.tryNumber && params.tryNumber > 0) q.set("tryNumber", String(params.tryNumber));
 	return `/ops/logs?${q.toString()}`;
 }
 
@@ -107,6 +110,7 @@ export default function LogPreviewDrawer() {
 	const [log, setLog] = useState<string>("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [refresh, setRefresh] = useState(0);
 	const logRef = useRef<HTMLPreElement>(null);
 
 	useEffect(() => {
@@ -125,6 +129,13 @@ export default function LogPreviewDrawer() {
 					});
 					if (result.errorMessage && !result.log) throw new Error(result.errorMessage);
 					logText = result.log || result.message || "";
+				} else if (isModelRunDag(params.dagId)) {
+					if (!params.dagRunId || !params.taskId) {
+						setError("本次模型加工的运行编号或执行步骤缺失。");
+						return;
+					}
+					const result = await getModelRunTaskLog(params.dagId, params.dagRunId, params.taskId, params.tryNumber ?? 1);
+					logText = result.log;
 				} else if (params.entryKey === "AIRFLOW_DAG" && params.dagId && params.taskId) {
 					// Generic Airflow log (non-dbt or explicit taskId)
 					const result = await getAirflowTaskLog(
@@ -161,7 +172,7 @@ export default function LogPreviewDrawer() {
 		return () => {
 			current = false;
 		};
-	}, [open, params]);
+	}, [open, params, refresh]);
 
 	const title =
 		params?.title ?? `[${params?.entryKey ?? ""}] ${params?.dagId ?? ""}${params?.taskId ? ` / ${params.taskId}` : ""}`;
@@ -172,9 +183,14 @@ export default function LogPreviewDrawer() {
 			title={title}
 			open={open}
 			onClose={closeLogPreview}
-			width={680}
+			width="min(680px, 100vw)"
 			footer={
-				<Space>
+				<Space wrap>
+					{isModelRunDag(params?.dagId) ? (
+						<Button disabled={loading} onClick={() => setRefresh((value) => value + 1)}>
+							刷新日志
+						</Button>
+					) : null}
 					<Button
 						type="link"
 						onClick={() => {
@@ -192,7 +208,7 @@ export default function LogPreviewDrawer() {
 		>
 			{loading && (
 				<div className="flex h-40 items-center justify-center">
-					<Spin tip="加载日志中..." />
+					<Spin aria-label="加载日志中" />
 				</div>
 			)}
 			{error && !loading && <Text type="danger">{error}</Text>}
