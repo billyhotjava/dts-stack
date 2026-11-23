@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpMethod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,11 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
     private static final Logger log = LoggerFactory.getLogger(ServiceDependencyAuthenticationFilter.class);
     private static final String SERVICE_HEADER = "X-DTS-Service";
     private static final String SERVICE_TOKEN_HEADER = "X-DTS-Service-Token";
+    private static final String AIRFLOW_PLAN_EXECUTION_PREFIX = "/api/internal/modeling/execution-bindings/";
+    private static final String UUID_PATH_SEGMENT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+    private static final Pattern AIRFLOW_PLAN_RUN_READ_PATH = Pattern.compile(
+        AIRFLOW_PLAN_EXECUTION_PREFIX + "run-groups/" + UUID_PATH_SEGMENT + "(?:/control|/recovery/" + UUID_PATH_SEGMENT + ")"
+    );
 
     private final PlatformInboundServiceAuthProperties authProperties;
     private final SvcTokenAuthService svcTokenAuthService;
@@ -228,20 +234,24 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
         String method,
         String path
     ) {
-        if (!HttpMethod.POST.matches(method) || path == null) {
+        if (path == null) {
+            return false;
+        }
+        if (HttpMethod.GET.matches(method)) {
+            return AIRFLOW_PLAN_RUN_READ_PATH.matcher(path).matches();
+        }
+        if (!HttpMethod.POST.matches(method)) {
             return false;
         }
         if (
             path.equals(
-                "/api/internal/modeling/execution-bindings/runtime-specs/consume"
+                AIRFLOW_PLAN_EXECUTION_PREFIX + "runtime-specs/consume"
             )
         ) {
             return true;
         }
-        String prefix =
-            "/api/internal/modeling/execution-bindings/";
-        if (!path.startsWith(prefix)) return false;
-        String remainder = path.substring(prefix.length());
+        if (!path.startsWith(AIRFLOW_PLAN_EXECUTION_PREFIX)) return false;
+        String remainder = path.substring(AIRFLOW_PLAN_EXECUTION_PREFIX.length());
         String id;
         if (remainder.startsWith("run-groups/")) {
             String runRemainder = remainder.substring(

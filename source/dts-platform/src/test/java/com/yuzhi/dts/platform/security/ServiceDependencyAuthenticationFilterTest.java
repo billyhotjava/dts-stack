@@ -262,6 +262,32 @@ class ServiceDependencyAuthenticationFilterTest {
     }
 
     @Test
+    void airflowCanReadOnlyExactPlanRunControlAndRecoveryPaths() throws Exception {
+        String control = AIRFLOW_PLAN_RUN_GROUP + "/control";
+        String recovery = AIRFLOW_PLAN_RUN_GROUP + "/recovery/20000000-0000-0000-0000-000000000002";
+
+        assertAirflowCanAccess("GET", control);
+        assertAirflowCanAccess("GET", recovery);
+        assertAirflowCannotAccess("POST", control);
+        assertAirflowCannotAccess("POST", recovery);
+        assertAirflowCannotAccess("GET", AIRFLOW_PLAN_RUN_GROUP + "/finalize");
+        assertAirflowCannotAccess("GET", AIRFLOW_PLAN_RUN_GROUP + "/recovery");
+        assertAirflowCannotAccess("GET", AIRFLOW_PLAN_RUN_GROUP + "/recovery/not-a-uuid");
+        assertAirflowCannotAccess("GET", AIRFLOW_PLAN_RUN_GROUP.replace("10000000", "1") + "/control");
+        assertAirflowCannotAccess("GET", control + "/extra");
+        assertAnalyticsCannotAccess("GET", control);
+        assertAnalyticsCannotAccess("GET", recovery);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", control);
+        request.addHeader(SERVICE_HEADER, "dts-airflow");
+        request.addHeader(TOKEN_HEADER, "wrong-token");
+        new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService)
+            .doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     void airflowPairwiseTokenCanOnlyUseExactMaterializationRuntimePaths()
         throws Exception {
         assertAirflowCanAccess("POST", AIRFLOW_RUNTIME_SPEC);
