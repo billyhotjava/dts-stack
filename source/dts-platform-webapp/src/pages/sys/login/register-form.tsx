@@ -105,11 +105,11 @@ function RegisterForm() {
 
 				<div className="mb-2 text-xs text-gray">
 					<span>{bilingual("sys.login.registerAndAgree")}</span>
-					<a href="./" className="text-sm underline! text-primary!">
+					<a href="./" className="text-sm text-primary!">
 						{bilingual("sys.login.termsOfService")}
 					</a>
 					{" & "}
-					<a href="./" className="text-sm underline! text-primary!">
+					<a href="./" className="text-sm text-primary!">
 						{bilingual("sys.login.privacyPolicy")}
 					</a>
 				</div>

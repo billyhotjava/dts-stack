@@ -26,7 +26,7 @@ test("BI data catalog connects governed dataset selection to analysis creation",
 	for (const label of [
 		"选择数据集",
 		"已发布分析数据集",
-		"查看详情",
+		"查看",
 		"创建分析",
 		"数据集详情",
 		"字段定义版本",

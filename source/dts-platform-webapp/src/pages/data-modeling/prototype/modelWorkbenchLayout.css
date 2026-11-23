@@ -902,16 +902,12 @@
 	font-weight: 500;
 	letter-spacing: 0.008em;
 	white-space: nowrap;
-	text-decoration-line: underline;
-	text-decoration-color: rgba(29, 78, 216, 0.45);
-	text-underline-offset: 4px;
-	text-decoration-thickness: 1px;
-	transition: color 0.14s ease, text-decoration-color 0.14s ease;
+	text-decoration: none;
+	transition: color 0.14s ease;
 }
 .dmx-tab-workspace .dmx-logical-deps__table a.dmx-logical-deps__name-link:hover {
 	color: #1e3a8a;
-	text-decoration-color: #1e3a8a;
-	text-decoration-thickness: 1.5px;
+	text-decoration: none;
 }
 .dmx-logical-deps__link-icon {
 	flex-shrink: 0;
@@ -2765,7 +2761,8 @@
 	cursor: pointer;
 }
 .dmx-ide-footer-link:hover {
-	text-decoration: underline;
+	color: #1e3a8a;
+	text-decoration: none;
 }
 
 /* ---- Right Pane: IDE File Tabs & Breadcrumbs ---- */
@@ -3243,7 +3240,8 @@
 }
 
 .dmx-model-check__toggle:hover {
-	text-decoration: underline;
+	color: #1e3a8a;
+	text-decoration: none;
 }
 
 .dmx-build-card {

@@ -135,7 +135,7 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 			(row) => [
 				{
 					key: "detail",
-					label: "查看详情",
+					label: "查看",
 					onClick: () => void openDetail(row),
 				},
 				{

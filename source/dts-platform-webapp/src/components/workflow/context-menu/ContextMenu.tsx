@@ -101,7 +101,7 @@ function menuItems(fitView: () => void): MenuItem[] {
 		},
 		{ key: "delete", label: "删除", onClick: deleteSelection },
 		{ key: "rename", label: "重命名", onClick: promptRename },
-		{ key: "details", label: "查看详情", onClick: openSelectedNodePanel },
+		{ key: "details", label: "查看", onClick: openSelectedNodePanel },
 		{ key: "add-note", label: "添加便签", onClick: () => menu.flowPosition && addNoteAt(menu.flowPosition) },
 	];
 }

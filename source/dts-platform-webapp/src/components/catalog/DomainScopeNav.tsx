@@ -259,7 +259,7 @@ export function DomainScopeNav({
 						) : (
 							<>
 								尚未创建业务归属数据域，请先在
-								<a href="/governance/subjects" className="mx-1 text-blue-600 hover:underline">
+								<a href="/governance/subjects" className="mx-1 text-blue-600">
 									业务归属数据域治理
 								</a>
 								中创建。

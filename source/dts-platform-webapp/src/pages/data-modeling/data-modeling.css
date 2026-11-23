@@ -310,7 +310,8 @@
 }
 
 .dmx-quality-constraint__action:hover {
-	text-decoration: underline;
+	color: var(--text-link-hover, #1e3a8a);
+	text-decoration: none;
 }
 
 .dmx-quality-constraint__gate {
@@ -3618,14 +3619,12 @@
 	color: #1d4ed8;
 	font-size: 14.5px;
 	font-weight: 400;
-	text-decoration-line: underline;
-	text-decoration-color: rgba(29, 78, 216, 0.45);
-	text-underline-offset: 4px;
+	text-decoration: none;
 }
 
 .dmx-delivery-table__model-cell a:hover {
 	color: #1e3a8a;
-	text-decoration-color: #1e3a8a;
+	text-decoration: none;
 }
 
 .dmx-delivery-table__scope {

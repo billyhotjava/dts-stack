@@ -409,7 +409,7 @@ export function renderActionConfig(
                                 className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
                                 value={action.label || ''}
                                 onChange={(e) => updateAction(index, { label: e.target.value })}
-                                placeholder="查看详情 / 发起协调 / 跳转周报"
+                                placeholder="查看 / 发起协调 / 跳转周报"
                             />
                         </div>
 
@@ -563,7 +563,7 @@ export function renderActionConfig(
                 className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
                 onClick={() => setActions([
                     ...actions,
-                    { type: 'open-panel', label: '查看详情', panelTitle: '{{name}}', panelBodyTemplate: '{{name}}' },
+                    { type: 'open-panel', label: '查看', panelTitle: '{{name}}', panelBodyTemplate: '{{name}}' },
                 ])}
                 style={{ width: '100%', textAlign: 'center', cursor: 'pointer', color: '#2563eb', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >

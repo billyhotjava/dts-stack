@@ -384,7 +384,7 @@ test("aligns all BI analysis management tables with the standard action style", 
 			actions: ["查看", "编辑", "发布", "分享", "删除"],
 			screenshot: "dashboard-list",
 		},
-		{ path: "/#/bi/data", ready: "项目经营分析数据集", actions: ["查看详情", "创建分析"], screenshot: "dataset-list" },
+		{ path: "/#/bi/data", ready: "项目经营分析数据集", actions: ["查看", "创建分析"], screenshot: "dataset-list" },
 	];
 
 	for (const viewport of [{ width: 1366, height: 768 }, { width: 768, height: 900 }]) {

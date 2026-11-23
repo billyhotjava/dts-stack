@@ -67,8 +67,8 @@ export const AntdAdapter: UILibraryAdapter = ({ mode, children }) => {
 		colorLink: isDark ? "#60A5FA" : "#1D4ED8",
 		colorLinkHover: isDark ? "#93C5FD" : "#1E3A8A",
 		colorLinkActive: isDark ? "#BFDBFE" : "#172554",
-		linkDecoration: "underline",
-		linkHoverDecoration: "underline",
+		linkDecoration: "none",
+		linkHoverDecoration: "none",
 
 		colorBgLayout: colorTokens.background.default,
 		colorBgContainer: colorTokens.background.paper,

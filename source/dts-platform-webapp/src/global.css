@@ -715,8 +715,7 @@
 	flex: 0 0 auto;
 }
 
-/* Accessible Link System: high-contrast link color + clear resting underline affordance in content/modals,
-   while keeping navigation menus, pagination, cards, and button-styled anchors clean without underline. */
+/* Accessible Link System: high-contrast link color without distracting underlines. */
 :is([data-slot="slash-layout-nav"], [data-slot="slash-layout-header"], .ant-pagination, .ant-tabs-nav, .ant-dropdown-menu, .ant-menu) a,
 a:is(.ant-btn, [class*="btn"], [class*="card"], [role="button"], [role="tab"], .bg-brand, .no-underline) {
 	text-decoration: none !important;
@@ -726,42 +725,31 @@ a:is(.ant-btn, [class*="btn"], [class*="card"], [role="button"], [role="tab"], .
 	a:not(.ant-btn):not([class*="btn"]):not([class*="card"]):not([role="button"]):not([role="tab"]):not(.bg-brand):not(.no-underline):not(.ant-pagination-item-link) {
 	color: var(--text-link);
 	font-weight: 500;
-	text-decoration-line: underline;
-	text-decoration-color: rgba(29, 78, 216, 0.45);
-	text-underline-offset: 4px;
-	text-decoration-thickness: 1px;
-	transition: color 0.15s ease, text-decoration-color 0.15s ease;
+	text-decoration: none;
+	transition: color 0.15s ease;
 }
 
 :is(main[data-slot="slash-layout-main"], .ant-modal-body, .ant-drawer-body)
 	a:not(.ant-btn):not([class*="btn"]):not([class*="card"]):not([role="button"]):not([role="tab"]):not(.bg-brand):not(.no-underline):not(.ant-pagination-item-link):hover {
 	color: var(--text-link-hover, #1E3A8A);
-	text-decoration-line: underline;
-	text-decoration-color: currentColor;
-	text-decoration-thickness: 1.5px;
-}
-
-[data-theme-mode="dark"]
-	:is(main[data-slot="slash-layout-main"], .ant-modal-body, .ant-drawer-body)
-	a:not(.ant-btn):not([class*="btn"]):not([class*="card"]):not([role="button"]):not([role="tab"]):not(.bg-brand):not(.no-underline):not(.ant-pagination-item-link) {
-	text-decoration-color: rgba(96, 165, 250, 0.5);
+	text-decoration: none;
 }
 
 :is(main[data-slot="slash-layout-main"], .ant-modal-body, .ant-drawer-body) .ant-btn-link:not(:disabled) {
 	color: var(--text-link);
 	font-weight: 500;
+	text-decoration: none;
 }
 
 :is(main[data-slot="slash-layout-main"], .ant-modal-body, .ant-drawer-body) .ant-btn-link:not(:disabled) > span {
-	text-decoration-line: underline;
-	text-decoration-color: rgba(29, 78, 216, 0.42);
-	text-underline-offset: 3px;
+	text-decoration: none;
 }
 
 :is(main[data-slot="slash-layout-main"], .ant-modal-body, .ant-drawer-body) .ant-btn-link:not(:disabled):hover {
 	color: var(--text-link-hover, #1E3A8A);
+	text-decoration: none;
 }
 
 :is(main[data-slot="slash-layout-main"], .ant-modal-body, .ant-drawer-body) .ant-btn-link:not(:disabled):hover > span {
-	text-decoration-color: currentColor;
+	text-decoration: none;
 }

@@ -37,7 +37,7 @@ export function DelayReasonMatrix({ rows, onDrillReason, onDrillDept }: Props) {
 				return (
 					<div key={dept} className="grid grid-cols-[120px_80px_110px_1fr] gap-3 items-center px-3.5 py-3 rounded-[14px] bg-surface-muted max-[1200px]:grid-cols-1">
 						<strong
-							className={onDrillDept ? "cursor-pointer text-brand hover:underline" : undefined}
+							className={onDrillDept ? "cursor-pointer text-brand" : undefined}
 							onClick={onDrillDept ? () => onDrillDept(dept) : undefined}
 						>
 							{dept}

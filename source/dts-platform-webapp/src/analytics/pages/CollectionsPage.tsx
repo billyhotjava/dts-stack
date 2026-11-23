@@ -71,7 +71,7 @@ export default function CollectionsPage() {
 			sorter: (a, b) => (a.name || "").localeCompare(b.name || ""),
 			key: "name",
 			render: (name: string, record) => (
-				<Link to={`/bi/questions/${record.id}`} className="text-brand hover:underline font-medium">
+				<Link to={`/bi/questions/${record.id}`} className="text-brand font-medium">
 					{name || "-"}
 				</Link>
 			),
@@ -114,7 +114,7 @@ export default function CollectionsPage() {
 			sorter: (a, b) => (a.name || "").localeCompare(b.name || ""),
 			key: "name",
 			render: (name: string, record) => (
-				<Link to={`/bi/dashboards/${record.id}`} className="text-brand hover:underline font-medium">
+				<Link to={`/bi/dashboards/${record.id}`} className="text-brand font-medium">
 					{name || "-"}
 				</Link>
 			),

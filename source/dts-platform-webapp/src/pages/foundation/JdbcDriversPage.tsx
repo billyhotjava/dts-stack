@@ -160,7 +160,7 @@ export default function JdbcDriversPage() {
 			},
 			actionColumn<InfraJdbcDriver>(
 				(record) => [
-					{ key: "detail", label: "查看详情", onClick: () => setDetailRow(record) },
+					{ key: "detail", label: "查看", onClick: () => setDetailRow(record) },
 					{
 						key: "verify",
 						label: "校验",

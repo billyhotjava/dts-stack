@@ -208,7 +208,7 @@ export default function DataPage() {
 			},
 			actionColumn<AnalysisDatasetSummary>(
 				(row) => [
-					{ key: "detail", label: "查看详情", onClick: () => void openContract(row) },
+					{ key: "detail", label: "查看", onClick: () => void openContract(row) },
 					{
 						key: "create",
 						label: "创建分析",

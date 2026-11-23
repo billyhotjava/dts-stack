@@ -869,7 +869,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 														navigate(`/foundation/data-sources/access/${row.taskId}`);
 													}}
 												>
-													查看详情
+													查看
 												</Button>
 											</Space>
 										) : (

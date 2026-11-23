@@ -281,7 +281,7 @@ test("validateScreenPayload accepts open-panel actions with empty body template"
 				actions: [
 					{
 						type: "open-panel",
-						label: "查看详情",
+						label: "查看",
 						panelTitle: "{{name}}",
 						panelBodyTemplate: "",
 					},

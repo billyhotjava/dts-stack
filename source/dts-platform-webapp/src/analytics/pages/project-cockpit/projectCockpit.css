@@ -388,7 +388,8 @@
 }
 
 .project-cockpit__matrix-link:hover {
-	text-decoration: underline;
+	color: var(--text-link-hover, #1E3A8A);
+	text-decoration: none;
 }
 
 .project-cockpit__gantt {
@@ -693,7 +694,8 @@
 }
 
 .project-cockpit__breadcrumb-link:hover {
-	text-decoration: underline;
+	color: var(--text-link-hover, #1E3A8A);
+	text-decoration: none;
 }
 
 .project-cockpit__breadcrumb-current {

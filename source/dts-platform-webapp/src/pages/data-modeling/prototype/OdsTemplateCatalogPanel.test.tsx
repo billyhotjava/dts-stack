@@ -101,8 +101,8 @@ it("lists ODS templates, opens detail drawer with columns, and navigates to Data
 		"/foundation/data-sources/access/new?kind=file&templateId=tpl-finance-1",
 	);
 
-	const detailBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
-		btn.textContent?.includes("查看详情"),
+	const detailBtn = Array.from(container.querySelectorAll("button")).find(
+		(btn) => btn.textContent?.replace(/\s+/g, "") === "查看",
 	);
 	expect(detailBtn).toBeDefined();
 	await act(async () => detailBtn?.click());

@@ -138,7 +138,7 @@ export default function Page() {
 				},
 				{
 					key: "drift",
-					label: "查看详情",
+					label: "查看",
 					hidden: record.type !== "SCHEMA_DRIFT" || !canAccess("/catalog/assets"),
 					onClick: () => push("/catalog/assets"),
 				},

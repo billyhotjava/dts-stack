@@ -113,7 +113,7 @@ export default function CardsPage() {
 			key: "name",
 			ellipsis: true,
 			render: (name: string, record) => (
-				<Link to={`/bi/questions/${record.id}`} className="font-medium text-brand hover:underline">
+				<Link to={`/bi/questions/${record.id}`} className="font-medium text-brand">
 					{name || "未命名分析"}
 				</Link>
 			),

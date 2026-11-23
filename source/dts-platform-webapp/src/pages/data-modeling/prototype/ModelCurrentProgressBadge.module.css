@@ -21,7 +21,7 @@
 .action {
 	font-size: 12px;
 	line-height: 1.5;
-	text-decoration: underline;
+	text-decoration: none;
 }
 .compact {
 	flex-direction: row;

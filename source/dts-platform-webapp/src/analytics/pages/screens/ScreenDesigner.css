@@ -311,7 +311,8 @@
 }
 
 .screen-publish-notice-link-row a:hover {
-  text-decoration: underline;
+  color: var(--text-link-hover, #1E3A8A);
+  text-decoration: none;
 }
 
 .screen-publish-notice-label {

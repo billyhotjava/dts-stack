@@ -64,7 +64,7 @@ export default function ModelsPage() {
 			key: "name",
 			render: (name: string, record) => (
 				<>
-					<Link to={`/bi/questions/${record.id}`} className="text-brand hover:underline font-medium">
+					<Link to={`/bi/questions/${record.id}`} className="text-brand font-medium">
 						{name || t(locale, "common.untitled")}
 					</Link>
 					{record.description && (

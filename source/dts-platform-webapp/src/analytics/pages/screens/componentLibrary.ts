@@ -1126,7 +1126,7 @@ export const componentLibrary: ComponentCategory[] = [
                 defaultWidth: 420,
                 defaultHeight: 220,
                 defaultConfig: {
-                    markdown: '# 标题\n\n- 要点 1\n- 要点 2\n\n[查看详情](https://example.com)',
+                    markdown: '# 标题\n\n- 要点 1\n- 要点 2\n\n[查看](https://example.com)',
                     fontSize: 14,
                     color: '#e2e8f0',
                     lineHeight: 1.6,

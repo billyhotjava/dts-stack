@@ -10,7 +10,7 @@ export function ScreenPreviewName({ screen }: { screen: PreviewScreen }) {
 	return (
 		<button
 			type="button"
-			className="max-w-full truncate text-left font-medium text-brand hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+			className="max-w-full truncate text-left font-medium text-brand disabled:cursor-not-allowed disabled:opacity-50"
 			data-testid={`analytics-screen-name-link-${screen.id}`}
 			title={screen.name || "未命名大屏"}
 			disabled={screen.canRead === false || !selectScreen}

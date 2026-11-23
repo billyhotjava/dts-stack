@@ -88,7 +88,7 @@ export default function DashboardsPage() {
 			key: "name",
 			ellipsis: true,
 			render: (name: string, record) => (
-				<Link to={`/bi/dashboards/${record.id}`} className="text-brand hover:underline font-medium">
+				<Link to={`/bi/dashboards/${record.id}`} className="text-brand font-medium">
 					{name || t(locale, "common.untitled")}
 				</Link>
 			),
