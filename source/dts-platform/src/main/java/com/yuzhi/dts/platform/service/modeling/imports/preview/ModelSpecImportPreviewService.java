@@ -1196,6 +1196,7 @@ public class ModelSpecImportPreviewService {
         }
         proposedModelSpec = restoreDraftDimensionPins(current, proposedModelSpec, incomingModelSpec);
         proposedModelSpec = completeUnboundDimensionBinding(current, proposedModelSpec, incomingModelSpec);
+        proposedModelSpec = preserveUpdateCoalescedFields(currentModelSpec, proposedModelSpec);
         issues.addAll(ModelImportClassificationFloor.projectionIssues(model, proposedModelSpec));
         if (current != null) {
             addCanonicalIssues(model, canonicalProjector.validateModelSpecProjection(proposedModelSpec), issues);
@@ -2355,6 +2356,74 @@ public class ModelSpecImportPreviewService {
         } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw new IllegalStateException("合并后的模型内容不正确，请重新预览", exception);
         }
+    }
+
+    private static final List<String> UPDATE_COALESCED_MODEL_FIELDS = List.of(
+        "dataMartId",
+        "variantCode",
+        "implementationPolicy",
+        "warehouseLayerCode",
+        "businessProcessId",
+        "subjectDomainId",
+        "dimensionDefinitionRef"
+    );
+
+    /**
+     * Keeps preview's frozen projection aligned with ModelSpecSnapshotCodec.asCreate(UpdateModelSpecCommand, ...),
+     * which preserves these current fields whenever an update command supplies null.
+     */
+    private static JsonNode preserveUpdateCoalescedFields(JsonNode current, JsonNode proposed) {
+        if (current == null || !current.isObject() || proposed == null || !proposed.isObject()) {
+            return proposed;
+        }
+        ObjectNode aligned = null;
+        for (String field : UPDATE_COALESCED_MODEL_FIELDS) {
+            JsonNode proposedValue = proposed.get(field);
+            JsonNode currentValue = current.get(field);
+            if (isJsonAbsent(proposedValue) && !isJsonAbsent(currentValue)) {
+                if (aligned == null) aligned = ((ObjectNode) proposed).deepCopy();
+                aligned.set(field, currentValue.deepCopy());
+            }
+        }
+        JsonNode currentProfile = current.get("dimensionProfile");
+        if (currentProfile != null && currentProfile.isObject()) {
+            JsonNode currentCode = currentProfile.get("dimensionCode");
+            JsonNode currentScope = currentProfile.get("reuseScope");
+            boolean hasCurrentCode = !isJsonAbsent(currentCode);
+            boolean hasCurrentScope = !isJsonAbsent(currentScope);
+            if (hasCurrentCode || hasCurrentScope) {
+                JsonNode proposedProfile = proposed.get("dimensionProfile");
+                if (isJsonAbsent(proposedProfile)) {
+                    if (aligned == null) aligned = ((ObjectNode) proposed).deepCopy();
+                    aligned.set("dimensionProfile", currentProfile.deepCopy());
+                } else if (proposedProfile.isObject()) {
+                    JsonNode proposedCode = proposedProfile.get("dimensionCode");
+                    JsonNode proposedScope = proposedProfile.get("reuseScope");
+                    boolean codeDiffers = !Objects.equals(
+                        hasCurrentCode ? currentCode : null,
+                        isJsonAbsent(proposedCode) ? null : proposedCode
+                    );
+                    boolean scopeDiffers = !Objects.equals(
+                        hasCurrentScope ? currentScope : null,
+                        isJsonAbsent(proposedScope) ? null : proposedScope
+                    );
+                    if (codeDiffers || scopeDiffers) {
+                        if (aligned == null) aligned = ((ObjectNode) proposed).deepCopy();
+                        ObjectNode mergedProfile = ((ObjectNode) aligned.get("dimensionProfile")).deepCopy();
+                        if (hasCurrentCode) mergedProfile.set("dimensionCode", currentCode.deepCopy());
+                        else mergedProfile.remove("dimensionCode");
+                        if (hasCurrentScope) mergedProfile.set("reuseScope", currentScope.deepCopy());
+                        else mergedProfile.remove("reuseScope");
+                        aligned.set("dimensionProfile", mergedProfile);
+                    }
+                }
+            }
+        }
+        return aligned == null ? proposed : aligned;
+    }
+
+    private static boolean isJsonAbsent(JsonNode value) {
+        return value == null || value.isNull() || value.isMissingNode();
     }
 
     private static JsonNode completeUnboundDimensionBinding(

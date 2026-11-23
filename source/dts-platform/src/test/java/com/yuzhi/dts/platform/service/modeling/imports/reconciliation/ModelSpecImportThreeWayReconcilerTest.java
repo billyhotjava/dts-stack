@@ -278,6 +278,89 @@ class ModelSpecImportThreeWayReconcilerTest {
         assertThat(decision.fieldConflicts()).isEmpty();
     }
 
+    @Test
+    void omittingPlatformReferencesOnReimportNeverClearsOrConflictsWithCurrentAssignments() throws Exception {
+        String processA = "68b97c01-918b-44b6-9e97-d4ca92c57cd2";
+        String processB = "79c08d12-029c-55c7-af08-e5db03d68de3";
+        String martA = "b850e05a-8a2d-45b0-a8c1-397a494a07c7";
+        String subjectA = "c961f16b-9b3e-46c1-b9d2-4a8b505b18d8";
+        JsonNode base = MAPPER.readTree(
+            """
+            {
+              "domainId":"291a4e3e-7d45-4ac0-bd36-ae50251533bf",
+              "name":"biz_dwd_budget_v2",
+              "layer":"DWD",
+              "businessProcessId":"%s",
+              "dataMartId":"%s",
+              "subjectDomainId":"%s",
+              "fields":[]
+            }
+            """.formatted(processA, martA, subjectA)
+        );
+        JsonNode currentSameAsBase = base.deepCopy();
+        JsonNode currentEditedOnPlatform = MAPPER.readTree(
+            """
+            {
+              "domainId":"291a4e3e-7d45-4ac0-bd36-ae50251533bf",
+              "name":"biz_dwd_budget_v2",
+              "layer":"DWD",
+              "businessProcessId":"%s",
+              "dataMartId":"%s",
+              "subjectDomainId":"%s",
+              "fields":[]
+            }
+            """.formatted(processB, martA, subjectA)
+        );
+        JsonNode incomingWithoutCatalogRefs = MAPPER.readTree(
+            """
+            {
+              "domainId":"291a4e3e-7d45-4ac0-bd36-ae50251533bf",
+              "name":"biz_dwd_budget_v2",
+              "layer":"DWD",
+              "businessProcessId":null,
+              "dataMartId":null,
+              "subjectDomainId":null,
+              "fields":[]
+            }
+            """
+        );
+        MergeCheckpoint checkpoint = withAcceptedBusiness(ModelSpecImportThreeWayReconciler.businessSnapshot(MAPPER, base));
+
+        var unchangedDecision = reconciler.evaluate(
+            new DriftInput(checkpoint, new TechnicalPin(5, BASE_IMPLEMENTATION), BASE_EXTERNAL, new MappingPin(7, MODEL_ETAG), currentSameAsBase, incomingWithoutCatalogRefs, false)
+        );
+        assertThat(unchangedDecision.action()).isEqualTo(DriftAction.SKIP);
+        assertThat(unchangedDecision.fieldConflicts()).isEmpty();
+        assertThat(unchangedDecision.proposedModelSpec().path("businessProcessId").asText()).isEqualTo(processA);
+        assertThat(unchangedDecision.proposedModelSpec().path("dataMartId").asText()).isEqualTo(martA);
+        assertThat(unchangedDecision.proposedModelSpec().path("subjectDomainId").asText()).isEqualTo(subjectA);
+
+        var platformEditedDecision = reconciler.evaluate(
+            new DriftInput(checkpoint, new TechnicalPin(5, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), currentEditedOnPlatform, incomingWithoutCatalogRefs, false)
+        );
+        assertThat(platformEditedDecision.fieldConflicts()).isEmpty();
+        assertThat(platformEditedDecision.proposedModelSpec().path("businessProcessId").asText()).isEqualTo(processB);
+
+        JsonNode incomingWithExplicitReplacement = MAPPER.readTree(
+            """
+            {
+              "domainId":"291a4e3e-7d45-4ac0-bd36-ae50251533bf",
+              "name":"biz_dwd_budget_v2",
+              "layer":"DWD",
+              "businessProcessId":"%s",
+              "dataMartId":"%s",
+              "subjectDomainId":"%s",
+              "fields":[]
+            }
+            """.formatted(processB, martA, subjectA)
+        );
+        var explicitUpdateDecision = reconciler.evaluate(
+            new DriftInput(checkpoint, new TechnicalPin(5, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), currentSameAsBase, incomingWithExplicitReplacement, false)
+        );
+        assertThat(explicitUpdateDecision.fieldConflicts()).isEmpty();
+        assertThat(explicitUpdateDecision.proposedModelSpec().path("businessProcessId").asText()).isEqualTo(processB);
+    }
+
     private static MergeCheckpoint withAcceptedBusiness(JsonNode acceptedBusiness) {
         MergeCheckpoint base = checkpoint();
         return new MergeCheckpoint(

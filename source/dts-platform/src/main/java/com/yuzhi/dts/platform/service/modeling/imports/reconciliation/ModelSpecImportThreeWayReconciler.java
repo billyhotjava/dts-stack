@@ -79,6 +79,19 @@ public class ModelSpecImportThreeWayReconciler {
         "businessProcessId",
         "subjectDomainId"
     );
+    /**
+     * Required structural attributes and update-coalesced platform references that an absent incoming value
+     * must never clear: omitting them on re-import means "not re-specified", and ModelSpecSnapshotCodec.asCreate
+     * likewise preserves the current platform value on null updates.
+     */
+    private static final Set<String> NON_CLEARABLE_MERGED_FIELDS = Set.of(
+        "domainId",
+        "name",
+        "layer",
+        "dataMartId",
+        "businessProcessId",
+        "subjectDomainId"
+    );
     static final List<String> MERGED_FIELD_ATTRIBUTES = List.of("displayName", "role", "securityLevel", "dimensionAttributeCode");
     public static final String KEEP_CURRENT = "KEEP_CURRENT";
     public static final String ACCEPT_INCOMING = "ACCEPT_INCOMING";
@@ -184,6 +197,7 @@ public class ModelSpecImportThreeWayReconciler {
         for (String field : MERGED_BUSINESS_FIELDS) {
             // Already realigned to the package (its referenced fields changed): nothing left to merge or report.
             if (same(merged.get(field), incoming.get(field))) continue;
+            if (NON_CLEARABLE_MERGED_FIELDS.contains(field) && isEmpty(incoming.get(field))) continue;
             JsonNode chosen = decide(field, base.get(field), current.get(field), incoming.get(field), resolutions, conflicts);
             if (chosen == null) continue;
             if (chosen.isMissingNode()) merged.remove(field);
@@ -233,9 +247,13 @@ public class ModelSpecImportThreeWayReconciler {
     }
 
     private static boolean same(JsonNode left, JsonNode right) {
-        boolean leftEmpty = left == null || left.isNull() || left.isMissingNode();
-        boolean rightEmpty = right == null || right.isNull() || right.isMissingNode();
+        boolean leftEmpty = isEmpty(left);
+        boolean rightEmpty = isEmpty(right);
         return leftEmpty || rightEmpty ? leftEmpty && rightEmpty : left.equals(right);
+    }
+
+    private static boolean isEmpty(JsonNode value) {
+        return value == null || value.isNull() || value.isMissingNode();
     }
 
     private static JsonNode copy(JsonNode value) {

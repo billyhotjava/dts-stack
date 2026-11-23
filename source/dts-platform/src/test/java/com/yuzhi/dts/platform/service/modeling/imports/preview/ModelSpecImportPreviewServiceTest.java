@@ -2221,6 +2221,99 @@ class ModelSpecImportPreviewServiceTest {
             any(), any(), any(), any(), any(), any());
     }
 
+    @Test
+    void reimportOmittingBusinessProcessSkipsUnchangedDraftAndKeepsApplyPinsAlignedWhenUpdated() throws Exception {
+        stubCurrentContext("source-v1");
+        ModelPackage initialPackage = dbtBackedPackage("select budget_id from source_budget");
+        PreviewRequest initialRequest = new PreviewRequest(
+            objectMapper.valueToTree(initialPackage),
+            null,
+            new PreviewContext(PLAN_ID, Map.of("PROJECT_MANAGEMENT", DOMAIN_ID.toString()), Map.of()),
+            List.of(),
+            List.of(new SemanticOverride("model.pjm.budget", null, null, null, null, null, null, null, null, null, BUSINESS_PROCESS_ID, null, null)),
+            List.of()
+        );
+        service.preview(initialRequest);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), itemsCaptor.capture());
+        PersistedItem created = itemsCaptor.getValue().getFirst();
+        var createdModelJson = readTree(created.proposedModelSpecJson());
+        assertThat(createdModelJson.path("businessProcessId").asText()).isEqualTo(BUSINESS_PROCESS_ID.toString());
+
+        var implementation = readTree(created.proposedImplementationJson());
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget"))
+            .thenReturn(Optional.of(existingOwnership(created, implementation, "DRAFT")));
+        stubReconciliationBase(created, implementation);
+        UUID modelId = UUID.fromString("60000000-0000-0000-0000-000000000070");
+        UUID implementationId = UUID.fromString("50000000-0000-0000-0000-000000000070");
+        var base = repository
+            .findLatestMergeCheckpoint(TENANT, PLAN_ID, modelId, implementationId, "pjm", "model.pjm.budget")
+            .orElseThrow();
+        when(repository.findLatestMergeCheckpoint(TENANT, PLAN_ID, modelId, implementationId, "pjm", "model.pjm.budget"))
+            .thenReturn(
+                Optional.of(
+                    new MergeCheckpoint(
+                        base.tenantId(),
+                        base.projectKey(),
+                        base.dbtUniqueId(),
+                        base.acceptedExternalChecksum(),
+                        base.acceptedImplementationRevision(),
+                        base.acceptedImplementationChecksum(),
+                        base.mappedModelSpecRevision(),
+                        base.mappedModelSpecEtag(),
+                        com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportThreeWayReconciler
+                            .businessSnapshot(objectMapper, createdModelJson)
+                    )
+                )
+            );
+
+        // 1) Identical re-import without re-selecting businessProcessId must SKIP instead of falsely UPDATE + pin mismatch.
+        var unchangedResponse = service.preview(request(initialPackage));
+        assertThat(unchangedResponse.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.SKIP);
+            assertThat(item.proposedModelSpec().path("businessProcessId").asText()).isEqualTo(BUSINESS_PROCESS_ID.toString());
+            assertThat(item.changeSummary()).isNull();
+        });
+
+        // 2) Changed re-import without re-selecting businessProcessId must keep businessProcessId and match apply pins.
+        var updatedPackageNode = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            dbtBackedPackage("select budget_id, amount from source_budget")
+        );
+        ((com.fasterxml.jackson.databind.node.ObjectNode) updatedPackageNode.withArray("models").get(0))
+            .put("description", "预算事实表（重导已更新说明）");
+        ModelPackage updatedPackage = ModelPackageChecksum.withChecksum(
+            objectMapper.treeToValue(updatedPackageNode, ModelPackage.class)
+        );
+        var updatedResponse = service.preview(request(updatedPackage));
+        assertThat(updatedResponse.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.UPDATE);
+            assertThat(item.proposedModelSpec().path("businessProcessId").asText()).isEqualTo(BUSINESS_PROCESS_ID.toString());
+        });
+
+        ArgumentCaptor<PersistedRun> runs = ArgumentCaptor.forClass(PersistedRun.class);
+        verify(repository, times(3)).save(runs.capture(), any());
+        PersistedRun persisted = runs.getAllValues().getLast();
+        ApplyPlan plan = readValue(persisted.applyPlanJson(), ApplyPlan.class);
+        var candidate = plan.candidates().getFirst();
+        assertThat(candidate.action()).isEqualTo("UPDATE");
+        assertThat(candidate.targetRevision()).isEqualTo(2);
+
+        var codec = new ModelSpecSnapshotCodec(objectMapper);
+        var originalCommand = objectMapper.readValue(created.proposedModelSpecJson(), CreateModelSpecCommand.class);
+        var currentDraft = codec.toCreatedView(candidate.targetModelSpecId(), originalCommand, NOW);
+        var decoded = new ModelSpecImportApplyCommandCodec(objectMapper).decode(candidate, persisted.applyPayloadJson());
+        var updatedDraft = codec.toUpdatedView(currentDraft, decoded.updateCommand(), 2, NOW);
+        assertThat(updatedDraft.businessProcessId()).isEqualTo(BUSINESS_PROCESS_ID);
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+            com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportCandidateTransactionWorker.class,
+            "requireExpectedModel",
+            candidate,
+            updatedDraft
+        );
+    }
+
     private ModelPackage prepareOwnedDimensionReimport(boolean initiallyBound, boolean foreignOwner) {
         stubCurrentContext("source-v1");
         ModelPackage modelPackage = dimensionPackageWithBlueprint();
