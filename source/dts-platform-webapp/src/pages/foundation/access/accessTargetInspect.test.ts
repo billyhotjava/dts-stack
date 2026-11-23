@@ -121,6 +121,9 @@ describe("evaluateTargetInspection (F2/S14/T03)", () => {
 		expect(fileRecreate.decision).toBe("confirm");
 		if (fileRecreate.decision === "confirm") {
 			expect(fileRecreate.title).toContain("全量重建");
+			expect(fileRecreate.summary).toContain("先将文件写入临时表并校验");
+			expect(fileRecreate.summary).toContain("包括其他任务写入的记录");
+			expect(fileRecreate.summary).toContain("原表、数据和视图都会保留");
 			expect(fileRecreate.items[0].relatedTasks?.[0].displayLabel).toBe("其他部门任务 #19");
 			expect(fileRecreate.items[0].downstreamModels?.[0].modelName).toBe("stg_orders");
 		}

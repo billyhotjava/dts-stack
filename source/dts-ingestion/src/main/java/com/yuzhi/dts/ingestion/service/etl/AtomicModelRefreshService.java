@@ -9,6 +9,7 @@ import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,7 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-/** Commits a complete staged batch while retaining target identity and the last valid data. */
+/** Publishes complete staged batches and keeps the last valid target on rollback. */
 @Service
 public class AtomicModelRefreshService {
     private static final int DEFAULT_LOCK_TIMEOUT_SECONDS = 15;
@@ -33,6 +34,9 @@ public class AtomicModelRefreshService {
     private final int lockTimeoutSeconds;
     private final int statementTimeoutSeconds;
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Autowired
+    private TargetTableProvisioner targetTableProvisioner;
 
     public AtomicModelRefreshService(
         IngestionSourceResolver sources,
@@ -78,6 +82,10 @@ public class AtomicModelRefreshService {
             if (!connection.getCatalog().equals(binding.path("databaseName").asText())) {
                 throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
             }
+            if (ManagedFileTargetBinding.isRecreate(binding)) {
+                // A schema-wide publication must not pick up a scratch table containing unverified file data.
+                PostgresRebuildViews.captureTargetAccess(connection, binding.path("objectId").asLong());
+            }
             sql.setQueryTimeout(10);
             if (ModelFileBatch.of(task, execution) != null) {
                 String target = AtomicModelRefreshPlan.quote(binding.path("schemaName").asText()) + "."
@@ -112,9 +120,12 @@ public class AtomicModelRefreshService {
         }
     }
 
+    /** Only historical, unbound Airflow runs call this overload without an execution binding. */
     public boolean requiresCommitRecovery(IngestionTask task) {
+        boolean legacyStagedFile = ManagedFileTargetBinding.candidate(task)
+            && "create_new".equals(task.getSourceConfig().path("_fileLanding").path("landingMode").asText());
         return AtomicModelRefreshPlan.required(task)
-            || ManagedFileTargetBinding.candidate(task)
+            || legacyStagedFile
             || SharedDatabaseTargetBinding.candidate(task);
     }
 
@@ -132,6 +143,13 @@ public class AtomicModelRefreshService {
 
     public JsonNode managedFileBinding(IngestionExecution execution) {
         return ManagedFileTargetBinding.get(execution);
+    }
+
+    /** The metadata transaction that records success also records the published file schema. */
+    public void recordRecreatedSchema(IngestionTask task, IngestionExecution execution) {
+        if (ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution))) {
+            targetTableProvisioner.saveRecreatedSchemaSnapshot(task, execution);
+        }
     }
 
     public List<JsonNode> sharedDatabaseBindings(IngestionExecution execution) {
@@ -615,6 +633,7 @@ public class AtomicModelRefreshService {
     private void replace(Connection connection, IngestionTask task, JsonNode binding, JsonNode latestTarget, IngestionExecution execution) throws SQLException {
         ModelFileBatch fileBatch = ModelFileBatch.of(task, execution);
         FileBatchScope scope = fileBatch == null ? null : FileBatchScope.of(task);
+        boolean recreate = ManagedFileTargetBinding.isRecreate(binding);
         String schema = binding.path("schemaName").asText();
         String table = binding.path("tableName").asText();
         if (!connection.getCatalog().equals(binding.path("databaseName").asText())) {
@@ -625,8 +644,10 @@ public class AtomicModelRefreshService {
         try (var sql = connection.createStatement()) {
             sql.execute("SET LOCAL lock_timeout='" + lockTimeoutSeconds + "s'");
             sql.execute("SET LOCAL statement_timeout='" + statementTimeoutSeconds + "s'");
-            sql.execute("LOCK TABLE " + target + " IN SHARE ROW EXCLUSIVE MODE");
-            if (requireStageOwner(connection, stage, stageMarker(task, binding, execution.getId()))) return;
+            sql.execute("LOCK TABLE " + target + (recreate ? " IN ACCESS EXCLUSIVE MODE" : " IN SHARE ROW EXCLUSIVE MODE"));
+            if (recreate) sql.execute("LOCK TABLE " + stage + " IN ACCESS EXCLUSIVE MODE");
+            String marker = stageMarker(task, binding, execution.getId());
+            if (requireStageOwner(connection, stage, marker)) return;
             long expectedOid = binding.path("objectId").asLong(-1);
             try (var query = connection.prepareStatement("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=? and c.relname=? and c.relkind='r'")) {
                 query.setString(1, schema);
@@ -688,6 +709,11 @@ public class AtomicModelRefreshService {
                     throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");
                 }
             }
+            if (recreate) {
+                recreateFileTarget(connection, sql, task, binding, execution, fileBatch, target, stage, expectedOid);
+                sql.executeUpdate("COMMENT ON TABLE " + stage + " IS '" + marker + ":committed'");
+                return;
+            }
             record TargetCol(String type, boolean nullable, boolean hasDefault, boolean identity) {}
             var targetCols = new LinkedHashMap<String, TargetCol>();
             try (var query = connection.prepareStatement("""
@@ -746,8 +772,89 @@ public class AtomicModelRefreshService {
             }
             if (inserted != execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH");
             advanceOwnedSequences(connection, target);
-            String marker = stageMarker(task, binding, execution.getId());
             sql.executeUpdate("COMMENT ON TABLE " + stage + " IS '" + marker + ":committed'");
+        }
+    }
+
+    private void recreateFileTarget(
+        Connection connection, Statement sql, IngestionTask task, JsonNode binding, IngestionExecution execution,
+        ModelFileBatch fileBatch, String target, String stage, long targetOid
+    ) throws SQLException {
+        String schema = binding.path("schemaName").asText();
+        String table = binding.path("tableName").asText();
+        boolean autoId = binding.path("recreateAutoId").asBoolean();
+        var stagedColumns = loadWritableColumns(connection, schema, stageTableName(binding, execution.getId()));
+        var plannedColumns = new LinkedHashMap<String, String>();
+        if (autoId) plannedColumns.put("id", "bigint");
+        for (JsonNode column : binding.path("recreateColumns")) {
+            plannedColumns.put(column.path("name").asText(), column.path("type").asText());
+        }
+        if (!new ArrayList<>(stagedColumns.keySet()).equals(new ArrayList<>(plannedColumns.keySet()))
+            || plannedColumns.entrySet().stream().anyMatch(column ->
+                !ModelTargetGuard.type(column.getValue()).equals(
+                    ModelTargetGuard.type(stagedColumns.get(column.getKey()).replace("time without time zone", "time"))))) {
+            throw new IllegalStateException("FILE_RECREATE_STAGE_CHANGED：暂存表结构已变化，本次全量重建已停止。");
+        }
+        if (fileBatch == null || fileBatch.mode() != FileLoadMode.REPLACE) {
+            throw new IllegalStateException("FILE_RECREATE_BATCH_INVALID：全量重建需要已确认的完整文件替换批次。");
+        }
+        FileScopeLedger.preflight(connection, target, task.getId(), null, fileBatch.fileHash(), null);
+        var views = PostgresRebuildViews.inspect(connection, targetOid);
+        requireFileRecreatePolicy(task, binding, views);
+        var originalAccess = PostgresRebuildViews.captureTargetAccess(connection, targetOid);
+        try {
+            views.drop(connection);
+            sql.execute("DROP TABLE " + target + " RESTRICT");
+            // The stage uses its own identity sequence. INCLUDING ALL creates an independent identity for the new ODS.
+            sql.execute("CREATE TABLE " + target + " (LIKE " + stage + " INCLUDING ALL)");
+            int inserted = fileBatch.write(connection, target, stage, stagedColumns, autoId, null, execution);
+            if (inserted != execution.getRowsWritten()) {
+                throw new IllegalStateException("FILE_RECREATE_ROW_COUNT_MISMATCH：重建写入行数与暂存不一致。");
+            }
+            advanceOwnedSequences(connection, target);
+            originalAccess.restore(connection, schema, table);
+            views.restore(connection);
+        } catch (SQLException failure) {
+            String message = "2BP01".equals(failure.getSQLState())
+                ? "重建时发现新的依赖对象，已停止切换。"
+                : "重建原表或恢复 STG 视图失败，请核对新字段与下游视图使用的字段和类型。";
+            throw new IllegalStateException("FILE_RECREATE_SWITCH_FAILED：" + message, failure);
+        }
+    }
+
+    private void requireFileRecreatePolicy(IngestionTask task, JsonNode binding, PostgresRebuildViews.Plan views) {
+        String database = binding.path("databaseName").asText();
+        String schema = binding.path("schemaName").asText();
+        String table = binding.path("tableName").asText();
+        var targets = new ArrayList<PlatformInfraClient.TargetPolicyQuery>();
+        targets.add(new PlatformInfraClient.TargetPolicyQuery(database, schema, table));
+        for (var view : views.views()) {
+            targets.add(new PlatformInfraClient.TargetPolicyQuery(database, view.schema(), view.name()));
+        }
+        var policy = platform.inspectTargetStructurePolicy(
+            UUID.fromString(binding.path("dataSourceId").asText()), targets, task.getId()
+        );
+        if (policy == null || !policy.platformReachable()) {
+            throw new IllegalStateException("FILE_RECREATE_POLICY_UNAVAILABLE：暂时无法核对目标表和 STG 视图的管理关系。");
+        }
+        for (var target : targets) {
+            var item = policy.find(target.schema(), target.table());
+            boolean sameRelation = item != null && database.equals(item.database())
+                && target.schema().equals(item.schema()) && target.table().equals(item.table());
+            if (target == targets.getFirst()) {
+                if (!sameRelation || item.isModelDerived() || !item.structureMutationAllowed()) {
+                    throw new IllegalStateException("FILE_RECREATE_TARGET_FORBIDDEN：当前目标表不允许接入任务全量重建。");
+                }
+                if (item.modelOwnedOds() == null) {
+                    throw new IllegalStateException("FILE_RECREATE_POLICY_UNAVAILABLE：平台尚无法核对原表的管理归属。");
+                }
+                if (item.modelOwnedOds()) {
+                    throw new IllegalStateException("FILE_RECREATE_MODEL_OWNED：原表由建模维护，请从建模流程处理重建。");
+                }
+            } else if (!sameRelation || !item.managedStg() || !item.isModelDerived()) {
+                throw new IllegalStateException("FILE_RECREATE_UNMANAGED_VIEW：依赖视图 " + target.schema() + "." + target.table()
+                    + " 未登记为当前数据源的 STG 视图，不能随原表重建。");
+            }
         }
     }
 }

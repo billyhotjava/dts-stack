@@ -11,6 +11,7 @@ import com.yuzhi.dts.ingestion.config.IngestionOutboundPlatformProperties;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionSchemaSnapshotRepository;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.client.RestTemplateBuilder;
@@ -83,6 +84,47 @@ class PlatformInfraClientManagedFileTest {
             .andRespond(withServerError());
         assertThat(client.inspectTargetStructurePolicy(null, queries, 1L).platformReachable()).isFalse();
         server5xx.verify();
+    }
+
+    @Test
+    void managedStgRequiresAnExplicitBooleanOnAnIndividualPolicyItem() {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        var views = List.of(
+            new PlatformInfraClient.TargetPolicyQuery("biadmin", "public", "stg_orders"),
+            new PlatformInfraClient.TargetPolicyQuery("biadmin", "public", "stg_text_flag"),
+            new PlatformInfraClient.TargetPolicyQuery("biadmin", "public", "stg_legacy"),
+            new PlatformInfraClient.TargetPolicyQuery("biadmin", "public", "ods_orders")
+        );
+        String endpoint = "http://platform.test/api/internal/modeling/ingestion-targets/structure-policy";
+        server.expect(requestTo(endpoint))
+            .andRespond(withSuccess("""
+                {"data":{"items":[
+                    {"database":"biadmin","schema":"public","table":"stg_orders","category":"MODEL_DERIVED","managedStg":true,"modelOwnedOds":false},
+                    {"database":"biadmin","schema":"public","table":"stg_text_flag","category":"MODEL_DERIVED","managedStg":"true","modelOwnedOds":"false"},
+                    {"database":"biadmin","schema":"public","table":"stg_legacy","category":"MODEL_DERIVED"},
+                    {"database":"biadmin","schema":"public","table":"ods_orders","category":"INGESTION_ALLOWED","modelOwnedOds":true}
+                ]}}
+                """, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(endpoint))
+            .andRespond(withSuccess("""
+                {"data":{"category":"MODEL_DERIVED","managedStg":true,"modelOwnedOds":false}}
+                """, MediaType.APPLICATION_JSON));
+
+        var result = client.inspectTargetStructurePolicy(null, views, 1L);
+        assertThat(result.find("public", "stg_orders").managedStg()).isTrue();
+        assertThat(result.find("public", "stg_orders").isModelDerived()).isTrue();
+        assertThat(result.find("public", "stg_orders").modelOwnedOds()).isFalse();
+        assertThat(result.find("public", "stg_text_flag").managedStg()).isFalse();
+        assertThat(result.find("public", "stg_text_flag").modelOwnedOds()).isNull();
+        assertThat(result.find("public", "stg_legacy").managedStg()).isFalse();
+        assertThat(result.find("public", "stg_legacy").modelOwnedOds()).isNull();
+        assertThat(result.find("public", "ods_orders").modelOwnedOds()).isTrue();
+        assertThat(result.find("public", "ods_orders").ingestionAllowed()).isTrue();
+        var aggregate = client.inspectTargetStructurePolicy(null, List.of(views.getFirst()), 1L);
+        assertThat(aggregate.find("public", "stg_orders").managedStg()).isFalse();
+        assertThat(aggregate.find("public", "stg_orders").modelOwnedOds()).isNull();
+        server.verify();
     }
 
     private PlatformInfraClient client() {

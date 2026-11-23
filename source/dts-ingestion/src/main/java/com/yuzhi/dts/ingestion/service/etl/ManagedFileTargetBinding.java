@@ -15,14 +15,20 @@ import java.util.regex.Pattern;
 /** Frozen physical destination for a source-managed file; never invents a model version. */
 final class ManagedFileTargetBinding {
     static final String KEY = "fileWriteBinding";
+    static final String RECREATE_MODE = "FILE_RECREATE";
     private static final Pattern BOUNDED_VARCHAR = Pattern.compile("varchar\\(([1-9][0-9]*)\\)");
 
     private ManagedFileTargetBinding() {}
 
     static boolean candidate(IngestionTask task) {
-        return task != null && !ModelTargetGuard.isBound(task) && "full_refresh".equalsIgnoreCase(task.getSyncMode())
-            && task.getSourceConfig() != null
-            && "create_new".equals(task.getSourceConfig().path("_fileLanding").path("landingMode").asText());
+        if (task == null || ModelTargetGuard.isBound(task) || !"full_refresh".equalsIgnoreCase(task.getSyncMode())
+            || task.getSourceConfig() == null) return false;
+        String mode = task.getSourceConfig().path("_fileLanding").path("landingMode").asText().trim();
+        return "create_new".equals(mode) || "recreate_existing".equals(mode);
+    }
+
+    static boolean isRecreate(JsonNode binding) {
+        return binding != null && RECREATE_MODE.equals(binding.path("mode").asText());
     }
 
     static JsonNode get(IngestionExecution execution) {
@@ -37,7 +43,6 @@ final class ManagedFileTargetBinding {
 
     static void capture(Connection connection, boolean reuseExistingFileTarget, IngestionExecution execution, String dataSourceId,
         String schema, String table, Map<String, String> expectedTypes) throws SQLException {
-        UUID.fromString(dataSourceId);
         String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
         var names = new java.util.HashSet<String>();
         try (var statement = connection.prepareStatement(
@@ -60,6 +65,25 @@ final class ManagedFileTargetBinding {
         }
         if (!names.containsAll(java.util.List.of(DtsOdsTechnicalColumns.TASK_ID, DtsOdsTechnicalColumns.EXECUTION_ID)))
             throw new IllegalStateException(ModelFileBatch.MISSING_COLUMNS);
+        freeze(execution, physicalBinding(connection, dataSourceId, schema, table));
+    }
+
+    static void captureRecreate(Connection connection, IngestionExecution execution, String dataSourceId, String schema,
+        String table, Map<String, String> columns, boolean autoId, Map<String, String> comments) throws SQLException {
+        ObjectNode binding = physicalBinding(connection, dataSourceId, schema, table)
+            .put("mode", RECREATE_MODE)
+            .put("recreateAutoId", autoId);
+        ArrayNode recreateColumns = binding.putArray("recreateColumns");
+        columns.forEach((name, type) -> recreateColumns.addObject().put("name", name).put("type", type));
+        ObjectNode recreateComments = binding.putObject("recreateComments");
+        comments.forEach(recreateComments::put);
+        freeze(execution, binding);
+    }
+
+    private static ObjectNode physicalBinding(Connection connection, String dataSourceId, String schema, String table)
+        throws SQLException {
+        UUID.fromString(dataSourceId);
+        String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
         ObjectNode binding = JsonNodeFactory.instance.objectNode()
             .put("schemaVersion", 1).put("ownership", "SOURCE_MANAGED")
             .put("dataSourceId", dataSourceId).put("databaseName", connection.getCatalog())
@@ -70,16 +94,22 @@ final class ManagedFileTargetBinding {
             try (var row = statement.executeQuery()) { row.next(); binding.put("objectId", row.getLong(1)); }
         }
         binding.put("schemaFingerprint", fingerprint(connection, target));
+        return binding;
+    }
+
+    private static void freeze(IngestionExecution execution, ObjectNode binding) {
         JsonNode frozen = get(execution);
         if (frozen != null) {
-            for (String key : new String[]{"dataSourceId","databaseName","schemaName","tableName","objectId","schemaFingerprint"})
+            for (String key : new String[]{"dataSourceId", "databaseName", "schemaName", "tableName", "objectId",
+                "schemaFingerprint", "mode", "recreateAutoId", "recreateColumns", "recreateComments"})
                 if (!frozen.path(key).equals(binding.path(key))) throw new IllegalStateException("FILE_TARGET_BINDING_CHANGED");
             binding.put("bindingId", frozen.path("bindingId").asText());
         }
         ArrayNode targets = execution.getTargetTables() != null && execution.getTargetTables().isArray()
             ? execution.getTargetTables().deepCopy() : JsonNodeFactory.instance.arrayNode();
-        if (targets.isEmpty()) targets.addObject().put("role", "target").put("name", table)
-            .put("qualifiedName", schema + "." + table).put("dataSourceId", dataSourceId);
+        if (targets.isEmpty()) targets.addObject().put("role", "target").put("name", binding.path("tableName").asText())
+            .put("qualifiedName", binding.path("schemaName").asText() + "." + binding.path("tableName").asText())
+            .put("dataSourceId", binding.path("dataSourceId").asText());
         if (targets.size() != 1 || !targets.get(0).isObject()) throw new IllegalStateException("FILE_SINGLE_TARGET_REQUIRED");
         ((ObjectNode) targets.get(0)).set(KEY, binding);
         execution.setTargetTables(targets);

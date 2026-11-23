@@ -113,7 +113,7 @@ export function evaluateTargetInspection(
 		const title = isFileRecreate ? "确认全量重建已有目标表" : "确认全量刷新已有目标表";
 		const hasSharedWriters = existingItems.some((item) => (item.relatedTasks?.length || 0) > 0);
 		const summary = isFileRecreate
-			? "全量重建将执行 DROP TABLE（不带 CASCADE）并按当前字段重建原表，原表全部数据将被清空且不可自动恢复。"
+			? "先将文件写入临时表并校验。通过后重建原表及平台确认可恢复的下游 STG 视图。本次文件将替换原表全部数据，包括其他任务写入的记录。遇到无法恢复的依赖对象或执行失败时，原表、数据和视图都会保留。"
 			: hasSharedWriters
 				? "所选目标表已存在且存在其他接入任务。全量刷新在共用表上将仅按本任务标识（_dts_task_id）替换本任务写入的数据，单任务独占表将执行整表替换。请确认受影响任务与下游模型。"
 				: "所选目标表已存在，全量刷新将在执行时替换该表当前数据。请核对以下受影响范围后确认保存。";

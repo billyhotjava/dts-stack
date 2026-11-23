@@ -395,7 +395,11 @@ export function FileAccessStep({
 						}))}
 					/>
 				</Form.Item>
-				<Form.Item name="fileLoadMode" label="写入方式" extra={LOAD_MODE_HELP[loadMode]}>
+				<Form.Item
+					name="fileLoadMode"
+					label="写入方式"
+					extra={landingMode === "recreate_existing" ? undefined : LOAD_MODE_HELP[loadMode]}
+				>
 					<Radio.Group
 						onChange={(event) => {
 							if (event.target.value !== "replace" && landingMode === "recreate_existing") {
@@ -403,7 +407,10 @@ export function FileAccessStep({
 							}
 						}}
 						options={[
-							{ label: "替换本任务数据（默认）", value: "replace" },
+							{
+								label: landingMode === "recreate_existing" ? "替换原表全部数据" : "替换本任务数据（默认）",
+								value: "replace",
+							},
 							{ label: "按业务范围和期次替换", value: "replace_scope" },
 							{ label: "追加新增文件", value: "append" },
 						]}
@@ -529,8 +536,8 @@ export function FileAccessStep({
 					<Alert
 						type="error"
 						showIcon
-						message="全量重建会先删除原表"
-						description="系统执行 DROP TABLE（不带 CASCADE）后按当前字段重建。若后续文件写入失败，原表数据不会自动恢复；存在依赖时操作将直接失败。"
+						message="全量重建会替换原表全部数据"
+						description="文件先写入临时表并校验。通过后重建原表及平台确认可恢复的下游 STG 视图，用本次文件替换原表全部数据，包括其他任务写入的记录。遇到无法恢复的依赖对象或执行失败时，原表、数据和视图都会保留。"
 						action={
 							<Form.Item name="fileRecreateConfirmed" valuePropName="checked" noStyle>
 								<Checkbox>我已确认全量重建原表</Checkbox>

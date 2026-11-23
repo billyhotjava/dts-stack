@@ -399,13 +399,22 @@ public class AirflowExecutionSyncService {
                 } else {
                     status = "failed";
                     execution.setRowsWritten(0L);
-                    errorMessage = "MODEL_REFRESH_NOT_COMMITTED：本批次未提交到模型表，原数据已保留，请查看执行日志。";
+                    if (ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution))
+                        && failure instanceof IllegalStateException && failure.getMessage() != null
+                        && failure.getMessage().startsWith("FILE_RECREATE_")) {
+                        errorMessage = failure.getMessage() + " 原表和原数据已保留。";
+                    } else {
+                        errorMessage = "MODEL_REFRESH_NOT_COMMITTED：本批次未提交到模型表，原数据已保留，请查看执行日志。";
+                    }
                 }
             }
         }
         execution.setStatus(status);
         execution.setEndTime(Instant.now());
         IngestionExecutionLineageSnapshot.applyIfMissing(execution, task);
+        if ("success".equalsIgnoreCase(status) && ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution))) {
+            atomicRefresh.recordRecreatedSchema(task, execution);
+        }
         if (StringUtils.hasText(errorMessage)) {
             String normalizedMessage = truncate(errorMessage, MAX_FAILURE_MSG_LEN);
             execution.setErrorMessage(normalizedMessage);

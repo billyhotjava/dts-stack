@@ -217,6 +217,7 @@ public class IngestionExecutionCommandService {
             if (committed) {
                 LOG.info("event=model_refresh_commit_recovered execution={} rows={} source=cancel_reconciliation",
                     current.getId(), target.rowsWritten());
+                atomicRefresh.recordRecreatedSchema(runtimeTask, current);
                 current.setRowsRead(target.rowsWritten());
                 current.setRowsFailed(0L);
                 if (StringUtils.hasText(current.getQualityPolicyRef()) && !StringUtils.hasText(current.getQualityWorkflowId())

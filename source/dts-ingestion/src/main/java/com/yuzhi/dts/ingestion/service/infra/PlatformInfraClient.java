@@ -102,8 +102,35 @@ public class PlatformInfraClient {
         String category,
         boolean ingestionAllowed,
         boolean structureMutationAllowed,
-        List<DownstreamModelRef> downstreamModels
+        List<DownstreamModelRef> downstreamModels,
+        boolean managedStg,
+        Boolean modelOwnedOds
     ) {
+        public TargetStructurePolicyItem(
+            String database,
+            String schema,
+            String table,
+            String category,
+            boolean ingestionAllowed,
+            boolean structureMutationAllowed,
+            List<DownstreamModelRef> downstreamModels
+        ) {
+            this(database, schema, table, category, ingestionAllowed, structureMutationAllowed, downstreamModels, false, null);
+        }
+
+        public TargetStructurePolicyItem(
+            String database,
+            String schema,
+            String table,
+            String category,
+            boolean ingestionAllowed,
+            boolean structureMutationAllowed,
+            List<DownstreamModelRef> downstreamModels,
+            boolean managedStg
+        ) {
+            this(database, schema, table, category, ingestionAllowed, structureMutationAllowed, downstreamModels, managedStg, null);
+        }
+
         public boolean isModelDerived() {
             return "MODEL_DERIVED".equalsIgnoreCase(category) || !ingestionAllowed;
         }
@@ -222,7 +249,16 @@ public class PlatformInfraClient {
                 String table = firstNonBlank(text(item.get("table")), text(item.get("tableName")));
                 if (!StringUtils.hasText(table)) continue;
                 String db = firstNonBlank(text(item.get("database")), text(item.get("databaseName")));
-                TargetStructurePolicyItem parsed = parseSinglePolicyItem(item, db, schema, table);
+                JsonNode managedStg = item.path("managedStg");
+                JsonNode modelOwnedOds = item.path("modelOwnedOds");
+                TargetStructurePolicyItem parsed = parseSinglePolicyItem(
+                    item,
+                    db,
+                    schema,
+                    table,
+                    managedStg.isBoolean() && managedStg.booleanValue(),
+                    modelOwnedOds.isBoolean() ? modelOwnedOds.booleanValue() : null
+                );
                 out.put(schema.toLowerCase(java.util.Locale.ROOT) + "." + table.toLowerCase(java.util.Locale.ROOT), parsed);
             }
             return;
@@ -231,7 +267,7 @@ public class PlatformInfraClient {
         for (TargetPolicyQuery query : batch) {
             String schema = StringUtils.hasText(query.schema()) ? query.schema().trim() : "public";
             String table = query.table().trim();
-            TargetStructurePolicyItem parsed = parseSinglePolicyItem(data, query.database(), schema, table);
+            TargetStructurePolicyItem parsed = parseSinglePolicyItem(data, query.database(), schema, table, false, null);
             out.put(schema.toLowerCase(java.util.Locale.ROOT) + "." + table.toLowerCase(java.util.Locale.ROOT), parsed);
         }
     }
@@ -240,7 +276,9 @@ public class PlatformInfraClient {
         JsonNode node,
         String database,
         String schema,
-        String table
+        String table,
+        boolean managedStg,
+        Boolean modelOwnedOds
     ) {
         String category = text(node.get("category"));
         boolean hasCategory = StringUtils.hasText(category);
@@ -277,7 +315,9 @@ public class PlatformInfraClient {
             category,
             ingestionAllowed,
             structureMutationAllowed,
-            List.copyOf(downstream)
+            List.copyOf(downstream),
+            managedStg,
+            modelOwnedOds
         );
     }
 

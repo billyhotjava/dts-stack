@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -76,7 +77,9 @@ public class OdsManagedTargetPolicy {
         String category,
         boolean ingestionAllowed,
         boolean structureMutationAllowed,
-        List<DownstreamModelSummary> downstreamModels
+        List<DownstreamModelSummary> downstreamModels,
+        boolean managedStg,
+        boolean modelOwnedOds
     ) {
         public TargetDecision {
             downstreamModels = downstreamModels == null ? List.of() : List.copyOf(downstreamModels);
@@ -101,7 +104,8 @@ public class OdsManagedTargetPolicy {
         if (request == null || request.targets() == null || request.targets().isEmpty() || request.targets().size() > MAX_TARGETS) {
             throw new IllegalArgumentException("ODS_TARGET_IDENTITY_REQUIRED");
         }
-        UUID runtimeSource = loadRuntimeTargetDataSourceId();
+        DbtConfigService.DbtWorkspaceConfig runtime = loadRuntimeConfig();
+        UUID runtimeSource = runtime == null ? null : runtime.targetDataSourceId();
         boolean matchesRuntimeLake = request.dataSourceId() == null || request.dataSourceId().equals(runtimeSource);
 
         List<NormalizedTarget> normalized = new ArrayList<>(request.targets().size());
@@ -113,10 +117,10 @@ public class OdsManagedTargetPolicy {
             ));
         }
 
-        Set<String> derivedKeys = findDerivedTargetKeys(request.dataSourceId(), matchesRuntimeLake, normalized);
+        Map<String, TargetRegistration> registrations = findTargetRegistrations(request.dataSourceId(), matchesRuntimeLake, runtime, normalized);
         Set<String> allowedTableNames = new LinkedHashSet<>();
         for (NormalizedTarget nt : normalized) {
-            if (!derivedKeys.contains(nt.key())) {
+            if (!registrations.getOrDefault(nt.key(), TargetRegistration.UNREGISTERED).modelDerived()) {
                 allowedTableNames.add(nt.table());
             }
         }
@@ -128,8 +132,8 @@ public class OdsManagedTargetPolicy {
         boolean anyDerived = false;
         LinkedHashSet<DownstreamModelSummary> aggregatedDownstream = new LinkedHashSet<>();
         for (NormalizedTarget nt : normalized) {
-            boolean derived = derivedKeys.contains(nt.key());
-            if (derived) {
+            TargetRegistration registration = registrations.getOrDefault(nt.key(), TargetRegistration.UNREGISTERED);
+            if (registration.modelDerived()) {
                 anyDerived = true;
                 items.add(new TargetDecision(
                     nt.database(),
@@ -138,7 +142,9 @@ public class OdsManagedTargetPolicy {
                     CATEGORY_MODEL_DERIVED,
                     false,
                     false,
-                    List.of()
+                    List.of(),
+                    registration.managedStg(),
+                    registration.modelOwnedOds()
                 ));
             } else {
                 List<DownstreamModelSummary> refs = downstreamByTable.getOrDefault(nt.table(), List.of());
@@ -150,7 +156,9 @@ public class OdsManagedTargetPolicy {
                     CATEGORY_INGESTION_ALLOWED,
                     true,
                     true,
-                    refs
+                    refs,
+                    false,
+                    registration.modelOwnedOds()
                 ));
             }
         }
@@ -166,15 +174,21 @@ public class OdsManagedTargetPolicy {
         );
     }
 
-    private Set<String> findDerivedTargetKeys(UUID dataSourceId, boolean matchesRuntimeLake, List<NormalizedTarget> targets) {
+    private Map<String, TargetRegistration> findTargetRegistrations(
+        UUID dataSourceId,
+        boolean matchesRuntimeLake,
+        DbtConfigService.DbtWorkspaceConfig runtime,
+        List<NormalizedTarget> targets
+    ) {
         if (targets.isEmpty()) {
-            return Set.of();
+            return Map.of();
         }
         Map<String, Object> params = new HashMap<>();
         params.put("source", dataSourceId);
         params.put("execution", properties.getExecutionTargetKey());
         params.put("matchesRuntime", matchesRuntimeLake);
-        params.put("runtimeSchema", loadRuntimeSchema());
+        params.put("runtimeSchema", runtime != null && StringUtils.hasText(runtime.schema()) ? runtime.schema().trim() : "public");
+        params.put("runtimeDatabase", runtime != null && StringUtils.hasText(runtime.database()) ? runtime.database().trim() : null);
         List<String> rows = new ArrayList<>(targets.size());
         for (int i = 0; i < targets.size(); i++) {
             NormalizedTarget t = targets.get(i);
@@ -184,58 +198,73 @@ public class OdsManagedTargetPolicy {
             rows.add("(cast(:d" + i + " as text),cast(:s" + i + " as text),cast(:t" + i + " as text))");
         }
         String valuesClause = String.join(",", rows);
-        List<String> matched = jdbc.query(
+        List<Map.Entry<String, TargetRegistration>> matched = jdbc.query(
             """
-            with requested(database_name, schema_name, identifier) as (values %s)
-            select distinct r.database_name || '|' || r.schema_name || '|' || r.identifier as target_key
-              from requested r
-             where exists (
-                 select 1
-                   from modeling_physical_relation_observation o
-                   join modeling_model_spec m on m.id = o.model_spec_id and m.tenant_id = o.tenant_id
-                  where o.verified = true
-                    and o.relation_exists = true
-                    and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
-                    and m.import_reset_id is null
-                    and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
-                    and lower(o.schema_name) = r.schema_name
-                    and lower(o.identifier) = r.identifier
-                    and (r.database_name = '' or lower(o.database_name) = r.database_name)
-                    and (
-                        (cast(:source as uuid) is not null and o.data_source_id = cast(:source as uuid))
-                        or (:matchesRuntime and (o.data_source_id is null or cast(:source as uuid) is null))
-                    )
-             )
-             or (
-                 :matchesRuntime and exists (
-                     select 1
-                       from modeling_model_implementation i
-                       join modeling_model_spec m on m.id = i.model_spec_id and m.tenant_id = i.tenant_id
-                      where i.status = 'ACTIVE'
-                        and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
-                        and m.import_reset_id is null
-                        and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
-                        and lower(coalesce(nullif(i.settings_json->>'targetSchema', ''), cast(:runtimeSchema as text))) = r.schema_name
-                        and lower(coalesce(i.settings_json->>'targetPhysicalName', '')) = r.identifier
-                 )
-             )
-             or (
-                 :matchesRuntime and exists (
-                     select 1
-                       from modeling_dbt_artifact a
-                       join modeling_model_spec m on m.id = a.model_spec_id and a.revision = m.revision
-                      where a.node_kind = 'STG'
-                        and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
-                        and m.import_reset_id is null
-                        and lower(cast(:runtimeSchema as text)) = r.schema_name
-                        and lower(split_part(a.dbt_unique_id, '.', 3)) = r.identifier
-                 )
-             )
+            with requested(database_name, schema_name, identifier) as (values %s),
+            classified as (
+                select r.*, (:matchesRuntime and exists (
+                    select 1
+                      from modeling_dbt_artifact a
+                      join modeling_model_spec m on m.id = a.model_spec_id and a.revision = m.revision
+                     where a.node_kind = 'STG'
+                       and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+                       and m.import_reset_id is null
+                       and lower(cast(:runtimeSchema as text)) = r.schema_name
+                       and lower(split_part(a.dbt_unique_id, '.', 3)) = r.identifier
+                )) as stg_artifact
+                  from requested r
+            )
+            select distinct r.database_name || '|' || r.schema_name || '|' || r.identifier as target_key,
+                   (r.stg_artifact and cast(:source as uuid) is not null and r.database_name <> ''
+                    and (cast(:runtimeDatabase as text) is null or lower(cast(:runtimeDatabase as text)) = r.database_name)
+                   ) as managed_stg,
+                   exists (
+                       select 1
+                         from modeling_ods_target t
+                        where t.data_source_id = cast(:source as uuid)
+                          and t.database_name = r.database_name
+                          and t.schema_name = r.schema_name
+                          and t.identifier = r.identifier
+                   ) as model_owned_ods,
+                   (
+                       r.stg_artifact
+                       or exists (
+                           select 1
+                             from modeling_physical_relation_observation o
+                             join modeling_model_spec m on m.id = o.model_spec_id and m.tenant_id = o.tenant_id
+                            where o.verified = true
+                              and o.relation_exists = true
+                              and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+                              and m.import_reset_id is null
+                              and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+                              and lower(o.schema_name) = r.schema_name
+                              and lower(o.identifier) = r.identifier
+                              and (r.database_name = '' or lower(o.database_name) = r.database_name)
+                              and (
+                                  (cast(:source as uuid) is not null and o.data_source_id = cast(:source as uuid))
+                                  or (:matchesRuntime and (o.data_source_id is null or cast(:source as uuid) is null))
+                              )
+                       )
+                       or (:matchesRuntime and exists (
+                           select 1
+                             from modeling_model_implementation i
+                             join modeling_model_spec m on m.id = i.model_spec_id and m.tenant_id = i.tenant_id
+                            where i.status = 'ACTIVE'
+                              and upper(coalesce(m.status, '')) not in ('DELETED', 'RETIRED_TO_TEMPLATE')
+                              and m.import_reset_id is null
+                              and not (upper(coalesce(m.model_type, '')) = 'SOURCE' and upper(coalesce(m.layer, '')) = 'ODS')
+                              and lower(coalesce(nullif(i.settings_json->>'targetSchema', ''), cast(:runtimeSchema as text))) = r.schema_name
+                              and lower(coalesce(i.settings_json->>'targetPhysicalName', '')) = r.identifier
+                       ))
+                   ) as model_derived
+              from classified r
             """.formatted(valuesClause),
             params,
-            (rs, n) -> rs.getString("target_key")
+            (rs, n) -> Map.entry(rs.getString("target_key"), new TargetRegistration(
+                rs.getBoolean("model_derived"), rs.getBoolean("managed_stg"), rs.getBoolean("model_owned_ods")
+            ))
         );
-        return Set.copyOf(matched);
+        return matched.stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**
@@ -299,27 +328,12 @@ public class OdsManagedTargetPolicy {
         return result;
     }
 
-    private String loadRuntimeSchema() {
-        if (config == null) {
-            return "public";
-        }
-        try {
-            var runtime = config.loadRuntimeConfig();
-            return runtime != null && StringUtils.hasText(runtime.schema())
-                ? runtime.schema().trim().toLowerCase(Locale.ROOT)
-                : "public";
-        } catch (RuntimeException ignored) {
-            return "public";
-        }
-    }
-
-    private UUID loadRuntimeTargetDataSourceId() {
+    private DbtConfigService.DbtWorkspaceConfig loadRuntimeConfig() {
         if (config == null) {
             return null;
         }
         try {
-            var runtime = config.loadRuntimeConfig();
-            return runtime == null ? null : runtime.targetDataSourceId();
+            return config.loadRuntimeConfig();
         } catch (RuntimeException ignored) {
             return null;
         }
@@ -329,5 +343,9 @@ public class OdsManagedTargetPolicy {
         String key() {
             return database + "|" + schema + "|" + table;
         }
+    }
+
+    private record TargetRegistration(boolean modelDerived, boolean managedStg, boolean modelOwnedOds) {
+        private static final TargetRegistration UNREGISTERED = new TargetRegistration(false, false, false);
     }
 }

@@ -165,7 +165,7 @@ export const fileReferenceKey = (
 };
 
 export const describeAccessPlanFileWrite = (values: AccessPlanFormValues) => {
-	if (values.fileLandingMode === "recreate_existing") return "全量重建原表（清空原表全部数据后写入）";
+	if (values.fileLandingMode === "recreate_existing") return "全量重建原表（校验后替换整表数据）";
 	const scope = [values.fileScopeCode, values.filePeriodCode].filter(Boolean).join(" / ");
 	if (values.fileLoadMode === "replace_scope")
 		return scope ? `按业务范围和期次替换（${scope}）` : "按业务范围和期次替换";
@@ -212,7 +212,7 @@ export const fileWriteModeLabel = (task: IngestionTaskDTO, modelBound: boolean):
 		return landing.scopeCode
 			? "范围内追加：" + String(landing.scopeCode) + " / " + String(landing.periodCode || "")
 			: "追加：保留以前的文件，同一文件重跑不重复";
-	if (!modelBound && landing.landingMode === "recreate_existing") return "替换（全量）：重建目标表后写入";
+	if (!modelBound && landing.landingMode === "recreate_existing") return "全量重建原表（校验后替换整表数据）";
 	return "替换（全量）：只替换本任务以前导入的数据";
 };
 

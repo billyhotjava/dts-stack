@@ -104,18 +104,25 @@ public class TargetTableProvisioner {
         Map<String, Object> writerConfig = task.getDestinationConfig() != null
             ? jsonNodeToMap(task.getDestinationConfig())
             : Map.of();
+        boolean recreateFile = readerConfig.get("_fileLanding") instanceof Map<?, ?> landing
+            && "recreate_existing".equals(normalizeText(landing.get("landingMode")));
+        if (recreateFile && ModelTargetGuard.isBound(task)) {
+            throw new IllegalStateException("MODEL_INGESTION_RECREATE_FORBIDDEN：绑定模型的接入任务不能重建目标表");
+        }
         boolean fullRefresh = "full_refresh".equalsIgnoreCase(normalizeText(task.getSyncMode()));
-        if (!ModelTargetGuard.isBound(task) && !fullRefresh && !shouldAutoCreate(writerConfig, task.getAddaxConfig())) {
+        if (!recreateFile && !ModelTargetGuard.isBound(task) && !fullRefresh && !shouldAutoCreate(writerConfig, task.getAddaxConfig())) {
             return;
         }
         List<TableMapping> mappings = resolveMappings(task.getTableMapping(), readerConfig, writerConfig);
         if (mappings.isEmpty()) {
+            if (recreateFile) throw new IllegalStateException("FILE_SINGLE_TARGET_REQUIRED：全量重建需要明确的目标表");
             if (ModelTargetGuard.isBound(task)) throw new IllegalStateException("MODEL_INGESTION_TARGET_MAPPING_REQUIRED");
             return;
         }
         JdbcMetadataService.JdbcConnectionInfo sourceInfo = buildConnectionInfo(readerConfig);
         JdbcMetadataService.JdbcConnectionInfo targetInfo = resolveTargetConnectionInfo(writerConfig);
         if (!StringUtils.hasText(targetInfo.jdbcUrl())) {
+            if (recreateFile) throw new IllegalStateException("FILE_RECREATE_CONNECTION_REQUIRED：全量重建需要目标库连接");
             if (ModelTargetGuard.isBound(task)) throw new IllegalStateException("MODEL_INGESTION_TARGET_CONNECTION_REQUIRED");
             LOG.warn("Target jdbcUrl missing, skip auto-create tables for task={}", task.getId());
             return;
@@ -123,7 +130,8 @@ public class TargetTableProvisioner {
         FileBatchScope scope = FileBatchScope.of(task);
         if (scope != null && !isPostgres(targetInfo.jdbcUrl()))
             throw new IllegalStateException("FILE_SCOPE_POSTGRES_REQUIRED：按范围写入当前仅支持PostgreSQL目标");
-        boolean fileAutoId = isFileSource(task, readerConfig) && isPostgres(targetInfo.jdbcUrl())
+        boolean fileSource = isFileSource(task, readerConfig);
+        boolean fileAutoId = fileSource && isPostgres(targetInfo.jdbcUrl())
             && Boolean.parseBoolean(String.valueOf(readerConfig.get("_autoId")).trim());
         IncrementalReplayPolicy replay = IncrementalReplayPolicy.of(task);
         if (replay != null && (!isPostgres(targetInfo.jdbcUrl())
@@ -136,6 +144,9 @@ public class TargetTableProvisioner {
         }
         if (fileLandingPolicy != null && !fullRefresh) {
             throw new IllegalStateException("文件落地仅支持全量导入");
+        }
+        if (recreateFile && (!fileSource || !isPostgres(targetInfo.jdbcUrl()))) {
+            throw new IllegalStateException("FILE_RECREATE_POSTGRES_REQUIRED：全量重建原表仅支持文件接入 PostgreSQL");
         }
         if (fileLandingPolicy != null) {
             requireValidFileTargetNames(readerConfig);
@@ -160,25 +171,11 @@ public class TargetTableProvisioner {
                         );
                     }
                 }
-                List<JdbcMetadataService.ColumnMeta> sourceColumns = resolveColumns(sourceInfo, mapping.source(), readerConfig);
-                if (sourceColumns.isEmpty()) {
-                    // For file sources, _fileColumns may provide columns
-                    LOG.warn("无法获取源表字段信息: {} — 尝试使用文件列元数据", mapping.source());
-                    sourceColumns = resolveFileColumns(readerConfig);
-                }
-                if (sourceColumns.isEmpty()) {
-                    throw new IllegalStateException("无法获取源表字段信息: " + mapping.source());
-                }
-                // Apply column prefix/suffix rules if configured
-                List<JdbcMetadataService.ColumnMeta> columns = applyColumnPrefixSuffix(sourceColumns, writerConfig);
-                if (isPostgres(targetInfo.jdbcUrl())) {
-                    columns = lowercaseColumnNames(columns);
-                }
-                if (fileAutoId) columns = reserveFileIdentityColumn(columns);
-                columns = DtsOdsTechnicalColumns.businessColumns(columns);
-                Map<String, String> columnComments = resolveFileColumnComments(readerConfig, columns);
-                columns = appendDtsTechnicalColumns(columns, task, readerConfig);
-                plans.add(new ProvisioningPlan(mapping, target, sourceColumns, columns, columnComments));
+                plans.add(planColumns(task, mapping, target, sourceInfo, readerConfig, writerConfig,
+                    isPostgres(targetInfo.jdbcUrl()), fileAutoId));
+            }
+            if (recreateFile && plans.size() != 1) {
+                throw new IllegalStateException("FILE_SINGLE_TARGET_REQUIRED：全量重建需要明确的目标表");
             }
 
             boolean compatibleWriteOnly = false;
@@ -203,14 +200,28 @@ public class TargetTableProvisioner {
                     ModelTargetGuard.UnboundTargetPolicy targetPolicy = (modelTargets != null && transactionalDdl)
                         ? modelTargets.checkUnboundTarget(task, connection, effectiveSchema, plan.target().table())
                         : new ModelTargetGuard.UnboundTargetPolicy(true, true, true);
-                    if (fileLandingPolicy != null && "recreate_existing".equals(fileLandingPolicy.landingMode())
-                        && !targetPolicy.structureMutationAllowed()) {
+                    if (recreateFile && !targetPolicy.structureMutationAllowed()) {
                         throw new IllegalStateException(
                             "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法确认目标表允许全量重建，请在目标表策略恢复后重试"
                         );
                     }
 
                     boolean exists = tableExists(connection, plan.target());
+                    if (recreateFile) {
+                        if (!exists) {
+                            throw new IllegalStateException("待全量重建的原表不存在: " + displayName(plan.target()));
+                        }
+                        if (execution == null || execution.getId() == null) {
+                            throw new IllegalStateException("FILE_RECREATE_EXECUTION_REQUIRED：全量重建需要已登记的执行记录");
+                        }
+                        String dataSourceId = extractTargetDataSourceId(writerConfig);
+                        if (!StringUtils.hasText(dataSourceId)) {
+                            throw new IllegalStateException("FILE_ATOMIC_TARGET_DATASOURCE_REQUIRED：安全文件写入需要已登记的目标数据源");
+                        }
+                        ManagedFileTargetBinding.captureRecreate(connection, execution, dataSourceId, effectiveSchema,
+                            plan.target().table(), columnTypes(plan), fileAutoId, plan.columnComments());
+                        continue;
+                    }
                     if (exists && transactionalDdl && (reuseReferencedTable
                         || !targetPolicy.structureMutationAllowed() && ManagedFileTargetBinding.candidate(task))) {
                         requireFileWriterColumns(connection, plan.target(), readerConfig, writerConfig, fileAutoId);
@@ -235,7 +246,7 @@ public class TargetTableProvisioner {
                     } else if (fileLandingPolicy == null) {
                         createTable(connection, plan.target(), plan.odsColumns(), true, fileAutoId);
                         LOG.info("Auto-created table {} for task {}", plan.target().qualifiedName(), task.getId());
-                    } else if ("create_new".equals(fileLandingPolicy.landingMode())) {
+                    } else {
                         if (exists) {
                             // Non-destructive column reconciliation; file batches replace only this task's rows via _dts_task_id.
                             // The existing table's string widths are the write contract, whether it was picked as
@@ -253,16 +264,6 @@ public class TargetTableProvisioner {
                             plan.target().qualifiedName(),
                             task.getId()
                         );
-                    } else {
-                        if (!exists) {
-                            throw new IllegalStateException(
-                                "待全量重建的原表不存在: " + displayName(plan.target())
-                            );
-                        }
-                        dropTable(connection, plan.target());
-                        createTable(connection, plan.target(), plan.odsColumns(), false, fileAutoId);
-                        applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
-                        LOG.info("Recreated managed file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
                     }
                 }
                 if (replay != null) for (var plan : plans)
@@ -280,6 +281,7 @@ public class TargetTableProvisioner {
                 }
                 throw ddlFailure;
             }
+            if (recreateFile) return;
             for (ProvisioningPlan plan : plans) {
                 saveSchemaSnapshot(
                     task,
@@ -297,10 +299,8 @@ public class TargetTableProvisioner {
                 if (!StringUtils.hasText(dataSourceId))
                     throw new IllegalStateException("FILE_ATOMIC_TARGET_DATASOURCE_REQUIRED：安全文件写入需要已登记的目标数据源");
                 var plan = plans.getFirst();
-                Map<String, String> expected = new LinkedHashMap<>();
-                for (var column : plan.odsColumns()) expected.put(column.name(), mapType(column));
                 ManagedFileTargetBinding.capture(connection, reuseExistingFileTarget, execution, dataSourceId,
-                    plan.target().schema(), plan.target().table(), compatibleWriteOnly ? Map.of() : expected);
+                    plan.target().schema(), plan.target().table(), compatibleWriteOnly ? Map.of() : columnTypes(plan));
             }
             if (execution != null && execution.getId() != null
                 && SharedDatabaseTargetBinding.candidate(task) && isPostgres(targetInfo.jdbcUrl())) {
@@ -335,6 +335,45 @@ public class TargetTableProvisioner {
             }
             throw new IllegalStateException("自动建表失败: " + ex.getMessage(), ex);
         }
+    }
+
+    /** Called only after the target transaction of a rebuilt file table has been confirmed. */
+    public void saveRecreatedSchemaSnapshot(IngestionTask task, IngestionExecution execution) {
+        JsonNode binding = ManagedFileTargetBinding.get(execution);
+        if (!ManagedFileTargetBinding.isRecreate(binding)) return;
+        Map<String, Object> readerConfig = jsonNodeToMap(task.getSourceConfig());
+        Map<String, Object> writerConfig = jsonNodeToMap(task.getDestinationConfig());
+        TableId target = new TableId(binding.path("schemaName").asText(), binding.path("tableName").asText());
+        TableMapping mapping = resolveMappings(task.getTableMapping(), readerConfig, writerConfig).getFirst();
+        JdbcMetadataService.JdbcConnectionInfo sourceInfo = buildConnectionInfo(Map.of());
+        ProvisioningPlan plan = planColumns(task, mapping, target, sourceInfo, readerConfig, writerConfig, true,
+            binding.path("recreateAutoId").asBoolean());
+        saveSchemaSnapshot(task, execution, mapping, target, readerConfig, sourceInfo, plan.sourceColumns(), plan.odsColumns());
+    }
+
+    private ProvisioningPlan planColumns(IngestionTask task, TableMapping mapping, TableId target,
+        JdbcMetadataService.JdbcConnectionInfo sourceInfo, Map<String, Object> readerConfig, Map<String, Object> writerConfig,
+        boolean postgres, boolean fileAutoId) {
+        List<JdbcMetadataService.ColumnMeta> sourceColumns = resolveColumns(sourceInfo, mapping.source(), readerConfig);
+        if (sourceColumns.isEmpty()) {
+            LOG.warn("无法获取源表字段信息: {} — 尝试使用文件列元数据", mapping.source());
+            sourceColumns = resolveFileColumns(readerConfig);
+        }
+        if (sourceColumns.isEmpty()) {
+            throw new IllegalStateException("无法获取源表字段信息: " + mapping.source());
+        }
+        List<JdbcMetadataService.ColumnMeta> columns = applyColumnPrefixSuffix(sourceColumns, writerConfig);
+        if (postgres) columns = lowercaseColumnNames(columns);
+        if (fileAutoId) columns = reserveFileIdentityColumn(columns);
+        columns = DtsOdsTechnicalColumns.businessColumns(columns);
+        Map<String, String> comments = resolveFileColumnComments(readerConfig, columns);
+        return new ProvisioningPlan(mapping, target, sourceColumns, appendDtsTechnicalColumns(columns, task, readerConfig), comments);
+    }
+
+    private Map<String, String> columnTypes(ProvisioningPlan plan) {
+        Map<String, String> types = new LinkedHashMap<>();
+        for (var column : plan.odsColumns()) types.put(column.name(), mapType(column));
+        return types;
     }
 
     private String extractTargetDataSourceId(Map<String, Object> writerConfig) {
@@ -1414,12 +1453,6 @@ public class TargetTableProvisioner {
             }
         }
         return false;
-    }
-
-    private void dropTable(Connection connection, TableId tableId) throws Exception {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("DROP TABLE " + tableId.qualifiedName());
-        }
     }
 
     private void createSchemaIfNeeded(Connection connection, String schema) throws Exception {

@@ -44,8 +44,16 @@ class OdsManagedTargetPolicyTest {
         OdsManagedTargetPolicy policy = new OdsManagedTargetPolicy(rawJdbc, dbtConfig, props);
         ReflectionTestUtils.setField(policy, "jdbc", namedJdbc);
 
-        when(namedJdbc.query(anyString(), any(java.util.Map.class), any(RowMapper.class)))
-            .thenReturn(List.of("biadmin|public|dwd_finance_budget", "biadmin|public|stg_fin__budget"));
+        when(namedJdbc.query(anyString(), any(java.util.Map.class), any(RowMapper.class))).thenAnswer(inv -> {
+            RowMapper<?> mapRow = inv.getArgument(2);
+            ResultSet rs = mock(ResultSet.class);
+            when(rs.getString("target_key"))
+                .thenReturn("biadmin|public|dwd_finance_budget", "biadmin|public|stg_fin__budget", "biadmin|public|ods_finance_budget");
+            when(rs.getBoolean("model_derived")).thenReturn(true, true, false);
+            when(rs.getBoolean("managed_stg")).thenReturn(false, true, false);
+            when(rs.getBoolean("model_owned_ods")).thenReturn(false, false, true);
+            return List.of(mapRow.mapRow(rs, 0), mapRow.mapRow(rs, 1), mapRow.mapRow(rs, 2));
+        });
 
         doAnswer(inv -> {
             RowCallbackHandler handler = inv.getArgument(2);
@@ -62,7 +70,8 @@ class OdsManagedTargetPolicyTest {
             lakeId,
             List.of(
                 new OdsManagedTargetPolicy.Target("biadmin", "public", "dwd_finance_budget"),
-                new OdsManagedTargetPolicy.Target("biadmin", "public", "ods_finance_budget")
+                new OdsManagedTargetPolicy.Target("biadmin", "public", "ods_finance_budget"),
+                new OdsManagedTargetPolicy.Target("biadmin", "public", "stg_fin__budget")
             ),
             null
         ));
@@ -70,13 +79,17 @@ class OdsManagedTargetPolicyTest {
         assertThat(derived.category()).isEqualTo(OdsManagedTargetPolicy.CATEGORY_MODEL_DERIVED);
         assertThat(derived.ingestionAllowed()).isFalse();
         assertThat(derived.structureMutationAllowed()).isFalse();
-        assertThat(derived.items()).hasSize(2);
+        assertThat(derived.items()).hasSize(3);
         assertThat(derived.items().get(0).category()).isEqualTo("MODEL_DERIVED");
         assertThat(derived.items().get(0).ingestionAllowed()).isFalse();
         assertThat(derived.items().get(1).category()).isEqualTo("INGESTION_ALLOWED");
         assertThat(derived.items().get(1).ingestionAllowed()).isTrue();
         assertThat(derived.items().get(1).downstreamModels())
             .containsExactly(new OdsManagedTargetPolicy.DownstreamModelSummary("dwd_finance_budget", "DWD", "dept-fin"));
+        assertThat(derived.items()).extracting(OdsManagedTargetPolicy.TargetDecision::managedStg)
+            .containsExactly(false, false, true);
+        assertThat(derived.items()).extracting(OdsManagedTargetPolicy.TargetDecision::modelOwnedOds)
+            .containsExactly(false, true, false);
 
         // Single ODS table request is INGESTION_ALLOWED with downstream summary including ownerDept
         OdsManagedTargetPolicy.Decision allowed = policy.inspect(new OdsManagedTargetPolicy.Request(
