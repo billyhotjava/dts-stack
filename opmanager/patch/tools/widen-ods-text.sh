@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 已有 ODS 表按平台 ODS 模板把业务字段从 varchar(n) 改成 text：保留数据，依赖这些表的视图按原定义恢复。
+# 扩大已有 ODS 表业务字段容量：保留数据，依赖这些表的视图按原定义恢复。
 set -euo pipefail
 umask 077
 
@@ -10,9 +10,14 @@ usage() {
   bash tools/widen-ods-text.sh apply --yes           备份后改为 text，并恢复视图
   末尾可加表名，只处理这些表，例如：
   bash tools/widen-ods-text.sh check ods_tech_state_v2
+  专利台账旧模板未升级时，显式指定专利表：
+  bash tools/widen-ods-text.sh check ods_patent_register
+  bash tools/widen-ods-text.sh apply --yes ods_patent_register
+  按设备管理（EQP）模型包核对时，显式指定要处理的表：
+  bash tools/widen-ods-text.sh check ods_eqp_project_info ods_eqp_node_plan_import ods_eqp_payment_plan ods_eqp_risk
 
-以平台里的 ODS 模板为准：模板声明为 text、表里还是 varchar(n) 的业务字段才会改。
-模板仍是 varchar 的表（例如还没导入新模型包）保持不变，导入新包后再执行即可。
+默认依据平台 ODS 模板，只放宽实表中仍为 varchar(n) 的对应业务字段。
+显式指定专利或 EQP 表名时，正式模型包声明为 text 的业务字段也纳入检查，即使平台模板尚未更新。
 _dts_ 开头的技术字段不改。apply 前请暂停相关表的文件接入和模型构建。
 USAGE
 }
@@ -28,8 +33,14 @@ case "$action" in
 esac
 
 ident='^[A-Za-z_][A-Za-z0-9_]{0,62}$'
+use_patent_model=false
+use_eqp_model=false
 for t in "$@"; do
     [[ "$t" =~ $ident ]] || die "表名不合法：$t（只写 public 下的表名，如 ods_tech_state_v2）"
+    case "$t" in
+        ods_patent_register) use_patent_model=true ;;
+        ods_eqp_project_info|ods_eqp_node_plan_import|ods_eqp_payment_plan|ods_eqp_risk) use_eqp_model=true ;;
+    esac
 done
 
 stack=${DTS_STACK_DIR:-/data/dts-stack}
@@ -46,21 +57,53 @@ psql_in() { local d=$1; shift; docker exec -i "$pg" sh -c 'db=$1; shift; exec ps
 psql_cmd=(psql_in "$db")
 dump_cmd=(docker exec -i "$pg" sh -c 'db=$1; shift; exec pg_dump -U "${POSTGRES_USER:-postgres}" -d "$db" "$@"' sh "$db")
 
-# 平台 ODS 模板：每张表每个业务字段，所有模板都声明为 text 才算 text
+# 先合并同表同列的平台模板声明。仅为显式选中的表补入专利 r5、EQP r3 模型包的 TEXT 字段。
 [[ "$(psql_in "$platform_db" -At -c "SELECT to_regclass('public.modeling_ods_template') IS NOT NULL")" == t ]] ||
     die "平台库 $platform_db 中没有 ODS 模板（modeling_ods_template），请先完成 1123 补丁升级"
+scope_list=""
 arg_filter=""
+model_filter=false
 if [[ $# -gt 0 ]]; then
-    arg_filter="AND t.table_name IN ($(printf ",'%s'" "$@" | cut -c2-))"
+    scope_list=$(printf ",'%s'" "$@" | cut -c2-)
+    model_filter="t.table_name IN ($scope_list)"
+    arg_filter="AND $model_filter"
 fi
 template_rows=$(psql_in "$platform_db" -At -F '|' -c "
-  SELECT t.table_name, c->>'name',
-         bool_and(lower(coalesce(c->>'dataType', c->>'data_type', '')) = 'text'
-                  OR (lower(coalesce(c->>'dataType', c->>'data_type', '')) IN ('string', 'varchar', 'character varying')
-                      AND coalesce(c->>'length', '') = ''))
-    FROM modeling_ods_template t CROSS JOIN LATERAL jsonb_array_elements(t.columns_json) c
-   WHERE t.schema_name = 'public' AND c->>'name' NOT LIKE '\\_dts\\_%' AND c->>'name' <> 'id' $arg_filter
-   GROUP BY 1, 2 ORDER BY 1, 2")
+  WITH candidates AS (
+    SELECT t.table_name, c->>'name' AS column_name,
+           bool_and(lower(coalesce(c->>'dataType', c->>'data_type', '')) = 'text'
+                    OR (lower(coalesce(c->>'dataType', c->>'data_type', '')) IN ('string', 'varchar', 'character varying')
+                        AND coalesce(c->>'length', '') = '')) AS is_text
+      FROM modeling_ods_template t CROSS JOIN LATERAL jsonb_array_elements(t.columns_json) c
+     WHERE t.schema_name = 'public' AND c->>'name' NOT LIKE '\\_dts\\_%' AND c->>'name' <> 'id' $arg_filter
+     GROUP BY 1, 2
+    UNION ALL
+    SELECT t.table_name, unnest(t.column_names), true
+      FROM (VALUES
+        ('ods_patent_register', ARRAY[
+            'seq_no', 'patent_name', 'patent_type', 'patent_no', 'application_date', 'authorization_date',
+            'first_publication_date', 'patentee', 'inventors', 'department_name', 'agency_name', 'patent_status'
+        ]),
+        ('ods_eqp_project_info', ARRAY[
+            'seq_no', 'parent_device_no', 'device_no', 'device_name', 'resp_unit', 'resp_person',
+            'capability_deadline', 'approved_amount', 'contract_amount', 'paid_amount', 'unpaid_amount', 'deduction_amount'
+        ]),
+        ('ods_eqp_node_plan_import', ARRAY[
+            'seq_no', 'device_no', 'device_name', 'node_name', 'plan_finish_date', 'actual_finish_date'
+        ]),
+        ('ods_eqp_payment_plan', ARRAY[
+            'seq_no', 'device_no', 'device_name', 'payment_node_name', 'payment_condition', 'payment_ratio',
+            'plan_payment_date', 'actual_payment_date'
+        ]),
+        ('ods_eqp_risk', ARRAY[
+            'seq_no', 'project_no', 'project_name', 'risk_name', 'risk_desc', 'risk_category', 'control_finish_date',
+            'actual_finish_date', 'lead_leader', 'lead_dept', 'resp_person', 'risk_level'
+        ])
+      ) AS t(table_name, column_names)
+     WHERE $model_filter
+  )
+  SELECT table_name, column_name, bool_or(is_text)
+    FROM candidates GROUP BY 1, 2 ORDER BY 1, 2")
 values=""
 while IFS='|' read -r t c is_text; do
     [[ -n "$t" ]] || continue
@@ -68,9 +111,7 @@ while IFS='|' read -r t c is_text; do
     [[ "$is_text" == t ]] && is_text=true || is_text=false
     values+=",('$t','$c',$is_text)"
 done <<< "$template_rows"
-if [[ $# -gt 0 ]]; then
-    scope_list=$(printf ",'%s'" "$@" | cut -c2-)
-else
+if [[ -z "$scope_list" ]]; then
     scope_list=$(awk -F'|' 'NF && $1 != "" {print "\x27" $1 "\x27"}' <<< "$template_rows" | sort -u | paste -sd, -)
 fi
 [[ -n "$scope_list" ]] || { echo "平台里没有 ODS 模板，无需处理。"; exit 0; }
@@ -97,6 +138,12 @@ plan_fingerprint_sql="SELECT md5(coalesce((SELECT string_agg(relname||'.'||attna
   || '#' || coalesce((SELECT string_agg(v.oid::text||':'||v.relkind::text||':'||pg_get_viewdef(v.oid), '|' ORDER BY v.oid) FROM ($views_sql) v), ''))"
 
 echo "数据库：$db，ODS 模板来自 $platform_db（容器 $pg）"
+if [[ "$use_patent_model" == true ]]; then
+    echo "专利字段扩容依据：patent-dbt-model-20261113-r5-integrated.zip"
+fi
+if [[ "$use_eqp_model" == true ]]; then
+    echo "设备管理字段扩容依据：eqp-dbt-model-20261113-r3-integrated.zip"
+fi
 "${psql_cmd[@]}" -P pager=off <<SQL
 SELECT s.name AS 表, CASE
     WHEN NOT EXISTS (SELECT 1 FROM ($tpl_sql) tp WHERE tp.table_name=s.name) THEN '没有 ODS 模板，跳过'
