@@ -490,6 +490,10 @@ dts:
 
   # Admin console specific settings
   admin:
+    jdbc:
+      write-transaction-check: ${DTS_ADMIN_JDBC_WRITE_TRANSACTION_CHECK:warn}
+      write-transaction-check-warn-dedup-seconds: ${DTS_ADMIN_JDBC_WRITE_TRANSACTION_CHECK_WARN_DEDUP_SECONDS:300}
+      write-transaction-check-verify-pg-txid: ${DTS_ADMIN_JDBC_WRITE_TRANSACTION_CHECK_VERIFY_PG_TXID:false}
     # Comma-separated roles to exclude from the user list views (admin users should not appear in "普通用户"列表)
     # Default excludes built-in admin roles (sysadmin/authadmin/auditadmin/opadmin) from the generic user list.
     userlist:

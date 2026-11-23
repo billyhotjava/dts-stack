@@ -104,3 +104,9 @@ management:
   health:
     mail:
       enabled: false
+
+dts:
+  admin:
+    jdbc:
+      write-transaction-check: fail
+      write-transaction-check-verify-pg-txid: true
