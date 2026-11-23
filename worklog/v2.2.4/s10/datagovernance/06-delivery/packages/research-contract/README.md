@@ -49,6 +49,6 @@
 
 ## 历史验证记录
 
-早期独立包 [research-contract-dbt-model-20261109-standalone.zip](research-contract-dbt-model-20261109-standalone.zip) 的验证依据见[构建记录](research-contract-build-evidence.json)、[1107 离线核对](platform-1107-offline-check.json)与[大屏 SQL 核对](screen-sql-results.json)。
+早期独立包 `research-contract-dbt-model-20261109-standalone.zip`（可从 Git 提交 `16e20fefa` 取回） 的验证依据见[构建记录](research-contract-build-evidence.json)、[1107 离线核对](platform-1107-offline-check.json)与[大屏 SQL 核对](screen-sql-results.json)。
 
 4 项独立范围单元测试通过；文件接入 DDL 由仓库 `FileOdsContractTest` 从已提交源码导出；隔离 dbt 构建及 14 项数据测试通过。基线、重复接入更正、空数据、恢复样例后的独立业务检查均通过。大屏 11 条 SQL、55 次筛选组合执行成功。1107 platform 原生检查 3 个可选模型，0 错误、0 警告；运行时认证信息提示保留在检查报告中。

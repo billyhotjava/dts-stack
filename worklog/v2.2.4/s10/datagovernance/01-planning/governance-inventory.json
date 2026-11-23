@@ -4,7 +4,7 @@
   "reviewDate": "2026-11-02",
   "repository": "/opt/prod/s10/v2.2.3",
   "sourceCommit": "99a77ce626b382cceec00dc3044c615f0c22b6c6",
-  "scope": "当前正式 ZIP 的 target/manifest.json、content-index.json、delivery-manifest.json 与现有包外规划映射；未查询或修改现场数据库",
+  "scope": "历史模型包的 target/manifest.json、交付清单和包外规划映射。旧包路径可在 Git 快照中查阅。 未查询或修改现场数据库。",
   "counts": {
     "packages": 4,
     "sqlNodes": 128,
@@ -19411,5 +19411,6 @@
         }
       ]
     }
-  ]
+  ],
+  "archiveSnapshotCommit": "16e20fefa26e73c97e487adaafad6ef68ff05cb8"
 }

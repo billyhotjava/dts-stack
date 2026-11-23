@@ -76,7 +76,7 @@
           "status": "candidate"
         }
       ],
-      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip",
+      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
       "currentModelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip"
     },
     "eqp": {
@@ -98,7 +98,7 @@
           "status": "current"
         }
       ],
-      "modelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
+      "modelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
       "excelColumnMappings": {
         "ods_eqp_risk": {
           "excel": [
@@ -165,7 +165,7 @@
           "status": "科研采购合同执行情况 (2026-11-09, no Jira issue); site acceptance pending"
         }
       ],
-      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip",
+      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip",
       "excelColumnMappings": {
         "ods_finance_budget": {
           "excel": [
@@ -292,7 +292,7 @@
       "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip"
     },
     "patent": {
-      "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
+      "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
       "sqlModels": 7,
       "fixtureRows": 100,
       "excel": [
@@ -401,7 +401,7 @@
     {
       "path": "01-planning/eqp/index.html",
       "kind": "support",
-      "sha256": "306630041cab5d90e7194f66bf29eb9f582c26701f01e36abe094063ce2c9074"
+      "sha256": "254ed1b687da0129bc54fa88e356c619a09ef821404f9300e7a34bcf1fa127f2"
     },
     {
       "path": "01-planning/eqp/model-map.csv",
@@ -426,7 +426,7 @@
     {
       "path": "01-planning/governance-inventory.json",
       "kind": "support",
-      "sha256": "fbc74fc927d6a88fc7345723472f98ae6670e671e1ca5129cfddf34e466abea5"
+      "sha256": "ff35c9dbcae35af5e808b2e1872c056015fb68656d1f0cbd02af2ea088557118"
     },
     {
       "path": "01-planning/governance-operating-plan.json",
@@ -441,7 +441,7 @@
     {
       "path": "01-planning/index.html",
       "kind": "support",
-      "sha256": "d3926d8b601ef8299bcaea6132ebc6655bbde20c11fb8b13412990aaac11618f"
+      "sha256": "643ca031b96ace751097858f297341efa752ecd35ca0b023fbb5db966fd5aa1b"
     },
     {
       "path": "01-planning/overview.html",
@@ -456,7 +456,7 @@
     {
       "path": "01-planning/patent/index.html",
       "kind": "support",
-      "sha256": "a4f62c04fd91486c756cd9622b757c3c95534233f3bcab486002cbaf0d85b8fa"
+      "sha256": "3b8acd9e77483cb7aa3546158a00d0a895ecd49b195c3a948593de93af4a0736"
     },
     {
       "path": "01-planning/patent/model-map.csv",
@@ -491,7 +491,7 @@
     {
       "path": "01-planning/references/content-index.html",
       "kind": "support",
-      "sha256": "5a53ab27ffe66b0e295e3cbb4490674435e2c5cab5adeb846aa3fd2d8382e7da"
+      "sha256": "e041c2d637bd224fb86ebe136796123434df18807472be3f14f6a105f72a4e52"
     },
     {
       "path": "01-planning/references/data-marts.html",
@@ -501,7 +501,7 @@
     {
       "path": "01-planning/references/delivery-manifest.html",
       "kind": "support",
-      "sha256": "9402b3c20a39f07af01d650e1320b82f3c8509b3cfdd121749819fe4c66b859f"
+      "sha256": "f3f7da8e0fae6f3c511d4d2f66583baa0ff5dee7da25001efb0937774cd52519"
     },
     {
       "path": "01-planning/references/subject-domains.html",
@@ -1101,7 +1101,7 @@
     {
       "path": "03-modeling/eqp/index.html",
       "kind": "source",
-      "sha256": "50680e16b08e737363dbf26c717b548d9bc3c81555d4de679b31d3eb38c0f41a"
+      "sha256": "4b6b300c66c67cfaabd565045f1544b8022b2ac908b18c261773fbdf0e36396a"
     },
     {
       "path": "03-modeling/finance/dbt/dbt_project.yml",
@@ -1556,7 +1556,7 @@
     {
       "path": "03-modeling/patent/index.html",
       "kind": "source",
-      "sha256": "7c294d41bed1d06ba24460d6a1f6fe542990d17c7dc886056ea940abd5eb7445"
+      "sha256": "32196032205905c82c00b45959955b23fbd8c95960718b831772f2d284678458"
     },
     {
       "path": "03-modeling/pjm/dbt/dbt_project.yml",
@@ -2356,22 +2356,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "32e93d3c76a6fade244cc7e37e12e3276ed4c0b327c846a9df76e8294d549749"
+      "sha256": "12ba38982c4f0a7c24f42ec4b78ff7a9b210109e20c4a37fc7c342e0a3a06404"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "ca2ac3ef4f5c6e9e34db537914ffde7e36f5e54c9f3bba9e4b4e9a9b9975aaf5"
-    },
-    {
-      "path": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
-      "kind": "model",
-      "sha256": "4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a"
-    },
-    {
-      "path": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "1b0acfcef625b726ebccd14632f6f1fa7bffde4a91af0ca3d9693f3b62ddc820"
+      "sha256": "e079b104e643593bfa13e939806dde5660cba09a2b3fa32eb185e9a18f3ec2a3"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2397,26 +2387,6 @@
       "path": "06-delivery/packages/finance/MIGRATE-FINANCE-ODS-TEXT.md",
       "kind": "support",
       "sha256": "af30aac070a1b8a2c6b703e39e743a856012e9cc9d5f7b1e7c1bda5ddab1f462"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip",
-      "kind": "model",
-      "sha256": "fc64a4eb38d251bb62abee8c0330bf012bc2d98b549f32a4e7065c4e94e6f86a"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "ea8ab02937d2ec1ca6d9179f10d8f41ba290a9d73d4b13e3f527b85a7e6c3f68"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261113-r3-integrated.zip",
-      "kind": "model",
-      "sha256": "b8c9cd000687e1a1ebf53598d2c65e45f53ee873841df8ee4836817c3ed6764e"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261113-r3-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "17ee3c5456d2ba81430ba8e94da75cbc074db64e475d6e3ad81f5ca1af7f7c6c"
     },
     {
       "path": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip",
@@ -2449,16 +2419,6 @@
       "sha256": "3b3a5d275ce118f8f713187943b48eb404b1b19ed79b06396053f5d04413bd24"
     },
     {
-      "path": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
-      "kind": "model",
-      "sha256": "a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d"
-    },
-    {
-      "path": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "2d9fa66299766667b5f214787c768192f238487ea8e5428b0e95ea80de7a22a7"
-    },
-    {
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
       "kind": "model",
       "sha256": "855b4466149feff05b71b98339c6038bbe23fab9bb03a77a3e3483bf200a35c9"
@@ -2481,7 +2441,7 @@
     {
       "path": "06-delivery/packages/pjm/MIGRATE-PJM-ODS-TEXT.md",
       "kind": "support",
-      "sha256": "c0ee0209e47422ab2052f3ce16e899c9484a38e3f9639143d23299db4761f9cb"
+      "sha256": "061f6b6beebd284a07f3e988ee39ac82ca91aaf09f362bf190f826b4b77db1ea"
     },
     {
       "path": "06-delivery/packages/pjm/PJM-20261113-r6.md",
@@ -2507,26 +2467,6 @@
       "path": "06-delivery/packages/pjm/patch-drill-execution-20261110/drill-exec-kpi-2-里程碑达成率.sql",
       "kind": "support",
       "sha256": "e98d5c0ece343e59e1ddb965d042620d2dcc9a9d51b235e90a7c606e99b73f73"
-    },
-    {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip",
-      "kind": "model",
-      "sha256": "ad72979b7b89cd410b2a9baa579eb2bc92b4b57f5b3b386a176a0467add4be4d"
-    },
-    {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "0bc6ad0a37fa017ba184f3b02e418f666aa1bfc24b4fdb39418b933910f9037d"
-    },
-    {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip",
-      "kind": "model",
-      "sha256": "e9a2207c5d4fe50e3b34a246f24f103f0c0ad9559c23efa80227c387f1248821"
-    },
-    {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "a8b4ff2243f409581fca32d87eba9a97fd9ca11d2cb37dc35b15da3f742769ff"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
@@ -2571,12 +2511,12 @@
     {
       "path": "06-delivery/packages/research-contract/README.md",
       "kind": "support",
-      "sha256": "cb5b82cbfb265ac0f1f97c78ac407a7b956b64d5f7626bdf3fede9b037421daf"
+      "sha256": "4b7f5c37ab3c7e7444b13ab340ebe2f38c151044cbff4a824ed3cc7caeddb58f"
     },
     {
       "path": "06-delivery/packages/research-contract/SHA256SUMS",
       "kind": "support",
-      "sha256": "562e2ac292e907e19c54fcf83adb76871a338b5cb3e8e45d1483b741318b5550"
+      "sha256": "211f19ef4944a0c1a00f632efb006bae8c3335ec073292441929d0dc091facbd"
     },
     {
       "path": "06-delivery/packages/research-contract/ods_finance_research_contract.xlsx",
@@ -2592,26 +2532,6 @@
       "path": "06-delivery/packages/research-contract/research-contract-build-evidence.json",
       "kind": "support",
       "sha256": "85e9d1cc535a0f3b870ee0af1b4ce64030189e0b7f9c0a42fba2e07a6d9d6b53"
-    },
-    {
-      "path": "06-delivery/packages/research-contract/research-contract-dbt-model-20261109-standalone.zip",
-      "kind": "model",
-      "sha256": "2b95f03909a7bff145eb8e53e1c6f5ea0d0fc7a83a6144d7a08005e66e8b8f48"
-    },
-    {
-      "path": "06-delivery/packages/research-contract/research-contract-dbt-model-20261109-standalone.zip.sha256",
-      "kind": "support",
-      "sha256": "a6d924b6420730ae958afc9aafb0dd8d6e7555e0a379b3a0af8ec2979489d324"
-    },
-    {
-      "path": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r2-integrated.zip",
-      "kind": "model",
-      "sha256": "dea64b5d62b1909bbe66085a531215650318723baf3460d9b1d195d3dedfbab2"
-    },
-    {
-      "path": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r2-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "2b6860931b9cd71adf08ae4476f29ee8e41b2f4370d0d02faa6261b3740f0461"
     },
     {
       "path": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r3-integrated.zip",
@@ -2666,7 +2586,7 @@
     {
       "path": "departments/eqp/index.html",
       "kind": "support",
-      "sha256": "93dd2eaa9804c4260ab778ad636e777b0b0369ff9103d1c3739ef39565f05734"
+      "sha256": "3da2e5b36ab925c5c20f821936ea0d15e875fe3c7c51d1fe73abaa0f5c6e8923"
     },
     {
       "path": "departments/finance/index.html",
@@ -2676,17 +2596,17 @@
     {
       "path": "departments/patent/index.html",
       "kind": "support",
-      "sha256": "d4dbf12cfb80ae6bda37dab577eaa28a941799f74afbd77c746d9b19ea24e86e"
+      "sha256": "1ae2447382fecdad1bee5e2dfa438f7a7047de8d1fea5b5728baa4f84fd1514a"
     },
     {
       "path": "departments/pjm/index.html",
       "kind": "support",
-      "sha256": "130f1ef8885dc79c5cadd874812016cb835672d6b5c59a3ff95c59716d4254cd"
+      "sha256": "17796373de7ef81d9770687673855f928429047430ea3749fa96df65f0e34ad9"
     },
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "d140a5046c29f3d18666616a2cfc6e74ba2210d1e0da86427b65d947d44e99f3"
+      "sha256": "7c6b2ec8729031f883fa17caa60532ab9253be7ab46a1d4598e8404b1b0ccb45"
     },
     {
       "path": "index.html",

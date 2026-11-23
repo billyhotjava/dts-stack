@@ -43,7 +43,7 @@ docker exec -i 实际PG容器名 sh -c 'exec pg_restore --exit-on-error --clean 
 
 ## 完成后
 
-1. 返回逆向建模，重新上传 pjm-dbt-model-20261113-r6-integrated.zip 并生成新预览；不要继续使用旧的阻断预览。
+1. 返回逆向建模，重新上传 pjm-dbt-model-20261113-r8-integrated.zip 并生成新预览；不要继续使用旧的阻断预览。
 2. 核对 ODS 模型定义为 text，完成更新和结构确认/构建。若有维护方式冲突或旧批次占用，按预览提示先处理。
 3. 原接入任务重新选择当前模型表并保存绑定，再导入 Excel。
 4. 按依赖顺序构建 DWD、DWS、ADS。

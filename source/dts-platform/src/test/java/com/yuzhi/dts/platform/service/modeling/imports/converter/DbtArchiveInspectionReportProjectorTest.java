@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.imports.ModelPackageFixtures;
+import com.yuzhi.dts.platform.service.modeling.imports.PjmBudgetArchiveFixture;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionMode;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionResult;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
@@ -14,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
 
 class DbtArchiveInspectionReportProjectorTest {
@@ -25,12 +27,9 @@ class DbtArchiveInspectionReportProjectorTest {
     private final DbtArchiveInspectionReportProjector projector = new DbtArchiveInspectionReportProjector();
 
     @Test
-    void identifiesMissingFieldRolesInThePjmBudgetArchiveBeforePreview() throws Exception {
-        Path module = Path.of("").toAbsolutePath().normalize();
-        Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;
-        Path fixture = repository.resolve("worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/"
-            + "pjm-dbt-model-20261113-r7-integrated.zip");
-        String budgetId = "model.pm_analytics_v3.biz_dwd_budget_v2";
+    void identifiesMissingFieldRolesInThePjmBudgetArchiveBeforePreview(@TempDir Path workspace) throws Exception {
+        Path fixture = PjmBudgetArchiveFixture.withoutLatestSnapshotRole(workspace);
+        String budgetId = PjmBudgetArchiveFixture.BUDGET_ID;
         ModelPackage modelPackage = inspector.inspect(
             new MockMultipartFile("archive", fixture.getFileName().toString(), "application/zip", Files.readAllBytes(fixture))
         );
