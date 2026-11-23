@@ -74,6 +74,28 @@ export const getModelRunOptions = (plan: string, binding: string) =>
 		url: `${resource(plan, binding)}/run-plan-options`,
 		_skipErrorToast: true,
 	} as any);
+
+export type ModelRecomputePreviewRow = {
+	modelSpecId: string;
+	name: string;
+	status: "RECOMPUTE_NEEDED" | "INPUTS_MATCH" | "NEEDS_EVIDENCE";
+	reason: string;
+	lastSucceededAt: string | null;
+};
+
+export type ModelRecomputePreview = {
+	bindingId: string;
+	environment: string;
+	executionTargetKey: string;
+	models: ModelRecomputePreviewRow[];
+};
+
+export const getModelRecomputePreview = (plan: string, binding: string) =>
+	api.get<ModelRecomputePreview>({
+		url: `${resource(plan, binding)}/recompute-preview`,
+		_skipErrorToast: true,
+	} as any);
+
 export const getModelRunCommittedBatch = (plan: string, binding: string, source: string, taskId: number) =>
 	api.get<ModelRunInput>({
 		url: `${resource(plan, binding)}/sources/${encodeURIComponent(source)}/committed-batch/${taskId}`,

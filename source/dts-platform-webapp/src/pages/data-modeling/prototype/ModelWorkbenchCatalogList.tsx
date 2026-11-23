@@ -15,6 +15,7 @@ import type { CatalogDomain } from "@/api/services/catalogDomainService";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecLayer, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { ModelRecomputePreviewAction } from "./ModelRecomputePreviewAction";
 import { ModelWorkbenchCreateMenu } from "./ModelWorkbenchCreateMenu";
 import { ModelBuildSummaryCell } from "./ModelWorkbenchSummaryCells";
 import { OdsTemplateCatalogPanel } from "./OdsTemplateCatalogPanel";
@@ -723,6 +724,7 @@ export function ModelWorkbenchCatalogList({
 						<>
 							<span className="dmx-model-list-selected">已选 {selectedModels.length} 项</span>
 							<Button onClick={() => setSelectedIds(new Set())}>清空已选</Button>
+							<ModelRecomputePreviewAction models={selectedModels} disabled={busy || !detailsReady || !canReleaseModels} />
 						</>
 					) : null}
 					<Button disabled={busy || catalogLoading} onClick={onRefresh}>

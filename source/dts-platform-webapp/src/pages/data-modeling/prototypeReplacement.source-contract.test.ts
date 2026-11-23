@@ -343,3 +343,13 @@ describe("data mart form guidance (S10DC-125)", () => {
 		expect(editors).toContain("RISK_MART_V1_0");
 	});
 });
+
+it("opens read-only recompute evidence from the current model workbench selection", () => {
+	const catalog = read("./prototype/ModelWorkbenchCatalogList.tsx");
+	const preview = read("./prototype/ModelRecomputePreviewAction.tsx");
+	const runApi = read("../../api/modelRunPlanApi.ts");
+	expect(catalog).toMatch(/<ModelRecomputePreviewAction models=\{selectedModels\}/);
+	expect(preview).toContain('tab: "schedule", planId');
+	expect(preview).not.toMatch(/deployPlanExecution|runPlanExecutionNow/);
+	expect(runApi).toMatch(/api\.get<ModelRecomputePreview>\(\{\s*url: `[^`]*\/recompute-preview`/);
+});

@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Immutable admission documents. Execution and its success facts remain in modeling_pipeline_run. */
 @Repository
 public class ModelRunPlanRepository {
+    private static final Logger LOG = LoggerFactory.getLogger(ModelRunPlanRepository.class);
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     public ModelRunPlanRepository(JdbcTemplate jdbc, ObjectMapper json) { this.jdbc = jdbc; this.json = json; }
@@ -110,6 +113,120 @@ public class ModelRunPlanRepository {
         }
         return new Scope(plan,binding,header.bindingVersion(),header.environment(),header.targetKey(),header.scopeChecksum(),
             header.deploymentChecksum(),header.bundleChecksum(),List.copyOf(entries),List.copyOf(roots));
+    }
+
+    public record RecomputeEvidence(String environment, String targetKey, List<RecomputeModel> models) {}
+
+    public record RecomputeModel(UUID modelSpecId, String name, int modelRevision, String modelChecksum,
+        int implementationRevision, String implementationChecksum, Instant lastSucceededAt, View lastPlan,
+        boolean lastVersionMatches, boolean lastScopeMatches) {}
+
+    /** Read the fixed deployment and its latest per-model data evidence without loading SQL artifacts. */
+    @Transactional(readOnly = true)
+    public RecomputeEvidence recomputeEvidence(String tenant, UUID plan, UUID binding) {
+        return jdbc.query("""
+            select b.environment, b.execution_target_key, e.model_spec_id,
+                   coalesce(model.name, e.target_identifier) as model_name, current_pin.model_revision,
+                   current_pin.model_checksum, current_pin.implementation_revision, current_pin.implementation_checksum,
+                   case when rp.id is not null then coalesce(last_write.finished_date, last_write.last_modified_date) end as succeeded_at,
+                   rp.id as run_plan_id, rp.document::text as plan_document,
+                   rp.id is not null and current_pin.model_revision = last_write.model_revision
+                       and current_pin.model_checksum = last_write.model_checksum
+                       and current_pin.implementation_revision = last_write.implementation_revision
+                       and current_pin.implementation_checksum = last_write.implementation_checksum
+                       and current_pin.dbt_unique_id = historical_pin.dbt_unique_id
+                       and current_pin.target_identifier = historical_pin.target_identifier as version_matches,
+                   rp.id is not null and b.desired_scope_checksum = last_write.scope_checksum
+                       and b.dependency_bundle_checksum = rp.document ->> 'bundleChecksum' as scope_matches
+              from modeling_plan_execution_binding b
+              left join modeling_plan_execution_binding_entry e on e.tenant_id = b.tenant_id and e.binding_id = b.id
+              left join modeling_execution_binding_entry_snapshot current_pin
+                on current_pin.tenant_id = e.tenant_id and current_pin.entry_id = e.id
+               and current_pin.binding_id = b.id and current_pin.plan_id = b.plan_id
+               and current_pin.environment = b.environment and current_pin.execution_target_key = b.execution_target_key
+              left join modeling_model_spec model on model.tenant_id = e.tenant_id and model.id = e.model_spec_id
+              left join lateral (
+                   select p.* from modeling_pipeline_run p
+                     join modeling_operational_run_dispatch d on d.tenant_id = p.tenant_id and d.id = p.pipeline_run_group_id
+                      and d.binding_id = p.execution_binding_id and d.binding_version = p.binding_version
+                      and d.scope_checksum = p.scope_checksum and d.target_name = p.target
+                    where p.tenant_id = b.tenant_id and p.plan_id = b.plan_id and p.model_spec_id = e.model_spec_id
+                      and p.execution_binding_id = b.id and p.environment = b.environment
+                      and d.execution_target_key = b.execution_target_key and p.run_purpose = 'OPERATIONAL_RUN'
+                      and p.status = 'SUCCEEDED'
+                      and not exists (select 1 from modeling_run_plan trial
+                           where trial.tenant_id = p.tenant_id and trial.plan_id = p.plan_id
+                             and trial.consumed_run_group_id = p.pipeline_run_group_id
+                             and trial.binding_id = p.execution_binding_id and trial.binding_version = p.binding_version
+                             and trial.checksum = trial.document ->> 'checksum'
+                             and trial.document -> 'request' ->> 'mode' = 'TRIAL')
+                    order by coalesce(p.finished_date, p.last_modified_date) desc, p.id desc limit 1
+              ) last_write on true
+              left join modeling_execution_binding_dispatch_entry_snapshot historical_pin
+                on historical_pin.tenant_id = b.tenant_id and historical_pin.binding_id = b.id
+               and historical_pin.plan_id = b.plan_id and historical_pin.environment = b.environment
+               and historical_pin.execution_target_key = b.execution_target_key and historical_pin.scope_checksum = last_write.scope_checksum
+               and historical_pin.model_spec_id = e.model_spec_id and historical_pin.model_revision = last_write.model_revision
+               and historical_pin.model_checksum = last_write.model_checksum
+               and historical_pin.implementation_revision = last_write.implementation_revision
+               and historical_pin.implementation_checksum = last_write.implementation_checksum
+               and split_part(historical_pin.dbt_unique_id, '.', 3) = last_write.dbt_selector
+              left join lateral (
+                   select o.* from modeling_physical_relation_observation o
+                    where o.tenant_id = b.tenant_id and o.pipeline_run_id = last_write.id
+                    order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
+              ) proof on proof.verified and proof.relation_exists and proof.metadata_checksum is not null
+                        and proof.pipeline_run_group_id = last_write.pipeline_run_group_id
+                        and proof.execution_binding_id = last_write.execution_binding_id and proof.binding_version = last_write.binding_version
+                        and proof.model_spec_id = last_write.model_spec_id and proof.model_revision = last_write.model_revision
+                        and proof.model_checksum = last_write.model_checksum and proof.implementation_revision = last_write.implementation_revision
+                        and proof.implementation_checksum = last_write.implementation_checksum and proof.dbt_invocation_id = last_write.dbt_invocation_id
+                        and proof.scoped_bundle_checksum = last_write.scoped_bundle_checksum and proof.run_purpose = last_write.run_purpose
+                        and proof.identifier = historical_pin.target_identifier
+              left join modeling_run_plan rp on current_pin.entry_id is not null and proof.id is not null
+                        and rp.tenant_id = b.tenant_id and rp.plan_id = b.plan_id
+                        and rp.binding_id = b.id and rp.binding_version = last_write.binding_version
+                        and rp.consumed_run_group_id = last_write.pipeline_run_group_id
+                        and rp.checksum = rp.document ->> 'checksum' and rp.id::text = rp.document ->> 'id'
+                        and rp.plan_id::text = rp.document ->> 'planId' and rp.binding_id::text = rp.document ->> 'bindingId'
+                        and rp.binding_version::text = rp.document ->> 'bindingVersion'
+                        and last_write.scope_checksum = rp.document ->> 'scopeChecksum'
+                        and b.environment = rp.document ->> 'environment' and b.execution_target_key = rp.document ->> 'targetKey'
+                        and proof.database_name = rp.document #>> '{target,database}'
+                        and proof.data_source_id::text = rp.document #>> '{target,dataSourceId}'
+                        and rp.document -> 'request' ->> 'mode' in ('INITIALIZE', 'INCREMENTAL', 'BACKFILL')
+             where b.tenant_id = ? and b.plan_id = ? and b.id = ? and b.deployment_status = 'ACTIVE'
+               and b.desired_deployment_checksum = b.deployed_checksum
+             order by e.model_spec_id limit 101
+            """, rows -> {
+                if (!rows.next()) throw new ModelSpecException("MODEL_RUN_RECOMPUTE_SCOPE_NOT_FOUND", "未找到已部署的加工任务",
+                    ModelSpecException.Kind.NOT_FOUND);
+                String environment = rows.getString("environment");
+                String targetKey = rows.getString("execution_target_key");
+                List<RecomputeModel> models = new ArrayList<>();
+                Map<UUID, Optional<View>> decodedPlans = new LinkedHashMap<>();
+                do {
+                    UUID model = rows.getObject("model_spec_id", UUID.class);
+                    if (model == null) break;
+                    UUID runPlan = rows.getObject("run_plan_id", UUID.class);
+                    if (runPlan != null && !decodedPlans.containsKey(runPlan)) {
+                        try {
+                            decodedPlans.put(runPlan, Optional.of(json.readValue(rows.getString("plan_document"), View.class)));
+                        } catch (JsonProcessingException invalid) {
+                            LOG.warn("event=model_recompute_plan_document_invalid planId={} failureType={}", runPlan, invalid.getClass().getSimpleName());
+                            decodedPlans.put(runPlan, Optional.empty());
+                        }
+                    }
+                    View lastPlan = runPlan == null ? null : decodedPlans.get(runPlan).orElse(null);
+                    var succeededAt = rows.getTimestamp("succeeded_at");
+                    models.add(new RecomputeModel(model, rows.getString("model_name"), rows.getInt("model_revision"),
+                        rows.getString("model_checksum"), rows.getInt("implementation_revision"), rows.getString("implementation_checksum"),
+                        lastPlan == null || succeededAt == null ? null : succeededAt.toInstant(), lastPlan,
+                        lastPlan != null && rows.getBoolean("version_matches"), lastPlan != null && rows.getBoolean("scope_matches")));
+                } while (rows.next());
+                if (models.isEmpty() || models.size() > 100) throw conflict("单个运行计划必须包含1至100个模型");
+                return new RecomputeEvidence(environment, targetKey, List.copyOf(models));
+            }, tenant, plan, binding);
     }
 
     public Optional<View> find(String tenant, UUID plan, UUID id) {
