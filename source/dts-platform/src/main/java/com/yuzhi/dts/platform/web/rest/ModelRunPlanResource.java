@@ -1,13 +1,26 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentityException;
+import com.yuzhi.dts.platform.service.etl.DbtRuntimeTargetException;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Request;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.View;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService;
+import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService.CreationStage;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
+import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftCorrelation;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,6 +39,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/modeling/plans/{planId}")
 @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_OPERATORS)")
 public class ModelRunPlanResource {
+    private static final Logger LOG = LoggerFactory.getLogger(ModelRunPlanResource.class);
+
     private final ModelRunPlanService service;
     private final WarehousePlanActorProvider actors;
     private final String tenant;
@@ -34,10 +49,57 @@ public class ModelRunPlanResource {
         this.service=service;this.actors=actors;this.tenant=tenant;
     }
     @PostMapping("/execution-bindings/{bindingId}/run-plans")
-    public ResponseEntity<ApiResponse<View>> create(@PathVariable UUID planId,@PathVariable UUID bindingId,
-        @RequestHeader(value="Idempotency-Key",required=false) String key,@RequestBody Request request) {
-        return response(service.create(tenant,actors.currentActor().ownerId(),planId,bindingId,key,request));
+    public ResponseEntity<? extends ApiResponse<?>> create(
+        @PathVariable UUID planId, @PathVariable UUID bindingId,
+        @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody Request request,
+        HttpServletRequest httpRequest, HttpServletResponse servletResponse
+    ) {
+        String correlationId = DbtImplementationDraftCorrelation.install(httpRequest, servletResponse);
+        var stage = new AtomicReference<>(CreationStage.VALIDATE_REQUEST);
+        try {
+            return response(service.create(tenant, actors.currentActor().ownerId(), planId, bindingId, key, request, stage::set));
+        } catch (ModelingIdentityException denied) {
+            logCreationFailure(correlationId, planId, bindingId, stage.get(), denied.status(), denied.code(), denied);
+            return ResponseEntity.status(denied.status()).cacheControl(CacheControl.noStore())
+                .body(ApiResponses.error(denied.code(), denied.getMessage()));
+        } catch (ModelSpecException rejected) {
+            var result = failure(rejected);
+            logCreationFailure(correlationId, planId, bindingId, stage.get(), result.getStatusCode().value(), rejected.code(), rejected);
+            return result;
+        } catch (DbtRuntimeTargetException unavailable) {
+            String code = "MODEL_RUN_PLAN_TARGET_UNAVAILABLE";
+            logCreationFailure(correlationId, planId, bindingId, stage.get(), 422, unavailable.code(), unavailable);
+            return ResponseEntity.unprocessableEntity().cacheControl(CacheControl.noStore()).body(new ApiResponse<>(
+                ResultStatus.ERROR.getCode(), unavailable.getMessage(), code,
+                Map.of("stage", stage.get().name(), "correlationId", correlationId, "targetErrorCode", unavailable.code())));
+        } catch (RuntimeException unexpected) {
+            String code = "MODEL_RUN_PLAN_INTERNAL_ERROR";
+            logCreationFailure(correlationId, planId, bindingId, stage.get(), 500, code, unexpected);
+            return ResponseEntity.internalServerError().cacheControl(CacheControl.noStore()).body(new ApiResponse<>(
+                ResultStatus.ERROR.getCode(), stage.get().description() + "时发生系统异常，请提供关联 ID 排查", code,
+                Map.of("stage", stage.get().name(), "correlationId", correlationId)));
+        }
     }
+
+    private static void logCreationFailure(
+        String correlationId, UUID planId, UUID bindingId, CreationStage stage, int status, String code, RuntimeException failure
+    ) {
+        Throwable cause = NestedExceptionUtils.getMostSpecificCause(failure);
+        LOG.atLevel(status >= 500 ? Level.ERROR : Level.WARN).log(
+            "event=model_run_plan_creation_failed correlationId={} planId={} bindingId={} stage={} status={} code={} "
+                + "failureType={} failureLocation={} causeType={} sqlState={}",
+            correlationId, planId, bindingId, stage, status, code, failure.getClass().getName(), failureLocation(failure),
+            cause.getClass().getName(), cause instanceof SQLException sql ? sql.getSQLState() : null
+        );
+    }
+
+    private static StackTraceElement failureLocation(Throwable failure) {
+        for (StackTraceElement frame : failure.getStackTrace()) {
+            if (frame.getClassName().startsWith("com.yuzhi.dts.")) return frame;
+        }
+        return null;
+    }
+
     @GetMapping("/run-plans/{id}")
     public ResponseEntity<ApiResponse<View>> get(@PathVariable UUID planId,@PathVariable UUID id) {
         return response(service.get(tenant,actors.currentActor().ownerId(),planId,id));

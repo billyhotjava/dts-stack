@@ -92,16 +92,25 @@ export function ModelRunPlanDialog({
 		threads: 1,
 	});
 	const [approved, setApproved] = useState<ModelRunPlan>();
-	const [busy, setBusy] = useState(false);
+	const [busyAction, setBusyAction] = useState<"run" | "policy">();
+	const [runState, setRunState] = useState<"retry" | "uncertain">();
 	const [initializeConfirmed, setInitializeConfirmed] = useState(false);
 	const [change, setChange] = useState(emptyModelChangeDraft);
 	const [now, setNow] = useState(Date.now());
 	const sequence = useRef(0);
 	const mounted = useRef(true);
-	const submitKey = useRef(crypto.randomUUID());
+	const planKey = useRef<string>();
+	const submitKey = useRef<string>();
+	const actionPending = useRef(false);
+	const busy = Boolean(busyAction);
+	const runAttempted = Boolean(runState);
+	const formDisabled = busy || readingSnapshots || runState === "uncertain";
 	const invalidate = (preserveChangeConfirmation = false) => {
 		sequence.current++;
+		planKey.current = undefined;
+		submitKey.current = undefined;
 		setApproved(undefined);
+		setRunState(undefined);
 		setFailure("");
 		setInitializeConfirmed(false);
 		if (!preserveChangeConfirmation) {
@@ -111,10 +120,14 @@ export function ModelRunPlanDialog({
 	useEffect(() => {
 		mounted.current = true;
 		let active = true;
+		planKey.current = undefined;
+		submitKey.current = undefined;
+		actionPending.current = false;
 		setLoading(true);
-		setBusy(false);
+		setBusyAction(undefined);
 		setOptions(undefined);
 		setApproved(undefined);
+		setRunState(undefined);
 		setFailure("");
 		setBatchKeys({});
 		setInitializeConfirmed(false);
@@ -172,8 +185,11 @@ export function ModelRunPlanDialog({
 			if (mounted.current && sequence.current === current) setReadingSnapshots(false);
 		}
 	};
-	const estimate = async () => {
-		if (!options || estimationBlocker) return;
+	const prepareApproval = async (current: number, action: "run" | "policy") => {
+		if (!options) return;
+		if (approved && ((action === "run" && runAttempted) || Date.parse(approved.expiresAt) > Date.now())) {
+			return approved;
+		}
 		const sources = options.sources.flatMap((source) => {
 			const input = useTableSnapshot ? tableSnapshots[source.sourceBindingId] : selectedBatch(source);
 			return input
@@ -197,106 +213,105 @@ export function ModelRunPlanDialog({
 				: [];
 		});
 		const fromSelectedBatches = mode === "INITIALIZE" && fullInputMode === "selected";
-		invalidate(true);
-		const current = sequence.current;
-		setBusy(true);
 		const outputRange =
 			mode === "INCREMENTAL" && field.trim() && from && to
 				? { field: field.trim(), fromInclusive: from, toExclusive: to }
 				: null;
+		planKey.current ??= crypto.randomUUID();
+		const result = await createModelRunPlan(planId, bindingId, planKey.current, {
+			bindingVersion: options.bindingVersion,
+			mode,
+			budget,
+			sources,
+			outputRange,
+			...(fromSelectedBatches ? { initializeFromSelectedBatches: true } : {}),
+			changeIntent: modelChangeIntent(change, mode, outputRange),
+			...selection,
+		});
+		if (!mounted.current || sequence.current !== current) return;
+		planKey.current = undefined;
+		if ((result.request?.initializeFromSelectedBatches === true) !== fromSelectedBatches) {
+			setFailure("运行计划未确认所选的全量输入方式，请更新平台服务后重新提交。");
+			return;
+		}
+		if (
+			useTableSnapshot &&
+			options.sources.length > 0 &&
+			(!result.request?.sources?.length ||
+				result.request.sources.some((source) => source.inputScope !== "TABLE_SNAPSHOT"))
+		) {
+			setFailure("运行计划未确认来源物理表全量快照，请更新平台服务后重新提交。");
+			return;
+		}
+		if (selection) {
+			const reviewedModelIds = new Set(options.models.map(({ modelSpecId }) => modelSpecId));
+			const approvedModelIds = new Set(result.request?.selectedModelSpecIds);
+			if (
+				approvedModelIds.size !== reviewedModelIds.size ||
+				[...approvedModelIds].some((id) => !reviewedModelIds.has(id))
+			) {
+				setFailure("可运行的模型范围已变化，请关闭运行计划后重新选择任务和模型。");
+				return;
+			}
+		}
+		const preparedAt = Date.now();
+		setNow(preparedAt);
+		setApproved(result);
+		submitKey.current = undefined;
+		if (!(Date.parse(result.expiresAt) > preparedAt)) {
+			setFailure("运行计划已过期，请重新提交。");
+			return;
+		}
+		return result;
+	};
+	const performAction = async (action: "run" | "policy") => {
+		if (actionPending.current || planBlocker || (action === "run" && confirmationBlocker)) return;
+		actionPending.current = true;
+		const current = sequence.current;
+		setBusyAction(action);
+		setFailure("");
+		let sentPlan = false;
+		let result: PlanOperationalRunResult | undefined;
 		try {
-			const result = await createModelRunPlan(planId, bindingId, crypto.randomUUID(), {
-				bindingVersion: options.bindingVersion,
-				mode,
-				budget,
-				sources,
-				outputRange,
-				...(fromSelectedBatches ? { initializeFromSelectedBatches: true } : {}),
-				changeIntent: modelChangeIntent(change, mode, outputRange),
-				...selection,
-			});
+			const plan = await prepareApproval(current, action);
+			if (!plan || !mounted.current || sequence.current !== current) return;
+			sentPlan = true;
+			if (action === "run") {
+				submitKey.current ??= crypto.randomUUID();
+				result = await runPlanExecutionNow(planId, bindingId, submitKey.current, {
+					runPlanId: plan.id,
+					checksum: plan.checksum,
+				});
+				if (!result) throw new Error("运行服务未返回任务实例，请重试核对本次提交。");
+			} else {
+				await saveModelRunPolicy(planId, bindingId, plan);
+			}
+		} catch (error) {
 			if (mounted.current && sequence.current === current) {
-				if ((result.request?.initializeFromSelectedBatches === true) !== fromSelectedBatches) {
-					setFailure("运行计划未确认所选的全量输入方式，请更新平台服务后重新估算。");
-					return;
+				const title = sentPlan ? (action === "run" ? "运行提交失败" : "定时运行配置保存失败") : "生成运行计划失败";
+				const failure = normalizeModelingRequestFailure(error, title);
+				if (failure.code === "MODEL_RUN_PLAN_STALE") {
+					planKey.current = undefined;
+					submitKey.current = undefined;
+					setApproved(undefined);
+					setRunState(undefined);
+					setInitializeConfirmed(false);
+				} else if (sentPlan && action === "run") {
+					const status = (error as { response?: { status?: number } } | null)?.response?.status;
+					setRunState((previous) => (previous === "uncertain" || !status || status >= 500 ? "uncertain" : "retry"));
 				}
-				if (
-					useTableSnapshot &&
-					options.sources.length > 0 &&
-					(!result.request?.sources?.length ||
-						result.request.sources.some((source) => source.inputScope !== "TABLE_SNAPSHOT"))
-				) {
-					setFailure("运行计划未确认来源物理表全量快照，请更新平台服务后重新估算。");
-					return;
-				}
-				if (selection) {
-					const reviewedModelIds = new Set(options.models.map(({ modelSpecId }) => modelSpecId));
-					const approvedModelIds = new Set(result.request.selectedModelSpecIds);
-					if (
-						approvedModelIds.size !== reviewedModelIds.size ||
-						[...approvedModelIds].some((id) => !reviewedModelIds.has(id))
-					) {
-						setFailure("可运行的模型范围已变化，请关闭运行计划后重新选择任务和模型。");
-						return;
-					}
-				}
-				setNow(Date.now());
-				setApproved(result);
-				submitKey.current = crypto.randomUUID();
+				setFailure(failure.message.startsWith(title) ? failure.message : `${title} ${failure.message}`);
 			}
-		} catch (error) {
-			if (mounted.current && sequence.current === current)
-				setFailure(normalizeModelingRequestFailure(error, "生成运行计划失败").message);
+			return;
 		} finally {
-			if (mounted.current && sequence.current === current) setBusy(false);
-		}
-	};
-	const currentApproval = () => {
-		if (!approved) return;
-		const clickedAt = Date.now();
-		if (Date.parse(approved.expiresAt) > clickedAt) return approved;
-		setNow(clickedAt);
-	};
-	const submit = async () => {
-		const plan = currentApproval();
-		if (!plan) return;
-		setBusy(true);
-		setFailure("");
-		let result: PlanOperationalRunResult;
-		try {
-			result = await runPlanExecutionNow(planId, bindingId, submitKey.current, {
-				runPlanId: plan.id,
-				checksum: plan.checksum,
-			});
-		} catch (error) {
-			if (mounted.current) {
-				setFailure(normalizeModelingRequestFailure(error, "运行提交失败，可使用同一计划重试").message);
-				setBusy(false);
+			if (mounted.current && sequence.current === current) {
+				actionPending.current = false;
+				setBusyAction(undefined);
 			}
-			return;
 		}
-		if (mounted.current) {
-			setBusy(false);
-			onSubmitted(result);
-		}
-	};
-	const savePolicy = async () => {
-		const plan = currentApproval();
-		if (!plan) return;
-		setBusy(true);
-		setFailure("");
-		try {
-			await saveModelRunPolicy(planId, bindingId, plan);
-		} catch (error) {
-			if (mounted.current) {
-				setFailure(normalizeModelingRequestFailure(error, "定时运行配置保存失败").message);
-				setBusy(false);
-			}
-			return;
-		}
-		if (mounted.current) {
-			setBusy(false);
-			onPolicySaved?.();
+		if (mounted.current && sequence.current === current) {
+			if (result) onSubmitted(result);
+			else if (action === "policy") onPolicySaved?.();
 		}
 	};
 	const sources = options?.sources ?? [];
@@ -309,7 +324,7 @@ export function ModelRunPlanDialog({
 	const dateFilterStarted = mode === "INCREMENTAL" && Boolean(field || from || to);
 	const rangeValid = field.trim() && from && to && from < to;
 	const expired = approved ? Date.parse(approved.expiresAt) <= now : false;
-	const estimationBlocker = [
+	const planBlocker = [
 		loading && "正在读取运行所需的模型和来源。",
 		!options && "请重新打开运行计划以读取模型和来源。",
 		!scopeReady && "请先核对本次运行的模型范围。",
@@ -320,12 +335,12 @@ export function ModelRunPlanDialog({
 		dateFilterStarted && !rangeValid && "请补齐日期字段和有效的开始、结束日期。",
 		mode === "INCREMENTAL" && !change.confirmed && "请先确认本次数据变更符合增量运行条件。",
 	].find(Boolean);
-	const submissionBlocker = [
-		expired && "请重新估算运行成本。",
-		!approved && "请先估算运行成本。",
-		mode === "INITIALIZE" && !initializeConfirmed && "请先确认重算范围和输入覆盖。",
-	].find(Boolean);
-	const nextStep = estimationBlocker || submissionBlocker;
+	const confirmationBlocker = mode === "INITIALIZE" && !initializeConfirmed && "请先确认重算范围和输入覆盖。";
+	const nextStep = busyAction
+		? busyAction === "run"
+			? "正在校验运行计划并提交计算。"
+			: "正在校验运行计划并保存定时配置。"
+		: planBlocker || confirmationBlocker || (runState === "uncertain" && "上次提交结果待确认，重试将核对同一次运行。");
 	const changeBudget = (key: keyof ModelRunBudget, value: number | null) => {
 		invalidate();
 		setBudget((old) => ({ ...old, [key]: value ?? 0 }));
@@ -351,30 +366,23 @@ export function ModelRunPlanDialog({
 						<Button disabled={busy} onClick={onClose}>
 							关闭
 						</Button>
-						<Button
-							type={!approved || expired ? "primary" : "default"}
-							loading={busy && !approved}
-							disabled={Boolean(estimationBlocker) || busy}
-							onClick={() => void estimate()}
-						>
-							估算运行成本
-						</Button>
 						{mode === "INCREMENTAL" && !selection && onPolicySaved ? (
 							<Button
-								disabled={!approved || expired || busy}
+								loading={busyAction === "policy"}
+								disabled={Boolean(planBlocker) || busy || runAttempted}
 								title="定时运行将使用所选接入任务的最新成功批次"
-								onClick={() => void savePolicy()}
+								onClick={() => void performAction("policy")}
 							>
 								保存为定时运行配置
 							</Button>
 						) : null}
 						<Button
-							type={approved && !expired ? "primary" : "default"}
-							loading={busy && Boolean(approved)}
-							disabled={Boolean(nextStep) || busy}
-							onClick={() => void submit()}
+							type="primary"
+							loading={busyAction === "run"}
+							disabled={Boolean(planBlocker || confirmationBlocker) || busy}
+							onClick={() => void performAction("run")}
 						>
-							{SUBMISSION_LABELS[mode]}
+							{runAttempted && !busy ? "重试本次提交" : SUBMISSION_LABELS[mode]}
 						</Button>
 					</Space>
 				</>
@@ -411,7 +419,7 @@ export function ModelRunPlanDialog({
 							value={mode}
 							options={MODES}
 							style={{ width: 200 }}
-							disabled={busy}
+							disabled={formDisabled}
 							onChange={(value) => {
 								invalidate();
 								setMode(value);
@@ -499,7 +507,7 @@ export function ModelRunPlanDialog({
 															</Typography.Text>
 														</div>
 													)}
-													disabled={busy || !choices.length}
+													disabled={formDisabled || !choices.length}
 													onChange={(value) => {
 														invalidate();
 														setBatchKeys((old) => ({ ...old, [source.sourceBindingId]: value }));
@@ -529,7 +537,7 @@ export function ModelRunPlanDialog({
 							<Radio.Group
 								aria-label="全量输入方式"
 								value={fullInputMode}
-								disabled={busy || readingSnapshots}
+								disabled={formDisabled}
 								onChange={(event) => {
 									const nextMode = event.target.value as FullInputMode;
 									invalidate();
@@ -558,7 +566,7 @@ export function ModelRunPlanDialog({
 									<Button
 										size="small"
 										loading={readingSnapshots}
-										disabled={busy}
+										disabled={formDisabled}
 										onClick={() => void loadTableSnapshots(sources)}
 									>
 										重新读取全表快照
@@ -575,7 +583,7 @@ export function ModelRunPlanDialog({
 									aria-label="日期字段"
 									placeholder="日期字段"
 									value={field}
-									disabled={busy}
+									disabled={formDisabled}
 									style={{ width: 180 }}
 									onChange={(event) => {
 										invalidate();
@@ -586,7 +594,7 @@ export function ModelRunPlanDialog({
 									aria-label="开始日期（含）"
 									type="date"
 									value={from}
-									disabled={busy}
+									disabled={formDisabled}
 									style={{ width: 160 }}
 									onChange={(event) => {
 										invalidate();
@@ -598,7 +606,7 @@ export function ModelRunPlanDialog({
 									aria-label="结束日期（不含）"
 									type="date"
 									value={to}
-									disabled={busy}
+									disabled={formDisabled}
 									style={{ width: 160 }}
 									onChange={(event) => {
 										invalidate();
@@ -612,7 +620,7 @@ export function ModelRunPlanDialog({
 					<ModelChangeIntentFields
 						mode={mode}
 						value={change}
-						disabled={busy}
+						disabled={formDisabled}
 						onChange={(value, confirmationOnly) => {
 							invalidate(confirmationOnly);
 							setChange(value);
@@ -635,7 +643,7 @@ export function ModelRunPlanDialog({
 									aria-label={label}
 									min={1}
 									precision={0}
-									disabled={busy}
+									disabled={formDisabled}
 									value={budget[key]}
 									max={
 										key === "threads"
@@ -652,7 +660,7 @@ export function ModelRunPlanDialog({
 					</Space>
 					{mode === "INITIALIZE" ? (
 						<Checkbox
-							disabled={busy || !approved || expired}
+							disabled={formDisabled || Boolean(planBlocker)}
 							checked={initializeConfirmed}
 							onChange={(event) => setInitializeConfirmed(event.target.checked)}
 						>
@@ -666,26 +674,31 @@ export function ModelRunPlanDialog({
 								type={expired ? "warning" : "success"}
 								message={
 									expired
-										? "运行计划已过期，请重新估算"
+										? runAttempted
+											? "运行计划已过期，重试将核对本次提交。"
+											: "运行计划已过期，提交时将重新生成。"
 										: `目标 ${approved.target.database}.${approved.target.schema} · 任务版本 ${approved.bindingVersion} · 计划有效至 ${new Date(approved.expiresAt).toLocaleTimeString()}`
 								}
 							/>
-							<Table
-								size="small"
-								pagination={false}
-								scroll={{ x: 600 }}
-								rowKey={(row) => `${row.kind}:${row.objectId}`}
-								dataSource={approved.estimates}
-								columns={[
-									{
-										title: "对象",
-										render: (_, row) =>
-											`${row.kind === "INPUT" ? "输入" : row.kind === "UPSTREAM" ? "外部上游" : "模型"} ${modelNames.get(row.objectId) ?? row.objectId}`,
-									},
-									{ title: "估算行数", dataIndex: "outputRows" },
-									{ title: "估算成本", dataIndex: "totalCost" },
-								]}
-							/>
+							<details>
+								<summary>查看成本明细</summary>
+								<Table
+									size="small"
+									pagination={false}
+									scroll={{ x: 600 }}
+									rowKey={(row) => `${row.kind}:${row.objectId}`}
+									dataSource={approved.estimates}
+									columns={[
+										{
+											title: "对象",
+											render: (_, row) =>
+												`${row.kind === "INPUT" ? "输入" : row.kind === "UPSTREAM" ? "外部上游" : "模型"} ${modelNames.get(row.objectId) ?? row.objectId}`,
+										},
+										{ title: "估算行数", dataIndex: "outputRows" },
+										{ title: "估算成本", dataIndex: "totalCost" },
+									]}
+								/>
+							</details>
 						</>
 					) : null}
 				</Space>

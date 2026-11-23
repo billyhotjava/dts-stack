@@ -150,7 +150,7 @@ async function mount(extra: Partial<React.ComponentProps<typeof ModelRunPlanDial
 	);
 }
 
-it("shows the two operational modes and requires a plan and confirmation before full recomputation", async () => {
+it("creates and submits the plan on one click after confirming full replacement", async () => {
 	await mount();
 	expect((await dropdown("运行方式")).map((option) => option.textContent)).toEqual(["增量运行", "全量重算"]);
 	await act(async () =>
@@ -159,17 +159,17 @@ it("shows the two operational modes and requires a plan and confirmation before 
 			?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
 	);
 	expect(button("提交全量重算").disabled).toBe(true);
+	expect(button("估算运行成本")).toBeUndefined();
+	expect(api.create).not.toHaveBeenCalled();
 	expect(api.run).not.toHaveBeenCalled();
-	await act(async () => button("估算运行成本").click());
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
 	expect(api.create).toHaveBeenCalledWith(
 		"warehouse-plan",
 		"job-1",
 		expect.any(String),
 		expect.objectContaining({ mode: "INITIALIZE", sources: [], outputRange: null }),
 	);
-	expect(button("提交全量重算").disabled).toBe(true);
-	await act(async () => checkbox()?.click());
-	await act(async () => button("提交全量重算").click());
 	expect(api.run).toHaveBeenCalledWith("warehouse-plan", "job-1", expect.any(String), {
 		runPlanId: "bounded-plan",
 		checksum: "a".repeat(64),
@@ -184,8 +184,8 @@ it.each(["INITIALIZE", "INCREMENTAL"] as const)("defaults to the newest committe
 	expect(displayedChoice(budgetBatchLabel)).toContain("10 行");
 	expect(displayedChoice(budgetBatchLabel)).not.toContain("budget-batch-new");
 	expect(document.body.querySelector('input[aria-label*="接入任务编号"]')).toBeNull();
-	if (initialMode === "INCREMENTAL") await act(async () => checkbox()?.click());
-	await act(async () => button("估算运行成本").click());
+	await act(async () => checkbox()?.click());
+	await act(async () => button(initialMode === "INCREMENTAL" ? "提交增量运行" : "提交全量重算").click());
 	expect(api.create.mock.calls[0][3]).toMatchObject({
 		mode: initialMode,
 		sources: [
@@ -202,10 +202,9 @@ it.each(["INITIALIZE", "INCREMENTAL"] as const)("defaults to the newest committe
 	expect(api.create.mock.calls[0][3]).not.toHaveProperty("initializeFromSelectedBatches");
 });
 
-it("keeps a manually chosen successful batch when switching modes and invalidates the earlier plan", async () => {
+it("keeps a manually chosen successful batch when switching modes and requires a new confirmation", async () => {
 	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [newestBatch, olderBatch] }] });
 	await mount({ onPolicySaved: () => {} });
-	await act(async () => button("估算运行成本").click());
 	await act(async () => checkbox()?.click());
 	expect(button("提交全量重算").disabled).toBe(false);
 	await choose(budgetBatchLabel, "budget-batch-old");
@@ -213,10 +212,10 @@ it("keeps a manually chosen successful batch when switching modes and invalidate
 	await choose("运行方式", "增量运行");
 	expect(displayedChoice(budgetBatchLabel)).toContain("8 行");
 	expect(displayedChoice(budgetBatchLabel)).not.toContain("最新");
-	expect(button("估算运行成本").disabled).toBe(true);
+	expect(button("提交增量运行").disabled).toBe(true);
 	await act(async () => checkbox()?.click());
-	await act(async () => button("估算运行成本").click());
-	expect(api.create.mock.calls[1][3]).toMatchObject({
+	await act(async () => button("提交增量运行").click());
+	expect(api.create.mock.calls[0][3]).toMatchObject({
 		mode: "INCREMENTAL",
 		sources: [{ ingestionTaskId: olderBatch.taskId, executionId: olderBatch.executionId, batchId: olderBatch.batchId }],
 	});
@@ -226,52 +225,77 @@ it("keeps a manually chosen successful batch when switching modes and invalidate
 it("requires an explicit complete-file choice and keeps full-replacement confirmation", async () => {
 	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [newestBatch, olderBatch] }] });
 	await mount();
-	await act(async () => button("估算运行成本").click());
-	expect(api.create.mock.calls[0][3]).not.toHaveProperty("initializeFromSelectedBatches");
+	await act(async () => checkbox()?.click());
 	const snapshot = document.body.querySelector<HTMLInputElement>('input[type="radio"][value="selected"]');
 	await act(async () => snapshot?.click());
 	expect(button("提交全量重算").disabled).toBe(true);
 	expect(document.body.textContent).toContain("旧批次仍保留在 ODS");
 	api.create.mockResolvedValueOnce(plan({ mode: "INITIALIZE" }));
-	await act(async () => button("估算运行成本").click());
-	expect(api.create.mock.calls[1][3]).toMatchObject({ mode: "INITIALIZE", initializeFromSelectedBatches: true });
-	expect(document.body.textContent).toContain("运行计划未确认所选的全量输入方式");
-	expect(button("提交全量重算").disabled).toBe(true);
-	await act(async () => button("估算运行成本").click());
-	expect(button("提交全量重算").disabled).toBe(true);
-	expect(api.run).not.toHaveBeenCalled();
 	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
+	expect(api.create.mock.calls[0][3]).toMatchObject({ mode: "INITIALIZE", initializeFromSelectedBatches: true });
+	expect(document.body.textContent).toContain("运行计划未确认所选的全量输入方式");
+	expect(api.run).not.toHaveBeenCalled();
 	await act(async () => button("提交全量重算").click());
 	expect(submitted).toHaveBeenCalledTimes(1);
 });
 
-it("blocks estimation when a source has no successful batch", async () => {
+it("blocks submission when a source has no successful batch", async () => {
 	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [] }] });
 	await mount();
 	expect(document.body.textContent).toContain("还有 1 个来源暂无可选的成功批次");
-	expect(button("估算运行成本").disabled).toBe(true);
+	expect(button("提交全量重算").disabled).toBe(true);
 	expect(api.create).not.toHaveBeenCalled();
 });
 
-it("retries an ambiguous submit with the same identity rather than opening another run", async () => {
+it("retries an ambiguous submit with the same plan and key even after the plan expires", async () => {
 	await mount();
-	await act(async () => button("估算运行成本").click());
 	await act(async () => checkbox()?.click());
 	api.run.mockRejectedValueOnce(new Error("连接中断"));
 	await act(async () => button("提交全量重算").click());
 	expect(submitted).not.toHaveBeenCalled();
-	await act(async () => button("提交全量重算").click());
+	expect(document.body.textContent).toContain("上次提交结果待确认");
+	expect(document.body.querySelector<HTMLInputElement>('input[aria-label="运行方式"]')?.disabled).toBe(true);
+	const afterExpiry = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 600_000);
+	try {
+		await act(async () => button("重试本次提交").click());
+	} finally {
+		afterExpiry.mockRestore();
+	}
+	expect(api.create).toHaveBeenCalledTimes(1);
 	expect(api.run.mock.calls[0]).toEqual(api.run.mock.calls[1]);
 	expect(submitted).toHaveBeenCalledTimes(1);
 });
 
-it("keeps an expired plan visible and refuses to submit it", async () => {
+it("asks for fresh confirmation after the server definitively rejects the original plan as stale", async () => {
+	await mount();
+	await act(async () => checkbox()?.click());
+	api.run.mockRejectedValueOnce(new Error("连接中断")).mockRejectedValueOnce({
+		response: { status: 409, data: { code: "MODEL_RUN_PLAN_STALE", message: "运行计划已过期" } },
+	});
+	await act(async () => button("提交全量重算").click());
+	await act(async () => button("重试本次提交").click());
+	expect(api.create).toHaveBeenCalledTimes(1);
+	expect(api.run.mock.calls[0]).toEqual(api.run.mock.calls[1]);
+	expect(button("提交全量重算").disabled).toBe(true);
+	expect(checkbox()?.checked).toBe(false);
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
+	expect(api.create.mock.calls[0][2]).not.toEqual(api.create.mock.calls[1][2]);
+	expect(api.run.mock.calls[1][2]).not.toEqual(api.run.mock.calls[2][2]);
+	expect(submitted).toHaveBeenCalledTimes(1);
+});
+
+it("does not submit an expired plan and prepares a fresh plan on the next click", async () => {
 	await mount();
 	api.create.mockResolvedValueOnce(plan({}, new Date(Date.now() - 1000).toISOString()));
-	await act(async () => button("估算运行成本").click());
-	expect(button("提交全量重算").disabled).toBe(true);
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
 	expect(api.run).not.toHaveBeenCalled();
 	expect(document.body.textContent).toContain("运行计划已过期");
+	await act(async () => button("提交全量重算").click());
+	expect(api.create.mock.calls[0][2]).not.toEqual(api.create.mock.calls[1][2]);
+	expect(api.run).toHaveBeenCalledTimes(1);
 });
 
 it("previews and submits exactly the approved model range without enabling periodic policy", async () => {
@@ -281,10 +305,9 @@ it("previews and submits exactly the approved model range without enabling perio
 	expect(api.options).toHaveBeenCalledExactlyOnceWith("warehouse-plan", "job-1", selected);
 	expect(document.body.textContent).toContain("本次运行模型（2） · 含任务内下游");
 	expect(document.body.textContent).toContain("预算下游汇总");
-	await act(async () => button("估算运行成本").click());
-	expect(api.create.mock.calls[0][3]).toMatchObject(selected);
 	await act(async () => checkbox()?.click());
 	await act(async () => button("提交全量重算").click());
+	expect(api.create.mock.calls[0][3]).toMatchObject(selected);
 	expect(api.run).toHaveBeenCalledTimes(1);
 	await choose("运行方式", "增量运行");
 	expect(button("保存为定时运行配置")).toBeUndefined();
@@ -295,18 +318,18 @@ it("refuses to submit a plan when the server freezes a different model range", a
 	api.options.mockResolvedValue({ ...options, models: effectiveModels });
 	api.create.mockResolvedValueOnce(plan({ selectedModelSpecIds: ["model-1", "other-model"] }));
 	await mount({ selection: selected });
-	await act(async () => button("估算运行成本").click());
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
 	expect(document.body.textContent).toContain("可运行的模型范围已变化");
-	expect(button("提交全量重算").disabled).toBe(true);
 	expect(api.run).not.toHaveBeenCalled();
 });
 
-it("blocks cost estimation when an included downstream model needs a task version update", async () => {
+it("blocks submission when an included downstream model needs a task version update", async () => {
 	api.options.mockResolvedValue({ ...options, models: effectiveModels });
 	await mount({ selection: selected, unavailableModelIds: ["model-2"] });
 	expect(document.body.textContent).toContain("本次范围包含版本尚未同步的模型");
 	expect(document.body.textContent).toContain("预算下游汇总");
-	expect(button("估算运行成本").disabled).toBe(true);
+	expect(button("提交全量重算").disabled).toBe(true);
 	expect(api.create).not.toHaveBeenCalled();
 });
 
@@ -329,13 +352,19 @@ it("loads and submits verified physical table snapshots for multi-writer or batc
 		columnDigest: "b".repeat(32),
 	});
 	await mount();
-	expect(button("估算运行成本").disabled).toBe(true);
+	expect(button("提交全量重算").disabled).toBe(true);
 	const tableRadio = document.body.querySelector<HTMLInputElement>('input[type="radio"][value="table_snapshot"]');
 	await act(async () => tableRadio?.click());
-	expect(api.snapshot).toHaveBeenCalledExactlyOnceWith("warehouse-plan", "job-1", budgetSource.sourceBindingId, undefined);
+	expect(api.snapshot).toHaveBeenCalledExactlyOnceWith(
+		"warehouse-plan",
+		"job-1",
+		budgetSource.sourceBindingId,
+		undefined,
+	);
 	expect(document.body.textContent).toContain("全表快照 · 120 行");
-	expect(button("估算运行成本").disabled).toBe(false);
-	await act(async () => button("估算运行成本").click());
+	expect(button("提交全量重算").disabled).toBe(true);
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
 	expect(api.create.mock.calls[0][3]).toMatchObject({
 		mode: "INITIALIZE",
 		sources: [
@@ -353,7 +382,62 @@ it("loads and submits verified physical table snapshots for multi-writer or batc
 		],
 	});
 	expect(api.create.mock.calls[0][3]).not.toHaveProperty("initializeFromSelectedBatches");
+	expect(submitted).toHaveBeenCalledTimes(1);
+});
+
+it("shows a planning failure with its correlation ID and retries plan creation with the same key", async () => {
+	const correlationId = "7c14acbb-6260-457a-807a-db551210f640";
+	api.create.mockRejectedValueOnce({
+		response: {
+			status: 500,
+			data: { code: "MODEL_RUN_PLAN_INTERNAL_ERROR", message: "保存运行计划时发生系统异常，请提供关联 ID 排查" },
+			headers: { "x-correlation-id": correlationId },
+		},
+	});
+	await mount();
 	await act(async () => checkbox()?.click());
 	await act(async () => button("提交全量重算").click());
-	expect(submitted).toHaveBeenCalledTimes(1);
+	expect(document.body.textContent).toContain("生成运行计划失败 保存运行计划时发生系统异常");
+	expect(document.body.textContent).toContain(correlationId);
+	expect(api.run).not.toHaveBeenCalled();
+	await act(async () => button("提交全量重算").click());
+	expect(api.create.mock.calls[0]).toEqual(api.create.mock.calls[1]);
+	expect(api.run).toHaveBeenCalledTimes(1);
+});
+
+it("does not start a run when options change before plan creation returns", async () => {
+	let resolvePlan!: (value: ReturnType<typeof plan>) => void;
+	api.create.mockReturnValueOnce(
+		new Promise((resolve) => {
+			resolvePlan = resolve;
+		}),
+	);
+	await mount();
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
+	await mount({ bindingId: "another-job" });
+	await act(async () => resolvePlan(plan()));
+	expect(api.run).not.toHaveBeenCalled();
+	expect(button("提交全量重算").disabled).toBe(true);
+});
+
+it("saves the periodic incremental policy without starting a manual run", async () => {
+	const policySaved = vi.fn();
+	await mount({ initialMode: "INCREMENTAL", onPolicySaved: policySaved });
+	expect(button("保存为定时运行配置").disabled).toBe(true);
+	await act(async () => checkbox()?.click());
+	await act(async () => button("保存为定时运行配置").click());
+	expect(api.create).toHaveBeenCalledExactlyOnceWith(
+		"warehouse-plan",
+		"job-1",
+		expect.any(String),
+		expect.objectContaining({ mode: "INCREMENTAL" }),
+	);
+	expect(api.policy).toHaveBeenCalledExactlyOnceWith(
+		"warehouse-plan",
+		"job-1",
+		expect.objectContaining({ id: "bounded-plan" }),
+	);
+	expect(policySaved).toHaveBeenCalledTimes(1);
+	expect(api.run).not.toHaveBeenCalled();
 });

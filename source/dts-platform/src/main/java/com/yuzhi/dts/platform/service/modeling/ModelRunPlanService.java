@@ -19,12 +19,34 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Plans computation independently of model publication, DDL, quality and asset registration. */
 @Service
 public class ModelRunPlanService {
+    public enum CreationStage {
+        VALIDATE_REQUEST("校验运行参数与权限"),
+        CHECK_DEPLOYMENT("核对任务部署与模型版本"),
+        FIX_INPUTS("核对输入批次与上游数据"),
+        PREPARE_SQL("准备模型查询"),
+        CHECK_BUDGET("校验运行预算"),
+        SAVE_PLAN("保存运行计划");
+
+        private final String description;
+
+        CreationStage(String description) {
+            this.description = description;
+        }
+
+        public String description() {
+            return description;
+        }
+    }
+
+    private static final Consumer<CreationStage> IGNORE_STAGE = stage -> {};
+
     private final ModelRunPlanRepository plans;
     private final ModelSpecPlanWriteAccessPort access;
     private final ReleaseDutyResolver duties;
@@ -57,14 +79,19 @@ public class ModelRunPlanService {
     }
 
     public View create(String tenant,String actor,UUID plan,UUID binding,String key,Request request) {
-        requireOperator(tenant,actor,plan,binding);
-        return createCore(tenant,actor,plan,binding,key,request);
+        return create(tenant,actor,plan,binding,key,request,IGNORE_STAGE);
     }
 
-    private View createCore(String tenant,String actor,UUID plan,UUID binding,String key,Request proposed) {
+    public View create(String tenant,String actor,UUID plan,UUID binding,String key,Request request,Consumer<CreationStage> reportStage) {
+        requireOperator(tenant,actor,plan,binding);
+        return createCore(tenant,actor,plan,binding,key,request,reportStage);
+    }
+
+    private View createCore(String tenant,String actor,UUID plan,UUID binding,String key,Request proposed,Consumer<CreationStage> reportStage) {
         if (key==null || key.isBlank() || key.length()>200 || proposed==null) throw ModelRunPlanContract.invalid("请提供幂等键和运行计划");
         ModelChangeImpactPolicy.requireSupported(proposed);
         UUID id=UUID.nameUUIDFromBytes(("model-run-plan:"+tenant+":"+actor+":"+plan+":"+binding+":"+key).getBytes(StandardCharsets.UTF_8));
+        reportStage.accept(CreationStage.CHECK_DEPLOYMENT);
         Scope full=plans.scope(tenant,plan,binding);
         if (full.bundleChecksum()==null || !full.bundleChecksum().matches("[0-9a-f]{64}")) {
             throw changed("任务尚未固定依赖包，请重新部署已发布版本");
@@ -126,6 +153,7 @@ public class ModelRunPlanService {
             if (!clock.instant().isBefore(stored.expiresAt())) throw changed("运行计划已过期，请使用新幂等键重新生成");
             return stored;
         }
+        reportStage.accept(CreationStage.FIX_INPUTS);
         var odsInputs = selectedOdsInputs(knownOds, selection);
         Map<UUID,String> required=requiredSources(scope, odsInputs);
         ModelRunSchemaArtifacts.forDataRun(scope.entries(),request.mode()!=ModelRunPlanContract.Mode.TRIAL);
@@ -149,7 +177,7 @@ public class ModelRunPlanService {
                 if (!Objects.equals(expected.batchId(), fact.batchId())
                     || !Objects.equals(expected.objectId(), fact.objectId())
                     || !Objects.equals(expected.columnDigest(), fact.columnDigest())) {
-                    throw changed("来源表全量快照已变化，请重新读取快照后再估算");
+                    throw changed("来源表全量快照已变化，请重新读取快照后再提交");
                 }
             } else {
                 fact = facts.readForRunPlan(expected, scope.environment());
@@ -163,6 +191,7 @@ public class ModelRunPlanService {
             && full.entries().stream().anyMatch(entry -> entry.modelSpecId().equals(upstream.pin().modelSpecId())))) {
             throw changed("未选中的上游模型缺少成功运行的数据回执，请将它加入本次运行");
         }
+        reportStage.accept(CreationStage.PREPARE_SQL);
         var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,inputAliases.sources(),upstreams,inputAliases.odsRefs());
         if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && queries.stream().anyMatch(query ->
             query.aggregates() || codeOwned.contains(query.modelSpecId()) && query.analytics())) {
@@ -182,8 +211,10 @@ public class ModelRunPlanService {
                 }
             }
         }
+        reportStage.accept(CreationStage.CHECK_BUDGET);
         var estimated=estimator.estimate(queries,input,request.budget(),upstreams);
         if(estimated.target().schema().startsWith("__dts_")) throw ModelRunPlanContract.invalid("该数据库命名空间保留给平台运行控制，请选择业务目标");
+        reportStage.accept(CreationStage.SAVE_PLAN);
         var now=clock.instant();
         View unsigned=new View(id,plan,binding,scope.bindingVersion(),scope.environment(),scope.targetKey(),estimated.target(),scope.scopeChecksum(),
             scope.deploymentChecksum(),scope.bundleChecksum(),null,request,List.copyOf(input),upstreams,estimated.estimates(),now,now.plusSeconds(300),null);
@@ -252,7 +283,8 @@ public class ModelRunPlanService {
                     current.batchId(),current.executionId(),source.range()));
             }
             return createCore(run.tenantId(),"service:dts-airflow",run.planId(),run.bindingId(),"cron:"+run.pipelineRunGroupId(),
-                new Request(scope.bindingVersion(),policy.mode(),selected,policy.outputRange(),policy.budget(),policy.replacementReason(),false,policy.changeIntent()));
+                new Request(scope.bindingVersion(),policy.mode(),selected,policy.outputRange(),policy.budget(),policy.replacementReason(),false,policy.changeIntent()),
+                IGNORE_STAGE);
         }
     }
 
