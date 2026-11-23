@@ -72,6 +72,25 @@ class PlanExecutionHealthServiceTest {
     }
 
     @Test
+    void staleScheduledPolicyOffersManualConfigurationInsteadOfDeploymentRepair() {
+        String dagId = "dts_plan_20000000000000000000000000000002";
+        String schedule = "0 2 * * *";
+        Fixture fixture = fixture(binding("CRON_ENABLED", schedule, "Asia/Shanghai", dagId, null, true));
+        when(fixture.airflow.getDag(dagId)).thenReturn(Optional.of(Map.of(
+            "dag_id", dagId,
+            "schedule_interval", Map.of("__type", "CronExpression", "value", schedule),
+            "timezone", "Asia/Shanghai",
+            "is_paused", false
+        )));
+
+        var binding = fixture.service.workspace("tenant-a", "operator-a", PLAN_ID).bindings().getFirst();
+
+        assertThat(binding.state()).isEqualTo("DEGRADED");
+        assertThat(binding.primaryBlocker().code()).isEqualTo("MODEL_RUN_POLICY_STALE");
+        assertThat(binding.allowedActions()).containsExactly("RUN_NOW", "PAUSE");
+    }
+
+    @Test
     void exposesCronDriftAsOneOperatorOwnedRepair() {
         Fixture fixture = fixture(
             binding("CRON_ENABLED", "0 2 * * *", "Asia/Shanghai")
@@ -179,6 +198,13 @@ class PlanExecutionHealthServiceTest {
         String scheduleMode, String schedule, String timezone,
         String dagId, String latestRunStatus
     ) {
+        return binding(scheduleMode, schedule, timezone, dagId, latestRunStatus, false);
+    }
+
+    private static BindingHealthRecord binding(
+        String scheduleMode, String schedule, String timezone,
+        String dagId, String latestRunStatus, boolean scheduledPolicyNeedsConfirmation
+    ) {
         return new BindingHealthRecord(
             BINDING_ID,
             3,
@@ -214,7 +240,8 @@ class PlanExecutionHealthServiceTest {
             null,
             1,
             "c".repeat(64),
-            false
+            false,
+            scheduledPolicyNeedsConfirmation
         );
     }
 

@@ -38,17 +38,20 @@ public class ModelScheduleAutoFollowService {
     private final ModelReleaseCandidateRepository candidates;
     private final PlanExecutionDeploymentRepository deployments;
     private final DbtScopedProjectService scopedProjects;
+    private final GeneratedModelDependencyPins generatedDependencies;
 
     public ModelScheduleAutoFollowService(
         JdbcTemplate jdbc,
         ModelReleaseCandidateRepository candidates,
         PlanExecutionDeploymentRepository deployments,
-        DbtScopedProjectService scopedProjects
+        DbtScopedProjectService scopedProjects,
+        GeneratedModelDependencyPins generatedDependencies
     ) {
         this.jdbc = jdbc;
         this.candidates = candidates;
         this.deployments = deployments;
         this.scopedProjects = scopedProjects;
+        this.generatedDependencies = generatedDependencies;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -165,8 +168,19 @@ public class ModelScheduleAutoFollowService {
         if (deltas.isEmpty()) return false;
 
         updatedEntries.sort(Comparator.comparing(DeploymentEntry::modelSpecId));
-        var project = scopedProjects.prepareDeployment(
-            deployments.artifactsForPins(binding.tenantId(), binding.planId(), pins));
+        var artifacts = deployments.artifactsForPins(binding.tenantId(), binding.planId(), pins);
+        Map<UUID, UUID> candidateIds = new LinkedHashMap<>();
+        for (var entry : updatedEntries) {
+            if (entry.origin() instanceof StructureBuildPublication publication) {
+                candidateIds.put(entry.modelSpecId(), publication.id());
+            }
+        }
+        List<OperationalModelDependencies.Pin> generatedPins;
+        try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
+            generatedPins = generatedDependencies.freeze(binding.tenantId(), binding.planId(), binding.environment(),
+                binding.executionTargetKey(), artifacts, candidateIds);
+        }
+        var project = scopedProjects.prepareDeployment(artifacts, generatedPins);
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(
             project.bundleChecksum(), updatedEntries);

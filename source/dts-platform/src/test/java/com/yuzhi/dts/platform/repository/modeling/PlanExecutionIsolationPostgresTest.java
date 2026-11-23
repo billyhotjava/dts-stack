@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -100,7 +101,23 @@ class PlanExecutionIsolationPostgresTest {
                 model_revision int,model_checksum text,action text);
             create table modeling_model_release_candidate_entry (id uuid primary key, tenant_id text, candidate_id uuid,
                 model_spec_id uuid, revision int, checksum text, implementation_revision int,
-                implementation_checksum text, target_identifier text);
+                implementation_checksum text, target_identifier text, status text, dbt_unique_id text);
+            alter table modeling_model_release_candidate add column origin text, add column adapter text;
+            alter table modeling_model_spec add column import_reset_id uuid, add column model_type text, add column layer text;
+            alter table modeling_model_implementation add column materialization text, add column input_mode text,
+                add column inputs_json jsonb;
+            alter table modeling_pipeline_run add column release_candidate_id uuid, add column release_candidate_entry_id uuid,
+                add column release_candidate_version int, add column scoped_bundle_checksum text;
+            create table modeling_materialization_dispatch (tenant_id text, id uuid, candidate_id uuid, candidate_version int,
+                scoped_bundle_checksum text, status text);
+            create table modeling_physical_relation_observation (id uuid, tenant_id text, pipeline_run_id uuid,
+                observation_attempt int, created_date timestamptz, release_candidate_id uuid, pipeline_run_group_id uuid,
+                release_candidate_version int, dbt_invocation_id uuid, scoped_bundle_checksum text, run_purpose text,
+                model_spec_id uuid, model_revision int, model_checksum text, implementation_revision int,
+                implementation_checksum text, identifier text, adapter text, verified boolean, relation_exists boolean,
+                metadata_checksum text);
+            create table modeling_ods_generation_fence (tenant_id text, model_spec_id uuid, execution_target_key text,
+                suspended boolean, invalidated_before timestamptz);
             alter table modeling_plan_execution_binding_entry add column structure_candidate_id uuid;
             alter table modeling_plan_execution_binding_entry add constraint ck_model_execution_entry_origin check (true);
             """);
@@ -123,8 +140,8 @@ class PlanExecutionIsolationPostgresTest {
         when(candidate.environment()).thenReturn("prod"); when(candidate.executionTargetKey()).thenReturn("warehouse");
         var publications=new CandidatePublicationRepository(jdbc, new ObjectMapper());
         var deployments=new PlanExecutionDeploymentRepository(jdbc);
-        assertThat(deployments.publishedTargets("t", plan)).containsExactly(candidateId);
-        assertThat(deployments.publishedTargets("other", plan)).isEmpty();
+        assertThat(deployments.publishedTargets("t", plan, Set.of(model))).containsExactly(candidateId);
+        assertThat(deployments.publishedTargets("other", plan, Set.of(model))).isEmpty();
         var scope=publications.loadPublishedScope(candidate);
         assertThat(scope).hasSize(1); assertThat(scope.getFirst().modelRevision()).isEqualTo(2);
         UUID deploymentId = UUID.randomUUID();

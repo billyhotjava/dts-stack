@@ -12,6 +12,7 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -21,57 +22,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 
 /** Operations owns deployment scopes, independent activation state, and automatic build-follow transitions. */
 @Repository
 public class PlanExecutionDeploymentRepository {
-    private final JdbcTemplate jdbc;
-
-    public PlanExecutionDeploymentRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    public List<UUID> publishedTargets(String tenant, UUID plan) {
-        return jdbc.query("""
-            select distinct on (environment, execution_target_key) id
-              from modeling_model_release_candidate
-             where tenant_id = ? and plan_id = ? and status in ('STRUCTURE_READY', 'PUBLISHED')
-             order by environment, execution_target_key, last_modified_date desc, id desc
-            """, (row, n) -> row.getObject("id", UUID.class), tenant, plan);
-    }
-
-    public record StructureBuildBinding(
-        UUID entryId,
-        UUID candidateId,
-        UUID modelSpecId,
-        int modelRevision,
-        String modelChecksum,
-        UUID implementationId,
-        int implementationRevision,
-        String implementationChecksum,
-        String dbtUniqueId,
-        String targetIdentifier,
-        String artifactChecksum,
-        String dependencySnapshotChecksum
-    ) {}
-
-    /** Latest verified physical build per calculable (non-ODS) model in this plan, environment, and execution target. */
-    public List<StructureBuildBinding> loadVerifiedStructureScope(
-        String tenant,
-        UUID plan,
-        String environment,
-        String executionTargetKey
-    ) {
-        return jdbc.query("""
-            select distinct on (e.model_spec_id)
-                   e.id as entry_id, c.id as candidate_id, e.model_spec_id,
-                   e.revision as model_revision, e.checksum as model_checksum,
-                   implementation.id as implementation_id,
-                   e.implementation_revision, e.implementation_checksum,
-                   e.dbt_unique_id, e.target_identifier,
-                   sql_art.content_checksum as artifact_checksum,
-                   e.dependency_snapshot_checksum
+    private static final String VERIFIED_STRUCTURE_FROM = """
               from modeling_model_release_candidate c
               join modeling_model_release_candidate_entry e
                 on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.status = c.status
@@ -107,12 +64,83 @@ public class PlanExecutionDeploymentRepository {
                      and a.artifact_type = 'SQL' and a.status = 'COMPILED'
                    order by a.id desc limit 1
               ) sql_art on true
+            """.formatted(
+        CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+        CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("")
+    );
+    private static final String VERIFIED_PARTIAL_STRUCTURE = """
+        header.status = 'STRUCTURE_FAILED' and header.origin = 'STRUCTURE_BUILD' and exists (
+            select 1
+            %s
+            where c.tenant_id = header.tenant_id and c.id = header.id
+              and e.model_spec_id = any (?::uuid[])
+        )
+        """.formatted(VERIFIED_STRUCTURE_FROM);
+
+    private final JdbcTemplate jdbc;
+
+    public PlanExecutionDeploymentRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public List<UUID> publishedTargets(String tenant, UUID plan, Collection<UUID> readableModelIds) {
+        return jdbc.query("""
+            select distinct on (header.environment, header.execution_target_key) header.id
+              from modeling_model_release_candidate header
+             where header.tenant_id = ? and header.plan_id = ?
+               and (header.status in ('STRUCTURE_READY', 'PUBLISHED') or (%s))
+             order by header.environment, header.execution_target_key, header.last_modified_date desc, header.id desc
+            """.formatted(VERIFIED_PARTIAL_STRUCTURE), (row, n) -> row.getObject("id", UUID.class), tenant, plan,
+            new SqlArrayValue("uuid", readableModelIds.toArray()));
+    }
+
+    public boolean hasVerifiedPartialStructure(String tenant, UUID plan, UUID candidate, Collection<UUID> readableModelIds) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists (
+                select 1 from modeling_model_release_candidate header
+                where header.tenant_id = ? and header.plan_id = ? and header.id = ? and (%s)
+            )
+            """.formatted(VERIFIED_PARTIAL_STRUCTURE), Boolean.class, tenant, plan, candidate,
+            new SqlArrayValue("uuid", readableModelIds.toArray())));
+    }
+
+    public record StructureBuildBinding(
+        UUID entryId,
+        UUID candidateId,
+        UUID modelSpecId,
+        int modelRevision,
+        String modelChecksum,
+        UUID implementationId,
+        int implementationRevision,
+        String implementationChecksum,
+        String dbtUniqueId,
+        String targetIdentifier,
+        String artifactChecksum,
+        String dependencySnapshotChecksum
+    ) {}
+
+    /** Latest verified physical build per calculable (non-ODS) model in this plan, environment, and execution target. */
+    public List<StructureBuildBinding> loadVerifiedStructureScope(
+        String tenant,
+        UUID plan,
+        String environment,
+        String executionTargetKey
+    ) {
+        return jdbc.query("""
+            select distinct on (e.model_spec_id)
+                   e.id as entry_id, c.id as candidate_id, e.model_spec_id,
+                   e.revision as model_revision, e.checksum as model_checksum,
+                   implementation.id as implementation_id,
+                   e.implementation_revision, e.implementation_checksum,
+                   e.dbt_unique_id, e.target_identifier,
+                   sql_art.content_checksum as artifact_checksum,
+                   e.dependency_snapshot_checksum
+            %s
              where c.tenant_id = ? and c.plan_id = ? and c.environment = ? and c.execution_target_key = ?
                and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
              order by e.model_spec_id, pr.created_date desc, o.created_date desc, pr.id desc
             """.formatted(
-                CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
-                CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("")
+                VERIFIED_STRUCTURE_FROM
             ), (row, n) -> new StructureBuildBinding(
                 row.getObject("entry_id", UUID.class),
                 row.getObject("candidate_id", UUID.class),

@@ -36,25 +36,28 @@ public class PlanExecutionDeploymentService {
     private final PlanExecutionHealthService health;
     private final AirflowClient airflow;
     private final DbtScopedProjectService scopedProjects;
+    private final GeneratedModelDependencyPins dependencyPins;
 
     public PlanExecutionDeploymentService(PlanExecutionDeploymentRepository deployments, ModelReleaseCandidateRepository candidates,
         CandidatePublicationRepository publications, ModelSpecApplicationService models, ModelSpecPlanWriteAccessPort access,
-        ReleaseDutyResolver duties, PlanExecutionHealthService health, AirflowClient airflow, DbtScopedProjectService scopedProjects) {
+        ReleaseDutyResolver duties, PlanExecutionHealthService health, AirflowClient airflow, DbtScopedProjectService scopedProjects,
+        GeneratedModelDependencyPins dependencyPins) {
         this.deployments=deployments; this.candidates=candidates; this.publications=publications; this.models=models;
         this.access=access; this.duties=duties; this.health=health; this.airflow=airflow; this.scopedProjects=scopedProjects;
+        this.dependencyPins=dependencyPins;
     }
 
     @Transactional(readOnly=true)
     public List<Publication> publications(String tenant, String actor, UUID plan) {
         health.requireReadAccess(tenant, actor, plan);
-        var targets = deployments.publishedTargets(tenant, plan);
-        if (targets.isEmpty()) return List.of();
         var modelNames = readableCalculableModels(tenant, plan);
+        if (modelNames.isEmpty()) return List.of();
+        var targets = deployments.publishedTargets(tenant, plan, modelNames.keySet());
         List<Publication> result = new ArrayList<>();
         for (UUID id : targets) {
             var candidate = candidates.find(tenant, id).orElseThrow();
             List<PublicationEntry> entries;
-            if (candidate.status() == DeliveryStatus.STRUCTURE_READY) {
+            if (candidate.status().structureOutcome()) {
                 entries = deployments.loadVerifiedStructureScope(tenant, plan, candidate.environment(), candidate.executionTargetKey())
                     .stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
                     .map(entry -> new PublicationEntry(entry.entryId(), entry.modelSpecId(), entry.modelRevision(),
@@ -102,7 +105,11 @@ public class PlanExecutionDeploymentService {
         if (!plan.equals(candidate.planId()) || candidate.version() != request.candidateVersion()) {
             throw conflict();
         }
-        if (candidate.status() == DeliveryStatus.STRUCTURE_READY) {
+        if (candidate.status().structureOutcome()) {
+            if (candidate.status() == DeliveryStatus.STRUCTURE_FAILED
+                && !deployments.hasVerifiedPartialStructure(tenant, plan, candidate.id(), readableCalculableModels(tenant, plan).keySet())) {
+                throw conflict();
+            }
             return deployStructureReady(tenant, actor, plan, candidate, request);
         }
         if (candidate.status() != DeliveryStatus.PUBLISHED) {
@@ -127,7 +134,9 @@ public class PlanExecutionDeploymentService {
         access.requireOperation(tenant, selected.stream().map(PublishedModelBinding::modelSpecId).toList(), actor);
         var modelNames = readableCalculableModels(tenant, plan);
         if (selected.stream().anyMatch(entry -> !modelNames.containsKey(entry.modelSpecId()))) throw conflict();
-        var project = scopedProjects.prepareDeployment(deployments.artifacts(candidate, selected));
+        var artifacts = deployments.artifacts(candidate, selected);
+        var upstreamPins = dependencyPins.freeze(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, Map.of());
+        var project = scopedProjects.prepareDeployment(artifacts, upstreamPins);
         var result = deployments.createSnapshot(candidate, selected, request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         return result;
@@ -169,7 +178,10 @@ public class PlanExecutionDeploymentService {
             entry.modelSpecId(), entry.modelRevision(), entry.modelChecksum(),
             entry.implementationRevision(), entry.implementationChecksum(), entry.dbtUniqueId()
         )).toList();
-        var project = scopedProjects.prepareDeployment(deployments.artifactsForPins(tenant, plan, pins));
+        var artifacts = deployments.artifactsForPins(tenant, plan, pins);
+        var sourceCandidates = selected.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
+        var upstreamPins = dependencyPins.freeze(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, sourceCandidates);
+        var project = scopedProjects.prepareDeployment(artifacts, upstreamPins);
         var result = deployments.createStructureSnapshot(
             candidate, selected, request.releaseIds(), request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
         scopedProjects.retainDeploymentProject(project.bundleChecksum());

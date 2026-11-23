@@ -2,9 +2,10 @@
 
 import importlib.util
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import psycopg2
@@ -16,6 +17,28 @@ SPEC = importlib.util.spec_from_file_location(
 )
 runtime = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runtime)
+
+
+class InitializationBoundaryTest(unittest.TestCase):
+    def test_approved_initialization_with_date_filter_is_rejected_before_opening_profile(self):
+        date_range = {"field": "event_date", "fromInclusive": "2026-11-01", "toExclusive": "2026-12-01"}
+        group, identifier = str(uuid4()), str(uuid4())
+        checksum = "a" * 64
+        args = ["lease", "project", group, identifier, checksum, "INITIALIZE", "dev", "--", "dbt"]
+        for output_range, sources in ((date_range, []), (None, [{"range": date_range}])):
+            with self.subTest(output_range=output_range, sources=sources):
+                plan = {
+                    "id": identifier, "checksum": checksum,
+                    "expiresAt": (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat(),
+                    "request": {"mode": "INITIALIZE", "outputRange": output_range, "sources": sources},
+                }
+                document = {"schemaVersion": 1, "tenantId": "test", "pipelineRunGroupId": group, "plan": plan}
+                with patch.object(runtime, "verify_project"), patch.object(runtime, "read_json", return_value=document), \
+                        patch.object(runtime, "profile") as profile:
+                    with self.assertRaises(runtime.PlanFailure) as rejected:
+                        runtime.execute(args)
+                    self.assertEqual(rejected.exception.code, "MODEL_RUN_PLAN_INVALID")
+                    profile.assert_not_called()
 
 
 class SourceIdentityTest(unittest.TestCase):

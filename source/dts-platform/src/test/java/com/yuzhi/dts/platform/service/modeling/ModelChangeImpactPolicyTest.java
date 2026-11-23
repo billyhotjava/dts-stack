@@ -16,6 +16,19 @@ class ModelChangeImpactPolicyTest {
     private final Budget budget=new Budget(1000,1000,BigDecimal.valueOf(10000),30,1);
     private final DateRange november=range("2026-11-01","2026-12-01");
 
+    @Test
+    void fullInitializationCannotReplaceTheWholeTableWithAnInputOrOutputSlice() {
+        var wholeBatch = new SourceBatch(UUID.randomUUID(), "v1", 8, "batch-10", 10, null);
+        var slicedBatch = new SourceBatch(wholeBatch.sourceBindingId(), "v1", 8, "batch-10", 10, november);
+
+        assertThatThrownBy(() -> ModelChangeImpactPolicy.requireSupported(new Request(2, Mode.INITIALIZE, List.of(wholeBatch), november, budget)))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("初始化全量数据不能带日期范围");
+        assertThatThrownBy(() -> ModelChangeImpactPolicy.requireSupported(new Request(2, Mode.INITIALIZE, List.of(slicedBatch), null, budget)))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("初始化全量数据不能带日期范围");
+        assertThatCode(() -> ModelChangeImpactPolicy.requireSupported(new Request(2, Mode.INITIALIZE, List.of(wholeBatch), null, budget)))
+            .doesNotThrowAnyException();
+    }
+
     @Test void existingIncrementalPoliciesCannotManufactureAMissingBusinessKeyConfirmation() {
         var legacy=new Request(2,Mode.INCREMENTAL,List.of(),null,budget);
         assertThatThrownBy(()->ModelChangeImpactPolicy.requireSupported(legacy)).isInstanceOf(ModelSpecException.class)

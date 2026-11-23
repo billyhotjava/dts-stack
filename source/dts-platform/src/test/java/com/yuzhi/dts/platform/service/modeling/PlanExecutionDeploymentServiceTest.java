@@ -15,6 +15,8 @@ import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.De
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class PlanExecutionDeploymentServiceTest {
     final PlanExecutionDeploymentRepository deployments = mock(PlanExecutionDeploymentRepository.class);
@@ -26,7 +28,9 @@ class PlanExecutionDeploymentServiceTest {
     final PlanExecutionHealthService health = mock(PlanExecutionHealthService.class);
     final AirflowClient airflow = mock(AirflowClient.class);
     final DbtScopedProjectService projects = mock(DbtScopedProjectService.class);
-    final PlanExecutionDeploymentService service = new PlanExecutionDeploymentService(deployments, candidates, publications, models, access, duties, health, airflow, projects);
+    final GeneratedModelDependencyPins dependencyPins = mock(GeneratedModelDependencyPins.class);
+    final PlanExecutionDeploymentService service = new PlanExecutionDeploymentService(deployments, candidates, publications,
+        models, access, duties, health, airflow, projects, dependencyPins);
     final UUID plan = UUID.randomUUID(), id = UUID.randomUUID(), release = UUID.randomUUID(), model = UUID.randomUUID(), deploymentId = UUID.randomUUID();
     final CandidateView candidate = mock(CandidateView.class);
     final ModelSpecContract.ModelSpecView visibleModel = mock(ModelSpecContract.ModelSpecView.class);
@@ -45,7 +49,7 @@ class PlanExecutionDeploymentServiceTest {
         when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel));
         when(publications.loadPublishedScope(candidate)).thenReturn(List.of(entry));
         when(deployments.artifacts(candidate, List.of(entry))).thenReturn(List.of());
-        when(projects.prepareDeployment(List.of())).thenReturn(new DbtScopedProjectService.ScopedCandidateProject(
+        when(projects.prepareDeployment(List.of(), List.of())).thenReturn(new DbtScopedProjectService.ScopedCandidateProject(
             "/frozen/project", "a", "f".repeat(64), List.of()));
         when(deployments.createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64))))
             .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
@@ -65,7 +69,7 @@ class PlanExecutionDeploymentServiceTest {
         when(source.name()).thenReturn("ODS 来源");
         when(source.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
         when(source.layer()).thenReturn(ModelSpecContract.Layer.ODS);
-        when(deployments.publishedTargets("t", plan)).thenReturn(List.of(id));
+        when(deployments.publishedTargets("t", plan, Set.of(model))).thenReturn(List.of(id));
         when(publications.loadPublishedScope(candidate)).thenReturn(List.of(
             new PublishedModelBinding(retiredOds, retiredRelease, 1, null, null, null, null, null),
             entry,
@@ -141,9 +145,13 @@ class PlanExecutionDeploymentServiceTest {
         verify(deployments).enable("t", binding, "a");
     }
 
-    @Test void deploysStructureReadyCandidateWithoutFormalPublication() {
-        when(candidate.status()).thenReturn(DeliveryStatus.STRUCTURE_READY);
+    @ParameterizedTest
+    @EnumSource(value = DeliveryStatus.class, names = {"STRUCTURE_READY", "STRUCTURE_FAILED"})
+    void deploysStructureReadyCandidateWithoutFormalPublication(DeliveryStatus status) {
+        when(candidate.status()).thenReturn(status);
         when(candidate.origin()).thenReturn(ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD);
+        when(deployments.publishedTargets("t", plan, Set.of(model))).thenReturn(List.of(id));
+        when(deployments.hasVerifiedPartialStructure("t", plan, id, Set.of(model))).thenReturn(true);
         var structureEntry = new PlanExecutionDeploymentRepository.StructureBuildBinding(
             release, id, model, 2, "m".repeat(64), UUID.randomUUID(), 1, "i".repeat(64),
             "model.dts.a", "a", "a".repeat(64), "b".repeat(64)
@@ -153,11 +161,27 @@ class PlanExecutionDeploymentServiceTest {
         when(deployments.createStructureSnapshot(eq(candidate), eq(List.of(structureEntry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64))))
             .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
 
+        assertThat(service.publications("t", "a", plan)).singleElement()
+            .satisfies(publication -> assertThat(publication.releaseIds()).containsExactly(release));
         var deployed = service.deploy("t", "a", plan, request());
 
         org.assertj.core.api.Assertions.assertThat(deployed.bindingId()).isEqualTo(deploymentId);
-        verify(deployments).loadVerifiedStructureScope("t", plan, "prod", "target");
+        verify(deployments, times(2)).loadVerifiedStructureScope("t", plan, "prod", "target");
         verify(publications, never()).loadPublishedScope(candidate);
+        verify(dependencyPins).freeze("t", plan, "prod", "target", List.of(), Map.of(model, id));
         verify(deployments).createStructureSnapshot(eq(candidate), eq(List.of(structureEntry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
+    }
+
+    @Test
+    void partialCandidateWithoutReadableVerifiedChildrenCannotDeploy() {
+        when(candidate.status()).thenReturn(DeliveryStatus.STRUCTURE_FAILED);
+
+        assertThatThrownBy(() -> service.deploy("t", "a", plan, request()))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure ->
+                assertThat(failure.kind()).isEqualTo(PlanExecutionException.Kind.CONFLICT));
+
+        verify(deployments).hasVerifiedPartialStructure("t", plan, id, Set.of(model));
+        verify(deployments, never()).loadVerifiedStructureScope(anyString(), any(), anyString(), anyString());
+        verifyNoInteractions(projects, dependencyPins);
     }
 }

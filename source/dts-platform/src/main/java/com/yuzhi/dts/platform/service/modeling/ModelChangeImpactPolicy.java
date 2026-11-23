@@ -11,6 +11,10 @@ public final class ModelChangeImpactPolicy {
 
     public static void requireSupported(Request request) {
         var intent = request.changeIntent();
+        if (request.mode() == Mode.INITIALIZE && (request.outputRange() != null
+            || request.sources().stream().anyMatch(source -> source.range() != null))) {
+            throw invalid("初始化全量数据不能带日期范围；如需替换指定日期，请使用范围补数");
+        }
         if (request.mode() == Mode.INCREMENTAL) {
             if (intent == null || intent.kind() != ChangeKind.KEY_STABLE_UPSERTS || !intent.affectedScopeConfirmed()
                 || !intent.affectedRanges().isEmpty()) {

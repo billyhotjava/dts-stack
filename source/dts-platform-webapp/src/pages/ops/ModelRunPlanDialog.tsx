@@ -13,7 +13,7 @@ import {
 } from "@/api/modelRunPlanApi";
 import { type PlanOperationalRunResult, runPlanExecutionNow } from "@/api/modelSpecApi";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
-import { emptyModelChangeDraft, modelChangeIntent, ModelChangeIntentFields } from "./ModelChangeIntentFields";
+import { emptyModelChangeDraft, ModelChangeIntentFields, modelChangeIntent } from "./ModelChangeIntentFields";
 
 type Props = {
 	planId: string;
@@ -118,6 +118,8 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 		invalidate(true);
 		const current = sequence.current;
 		setBusy(true);
+		const outputRange =
+			mode !== "INITIALIZE" && field && from && to ? { field, fromInclusive: from, toExclusive: to } : null;
 		try {
 			const result = await createModelRunPlan(planId, bindingId, crypto.randomUUID(), {
 				bindingVersion: options.bindingVersion,
@@ -134,14 +136,10 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 						range: null,
 					};
 				}),
-				outputRange: field && from && to ? { field, fromInclusive: from, toExclusive: to } : null,
+				outputRange,
 				replacementReason: mode === "BACKFILL" ? replacementReason : null,
 				completeRangeReplacementConfirmed: mode === "BACKFILL" && replaceConfirmed,
-				changeIntent: modelChangeIntent(
-					change,
-					mode,
-					field && from && to ? { field, fromInclusive: from, toExclusive: to } : null,
-				),
+				changeIntent: modelChangeIntent(change, mode, outputRange),
 			});
 			if (mounted.current && sequence.current === current) {
 				setApproved(result);
@@ -278,7 +276,11 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 							onChange={(value) => {
 								invalidate();
 								setMode(value);
-								setInitializeConfirmed(false);
+								if (value === "INITIALIZE") {
+									setField("");
+									setFrom("");
+									setTo("");
+								}
 							}}
 						/>
 					</Space>
@@ -343,43 +345,45 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 							},
 						]}
 					/>
-					<Space wrap>
-						<Input
-							aria-label="日期字段"
-							placeholder="日期字段"
-							value={field}
-							disabled={busy}
-							style={{ width: 180 }}
-							onChange={(event) => {
-								invalidate();
-								setField(event.target.value);
-							}}
-						/>
-						<Input
-							aria-label="开始日期（含）"
-							type="date"
-							value={from}
-							disabled={busy}
-							style={{ width: 160 }}
-							onChange={(event) => {
-								invalidate();
-								setFrom(event.target.value);
-							}}
-						/>
-						<span>至</span>
-						<Input
-							aria-label="结束日期（不含）"
-							type="date"
-							value={to}
-							disabled={busy}
-							style={{ width: 160 }}
-							onChange={(event) => {
-								invalidate();
-								setTo(event.target.value);
-							}}
-						/>
-						<Typography.Text type="secondary">结束日期不包含在范围内</Typography.Text>
-					</Space>
+					{mode !== "INITIALIZE" && (
+						<Space wrap>
+							<Input
+								aria-label="日期字段"
+								placeholder="日期字段"
+								value={field}
+								disabled={busy}
+								style={{ width: 180 }}
+								onChange={(event) => {
+									invalidate();
+									setField(event.target.value);
+								}}
+							/>
+							<Input
+								aria-label="开始日期（含）"
+								type="date"
+								value={from}
+								disabled={busy}
+								style={{ width: 160 }}
+								onChange={(event) => {
+									invalidate();
+									setFrom(event.target.value);
+								}}
+							/>
+							<span>至</span>
+							<Input
+								aria-label="结束日期（不含）"
+								type="date"
+								value={to}
+								disabled={busy}
+								style={{ width: 160 }}
+								onChange={(event) => {
+									invalidate();
+									setTo(event.target.value);
+								}}
+							/>
+							<Typography.Text type="secondary">结束日期不包含在范围内</Typography.Text>
+						</Space>
+					)}
 					<ModelChangeIntentFields
 						mode={mode}
 						value={change}
@@ -427,7 +431,7 @@ export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSub
 							checked={initializeConfirmed}
 							onChange={(event) => setInitializeConfirmed(event.target.checked)}
 						>
-							确认重新生成所选模型的全部目标数据
+							确认所选输入覆盖完整业务范围，重新生成所选模型的全部目标数据
 						</Checkbox>
 					) : null}
 					{mode === "BACKFILL" ? (

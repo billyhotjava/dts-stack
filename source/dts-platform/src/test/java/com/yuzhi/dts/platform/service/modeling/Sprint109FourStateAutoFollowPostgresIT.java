@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -179,7 +180,27 @@ class Sprint109FourStateAutoFollowPostgresIT {
 
         var deployments = new PlanExecutionDeploymentRepository(jdbc);
         // Directly deploy STRUCTURE_READY R1 without any legacy PUBLISHED event
-        assertThat(deployments.publishedTargets("t", planId)).containsExactly(candidateR1);
+        assertThat(deployments.publishedTargets("t", planId, Set.of(modelId))).containsExactly(candidateR1);
+        tx.executeWithoutResult(status -> {
+            jdbc.update("update modeling_model_release_candidate set status='STRUCTURE_FAILED' where id=?", candidateR1);
+            jdbc.update("update modeling_model_release_candidate_entry set status='STRUCTURE_FAILED' where id=?", entryR1);
+            jdbc.update("update modeling_pipeline_run set status='DBT_SUCCEEDED' where id=?", runR1);
+            jdbc.update("update modeling_materialization_dispatch set status='FAILED' where id=?", groupR1);
+            assertThat(deployments.publishedTargets("t", planId, Set.of(modelId))).containsExactly(candidateR1);
+            assertThat(deployments.hasVerifiedPartialStructure("t", planId, candidateR1, Set.of(modelId))).isTrue();
+            UUID earlierPublication = UUID.randomUUID();
+            jdbc.update("""
+                insert into modeling_model_release_candidate (id, tenant_id, plan_id, environment, execution_target_key,
+                    status, last_modified_date)
+                values (?, 't', ?, 'dev', 'postgres-primary', 'PUBLISHED', now() - interval '1 day')
+                """, earlierPublication, planId);
+            assertThat(deployments.publishedTargets("t", planId, Set.of(modelId))).containsExactly(candidateR1);
+            assertThat(deployments.publishedTargets("t", planId, Set.of(UUID.randomUUID()))).containsExactly(earlierPublication);
+            jdbc.update("update modeling_physical_relation_observation set verified=false where pipeline_run_id=?", runR1);
+            assertThat(deployments.publishedTargets("t", planId, Set.of(modelId))).containsExactly(earlierPublication);
+            assertThat(deployments.hasVerifiedPartialStructure("t", planId, candidateR1, Set.of(modelId))).isFalse();
+            status.setRollbackOnly();
+        });
         var candidateView = mock(CandidateView.class);
         when(candidateView.id()).thenReturn(candidateR1);
         when(candidateView.tenantId()).thenReturn("t");
@@ -253,9 +274,9 @@ class Sprint109FourStateAutoFollowPostgresIT {
         var scopedProjects = mock(DbtScopedProjectService.class);
         var prepared = mock(DbtScopedProjectService.ScopedCandidateProject.class);
         when(prepared.bundleChecksum()).thenReturn(bundleR2);
-        when(scopedProjects.prepareDeployment(anyList())).thenReturn(prepared);
+        when(scopedProjects.prepareDeployment(anyList(), anyList())).thenReturn(prepared);
         var autoFollow = new ModelScheduleAutoFollowService(
-            jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects);
+            jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects, mock(GeneratedModelDependencyPins.class));
 
         int switched = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
         assertThat(switched).isEqualTo(1);

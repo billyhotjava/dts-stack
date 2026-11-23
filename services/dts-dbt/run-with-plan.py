@@ -316,11 +316,15 @@ def execute(args):
     verify_project(project)
     document = read_json(project / ".dts-runtime/run-plan.json")
     plan = document["plan"]
+    request = plan["request"]
     require(document.get("schemaVersion") == 1 and plan["id"] == identifier and plan["checksum"] == checksum
-            and plan["request"]["mode"] == mode and document.get("pipelineRunGroupId") == group
+            and request["mode"] == mode and document.get("pipelineRunGroupId") == group
             and isinstance(document.get("tenantId"), str) and document["tenantId"].strip(),
             "MODEL_RUN_PLAN_INVALID", "Approved plan identity does not match")
     require(datetime.now(timezone.utc) < utc(plan["expiresAt"]), "MODEL_RUN_PLAN_EXPIRED", "Plan expired before execution started")
+    if mode == "INITIALIZE":
+        require(request.get("outputRange") is None and all(source.get("range") is None for source in request["sources"]),
+                "MODEL_RUN_PLAN_INVALID", "Full initialization cannot restrict the input or output date range")
     config = profile(Path(profile_path), target_name)
     target = plan["target"]
     require(config.get("dbname", config.get("database")) == target["database"] and config.get("schema", "public") == target["schema"],

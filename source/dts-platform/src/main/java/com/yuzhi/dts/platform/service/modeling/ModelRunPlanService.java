@@ -113,7 +113,8 @@ public class ModelRunPlanService {
             if (!clock.instant().isBefore(stored.expiresAt())) throw changed("运行计划已过期，请使用新幂等键重新生成");
             return stored;
         }
-        var odsInputs = deployedOdsInputs(tenant, plan, scope.bundleChecksum());
+        var deployment = verifiedDeployment(scope.bundleChecksum());
+        var odsInputs = deployedOdsInputs(tenant, plan, deployment);
         Map<UUID,String> required=requiredSources(scope, odsInputs);
         ModelRunSchemaArtifacts.forDataRun(scope.entries(),request.mode()!=ModelRunPlanContract.Mode.TRIAL);
         for(var root:scope.inputs()) if("GENERATED".equals(root.inputMode())) for(var generator:read(root.inputsJson())) {
@@ -133,7 +134,7 @@ public class ModelRunPlanService {
             input.add(fact);
         }
         var inputAliases = inputAliases(tenant, plan, odsInputs, input);
-        var upstreams=upstreamData.plan(tenant,plan,binding,scope.environment(),requiredUpstreams(scope),request.budget());
+        var upstreams=upstreamData.plan(tenant,plan,binding,scope.environment(),requiredUpstreams(scope, deployment),request.budget());
         var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,inputAliases.sources(),upstreams,inputAliases.odsRefs());
         if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && queries.stream().anyMatch(query ->
             query.aggregates() || codeOwned.contains(query.modelSpecId()) && query.analytics())) {
@@ -279,12 +280,19 @@ public class ModelRunPlanService {
 
     private record OdsInput(String dbtRef, String reference, String version) {}
 
-    private Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, String checksum) {
+    private java.nio.file.Path verifiedDeployment(String checksum) {
         if (checksum == null || !checksum.matches("[0-9a-f]{64}")) {
             throw changed("任务尚未固定依赖包，请重新部署已发布版本");
         }
+        return scopedProjects.verifyCandidateProject(checksum);
+    }
+
+    private Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, String checksum) {
+        return deployedOdsInputs(tenant, plan, verifiedDeployment(checksum));
+    }
+
+    private Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, java.nio.file.Path project) {
         Map<UUID, OdsInput> result = new LinkedHashMap<>();
-        var project = scopedProjects.verifyCandidateProject(checksum);
         OdsPhysicalReferenceBridge.deployedTargets(project).forEach((ref, relation) -> {
             String identity = "deployed-ods:" + tenant + ":" + plan + ":" + ref;
             UUID source = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8));
@@ -354,8 +362,9 @@ public class ModelRunPlanService {
         });
         return required;
     }
-    private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope) {
+    private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope, java.nio.file.Path deployment) {
         var required=new LinkedHashMap<UUID,OperationalModelDependencies.Pin>();
+        GeneratedModelDependencyPins.readDeployment(deployment).forEach(pin -> required.put(pin.modelSpecId(), pin));
         for(var root:scope.inputs()) if("UPSTREAM_MODEL".equals(root.inputMode())) for(var input:read(root.inputsJson())) {
             UUID id=UUID.fromString(input.path("modelSpecId").asText());
             if(scope.inputs().stream().anyMatch(parent -> parent.modelSpecId().equals(id))) continue;

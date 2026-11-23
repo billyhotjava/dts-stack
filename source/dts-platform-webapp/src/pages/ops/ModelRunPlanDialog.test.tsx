@@ -127,6 +127,26 @@ it("invalidates an approved plan when its date range changes", async () => {
 	expect(button("提交只读试算").disabled).toBe(true);
 	expect(api.run).not.toHaveBeenCalled();
 });
+it("clears trial dates when entering full initialization", async () => {
+	await mount();
+	const selector = document.body.querySelector('input[aria-label="运行方式"]')?.closest(".ant-select-selector");
+	expect(selector).not.toBeNull();
+	await act(async () => selector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+	const initialize = [...document.body.querySelectorAll<HTMLElement>(".ant-select-item-option")].find(
+		(option) => option.textContent === "初始化全量数据",
+	);
+	expect(initialize).toBeDefined();
+	await act(async () => initialize?.click());
+	expect(document.body.querySelector('input[aria-label="日期字段"]')).toBeNull();
+	await act(async () => button("估算运行成本").click());
+	expect(api.create).toHaveBeenLastCalledWith(
+		"warehouse-plan",
+		"job-1",
+		expect.any(String),
+		expect.objectContaining({ mode: "INITIALIZE", outputRange: null }),
+	);
+	expect(button("提交数据运行").disabled).toBe(true);
+});
 it("retries an ambiguous submit with the same identity rather than opening another run", async () => {
 	await mount();
 	await act(async () => button("估算运行成本").click());

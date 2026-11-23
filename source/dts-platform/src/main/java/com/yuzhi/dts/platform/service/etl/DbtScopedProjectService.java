@@ -127,6 +127,15 @@ public class DbtScopedProjectService {
         return prepareCandidate(entries, CandidateOrigin.BATCH_WORKBENCH, null, true);
     }
 
+    public ScopedCandidateProject prepareDeployment(List<CandidateArtifactEntry> entries,
+        List<com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin> upstreams) {
+        if (upstreams.isEmpty()) return prepareDeployment(entries);
+        var placeholders = com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.deploymentPlaceholders(upstreams);
+        var scope = com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.attachDeploymentPlaceholders(entries, placeholders);
+        return prepareCandidate(scope, CandidateOrigin.BATCH_WORKBENCH, null, true, Set.of(),
+            placeholders.stream().map(CandidateArtifact::path).collect(java.util.stream.Collectors.toUnmodifiableSet()), upstreams);
+    }
+
     private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
         String dependencyBundleChecksum, boolean deferManagedDependencies) {
         return prepareCandidate(entries,origin,dependencyBundleChecksum,deferManagedDependencies,Set.of());
@@ -149,6 +158,12 @@ public class DbtScopedProjectService {
 
     private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
         String dependencyBundleChecksum, boolean deferManagedDependencies,Set<String> plannedSqlPaths) {
+        return prepareCandidate(entries, origin, dependencyBundleChecksum, deferManagedDependencies, plannedSqlPaths, Set.of(), List.of());
+    }
+
+    private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
+        String dependencyBundleChecksum, boolean deferManagedDependencies, Set<String> plannedSqlPaths, Set<String> deploymentProxyPaths,
+        List<com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin> deploymentUpstreams) {
         java.util.Objects.requireNonNull(origin, "candidate origin is required");
         Path workspaceDir = resolveWorkspaceDir();
         Path dependencyDir = dependencyBundleChecksum == null
@@ -161,7 +176,7 @@ public class DbtScopedProjectService {
             PlatformDbtMacros.requireDeploymentBundle(dependencyDir);
         }
         CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries, origin,
-            dependencyBundleChecksum != null, deferManagedDependencies,plannedSqlPaths);
+            dependencyBundleChecksum != null, deferManagedDependencies,plannedSqlPaths, deploymentProxyPaths);
         Path temporary = scopedRoot.resolve(".candidate-" + UUID.randomUUID());
         try {
             Files.createDirectories(temporary);
@@ -172,6 +187,7 @@ public class DbtScopedProjectService {
             copyDirectoryIfExists(dependencyDir.resolve("packages"), temporary.resolve("packages"));
             copyCandidateDependencies(dependencyDir, temporary, overlay);
             writeCandidateArtifacts(temporary, overlay, origin);
+            com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.writeDeployment(temporary, deploymentUpstreams);
             if (origin == CandidateOrigin.STRUCTURE_BUILD) writeStructureProof(temporary);
             BundleDigest digest = digestDirectory(temporary);
             Path stableProject = scopedRoot.resolve("candidate-" + digest.checksum());
@@ -503,6 +519,14 @@ public class DbtScopedProjectService {
         Path workspaceDir,List<CandidateArtifactEntry> requestedEntries,CandidateOrigin origin,
         boolean frozenDependencies,boolean deferManagedDependencies,Set<String> plannedSqlPaths
     ) {
+        return validateCandidateOverlay(workspaceDir, requestedEntries, origin, frozenDependencies, deferManagedDependencies,
+            plannedSqlPaths, Set.of());
+    }
+
+    private CandidateOverlay validateCandidateOverlay(
+        Path workspaceDir,List<CandidateArtifactEntry> requestedEntries,CandidateOrigin origin,
+        boolean frozenDependencies,boolean deferManagedDependencies,Set<String> plannedSqlPaths,Set<String> deploymentProxyPaths
+    ) {
         if (requestedEntries == null || requestedEntries.isEmpty()) {
             throw new ScopedProjectException("MATERIALIZATION_SCOPE_EMPTY", "Candidate artifact scope is empty");
         }
@@ -624,6 +648,7 @@ public class DbtScopedProjectService {
             Path workspaceNode = workspaceNodes.get(node.getKey());
             if (workspaceNode == null) continue;
             CandidateArtifact artifact = node.getValue();
+            if (deploymentProxyPaths.contains(artifact.path())) continue;
             if(frozenDependencies && plannedSqlPaths.contains(artifact.path())) continue;
             if (frozenDependencies && (artifact.path().startsWith("models/.dts-pinned-dependencies/")
                 || com.yuzhi.dts.platform.service.modeling.OdsPhysicalReferenceBridge.isBridgePath(artifact.path()))

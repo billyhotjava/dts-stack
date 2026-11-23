@@ -40,6 +40,13 @@ public class PlanExecutionHealthRepository {
                    b.dag_id, b.airflow_paused,
                    b.last_airflow_observed_at, b.next_run_at,
                    b.last_error_code, b.last_error_message,
+                   (b.schedule_mode = 'CRON_ENABLED' and (
+                       b.run_policy ->> 'mode' is distinct from 'INCREMENTAL'
+                       or b.run_policy ->> 'scopeChecksum' is distinct from b.desired_scope_checksum
+                       or b.run_policy ->> 'bundleChecksum' is distinct from b.dependency_bundle_checksum
+                       or b.run_policy ->> 'environment' is distinct from b.environment
+                       or b.run_policy ->> 'targetKey' is distinct from b.execution_target_key
+                   )) as scheduled_policy_needs_confirmation,
                    count(e.id) as entry_count,
                    latest.group_id, latest.airflow_run_id,
                    latest.trigger_type, latest.run_status,
@@ -104,6 +111,7 @@ public class PlanExecutionHealthRepository {
                    b.dag_id, b.airflow_paused,
                    b.last_airflow_observed_at, b.next_run_at,
                    b.last_error_code, b.last_error_message,
+                   b.run_policy, b.execution_target_key,
                    latest.group_id, latest.airflow_run_id,
                    latest.trigger_type, latest.run_status,
                    latest.run_error_code, latest.created_at,
@@ -157,7 +165,8 @@ public class PlanExecutionHealthRepository {
             instant(row.getTimestamp("observed_at")),
             row.getInt("job_revision"),
             row.getString("dependency_bundle_checksum"),
-            row.getBoolean("output_activation_blocked")
+            row.getBoolean("output_activation_blocked"),
+            row.getBoolean("scheduled_policy_needs_confirmation")
         );
     }
 
@@ -208,6 +217,7 @@ public class PlanExecutionHealthRepository {
         Instant latestRelationObservedAt,
         int jobRevision,
         String dependencyBundleChecksum,
-        boolean outputActivationBlocked
+        boolean outputActivationBlocked,
+        boolean scheduledPolicyNeedsConfirmation
     ) {}
 }
