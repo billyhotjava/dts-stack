@@ -201,7 +201,8 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
 EOF
 } > "$STAGE/README.txt"
 
-[[ "$file_count" -gt 0 || "$remove_count" -gt 0 || ${#IMAGE_TARS[@]} -gt 0 || -n "$ENV_ADD" || ${#STEP_FILES[@]} -gt 0 ]] ||
+# 镜像由现场放入 images/，所以只更新手工工具的补丁也可以生成。
+[[ "$file_count" -gt 0 || "$remove_count" -gt 0 || ${#IMAGE_TARS[@]} -gt 0 || -n "$ENV_ADD" || ${#STEP_FILES[@]} -gt 0 || ${#TOOL_FILES[@]} -gt 0 ]] ||
   die "补丁没有任何内容"
 
 (cd "$STAGE" && find . -path ./images -prune -o -type f -printf '%P\n' | LC_ALL=C sort | xargs -r -d '\n' sha256sum --) > "$WORK/SHA256SUMS"
