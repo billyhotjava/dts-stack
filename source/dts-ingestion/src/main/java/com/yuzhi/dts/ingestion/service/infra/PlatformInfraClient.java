@@ -87,7 +87,11 @@ public class PlatformInfraClient {
 
     private record CachedDefaultLake(String dataSourceId, Instant fetchedAt) {}
 
-    public record TargetPolicyQuery(String database, String schema, String table) {}
+    public record TargetPolicyQuery(String database, String schema, String table, Long objectId) {
+        public TargetPolicyQuery(String database, String schema, String table) {
+            this(database, schema, table, null);
+        }
+    }
 
     public record DownstreamModelRef(String modelName, String layer, String ownerDept) {
         public DownstreamModelRef(String modelName, String layer) {
@@ -154,7 +158,20 @@ public class PlatformInfraClient {
             if (exact != null) {
                 return exact;
             }
-            return items.get(normalizedTable);
+            TargetStructurePolicyItem legacy = items.get(normalizedTable);
+            if (legacy != null) return legacy;
+            return items.values().stream()
+                .filter(item -> effectiveSchema.equalsIgnoreCase(item.schema()) && normalizedTable.equalsIgnoreCase(item.table()))
+                .findFirst().orElse(null);
+        }
+
+        public TargetStructurePolicyItem findExact(String database, String schema, String table) {
+            if (items == null || !StringUtils.hasText(database) || schema == null || table == null) return null;
+            TargetStructurePolicyItem exact = items.get(policyKey(database, schema, table));
+            if (exact != null) return exact;
+            return items.values().stream()
+                .filter(item -> database.equals(item.database()) && schema.equals(item.schema()) && table.equals(item.table()))
+                .findFirst().orElse(null);
         }
     }
 
@@ -171,6 +188,7 @@ public class PlatformInfraClient {
             return new TargetStructurePolicyResult(true, Map.of());
         }
         Map<String, TargetStructurePolicyItem> aggregated = new LinkedHashMap<>();
+        boolean verifyObjectIds = targets.stream().anyMatch(query -> query.objectId() != null);
         int batchSize = 500;
         for (int start = 0; start < targets.size(); start += batchSize) {
             List<TargetPolicyQuery> batch = targets.subList(start, Math.min(start + batchSize, targets.size()));
@@ -182,11 +200,17 @@ public class PlatformInfraClient {
                 payload.put("taskId", taskId);
             }
             var array = payload.putArray("targets");
+            Map<String, Long> expectedObjectIds = verifyObjectIds ? new LinkedHashMap<>() : null;
             for (TargetPolicyQuery query : batch) {
+                String database = StringUtils.hasText(query.database()) ? query.database().trim() : "default";
+                String schema = StringUtils.hasText(query.schema()) ? query.schema().trim() : "public";
+                String table = query.table().trim();
                 var item = array.addObject();
-                item.put("database", StringUtils.hasText(query.database()) ? query.database().trim() : "default");
-                item.put("schema", StringUtils.hasText(query.schema()) ? query.schema().trim() : "public");
-                item.put("table", query.table().trim());
+                item.put("database", database);
+                item.put("schema", schema);
+                item.put("table", table);
+                if (query.objectId() != null) item.put("objectId", query.objectId());
+                if (expectedObjectIds != null) expectedObjectIds.put(policyKey(database, schema, table), query.objectId());
             }
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -211,7 +235,7 @@ public class PlatformInfraClient {
                 if (data == null || data.isNull()) {
                     return TargetStructurePolicyResult.unreachable();
                 }
-                parsePolicyData(data, batch, aggregated);
+                parsePolicyData(data, batch, expectedObjectIds, aggregated);
             } catch (HttpStatusCodeException ex) {
                 if (ex.getStatusCode().is4xxClientError()) {
                     throw new IllegalStateException(
@@ -238,17 +262,27 @@ public class PlatformInfraClient {
     private void parsePolicyData(
         JsonNode data,
         List<TargetPolicyQuery> batch,
+        Map<String, Long> expectedObjectIds,
         Map<String, TargetStructurePolicyItem> out
     ) {
         JsonNode itemsNode = data.isArray() ? data : data.path("items");
         if (itemsNode != null && itemsNode.isArray() && !itemsNode.isEmpty()) {
             for (JsonNode item : itemsNode) {
                 if (item == null || !item.isObject()) continue;
-                String schema = firstNonBlank(text(item.get("schema")), text(item.get("schemaName")));
-                if (!StringUtils.hasText(schema)) schema = "public";
-                String table = firstNonBlank(text(item.get("table")), text(item.get("tableName")));
+                String db = item.path("database").textValue();
+                String schema = item.path("schema").textValue();
+                String table = item.path("table").textValue();
+                boolean explicitIdentity = StringUtils.hasText(db) && StringUtils.hasText(schema) && StringUtils.hasText(table);
+                if (!explicitIdentity) {
+                    db = firstNonBlank(text(item.get("database")), text(item.get("databaseName")));
+                    schema = firstNonBlank(text(item.get("schema")), text(item.get("schemaName")));
+                    table = firstNonBlank(text(item.get("table")), text(item.get("tableName")));
+                }
                 if (!StringUtils.hasText(table)) continue;
-                String db = firstNonBlank(text(item.get("database")), text(item.get("databaseName")));
+                if (!StringUtils.hasText(schema)) schema = "public";
+                String key = policyKey(db, schema, table);
+                boolean hasOwnershipEvidence = explicitIdentity && (expectedObjectIds == null
+                    || (expectedObjectIds.containsKey(key) && samePolicyObjectId(item.path("objectId"), expectedObjectIds.get(key))));
                 JsonNode managedStg = item.path("managedStg");
                 JsonNode modelOwnedOds = item.path("modelOwnedOds");
                 TargetStructurePolicyItem parsed = parseSinglePolicyItem(
@@ -256,10 +290,10 @@ public class PlatformInfraClient {
                     db,
                     schema,
                     table,
-                    managedStg.isBoolean() && managedStg.booleanValue(),
-                    modelOwnedOds.isBoolean() ? modelOwnedOds.booleanValue() : null
+                    hasOwnershipEvidence && managedStg.isBoolean() && managedStg.booleanValue(),
+                    hasOwnershipEvidence && modelOwnedOds.isBoolean() ? modelOwnedOds.booleanValue() : null
                 );
-                out.put(schema.toLowerCase(java.util.Locale.ROOT) + "." + table.toLowerCase(java.util.Locale.ROOT), parsed);
+                out.put(key, parsed);
             }
             return;
         }
@@ -267,9 +301,20 @@ public class PlatformInfraClient {
         for (TargetPolicyQuery query : batch) {
             String schema = StringUtils.hasText(query.schema()) ? query.schema().trim() : "public";
             String table = query.table().trim();
-            TargetStructurePolicyItem parsed = parseSinglePolicyItem(data, query.database(), schema, table, false, null);
-            out.put(schema.toLowerCase(java.util.Locale.ROOT) + "." + table.toLowerCase(java.util.Locale.ROOT), parsed);
+            TargetStructurePolicyItem parsed = parseSinglePolicyItem(data, null, schema, table, false, null);
+            out.put(policyKey(null, schema, table), parsed);
         }
+    }
+
+    private static String policyKey(String database, String schema, String table) {
+        return (database == null ? "-1:" : database.length() + ":" + database) + schema + "." + table;
+    }
+
+    private static boolean samePolicyObjectId(JsonNode actual, Long expected) {
+        // The current policy explicitly emits null for STG views. A missing field comes from an older policy.
+        return expected == null
+            ? actual.isNull()
+            : actual.isIntegralNumber() && actual.canConvertToLong() && actual.longValue() == expected;
     }
 
     private TargetStructurePolicyItem parseSinglePolicyItem(

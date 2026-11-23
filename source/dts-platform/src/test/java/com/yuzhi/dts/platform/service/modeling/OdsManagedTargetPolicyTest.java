@@ -51,7 +51,7 @@ class OdsManagedTargetPolicyTest {
                 .thenReturn("biadmin|public|dwd_finance_budget", "biadmin|public|stg_fin__budget", "biadmin|public|ods_finance_budget");
             when(rs.getBoolean("model_derived")).thenReturn(true, true, false);
             when(rs.getBoolean("managed_stg")).thenReturn(false, true, false);
-            when(rs.getBoolean("model_owned_ods")).thenReturn(false, false, true);
+            when(rs.getObject("model_owned_ods", Boolean.class)).thenReturn(false, false, true);
             return List.of(mapRow.mapRow(rs, 0), mapRow.mapRow(rs, 1), mapRow.mapRow(rs, 2));
         });
 

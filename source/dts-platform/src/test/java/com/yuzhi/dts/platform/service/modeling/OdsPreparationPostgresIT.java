@@ -48,8 +48,19 @@ class OdsPreparationPostgresIT {
         }
         var ds=new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema,user,password);
         jdbc=new JdbcTemplate(ds);
-        jdbc.execute("alter table modeling_model_spec add column revision int default 1,add column current_checksum text default 'checksum'");
-        jdbc.execute("create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision int,model_checksum text,status text,implementation_revision int,current_implementation_checksum text)");
+        jdbc.execute("""
+            alter table modeling_model_spec add column revision int default 1, add column current_checksum text default 'checksum',
+              add column import_reset_id uuid, add column name text, add column plan_id uuid
+            """);
+        jdbc.execute("""
+            create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision int,model_checksum text,status text,
+              implementation_revision int,current_implementation_checksum text,id uuid,settings_json jsonb)
+            """);
+        jdbc.execute("create table modeling_warehouse_plan(id uuid,tenant_id text,owner_department_id text)");
+        jdbc.execute("""
+            create table modeling_dbt_artifact(model_spec_id uuid,revision int,model_checksum text,implementation_revision int,
+              node_kind text,artifact_type text,status text,materialization text,dbt_unique_id text,content text)
+            """);
         jdbc.execute("create table ingestion_task_revision(id bigint,task_id bigint,task_snapshot jsonb,runtime_snapshot bytea,runtime_snapshot_iv bytea,effective_config_checksum text)");
         jdbc.execute("create table ingestion_execution(id bigint,task_id bigint,task_revision_id bigint,status text,rows_read bigint,rows_written bigint,rows_failed bigint,end_time timestamptz,effective_config_checksum text)");
         jdbc.execute("create table modeling_ods_ingestion_evidence(target_id uuid,physical_version uuid,object_id bigint,execution_id bigint,task_revision_id bigint,effective_checksum text)");
@@ -57,7 +68,11 @@ class OdsPreparationPostgresIT {
         jdbc.update("insert into modeling_model_release_candidate(id) values (?)",candidate);
         registry=new OdsPreparationRepository(jdbc,org.mockito.Mockito.mock(OdsIngestionEvidenceClient.class));
         jdbc.execute("create table modeling_ods_rebuild(id uuid primary key,target_id uuid references modeling_ods_target(id),state text)");
-        jdbc.execute("create table modeling_physical_relation_observation(model_spec_id uuid,release_candidate_id uuid,tenant_id text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean)");
+        jdbc.execute("""
+            create table modeling_physical_relation_observation(model_spec_id uuid,release_candidate_id uuid,tenant_id text,database_name text,
+              schema_name text,identifier text,verified boolean,relation_exists boolean,data_source_id uuid,actual_type text,
+              model_revision int,model_checksum text,implementation_revision int,implementation_checksum text)
+            """);
         var factory=mock(DbtTargetConnectionFactory.class);
         var runtime=new DbtTargetConnectionFactory.RuntimeTarget(source,"f2_ods_probe",schema,"postgres",url,user,password,"credential-v1");
         when(factory.resolveRuntimeTarget()).thenReturn(runtime);when(factory.open(runtime)).thenAnswer(ignored->open());
@@ -349,6 +364,64 @@ class OdsPreparationPostgresIT {
         assertThat(dwdDecision.ingestionAllowed()).isFalse();
         assertThat(dwdDecision.structureMutationAllowed()).isFalse();
     }
+
+    @Test void rebuildPolicyProtectsRegisteredOdsAcrossDataSourceAliasesAndKeepsExactPhysicalNames() {
+        jdbc.execute("create table ods_probe(id bigint)");
+        jdbc.execute("create table \"Ods_Probe\"(id bigint)");
+        long oid = jdbc.queryForObject("select 'ods_probe'::regclass::oid::bigint", Long.class);
+        long caseVariantOid = jdbc.queryForObject("select '\"Ods_Probe\"'::regclass::oid::bigint", Long.class);
+        assertThat(claim("tenant", model, oid, "f1", "READY_CONFIRMED")).isTrue();
+
+        var activeTarget = new OdsManagedTargetPolicy.Target("f2_ods_probe", schema, "ods_probe", oid);
+        var unknownOid = new OdsManagedTargetPolicy.Target("f2_ods_probe", schema, "ods_probe");
+        var replacedOid = new OdsManagedTargetPolicy.Target("f2_ods_probe", schema, "ods_probe", caseVariantOid);
+        var differentTable = new OdsManagedTargetPolicy.Target("f2_ods_probe", schema, "Ods_Probe", caseVariantOid);
+        var differentDatabase = new OdsManagedTargetPolicy.Target("F2_ODS_PROBE", schema, "ods_probe", oid);
+        var decision = policy().inspect(new OdsManagedTargetPolicy.Request(
+            UUID.randomUUID(), List.of(activeTarget, unknownOid, replacedOid, differentTable, differentDatabase)
+        ));
+        assertThat(decision.items()).extracting(OdsManagedTargetPolicy.TargetDecision::modelOwnedOds)
+            .containsExactly(true, null, null, false, false);
+        assertThat(decision.items()).extracting(OdsManagedTargetPolicy.TargetDecision::objectId)
+            .containsExactly(oid, null, caseVariantOid, caseVariantOid, oid);
+        assertThat(decision.items().get(3).table()).isEqualTo("Ods_Probe");
+        assertThat(decision.items().get(4).database()).isEqualTo("F2_ODS_PROBE");
+    }
+
+    @Test void rebuildPolicyOnlyAuthorizesStgArtifactsAndPhysicalEvidenceOfTheActiveImplementation() {
+        jdbc.update("update modeling_model_spec set layer='DWD',status='PUBLISHED' where id=?", model);
+        jdbc.update("""
+            insert into modeling_dbt_artifact values (? ,1,'checksum',1,'STG','SQL','IMPORTED','view','model.dts.stg_orders','select 1')
+            """, model);
+        var artifact = new OdsManagedTargetPolicy.Target("f2_ods_probe", "public", "stg_orders");
+        var request = new OdsManagedTargetPolicy.Request(source, List.of(artifact));
+        var policy = policy();
+        assertThat(policy.inspect(request).items().getFirst().managedStg()).isFalse();
+
+        jdbc.update("""
+            insert into modeling_model_implementation values ('tenant',?,1,'checksum','ACTIVE',2,'implementation-2',?,null)
+            """, model, UUID.randomUUID());
+        assertThat(policy.inspect(request).items().getFirst().managedStg()).isFalse();
+        jdbc.update("update modeling_dbt_artifact set implementation_revision=2,materialization='ephemeral'");
+        assertThat(policy.inspect(request).items().getFirst().managedStg()).isFalse();
+        jdbc.update("update modeling_dbt_artifact set materialization='view'");
+        assertThat(policy.inspect(request).items().getFirst().managedStg()).isTrue();
+
+        jdbc.update("update modeling_model_spec set layer='STG' where id=?", model);
+        jdbc.update("""
+            insert into modeling_physical_relation_observation
+            values (?,?,'tenant','f2_ods_probe','Sales','Stg_Orders',true,true,?,'view',1,'checksum',1,'implementation-1')
+            """, model, candidate, source);
+        var observed = new OdsManagedTargetPolicy.Target("f2_ods_probe", "Sales", "Stg_Orders");
+        var wrongCase = new OdsManagedTargetPolicy.Target("f2_ods_probe", "Sales", "stg_orders");
+        var observedRequest = new OdsManagedTargetPolicy.Request(source, List.of(observed, wrongCase));
+        assertThat(policy.inspect(observedRequest).items()).extracting(OdsManagedTargetPolicy.TargetDecision::managedStg)
+            .containsExactly(false, false);
+        jdbc.update("update modeling_physical_relation_observation set implementation_revision=2,implementation_checksum='implementation-2'");
+        assertThat(policy.inspect(observedRequest).items()).extracting(OdsManagedTargetPolicy.TargetDecision::managedStg)
+            .containsExactly(true, false);
+    }
+
     private boolean allowed() {
         var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
         return policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed();

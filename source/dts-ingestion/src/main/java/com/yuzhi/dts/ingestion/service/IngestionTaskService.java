@@ -1035,7 +1035,7 @@ public class IngestionTaskService {
         doExecuteAirflowTriggerPhase(taskId, executionId, policy, prepared,
             prepared == null ? claimed : new TriggerPreparationWork(prepared.task(), prepared.execution()));
         } finally {
-            completeCancelledPreparation(executionId, claimed.execution().getPreparationClaimId());
+            completeCancelledPreparation(executionId, claimed.execution().getPreparationClaimId(), claimed.task());
         }
     }
 
@@ -1291,7 +1291,7 @@ public class IngestionTaskService {
                         || !atomicModelRefresh.sharedDatabaseBindings(execution).isEmpty()) {
                         Boolean bound = txTemplate.execute(status -> savePreparedFileTarget(execution));
                         if (!Boolean.TRUE.equals(bound)) {
-                            completeCancelledPreparation(executionId, claimId);
+                            completeCancelledPreparation(executionId, claimId, task);
                             return;
                         }
                     }
@@ -1364,7 +1364,7 @@ public class IngestionTaskService {
             auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, launchTask.getName(), meta);
             log.info("event=execution_trigger_confirmed execution={} runtime={} status={}", executionId, started.getExecutionId(), started.getStatus());
         } finally {
-            if (!triggerAttempted) completeCancelledPreparation(executionId, claimId);
+            if (!triggerAttempted) completeCancelledPreparation(executionId, claimId, task);
         }
     }
 
@@ -1474,12 +1474,12 @@ public class IngestionTaskService {
     }
 
     private void failTriggerPreparation(Long executionId, UUID claimId, IngestionTask runtimeTask, String message) {
-        IngestionExecution failed = txTemplate.execute(status -> {
+        txTemplate.executeWithoutResult(status -> {
             IngestionExecution current = executionRepository.findByIdForUpdate(executionId).orElse(null);
             if (current == null || !statusEquals(current.getStatus(), "preparing")
-                || !java.util.Objects.equals(claimId, current.getPreparationClaimId())) return null;
+                || !java.util.Objects.equals(claimId, current.getPreparationClaimId())) return;
             markExecutionFailed(current, runtimeTask == null ? current.getTask() : runtimeTask, message);
-            return current;
+            cleanUnlaunchedFileStageAfterCommit(runtimeTask, current);
         });
     }
 
@@ -1494,7 +1494,7 @@ public class IngestionTaskService {
         });
     }
 
-    private void completeCancelledPreparation(Long executionId, UUID claimId) {
+    private void completeCancelledPreparation(Long executionId, UUID claimId, IngestionTask runtimeTask) {
         txTemplate.executeWithoutResult(status -> {
             IngestionExecution current = executionRepository.findByIdForUpdate(executionId).orElse(null);
             if (current == null || !statusEquals(current.getStatus(), "cancel_requested")
@@ -1509,6 +1509,24 @@ public class IngestionTaskService {
             if (!executionRepository.existsLaterAttempt(current.getTask().getId(), current.getId())) {
                 current.getTask().setLastExecutionStatus("cancelled");
                 taskRepository.save(current.getTask());
+            }
+            cleanUnlaunchedFileStageAfterCommit(runtimeTask, current);
+        });
+    }
+
+    private void cleanUnlaunchedFileStageAfterCommit(IngestionTask runtimeTask, IngestionExecution execution) {
+        if (atomicModelRefresh.managedFileBinding(execution) == null) return;
+        Long executionId = execution.getId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    atomicModelRefresh.cleanup(runtimeTask, executionId);
+                } catch (Exception failure) {
+                    // The terminal result is committed. Leave the identifiable stage for investigation.
+                    log.warn("event=model_refresh_stage_cleanup_failed execution={} cause={}",
+                        executionId, failure.getClass().getSimpleName());
+                }
             }
         });
     }

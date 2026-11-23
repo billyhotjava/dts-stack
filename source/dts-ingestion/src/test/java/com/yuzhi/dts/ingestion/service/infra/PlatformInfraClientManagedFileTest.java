@@ -124,6 +124,67 @@ class PlatformInfraClientManagedFileTest {
         var aggregate = client.inspectTargetStructurePolicy(null, List.of(views.getFirst()), 1L);
         assertThat(aggregate.find("public", "stg_orders").managedStg()).isFalse();
         assertThat(aggregate.find("public", "stg_orders").modelOwnedOds()).isNull();
+        assertThat(aggregate.findExact("biadmin", "public", "stg_orders")).isNull();
+        server.verify();
+    }
+
+    @Test
+    void rebuildPolicyUsesExactPhysicalNamesAndSendsTheInspectedTableOid() {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        var queries = List.of(
+            new PlatformInfraClient.TargetPolicyQuery("Warehouse", "Sales", "Orders", 108052L),
+            new PlatformInfraClient.TargetPolicyQuery("warehouse", "Sales", "Orders"),
+            new PlatformInfraClient.TargetPolicyQuery("Warehouse", "Sales", "orders"),
+            new PlatformInfraClient.TargetPolicyQuery("Warehouse", "public", "ods_legacy")
+        );
+        server.expect(requestTo("http://platform.test/api/internal/modeling/ingestion-targets/structure-policy"))
+            .andExpect(jsonPath("$.targets[0].database").value("Warehouse"))
+            .andExpect(jsonPath("$.targets[0].objectId").value(108052))
+            .andExpect(jsonPath("$.targets[1].objectId").doesNotExist())
+            .andRespond(withSuccess("""
+                {"items":[
+                    {"database":"Warehouse","schema":"Sales","table":"Orders","objectId":108052,"modelOwnedOds":true},
+                    {"database":"warehouse","schema":"Sales","table":"Orders","objectId":null,"modelOwnedOds":true},
+                    {"database":"Warehouse","schema":"Sales","table":"orders","objectId":null,"modelOwnedOds":false},
+                    {"database":"Warehouse","table":"ods_legacy","modelOwnedOds":false}
+                ]}
+                """, MediaType.APPLICATION_JSON));
+
+        var result = client.inspectTargetStructurePolicy(null, queries, 1L);
+        assertThat(result.findExact("Warehouse", "Sales", "Orders").modelOwnedOds()).isTrue();
+        assertThat(result.findExact("warehouse", "Sales", "Orders").modelOwnedOds()).isTrue();
+        assertThat(result.findExact("Warehouse", "Sales", "orders").modelOwnedOds()).isFalse();
+        assertThat(result.findExact("Warehouse", "sales", "orders")).isNull();
+        assertThat(result.findExact("Warehouse", "public", "ods_legacy").modelOwnedOds()).isNull();
+        server.verify();
+    }
+
+    @Test
+    void rebuildRejectsOwnershipFlagsWithoutTheMatchingObjectIdAcknowledgement() {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        var queries = List.of(
+            new PlatformInfraClient.TargetPolicyQuery("warehouse", "public", "ods_orders", 108052L),
+            new PlatformInfraClient.TargetPolicyQuery("warehouse", "public", "ods_other", 108053L),
+            new PlatformInfraClient.TargetPolicyQuery("warehouse", "public", "stg_orders"),
+            new PlatformInfraClient.TargetPolicyQuery("warehouse", "public", "stg_other")
+        );
+        server.expect(requestTo("http://platform.test/api/internal/modeling/ingestion-targets/structure-policy"))
+            .andRespond(withSuccess("""
+                {"items":[
+                    {"database":"warehouse","schema":"public","table":"ods_orders","modelOwnedOds":false},
+                    {"database":"warehouse","schema":"public","table":"ods_other","objectId":108052,"modelOwnedOds":false},
+                    {"database":"warehouse","schema":"public","table":"stg_orders","category":"MODEL_DERIVED","managedStg":true},
+                    {"database":"warehouse","schema":"public","table":"stg_other","objectId":null,"category":"MODEL_DERIVED","managedStg":true}
+                ]}
+                """, MediaType.APPLICATION_JSON));
+
+        var result = client.inspectTargetStructurePolicy(null, queries, 1L);
+        assertThat(result.findExact("warehouse", "public", "ods_orders").modelOwnedOds()).isNull();
+        assertThat(result.findExact("warehouse", "public", "ods_other").modelOwnedOds()).isNull();
+        assertThat(result.findExact("warehouse", "public", "stg_orders").managedStg()).isFalse();
+        assertThat(result.findExact("warehouse", "public", "stg_other").managedStg()).isTrue();
         server.verify();
     }
 

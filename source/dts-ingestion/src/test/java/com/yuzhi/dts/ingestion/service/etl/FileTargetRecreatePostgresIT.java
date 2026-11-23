@@ -15,6 +15,9 @@ import java.sql.DriverManager;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -172,6 +175,7 @@ class FileTargetRecreatePostgresIT {
     @Test
     void incompleteStagingPreservesTheOriginalTableAndView() throws Exception {
         jdbc.execute("create view " + view + " as select upper(label) as label from " + target);
+        allowView(true);
         long originalTarget = oid(target);
         long originalView = oid(view);
         stageFile();
@@ -193,6 +197,42 @@ class FileTargetRecreatePostgresIT {
         } finally {
             jdbc.execute("drop publication if exists " + publication);
         }
+    }
+
+    @Test
+    void locksTheStgViewBeforeWaitingForExclusiveAccessToTheOdsTable() throws Exception {
+        jdbc.execute("create view " + view + " as select upper(label) as label from " + target);
+        allowView(true);
+        stageFile();
+        try (var worker = Executors.newSingleThreadExecutor()) {
+            Future<Void> rebuild;
+            try (var reader = DriverManager.getConnection(
+                    System.getenv("DTS_F2_PG_URL"), System.getenv("DTS_F2_PG_USER"), System.getenv("DTS_F2_PG_PASSWORD"));
+                 var sql = reader.createStatement()) {
+                reader.setAutoCommit(false);
+                sql.execute("LOCK TABLE " + target + " IN ACCESS SHARE MODE");
+                rebuild = worker.submit(() -> {
+                    atomicRefresh.commit(task, execution);
+                    return null;
+                });
+                var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                Boolean viewLockGranted;
+                do {
+                    viewLockGranted = jdbc.query("""
+                        select exists (
+                            select 1 from pg_locks v where v.pid=t.pid and v.relation=?::regclass
+                              and v.mode='AccessExclusiveLock' and v.granted
+                        ) from pg_locks t
+                        where t.relation=?::regclass and t.mode='AccessExclusiveLock' and not t.granted
+                        """, rows -> rows.next() ? rows.getBoolean(1) : null, view, target);
+                    if (viewLockGranted == null) Thread.sleep(25);
+                } while (viewLockGranted == null && !rebuild.isDone() && System.nanoTime() < deadline);
+                assertThat(viewLockGranted).as("view lock granted while waiting for the original ODS table").isTrue();
+                reader.rollback();
+            }
+            rebuild.get(10, TimeUnit.SECONDS);
+        }
+        assertThat(jdbc.queryForObject("select label from " + view, String.class)).isEqualTo("NEW");
     }
 
     private void stageFile() throws Exception {

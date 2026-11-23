@@ -19,6 +19,8 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -194,6 +196,63 @@ class IngestionPreparationPostgresIT {
         assertThat(jdbc.queryForObject("select execution_id from ingestion_execution where id=?", String.class, id))
             .doesNotStartWith("preparing-");
         assertThat(jdbc.queryForObject("select airflow_dag_id from ingestion_execution where id=?", String.class, id)).isNotBlank();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRejectedFileRebuildCleansTheStageOnlyAfterTheFailureCommits(boolean commitFailure) throws Exception {
+        var json = new ObjectMapper();
+        String hash = "a".repeat(64);
+        task.setSourceType("csv");
+        var config = json.createObjectNode().put("_fileId", "file-001");
+        config.putObject("_fileLanding").put("landingMode", "recreate_existing");
+        task.setSourceConfig(config);
+        task.setClassificationSeal(json.createObjectNode().put("fileId", "file-001")
+            .put("fileSubjectKey", "ingestion-upload:file-001").put("fileChecksum", hash));
+        task = transactions.execute(status -> tasks.saveAndFlush(task));
+        var uploads = (FileUploadService) org.springframework.test.util.ReflectionTestUtils.getField(rawService, "fileUploadService");
+        when(uploads.verifyManagedUpload(eq("file-001"), eq(hash), any())).thenReturn(
+            new FileUploadService.ManagedUpload("file-001", "/tmp/file-001.csv.enc", "/uploads/file-001.csv.enc", hash));
+        when(commandAtomic.managedFileCandidate(any())).thenReturn(true);
+        when(commandAtomic.managedFileBinding(any())).thenAnswer(call -> {
+            IngestionExecution attempt = call.getArgument(0);
+            return attempt.getTargetTables() == null ? null : attempt.getTargetTables().at("/0/fileWriteBinding");
+        });
+        when(commandAtomic.requiresCommitRecovery(any(), any())).thenReturn(true);
+        doAnswer(call -> {
+            IngestionExecution attempt = call.getArgument(2);
+            var frozenTargets = json.createArrayNode();
+            frozenTargets.addObject().putObject("fileWriteBinding").put("schemaVersion", 1).put("mode", "FILE_RECREATE");
+            attempt.setTargetTables(frozenTargets);
+            return null;
+        }).when(target).ensureTargetTables(any(), any(), any());
+        when(adapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenReturn(Map.of("status", "failed"));
+
+        long id = submit();
+        var cleanupObservations = new ArrayList<Map<String, Object>>();
+        doAnswer(call -> {
+            var independent = new JdbcTemplate(new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password));
+            cleanupObservations.add(independent.queryForMap(
+                "select status, target_tables #>> '{0,fileWriteBinding,mode}' as mode from ingestion_execution where id=?", id));
+            return null;
+        }).when(commandAtomic).cleanup(any(), eq(id));
+        if (!commitFailure) {
+            jdbc.execute("create or replace function reject_preparation_commit() returns trigger language plpgsql as $$ begin "
+                + "if new.id=" + id + " and new.status='failed' then raise exception 'deliberate terminal commit failure'; end if;"
+                + "return new; end $$");
+            jdbc.execute("create constraint trigger reject_preparation_commit after update on ingestion_execution "
+                + "deferrable initially deferred for each row execute function reject_preparation_commit()");
+        }
+
+        drain();
+
+        verify(commandAtomic).prepare(any(), argThat(attempt -> attempt.getId().equals(id)));
+        if (commitFailure) {
+            assertThat(cleanupObservations).containsExactly(Map.of("status", "failed", "mode", "FILE_RECREATE"));
+        } else {
+            verify(commandAtomic, never()).cleanup(any(), anyLong());
+            assertThat(status(id)).isEqualTo("preparing");
+        }
     }
 
     @Test

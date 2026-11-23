@@ -15,6 +15,7 @@ import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO;
 import com.yuzhi.dts.ingestion.service.etl.AddaxJobService;
 import com.yuzhi.dts.ingestion.service.etl.AirflowAdapter;
 import com.yuzhi.dts.ingestion.service.etl.AirflowDagService;
+import com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService;
 import com.yuzhi.dts.ingestion.service.etl.DagPreheatService;
 import com.yuzhi.dts.ingestion.service.etl.ExcelParseService;
 import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -48,6 +50,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.lang.reflect.Method;
 import java.time.Instant;
@@ -1880,6 +1885,93 @@ class IngestionTaskServiceTest {
         assertThat(captor.getValue().getExecutionId()).startsWith("ingestion_execution_");
         assertThat(captor.getValue().getErrorMessage()).contains("AIRFLOW_TRIGGER_UNCONFIRMED");
         verify(platformInfraClient, never()).syncIngestionExecutionLineage(any(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"writer_error, failed, true", "writer_error, failed, false", "cancel, cancelled, true",
+        "failed, failed, true", "unconfirmed, preparing, true"})
+    void recreateFileStageIsCleanedAfterCommitOnlyWhenLaunchDidNotStart(
+        String outcome, String expectedStatus, boolean terminalCommit
+    ) throws Exception {
+        Long taskId = 1L;
+        String jobPath = "/tmp/file-recreate-job.json";
+        String fileHash = "a".repeat(64);
+        IngestionTask task = createTestTaskEntity();
+        task.setId(taskId);
+        task.setStatus("active");
+        task.setSourceType("csv");
+        task.setSourceDataSourceId(null);
+        task.setAddaxJobPath(jobPath);
+        task.setClassificationSeal(createValidClassificationSeal().put("fileId", "file-001")
+            .put("fileSubjectKey", "ingestion-upload:file-001").put("fileChecksum", fileHash));
+        ObjectNode config = objectMapper.createObjectNode().put("_fileId", "file-001");
+        config.putObject("_fileLanding").put("landingMode", "recreate_existing");
+        task.setSourceConfig(config);
+        when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
+        when(fileUploadService.verifyManagedUpload(eq("file-001"), eq(fileHash), any())).thenReturn(
+            new FileUploadService.ManagedUpload("file-001", "/tmp/file-001.csv.enc", "/uploads/file-001.csv.enc", fileHash));
+        when(executionMapper.toDto(any(IngestionExecution.class))).thenAnswer(invocation -> {
+            IngestionExecution execution = invocation.getArgument(0);
+            IngestionExecutionDTO dto = new IngestionExecutionDTO();
+            dto.setId(execution.getId());
+            return dto;
+        });
+
+        AtomicModelRefreshService atomicRefresh = mock(AtomicModelRefreshService.class);
+        ReflectionTestUtils.setField(ingestionTaskService, "atomicModelRefresh", atomicRefresh);
+        when(atomicRefresh.managedFileCandidate(any())).thenReturn(true);
+        when(atomicRefresh.managedFileBinding(any())).thenAnswer(invocation -> {
+            IngestionExecution execution = invocation.getArgument(0);
+            return execution.getTargetTables() == null ? null : execution.getTargetTables().at("/0/fileWriteBinding");
+        });
+        when(atomicRefresh.requiresCommitRecovery(any(), any())).thenReturn(true);
+        doAnswer(invocation -> {
+            IngestionExecution execution = invocation.getArgument(2);
+            var tables = objectMapper.createArrayNode();
+            tables.addObject().putObject("fileWriteBinding").put("schemaVersion", 1).put("mode", "FILE_RECREATE");
+            execution.setTargetTables(tables);
+            return null;
+        }).when(targetTableProvisioner).ensureTargetTables(any(IngestionTask.class), isNull(), any(IngestionExecution.class));
+
+        switch (outcome) {
+            case "writer_error" -> doThrow(new IllegalStateException("writer metadata unavailable"))
+                .when(addaxJobService).resolveWriterColumnsIfNeeded(eq(jobPath), any(), any());
+            case "cancel" -> doAnswer(invocation -> {
+                IngestionExecution execution = invocation.getArgument(2);
+                execution.setStatus("cancel_requested");
+                return null;
+            }).when(addaxJobService).resolveWriterColumnsIfNeeded(eq(jobPath), any(), any());
+            default -> {
+                when(airflowDagService.createExecutionDag(any(), anyList())).thenReturn("file-recreate-dag");
+                when(addaxJobService.toContainerJobPath(jobPath)).thenReturn("/jobs/file-recreate-job.json");
+                when(airflowAdapter.triggerIfRequested(any(), anyMap(), eq(true), anyString()))
+                    .thenReturn(Map.of("status", outcome));
+            }
+        }
+
+        IngestionExecutionDTO accepted = ingestionTaskService.execute(taskId);
+        TransactionSynchronization dispatch = TransactionSynchronizationManager.getSynchronizations().getFirst();
+        dispatch.afterCommit();
+        IngestionExecution execution = executionRepository.findById(accepted.getId()).orElseThrow();
+
+        verify(atomicRefresh).prepare(any(), same(execution));
+        verify(atomicRefresh, never()).cleanup(any(), anyLong());
+        assertThat(execution.getStatus()).isEqualTo(expectedStatus);
+        var callbacks = TransactionSynchronizationManager.getSynchronizations();
+        if ("unconfirmed".equals(outcome)) {
+            assertThat(callbacks).containsExactly(dispatch);
+            assertThat(execution.getErrorMessage()).contains("AIRFLOW_TRIGGER_UNCONFIRMED");
+        } else {
+            assertThat(callbacks).hasSize(2);
+            TransactionSynchronization cleanup = callbacks.getLast();
+            if (terminalCommit) {
+                cleanup.afterCommit();
+                verify(atomicRefresh).cleanup(argThat(runtime -> taskId.equals(runtime.getId())), eq(execution.getId()));
+            } else {
+                cleanup.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+                verify(atomicRefresh, never()).cleanup(any(), anyLong());
+            }
+        }
     }
 
     @Test

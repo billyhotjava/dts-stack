@@ -641,14 +641,21 @@ public class AtomicModelRefreshService {
         }
         String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
         String stage = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(execution.getId()));
+        long expectedOid = binding.path("objectId").asLong(-1);
         try (var sql = connection.createStatement()) {
             sql.execute("SET LOCAL lock_timeout='" + lockTimeoutSeconds + "s'");
             sql.execute("SET LOCAL statement_timeout='" + statementTimeoutSeconds + "s'");
+            PostgresRebuildViews.Candidates viewCandidates = null;
+            if (recreate) {
+                viewCandidates = PostgresRebuildViews.findCandidates(connection, expectedOid);
+                requireFileRecreatePolicy(task, binding, viewCandidates.views(), expectedOid);
+                // A reader of a view takes the view lock before reading its base tables.
+                viewCandidates.lock(connection);
+            }
             sql.execute("LOCK TABLE " + target + (recreate ? " IN ACCESS EXCLUSIVE MODE" : " IN SHARE ROW EXCLUSIVE MODE"));
             if (recreate) sql.execute("LOCK TABLE " + stage + " IN ACCESS EXCLUSIVE MODE");
             String marker = stageMarker(task, binding, execution.getId());
             if (requireStageOwner(connection, stage, marker)) return;
-            long expectedOid = binding.path("objectId").asLong(-1);
             try (var query = connection.prepareStatement("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=? and c.relname=? and c.relkind='r'")) {
                 query.setString(1, schema);
                 query.setString(2, table);
@@ -709,8 +716,8 @@ public class AtomicModelRefreshService {
                     throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");
                 }
             }
-            if (recreate) {
-                recreateFileTarget(connection, sql, task, binding, execution, fileBatch, target, stage, expectedOid);
+            if (viewCandidates != null) {
+                recreateFileTarget(connection, sql, task, binding, execution, fileBatch, target, stage, viewCandidates);
                 sql.executeUpdate("COMMENT ON TABLE " + stage + " IS '" + marker + ":committed'");
                 return;
             }
@@ -778,7 +785,7 @@ public class AtomicModelRefreshService {
 
     private void recreateFileTarget(
         Connection connection, Statement sql, IngestionTask task, JsonNode binding, IngestionExecution execution,
-        ModelFileBatch fileBatch, String target, String stage, long targetOid
+        ModelFileBatch fileBatch, String target, String stage, PostgresRebuildViews.Candidates viewCandidates
     ) throws SQLException {
         String schema = binding.path("schemaName").asText();
         String table = binding.path("tableName").asText();
@@ -799,8 +806,8 @@ public class AtomicModelRefreshService {
             throw new IllegalStateException("FILE_RECREATE_BATCH_INVALID：全量重建需要已确认的完整文件替换批次。");
         }
         FileScopeLedger.preflight(connection, target, task.getId(), null, fileBatch.fileHash(), null);
-        var views = PostgresRebuildViews.inspect(connection, targetOid);
-        requireFileRecreatePolicy(task, binding, views);
+        long targetOid = binding.path("objectId").asLong();
+        var views = viewCandidates.capture(connection, targetOid);
         var originalAccess = PostgresRebuildViews.captureTargetAccess(connection, targetOid);
         try {
             views.drop(connection);
@@ -822,13 +829,15 @@ public class AtomicModelRefreshService {
         }
     }
 
-    private void requireFileRecreatePolicy(IngestionTask task, JsonNode binding, PostgresRebuildViews.Plan views) {
+    private void requireFileRecreatePolicy(
+        IngestionTask task, JsonNode binding, List<PostgresRebuildViews.ViewRef> views, long targetOid
+    ) {
         String database = binding.path("databaseName").asText();
         String schema = binding.path("schemaName").asText();
         String table = binding.path("tableName").asText();
         var targets = new ArrayList<PlatformInfraClient.TargetPolicyQuery>();
-        targets.add(new PlatformInfraClient.TargetPolicyQuery(database, schema, table));
-        for (var view : views.views()) {
+        targets.add(new PlatformInfraClient.TargetPolicyQuery(database, schema, table, targetOid));
+        for (var view : views) {
             targets.add(new PlatformInfraClient.TargetPolicyQuery(database, view.schema(), view.name()));
         }
         var policy = platform.inspectTargetStructurePolicy(
@@ -838,11 +847,9 @@ public class AtomicModelRefreshService {
             throw new IllegalStateException("FILE_RECREATE_POLICY_UNAVAILABLE：暂时无法核对目标表和 STG 视图的管理关系。");
         }
         for (var target : targets) {
-            var item = policy.find(target.schema(), target.table());
-            boolean sameRelation = item != null && database.equals(item.database())
-                && target.schema().equals(item.schema()) && target.table().equals(item.table());
+            var item = policy.findExact(target.database(), target.schema(), target.table());
             if (target == targets.getFirst()) {
-                if (!sameRelation || item.isModelDerived() || !item.structureMutationAllowed()) {
+                if (item == null || item.isModelDerived() || !item.structureMutationAllowed()) {
                     throw new IllegalStateException("FILE_RECREATE_TARGET_FORBIDDEN：当前目标表不允许接入任务全量重建。");
                 }
                 if (item.modelOwnedOds() == null) {
@@ -851,7 +858,7 @@ public class AtomicModelRefreshService {
                 if (item.modelOwnedOds()) {
                     throw new IllegalStateException("FILE_RECREATE_MODEL_OWNED：原表由建模维护，请从建模流程处理重建。");
                 }
-            } else if (!sameRelation || !item.managedStg() || !item.isModelDerived()) {
+            } else if (item == null || !item.managedStg() || !item.isModelDerived()) {
                 throw new IllegalStateException("FILE_RECREATE_UNMANAGED_VIEW：依赖视图 " + target.schema() + "." + target.table()
                     + " 未登记为当前数据源的 STG 视图，不能随原表重建。");
             }

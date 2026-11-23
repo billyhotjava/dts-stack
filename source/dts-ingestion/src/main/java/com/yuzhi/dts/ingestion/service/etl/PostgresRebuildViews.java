@@ -7,7 +7,9 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /** PostgreSQL catalog snapshots for the target transaction of a confirmed file table rebuild. */
 final class PostgresRebuildViews {
@@ -20,6 +22,11 @@ final class PostgresRebuildViews {
                AND d.refobjid=?::oid AND d.refobjsubid>0 AND d.deptype IN ('a','i')
         )
         """;
+    // PostgreSQL does not record pg_depend rows for pinned built-in objects.
+    private static final Pattern EXPRESSION_BINDING = Pattern.compile(
+        ":(?:funcid|opno|opfuncid|aggfnoid|winfnoid|hashfuncid|negfuncid|eqop|sortop|hashfunc|samplehandler|elemfuncid) [0-9]+"
+    );
+    private static final Pattern WHOLE_ROW = Pattern.compile(":varattno 0 :vartype ([0-9]+)");
 
     private PostgresRebuildViews() {}
 
@@ -29,9 +36,13 @@ final class PostgresRebuildViews {
         }
     }
 
-    private record ViewDefinition(ViewRef ref, String definition, Access access, List<ViewColumn> columns) {}
+    private record ViewDefinition(ViewRef ref, String definition, Access access, List<ViewColumn> columns, ViewSemantics semantics) {}
 
     private record ViewColumn(String name, int type, int typeModifier, int collation, String comment) {}
+
+    private record ViewSemantics(String externalDependencies, List<String> expressionBindings, List<InputColumn> inputs) {}
+
+    private record InputColumn(String name, String type, int typeModifier, long collation) {}
 
     private record Privilege(String role, String name, boolean grantable) {
         String grantee() {
@@ -41,15 +52,52 @@ final class PostgresRebuildViews {
 
     private record Access(String owner, String comment, List<Privilege> privileges) {}
 
-    static final class Plan {
-        private final List<ViewDefinition> definitions;
+    static final class Candidates {
+        private final Map<Long, ViewRef> views;
 
-        private Plan(List<ViewDefinition> definitions) {
-            this.definitions = definitions;
+        private Candidates(Map<Long, ViewRef> views) {
+            this.views = views;
         }
 
         List<ViewRef> views() {
-            return definitions.stream().map(ViewDefinition::ref).toList();
+            return List.copyOf(views.values());
+        }
+
+        void lock(Connection connection) throws SQLException {
+            try (var statement = connection.createStatement()) {
+                for (var view : views.values()) {
+                    // LOCK TABLE, including ONLY, recursively locks a view's base relations.
+                    // Setting the already-qualified schema to itself locks just the view and cannot move it.
+                    statement.execute("ALTER VIEW " + view.qualified() + " SET SCHEMA " + quote(view.schema()));
+                }
+            }
+        }
+
+        /** Called after the same transaction has locked the views and then the ODS table. */
+        Plan capture(Connection connection, long targetOid) throws SQLException {
+            if (!views.equals(findCandidates(connection, targetOid).views)) {
+                throw new IllegalStateException("FILE_RECREATE_DEPENDENCIES_CHANGED：原表的依赖视图已变化，请重新执行。");
+            }
+            if (views.isEmpty()) return new Plan(null, List.of());
+            String searchPath = searchPath(connection);
+            setSearchPath(connection, "pg_catalog");
+            String target = qualifiedRelation(connection, targetOid);
+            List<ViewDefinition> definitions = new ArrayList<>(views.size());
+            for (var view : views.entrySet()) {
+                definitions.add(captureView(connection, view.getValue(), view.getKey(), targetOid));
+            }
+            setSearchPath(connection, searchPath);
+            return new Plan(target, List.copyOf(definitions));
+        }
+    }
+
+    static final class Plan {
+        private final String target;
+        private final List<ViewDefinition> definitions;
+
+        private Plan(String target, List<ViewDefinition> definitions) {
+            this.target = target;
+            this.definitions = definitions;
         }
 
         void drop(Connection connection) throws SQLException {
@@ -62,6 +110,7 @@ final class PostgresRebuildViews {
             if (definitions.isEmpty()) return;
             String searchPath = searchPath(connection);
             setSearchPath(connection, "pg_catalog");
+            long targetOid = objectId(connection, target);
             try (var statement = connection.createStatement()) {
                 for (var view : definitions) {
                     String relation = view.ref().qualified();
@@ -73,8 +122,14 @@ final class PostgresRebuildViews {
                                 + " IS " + literal(column.comment()));
                         }
                     }
-                    if (!view.columns().equals(viewColumns(connection, objectId(connection, relation)))) {
+                    long viewOid = objectId(connection, relation);
+                    if (!view.columns().equals(viewColumns(connection, viewOid))) {
                         throw new IllegalStateException("FILE_RECREATE_VIEW_CHANGED：恢复后的视图字段与原定义不一致 " + relation);
+                    }
+                    if (!view.semantics().equals(viewSemantics(connection, viewOid, targetOid))) {
+                        throw new IllegalStateException(
+                            "FILE_RECREATE_VIEW_SEMANTICS_CHANGED：恢复后的视图引用或字段计算语义发生变化 " + relation
+                        );
                     }
                 }
             }
@@ -100,11 +155,8 @@ final class PostgresRebuildViews {
         }
     }
 
-    /**
-     * The caller already holds an ACCESS EXCLUSIVE lock on the original table. Keep the
-     * same transaction for inspection, authorization, drop, promotion and restore.
-     */
-    static Plan inspect(Connection connection, long targetOid) throws SQLException {
+    /** Discover direct view candidates before locking the ODS table. */
+    static Candidates findCandidates(Connection connection, long targetOid) throws SQLException {
         var views = new LinkedHashMap<Long, ViewRef>();
         try (var query = connection.prepareStatement("""
             SELECT DISTINCT v.oid::bigint, n.nspname, v.relname,
@@ -127,20 +179,7 @@ final class PostgresRebuildViews {
                 }
             }
         }
-        if (views.isEmpty()) return new Plan(List.of());
-
-        // A view lock fences concurrent DDL while we capture its definition, options and grants.
-        try (var statement = connection.createStatement()) {
-            for (var view : views.values()) statement.execute("LOCK TABLE " + view.qualified() + " IN ACCESS EXCLUSIVE MODE");
-        }
-        String searchPath = searchPath(connection);
-        setSearchPath(connection, "pg_catalog");
-        List<ViewDefinition> definitions = new ArrayList<>(views.size());
-        for (var view : views.entrySet()) {
-            definitions.add(captureView(connection, view.getValue(), view.getKey()));
-        }
-        setSearchPath(connection, searchPath);
-        return new Plan(List.copyOf(definitions));
+        return new Candidates(views);
     }
 
     static TargetAccess captureTargetAccess(Connection connection, long targetOid) throws SQLException {
@@ -218,7 +257,7 @@ final class PostgresRebuildViews {
         }
     }
 
-    private static ViewDefinition captureView(Connection connection, ViewRef view, long oid) throws SQLException {
+    private static ViewDefinition captureView(Connection connection, ViewRef view, long oid, long targetOid) throws SQLException {
         try (var query = connection.prepareStatement("""
             SELECT pg_catalog.format('CREATE VIEW %I.%I%s AS %s', n.nspname, c.relname,
                    CASE WHEN c.reloptions IS NULL THEN '' ELSE ' WITH (' || array_to_string(c.reloptions, ', ') || ')' END,
@@ -244,7 +283,80 @@ final class PostgresRebuildViews {
                 if (!rows.next() || hasUnsupportedAccess(connection, oid)) {
                     throw unsupportedDependency(view.schema() + "." + view.name());
                 }
-                return new ViewDefinition(view, rows.getString("definition"), access(connection, oid), viewColumns(connection, oid));
+                return new ViewDefinition(view, rows.getString("definition"), access(connection, oid), viewColumns(connection, oid),
+                    viewSemantics(connection, oid, targetOid));
+            }
+        }
+    }
+
+    private static ViewSemantics viewSemantics(Connection connection, long viewOid, long targetOid) throws SQLException {
+        try (var query = connection.prepareStatement("""
+            SELECT r.ev_action::text, source.reltype::text,
+                   coalesce((
+                       SELECT jsonb_agg(jsonb_build_array(d.refclassid::bigint,d.refobjid::bigint,d.refobjsubid,d.deptype)
+                                        ORDER BY d.refclassid,d.refobjid,d.refobjsubid,d.deptype)::text
+                         FROM pg_catalog.pg_depend d
+                        WHERE d.classid='pg_catalog.pg_rewrite'::regclass AND d.objid=r.oid
+                          AND NOT (d.refclassid='pg_catalog.pg_class'::regclass AND d.refobjid IN (r.ev_class,source.oid))
+                          AND NOT (d.refclassid='pg_catalog.pg_type'::regclass AND d.refobjid=source.reltype)
+                   ),'[]'),
+                   EXISTS (
+                       SELECT 1
+                         FROM pg_catalog.regexp_matches(r.ev_action::text, ':(?:funcid|aggfnoid|winfnoid) ([0-9]+)', 'g') AS f(ids)
+                         JOIN pg_catalog.pg_proc p ON p.oid=f.ids[1]::oid
+                         JOIN LATERAL unnest(p.proargtypes::oid[]) AS argument(oid) ON true
+                         JOIN pg_catalog.pg_type t ON t.oid=argument.oid
+                        WHERE t.typtype='p' AND t.typname LIKE 'any%'
+                   )
+              FROM pg_catalog.pg_rewrite r
+              JOIN pg_catalog.pg_class source ON source.oid=?::oid
+             WHERE r.ev_class=?::oid AND r.rulename='_RETURN'
+            """)) {
+            query.setLong(1, targetOid);
+            query.setLong(2, viewOid);
+            try (var rows = query.executeQuery()) {
+                if (!rows.next()) {
+                    throw new IllegalStateException("FILE_RECREATE_VIEW_SEMANTICS_CHANGED：无法核对视图的计算语义");
+                }
+                String action = rows.getString(1);
+                String rowType = rows.getString(2);
+                boolean readsWholeRow = WHOLE_ROW.matcher(action).results().anyMatch(match -> rowType.equals(match.group(1)));
+                List<String> bindings = EXPRESSION_BINDING.matcher(action).results().map(match -> match.group()).toList();
+                return new ViewSemantics(rows.getString(3), bindings,
+                    sourceColumns(connection, viewOid, targetOid, readsWholeRow, rows.getBoolean(4)));
+            }
+        }
+    }
+
+    private static List<InputColumn> sourceColumns(
+        Connection connection, long viewOid, long targetOid, boolean readsWholeRow, boolean observesInputTypes
+    ) throws SQLException {
+        try (var query = connection.prepareStatement("""
+            SELECT a.attname,a.atttypid::text,a.atttypmod,a.attcollation::bigint,
+                   a.atttypid IN ('pg_catalog.text'::regtype,'pg_catalog.varchar'::regtype)
+              FROM pg_catalog.pg_attribute a
+             WHERE a.attrelid=?::oid AND a.attnum>0 AND NOT a.attisdropped
+               AND (? OR EXISTS (
+                   SELECT 1 FROM pg_catalog.pg_depend d
+                   JOIN pg_catalog.pg_rewrite r ON d.classid='pg_catalog.pg_rewrite'::regclass AND r.oid=d.objid
+                  WHERE r.ev_class=?::oid AND r.rulename='_RETURN'
+                    AND d.refclassid='pg_catalog.pg_class'::regclass AND d.refobjid=a.attrelid AND d.refobjsubid=a.attnum
+               ))
+             ORDER BY CASE WHEN ? THEN a.attnum ELSE 0 END, a.attname
+            """)) {
+            query.setLong(1, targetOid);
+            query.setBoolean(2, readsWholeRow);
+            query.setLong(3, viewOid);
+            query.setBoolean(4, readsWholeRow);
+            try (var rows = query.executeQuery()) {
+                List<InputColumn> columns = new ArrayList<>();
+                while (rows.next()) {
+                    // Text and varchar can share a binding when no expression observes their concrete type.
+                    boolean compatibleText = !readsWholeRow && !observesInputTypes && rows.getBoolean(5);
+                    columns.add(new InputColumn(rows.getString(1), compatibleText ? "text" : rows.getString(2),
+                        compatibleText ? -1 : rows.getInt(3), rows.getLong(4)));
+                }
+                return List.copyOf(columns);
             }
         }
     }
@@ -344,6 +456,20 @@ final class PostgresRebuildViews {
             try (var rows = query.executeQuery()) {
                 rows.next();
                 return rows.getLong(1);
+            }
+        }
+    }
+
+    private static String qualifiedRelation(Connection connection, long oid) throws SQLException {
+        try (var query = connection.prepareStatement("""
+            SELECT pg_catalog.format('%I.%I',n.nspname,c.relname)
+              FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+             WHERE c.oid=?::oid
+            """)) {
+            query.setLong(1, oid);
+            try (var rows = query.executeQuery()) {
+                if (!rows.next()) throw new IllegalStateException("FILE_RECREATE_OBJECT_CHANGED：原表已变化");
+                return rows.getString(1);
             }
         }
     }
