@@ -45,9 +45,9 @@
       "fullReloadBusinessDataUnchanged": true
     },
     "eqp": {
-      "package": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
-      "sha256": "a3378a14f1d99de8897d343070959a43ea2965c2fc72d1e4722f1372bf6ad448",
-      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "package": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
+      "sha256": "f44f837f550c8cfbd7e16aa7db841cc3447ada06f115244b235ed19cd60d014f",
+      "sourceCommit": "38a3b660885f7fd747a7e0d043daa1dbd8055bb1",
       "currentSourceDirectory": "03-modeling/eqp/dbt",
       "sourceFiles": 53,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
@@ -59,8 +59,8 @@
       "technicalModels": 5,
       "odsModels": 4,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r2.json",
-      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "buildEvidence": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r3.json",
+      "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
@@ -83,7 +83,9 @@
         "pass": 60,
         "warn": 3
       },
-      "fullReloadBusinessDataUnchanged": true
+      "fullReloadBusinessDataUnchanged": true,
+      "architecture": "linux/arm64",
+      "platformOfflineCheck": "06-delivery/packages/eqp/eqp-platform-offline-check-20261113-r3.json"
     },
     "finance": {
       "package": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip",
@@ -264,8 +266,8 @@
     },
     {
       "file": "03-modeling/eqp/dbt/file-ods-contract.json",
-      "sha256": "41b5461f0df985d4991a7aa44c43bb80bb1ccb19e651ebe1c384dae7dfcf7371",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#file-ods-contract.json"
+      "sha256": "fef87d4e17f2b45da736794d2d9a4706c23193fe5b55614d9916ddf271f2a0ee",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#file-ods-contract.json"
     },
     {
       "file": "03-modeling/eqp/dbt/macros/dts_schema_only.sql",
@@ -389,28 +391,28 @@
     },
     {
       "file": "03-modeling/eqp/dbt/models/ods/ods_eqp_node_plan_import.sql",
-      "sha256": "9b63fcdbdddfbc5ff67880cc5977f7c942d14acd079a61072e26070c39e2024e",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_node_plan_import.sql"
+      "sha256": "5ffd3e7ac38399407841858a3cbe578c26756ca9ee922400997d5b0548b6a630",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#models/ods/ods_eqp_node_plan_import.sql"
     },
     {
       "file": "03-modeling/eqp/dbt/models/ods/ods_eqp_payment_plan.sql",
-      "sha256": "f6e1f4eb5a74619ae01cfeb0a591ccb38b12da84f1a2062c3b05419bf8d4fc85",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_payment_plan.sql"
+      "sha256": "8a25ffe306b1ceb5f86b67b4fa8aed384a0b5a0a96ade8e1b6f473c5c5b3bf3b",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#models/ods/ods_eqp_payment_plan.sql"
     },
     {
       "file": "03-modeling/eqp/dbt/models/ods/ods_eqp_project_info.sql",
-      "sha256": "dde4d4e1630f1cd22dd97a461c1a8ad8ad61ba273ad61e2cef80f2c794bade34",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_project_info.sql"
+      "sha256": "ad631f8577807c5a96fa51ade783024d4ff5c18c8b063ff63f3e20bdbd8bf72a",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#models/ods/ods_eqp_project_info.sql"
     },
     {
       "file": "03-modeling/eqp/dbt/models/ods/ods_eqp_risk.sql",
-      "sha256": "55c74a73d7dee7cf1dc15cf069df8631efa9bf938e2494516f341a1fff48a89e",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_risk.sql"
+      "sha256": "5eb108c150c16807b2d34aa90ca7df3c6c538b27a57d3dedce74df6509d89ba7",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#models/ods/ods_eqp_risk.sql"
     },
     {
       "file": "03-modeling/eqp/dbt/models/ods/schema.yml",
-      "sha256": "051438afe811367ab4b50101ca9a6b5dbf8107517c99824539bfcfc2a131645d",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#models/ods/schema.yml"
+      "sha256": "ce30e81c62a2cb86c3671b1224a6bba446818fbd054273a40a4b9088c112e6a3",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#models/ods/schema.yml"
     },
     {
       "file": "03-modeling/eqp/dbt/models/stg/stg_eqp__node_plan.sql",
@@ -434,8 +436,8 @@
     },
     {
       "file": "03-modeling/eqp/dbt/ods-tables.json",
-      "sha256": "551a6f57f9fdf52ffa64db666c36c110eccf5692c1c91bf5bbe03e8f343488a5",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#ods-tables.json"
+      "sha256": "51eb16a8d722d580a9f0cb41548b89b30a71c308ac3e90b33564c34b96f40027",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip#ods-tables.json"
     },
     {
       "file": "03-modeling/eqp/dbt/package-build-evidence.json",
@@ -444,8 +446,8 @@
     },
     {
       "file": "03-modeling/eqp/dbt/package-contract.yml",
-      "sha256": "c190f53b92198b0bbe0d4051d4903a4a0605d046695a59acb952514cb612861c",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#package-contract.yml"
+      "sha256": "6840d280c797f04f924effe7b3b79f38933edab9c905399a736749eb90e27713",
+      "origin": "38a3b660885f7fd747a7e0d043daa1dbd8055bb1"
     },
     {
       "file": "03-modeling/eqp/dbt/tests/generic/unique_combination.sql",
@@ -491,6 +493,26 @@
       "file": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
       "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648",
       "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
+      "sha256": "f44f837f550c8cfbd7e16aa7db841cc3447ada06f115244b235ed19cd60d014f",
+      "origin": "38a3b660885f7fd747a7e0d043daa1dbd8055bb1"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip.sha256",
+      "sha256": "a62589cbe63b21baec6073f9ef34261402cbb0e97630ff054249bd7164b9e3fb",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r3.json",
+      "sha256": "59211668f3071c1b57a6d6af7c23fde21910587f58192762345ba60c30ab7bb5",
+      "origin": "ARM64 model package build"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-platform-offline-check-20261113-r3.json",
+      "sha256": "67486052827b577e5f9a1e3981d07071e2556a092b9de28762110f4ded4dcc04",
+      "origin": "platform image sha256:b838e1732747fcf7b9fd8c97d8477fd103e1562c7a4e2375af203aa04e875def"
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
