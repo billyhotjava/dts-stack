@@ -29,6 +29,21 @@ vi.mock("@/layouts/dashboard/nav", () => ({
 					children: [{ path: "/foundation/connections", title: "连接管理" }],
 				},
 				{
+					path: "/modeling",
+					title: "数据建模",
+					children: [
+						{
+							path: "/modeling/standards",
+							title: "数据标准",
+							children: [{ path: "/data-modeling/standards/fields", title: "字段标准" }],
+						},
+					],
+				},
+				{
+					path: "/governance",
+					title: "数据治理",
+				},
+				{
 					path: "/studio",
 					title: "数据开发与运维",
 					children: [
@@ -122,4 +137,15 @@ it.each([
 	await act(async () => root.render(<RouterProvider router={router} />));
 	expect(container.textContent).toContain(hostLabel);
 	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(label);
+});
+
+it("resolves /governance/standards/elements to its real modeling standards menu trail instead of generic 详情", async () => {
+	const router = createMemoryRouter([{ path: "/governance/standards/elements", element: <BreadCrumb /> }], {
+		initialEntries: ["/governance/standards/elements"],
+	});
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(container.textContent).toContain("数据建模");
+	expect(container.textContent).toContain("数据标准");
+	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe("字段标准");
+	expect(container.textContent).not.toContain("详情");
 });

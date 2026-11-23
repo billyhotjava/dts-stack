@@ -288,7 +288,11 @@ axiosInstance.interceptors.request.use(
 		// For FormData uploads, let the browser set the proper multipart boundary
 		if (typeof FormData !== "undefined" && config.data instanceof FormData) {
 			if (config.headers) {
+				if (typeof (config.headers as any).delete === "function") {
+					(config.headers as any).delete("Content-Type");
+				}
 				delete (config.headers as any)["Content-Type"];
+				delete (config.headers as any)["content-type"];
 			}
 		}
 

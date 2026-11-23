@@ -38,11 +38,14 @@ const STANDARD_PACKAGE_SOURCE_BY_PATH: Partial<Record<string, StandardPackageSou
 	"/governance/standards/reference": "reference",
 };
 
+const INLINE_STANDARD_PACKAGE_PATHS = new Set<string>(["/governance/standards/elements"]);
+
 const renderDashboardComponent = (componentPath: string, pathname: string) => {
 	const standardPackageSource = STANDARD_PACKAGE_SOURCE_BY_PATH[pathname];
+	const renderExternalPackageBar = standardPackageSource && !INLINE_STANDARD_PACKAGE_PATHS.has(pathname);
 	return (
 		<>
-			{standardPackageSource ? <StandardPackageActions source={standardPackageSource} /> : null}
+			{renderExternalPackageBar ? <StandardPackageActions source={standardPackageSource} /> : null}
 			{Component(componentPath)}
 		</>
 	);

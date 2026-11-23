@@ -1,6 +1,5 @@
 import {
 	Alert,
-	Breadcrumb,
 	Button,
 	Card,
 	Descriptions,
@@ -36,6 +35,7 @@ import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
 import { classificationLabel } from "@/utils/customerDisplayLabels";
 import { normalizeText } from "@/utils/textUtils";
 import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
+import { StandardPackageActions } from "./StandardPackageActions";
 import { resolveStandardOwnerReturnTo } from "./standardOwnerNavigation";
 
 const { Text } = Typography;
@@ -85,6 +85,7 @@ type ElementsPageProps = {
 
 export default function ElementsPage({ embedded = false }: ElementsPageProps = {}) {
 	const [activeTab, setActiveTab] = useState("fields");
+	const [createDocGroupSignal, setCreateDocGroupSignal] = useState(0);
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchParamsValue = searchParams.toString();
@@ -339,14 +340,26 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const headerActions = (
 		<Space wrap>
 			{returnTarget ? <Button onClick={() => navigate(returnTarget.href)}>{returnTarget.label}</Button> : null}
-			<Button
-				type="primary"
-				onClick={() => openModal()}
-				disabled={!canManage || activeTab !== "fields"}
-				data-testid="governance-elements-create"
-			>
-				+ 新增数据元
-			</Button>
+			{!embedded && activeTab === "fields" ? <StandardPackageActions source="elements" inline /> : null}
+			{activeTab === "documents" ? (
+				<Button
+					type="primary"
+					onClick={() => setCreateDocGroupSignal((value) => value + 1)}
+					disabled={!canManage}
+					data-testid="governance-documents-create-group"
+				>
+					+ 新建分组
+				</Button>
+			) : (
+				<Button
+					type="primary"
+					onClick={() => openModal()}
+					disabled={!canManage}
+					data-testid="governance-elements-create"
+				>
+					+ 新增数据元
+				</Button>
+			)}
 		</Space>
 	);
 
@@ -360,10 +373,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					{headerActions}
 				</div>
 			) : (
-				<>
-					<Breadcrumb items={[{ title: "数据治理中心" }, { title: "标准管理" }, { title: "数据元" }]} />
-					<PageHeader title="数据治理中心 · 标准管理 / 数据元" actions={headerActions} />
-				</>
+				<PageHeader title="字段标准" actions={headerActions} />
 			)}
 			{returnTarget ? (
 				<Alert
@@ -388,7 +398,9 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					]}
 				/>
 			) : null}
-			{activeTab === "documents" ? <StandardDocumentsPanel canManage={canManage} /> : null}
+			{activeTab === "documents" ? (
+				<StandardDocumentsPanel canManage={canManage} hideHeader createSignal={createDocGroupSignal} />
+			) : null}
 			<section hidden={activeTab !== "fields"}>
 				{loadError ? (
 					<Alert

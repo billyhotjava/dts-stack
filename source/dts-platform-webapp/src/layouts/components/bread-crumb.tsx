@@ -16,7 +16,7 @@ import {
 	BreadcrumbSeparator,
 } from "@/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
-import { OPS_MENUS } from "@/utils/menuRouteAccess";
+import { EQUIVALENT_MENU_ROUTES, OPS_MENUS } from "@/utils/menuRouteAccess";
 
 interface BreadCrumbProps {
 	maxItems?: number;
@@ -51,6 +51,22 @@ const INTERNAL_BREADCRUMB_PARENTS: Record<string, { hosts: string[]; label: stri
 	"/ops/release-governance": {
 		hosts: OPS_MENUS,
 		label: "发布治理",
+	},
+	"/governance/standards/elements": {
+		hosts: ["/governance"],
+		label: "字段标准",
+	},
+	"/governance/standards/glossary": {
+		hosts: ["/governance"],
+		label: "业务术语",
+	},
+	"/governance/standards/reference": {
+		hosts: ["/governance"],
+		label: "公共码表",
+	},
+	"/governance/standards/units": {
+		hosts: ["/governance"],
+		label: "计量单位",
 	},
 };
 
@@ -88,6 +104,13 @@ export default function BreadCrumb({ maxItems = 3 }: BreadCrumbProps) {
 		const navItems = navData.flatMap((section) => section.items);
 		const normalizedDeepestPath = deepestPath.replace(/\/$/, "") || "/";
 		let pathItems = findPathInNavData(deepestPath, navItems);
+		// 兼容重定向的等效菜单路径（如 /governance/standards/elements -> /data-modeling/standards/fields），还原真实菜单轨迹
+		if (pathItems.length === 0) {
+			const equivalentPath = EQUIVALENT_MENU_ROUTES[normalizedDeepestPath];
+			if (equivalentPath) {
+				pathItems = findPathInNavData(equivalentPath, navItems);
+			}
+		}
 		// 无独立菜单的站内下钻页（如 /ops/logs）按托管父菜单补齐面包屑归属，避免顶部空白
 		let detailLeaf: BreadcrumbItemData | null = null;
 		if (pathItems.length === 0) {

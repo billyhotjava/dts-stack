@@ -42,7 +42,7 @@ const normalizeRoutePath = (value: string): string => {
 };
 
 // These two exact routes open the same field-standard page through a compatibility redirect.
-const EQUIVALENT_MENU_ROUTES: Record<string, string> = {
+export const EQUIVALENT_MENU_ROUTES: Record<string, string> = {
 	"/data-modeling/standards/fields": "/governance/standards/elements",
 	"/governance/standards/elements": "/data-modeling/standards/fields",
 };

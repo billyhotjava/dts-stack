@@ -58,6 +58,23 @@ server {
         proxy_pass $platform_upstream;
     }
 
+    # Standard document attachments allow up to 200 MB on the backend;
+    # raise Nginx limit above that to avoid raw 413 responses.
+    location ~ ^/api/modeling/standards/[^/]+/attachments$ {
+        client_max_body_size 210m;
+        set $platform_upstream ${UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Cookie $http_cookie;
+        proxy_set_header X-DTS-Service "";
+        proxy_pass $platform_upstream;
+    }
+
     location /api/ {
         set $platform_upstream ${UPSTREAM};
         proxy_http_version 1.1;

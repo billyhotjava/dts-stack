@@ -9,7 +9,15 @@ import {
 	listDocumentGroups,
 } from "./standardDocumentsApi";
 
-export function StandardDocumentsPanel({ canManage }: { canManage: boolean }) {
+export function StandardDocumentsPanel({
+	canManage,
+	hideHeader = false,
+	createSignal = 0,
+}: {
+	canManage: boolean;
+	hideHeader?: boolean;
+	createSignal?: number;
+}) {
 	const [request, setRequest] = useState({ keyword: "", page: 0, size: 10 });
 	const { page, size } = request;
 	const [data, setData] = useState<DocumentGroups>({ content: [], total: 0 });
@@ -20,6 +28,14 @@ export function StandardDocumentsPanel({ canManage }: { canManage: boolean }) {
 	const [saveError, setSaveError] = useState("");
 	const [selected, setSelected] = useState<DocumentGroup | null>(null);
 	const [form] = Form.useForm<{ code: string; name: string; domain?: string; version: string }>();
+
+	useEffect(() => {
+		if (createSignal > 0 && canManage) {
+			form.resetFields();
+			setSaveError("");
+			setCreating(true);
+		}
+	}, [canManage, createSignal, form]);
 	useEffect(() => {
 		let active = true;
 		setLoading(true);
@@ -62,21 +78,24 @@ export function StandardDocumentsPanel({ canManage }: { canManage: boolean }) {
 	];
 	return (
 		<Card
-			title="标准文件"
+			title={hideHeader ? undefined : "标准文件"}
 			extra={
-				<Button
-					disabled={!canManage}
-					onClick={() => {
-						form.resetFields();
-						setSaveError("");
-						setCreating(true);
-					}}
-				>
-					新建分组
-				</Button>
+				hideHeader ? undefined : (
+					<Button
+						type="primary"
+						disabled={!canManage}
+						onClick={() => {
+							form.resetFields();
+							setSaveError("");
+							setCreating(true);
+						}}
+					>
+						新建分组
+					</Button>
+				)
 			}
 		>
-			<p>按对应标准管理制度、规范和说明文件，保留上传版本与历史文件。</p>
+			<p className="mb-4 text-sm text-text-secondary">按对应标准管理制度、规范和说明文件，保留上传版本与历史文件。</p>
 			<Space wrap style={{ marginBottom: 16 }}>
 				<Input.Search
 					aria-label="搜索标准文件分组"
