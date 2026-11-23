@@ -51,7 +51,8 @@ public class ModelRecomputePreviewService {
     }
 
     public Preview preview(String tenant, String actor, UUID plan, UUID binding) {
-        if (actor == null || !duties.currentDuties().contains(DeliveryActorRole.RELEASE_OPERATOR)
+        var roles = duties.currentDuties();
+        if (actor == null || roles == null || !roles.contains(DeliveryActorRole.RELEASE_OPERATOR)
             || !access.canMaintain(tenant, plan, actor)) {
             throw new ModelSpecException("MODEL_RUN_PLAN_FORBIDDEN", "需要任务运行权限和规划维护权限",
                 ModelSpecException.Kind.FORBIDDEN);

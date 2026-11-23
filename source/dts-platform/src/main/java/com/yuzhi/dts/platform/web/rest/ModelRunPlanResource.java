@@ -65,6 +65,14 @@ public class ModelRunPlanResource {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
             service.selectBatch(tenant, actors.currentActor().ownerId(), planId, bindingId, sourceId, taskId, selectedModelSpecIds, includeDownstream)));
     }
+    @GetMapping("/execution-bindings/{bindingId}/sources/{sourceId}/table-snapshot")
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact>> selectTableSnapshot(
+        @PathVariable UUID planId, @PathVariable UUID bindingId, @PathVariable UUID sourceId,
+        @RequestParam(required = false) List<UUID> selectedModelSpecIds,
+        @RequestParam(defaultValue = "false") boolean includeDownstream) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            service.selectTableSnapshot(tenant, actors.currentActor().ownerId(), planId, bindingId, sourceId, selectedModelSpecIds, includeDownstream)));
+    }
     private static ResponseEntity<ApiResponse<View>> response(View value) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"model-run-plan:"+value.id()+":"+value.checksum()+"\"")
             .body(ApiResponses.ok(value));

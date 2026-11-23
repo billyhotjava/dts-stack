@@ -13,6 +13,7 @@ public final class ModelRunPlanContract {
     private ModelRunPlanContract() {}
 
     public enum Mode { TRIAL, INITIALIZE, INCREMENTAL, BACKFILL }
+    public enum InputScope { SINGLE_BATCH, TABLE_SNAPSHOT }
     public enum InputCoverage { RANGE, AS_OF, UNSPECIFIED, UNKNOWN }
     public enum ChangeKind { KEY_STABLE_UPSERTS, VALUE_CORRECTION, DELETE, KEY_OR_DATE_CHANGE, DIMENSION_CHANGE }
     /** Operator-supplied impact evidence; it is never a producer's coverage guarantee. */
@@ -33,15 +34,36 @@ public final class ModelRunPlanContract {
         }
     }
 
-    /** Only committed producer receipts can identify an input; latestAttempt is deliberately absent. */
+    /** Only committed producer receipts or verified physical table snapshots can identify an input. */
     public record SourceBatch(UUID sourceBindingId, String resolvedVersion, long ingestionTaskId,
-                              String batchId, long executionId, DateRange range) {
+                              String batchId, long executionId, DateRange range,
+                              @JsonInclude(JsonInclude.Include.NON_NULL) InputScope inputScope,
+                              @JsonInclude(JsonInclude.Include.NON_NULL) Long objectId,
+                              @JsonInclude(JsonInclude.Include.NON_NULL) String columnDigest) {
+        public SourceBatch(UUID sourceBindingId, String resolvedVersion, long ingestionTaskId,
+            String batchId, long executionId, DateRange range) {
+            this(sourceBindingId, resolvedVersion, ingestionTaskId, batchId, executionId, range, null, null, null);
+        }
         public SourceBatch {
-            if (sourceBindingId == null || resolvedVersion == null || resolvedVersion.isBlank() || resolvedVersion.length()>512
-                || ingestionTaskId < 1 || executionId < 1 || batchId == null
-                || !batchId.matches("[A-Za-z0-9_.:-]{1,200}")) {
+            if (sourceBindingId == null || resolvedVersion == null || resolvedVersion.isBlank() || resolvedVersion.length() > 512) {
                 throw invalid("请明确来源版本、已提交执行和批次");
             }
+            if (inputScope == InputScope.TABLE_SNAPSHOT) {
+                if (ingestionTaskId != 0 || executionId != 0 || batchId == null
+                    || !batchId.matches("table-snapshot:(?:v1|r1):[0-9a-f]{32}")
+                    || objectId == null || objectId < 1 || objectId > 4294967295L
+                    || columnDigest == null || !columnDigest.matches("[0-9a-f]{32}")) {
+                    throw invalid("请先读取有效的来源物理表全量快照");
+                }
+            } else {
+                if (ingestionTaskId < 1 || executionId < 1 || batchId == null
+                    || !batchId.matches("[A-Za-z0-9_.:-]{1,200}")) {
+                    throw invalid("请明确来源版本、已提交执行和批次");
+                }
+            }
+        }
+        public InputScope effectiveScope() {
+            return inputScope == null ? InputScope.SINGLE_BATCH : inputScope;
         }
     }
 
@@ -93,10 +115,16 @@ public final class ModelRunPlanContract {
             if (initializeFromSelectedBatches && (mode != Mode.INITIALIZE || sources.isEmpty())) {
                 throw invalid("以所选批次作为完整文件快照只适用于有输入来源的全量重算");
             }
+            if (initializeFromSelectedBatches && sources.stream().anyMatch(source -> source.effectiveScope() == InputScope.TABLE_SNAPSHOT)) {
+                throw invalid("来源物理表全量快照与按所选批次快照不能混用");
+            }
             selectedModelSpecIds = validateModelSelection(selectedModelSpecIds, includeDownstream);
             var seen = new HashSet<UUID>();
             for (var source : sources) {
                 if (!seen.add(source.sourceBindingId())) throw invalid("同一来源不能重复指定批次");
+                if (mode == Mode.INCREMENTAL && source.effectiveScope() == InputScope.TABLE_SNAPSHOT) {
+                    throw invalid("逐键增量仅支持单次已提交接入批次；如需基于全表重算，请选择全量重算或按日期范围补数");
+                }
             }
             if ((mode == Mode.TRIAL || mode == Mode.BACKFILL) && outputRange == null) {
                 throw invalid("试算和补数必须明确输出日期范围");
@@ -128,16 +156,25 @@ public final class ModelRunPlanContract {
 
     public record InputFact(UUID sourceBindingId, String resolvedVersion, long taskId, long executionId,
                             String batchId, long committedRows, String schemaName, String tableName,
-                            String dataSourceId, String physicalVersion, Instant committedAt,InputCoverage coverageStatus,Long objectId) {
+                            String dataSourceId, String physicalVersion, Instant committedAt, InputCoverage coverageStatus, Long objectId,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) InputScope inputScope,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String columnDigest) {
         public InputFact(UUID sourceBindingId,String resolvedVersion,long taskId,long executionId,String batchId,long committedRows,
             String schemaName,String tableName,String dataSourceId,String physicalVersion,Instant committedAt) {
-            this(sourceBindingId,resolvedVersion,taskId,executionId,batchId,committedRows,schemaName,tableName,dataSourceId,physicalVersion,committedAt,InputCoverage.UNKNOWN,null);
+            this(sourceBindingId,resolvedVersion,taskId,executionId,batchId,committedRows,schemaName,tableName,dataSourceId,physicalVersion,committedAt,InputCoverage.UNKNOWN,null,null,null);
         }
         public InputFact(UUID sourceBindingId,String resolvedVersion,long taskId,long executionId,String batchId,long committedRows,
             String schemaName,String tableName,String dataSourceId,String physicalVersion,Instant committedAt,InputCoverage coverageStatus) {
-            this(sourceBindingId,resolvedVersion,taskId,executionId,batchId,committedRows,schemaName,tableName,dataSourceId,physicalVersion,committedAt,coverageStatus,null);
+            this(sourceBindingId,resolvedVersion,taskId,executionId,batchId,committedRows,schemaName,tableName,dataSourceId,physicalVersion,committedAt,coverageStatus,null,null,null);
+        }
+        public InputFact(UUID sourceBindingId,String resolvedVersion,long taskId,long executionId,String batchId,long committedRows,
+            String schemaName,String tableName,String dataSourceId,String physicalVersion,Instant committedAt,InputCoverage coverageStatus,Long objectId) {
+            this(sourceBindingId,resolvedVersion,taskId,executionId,batchId,committedRows,schemaName,tableName,dataSourceId,physicalVersion,committedAt,coverageStatus,objectId,null,null);
         }
         public InputFact { if (coverageStatus==null) coverageStatus=InputCoverage.UNKNOWN; }
+        public InputScope effectiveScope() {
+            return inputScope == null ? InputScope.SINGLE_BATCH : inputScope;
+        }
     }
 
     public record Estimate(String kind, UUID objectId, BigDecimal totalCost, long outputRows) {}

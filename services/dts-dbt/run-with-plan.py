@@ -104,17 +104,63 @@ def connect(config, seconds, readonly=False, control=False):
     return connection
 
 
+def is_table_snapshot(fact):
+    return fact.get("inputScope") == "TABLE_SNAPSHOT"
+
+
 def batch_predicate(fact):
     return sql.SQL("{}::text=%s and {}::text=%s").format(sql.Identifier("_dts_task_id"), sql.Identifier("_dts_batch_id")), (str(fact["taskId"]), fact["batchId"])
 
 
 def verify_source_identity(cursor, fact):
+    if is_table_snapshot(fact):
+        expected = integer(fact.get("objectId"), 4294967295, 1)
+        digest = fact.get("columnDigest")
+        require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{32}", digest),
+                "MODEL_RUN_PLAN_INVALID", "Missing table snapshot column digest")
+        schema, table = name(fact["schemaName"]), name(fact["tableName"])
+        cursor.execute("""select c.oid::bigint, md5(jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,
+                           a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum)::text)
+            from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid
+            left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+            where n.nspname=%s and c.relname=%s and c.relkind in ('r','p')
+            and a.attnum>0 and not a.attisdropped group by c.oid""", (schema, table))
+        require(cursor.fetchone() == (expected, digest), "MODEL_RUN_INPUT_OBJECT_CHANGED", "Input relation was replaced; create a new plan")
+        return
     if fact.get("objectId") is None:
         return
     expected = integer(fact["objectId"], 4294967295, 1)
     schema, table = name(fact["schemaName"]), name(fact["tableName"])
     cursor.execute("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=%s and c.relname=%s", (schema, table))
     require(cursor.fetchone()[0] == expected, "MODEL_RUN_INPUT_OBJECT_CHANGED", "Input relation was replaced; create a new plan")
+
+
+def verify_table_snapshot_digest(cursor, fact, relation_schema, relation_table, actual_rows):
+    batch_id = fact.get("batchId")
+    oid = integer(fact.get("objectId"), 4294967295, 1)
+    digest = fact.get("columnDigest")
+    require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{32}", digest),
+            "MODEL_RUN_PLAN_INVALID", "Missing table snapshot column digest")
+    if isinstance(batch_id, str) and batch_id.startswith("table-snapshot:v1:"):
+        cursor.execute(sql.SQL(
+            "select coalesce({}::text,''), coalesce({}::text,''), count(*) from {}.{} group by 1, 2 limit 10001"
+        ).format(sql.Identifier("_dts_task_id"), sql.Identifier("_dts_batch_id"),
+                 sql.Identifier(relation_schema), sql.Identifier(relation_table)))
+        groups = cursor.fetchall()
+        require(len(groups) <= 10000, "MODEL_RUN_INPUT_BATCH_CHANGED", "Table snapshot batch count exceeded limit; create a new plan")
+        groups.sort(key=lambda row: (row[0], row[1]))
+        total = sum(row[2] for row in groups)
+        require(total == actual_rows, "MODEL_RUN_INPUT_BATCH_CHANGED", "Table snapshot rows changed; create a new plan")
+        parts = [f"{oid}:{digest}:{total}"]
+        for task_text, batch_text, count in groups:
+            parts.append(f"{task_text}\0{batch_text}\0{count}")
+        computed = "table-snapshot:v1:" + hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
+        require(computed == batch_id, "MODEL_RUN_INPUT_BATCH_CHANGED", "Table snapshot contents changed; create a new plan")
+    elif isinstance(batch_id, str) and batch_id.startswith("table-snapshot:r1:"):
+        computed = "table-snapshot:r1:" + hashlib.sha256(f"{oid}:{digest}:{actual_rows}".encode("utf-8")).hexdigest()[:32]
+        require(computed == batch_id, "MODEL_RUN_INPUT_BATCH_CHANGED", "Table snapshot contents changed; create a new plan")
+    else:
+        raise PlanFailure("MODEL_RUN_PLAN_INVALID", "Invalid table snapshot digest")
 
 
 def verify_counts(connection, facts, maximum):
@@ -124,12 +170,20 @@ def verify_counts(connection, facts, maximum):
             verify_source_identity(cursor, fact)
             expected = integer(fact["committedRows"])
             require(expected <= maximum - total, "MODEL_RUN_INPUT_BUDGET_EXCEEDED", "Committed inputs exceed the approved budget")
-            predicate, values = batch_predicate(fact)
-            cursor.execute(sql.SQL("select count(*) from (select 1 from {}.{} where ").format(
-                sql.Identifier(name(fact["schemaName"])), sql.Identifier(name(fact["tableName"])))
-                + predicate + sql.SQL(" limit %s) bounded"), (*values, min(expected + 1, 9223372036854775807)))
-            actual = cursor.fetchone()[0]
-            require(actual == expected, "MODEL_RUN_INPUT_BATCH_CHANGED", "Committed batch rows changed; create a new plan")
+            schema, table = name(fact["schemaName"]), name(fact["tableName"])
+            if is_table_snapshot(fact):
+                cursor.execute(sql.SQL("select count(*) from (select 1 from {}.{} limit %s) bounded").format(
+                    sql.Identifier(schema), sql.Identifier(table)), (min(expected + 1, 9223372036854775807),))
+                actual = cursor.fetchone()[0]
+                require(actual == expected, "MODEL_RUN_INPUT_BATCH_CHANGED", "Table snapshot rows changed; create a new plan")
+                verify_table_snapshot_digest(cursor, fact, schema, table, actual)
+            else:
+                predicate, values = batch_predicate(fact)
+                cursor.execute(sql.SQL("select count(*) from (select 1 from {}.{} where ").format(
+                    sql.Identifier(schema), sql.Identifier(table))
+                    + predicate + sql.SQL(" limit %s) bounded"), (*values, min(expected + 1, 9223372036854775807)))
+                actual = cursor.fetchone()[0]
+                require(actual == expected, "MODEL_RUN_INPUT_BATCH_CHANGED", "Committed batch rows changed; create a new plan")
             total += actual
     return total
 
@@ -186,10 +240,11 @@ def prepare_inputs(config, plan, schema, tenant):
     require(sum(committed_counts) <= maximum, "MODEL_RUN_INPUT_BUDGET_EXCEEDED", "Committed inputs exceed the approved budget")
     initialize = request["mode"] == "INITIALIZE"
     require_whole_table = initialize and request.get("initializeFromSelectedBatches") is not True
+    has_table_snapshots = any(is_table_snapshot(fact) for fact in facts)
     with closing(connect(config, integer(budget["timeoutSeconds"], 86400, 1))) as connection, connection:
         with connection.cursor() as cursor:
             lock_upstreams(cursor, plan)
-            if initialize:
+            if initialize or has_table_snapshots:
                 # PostgreSQL rejects a query affected by row-level security instead of silently filtering it.
                 cursor.execute("set local row_security=off")
             verify_upstream_receipts(cursor, plan, tenant)
@@ -197,7 +252,7 @@ def prepare_inputs(config, plan, schema, tenant):
             require(not cursor.fetchone()[0], "MODEL_RUN_INPUT_SNAPSHOT_EXISTS", "Previous snapshot needs confirmed cleanup before retry")
             for fact in facts:
                 verify_source_identity(cursor, fact)
-                if require_whole_table:
+                if require_whole_table and not is_table_snapshot(fact):
                     require_complete_batch(cursor, fact)
             cursor.execute(sql.SQL("create schema {} authorization current_user").format(sql.Identifier(schema)))
             cursor.execute(sql.SQL("revoke all on schema {} from public").format(sql.Identifier(schema)))
@@ -205,14 +260,25 @@ def prepare_inputs(config, plan, schema, tenant):
             source_rows = {}
             upstream_rows = {}
             for fact, expected in zip(facts, committed_counts, strict=True):
-                predicate, values = batch_predicate(fact)
                 output = "input_" + UUID(fact["sourceBindingId"]).hex
-                statement = sql.SQL("create table {}.{} as select * from {}.{} where ").format(
-                    sql.Identifier(schema), sql.Identifier(output), sql.Identifier(name(fact["schemaName"])), sql.Identifier(name(fact["tableName"])))
-                cursor.execute(statement + predicate + sql.SQL(" limit %s"), (*values, min(maximum - total + 1, 9223372036854775807)))
-                cursor.execute(sql.SQL("select count(*) from {}.{}").format(sql.Identifier(schema), sql.Identifier(output)))
-                actual = cursor.fetchone()[0]
-                require(actual == expected, "MODEL_RUN_INPUT_BATCH_CHANGED", "Committed batch rows changed; create a new plan")
+                if is_table_snapshot(fact):
+                    cursor.execute(
+                        sql.SQL("create table {}.{} as select * from {}.{} limit %s").format(
+                            sql.Identifier(schema), sql.Identifier(output),
+                            sql.Identifier(name(fact["schemaName"])), sql.Identifier(name(fact["tableName"]))),
+                        (min(maximum - total + 1, 9223372036854775807),))
+                    cursor.execute(sql.SQL("select count(*) from {}.{}").format(sql.Identifier(schema), sql.Identifier(output)))
+                    actual = cursor.fetchone()[0]
+                    require(actual == expected, "MODEL_RUN_INPUT_BATCH_CHANGED", "Table snapshot rows changed; create a new plan")
+                    verify_table_snapshot_digest(cursor, fact, schema, output, actual)
+                else:
+                    predicate, values = batch_predicate(fact)
+                    statement = sql.SQL("create table {}.{} as select * from {}.{} where ").format(
+                        sql.Identifier(schema), sql.Identifier(output), sql.Identifier(name(fact["schemaName"])), sql.Identifier(name(fact["tableName"])))
+                    cursor.execute(statement + predicate + sql.SQL(" limit %s"), (*values, min(maximum - total + 1, 9223372036854775807)))
+                    cursor.execute(sql.SQL("select count(*) from {}.{}").format(sql.Identifier(schema), sql.Identifier(output)))
+                    actual = cursor.fetchone()[0]
+                    require(actual == expected, "MODEL_RUN_INPUT_BATCH_CHANGED", "Committed batch rows changed; create a new plan")
                 total += actual
                 source_rows[fact["sourceBindingId"]] = actual
             for item in plan.get("upstreams", []):
@@ -280,6 +346,8 @@ def trial(config, project, document, group):
     with closing(connect(config, integer(budget["timeoutSeconds"], 86400, 1), readonly=True)) as connection, connection:
         with connection.cursor() as cursor:
             lock_upstreams(cursor, plan)
+            if any(is_table_snapshot(fact) for fact in plan["inputs"]):
+                cursor.execute("set local row_security=off")
             verify_upstream_receipts(cursor, plan, document["tenantId"])
         rows = verify_counts(connection, plan["inputs"], integer(budget["maxInputRows"], minimum=1))
         upstream_rows = {}
@@ -348,6 +416,9 @@ def execute(args):
     if mode == "INITIALIZE":
         require(request.get("outputRange") is None and all(source.get("range") is None for source in request["sources"]),
                 "MODEL_RUN_PLAN_INVALID", "Full initialization cannot restrict the input or output date range")
+    if mode == "INCREMENTAL":
+        require(all(not is_table_snapshot(fact) for fact in plan.get("inputs", [])),
+                "MODEL_RUN_PLAN_INVALID", "Incremental run requires single committed input batches")
     config = profile(Path(profile_path), target_name)
     target = plan["target"]
     require(config.get("dbname", config.get("database")) == target["database"] and config.get("schema", "public") == target["schema"],

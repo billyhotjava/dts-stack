@@ -111,6 +111,14 @@ class ModelRecomputePreviewServiceTest {
     }
 
     @Test
+    void handlesNullCurrentDutiesWithoutNullPointerException() {
+        when(duties.currentDuties()).thenReturn(null);
+        assertThatThrownBy(() -> service.preview("tenant", "operator", plan, binding))
+            .isInstanceOfSatisfying(ModelSpecException.class, failure -> assertThat(failure.code()).isEqualTo("MODEL_RUN_PLAN_FORBIDDEN"));
+        verifyNoInteractions(plans, deployments, inputs);
+    }
+
+    @Test
     void keepsAnUnrelatedModelOutOfAnAffectedDownstreamChain() {
         var receipt = run(Mode.INITIALIZE);
         var source = model("source", receipt, true, true);

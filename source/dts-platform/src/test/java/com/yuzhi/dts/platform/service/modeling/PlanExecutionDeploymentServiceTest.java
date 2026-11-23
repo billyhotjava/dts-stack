@@ -88,6 +88,56 @@ class PlanExecutionDeploymentServiceTest {
     }
 
     @Test
+    void defaultTaskRemainsSyncableWhenModelRemovedOrTargetRenamed() {
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
+        UUID removedId = UUID.randomUUID();
+        var verified = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 3, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.a", "a_v2", "c".repeat(64), "d".repeat(64));
+        UUID defaultId = UUID.randomUUID();
+        var current = new PlanExecutionDeploymentRepository.PlanningBinding(defaultId, 5, 2, "e".repeat(64), true, true, List.of(model, removedId));
+        when(deployments.planningBindings(target)).thenReturn(List.of(current));
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(verified));
+        when(deployments.bindingModelDescriptors("t", plan, defaultId)).thenReturn(Map.of(
+            model, new PlanExecutionDeploymentRepository.BindingModelInfo(model, "预算汇总", "a"),
+            removedId, new PlanExecutionDeploymentRepository.BindingModelInfo(removedId, "已删除模型", "old_removed")
+        ));
+
+        var preview = service.planningDefault("t", "a", plan, "prod", "target");
+        assertThat(preview.canSync()).isTrue();
+        assertThat(preview.blockerReason()).isNull();
+        assertThat(preview.removedModels()).singleElement().satisfies(removed -> {
+            assertThat(removed.modelSpecId()).isEqualTo(removedId);
+            assertThat(removed.name()).isEqualTo("已删除模型");
+            assertThat(removed.targetIdentifier()).isEqualTo("old_removed");
+        });
+        assertThat(preview.models()).singleElement().satisfies(item -> {
+            assertThat(item.targetIdentifier()).isEqualTo("a_v2");
+            assertThat(item.previousTargetIdentifier()).isEqualTo("a");
+        });
+
+        var request = new PlanExecutionDeploymentService.PlanningDefaultSync("prod", "target", defaultId, 5, preview.previewChecksum(), deploymentId);
+        var synced = new PlanExecutionDeploymentRepository.Deployment(defaultId, 2, "f".repeat(64), false);
+        when(scheduleScopes.syncPlanningScope(eq(target), eq(current), eq(List.of(PlanExecutionDeploymentRepository.structureEntry(verified))),
+            eq("f".repeat(64)), eq("a"), any())).thenReturn(synced);
+        assertThat(service.syncPlanningDefault("t", "a", plan, request)).isEqualTo(synced);
+    }
+
+    @Test
+    void defaultPreviewExplainsWhySyncIsBlockedWhenDefaultTaskIsDeploying() {
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
+        var verified = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 2, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.a", "a", "c".repeat(64), "d".repeat(64));
+        UUID defaultId = UUID.randomUUID();
+        var deploying = new PlanExecutionDeploymentRepository.PlanningBinding(defaultId, 1, 1, "e".repeat(64), true, false, List.of(model));
+        when(deployments.planningBindings(target)).thenReturn(List.of(deploying));
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(verified));
+
+        var preview = service.planningDefault("t", "a", plan, "prod", "target");
+        assertThat(preview.canSync()).isFalse();
+        assertThat(preview.blockerReason()).contains("部署更新");
+    }
+
+    @Test
     void publishedScopeKeepsVisibleModelsWhenHistoricalSourcesAreMissing() {
         UUID retiredOds = UUID.randomUUID();
         UUID retiredRelease = UUID.randomUUID();

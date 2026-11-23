@@ -10,6 +10,13 @@ export type PlanningDefaultModel = {
 	implementationRevision: number;
 	targetIdentifier: string;
 	inCurrentScope: boolean;
+	previousTargetIdentifier?: string | null;
+};
+
+export type PlanningDefaultRemovedModel = {
+	modelSpecId: string;
+	name: string;
+	targetIdentifier: string;
 };
 
 export type PlanningDefaultPreview = PlanningDefaultTarget & {
@@ -17,6 +24,8 @@ export type PlanningDefaultPreview = PlanningDefaultTarget & {
 	bindingVersion: number | null;
 	scopeChecksum: string | null;
 	models: PlanningDefaultModel[];
+	removedModels?: PlanningDefaultRemovedModel[];
+	blockerReason?: string | null;
 	eligibleExistingBindings: {
 		bindingId: string;
 		bindingVersion: number;

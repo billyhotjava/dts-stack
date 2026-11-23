@@ -60,4 +60,15 @@ class ModelRunPlanContractTest {
         assertThatThrownBy(() -> new Budget(1,1,new BigDecimal("1e100000"),30,1)).isInstanceOf(ModelSpecException.class);
         assertThatThrownBy(() -> new Budget(1,1,BigDecimal.ONE,0,1)).isInstanceOf(IllegalArgumentException.class);
     }
+    @Test void tableSnapshotIsAllowedForInitializeAndRejectedForIncremental() {
+        UUID source = UUID.randomUUID();
+        var snapshot = new SourceBatch(source, "v1", 0, "table-snapshot:v1:" + "a".repeat(32), 0, null,
+            InputScope.TABLE_SNAPSHOT, 42L, "b".repeat(32));
+        new Request(1, Mode.INITIALIZE, List.of(snapshot), null, budget);
+        assertThatThrownBy(() -> new Request(1, Mode.INCREMENTAL, List.of(snapshot), null, budget))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("逐键增量");
+        assertThatThrownBy(() -> new SourceBatch(source, "v1", 7, "table-snapshot:v1:" + "a".repeat(32), 0, null,
+            InputScope.TABLE_SNAPSHOT, 42L, "b".repeat(32)))
+            .isInstanceOf(ModelSpecException.class);
+    }
 }

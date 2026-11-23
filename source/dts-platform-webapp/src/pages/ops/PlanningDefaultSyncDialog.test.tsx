@@ -111,3 +111,32 @@ it("keeps one sync identity after an ambiguous failure while targeting the curre
 	expect(api.sync.mock.calls[1]).toEqual(api.sync.mock.calls[0]);
 	expect(api.sync.mock.calls[1][1]).toMatchObject({ bindingId: "current", expectedBindingVersion: 7 });
 });
+
+it("requires explicit confirmation when syncing removes models or renames physical targets", async () => {
+	api.preview.mockResolvedValue({
+		...preview,
+		bindingId: "current",
+		bindingVersion: 7,
+		models: [{ ...preview.models[0], inCurrentScope: true, targetIdentifier: "budget_v2", previousTargetIdentifier: "budget" }],
+		removedModels: [{ modelSpecId: "removed-1", name: "已移除模型", targetIdentifier: "old_tbl" }],
+	});
+	await mount();
+	expect(document.body.textContent).toContain("已移除模型");
+	expect(document.body.textContent).toContain("budget → budget_v2");
+	expect(button("确认同步").disabled).toBe(true);
+	await act(async () => document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+	expect(button("确认同步").disabled).toBe(false);
+	await act(async () => button("确认同步").click());
+	expect(api.sync).toHaveBeenCalledTimes(1);
+});
+
+it("shows server blockerReason when default task cannot be synced", async () => {
+	api.preview.mockResolvedValue({
+		...preview,
+		canSync: false,
+		blockerReason: "当前默认加工任务正在部署更新或待修复，请稍后刷新后再同步",
+	});
+	await mount();
+	expect(document.body.textContent).toContain("当前默认加工任务正在部署更新或待修复");
+	expect(button("确认同步").disabled).toBe(true);
+});

@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import {
 	createModelRunPlan,
 	getModelRunOptions,
+	getModelRunTableSnapshot,
 	type ModelRunBudget,
 	type ModelRunInput,
 	type ModelRunOptions,
@@ -29,6 +30,7 @@ import { formatDateTime } from "@/utils/format";
 import { emptyModelChangeDraft, ModelChangeIntentFields, modelChangeIntent } from "./ModelChangeIntentFields";
 
 type RunMode = "INCREMENTAL" | "INITIALIZE";
+type FullInputMode = "whole" | "selected" | "table_snapshot";
 
 type Props = {
 	planId: string;
@@ -76,7 +78,9 @@ export function ModelRunPlanDialog({
 	const [loading, setLoading] = useState(true);
 	const [mode, setMode] = useState<RunMode>(initialMode);
 	const [batchKeys, setBatchKeys] = useState<Record<string, string>>({});
-	const [initializeFromSelectedBatches, setInitializeFromSelectedBatches] = useState(false);
+	const [fullInputMode, setFullInputMode] = useState<FullInputMode>("whole");
+	const [tableSnapshots, setTableSnapshots] = useState<Record<string, ModelRunInput>>({});
+	const [readingSnapshots, setReadingSnapshots] = useState(false);
 	const [field, setField] = useState("");
 	const [from, setFrom] = useState("");
 	const [to, setTo] = useState("");
@@ -114,7 +118,9 @@ export function ModelRunPlanDialog({
 		setFailure("");
 		setBatchKeys({});
 		setInitializeConfirmed(false);
-		setInitializeFromSelectedBatches(false);
+		setFullInputMode("whole");
+		setTableSnapshots({});
+		setReadingSnapshots(false);
 		setChange(emptyModelChangeDraft);
 		getModelRunOptions(planId, bindingId, selection)
 			.then(
@@ -142,12 +148,34 @@ export function ModelRunPlanDialog({
 		};
 	}, [planId, bindingId, selection]);
 
+	const useTableSnapshot = mode === "INITIALIZE" && fullInputMode === "table_snapshot";
 	const selectedBatch = (source: ModelRunOptions["sources"][number]) =>
 		source.batches?.find((batch) => batchKey(batch) === batchKeys[source.sourceBindingId]) ?? source.batches?.[0];
+	const loadTableSnapshots = async (targetSources: ModelRunOptions["sources"]) => {
+		if (!targetSources.length) return;
+		invalidate();
+		const current = sequence.current;
+		setReadingSnapshots(true);
+		try {
+			const next: Record<string, ModelRunInput> = {};
+			for (const source of targetSources) {
+				const value = await getModelRunTableSnapshot(planId, bindingId, source.sourceBindingId, selection);
+				if (!mounted.current || sequence.current !== current) return;
+				next[source.sourceBindingId] = value;
+			}
+			if (mounted.current && sequence.current === current) setTableSnapshots(next);
+		} catch (error) {
+			if (mounted.current && sequence.current === current) {
+				setFailure(normalizeModelingRequestFailure(error, "读取来源物理表全量快照失败").message);
+			}
+		} finally {
+			if (mounted.current && sequence.current === current) setReadingSnapshots(false);
+		}
+	};
 	const estimate = async () => {
 		if (!options || estimationBlocker) return;
 		const sources = options.sources.flatMap((source) => {
-			const input = selectedBatch(source);
+			const input = useTableSnapshot ? tableSnapshots[source.sourceBindingId] : selectedBatch(source);
 			return input
 				? [
 						{
@@ -157,11 +185,18 @@ export function ModelRunPlanDialog({
 							executionId: input.executionId,
 							batchId: input.batchId,
 							range: null,
+							...(useTableSnapshot
+								? {
+										inputScope: "TABLE_SNAPSHOT" as const,
+										objectId: input.objectId ?? null,
+										columnDigest: input.columnDigest ?? null,
+									}
+								: {}),
 						},
 					]
 				: [];
 		});
-		const fromSelectedBatches = mode === "INITIALIZE" && initializeFromSelectedBatches;
+		const fromSelectedBatches = mode === "INITIALIZE" && fullInputMode === "selected";
 		invalidate(true);
 		const current = sequence.current;
 		setBusy(true);
@@ -183,6 +218,15 @@ export function ModelRunPlanDialog({
 			if (mounted.current && sequence.current === current) {
 				if ((result.request?.initializeFromSelectedBatches === true) !== fromSelectedBatches) {
 					setFailure("运行计划未确认所选的全量输入方式，请更新平台服务后重新估算。");
+					return;
+				}
+				if (
+					useTableSnapshot &&
+					options.sources.length > 0 &&
+					(!result.request?.sources?.length ||
+						result.request.sources.some((source) => source.inputScope !== "TABLE_SNAPSHOT"))
+				) {
+					setFailure("运行计划未确认来源物理表全量快照，请更新平台服务后重新估算。");
 					return;
 				}
 				if (selection) {
@@ -257,7 +301,8 @@ export function ModelRunPlanDialog({
 	};
 	const sources = options?.sources ?? [];
 	const missingBatchCount = sources.filter((source) => !selectedBatch(source)).length;
-	const batchOptionsUnavailable = sources.some((source) => !Array.isArray(source.batches));
+	const missingSnapshotCount = sources.filter((source) => !tableSnapshots[source.sourceBindingId]).length;
+	const batchOptionsUnavailable = !useTableSnapshot && sources.some((source) => !Array.isArray(source.batches));
 	const unavailable = options?.models?.filter(({ modelSpecId }) => unavailableModelIds?.includes(modelSpecId)) ?? [];
 	const scopeReady = !selection || (Boolean(options?.models?.length) && unavailable.length === 0);
 	const modelNames = new Map(options?.models?.map(({ modelSpecId, name }) => [modelSpecId, name]));
@@ -268,8 +313,10 @@ export function ModelRunPlanDialog({
 		loading && "正在读取运行所需的模型和来源。",
 		!options && "请重新打开运行计划以读取模型和来源。",
 		!scopeReady && "请先核对本次运行的模型范围。",
+		readingSnapshots && "正在读取来源物理表全量快照。",
 		batchOptionsUnavailable && "平台服务未返回批次选项，请更新服务后重新打开运行计划。",
-		missingBatchCount > 0 && `还有 ${missingBatchCount} 个来源暂无可选的成功批次。`,
+		useTableSnapshot && missingSnapshotCount > 0 && `还有 ${missingSnapshotCount} 个来源尚未读取全表快照。`,
+		!useTableSnapshot && missingBatchCount > 0 && `还有 ${missingBatchCount} 个来源暂无可选的成功批次。`,
 		dateFilterStarted && !rangeValid && "请补齐日期字段和有效的开始、结束日期。",
 		mode === "INCREMENTAL" && !change.confirmed && "请先确认本次数据变更符合增量运行条件。",
 	].find(Boolean);
@@ -373,7 +420,9 @@ export function ModelRunPlanDialog({
 									setFrom("");
 									setTo("");
 								} else {
-									setInitializeFromSelectedBatches(false);
+									setFullInputMode("whole");
+									setTableSnapshots({});
+									setReadingSnapshots(false);
 								}
 							}}
 						/>
@@ -396,9 +445,19 @@ export function ModelRunPlanDialog({
 										render: (reference: string) => <span style={{ overflowWrap: "anywhere" }}>{reference}</span>,
 									},
 									{
-										title: "已提交批次",
+										title: useTableSnapshot ? "全表快照" : "已提交批次",
 										width: 252,
 										render: (_, source) => {
+											if (useTableSnapshot) {
+												const snap = tableSnapshots[source.sourceBindingId];
+												return snap ? (
+													<span style={{ fontSize: 13 }}>全表快照 · {snap.committedRows.toLocaleString()} 行</span>
+												) : (
+													<Typography.Text type="secondary">
+														{readingSnapshots ? "读取中..." : "待读取"}
+													</Typography.Text>
+												);
+											}
 											const input = selectedBatch(source);
 											const choices = (source.batches ?? []).map((batch, index) => {
 												const prefix = index === 0 ? "最新 · " : "";
@@ -453,6 +512,9 @@ export function ModelRunPlanDialog({
 										title: "接入覆盖声明",
 										width: 136,
 										render: (_, source) => {
+											if (useTableSnapshot) {
+												return tableSnapshots[source.sourceBindingId] ? "当前物理全表快照" : "—";
+											}
 											const input = selectedBatch(source);
 											return input ? (COVERAGE_LABELS[input.coverageStatus] ?? COVERAGE_LABELS.UNKNOWN) : "—";
 										},
@@ -466,22 +528,42 @@ export function ModelRunPlanDialog({
 							<Typography.Text strong>全量输入</Typography.Text>
 							<Radio.Group
 								aria-label="全量输入方式"
-								value={initializeFromSelectedBatches ? "selected" : "whole"}
-								disabled={busy}
+								value={fullInputMode}
+								disabled={busy || readingSnapshots}
 								onChange={(event) => {
+									const nextMode = event.target.value as FullInputMode;
 									invalidate();
-									setInitializeFromSelectedBatches(event.target.value === "selected");
+									setFullInputMode(nextMode);
+									if (nextMode === "table_snapshot") {
+										void loadTableSnapshots(sources);
+									}
 								}}
 							>
 								<Space direction="vertical" size={4}>
 									<Radio value="whole">校验所选批次覆盖来源表全部记录</Radio>
 									<Radio value="selected">以所选批次作为完整文件快照</Radio>
+									<Radio value="table_snapshot">读取来源物理表全量快照（适用多任务合写、追加累积或多表库同步）</Radio>
 								</Space>
 							</Radio.Group>
-							{initializeFromSelectedBatches ? (
+							{fullInputMode === "selected" ? (
 								<Typography.Text type="secondary">
 									仅在各所选批次都包含完整业务数据时使用。重算只读取这些批次，旧批次仍保留在 ODS。
 								</Typography.Text>
+							) : null}
+							{fullInputMode === "table_snapshot" ? (
+								<Space wrap>
+									<Typography.Text type="secondary">
+										固定当前目标 ODS 物理表的结构、对象与全表数据摘要，运行前会重新核验表快照一致性。
+									</Typography.Text>
+									<Button
+										size="small"
+										loading={readingSnapshots}
+										disabled={busy}
+										onClick={() => void loadTableSnapshots(sources)}
+									>
+										重新读取全表快照
+									</Button>
+								</Space>
 							) : null}
 						</Space>
 					) : null}

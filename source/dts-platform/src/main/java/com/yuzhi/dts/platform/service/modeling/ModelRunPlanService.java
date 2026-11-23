@@ -142,7 +142,18 @@ public class ModelRunPlanService {
         for (var expected : request.sources()) {
             if (System.nanoTime()>=deadline) throw changed("读取输入批次超时，请缩小任务范围后重新计划");
             if (!Objects.equals(required.get(expected.sourceBindingId()),expected.resolvedVersion())) throw changed("输入来源版本不匹配");
-            var fact=facts.readForRunPlan(expected,scope.environment());
+            InputFact fact;
+            if (expected.effectiveScope() == ModelRunPlanContract.InputScope.TABLE_SNAPSHOT) {
+                String reference = inputReference(tenant, plan, odsInputs, expected.sourceBindingId(), expected.resolvedVersion());
+                fact = estimator.inspectTableSnapshot(expected.sourceBindingId(), expected.resolvedVersion(), reference, clock.instant());
+                if (!Objects.equals(expected.batchId(), fact.batchId())
+                    || !Objects.equals(expected.objectId(), fact.objectId())
+                    || !Objects.equals(expected.columnDigest(), fact.columnDigest())) {
+                    throw changed("来源表全量快照已变化，请重新读取快照后再估算");
+                }
+            } else {
+                fact = facts.readForRunPlan(expected, scope.environment());
+            }
             input.add(fact);
         }
         var inputAliases = inputAliases(tenant, plan, odsInputs, input);
@@ -317,6 +328,18 @@ public class ModelRunPlanService {
         return fact;
     }
 
+    public InputFact selectTableSnapshot(String tenant, String actor, UUID plan, UUID binding, UUID sourceId) {
+        return selectTableSnapshot(tenant, actor, plan, binding, sourceId, List.of(), false);
+    }
+
+    public InputFact selectTableSnapshot(String tenant, String actor, UUID plan, UUID binding, UUID sourceId,
+        List<UUID> selected, boolean includeDownstream) {
+        var option = options(tenant, actor, plan, binding, selected, includeDownstream).sources().stream()
+            .filter(value -> value.sourceBindingId().equals(sourceId)).findFirst()
+            .orElseThrow(() -> ModelRunPlanContract.invalid("所选来源不在任务版本范围内"));
+        return estimator.inspectTableSnapshot(sourceId, option.resolvedVersion(), option.reference(), clock.instant());
+    }
+
     record InputAliases(Map<String, InputFact> sources, Map<String, InputFact> odsRefs) {}
 
     InputAliases aliases(String tenant, UUID plan, View value) {
@@ -343,10 +366,19 @@ public class ModelRunPlanService {
             requireCurrentSelection(tenant, plan, full, selection);
         }
         upstreamData.requireCurrent(tenant,plan,value.bindingId(),value.environment(),value.targetKey(),value.upstreams());
+        var currentOdsInputs = value.request().sources().stream()
+            .anyMatch(source -> source.effectiveScope() == ModelRunPlanContract.InputScope.TABLE_SNAPSHOT)
+            ? deployedOdsInputs(tenant, plan, value.bundleChecksum()) : Map.<UUID, OdsInput>of();
         for (var expected : value.request().sources()) {
-            var current=facts.readForRunPlan(expected,value.environment());
-            var pinned=value.inputs().stream().filter(f -> f.sourceBindingId().equals(expected.sourceBindingId())).findFirst().orElseThrow();
-            if (!pinned.equals(current)) throw changed("输入数据批次已变化，请重新生成运行计划");
+            var pinned = value.inputs().stream().filter(f -> f.sourceBindingId().equals(expected.sourceBindingId())).findFirst().orElseThrow();
+            if (expected.effectiveScope() == ModelRunPlanContract.InputScope.TABLE_SNAPSHOT) {
+                String reference = inputReference(tenant, plan, currentOdsInputs, expected.sourceBindingId(), expected.resolvedVersion());
+                var current = estimator.inspectTableSnapshot(expected.sourceBindingId(), expected.resolvedVersion(), reference, pinned.committedAt());
+                if (!pinned.equals(current)) throw changed("来源表全量快照已变化，请重新生成运行计划");
+            } else {
+                var current = facts.readForRunPlan(expected, value.environment());
+                if (!pinned.equals(current)) throw changed("输入数据批次已变化，请重新生成运行计划");
+            }
         }
         aliases(tenant, plan, value);
         return value;

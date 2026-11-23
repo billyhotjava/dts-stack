@@ -82,4 +82,19 @@ class ModelRunPlanSqlCompilerTest {
             List.of(entry("select 1")), List.of(input), request, Map.of(), List.of(), Map.of("payments", input)
         )).isInstanceOf(ModelSpecException.class).hasMessageContaining("迁移来源与加工节点名称冲突");
     }
+
+    @Test void tableSnapshotReadsWholePhysicalRelationWithoutSingleBatchFilter() {
+        String digest = "c".repeat(32);
+        String snapshotId = "table-snapshot:v1:" + "d".repeat(32);
+        var snapshotFact = new InputFact(source, "v1", 0, 0, snapshotId, 15, "ods", "payments",
+            input.dataSourceId(), null, Instant.EPOCH, InputCoverage.UNSPECIFIED, 42L, InputScope.TABLE_SNAPSHOT, digest);
+        var snapshotRequest = new Request(1, Mode.INITIALIZE,
+            List.of(new SourceBatch(source, "v1", 0, snapshotId, 0, null, InputScope.TABLE_SNAPSHOT, 42L, digest)),
+            null, request.budget());
+        var query = ModelRunPlanSqlCompiler.compile(
+            List.of(entry("select event_date from {{ source('ods','payments') }}")),
+            List.of(snapshotFact), snapshotRequest
+        ).getFirst();
+        assertThat(query.sql()).contains("\"ods\".\"payments\"").doesNotContain("_dts_task_id").doesNotContain("_dts_batch_id");
+    }
 }

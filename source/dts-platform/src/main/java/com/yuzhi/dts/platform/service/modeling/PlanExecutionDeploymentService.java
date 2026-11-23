@@ -149,29 +149,60 @@ public class PlanExecutionDeploymentService {
         var selectedModels = entries.stream().map(StructureBuildBinding::modelSpecId).collect(Collectors.toSet());
         var bindings = deployments.planningBindings(target);
         var current = bindings.stream().filter(PlanningBinding::planningDefault).findFirst().orElse(null);
-        var eligible = bindings.stream().filter(binding -> (current == null || current.id().equals(binding.id()))
-            && binding.adoptable() && selectedModels.containsAll(binding.modelIds())).toList();
+        var eligible = bindings.stream().filter(binding -> current == null
+            ? binding.adoptable() && selectedModels.containsAll(binding.modelIds())
+            : current.id().equals(binding.id()) && binding.adoptable()).toList();
         var listed = eligible.stream().map(binding -> new ExistingPlanningBinding(binding.id(), binding.version(),
             binding.jobRevision(), binding.modelIds().size(), binding.planningDefault())).toList();
         var currentModels = current == null ? List.<UUID>of() : current.modelIds();
-        var models = entries.stream().map(entry -> new PlanningDefaultModel(entry.modelSpecId(), modelNames.get(entry.modelSpecId()),
-            entry.modelRevision(), entry.implementationRevision(), entry.targetIdentifier(), currentModels.contains(entry.modelSpecId()))).toList();
-        boolean validScope = !entries.isEmpty() && entries.size() == verified.size() && entries.size() <= 100
-            && entries.stream().allMatch(PlanExecutionDeploymentService::verifiedPin)
-            && entries.stream().map(StructureBuildBinding::targetIdentifier).distinct().count() == entries.size();
-        boolean canSync = canOperate(target.tenantId(), actor, target.planId()) && validScope && (current == null || !eligible.isEmpty());
+        var currentInfo = current == null
+            ? Map.<UUID, PlanExecutionDeploymentRepository.BindingModelInfo>of()
+            : deployments.bindingModelDescriptors(target.tenantId(), target.planId(), current.id());
+        var models = entries.stream().map(entry -> {
+            var prior = currentInfo.get(entry.modelSpecId());
+            String previousTarget = prior != null && !Objects.equals(prior.targetIdentifier(), entry.targetIdentifier())
+                ? prior.targetIdentifier() : null;
+            return new PlanningDefaultModel(entry.modelSpecId(), modelNames.get(entry.modelSpecId()),
+                entry.modelRevision(), entry.implementationRevision(), entry.targetIdentifier(),
+                currentModels.contains(entry.modelSpecId()), previousTarget);
+        }).toList();
+        var removedModels = currentModels.stream().filter(modelId -> !selectedModels.contains(modelId)).map(modelId -> {
+            var prior = currentInfo.get(modelId);
+            return new PlanningDefaultRemovedModel(modelId, prior == null ? modelId.toString() : prior.name(),
+                prior == null ? "" : Objects.toString(prior.targetIdentifier(), ""));
+        }).toList();
+        boolean operatorAllowed = canOperate(target.tenantId(), actor, target.planId());
+        boolean allVisible = entries.size() == verified.size();
+        boolean withinLimit = entries.size() <= 100;
+        boolean pinsValid = entries.stream().allMatch(PlanExecutionDeploymentService::verifiedPin);
+        boolean uniqueOutputs = entries.stream().map(StructureBuildBinding::targetIdentifier).distinct().count() == entries.size();
+        boolean validScope = !entries.isEmpty() && allVisible && withinLimit && pinsValid && uniqueOutputs;
+        boolean canSync = operatorAllowed && validScope && (current == null || !eligible.isEmpty());
+        String blockerReason = null;
+        if (!canSync) {
+            if (!operatorAllowed) blockerReason = "需要运行维护权限及当前空间操作权限";
+            else if (entries.isEmpty()) blockerReason = "当前环境与执行目标暂无可同步的已构建模型";
+            else if (!allVisible) blockerReason = "当前空间存在超出你可见范围的已构建模型，无法同步全局默认任务";
+            else if (!withinLimit) blockerReason = "默认任务最多包含 100 个模型，请在调度计划分开部署所需范围";
+            else if (!pinsValid) blockerReason = "部分已构建模型缺少完整的版本或产物引用，请重新构建后重试";
+            else if (!uniqueOutputs) blockerReason = "可同步范围存在重复物理产出表，请先核对模型表名";
+            else blockerReason = "当前默认加工任务正在部署更新或待修复，请稍后刷新后再同步";
+        }
         List<String> fingerprint = new ArrayList<>(List.of(target.tenantId(), target.planId().toString(), target.environment(),
             target.executionTargetKey(), Objects.toString(current == null ? null : current.id(), "")));
         if (validScope) {
             fingerprint.add(PlanExecutionDeploymentRepository.computeScopeChecksum("planning-default-preview",
                 entries.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList()));
         }
+        for (var removed : removedModels) {
+            fingerprint.addAll(List.of("removed", removed.modelSpecId().toString(), removed.targetIdentifier()));
+        }
         for (var binding : eligible) {
             fingerprint.addAll(List.of(binding.id().toString(), Integer.toString(binding.version()), binding.scopeChecksum()));
         }
         var preview = new PlanningDefaultPreview(target.environment(), target.executionTargetKey(), current == null ? null : current.id(),
             current == null ? null : current.version(), current == null ? null : current.scopeChecksum(), models, listed, canSync,
-            PlanExecutionDeploymentRepository.digest(fingerprint));
+            PlanExecutionDeploymentRepository.digest(fingerprint), removedModels, blockerReason);
         return new PlanningScope(preview, eligible, entries);
     }
 
@@ -365,11 +396,24 @@ public class PlanExecutionDeploymentService {
     public record DeployRequest(UUID candidateId, int candidateVersion, List<UUID> releaseIds, UUID deploymentId) {}
     public record PlanningDefaultSync(String environment, String executionTargetKey, UUID bindingId, Integer expectedBindingVersion,
         String previewChecksum, UUID deploymentId) {}
+    public record PlanningDefaultRemovedModel(UUID modelSpecId, String name, String targetIdentifier) {}
     public record PlanningDefaultPreview(String environment, String executionTargetKey, UUID bindingId, Integer bindingVersion,
         String scopeChecksum, List<PlanningDefaultModel> models, List<ExistingPlanningBinding> eligibleExistingBindings,
-        boolean canSync, String previewChecksum) {}
+        boolean canSync, String previewChecksum, List<PlanningDefaultRemovedModel> removedModels, String blockerReason) {
+        public PlanningDefaultPreview(String environment, String executionTargetKey, UUID bindingId, Integer bindingVersion,
+            String scopeChecksum, List<PlanningDefaultModel> models, List<ExistingPlanningBinding> eligibleExistingBindings,
+            boolean canSync, String previewChecksum) {
+            this(environment, executionTargetKey, bindingId, bindingVersion, scopeChecksum, models, eligibleExistingBindings,
+                canSync, previewChecksum, List.of(), null);
+        }
+    }
     public record PlanningDefaultModel(UUID modelSpecId, String name, int modelRevision, int implementationRevision,
-        String targetIdentifier, boolean inCurrentScope) {}
+        String targetIdentifier, boolean inCurrentScope, String previousTargetIdentifier) {
+        public PlanningDefaultModel(UUID modelSpecId, String name, int modelRevision, int implementationRevision,
+            String targetIdentifier, boolean inCurrentScope) {
+            this(modelSpecId, name, modelRevision, implementationRevision, targetIdentifier, inCurrentScope, null);
+        }
+    }
     public record ExistingPlanningBinding(UUID bindingId, int bindingVersion, int jobRevision, int modelCount, boolean defaultBinding) {}
     private record PlanningScope(PlanningDefaultPreview preview, List<PlanningBinding> eligible, List<StructureBuildBinding> entries) {}
 }

@@ -35,6 +35,7 @@ public class PlanExecutionDeploymentRepository {
               join modeling_model_spec s
                 on s.tenant_id = e.tenant_id and s.id = e.model_spec_id and s.plan_id = c.plan_id
                and s.contract_version = 2 and s.import_reset_id is null
+               and coalesce(s.status, '') not in ('ARCHIVED', 'RETIRED_TO_TEMPLATE')
                and not (s.model_type = 'SOURCE' and s.layer = 'ODS')
               join modeling_model_implementation implementation
                 on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
@@ -313,7 +314,37 @@ public class PlanExecutionDeploymentRepository {
         return new Deployment(deploymentId,jobRevision,scopeChecksum,false);
     }
 
-    /** Existing entry IDs remain stable under an explicit scope expansion. */
+    /** Existing entry IDs remain stable under an explicit scope sync. */
+    public void removeScopeEntriesNotIn(String tenant, UUID bindingId, Collection<UUID> keepModelSpecIds) {
+        if (keepModelSpecIds == null || keepModelSpecIds.isEmpty()) return;
+        jdbc.update("""
+            delete from modeling_plan_execution_binding_entry
+             where tenant_id=? and binding_id=? and not (model_spec_id = any (?::uuid[]))
+            """, tenant, bindingId, new SqlArrayValue("uuid", keepModelSpecIds.toArray()));
+    }
+
+    public Map<UUID, BindingModelInfo> bindingModelDescriptors(String tenant, UUID planId, UUID bindingId) {
+        Map<UUID, BindingModelInfo> result = new LinkedHashMap<>();
+        jdbc.query("""
+            select e.model_spec_id,
+                   coalesce(s.name, rev.snapshot_json ->> 'name', e.target_identifier) as model_name,
+                   e.target_identifier
+              from modeling_plan_execution_binding_entry e
+              join modeling_plan_execution_binding b on b.tenant_id=e.tenant_id and b.id=e.binding_id
+              left join modeling_model_spec s on s.tenant_id=e.tenant_id and s.id=e.model_spec_id
+              left join modeling_model_spec_revision rev
+                on rev.tenant_id=e.tenant_id and rev.model_spec_id=e.model_spec_id
+               and rev.revision=e.model_revision and rev.contract_version=2
+             where e.tenant_id=? and b.plan_id=? and e.binding_id=?
+             order by e.model_spec_id
+            """, (row, n) -> {
+            UUID modelId = row.getObject("model_spec_id", UUID.class);
+            result.put(modelId, new BindingModelInfo(modelId, row.getString("model_name"), row.getString("target_identifier")));
+            return null;
+        }, tenant, planId, bindingId);
+        return Map.copyOf(result);
+    }
+
     public void writeScopeEntries(String tenant, UUID bindingId, List<DeploymentEntry> entries, Instant now, boolean updateExisting) {
         String update = updateExisting ? """
             on conflict (binding_id, model_spec_id) do update set
@@ -629,6 +660,7 @@ public class PlanExecutionDeploymentRepository {
     }
 
     public record Deployment(UUID bindingId, int jobRevision, String scopeChecksum, boolean replayed) {}
+    public record BindingModelInfo(UUID modelSpecId, String name, String targetIdentifier) {}
     public record PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
         boolean adoptable, List<UUID> modelIds) {}
     public record Binding(UUID id, int version, String environment, String target, String dagId, String status, boolean running) {}

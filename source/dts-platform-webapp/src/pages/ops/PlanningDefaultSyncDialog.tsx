@@ -1,4 +1,4 @@
-import { Alert, Button, Modal, Space, Spin } from "antd";
+import { Alert, Button, Checkbox, Modal, Space, Spin } from "antd";
 import { useEffect, useRef, useState } from "react";
 import {
 	getPlanningDefaultPreview,
@@ -30,13 +30,17 @@ export function PlanningDefaultSyncDialog({
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState("");
 	const [selectedBinding, setSelectedBinding] = useState("");
+	const [changeConfirmed, setChangeConfirmed] = useState(false);
 	const deploymentId = useRef<string>();
 	useEffect(() => {
 		let active = true;
 		void getPlanningDefaultPreview(planId, target)
 			.then(
 				(result) => {
-					if (active) setPreview(result);
+					if (active) {
+						setPreview(result);
+						setChangeConfirmed(false);
+					}
 				},
 				(error: unknown) => {
 					if (active) setFailure(normalizeModelingRequestFailure(error, "读取默认任务范围失败。").message);
@@ -53,17 +57,22 @@ export function PlanningDefaultSyncDialog({
 	const existingDefault = preview?.eligibleExistingBindings.find((binding) => binding.defaultBinding);
 	const bindingId = preview?.bindingId ?? chosen?.bindingId;
 	const bindingVersion = preview?.bindingVersion ?? chosen?.bindingVersion;
+	const removedModels = preview?.removedModels ?? [];
+	const renamedModels = (preview?.models ?? []).filter((item) => Boolean(item.previousTargetIdentifier));
+	const needsScopeChangeConfirmation = removedModels.length > 0 || renamedModels.length > 0;
 	const canSync = Boolean(preview?.canSync && preview.models.length && (!bindingId || bindingVersion != null));
+	const confirmDisabled = loading || !canSync || (needsScopeChangeConfirmation && !changeConfirmed);
 	const reload = () => {
 		deploymentId.current = undefined;
 		setFailure("");
 		setPreview(undefined);
 		setSelectedBinding("");
+		setChangeConfirmed(false);
 		setLoading(true);
 		setAttempt((value) => value + 1);
 	};
 	const sync = async () => {
-		if (!preview || !canSync) return;
+		if (!preview || !canSync || (needsScopeChangeConfirmation && !changeConfirmed)) return;
 		setBusy(true);
 		setFailure("");
 		deploymentId.current ??= crypto.randomUUID();
@@ -95,7 +104,7 @@ export function PlanningDefaultSyncDialog({
 					<Button disabled={busy || loading} onClick={reload}>
 						重新读取范围
 					</Button>
-					<Button type="primary" loading={busy} disabled={loading || !canSync} onClick={() => void sync()}>
+					<Button type="primary" loading={busy} disabled={confirmDisabled} onClick={() => void sync()}>
 						确认同步
 					</Button>
 				</Space>
@@ -136,19 +145,51 @@ export function PlanningDefaultSyncDialog({
 							</label>
 						) : null}
 						{canSync ? (
-							<p>
-								{bindingId
-									? "范围扩大后，需要在调度计划重新确认定时运行配置。已启动的实例按原范围执行。"
-									: "新建默认任务后处于暂停状态，可在调度计划单独启用。"}
-							</p>
-						) : preview.models.length ? (
+							<>
+								<p>
+									{bindingId
+										? "范围调整后，需要在调度计划重新确认定时运行配置。已启动的实例按原范围执行。"
+										: "新建默认任务后处于暂停状态，可在调度计划单独启用。"}
+								</p>
+								{removedModels.length > 0 ? (
+									<Alert
+										type="warning"
+										showIcon
+										message={`以下 ${removedModels.length} 个模型不再属于可同步物理表范围，本次同步将从默认任务移除`}
+										description={removedModels
+											.map((item) => (item.targetIdentifier ? `${item.name}（${item.targetIdentifier}）` : item.name))
+											.join("、")}
+									/>
+								) : null}
+								{renamedModels.length > 0 ? (
+									<Alert
+										type="warning"
+										showIcon
+										message={`以下 ${renamedModels.length} 个模型的物理产出表名已变更`}
+										description={renamedModels
+											.map((item) => `${item.name}（${item.previousTargetIdentifier} → ${item.targetIdentifier}）`)
+											.join("、")}
+									/>
+								) : null}
+								{needsScopeChangeConfirmation ? (
+									<Checkbox
+										disabled={busy}
+										checked={changeConfirmed}
+										onChange={(event) => setChangeConfirmed(event.target.checked)}
+									>
+										确认按以上范围和产出表变更同步默认加工任务（已启动的实例仍按原范围执行）
+									</Checkbox>
+								) : null}
+							</>
+						) : preview.models.length || preview.blockerReason ? (
 							<Alert
 								type="warning"
 								showIcon
 								message={
-									preview.models.length > 100
+									preview.blockerReason ||
+									(preview.models.length > 100
 										? "默认任务最多包含 100 个模型，请在调度计划分开部署所需范围。"
-										: "当前范围无法同步，请核对模型构建状态、默认任务和操作权限。"
+										: "当前范围无法同步，请核对模型构建状态、默认任务和操作权限。")
 								}
 							/>
 						) : null}
@@ -165,10 +206,17 @@ export function PlanningDefaultSyncDialog({
 									render: (_, item) => `r${item.modelRevision} / r${item.implementationRevision}`,
 									width: 145,
 								},
-								{ title: "产出表", dataIndex: "targetIdentifier" },
+								{
+									title: "产出表",
+									render: (_, item) =>
+										item.previousTargetIdentifier
+											? `${item.previousTargetIdentifier} → ${item.targetIdentifier}`
+											: item.targetIdentifier,
+								},
 								{
 									title: "默认任务范围",
-									render: (_, item) => (item.inCurrentScope ? "已在范围" : "本次纳入"),
+									render: (_, item) =>
+										item.previousTargetIdentifier ? "产出表变更" : item.inCurrentScope ? "已在范围" : "本次纳入",
 									width: 130,
 								},
 							]}

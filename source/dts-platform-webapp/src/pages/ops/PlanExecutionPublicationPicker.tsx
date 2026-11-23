@@ -132,7 +132,7 @@ export function PlanExecutionPublicationPicker({
 							setConfirming(false);
 						}}
 						style={{ width: 320, maxWidth: "100%", minWidth: 0 }}
-						placeholder="选择规划与环境"
+						placeholder="选择空间与环境"
 						virtual={false}
 						options={labeledChoices.map(({ plan, publication, planLabel, targetLabel, label }) => ({
 							value: publication.candidateId,

@@ -162,11 +162,25 @@ it("keeps a failed workspace distinct from an empty task list and allows retry",
 	await mount();
 	await act(async () => container.querySelector("button")!.click());
 	expect(document.body.textContent).toContain("无法读取加工任务");
-	expect(document.body.textContent).not.toContain("该规划暂无已部署的加工任务");
+	expect(document.body.textContent).not.toContain("当前空间暂无已部署的加工任务");
 	const retry = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "重新加载");
 	await act(async () => retry!.click());
-	expect(document.body.textContent).toContain("该规划暂无已部署的加工任务");
+	expect(document.body.textContent).toContain("当前空间暂无已部署的加工任务");
 	expect(api.preview).not.toHaveBeenCalled();
+});
+
+it("distinguishes deploying tasks from an empty workspace", async () => {
+	api.workspace
+		.mockResolvedValueOnce({ bindings: [{ ...tasks[0], deploymentStatus: "DEPLOYING", deployedChecksum: "old" }] })
+		.mockResolvedValueOnce({ bindings: [tasks[1]] });
+	api.preview.mockResolvedValue(preview);
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+	expect(document.body.textContent).toContain("当前有加工任务正在部署更新");
+	expect(document.body.textContent).not.toContain("当前空间暂无已部署的加工任务");
+	const retry = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "重新加载");
+	await act(async () => retry!.click());
+	expect(api.preview).toHaveBeenCalledExactlyOnceWith("plan", "binding-2");
 });
 
 it("automatically previews a sole task and respects the operator gate", async () => {
@@ -225,5 +239,11 @@ it("opens the same confirmation for selected models or the entire task's pending
 	expect(api.configureRun).toHaveBeenLastCalledWith("binding-2", {
 		selectedModelSpecIds: ["added"],
 		includeDownstream: true,
+	});
+	await act(async () => button("返回预览").click());
+	await act(async () => button("配置初始化未运行模型（1）").click());
+	expect(api.configureRun).toHaveBeenLastCalledWith("binding-2", {
+		selectedModelSpecIds: ["unknown"],
+		includeDownstream: false,
 	});
 });

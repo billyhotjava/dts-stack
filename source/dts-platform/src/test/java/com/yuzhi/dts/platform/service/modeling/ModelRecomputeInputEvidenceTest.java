@@ -102,8 +102,9 @@ class ModelRecomputeInputEvidenceTest {
 
     @Test
     void modelAndTaskComparisonsShareTheSameLookupsAndLimit() {
-        var sources = LongStream.rangeClosed(1, 9).mapToObj(ModelRecomputeInputEvidenceTest::source).toList();
-        var modelSources = sources.subList(0, 8);
+        int limit = ModelRecomputeInputEvidence.DEFAULT_MAX_TASK_LOOKUPS;
+        var sources = LongStream.rangeClosed(1, limit + 1).mapToObj(ModelRecomputeInputEvidenceTest::source).toList();
+        var modelSources = sources.subList(0, limit);
         for (var source : modelSources) {
             when(factsClient.latest(source.sourceBindingId(), source.resolvedVersion(), source.ingestionTaskId(), ENVIRONMENT))
                 .thenReturn(previous(source));
@@ -119,7 +120,40 @@ class ModelRecomputeInputEvidenceTest {
         assertThat(comparisons.byModel().get(model).status()).isEqualTo(Status.MATCH);
         assertThat(comparisons.byPlan().get(fallback.id()).status()).isEqualTo(Status.MATCH);
         assertThat(comparisons.byPlan().get(overLimit.id()).status()).isEqualTo(Status.UNKNOWN);
-        verify(factsClient, times(8)).latest(any(), anyString(), anyLong(), eq(ENVIRONMENT));
+        verify(factsClient, times(limit)).latest(any(), anyString(), anyLong(), eq(ENVIRONMENT));
+    }
+
+    @Test
+    void detectsMatchingAndUpdatedTableSnapshots() {
+        var estimator = mock(ModelRunPlanEstimator.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(evidence, "estimator", estimator);
+        UUID sourceId = UUID.randomUUID();
+        String digest = "a".repeat(32);
+        String oldBatch = "table-snapshot:v1:" + "b".repeat(32);
+        String newBatch = "table-snapshot:v1:" + "c".repeat(32);
+        var snapshotSource = new SourceBatch(sourceId, "source-version", 0, oldBatch, 0, null,
+            ModelRunPlanContract.InputScope.TABLE_SNAPSHOT, 42L, digest);
+        var oldFact = new InputFact(sourceId, "source-version", 0, 0, oldBatch, 10, "ods", TABLE,
+            "data-source-1", null, PREVIOUS_COMMIT, ModelRunPlanContract.InputCoverage.UNSPECIFIED, 42L,
+            ModelRunPlanContract.InputScope.TABLE_SNAPSHOT, digest);
+        var prior = previousInitializePlan(List.of(snapshotSource), List.of(oldFact));
+
+        when(estimator.inspectTableSnapshot(sourceId, "source-version", "ods." + TABLE, PREVIOUS_COMMIT)).thenReturn(oldFact);
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(prior)).byPlan().get(prior.id()).status()).isEqualTo(Status.MATCH);
+
+        var updatedFact = new InputFact(sourceId, "source-version", 0, 0, newBatch, 12, "ods", TABLE,
+            "data-source-1", null, PREVIOUS_COMMIT, ModelRunPlanContract.InputCoverage.UNSPECIFIED, 42L,
+            ModelRunPlanContract.InputScope.TABLE_SNAPSHOT, digest);
+        when(estimator.inspectTableSnapshot(sourceId, "source-version", "ods." + TABLE, PREVIOUS_COMMIT)).thenReturn(updatedFact);
+        assertThat(evidence.compare(ENVIRONMENT, Map.of(), List.of(prior)).byPlan().get(prior.id()).status()).isEqualTo(Status.CHANGED);
+        verifyNoInteractions(factsClient);
+    }
+
+    private static View previousInitializePlan(List<SourceBatch> sources, List<InputFact> facts) {
+        var budget = new ModelRunPlanContract.Budget(100, 100, BigDecimal.TEN, 30, 1);
+        var request = new ModelRunPlanContract.Request(1, ModelRunPlanContract.Mode.INITIALIZE, sources, null, budget);
+        return new View(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1, ENVIRONMENT, "target", null, "scope", "deployment",
+            "bundle", "checksum", request, facts, List.of(), List.of(), PREVIOUS_COMMIT, NEW_COMMIT, UUID.randomUUID());
     }
 
     private static SourceBatch source(long taskId) {

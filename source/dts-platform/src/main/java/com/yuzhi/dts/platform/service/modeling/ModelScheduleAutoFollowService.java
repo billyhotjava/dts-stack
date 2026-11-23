@@ -309,16 +309,24 @@ public class ModelScheduleAutoFollowService {
             var selected = entries.stream().collect(java.util.stream.Collectors.toMap(DeploymentEntry::modelSpecId, entry -> entry));
             if (previous.size() != expected.modelIds().size() || previous.stream().anyMatch(row -> {
                 var next = selected.get(row.modelSpecId());
-                return next == null || !row.targetIdentifier().equals(next.targetIdentifier()) || row.modelRevision() > next.modelRevision()
+                if (next == null) return !expected.planningDefault();
+                return row.modelRevision() > next.modelRevision()
                     || row.implementationRevision() > ((StructureBuildPublication) next.origin()).implementationRevision();
             })) throw planningScopeChanged();
+            boolean removedOrRenamed = previous.stream().anyMatch(row -> {
+                var next = selected.get(row.modelSpecId());
+                return next == null || !row.targetIdentifier().equals(next.targetIdentifier());
+            });
             archiveCurrentScope(binding, previous, now);
+            deployments.removeScopeEntriesNotIn(target.tenantId(), binding.id(), selected.keySet());
             deployments.writeScopeEntries(target.tenantId(), binding.id(), entries, now, true);
             if (!locked.activationRequired() && deployments.outputActivationBlocked(target.tenantId(), target.planId(), binding.id())) {
                 throw new PlanExecutionException("MODEL_TASK_OUTPUT_VERSION_ACTIVE",
                     "同步范围的产出已有启用或运行中的任务，请先暂停该任务并等待运行结束", PlanExecutionException.Kind.CONFLICT);
             }
-            advanceCompatiblePolicy(binding, previous, scope, bundle);
+            if (!removedOrRenamed) {
+                advanceCompatiblePolicy(binding, previous, scope, bundle);
+            }
         }
         jdbc.update("""
             update modeling_plan_execution_binding

@@ -113,6 +113,12 @@ function TaskRecomputePreview({
 	const pendingIds = preview.models
 		.filter(({ status, readyForRun }) => status === "RECOMPUTE_NEEDED" && readyForRun !== false)
 		.map(({ modelSpecId }) => modelSpecId);
+	const unrunIds = preview.models
+		.filter(
+			({ status, lastSucceededAt, readyForRun }) =>
+				status === "NEEDS_EVIDENCE" && !lastSucceededAt && readyForRun !== false,
+		)
+		.map(({ modelSpecId }) => modelSpecId);
 	const configureRun = (selectedModelSpecIds: string[]) =>
 		onConfigureRun({
 			selection: { selectedModelSpecIds, includeDownstream },
@@ -153,6 +159,11 @@ function TaskRecomputePreview({
 				<Button disabled={Boolean(runBlocker) || !pendingIds.length} onClick={() => configureRun(pendingIds)}>
 					配置运行待重算模型（{pendingIds.length}）
 				</Button>
+				{unrunIds.length > 0 ? (
+					<Button disabled={Boolean(runBlocker)} onClick={() => configureRun(unrunIds)}>
+						配置初始化未运行模型（{unrunIds.length}）
+					</Button>
+				) : null}
 			</Space>
 			{runBlocker ? <p>{runBlocker}</p> : null}
 			<CompactTable
@@ -179,6 +190,7 @@ function ModelRecomputePreviewDialog({
 	onClose: () => void;
 }) {
 	const [bindings, setBindings] = useState<PlanExecutionBinding[]>();
+	const [syncingCount, setSyncingCount] = useState(0);
 	const [bindingId, setBindingId] = useState("");
 	const [failure, setFailure] = useState<ModelingRequestFailure>();
 	const [attempt, setAttempt] = useState(0);
@@ -189,13 +201,14 @@ function ModelRecomputePreviewDialog({
 		void getPlanExecutionWorkspace(planId).then(
 			(workspace) => {
 				if (!current) return;
-				const deployed = workspace.bindings.filter(
+				const inEnvironment = workspace.bindings.filter((binding) => !environment || binding.environment === environment);
+				const deployed = inEnvironment.filter(
 					(binding) =>
 						binding.deploymentStatus === "ACTIVE" &&
-						binding.desiredDeploymentChecksum === binding.deployedChecksum &&
-						(!environment || binding.environment === environment),
+						binding.desiredDeploymentChecksum === binding.deployedChecksum,
 				);
 				setBindings(deployed);
+				setSyncingCount(inEnvironment.length - deployed.length);
 				if (!environment && deployed.length === 1) setBindingId(deployed[0].id);
 			},
 			(error: unknown) => {
@@ -278,13 +291,44 @@ function ModelRecomputePreviewDialog({
 			) : !bindings ? (
 				<RequestState kind="loading" title="正在读取加工任务" />
 			) : bindings.length === 0 ? (
-				<RequestState
-					kind="empty"
-					title={environment ? "该环境暂无已部署的加工任务" : "该规划暂无已部署的加工任务"}
-					description="可前往调度计划部署已构建的模型。"
-				/>
+				syncingCount > 0 ? (
+					<RequestState
+						kind="empty"
+						title="当前有加工任务正在部署更新"
+						description="同步默认加工任务后需等待调度器完成部署，请稍后刷新重试。"
+						onRetry={() => {
+							setBindings(undefined);
+							setSyncingCount(0);
+							setAttempt((value) => value + 1);
+						}}
+					/>
+				) : (
+					<RequestState
+						kind="empty"
+						title={environment ? "该环境暂无已部署的加工任务" : "当前空间暂无已部署的加工任务"}
+						description="可前往调度计划部署已构建的模型。"
+					/>
+				)
 			) : (
 				<Space direction="vertical" style={{ width: "100%" }}>
+					{syncingCount > 0 ? (
+						<Alert
+							type="info"
+							showIcon
+							message={`另有 ${syncingCount} 个加工任务正在部署更新，完成后可刷新预览。`}
+							action={
+								<Button
+									onClick={() => {
+										setBindings(undefined);
+										setSyncingCount(0);
+										setAttempt((value) => value + 1);
+									}}
+								>
+									刷新
+								</Button>
+							}
+						/>
+					) : null}
 					<label style={{ display: "grid", gap: 6 }}>
 						加工任务
 						<select value={bindingId} onChange={(event) => setBindingId(event.target.value)} style={{ width: "100%" }}>

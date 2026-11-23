@@ -4,9 +4,16 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { ModelRunInput, ModelRunOptions, ModelRunRequest, ModelRunSelection } from "@/api/modelRunPlanApi";
 
-const api = vi.hoisted(() => ({ options: vi.fn(), create: vi.fn(), run: vi.fn(), policy: vi.fn() }));
+const api = vi.hoisted(() => ({
+	options: vi.fn(),
+	snapshot: vi.fn(),
+	create: vi.fn(),
+	run: vi.fn(),
+	policy: vi.fn(),
+}));
 vi.mock("@/api/modelRunPlanApi", () => ({
 	getModelRunOptions: api.options,
+	getModelRunTableSnapshot: api.snapshot,
 	createModelRunPlan: api.create,
 	saveModelRunPolicy: api.policy,
 }));
@@ -301,4 +308,52 @@ it("blocks cost estimation when an included downstream model needs a task versio
 	expect(document.body.textContent).toContain("预算下游汇总");
 	expect(button("估算运行成本").disabled).toBe(true);
 	expect(api.create).not.toHaveBeenCalled();
+});
+
+it("loads and submits verified physical table snapshots for multi-writer or batchless ODS sources", async () => {
+	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [] }] });
+	api.snapshot.mockResolvedValue({
+		sourceBindingId: budgetSource.sourceBindingId,
+		resolvedVersion: budgetSource.resolvedVersion,
+		taskId: 0,
+		executionId: 0,
+		batchId: `table-snapshot:v1:${"a".repeat(32)}`,
+		committedRows: 120,
+		schemaName: "public",
+		tableName: "ods_finance_budget",
+		dataSourceId: "warehouse",
+		committedAt: "2026-11-23T05:00:00Z",
+		coverageStatus: "UNSPECIFIED",
+		objectId: 901,
+		inputScope: "TABLE_SNAPSHOT",
+		columnDigest: "b".repeat(32),
+	});
+	await mount();
+	expect(button("估算运行成本").disabled).toBe(true);
+	const tableRadio = document.body.querySelector<HTMLInputElement>('input[type="radio"][value="table_snapshot"]');
+	await act(async () => tableRadio?.click());
+	expect(api.snapshot).toHaveBeenCalledExactlyOnceWith("warehouse-plan", "job-1", budgetSource.sourceBindingId, undefined);
+	expect(document.body.textContent).toContain("全表快照 · 120 行");
+	expect(button("估算运行成本").disabled).toBe(false);
+	await act(async () => button("估算运行成本").click());
+	expect(api.create.mock.calls[0][3]).toMatchObject({
+		mode: "INITIALIZE",
+		sources: [
+			{
+				sourceBindingId: budgetSource.sourceBindingId,
+				resolvedVersion: budgetSource.resolvedVersion,
+				ingestionTaskId: 0,
+				executionId: 0,
+				batchId: `table-snapshot:v1:${"a".repeat(32)}`,
+				range: null,
+				inputScope: "TABLE_SNAPSHOT",
+				objectId: 901,
+				columnDigest: "b".repeat(32),
+			},
+		],
+	});
+	expect(api.create.mock.calls[0][3]).not.toHaveProperty("initializeFromSelectedBatches");
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
+	expect(submitted).toHaveBeenCalledTimes(1);
 });

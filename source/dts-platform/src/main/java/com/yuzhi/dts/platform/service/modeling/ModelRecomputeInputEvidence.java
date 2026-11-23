@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class ModelRecomputeInputEvidence {
 
-    private static final int MAX_TASK_LOOKUPS = 8;
-    private static final long LOOKUP_WINDOW_NANOS = Duration.ofSeconds(2).toNanos();
+    static final int DEFAULT_MAX_TASK_LOOKUPS = 32;
+    private static final long DEFAULT_LOOKUP_WINDOW_NANOS = Duration.ofSeconds(5).toNanos();
 
     public enum Status { CHANGED, MATCH, UNKNOWN }
 
@@ -30,28 +30,41 @@ public class ModelRecomputeInputEvidence {
     private record LatestBatch(InputFact fact, String unavailableReason) {}
 
     private final ModelRunInputFactsClient factsClient;
+    private final int maxTaskLookups;
+    private final long lookupWindowNanos;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelRunPlanEstimator estimator;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ModelRecomputeInputEvidence(ModelRunInputFactsClient factsClient) {
+        this(factsClient, DEFAULT_MAX_TASK_LOOKUPS, DEFAULT_LOOKUP_WINDOW_NANOS);
+    }
+
+    ModelRecomputeInputEvidence(ModelRunInputFactsClient factsClient, int maxTaskLookups, long lookupWindowNanos) {
         this.factsClient = factsClient;
+        this.maxTaskLookups = maxTaskLookups;
+        this.lookupWindowNanos = lookupWindowNanos;
     }
 
     PreviewComparisons compare(String environment, Map<UUID, ModelRecomputeModelReads.Inputs> models,
         Collection<View> previousPlans) {
         Map<Long, LatestBatch> latestByTask = new HashMap<>();
-        long deadline = System.nanoTime() + LOOKUP_WINDOW_NANOS;
+        Map<String, LatestBatch> latestBySnapshot = new HashMap<>();
+        long deadline = System.nanoTime() + lookupWindowNanos;
         Map<UUID, Comparison> byModel = new LinkedHashMap<>();
         models.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             var reads = entry.getValue();
-            byModel.put(entry.getKey(), compareBatches(environment, reads.sources(), reads.facts(), null, latestByTask, deadline));
+            byModel.put(entry.getKey(), compareBatches(environment, reads.sources(), reads.facts(), null, latestByTask, latestBySnapshot, deadline));
         });
         Map<UUID, Comparison> byPlan = new LinkedHashMap<>();
         for (var plan : previousPlans) {
-            byPlan.put(plan.id(), comparePlan(environment, plan, latestByTask, deadline));
+            byPlan.put(plan.id(), comparePlan(environment, plan, latestByTask, latestBySnapshot, deadline));
         }
         return new PreviewComparisons(Map.copyOf(byModel), Map.copyOf(byPlan));
     }
 
-    private Comparison comparePlan(String environment, View plan, Map<Long, LatestBatch> latestByTask, long deadline) {
+    private Comparison comparePlan(String environment, View plan, Map<Long, LatestBatch> latestByTask,
+        Map<String, LatestBatch> latestBySnapshot, long deadline) {
         if (!Objects.equals(environment, plan.environment()) || plan.request() == null || plan.inputs() == null
             || plan.upstreams() == null) {
             return unknown("缺少可核对的历史输入回执");
@@ -61,11 +74,11 @@ public class ModelRecomputeInputEvidence {
         }
 
         String unknownReason = plan.upstreams().isEmpty() ? null : "尚未核对外部上游的数据回执";
-        return compareBatches(environment, plan.request().sources(), plan.inputs(), unknownReason, latestByTask, deadline);
+        return compareBatches(environment, plan.request().sources(), plan.inputs(), unknownReason, latestByTask, latestBySnapshot, deadline);
     }
 
     private Comparison compareBatches(String environment, List<SourceBatch> sources, List<InputFact> previousInputs,
-        String unknownReason, Map<Long, LatestBatch> latestByTask, long deadline) {
+        String unknownReason, Map<Long, LatestBatch> latestByTask, Map<String, LatestBatch> latestBySnapshot, long deadline) {
         Map<UUID, InputFact> previousByBinding = new HashMap<>();
         var duplicateBindings = new HashSet<UUID>();
         for (var previous : previousInputs) {
@@ -87,9 +100,44 @@ public class ModelRecomputeInputEvidence {
                 continue;
             }
 
+            if (source.effectiveScope() == ModelRunPlanContract.InputScope.TABLE_SNAPSHOT) {
+                String relation = previous.schemaName() + "." + previous.tableName();
+                LatestBatch lookup = latestBySnapshot.get(relation);
+                if (lookup == null) {
+                    if (estimator == null) {
+                        unknownReason = "部分来源表的全量快照暂时无法核对";
+                        continue;
+                    }
+                    if (latestByTask.size() + latestBySnapshot.size() >= maxTaskLookups || System.nanoTime() - deadline >= 0) {
+                        unknownReason = "预览读取达到上限，部分接入批次尚未核对";
+                        continue;
+                    }
+                    lookup = readLatestSnapshot(source, previous, relation);
+                    latestBySnapshot.put(relation, lookup);
+                }
+                if (lookup.fact() == null) {
+                    unknownReason = lookup.unavailableReason();
+                    continue;
+                }
+                var latest = lookup.fact();
+                if (!previous.dataSourceId().equals(latest.dataSourceId())
+                    || !previous.schemaName().equals(latest.schemaName())
+                    || !previous.tableName().equals(latest.tableName())) {
+                    unknownReason = "来源表目标与历史快照不一致";
+                    continue;
+                }
+                if (!Objects.equals(latest.batchId(), previous.batchId())
+                    || latest.committedRows() != previous.committedRows()
+                    || !Objects.equals(latest.objectId(), previous.objectId())
+                    || !Objects.equals(latest.columnDigest(), previous.columnDigest())) {
+                    return new Comparison(Status.CHANGED, "发现来源表全量快照已更新");
+                }
+                continue;
+            }
+
             LatestBatch lookup = latestByTask.get(source.ingestionTaskId());
             if (lookup == null) {
-                if (latestByTask.size() >= MAX_TASK_LOOKUPS || System.nanoTime() - deadline >= 0) {
+                if (latestByTask.size() + latestBySnapshot.size() >= maxTaskLookups || System.nanoTime() - deadline >= 0) {
                     unknownReason = "预览读取达到上限，部分接入批次尚未核对";
                     continue;
                 }
@@ -117,8 +165,17 @@ public class ModelRecomputeInputEvidence {
             }
         }
         return unknownReason == null
-            ? new Comparison(Status.MATCH, "已核对的接入批次与上次成功运行一致")
+            ? new Comparison(Status.MATCH, "已核对的输入与上次成功运行一致")
             : unknown(unknownReason);
+    }
+
+    private LatestBatch readLatestSnapshot(SourceBatch source, InputFact previous, String relation) {
+        try {
+            var latest = estimator.inspectTableSnapshot(source.sourceBindingId(), source.resolvedVersion(), relation, previous.committedAt());
+            return new LatestBatch(latest, null);
+        } catch (ModelSpecException unavailable) {
+            return new LatestBatch(null, "部分来源表的全量快照暂时无法核对");
+        }
     }
 
     private LatestBatch readLatest(SourceBatch source, String environment) {
@@ -131,10 +188,18 @@ public class ModelRecomputeInputEvidence {
     }
 
     private static boolean matchesHistoricalBatch(SourceBatch source, InputFact previous) {
-        return previous != null && source.resolvedVersion().equals(previous.resolvedVersion())
-            && source.ingestionTaskId() == previous.taskId() && source.executionId() == previous.executionId()
-            && source.batchId().equals(previous.batchId()) && previous.committedAt() != null && previous.committedRows() >= 0
-            && previous.dataSourceId() != null && previous.schemaName() != null && previous.tableName() != null;
+        if (previous == null || source.effectiveScope() != previous.effectiveScope()
+            || !source.resolvedVersion().equals(previous.resolvedVersion())
+            || source.ingestionTaskId() != previous.taskId() || source.executionId() != previous.executionId()
+            || !source.batchId().equals(previous.batchId()) || previous.committedRows() < 0
+            || previous.dataSourceId() == null || previous.schemaName() == null || previous.tableName() == null) {
+            return false;
+        }
+        if (source.effectiveScope() == ModelRunPlanContract.InputScope.TABLE_SNAPSHOT) {
+            return Objects.equals(source.objectId(), previous.objectId())
+                && Objects.equals(source.columnDigest(), previous.columnDigest());
+        }
+        return previous.committedAt() != null;
     }
 
     private static boolean sameTarget(InputFact previous, InputFact latest) {

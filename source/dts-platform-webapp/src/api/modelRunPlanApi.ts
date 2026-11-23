@@ -1,6 +1,7 @@
 import api from "@/api/apiClient";
 
 export type ModelRunMode = "TRIAL" | "INITIALIZE" | "INCREMENTAL" | "BACKFILL";
+export type ModelRunInputScope = "SINGLE_BATCH" | "TABLE_SNAPSHOT";
 export type ModelRunDateRange = { field: string; fromInclusive: string; toExclusive: string };
 export type ModelChangeIntent = {
 	kind: "KEY_STABLE_UPSERTS" | "VALUE_CORRECTION" | "DELETE" | "KEY_OR_DATE_CHANGE" | "DIMENSION_CHANGE";
@@ -26,6 +27,9 @@ export type ModelRunInput = {
 	dataSourceId: string;
 	committedAt: string;
 	coverageStatus: "RANGE" | "AS_OF" | "UNSPECIFIED" | "UNKNOWN";
+	objectId?: number | null;
+	inputScope?: ModelRunInputScope;
+	columnDigest?: string | null;
 };
 export type ModelRunOptions = {
 	bindingVersion: number;
@@ -44,6 +48,9 @@ export type ModelRunRequest = {
 		batchId: string;
 		executionId: number;
 		range: ModelRunDateRange | null;
+		inputScope?: ModelRunInputScope;
+		objectId?: number | null;
+		columnDigest?: string | null;
 	}[];
 	outputRange: ModelRunDateRange | null;
 	budget: ModelRunBudget;
@@ -98,6 +105,18 @@ export type ModelRecomputePreview = {
 export const getModelRecomputePreview = (plan: string, binding: string) =>
 	api.get<ModelRecomputePreview>({
 		url: `${resource(plan, binding)}/recompute-preview`,
+		_skipErrorToast: true,
+	} as any);
+
+export const getModelRunTableSnapshot = (
+	plan: string,
+	binding: string,
+	source: string,
+	selection?: ModelRunSelection,
+) =>
+	api.get<ModelRunInput>({
+		url: `${resource(plan, binding)}/sources/${encodeURIComponent(source)}/table-snapshot`,
+		...(selection ? { params: selection, paramsSerializer: { indexes: null } } : {}),
 		_skipErrorToast: true,
 	} as any);
 

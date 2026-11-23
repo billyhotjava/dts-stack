@@ -130,13 +130,20 @@ public final class ModelRunPlanSqlCompiler {
                     if (!source.equals(pinnedFacts.get(source.sourceBindingId()))) throw invalid("来源未固定到已提交批次");
                     var selected = request.sources().stream().filter(batch ->
                         batch.sourceBindingId().equals(source.sourceBindingId()) && batch.resolvedVersion().equals(source.resolvedVersion())
+                            && batch.effectiveScope() == source.effectiveScope()
                             && batch.ingestionTaskId() == source.taskId() && batch.executionId() == source.executionId()
-                            && batch.batchId().equals(source.batchId()))
+                            && batch.batchId().equals(source.batchId())
+                            && (batch.effectiveScope() != ModelRunPlanContract.InputScope.TABLE_SNAPSHOT
+                                || (java.util.Objects.equals(batch.objectId(), source.objectId())
+                                    && java.util.Objects.equals(batch.columnDigest(), source.columnDigest()))))
                         .findFirst().orElseThrow(() -> invalid("缺少输入批次范围"));
                     String sourceId = "dts_source_" + source.sourceBindingId().toString().replace("-", "");
-                    ctes.computeIfAbsent(sourceId, ignored -> "select * from " + quote(source.schemaName()) + "." + quote(source.tableName())
-                        + " where \"_dts_task_id\"::text='" + selected.ingestionTaskId() + "' and \"_dts_batch_id\"::text='" + selected.batchId() + "'"
-                        + range(selected.range()));
+                    ctes.computeIfAbsent(sourceId, ignored -> selected.effectiveScope() == ModelRunPlanContract.InputScope.TABLE_SNAPSHOT
+                        ? "select * from " + quote(source.schemaName()) + "." + quote(source.tableName())
+                            + " where true" + range(selected.range())
+                        : "select * from " + quote(source.schemaName()) + "." + quote(source.tableName())
+                            + " where \"_dts_task_id\"::text='" + selected.ingestionTaskId() + "' and \"_dts_batch_id\"::text='" + selected.batchId() + "'"
+                            + range(selected.range()));
                     return quote(sourceId);
                 }
             }

@@ -60,13 +60,14 @@ class ModelRunPlanOdsInputTest {
         var access = mock(ModelSpecPlanWriteAccessPort.class);
         var duties = mock(ReleaseDutyResolver.class);
         var facts = mock(ModelRunInputFactsClient.class);
+        var estimator = mock(ModelRunPlanEstimator.class);
         var json = new ObjectMapper().findAndRegisterModules();
         when(access.canMaintain(tenant, plan, actor)).thenReturn(true);
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(plans.scope(tenant, plan, binding)).thenReturn(
             new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum, List.of(), List.of()));
         var service = new ModelRunPlanService(plans, access, duties, mock(ModelSpecSourceValidationPort.class),
-            facts, mock(ModelRunPlanEstimator.class), new ModelMaterializationProperties(), json);
+            facts, estimator, new ModelMaterializationProperties(), json);
         ReflectionTestUtils.setField(service, "scopedProjects", projects);
 
         var options = service.options(tenant, actor, plan, binding);
@@ -75,6 +76,12 @@ class ModelRunPlanOdsInputTest {
         var option = options.sources().getFirst();
         var fact = new InputFact(option.sourceBindingId(), option.resolvedVersion(), 60, 221, "batch-221", 29,
             "public", ref, UUID.randomUUID().toString(), null, Instant.EPOCH);
+        var snapshot = new InputFact(option.sourceBindingId(), option.resolvedVersion(), 0, 0,
+            "table-snapshot:v1:" + "e".repeat(32), 45, "public", ref, fact.dataSourceId(), null, Instant.EPOCH,
+            ModelRunPlanContract.InputCoverage.UNSPECIFIED, 99L, ModelRunPlanContract.InputScope.TABLE_SNAPSHOT, "f".repeat(32));
+        when(estimator.inspectTableSnapshot(eq(option.sourceBindingId()), eq(option.resolvedVersion()), eq("public." + ref), any()))
+            .thenReturn(snapshot);
+        assertThat(service.selectTableSnapshot(tenant, actor, plan, binding, option.sourceBindingId())).isEqualTo(snapshot);
         when(facts.latest(eq(option.sourceBindingId()), eq(option.resolvedVersion()), eq(60L), any())).thenReturn(fact);
         assertThat(service.selectBatch(tenant, actor, plan, binding, option.sourceBindingId(), 60)).isEqualTo(fact);
         when(facts.latest(eq(option.sourceBindingId()), eq(option.resolvedVersion()), eq(61L), any())).thenReturn(

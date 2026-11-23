@@ -180,6 +180,46 @@ class InputSnapshotPostgresTest(unittest.TestCase):
         self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_BATCH_CHANGED")
         self.assert_snapshot_absent()
 
+    def test_initialization_accepts_verified_table_snapshot_with_multiple_writers(self):
+        import hashlib
+
+        self.plan["request"]["mode"] = "INITIALIZE"
+        with self.connection.cursor() as cursor:
+            cursor.execute("""select c.oid::bigint, md5(jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,
+                a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum)::text)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid
+                left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+                where n.nspname=%s and c.relname='payments' and a.attnum>0 and not a.attisdropped group by c.oid""",
+                (self.source_schema,))
+            oid, digest = cursor.fetchone()
+            cursor.execute(sql.SQL("select coalesce(_dts_task_id::text,''), coalesce(_dts_batch_id::text,''), count(*) from {}.payments group by 1, 2").format(
+                sql.Identifier(self.source_schema)))
+            groups = sorted(cursor.fetchall(), key=lambda row: (row[0], row[1]))
+        total = sum(row[2] for row in groups)
+        parts = [f"{oid}:{digest}:{total}"] + [f"{t}\0{b}\0{c}" for t, b, c in groups]
+        snapshot_id = "table-snapshot:v1:" + hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
+        self.fact.update(inputScope="TABLE_SNAPSHOT", taskId=0, executionId=0, batchId=snapshot_id,
+                         committedRows=total, objectId=oid, columnDigest=digest)
+        result = runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(result["inputRows"], 4)
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("select amount from {}.{} order by amount").format(
+                sql.Identifier(self.snapshot_schema), sql.Identifier("input_" + self.fact["sourceBindingId"].replace("-", ""))))
+            self.assertEqual(cursor.fetchall(), [(10,), (20,), (888,), (999,)])
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("update {}.payments set _dts_batch_id='batch-z' where amount=888").format(
+                sql.Identifier(self.source_schema)))
+        self.drop_owned_schemas()
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("create schema {}").format(sql.Identifier(self.source_schema)))
+            cursor.execute(sql.SQL("create table {}.payments (_dts_task_id bigint, _dts_batch_id text, amount integer)")
+                           .format(sql.Identifier(self.source_schema)))
+            cursor.execute(sql.SQL("insert into {}.payments values (7,'batch-a',10),(7,'batch-a',20),(7,'batch-b',999),(8,'batch-z',888)")
+                           .format(sql.Identifier(self.source_schema)))
+        with self.assertRaises(runtime.PlanFailure) as rejected:
+            runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_OBJECT_CHANGED")
+
     def test_direct_input_without_oid_is_locked_before_upstream_verification(self):
         self.fact["objectId"] = None
 
