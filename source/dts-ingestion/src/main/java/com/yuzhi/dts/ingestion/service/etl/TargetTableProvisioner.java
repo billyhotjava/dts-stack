@@ -214,7 +214,6 @@ public class TargetTableProvisioner {
                     if (exists && transactionalDdl && (reuseReferencedTable
                         || !targetPolicy.structureMutationAllowed() && ManagedFileTargetBinding.candidate(task))) {
                         requireFileWriterColumns(connection, plan.target(), readerConfig, writerConfig, fileAutoId);
-                        reuseExistingFileTarget = reuseReferencedTable && readerConfig.get("_fileId") != null;
                     }
                     createSchemaIfNeeded(connection, plan.target().schema());
                     if (exists && !targetPolicy.structureMutationAllowed()) {
@@ -239,6 +238,9 @@ public class TargetTableProvisioner {
                     } else if ("create_new".equals(fileLandingPolicy.landingMode())) {
                         if (exists) {
                             // Non-destructive column reconciliation; file batches replace only this task's rows via _dts_task_id.
+                            // The existing table's string widths are the write contract, whether it was picked as
+                            // a reference or reached through an ODS template; the strict writer checks every value.
+                            reuseExistingFileTarget = readerConfig.get("_fileId") != null;
                             ensureColumns(connection, plan.target(), plan.odsColumns());
                             applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
                             LOG.info("Reconciled existing file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
