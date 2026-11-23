@@ -62,6 +62,27 @@ const matches = (node: ModelingRelationshipGraph["nodes"][number], query: string
 
 const stableEdgeKey = (edge: ModelingRelationshipGraphEdge) => `${edge.kind}:${edge.source}:${edge.target}`;
 
+export function listViewRelationshipNodes(
+	graph: ModelingRelationshipGraph,
+	view: string,
+	kind?: RelationshipFilters["kind"],
+	selectedFocus?: string,
+) {
+	const allowedKinds = kindsByView[view] || kindsByView.models;
+	const allowedEdgeKinds = edgeKindsByView[view] || edgeKindsByView.models;
+	const nodesById = new Map(graph.nodes.filter((node) => allowedKinds.has(node.kind)).map((node) => [node.id, node]));
+	const relatedIds = new Set(
+		graph.edges
+			.filter((edge) => allowedEdgeKinds.has(edge.kind) && nodesById.has(edge.source) && nodesById.has(edge.target))
+			.flatMap((edge) => [edge.source, edge.target]),
+	);
+	return graph.nodes.filter((node) => {
+		if (selectedFocus && node.id === selectedFocus) return true;
+		if (node.kind === "PLAN" || !relatedIds.has(node.id)) return false;
+		return !kind || node.kind === kind;
+	});
+}
+
 export function projectModelingRelationshipGraph(
 	graph: ModelingRelationshipGraph,
 	view: string,

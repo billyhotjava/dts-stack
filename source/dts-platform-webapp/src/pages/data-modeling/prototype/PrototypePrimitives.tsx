@@ -1,5 +1,5 @@
 import { Button as AntdButton } from "antd";
-import { AlertTriangle, CheckCircle2, LoaderCircle, LockKeyhole, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, LoaderCircle, LockKeyhole, X } from "lucide-react";
 import { type ButtonHTMLAttributes, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 export function PageHeader({
@@ -7,17 +7,29 @@ export function PageHeader({
 	description,
 	actions,
 	trail,
+	onBack,
+	backLabel = "返回",
 }: {
 	title: string;
 	description?: string;
 	actions?: ReactNode;
 	trail?: string;
+	onBack?: () => void;
+	backLabel?: string;
 }) {
 	return (
 		<header className="dmx-page-header">
-			<div>
+			<div className="dmx-page-header__main">
 				{trail ? <div className="dmx-page-trail">{trail}</div> : null}
-				<h1>{title}</h1>
+				<div className="dmx-page-header__title-row">
+					{onBack ? (
+						<Button aria-label={backLabel} className="dmx-page-back" onClick={onBack}>
+							<ArrowLeft size={14} aria-hidden="true" />
+							<span>{backLabel}</span>
+						</Button>
+					) : null}
+					<h1>{title}</h1>
+				</div>
 				{description ? <p>{description}</p> : null}
 			</div>
 			{actions ? <div className="dmx-page-actions">{actions}</div> : null}

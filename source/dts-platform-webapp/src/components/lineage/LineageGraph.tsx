@@ -1,8 +1,10 @@
 import "@/polyfills/legacy-browser";
+import "./lineage-graph.css";
 import type { ComboConfig, Graph, GraphData, Item } from "@antv/g6";
 import G6 from "@antv/g6";
 import { Empty } from "antd";
-import { useEffect, useMemo, useRef } from "react";
+import { Maximize2, Scan, ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	type ColumnLineage,
 	edgeEndpoint,
@@ -26,16 +28,19 @@ export interface LineageGraphProps {
 	emptyText?: string;
 	showMiniMap?: boolean;
 	showToolbar?: boolean;
+	/** 嵌入卡片容器时去掉外层重复边框与圆角 */
+	borderless?: boolean;
 	/** 全图过宽时保留的最小可读缩放；未提供时完整适应画布。 */
 	minimumReadableZoom?: number;
 	onNodeClick?: (node: ImpactNode) => void;
 }
 
-const NODE_WIDTH = 200;
-const NODE_HEIGHT = 64;
+const NODE_WIDTH = 236;
+const NODE_HEIGHT = 68;
+const MAX_TITLE_CHARS = 26;
 const COLUMN_NODE_WIDTH = 160;
 const COLUMN_NODE_HEIGHT = 24;
-const PADDING = 24;
+const PADDING = 32;
 
 const COLUMN_NODE_TYPE = "lineage-column";
 const TABLE_NODE_TYPE = "lineage-card";
@@ -261,42 +266,61 @@ const registerCustomNodes = (() => {
 					const model = cfg as unknown as LineageNodeModel;
 					const w = NODE_WIDTH;
 					const h = NODE_HEIGHT;
+					const radius = model.style.radius;
 					const rect = group.addShape("rect", {
 						attrs: {
 							x: -w / 2,
 							y: -h / 2,
 							width: w,
 							height: h,
-							radius: model.style.radius,
+							radius,
 							fill: model.style.fill,
 							stroke: model.style.stroke,
-							lineWidth: 1,
+							lineWidth: 1.2,
+							shadowColor: "rgba(15, 23, 42, 0.06)",
+							shadowBlur: 6,
+							shadowOffsetY: 2,
 							cursor: "pointer",
 						},
 						name: "card-bg",
 						draggable: true,
 					});
+					group.addShape("rect", {
+						attrs: {
+							x: -w / 2 + 1,
+							y: -h / 2 + 1,
+							width: 4,
+							height: h - 2,
+							radius: [Math.max(radius - 1, 2), 0, 0, Math.max(radius - 1, 2)],
+							fill: model.textColor || model.style.stroke,
+							cursor: "pointer",
+						},
+						name: "card-accent",
+						draggable: true,
+					});
 					group.addShape("text", {
 						attrs: {
-							x: -w / 2 + 12,
-							y: -h / 2 + 18,
+							x: -w / 2 + 16,
+							y: -h / 2 + 20,
 							text: `${model.subTitle} · ${model.detail}`,
-							fontSize: 10,
+							fontSize: 11,
 							fill: "#64748b",
 							textBaseline: "middle",
+							cursor: "pointer",
 						},
 						name: "card-sub",
 						draggable: true,
 					});
 					group.addShape("text", {
 						attrs: {
-							x: -w / 2 + 12,
-							y: -h / 2 + 40,
-							text: model.label.length > 22 ? `${model.label.slice(0, 21)}…` : model.label,
+							x: -w / 2 + 16,
+							y: -h / 2 + 44,
+							text: model.label.length > MAX_TITLE_CHARS ? `${model.label.slice(0, MAX_TITLE_CHARS - 1)}…` : model.label,
 							fontSize: 13,
 							fontWeight: 600,
 							fill: "#0f172a",
 							textBaseline: "middle",
+							cursor: "pointer",
 						},
 						name: "card-title",
 						draggable: true,
@@ -309,7 +333,10 @@ const registerCustomNodes = (() => {
 					const group = item.getContainer();
 					group
 						.find((shape) => shape.get("name") === "card-title")!
-						.attr("text", model.label.length > 22 ? `${model.label.slice(0, 21)}…` : model.label);
+						.attr(
+							"text",
+							model.label.length > MAX_TITLE_CHARS ? `${model.label.slice(0, MAX_TITLE_CHARS - 1)}…` : model.label,
+						);
 					group.find((shape) => shape.get("name") === "card-sub")!.attr("text", `${model.subTitle} · ${model.detail}`);
 				},
 				setState(name, value, item) {
@@ -318,15 +345,17 @@ const registerCustomNodes = (() => {
 					const bg = group.find((shape) => shape.get("name") === "card-bg");
 					if (!bg) return;
 					if (name === "selected") {
-						bg.attr("lineWidth", value ? 3 : 1);
-						bg.attr("shadowBlur", value ? 8 : 0);
-						bg.attr("shadowColor", value ? "rgba(22,119,255,0.45)" : "transparent");
+						bg.attr("lineWidth", value ? 2.5 : 1.2);
+						bg.attr("shadowBlur", value ? 12 : 6);
+						bg.attr("shadowColor", value ? "rgba(36, 104, 242, 0.32)" : "rgba(15, 23, 42, 0.06)");
 					}
 					if (name === "dimmed") {
 						group.attr("opacity", value ? 0.25 : 1);
 					}
 					if (name === "highlight") {
-						bg.attr("lineWidth", value ? 2 : 1);
+						bg.attr("lineWidth", value ? 2 : 1.2);
+						bg.attr("shadowBlur", value ? 10 : 6);
+						bg.attr("shadowColor", value ? "rgba(36, 104, 242, 0.18)" : "rgba(15, 23, 42, 0.06)");
 					}
 				},
 			},
@@ -471,6 +500,7 @@ export function LineageGraph({
 	emptyText = "暂无血缘节点",
 	showMiniMap = true,
 	showToolbar = true,
+	borderless = false,
 	minimumReadableZoom,
 	onNodeClick,
 }: LineageGraphProps): JSX.Element {
@@ -478,11 +508,41 @@ export function LineageGraph({
 	const graphRef = useRef<Graph | null>(null);
 	const lastShowColumnsRef = useRef<boolean>(showColumns);
 	const lastDirectionRef = useRef<LayoutDirection>(layoutDirection);
+	const onNodeClickRef = useRef(onNodeClick);
+	onNodeClickRef.current = onNodeClick;
+	const [hoveredNode, setHoveredNode] = useState<{ label: string; meta: string; x: number; y: number } | null>(null);
 
 	const built = useMemo(
 		() => buildModel(nodes, edges, columnLineages, showColumns),
 		[nodes, edges, columnLineages, showColumns],
 	);
+
+	const fitGraph = useCallback(() => {
+		const graph = graphRef.current;
+		if (!graph) return;
+		graph.fitView(PADDING);
+		if (graph.getZoom() > 1) {
+			graph.zoomTo(1);
+			graph.fitCenter();
+		} else if (minimumReadableZoom && graph.getZoom() < minimumReadableZoom) {
+			graph.zoomTo(minimumReadableZoom);
+			graph.fitCenter();
+		}
+	}, [minimumReadableZoom]);
+
+	const zoomBy = useCallback((factor: number) => {
+		const graph = graphRef.current;
+		if (!graph) return;
+		const nextZoom = Math.min(2.4, Math.max(0.25, graph.getZoom() * factor));
+		graph.zoomTo(nextZoom, { x: graph.getWidth() / 2, y: graph.getHeight() / 2 });
+	}, []);
+
+	const resetActualZoom = useCallback(() => {
+		const graph = graphRef.current;
+		if (!graph) return;
+		graph.zoomTo(1);
+		graph.fitCenter();
+	}, []);
 
 	useEffect(() => {
 		registerCustomNodes();
@@ -497,10 +557,14 @@ export function LineageGraph({
 
 		const plugins: any[] = [];
 		if (showMiniMap) {
-			plugins.push(new G6.Minimap({ size: [160, 100], type: "keyShape", className: "g6-minimap" }));
-		}
-		if (showToolbar) {
-			plugins.push(new G6.ToolBar({ position: { x: 12, y: 12 } }));
+			plugins.push(
+				new G6.Minimap({
+					size: [152, 92],
+					type: "delegate",
+					delegateStyle: { fill: "#dbeafe", stroke: "#60a5fa", lineWidth: 1 },
+					className: "g6-minimap",
+				}),
+			);
 		}
 
 		const graph = new G6.Graph({
@@ -522,25 +586,25 @@ export function LineageGraph({
 			defaultEdge: {
 				type: "polyline",
 				style: {
-					stroke: "#bfbfbf",
+					stroke: "#94a3b8",
 					lineWidth: 1.6,
 					endArrow: {
-						path: G6.Arrow.triangle(8, 10, 0),
-						fill: "#8c8c8c",
-						stroke: "#8c8c8c",
+						path: G6.Arrow.triangle(7, 9, 0),
+						fill: "#94a3b8",
+						stroke: "#94a3b8",
 					},
 					radius: 8,
-					offset: 16,
+					offset: 18,
 				},
 				labelCfg: {
 					autoRotate: false,
 					style: {
-						fill: "#595959",
-						fontSize: 10,
-						fontWeight: 600,
+						fill: "#475569",
+						fontSize: 11,
+						fontWeight: 500,
 						background: {
 							fill: "#ffffff",
-							stroke: "#e5e7eb",
+							stroke: "#e2e8f0",
 							padding: [3, 6, 3, 6],
 							radius: 4,
 						},
@@ -553,11 +617,11 @@ export function LineageGraph({
 			},
 			nodeStateStyles: {},
 			edgeStateStyles: {
-				highlight: { stroke: "#1677ff", lineWidth: 2.4 },
+				highlight: { stroke: "#2468f2", lineWidth: 2.4 },
 				dimmed: { opacity: 0.18 },
 			},
 			comboStateStyles: {
-				selected: { lineWidth: 2, stroke: "#1677ff" },
+				selected: { lineWidth: 2, stroke: "#2468f2" },
 				dimmed: { opacity: 0.35 },
 			},
 		});
@@ -567,17 +631,46 @@ export function LineageGraph({
 			if (!item) return;
 			const model = item.getModel() as unknown as LineageNodeModel | LineageColumnModel;
 			if (model.type === COLUMN_NODE_TYPE) return;
-			onNodeClick?.((model as LineageNodeModel).raw);
+			onNodeClickRef.current?.((model as LineageNodeModel).raw);
 		});
+
+		graph.on("node:mouseenter", (evt) => {
+			const item = evt.item as Item | null;
+			if (!item) return;
+			const model = item.getModel() as unknown as LineageNodeModel | LineageColumnModel;
+			if (model.type === COLUMN_NODE_TYPE) return;
+			const nodeModel = model as LineageNodeModel;
+			graph.setItemState(item, "highlight", true);
+			const canvasX = typeof evt.canvasX === "number" ? evt.canvasX : 0;
+			const canvasY = typeof evt.canvasY === "number" ? evt.canvasY : 0;
+			setHoveredNode({
+				label: nodeModel.label,
+				meta: `${nodeModel.subTitle} · ${nodeModel.detail}`,
+				x: canvasX,
+				y: canvasY,
+			});
+		});
+
+		graph.on("node:mouseleave", (evt) => {
+			const item = evt.item as Item | null;
+			if (item && !item.hasState("selected")) {
+				graph.setItemState(item, "highlight", false);
+			}
+			setHoveredNode(null);
+		});
+
+		graph.on("canvas:dragstart", () => setHoveredNode(null));
+		graph.on("wheel", () => setHoveredNode(null));
 
 		graph.on("combo:click", (evt) => {
 			const item = evt.item as Item | null;
 			if (!item) return;
 			const model = item.getModel() as unknown as LineageComboModel;
-			if (model.raw) onNodeClick?.(model.raw);
+			if (model.raw) onNodeClickRef.current?.(model.raw);
 		});
 
 		graph.on("canvas:click", () => {
+			setHoveredNode(null);
 			graph.getNodes().forEach((n) => {
 				graph.setItemState(n, "selected", false);
 				graph.setItemState(n, "dimmed", false);
@@ -636,30 +729,24 @@ export function LineageGraph({
 					lineWidth: e.relationType === "MANUAL" ? 1.2 : 1.8,
 					lineDash: e.dashed ? [4, 4] : undefined,
 					endArrow: {
-						path: G6.Arrow.triangle(8, 10, 0),
+						path: G6.Arrow.triangle(7, 9, 0),
 						fill: e.stroke,
 						stroke: e.stroke,
 					},
 				},
 			})),
 		};
+		setHoveredNode(null);
 		graph.changeData(data);
 		graph.layout();
-		const fitReadableView = () => {
-			graph.fitView(PADDING);
-			if (minimumReadableZoom && graph.getZoom() < minimumReadableZoom) {
-				graph.zoomTo(minimumReadableZoom);
-				graph.fitCenter();
-			}
-		};
-		fitReadableView();
+		fitGraph();
 		// Dagre updates item bounds during the next paint. Re-fit after that paint so
 		// the initial viewport does not retain G6's default zoom and translation.
 		const fitFrame = window.requestAnimationFrame(() => {
-			if (graphRef.current === graph) fitReadableView();
+			if (graphRef.current === graph) fitGraph();
 		});
 		return () => window.cancelAnimationFrame(fitFrame);
-	}, [built, showColumns, layoutDirection, minimumReadableZoom]);
+	}, [built, showColumns, layoutDirection, fitGraph]);
 
 	useEffect(() => {
 		const graph = graphRef.current;
@@ -710,22 +797,42 @@ export function LineageGraph({
 	}, [selectedNodeId, built]);
 
 	const isEmpty = built.tableNodes.length === 0 && built.combos.length === 0;
+	const isCompact = built.tableNodes.length + built.combos.length <= 6;
 
 	return (
 		<div
-			style={{
-				height,
-				width: "100%",
-				position: "relative",
-				border: "1px solid #e8e8e8",
-				borderRadius: 8,
-				overflow: "hidden",
-				background: "#fff",
-			}}
+			className={`dts-lineage-graph${borderless ? " dts-lineage-graph--borderless" : ""}${isCompact ? " dts-lineage-graph--compact" : ""}`}
+			style={{ height }}
 		>
 			{isEmpty ? (
 				<div className="flex h-full items-center justify-center">
 					<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+				</div>
+			) : null}
+			{showToolbar && !isEmpty ? (
+				<div aria-label="画布视图操作" className="dts-lineage-graph__controls" role="toolbar">
+					<button aria-label="放大画布" onClick={() => zoomBy(1.2)} title="放大" type="button">
+						<ZoomIn size={15} aria-hidden="true" />
+					</button>
+					<button aria-label="缩小画布" onClick={() => zoomBy(0.84)} title="缩小" type="button">
+						<ZoomOut size={15} aria-hidden="true" />
+					</button>
+					<button aria-label="实际大小" onClick={resetActualZoom} title="1:1 实际比例" type="button">
+						<Maximize2 size={14} aria-hidden="true" />
+					</button>
+					<button aria-label="适应画布" onClick={fitGraph} title="适应画布" type="button">
+						<Scan size={15} aria-hidden="true" />
+					</button>
+				</div>
+			) : null}
+			{hoveredNode && !isEmpty ? (
+				<div
+					className="dts-lineage-graph__tooltip"
+					role="tooltip"
+					style={{ left: Math.max(12, hoveredNode.x), top: Math.max(12, hoveredNode.y - 12) }}
+				>
+					<strong>{hoveredNode.label}</strong>
+					<span>{hoveredNode.meta}</span>
 				</div>
 			) : null}
 			<div ref={containerRef} style={{ width: "100%", height: "100%", display: isEmpty ? "none" : "block" }} />

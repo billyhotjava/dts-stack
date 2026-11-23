@@ -214,6 +214,13 @@ const RELATION_STROKE: Record<string, string> = {
 	AIRFLOW: "#08979c",
 	AUTO_VIEW: "#1677ff",
 	MANUAL: "#8c8c8c",
+	依赖: "#64748b",
+	引用维度: "#8b5cf6",
+	引用维度定义: "#8b5cf6",
+	关联标准: "#0d9488",
+	引用指标: "#d97706",
+	指标依赖: "#d97706",
+	固定加工引用: "#3b82f6",
 };
 
 export const relationStroke = (relation?: string) => RELATION_STROKE[String(relation || "").toUpperCase()] ?? "#bfbfbf";
@@ -228,6 +235,25 @@ export const nodeTone = (node: ImpactNode) => {
 	if (layer === "DWS") return { bg: "#e6fffb", border: "#87e8de", color: "#006d75" };
 	if (layer === "DWD") return { bg: "#e6f4ff", border: "#91caff", color: "#0958d9" };
 	if (layer === "DIM") return { bg: "#f9f0ff", border: "#d3adf7", color: "#531dab" };
+	if (kind === "模型" || kind === "model") {
+		const status = String(node.status || "").toUpperCase();
+		if (status === "NEEDS_ATTENTION" || status === "FAILED") {
+			return { bg: "#fff8f8", border: "#f5b5b5", color: "#cf3f3f" };
+		}
+		if (status === "PROCESSING") {
+			return { bg: "#fffcf5", border: "#f6d58e", color: "#c46a08" };
+		}
+		return { bg: "#f8fbff", border: "#93c5fd", color: "#2468f2" };
+	}
+	if (kind === "维度" || kind === "dimension") {
+		return { bg: "#faf7ff", border: "#c4b5fd", color: "#6d28d9" };
+	}
+	if (kind === "数据标准" || kind === "standard") {
+		return { bg: "#f2fbf9", border: "#7dd3c7", color: "#0f766e" };
+	}
+	if (kind === "数据指标" || kind === "indicator") {
+		return { bg: "#fffbeb", border: "#fcd34d", color: "#b45309" };
+	}
 	return { bg: "#ffffff", border: "#d9d9d9", color: "#262626" };
 };
 

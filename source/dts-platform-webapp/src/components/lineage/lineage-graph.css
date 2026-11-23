@@ -1,0 +1,99 @@
+.dts-lineage-graph {
+	position: relative;
+	width: 100%;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	overflow: hidden;
+	background-color: #fafbfd;
+	background-image: radial-gradient(#dce3ee 1px, transparent 1px);
+	background-size: 18px 18px;
+}
+
+.dts-lineage-graph--borderless {
+	border: 0;
+	border-radius: 0;
+}
+
+.dts-lineage-graph__controls {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 6;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid #dfe5ee;
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.94);
+	box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+	backdrop-filter: blur(4px);
+}
+
+.dts-lineage-graph__controls button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: #475569;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.dts-lineage-graph__controls button:hover {
+	background: #eff4ff;
+	color: #2468f2;
+}
+
+.dts-lineage-graph__tooltip {
+	position: absolute;
+	z-index: 8;
+	transform: translate(-50%, -100%);
+	max-width: 340px;
+	padding: 8px 11px;
+	border: 1px solid #dbe4f0;
+	border-radius: 6px;
+	background: rgba(15, 23, 42, 0.94);
+	box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22);
+	color: #f8fafc;
+	pointer-events: none;
+}
+
+.dts-lineage-graph__tooltip strong {
+	display: block;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.4;
+	word-break: break-all;
+}
+
+.dts-lineage-graph__tooltip span {
+	display: block;
+	margin-top: 2px;
+	color: #cbd5e1;
+	font-size: 11px;
+	line-height: 1.35;
+}
+
+.dts-lineage-graph .g6-minimap {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	z-index: 5;
+	border: 1px solid #dfe5ee;
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.94);
+	box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+	overflow: hidden;
+}
+
+.dts-lineage-graph--compact .g6-minimap {
+	display: none;
+}

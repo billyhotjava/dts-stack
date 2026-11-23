@@ -13,6 +13,6 @@ export function RelationshipReferenceDialog({node,onClose}:{node:ModelingRelatio
  }catch{}
  const label=kind==="referenceCode"?"代码集":kind==="measurementUnit"?"计量单位":"数据标准";
  return <Modal title={label+"引用"} onClose={onClose} footer={<Button onClick={onClose}>返回当前关系图</Button>}>
-  <dl><dt>名称</dt><dd>{node.label}</dd><dt>对象标识</dt><dd>{id||node.id}</dd><dt>绑定版本</dt><dd>{version||"服务端未提供"}</dd></dl>
+  <dl className="dmx-ref-dl"><dt>名称</dt><dd>{node.label}</dd><dt>对象标识</dt><dd>{id||node.id}</dd><dt>绑定版本</dt><dd>{version||"服务端未提供"}</dd></dl>
  </Modal>;
 }

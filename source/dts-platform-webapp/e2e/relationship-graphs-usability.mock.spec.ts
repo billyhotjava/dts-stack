@@ -1,4 +1,44 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+
+type MenuNode = {
+	key: string;
+	path: string;
+	titleKey: string;
+	title: string;
+	icon?: string;
+	externalLink?: string;
+	children?: MenuNode[];
+};
+
+const menuSeed = JSON.parse(
+	readFileSync(new URL("../../dts-admin/src/main/resources/config/data/portal-menu-seed.json", import.meta.url), "utf8"),
+);
+
+function buildMenuTree() {
+	let id = 1;
+	function visit(node: MenuNode, sectionKey: string, parent = ""): Record<string, unknown> {
+		const path = node.externalLink || `${parent}/${node.path}`.replace(/\/{2,}/g, "/");
+		return {
+			id: id++,
+			name: node.titleKey,
+			displayName: node.title,
+			path,
+			icon: node.icon,
+			deleted: false,
+			metadata: JSON.stringify({
+				key: node.key,
+				sectionKey,
+				entryKey: node.key,
+				titleKey: node.titleKey,
+				title: node.title,
+				icon: node.icon,
+			}),
+			children: (node.children || []).map((child) => visit(child, sectionKey, path)),
+		};
+	}
+	return (menuSeed.portalNavSections as MenuNode[]).map((node) => visit(node, node.key));
+}
 
 const PLAN_1 = "10000000-0000-0000-0000-000000000001";
 const PLAN_2 = "10000000-0000-0000-0000-000000000002";
@@ -100,7 +140,10 @@ async function installApi(page: Page) {
 			});
 		if (url.pathname === "/api/session/status") return fulfill({ authenticated: true, remainingSeconds: 3600 });
 		if (url.pathname === "/api/keycloak/auth/refresh") return fulfill({ authenticated: true, expiresIn: 3600 });
-		if (url.pathname === "/api/menu/tree") return fulfill([]);
+		if (url.pathname === "/api/menu/tree") return fulfill(buildMenuTree());
+		if (url.pathname === "/api/modeling/authorization") {
+			return fulfill({ canModel: true, canReleaseModels: true, canSelectDepartment: false, departments: [] });
+		}
 		if (url.pathname === "/api/modeling/warehouse-plans") return fulfill(plans);
 		if (/\/api\/modeling\/warehouse-plans\/[^/]+\/relationship-graph$/.test(url.pathname)) {
 			return fulfill({ ...graph, planId: url.pathname.includes(PLAN_2) ? PLAN_2 : PLAN_1 });
@@ -131,9 +174,11 @@ test("keeps model, standard and indicator relationship pages readable", async ({
 
 	await page.goto("/#/data-modeling/graphs/models");
 	await expect(page.getByRole("heading", { name: "模型关系" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "返回" })).toBeVisible();
 	await expect(page.getByLabel("选择数仓规划")).toHaveValue(PLAN_1);
 	await expect(page.getByLabel("选择数仓规划").locator("option:checked")).toHaveText("专利分析数仓 · 设计中");
 	await expect(page.getByText("31 个节点 · 30 条关系")).toBeVisible();
+	await assertNoPageOverflow(page);
 	await expect(page.locator(".dmx-graph-canvas canvas").first()).toBeVisible();
 	const renderedGraphPixels = await page
 		.locator(".dmx-graph-canvas canvas")
@@ -148,6 +193,12 @@ test("keeps model, standard and indicator relationship pages readable", async ({
 	await page.getByLabel("选择数仓规划").selectOption(PLAN_2);
 	await expect(page.getByLabel("选择数仓规划")).toHaveValue(PLAN_2);
 	await page.screenshot({ path: testInfo.outputPath("model-relationships-1366.png"), fullPage: true });
+
+	await page.getByLabel("搜索关系节点").fill("专利模型30");
+	await expect(page.getByText("2 个节点 · 1 条关系")).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath("model-relationships-2nodes-1366.png"), fullPage: true });
+	await page.getByRole("button", { name: "清空搜索关键词" }).click();
+	await expect(page.getByText("31 个节点 · 30 条关系")).toBeVisible();
 
 	await page.goto("/#/data-modeling/graphs/standards");
 	await expect(page.getByRole("heading", { name: "标准关系" })).toBeVisible();
