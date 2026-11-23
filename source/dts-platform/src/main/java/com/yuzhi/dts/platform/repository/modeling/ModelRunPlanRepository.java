@@ -279,6 +279,7 @@ public class ModelRunPlanRepository {
             (r,n) -> read(r.getString(1)),group).stream().findFirst();
     }
 
+    @Transactional
     public View lock(String tenant,UUID plan,UUID id) {
         jdbc.queryForObject("select id from modeling_run_plan where tenant_id=? and plan_id=? and id=? for update",
             UUID.class,tenant,plan,id);
@@ -294,6 +295,7 @@ public class ModelRunPlanRepository {
             java.sql.Timestamp.from(value.createdAt()),java.sql.Timestamp.from(value.expiresAt()));
     }
 
+    @Transactional
     public boolean consume(String tenant, UUID id, String checksum, UUID group, Instant now) {
         return jdbc.update("""
             update modeling_run_plan set consumed_run_group_id=? where tenant_id=? and id=? and checksum=?

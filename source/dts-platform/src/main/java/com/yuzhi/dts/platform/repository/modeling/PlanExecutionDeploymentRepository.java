@@ -24,6 +24,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Operations owns deployment scopes, independent activation state, and automatic build-follow transitions. */
 @Repository
@@ -158,6 +159,7 @@ public class PlanExecutionDeploymentRepository {
             ), tenant, plan, environment, executionTargetKey);
     }
 
+    @Transactional
     public List<Binding> bindings(String tenant, UUID plan, boolean lock) {
         return jdbc.query("""
             select b.id, b.version, b.environment, b.execution_target_key, b.dag_id, b.deployment_status,
@@ -211,6 +213,7 @@ public class PlanExecutionDeploymentRepository {
             }, requestId).stream().findFirst();
     }
 
+    @Transactional
     public void recordPlanningSync(DeploymentTarget target, UUID requestId, String actor, String checksum, Deployment result) {
         if (jdbc.update("""
             insert into modeling_planning_default_sync_request
@@ -220,6 +223,7 @@ public class PlanExecutionDeploymentRepository {
             result.jobRevision(), result.scopeChecksum()) != 1) throw planningRequestConflict();
     }
 
+    @Transactional
     public void markPlanningDefault(DeploymentTarget target, UUID bindingId) {
         jdbc.update("""
             update modeling_plan_execution_binding set planning_default=true
@@ -261,6 +265,7 @@ public class PlanExecutionDeploymentRepository {
     }
 
     /** The caller holds the plan write lock. A deployment id is an idempotency key, never an update key. */
+    @Transactional
     public Deployment createSnapshot(CandidateView candidate, List<PublishedModelBinding> selected,
         UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
         List<DeploymentEntry> entries = selected.stream().map(entry -> new DeploymentEntry(
@@ -270,6 +275,7 @@ public class PlanExecutionDeploymentRepository {
             candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum, null);
     }
 
+    @Transactional
     public Deployment createStructureSnapshot(CandidateView candidate, List<StructureBuildBinding> selected,
         List<UUID> requestedEntryIds, UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
         List<DeploymentEntry> entries = selected.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList();
@@ -287,6 +293,7 @@ public class PlanExecutionDeploymentRepository {
     }
 
     /** The caller holds the plan and selected model locks; publication and implementation pins are immutable. */
+    @Transactional
     public Deployment createSnapshot(DeploymentTarget target, List<DeploymentEntry> selected, UUID deploymentId,
         String actor, Instant now, String dependencyBundleChecksum, String requestChecksum) {
         List<DeploymentEntry> entries = selected.stream().sorted(Comparator.comparing(DeploymentEntry::modelSpecId)).toList();
@@ -315,6 +322,7 @@ public class PlanExecutionDeploymentRepository {
     }
 
     /** Existing entry IDs remain stable under an explicit scope sync. */
+    @Transactional
     public void removeScopeEntriesNotIn(String tenant, UUID bindingId, Collection<UUID> keepModelSpecIds) {
         if (keepModelSpecIds == null || keepModelSpecIds.isEmpty()) return;
         jdbc.update("""
@@ -345,6 +353,7 @@ public class PlanExecutionDeploymentRepository {
         return Map.copyOf(result);
     }
 
+    @Transactional
     public void writeScopeEntries(String tenant, UUID bindingId, List<DeploymentEntry> entries, Instant now, boolean updateExisting) {
         String update = updateExisting ? """
             on conflict (binding_id, model_spec_id) do update set
@@ -629,6 +638,7 @@ public class PlanExecutionDeploymentRepository {
         UUID implementationId,int implementationRevision,String implementationChecksum,String dbtUniqueId,
         String targetIdentifier,String publicationKind,UUID publicationId) {}
 
+    @Transactional
     public boolean enable(String tenant, Binding binding, String actor) {
         return jdbc.update("""
             update modeling_plan_execution_binding set activation_required=false, airflow_paused=false,
@@ -638,6 +648,7 @@ public class PlanExecutionDeploymentRepository {
             """, actor, Timestamp.from(Instant.now()), tenant, binding.id(), binding.version()) == 1;
     }
 
+    @Transactional
     public boolean pause(String tenant, Binding binding, String actor) {
         return jdbc.update("""
             update modeling_plan_execution_binding set activation_required=true, airflow_paused=true,

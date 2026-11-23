@@ -13,6 +13,8 @@ import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
@@ -35,6 +37,7 @@ public class JdbcCatalogMaterializationSourceAvailabilityAdapter
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public List<CurrentSource> lockAndRead(List<SourceDescriptor> sources) {
         requireTransaction();
         List<SourceDescriptor> ordered = orderedDescriptors(sources);
@@ -59,6 +62,7 @@ public class JdbcCatalogMaterializationSourceAvailabilityAdapter
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public List<GenerationDrift> lockAndCompare(List<ExpectedSource> expectedSources) {
         requireTransaction();
         List<ExpectedSource> ordered = orderedExpected(expectedSources);

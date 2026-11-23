@@ -36,6 +36,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Local, transaction-participating publication writes. No method opens a new transaction or invokes Airflow/dbt.
@@ -69,6 +70,7 @@ public class CandidatePublicationRepository {
      * <p>The asset remains unpublished and pending governance. A later publication reuses the
      * same physical identity and advances it to ACTIVE instead of creating a second asset.
      */
+    @Transactional
     public UUID prepareQualityDataset(
         CandidateView candidate,
         ResolvedCatalogTarget target,
@@ -122,6 +124,7 @@ public class CandidatePublicationRepository {
         );
     }
 
+    @Transactional
     public PublishedModelBinding registerModel(
         CandidateView candidate,
         ResolvedCatalogTarget target,
@@ -228,6 +231,7 @@ public class CandidatePublicationRepository {
     }
 
     /** Commits model-owned publication facts without accessing the asset catalog. */
+    @Transactional
     public PublishedModelBinding recordPublication(
         CandidateView candidate, PublicationEntryEvidence evidence, ModelSpecView model,
         LifecycleEventView release, Instant now
@@ -312,6 +316,7 @@ public class CandidatePublicationRepository {
     }
 
 
+    @Transactional
     public void rollbackModel(
         CandidateView candidate,
         PublicationEntryEvidence evidence,

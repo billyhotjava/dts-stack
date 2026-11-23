@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class DataMartRepository {
@@ -118,6 +119,7 @@ public class DataMartRepository {
         return count != null && count > 0;
     }
 
+    @Transactional
     public int insert(String tenantId, String actorId, CreateCommand command, View view, String requestHash, String snapshot) {
         int inserted = jdbcTemplate.update(
             """
@@ -152,6 +154,7 @@ public class DataMartRepository {
         return 1;
     }
 
+    @Transactional
     public int compareAndSet(
         String tenantId,
         String actorId,
@@ -323,6 +326,7 @@ public class DataMartRepository {
         return result.toArray();
     }
 
+    @Transactional
     public int replacePlanBinding(
         String tenantId,
         String actorId,

@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Storage of inspected packages staged for preview (S106 F4-T01). */
 @Repository
@@ -17,6 +18,7 @@ public class ModelSpecImportStagedPackageRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public void save(StagedPackage stagedPackage) {
         jdbcTemplate.update(
             """
@@ -66,6 +68,7 @@ public class ModelSpecImportStagedPackageRepository {
     }
 
     /** Keeps the newest {@code keep} packages of an actor; older ones are superseded inspections. */
+    @Transactional
     public int trimActorPackages(String tenantId, String actorId, int keep) {
         return jdbcTemplate.update(
             """
@@ -86,6 +89,7 @@ public class ModelSpecImportStagedPackageRepository {
         );
     }
 
+    @Transactional
     public int deleteExpired(Instant now) {
         return jdbcTemplate.update(
             "delete from modeling_model_spec_import_staged_package where expires_at <= ?",
@@ -94,6 +98,7 @@ public class ModelSpecImportStagedPackageRepository {
     }
 
     /** CAS by actor, package id and expiry; one confirmed configuration is bounded by the existing staging row. */
+    @Transactional
     public boolean saveConfiguration(UUID id, String tenantId, String actorId, String hash, String json, long bytes, Instant now) {
         return jdbcTemplate.update("""
             update modeling_model_spec_import_staged_package

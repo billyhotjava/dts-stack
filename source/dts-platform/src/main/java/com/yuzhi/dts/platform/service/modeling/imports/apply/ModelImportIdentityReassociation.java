@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Moves a model's effective dbt identity from a former unique id to its new one (S106 F5-T03, S104 F12 rule: an
@@ -42,6 +43,7 @@ public class ModelImportIdentityReassociation {
         }
     }
 
+    @Transactional
     public void reassociate(
         String tenantId,
         String actorId,

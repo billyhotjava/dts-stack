@@ -8,6 +8,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Operator-confirmed mappings from package-local grouping keys to target objects (S106 F2-T01). */
 @Repository
@@ -41,6 +42,7 @@ public class ModelSpecImportKeyMappingRepository {
         return result;
     }
 
+    @Transactional
     public void upsert(
         String tenantId,
         UUID planId,

@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Performs conflict-safe catalog tag assignment inserts in bounded PostgreSQL statements.
@@ -28,6 +29,7 @@ public class CatalogAssetTagBatchWriter {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public Set<AssignmentKey> insertIgnore(List<AssignmentKey> assignments, String actor, Instant timestamp) {
         if (assignments == null || assignments.isEmpty()) {
             return Set.of();

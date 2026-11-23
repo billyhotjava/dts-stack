@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL persistence adapter for the measurement-unit current head and revision ledger. */
 @Repository
@@ -79,10 +80,12 @@ public class MeasurementUnitRepository {
     }
 
     /** Serialize the small owner graph so concurrent base-unit writes cannot create cross-row cycles. */
+    @Transactional
     public void lockMutationGraph() {
         jdbcTemplate.execute("select pg_advisory_xact_lock(6706001)");
     }
 
+    @Transactional
     public int insertCurrent(MeasurementUnitView view, String actorId) {
         return jdbcTemplate.update(
             """
@@ -110,6 +113,7 @@ public class MeasurementUnitRepository {
         );
     }
 
+    @Transactional
     public int compareAndSet(StoredUnit expected, MeasurementUnitView replacement, String actorId) {
         return jdbcTemplate.update(
             """
@@ -137,6 +141,7 @@ public class MeasurementUnitRepository {
         );
     }
 
+    @Transactional
     public int insertRevision(MeasurementUnitView view, String snapshot, String actorId) {
         return jdbcTemplate.update(
             """

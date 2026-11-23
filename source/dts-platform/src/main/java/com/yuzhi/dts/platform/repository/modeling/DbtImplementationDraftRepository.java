@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Tenant/actor-scoped persistence and CAS transitions for advanced dbt drafts. */
 @Repository
@@ -34,6 +35,7 @@ public class DbtImplementationDraftRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public DraftRow create(NewDraft draft) {
         jdbcTemplate.update(
             """
@@ -152,6 +154,7 @@ public class DbtImplementationDraftRepository {
         return count == null ? 0 : count;
     }
 
+    @Transactional
     public boolean backfillAuthoringMetadata(
         DraftRow expected,
         String modelSpecSnapshot,
@@ -208,6 +211,7 @@ public class DbtImplementationDraftRepository {
         return count != null && count == 1;
     }
 
+    @Transactional
     public boolean rollbackAuthoringMetadata(
         UUID draftId,
         String expectedEtag,
@@ -254,6 +258,7 @@ public class DbtImplementationDraftRepository {
         return Boolean.TRUE.equals(exists);
     }
 
+    @Transactional
     public Optional<DraftRow> replaceFiles(
         String tenantId,
         UUID modelSpecId,
@@ -287,6 +292,7 @@ public class DbtImplementationDraftRepository {
         return findForActor(tenantId, modelSpecId, draftId, actorId);
     }
 
+    @Transactional
     public Optional<DraftRow> replaceAuthoringContent(
         String tenantId,
         UUID modelSpecId,
@@ -326,6 +332,7 @@ public class DbtImplementationDraftRepository {
     }
 
     /** Advances equivalent model/implementation pins without rewriting frozen files or working SQL. */
+    @Transactional
     public Optional<DraftRow> alignAuthoringBase(
         String tenantId,
         UUID modelSpecId,
@@ -409,6 +416,7 @@ public class DbtImplementationDraftRepository {
         );
     }
 
+    @Transactional
     public Optional<DraftRow> markValidated(
         String tenantId,
         UUID modelSpecId,
@@ -450,6 +458,7 @@ public class DbtImplementationDraftRepository {
         return findForActor(tenantId, modelSpecId, draftId, actorId);
     }
 
+    @Transactional
     public Optional<DraftRow> claimCommit(
         String tenantId,
         UUID modelSpecId,
@@ -484,6 +493,7 @@ public class DbtImplementationDraftRepository {
         return findForActor(tenantId, modelSpecId, draftId, actorId);
     }
 
+    @Transactional
     public DraftRow completeCommit(
         String tenantId,
         UUID modelSpecId,
@@ -523,6 +533,7 @@ public class DbtImplementationDraftRepository {
         return findForActor(tenantId, modelSpecId, draftId, actorId).orElseThrow();
     }
 
+    @Transactional
     public int purgeExpiredBatch(Instant cutoff, int limit) {
         if (cutoff == null) throw new IllegalArgumentException("cutoff is required");
         if (limit < 1 || limit > 10_000) throw new IllegalArgumentException("limit must be 1..10000");

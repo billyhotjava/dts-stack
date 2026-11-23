@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Records only lineage between two immutable canonical design revisions. */
 @Repository
@@ -13,6 +14,7 @@ public class ModelDefinitionRestoreRepository {
     private final JdbcTemplate jdbc;
     public ModelDefinitionRestoreRepository(JdbcTemplate jdbc) { this.jdbc=jdbc; }
 
+    @Transactional
     public Provenance append(String tenant, Provenance value) {
         return jdbc.queryForObject("""
             insert into modeling_model_definition_restore

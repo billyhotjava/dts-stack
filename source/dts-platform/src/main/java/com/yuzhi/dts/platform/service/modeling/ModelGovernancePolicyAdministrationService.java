@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Objects;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
@@ -84,6 +85,7 @@ public class ModelGovernancePolicyAdministrationService {
         return new ImpactView(countCandidates(UNFROZEN_STATUSES), countCandidates(FROZEN_STATUSES));
     }
 
+    @Transactional
     public PolicyView update(QualityGate qualityGate, int expectedRevision, String actor) {
         Objects.requireNonNull(qualityGate, "qualityGate is required");
         if (!StringUtils.hasText(actor)) {

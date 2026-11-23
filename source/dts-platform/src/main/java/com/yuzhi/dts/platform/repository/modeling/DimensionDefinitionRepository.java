@@ -25,6 +25,7 @@ import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL persistence adapter for reusable dimension definition heads and immutable revisions. */
 @Repository
@@ -74,6 +75,7 @@ public class DimensionDefinitionRepository {
      * <p>The immutable revision row remains unlocked; every revision advance or retirement updates the head first,
      * so a shared lock on {@code d} keeps the validated head stable until the surrounding ModelSpec create commits.
      */
+    @Transactional
     public Optional<StoredDimensionDefinition> findCurrentForShare(String tenantId, UUID id) {
         return jdbcTemplate
             .query(
@@ -281,6 +283,7 @@ public class DimensionDefinitionRepository {
         return Boolean.TRUE.equals(exists);
     }
 
+    @Transactional
     public int insert(String tenantId, String actorId, CreateCommand command, View view, String requestHash) {
         if (view.revision() != 1) {
             throw new IllegalArgumentException("Initial dimension definition revision must be 1");
@@ -379,6 +382,7 @@ public class DimensionDefinitionRepository {
         return inserted;
     }
 
+    @Transactional
     public int compareAndSet(String tenantId, String actorId, ExpectedVersion expected, View replacement) {
         if (!replacement.id().equals(expected.id())) {
             throw new IllegalArgumentException("Replacement dimension definition ID must match the expected ID");
@@ -458,6 +462,7 @@ public class DimensionDefinitionRepository {
         return updated == null ? 0 : updated;
     }
 
+    @Transactional
     public boolean deleteDraft(String tenantId, UUID id, String checksum) {
         Integer deleted = jdbcTemplate.queryForObject(
             """

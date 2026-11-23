@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class ReviewedDownstreamTableRepository {
@@ -11,6 +12,7 @@ public class ReviewedDownstreamTableRepository {
 
     public ReviewedDownstreamTableRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    @Transactional
     public void confirm(String tenant, UUID candidate, UUID model, ReviewedDownstreamTable table) {
         int count = jdbc.update("""
                 update modeling_model_release_candidate_entry set reviewed_table=jsonb_build_object(

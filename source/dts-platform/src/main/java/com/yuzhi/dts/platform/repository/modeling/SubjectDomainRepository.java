@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** JDBC persistence for the tenant-scoped subject-domain planning ledger. */
 @Repository
@@ -113,6 +114,7 @@ public class SubjectDomainRepository {
         return count != null && count > 0;
     }
 
+    @Transactional
     public int insert(String tenantId, String actorId, CreateCommand command, View view, String requestHash) {
         return jdbcTemplate.update(
             """
@@ -141,6 +143,7 @@ public class SubjectDomainRepository {
         );
     }
 
+    @Transactional
     public int compareAndSet(String tenantId, String actorId, ExpectedVersion expected, View replacement) {
         return jdbcTemplate.update(
             """

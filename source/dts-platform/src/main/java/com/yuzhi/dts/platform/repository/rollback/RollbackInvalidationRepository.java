@@ -19,6 +19,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Repository
@@ -36,6 +37,7 @@ public class RollbackInvalidationRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public long nextSourceSequence() {
         acquireSourceSequenceLock();
         Long value = jdbcTemplate.queryForObject(
@@ -48,6 +50,7 @@ public class RollbackInvalidationRepository {
         return value;
     }
 
+    @Transactional
     public void advanceSourceSequence(long observedSequence) {
         if (observedSequence < 1L || observedSequence == Long.MAX_VALUE) {
             throw new IllegalArgumentException("Rollback invalidation source sequence is out of range");
@@ -76,6 +79,7 @@ public class RollbackInvalidationRepository {
         );
     }
 
+    @Transactional
     public Optional<Receipt> findReceiptForUpdate(UUID receiptId) {
         return queryReceipt(
             "select " + RECEIPT_COLUMNS + " from integration_rollback_invalidation_receipt where id = ? for update",
@@ -90,6 +94,7 @@ public class RollbackInvalidationRepository {
         );
     }
 
+    @Transactional
     public boolean insertReceipt(Receipt receipt, Instant now) {
         return jdbcTemplate.update(
             """
@@ -207,6 +212,7 @@ public class RollbackInvalidationRepository {
         }
     }
 
+    @Transactional
     public void insertTargets(UUID receiptId, List<Target> targets, Instant now) {
         if (targets.isEmpty()) {
             return;
@@ -249,6 +255,7 @@ public class RollbackInvalidationRepository {
         );
     }
 
+    @Transactional
     public void fenceTargets(
         UUID receiptId,
         long sourceSequence,
@@ -338,6 +345,7 @@ public class RollbackInvalidationRepository {
         );
     }
 
+    @Transactional
     public void applyTargets(
         Receipt receipt,
         List<Target> targets,
@@ -371,6 +379,7 @@ public class RollbackInvalidationRepository {
         );
     }
 
+    @Transactional
     public void abortTargets(
         Receipt receipt,
         List<Target> targets,
@@ -399,6 +408,7 @@ public class RollbackInvalidationRepository {
         projectMappings(receipt.id(), targets, true, eventId, sourceSequence, now, true);
     }
 
+    @Transactional
     public void restoreTargets(
         Receipt receipt,
         List<Target> targets,
@@ -427,6 +437,7 @@ public class RollbackInvalidationRepository {
         projectMappings(receipt.id(), targets, true, eventId, sourceSequence, now, true);
     }
 
+    @Transactional
     public void updateReceiptState(
         UUID receiptId,
         String state,
@@ -515,6 +526,7 @@ public class RollbackInvalidationRepository {
             .findFirst();
     }
 
+    @Transactional
     public void insertCompletionEvent(CompletionEvent event) {
         int inserted = jdbcTemplate.update(
             """
@@ -557,6 +569,7 @@ public class RollbackInvalidationRepository {
         }
     }
 
+    @Transactional
     public void insertDispatch(UUID receiptId, String commandHash, String commandJson, Instant now) {
         int inserted = jdbcTemplate.update(
             """
@@ -602,6 +615,7 @@ public class RollbackInvalidationRepository {
             .findFirst();
     }
 
+    @Transactional
     public Optional<DispatchRecord> claimDispatch(UUID receiptId, Instant now, Duration staleClaimTtl) {
         requireClaimArguments(now, staleClaimTtl);
         return jdbcTemplate
@@ -644,6 +658,7 @@ public class RollbackInvalidationRepository {
             .findFirst();
     }
 
+    @Transactional
     public Optional<DispatchRecord> claimNextDispatch(Instant now, Duration staleClaimTtl) {
         requireClaimArguments(now, staleClaimTtl);
         return jdbcTemplate
@@ -686,6 +701,7 @@ public class RollbackInvalidationRepository {
             .findFirst();
     }
 
+    @Transactional
     public void markDispatchSent(UUID receiptId, int claimAttempt, Instant nextAttemptAt, Instant now) {
         int changed = jdbcTemplate.update(
             """
@@ -703,6 +719,7 @@ public class RollbackInvalidationRepository {
         requireDispatchTransition(changed, receiptId, "Rollback dispatch sent state is stale");
     }
 
+    @Transactional
     public void markDispatchRetry(
         UUID receiptId,
         int claimAttempt,
@@ -726,6 +743,7 @@ public class RollbackInvalidationRepository {
         requireDispatchTransition(changed, receiptId, "Rollback dispatch retry state is stale");
     }
 
+    @Transactional
     public void markDispatchDead(UUID receiptId, int claimAttempt, String error, Instant now) {
         int changed = jdbcTemplate.update(
             """
@@ -742,6 +760,7 @@ public class RollbackInvalidationRepository {
         requireDispatchTransition(changed, receiptId, "Rollback dispatch dead state is stale");
     }
 
+    @Transactional
     public void markDispatchCompletedByCallback(UUID receiptId, Instant now) {
         int changed = jdbcTemplate.update(
             """
@@ -759,6 +778,7 @@ public class RollbackInvalidationRepository {
         }
     }
 
+    @Transactional
     public void replayDispatch(UUID receiptId, Instant now) {
         requireOne(
             jdbcTemplate.update(
@@ -776,6 +796,7 @@ public class RollbackInvalidationRepository {
         );
     }
 
+    @Transactional
     public void insertPlatformEvent(
         String eventId,
         String payloadHash,

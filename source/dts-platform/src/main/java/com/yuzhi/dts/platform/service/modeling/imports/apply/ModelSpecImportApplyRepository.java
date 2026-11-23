@@ -228,6 +228,7 @@ public class ModelSpecImportApplyRepository {
         );
     }
 
+    @Transactional
     public void renewLease(String tenantId, UUID runId, UUID attemptId, String ownerToken) {
         int changed = jdbcTemplate.update(
             """

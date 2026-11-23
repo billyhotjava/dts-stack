@@ -148,6 +148,7 @@ public class ModelLifecycleRepository {
     }
 
     /** Locks the exact append-only implementation revision while its publication receipt is written. */
+    @Transactional
     public boolean lockImplementationRevision(String tenantId, UUID modelSpecId, ImplementationView expected) {
         return !jdbcTemplate.queryForList(
             """
@@ -201,6 +202,7 @@ public class ModelLifecycleRepository {
     }
 
     /** Holds a shared row lock until the caller's transaction commits and verifies the exact implementation head. */
+    @Transactional
     public boolean lockImplementation(String tenantId, UUID modelSpecId, ImplementationView expected) {
         if (expected == null) return false;
         return !jdbcTemplate
@@ -229,6 +231,7 @@ public class ModelLifecycleRepository {
             .isEmpty();
     }
 
+    @Transactional
     public int claimImplementation(
         String tenantId,
         String actorId,
@@ -242,6 +245,7 @@ public class ModelLifecycleRepository {
         return claimImplementation(tenantId, actorId, model, ownership, projectKey, dbtUniqueId, idempotencyKey, -1, null, now);
     }
 
+    @Transactional
     public int claimImplementation(
         String tenantId,
         String actorId,
@@ -276,6 +280,7 @@ public class ModelLifecycleRepository {
     }
 
     /** Saves a current implementation head and appends a revision only when its input payload changes. */
+    @Transactional
     public int saveImplementation(
         String tenantId,
         String actorId,
@@ -289,6 +294,7 @@ public class ModelLifecycleRepository {
     }
 
     /** A non-negative expected revision is a compare-and-swap precondition from the lifecycle API. */
+    @Transactional
     public int saveImplementation(
         String tenantId,
         String actorId,
@@ -621,6 +627,7 @@ public class ModelLifecycleRepository {
      * Explicitly replaces a DBT-managed implementation head with a designer-owned revision.
      * Ordinary saves intentionally keep their ownership equality check and cannot use this path.
      */
+    @Transactional
     public int convertImplementationOwnership(
         String tenantId,
         String actorId,
@@ -633,6 +640,7 @@ public class ModelLifecycleRepository {
         return convertImplementationOwnership(tenantId, actorId, model, projectKey, dbtUniqueId, command, -1, null, now);
     }
 
+    @Transactional
     public int convertImplementationOwnership(
         String tenantId,
         String actorId,
@@ -715,6 +723,7 @@ public class ModelLifecycleRepository {
     }
 
     /** Dedicated forward CAS for the irreversible designer-to-dbt hand-over; ordinary writers stay unchanged. */
+    @Transactional
     public int transitionDesignerImplementationToDbtManaged(
         String tenantId, String actorId, ModelSpecView model, String projectKey, String dbtUniqueId,
         SaveImplementationCommand command, int expectedModelRevision, String expectedModelChecksum,
@@ -734,6 +743,7 @@ public class ModelLifecycleRepository {
         return changed == null ? 0 : changed;
     }
 
+    @Transactional
     public void saveArtifacts(
         String tenantId,
         ModelSpecView model,
@@ -1015,6 +1025,7 @@ public class ModelLifecycleRepository {
         );
     }
 
+    @Transactional
     public int promoteImportedArtifactsToCompiled(
         String tenantId,
         UUID modelSpecId,
@@ -1055,6 +1066,7 @@ public class ModelLifecycleRepository {
         );
     }
 
+    @Transactional
     public LifecycleEventView recordEvent(
         String tenantId,
         String actorId,
@@ -1082,6 +1094,7 @@ public class ModelLifecycleRepository {
         );
     }
 
+    @Transactional
     public LifecycleEventView recordEvent(
         String tenantId,
         String actorId,

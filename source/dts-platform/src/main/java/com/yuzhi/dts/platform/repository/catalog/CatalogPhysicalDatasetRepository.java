@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Catalog-owned persistence of a physical dataset. The caller supplies the transaction and verified identity. */
 public class CatalogPhysicalDatasetRepository {
@@ -51,6 +52,7 @@ public class CatalogPhysicalDatasetRepository {
         return matches.stream().findFirst();
     }
 
+    @Transactional
     public UUID register(Dataset dataset, String tags, String actor, Instant now, String requestedClassification,
         String requestedLifecycle) {
         String canonicalClassification = SecurityLevelCatalog.requireDataLevel(

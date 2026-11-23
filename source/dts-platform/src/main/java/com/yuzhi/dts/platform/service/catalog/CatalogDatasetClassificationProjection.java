@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot;
 import java.util.Map;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class CatalogDatasetClassificationProjection implements CatalogClassificationProjection {
@@ -28,6 +29,7 @@ public class CatalogDatasetClassificationProjection implements CatalogClassifica
      * session zone and would read back hours ahead in the catalog.
      */
     @Override
+    @Transactional
     public void project(CatalogClassificationSnapshot snapshot) {
         jdbcTemplate.update(
             """

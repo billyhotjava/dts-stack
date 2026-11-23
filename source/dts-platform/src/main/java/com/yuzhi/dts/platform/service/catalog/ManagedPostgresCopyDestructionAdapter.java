@@ -1,9 +1,6 @@
 package com.yuzhi.dts.platform.service.catalog;
 
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -11,7 +8,9 @@ import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Opt-in adapter for PostgreSQL relations explicitly tagged as DTS-managed copies. */
 @Component
@@ -20,14 +19,14 @@ public class ManagedPostgresCopyDestructionAdapter implements CatalogManagedCopy
 
     private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_$]*");
 
-    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
     private final boolean enabled;
 
     public ManagedPostgresCopyDestructionAdapter(
         DataSource dataSource,
         @Value("${dts.lifecycle.destruction.postgres-enabled:false}") boolean enabled
     ) {
-        this.dataSource = dataSource;
+        this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.enabled = enabled;
     }
 
@@ -42,6 +41,7 @@ public class ManagedPostgresCopyDestructionAdapter implements CatalogManagedCopy
     }
 
     @Override
+    @Transactional
     public DestructionResult destroy(CatalogDataset dataset, String actionRef) {
         if (!enabled) {
             return DestructionResult.blocked(
@@ -53,22 +53,18 @@ public class ManagedPostgresCopyDestructionAdapter implements CatalogManagedCopy
             String schema = identifier(dataset.getHiveDatabase(), "schema");
             String table = identifier(dataset.getHiveTable(), "table");
             String qualified = quote(schema) + "." + quote(table);
-            try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
-            String relkind = null;
-            try (
-                ResultSet result = statement.executeQuery(
-                    "select c.relkind::text from pg_class c join pg_namespace n on n.oid=c.relnamespace " +
-                    "where n.nspname='" + sqlLiteral(schema) + "' and c.relname='" + sqlLiteral(table) + "'"
-                )
-            ) {
-                if (result.next()) {
-                    relkind = result.getString(1);
-                }
-            }
+            List<String> relkinds = jdbcTemplate.queryForList(
+                "select c.relkind::text from pg_class c join pg_namespace n on n.oid=c.relnamespace " +
+                "where n.nspname=? and c.relname=?",
+                String.class,
+                schema,
+                table
+            );
+            String relkind = relkinds.isEmpty() ? null : relkinds.getFirst();
             if ("v".equals(relkind) || "m".equals(relkind)) {
-                statement.execute(("m".equals(relkind) ? "drop materialized view if exists " : "drop view if exists ") + qualified);
+                jdbcTemplate.execute(("m".equals(relkind) ? "drop materialized view if exists " : "drop view if exists ") + qualified);
             } else {
-                statement.execute("drop table if exists " + qualified);
+                jdbcTemplate.execute("drop table if exists " + qualified);
             }
             return new DestructionResult(
                 true,
@@ -78,7 +74,6 @@ public class ManagedPostgresCopyDestructionAdapter implements CatalogManagedCopy
                 Map.of("relationKind", String.valueOf(relkind), "actionRef", actionRef),
                 null
             );
-            }
         } catch (Exception failure) {
             return DestructionResult.blocked("DTS_POSTGRES_MANAGED_COPY", failure.getMessage());
         }

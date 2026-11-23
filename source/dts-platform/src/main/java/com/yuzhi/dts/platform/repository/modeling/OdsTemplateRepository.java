@@ -22,6 +22,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Repository
@@ -305,6 +306,7 @@ public class OdsTemplateRepository {
         return false;
     }
 
+    @Transactional
     public void insertTemplate(
         UUID id,
         String tenantId,
@@ -373,6 +375,7 @@ public class OdsTemplateRepository {
         );
     }
 
+    @Transactional
     public void updateTemplate(
         UUID id,
         String tenantId,
@@ -442,6 +445,7 @@ public class OdsTemplateRepository {
         );
     }
 
+    @Transactional
     public void insertRevision(
         UUID id,
         String tenantId,
@@ -531,6 +535,7 @@ public class OdsTemplateRepository {
         return rows.isEmpty() ? Optional.empty() : Optional.of(rows.getFirst());
     }
 
+    @Transactional
     public void upsertTableReadinessConfirmation(
         String tenantId,
         UUID dataSourceId,

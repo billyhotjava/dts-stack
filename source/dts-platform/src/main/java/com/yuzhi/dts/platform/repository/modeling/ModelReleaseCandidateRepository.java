@@ -59,6 +59,7 @@ public class ModelReleaseCandidateRepository {
      * <p>The row lock serializes DRAFT scope admission and replacement. At build time the
      * model/environment active-claim unique index additionally protects executable reservations.
      */
+    @Transactional
     public void lockPlanForCandidate(String tenantId, UUID planId) {
         requireTenantAndId(tenantId, planId);
         jdbcTemplate.query(
@@ -385,6 +386,7 @@ public class ModelReleaseCandidateRepository {
             .findFirst();
     }
 
+    @Transactional
     public Map<UUID, CurrentModelReference> findCurrentModelReferences(
         String tenantId,
         UUID planId,
@@ -393,6 +395,7 @@ public class ModelReleaseCandidateRepository {
         return findCurrentModelReferences(tenantId, planId, modelSpecIds, true);
     }
 
+    @Transactional(readOnly = true)
     public Map<UUID, CurrentModelReference> findCurrentModelReferencesForRead(
         String tenantId,
         UUID planId,
@@ -452,6 +455,7 @@ public class ModelReleaseCandidateRepository {
     }
 
     /** Checks the selected immutable revisions; a newer editor head is not execution drift. */
+    @Transactional(readOnly = true)
     public Map<UUID, CurrentModelReference> findPinnedModelReferences(String tenantId, UUID planId,
         List<EntryView> entries, boolean lockRows) {
         requireTenantAndId(tenantId, planId);
@@ -545,6 +549,7 @@ public class ModelReleaseCandidateRepository {
     }
 
     /** Re-read only the reviewed rows during admission, after physical inspection has finished. */
+    @Transactional(readOnly = true)
     public Map<UUID, ExpectedVersion> structureVersions(
         String tenant, UUID plan, List<UUID> ids, boolean lockRows
     ) {
@@ -922,6 +927,7 @@ public class ModelReleaseCandidateRepository {
         return updated;
     }
 
+    @Transactional
     public int appendCommand(CommandEventView command) {
         if (command == null) throw new IllegalArgumentException("command is required");
         return jdbcTemplate.update(

@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Global custom-only warehouse layer persistence. The registry intentionally has no tenant column;
@@ -53,6 +54,7 @@ public class WarehouseLayerRepository {
         return count != null && count > 0;
     }
 
+    @Transactional
     public int insert(StoredWarehouseLayer row) {
         return jdbcTemplate.update(
             "insert into modeling_warehouse_layer (" + COLUMNS + ") values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -81,6 +83,7 @@ public class WarehouseLayerRepository {
         return count == null ? 0L : count;
     }
 
+    @Transactional
     public int softDelete(String code, int expectedVersion, String actorId, Instant modifiedAt) {
         return jdbcTemplate.update(
             "update modeling_warehouse_layer " +

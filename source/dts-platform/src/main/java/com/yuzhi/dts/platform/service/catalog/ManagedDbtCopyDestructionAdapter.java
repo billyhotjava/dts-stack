@@ -5,6 +5,7 @@ import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * dbt materializations use the same guarded PostgreSQL physical executor, but require an explicit
@@ -32,6 +33,7 @@ public class ManagedDbtCopyDestructionAdapter implements CatalogManagedCopyDestr
     }
 
     @Override
+    @Transactional
     public DestructionResult destroy(CatalogDataset dataset, String actionRef) {
         DestructionResult result = delegate.destroy(dataset, actionRef);
         if (!result.completed()) {

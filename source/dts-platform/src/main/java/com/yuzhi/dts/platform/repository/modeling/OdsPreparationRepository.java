@@ -255,6 +255,7 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
             model,name,database,schema,name,source);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void lockTarget(String source, String database, String schema, String table) {
         if (!Boolean.TRUE.equals(jdbc.queryForObject("select pg_try_advisory_xact_lock(hashtextextended(?, 0))",
                 Boolean.class,String.join("|", source, database, schema, table))))
@@ -263,6 +264,7 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
                 (row,n) -> row.getObject(1, UUID.class), UUID.fromString(source), database, schema, table);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void recordPreviousVersion(UUID approval, Target before) {
         jdbc.update("""
             update modeling_ods_preparation set expected_json=expected_json ||
@@ -284,6 +286,7 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
             """,Boolean.class,source,tenant,model.toString(),version.toString(),oid,database,schema,table));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void recordEffectiveVersion(UUID approval, UUID version) {
         jdbc.update("update modeling_ods_preparation set expected_json=jsonb_set(expected_json,'{effectiveVersion}',to_jsonb(?::text)) where id=?",
                 version.toString(),approval);
@@ -305,6 +308,7 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
         return jdbc.queryForObject("select approved_by from modeling_ods_preparation where id=?", String.class, approval);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void transfer(Target before, String tenant, UUID model, String executionKey, String fingerprint, String actor, String state) {
         if (jdbc.update("""
             update modeling_ods_target set model_spec_id=?,execution_target_key=?,physical_version=?,data_state=?,schema_fingerprint=?,

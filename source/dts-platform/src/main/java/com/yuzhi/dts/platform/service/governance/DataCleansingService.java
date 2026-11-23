@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +16,9 @@ import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DataCleansingService {
@@ -40,6 +43,7 @@ public class DataCleansingService {
         this.dataSource = dataSource;
     }
 
+    @Transactional
     public CleansingResult cleanse(String tableName) {
         // 1. 校验表名（只允许 ods_ 前缀，标识符白名单）
         validateTableName(tableName);
@@ -55,7 +59,8 @@ public class DataCleansingService {
             return new CleansingResult(tableName, 0, 0, 0, details);
         }
 
-        try (Connection conn = dataSource.getConnection()) {
+        Connection conn = DataSourceUtils.getConnection(dataSource);
+        try {
             // 2. 获取表的列元数据（只处理 varchar/text/character varying 类型的列）
             List<String> textColumns = getTextColumns(conn, tableName);
             if (textColumns.isEmpty()) {
@@ -68,8 +73,15 @@ public class DataCleansingService {
             // 4. 对每个函数、每个文本列，生成并执行 UPDATE SQL
             for (GovCleansingFunction function : functions) {
                 for (String column : textColumns) {
+                    Savepoint savepoint = null;
                     try {
+                        if (!conn.getAutoCommit()) {
+                            savepoint = conn.setSavepoint();
+                        }
                         int rows = applyFunction(conn, tableName, column, function);
+                        if (savepoint != null) {
+                            conn.releaseSavepoint(savepoint);
+                        }
                         totalRowsAffected += rows;
                         details.add(new CleansingResult.FunctionResult(
                             function.getCode(), function.getName(), column, rows));
@@ -78,6 +90,13 @@ public class DataCleansingService {
                                 function.getCode(), tableName, column, rows);
                         }
                     } catch (Exception e) {
+                        if (savepoint != null) {
+                            try {
+                                conn.rollback(savepoint);
+                            } catch (SQLException rollbackEx) {
+                                log.debug("Failed to rollback cleansing savepoint: {}", rollbackEx.getMessage());
+                            }
+                        }
                         log.warn("Cleansing function [{}] failed on [{}].{}: {}",
                             function.getCode(), tableName, column, e.getMessage());
                         details.add(new CleansingResult.FunctionResult(
@@ -87,6 +106,8 @@ public class DataCleansingService {
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to connect to database for cleansing table [" + tableName + "]", e);
+        } finally {
+            DataSourceUtils.releaseConnection(conn, dataSource);
         }
 
         // 6. 返回 CleansingResult

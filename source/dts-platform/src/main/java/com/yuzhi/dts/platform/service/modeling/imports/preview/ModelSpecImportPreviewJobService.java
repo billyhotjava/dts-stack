@@ -22,8 +22,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Runs a model import preview as a background job (S106 F4-T02), so a large package does not depend on one HTTP
@@ -78,6 +82,18 @@ public class ModelSpecImportPreviewJobService {
     private ModelImportBackgroundTaskPort durableTasks;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
+
+    private TransactionOperations txOps() {
+        if (transactionManager != null) {
+            return new TransactionTemplate(transactionManager);
+        }
+        if (jdbcTemplate != null && jdbcTemplate.getDataSource() != null) {
+            return new TransactionTemplate(new DataSourceTransactionManager(jdbcTemplate.getDataSource()));
+        }
+        return TransactionOperations.withoutTransaction();
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public ModelSpecImportPreviewJobService(
@@ -120,19 +136,21 @@ public class ModelSpecImportPreviewJobService {
         }
         UUID jobId = UUID.randomUUID();
         Instant now = clock.instant();
-        jdbcTemplate.update(
-            """
-            insert into modeling_model_spec_import_preview_job
-                (id, tenant_id, plan_id, actor_id, status, lease_expires_at, created_date, last_modified_date)
-            values (?, ?, ?, ?, 'QUEUED', ?, ?, ?)
-            """,
-            jobId,
-            tenantId,
-            planId,
-            actorId,
-            Timestamp.from(now.plus(LEASE)),
-            Timestamp.from(now),
-            Timestamp.from(now)
+        txOps().executeWithoutResult(status ->
+            jdbcTemplate.update(
+                """
+                insert into modeling_model_spec_import_preview_job
+                    (id, tenant_id, plan_id, actor_id, status, lease_expires_at, created_date, last_modified_date)
+                values (?, ?, ?, ?, 'QUEUED', ?, ?, ?)
+                """,
+                jobId,
+                tenantId,
+                planId,
+                actorId,
+                Timestamp.from(now.plus(LEASE)),
+                Timestamp.from(now),
+                Timestamp.from(now)
+            )
         );
         queuedJobs.add(jobId);
         try {
@@ -277,11 +295,13 @@ public class ModelSpecImportPreviewJobService {
     @Scheduled(fixedDelay = 30_000, scheduler = com.yuzhi.dts.platform.config.ModelImportLeaseConfiguration.SCHEDULER)
     public void renewQueuedLeases() {
         for (UUID jobId : queuedJobs) {
-            int changed = jdbcTemplate.update(
-                "update modeling_model_spec_import_preview_job set lease_expires_at = ? where id = ? and tenant_id = ? and status = 'QUEUED'",
-                Timestamp.from(clock.instant().plus(LEASE)), jobId, tenantId
+            Integer changed = txOps().execute(status ->
+                jdbcTemplate.update(
+                    "update modeling_model_spec_import_preview_job set lease_expires_at = ? where id = ? and tenant_id = ? and status = 'QUEUED'",
+                    Timestamp.from(clock.instant().plus(LEASE)), jobId, tenantId
+                )
             );
-            if (changed == 0) queuedJobs.remove(jobId);
+            if (changed == null || changed == 0) queuedJobs.remove(jobId);
         }
         if (durableInputs != null) {
             durableWorkers.forEach((id, token) -> durableInputs.heartbeat(tenantId, id, token, clock.instant()));
@@ -295,10 +315,13 @@ public class ModelSpecImportPreviewJobService {
     private void run(UUID jobId, String actorId, Supplier<PreviewResponse> preview) {
         int claimed;
         try {
-            claimed = jdbcTemplate.update(
-                "update modeling_model_spec_import_preview_job set status = 'RUNNING', lease_expires_at = ?, last_modified_date = ? where id = ? and tenant_id = ? and status = 'QUEUED'",
-                Timestamp.from(clock.instant().plus(LEASE)), Timestamp.from(clock.instant()), jobId, tenantId
+            Integer updated = txOps().execute(status ->
+                jdbcTemplate.update(
+                    "update modeling_model_spec_import_preview_job set status = 'RUNNING', lease_expires_at = ?, last_modified_date = ? where id = ? and tenant_id = ? and status = 'QUEUED'",
+                    Timestamp.from(clock.instant().plus(LEASE)), Timestamp.from(clock.instant()), jobId, tenantId
+                )
             );
+            claimed = updated == null ? 0 : updated;
         } finally {
             queuedJobs.remove(jobId);
         }
@@ -339,13 +362,15 @@ public class ModelSpecImportPreviewJobService {
             Instant now = clock.instant();
             if (done != total && done != 0 && Duration.between(lastWrite, now).compareTo(PROGRESS_WRITE_INTERVAL) < 0) return;
             lastWrite = now;
-            jdbcTemplate.update(
-                "update modeling_model_spec_import_preview_job set done_count = ?, total_count = ?, lease_expires_at = ?, last_modified_date = ? where id = ?",
-                done,
-                total,
-                Timestamp.from(now.plus(LEASE)),
-                Timestamp.from(now),
-                jobId
+            txOps().executeWithoutResult(status ->
+                jdbcTemplate.update(
+                    "update modeling_model_spec_import_preview_job set done_count = ?, total_count = ?, lease_expires_at = ?, last_modified_date = ? where id = ?",
+                    done,
+                    total,
+                    Timestamp.from(now.plus(LEASE)),
+                    Timestamp.from(now),
+                    jobId
+                )
             );
             cancelled = ModelSpecImportPreviewJobService.this.cancelRequested(jobId);
         }
@@ -366,33 +391,37 @@ public class ModelSpecImportPreviewJobService {
         }
         // Recheck expiry in the write itself: a heartbeat may have renewed after the preceding read.
         Instant now = clock.instant();
-        jdbcTemplate.update(
-            """
-            update modeling_model_spec_import_preview_job
-               set status = 'FAILED', error_code = 'MODEL_IMPORT_PREVIEW_INTERRUPTED',
-                   error_message = '预览在服务重启或中断后未完成，请重新预览', last_modified_date = ?
-             where id = ? and tenant_id = ? and status in ('QUEUED', 'RUNNING') and lease_expires_at <= ?
-            """,
-            Timestamp.from(now), job.jobId(), tenantId, Timestamp.from(now)
+        txOps().executeWithoutResult(status ->
+            jdbcTemplate.update(
+                """
+                update modeling_model_spec_import_preview_job
+                   set status = 'FAILED', error_code = 'MODEL_IMPORT_PREVIEW_INTERRUPTED',
+                       error_message = '预览在服务重启或中断后未完成，请重新预览', last_modified_date = ?
+                 where id = ? and tenant_id = ? and status in ('QUEUED', 'RUNNING') and lease_expires_at <= ?
+                """,
+                Timestamp.from(now), job.jobId(), tenantId, Timestamp.from(now)
+            )
         );
         return find(job.jobId()).orElse(job);
     }
 
     private void finish(UUID jobId, Status status, UUID runId, String code, String message) {
-        jdbcTemplate.update(
-            """
-            update modeling_model_spec_import_preview_job
-               set status = ?, run_id = ?, error_code = ?, error_message = ?, last_modified_date = ?,
-                   done_count = case when ? = 'SUCCEEDED' then total_count else done_count end
-             where id = ? and status in ('QUEUED', 'RUNNING')
-            """,
-            status.name(),
-            runId,
-            code,
-            message == null ? null : message.substring(0, Math.min(message.length(), 1000)),
-            Timestamp.from(clock.instant()),
-            status.name(),
-            jobId
+        txOps().executeWithoutResult(txStatus ->
+            jdbcTemplate.update(
+                """
+                update modeling_model_spec_import_preview_job
+                   set status = ?, run_id = ?, error_code = ?, error_message = ?, last_modified_date = ?,
+                       done_count = case when ? = 'SUCCEEDED' then total_count else done_count end
+                 where id = ? and status in ('QUEUED', 'RUNNING')
+                """,
+                status.name(),
+                runId,
+                code,
+                message == null ? null : message.substring(0, Math.min(message.length(), 1000)),
+                Timestamp.from(clock.instant()),
+                status.name(),
+                jobId
+            )
         );
     }
 

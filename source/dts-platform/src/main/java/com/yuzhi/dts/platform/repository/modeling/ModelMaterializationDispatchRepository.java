@@ -385,6 +385,7 @@ public class ModelMaterializationDispatchRepository {
      * Adds the readable reason to the runs {@link #markBlocked} just blocked. The code stays as the
      * message prefix, so readers that match on it keep working.
      */
+    @Transactional
     public void describeBlockedRuns(UUID dispatchId, String errorCode, String reason) {
         if (reason == null || reason.isBlank()) return;
         String text = reason.strip();

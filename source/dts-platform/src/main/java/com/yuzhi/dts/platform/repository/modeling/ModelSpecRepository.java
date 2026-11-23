@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL persistence adapter for the canonical ModelSpec ledger. */
 @Repository
@@ -171,6 +172,7 @@ public class ModelSpecRepository {
             .findFirst();
     }
 
+    @Transactional
     public void insertReclassificationCommand(
         String tenantId,
         String actorId,
@@ -421,6 +423,7 @@ public class ModelSpecRepository {
         return jdbcTemplate.query(sql.toString(), ModelSpecRepository::mapStored, arguments.toArray());
     }
 
+    @Transactional
     public Optional<PlanState> lockPlan(String tenantId, UUID planId) {
         return jdbcTemplate
             .query(
@@ -433,6 +436,7 @@ public class ModelSpecRepository {
             .findFirst();
     }
 
+    @Transactional
     public Optional<DomainBindingState> lockDomainBinding(String tenantId, UUID planId, UUID domainId) {
         return jdbcTemplate
             .query(
@@ -452,10 +456,12 @@ public class ModelSpecRepository {
             .findFirst();
     }
 
+    @Transactional(readOnly = true)
     public Optional<SourceBindingState> findSourceBinding(String tenantId, UUID planId, UUID sourceBindingId) {
         return querySourceBinding(tenantId, planId, sourceBindingId, false);
     }
 
+    @Transactional
     public Optional<SourceBindingState> lockSourceBinding(String tenantId, UUID planId, UUID sourceBindingId) {
         return querySourceBinding(tenantId, planId, sourceBindingId, true);
     }
@@ -576,6 +582,7 @@ public class ModelSpecRepository {
             .findFirst();
     }
 
+    @Transactional
     public int insertV2(
         String tenantId,
         String actorId,
@@ -647,6 +654,7 @@ public class ModelSpecRepository {
         );
     }
 
+    @Transactional
     public int compareAndSetV2(
         String tenantId,
         String actorId,
@@ -659,6 +667,7 @@ public class ModelSpecRepository {
     }
 
     /** Advances only the editable head; immutable definition publications and running versions are untouched. */
+    @Transactional
     public int compareAndSetDefinitionV2(String tenantId, String actorId, int expectedRevision,
         String expectedChecksum, ModelSpecView replacement, String snapshot) {
         if (replacement.status() != ModelStatus.DRAFT || replacement.revision() != expectedRevision + 1) {
@@ -728,6 +737,7 @@ public class ModelSpecRepository {
      * head advances to the supplied DRAFT revision; the caller appends that new revision in the
      * same transaction after this CAS succeeds.
      */
+    @Transactional
     public int compareAndSetPublishedToDraftV2(
         String tenantId,
         String actorId,
@@ -803,6 +813,7 @@ public class ModelSpecRepository {
      * content checksum is unchanged. Forward undo requires a new revision boundary even in that
      * case so its restored implementation can be pinned to a new, immutable ModelSpec revision.
      */
+    @Transactional
     public int appendUnchangedV2RevisionForForwardUndo(
         String tenantId,
         String actorId,
@@ -873,6 +884,7 @@ public class ModelSpecRepository {
         return changed == null ? 0 : changed;
     }
 
+    @Transactional
     public int compareAndSetPublishedMetricRefs(
         String tenantId,
         String actorId,
@@ -900,6 +912,7 @@ public class ModelSpecRepository {
         );
     }
 
+    @Transactional
     public int compareAndSetLifecycle(
         String tenantId,
         String actorId,
@@ -928,6 +941,7 @@ public class ModelSpecRepository {
         );
     }
 
+    @Transactional
     public int updateV2RevisionLifecycle(
         String tenantId,
         String actorId,
@@ -961,6 +975,7 @@ public class ModelSpecRepository {
     }
 
     /** Admission is checked under plan/model locks; Airflow and other services act only after commit. */
+    @Transactional
     public boolean deleteDraft(String tenantId, UUID modelSpecId, int expectedRevision, String expectedChecksum) {
         var matching=jdbcTemplate.query("""
             select id from modeling_model_spec where tenant_id=? and id=? and revision=? and current_checksum=? for update
@@ -971,6 +986,7 @@ public class ModelSpecRepository {
     }
 
     /** Atomically deletes a set of models in one transaction; internal references between them do not block deletion. */
+    @Transactional
     public void deleteAll(String tenantId, List<UUID> modelSpecIds) {
         jdbcTemplate.queryForObject(
             "select modeling_delete_models(?,?::uuid[],true)::text",
@@ -1011,6 +1027,7 @@ public class ModelSpecRepository {
         return count != null && count > 0;
     }
 
+    @Transactional
     public void insertV2Revision(String tenantId, String actorId, ModelSpecView view, String snapshot) {
         jdbcTemplate.update(
             """

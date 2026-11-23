@@ -23,6 +23,7 @@ import java.util.UUID;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL implementation of the bounded asset-semantics projection store. */
 @Repository
@@ -44,6 +45,7 @@ public class JdbcCatalogAssetSemanticStore implements CatalogAssetSemanticStore 
     }
 
     @Override
+    @Transactional
     public RegistrationReceipt register(RegistrationPlan plan, Instant now) {
         lock(plan.assetType(), plan.assetKey());
         Optional<BucketKey> previous = findBucket(plan.assetType(), plan.assetKey());
@@ -161,6 +163,7 @@ public class JdbcCatalogAssetSemanticStore implements CatalogAssetSemanticStore 
     }
 
     @Override
+    @Transactional
     public Optional<ProjectionMutationReceipt> updateGovernance(
         CatalogAssetType assetType,
         String assetKey,
@@ -332,6 +335,7 @@ public class JdbcCatalogAssetSemanticStore implements CatalogAssetSemanticStore 
     }
 
     @Override
+    @Transactional
     public ReconciliationReceipt reconcile(Instant now) {
         jdbc.update(
             "UPDATE catalog_asset_stats_projection_meta SET state = 'REBUILDING', last_error = NULL WHERE projection_name = ?",

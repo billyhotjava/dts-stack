@@ -47,21 +47,23 @@ public class LiquibaseConfiguration {
         if (!"WARN".equalsIgnoreCase(System.getProperty("liquibase.duplicateFileMode"))) {
             System.setProperty("liquibase.duplicateFileMode", "WARN");
         }
+        DataSource unwrappedLiquibaseDataSource = JdbcWriteTransactionGuardDataSource.unwrap(liquibaseDataSource.getIfAvailable());
+        DataSource unwrappedDataSource = JdbcWriteTransactionGuardDataSource.unwrap(dataSource.getIfUnique());
         SpringLiquibase liquibase;
         if (Boolean.TRUE.equals(applicationProperties.getLiquibase().getAsyncStart())) {
             liquibase = SpringLiquibaseUtil.createAsyncSpringLiquibase(
                 this.env,
                 executor,
-                liquibaseDataSource.getIfAvailable(),
+                unwrappedLiquibaseDataSource,
                 liquibaseProperties,
-                dataSource.getIfUnique(),
+                unwrappedDataSource,
                 dataSourceProperties
             );
         } else {
             liquibase = SpringLiquibaseUtil.createSpringLiquibase(
-                liquibaseDataSource.getIfAvailable(),
+                unwrappedLiquibaseDataSource,
                 liquibaseProperties,
-                dataSource.getIfUnique(),
+                unwrappedDataSource,
                 dataSourceProperties
             );
         }

@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Append-only, action-scoped idempotency receipts for canonical implementation writes. */
 @Repository
@@ -58,6 +59,7 @@ public class ModelLifecycleCommandReceiptRepository {
     }
 
     /** Serializes concurrent uses of the same receipt key for the duration of the caller transaction. */
+    @Transactional
     public void lockCommandKey(String tenantId, UUID modelSpecId, String action, String idempotencyKey) {
         jdbcTemplate.query(
             "select pg_advisory_xact_lock(hashtextextended(?, 0))",
@@ -110,6 +112,7 @@ public class ModelLifecycleCommandReceiptRepository {
             .findFirst();
     }
 
+    @Transactional
     public void append(
         String tenantId,
         UUID modelSpecId,

@@ -694,6 +694,7 @@ public class ModelSpecImportPreviewRepository {
         );
     }
 
+    @Transactional
     public int redactExpiredPayloads(Instant now) {
         if (now == null) {
             return 0;

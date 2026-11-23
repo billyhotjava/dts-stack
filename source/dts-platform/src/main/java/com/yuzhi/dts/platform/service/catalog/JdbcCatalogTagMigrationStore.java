@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.PreparedStatementCallback;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
@@ -31,6 +32,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public void acquireMigrationLock() {
         jdbc.execute(
             "select pg_advisory_xact_lock(hashtextextended(?, 0))",
@@ -44,6 +46,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public void lockMigrationInputs() {
         jdbc.execute(
             """
@@ -54,6 +57,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public Optional<BatchRecord> lockBatch(String batchId) {
         return jdbc
             .query(
@@ -83,6 +87,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public int insertBatch(BatchRecord batch) {
         return jdbc.update(
             """
@@ -104,6 +109,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public int markExecuted(String batchId, String executionJson, String actor, Instant modifiedAt) {
         return jdbc.update(
             """
@@ -122,6 +128,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public int markRolledBack(String batchId, String rollbackJson, String actor, Instant modifiedAt) {
         return jdbc.update(
             """
@@ -176,6 +183,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public Optional<RelationEvidence> insertRelation(
         RelationKey relation,
         String migrationBatch,
@@ -238,6 +246,7 @@ public class JdbcCatalogTagMigrationStore implements CatalogTagMigrationStore {
     }
 
     @Override
+    @Transactional
     public int deleteRelationsByBatch(String batchId) {
         return jdbc.update("delete from catalog_asset_tag where migration_batch = ?", batchId);
     }

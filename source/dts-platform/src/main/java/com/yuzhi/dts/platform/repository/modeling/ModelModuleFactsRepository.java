@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Bounded projections of existing ledgers; no second model, deployment or run registry. */
 @Repository
@@ -112,6 +113,7 @@ public class ModelModuleFactsRepository {
 
     /** Hold the model head through the catalog transaction. Both observations and rebuild fences
      * reference this row by FK, so their inserts cannot commit between validation and registration. */
+    @Transactional
     public void lockOutputModels(String tenant, List<UUID> modelIds) {
         if (modelIds.isEmpty()) return;
         var parameters = new ArrayList<Object>();

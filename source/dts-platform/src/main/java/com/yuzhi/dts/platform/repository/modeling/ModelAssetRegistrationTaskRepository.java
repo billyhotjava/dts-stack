@@ -158,6 +158,7 @@ public class ModelAssetRegistrationTaskRepository {
     }
 
     /** A manual retry gets a new attempt identity, so an expired worker cannot complete it. */
+    @Transactional
     public boolean retry(TaskView expected, Instant now) {
         return jdbcTemplate.update("""
             update modeling_model_asset_registration_task
@@ -212,6 +213,7 @@ public class ModelAssetRegistrationTaskRepository {
         ) == 1;
     }
 
+    @Transactional
     public boolean markSucceeded(TaskView expected, int attempt, Instant now) {
         return jdbcTemplate.update(
             """
@@ -247,6 +249,7 @@ public class ModelAssetRegistrationTaskRepository {
     }
 
     /** Caller holds the matching publication-scope or legacy plan lock before locking the attempt. */
+    @Transactional(propagation = Propagation.MANDATORY)
     public boolean lockAttempt(TaskView expected, int attempt) {
         return !jdbcTemplate.queryForList("""
             select id from modeling_model_asset_registration_task

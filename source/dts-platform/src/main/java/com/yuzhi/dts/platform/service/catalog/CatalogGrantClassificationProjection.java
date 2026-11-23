@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Fail-closed authorization projection. Any new or raised canonical dataset seal expires active
@@ -31,6 +32,7 @@ public class CatalogGrantClassificationProjection implements CatalogClassificati
     }
 
     @Override
+    @Transactional
     public void project(CatalogClassificationSnapshot snapshot) {
         UUID datasetId = jdbcTemplate
             .query(

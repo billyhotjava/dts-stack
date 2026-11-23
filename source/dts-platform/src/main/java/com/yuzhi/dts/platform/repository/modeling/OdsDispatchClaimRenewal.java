@@ -39,6 +39,9 @@ update modeling_materialization_dispatch set claimed_at=?,last_modified_at=?
     }
 
     /** Caller must hold its status-update transaction; the row lock fences a concurrent reclaim. */
+    @org.springframework.transaction.annotation.Transactional(
+        propagation = org.springframework.transaction.annotation.Propagation.MANDATORY
+    )
     public void requireOwnedLocked(ModelMaterializationDispatchRepository.DispatchRecord dispatch) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager
                 .isActualTransactionActive())

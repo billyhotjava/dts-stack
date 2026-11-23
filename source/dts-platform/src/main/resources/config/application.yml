@@ -499,6 +499,10 @@ auditing:
 
 dts:
   platform:
+    jdbc:
+      write-transaction-check: ${DTS_PLATFORM_JDBC_WRITE_TRANSACTION_CHECK:warn}
+      write-transaction-check-warn-dedup-seconds: ${DTS_PLATFORM_JDBC_WRITE_TRANSACTION_CHECK_WARN_DEDUP_SECONDS:300}
+      write-transaction-check-verify-pg-txid: ${DTS_PLATFORM_JDBC_WRITE_TRANSACTION_CHECK_VERIFY_PG_TXID:false}
     modeling:
       default-tenant-id: ${DTS_PLATFORM_MODELING_DEFAULT_TENANT_ID:default}
     infra:

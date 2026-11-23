@@ -209,6 +209,7 @@ public class ModelImplementationMaintenanceService {
     }
 
     /** Called inside the import candidate transaction after its implementation is saved. */
+    @Transactional
     public void markOfflineMaintained(String tenantId, UUID modelSpecId) {
         jdbcTemplate.update(
             """

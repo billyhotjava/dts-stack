@@ -143,6 +143,7 @@ public class ModelBuildWaitRepository {
     }
 
     /** Called inside the trial-start transaction, after taking the plan lock. Cancellation and replacement serialize here. */
+    @Transactional
     public Optional<Wait> lockWaiting(Group group, UUID id) {
         return jdbc.query(
             "select " + COLUMNS + " from modeling_build_wait where tenant_id=? and plan_id=? and environment=?" +
