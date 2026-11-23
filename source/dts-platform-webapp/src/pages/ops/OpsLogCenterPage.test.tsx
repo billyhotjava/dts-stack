@@ -4,8 +4,22 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ instances: vi.fn(), tasks: vi.fn(), log: vi.fn(), preview: vi.fn() }));
-vi.mock("@/api/services/opsService", () => ({ default: { instances: api.instances } }));
+const api = vi.hoisted(() => ({
+	instances: vi.fn(),
+	tasks: vi.fn(),
+	log: vi.fn(),
+	modelRun: vi.fn(),
+	modelTasks: vi.fn(),
+	modelLog: vi.fn(),
+	preview: vi.fn(),
+}));
+vi.mock("@/api/services/opsService", async (original) => ({
+	...(await original<typeof import("@/api/services/opsService")>()),
+	default: { instances: api.instances },
+	getModelRunInstance: api.modelRun,
+	listModelRunTasks: api.modelTasks,
+	getModelRunTaskLog: api.modelLog,
+}));
 vi.mock("@/api/platformApi", () => ({ listAirflowTaskInstances: api.tasks, getDbtRunLog: api.log }));
 vi.mock("@/components/log-preview/LogPreviewContext", () => ({
 	useLogPreview: () => ({ openLogPreview: api.preview }),
@@ -36,7 +50,7 @@ beforeEach(() => {
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
-	api.instances.mockResolvedValue([
+	const records = [
 		{
 			id: "row-a",
 			entryKey: "AIRFLOW_DAG",
@@ -44,6 +58,7 @@ beforeEach(() => {
 			externalRunId: "run-one",
 			dagId: "dts_plan_a",
 			status: "FAILED",
+			platformStatus: "RUNNING",
 		},
 		{
 			id: "row-b",
@@ -53,14 +68,18 @@ beforeEach(() => {
 			dagId: "dts_plan_b",
 			status: "SUCCESS",
 		},
-	]);
-	api.tasks.mockResolvedValue({
+	];
+	api.instances.mockResolvedValue(records);
+	api.modelRun.mockImplementation(
+		async (dagId, runId) => records.find((record) => record.dagId === dagId && record.externalRunId === runId) ?? null,
+	);
+	api.modelTasks.mockResolvedValue({
 		task_instances: [
 			{ task_id: "dbt_build", state: "success", try_number: 1 },
 			{ task_id: "finalize_run", state: "failed", try_number: 3 },
 		],
 	});
-	api.log.mockResolvedValue("本次运行的日志");
+	api.modelLog.mockResolvedValue({ log: "本次运行的日志" });
 });
 afterEach(() => {
 	act(() => root.unmount());
@@ -76,24 +95,43 @@ async function mount(path: string) {
 		),
 	);
 }
-it("uses the shared instance query and exact DAG/run identity for a log deep link", async () => {
+it("uses the protected DAG and run identity for a model log deep link", async () => {
 	await mount("/ops/logs?entryKey=AIRFLOW_DAG&runId=run-one&dagId=dts_plan_b");
-	expect(api.instances).toHaveBeenCalledWith(expect.objectContaining({ entryKey: "AIRFLOW_DAG", keyword: "run-one" }));
+	expect(api.modelRun).toHaveBeenCalledWith("dts_plan_b", "run-one");
+	expect(api.instances).not.toHaveBeenCalled();
 	expect(container.textContent).toContain("任务乙");
 	expect(container.textContent).not.toContain("任务甲");
-	expect(api.tasks).toHaveBeenCalledWith("dts_plan_b", "run-one");
-	expect(api.log).toHaveBeenCalledWith("run-one", { dagId: "dts_plan_b", taskId: "finalize_run", tryNumber: 3 });
+	expect(api.modelTasks).toHaveBeenCalledWith("dts_plan_b", "run-one");
+	expect(api.modelLog).toHaveBeenCalledWith("dts_plan_b", "run-one", "finalize_run", 3);
+	expect(api.tasks).not.toHaveBeenCalled();
+	expect(api.log).not.toHaveBeenCalled();
 	expect(container.textContent).toContain("本次运行的日志");
 });
 it("honors a linked execution step but derives its actual observed attempt", async () => {
 	await mount("/ops/logs?runId=run-one&dagId=dts_plan_a&taskId=dbt_build");
-	expect(api.log).toHaveBeenCalledWith("run-one", { dagId: "dts_plan_a", taskId: "dbt_build", tryNumber: 1 });
+	expect(api.modelLog).toHaveBeenCalledWith("dts_plan_a", "run-one", "dbt_build", 1);
+	expect(container.textContent).toContain("数据结果待核验");
 });
-it("reports missing execution steps instead of requesting a made-up task ID", async () => {
-	api.tasks.mockResolvedValue({ task_instances: [] });
+it("retains the attempt number from the log preview link", async () => {
+	await mount("/ops/logs?runId=run-one&dagId=dts_plan_a&taskId=finalize_run&tryNumber=2");
+	expect(api.modelLog).toHaveBeenCalledWith("dts_plan_a", "run-one", "finalize_run", 2);
+});
+it("does not look for logs from steps that have not started", async () => {
+	api.modelTasks.mockResolvedValue({ task_instances: [{ task_id: "dbt_build", state: "queued", try_number: 1 }] });
 	await mount("/ops/logs?runId=run-one&dagId=dts_plan_a");
-	expect(api.log).not.toHaveBeenCalled();
-	expect(container.textContent).toContain("未找到本次运行的执行步骤");
+	expect(api.modelLog).not.toHaveBeenCalled();
+	expect(container.textContent).toContain("暂无已开始的执行步骤");
+	expect(container.textContent).not.toContain("[读取失败]");
+});
+it("reports a protected execution-step query failure separately and allows retrying it", async () => {
+	api.modelTasks.mockRejectedValueOnce(new Error("执行记录服务暂不可用"));
+	await mount("/ops/logs?runId=run-one&dagId=dts_plan_a");
+	expect(container.textContent).toContain("[读取失败] 执行记录服务暂不可用");
+	expect(api.modelLog).not.toHaveBeenCalled();
+	await act(async () =>
+		[...container.querySelectorAll("button")].find((button) => button.textContent === "刷新步骤")?.click(),
+	);
+	expect(api.modelLog).toHaveBeenCalledWith("dts_plan_a", "run-one", "finalize_run", 3);
 });
 it("shows a read error when the run query is unavailable", async () => {
 	api.instances.mockRejectedValue(new Error("unavailable"));
@@ -103,12 +141,12 @@ it("shows a read error when the run query is unavailable", async () => {
 
 it("refreshes observed steps after Airflow retries instead of keeping the former attempt", async () => {
 	await mount("/ops/logs?runId=run-one&dagId=dts_plan_a");
-	api.tasks.mockResolvedValue({ task_instances: [{ task_id: "finalize_run", state: "failed", try_number: 4 }] });
+	api.modelTasks.mockResolvedValue({ task_instances: [{ task_id: "finalize_run", state: "failed", try_number: 4 }] });
 	await act(async () =>
 		[...container.querySelectorAll("button")].find((button) => button.textContent === "刷新步骤")?.click(),
 	);
-	expect(api.tasks).toHaveBeenCalledTimes(2);
-	expect(api.log).toHaveBeenLastCalledWith("run-one", { dagId: "dts_plan_a", taskId: "finalize_run", tryNumber: 4 });
+	expect(api.modelTasks).toHaveBeenCalledTimes(2);
+	expect(api.modelLog).toHaveBeenLastCalledWith("dts_plan_a", "run-one", "finalize_run", 4);
 });
 
 it("opens older dbt logs through their run identity when no DAG was recorded", async () => {

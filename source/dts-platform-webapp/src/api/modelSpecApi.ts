@@ -994,6 +994,7 @@ export type PlanExecutionBinding = {
 	airflowPaused?: boolean | null;
 	nextRunAt?: string | null;
 	latestDagRun?: PlanExecutionDagRun | null;
+	runHistoryUnavailable?: boolean;
 	latestOperationalRun: PlanOperationalRun;
 	latestRelation: PlanExecutionRelationEvidence;
 	primaryBlocker?: PlanExecutionBlocker | null;

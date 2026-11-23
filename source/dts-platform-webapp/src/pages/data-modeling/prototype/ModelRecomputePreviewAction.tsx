@@ -16,6 +16,7 @@ import {
 import { CompactTable, type CompactColumns } from "@/components/table";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelRunPlanDialog } from "@/pages/ops/ModelRunPlanDialog";
+import { modelRunSubmissionFeedback } from "@/pages/ops/modelRunSubmissionFeedback";
 import { formatDateTime } from "@/utils/format";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 import { type ModelingRequestFailure, normalizeModelingRequestFailure } from "./services/planningProjectionService";
@@ -201,11 +202,12 @@ function ModelRecomputePreviewDialog({
 		void getPlanExecutionWorkspace(planId).then(
 			(workspace) => {
 				if (!current) return;
-				const inEnvironment = workspace.bindings.filter((binding) => !environment || binding.environment === environment);
+				const inEnvironment = workspace.bindings.filter(
+					(binding) => !environment || binding.environment === environment,
+				);
 				const deployed = inEnvironment.filter(
 					(binding) =>
-						binding.deploymentStatus === "ACTIVE" &&
-						binding.desiredDeploymentChecksum === binding.deployedChecksum,
+						binding.deploymentStatus === "ACTIVE" && binding.desiredDeploymentChecksum === binding.deployedChecksum,
 				);
 				setBindings(deployed);
 				setSyncingCount(inEnvironment.length - deployed.length);
@@ -222,6 +224,7 @@ function ModelRecomputePreviewDialog({
 	const schedule = `/ops/instances?${new URLSearchParams({ tab: "schedule", planId })}`;
 	const binding = bindings?.find((item) => item.id === bindingId);
 	const zIndex = environment ? BUILD_PREVIEW_Z_INDEX : undefined;
+	const runFeedback = submitted ? modelRunSubmissionFeedback(submitted) : undefined;
 	if (runSelection && binding) {
 		return (
 			<ModelRunPlanDialog
@@ -241,7 +244,7 @@ function ModelRecomputePreviewDialog({
 	}
 	const runBlocker =
 		submitted?.bindingId === bindingId
-			? "本次运行已提交，可在任务实例查看进度。"
+			? runFeedback?.message || ""
 			: binding?.allowedActions?.includes("RUN_NOW")
 				? ""
 				: binding?.primaryBlocker?.message || "当前加工任务暂不可运行，请前往调度计划查看状态。";
@@ -258,11 +261,11 @@ function ModelRecomputePreviewDialog({
 			{environment ? (
 				<p>构建环境 {ENVIRONMENT_LABELS[environment] || environment}，请选择该环境下的加工任务。</p>
 			) : null}
-			{submitted ? (
+			{submitted && runFeedback ? (
 				<Alert
-					type="success"
+					type={runFeedback.type}
 					showIcon
-					message="运行已提交"
+					message={runFeedback.message}
 					action={
 						submitted.airflowRunId ? (
 							<Link

@@ -6,6 +6,31 @@ import { isFailedInstanceStatus } from "./opsInstanceActions";
 export const isManagedModelDag = (dagId?: string | null) =>
 	Boolean(dagId && /^(dts_release_build_|dts_plan_)/.test(dagId));
 
+const ACTIVE_PLATFORM_RUN_STATES = new Set([
+	"PENDING",
+	"CLAIMED",
+	"QUEUED",
+	"SUBMITTED",
+	"SCHEDULED",
+	"RUNNING",
+	"CANCEL_REQUESTED",
+]);
+const STARTED_STEP_STATES = new Set(["SUCCESS", "FAILED", "RUNNING", "UP_FOR_RETRY", "UP_FOR_RESCHEDULE", "DEFERRED"]);
+
+export function isModelRunDataResultPending(status?: string, platformStatus?: string) {
+	const actual = status?.toUpperCase();
+	const platform = platformStatus?.toUpperCase();
+	return (
+		platform === "UNKNOWN" ||
+		((actual === "SUCCESS" || actual === "FAILED") && !!platform && ACTIVE_PLATFORM_RUN_STATES.has(platform))
+	);
+}
+
+export function hasStartedLogStep(step: AirflowTaskInstance) {
+	const state = step.state?.toUpperCase();
+	return !!step.start_date || (state ? STARTED_STEP_STATES.has(state) : (step.try_number ?? 0) > 0);
+}
+
 export function instanceTypeLabel(entryKey?: string) {
 	return (
 		({ INGESTION_TASK: "数据接入", DBT_RUN: "模型加工", AIRFLOW_DAG: "调度任务" } as Record<string, string>)[
@@ -25,6 +50,8 @@ export function instanceTaskName(record: OpsInstance) {
 export function instanceStatusLabel(status?: string | null) {
 	const value = String(status || "").toUpperCase();
 	const labels: Record<string, string> = {
+		SUBMITTED: "已提交",
+		CLAIMED: "正在准备",
 		UP_FOR_RETRY: "等待重试",
 		UP_FOR_RESCHEDULE: "等待继续",
 		UPSTREAM_FAILED: "上游失败",

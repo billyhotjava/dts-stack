@@ -1,4 +1,5 @@
 import apiClient from "../apiClient";
+import type { AirflowTaskInstance } from "../platformApi";
 
 export type OpsOverview = {
 	generatedAt?: string;
@@ -17,6 +18,8 @@ export type OpsInstance = {
 	externalRunId?: string;
 	externalUrl?: string;
 	status?: string;
+	platformStatus?: string;
+	errorCode?: string;
 	startedAt?: string;
 	finishedAt?: string;
 	durationMs?: number;
@@ -29,6 +32,23 @@ export type OpsInstance = {
 	assetId?: string | null;
 	planId?: string | null;
 };
+
+export const isModelRunDag = (dagId?: string | null): dagId is string => Boolean(dagId?.startsWith("dts_plan_"));
+
+const modelRunPath = (dagId: string, runId: string) =>
+	`/ops/model-runs/${encodeURIComponent(dagId)}/${encodeURIComponent(runId)}`;
+
+export const getModelRunInstance = (dagId: string, runId: string) =>
+	apiClient.get<OpsInstance | null>({ url: modelRunPath(dagId, runId) });
+
+export const listModelRunTasks = (dagId: string, runId: string) =>
+	apiClient.get<{ task_instances: AirflowTaskInstance[] }>({ url: `${modelRunPath(dagId, runId)}/tasks` });
+
+export const getModelRunTaskLog = (dagId: string, runId: string, taskId: string, tryNumber: number) =>
+	apiClient.get<{ log: string }>({
+		url: `${modelRunPath(dagId, runId)}/task-logs`,
+		params: { taskId, tryNumber: Math.max(1, tryNumber) },
+	});
 
 export type OpsAlert = {
 	type: string;

@@ -285,6 +285,7 @@ public class ModelRunPlanRepository {
         return find(tenant,plan,id).orElseThrow();
     }
 
+    @Transactional
     public void save(String tenant, String actor, View value) {
         jdbc.update("""
             insert into modeling_run_plan(id,tenant_id,plan_id,binding_id,binding_version,checksum,document,created_by,created_at,expires_at)

@@ -4,6 +4,7 @@ import test from "node:test";
 
 const OPS_OVERVIEW_SOURCE = readFileSync(new URL("./OpsOverviewPage.tsx", import.meta.url), "utf8");
 const OPS_INSTANCES_SOURCE = readFileSync(new URL("./OpsInstancesPage.tsx", import.meta.url), "utf8");
+const OPS_LOGS_SOURCE = readFileSync(new URL("./OpsLogCenterPage.tsx", import.meta.url), "utf8");
 const OPS_ALERTS_SOURCE = readFileSync(new URL("./OpsAlertLogPage.tsx", import.meta.url), "utf8");
 const OPS_BACKFILL_SOURCE = readFileSync(new URL("./OpsBackfillPage.tsx", import.meta.url), "utf8");
 const OPS_EVENTS_SOURCE = readFileSync(new URL("./PlatformEventObservabilityPage.tsx", import.meta.url), "utf8");
@@ -53,6 +54,14 @@ test("Sprint-45 ops alerts and backfill expose todo creation and impact scope", 
 	for (const label of ["定位运行实例", "查看实例", "查看日志"]) {
 		assert.match(OPS_BACKFILL_SOURCE, new RegExp(label));
 	}
+});
+
+test("a model run link reads by exact DAG and run identity before opening its logs", () => {
+	for (const source of [OPS_INSTANCES_SOURCE, OPS_LOGS_SOURCE]) {
+		assert.match(source, /getModelRunInstance\([^,]+, [^)]+\)/);
+		assert.match(source, /listModelRunTasks/);
+	}
+	assert.match(OPS_LOGS_SOURCE, /getModelRunTaskLog/);
 });
 
 test("Sprint-45 event, audit and release pages expose evidence actions without fake writes", () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { LogPreviewParams } from "./LogPreviewContext";
 
@@ -9,11 +9,16 @@ const api = vi.hoisted(() => ({
 	params: null as LogPreviewParams | null,
 	ingestion: vi.fn(),
 	airflow: vi.fn(),
+	modelLog: vi.fn(),
 	dbt: vi.fn(),
 	close: vi.fn(),
 }));
 vi.mock("@/api/ingestion", () => ({ ingestionTaskAPI: { getExecutionLog: api.ingestion } }));
 vi.mock("@/api/platformApi", () => ({ getAirflowTaskLog: api.airflow, getDbtRunLog: api.dbt }));
+vi.mock("@/api/services/opsService", async (original) => ({
+	...(await original<typeof import("@/api/services/opsService")>()),
+	getModelRunTaskLog: api.modelLog,
+}));
 vi.mock("./LogPreviewContext", () => ({
 	useLogPreview: () => ({ params: api.params, open: true, closeLogPreview: api.close }),
 }));
@@ -41,6 +46,7 @@ beforeEach(() => {
 	root = createRoot(container);
 	api.ingestion.mockResolvedValue({ log: "接入执行日志" });
 	api.airflow.mockResolvedValue({ log: "调度执行日志" });
+	api.modelLog.mockResolvedValue({ log: "加工执行日志" });
 	api.dbt.mockResolvedValue({ log: "历史模型日志" });
 });
 afterEach(() => {
@@ -54,9 +60,14 @@ async function render() {
 		root.render(
 			<MemoryRouter>
 				<LogPreviewDrawer />
+				<LocationEcho />
 			</MemoryRouter>,
 		),
 	);
+}
+function LocationEcho() {
+	const location = useLocation();
+	return <output>{location.pathname + location.search}</output>;
 }
 it("reads ingestion logs using the task and execution identities", async () => {
 	api.params = { entryKey: "INGESTION_TASK", ingestionTaskId: 13, executionId: 42 };
@@ -77,10 +88,28 @@ it("preserves the existing dbt endpoint for older runs without DAG metadata", as
 	expect(document.body.textContent).toContain("历史模型日志");
 });
 it("passes the observed Airflow step and attempt to the generic log endpoint", async () => {
-	api.params = { entryKey: "AIRFLOW_DAG", dagId: "dts_plan_a", dagRunId: "run-one", taskId: "dbt_build", tryNumber: 3 };
+	api.params = { entryKey: "AIRFLOW_DAG", dagId: "etl_dag_a", dagRunId: "run-one", taskId: "dbt_build", tryNumber: 3 };
 	await render();
-	expect(api.airflow).toHaveBeenCalledWith("dts_plan_a", "run-one", "dbt_build", 3);
+	expect(api.airflow).toHaveBeenCalledWith("etl_dag_a", "run-one", "dbt_build", 3);
 	expect(api.dbt).not.toHaveBeenCalled();
+	expect(api.modelLog).not.toHaveBeenCalled();
+});
+it("uses plan-authorized logs and retains the attempt when opening the log center", async () => {
+	api.params = { entryKey: "AIRFLOW_DAG", dagId: "dts_plan_a", dagRunId: "run-one", taskId: "dbt_build", tryNumber: 2 };
+	api.modelLog.mockRejectedValueOnce(new Error("日志服务暂不可用"));
+	await render();
+	expect(document.body.textContent).toContain("日志服务暂不可用");
+	const button = (label: string) =>
+		Array.from(document.body.querySelectorAll("button")).find((item) => item.textContent?.includes(label));
+	await act(async () => button("刷新日志")?.click());
+	expect(api.modelLog).toHaveBeenLastCalledWith("dts_plan_a", "run-one", "dbt_build", 2);
+	expect(document.body.textContent).toContain("加工执行日志");
+	expect(api.airflow).not.toHaveBeenCalled();
+	expect(api.dbt).not.toHaveBeenCalled();
+	await act(async () => button("在日志中心打开")?.click());
+	expect(container.querySelector("output")?.textContent).toBe(
+		"/ops/logs?entryKey=AIRFLOW_DAG&runId=run-one&dagId=dts_plan_a&taskId=dbt_build&tryNumber=2",
+	);
 });
 it("ignores a slow previous log after the selected run changes", async () => {
 	let resolveOld!: (value: { log: string }) => void;
@@ -109,5 +138,7 @@ it("highlights the exact offending column when Addax dirty data reports varchar 
 	});
 	await render();
 	expect(document.body.textContent).toContain("报错列定位");
-	expect(document.body.textContent).toContain("第 3 列「measure_content」（字符长度 512，超过 character varying(500) 限制）");
+	expect(document.body.textContent).toContain(
+		"第 3 列「measure_content」（字符长度 512，超过 character varying(500) 限制）",
+	);
 });

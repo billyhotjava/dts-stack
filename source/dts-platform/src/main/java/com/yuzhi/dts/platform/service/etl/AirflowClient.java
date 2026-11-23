@@ -21,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -329,6 +330,75 @@ public class AirflowClient {
             LOG.warn("Airflow listTaskInstances error: {}", ex.getMessage());
             return objectMapper.createObjectNode();
         }
+    }
+
+    public JsonNode readDagRuns(String dagId, int limit) {
+        requireEnabled();
+        URI uri = UriComponentsBuilder
+            .fromHttpUrl(properties.getBaseUrl())
+            .pathSegment("api", "v1", "dags", dagId, "dagRuns")
+            .queryParam("order_by", "-execution_date")
+            .queryParam("limit", limit)
+            .build()
+            .encode()
+            .toUri();
+        return requireArray(read(uri, MediaType.APPLICATION_JSON, JsonNode.class), "dag_runs");
+    }
+
+    public JsonNode readTaskInstances(String dagId, String runId) {
+        URI uri = runEndpoint(dagId, runId, "taskInstances");
+        try {
+            return requireArray(read(uri, MediaType.APPLICATION_JSON, JsonNode.class), "task_instances");
+        } catch (AirflowApiException failure) {
+            if (failure.httpStatus().orElse(0) != 404) {
+                throw failure;
+            }
+            var empty = objectMapper.createObjectNode();
+            empty.putArray("task_instances");
+            return empty;
+        }
+    }
+
+    public String readTaskInstanceLog(String dagId, String runId, String taskId, int tryNumber) {
+        URI uri = runEndpoint(dagId, runId, "taskInstances", taskId, "logs", Integer.toString(tryNumber));
+        String content = read(uri, MediaType.TEXT_PLAIN, String.class);
+        return content == null ? "" : content;
+    }
+
+    private URI runEndpoint(String dagId, String runId, String... path) {
+        requireEnabled();
+        return UriComponentsBuilder
+            .fromHttpUrl(properties.getBaseUrl())
+            .pathSegment("api", "v1", "dags", dagId, "dagRuns", runId)
+            .pathSegment(path)
+            .build()
+            .encode()
+            .toUri();
+    }
+
+    private void requireEnabled() {
+        if (!properties.isEnabled()) {
+            throw new AirflowApiException("Airflow integration is not enabled", null);
+        }
+    }
+
+    private <T> T read(URI uri, MediaType accept, Class<T> responseType) {
+        HttpHeaders headers = defaultHeaders();
+        headers.setAccept(List.of(accept));
+        try {
+            return restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<Void>(headers), responseType).getBody();
+        } catch (HttpStatusCodeException failure) {
+            throw new AirflowApiException("Airflow read failed", failure.getStatusCode().value(), failure);
+        } catch (RestClientException failure) {
+            throw new AirflowApiException("Airflow read failed", failure);
+        }
+    }
+
+    private static JsonNode requireArray(JsonNode value, String field) {
+        if (value == null || !value.path(field).isArray()) {
+            throw new AirflowApiException("Unexpected Airflow response", null);
+        }
+        return value;
     }
 
     private HttpHeaders defaultHeaders() {
