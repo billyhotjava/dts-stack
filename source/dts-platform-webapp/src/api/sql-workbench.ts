@@ -149,8 +149,12 @@ export const fetchCatalogTree = (payload: SqlCatalogRequest = {}) =>
 export const listTables = (datasourceId: string, options?: { keyword?: string; limit?: number }) =>
 	api.get<TableInfo[]>({ url: `/sql/tables/${datasourceId}`, params: options });
 
-export const listColumns = (datasourceId: string, schema: string, table: string) =>
-	api.get<ColumnInfo[]>({ url: `/sql/columns/${datasourceId}`, params: { schema, table } });
+export const listColumns = (datasourceId: string, schema: string, table: string, options?: { suppressErrorToast?: boolean }) =>
+	api.get<ColumnInfo[]>({
+		url: `/sql/columns/${datasourceId}`,
+		params: { schema, table },
+		...(options?.suppressErrorToast ? { _skipErrorToast: true } : {}),
+	});
 
 // 保存的查询
 export type SavedQueryRequest = {

@@ -130,6 +130,7 @@ export function FileAccessStep({
 			? fileReferenceKey({ fileStructureMode: structureMode, targetDataSourceId, fileReferenceTable }, fileUploadResult)
 			: undefined;
 	const landingMode = Form.useWatch("fileLandingMode", _form) || "create_new";
+	const fileAutoId = Form.useWatch("fileAutoId", _form);
 	const selectedLoadMode = Form.useWatch("fileLoadMode", _form);
 	const loadMode =
 		selectedLoadMode === "replace_scope" ? "replace_scope" : selectedLoadMode === "append" ? "append" : "replace";
@@ -476,6 +477,7 @@ export function FileAccessStep({
 							key={fileUploadResult.fileId}
 							columns={fileUploadResult.columns}
 							targetColumns={effectiveTargetColumns}
+							fileAutoId={fileAutoId}
 							preview={fileUploadResult.preview}
 							onChange={updateFileColumns}
 						/>

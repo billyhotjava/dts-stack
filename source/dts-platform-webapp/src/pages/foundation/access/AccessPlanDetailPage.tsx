@@ -28,7 +28,7 @@ import {
 	resetOwnedSingleFlight,
 } from "./accessSingleFlight";
 import { accessTargetMappings, extractOdsTemplateRef, isModelBoundAccess } from "./accessTargetSummary";
-import { OdsTemplateAlignmentBanner } from "./OdsTemplateAlignmentBanner";
+import { OdsTemplateAlignmentBanner, type OdsTemplateAlignmentOutcome } from "./OdsTemplateAlignmentBanner";
 import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
@@ -149,6 +149,7 @@ export default function AccessPlanDetailPage() {
 	const validTaskId = Number.isSafeInteger(parsedTaskId) && parsedTaskId > 0;
 	const taskId = validTaskId ? parsedTaskId : 0;
 	const [task, setTask] = useState<IngestionTaskDTO | null>(null);
+	const [templateAlignment, setTemplateAlignment] = useState<OdsTemplateAlignmentOutcome | null>(null);
 	const [latestExecution, setLatestExecution] = useState<IngestionExecutionDTO | null>(null);
 	const [revisions, setRevisions] = useState<IngestionTaskRevisionDTO[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -271,6 +272,7 @@ export default function AccessPlanDetailPage() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: route task changes must clear an in-flight operation state.
 	useEffect(() => {
 		setOperation(null);
+		setTemplateAlignment(null);
 		resetOwnedSingleFlight(operationLockRef);
 	}, [taskId]);
 
@@ -519,6 +521,8 @@ export default function AccessPlanDetailPage() {
 	const effectiveClassification = task.classificationSeal?.effectiveLevel;
 
 	const odsTemplateRef = extractOdsTemplateRef(task);
+	const kind = inferAccessKind(task);
+	const editPath = `/foundation/data-sources/access/new?kind=${kind}&editId=${task.id || taskId}`;
 	const latestFailure =
 		latestExecution?.status?.trim().toLowerCase() === "failed"
 			? executionExplanation(latestExecution.errorMessage).trim()
@@ -531,7 +535,13 @@ export default function AccessPlanDetailPage() {
 				task={task}
 				odsTemplateRef={odsTemplateRef}
 				disabled={taskDeleted || operation !== null}
-				onAligned={() => void loadDetail()}
+				result={templateAlignment}
+				onAligned={(result) => {
+					if (routeTaskIdRef.current !== result.taskId) return;
+					setTemplateAlignment(result);
+					void loadDetail();
+				}}
+				onEdit={kind === "file" && !isModelBoundAccess(task) ? () => router.push(editPath) : undefined}
 			/>
 			<AccessDataFactsPanel
 				taskId={taskId}
@@ -660,15 +670,11 @@ export default function AccessPlanDetailPage() {
 						<Button onClick={() => router.push(returnPath)}>{returnLabel}</Button>
 						<Button
 							disabled={taskDeleted || operation !== null}
-							onClick={() =>
-								router.push(
-									`/foundation/data-sources/access/new?kind=${inferAccessKind(task)}&editId=${task.id || taskId}`,
-								)
-							}
+							onClick={() => router.push(editPath)}
 						>
 							编辑
 						</Button>
-						{inferAccessKind(task) === "file" ? (
+						{kind === "file" ? (
 							<Tooltip title={`换一个文件后执行，写入方式：${writeStrategyLabel(task)}`}>
 								<Button
 									disabled={taskDeleted || operation !== null}
@@ -703,7 +709,10 @@ export default function AccessPlanDetailPage() {
 						>
 							删除
 						</Button>
-						<Button onClick={() => void loadDetail()} disabled={loading || operation !== null}>
+						<Button onClick={() => {
+							setTemplateAlignment(null);
+							void loadDetail();
+						}} disabled={loading || operation !== null}>
 							刷新
 						</Button>
 					</Space>

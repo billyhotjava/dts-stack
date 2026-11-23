@@ -85,6 +85,29 @@ describe("fileTargetSchemaMapping", () => {
 		});
 	});
 
+	it("keeps generated primary keys and audit fields out of positional file mappings", () => {
+		const source: ManagedFileColumn[] = [
+			{ name: "year", label: "年份", type: "string" },
+			{ name: "contract_no", label: "合同号", type: "string", _odsMatched: true },
+			{ name: "resp_r", label: "责任人", type: "string" },
+		];
+		const target: TargetSchemaColumn[] = [
+			{ name: "id", type: "bigint" },
+			{ name: "contract_year", type: "varchar" },
+			{ name: "contract_no", type: "varchar" },
+			{ name: "sequence_no", type: "bigint", autoIncrement: true },
+			{ name: "_dts_import_time", type: "timestamp" },
+			{ name: "resp_person", type: "varchar" },
+		];
+
+		expect(fillUnmatchedByPosition(source, target, true).map((column) => column.name)).toEqual([
+			"contract_year",
+			"contract_no",
+			"resp_person",
+		]);
+		expect(fillUnmatchedByPosition([{ name: "source_id", type: "long" }], target, false)[0]?.name).toBe("id");
+	});
+
 	it("preserves target length and numeric precision when reusing a table schema", () => {
 		const mapped = applyTargetSchemaTemplate(
 			[

@@ -48,8 +48,9 @@ export type IngestionFacts = {
 	} | null;
 };
 
-export const getIngestionFacts = (taskId: number, environment?: string) =>
+export const getIngestionFacts = (taskId: number, environment?: string, options?: { suppressErrorToast?: boolean }) =>
 	api.get<IngestionFacts>({
 		url: `/ingestion/tasks/${taskId}/facts`,
 		params: environment ? { environment } : undefined,
+		...(options?.suppressErrorToast ? { _skipErrorToast: true } : {}),
 	});

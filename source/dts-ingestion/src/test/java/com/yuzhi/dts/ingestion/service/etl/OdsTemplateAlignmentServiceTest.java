@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,6 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class OdsTemplateAlignmentServiceTest {
@@ -126,6 +129,80 @@ class OdsTemplateAlignmentServiceTest {
             .anyMatch(s -> s.contains("ALTER COLUMN \"amount\" TYPE BIGINT"))
             .noneMatch(s -> s.toUpperCase().contains("DROP COLUMN"))
             .noneMatch(s -> s.contains("ALTER COLUMN \"code\" TYPE"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "1,负责人,false,false",
+        "2,负责人,true,false",
+        "1,项目负责人,true,true"
+    })
+    void recordsRevisionOnlyWhenTemplateReferenceOrPhysicalMetadataChanges(
+        String revision, String comment, boolean savesRevision, boolean changesComment
+    ) throws Exception {
+        var task = new IngestionTask();
+        task.setId(67L);
+        task.setStatus("active");
+        task.setSourceType("excelreader");
+        var sourceConfig = mapper.readTree("{\"_fileColumns\":[{\"name\":\"contract_no\"}]}");
+        task.setSourceConfig(sourceConfig);
+        task.setDestinationConfig(mapper.valueToTree(Map.of(
+            "targetDataSourceId", LAKE_ID.toString(),
+            "table", "public.ods_contract",
+            "odsTemplateRef", Map.of("templateId", "tpl-1", "templateCode", "ods_contract",
+                "tableName", "ods_contract", "revision", 1, "alignedAt", "2026-11-22T00:00:00Z")
+        )));
+
+        var taskRepo = mock(IngestionTaskRepository.class);
+        when(taskRepo.findByIdForUpdate(67L)).thenReturn(Optional.of(task));
+        var sourceResolver = mock(IngestionSourceResolver.class);
+        var jdbcInfo = new JdbcMetadataService.JdbcConnectionInfo(
+            "jdbc:postgresql://localhost:5432/lake", "postgres", "secret", "org.postgresql.Driver", null, Map.of()
+        );
+        when(sourceResolver.resolveJdbcInfo(LAKE_ID)).thenReturn(jdbcInfo);
+        var metadata = mock(JdbcMetadataService.class);
+        var connection = mock(Connection.class);
+        when(metadata.openConnection(jdbcInfo)).thenReturn(connection);
+        var existingStmt = mock(PreparedStatement.class);
+        var existingRows = mock(ResultSet.class);
+        when(connection.prepareStatement(anyString())).thenReturn(existingStmt);
+        when(existingStmt.executeQuery()).thenReturn(existingRows);
+        when(existingRows.next()).thenReturn(true, true, true, false);
+        when(existingRows.getString("attname")).thenReturn("resp_person", "_dts_task_id", "_dts_execution_id");
+        when(existingRows.getString("physical_type")).thenReturn("character varying(500)", "character varying(64)", "character varying(128)");
+        when(existingRows.getString("column_comment")).thenReturn("负责人", null, null);
+        var ddl = mock(Statement.class);
+        when(connection.createStatement()).thenReturn(ddl);
+        var contracts = mock(IngestionAccessContractService.class);
+        var service = new OdsTemplateAlignmentService(
+            taskRepo, new IngestionTargetResolver(), sourceResolver, metadata, null, null, contracts, mapper
+        );
+        var request = new OdsTemplateAlignmentService.AlignTemplateRequest("tpl-1", "ods_contract", "ods_contract", revision,
+            false, List.of(new OdsTemplateAlignmentService.TemplateColumn(
+                "resp_person", "负责人", "varchar", 500, null, null, true, comment, null
+            )));
+
+        var result = service.alignTaskToTemplate(67L, request);
+
+        assertThat(result.addedColumns()).isEmpty();
+        assertThat(result.widenedColumns()).isEmpty();
+        assertThat(result.odsTemplateRef()).containsEntry("revision", revision);
+        assertThat(task.getSourceConfig()).isEqualTo(sourceConfig);
+        if (savesRevision) {
+            verify(taskRepo).save(task);
+            verify(contracts).recordDraftRevision(task, null, false);
+            verify(contracts).activateDraftRevision(67L);
+        } else {
+            verify(taskRepo, never()).save(any());
+            verifyNoInteractions(contracts);
+            assertThat(result.odsTemplateRef()).containsEntry("alignedAt", "2026-11-22T00:00:00Z");
+            assertThat(task.getDestinationConfig().path("odsTemplateRef").path("revision").isInt()).isTrue();
+        }
+        if (changesComment) {
+            verify(ddl).execute("COMMENT ON COLUMN \"public\".\"ods_contract\".\"resp_person\" IS '项目负责人'");
+        } else {
+            verify(connection, never()).createStatement();
+        }
     }
 
     @Test

@@ -23,16 +23,17 @@ export function extractOdsTemplateRef(task?: IngestionTaskDTO | null): OdsTempla
 	};
 }
 
-/** Extract saved file column definitions for read-only template diffing. */
+/** Extract saved writer fields for the file mapping summary. */
 export function extractTaskFileColumns(
 	task?: IngestionTaskDTO | null,
 ): Array<{ name: string; type?: string; length?: number; precision?: number; scale?: number }> {
-	const cols = task?.sourceConfig?._fileLanding?.columns ?? task?.sourceConfig?._fileColumns;
+	const savedColumns = task?.sourceConfig?._fileColumns;
+	const cols = Array.isArray(savedColumns) ? savedColumns : task?.sourceConfig?._fileLanding?.columns;
 	if (!Array.isArray(cols)) return [];
 	return cols
 		.filter((col): col is Record<string, unknown> => Boolean(col && typeof col === "object"))
 		.map((col) => ({
-			name: typeof col.name === "string" ? col.name.trim() : "",
+			name: [col.safeName, col.name, col.label].find((value): value is string => typeof value === "string" && Boolean(value.trim()))?.trim() || "",
 			type: typeof col.type === "string" ? col.type.trim() : undefined,
 			length: typeof col.length === "number" ? col.length : undefined,
 			precision: typeof col.precision === "number" ? col.precision : undefined,

@@ -19,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -153,6 +154,7 @@ public class OdsTemplateAlignmentService {
 
         boolean strict = Boolean.TRUE.equals(request != null ? request.strict() : null);
         boolean tableCreated = false;
+        boolean physicalMetadataChanged = false;
         List<String> addedColumns = new ArrayList<>();
         List<WidenedColumn> widenedColumns = new ArrayList<>();
         List<String> preservedExtraColumns = new ArrayList<>();
@@ -178,7 +180,7 @@ public class OdsTemplateAlignmentService {
                 String quotedSchema = AtomicModelRefreshPlan.quote(schema);
                 String quotedTable = quotedSchema + "." + AtomicModelRefreshPlan.quote(table);
 
-                Map<String, String> existingColumns = loadExistingColumns(connection, schema, table);
+                Map<String, ExistingColumn> existingColumns = loadExistingColumns(connection, schema, table);
                 if (existingColumns.isEmpty()) {
                     createTableFromTemplate(connection, quotedSchema, quotedTable, spec.columns());
                     tableCreated = true;
@@ -191,8 +193,8 @@ public class OdsTemplateAlignmentService {
                         String colName = col.name().trim().toLowerCase(Locale.ROOT);
                         templateColNames.add(colName);
                         String desiredType = renderSqlType(col);
-                        String currentType = existingColumns.get(colName);
-                        if (currentType == null) {
+                        ExistingColumn current = existingColumns.get(colName);
+                        if (current == null) {
                             try (Statement stmt = connection.createStatement()) {
                                 stmt.setQueryTimeout(15);
                                 stmt.execute("ALTER TABLE " + quotedTable + " ADD COLUMN IF NOT EXISTS "
@@ -200,7 +202,8 @@ public class OdsTemplateAlignmentService {
                             }
                             applyColumnComment(connection, quotedTable, colName, resolveComment(col));
                             addedColumns.add(colName);
-                        } else if (!canonicalType(currentType).equals(canonicalType(desiredType))) {
+                        } else if (!canonicalType(current.type()).equals(canonicalType(desiredType))) {
+                            String currentType = current.type();
                             if (isSafeWidening(currentType, desiredType)) {
                                 try (Statement stmt = connection.createStatement()) {
                                     stmt.setQueryTimeout(30);
@@ -220,11 +223,17 @@ public class OdsTemplateAlignmentService {
                                 warnings.add("字段 " + colName + " " + reason + "，已保留原类型");
                             }
                         } else {
-                            applyColumnComment(connection, quotedTable, colName, resolveComment(col));
+                            String desiredComment = resolveComment(col);
+                            if (desiredComment != null && !desiredComment.equals(current.comment())) {
+                                applyColumnComment(connection, quotedTable, colName, desiredComment);
+                                physicalMetadataChanged = true;
+                            }
                         }
                     }
-                    // Ensure platform technical columns exist
-                    ensureTechnicalColumns(connection, quotedTable, existingColumns.keySet());
+                    if (!existingColumns.keySet().containsAll(List.of(DtsOdsTechnicalColumns.TASK_ID, DtsOdsTechnicalColumns.EXECUTION_ID))) {
+                        ensureTechnicalColumns(connection, quotedTable, existingColumns.keySet());
+                        physicalMetadataChanged = true;
+                    }
                     // Record preserved extra columns (never drop!)
                     for (String existingCol : existingColumns.keySet()) {
                         if (!templateColNames.contains(existingCol) && !existingCol.startsWith("_dts_")) {
@@ -247,30 +256,36 @@ public class OdsTemplateAlignmentService {
             throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_FAILED：按模板补齐目标表结构失败：" + ex.getMessage(), ex);
         }
 
-        // Update destinationConfig.odsTemplateRef on the task
         ObjectNode destConfig = task.getDestinationConfig() != null && task.getDestinationConfig().isObject()
             ? (ObjectNode) task.getDestinationConfig().deepCopy()
             : objectMapper.createObjectNode();
+        JsonNode previousRef = destConfig.path("odsTemplateRef");
         ObjectNode refNode = objectMapper.createObjectNode();
         if (StringUtils.hasText(spec.templateId())) refNode.put("templateId", spec.templateId());
         if (StringUtils.hasText(spec.templateCode())) refNode.put("templateCode", spec.templateCode());
         refNode.put("tableName", StringUtils.hasText(spec.tableName()) ? spec.tableName() : target.tableName());
         if (StringUtils.hasText(spec.revision())) refNode.put("revision", spec.revision());
-        refNode.put("alignedAt", Instant.now().toString());
-        destConfig.set("odsTemplateRef", refNode);
-        task.setDestinationConfig(destConfig);
-        taskRepository.save(task);
+        boolean referenceChanged = List.of("templateId", "templateCode", "tableName", "revision").stream()
+            .anyMatch(key -> !Objects.equals(previousRef.path(key).asText(null), refNode.path(key).asText(null)));
+        if (referenceChanged || tableCreated || !addedColumns.isEmpty() || !widenedColumns.isEmpty() || physicalMetadataChanged) {
+            refNode.put("alignedAt", Instant.now().toString());
+            destConfig.set("odsTemplateRef", refNode);
+            task.setDestinationConfig(destConfig);
+            taskRepository.save(task);
 
-        if (accessContractService != null) {
-            try {
-                boolean active = "active".equalsIgnoreCase(task.getStatus());
-                accessContractService.recordDraftRevision(task, null, false);
-                if (active) {
-                    accessContractService.activateDraftRevision(task.getId());
+            if (accessContractService != null) {
+                try {
+                    boolean active = "active".equalsIgnoreCase(task.getStatus());
+                    accessContractService.recordDraftRevision(task, null, false);
+                    if (active) {
+                        accessContractService.activateDraftRevision(task.getId());
+                    }
+                } catch (Exception ex) {
+                    LOG.warn("Skipped revision snapshot sync after template alignment for task={}: {}", taskId, ex.getMessage());
                 }
-            } catch (Exception ex) {
-                LOG.warn("Skipped revision snapshot sync after template alignment for task={}: {}", taskId, ex.getMessage());
             }
+        } else if (previousRef.hasNonNull("alignedAt")) {
+            refNode.set("alignedAt", previousRef.get("alignedAt"));
         }
 
         Map<String, Object> refMap = new LinkedHashMap<>();
@@ -278,7 +293,7 @@ public class OdsTemplateAlignmentService {
         if (StringUtils.hasText(spec.templateCode())) refMap.put("templateCode", spec.templateCode());
         refMap.put("tableName", refNode.path("tableName").asText());
         if (StringUtils.hasText(spec.revision())) refMap.put("revision", spec.revision());
-        refMap.put("alignedAt", refNode.path("alignedAt").asText());
+        if (refNode.hasNonNull("alignedAt")) refMap.put("alignedAt", refNode.path("alignedAt").asText());
 
         return new AlignTemplateResult(
             taskId,
@@ -398,10 +413,13 @@ public class OdsTemplateAlignmentService {
         }
     }
 
-    private Map<String, String> loadExistingColumns(Connection connection, String schema, String table) throws Exception {
-        Map<String, String> result = new LinkedHashMap<>();
+    private record ExistingColumn(String type, String comment) {}
+
+    private Map<String, ExistingColumn> loadExistingColumns(Connection connection, String schema, String table) throws Exception {
+        Map<String, ExistingColumn> result = new LinkedHashMap<>();
         try (PreparedStatement stmt = connection.prepareStatement("""
-            SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) AS physical_type
+            SELECT a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) AS physical_type,
+                   pg_catalog.col_description(c.oid, a.attnum) AS column_comment
               FROM pg_catalog.pg_attribute a
               JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
               JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -414,7 +432,8 @@ public class OdsTemplateAlignmentService {
             stmt.setString(2, table);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    result.put(rs.getString("attname").toLowerCase(Locale.ROOT), rs.getString("physical_type"));
+                    result.put(rs.getString("attname").toLowerCase(Locale.ROOT),
+                        new ExistingColumn(rs.getString("physical_type"), rs.getString("column_comment")));
                 }
             }
         }

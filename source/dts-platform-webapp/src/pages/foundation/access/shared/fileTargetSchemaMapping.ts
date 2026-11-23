@@ -103,12 +103,18 @@ export const applyTargetSchemaTemplate = (
 export const fillUnmatchedByPosition = (
 	fileColumns: ManagedFileColumn[],
 	targetColumns: TargetSchemaColumn[],
+	fileAutoId = false,
 ): ManagedFileColumn[] => {
 	const ordered = orderedTargetColumns(targetColumns);
 	const alreadyMatched = new Set(
 		fileColumns.filter((column) => column._odsMatched).map((column) => column.name.toLocaleLowerCase()),
 	);
-	const available = ordered.filter((column) => !alreadyMatched.has(column.name.toLocaleLowerCase()));
+	const available = ordered.filter((column) => {
+		const name = column.name.trim().toLocaleLowerCase();
+		return (
+			!column.autoIncrement && !name.startsWith("_dts_") && !(fileAutoId && name === "id") && !alreadyMatched.has(name)
+		);
+	});
 	let availableIndex = 0;
 
 	return fileColumns.map((source) => {

@@ -12,6 +12,9 @@ const fixture = vi.hoisted(() => ({
 	facts: vi.fn(),
 	getTask: vi.fn(),
 	getRevisions: vi.fn(),
+	template: vi.fn(),
+	columns: vi.fn(),
+	align: vi.fn(),
 	router: { push: vi.fn(), replace: vi.fn() },
 }));
 
@@ -20,9 +23,12 @@ vi.mock("@/api/ingestion", () => ({
 		getTask: fixture.getTask,
 		getLatestExecution: fixture.latest,
 		getTaskRevisions: fixture.getRevisions,
+		alignTaskTemplate: fixture.align,
 	},
 }));
 vi.mock("@/api/ingestionFacts", () => ({ getIngestionFacts: fixture.facts }));
+vi.mock("@/api/odsTemplateApi", () => ({ getOdsTemplate: fixture.template }));
+vi.mock("@/api/sql-workbench", () => ({ listColumns: fixture.columns }));
 vi.mock("@/routes/hooks", () => ({
 	useParams: () => ({ taskId: String(fixture.taskId) }),
 	useRouter: () => fixture.router,
@@ -37,8 +43,9 @@ vi.mock("@/components/page-header", () => ({
 }));
 vi.mock("./shared/ExecutionHistoryTable", () => ({ default: () => null }));
 vi.mock("./AccessGovernancePanels", () => ({ AccessQualityPanel: () => null }));
-vi.mock("./OdsTemplateAlignmentBanner", () => ({ OdsTemplateAlignmentBanner: () => null }));
-vi.mock("./useAccessPlanWizard", () => ({ safeAccessPlanErrorMessage: () => "任务执行失败" }));
+vi.mock("./useAccessPlanWizard", () => ({
+	safeAccessPlanErrorMessage: (_error: unknown, fallback: string) => fallback,
+}));
 
 const preparing = { id: 233, taskId: 66, executionId: "preparing-7b8bd18b", status: "PREPARING" };
 const failed = {
@@ -70,6 +77,9 @@ beforeEach(() => {
 		.mockReset()
 		.mockImplementation(async (id: number) => ({ id, name: `接入任务 ${id}`, status: "active" }));
 	fixture.getRevisions.mockReset().mockResolvedValue([]);
+	fixture.template.mockReset();
+	fixture.columns.mockReset();
+	fixture.align.mockReset();
 	fixture.facts.mockReset().mockImplementation(async (taskId: number) => ({
 		taskId,
 		configuredTarget: { ownership: "SOURCE_MANAGED" },
@@ -161,4 +171,124 @@ it("discards a pending latest-execution response after navigation", async () => 
 	await act(async () => resolveOldRun(failed));
 	expect(runCard()?.textContent).toContain("next-task-run");
 	expect(runCard()?.textContent).not.toContain(failedExplanation);
+});
+
+const prepareTemplateTask = () => {
+	fixture.taskId = 67;
+	fixture.latest.mockResolvedValue(null);
+	fixture.getTask.mockResolvedValue({
+		id: 67,
+		name: "项目经费",
+		status: "active",
+		sourceType: "txtfilereader",
+		sourceConfig: {
+			_autoId: true,
+			_fileColumns: [{ safeName: "project_code", name: "source_project", label: "项目编号", type: "text" }],
+			_fileLanding: { columns: [{ name: "resp_person", type: "text" }] },
+		},
+		destinationConfig: {
+			odsTemplateRef: { templateId: "ods-1", templateCode: "budget", tableName: "ods_budget", revision: 2 },
+		},
+	});
+	fixture.facts.mockResolvedValue({
+		taskId: 67,
+		configuredTarget: {
+			ownership: "SOURCE_MANAGED",
+			dataSourceId: "warehouse",
+			schemaName: "finance",
+			tableName: "ods_budget",
+		},
+		latestAttempt: null,
+		lastCommittedBatch: null,
+	});
+	fixture.template.mockResolvedValue({
+		id: "ods-1",
+		code: "budget",
+		tableName: "ods_budget",
+		revision: 2,
+		columns: [
+			{ name: "id", dataType: "bigint" },
+			{ name: "project_code", dataType: "text" },
+			{ name: "resp_person", dataType: "text" },
+		],
+	});
+};
+
+const findButton = (text: string) =>
+	[...host.querySelectorAll("button")].find((button) => button.textContent?.replace(/\s/g, "") === text);
+
+it("uses the actual non-public target structure and distinguishes an existing unmapped field", async () => {
+	prepareTemplateTask();
+	fixture.columns.mockResolvedValue([
+		{ name: "id", type: "bigint" },
+		{ name: "project_code", type: "text" },
+		{ name: "resp_person", type: "text" },
+	]);
+	await renderDetail();
+	expect(fixture.columns).toHaveBeenCalledWith("warehouse", "finance", "ods_budget", { suppressErrorToast: true });
+	expect(host.textContent).toContain("已核对目标表结构，无需自动补齐");
+	expect(host.textContent).toContain("当前文件未映射模板字段 resp_person");
+	expect(findButton("按模板补齐")).toBeUndefined();
+	await act(async () => findButton("编辑字段映射")?.click());
+	expect(fixture.router.push).toHaveBeenLastCalledWith("/foundation/data-sources/access/new?kind=file&editId=67");
+});
+
+it("reports a no-op after the detail reload even when the physical metadata read is forbidden", async () => {
+	prepareTemplateTask();
+	fixture.columns.mockRejectedValue(new Error("403"));
+	fixture.align.mockResolvedValue({ taskId: 67, tableCreated: false, addedColumns: [], widenedColumns: [] });
+	await renderDetail();
+	const align = findButton("按模板补齐");
+	expect(align).toBeDefined();
+	await act(async () => align?.click());
+	expect(fixture.align).toHaveBeenCalledTimes(1);
+	expect(fixture.getTask).toHaveBeenCalledTimes(2);
+	expect(host.textContent).toContain("目标表已核对，未新增字段或放宽类型");
+	expect(host.textContent).toContain("当前文件未映射模板字段 resp_person");
+	expect(findButton("按模板补齐")).toBeUndefined();
+
+	fixture.columns.mockResolvedValue([
+		{ name: "id", type: "bigint" },
+		{ name: "project_code", type: "text" },
+	]);
+	const refresh = [...(host.querySelector("header")?.querySelectorAll("button") || [])].find(
+		(button) => button.textContent?.replace(/\s/g, "") === "刷新",
+	);
+	await act(async () => refresh?.click());
+	expect(host.textContent).not.toContain("目标表已核对，未新增字段或放宽类型");
+	expect(findButton("按模板补齐")).toBeDefined();
+});
+
+it("keeps an alignment failure visible and updates to an added-column result on a successful retry", async () => {
+	prepareTemplateTask();
+	fixture.columns.mockResolvedValue([
+		{ name: "id", type: "bigint" },
+		{ name: "project_code", type: "text" },
+	]);
+	fixture.align.mockRejectedValueOnce(new Error("503")).mockResolvedValueOnce({
+		taskId: 67,
+		tableCreated: false,
+		addedColumns: ["resp_person"],
+		widenedColumns: [],
+	});
+	await renderDetail();
+	await act(async () => findButton("按模板补齐")?.click());
+	expect(host.textContent).toContain("按模板补齐失败，请稍后重试");
+	expect(fixture.getTask).toHaveBeenCalledTimes(1);
+	await act(async () => findButton("按模板补齐")?.click());
+	expect(host.textContent).not.toContain("按模板补齐失败");
+	expect(host.textContent).toContain("已按模板补齐目标表结构");
+	expect(host.textContent).toContain("新增 1 列");
+	// An older metadata cache response cannot reinstate the action after the authoritative result.
+	expect(findButton("按模板补齐")).toBeUndefined();
+});
+
+it("keeps the action available when the alignment response omits the change result", async () => {
+	prepareTemplateTask();
+	fixture.columns.mockRejectedValue(new Error("403"));
+	fixture.align.mockResolvedValue({ taskId: 67 });
+	await renderDetail();
+	await act(async () => findButton("按模板补齐")?.click());
+	expect(host.textContent).toContain("结果未返回具体的结构变更");
+	expect(findButton("按模板补齐")).toBeDefined();
 });

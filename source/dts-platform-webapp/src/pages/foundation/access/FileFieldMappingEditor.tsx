@@ -18,6 +18,7 @@ import {
 type Props = {
 	columns: ManagedFileColumn[];
 	targetColumns: TargetSchemaColumn[];
+	fileAutoId?: boolean;
 	preview?: string[][];
 	onChange: (columns: ManagedFileColumn[]) => void;
 	renderClassification?: (column: ManagedFileColumn, index: number) => ReactNode;
@@ -35,6 +36,7 @@ type GridRow =
 export function FileFieldMappingEditor({
 	columns,
 	targetColumns,
+	fileAutoId,
 	preview,
 	onChange,
 	renderClassification,
@@ -62,6 +64,7 @@ export function FileFieldMappingEditor({
 			fillUnmatchedByPosition(
 				columns.map((column) => ({ ...column, _odsMatched: mapped(column) })),
 				targetColumns,
+				fileAutoId,
 			),
 		);
 	const rows: GridRow[] = [

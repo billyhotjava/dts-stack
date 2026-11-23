@@ -1370,9 +1370,12 @@ export interface IngestionTaskAlignTemplateRequest {
 export interface IngestionTaskAlignTemplateResult {
 	taskId?: number;
 	tableName?: string;
+	targetTable?: string;
+	tableCreated?: boolean;
 	addedColumns?: string[];
-	widenedColumns?: string[];
+	widenedColumns?: Array<{ name: string; fromType: string; toType: string }>;
 	skippedColumns?: string[];
+	skippedNarrowingColumns?: Array<{ name: string; existingType: string; requestedType: string; reason: string }>;
 	revision?: number;
 	message?: string;
 }
