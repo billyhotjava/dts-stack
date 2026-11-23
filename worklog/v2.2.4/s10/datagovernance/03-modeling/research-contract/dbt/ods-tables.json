@@ -23,52 +23,52 @@
         },
         {
           "name": "contract_year",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "research_party",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "labor_cost",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "prepaid_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "payable_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_person",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_unit",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {

@@ -1,7 +1,7 @@
 version: 2
 models:
 - name: ods_finance_research_contract
-  description: 科研采购合同执行情况
+  description: 科研采购合同执行情况（业务字段按原始文本接入）
   meta:
     dts:
       modelType: SOURCE
@@ -47,34 +47,34 @@ models:
           severity: warn
   - name: contract_year
     description: contract_year
-    data_type: varchar(500)
+    data_type: text
   - name: contract_no
     description: contract_no
-    data_type: varchar(500)
+    data_type: text
   - name: contract_name
     description: contract_name
-    data_type: varchar(500)
+    data_type: text
   - name: research_party
     description: research_party
-    data_type: varchar(500)
+    data_type: text
   - name: contract_amount
     description: contract_amount
-    data_type: varchar(500)
+    data_type: text
   - name: labor_cost
     description: labor_cost
-    data_type: varchar(500)
+    data_type: text
   - name: prepaid_amount
     description: prepaid_amount
-    data_type: varchar(500)
+    data_type: text
   - name: payable_amount
     description: payable_amount
-    data_type: varchar(500)
+    data_type: text
   - name: resp_person
     description: resp_person
-    data_type: varchar(500)
+    data_type: text
   - name: resp_unit
     description: resp_unit
-    data_type: varchar(500)
+    data_type: text
   - name: _dts_source_system
     description: _dts_source_system
     data_type: varchar(200)

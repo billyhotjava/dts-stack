@@ -23,27 +23,27 @@
         },
         {
           "name": "subject_code",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "subject_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "employee_dept",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "employee_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "balance",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -129,52 +129,52 @@
         },
         {
           "name": "project_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "cycle",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "cycle_start",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "cycle_end",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "budget_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "dept_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "budget_content",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "total_budget",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "book_cost",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "is_major_project",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -265,32 +265,32 @@
         },
         {
           "name": "subject_code",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "subject_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "dept_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_status",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "balance",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -377,62 +377,62 @@
         },
         {
           "name": "project_model",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "channel",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "dept_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "client_unit",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "cycle",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "cycle_start",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "cycle_end",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "total_fund",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "received_fund",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "arrears_fund",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "total_spent",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "is_major_project",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
@@ -525,52 +525,52 @@
         },
         {
           "name": "contract_year",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_no",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_name",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "research_party",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "contract_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "labor_cost",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "prepaid_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "payable_amount",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_person",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {
           "name": "resp_unit",
-          "data_type": "varchar(500)",
+          "data_type": "text",
           "nullable": true
         },
         {

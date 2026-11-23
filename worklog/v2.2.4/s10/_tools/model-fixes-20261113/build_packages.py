@@ -18,7 +18,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[5]
 ASSETS = REPO / "worklog/v2.2.4/s10/datagovernance"
-DOMAINS = {"pjm": "r8", "finance": "r3", "eqp": "r2", "patent": "r4", "research-contract": "r2"}
+DOMAINS = {"pjm": "r8", "finance": "r4", "eqp": "r2", "patent": "r4", "research-contract": "r3"}
 
 def run(args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, text=True, **kwargs)
