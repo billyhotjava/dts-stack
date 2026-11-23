@@ -1,0 +1,50 @@
+{
+  "file": "research-contract-dbt-model-20261113-r3-integrated.zip",
+  "sha256": "691de858cd13df555183ab25aa336135ee442a94b7ab710bfb0a6a39ae03bb90",
+  "sourceCommit": "56b5a815c5b47486df8298447246b32a340477a8",
+  "models": 4,
+  "canonicalModels": 3,
+  "odsModels": 1,
+  "technicalModels": 1,
+  "tests": 14,
+  "buildResults": {
+    "success": 4,
+    "pass": 14
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "buildDate": "2026-11-23",
+  "architecture": "linux/arm64",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+  "platformGuardJarSha256": "8c22a596dbdbff80771e5dfe1bb73602dd6cdd782d1498f3136a56a14cb32911",
+  "sqlPolicy": "PASS_ACTUAL_1107",
+  "sqlPolicyModels": 4,
+  "buildResultsByRound": [
+    {
+      "success": 4,
+      "pass": 14
+    },
+    {
+      "success": 4,
+      "pass": 14
+    }
+  ],
+  "comparedDownstreamModels": 3,
+  "downstreamResultSha256": "5ccaa05f1fcfc518f7e9b4f276afcc5c77c76d9b897cb01e92cc2364971b2763",
+  "schemaContractTypeMismatches": 0,
+  "odsBusinessTextFields": 10,
+  "platformOfflineCheck": "research-contract-platform-offline-check-20261113-r3.json",
+  "platformOfflineCheckImageId": "sha256:5f5023ff0958a5c3fe9706ec3bffbff19419e500b026f7d601092eb81de70190",
+  "deployment": "NOT_EXECUTED"
+}

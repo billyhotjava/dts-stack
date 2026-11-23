@@ -13,13 +13,19 @@
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1 id="交付与验收">交付与验收</h1>
 <ul>
-<li>packages/：四个当前正式模型包、校验和及原构建依据。</li>
+<li>packages/ 存放当前模型包、校验和及构建记录。</li>
 <li>content-index.json：业务输入、模型包、大屏和字段映射清单，候选屏带独立状态。</li>
 <li>delivery-manifest.json：正式包、源码快照、来源提交及文件哈希。</li>
 <li>provenance/：大屏来源。</li>
 <li>acceptance/：静态检查和业务验收记录，已通过与未执行的阶段分开说明。</li>
 </ul>
-<p>2026-11-09 只重新打包并登记财务包（新增科研采购合同执行情况；按评审意见修正后为 20261109-r2），其他业务包不变；不替换其他历史验收结论。历史技术日志、旧编译元数据和回归输入放在 <a href="../../_tools/datagovernance/README.md">技术目录</a>。</p>
+<h2 id="财务模型包">财务模型包</h2>
+<p>2026-11-23 更新。财务 ODS 业务字段扩为 text。存量表先执行<a href="packages/finance/MIGRATE-FINANCE-ODS-TEXT.md">结构检查与迁移</a>。</p>
+<ul>
+<li><a href="packages/finance/finance-dbt-model-20261113-r4-integrated.zip" download>财务主包 r4</a>（<a href="packages/finance/finance-dbt-model-20261113-r4-integrated.zip.sha256" download>校验和</a>、<a href="packages/finance/finance-integrated-build-evidence-20261113-r4.json">构建记录</a>、<a href="packages/finance/finance-platform-offline-check-20261113-r4.json">离线检查</a>）</li>
+<li><a href="packages/research-contract/research-contract-dbt-model-20261113-r3-integrated.zip" download>科研采购合同独立包 r3</a>（<a href="packages/research-contract/research-contract-dbt-model-20261113-r3-integrated.zip.sha256" download>校验和</a>、<a href="packages/research-contract/research-contract-integrated-build-evidence-20261113-r3.json">构建记录</a>、<a href="packages/research-contract/research-contract-platform-offline-check-20261113-r3.json">离线检查</a>）</li>
+</ul>
+<p>历史技术日志、旧编译元数据和回归输入放在 <a href="../../_tools/datagovernance/README.md">技术目录</a>。</p>
 </article></main>
-<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "06-delivery/README.md", "sha256": "726119a0907590592ea3010dcf35422df40dd7bc88463c2d38977568143eef22", "base64": "IyDkuqTku5jkuI7pqozmlLYKCi0gcGFja2FnZXMv77ya5Zub5Liq5b2T5YmN5q2j5byP5qih5Z6L5YyF44CB5qCh6aqM5ZKM5Y+K5Y6f5p6E5bu65L6d5o2u44CCCi0gY29udGVudC1pbmRleC5qc29u77ya5Lia5Yqh6L6T5YWl44CB5qih5Z6L5YyF44CB5aSn5bGP5ZKM5a2X5q615pig5bCE5riF5Y2V77yM5YCZ6YCJ5bGP5bim54us56uL54q25oCB44CCCi0gZGVsaXZlcnktbWFuaWZlc3QuanNvbu+8muato+W8j+WMheOAgea6kOeggeW/q+eFp+OAgeadpea6kOaPkOS6pOWPiuaWh+S7tuWTiOW4jOOAggotIHByb3ZlbmFuY2Uv77ya5aSn5bGP5p2l5rqQ44CCCi0gYWNjZXB0YW5jZS/vvJrpnZnmgIHmo4Dmn6XlkozkuJrliqHpqozmlLborrDlvZXvvIzlt7LpgJrov4fkuI7mnKrmiafooYznmoTpmLbmrrXliIblvIDor7TmmI7jgIIKCuacrOasoeS4jemHjeaWsOaJk+WMhe+8jOS4jeabv+aNouWOhuWPsumqjOaUtue7k+iuuuOAguWOhuWPsuaKgOacr+aXpeW/l+OAgeaXp+e8luivkeWFg+aVsOaNruWSjOWbnuW9kui+k+WFpeaUvuWcqCBb5oqA5pyv55uu5b2VXSguLi8uLi9fdG9vbHMvZGF0YWdvdmVybmFuY2UvUkVBRE1FLm1kKeOAggo="}</script>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "06-delivery/README.md", "sha256": "6770ccc0928cdd8242d9768441bd8634a3b17fc2d240186361f0e622c8933d99", "base64": "IyDkuqTku5jkuI7pqozmlLYKCi0gcGFja2FnZXMvIOWtmOaUvuW9k+WJjeaooeWei+WMheOAgeagoemqjOWSjOWPiuaehOW7uuiusOW9leOAggotIGNvbnRlbnQtaW5kZXguanNvbu+8muS4muWKoei+k+WFpeOAgeaooeWei+WMheOAgeWkp+Wxj+WSjOWtl+auteaYoOWwhOa4heWNle+8jOWAmemAieWxj+W4pueLrOeri+eKtuaAgeOAggotIGRlbGl2ZXJ5LW1hbmlmZXN0Lmpzb27vvJrmraPlvI/ljIXjgIHmupDnoIHlv6vnhafjgIHmnaXmupDmj5DkuqTlj4rmlofku7blk4jluIzjgIIKLSBwcm92ZW5hbmNlL++8muWkp+Wxj+adpea6kOOAggotIGFjY2VwdGFuY2Uv77ya6Z2Z5oCB5qOA5p+l5ZKM5Lia5Yqh6aqM5pS26K6w5b2V77yM5bey6YCa6L+H5LiO5pyq5omn6KGM55qE6Zi25q615YiG5byA6K+05piO44CCCgrmnKzmrKHkuI3ph43mlrDmiZPljIXvvIzkuI3mm7/mjaLljoblj7LpqozmlLbnu5PorrrjgILljoblj7LmioDmnK/ml6Xlv5fjgIHml6fnvJbor5HlhYPmlbDmja7lkozlm57lvZLovpPlhaXmlL7lnKggW+aKgOacr+ebruW9lV0oLi4vLi4vX3Rvb2xzL2RhdGFnb3Zlcm5hbmNlL1JFQURNRS5tZCnjgIIK"}</script>
 </body></html>

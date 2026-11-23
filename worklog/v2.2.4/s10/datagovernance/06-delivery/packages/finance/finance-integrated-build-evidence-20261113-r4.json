@@ -1,0 +1,50 @@
+{
+  "file": "finance-dbt-model-20261113-r4-integrated.zip",
+  "sha256": "b9a8badff93e18dc0d038901386fd1b721a5eccd78243232a1555204465b3382",
+  "sourceCommit": "56b5a815c5b47486df8298447246b32a340477a8",
+  "models": 29,
+  "canonicalModels": 24,
+  "odsModels": 5,
+  "technicalModels": 5,
+  "tests": 87,
+  "buildResults": {
+    "success": 30,
+    "pass": 87
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "buildDate": "2026-11-23",
+  "architecture": "linux/arm64",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+  "platformGuardJarSha256": "8c22a596dbdbff80771e5dfe1bb73602dd6cdd782d1498f3136a56a14cb32911",
+  "sqlPolicy": "PASS_ACTUAL_1107",
+  "sqlPolicyModels": 29,
+  "buildResultsByRound": [
+    {
+      "success": 30,
+      "pass": 87
+    },
+    {
+      "success": 30,
+      "pass": 87
+    }
+  ],
+  "comparedDownstreamModels": 24,
+  "downstreamResultSha256": "71b8f6e1fdcc7b720ac971f791e4d3b11c52772cd8f1fa260db9651c73914b7f",
+  "schemaContractTypeMismatches": 0,
+  "odsBusinessTextFields": 43,
+  "platformOfflineCheck": "finance-platform-offline-check-20261113-r4.json",
+  "platformOfflineCheckImageId": "sha256:5f5023ff0958a5c3fe9706ec3bffbff19419e500b026f7d601092eb81de70190",
+  "deployment": "NOT_EXECUTED"
+}
