@@ -8,16 +8,11 @@ usage() {
 已有 ODS 表字段改为 text（手工运行，不随补丁自动执行）
   bash tools/widen-ods-text.sh check                 查看哪些字段要改、会影响哪些视图，不改库
   bash tools/widen-ods-text.sh apply --yes           备份后改为 text，并恢复视图
-  末尾可加表名，只处理这些表，例如：
+  不填表名会检查所有符合条件的表。可选填表名来缩小范围：
   bash tools/widen-ods-text.sh check ods_tech_state_v2
-  专利台账旧模板未升级时，显式指定专利表：
-  bash tools/widen-ods-text.sh check ods_patent_register
-  bash tools/widen-ods-text.sh apply --yes ods_patent_register
-  按设备管理（EQP）模型包核对时，显式指定要处理的表：
-  bash tools/widen-ods-text.sh check ods_eqp_project_info ods_eqp_node_plan_import ods_eqp_payment_plan ods_eqp_risk
 
-默认依据平台 ODS 模板，只放宽实表中仍为 varchar(n) 的对应业务字段。
-显式指定专利或 EQP 表名时，正式模型包声明为 text 的业务字段也纳入检查，即使平台模板尚未更新。
+依据平台 ODS 模板和专利 r5、设备管理（EQP）r3 模型包的字段清单，
+只放宽实表中仍为 varchar(n) 的对应业务字段。专利和 EQP 的清单字段在旧模板或缺少对应模板时也会纳入。
 _dts_ 开头的技术字段不改。apply 前请暂停相关表的文件接入和模型构建。
 USAGE
 }
@@ -57,16 +52,14 @@ psql_in() { local d=$1; shift; docker exec -i "$pg" sh -c 'db=$1; shift; exec ps
 psql_cmd=(psql_in "$db")
 dump_cmd=(docker exec -i "$pg" sh -c 'db=$1; shift; exec pg_dump -U "${POSTGRES_USER:-postgres}" -d "$db" "$@"' sh "$db")
 
-# 先合并同表同列的平台模板声明。仅为显式选中的表补入专利 r5、EQP r3 模型包的 TEXT 字段。
+# 合并同表同列的平台模板声明及专利 r5、EQP r3 模型包的 TEXT 字段，两者使用相同的表名筛选。
 [[ "$(psql_in "$platform_db" -At -c "SELECT to_regclass('public.modeling_ods_template') IS NOT NULL")" == t ]] ||
     die "平台库 $platform_db 中没有 ODS 模板（modeling_ods_template），请先完成 1123 补丁升级"
 scope_list=""
 arg_filter=""
-model_filter=false
 if [[ $# -gt 0 ]]; then
     scope_list=$(printf ",'%s'" "$@" | cut -c2-)
-    model_filter="t.table_name IN ($scope_list)"
-    arg_filter="AND $model_filter"
+    arg_filter="AND t.table_name IN ($scope_list)"
 fi
 template_rows=$(psql_in "$platform_db" -At -F '|' -c "
   WITH candidates AS (
@@ -100,7 +93,7 @@ template_rows=$(psql_in "$platform_db" -At -F '|' -c "
             'actual_finish_date', 'lead_leader', 'lead_dept', 'resp_person', 'risk_level'
         ])
       ) AS t(table_name, column_names)
-     WHERE $model_filter
+     WHERE true $arg_filter
   )
   SELECT table_name, column_name, bool_or(is_text)
     FROM candidates GROUP BY 1, 2 ORDER BY 1, 2")
@@ -138,10 +131,10 @@ plan_fingerprint_sql="SELECT md5(coalesce((SELECT string_agg(relname||'.'||attna
   || '#' || coalesce((SELECT string_agg(v.oid::text||':'||v.relkind::text||':'||pg_get_viewdef(v.oid), '|' ORDER BY v.oid) FROM ($views_sql) v), ''))"
 
 echo "数据库：$db，ODS 模板来自 $platform_db（容器 $pg）"
-if [[ "$use_patent_model" == true ]]; then
+if [[ $# -eq 0 || "$use_patent_model" == true ]]; then
     echo "专利字段扩容依据：patent-dbt-model-20261113-r5-integrated.zip"
 fi
-if [[ "$use_eqp_model" == true ]]; then
+if [[ $# -eq 0 || "$use_eqp_model" == true ]]; then
     echo "设备管理字段扩容依据：eqp-dbt-model-20261113-r3-integrated.zip"
 fi
 "${psql_cmd[@]}" -P pager=off <<SQL
