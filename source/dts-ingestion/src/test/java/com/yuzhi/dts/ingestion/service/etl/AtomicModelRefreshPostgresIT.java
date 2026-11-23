@@ -215,7 +215,7 @@ class AtomicModelRefreshPostgresIT {
  private void prepareUnboundFileStage() throws Exception {
   jdbc.execute("alter table ingestion_execution add column target_tables jsonb");
   try (var connection = DriverManager.getConnection(url, user, password)) {
-   ManagedFileTargetBinding.capture(connection, task, execution, binding.path("dataSourceId").asText(), schema, "ods_demo", Map.of());
+   ManagedFileTargetBinding.capture(connection, false, execution, binding.path("dataSourceId").asText(), schema, "ods_demo", Map.of());
   }
   jdbc.update("update ingestion_execution set target_tables=?::jsonb where id=10", execution.getTargetTables().toString());
   service.prepare(task, execution);

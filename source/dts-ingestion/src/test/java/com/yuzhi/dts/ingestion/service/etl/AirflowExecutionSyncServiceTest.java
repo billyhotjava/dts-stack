@@ -158,6 +158,32 @@ class AirflowExecutionSyncServiceTest {
     }
 
     @Test
+    void keepsTheFileRowAndColumnInTheFailureSummaryAfterTheExecutorTraceback() {
+        IngestionTask task = task(10L, "budget", "dag-budget");
+        IngestionExecution execution = runningExecution(101L, "manual__budget", task);
+        pollBatch(execution);
+        when(airflowClient.getDagRunLookup("dag-budget", "manual__budget"))
+            .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "failed")));
+        when(airflowClient.listTaskInstances("dag-budget", "manual__budget"))
+            .thenReturn(Optional.of(List.of(Map.of("task_id", "addax_budget", "state", "failed", "try_number", 1))));
+        when(airflowClient.getTaskLog("dag-budget", "manual__budget", "addax_budget", 1)).thenReturn(Optional.of("""
+            AddaxException: FILE_TARGET_WRITE_REJECTED：原始记录31无法写入目标（目标列「budget_content」类型 varchar(500)，实际字符数 1000）；本批未提交
+            Traceback (most recent call last):
+              File "taskinstance.py", line 30, in execute
+                result = operator.execute(context)
+              File "ingestion_operator.py", line 40, in execute
+                return self._run_image()
+            DockerContainerFailedException: Docker container failed
+            """));
+
+        syncService.syncRunningExecutions();
+
+        assertThat(execution.getStatus()).isEqualTo("failed");
+        assertThat(execution.getErrorMessage()).contains("原始记录31", "budget_content", "varchar(500)", "实际字符数 1000")
+            .doesNotContain("DockerContainerFailedException");
+    }
+
+    @Test
     void shouldUpdateCheckpointWhenDagSucceeded() {
         IngestionTask task = task(20L, "task-success", "dag-success");
         IngestionExecution execution = runningExecution(202L, "manual__002", task);

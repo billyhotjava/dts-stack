@@ -194,26 +194,37 @@ public class PostgresqlWriter
     private static AddaxException invalidFileValue(int index, String columnName, String detail) {
         String colLabel = (columnName != null && !columnName.trim().isEmpty()) ? "「" + columnName.trim() + "」" : "";
         String extra = detail == null ? "" : detail;
-        return AddaxException.asAddaxException(ILLEGAL_VALUE,
+        return new FileValueMismatch(
             "FILE_VALUE_TYPE_MISMATCH：目标第" + index + "列" + colLabel + extra + "不能完整接收原值，请核对字段类型、精度或业务清洗规则");
+    }
+
+    private static final class FileValueMismatch extends AddaxException {
+        private FileValueMismatch(String message) {
+            super(ILLEGAL_VALUE, message);
+        }
     }
 
     public static TaskPluginCollector completeFileCollector(TaskPluginCollector delegate, int rowIndex) {
         return new TaskPluginCollector() {
             @Override public void collectDirtyRecord(Record record, Throwable failure, String message) {
-                Object position = rowIndex >= 0 && rowIndex < record.getColumnNumber() ? record.getColumn(rowIndex).getRawData() : null;
-                String row = position instanceof Number number ? Long.toString(number.longValue()) : "未核验";
-                String columnDetail = "";
-                if (failure != null && failure.getMessage() != null && failure.getMessage().contains("FILE_VALUE_TYPE_MISMATCH")) {
-                    int idx = failure.getMessage().indexOf("FILE_VALUE_TYPE_MISMATCH");
-                    columnDetail = "（" + failure.getMessage().substring(idx).trim() + "）";
-                }
                 // Upstream errors/records may contain classified original values. This data boundary reports identity only.
                 throw AddaxException.asAddaxException(ILLEGAL_VALUE,
-                    "FILE_TARGET_WRITE_REJECTED：原始记录" + row + "无法写入目标" + columnDetail + "，请核对字段类型或约束；本批未提交");
+                    fileTargetWriteRejection(record, rowIndex, fileValueErrorDetail(failure)));
             }
             @Override public void collectMessage(String key, String value) { delegate.collectMessage(key, value); }
         };
+    }
+
+    private static String fileValueErrorDetail(Throwable failure) {
+        String message = failure == null ? null : failure.getMessage();
+        int marker = message == null ? -1 : message.indexOf("FILE_VALUE_TYPE_MISMATCH");
+        return marker < 0 ? "" : "（" + message.substring(marker).trim() + "）";
+    }
+
+    private static String fileTargetWriteRejection(Record record, int rowIndex, String columnDetail) {
+        Object position = rowIndex >= 0 && rowIndex < record.getColumnNumber() ? record.getColumn(rowIndex).getRawData() : null;
+        String row = position instanceof Number number ? Long.toString(number.longValue()) : "未核验";
+        return "FILE_TARGET_WRITE_REJECTED：原始记录" + row + "无法写入目标" + columnDetail + "，请核对字段类型或约束；本批未提交";
     }
 
     /**
@@ -325,6 +336,7 @@ public class PostgresqlWriter
         private Configuration writerSliceConfig;
         private CommonRdbmsWriter.Task commonRdbmsWriterSlave;
         private List<Integer> hasZColumns;
+        private int fileRowIndex = -1;
         private static final String HAS_Z_COLUMN = "hasZColumns";
         private static final String GEOMETRY = "geometry";
 
@@ -338,10 +350,17 @@ public class PostgresqlWriter
                 protected PreparedStatement fillPreparedStatement(PreparedStatement statement, Record record) throws SQLException {
                     if (!writerSliceConfig.getBool("strictFileTypes", false)) return super.fillPreparedStatement(statement, record);
                     // The upstream implementation logs Record.toString() at DEBUG; managed originals must stay out of logs.
-                    if (record.getColumnNumber() != columnNumber) throw invalidFileValue(0);
-                    for (int index = 1; index <= record.getColumnNumber(); index++) {
-                        int type = ((Number) resultSetMetaData.get(index).get("type")).intValue();
-                        fillPreparedStatementColumnType(statement, index, type, record.getColumn(index - 1));
+                    try {
+                        if (record.getColumnNumber() != columnNumber) throw invalidFileValue(0);
+                        for (int index = 1; index <= record.getColumnNumber(); index++) {
+                            int type = ((Number) resultSetMetaData.get(index).get("type")).intValue();
+                            fillPreparedStatementColumnType(statement, index, type, record.getColumn(index - 1));
+                        }
+                    } catch (FileValueMismatch failure) {
+                        var rejection = new AddaxException(ILLEGAL_VALUE,
+                            fileTargetWriteRejection(record, fileRowIndex, fileValueErrorDetail(failure)));
+                        rejection.initCause(failure);
+                        throw rejection;
                     }
                     return statement;
                 }
@@ -507,9 +526,14 @@ public class PostgresqlWriter
             TaskPluginCollector collector = super.getTaskPluginCollector();
             if (writerSliceConfig.getBool("strictFileTypes", false)) {
                 List<String> columns = writerSliceConfig.getList("column", String.class);
-                int row = -1;
-                for (int i = 0; i < columns.size(); i++) if ("_dts_row_number".equals(columns.get(i).replace("\"", ""))) { row = i; break; }
-                collector = completeFileCollector(collector, row);
+                fileRowIndex = -1;
+                for (int i = 0; i < columns.size(); i++) {
+                    if ("_dts_row_number".equals(columns.get(i).replace("\"", ""))) {
+                        fileRowIndex = i;
+                        break;
+                    }
+                }
+                collector = completeFileCollector(collector, fileRowIndex);
             }
             this.commonRdbmsWriterSlave.startWrite(recordReceiver, this.writerSliceConfig, collector);
         }

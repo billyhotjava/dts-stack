@@ -182,6 +182,7 @@ public class TargetTableProvisioner {
             }
 
             boolean compatibleWriteOnly = false;
+            boolean reuseExistingFileTarget = false;
             boolean transactionalDdl = isPostgres(targetInfo.jdbcUrl());
             if (transactionalDdl) {
                 connection.setAutoCommit(false);
@@ -213,6 +214,7 @@ public class TargetTableProvisioner {
                     if (exists && transactionalDdl && (reuseReferencedTable
                         || !targetPolicy.structureMutationAllowed() && ManagedFileTargetBinding.candidate(task))) {
                         requireFileWriterColumns(connection, plan.target(), readerConfig, writerConfig, fileAutoId);
+                        reuseExistingFileTarget = reuseReferencedTable && readerConfig.get("_fileId") != null;
                     }
                     createSchemaIfNeeded(connection, plan.target().schema());
                     if (exists && !targetPolicy.structureMutationAllowed()) {
@@ -295,7 +297,7 @@ public class TargetTableProvisioner {
                 var plan = plans.getFirst();
                 Map<String, String> expected = new LinkedHashMap<>();
                 for (var column : plan.odsColumns()) expected.put(column.name(), mapType(column));
-                ManagedFileTargetBinding.capture(connection, task, execution, dataSourceId,
+                ManagedFileTargetBinding.capture(connection, reuseExistingFileTarget, execution, dataSourceId,
                     plan.target().schema(), plan.target().table(), compatibleWriteOnly ? Map.of() : expected);
             }
             if (execution != null && execution.getId() != null

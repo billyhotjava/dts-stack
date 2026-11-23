@@ -10,10 +10,12 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /** Frozen physical destination for a source-managed file; never invents a model version. */
 final class ManagedFileTargetBinding {
     static final String KEY = "fileWriteBinding";
+    private static final Pattern BOUNDED_VARCHAR = Pattern.compile("varchar\\(([1-9][0-9]*)\\)");
 
     private ManagedFileTargetBinding() {}
 
@@ -33,7 +35,7 @@ final class ManagedFileTargetBinding {
         return binding.isObject() && binding.path("schemaVersion").asInt() == 1 ? binding : null;
     }
 
-    static void capture(Connection connection, IngestionTask task, IngestionExecution execution, String dataSourceId,
+    static void capture(Connection connection, boolean reuseExistingFileTarget, IngestionExecution execution, String dataSourceId,
         String schema, String table, Map<String, String> expectedTypes) throws SQLException {
         UUID.fromString(dataSourceId);
         String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
@@ -45,10 +47,14 @@ final class ManagedFileTargetBinding {
             statement.setString(1, target);
             try (var columns = statement.executeQuery()) {
                 while (columns.next()) {
-                    names.add(columns.getString(1));
-                    String expected = expectedTypes.get(columns.getString(1));
-                    if (expected != null && !canonicalType(expected).equals(canonicalType(columns.getString(2))))
-                        throw new IllegalStateException("FILE_TARGET_SCHEMA_MISMATCH：已有目标字段类型不同，请先调整结构或新建目标表");
+                    String name = columns.getString(1);
+                    names.add(name);
+                    String expected = expectedTypes.get(name);
+                    String actual = columns.getString(2);
+                    if (expected != null && !matchesType(name, expected, actual, reuseExistingFileTarget)) {
+                        throw new IllegalStateException("FILE_TARGET_SCHEMA_MISMATCH：已有目标字段 " + name
+                            + " 的类型为 " + actual + "，接入要求 " + expected + "，请先调整结构或新建目标表");
+                    }
                 }
             }
         }
@@ -94,6 +100,24 @@ final class ManagedFileTargetBinding {
                 return fingerprint;
             }
         }
+    }
+
+    private static boolean matchesType(String name, String expectedType, String actualType, boolean reuseExistingFileTarget) {
+        String expected = canonicalType(expectedType);
+        String actual = canonicalType(actualType);
+        if (expected.equals(actual)) return true;
+        boolean technical = DtsOdsTechnicalColumns.isTechnicalColumn(name);
+        if (!technical && !reuseExistingFileTarget) return false;
+        int expectedCapacity = stringCapacity(expected);
+        int actualCapacity = stringCapacity(actual);
+        // Business values are validated by the strict file writer against a staging copy of the target.
+        return expectedCapacity > 0 && actualCapacity > 0 && (!technical || actualCapacity >= expectedCapacity);
+    }
+
+    private static int stringCapacity(String type) {
+        if ("text".equals(type) || "varchar".equals(type)) return Integer.MAX_VALUE;
+        var bounded = BOUNDED_VARCHAR.matcher(type);
+        return bounded.matches() ? Integer.parseInt(bounded.group(1)) : 0;
     }
 
     private static String canonicalType(String type) {

@@ -727,6 +727,16 @@ public class AirflowExecutionSyncService {
             return null;
         }
 
+        String managedFileFailure = "FILE_TARGET_WRITE_REJECTED：原始记录";
+        String endOfManagedFileFailure = "；本批未提交";
+        for (int i = lines.length - 1; i >= 0; i--) {
+            int start = lines[i].indexOf(managedFileFailure);
+            int end = lines[i].indexOf(endOfManagedFileFailure, start);
+            if (start >= 0 && end >= 0) {
+                return truncate(lines[i].substring(start, end + endOfManagedFileFailure.length()), 1200);
+            }
+        }
+
         int focusIndex = -1;
         for (int i = lines.length - 1; i >= 0; i--) {
             String lower = normalize(lines[i]);
