@@ -224,10 +224,70 @@ it("identifies same-named planning scopes in the table and picker and reads exac
 	expect(modelScope).toBeDefined();
 	await act(async () => modelScope?.click());
 	expect(api.getFixedTaskScope).toHaveBeenCalledExactlyOnceWith("finance", "finance-run");
-	const scopeDialog = document.body.querySelector('[role="dialog"]');
-	expect(scopeDialog?.textContent).toContain("财务部 · 部门公共层 · 调度模型范围");
-	expect(scopeDialog?.textContent).toContain("预算月报");
-	expect(scopeDialog?.textContent).toContain("biz_ads_budget_month");
+	const scope = container.querySelector('section[aria-label="调度模型范围"]');
+	expect(scope?.textContent).toMatch(/财务部 · 部门公共层 · 任务 r1.*调度模型范围/);
+	expect(scope?.textContent).toContain("预算月报");
+	expect(scope?.textContent).toContain("biz_ads_budget_month");
+	expect(modelScope?.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("distinguishes two never-run tasks in the same plan using task dates and exact bound models", async () => {
+	const early = "2026-11-23T00:00:00Z";
+	const deployed = "2026-11-23T00:00:10Z";
+	const later = "2026-11-23T01:00:00Z";
+	api.listWarehousePlans.mockResolvedValue([plan("plan-a", "财务规划")]);
+	api.getPlanExecutionWorkspace.mockResolvedValue({
+		bindings: [
+			binding("finance-87654321", [], {
+				jobRevision: 1,
+				modelCount: 17,
+				createdAt: early,
+				lastDeploymentAt: deployed,
+			}),
+			binding("finance-12345678", [], {
+				jobRevision: 2,
+				modelCount: 17,
+				createdAt: later,
+				lastDeploymentAt: null,
+				defaultBinding: true,
+			}),
+		],
+	});
+	api.getFixedTaskScope.mockImplementation(async (_planId: string, bindingId: string) => [
+		{
+			modelSpecId: bindingId,
+			modelName: bindingId === "finance-12345678" ? "新版预算" : "旧版预算",
+			modelRevision: 1,
+			implementationRevision: 1,
+			targetIdentifier: "ads_budget",
+		},
+	]);
+	await mount();
+
+	const [older, newer] = rows();
+	expect(older.textContent).toContain("编号尾号 87654321");
+	expect(newer.textContent).toContain("编号尾号 12345678");
+	expect(newer.textContent).toContain("任务 r2");
+	expect(newer.textContent).toContain("默认加工任务");
+	expect(older.textContent).toContain("暂无运行记录");
+	expect(Array.from(older.querySelectorAll("time"), (time) => time.dateTime)).toEqual([early, deployed]);
+	expect(Array.from(newer.querySelectorAll("time"), (time) => time.dateTime)).toEqual([later]);
+	expect(newer.textContent).toContain("最近部署 暂无记录");
+	expect(api.getFixedTaskScope).not.toHaveBeenCalled();
+
+	await act(async () => buttonIn(newer, "查看模型范围（17）")?.click());
+	const scope = () => container.querySelector('section[aria-label="调度模型范围"]');
+	expect(scope()?.textContent).toContain("新版预算");
+	expect(scope()?.textContent).toContain("任务 r2");
+	expect(api.getFixedTaskScope).toHaveBeenNthCalledWith(1, "plan-a", "finance-12345678");
+
+	await act(async () => buttonIn(older, "查看模型范围（17）")?.click());
+	expect(scope()?.textContent).toContain("旧版预算");
+	expect(scope()?.textContent).not.toContain("新版预算");
+	expect(api.getFixedTaskScope).toHaveBeenNthCalledWith(2, "plan-a", "finance-87654321");
+
+	await act(async () => buttonIn(older, "收起模型范围（17）")?.click());
+	expect(scope()).toBeNull();
 });
 
 it("restores department names on explicit refresh after a directory outage", async () => {

@@ -28,6 +28,8 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -80,6 +82,16 @@ class ModelRunPlanOdsInputTest {
                 "another_schema", ref, fact.dataSourceId(), null, Instant.EPOCH));
         assertThatThrownBy(() -> service.selectBatch(tenant, actor, plan, binding, option.sourceBindingId(), 61))
             .isInstanceOf(ModelSpecException.class).hasMessageContaining("落地表");
+
+        var targetSources = mock(ModelExecutionTargetSourceFence.class);
+        var dataSourceId = UUID.fromString(fact.dataSourceId());
+        when(targetSources.targetDataSourceId()).thenReturn(Optional.of(dataSourceId));
+        when(facts.committedBatches(eq(dataSourceId), eq("dev"), eq(List.of(
+            new ModelRunInputFactsClient.BatchSource(option.sourceBindingId(), option.resolvedVersion(), option.reference())))))
+            .thenReturn(Map.of(option.sourceBindingId(), List.of(fact)));
+        ReflectionTestUtils.setField(service, "targetSources", targetSources);
+        assertThat(service.optionsWithBatches(tenant, actor, plan, binding, List.of(), false).sources())
+            .singleElement().satisfies(source -> assertThat(source.batches()).containsExactly(fact));
 
         var request = new Request(1, Mode.TRIAL,
             List.of(new SourceBatch(fact.sourceBindingId(), fact.resolvedVersion(), fact.taskId(), fact.batchId(), fact.executionId(), null)),

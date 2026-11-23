@@ -29,7 +29,7 @@ export type ModelRunInput = {
 };
 export type ModelRunOptions = {
 	bindingVersion: number;
-	sources: { sourceBindingId: string; resolvedVersion: string; reference: string }[];
+	sources: { sourceBindingId: string; resolvedVersion: string; reference: string; batches?: ModelRunInput[] }[];
 	executorLimits: { timeoutSeconds: number; threads: number };
 	models: { modelSpecId: string; name: string }[];
 };
@@ -50,6 +50,7 @@ export type ModelRunRequest = {
 	replacementReason?: string | null;
 	completeRangeReplacementConfirmed?: boolean;
 	changeIntent?: ModelChangeIntent | null;
+	initializeFromSelectedBatches?: boolean;
 } & Partial<ModelRunSelection>;
 export type ModelRunPlan = {
 	id: string;
@@ -100,18 +101,6 @@ export const getModelRecomputePreview = (plan: string, binding: string) =>
 		_skipErrorToast: true,
 	} as any);
 
-export const getModelRunCommittedBatch = (
-	plan: string,
-	binding: string,
-	source: string,
-	taskId: number,
-	selection?: ModelRunSelection,
-) =>
-	api.get<ModelRunInput>({
-		url: `${resource(plan, binding)}/sources/${encodeURIComponent(source)}/committed-batch/${taskId}`,
-		...(selection ? { params: selection, paramsSerializer: { indexes: null } } : {}),
-		_skipErrorToast: true,
-	} as any);
 export const createModelRunPlan = (plan: string, binding: string, key: string, data: ModelRunRequest) =>
 	api.post<ModelRunPlan>({
 		url: `${resource(plan, binding)}/run-plans`,

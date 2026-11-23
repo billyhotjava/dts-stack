@@ -61,7 +61,14 @@ public final class ModelRunPlanContract {
                           DateRange outputRange, Budget budget,String replacementReason, boolean completeRangeReplacementConfirmed,
                           ChangeIntent changeIntent,
                           @JsonInclude(JsonInclude.Include.NON_EMPTY) List<UUID> selectedModelSpecIds,
-                          @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean includeDownstream) {
+                          @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean includeDownstream,
+                          @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean initializeFromSelectedBatches) {
+        public Request(int bindingVersion, Mode mode, List<SourceBatch> sources, DateRange outputRange, Budget budget,
+            String replacementReason, boolean completeRangeReplacementConfirmed, ChangeIntent changeIntent,
+            List<UUID> selectedModelSpecIds, boolean includeDownstream) {
+            this(bindingVersion, mode, sources, outputRange, budget, replacementReason, completeRangeReplacementConfirmed,
+                changeIntent, selectedModelSpecIds, includeDownstream, false);
+        }
         public Request(int bindingVersion, Mode mode, List<SourceBatch> sources, DateRange outputRange, Budget budget,
             String replacementReason, boolean completeRangeReplacementConfirmed, ChangeIntent changeIntent) {
             this(bindingVersion, mode, sources, outputRange, budget, replacementReason, completeRangeReplacementConfirmed,
@@ -83,6 +90,9 @@ public final class ModelRunPlanContract {
                 throw invalid("请明确任务版本、运行方式、输入批次和资源预算");
             }
             sources = List.copyOf(sources);
+            if (initializeFromSelectedBatches && (mode != Mode.INITIALIZE || sources.isEmpty())) {
+                throw invalid("以所选批次作为完整文件快照只适用于有输入来源的全量重算");
+            }
             selectedModelSpecIds = validateModelSelection(selectedModelSpecIds, includeDownstream);
             var seen = new HashSet<UUID>();
             for (var source : sources) {
@@ -101,7 +111,7 @@ public final class ModelRunPlanContract {
 
         Request freezeModelSelection(List<UUID> modelIds) {
             return new Request(bindingVersion, mode, sources, outputRange, budget, replacementReason,
-                completeRangeReplacementConfirmed, changeIntent, modelIds, false);
+                completeRangeReplacementConfirmed, changeIntent, modelIds, false, initializeFromSelectedBatches);
         }
     }
 

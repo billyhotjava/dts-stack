@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import com.yuzhi.dts.ingestion.config.IngestionProperties;
 import com.yuzhi.dts.ingestion.service.IngestionFactsService;
+import com.yuzhi.dts.ingestion.web.rest.IngestionCommittedBatchResource;
 import com.yuzhi.dts.ingestion.web.rest.ModelInputFactsInternalResource;
 import java.util.List;
 import java.util.Map;
@@ -29,12 +30,14 @@ class ModelInputFactsAuthorizationTest {
     private static final String PLATFORM_TOKEN = "platform-model-input-test-token-20261117";
     @Autowired private ModelInputFactsInternalResource resource;
     @Autowired private IngestionFactsService facts;
+    @Autowired private IngestionCommittedBatchResource committed;
 
     @Configuration
     @EnableMethodSecurity
     static class Config {
         @Bean IngestionFactsService facts() { return mock(IngestionFactsService.class); }
         @Bean ModelInputFactsInternalResource resource(IngestionFactsService facts) { return new ModelInputFactsInternalResource(facts); }
+        @Bean IngestionCommittedBatchResource committed(IngestionFactsService facts) { return new IngestionCommittedBatchResource(facts); }
     }
     @AfterEach void cleanup() { SecurityContextHolder.clearContext(); reset(facts); }
 
@@ -82,5 +85,21 @@ class ModelInputFactsAuthorizationTest {
             "alice", "n/a", List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
         assertThatThrownBy(() -> resource.get(7)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(facts);
+    }
+
+    @Test void newDiscoveryAndHistoryRoutesRequireTheTrustedPlatformAndAnOperatorIdentity() throws Exception {
+        String lookup = "/api/ingestion/committed-batches/search";
+        authenticate("POST", lookup, "dts-platform", PLATFORM_TOKEN, false);
+        assertThatThrownBy(() -> committed.search(null)).isInstanceOf(AccessDeniedException.class);
+        authenticate("GET", "/api/ingestion/tasks/7/facts/committed-batches/42", "dts-platform", PLATFORM_TOKEN, false);
+        assertThatThrownBy(() -> committed.get(7, 42, "dev")).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(facts);
+
+        authenticate("POST", lookup, "dts-platform", PLATFORM_TOKEN, true);
+        committed.search(null);
+        authenticate("GET", "/api/ingestion/tasks/7/facts/committed-batches/42", "dts-platform", PLATFORM_TOKEN, true);
+        committed.get(7, 42, "dev");
+        verify(facts).searchCommittedBatches(null);
+        verify(facts).getCommittedBatch(7, 42, "dev");
     }
 }

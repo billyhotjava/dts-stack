@@ -40,6 +40,7 @@ public class PlanExecutionHealthRepository {
                    b.dag_id, b.airflow_paused,
                    b.last_airflow_observed_at, b.next_run_at,
                    b.last_error_code, b.last_error_message,
+                   b.created_date as binding_created_at, b.last_deployment_at, b.planning_default is true as default_binding,
                    (b.schedule_mode = 'CRON_ENABLED' and (
                        b.run_policy ->> 'mode' is distinct from 'INCREMENTAL'
                        or b.run_policy ->> 'scopeChecksum' is distinct from b.desired_scope_checksum
@@ -112,6 +113,7 @@ public class PlanExecutionHealthRepository {
                    b.last_airflow_observed_at, b.next_run_at,
                    b.last_error_code, b.last_error_message,
                    b.run_policy, b.execution_target_key,
+                   b.created_date, b.last_deployment_at, b.planning_default,
                    latest.group_id, latest.airflow_run_id,
                    latest.trigger_type, latest.run_status,
                    latest.run_error_code, latest.created_at,
@@ -166,7 +168,10 @@ public class PlanExecutionHealthRepository {
             row.getInt("job_revision"),
             row.getString("dependency_bundle_checksum"),
             row.getBoolean("output_activation_blocked"),
-            row.getBoolean("scheduled_policy_needs_confirmation")
+            row.getBoolean("scheduled_policy_needs_confirmation"),
+            instant(row.getTimestamp("binding_created_at")),
+            instant(row.getTimestamp("last_deployment_at")),
+            row.getBoolean("default_binding")
         );
     }
 
@@ -218,6 +223,9 @@ public class PlanExecutionHealthRepository {
         int jobRevision,
         String dependencyBundleChecksum,
         boolean outputActivationBlocked,
-        boolean scheduledPolicyNeedsConfirmation
+        boolean scheduledPolicyNeedsConfirmation,
+        Instant createdAt,
+        Instant lastDeploymentAt,
+        boolean defaultBinding
     ) {}
 }

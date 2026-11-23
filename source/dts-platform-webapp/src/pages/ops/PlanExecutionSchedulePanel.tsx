@@ -18,7 +18,7 @@ import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype
 import { ModelRunPlanDialog } from "./ModelRunPlanDialog";
 import { formatRunDuration, instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
 import { formatSchedulePlanLabel, PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
-import { PlanExecutionScopeDialog } from "./PlanExecutionScopeDialog";
+import { PlanExecutionScopeDetails } from "./PlanExecutionScopeDetails";
 
 type ScheduleRow = { plan: WarehousePlanHeader; binding: PlanExecutionBinding };
 
@@ -31,6 +31,16 @@ const STATE_LABELS: Record<PlanExecutionBinding["state"], { label: string; color
 	DEGRADED: { label: "异常", color: "red" },
 	UNKNOWN: { label: "待核验", color: "orange" },
 };
+
+function scheduleTaskLabel(row: ScheduleRow, departmentNames: ReadonlyMap<string, string> | null | undefined) {
+	return (
+		formatSchedulePlanLabel(row.plan, departmentNames) +
+		" · 任务 r" +
+		row.binding.jobRevision +
+		" · 编号尾号 " +
+		row.binding.id.slice(-8)
+	);
+}
 
 const WAITING_RUN_STATES = new Set(["PENDING", "CLAIMED", "QUEUED", "SUBMITTED", "SCHEDULED"]);
 const ACTIVE_RUN_STATES = new Set([...WAITING_RUN_STATES, "RUNNING", "CANCEL_REQUESTED", "UNKNOWN"]);
@@ -88,7 +98,7 @@ export function PlanExecutionSchedulePanel({
 	const [busyBinding, setBusyBinding] = useState("");
 	const [notice, setNotice] = useState("");
 	const [submittedRun, setSubmittedRun] = useState<PlanOperationalRunResult | null>(null);
-	const [fixedScope, setFixedScope] = useState<ScheduleRow | null>(null);
+	const [expandedScopeId, setExpandedScopeId] = useState<string | null>(null);
 	const [runScope, setRunScope] = useState<ScheduleRow | null>(null);
 	const recoveryKeys = useRef<Record<string, string>>({});
 
@@ -263,50 +273,94 @@ export function PlanExecutionSchedulePanel({
 			{
 				title: "建模规划",
 				key: "plan",
-				render: (_, row) => (
+				width: 184,
+				render: (_, row) => {
+					const name = formatSchedulePlanLabel(row.plan, departmentNames);
+					return (
+						<Space direction="vertical" size={0}>
+							<strong style={{ whiteSpace: "normal" }}>{name}</strong>
+							<Typography.Text type="secondary" title={row.binding.id} style={{ fontSize: 12 }}>
+								编号尾号 {row.binding.id.slice(-8)}
+							</Typography.Text>
+						</Space>
+					);
+				},
+			},
+			{
+				title: "任务版本与模型",
+				key: "jobRevision",
+				width: 160,
+				render: (_, { binding }) => {
+					const expanded = expandedScopeId === binding.id;
+					return (
+						<Space direction="vertical" size={0}>
+							<span>任务 r{binding.jobRevision}</span>
+							{binding.defaultBinding ? <Tag color="blue">默认加工任务</Tag> : null}
+							<Button
+								type="link"
+								size="small"
+								style={{ paddingInline: 0 }}
+								aria-expanded={expanded}
+								aria-controls={expanded ? `task-scope-${binding.id}` : undefined}
+								onClick={() => setExpandedScopeId(expanded ? null : binding.id)}
+							>
+								{expanded ? "收起模型范围" : "查看模型范围"}（{binding.modelCount}）
+							</Button>
+						</Space>
+					);
+				},
+			},
+			{
+				title: "环境与调度",
+				key: "environment",
+				width: 112,
+				render: (_, { binding }) => (
 					<Space direction="vertical" size={0}>
-						<strong>{formatSchedulePlanLabel(row.plan, departmentNames)}</strong>
+						<span>{ENVIRONMENT_LABELS[binding.environment] || binding.environment}</span>
 						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
-							{row.binding.airflowDagId || "DAG 待生成"}
+							{binding.scheduleMode === "CRON_ENABLED"
+								? binding.effectiveSchedule || binding.desiredSchedule || "定时"
+								: "仅手动运行"}
 						</Typography.Text>
-						<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => setFixedScope(row)}>
-							查看模型范围（{row.binding.modelCount}）
-						</Button>
 					</Space>
 				),
 			},
 			{
-				title: "任务版本与范围",
-				key: "jobRevision",
-				render: (_, row) => (
-					<span>
-						任务 r{row.binding.jobRevision} · {row.binding.modelCount} 个模型
-					</span>
+				title: "任务时间",
+				key: "task-time",
+				width: 188,
+				render: (_, { binding }) => (
+					<Space direction="vertical" size={0}>
+						<Typography.Text style={{ fontSize: 12 }}>
+							创建{" "}
+							{binding.createdAt ? (
+								<time dateTime={binding.createdAt}>{formatTime(binding.createdAt)}</time>
+							) : (
+								"暂无记录"
+							)}
+						</Typography.Text>
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							最近部署{" "}
+							{binding.lastDeploymentAt ? (
+								<time dateTime={binding.lastDeploymentAt}>{formatTime(binding.lastDeploymentAt)}</time>
+							) : (
+								"暂无记录"
+							)}
+						</Typography.Text>
+					</Space>
 				),
-			},
-			{
-				title: "环境",
-				key: "environment",
-				render: (_, row) => ENVIRONMENT_LABELS[row.binding.environment] || row.binding.environment,
-			},
-			{
-				title: "调度",
-				key: "schedule",
-				render: (_, row) =>
-					row.binding.scheduleMode === "CRON_ENABLED"
-						? row.binding.effectiveSchedule || row.binding.desiredSchedule || "定时"
-						: "仅手动运行",
 			},
 			{
 				title: "任务状态",
 				key: "state",
+				width: 168,
 				render: (_, row) => {
 					const state = STATE_LABELS[row.binding.state];
 					return (
 						<Space direction="vertical" size={0}>
 							<Tag color={state.color}>{state.label}</Tag>
 							{row.binding.primaryBlocker ? (
-								<Typography.Text type="danger" style={{ fontSize: 12 }}>
+								<Typography.Text type="danger" style={{ fontSize: 12, whiteSpace: "normal" }}>
 									{row.binding.primaryBlocker.code === "MODEL_RUN_POLICY_STALE"
 										? "当前任务版本需要重新确认定时运行配置，请在「重新计算」中保存增量配置。"
 										: row.binding.primaryBlocker.message}
@@ -319,7 +373,7 @@ export function PlanExecutionSchedulePanel({
 			{
 				title: "最近运行",
 				key: "latest-run",
-				width: 218,
+				width: 200,
 				render: (_, row) => {
 					const run = scheduleRun(row.binding);
 					if (!run.status) return <Typography.Text type="secondary">暂无运行记录</Typography.Text>;
@@ -435,7 +489,7 @@ export function PlanExecutionSchedulePanel({
 				},
 			},
 		],
-		[busyBinding, departmentNames, repair, enable, pause, onViewRun, cancelRun, recoverRun],
+		[busyBinding, departmentNames, expandedScopeId, repair, enable, pause, onViewRun, cancelRun, recoverRun],
 	);
 
 	return (
@@ -497,7 +551,20 @@ export function PlanExecutionSchedulePanel({
 			/>
 			<CompactTable<ScheduleRow>
 				pagination={false}
-				scroll={{ x: 1160 }}
+				scroll={{ x: 1352 }}
+				expandable={{
+					showExpandColumn: false,
+					expandedRowKeys: expandedScopeId ? [expandedScopeId] : [],
+					expandedRowRender: (row, _, __, expanded) =>
+						expanded ? (
+							<PlanExecutionScopeDetails
+								key={`${row.binding.id}:${row.binding.version}`}
+								planId={row.plan.id}
+								taskLabel={scheduleTaskLabel(row, departmentNames)}
+								bindingId={row.binding.id}
+							/>
+						) : null,
+				}}
 				columns={columns}
 				dataSource={rows}
 				loading={loading}
@@ -505,19 +572,11 @@ export function PlanExecutionSchedulePanel({
 				rowClassName={(row) => (focusPlanId && row.plan.id === focusPlanId ? "ops-schedule-focus" : "")}
 				locale={{ emptyText: "暂无已部署的加工任务" }}
 			/>
-			{fixedScope ? (
-				<PlanExecutionScopeDialog
-					planId={fixedScope.plan.id}
-					planName={formatSchedulePlanLabel(fixedScope.plan, departmentNames)}
-					bindingId={fixedScope.binding.id}
-					onClose={() => setFixedScope(null)}
-				/>
-			) : null}
 			{runScope ? (
 				<ModelRunPlanDialog
 					key={runScope.binding.id}
 					planId={runScope.plan.id}
-					planName={formatSchedulePlanLabel(runScope.plan, departmentNames)}
+					planName={scheduleTaskLabel(runScope, departmentNames)}
 					bindingId={runScope.binding.id}
 					initialMode="INITIALIZE"
 					onPolicySaved={() => {

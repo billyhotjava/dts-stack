@@ -40,6 +40,8 @@ public class ModelRunPlanService {
     private DbtScopedProjectService scopedProjects;
     @Autowired
     private PlanExecutionDeploymentRepository deployments;
+    @Autowired
+    private ModelExecutionTargetSourceFence targetSources;
 
     @Autowired
     public ModelRunPlanService(ModelRunPlanRepository plans,ModelSpecPlanWriteAccessPort access,ReleaseDutyResolver duties,
@@ -84,7 +86,7 @@ public class ModelRunPlanService {
                 if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && (
                     settings.findValues("aggregations").stream().anyMatch(value -> value.isContainerNode() && !value.isEmpty())
                     || settings.findValues("kind").stream().anyMatch(value -> "AGGREGATE".equals(value.asText()) || "WINDOW".equals(value.asText())))) {
-                    throw ModelRunPlanContract.invalid("汇总和跨行窗口不能只用变化行替换历史结果；请准备完整范围输入，选择范围补数或首次装载");
+                    throw ModelRunPlanContract.invalid("汇总和跨行窗口需要完整输入，请选择全量重算并核对各来源批次");
                 }
                 requireRunOrdering(settings);
                 var entry=scope.entries().stream().filter(value -> value.modelSpecId().equals(fixed.modelSpecId())).findFirst().orElseThrow();
@@ -140,7 +142,7 @@ public class ModelRunPlanService {
         for (var expected : request.sources()) {
             if (System.nanoTime()>=deadline) throw changed("读取输入批次超时，请缩小任务范围后重新计划");
             if (!Objects.equals(required.get(expected.sourceBindingId()),expected.resolvedVersion())) throw changed("输入来源版本不匹配");
-            var fact=facts.read(expected,scope.environment());
+            var fact=facts.readForRunPlan(expected,scope.environment());
             input.add(fact);
         }
         var inputAliases = inputAliases(tenant, plan, odsInputs, input);
@@ -153,7 +155,7 @@ public class ModelRunPlanService {
         var queries=ModelRunPlanSqlCompiler.compile(scope.entries(),input,request,inputAliases.sources(),upstreams,inputAliases.odsRefs());
         if (request.mode()==ModelRunPlanContract.Mode.INCREMENTAL && queries.stream().anyMatch(query ->
             query.aggregates() || codeOwned.contains(query.modelSpecId()) && query.analytics())) {
-            throw ModelRunPlanContract.invalid("所选SQL含聚合或跨行窗口，无法证明变化批次能独立更新目标；请选择已确认完整输入范围的补数");
+            throw ModelRunPlanContract.invalid("所选 SQL 含聚合或跨行窗口，需要完整输入，请选择全量重算并核对各来源批次");
         }
         for (var entry : scope.entries()) {
             String name=entry.dbtUniqueId().substring(entry.dbtUniqueId().lastIndexOf('.')+1);
@@ -243,7 +245,11 @@ public class ModelRunPlanService {
         }
     }
 
-    public record SourceOption(UUID sourceBindingId, String resolvedVersion, String reference) {}
+    public record SourceOption(UUID sourceBindingId, String resolvedVersion, String reference, List<InputFact> batches) {
+        SourceOption(UUID sourceBindingId, String resolvedVersion, String reference) {
+            this(sourceBindingId, resolvedVersion, reference, List.of());
+        }
+    }
     public record ModelOption(UUID modelSpecId, String name) {}
     public record Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits, List<ModelOption> models) {}
 
@@ -252,12 +258,35 @@ public class ModelRunPlanService {
     }
 
     public Options options(String tenant, String actor, UUID plan, UUID binding, List<UUID> selected, boolean includeDownstream) {
+        return resolveOptions(tenant, actor, plan, binding, selected, includeDownstream, false);
+    }
+
+    public Options optionsWithBatches(String tenant, String actor, UUID plan, UUID binding,
+        List<UUID> selected, boolean includeDownstream) {
+        return resolveOptions(tenant, actor, plan, binding, selected, includeDownstream, true);
+    }
+
+    private Options resolveOptions(String tenant, String actor, UUID plan, UUID binding, List<UUID> selected,
+        boolean includeDownstream, boolean loadBatches) {
         requireOperator(tenant, actor, plan, binding);
         var full = plans.scope(tenant, plan, binding);
         var knownOds = deployedOdsInputs(tenant, plan, full.bundleChecksum());
         var selection = selectModels(full, ModelRunPlanContract.validateModelSelection(selected, includeDownstream), includeDownstream, knownOds);
         requireCurrentSelection(tenant, plan, full, selection);
-        return options(tenant, plan, selection.scope(), selectedOdsInputs(knownOds, selection));
+        var options = options(tenant, plan, selection.scope(), selectedOdsInputs(knownOds, selection));
+        if (!loadBatches || options.sources().isEmpty()) return options;
+        if (!properties.getExecutionTargetKey().equals(full.targetKey()) || !"postgres".equalsIgnoreCase(properties.getAdapter())) {
+            throw changed("任务目标与当前预算执行器不一致");
+        }
+        UUID dataSourceId = targetSources.targetDataSourceId().orElseThrow(() -> changed("当前执行目标未配置数据源"));
+        var batchSources = options.sources().stream()
+            .map(source -> new ModelRunInputFactsClient.BatchSource(source.sourceBindingId(), source.resolvedVersion(), source.reference()))
+            .toList();
+        var batches = facts.committedBatches(dataSourceId, full.environment(), batchSources);
+        return new Options(options.bindingVersion(), options.sources().stream()
+            .map(source -> new SourceOption(source.sourceBindingId(), source.resolvedVersion(), source.reference(),
+                batches.getOrDefault(source.sourceBindingId(), List.of())))
+            .toList(), options.executorLimits(), options.models());
     }
 
     private Options options(String tenant, UUID plan, Scope scope, Map<UUID, OdsInput> odsInputs) {
@@ -315,7 +344,7 @@ public class ModelRunPlanService {
         }
         upstreamData.requireCurrent(tenant,plan,value.bindingId(),value.environment(),value.targetKey(),value.upstreams());
         for (var expected : value.request().sources()) {
-            var current=facts.read(expected,value.environment());
+            var current=facts.readForRunPlan(expected,value.environment());
             var pinned=value.inputs().stream().filter(f -> f.sourceBindingId().equals(expected.sourceBindingId())).findFirst().orElseThrow();
             if (!pinned.equals(current)) throw changed("输入数据批次已变化，请重新生成运行计划");
         }

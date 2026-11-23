@@ -55,7 +55,7 @@ public class ModelRunPlanResource {
         @RequestParam(required = false) List<UUID> selectedModelSpecIds,
         @RequestParam(defaultValue = "false") boolean includeDownstream) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
-            service.options(tenant, actors.currentActor().ownerId(), planId, bindingId, selectedModelSpecIds, includeDownstream)));
+            service.optionsWithBatches(tenant, actors.currentActor().ownerId(), planId, bindingId, selectedModelSpecIds, includeDownstream)));
     }
     @GetMapping("/execution-bindings/{bindingId}/sources/{sourceId}/committed-batch/{taskId}")
     public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact>> selectBatch(

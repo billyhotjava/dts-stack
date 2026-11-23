@@ -973,6 +973,9 @@ export type PlanExecutionBlocker = {
 
 export type PlanExecutionBinding = {
 	id: string;
+	createdAt?: string | null;
+	lastDeploymentAt?: string | null;
+	defaultBinding?: boolean;
 	version: number;
 	environment: string;
 	state: "ONLINE" | "DEPLOYING" | "DISABLED" | "DEGRADED" | "UNKNOWN";

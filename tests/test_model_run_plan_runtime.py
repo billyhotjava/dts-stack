@@ -41,6 +41,28 @@ class InitializationBoundaryTest(unittest.TestCase):
                     profile.assert_not_called()
 
 
+    def test_selected_batch_snapshot_rejects_invalid_mode_type_or_missing_inputs(self):
+        group, identifier = str(uuid4()), str(uuid4())
+        checksum = "a" * 64
+        for mode, flag, sources in (("INCREMENTAL", True, [{}]), ("INITIALIZE", "true", [{}]),
+                                   ("INITIALIZE", None, [{}]), ("INITIALIZE", True, [])):
+            with self.subTest(mode=mode, flag=flag, sources=sources):
+                plan = {
+                    "id": identifier, "checksum": checksum,
+                    "expiresAt": (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat(),
+                    "inputs": [{}],
+                    "request": {"mode": mode, "initializeFromSelectedBatches": flag, "sources": sources},
+                }
+                document = {"schemaVersion": 1, "tenantId": "test", "pipelineRunGroupId": group, "plan": plan}
+                args = ["lease", "project", group, identifier, checksum, mode, "dev", "--", "dbt"]
+                with (patch.object(runtime, "verify_project"), patch.object(runtime, "read_json", return_value=document),
+                      patch.object(runtime, "profile") as profile):
+                    with self.assertRaises(runtime.PlanFailure) as rejected:
+                        runtime.execute(args)
+                    self.assertEqual(rejected.exception.code, "MODEL_RUN_PLAN_INVALID")
+                    profile.assert_not_called()
+
+
 class SourceIdentityTest(unittest.TestCase):
     def test_unknown_identity_does_not_become_a_verified_object(self):
         cursor = Mock()
@@ -137,6 +159,26 @@ class InputSnapshotPostgresTest(unittest.TestCase):
         with self.connection.cursor() as cursor:
             cursor.execute(sql.SQL("delete from {}.payments where amount in (999,888)").format(sql.Identifier(self.source_schema)))
         self.assertEqual(runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")["inputRows"], 2)
+
+    def test_selected_batch_initialization_uses_only_pinned_rows_and_keeps_history(self):
+        self.plan["request"].update(mode="INITIALIZE", initializeFromSelectedBatches=True)
+        result = runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(result["sourceRows"], {self.fact["sourceBindingId"]: 2})
+        selected = "input_" + self.fact["sourceBindingId"].replace("-", "")
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("select sum(amount) from {}").format(sql.Identifier(self.snapshot_schema, selected)))
+            self.assertEqual(cursor.fetchone()[0], 30)
+            cursor.execute(sql.SQL("select array_agg(amount order by amount) from {}.payments")
+                           .format(sql.Identifier(self.source_schema)))
+            self.assertEqual(cursor.fetchone()[0], [10, 20, 888, 999])
+
+    def test_selected_batch_initialization_still_rejects_changed_batch_rows(self):
+        self.plan["request"].update(mode="INITIALIZE", initializeFromSelectedBatches=True)
+        self.fact["committedRows"] = 3
+        with self.assertRaises(runtime.PlanFailure) as rejected:
+            runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_BATCH_CHANGED")
+        self.assert_snapshot_absent()
 
     def test_direct_input_without_oid_is_locked_before_upstream_verification(self):
         self.fact["objectId"] = None

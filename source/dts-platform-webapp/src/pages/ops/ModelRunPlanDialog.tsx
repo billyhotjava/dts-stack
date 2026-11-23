@@ -1,12 +1,23 @@
-import { Alert, Button, Checkbox, Input, InputNumber, Modal, Select, Space, Spin, Table, Typography } from "antd";
+import {
+	Alert,
+	Button,
+	Checkbox,
+	Input,
+	InputNumber,
+	Modal,
+	Radio,
+	Select,
+	Space,
+	Spin,
+	Table,
+	Typography,
+} from "antd";
 import { useEffect, useRef, useState } from "react";
 import {
 	createModelRunPlan,
-	getModelRunCommittedBatch,
 	getModelRunOptions,
 	type ModelRunBudget,
 	type ModelRunInput,
-	type ModelRunMode,
 	type ModelRunOptions,
 	type ModelRunPlan,
 	type ModelRunSelection,
@@ -14,14 +25,17 @@ import {
 } from "@/api/modelRunPlanApi";
 import { type PlanOperationalRunResult, runPlanExecutionNow } from "@/api/modelSpecApi";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { formatDateTime } from "@/utils/format";
 import { emptyModelChangeDraft, ModelChangeIntentFields, modelChangeIntent } from "./ModelChangeIntentFields";
+
+type RunMode = "INCREMENTAL" | "INITIALIZE";
 
 type Props = {
 	planId: string;
 	planName: string;
 	bindingId: string;
 	zIndex?: number;
-	initialMode?: ModelRunMode;
+	initialMode?: RunMode;
 	selection?: ModelRunSelection;
 	unavailableModelIds?: string[];
 	onClose: () => void;
@@ -29,24 +43,28 @@ type Props = {
 	onPolicySaved?: () => void;
 };
 const MODES = [
-	{ value: "TRIAL", label: "只读试算" },
 	{ value: "INCREMENTAL", label: "增量运行" },
-	{ value: "BACKFILL", label: "按日期范围补数" },
 	{ value: "INITIALIZE", label: "全量重算" },
 ];
-const SUBMISSION_LABELS: Record<ModelRunMode, string> = {
-	TRIAL: "提交只读试算",
+const SUBMISSION_LABELS: Record<RunMode, string> = {
 	INCREMENTAL: "提交增量运行",
-	BACKFILL: "提交补数",
 	INITIALIZE: "提交全量重算",
 };
+const COVERAGE_LABELS: Record<ModelRunInput["coverageStatus"], string> = {
+	RANGE: "按范围声明（边界待核实）",
+	AS_OF: "按时点声明",
+	UNSPECIFIED: "未声明业务覆盖",
+	UNKNOWN: "覆盖范围未知",
+};
+
+const batchKey = (batch: ModelRunInput) => `${batch.taskId}:${batch.executionId}`;
 
 export function ModelRunPlanDialog({
 	planId,
 	planName,
 	bindingId,
 	zIndex,
-	initialMode = "TRIAL",
+	initialMode = "INITIALIZE",
 	selection,
 	unavailableModelIds,
 	onClose,
@@ -56,10 +74,9 @@ export function ModelRunPlanDialog({
 	const [options, setOptions] = useState<ModelRunOptions>();
 	const [failure, setFailure] = useState("");
 	const [loading, setLoading] = useState(true);
-	const [mode, setMode] = useState<ModelRunMode>(initialMode);
-	const [inputs, setInputs] = useState<Record<string, ModelRunInput>>({});
-	const [taskIds, setTaskIds] = useState<Record<string, number | null>>({});
-	const [reading, setReading] = useState("");
+	const [mode, setMode] = useState<RunMode>(initialMode);
+	const [batchKeys, setBatchKeys] = useState<Record<string, string>>({});
+	const [initializeFromSelectedBatches, setInitializeFromSelectedBatches] = useState(false);
 	const [field, setField] = useState("");
 	const [from, setFrom] = useState("");
 	const [to, setTo] = useState("");
@@ -73,26 +90,32 @@ export function ModelRunPlanDialog({
 	const [approved, setApproved] = useState<ModelRunPlan>();
 	const [busy, setBusy] = useState(false);
 	const [initializeConfirmed, setInitializeConfirmed] = useState(false);
-	const [replaceConfirmed, setReplaceConfirmed] = useState(false);
-	const [replacementReason, setReplacementReason] = useState("");
 	const [change, setChange] = useState(emptyModelChangeDraft);
 	const [now, setNow] = useState(Date.now());
 	const sequence = useRef(0);
 	const mounted = useRef(true);
 	const submitKey = useRef(crypto.randomUUID());
-	const invalidate = (preserveReplacement = false) => {
+	const invalidate = (preserveChangeConfirmation = false) => {
 		sequence.current++;
 		setApproved(undefined);
 		setFailure("");
 		setInitializeConfirmed(false);
-		if (!preserveReplacement) {
-			setReplaceConfirmed(false);
+		if (!preserveChangeConfirmation) {
 			setChange((old) => ({ ...old, confirmed: false }));
 		}
 	};
 	useEffect(() => {
 		mounted.current = true;
 		let active = true;
+		setLoading(true);
+		setBusy(false);
+		setOptions(undefined);
+		setApproved(undefined);
+		setFailure("");
+		setBatchKeys({});
+		setInitializeConfirmed(false);
+		setInitializeFromSelectedBatches(false);
+		setChange(emptyModelChangeDraft);
 		getModelRunOptions(planId, bindingId, selection)
 			.then(
 				(value) => {
@@ -119,52 +142,49 @@ export function ModelRunPlanDialog({
 		};
 	}, [planId, bindingId, selection]);
 
-	const readBatch = async (source: string) => {
-		const task = taskIds[source];
-		if (!task) return;
-		invalidate();
-		const current = sequence.current;
-		setReading(source);
-		try {
-			const value = await getModelRunCommittedBatch(planId, bindingId, source, task, selection);
-			if (mounted.current && sequence.current === current) setInputs((old) => ({ ...old, [source]: value }));
-		} catch (error) {
-			if (mounted.current && sequence.current === current)
-				setFailure(normalizeModelingRequestFailure(error, "读取已提交批次失败").message);
-		} finally {
-			if (mounted.current) setReading("");
-		}
-	};
+	const selectedBatch = (source: ModelRunOptions["sources"][number]) =>
+		source.batches?.find((batch) => batchKey(batch) === batchKeys[source.sourceBindingId]) ?? source.batches?.[0];
 	const estimate = async () => {
-		if (!options) return;
+		if (!options || estimationBlocker) return;
+		const sources = options.sources.flatMap((source) => {
+			const input = selectedBatch(source);
+			return input
+				? [
+						{
+							sourceBindingId: source.sourceBindingId,
+							resolvedVersion: source.resolvedVersion,
+							ingestionTaskId: input.taskId,
+							executionId: input.executionId,
+							batchId: input.batchId,
+							range: null,
+						},
+					]
+				: [];
+		});
+		const fromSelectedBatches = mode === "INITIALIZE" && initializeFromSelectedBatches;
 		invalidate(true);
 		const current = sequence.current;
 		setBusy(true);
 		const outputRange =
-			mode !== "INITIALIZE" && field && from && to ? { field, fromInclusive: from, toExclusive: to } : null;
+			mode === "INCREMENTAL" && field.trim() && from && to
+				? { field: field.trim(), fromInclusive: from, toExclusive: to }
+				: null;
 		try {
 			const result = await createModelRunPlan(planId, bindingId, crypto.randomUUID(), {
 				bindingVersion: options.bindingVersion,
 				mode,
 				budget,
-				sources: options.sources.map((source) => {
-					const input = inputs[source.sourceBindingId];
-					return {
-						sourceBindingId: source.sourceBindingId,
-						resolvedVersion: source.resolvedVersion,
-						ingestionTaskId: input.taskId,
-						executionId: input.executionId,
-						batchId: input.batchId,
-						range: null,
-					};
-				}),
+				sources,
 				outputRange,
-				replacementReason: mode === "BACKFILL" ? replacementReason : null,
-				completeRangeReplacementConfirmed: mode === "BACKFILL" && replaceConfirmed,
+				...(fromSelectedBatches ? { initializeFromSelectedBatches: true } : {}),
 				changeIntent: modelChangeIntent(change, mode, outputRange),
 				...selection,
 			});
 			if (mounted.current && sequence.current === current) {
+				if ((result.request?.initializeFromSelectedBatches === true) !== fromSelectedBatches) {
+					setFailure("运行计划未确认所选的全量输入方式，请更新平台服务后重新估算。");
+					return;
+				}
 				if (selection) {
 					const reviewedModelIds = new Set(options.models.map(({ modelSpecId }) => modelSpecId));
 					const approvedModelIds = new Set(result.request.selectedModelSpecIds);
@@ -184,7 +204,7 @@ export function ModelRunPlanDialog({
 			if (mounted.current && sequence.current === current)
 				setFailure(normalizeModelingRequestFailure(error, "生成运行计划失败").message);
 		} finally {
-			if (mounted.current) setBusy(false);
+			if (mounted.current && sequence.current === current) setBusy(false);
 		}
 	};
 	const currentApproval = () => {
@@ -236,43 +256,27 @@ export function ModelRunPlanDialog({
 		}
 	};
 	const sources = options?.sources ?? [];
-	const unreadBatchCount = sources.filter(({ sourceBindingId }) => !inputs[sourceBindingId]).length;
+	const missingBatchCount = sources.filter((source) => !selectedBatch(source)).length;
+	const batchOptionsUnavailable = sources.some((source) => !Array.isArray(source.batches));
 	const unavailable = options?.models?.filter(({ modelSpecId }) => unavailableModelIds?.includes(modelSpecId)) ?? [];
 	const scopeReady = !selection || (Boolean(options?.models?.length) && unavailable.length === 0);
 	const modelNames = new Map(options?.models?.map(({ modelSpecId, name }) => [modelSpecId, name]));
-	const rangeValid = field && from && to && from < to;
-	const needsRange = mode === "TRIAL" || mode === "BACKFILL";
-	const changeValid =
-		mode === "INCREMENTAL"
-			? change.confirmed
-			: mode !== "BACKFILL" ||
-				change.kind === "RANGE_REBUILD" ||
-				(change.confirmed &&
-					(change.kind !== "KEY_OR_DATE_CHANGE" ||
-						(change.beforeFrom &&
-							change.beforeTo &&
-							change.beforeFrom < change.beforeTo &&
-							change.afterFrom &&
-							change.afterTo &&
-							change.afterFrom < change.afterTo)));
+	const dateFilterStarted = mode === "INCREMENTAL" && Boolean(field || from || to);
+	const rangeValid = field.trim() && from && to && from < to;
 	const expired = approved ? Date.parse(approved.expiresAt) <= now : false;
 	const estimationBlocker = [
 		loading && "正在读取运行所需的模型和来源。",
 		!options && "请重新打开运行计划以读取模型和来源。",
 		!scopeReady && "请先核对本次运行的模型范围。",
-		reading && "正在读取已提交批次。",
-		unreadBatchCount > 0 && `还有 ${unreadBatchCount} 个来源需要填写接入任务编号并读取批次。`,
-		needsRange && !rangeValid && "请填写日期字段，选择有效的开始和结束日期。",
-		!changeValid && "请补齐并确认数据变更范围。",
-		mode === "BACKFILL" &&
-			(replacementReason.trim().length < 5 || !replaceConfirmed) &&
-			"请填写至少 5 个字的范围替换依据，并确认明细完整。",
+		batchOptionsUnavailable && "平台服务未返回批次选项，请更新服务后重新打开运行计划。",
+		missingBatchCount > 0 && `还有 ${missingBatchCount} 个来源暂无可选的成功批次。`,
+		dateFilterStarted && !rangeValid && "请补齐日期字段和有效的开始、结束日期。",
+		mode === "INCREMENTAL" && !change.confirmed && "请先确认本次数据变更符合增量运行条件。",
 	].find(Boolean);
 	const submissionBlocker = [
 		expired && "请重新估算运行成本。",
 		!approved && "请先估算运行成本。",
 		mode === "INITIALIZE" && !initializeConfirmed && "请先确认重算范围和输入覆盖。",
-		mode === "BACKFILL" && !replaceConfirmed && "请先确认补数范围和明细覆盖。",
 	].find(Boolean);
 	const nextStep = estimationBlocker || submissionBlocker;
 	const changeBudget = (key: keyof ModelRunBudget, value: number | null) => {
@@ -309,7 +313,11 @@ export function ModelRunPlanDialog({
 							估算运行成本
 						</Button>
 						{mode === "INCREMENTAL" && !selection && onPolicySaved ? (
-							<Button disabled={!approved || expired || busy} onClick={() => void savePolicy()}>
+							<Button
+								disabled={!approved || expired || busy}
+								title="定时运行将使用所选接入任务的最新成功批次"
+								onClick={() => void savePolicy()}
+							>
 								保存为定时运行配置
 							</Button>
 						) : null}
@@ -364,116 +372,161 @@ export function ModelRunPlanDialog({
 									setField("");
 									setFrom("");
 									setTo("");
+								} else {
+									setInitializeFromSelectedBatches(false);
 								}
 							}}
 						/>
 					</Space>
 					{sources.length > 0 ? (
 						<>
-							<Typography.Text type="secondary" style={{ display: "block", marginBottom: 8 }}>
-								从接入任务详情获取编号，填写到对应来源行，再点「读取已提交批次」。
-							</Typography.Text>
+							<Typography.Text type="secondary">每个来源默认选择最新成功批次，可在下拉列表中改选。</Typography.Text>
 							<Table
 								size="small"
 								pagination={false}
-								scroll={{ x: 650 }}
+								tableLayout="fixed"
+								scroll={{ x: 572 }}
+								style={{ maxWidth: 760 }}
 								rowKey="sourceBindingId"
 								dataSource={sources}
 								columns={[
-									{ title: "固定来源", dataIndex: "reference" },
 									{
-										title: "接入任务编号",
-										render: (_, source) => (
-											<Space>
-												<InputNumber
-													aria-label={`${source.reference} 接入任务编号`}
-													min={1}
-													precision={0}
-													disabled={busy || Boolean(reading)}
-													value={taskIds[source.sourceBindingId]}
-													onChange={(value) => {
-														invalidate();
-														setTaskIds((old) => ({ ...old, [source.sourceBindingId]: value }));
-														setInputs((old) => {
-															const next = { ...old };
-															delete next[source.sourceBindingId];
-															return next;
-														});
-													}}
-												/>
-												<Button
-													loading={reading === source.sourceBindingId}
-													disabled={busy || Boolean(reading) || !taskIds[source.sourceBindingId]}
-													onClick={() => void readBatch(source.sourceBindingId)}
-												>
-													读取已提交批次
-												</Button>
-											</Space>
-										),
+										title: "固定来源",
+										dataIndex: "reference",
+										render: (reference: string) => <span style={{ overflowWrap: "anywhere" }}>{reference}</span>,
 									},
 									{
-										title: "已提交批次 / 行数",
+										title: "已提交批次",
+										width: 252,
 										render: (_, source) => {
-											const input = inputs[source.sourceBindingId];
-											return input ? `${input.batchId} / ${input.committedRows.toLocaleString()}` : "待选择";
+											const input = selectedBatch(source);
+											const choices = (source.batches ?? []).map((batch, index) => {
+												const prefix = index === 0 ? "最新 · " : "";
+												const time = formatDateTime(batch.committedAt);
+												const compactTime = time.replace(/^\d{4}[/-]/, "").replace(/:\d{2}$/, "");
+												const rows = `${batch.committedRows.toLocaleString()} 行`;
+												const summary = `${prefix}${time} · ${rows}`;
+												const details = `任务 #${batch.taskId} · ${batch.batchId}`;
+												const label = `${summary} · ${details}`;
+												return {
+													value: batchKey(batch),
+													label,
+													title: label,
+													summary,
+													details,
+													compact: `${index === 0 ? "最新 " : ""}${compactTime} · ${rows}`,
+												};
+											});
+											return (
+												<Select
+													aria-label={`${source.reference} 已提交批次`}
+													showSearch
+													optionFilterProp="label"
+													style={{ width: "100%" }}
+													popupMatchSelectWidth={312}
+													placeholder="暂无成功批次"
+													options={choices}
+													value={input ? batchKey(input) : undefined}
+													labelRender={({ value, label }) => (
+														<span style={{ fontSize: 13 }}>
+															{choices.find((choice) => choice.value === value)?.compact ?? label}
+														</span>
+													)}
+													optionRender={({ data }) => (
+														<div style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+															<div>{data.summary}</div>
+															<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+																{data.details}
+															</Typography.Text>
+														</div>
+													)}
+													disabled={busy || !choices.length}
+													onChange={(value) => {
+														invalidate();
+														setBatchKeys((old) => ({ ...old, [source.sourceBindingId]: value }));
+													}}
+												/>
+											);
 										},
 									},
 									{
 										title: "接入覆盖声明",
+										width: 136,
 										render: (_, source) => {
-											const coverage = inputs[source.sourceBindingId]?.coverageStatus;
-											return coverage === "RANGE"
-												? "按范围声明（边界待核实）"
-												: coverage === "AS_OF"
-													? "时点声明，非连续历史覆盖"
-													: coverage === "UNSPECIFIED"
-														? "未声明业务覆盖"
-														: "覆盖范围未知";
+											const input = selectedBatch(source);
+											return input ? (COVERAGE_LABELS[input.coverageStatus] ?? COVERAGE_LABELS.UNKNOWN) : "—";
 										},
 									},
 								]}
 							/>
 						</>
 					) : null}
-					{mode !== "INITIALIZE" && (
-						<Space wrap>
-							<Input
-								aria-label="日期字段"
-								placeholder="日期字段"
-								value={field}
+					{mode === "INITIALIZE" && sources.length > 0 ? (
+						<Space direction="vertical" size={4}>
+							<Typography.Text strong>全量输入</Typography.Text>
+							<Radio.Group
+								aria-label="全量输入方式"
+								value={initializeFromSelectedBatches ? "selected" : "whole"}
 								disabled={busy}
-								style={{ width: 180 }}
 								onChange={(event) => {
 									invalidate();
-									setField(event.target.value);
+									setInitializeFromSelectedBatches(event.target.value === "selected");
 								}}
-							/>
-							<Input
-								aria-label="开始日期（含）"
-								type="date"
-								value={from}
-								disabled={busy}
-								style={{ width: 160 }}
-								onChange={(event) => {
-									invalidate();
-									setFrom(event.target.value);
-								}}
-							/>
-							<span>至</span>
-							<Input
-								aria-label="结束日期（不含）"
-								type="date"
-								value={to}
-								disabled={busy}
-								style={{ width: 160 }}
-								onChange={(event) => {
-									invalidate();
-									setTo(event.target.value);
-								}}
-							/>
-							<Typography.Text type="secondary">结束日期不包含在范围内</Typography.Text>
+							>
+								<Space direction="vertical" size={4}>
+									<Radio value="whole">校验所选批次覆盖来源表全部记录</Radio>
+									<Radio value="selected">以所选批次作为完整文件快照</Radio>
+								</Space>
+							</Radio.Group>
+							{initializeFromSelectedBatches ? (
+								<Typography.Text type="secondary">
+									仅在各所选批次都包含完整业务数据时使用。重算只读取这些批次，旧批次仍保留在 ODS。
+								</Typography.Text>
+							) : null}
 						</Space>
-					)}
+					) : null}
+					{mode === "INCREMENTAL" ? (
+						<details>
+							<summary>结果日期过滤（可选）</summary>
+							<Space wrap>
+								<Input
+									aria-label="日期字段"
+									placeholder="日期字段"
+									value={field}
+									disabled={busy}
+									style={{ width: 180 }}
+									onChange={(event) => {
+										invalidate();
+										setField(event.target.value);
+									}}
+								/>
+								<Input
+									aria-label="开始日期（含）"
+									type="date"
+									value={from}
+									disabled={busy}
+									style={{ width: 160 }}
+									onChange={(event) => {
+										invalidate();
+										setFrom(event.target.value);
+									}}
+								/>
+								<span>至</span>
+								<Input
+									aria-label="结束日期（不含）"
+									type="date"
+									value={to}
+									disabled={busy}
+									style={{ width: 160 }}
+									onChange={(event) => {
+										invalidate();
+										setTo(event.target.value);
+									}}
+								/>
+								<Typography.Text type="secondary">结束日期不包含在范围内</Typography.Text>
+							</Space>
+						</details>
+					) : null}
 					<ModelChangeIntentFields
 						mode={mode}
 						value={change}
@@ -516,46 +569,13 @@ export function ModelRunPlanDialog({
 						))}
 					</Space>
 					{mode === "INITIALIZE" ? (
-						<>
-							{options?.sources.length ? (
-								<Typography.Text type="secondary">
-									全量重算要求所选批次覆盖来源表的全部记录，运行前会校验。
-								</Typography.Text>
-							) : null}
-							<Checkbox
-								disabled={busy || !approved || expired}
-								checked={initializeConfirmed}
-								onChange={(event) => setInitializeConfirmed(event.target.checked)}
-							>
-								确认所选输入覆盖完整业务范围，重新生成所选模型的全部目标数据
-							</Checkbox>
-						</>
-					) : null}
-					{mode === "BACKFILL" ? (
-						<>
-							<Input.TextArea
-								aria-label="范围替换依据"
-								placeholder="说明所选输入能用于重建该日期范围的依据"
-								value={replacementReason}
-								maxLength={500}
-								disabled={busy}
-								onChange={(event) => {
-									invalidate();
-									setReplacementReason(event.target.value);
-									setReplaceConfirmed(false);
-								}}
-							/>
-							<Checkbox
-								checked={replaceConfirmed}
-								disabled={busy}
-								onChange={(event) => {
-									invalidate(true);
-									setReplaceConfirmed(event.target.checked);
-								}}
-							>
-								确认所选输入包含该日期范围的完整有效明细（含未变更行），用于替换该范围内的目标数据
-							</Checkbox>
-						</>
+						<Checkbox
+							disabled={busy || !approved || expired}
+							checked={initializeConfirmed}
+							onChange={(event) => setInitializeConfirmed(event.target.checked)}
+						>
+							确认所选输入覆盖完整业务范围，重新生成所选模型的全部目标数据
+						</Checkbox>
 					) : null}
 					{approved ? (
 						<>

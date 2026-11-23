@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +30,31 @@ class ModelRunPlanContractTest {
         var second=new SourceBatch(source,"v1",7,"batch-b",12,null);
         assertThatThrownBy(() -> new Request(1,Mode.INITIALIZE,List.of(first,second),null,budget)).isInstanceOf(ModelSpecException.class);
     }
+    @Test void fileSnapshotOptionIsSignedOnlyWhenExplicitAndSurvivesScopeFreezing() throws Exception {
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var source = new SourceBatch(UUID.randomUUID(), "v1", 7, "batch-a", 11, null);
+        var legacy = new Request(1, Mode.INITIALIZE, List.of(source), null, budget);
+        var legacyDocument = mapper.valueToTree(legacy);
+        assertThat(legacyDocument.has("initializeFromSelectedBatches")).isFalse();
+        var restored = mapper.treeToValue(legacyDocument, Request.class);
+        assertThat(restored.initializeFromSelectedBatches()).isFalse();
+        assertThat(mapper.<com.fasterxml.jackson.databind.JsonNode>valueToTree(restored)).isEqualTo(legacyDocument);
+        var model = UUID.randomUUID();
+        var optedIn = new Request(1, Mode.INITIALIZE, List.of(source), null, budget,
+            null, false, null, List.of(model), true, true).freezeModelSelection(List.of(model));
+        assertThat(optedIn.initializeFromSelectedBatches()).isTrue();
+        assertThat(optedIn.includeDownstream()).isFalse();
+        assertThat(mapper.valueToTree(optedIn).path("initializeFromSelectedBatches").booleanValue()).isTrue();
+    }
+
+    @Test void fileSnapshotOptionRequiresInitializationAndASelectedBatch() {
+        var source = new SourceBatch(UUID.randomUUID(), "v1", 7, "batch-a", 11, null);
+        assertThatThrownBy(() -> new Request(1, Mode.INCREMENTAL, List.of(source), null, budget,
+            null, false, null, List.of(), false, true)).isInstanceOf(ModelSpecException.class);
+        assertThatThrownBy(() -> new Request(1, Mode.INITIALIZE, List.of(), null, budget,
+            null, false, null, List.of(), false, true)).isInstanceOf(ModelSpecException.class);
+    }
+
     @Test void sourceIdentifiersAndNumericBudgetsHaveFiniteRepresentations() {
         assertThatThrownBy(() -> new SourceBatch(UUID.randomUUID(),"v1",7,"batch';delete",11,null)).isInstanceOf(ModelSpecException.class);
         assertThatThrownBy(() -> new Budget(1,1,new BigDecimal("1e100000"),30,1)).isInstanceOf(ModelSpecException.class);

@@ -90,11 +90,13 @@ public class DbtTargetConnectionFactory {
         ) {
             throw new DbtRuntimeTargetException("DBT_TARGET_SECRET_UNAVAILABLE", "目标数仓凭据缺失或无法解密");
         }
+        // The data-source catalog uses "postgresql"; dbt names this adapter "postgres".
+        String sourceType = source.getType();
         return new RuntimeTarget(
             targetId,
             stringVal(config.database()),
             stringVal(config.schema()),
-            source.getType(),
+            "postgresql".equalsIgnoreCase(sourceType) ? "postgres" : sourceType,
             source.getJdbcUrl(),
             source.getUsername(),
             password,

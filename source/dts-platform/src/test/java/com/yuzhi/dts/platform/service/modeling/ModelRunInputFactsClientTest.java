@@ -4,7 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestTemplate;
+
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 import org.junit.jupiter.api.Test;
 
 class ModelRunInputFactsClientTest {
@@ -125,6 +138,58 @@ class ModelRunInputFactsClientTest {
         ((ObjectNode) document.path("lastCommittedBatch").path("target")).remove("dataSourceId");
         assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(document, selected, "prod"))
             .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_FACTS_UNAVAILABLE");
+    }
+
+    @Test void discoversPinnedTargetsInOneCallAndReadsTheExplicitOlderExecution() throws Exception {
+        var props = new com.yuzhi.dts.platform.config.DtsIngestionProperties();
+        props.setEnabled(true);
+        props.setBaseUrl("http://ingestion.internal");
+        props.setServiceName("dts-platform");
+        props.setServiceToken("pair-secret");
+        var client = new ModelRunInputFactsClient(new org.springframework.boot.web.client.RestTemplateBuilder(), props);
+        var http = (RestTemplate) ReflectionTestUtils.getField(client, "http");
+        var server = MockRestServiceServer.createServer(http);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+            "alice", "n/a", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+        try {
+            var earlier = facts();
+            var later = facts();
+            ((ObjectNode) later.path("lastCommittedBatch").path("execution"))
+                .put("id", 12).put("batchId", "committed-12").put("endTime", "2026-11-17T10:00:00Z");
+            var document = json.createArrayNode();
+            for (var receipt : List.of(earlier, later)) {
+                document.addObject().put("taskId", 7).set("committedBatch", receipt.path("lastCommittedBatch"));
+            }
+
+            server.expect(requestTo("http://ingestion.internal/api/ingestion/committed-batches/search"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("X-DTS-User", "alice"))
+                .andExpect(content().json("""
+                    {"dataSourceId":"10000000-0000-0000-0000-000000000001","environment":"prod",
+                     "tables":[{"schema":"ods","table":"payments"},{"schema":"ods","table":"items"}]}
+                    """))
+                .andRespond(withSuccess(document.toString(), MediaType.APPLICATION_JSON));
+            server.expect(requestTo("http://ingestion.internal/api/ingestion/tasks/7/facts/committed-batches/11?environment=prod"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("X-DTS-User", "alice"))
+                .andRespond(withSuccess(earlier.toString(), MediaType.APPLICATION_JSON));
+            server.expect(requestTo("http://ingestion.internal/api/ingestion/tasks/7/facts/committed-batches/11?environment=prod"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+            var missingSource = UUID.randomUUID();
+            var batches = client.committedBatches(UUID.fromString("10000000-0000-0000-0000-000000000001"), "prod", List.of(
+                new ModelRunInputFactsClient.BatchSource(selected.sourceBindingId(), selected.resolvedVersion(), "ods.payments"),
+                new ModelRunInputFactsClient.BatchSource(missingSource, "v1", "ods.items")));
+            assertThat(batches).containsOnlyKeys(selected.sourceBindingId());
+            assertThat(batches.get(selected.sourceBindingId())).extracting(ModelRunPlanContract.InputFact::executionId)
+                .containsExactly(12L, 11L);
+            assertThat(client.readForRunPlan(selected, "prod")).isEqualTo(batches.get(selected.sourceBindingId()).getLast());
+            assertThatThrownBy(() -> client.readForRunPlan(selected, "prod")).isInstanceOf(ModelSpecException.class)
+                .extracting("code").isEqualTo("MODEL_RUN_INPUT_TASK_NOT_FOUND");
+            server.verify();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test void scheduledFactsUseOnlyTheApprovedInputTaskScopeWithoutForwardingAnAdminIdentity() throws Exception {

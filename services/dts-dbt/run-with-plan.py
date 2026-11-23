@@ -178,12 +178,14 @@ def require_complete_batch(cursor, fact):
 
 
 def prepare_inputs(config, plan, schema, tenant):
-    budget = plan["request"]["budget"]
+    request = plan["request"]
+    budget = request["budget"]
     maximum = integer(budget["maxInputRows"], minimum=1)
     facts = plan["inputs"]
     committed_counts = [integer(fact["committedRows"]) for fact in facts]
     require(sum(committed_counts) <= maximum, "MODEL_RUN_INPUT_BUDGET_EXCEEDED", "Committed inputs exceed the approved budget")
-    initialize = plan["request"]["mode"] == "INITIALIZE"
+    initialize = request["mode"] == "INITIALIZE"
+    require_whole_table = initialize and request.get("initializeFromSelectedBatches") is not True
     with closing(connect(config, integer(budget["timeoutSeconds"], 86400, 1))) as connection, connection:
         with connection.cursor() as cursor:
             lock_upstreams(cursor, plan)
@@ -195,7 +197,7 @@ def prepare_inputs(config, plan, schema, tenant):
             require(not cursor.fetchone()[0], "MODEL_RUN_INPUT_SNAPSHOT_EXISTS", "Previous snapshot needs confirmed cleanup before retry")
             for fact in facts:
                 verify_source_identity(cursor, fact)
-                if initialize:
+                if require_whole_table:
                     require_complete_batch(cursor, fact)
             cursor.execute(sql.SQL("create schema {} authorization current_user").format(sql.Identifier(schema)))
             cursor.execute(sql.SQL("revoke all on schema {} from public").format(sql.Identifier(schema)))
@@ -339,6 +341,10 @@ def execute(args):
             and isinstance(document.get("tenantId"), str) and document["tenantId"].strip(),
             "MODEL_RUN_PLAN_INVALID", "Approved plan identity does not match")
     require(datetime.now(timezone.utc) < utc(plan["expiresAt"]), "MODEL_RUN_PLAN_EXPIRED", "Plan expired before execution started")
+    selected_batches_are_complete = request.get("initializeFromSelectedBatches", False)
+    require(type(selected_batches_are_complete) is bool and
+            (not selected_batches_are_complete or (mode == "INITIALIZE" and request.get("sources") and plan.get("inputs"))),
+            "MODEL_RUN_PLAN_INVALID", "A selected-batch snapshot requires approved inputs and full initialization")
     if mode == "INITIALIZE":
         require(request.get("outputRange") is None and all(source.get("range") is None for source in request["sources"]),
                 "MODEL_RUN_PLAN_INVALID", "Full initialization cannot restrict the input or output date range")

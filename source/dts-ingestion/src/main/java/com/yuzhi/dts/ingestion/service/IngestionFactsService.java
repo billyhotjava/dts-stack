@@ -3,12 +3,25 @@ package com.yuzhi.dts.ingestion.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import com.yuzhi.dts.ingestion.domain.IngestionTaskRevision;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRevisionRepository;
+import com.yuzhi.dts.ingestion.security.SecurityUtils;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +32,8 @@ import org.springframework.web.server.ResponseStatusException;
 /** Local submission facts only. Consumers own modeling, quality and analysis decisions. */
 @Service
 public class IngestionFactsService {
+    private static final String IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]{0,62}";
+    private static final int BATCHES_PER_TABLE = 20;
     private final IngestionTaskRepository tasks;
     private final IngestionExecutionRepository executions;
     private final IngestionTaskRevisionRepository revisions;
@@ -51,6 +66,90 @@ public class IngestionFactsService {
             apiExecutions.workerFact(taskId, latest == null ? null : latest.getId()));
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<BatchOption> searchCommittedBatches(BatchSearch request) {
+        String department = visibleDepartment();
+        var requested = new LinkedHashSet<>(request.tables());
+        var ids = executions.findCommittedBatchCandidates(
+            request.dataSourceId().toString(), request.environment(),
+            requested.stream().map(BatchTarget::schema).toArray(String[]::new),
+            requested.stream().map(BatchTarget::table).toArray(String[]::new),
+            department, BATCHES_PER_TABLE * 3
+        );
+        if (ids.isEmpty()) return List.of();
+        var matchingExecutions = executions.findAllById(ids).stream()
+            .collect(Collectors.toMap(IngestionExecution::getId, Function.identity()));
+        var executionRevisions = matchingExecutions.values().stream()
+            .map(IngestionExecution::getTaskRevisionId).distinct().toList();
+        var frozen = revisions.findAllById(executionRevisions).stream()
+            .collect(Collectors.toMap(IngestionTaskRevision::getId, Function.identity()));
+        var taskIds = matchingExecutions.values().stream().map(execution -> execution.getTask().getId()).distinct().toList();
+        var visibleTasks = tasks.findAllById(taskIds).stream()
+            .filter(task -> visible(task, department))
+            .collect(Collectors.toMap(IngestionTask::getId, Function.identity()));
+
+        var counts = new HashMap<BatchTarget, Integer>();
+        var result = new ArrayList<BatchOption>();
+        for (long id : ids) {
+            var execution = matchingExecutions.get(id);
+            var task = visibleTasks.get(execution.getTask().getId());
+            if (task == null) continue;
+            var commit = committed(execution, frozen.get(execution.getTaskRevisionId()));
+            if (!usable(commit, request.environment()) || !request.dataSourceId().toString().equals(commit.target().dataSourceId())) {
+                continue;
+            }
+            var target = new BatchTarget(commit.target().schemaName(), commit.target().tableName());
+            if (requested.contains(target) && counts.getOrDefault(target, 0) < BATCHES_PER_TABLE) {
+                result.add(new BatchOption(task.getId(), task.getName(), commit));
+                counts.merge(target, 1, Integer::sum);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Facts getCommittedBatch(long taskId, long executionId, String environment) {
+        String department = visibleDepartment();
+        var execution = executions.findById(executionId)
+            .filter(found -> found.getTask().getId().equals(taskId) && visible(found.getTask(), department))
+            .orElseThrow(IngestionFactsService::batchNotFound);
+        var selected = committed(execution);
+        if (!usable(selected, environment)) throw batchNotFound();
+        return new Facts(1, taskId, execution.getTask().getStatus(), Instant.now(), null, null, selected, null);
+    }
+
+    private static boolean usable(CommittedBatch batch, String environment) {
+        var execution = batch.execution();
+        var target = batch.target();
+        return "KNOWN".equals(batch.referenceStatus())
+            && "success".equalsIgnoreCase(execution.status())
+            && execution.endTime() != null && execution.rowsWritten() != null && execution.rowsWritten() >= 0
+            && execution.batchId().matches("[A-Za-z0-9_.:-]{1,200}")
+            && target.dataSourceId() != null
+            && target.schemaName() != null && target.schemaName().matches(IDENTIFIER)
+            && target.tableName() != null && target.tableName().matches(IDENTIFIER)
+            && (target.objectId() == null || target.objectId() > 0)
+            && (environment == null || target.environment() == null || environment.equals(target.environment()))
+            && batch.targetTables().stream().allMatch(table ->
+                targetKey(table.qualifiedName() == null ? table.name() : table.qualifiedName(), target.schemaName())
+                    .equals(target.schemaName() + "." + target.tableName()));
+    }
+
+    private static String visibleDepartment() {
+        if (SecurityUtils.hasGlobalDataVisibility()) return null;
+        return SecurityUtils.getCurrentUserDepartment().orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.FORBIDDEN, "缺少当前部门，无法读取接入批次"));
+    }
+
+    private static boolean visible(IngestionTask task, String department) {
+        return !"deleted".equalsIgnoreCase(task.getStatus())
+            && (department == null || department.equals(task.getOwnerDept()));
+    }
+
+    private static ResponseStatusException batchNotFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到可用的已提交接入批次");
+    }
+
     private Attempt attempt(IngestionExecution execution) {
         return new Attempt(execution.getId(), execution.getExecutionId(), execution.getBatchId(), execution.getStatus(),
             execution.getCreatedAt(), execution.getStartTime(), execution.getEndTime(), execution.getRowsRead(),
@@ -58,15 +157,17 @@ public class IngestionFactsService {
     }
 
     private CommittedBatch committed(IngestionExecution execution) {
+        var revision = execution.getTaskRevisionId() == null ? null : revisions.findById(execution.getTaskRevisionId()).orElse(null);
+        return committed(execution, revision);
+    }
+
+    private CommittedBatch committed(IngestionExecution execution, IngestionTaskRevision revision) {
         JsonNode snapshot = null;
         String referenceStatus = "UNAVAILABLE";
-        if (execution.getTaskRevisionId() != null) {
-            var revision = revisions.findById(execution.getTaskRevisionId()).orElse(null);
-            if (revision != null && revision.getTask() != null
-                && execution.getTask().getId().equals(revision.getTask().getId())) {
-                snapshot = revision.getTaskSnapshot();
-                referenceStatus = snapshot != null && execution.getBatchId() != null ? "KNOWN" : "INCOMPLETE";
-            }
+        if (revision != null && revision.getTask() != null
+            && execution.getTask().getId().equals(revision.getTask().getId())) {
+            snapshot = revision.getTaskSnapshot();
+            referenceStatus = snapshot != null && execution.getBatchId() != null ? "KNOWN" : "INCOMPLETE";
         }
         List<TableReference> committedTables = tables(execution.getTargetTables());
         Target target = snapshot == null
@@ -205,6 +306,12 @@ public class IngestionFactsService {
         JsonNode value = node == null ? null : node.get(key);
         return value != null && value.isTextual() && !value.asText().isBlank() ? value.asText() : null;
     }
+
+    public record BatchSearch(@NotNull UUID dataSourceId, @Size(max = 64) String environment,
+                              @NotEmpty @Size(max = 100) List<@NotNull @Valid BatchTarget> tables) {}
+    public record BatchTarget(@NotBlank @Pattern(regexp = IDENTIFIER) String schema,
+                              @NotBlank @Pattern(regexp = IDENTIFIER) String table) {}
+    public record BatchOption(long taskId, String taskName, CommittedBatch committedBatch) {}
 
     public record Facts(int schemaVersion, long taskId, String taskStatus, Instant observedAt, Target configuredTarget,
                         Attempt latestAttempt, CommittedBatch lastCommittedBatch,

@@ -69,6 +69,10 @@ class PlanExecutionHealthServiceTest {
         assertThat(binding.state()).isEqualTo("ONLINE");
         assertThat(binding.primaryBlocker()).isNull();
         assertThat(binding.allowedActions()).containsExactly("RUN_NOW", "PAUSE");
+        assertThat(binding.createdAt()).isEqualTo(Instant.parse("2026-07-28T07:00:00Z"));
+        assertThat(binding.lastDeploymentAt()).isEqualTo(Instant.parse("2026-07-28T07:05:00Z"));
+        assertThat(binding.defaultBinding()).isTrue();
+        assertThat(binding.latestOperationalRun().createdAt()).isNull();
     }
 
     @Test
@@ -241,7 +245,10 @@ class PlanExecutionHealthServiceTest {
             1,
             "c".repeat(64),
             false,
-            scheduledPolicyNeedsConfirmation
+            scheduledPolicyNeedsConfirmation,
+            Instant.parse("2026-07-28T07:00:00Z"),
+            Instant.parse("2026-07-28T07:05:00Z"),
+            true
         );
     }
 

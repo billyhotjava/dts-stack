@@ -304,6 +304,80 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     List<IngestionExecution> findLatestCommittedFact(@Param("taskId") long taskId,
         @Param("environment") String environment, Pageable pageable);
 
+    /** Candidate discovery uses immutable revision metadata; the facts service validates the committed receipt. */
+    @Query(value = """
+        with requested as (
+            select distinct schema_name, table_name
+              from unnest(cast(:schemas as text[]), cast(:tables as text[])) target(schema_name, table_name)
+        ), matching as (
+            select e.id, e.end_time, requested.schema_name, requested.table_name,
+                   row_number() over (partition by requested.schema_name, requested.table_name
+                                      order by e.end_time desc, e.id desc) as batch_rank
+              from ingestion_execution e
+              join ingestion_task task on task.id = e.task_id
+              join ingestion_task_revision revision on revision.id = e.task_revision_id and revision.task_id = e.task_id
+              cross join lateral (
+                  select revision.task_snapshot->'destinationConfig' as destination,
+                         revision.task_snapshot#>'{destinationConfig,modelTarget}' as model,
+                         revision.task_snapshot->'sourceConfig' as source
+              ) cfg
+              cross join lateral (
+                  select case when jsonb_typeof(cfg.model) = 'object' then cfg.model->>'dataSourceId'
+                              else coalesce(
+                                  nullif(btrim(cfg.destination->>'targetDataSourceId'), ''),
+                                  nullif(btrim(cfg.destination->>'destinationDataSourceId'), ''),
+                                  nullif(btrim(cfg.destination->>'dataSourceId'), '')
+                              ) end as datasource,
+                         case when jsonb_typeof(cfg.model) = 'object' then cfg.model->>'schemaName'
+                              else cfg.destination->>'schema' end as configured_schema,
+                         case when jsonb_typeof(cfg.model) = 'object' then cfg.model->>'environment'
+                              else null end as environment,
+                         case when jsonb_typeof(cfg.model) = 'object' then cfg.model->>'tableName'
+                              else coalesce(
+                                  nullif(btrim(cfg.source#>>'{_fileLanding,targetTable}'), ''),
+                                  case jsonb_typeof(cfg.destination->'table')
+                                    when 'string' then nullif(btrim(cfg.destination->>'table'), '')
+                                    when 'array' then nullif(btrim(cfg.destination#>>'{table,0}'), '')
+                                  end,
+                                  nullif(btrim(revision.task_snapshot#>>'{tableMapping,0,target}'), ''),
+                                  nullif(btrim(cfg.source#>>'{resources,0,targetTable}'), ''),
+                                  nullif(btrim(cfg.source#>>'{resource,targetTable}'), ''),
+                                  case jsonb_typeof(e.target_tables->0)
+                                    when 'string' then e.target_tables->>0
+                                    when 'object' then coalesce(e.target_tables#>>'{0,qualifiedName}', e.target_tables#>>'{0,name}')
+                                  end
+                              ) end as raw_table
+              ) resolved
+              join requested on requested.schema_name = case
+                     when position('.' in resolved.raw_table) > 0
+                         then btrim(split_part(resolved.raw_table, '.', 1), '" ')
+                     else coalesce(nullif(btrim(resolved.configured_schema, '" '), ''), 'public')
+                   end
+               and requested.table_name = btrim(case
+                     when position('.' in resolved.raw_table) > 0
+                         then substr(resolved.raw_table, position('.' in resolved.raw_table) + 1)
+                     else resolved.raw_table
+                   end, '" ')
+             where lower(e.status) = 'success'
+               and e.end_time is not null and e.rows_written >= 0
+               and e.batch_id ~ '^[A-Za-z0-9_.:-]{1,200}$'
+               and lower(coalesce(task.status, '')) <> 'deleted'
+               and (cast(:ownerDept as text) is null or task.owner_dept = :ownerDept)
+               and lower(resolved.datasource) = :dataSourceId
+               and (cast(:environment as text) is null or resolved.environment is null or resolved.environment = :environment)
+        )
+        select id from matching where batch_rank <= :candidateLimit
+        order by end_time desc, id desc
+        """, nativeQuery = true)
+    List<Long> findCommittedBatchCandidates(
+        @Param("dataSourceId") String dataSourceId,
+        @Param("environment") String environment,
+        @Param("schemas") String[] schemas,
+        @Param("tables") String[] tables,
+        @Param("ownerDept") String ownerDept,
+        @Param("candidateLimit") int candidateLimit
+    );
+
     @Query("select coalesce(max(e.id),0) from IngestionExecution e where lower(e.status) in ('running','cancel_requested') "
         + "and e.executionId like 'api-%'")
     long findMaxActiveNativeApiId();

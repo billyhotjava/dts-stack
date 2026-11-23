@@ -173,7 +173,10 @@ public class PlanExecutionHealthService {
             blocker,
             List.copyOf(allowedActions),
             binding.jobRevision(),
-            binding.entryCount()
+            binding.entryCount(),
+            binding.createdAt(),
+            binding.lastDeploymentAt(),
+            binding.defaultBinding()
         );
     }
 
@@ -495,7 +498,10 @@ public class PlanExecutionHealthService {
         BlockerView primaryBlocker,
         List<String> allowedActions,
         int jobRevision,
-        int modelCount
+        int modelCount,
+        Instant createdAt,
+        Instant lastDeploymentAt,
+        boolean defaultBinding
     ) {}
 
     public record DagRunActual(

@@ -5,14 +5,21 @@ import com.yuzhi.dts.platform.config.DtsIngestionProperties;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.SourceBatch;
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
@@ -35,7 +42,16 @@ public class ModelRunInputFactsClient {
         return requireCommitted(fetch(expected.ingestionTaskId()), expected, environment);
     }
 
-    public InputFact latest(java.util.UUID sourceBindingId, String version, long taskId, String environment) {
+    public InputFact readForRunPlan(SourceBatch expected, String environment) {
+        if (ModelingSystemExecution.active()) return read(expected, environment);
+        var uri = ingestionUri("/api/ingestion/tasks/{taskId}/facts/committed-batches/{executionId}")
+            .queryParam("environment", environment)
+            .buildAndExpand(expected.ingestionTaskId(), expected.executionId()).toUri();
+        var document = exchange(uri, HttpMethod.GET, new HttpEntity<>(headers(false)), "所选已提交批次不存在");
+        return requireCommitted(document, expected, environment);
+    }
+
+    public InputFact latest(UUID sourceBindingId, String version, long taskId, String environment) {
         var document = fetch(taskId);
         var attempt = document == null ? null : document.path("lastCommittedBatch").path("execution");
         if (attempt == null || !attempt.path("id").isIntegralNumber() || attempt.path("id").longValue() < 1
@@ -44,19 +60,71 @@ public class ModelRunInputFactsClient {
         return requireCommitted(document, expected, environment);
     }
 
+    public record BatchSource(UUID sourceBindingId, String resolvedVersion, String reference) {}
+
+    public Map<UUID, List<InputFact>> committedBatches(UUID dataSourceId, String environment, List<BatchSource> sources) {
+        if (sources.isEmpty()) return Map.of();
+        Map<Relation, List<BatchSource>> byTarget = new LinkedHashMap<>();
+        for (var source : sources) {
+            byTarget.computeIfAbsent(relation(source.reference(), null), ignored -> new ArrayList<>()).add(source);
+        }
+        var request = new BatchSearch(dataSourceId, environment, List.copyOf(byTarget.keySet()));
+        var headers = headers(false);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        var uri = ingestionUri("/api/ingestion/committed-batches/search").build().toUri();
+        var document = exchange(uri, HttpMethod.POST, new HttpEntity<>(request, headers), null);
+        if (document == null || !document.isArray() || document.size() > byTarget.size() * 20) {
+            throw unavailable("接入服务返回的成功批次清单不完整");
+        }
+        Map<UUID, List<InputFact>> result = new LinkedHashMap<>();
+        for (var row : document) {
+            var committed = row.path("committedBatch");
+            var execution = committed.path("execution");
+            var target = committed.path("target");
+            var relation = relation(required(target, "tableName"), required(target, "schemaName"));
+            var matchingSources = byTarget.get(relation);
+            if (matchingSources == null || !dataSourceId.toString().equals(text(target, "dataSourceId"))
+                || !row.path("taskId").isIntegralNumber() || !row.path("taskId").canConvertToLong()
+                || !execution.path("id").isIntegralNumber() || !execution.path("id").canConvertToLong()) {
+                throw unavailable("接入服务返回了来源不匹配的成功批次");
+            }
+            for (var source : matchingSources) {
+                var batch = new SourceBatch(source.sourceBindingId(), source.resolvedVersion(), row.path("taskId").longValue(),
+                    required(execution, "batchId"), execution.path("id").longValue(), null);
+                var fact = requireCommittedBatch(committed, batch, environment);
+                result.computeIfAbsent(source.sourceBindingId(), ignored -> new ArrayList<>()).add(fact);
+            }
+        }
+        var newestFirst = Comparator.comparing(InputFact::committedAt).thenComparingLong(InputFact::executionId).reversed();
+        result.replaceAll((id, batches) -> batches.stream().distinct().sorted(newestFirst).limit(20).toList());
+        return Map.copyOf(result);
+    }
+
+    private record BatchSearch(UUID dataSourceId, String environment, List<Relation> tables) {}
+
     private JsonNode fetch(long taskId) {
         if (taskId < 1) throw ModelRunPlanContract.invalid("请选择有效的接入任务");
+        boolean system = ModelingSystemExecution.active();
+        if (system && !ModelingSystemExecution.permitsInput(taskId)) {
+            throw new ModelSpecException("MODEL_RUN_INPUT_FACTS_FORBIDDEN", "接入任务不在已批准的定时运行输入范围内", ModelSpecException.Kind.FORBIDDEN);
+        }
+        String path = system ? "/internal/modeling/input-facts/{taskId}" : "/api/ingestion/tasks/{taskId}/facts";
+        var uri = ingestionUri(path).buildAndExpand(taskId).toUri();
+        return exchange(uri, HttpMethod.GET, new HttpEntity<>(headers(system)), "所选接入任务不存在");
+    }
+
+    private UriComponentsBuilder ingestionUri(String path) {
         if (!properties.isEnabled() || properties.getBaseUrl() == null || properties.getBaseUrl().isBlank()) {
             throw unavailable("接入事实服务尚未配置");
         }
+        return UriComponentsBuilder.fromUriString(properties.getBaseUrl()).path(path);
+    }
+
+    private HttpHeaders headers(boolean system) {
         var headers = new HttpHeaders();
         headers.set("X-DTS-Service", properties.getServiceName());
         if (properties.getServiceToken() != null && !properties.getServiceToken().isBlank()) {
             headers.set("X-DTS-Service-Token", properties.getServiceToken());
-        }
-        boolean system = ModelingSystemExecution.active();
-        if (system && !ModelingSystemExecution.permitsInput(taskId)) {
-            throw new ModelSpecException("MODEL_RUN_INPUT_FACTS_FORBIDDEN", "接入任务不在已批准的定时运行输入范围内", ModelSpecException.Kind.FORBIDDEN);
         }
         if (!system) {
             String user = SecurityUtils.getCurrentUserLogin().filter(StringUtils::hasText).orElse(null);
@@ -67,22 +135,26 @@ public class ModelRunInputFactsClient {
             List<String> roles = SecurityUtils.getCurrentUserAuthorities().stream()
                 .filter(StringUtils::hasText).map(String::trim).distinct().toList();
             if (!roles.isEmpty()) headers.set("X-DTS-Roles", String.join(",", roles));
+            SecurityUtils.getCurrentUserDept().ifPresent(dept -> headers.set("X-DTS-Dept", dept));
         }
-        String path = system ? "/internal/modeling/input-facts/{taskId}" : "/api/ingestion/tasks/{taskId}/facts";
-        var uri = UriComponentsBuilder.fromUriString(properties.getBaseUrl())
-            .path(path).buildAndExpand(taskId).toUri();
+        return headers;
+    }
+
+    private JsonNode exchange(URI uri, HttpMethod method, HttpEntity<?> entity, String notFoundMessage) {
         try {
-            return http.exchange(uri, HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class).getBody();
+            return http.exchange(uri, method, entity, JsonNode.class).getBody();
         } catch (HttpClientErrorException.Forbidden forbidden) {
-            var translated = new ModelSpecException("MODEL_RUN_INPUT_FACTS_FORBIDDEN", "当前账号无权读取该接入任务的提交事实", ModelSpecException.Kind.FORBIDDEN);
+            var translated = new ModelSpecException("MODEL_RUN_INPUT_FACTS_FORBIDDEN", "当前账号无权读取接入批次的提交事实", ModelSpecException.Kind.FORBIDDEN);
             translated.initCause(forbidden);
             throw translated;
         } catch (HttpClientErrorException.NotFound missing) {
-            var translated = new ModelSpecException("MODEL_RUN_INPUT_TASK_NOT_FOUND", "所选接入任务不存在", ModelSpecException.Kind.UNPROCESSABLE);
+            var translated = notFoundMessage == null
+                ? unavailable("接入服务尚未提供成功批次查询，请同步升级接入服务")
+                : new ModelSpecException("MODEL_RUN_INPUT_TASK_NOT_FOUND", notFoundMessage, ModelSpecException.Kind.UNPROCESSABLE);
             translated.initCause(missing);
             throw translated;
         } catch (RestClientException failure) {
-            var translated = unavailable("无法读取接入提交事实，请稍后重新生成运行计划");
+            var translated = unavailable("无法读取接入提交事实，请稍后重试");
             translated.initCause(failure);
             throw translated;
         }
@@ -95,7 +167,10 @@ public class ModelRunInputFactsClient {
             || facts.path("taskId").longValue() != expected.ingestionTaskId()) {
             throw unavailable("接入提交事实版本或任务身份不匹配");
         }
-        JsonNode committed = facts.path("lastCommittedBatch");
+        return requireCommittedBatch(facts.path("lastCommittedBatch"), expected, environment);
+    }
+
+    private static InputFact requireCommittedBatch(JsonNode committed, SourceBatch expected, String environment) {
         JsonNode execution = committed.path("execution");
         JsonNode target = committed.path("target");
         if (!"KNOWN".equals(committed.path("referenceStatus").asText())
@@ -104,7 +179,7 @@ public class ModelRunInputFactsClient {
             || !Objects.equals(expected.batchId(), execution.path("batchId").textValue())
             || !execution.path("rowsWritten").isIntegralNumber() || !execution.path("rowsWritten").canConvertToLong()
             || execution.path("rowsWritten").longValue() < 0) {
-            throw conflict("所选批次未提交、已被替换或缺少提交行数，请重新选择输入批次");
+            throw conflict("所选批次未成功提交或回执已失效，请重新选择输入批次");
         }
         String targetEnvironment = text(target, "environment");
         if (targetEnvironment != null && !targetEnvironment.equals(environment)) {

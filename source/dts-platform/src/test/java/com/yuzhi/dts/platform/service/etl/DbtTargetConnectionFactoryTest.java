@@ -16,6 +16,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DbtTargetConnectionFactoryTest {
 
@@ -52,9 +54,11 @@ class DbtTargetConnectionFactoryTest {
         );
     }
 
-    @Test
-    void resolvesOnlyEncryptedServerConfiguredRuntimeTarget() {
+    @ParameterizedTest
+    @ValueSource(strings = { "postgres", "POSTGRESQL" })
+    void resolvesOnlyEncryptedServerConfiguredRuntimeTarget(String sourceType) {
         InfraDataSource source = source("v3");
+        source.setType(sourceType);
         when(repository.findById(TARGET_ID)).thenReturn(Optional.of(source));
         when(secrets.readSecrets(source)).thenReturn(
             Map.of("password", "runtime-only")
@@ -65,6 +69,7 @@ class DbtTargetConnectionFactoryTest {
         assertThat(target.dataSourceId()).isEqualTo(TARGET_ID);
         assertThat(target.database()).isEqualTo("warehouse");
         assertThat(target.schema()).isEqualTo("finance");
+        assertThat(target.type()).isEqualTo("postgres");
         assertThat(target.password()).isEqualTo("runtime-only");
         assertThat(target.credentialVersionRef())
             .startsWith("sha256:")
