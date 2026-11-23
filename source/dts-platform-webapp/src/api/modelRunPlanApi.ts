@@ -36,6 +36,8 @@ export type ModelRunOptions = {
 	sources: { sourceBindingId: string; resolvedVersion: string; reference: string; batches?: ModelRunInput[] }[];
 	executorLimits: { timeoutSeconds: number; threads: number };
 	models: { modelSpecId: string; name: string }[];
+	incrementalSupported?: boolean;
+	incrementalDisabledReason?: string | null;
 };
 export type ModelRunSelection = { selectedModelSpecIds: string[]; includeDownstream: boolean };
 export type ModelRunRequest = {

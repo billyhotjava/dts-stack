@@ -294,7 +294,19 @@ public class ModelRunPlanService {
         }
     }
     public record ModelOption(UUID modelSpecId, String name) {}
-    public record Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits, List<ModelOption> models) {}
+    public record Options(
+        int bindingVersion,
+        List<SourceOption> sources,
+        ModelExecutionBudget executorLimits,
+        List<ModelOption> models,
+        boolean incrementalSupported,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String incrementalDisabledReason
+    ) {
+        public Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits, List<ModelOption> models) {
+            this(bindingVersion, sources, executorLimits, models, true, null);
+        }
+    }
 
     public Options options(String tenant, String actor, UUID plan, UUID binding) {
         return options(tenant, actor, plan, binding, List.of(), false);
@@ -316,7 +328,7 @@ public class ModelRunPlanService {
         var knownOds = deployedOdsInputs(tenant, plan, full.bundleChecksum());
         var selection = selectModels(full, ModelRunPlanContract.validateModelSelection(selected, includeDownstream), includeDownstream, knownOds);
         requireCurrentSelection(tenant, plan, full, selection);
-        var options = options(tenant, plan, selection.scope(), selectedOdsInputs(knownOds, selection));
+        var options = options(tenant, plan, binding, selection.scope(), selection.modelIds(), selectedOdsInputs(knownOds, selection));
         if (!loadBatches || options.sources().isEmpty()) return options;
         if (!properties.getExecutionTargetKey().equals(full.targetKey()) || !"postgres".equalsIgnoreCase(properties.getAdapter())) {
             throw changed("任务目标与当前预算执行器不一致");
@@ -329,17 +341,70 @@ public class ModelRunPlanService {
         return new Options(options.bindingVersion(), options.sources().stream()
             .map(source -> new SourceOption(source.sourceBindingId(), source.resolvedVersion(), source.reference(),
                 batches.getOrDefault(source.sourceBindingId(), List.of())))
-            .toList(), options.executorLimits(), options.models());
+            .toList(), options.executorLimits(), options.models(), options.incrementalSupported(), options.incrementalDisabledReason());
     }
 
-    private Options options(String tenant, UUID plan, Scope scope, Map<UUID, OdsInput> odsInputs) {
+    private Options options(String tenant, UUID plan, UUID binding, Scope scope, List<UUID> selectedModelIds, Map<UUID, OdsInput> odsInputs) {
         var options = new java.util.ArrayList<SourceOption>();
         for (var entry : requiredSources(scope, odsInputs).entrySet()) {
             String reference = inputReference(tenant, plan, odsInputs, entry.getKey(), entry.getValue());
             options.add(new SourceOption(entry.getKey(), entry.getValue(), reference));
         }
         var models = scope.entries().stream().map(entry -> new ModelOption(entry.modelSpecId(), ModelRunSelection.selector(entry))).toList();
-        return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget(), models);
+        String incrementalDisabledReason = incrementalDisabledReason(tenant, plan, binding, scope, selectedModelIds);
+        return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget(), models,
+            incrementalDisabledReason == null, incrementalDisabledReason);
+    }
+
+    private String incrementalDisabledReason(String tenant, UUID plan, UUID binding, Scope scope, List<UUID> selectedModelIds) {
+        if (scope.entries().isEmpty()) return null;
+        var codeOwned = new java.util.HashSet<UUID>();
+        var fixedSettings = plans.fixedSettings(tenant, plan, binding);
+        if (fixedSettings != null) {
+            for (var fixed : fixedSettings) {
+                if (!selectedModelIds.isEmpty() && !selectedModelIds.contains(fixed.modelSpecId())) continue;
+                if ("DBT_MANAGED".equals(fixed.ownership())) codeOwned.add(fixed.modelSpecId());
+                if (!"DESIGNER_GENERATED".equals(fixed.ownership())) continue;
+                try {
+                    var settings = json.readTree(fixed.settingsJson());
+                    if (settings.findValues("aggregations").stream().anyMatch(value -> value.isContainerNode() && !value.isEmpty())
+                        || settings.findValues("kind").stream().anyMatch(value -> "AGGREGATE".equals(value.asText()) || "WINDOW".equals(value.asText()))) {
+                        return "汇总和跨行窗口需要完整输入，请选择全量重算并核对各来源批次";
+                    }
+                } catch (com.fasterxml.jackson.core.JsonProcessingException ignored) {
+                    // Validated strictly when creating the run plan.
+                }
+            }
+        }
+        for (var entry : scope.entries()) {
+            String name = entry.dbtUniqueId().substring(entry.dbtUniqueId().lastIndexOf('.') + 1);
+            var model = entry.artifacts().stream()
+                .filter(a -> a.path().equals(name + ".sql") || a.path().endsWith("/" + name + ".sql"))
+                .findFirst().orElse(null);
+            if (model == null) continue;
+            if (!"incremental".equals(model.materialization())
+                || (model.executionSettings().get("unique_key") == null
+                    && ModelingSqlReadSetGuard.staticUniqueKey(model.content()).isEmpty())) {
+                return "逐键增量需要已编译的增量模型及唯一键，当前所选模型仅支持全量重算";
+            }
+        }
+        var macros = ModelingSqlReadSetGuard.macroLibrary(scope.entries());
+        for (var entry : scope.entries()) {
+            boolean isCodeOwned = codeOwned.contains(entry.modelSpecId());
+            for (var artifact : entry.artifacts()) {
+                if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql")) continue;
+                if (OdsPhysicalReferenceBridge.extractVerifiedPhysicalTarget(artifact.path(), artifact.content()) != null) continue;
+                try {
+                    var shape = ModelingSqlReadSetGuard.inspectShape(artifact.content(), macros);
+                    if (shape.aggregates() || (isCodeOwned && shape.analytics())) {
+                        return "所选 SQL 含聚合或跨行窗口，需要完整输入，请选择全量重算并核对各来源批次";
+                    }
+                } catch (ModelSpecException ignored) {
+                    // Validated strictly when creating the run plan.
+                }
+            }
+        }
+        return null;
     }
 
     public InputFact selectBatch(String tenant, String actor, UUID plan, UUID binding, UUID sourceId, long taskId) {

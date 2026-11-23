@@ -183,6 +183,7 @@ values(?,?,?,?)
         return get(tenant, id);
     }
 
+    @Transactional
     public UUID lease(UUID job) {
         UUID token = UUID.randomUUID();
         if (jdbc.update(
@@ -196,6 +197,7 @@ update modeling_ods_rebuild set lease_token=?,lease_until=current_timestamp+inte
         return token;
     }
 
+    @Transactional
     public void phase(UUID id, UUID token, String phase, String result) {
         if (jdbc.update(
                         """
@@ -233,6 +235,7 @@ update modeling_ods_generation_fence set suspended=false,invalidated_before=curr
         else jdbc.update("delete from modeling_ods_generation_fence where job_id=?", id);
     }
 
+    @Transactional
     public void release(UUID id, UUID token, String error) {
         jdbc.update(
                 """

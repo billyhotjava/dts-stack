@@ -127,4 +127,73 @@ class ModelRunPlanOdsInputTest {
             assertThat(file.content()).contains("batch-221");
         });
     }
+
+    @Test
+    void reportsIncrementalSupportFromDeployedMaterializationAndQueryShape() throws Exception {
+        String tenant = "default";
+        String actor = "operator";
+        UUID plan = UUID.randomUUID();
+        UUID binding = UUID.randomUUID();
+        UUID model = UUID.randomUUID();
+        String checksum = "b".repeat(64);
+        String ref = "ods_finance_budget";
+        Path bridge = project.resolve(OdsPhysicalReferenceBridge.bridgePath(ref));
+        Files.createDirectories(bridge.getParent());
+        Files.writeString(bridge, OdsPhysicalReferenceBridge.renderSql("public", ref));
+
+        var projects = mock(DbtScopedProjectService.class);
+        when(projects.verifyCandidateProject(checksum)).thenReturn(project);
+        var plans = mock(ModelRunPlanRepository.class);
+        var access = mock(ModelSpecPlanWriteAccessPort.class);
+        var duties = mock(ReleaseDutyResolver.class);
+        var facts = mock(ModelRunInputFactsClient.class);
+        var estimator = mock(ModelRunPlanEstimator.class);
+        var json = new ObjectMapper().findAndRegisterModules();
+        when(access.canMaintain(tenant, plan, actor)).thenReturn(true);
+        when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
+        var service = new ModelRunPlanService(plans, access, duties, mock(ModelSpecSourceValidationPort.class),
+            facts, estimator, new ModelMaterializationProperties(), json);
+        ReflectionTestUtils.setField(service, "scopedProjects", projects);
+
+        String tableSql = "{{ config(materialized='table') }}\nselect id from {{ ref('" + ref + "') }}";
+        var tableEntry = new CandidateArtifactEntry(model, 1, checksum, 1, checksum, "model.finance.budget_table",
+            List.of(new CandidateArtifact("models/budget_table.sql", ModelRunPlanSqlCompiler.sha256(tableSql), tableSql, "MODEL", "table")));
+        when(plans.scope(tenant, plan, binding)).thenReturn(
+            new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum, List.of(tableEntry), List.of()));
+        when(plans.fixedSettings(tenant, plan, binding)).thenReturn(
+            List.of(new ModelRunPlanRepository.FixedSettings(model, "DBT_MANAGED", "{}")));
+
+        var tableOptions = service.options(tenant, actor, plan, binding);
+        assertThat(tableOptions.incrementalSupported()).isFalse();
+        assertThat(tableOptions.incrementalDisabledReason()).contains("增量模型及唯一键");
+
+        String aggIncSql = "{{ config(materialized='incremental', unique_key='id') }}\nselect id, count(*) as cnt from {{ ref('" + ref + "') }} group by id";
+        var aggIncEntry = new CandidateArtifactEntry(model, 1, checksum, 1, checksum, "model.finance.budget_agg",
+            List.of(new CandidateArtifact("models/budget_agg.sql", ModelRunPlanSqlCompiler.sha256(aggIncSql), aggIncSql, "MODEL", "incremental")));
+        when(plans.scope(tenant, plan, binding)).thenReturn(
+            new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum, List.of(aggIncEntry), List.of()));
+        var aggIncOptions = service.options(tenant, actor, plan, binding);
+        assertThat(aggIncOptions.incrementalSupported()).isFalse();
+        assertThat(aggIncOptions.incrementalDisabledReason()).contains("含聚合或跨行窗口");
+
+        String cleanIncSql = "{{ config(materialized='incremental', unique_key='id') }}\nselect id from {{ ref('" + ref + "') }}";
+        var cleanIncEntry = new CandidateArtifactEntry(model, 1, checksum, 1, checksum, "model.finance.budget_inc",
+            List.of(new CandidateArtifact("models/budget_inc.sql", ModelRunPlanSqlCompiler.sha256(cleanIncSql), cleanIncSql, "MODEL", "incremental")));
+        when(plans.scope(tenant, plan, binding)).thenReturn(
+            new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum, List.of(cleanIncEntry), List.of()));
+        var cleanIncOptions = service.options(tenant, actor, plan, binding);
+        assertThat(cleanIncOptions.incrementalSupported()).isTrue();
+        assertThat(cleanIncOptions.incrementalDisabledReason()).isNull();
+
+        var targetSources = mock(ModelExecutionTargetSourceFence.class);
+        UUID dataSourceId = UUID.randomUUID();
+        when(targetSources.targetDataSourceId()).thenReturn(Optional.of(dataSourceId));
+        when(facts.committedBatches(eq(dataSourceId), eq("dev"), any())).thenReturn(Map.of());
+        ReflectionTestUtils.setField(service, "targetSources", targetSources);
+        when(plans.scope(tenant, plan, binding)).thenReturn(
+            new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum, List.of(tableEntry), List.of()));
+        var batchedOptions = service.optionsWithBatches(tenant, actor, plan, binding, List.of(), false);
+        assertThat(batchedOptions.incrementalSupported()).isFalse();
+        assertThat(batchedOptions.incrementalDisabledReason()).contains("增量模型及唯一键");
+    }
 }

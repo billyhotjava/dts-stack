@@ -140,6 +140,12 @@ export function ModelRunPlanDialog({
 				(value) => {
 					if (!active) return;
 					setOptions(value);
+					if (value.incrementalSupported === false) {
+						setMode("INITIALIZE");
+						setField("");
+						setFrom("");
+						setTo("");
+					}
 					setBudget((old) => ({
 						...old,
 						timeoutSeconds: Math.min(old.timeoutSeconds, value.executorLimits.timeoutSeconds),
@@ -315,6 +321,12 @@ export function ModelRunPlanDialog({
 		}
 	};
 	const sources = options?.sources ?? [];
+	const incrementalSupported = options?.incrementalSupported !== false;
+	const incrementalDisabledReason = options?.incrementalDisabledReason?.trim() || "当前所选模型仅支持全量重算。";
+	const modeOptions = MODES.map((option) =>
+		option.value === "INCREMENTAL" ? { ...option, disabled: !incrementalSupported } : option,
+	);
+	const multiBatchSources = sources.filter((source) => (source.batches?.length ?? 0) > 1);
 	const missingBatchCount = sources.filter((source) => !selectedBatch(source)).length;
 	const missingSnapshotCount = sources.filter((source) => !tableSnapshots[source.sourceBindingId]).length;
 	const batchOptionsUnavailable = !useTableSnapshot && sources.some((source) => !Array.isArray(source.batches));
@@ -327,6 +339,7 @@ export function ModelRunPlanDialog({
 	const planBlocker = [
 		loading && "正在读取运行所需的模型和来源。",
 		!options && "请重新打开运行计划以读取模型和来源。",
+		mode === "INCREMENTAL" && !incrementalSupported && incrementalDisabledReason,
 		!scopeReady && "请先核对本次运行的模型范围。",
 		readingSnapshots && "正在读取来源物理表全量快照。",
 		batchOptionsUnavailable && "平台服务未返回批次选项，请更新服务后重新打开运行计划。",
@@ -417,7 +430,7 @@ export function ModelRunPlanDialog({
 						<Select
 							aria-label="运行方式"
 							value={mode}
-							options={MODES}
+							options={modeOptions}
 							style={{ width: 200 }}
 							disabled={formDisabled}
 							onChange={(value) => {
@@ -434,6 +447,9 @@ export function ModelRunPlanDialog({
 								}
 							}}
 						/>
+						{options && !incrementalSupported ? (
+							<Typography.Text type="secondary">增量运行不可用：{incrementalDisabledReason}</Typography.Text>
+						) : null}
 					</Space>
 					{sources.length > 0 ? (
 						<>
@@ -532,8 +548,27 @@ export function ModelRunPlanDialog({
 						</>
 					) : null}
 					{mode === "INITIALIZE" && sources.length > 0 ? (
-						<Space direction="vertical" size={4}>
+						<Space direction="vertical" size={4} style={{ width: "100%" }}>
 							<Typography.Text strong>全量输入</Typography.Text>
+							{!useTableSnapshot && missingBatchCount > 0 ? (
+								<Alert
+									type="warning"
+									showIcon
+									message={`有 ${missingBatchCount} 个来源暂无已提交的成功批次。若目标 ODS 表已有数据或允许按当前表快照重算，可改选「读取来源物理表全量快照」，或先完成数据接入。`}
+								/>
+							) : null}
+							{fullInputMode === "whole" && missingBatchCount === 0 && multiBatchSources.length > 0 ? (
+								<Alert
+									type="warning"
+									showIcon
+									message={`检测到 ${multiBatchSources.length} 个来源存在多个历史成功批次（${multiBatchSources
+										.slice(0, 3)
+										.map((source) => source.reference)
+										.join(
+											"、",
+										)}${multiBatchSources.length > 3 ? " 等" : ""}）。若来源表仍保留旧批次记录，默认的「校验所选批次覆盖来源表全部记录」会在执行时停止；若最新批次已包含完整业务数据，请改选「以所选批次作为完整文件快照」。`}
+								/>
+							) : null}
 							<Radio.Group
 								aria-label="全量输入方式"
 								value={fullInputMode}

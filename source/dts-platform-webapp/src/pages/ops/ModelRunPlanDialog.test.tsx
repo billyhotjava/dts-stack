@@ -441,3 +441,37 @@ it("saves the periodic incremental policy without starting a manual run", async 
 	expect(policySaved).toHaveBeenCalledTimes(1);
 	expect(api.run).not.toHaveBeenCalled();
 });
+
+it("disables incremental mode with an explicit reason and falls back to full recomputation", async () => {
+	api.options.mockResolvedValue({
+		...options,
+		incrementalSupported: false,
+		incrementalDisabledReason: "逐键增量需要已编译的增量模型及唯一键，当前所选模型仅支持全量重算",
+	});
+	await mount({ initialMode: "INCREMENTAL", onPolicySaved: api.policy });
+	expect(document.body.textContent).toContain("增量运行不可用：逐键增量需要已编译的增量模型及唯一键");
+	expect(button("提交全量重算")).toBeDefined();
+	expect(button("保存为定时运行配置")).toBeUndefined();
+	const modeChoices = await dropdown("运行方式");
+	const incrementalOption = modeChoices.find((option) => option.textContent === "增量运行");
+	expect(incrementalOption?.className).toContain("ant-select-item-option-disabled");
+	await act(async () => incrementalOption?.click());
+	expect(button("提交全量重算")).toBeDefined();
+	expect(button("提交增量运行")).toBeUndefined();
+});
+
+it("warns about multi-batch sources under whole-table batch validation and clears warning when switching to selected snapshot", async () => {
+	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [newestBatch, olderBatch] }] });
+	await mount();
+	expect(document.body.textContent).toContain("存在多个历史成功批次");
+	expect(document.body.textContent).toContain("以所选批次作为完整文件快照");
+	const snapshot = document.body.querySelector<HTMLInputElement>('input[type="radio"][value="selected"]');
+	await act(async () => snapshot?.click());
+	expect(document.body.textContent).not.toContain("存在多个历史成功批次");
+});
+
+it("guides operators to table snapshot when a source has no committed batches", async () => {
+	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [] }] });
+	await mount();
+	expect(document.body.textContent).toContain("可改选「读取来源物理表全量快照」");
+});

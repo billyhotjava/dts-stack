@@ -30,6 +30,10 @@ public final class ModelingSqlReadSetGuard {
 
     record ResolvedSelect(String sql, QualitySqlScopeValidator.ModelingQueryShape shape) {}
 
+    static QualitySqlScopeValidator.ModelingQueryShape inspectShape(String sql, ModelingSafeMacroLibrary macros) {
+        return requireDeclared(sql, List.of(), macros == null ? ModelingSafeMacroLibrary.EMPTY : macros, false);
+    }
+
     static ResolvedSelect resolveStaticSelectWithShape(String sql,java.util.function.Function<String,String> model,
         java.util.function.BiFunction<String,String,String> source,ModelingSafeMacroLibrary macros) {
         // Direct physical reads would bypass the immutable input snapshot, so this context admits templates only.

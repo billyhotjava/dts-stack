@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Models whose trial build waits for ODS data (stage 5). At most one WAITING row per model and environment. */
 @Repository
@@ -63,6 +64,7 @@ public class ModelBuildWaitRepository {
     }
 
     /** A new request for the same model replaces the earlier wait: the latest requester and revision win. */
+    @Transactional
     public void register(
         String tenantId,
         UUID planId,
@@ -99,6 +101,7 @@ public class ModelBuildWaitRepository {
     }
 
     /** Retire at most limit pending legacy requests, skipping rows held by a concurrent cancel or worker. */
+    @Transactional
     public int retireAutomaticTrials(int limit, String code, String message) {
         return jdbc.update(
             """
@@ -235,6 +238,7 @@ public class ModelBuildWaitRepository {
         ));
     }
 
+    @Transactional
     public void noteWaiting(Collection<UUID> ids, String waitingFor) {
         for (UUID id : ids) {
             jdbc.update(
@@ -248,6 +252,7 @@ public class ModelBuildWaitRepository {
     }
 
     /** A temporary failure keeps the wait; the attempt count lets the job give up after repeated failures. */
+    @Transactional
     public void noteAttempt(Collection<UUID> ids, String code, String message) {
         for (UUID id : ids) {
             jdbc.update(
@@ -260,6 +265,7 @@ public class ModelBuildWaitRepository {
         }
     }
 
+    @Transactional
     public int markStarted(Collection<UUID> ids, UUID candidateId) {
         int changed = 0;
         for (UUID id : ids) {
@@ -273,6 +279,7 @@ public class ModelBuildWaitRepository {
         return changed;
     }
 
+    @Transactional
     public int markDropped(Collection<UUID> ids, String code, String message) {
         int changed = 0;
         for (UUID id : ids) {
@@ -287,6 +294,7 @@ public class ModelBuildWaitRepository {
         return changed;
     }
 
+    @Transactional
     public int cancel(String tenantId, UUID planId, String environment, Collection<UUID> modelSpecIds, String actorId) {
         int changed = 0;
         for (UUID model : modelSpecIds) {
