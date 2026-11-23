@@ -79,7 +79,7 @@ function RelationshipRow({
 			</Button>
 			<fieldset disabled={readOnly}>
 				<legend>
-					{dimension?.name ?? "历史或当前不可见维度"} · 设计 r{intent.dimensionRevision}
+					{dimension?.name ?? "历史或当前不可见维度"} · 设计 V{intent.dimensionRevision}
 				</legend>
 				{!dimension ? (
 					<p role="status">已保留原维度修订。当前列表缺少该修订，不能用最新字段替代；可查看历史设计或重新选择关系。</p>

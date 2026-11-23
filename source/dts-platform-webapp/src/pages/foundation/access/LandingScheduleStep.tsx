@@ -50,7 +50,7 @@ export function LandingScheduleStep({
 				<Alert
 					type="info"
 					showIcon
-					message={`参考 ODS 模板：${odsTemplateRef.templateCode}（${odsTemplateRef.tableName} · v${odsTemplateRef.revision}）`}
+					message={`参考 ODS 模板：${odsTemplateRef.templateCode}（${odsTemplateRef.tableName} · V${odsTemplateRef.revision}）`}
 					description="模板仅作建表与字段对齐参考，运行时不依赖模型构建状态。"
 					action={
 						onChangeModelTarget ? (

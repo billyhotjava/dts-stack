@@ -61,7 +61,7 @@ it("retains the pinned revision until the user explicitly refreshes it", () => {
 	act(() =>
 		root.render(<ModelLogicalDependencies draft={value} modelType="FACT" models={[source()]} onChange={onChange} />),
 	);
-	expect(container.textContent).toContain("设计版本 r1");
+	expect(container.textContent).toContain("设计版本 V1");
 	expect(onChange).not.toHaveBeenCalled();
 	act(() => container.querySelector<HTMLButtonElement>("button")!.click());
 	expect(onChange).toHaveBeenCalledWith({ ...value, dependsOn: [{ modelSpecId: "ods-1", revision: 2 }] });
@@ -80,7 +80,7 @@ it("excludes unpublished cross-plan designs and preserves unavailable references
 		),
 	);
 	expect(container.querySelector("input")).toBeNull();
-	expect(container.textContent).toContain("已保留设计版本 r1");
+	expect(container.textContent).toContain("已保留设计版本 V1");
 	expect(container.querySelector<HTMLButtonElement>("button")!.disabled).toBe(true);
 	expect(onChange).not.toHaveBeenCalled();
 });
@@ -143,7 +143,7 @@ it("renders structured badges and filters larger upstream candidate lists by key
 	);
 	expect(container.textContent).toContain("已选 1 / 4");
 	expect(container.textContent).toContain("派生模型必选");
-	expect(container.textContent).toContain("已锁定 r2");
+	expect(container.textContent).toContain("已锁定 V2");
 	expect(container.textContent).toContain("1 个字段");
 	const headers = Array.from(container.querySelectorAll("thead th")).map((th) => th.textContent);
 	expect(headers).toContain("状态");

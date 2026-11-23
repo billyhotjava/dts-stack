@@ -106,7 +106,7 @@ public class ModelImplementationDependencyService {
                 if (implementation == null) {
                     throw new ModelSpecException(
                         "MODEL_IMPLEMENTATION_DEPENDENCY_PIN_STALE",
-                        "模型 " + model.name() + " 的当前版本 r" + model.revision() + " 还没有提交加工配置，请先在工作台提交加工后再构建",
+                        "模型 " + model.name() + " 的当前版本 V" + model.revision() + " 还没有提交加工配置，请先在工作台提交加工后再构建",
                         ModelSpecException.Kind.CONFLICT,
                         Map.of("modelSpecId", model.id(), "revision", model.revision())
                     );
@@ -141,7 +141,7 @@ public class ModelImplementationDependencyService {
             List<String> pins = versions.stream().map(model -> model.revision() + ":" + model.checksum()).distinct().sorted().toList();
             if (pins.size() > 1) {
                 List<Integer> revisions = versions.stream().map(ModelSpecView::revision).distinct().sorted().toList();
-                String labels = revisions.stream().map(revision -> "r" + revision).collect(Collectors.joining("、"));
+                String labels = revisions.stream().map(revision -> "V" + revision).collect(Collectors.joining("、"));
                 String name = versions.getFirst().name();
                 throw new ModelSpecException(
                     "MODEL_MATERIALIZATION_DEPENDENCY_SELECTOR_CONFLICT",

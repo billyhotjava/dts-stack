@@ -463,7 +463,7 @@ export function useModelingWorkbenchController() {
 					params.set("view", "visual");
 				}
 			});
-			show(`模型草稿已保存：r${saved.model.revision}`);
+			show(`模型草稿已保存：V${saved.model.revision}`);
 			setMaterializationRefreshKey((value) => value + 1);
 			return true;
 		} catch (error) {

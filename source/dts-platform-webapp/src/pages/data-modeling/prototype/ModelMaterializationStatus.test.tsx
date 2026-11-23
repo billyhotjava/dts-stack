@@ -90,10 +90,11 @@ describe("model materialization status", () => {
 		);
 		await act(async () => Promise.resolve());
 
-		expect(container.textContent).toContain("已就绪");
+		expect(container.textContent).toContain("构建完成");
 		expect(container.textContent).toContain("已构建");
 		expect(container.textContent).toContain("public.it_demo_dwd_dim_date");
 		expect(container.textContent).toContain("发布单 v6");
+		expect(container.textContent).toContain("实现版本V3");
 		const rebuild = Array.from(container.querySelectorAll("button")).find((item) => item.textContent === "重新构建");
 		await act(async () => rebuild?.click());
 		expect(onOpen).toHaveBeenCalledOnce();
@@ -126,15 +127,14 @@ it("shows the same ingestion failure as the list without hiding build evidence",
 		},
 	]);
 	await act(async () => root.render(<ModelMaterializationStatusCard canMaintain model={model} />));
-	expect(container.textContent).toContain("需处理");
+	expect(container.textContent).toContain("构建失败");
 	expect(container.textContent).toContain("字段超长，拒绝 1 行");
 	expect(container.textContent).toContain("public.it_demo_dwd_dim_date");
-	expect(container.querySelector("a")?.getAttribute("href")).toBe("#/foundation/data-sources/access/44");
 });
 it("shows a summary read failure explicitly", async () => {
 	apiMocks.getStatuses.mockResolvedValue([status]);
 	apiMocks.getSummaries.mockRejectedValue(new Error("unavailable"));
 	await act(async () => root.render(<ModelMaterializationStatusCard canMaintain model={model} />));
 	expect(container.textContent).toContain("状态读取失败");
-	expect(container.textContent).not.toContain("已就绪");
+	expect(container.textContent).not.toContain("构建完成");
 });

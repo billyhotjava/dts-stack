@@ -116,7 +116,7 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 			dataIndex: "revision",
 			key: "revision",
 			width: 84,
-			render: (value: number) => <Tag color="blue">v{value || 1}</Tag>,
+			render: (value: number) => <Tag color="blue">V{value || 1}</Tag>,
 		},
 		{
 			title: "字段数",
@@ -258,7 +258,7 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 								<Typography.Text code>{activeTemplate.code}</Typography.Text>
 							</Descriptions.Item>
 							<Descriptions.Item label="模板版本">
-								<Tag color="blue">v{activeTemplate.revision || 1}</Tag>
+								<Tag color="blue">V{activeTemplate.revision || 1}</Tag>
 							</Descriptions.Item>
 							<Descriptions.Item label="目标物理表">
 								<Typography.Text code>{odsTemplateQualifiedTableName(activeTemplate)}</Typography.Text>

@@ -38,7 +38,7 @@ export function ModelOdsDraftEntry({
 					navigate(`/data-modeling/dimensions/workbench?${query}`);
 				}}
 			>
-				{deployed ? `基于已部署来源 r${source.revision} 新建明细草稿` : `基于来源定义 r${source.revision} 新建明细草稿`}
+				{deployed ? `基于已部署来源 V${source.revision} 新建明细草稿` : `基于来源定义 V${source.revision} 新建明细草稿`}
 			</Button>
 			{authorization.data && !authorization.data.canModel ? <p role="status">当前账号没有模型设计权限。</p> : null}
 			{deployed && !structure.matchesRequestedDefinition ? (

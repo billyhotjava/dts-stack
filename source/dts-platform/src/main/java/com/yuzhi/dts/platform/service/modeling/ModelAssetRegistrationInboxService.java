@@ -31,7 +31,7 @@ public class ModelAssetRegistrationInboxService {
             var candidate = candidates.find(tenant, task.candidateId()).orElse(null);
             if (candidate == null) continue;
             try {
-                var names = candidate.entries().stream().map(entry -> models.get(tenant, entry.modelSpecId()).name() + " · r" + entry.revision()).toList();
+                var names = candidate.entries().stream().map(entry -> models.get(tenant, entry.modelSpecId()).name() + " · V" + entry.revision()).toList();
                 visible.add(new Item(task.id(), task.candidateId(), task.builtCandidateVersion(), task.environment(), names,
                     task.state().name(), task.attempts(), task.lastErrorMessage(), task.lastModifiedDate(),
                     access.canMaintain(tenant, task.planId(), actor) && !"MODEL_ASSET_PUBLICATION_SUPERSEDED".equals(task.lastErrorCode()),

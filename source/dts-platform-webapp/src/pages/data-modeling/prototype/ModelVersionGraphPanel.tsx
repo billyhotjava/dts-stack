@@ -190,7 +190,7 @@ export function ModelVersionGraphPanel({ planId }: { planId: string }) {
 									id: node.id,
 									name: node.name,
 									kind: "model",
-									type: `设计 r${node.modelRevision} · 加工 r${node.implementationRevision ?? "未知"}`,
+									type: `设计 V${node.modelRevision} · 加工 ${node.implementationRevision == null ? "未知" : `V${node.implementationRevision}`}`,
 									status: graph.scope === "RUN" && node.artifactMetadataVerified ? node.status : undefined,
 								}))}
 								edges={graph.edges
@@ -207,11 +207,11 @@ export function ModelVersionGraphPanel({ planId }: { planId: string }) {
 								pagination={{ defaultPageSize: 10 }}
 								columns={[
 									{ title: "模型", dataIndex: "name" },
-									{ title: "设计修订", dataIndex: "modelRevision", render: (value: number) => `r${value}` },
+									{ title: "设计修订", dataIndex: "modelRevision", render: (value: number) => `V${value}` },
 									{
 										title: "加工修订",
 										dataIndex: "implementationRevision",
-										render: (value: number | null) => (value == null ? "未知" : `r${value}`),
+										render: (value: number | null) => (value == null ? "未知" : `V${value}`),
 									},
 									{
 										title: graph.scope === "RUN" ? "运行状态" : "部署状态",

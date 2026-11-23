@@ -121,7 +121,7 @@ class ModelCurrentProgressResolverTest {
 
         var structChangedR2 = ModelCurrentProgressResolver.pureBuild(2, "fp-2", "impl-1", "NONE", deployedR1, false);
         assertThat(structChangedR2.state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
-        assertThat(structChangedR2.message()).isEqualTo("r2 待构建（线上表 r1 生效中）");
+        assertThat(structChangedR2.message()).isEqualTo("V2 待构建（线上表 V1 生效中）");
 
         var sqlChanged = ModelCurrentProgressResolver.pureBuild(1, "fp-1", "impl-2", "NONE", deployedR1, false);
         assertThat(sqlChanged.state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
@@ -133,7 +133,7 @@ class ModelCurrentProgressResolverTest {
 
         var failedR2 = ModelCurrentProgressResolver.pureBuild(2, "fp-2", "impl-2", "FAILED", deployedR1, false);
         assertThat(failedR2.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
-        assertThat(failedR2.message()).isEqualTo("请查看原因（线上表 r1 仍可用）");
+        assertThat(failedR2.message()).isEqualTo("请查看原因（线上表 V1 仍可用）");
 
         var failedWithoutPrior = ModelCurrentProgressResolver.pureBuild(1, "fp-1", "impl-1", "FAILED", null, false);
         assertThat(failedWithoutPrior.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);

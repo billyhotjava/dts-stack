@@ -29,7 +29,7 @@ class ModelAssetRegistrationInboxServiceTest {
         when(models.get("t", modelId)).thenReturn(model); when(tasks.pendingPage("t", 0, 21)).thenReturn(List.of(task));
         when(access.canMaintain("t", task.planId(), "a")).thenReturn(true);
         var page = service.list("t", "a", 0);
-        assertThat(page.items()).hasSize(1); assertThat(page.items().getFirst().models()).containsExactly("预算明细 · r3");
+        assertThat(page.items()).hasSize(1); assertThat(page.items().getFirst().models()).containsExactly("预算明细 · V3");
         assertThat(page.items().getFirst().canRetry()).isTrue();
         assertThat(page.items().getFirst().registrationPhase()).isEqualTo("PHYSICAL_DISCOVERY");
     }

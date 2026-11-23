@@ -54,11 +54,11 @@ export function ModelBuildSummaryCell({
 	);
 }
 
-/** "当前设计 r5，已发布 r3" when the published revision lags the current design; otherwise null. */
+/** "当前设计 V5，已发布 V3" when the published revision lags the current design; otherwise null. */
 export function publishedRevisionGap(summary: ModelWorkbenchSummary): string | null {
 	const published = summary.published;
 	if (!published || published.modelRevision === summary.modelRevision) return null;
-	return `当前设计 r${summary.modelRevision}，已发布 r${published.modelRevision}`;
+	return `当前设计 V${summary.modelRevision}，已发布 V${published.modelRevision}`;
 }
 
 export function ModelPublishedSummaryCell({
@@ -85,11 +85,11 @@ export function ModelPublishedSummaryCell({
 	);
 }
 
-/** "线上表 rN 生效中" when a verified physical build is active while the current design is not READY. */
+/** "线上表 VN 生效中" when a verified physical build is active while the current design is not READY. */
 export function deployedRevisionHint(summary: ModelWorkbenchSummary): string | null {
 	const deployedRevision = summary.progress?.deployedRevision;
 	if (deployedRevision != null && summary.progress?.state !== "READY") {
-		return `线上表 r${deployedRevision} 生效中`;
+		return `线上表 V${deployedRevision} 生效中`;
 	}
 	return null;
 }

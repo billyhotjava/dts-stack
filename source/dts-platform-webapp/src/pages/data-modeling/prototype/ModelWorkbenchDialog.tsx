@@ -184,16 +184,16 @@ function DialogContent({
 				render: (value: number) =>
 					onOpenRevision && value > 0 ? (
 						<Button type="link" onClick={() => onOpenRevision(value)}>
-							r{value} · 查看设计
+							V{value} · 查看设计
 						</Button>
 					) : (
-						`r${value}`
+						`V${value}`
 					),
 			},
 			{
 				title: "当前版本",
 				dataIndex: "currentRevision",
-				render: (value: number | null) => (value ? `r${value}` : "—"),
+				render: (value: number | null) => (value ? `V${value}` : "—"),
 			},
 			{
 				title: "状态",
@@ -248,10 +248,10 @@ function DialogContent({
 				render: (value: number) =>
 					onOpenRevision && value > 0 ? (
 						<Button type="link" onClick={() => onOpenRevision(value)}>
-							r{value} · 查看设计
+							V{value} · 查看设计
 						</Button>
 					) : (
-						`r${value}`
+						`V${value}`
 					),
 			},
 			{

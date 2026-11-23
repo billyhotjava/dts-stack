@@ -84,7 +84,7 @@ class ModelCurrentProgressQueryServiceTest {
 
         assertThat(result.get(structChanged).state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
         assertThat(result.get(structChanged).reasonCode()).isEqualTo("MODEL_STRUCTURE_DRAFT_PENDING");
-        assertThat(result.get(structChanged).message()).isEqualTo("r2 待构建（线上表 r1 生效中）");
+        assertThat(result.get(structChanged).message()).isEqualTo("V2 待构建（线上表 V1 生效中）");
         assertThat(result.get(structChanged).deployedRevision()).isEqualTo(1);
 
         assertThat(result.get(sqlChanged).state()).isEqualTo(ModelCurrentProgress.State.NOT_READY);
@@ -113,7 +113,7 @@ class ModelCurrentProgressQueryServiceTest {
             List.of(new Request(dwd, 2, "hash-r2", "dev", "FAILED", "NONE", List.of()))).get(dwd);
         assertThat(failed.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
         assertThat(failed.reasonCode()).isEqualTo("MODEL_STRUCTURE_FAILED");
-        assertThat(failed.message()).isEqualTo("请查看原因（线上表 r1 仍可用）");
+        assertThat(failed.message()).isEqualTo("请查看原因（线上表 V1 仍可用）");
     }
 
     @Test

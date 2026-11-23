@@ -350,7 +350,7 @@ export function ModelWorkbenchObjectDirectory({
 												const statusText = entry.status === "PUBLISHED" ? "已发布" : "草稿";
 												const subtitleParts = [
 													OBJECT_TYPE_LABELS[entry.objectType] || "模型",
-													entry.revision > 0 ? `r${entry.revision}` : "",
+													entry.revision > 0 ? `${entry.kind === "MODEL_SPEC" ? "V" : "r"}${entry.revision}` : "",
 													!entry.domainId ? "未归属" : statusText,
 												].filter(Boolean);
 												return (

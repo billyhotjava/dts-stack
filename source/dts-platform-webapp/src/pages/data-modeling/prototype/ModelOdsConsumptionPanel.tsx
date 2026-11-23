@@ -57,7 +57,7 @@ export function ModelOdsConsumptionPanel({ model }: { model: ModelSpecView }) {
 	};
 	return (
 		<section aria-label="ODS消费关系">
-			<h4>ODS 来源 r{model.revision} 的模型使用情况</h4>
+			<h4>ODS 来源 V{model.revision} 的模型使用情况</h4>
 			<ModelOdsDraftEntry model={model} structure={null} environment="" />
 			<Button disabled={busy} onClick={() => void read()}>
 				{busy ? "正在读取…" : "读取可见消费关系"}
@@ -77,7 +77,7 @@ export function ModelOdsConsumptionPanel({ model }: { model: ModelSpecView }) {
 						pagination={{ defaultPageSize: 10 }}
 						columns={[
 							{ title: "模型", dataIndex: "name" },
-							{ title: "设计修订", dataIndex: "revision", render: (value: number) => `r${value}` },
+							{ title: "设计修订", dataIndex: "revision", render: (value: number) => `V${value}` },
 							{
 								title: "逻辑设计引用",
 								dataIndex: "logicalReference",

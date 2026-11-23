@@ -344,7 +344,7 @@ export function ModelReleaseProgressDialog({
 						)
 							return [];
 						return [
-							`${row.modelName}（设计 r${prior.revision} → r${row.revision}，加工 r${prior.implementationRevision} → r${row.implementationRevision}）`,
+							`${row.modelName}（设计 V${prior.revision} → V${row.revision}，加工 V${prior.implementationRevision} → V${row.implementationRevision}）`,
 						];
 					});
 					setFailure(
@@ -480,7 +480,7 @@ export function ModelReleaseProgressDialog({
 									/>
 									<span className="dmx-build-skip-row__name">{model.modelName}</span>
 									<span className="dmx-build-skip-row__meta">
-										· 设计 r{model.revision} · 加工 r{model.implementationRevision}
+										· 设计 V{model.revision} · 加工 V{model.implementationRevision}
 										{cascaded ? "（随上游跳过）" : ""}
 									</span>
 								</label>

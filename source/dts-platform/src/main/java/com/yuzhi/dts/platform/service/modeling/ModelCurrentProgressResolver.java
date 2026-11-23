@@ -30,7 +30,7 @@ public final class ModelCurrentProgressResolver {
         Integer deployedRevision = deployed == null ? null : deployed.revision();
         if (odsSuspended) {
             String msg = deployedRevision != null
-                ? "请查看原因（线上表 r" + deployedRevision + " 仍可用）"
+                ? "请查看原因（线上表 V" + deployedRevision + " 仍可用）"
                 : "请查看原因";
             return buildResult(NEEDS_ATTENTION, "ODS_TARGET_SUSPENDED", msg, deployedRevision);
         }
@@ -39,7 +39,7 @@ public final class ModelCurrentProgressResolver {
         }
         if ("FAILED".equals(currentAttemptStructure)) {
             String msg = deployedRevision != null
-                ? "请查看原因（线上表 r" + deployedRevision + " 仍可用）"
+                ? "请查看原因（线上表 V" + deployedRevision + " 仍可用）"
                 : "请查看原因";
             return buildResult(NEEDS_ATTENTION, "MODEL_STRUCTURE_FAILED", msg, deployedRevision);
         }
@@ -62,8 +62,8 @@ public final class ModelCurrentProgressResolver {
             return buildResult(NOT_READY, "MODEL_IMPLEMENTATION_CHANGED", "加工 SQL 已修改，待构建", deployedRevision);
         }
         String draftMsg = headRevision != deployed.revision()
-            ? "r" + headRevision + " 待构建（线上表 r" + deployed.revision() + " 生效中）"
-            : "待构建（线上表 r" + deployed.revision() + " 生效中）";
+            ? "V" + headRevision + " 待构建（线上表 V" + deployed.revision() + " 生效中）"
+            : "待构建（线上表 V" + deployed.revision() + " 生效中）";
         return buildResult(NOT_READY, "MODEL_STRUCTURE_DRAFT_PENDING", draftMsg, deployedRevision);
     }
 

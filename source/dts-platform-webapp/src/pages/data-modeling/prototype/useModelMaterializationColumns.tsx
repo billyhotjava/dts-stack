@@ -37,7 +37,7 @@ export function useModelMaterializationColumns() {
 			{
 				title: "模型",
 				dataIndex: "modelName",
-				render: (value: string, row: ReleaseCandidateEntryEvidence) => `${value} · r${row.modelRevision}`,
+				render: (value: string, row: ReleaseCandidateEntryEvidence) => `${value} · V${row.modelRevision}`,
 			},
 			{ title: "目标关系", dataIndex: "targetRelation", render: (value?: string | null) => value || "—" },
 			{ title: "运行", dataIndex: "runStatus", render: (value?: string | null) => value || "未启动" },

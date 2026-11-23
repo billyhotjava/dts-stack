@@ -200,7 +200,7 @@ export function PlanExecutionPublicationPicker({
 							}}
 							options={choice.publication.entries.map((entry) => ({
 								value: entry.releaseId,
-								label: `${entry.name} · 模型 r${entry.modelRevision}`,
+								label: `${entry.name} · 模型 V${entry.modelRevision}`,
 							}))}
 						/>
 						<p>只执行所选模型。需要重算上游时，请将对应模型一并选入本次范围。</p>
@@ -221,7 +221,7 @@ export function PlanExecutionPublicationPicker({
 					<ul>
 						{selectedEntries.map((entry) => (
 							<li key={entry.releaseId}>
-								{entry.name} · 模型 r{entry.modelRevision}
+								{entry.name} · 模型 V{entry.modelRevision}
 							</li>
 						))}
 					</ul>

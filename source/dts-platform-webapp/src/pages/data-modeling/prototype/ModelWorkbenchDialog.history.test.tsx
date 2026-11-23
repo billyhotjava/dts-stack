@@ -70,10 +70,10 @@ it("keeps saved designs readable when lifecycle records are unavailable", async 
 			/>,
 		),
 	);
-	expect(document.body.textContent).toContain("r1 · 查看设计");
+	expect(document.body.textContent).toContain("V1 · 查看设计");
 	expect(document.body.textContent).toContain("生命周期记录暂不可用");
 	const button = Array.from(document.body.querySelectorAll("button")).find(
-		(button) => button.textContent === "r1 · 查看设计",
+		(button) => button.textContent === "V1 · 查看设计",
 	);
 	await act(async () => button?.click());
 	expect(open).toHaveBeenCalledWith(1);

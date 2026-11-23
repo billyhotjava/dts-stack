@@ -260,20 +260,20 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 											<div className="dmx-logical-deps__version-cell">
 												{pinned && pinned.revision !== model.revision ? (
 													<>
-														<span className="dmx-logical-deps__rev-text">设计版本 r{pinned.revision}</span>
+														<span className="dmx-logical-deps__rev-text">设计版本 V{pinned.revision}</span>
 														<button
 															type="button"
 															className="dmx-logical-deps__upgrade-btn"
 															disabled={readOnly}
 															onClick={() => replace(model.id, model.revision)}
 														>
-															更新至 r{model.revision}
+															更新至 V{model.revision}
 														</button>
 													</>
 												) : isSelected ? (
-													<span className="dmx-logical-deps__pinned-pill">已锁定 r{pinned?.revision}</span>
+													<span className="dmx-logical-deps__pinned-pill">已锁定 V{pinned?.revision}</span>
 												) : (
-													<span className="dmx-logical-deps__rev-text">设计版本 r{model.revision}</span>
+													<span className="dmx-logical-deps__rev-text">设计版本 V{model.revision}</span>
 												)}
 											</div>
 										</td>
@@ -307,7 +307,7 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 					{missing.map((reference) => (
 						<div key={reference.modelSpecId} className="dmx-logical-deps__missing-item" role="alert">
 							<span>
-								上游模型不可用（{reference.modelSpecId}），已保留设计版本 r{reference.revision}
+								上游模型不可用（{reference.modelSpecId}），已保留设计版本 V{reference.revision}
 							</span>
 							<button
 								type="button"

@@ -96,6 +96,6 @@ it("discards a response for an old source revision after the selected source cha
 	await act(async () => button("读取可见消费关系").click());
 	await mount(3);
 	await act(async () => resolve(page(null, 2)));
-	expect(container.textContent).toContain("r3");
+	expect(container.textContent).toContain("V3");
 	expect(container.textContent).not.toContain("付款明细");
 });

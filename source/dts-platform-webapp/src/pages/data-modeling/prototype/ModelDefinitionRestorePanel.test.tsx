@@ -89,8 +89,8 @@ it("reads current pins without writing and clearly scopes the copied definition"
 	await render();
 	expect(api.current).toHaveBeenCalledWith("model-a");
 	expect(api.restore).not.toHaveBeenCalled();
-	expect(host.textContent).toContain("来源设计：r1");
-	expect(host.textContent).toContain("当前设计：r3");
+	expect(host.textContent).toContain("来源设计：V1");
+	expect(host.textContent).toContain("当前设计：V3");
 	expect(host.textContent).toContain("加工配置、来源映射和项目文件需另行确认");
 });
 it("creates a new draft from the exact selected source and observed current pins", async () => {
@@ -104,11 +104,11 @@ it("creates a new draft from the exact selected source and observed current pins
 		comment: "核对后恢复",
 	});
 	expect(onCreated).toHaveBeenCalledTimes(1);
-	expect(host.textContent).toContain("已创建草稿 r4，来源 r1");
+	expect(host.textContent).toContain("已创建草稿 V4，来源 V1");
 	expect(onOpenCurrent).not.toHaveBeenCalled();
 	await click("打开当前设计");
 	expect(onOpenCurrent).toHaveBeenCalledTimes(1);
-	await click("查看新建版本 r4");
+	await click("查看新建版本 V4");
 	expect(onOpenRevision).toHaveBeenCalledWith(4);
 });
 it("blocks a write while there are unsaved local changes", async () => {
@@ -131,8 +131,8 @@ it("preserves source and comment on conflict and requires another explicit actio
 	await click("确认创建新草稿");
 	expect(api.restore).toHaveBeenCalledTimes(1);
 	expect(host.querySelector("textarea")?.value).toBe("保留说明");
-	expect(host.textContent).toContain("来源设计：r1");
-	expect(host.textContent).toContain("当前设计：r5");
+	expect(host.textContent).toContain("来源设计：V1");
+	expect(host.textContent).toContain("当前设计：V5");
 	await click("确认创建新草稿");
 	expect(api.restore.mock.calls[1][2]).toMatchObject({
 		expectedRevision: 5,
@@ -152,8 +152,8 @@ it("keeps original expected pins after an uncertain POST and only reads to verif
 	await click("核对创建结果");
 	expect(api.source).toHaveBeenCalledWith("model-a", 4);
 	expect(api.restore).toHaveBeenCalledTimes(1);
-	expect(host.textContent).toContain("已读取到 r4 的恢复记录，来源 r1");
-	expect(host.textContent).not.toContain("已创建草稿 r4");
+	expect(host.textContent).toContain("已读取到 V4 的恢复记录，来源 V1");
+	expect(host.textContent).not.toContain("已创建草稿 V4");
 	expect(onCreated).not.toHaveBeenCalled();
 });
 it("an absent or unreadable target after uncertainty is not a successful empty verification", async () => {
@@ -189,7 +189,7 @@ it("a denied read removes the old current head and leaves writing unavailable", 
 	await render();
 	api.current.mockRejectedValue(failure(403));
 	await click("重新读取当前设计");
-	expect(host.textContent).not.toContain("当前设计：r3");
+	expect(host.textContent).not.toContain("当前设计：V3");
 	expect(button("确认创建新草稿").disabled).toBe(true);
 	expect(host.textContent).toContain("当前账号无权访问");
 });
@@ -200,7 +200,7 @@ it("ignores an old model's late POST receipt without changing the new model", as
 	await click("确认创建新草稿");
 	await render(undefined, "model-b");
 	await act(async () => late.resolve({ modelSpec: current(4), restoredFrom: provenance() }));
-	expect(host.textContent).not.toContain("已创建草稿 r4");
+	expect(host.textContent).not.toContain("已创建草稿 V4");
 	expect(onCreated).not.toHaveBeenCalled();
 });
 it("prevents two synchronous clicks from dispatching two POST commands", async () => {

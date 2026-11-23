@@ -88,7 +88,7 @@ export function ModelHeaderFactCards({
 						? "已建表 · 待核验"
 						: facts.structure.value.matchesRequestedDefinition
 							? "已建表 · 与当前设计一致"
-							: `已建表 · 已核验 r${facts.structure.value.model.revision}`;
+							: `已建表 · 已核验 V${facts.structure.value.model.revision}`;
 
 	const latestJob = facts?.jobs.value?.content?.[0];
 	const deployedStructure = facts?.structure.value;
@@ -108,7 +108,7 @@ export function ModelHeaderFactCards({
 					: uncommittedDraft
 						? "草稿未提交"
 						: verifiedImplementation
-							? `已核验加工 r${verifiedImplementation} · 未生成任务`
+							? `已核验加工 V${verifiedImplementation} · 未生成任务`
 							: "未提交加工配置";
 
 	const latestRun = facts?.runs.value?.content?.[0];

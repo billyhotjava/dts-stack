@@ -67,9 +67,9 @@ it("shows saved design revisions without any build or lifecycle event", async ()
 	const open = vi.fn();
 	await render("model-a", open);
 	expect(api.history).toHaveBeenCalledWith("model-a", null);
-	expect(host.textContent).toContain("r3 · 查看设计");
+	expect(host.textContent).toContain("V3 · 查看设计");
 	expect(host.textContent).toContain("当前版本");
-	await click("r2 · 查看设计");
+	await click("V2 · 查看设计");
 	expect(open).toHaveBeenCalledWith(2);
 });
 
@@ -78,8 +78,8 @@ it("uses the exact older-revision cursor and keeps only one visible page", async
 	await render();
 	await click("查看更早版本");
 	expect(api.history).toHaveBeenLastCalledWith("model-a", 2);
-	expect(host.textContent).toContain("r1");
-	expect(host.textContent).not.toContain("r3");
+	expect(host.textContent).toContain("V1");
+	expect(host.textContent).not.toContain("V3");
 });
 
 it("keeps the visible page on a later request failure and retries the same cursor", async () => {
@@ -89,11 +89,11 @@ it("keeps the visible page on a later request failure and retries the same curso
 		.mockResolvedValueOnce(page([1]));
 	await render();
 	await click("查看更早版本");
-	expect(host.textContent).toContain("r3");
+	expect(host.textContent).toContain("V3");
 	expect(host.textContent).toContain("网络中断");
 	await click("重新加载");
 	expect(api.history).toHaveBeenLastCalledWith("model-a", 2);
-	expect(host.textContent).toContain("r1");
+	expect(host.textContent).toContain("V1");
 });
 
 it("reports a failed read instead of claiming that no design revisions exist", async () => {
@@ -116,8 +116,8 @@ it("ignores a late response from the previously selected model", async () => {
 	await render("model-old");
 	await render("model-new");
 	await act(async () => resolveOld(page([1])));
-	expect(host.textContent).toContain("r9");
-	expect(host.textContent).not.toContain("r1");
+	expect(host.textContent).toContain("V9");
+	expect(host.textContent).not.toContain("V1");
 });
 
 it("offers a visible empty page and a route to older visible revisions", async () => {

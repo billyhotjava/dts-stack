@@ -333,7 +333,7 @@ export function ModelNodePreviewPanel({
 								<div aria-label="本次取样的上游数据版本">
 									{result.upstreams.map((input) => (
 										<Typography.Paragraph key={input.pin.modelSpecId}>
-											{input.schemaName}.{input.identifier} · 模型 r{input.pin.modelRevision} / 加工 r
+											{input.schemaName}.{input.identifier} · 模型 V{input.pin.modelRevision} / 加工 V
 											{input.pin.implementationRevision}· 数据运行 {input.dataRunGroupId} · {input.committedAt}
 										</Typography.Paragraph>
 									))}

@@ -96,7 +96,7 @@ export function ReverseImportDeliveryReview({
 										<td>{row.layer || "—"}</td>
 										<td>{row.classification ? classificationLabel(row.classification, row.classification) : "未确认"}</td>
 										<td>
-											{row.submittedRevision} / {row.currentRevision || "已不可用"}
+											V{row.submittedRevision} / {row.currentRevision ? `V${row.currentRevision}` : "已不可用"}
 											{row.changed ? "（已修改）" : ""}
 										</td>
 									</tr>

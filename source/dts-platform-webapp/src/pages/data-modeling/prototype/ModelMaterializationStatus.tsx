@@ -128,7 +128,7 @@ export function ModelMaterializationStatusCard({
 				<dt>发布单</dt>
 				<dd>{status ? `${status.candidateStatus} · 发布单 v${status.candidateVersion}` : "尚无"}</dd>
 				<dt>实现版本</dt>
-				<dd>{evidence?.implementationRevision ? `r${evidence.implementationRevision}` : "—"}</dd>
+				<dd>{evidence?.implementationRevision ? `V${evidence.implementationRevision}` : "—"}</dd>
 				<dt>执行尝试</dt>
 				<dd>{evidence?.attempt ? `第 ${evidence.attempt} 次` : "—"}</dd>
 				<dt>关系核验</dt>

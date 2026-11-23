@@ -82,6 +82,7 @@ it("previews the exact target and explicitly adopts an existing task at its obse
 	expect(api.preview).toHaveBeenCalledExactlyOnceWith("plan", target);
 	expect(api.sync).not.toHaveBeenCalled();
 	expect(document.body.textContent).toContain("预算明细");
+	expect(document.body.textContent).toContain("V2 / V3");
 	const select = document.body.querySelector("select")!;
 	await act(async () => {
 		select.value = "existing";

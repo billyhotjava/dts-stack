@@ -7,8 +7,8 @@ import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype
 
 const columns: ColumnsType<FixedTaskScopeEntry> = [
 	{ title: "模型", dataIndex: "modelName", key: "model", ellipsis: true },
-	{ title: "定义修订", key: "definition", width: 100, render: (_, row) => `r${row.modelRevision}` },
-	{ title: "加工修订", key: "implementation", width: 100, render: (_, row) => `r${row.implementationRevision}` },
+	{ title: "定义修订", key: "definition", width: 100, render: (_, row) => `V${row.modelRevision}` },
+	{ title: "加工修订", key: "implementation", width: 100, render: (_, row) => `V${row.implementationRevision}` },
 	{ title: "产出表", dataIndex: "targetIdentifier", key: "target", ellipsis: true },
 	{
 		title: "版本来源",

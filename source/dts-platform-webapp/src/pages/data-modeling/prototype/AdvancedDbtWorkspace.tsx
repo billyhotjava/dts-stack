@@ -385,7 +385,7 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 					<div className="dmx-mode-bar__identity">
 						<strong>SQL / dbt 工程编辑器</strong>
 						<span>
-							{model.name} · r{context?.model.revision || model.revision}
+							{model.name} · V{context?.model.revision || model.revision}
 						</span>
 					</div>
 				</div>
@@ -726,7 +726,7 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 
 			{commit ? (
 				<div className="dmx-capability-note">
-					加工已提交：模型 r{commit.receipt.modelRevision}，加工 r{commit.receipt.implementationRevision}，制品{" "}
+					加工已提交：模型 V{commit.receipt.modelRevision}，加工 V{commit.receipt.implementationRevision}，制品{" "}
 					{commit.receipt.artifactCount} 个。
 				</div>
 			) : null}

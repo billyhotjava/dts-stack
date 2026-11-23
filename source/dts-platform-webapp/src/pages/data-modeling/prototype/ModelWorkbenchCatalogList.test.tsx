@@ -584,7 +584,7 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, size: 10 }));
 		const last = container.querySelector<HTMLInputElement>('input[aria-label="选择 模型 11"]');
 		expect(Array.from(last?.closest("tr")?.querySelectorAll("td") ?? []).map((cell) => cell.textContent)).toContain(
-			"r3",
+			"V3",
 		);
 		await act(async () => last?.click());
 		const materialize = Array.from(container.querySelectorAll("button")).find((button) =>

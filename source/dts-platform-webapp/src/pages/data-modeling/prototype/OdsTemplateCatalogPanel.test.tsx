@@ -90,7 +90,7 @@ it("lists ODS templates, opens detail drawer with columns, and navigates to Data
 	expect(container.textContent).toContain("财务凭证贴源模板");
 	expect(container.textContent).toContain("ods_fin_voucher");
 	expect(container.textContent).toContain("public.ods_fin_voucher");
-	expect(container.textContent).toContain("v2");
+	expect(container.textContent).toContain("V2");
 
 	const ingestBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
 		btn.textContent?.includes("按模板创建接入"),
@@ -106,6 +106,7 @@ it("lists ODS templates, opens detail drawer with columns, and navigates to Data
 	);
 	expect(detailBtn).toBeDefined();
 	await act(async () => detailBtn?.click());
+	expect(document.querySelector('[role="dialog"]')?.textContent).toContain("V2");
 	expect(document.body.textContent).toContain("voucher_no");
 	expect(document.body.textContent).toContain("凭证号");
 	expect(document.body.textContent).toContain("varchar(64)");

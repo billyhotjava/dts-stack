@@ -167,11 +167,11 @@ export function ModelDefinitionRestorePanel({
 			<h4>基于历史版本创建草稿</h4>
 			<p>复制所选版本的模型字段、粒度、引用和说明，生成新的设计版本。加工配置、来源映射和项目文件需另行确认。</p>
 			<p title={source.checksum}>
-				来源设计：r{source.revision} · {source.checksum.slice(0, 12)}
+				来源设计：V{source.revision} · {source.checksum.slice(0, 12)}
 			</p>
 			{head ? (
 				<p title={head.checksum}>
-					当前设计：r{head.revision} · {head.checksum.slice(0, 12)}
+					当前设计：V{head.revision} · {head.checksum.slice(0, 12)}
 				</p>
 			) : null}
 			<p>已有表结构、任务和数据仍保留各自选定的版本。创建后请打开当前设计继续检查。</p>
@@ -197,18 +197,18 @@ export function ModelDefinitionRestorePanel({
 			) : null}
 			{uncertain ? (
 				<p>
-					已保留来源 r{source.revision} 和原当前版本 r{uncertain.expectedRevision}
+					已保留来源 V{source.revision} 和原当前版本 V{uncertain.expectedRevision}
 					。请先核对创建结果；重新选择版本需再次确认。关闭此窗口不会取消已发送的请求。
 				</p>
 			) : null}
 			{result ? (
 				<output>
-					已创建草稿 r{result.modelSpec.revision}，来源 r{result.restoredFrom.sourceRevision}。
+					已创建草稿 V{result.modelSpec.revision}，来源 V{result.restoredFrom.sourceRevision}。
 				</output>
 			) : null}
 			{observed ? (
 				<p>
-					已读取到 r{observed.revision} 的恢复记录，来源 r{observed.sourceRevision} · 操作人：{observed.actorId} ·{" "}
+					已读取到 V{observed.revision} 的恢复记录，来源 V{observed.sourceRevision} · 操作人：{observed.actorId} ·{" "}
 					{new Date(observed.createdAt).toLocaleString("zh-CN")} · {observed.comment || "无说明"}
 				</p>
 			) : null}
@@ -227,7 +227,7 @@ export function ModelDefinitionRestorePanel({
 				) : null}
 				{result && onOpenRevision ? (
 					<Button onClick={() => onOpenRevision(result.modelSpec.revision)}>
-						查看新建版本 r{result.modelSpec.revision}
+						查看新建版本 V{result.modelSpec.revision}
 					</Button>
 				) : null}
 				{(result || observed) && onOpenCurrent ? <Button onClick={onOpenCurrent}>打开当前设计</Button> : null}

@@ -207,7 +207,7 @@ export function ModelDefinitionComparison({
 			{comparison ? (
 				<div>
 					<p>
-						r{comparison.fromVersion.revision} → r{comparison.toVersion.revision}：共{" "}
+						V{comparison.fromVersion.revision} → V{comparison.toVersion.revision}：共{" "}
 						{comparison.differences.totalChanges} 项设计差异，{comparison.differences.totalAttentionChanges} 项需关注。
 					</p>
 					{comparison.differences.structureReviewRequired ? <p>结构相关变化需先核对部署计划。</p> : null}

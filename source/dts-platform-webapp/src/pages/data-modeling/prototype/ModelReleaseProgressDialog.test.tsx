@@ -129,12 +129,12 @@ it("can narrow an incompatible batch before checking and sends the same scope to
 	const value = progress();
 	value.models.push({ ...value.models[0], modelSpecId: research.id, modelName: research.name, structure: "READY" });
 	api.progress.mockResolvedValue(value);
-	api.check.mockRejectedValueOnce(new Error("科研经费明细同时需要 r1、r2"));
+	api.check.mockRejectedValueOnce(new Error("科研经费明细同时需要 V1、V2"));
 	await act(async () => root.render(<ModelPublishDialog models={[model, research]} canMaintain onClose={() => {}} />));
 
 	await clickBuild();
 	expect(api.check).toHaveBeenCalledWith("plan-1", { environment: "dev", modelSpecIds: [model.id, research.id] });
-	expect(host.textContent).toContain("科研经费明细同时需要 r1、r2");
+	expect(host.textContent).toContain("科研经费明细同时需要 V1、V2");
 	const scopeCheckbox = host.querySelector<HTMLInputElement>('[aria-label="本次构建 科研经费明细"]');
 	expect(scopeCheckbox?.checked).toBe(true);
 	await act(async () => scopeCheckbox!.click());
@@ -425,7 +425,7 @@ it("skips a dependent old table without requiring reuse or losing choices after 
 	await clickBuild();
 	expect(api.check).toHaveBeenCalledTimes(2);
 	expect(skip.checked).toBe(true);
-	expect(host.textContent).toContain("独立模型（设计 r2 → r3");
+	expect(host.textContent).toContain("独立模型（设计 V2 → V3");
 	await clickBuild();
 	expect(api.build.mock.calls[1][2]).toMatchObject({
 		skippedModelIds: [model.id, child.id],

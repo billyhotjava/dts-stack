@@ -76,7 +76,7 @@ public class PlanExecutionDeploymentService {
                         modelNames.get(entry.modelSpecId()))).toList();
             }
             if (entries.isEmpty()) continue;
-            var names = entries.stream().map(entry -> entry.name() + " · r" + entry.modelRevision()).toList();
+            var names = entries.stream().map(entry -> entry.name() + " · V" + entry.modelRevision()).toList();
             var ids = entries.stream().map(PublicationEntry::releaseId).sorted().toList();
             result.add(new Publication(id, candidate.version(), candidate.environment(), candidate.executionTargetKey(), names, ids,
                 canOperate(tenant, actor, plan), entries));

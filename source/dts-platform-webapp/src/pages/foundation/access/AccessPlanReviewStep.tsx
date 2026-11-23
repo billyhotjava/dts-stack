@@ -86,7 +86,7 @@ export function AccessPlanReviewStep({
 				</Descriptions.Item>
 				{kind === "file" && values.odsTemplateRef ? (
 					<Descriptions.Item label="参考 ODS 模板">
-						{`${values.odsTemplateRef.templateCode}（v${values.odsTemplateRef.revision}）`}
+						{`${values.odsTemplateRef.templateCode}（V${values.odsTemplateRef.revision}）`}
 					</Descriptions.Item>
 				) : null}
 				<Descriptions.Item label="调度">{scheduleText(values)}</Descriptions.Item>

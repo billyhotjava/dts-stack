@@ -293,7 +293,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 			};
 			const formValues: AccessPlanFormValues = {
 				name: item.taskName.trim() || item.file.originalName,
-				description: tpl ? `按 ODS 模板 ${tpl.code}（v${tpl.revision}）批量创建` : "批量文件接入",
+				description: tpl ? `按 ODS 模板 ${tpl.code}（V${tpl.revision}）批量创建` : "批量文件接入",
 				targetDataSourceId,
 				tableSelectionMode: "manual",
 				selectedTables: [],
@@ -489,7 +489,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 						status={!record.templateId && record.included ? "warning" : undefined}
 						options={templates.map((tpl) => ({
 							value: tpl.id,
-							label: `${tpl.displayName || tpl.code}（${odsTemplateQualifiedTableName(tpl)} · v${tpl.revision}）`,
+							label: `${tpl.displayName || tpl.code}（${odsTemplateQualifiedTableName(tpl)} · V${tpl.revision}）`,
 						}))}
 						onChange={(val) => reassignTemplate(record.key, val || null)}
 					/>
@@ -660,7 +660,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 								value={selectedTemplateIds}
 								options={templates.map((tpl) => ({
 									value: tpl.id,
-									label: `${tpl.displayName || tpl.code} · ${odsTemplateQualifiedTableName(tpl)} · v${tpl.revision}${tpl.packageKey ? `（${tpl.packageKey}）` : ""}`,
+									label: `${tpl.displayName || tpl.code} · ${odsTemplateQualifiedTableName(tpl)} · V${tpl.revision}${tpl.packageKey ? `（${tpl.packageKey}）` : ""}`,
 								}))}
 								onChange={setSelectedTemplateIds}
 							/>

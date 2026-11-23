@@ -176,7 +176,7 @@ export function useModelAuthoringSession({
 		});
 		if (!silent || authoringContext.publishedForkRequired) {
 			show(
-				authoringContext.publishedForkRequired ? `已创建新草稿版本：r${created.model.revision}` : "模型创作草稿已创建",
+				authoringContext.publishedForkRequired ? `已创建新草稿版本：V${created.model.revision}` : "模型创作草稿已创建",
 			);
 		}
 		return { context: nextContext, draft: created.draft, files: nextFiles };
@@ -343,7 +343,7 @@ export function useModelAuthoringSession({
 		setCommit(committed);
 		setValidation(null);
 		setCodeDirty(false);
-		show(`模型代码已提交：模型 r${committed.receipt.modelRevision}`);
+		show(`模型代码已提交：模型 V${committed.receipt.modelRevision}`);
 		setAuthoringContext((current) =>
 			current?.model.id === modelId
 				? {

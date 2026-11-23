@@ -299,7 +299,7 @@ export function ModelImplementationBindingFields({
 									type="checkbox"
 								/>
 								<span>{model.name}</span>
-								<small>DWD · 第 {model.revision} 版</small>
+								<small>DWD · V{model.revision}</small>
 							</label>
 						))}
 						{staleDimensionRefs.map((dimension) => (
@@ -311,7 +311,7 @@ export function ModelImplementationBindingFields({
 									type="checkbox"
 								/>
 								<span>{dimension.modelSpecId}</span>
-								<small>已关联第 {dimension.revision} 版，当前不可用；请取消后重新选择。</small>
+								<small>已关联 V{dimension.revision}，当前不可用；请取消后重新选择。</small>
 							</label>
 						))}
 						{!dimensionCandidates.length && !staleDimensionRefs.length ? (

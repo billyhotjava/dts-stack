@@ -157,8 +157,8 @@ it("highlights when a newer template revision is available for a saved reference
 		tableName: "public.ods_budget",
 		revision: 2,
 	});
-	expect(container.textContent).toContain("最新模板 v5");
-	expect(container.textContent).toContain("v2");
+	expect(container.textContent).toContain("最新模板 V5");
+	expect(container.textContent).toContain("V2");
 });
 
 it("auto-selects a deep-linked initialTemplateId from Data Modeling", async () => {

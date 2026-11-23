@@ -75,10 +75,10 @@ export function ModelDefinitionHistory({
 			render: (_, row) =>
 				onOpenRevision ? (
 					<Button type="link" onClick={() => onOpenRevision(row.revision)}>
-						r{row.revision} · 查看设计
+						V{row.revision} · 查看设计
 					</Button>
 				) : (
-					`r${row.revision}`
+					`V${row.revision}`
 				),
 		},
 		{

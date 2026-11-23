@@ -203,7 +203,7 @@ export function PlanningDefaultSyncDialog({
 								{ title: "模型", dataIndex: "name" },
 								{
 									title: "设计 / 加工版本",
-									render: (_, item) => `r${item.modelRevision} / r${item.implementationRevision}`,
+									render: (_, item) => `V${item.modelRevision} / V${item.implementationRevision}`,
 									width: 145,
 								},
 								{

@@ -158,7 +158,7 @@ export function ModelModuleFactsPanel({
 									>
 										{candidates.map((item) => (
 											<option key={item.id} value={item.id}>
-												{item.name}（r{item.revision}）
+												{item.name}（V{item.revision}）
 											</option>
 										))}
 									</select>
@@ -198,12 +198,12 @@ export function ModelModuleFactsPanel({
 							<dl>
 								<dt>设计修订</dt>
 								<dd>
-									r{facts.scope.model.revision} · {facts.scope.model.checksum.slice(0, 12)}
+									V{facts.scope.model.revision} · {facts.scope.model.checksum.slice(0, 12)}
 								</dd>
 								<dt>加工实现</dt>
 								<dd>
 									{factLabel(facts.implementation, "尚无对应加工实现") ||
-										`r${facts.implementation.value?.reference.revision}`}
+										`V${facts.implementation.value?.reference.revision}`}
 								</dd>
 								<dt>物理结构</dt>
 								<dd>
@@ -212,7 +212,7 @@ export function ModelModuleFactsPanel({
 											? "结构已核验"
 											: "结构未通过核验")}
 									{facts.structure.value
-										? ` · 对应设计 r${facts.structure.value.model.revision}${facts.structure.value.matchesRequestedDefinition ? "" : "，与所选设计不同"}`
+										? ` · 对应设计 V${facts.structure.value.model.revision}${facts.structure.value.matchesRequestedDefinition ? "" : "，与所选设计不同"}`
 										: ""}
 								</dd>
 								<dt>物理目标</dt>
@@ -250,7 +250,7 @@ export function ModelModuleFactsPanel({
 										{
 											title: "加工版本",
 											key: "implementation",
-											render: (_, row) => (row.implementation ? `r${row.implementation.revision}` : "历史版本身份未知"),
+											render: (_, row) => (row.implementation ? `V${row.implementation.revision}` : "历史版本身份未知"),
 										},
 									]}
 								/>

@@ -9,7 +9,7 @@ export function ModelLifecycleArtifactsTable({ artifacts }: { artifacts: ModelLi
 			{
 				title: "实现版本",
 				dataIndex: "implementationRevision",
-				render: (value: number) => `r${value}`,
+				render: (value: number) => `V${value}`,
 			},
 			{ title: "存储方式", dataIndex: "materialization" },
 			{ title: "状态", dataIndex: "status" },

@@ -161,7 +161,7 @@ class PlanExecutionDeploymentServiceTest {
 
         assertThat(service.publications("t", "a", plan)).singleElement().satisfies(publication -> {
             assertThat(publication.releaseIds()).containsExactly(release);
-            assertThat(publication.models()).containsExactly("预算汇总 · r2");
+            assertThat(publication.models()).containsExactly("预算汇总 · V2");
             assertThat(publication.entries()).containsExactly(new PlanExecutionDeploymentService.PublicationEntry(release, model, 2, "预算汇总"));
         });
         verify(health).requireReadAccess("t", "a", plan);

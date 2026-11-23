@@ -63,10 +63,10 @@ const render = async (value: ModelWorkbenchSummary) => {
 	await act(async () => root.render(<ModelBuildSummaryCell loading={false} summary={value} />));
 };
 it.each([
-	["NOT_READY", "草稿", "r2 待构建（线上表 r1 生效中）"],
+	["NOT_READY", "草稿", "V2 待构建（线上表 V1 生效中）"],
 	["PROCESSING", "构建中", "正在构建表结构"],
 	["READY", "构建完成", "构建完成"],
-	["NEEDS_ATTENTION", "构建失败", "请查看原因（线上表 r1 仍可用）"],
+	["NEEDS_ATTENTION", "构建失败", "请查看原因（线上表 V1 仍可用）"],
 ] as const)("renders pure build four-state badge %s with label %s", async (state, label, message) => {
 	await render(summary(fact(state, message, 1)));
 	expect(container.textContent).toContain(label);
@@ -90,8 +90,8 @@ it("keeps read failures explicit even when old progress was ready", async () => 
 	expect(container.textContent).not.toContain("构建完成");
 });
 it("exposes deployedRevisionHint only when current model is not READY", () => {
-	expect(deployedRevisionHint(summary(fact("NOT_READY", "r2 待构建（线上表 r1 生效中）", 1)))).toBe("线上表 r1 生效中");
-	expect(deployedRevisionHint(summary(fact("NEEDS_ATTENTION", "请查看原因（线上表 r1 仍可用）", 1)))).toBe("线上表 r1 生效中");
+	expect(deployedRevisionHint(summary(fact("NOT_READY", "V2 待构建（线上表 V1 生效中）", 1)))).toBe("线上表 V1 生效中");
+	expect(deployedRevisionHint(summary(fact("NEEDS_ATTENTION", "请查看原因（线上表 V1 仍可用）", 1)))).toBe("线上表 V1 生效中");
 	expect(deployedRevisionHint(summary(fact("READY", "构建完成", 1)))).toBeNull();
 	expect(deployedRevisionHint(summary(fact("NOT_READY", "待构建", null)))).toBeNull();
 });
@@ -106,5 +106,5 @@ it("preserves legacy published summary helper independently of progress", async 
 	await act(async () =>
 		root.render(<ModelPublishedSummaryCell loading={false} summary={{ ...value, modelRevision: 3 }} />),
 	);
-	expect(container.textContent).toContain("当前设计 r3，已发布 r2");
+	expect(container.textContent).toContain("当前设计 V3，已发布 V2");
 });

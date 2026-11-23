@@ -57,7 +57,7 @@ class ModelImplementationDependencyServiceTest {
                 ModelSpecException exception = (ModelSpecException) failure;
                 org.assertj.core.api.Assertions.assertThat(exception.code())
                     .isEqualTo("MODEL_MATERIALIZATION_DEPENDENCY_SELECTOR_CONFLICT");
-                assertThat(exception.getMessage()).contains("biz_dwd_research_fund", "r1、r2", "缩小本次构建范围");
+                assertThat(exception.getMessage()).contains("biz_dwd_research_fund", "V1、V2", "缩小本次构建范围");
                 org.assertj.core.api.Assertions.assertThat(exception.details()).isEqualTo(
                     Map.of("modelSpecId", ROOT_ID, "pins", List.of("1:" + "1".repeat(64), "2:" + "2".repeat(64)))
                 );

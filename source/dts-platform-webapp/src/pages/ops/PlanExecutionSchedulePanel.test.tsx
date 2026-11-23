@@ -176,7 +176,7 @@ it("identifies same-named planning scopes in the table and picker and reads exac
 			modelName: "预算月报",
 			targetIdentifier: "biz_ads_budget_month",
 			modelRevision: 1,
-			implementationRevision: 1,
+			implementationRevision: 2,
 			publicationKind: "STRUCTURE_BUILD",
 		},
 	]);
@@ -222,14 +222,14 @@ it("identifies same-named planning scopes in the table and picker and reads exac
 	const modelLabels = () =>
 		[...document.body.querySelectorAll(".ant-select-item-option")]
 			.map((option) => option.textContent)
-			.filter((label) => label?.endsWith(" · 模型 r1"));
-	expect(modelLabels()).toEqual(["进度月报 · 模型 r1", "风险月报 · 模型 r1"]);
+			.filter((label) => label?.endsWith(" · 模型 V1"));
+	expect(modelLabels()).toEqual(["进度月报 · 模型 V1", "风险月报 · 模型 V1"]);
 
 	await act(async () => {
 		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(modelInput, "进度");
 		modelInput?.dispatchEvent(new Event("input", { bubbles: true }));
 	});
-	expect(modelLabels()).toEqual(["进度月报 · 模型 r1"]);
+	expect(modelLabels()).toEqual(["进度月报 · 模型 V1"]);
 
 	const modelScope = buttonIn(financeRow ?? undefined, "查看模型范围（2）");
 	expect(modelScope).toBeDefined();
@@ -238,6 +238,8 @@ it("identifies same-named planning scopes in the table and picker and reads exac
 	const scope = container.querySelector('section[aria-label="调度模型范围"]');
 	expect(scope?.textContent).toMatch(/财务部 · 部门公共层 · 任务 r1.*调度模型范围/);
 	expect(scope?.textContent).toContain("预算月报");
+	const scopeCells = Array.from(scope?.querySelectorAll("td") ?? [], (cell) => cell.textContent);
+	expect(scopeCells).toEqual(expect.arrayContaining(["V1", "V2"]));
 	expect(scope?.textContent).toContain("biz_ads_budget_month");
 	expect(modelScope?.getAttribute("aria-expanded")).toBe("true");
 });

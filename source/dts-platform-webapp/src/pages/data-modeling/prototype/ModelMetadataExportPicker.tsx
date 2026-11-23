@@ -35,9 +35,9 @@ export function ModelMetadataExportPicker({canMaintain}:{canMaintain:boolean}){
   <label>搜索模型<input aria-label="搜索待导出模型" value={query} disabled={busy} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
   {loading?<RequestState kind="loading" title="正在读取模型目录"/>:error?<p role="alert">{error}</p>:null}
   {!loading&&result&&!result.content.some(row=>row.kind==="MODEL_SPEC")?<p>当前页没有可导出的模型，可调整搜索条件或翻页。</p>:null}
-  <ul>{result?.content.filter(row=>row.kind==="MODEL_SPEC").map(row=><li key={row.id}><label><input type="checkbox" disabled={!canMaintain||busy||loading} checked={Boolean(selected[row.id+":"+row.revision])} onChange={e=>void choose(row,e.target.checked)}/>{row.name} · r{row.revision}</label></li>)}</ul>
+  <ul>{result?.content.filter(row=>row.kind==="MODEL_SPEC").map(row=><li key={row.id}><label><input type="checkbox" disabled={!canMaintain||busy||loading} checked={Boolean(selected[row.id+":"+row.revision])} onChange={e=>void choose(row,e.target.checked)}/>{row.name} · V{row.revision}</label></li>)}</ul>
   <Button disabled={page===0||busy||loading} onClick={()=>setPage(p=>p-1)}>上一页模型</Button><span>第 {page+1}/{result?.totalPages||1} 页</span><Button disabled={busy||loading||!result||page+1>=result.totalPages} onClick={()=>setPage(p=>p+1)}>下一页模型</Button>
-  <p>已固定选择 {Object.keys(selected).length} 个修订</p><ul>{Object.entries(selected).map(([key,pin])=><li key={key}>{pin.name} · r{pin.revision} <Button disabled={busy} onClick={()=>setSelected(current=>{const next={...current};delete next[key];return next;})}>移除选择</Button></li>)}</ul>
+  <p>已固定选择 {Object.keys(selected).length} 个修订</p><ul>{Object.entries(selected).map(([key,pin])=><li key={key}>{pin.name} · V{pin.revision} <Button disabled={busy} onClick={()=>setSelected(current=>{const next={...current};delete next[key];return next;})}>移除选择</Button></li>)}</ul>
   <Button primary disabled={busy||!canMaintain||!Object.keys(selected).length} onClick={()=>void download()}>{busy?"处理中…":"导出所选修订"}</Button>
  </section>;
 }

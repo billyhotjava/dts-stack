@@ -124,7 +124,7 @@ export function OdsTemplateBindingPicker({
 	const options = templates.map((item) => {
 		const qualified = odsTemplateQualifiedTableName(item) || item.tableName;
 		const title = item.displayName && item.displayName !== item.code ? `${item.displayName}（${item.code}）` : item.code;
-		const meta = [qualified, `v${item.revision}`, item.packageKey ? `包 ${item.packageKey}` : null]
+		const meta = [qualified, `V${item.revision}`, item.packageKey ? `包 ${item.packageKey}` : null]
 			.filter(Boolean)
 			.join(" · ");
 		return {
@@ -136,7 +136,7 @@ export function OdsTemplateBindingPicker({
 	if (templateRef && !templates.some((item) => item.id === templateRef.templateId)) {
 		options.push({
 			value: templateRef.templateId,
-			label: `${templateRef.templateCode} · ${templateRef.tableName} · v${templateRef.revision}（当前参考模板）`,
+			label: `${templateRef.templateCode} · ${templateRef.tableName} · V${templateRef.revision}（当前参考模板）`,
 		});
 	}
 
@@ -190,9 +190,9 @@ export function OdsTemplateBindingPicker({
 					message={
 						<Space wrap size={6}>
 							<span>
-								已选参考模板：{templateRef.templateCode}（{templateRef.tableName} · v{templateRef.revision}）
+							已选参考模板：{templateRef.templateCode}（{templateRef.tableName} · V{templateRef.revision}）
 							</span>
-							{newerRevision ? <Tag color="orange">最新模板 v{activeTemplate?.revision}</Tag> : null}
+							{newerRevision ? <Tag color="orange">最新模板 V{activeTemplate?.revision}</Tag> : null}
 						</Space>
 					}
 					description={

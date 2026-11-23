@@ -250,13 +250,13 @@ export function ModelUpstreamSelector({ draft, candidates, onChange }: Props) {
 									? inputReasonText(selected ? item.referenceReason || item.blockReason : item.blockReason)
 									: "尚未确认可用性"}
 								{item?.currentPin
-									? ` · 设计 r${item.currentPin.revision} / 加工 i${item.currentPin.implementationRevision}`
+									? ` · 设计 V${item.currentPin.revision} / 加工 V${item.currentPin.implementationRevision}`
 									: ""}
 							</small>
 						</label>
 						{selected && item?.selectedPin && (
 							<small>
-								当前引用：设计 r{item.selectedPin.revision} / 加工 i{item.selectedPin.implementationRevision}
+								当前引用：设计 V{item.selectedPin.revision} / 加工 V{item.selectedPin.implementationRevision}
 							</small>
 						)}
 						{selected && item?.selectable && (item.referenceReason || !item.selectedPin) && (

@@ -52,7 +52,7 @@ export function ModelDefinitionRestoreSource({
 		}
 	};
 	return (
-		<section aria-label={`r${revision}版本来源`}>
+		<section aria-label={`V${revision}版本来源`}>
 			<Button disabled={busy} onClick={() => void read()}>
 				版本来源
 			</Button>
@@ -61,11 +61,11 @@ export function ModelDefinitionRestoreSource({
 			{loaded && !record ? <span>无独立恢复来源记录</span> : null}
 			{record ? (
 				<span>
-					由 r{record.sourceRevision} 创建 · {record.actorId} · {new Date(record.createdAt).toLocaleString("zh-CN")}
+					由 V{record.sourceRevision} 创建 · {record.actorId} · {new Date(record.createdAt).toLocaleString("zh-CN")}
 					{record.comment ? ` · ${record.comment}` : ""}
 					{onOpenRevision ? (
 						<Button type="link" onClick={() => onOpenRevision(record.sourceRevision)}>
-							查看来源 r{record.sourceRevision}
+							查看来源 V{record.sourceRevision}
 						</Button>
 					) : null}
 				</span>

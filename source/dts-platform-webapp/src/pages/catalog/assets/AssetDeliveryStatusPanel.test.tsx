@@ -69,9 +69,9 @@ describe("asset delivery status panel", () => {
 		);
 
 		expect(container.textContent).toContain("交付与模型证据");
-		expect(container.textContent).toContain("模型 r3（当前服务）");
+		expect(container.textContent).toContain("模型 V3（当前服务）");
 		const modelLink = Array.from(container.querySelectorAll("button")).find((item) =>
-			item.textContent?.includes("模型 r3"),
+			item.textContent?.includes("模型 V3"),
 		);
 		await act(async () => modelLink?.click());
 

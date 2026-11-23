@@ -205,9 +205,9 @@ export function OdsTemplateAlignmentBanner({
 				message={
 					<Space wrap size={6}>
 						<span>
-							参考 ODS 模板 {odsTemplateRef.templateCode}（v{odsTemplateRef.revision}）
+							参考 ODS 模板 {odsTemplateRef.templateCode}（V{odsTemplateRef.revision}）
 						</span>
-						{hasNewerRevision && !checkedLatest && <Tag color="blue">有新版本 v{latestTemplate?.revision}</Tag>}
+						{hasNewerRevision && !checkedLatest && <Tag color="blue">有新版本 V{latestTemplate?.revision}</Tag>}
 						{canAlign && Boolean(diff?.addedColumns.length) && (
 							<Tag color="blue">可新增 {diff?.addedColumns.length} 列</Tag>
 						)}

@@ -128,7 +128,7 @@ it("shows the verified version when the observed table belongs to an earlier des
 
 	await act(async () => root.render(<ModelHeaderFactCards model={model} dirty={false} />));
 
-	expect(container.textContent).toContain("已建表 · 已核验 r1");
-	expect(container.textContent).toContain("已核验加工 r3 · 未生成任务");
+	expect(container.textContent).toContain("已建表 · 已核验 V1");
+	expect(container.textContent).toContain("已核验加工 V3 · 未生成任务");
 	expect(container.textContent).not.toContain("与当前设计不同");
 });

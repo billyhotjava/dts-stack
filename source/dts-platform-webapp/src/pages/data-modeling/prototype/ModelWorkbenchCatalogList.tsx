@@ -531,7 +531,7 @@ export function ModelWorkbenchCatalogList({
 				title: "版本号",
 				dataIndex: "revision",
 				width: 80,
-				render: (revision: number) => `r${revision}`,
+				render: (revision: number) => `V${revision}`,
 			},
 			{
 				title: "当前状态",

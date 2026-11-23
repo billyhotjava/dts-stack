@@ -69,7 +69,7 @@ export function AssetDeliveryStatusPanel({ dataset }: { dataset: Record<string, 
 										)
 									}
 								>
-									模型 r{ref.modelRevision ?? "-"}
+									模型 {ref.modelRevision == null ? "-" : `V${ref.modelRevision}`}
 									{ref.serving ? "（当前服务）" : ""} →
 								</Button>
 							))}

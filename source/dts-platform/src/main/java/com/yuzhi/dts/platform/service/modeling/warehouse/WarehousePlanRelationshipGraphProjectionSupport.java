@@ -536,7 +536,7 @@ final class WarehousePlanRelationshipGraphProjectionSupport {
                 return;
             }
             result.modelReferences.add(reference);
-            result.modelLinks.add(new ModelReferenceLink(source, reference, kind, label + " r" + reference.revision()));
+            result.modelLinks.add(new ModelReferenceLink(source, reference, kind, label + " V" + reference.revision()));
         }
     }
 

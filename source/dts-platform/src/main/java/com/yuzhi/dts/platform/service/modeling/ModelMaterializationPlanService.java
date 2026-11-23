@@ -566,11 +566,11 @@ public class ModelMaterializationPlanService {
         if (observation != null) {
             details.put("observedRevision", observation.modelRevision());
             details.put("observedImplementationRevision", observation.implementationRevision());
-            observed = "最近记录为设计 r" + observation.modelRevision() + "、加工 r" + observation.implementationRevision()
+            observed = "最近记录为设计 V" + observation.modelRevision() + "、加工 V" + observation.implementationRevision()
                 + "，未通过当前版本核验";
         }
         return new Blocker("MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", snapshot.modelSpecId(),
-            "需要设计 r" + snapshot.modelRevision() + "、加工 r" + snapshot.implementationRevision() + "。"
+            "需要设计 V" + snapshot.modelRevision() + "、加工 V" + snapshot.implementationRevision() + "。"
                 + observed + "，请勾选“一并构建未就绪的上游模型”后重新检查", details);
     }
 

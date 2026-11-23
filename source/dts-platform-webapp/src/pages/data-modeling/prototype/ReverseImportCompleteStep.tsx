@@ -114,7 +114,7 @@ function CompleteItemsTable({
 			{
 				title: "版本",
 				key: "revision",
-				render: (_, { item }) => (item.revision ? `r${item.revision}` : "—"),
+				render: (_, { item }) => (item.revision ? `V${item.revision}` : "—"),
 			},
 			{
 				title: "失败原因",

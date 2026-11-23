@@ -92,11 +92,11 @@ it("keeps provenance lazy and embeds restore in the original revision list", asy
 	expect(api.source).not.toHaveBeenCalled();
 	expect(api.current).not.toHaveBeenCalled();
 	expect(api.restore).not.toHaveBeenCalled();
-	const row = Array.from(host.querySelectorAll("tr")).find((x) => x.textContent?.includes("r2"));
+	const row = Array.from(host.querySelectorAll("tr")).find((x) => x.textContent?.includes("V2"));
 	const restore = Array.from(row?.querySelectorAll("button") || []).find((x) => x.textContent === "基于此版创建草稿");
 	expect(restore).toBeTruthy();
 	await act(async () => restore?.click());
-	expect(host.textContent).toContain("来源设计：r2");
+	expect(host.textContent).toContain("来源设计：V2");
 	await click("确认创建新草稿");
 	expect(api.restore).toHaveBeenCalledWith(
 		"model-a",
@@ -128,7 +128,7 @@ it("does not turn a committed draft into a failed command if the history refresh
 	await act(async () => item?.click());
 	api.history.mockRejectedValue({ response: { status: 503 } });
 	await click("确认创建新草稿");
-	expect(host.textContent).toContain("已创建草稿 r4");
+	expect(host.textContent).toContain("已创建草稿 V4");
 	expect(host.textContent).toContain("设计版本读取失败");
 	expect(host.textContent).not.toContain("未创建新草稿");
 });
@@ -136,8 +136,8 @@ it("clears previously readable history after an explicit permission denial", asy
 	api.history.mockResolvedValueOnce(page([3, 2], 2)).mockRejectedValueOnce({ response: { status: 403 } });
 	await render();
 	await click("查看更早版本");
-	expect(host.textContent).not.toContain("r3");
-	expect(host.textContent).not.toContain("r2");
+	expect(host.textContent).not.toContain("V3");
+	expect(host.textContent).not.toContain("V2");
 	expect(host.textContent).toContain("当前账号无权访问");
 });
 it("a source read failure never displays the normal absent-provenance result", async () => {

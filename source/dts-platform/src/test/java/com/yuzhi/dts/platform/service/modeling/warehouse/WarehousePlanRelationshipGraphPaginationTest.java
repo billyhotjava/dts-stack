@@ -164,7 +164,7 @@ class WarehousePlanRelationshipGraphPaginationTest {
                     sourceNodeId,
                     futureNodeId,
                     EdgeKind.DEPENDS_ON,
-                    "Depends on r1"
+                    "Depends on V1"
                 )
             );
         assertThat(second.nextCursor()).isNull();
@@ -285,7 +285,7 @@ class WarehousePlanRelationshipGraphPaginationTest {
             sourceNodeId,
             targetNodeId,
             EdgeKind.DEPENDS_ON,
-            "Depends on r1"
+            "Depends on V1"
         );
 
         assertSelfContained(first);
