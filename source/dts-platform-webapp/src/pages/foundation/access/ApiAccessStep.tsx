@@ -116,7 +116,7 @@ export function ApiAccessStep({
 				name="apiTargetTable"
 				label="目标表名"
 				rules={[{ required: true, message: "请输入 API 目标表名" }]}
-				extra="未手动修改前自动按 ods_api_<来源系统>_<资源标识> 生成；可使用 table 或 schema.table，支持写入已有的兼容 API 原始表。"
+				extra="可使用 table 或 schema.table，默认按 ods_api_<来源系统>_<资源标识> 生成。已有的兼容 API 原始表可接收完整的响应记录，业务字段可在模型工作台提取。"
 			>
 				<Input
 					placeholder={suggestedTargetTable}

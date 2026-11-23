@@ -134,3 +134,21 @@ export async function getOdsTemplate(id: string): Promise<OdsTemplate> {
 	if (!normalized) throw new Error("ODS 模板数据无效");
 	return normalized;
 }
+
+export async function getOdsTemplateRevision(ref: OdsTemplateRef): Promise<OdsTemplate | null> {
+	const payload = await api.get<unknown>({
+		url: `/modeling/ods-templates/${encodeURIComponent(ref.templateId)}/revisions`,
+		_skipErrorToast: true,
+	} as any);
+	const rows = unwrapPayload<unknown>(payload);
+	if (!Array.isArray(rows)) throw new Error("ODS 模板版本数据无效");
+	const snapshot = rows.find((row: unknown): row is Record<string, unknown> => {
+		if (!row || typeof row !== "object") return false;
+		const candidate = row as Record<string, unknown>;
+		return candidate.templateId === ref.templateId && candidate.revision === ref.revision;
+	});
+	if (!snapshot) return null;
+	const normalized = normalizeTemplate({ ...snapshot, id: ref.templateId, code: ref.templateCode });
+	if (!normalized) throw new Error("ODS 模板版本数据无效");
+	return normalized;
+}

@@ -16,7 +16,7 @@ import {
 import type { FormInstance } from "antd/es/form";
 import { useEffect, useRef, useState } from "react";
 import type { DefaultDestinationStatus, ManagedFileColumn, ManagedFileUploadResult } from "@/api/ingestion";
-import type { OdsTemplate } from "@/api/odsTemplateApi";
+import { getOdsTemplateRevision, type OdsTemplate } from "@/api/odsTemplateApi";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import { listColumns, listTables, type TableInfo } from "@/api/sql-workbench";
 import { Upload as SecureUpload } from "@/components/upload";
@@ -48,6 +48,12 @@ const isSelectableLakeTable = (table: TableInfo) => {
 	if (FILE_SCOPE_TABLES.has(name) || INTERNAL_TABLE_PREFIXES.some((prefix) => name.startsWith(prefix))) return false;
 	return true;
 };
+
+const fileMappingTargets = (columns: TargetSchemaColumn[], autoId?: boolean) =>
+	columns.filter((column) => {
+		const name = column.name.trim().toLowerCase();
+		return !name.startsWith("_dts_") && !(autoId && (name === "id" || column.autoIncrement));
+	});
 
 type Props = {
 	taskId?: number;
@@ -125,6 +131,8 @@ export function FileAccessStep({
 	const targetDataSourceId = Form.useWatch("targetDataSourceId", _form);
 	const structureMode = Form.useWatch("fileStructureMode", _form) || "manual";
 	const fileReferenceTable = Form.useWatch("fileReferenceTable", _form);
+	const fileTargetTable = Form.useWatch("fileTargetTable", _form);
+	const templateRef = Form.useWatch("odsTemplateRef", { form: _form, preserve: true });
 	const referenceKey =
 		phase === "resource"
 			? fileReferenceKey({ fileStructureMode: structureMode, targetDataSourceId, fileReferenceTable }, fileUploadResult)
@@ -135,6 +143,10 @@ export function FileAccessStep({
 	const loadMode =
 		selectedLoadMode === "replace_scope" ? "replace_scope" : selectedLoadMode === "append" ? "append" : "replace";
 	const [selectedTemplate, setSelectedTemplate] = useState<OdsTemplate | null>(null);
+	const [savedTemplateFields, setSavedTemplateFields] = useState<{
+		key: string;
+		columns: TargetSchemaColumn[] | null;
+	}>();
 	const alignedTemplateKey = useRef("");
 	const [tableKeyword, setTableKeyword] = useState("");
 	const [tableResults, setTableResults] = useState<TableInfo[]>([]);
@@ -145,6 +157,30 @@ export function FileAccessStep({
 	const latestSelection = useRef(0);
 	const appliedSelection = useRef(0);
 	const [referenceSelection, setReferenceSelection] = useState(0);
+
+	const templateKey = templateRef ? `${templateRef.templateId}:${templateRef.revision}` : "";
+	const hasSelectedTemplate = Boolean(
+		templateRef &&
+			selectedTemplate?.id === templateRef.templateId &&
+			selectedTemplate.revision === templateRef.revision,
+	);
+
+	useEffect(() => {
+		if (phase !== "resource" || structureMode !== "manual" || !templateRef || hasSelectedTemplate) return;
+		let active = true;
+		void getOdsTemplateRevision(templateRef).then(
+			(template) => {
+				if (active)
+					setSavedTemplateFields({ key: templateKey, columns: template ? odsTemplateSchemaColumns(template) : null });
+			},
+			() => {
+				if (active) setSavedTemplateFields({ key: templateKey, columns: null });
+			},
+		);
+		return () => {
+			active = false;
+		};
+	}, [phase, structureMode, templateRef, templateKey, hasSelectedTemplate]);
 
 	useEffect(() => {
 		if (phase !== "resource" || structureMode !== "reference_existing" || !targetDataSourceId) return;
@@ -182,13 +218,18 @@ export function FileAccessStep({
 	};
 
 	const templateAlignKey =
-		phase === "resource" && selectedTemplate && fileUploadResult
+		phase === "resource" && hasSelectedTemplate && selectedTemplate && fileUploadResult
 			? `${selectedTemplate.id}:${selectedTemplate.revision}:${fileUploadResult.fileId}:${fileUploadResult.sheetIndex ?? ""}`
 			: "";
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: templateAlignKey captures template + file identity.
 	useEffect(() => {
-		if (!templateAlignKey || templateAlignKey === alignedTemplateKey.current || !selectedTemplate || !fileUploadResult) {
+		if (
+			!templateAlignKey ||
+			templateAlignKey === alignedTemplateKey.current ||
+			!selectedTemplate ||
+			!fileUploadResult
+		) {
 			return;
 		}
 		alignedTemplateKey.current = templateAlignKey;
@@ -198,14 +239,12 @@ export function FileAccessStep({
 	const handleTemplateSelected = (template: OdsTemplate | null) => {
 		setSelectedTemplate(template);
 		if (template) {
-			setTargetColumns(odsTemplateSchemaColumns(template));
 			if (fileUploadResult) {
 				alignedTemplateKey.current = `${template.id}:${template.revision}:${fileUploadResult.fileId}:${fileUploadResult.sheetIndex ?? ""}`;
 				updateFileColumns(alignFileColumnsToOdsTemplate(fileUploadResult.columns, template));
 			}
 		} else {
 			alignedTemplateKey.current = "";
-			if (structureMode !== "reference_existing") setTargetColumns([]);
 		}
 	};
 
@@ -257,7 +296,9 @@ export function FileAccessStep({
 				setTargetColumns(schemaColumns);
 				if (referenceSelection !== appliedSelection.current) {
 					appliedSelection.current = referenceSelection;
-					updateFileColumns(applyTargetSchemaTemplate(fileUploadResult.columns, schemaColumns));
+					updateFileColumns(
+						applyTargetSchemaTemplate(fileUploadResult.columns, fileMappingTargets(schemaColumns, fileAutoId)),
+					);
 				}
 				_form.setFieldValue("fileVerifiedReferenceKey", referenceKey);
 			}, showReadFailure)
@@ -280,7 +321,21 @@ export function FileAccessStep({
 		const destinationAvailable = Boolean(
 			defaultDestination?.available && defaultDestination.writerTypeReady && defaultDestination.writerConfigReady,
 		);
-		const effectiveTargetColumns = selectedTemplate ? odsTemplateSchemaColumns(selectedTemplate) : targetColumns;
+		const restoredTemplate = savedTemplateFields?.key === templateKey ? savedTemplateFields : undefined;
+		const effectiveTargetColumns = fileMappingTargets(
+			structureMode === "reference_existing"
+				? targetColumns
+				: hasSelectedTemplate && selectedTemplate
+					? odsTemplateSchemaColumns(selectedTemplate)
+					: restoredTemplate?.columns || [],
+			fileAutoId,
+		);
+		const lockToTargetColumns = Boolean(
+			structureMode === "reference_existing" &&
+				fileReferenceTable &&
+				landingMode === "create_new" &&
+				fileTargetTable?.trim() === fileReferenceTable,
+		);
 
 		return (
 			<div className="space-y-5">
@@ -383,20 +438,43 @@ export function FileAccessStep({
 					</Form.Item>
 				</div>
 				{structureMode === "manual" ? (
-					<OdsTemplateBindingPicker
-						form={_form}
-						compact
-						initialTemplateId={initialTemplateId}
-						onTemplateSelected={handleTemplateSelected}
-					/>
+					<>
+						<OdsTemplateBindingPicker
+							form={_form}
+							compact
+							initialTemplateId={initialTemplateId}
+							onTemplateSelected={handleTemplateSelected}
+						/>
+						{!hasSelectedTemplate && restoredTemplate?.columns === null ? (
+							<Alert type="warning" showIcon message="已保存的模板版本字段暂不可用，可继续手动调整现有映射。" />
+						) : null}
+					</>
 				) : null}
 				{structureMode === "reference_existing" ? (
 					<Form.Item
 						name="fileReferenceTable"
 						label="目标库已有湖表"
-						rules={[{ required: true, message: "请选择已有表结构" }]}
+						rules={[
+							{ required: true, message: "请选择已有表结构" },
+							{
+								validator: async () => {
+									if (
+										!lockToTargetColumns ||
+										_form.getFieldValue("fileVerifiedReferenceKey") !== referenceKey ||
+										!fileUploadResult
+									)
+										return;
+									const names = new Set(effectiveTargetColumns.map((column) => column.name));
+									const unmappedIndex = fileUploadResult.columns.findIndex((column) => !names.has(column.name.trim()));
+									if (unmappedIndex >= 0) throw new Error(`第 ${unmappedIndex + 1} 列请选择目标表中的字段`);
+								},
+							},
+						]}
 						validateStatus={referenceError ? "error" : undefined}
-						extra={referenceError || "选中后自动填充目标表名并加载其字段对齐；模型产出表与系统内部表不可作为接入目标。"}
+						extra={
+							referenceError ||
+							"选表后自动对齐字段，可按字段名或描述搜索并改选。模型产出表与系统内部表不可作为接入目标。"
+						}
 					>
 						<Select
 							showSearch
@@ -435,7 +513,11 @@ export function FileAccessStep({
 					name="fileTargetTable"
 					label="完整目标表名"
 					rules={[{ required: true, message: "请输入完整目标表名" }]}
-					extra="可使用 table 或 schema.table；若表已存在（模型产出表和系统内部表除外），系统将自动补齐缺少的可空列并按所选写入方式入湖。"
+					extra={
+						lockToTargetColumns
+							? "直接写入所选湖表。请为每个文件列选择一个可写的目标字段。"
+							: "可使用 table 或 schema.table；若表已存在（模型产出表和系统内部表除外），系统将自动补齐缺少的可空列并按所选写入方式入湖。"
+					}
 				>
 					<Input
 						disabled={landingMode === "recreate_existing"}
@@ -474,9 +556,11 @@ export function FileAccessStep({
 								.join(" · ")}
 						/>
 						<FileFieldMappingEditor
-							key={fileUploadResult.fileId}
+							key={`${fileUploadResult.fileId}:${fileUploadResult.sheetIndex ?? ""}:${referenceKey || templateKey}:${lockToTargetColumns}`}
 							columns={fileUploadResult.columns}
 							targetColumns={effectiveTargetColumns}
+							lockToTargetColumns={lockToTargetColumns}
+							loadingTargetColumns={loadingColumns}
 							fileAutoId={fileAutoId}
 							preview={fileUploadResult.preview}
 							onChange={updateFileColumns}

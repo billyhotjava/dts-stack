@@ -149,7 +149,7 @@ export function DatabaseAccessStep({
 			) : (
 				<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未发现源表" />
 			)}
-			<Form.Item name="syncPrefix" label="ODS 表前缀" extra="实时拼接到已选源表名前形成目标表名。">
+			<Form.Item name="syncPrefix" label="ODS 表前缀" extra="前缀和源表名组成目标表名，字段按源字段名同步。">
 				<Input placeholder="例如：ods_crm_" />
 			</Form.Item>
 			{previewTargetTables.length > 0 ? (

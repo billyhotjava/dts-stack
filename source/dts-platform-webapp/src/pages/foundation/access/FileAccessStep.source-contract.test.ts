@@ -10,7 +10,7 @@ const HELPER_SOURCE = readFileSync(new URL("./shared/filePreview.ts", import.met
 // The parsed sample preview below remains inside the existing field grid.
 test("offline file preview stays inside the existing horizontal field grid", () => {
 	assert.match(STEP_SOURCE, /<FileFieldMappingEditor/);
-	assert.match(STEP_SOURCE, /key=\{fileUploadResult\.fileId\}/);
+	assert.match(STEP_SOURCE, /key=\{.*\$\{fileUploadResult\.fileId\}.*\$\{fileUploadResult\.sheetIndex/);
 	assert.match(STEP_SOURCE, /preview=\{fileUploadResult\.preview\}/);
 	assert.doesNotMatch(STEP_SOURCE, /<FileDataPreview/);
 	assert.doesNotMatch(STEP_SOURCE, /fileUploadResult\.rowCount\s*(\|\||\?\?)\s*0/);
