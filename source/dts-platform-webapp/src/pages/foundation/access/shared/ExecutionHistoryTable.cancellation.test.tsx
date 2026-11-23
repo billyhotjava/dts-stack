@@ -276,11 +276,12 @@ describe("execution cancellation", () => {
 		["FAILED", "质量启动失败"],
 		["EXHAUSTED", "质量重试已用尽"],
 		["TRIGGERED", "质量已发起"],
+		[undefined, "未配置"],
 	])("keeps data success separate from quality workflow %s", async (status, label) => {
 		fixture.rows = [
 			{
 				...row("success"),
-				qualityPolicyRef: "dataset:00000000-0000-0000-0000-000000000021",
+				qualityPolicyRef: status ? "dataset:00000000-0000-0000-0000-000000000021" : undefined,
 				qualityWorkflowStatus: status,
 				qualityWorkflowAttemptCount: 1,
 				qualityWorkflowError: status === "FAILED" ? "平台质量验证启动失败（Forbidden）" : undefined,
@@ -290,6 +291,7 @@ describe("execution cancellation", () => {
 		expect(host.textContent).toContain("成功");
 		expect(host.textContent).toContain(label);
 		expect(host.textContent).not.toContain("质量通过");
+		expect(buttons("后续处理")).toHaveLength(0);
 	});
 
 	it("shows a persisted history synchronization failure while retaining the owned execution", async () => {

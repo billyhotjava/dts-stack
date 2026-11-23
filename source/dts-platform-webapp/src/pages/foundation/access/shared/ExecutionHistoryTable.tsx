@@ -835,9 +835,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			title: "质量流程",
 			key: "qualityWorkflow",
 			width: 180,
-			render: (_: unknown, record: IngestionExecutionDTO) => (
-				<ExecutionNotificationCell taskId={taskId} execution={record} />
-			),
+			render: (_: unknown, record: IngestionExecutionDTO) => <ExecutionNotificationCell execution={record} />,
 		},
 		{
 			title: "开始时间",
