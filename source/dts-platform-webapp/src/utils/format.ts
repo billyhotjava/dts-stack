@@ -18,7 +18,7 @@ const normalizeDateInput = (value: unknown): Date | null => {
 	return null;
 };
 
-export const formatDateTime = (value: unknown): string => {
+const formatDateTimeInZone = (value: unknown, timeZone?: string): string => {
 	const date = normalizeDateInput(value);
 	if (!date) return "";
 
@@ -30,15 +30,19 @@ export const formatDateTime = (value: unknown): string => {
 			hour: "2-digit",
 			minute: "2-digit",
 			second: "2-digit",
-			hour12: false,
+			...(timeZone ? { timeZone, hourCycle: "h23" } : { hour12: false }),
 		}).format(date);
 	} catch {
 		return date.toISOString().replace("T", " ").slice(0, 19);
 	}
 };
 
+export const formatDateTime = (value: unknown): string => formatDateTimeInZone(value);
+
 // Alias for backward compatibility
 export const formatTimestamp = formatDateTime;
+
+export const formatShanghaiTimestamp = (value: unknown): string => formatDateTimeInZone(value, "Asia/Shanghai");
 
 export const formatNumber = (value: unknown): string => {
 	if (value === null || value === undefined) return "";

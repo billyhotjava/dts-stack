@@ -290,6 +290,8 @@ final class PostgresRebuildViews {
     }
 
     private static ViewSemantics viewSemantics(Connection connection, long viewOid, long targetOid) throws SQLException {
+        // Built-in concat uses the same string output for text and varchar regardless of declared length.
+        // Keep checking concrete input types for other polymorphic functions, such as pg_typeof.
         try (var query = connection.prepareStatement("""
             SELECT r.ev_action::text, source.reltype::text,
                    coalesce((
@@ -307,6 +309,7 @@ final class PostgresRebuildViews {
                          JOIN LATERAL unnest(p.proargtypes::oid[]) AS argument(oid) ON true
                          JOIN pg_catalog.pg_type t ON t.oid=argument.oid
                         WHERE t.typtype='p' AND t.typname LIKE 'any%'
+                          AND p.oid<>'pg_catalog.concat("any")'::pg_catalog.regprocedure
                    )
               FROM pg_catalog.pg_rewrite r
               JOIN pg_catalog.pg_class source ON source.oid=?::oid

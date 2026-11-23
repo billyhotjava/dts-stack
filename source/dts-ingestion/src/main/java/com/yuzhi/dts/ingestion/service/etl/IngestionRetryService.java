@@ -219,12 +219,16 @@ public class IngestionRetryService {
                         + "and (lower(trim(t.sourceType)) in :apiSourceTypes "
                         + "or (length(trim(e.airflowDagId)) > 0 and length(trim(e.executionId)) > 0)) "
                         + "and e.failureCategory in :categories "
+                        + "and coalesce(cast(function('jsonb_extract_path_text', e.targetTables, '0', :fileBindingKey, 'mode') "
+                        + "as String), '') <> :fileRecreateMode "
                         + "and not exists (select c.id from IngestionExecution c where c.parentExecutionId = e.id) "
                         + "order by e.createdAt asc, e.id asc",
                     IngestionExecution.class
                 )
                 .setParameter("categories", categories)
                 .setParameter("apiSourceTypes", ApiConnectorTypes.supportedSourceTypes())
+                .setParameter("fileBindingKey", ManagedFileTargetBinding.KEY)
+                .setParameter("fileRecreateMode", ManagedFileTargetBinding.RECREATE_MODE)
                 .setMaxResults(RECONCILIATION_BATCH_SIZE)
                 .getResultList();
             for (IngestionExecution execution : stranded) {
@@ -241,8 +245,12 @@ public class IngestionRetryService {
     }
 
     private boolean hasFailedTableScope(IngestionExecution execution) {
+        // A file rebuild commits the entire replacement. Rerunning it requires an explicit user choice.
+        if (ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution))) {
+            return false;
+        }
         // API retries replay their resource atomically; JDBC/file retries need Airflow table results.
-        // Preparation has no such results. A whole-batch rerun requires an explicit user choice.
+        // Preparation has no such results.
         return ApiConnectorTypes.isApiSourceType(execution.getTask().getSourceType())
             || (StringUtils.hasText(execution.getAirflowDagId()) && StringUtils.hasText(execution.getExecutionId()));
     }

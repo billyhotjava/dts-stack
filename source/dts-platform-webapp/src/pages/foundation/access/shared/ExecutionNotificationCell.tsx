@@ -1,6 +1,6 @@
 import { Tag, Tooltip } from "antd";
 import type { IngestionExecutionDTO } from "@/api/ingestion";
-import { formatTimestamp } from "@/utils/format";
+import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 
 const qualityStates: Record<string, { label: string; color?: string }> = {
 	PENDING: { label: "质量待启动" },

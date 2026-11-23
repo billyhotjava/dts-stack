@@ -7,7 +7,7 @@ import {
 } from "@/api/ingestionRuntimeArtifacts";
 import { CompactTable } from "@/components/table";
 import { useCatalogMaintainerAccess } from "@/hooks/useModuleManageAccess";
-import { formatTimestamp } from "@/utils/format";
+import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 
 export default function RuntimeArtifactButton({ taskId, executionId }: { taskId: number; executionId: number }) {
 	// The backend uses the same data-maintainer role set; permission strings alone do not grant cleanup.

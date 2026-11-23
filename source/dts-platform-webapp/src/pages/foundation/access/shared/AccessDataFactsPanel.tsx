@@ -1,7 +1,7 @@
 import { Alert, Button, Card, Descriptions, Space, Spin, Tag } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getIngestionFacts, type IngestionFacts } from "@/api/ingestionFacts";
-import { formatTimestamp } from "@/utils/format";
+import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 import { executionStatusPresentation } from "./executionState";
 
 export default function AccessDataFactsPanel({

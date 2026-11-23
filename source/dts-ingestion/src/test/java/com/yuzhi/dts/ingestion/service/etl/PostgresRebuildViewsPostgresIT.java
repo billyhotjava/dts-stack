@@ -240,6 +240,41 @@ class PostgresRebuildViewsPostgresIT {
         assertThat(scalar("SELECT label FROM " + schema + ".s_view")).isEqualTo("REPLACEMENT");
     }
 
+    @Test
+    void restoresEquipmentDateViewWhenASeparateTextColumnChangesVarcharLength() throws Exception {
+        execute("ALTER TABLE " + table() + " ALTER COLUMN name TYPE varchar(500)");
+        execute("CREATE VIEW " + schema + ".s_view AS SELECT btrim(name::text) AS label, "
+            + "to_date(concat(2026, '-', 12, '-01'), 'YYYY-MM-DD') - 1 AS finish_date FROM " + table());
+        var plan = lockAndCapture(targetOid());
+        plan.drop(connection);
+        execute("DROP TABLE " + table() + " RESTRICT");
+        execute("CREATE TABLE " + table() + " (id bigint primary key, name varchar(200))");
+        execute("INSERT INTO " + table() + " VALUES (1, '  replacement  ')");
+
+        plan.restore(connection);
+        connection.commit();
+
+        assertThat(scalar("SELECT label FROM " + schema + ".s_view")).isEqualTo("replacement");
+        assertThat(scalar("SELECT finish_date::text FROM " + schema + ".s_view")).isEqualTo("2026-11-30");
+    }
+
+    @Test
+    void stillRejectsATypeChangeObservedByAnotherPolymorphicFunction() throws Exception {
+        execute("ALTER TABLE " + table() + " ALTER COLUMN name TYPE varchar(500)");
+        execute("CREATE VIEW " + schema + ".s_view AS SELECT concat(name, ':'), "
+            + "pg_typeof(name)::text AS observed_type FROM " + table());
+        long targetOid = targetOid();
+        var plan = lockAndCapture(targetOid);
+        plan.drop(connection);
+        execute("DROP TABLE " + table() + " RESTRICT");
+        execute("CREATE TABLE " + table() + " (id bigint primary key, name text)");
+
+        assertThatThrownBy(() -> plan.restore(connection)).hasMessageContaining("FILE_RECREATE_VIEW_SEMANTICS_CHANGED");
+        connection.rollback();
+        assertThat(targetOid()).isEqualTo(targetOid);
+        assertThat(scalar("SELECT observed_type FROM " + schema + ".s_view")).isEqualTo("character varying");
+    }
+
     private PostgresRebuildViews.Plan lockAndCapture(long targetOid) throws Exception {
         connection.setAutoCommit(false);
         var candidates = PostgresRebuildViews.findCandidates(connection, targetOid);

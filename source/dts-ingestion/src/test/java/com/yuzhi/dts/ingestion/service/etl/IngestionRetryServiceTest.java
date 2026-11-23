@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.yuzhi.dts.ingestion.config.IngestionProperties;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
@@ -103,6 +104,29 @@ class IngestionRetryServiceTest {
     }
 
     @Test
+    void fileRecreateFailureDoesNotScheduleFailedTableRetry() {
+        bindFileRecreate();
+        failed.setNextRetryAt(null);
+
+        retryService.scheduleRetryIfEligible(failed);
+
+        assertThat(failed.getNextRetryAt()).isNull();
+        assertThat(failed.getRetryCount()).isZero();
+    }
+
+    @Test
+    void previouslyScheduledFileRecreateFailureIsRemovedWithoutCreatingAChild() {
+        bindFileRecreate();
+
+        retryService.retryExecution(failed);
+
+        assertThat(failed.getNextRetryAt()).isNull();
+        assertThat(failed.getRetryCount()).isZero();
+        verify(executionRepository).saveAndFlush(failed);
+        org.mockito.Mockito.verifyNoInteractions(taskService);
+    }
+
+    @Test
     void apiTransientFailureKeepsAutomaticRetryWithoutAnAirflowDag() {
         failed.getTask().setSourceType("httpreader");
         failed.setAirflowDagId(null);
@@ -172,5 +196,14 @@ class IngestionRetryServiceTest {
 
         assertThat(failed.getRetryCount()).isZero();
         verify(taskService, org.mockito.Mockito.never()).retryExecution(18L, 4142L, "FAILED_ONLY");
+    }
+
+    private void bindFileRecreate() {
+        var targets = JsonNodeFactory.instance.arrayNode();
+        targets.addObject().putObject(ManagedFileTargetBinding.KEY)
+            .put("schemaVersion", 1)
+            .put("mode", ManagedFileTargetBinding.RECREATE_MODE);
+        failed.setTargetTables(targets);
+        failed.getTask().setSourceType("txtfilereader");
     }
 }

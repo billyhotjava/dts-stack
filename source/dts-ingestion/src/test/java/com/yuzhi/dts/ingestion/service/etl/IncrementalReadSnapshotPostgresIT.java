@@ -232,9 +232,30 @@ class IncrementalReadSnapshotPostgresIT {
         var apiFailure = new IngestionExecution();
         apiFailure.setTask(apiTask); apiFailure.setStatus("failed"); apiFailure.setExecutionId("qa-api-run");
         apiFailure.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+        var rebuildTargets = json.createArrayNode();
+        rebuildTargets.addObject().putObject(ManagedFileTargetBinding.KEY)
+            .put("schemaVersion", 1).put("mode", ManagedFileTargetBinding.RECREATE_MODE);
+        var rebuildTask = new IngestionTask();
+        rebuildTask.setName("qa-file-rebuild");
+        rebuildTask.setStatus("active");
+        rebuildTask.setSourceType("txtfilereader");
+        rebuildTask.setDestinationType("postgresqlwriter");
+        rebuildTask.setSyncMode("full_refresh");
         transactions.executeWithoutResult(status -> {
             executions.saveAndFlush(dispatched);
             executions.saveAndFlush(apiFailure);
+            tasks.saveAndFlush(rebuildTask);
+            for (int index = 0; index < 100; index++) {
+                var rebuild = new IngestionExecution();
+                rebuild.setTask(rebuildTask);
+                rebuild.setStatus("failed");
+                rebuild.setExecutionId("qa-file-rebuild-" + index);
+                rebuild.setAirflowDagId("qa-file-rebuild");
+                rebuild.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+                rebuild.setTargetTables(rebuildTargets);
+                rebuild.setCreatedAt(execution.getCreatedAt().minusSeconds(1));
+                executions.save(rebuild);
+            }
         });
         var properties = new com.yuzhi.dts.ingestion.config.IngestionProperties();
         properties.getAutoRetry().setEnabled(true);

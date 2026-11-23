@@ -4,6 +4,14 @@ import test from "node:test";
 
 const SOURCE = readFileSync(new URL("./AccessPlanDetailPage.tsx", import.meta.url), "utf8");
 
+test("access plan overview and history share the Beijing time formatter", () => {
+	for (const path of ["./shared/AccessDataFactsPanel.tsx", "./shared/ExecutionHistoryTable.tsx"]) {
+		const section = readFileSync(new URL(path, import.meta.url), "utf8");
+		assert.match(section, /formatShanghaiTimestamp as formatTimestamp/);
+	}
+	assert.match(SOURCE, /formatShanghaiTimestamp as formatTimestamp/);
+});
+
 test("access plan detail loads one task and its latest execution without list fan-out", () => {
 	assert.match(SOURCE, /ingestionTaskAPI\.getTask\(taskId\)/);
 	assert.match(SOURCE, /ingestionTaskAPI\.getLatestExecution\(taskId\)/);

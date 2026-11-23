@@ -31,6 +31,7 @@ test("access overview uses one explicit create chooser and keeps recent executio
 		/<Dropdown[\s\S]*?items: OVERVIEW_CREATE_ITEMS[\s\S]*?openCreate\(key as AccessSourceKind\)[\s\S]*?新建接入[\s\S]*?<\/Dropdown>/,
 	);
 	assert.match(WORKSPACE_SOURCE, /title: "运行结果"[\s\S]*?title: "最近运行时间"[\s\S]*?sorter: true/);
+	assert.match(WORKSPACE_SOURCE, /formatShanghaiTimestamp as formatTimestamp/);
 	assert.doesNotMatch(WORKSPACE_SOURCE, /title: "健康状态"/);
 	assert.match(WORKSPACE_SOURCE, /title: "来源",/);
 	assert.match(WORKSPACE_SOURCE, /key: "detail", label: "详情"[\s\S]*?key: "delete",\s*label: "删除",\s*danger: true/);

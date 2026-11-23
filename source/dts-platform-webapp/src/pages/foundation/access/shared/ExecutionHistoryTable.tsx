@@ -28,7 +28,7 @@ import {
 	ingestionTaskAPI,
 } from "@/api/ingestion";
 import { CompactTable } from "@/components/table";
-import { formatTimestamp } from "@/utils/format";
+import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
 import ExecutionNotificationCell from "./ExecutionNotificationCell";
 import ExecutionFileSourceButton from "./ExecutionFileSourceButton";

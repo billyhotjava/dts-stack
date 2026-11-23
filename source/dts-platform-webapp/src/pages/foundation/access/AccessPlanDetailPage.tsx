@@ -14,7 +14,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
 import { useParams, useRouter } from "@/routes/hooks";
-import { formatTimestamp } from "@/utils/format";
+import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 import { AccessQualityPanel } from "./AccessGovernancePanels";
 import styles from "./AccessPlanDetailPage.module.css";
 import { fileWriteModeLabel } from "./accessManagedFile";

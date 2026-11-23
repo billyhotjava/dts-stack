@@ -109,6 +109,32 @@ const runCard = () =>
 	[...host.querySelectorAll("section")].find((section) => section.querySelector("h2")?.textContent === "最近运行");
 const dataCard = () => host.querySelector(".ant-card");
 
+it("uses Beijing time for the task modification and both execution timestamps", async () => {
+	fixture.getTask.mockResolvedValue({
+		id: 66,
+		name: "离线文件接入",
+		status: "active",
+		lastModifiedDate: "2026-11-23T22:50:55Z",
+	});
+	fixture.latest.mockResolvedValue({ ...failed, startTime: "2026-11-23T22:50:29Z" });
+	fixture.facts.mockResolvedValue({
+		taskId: 66,
+		configuredTarget: { ownership: "SOURCE_MANAGED" },
+		latestAttempt: failed,
+		lastCommittedBatch: {
+			execution: { id: 257, endTime: "2026-11-23T14:17:32Z", rowsWritten: 83 },
+			targetTables: [],
+			referenceStatus: "KNOWN",
+		},
+	});
+
+	await renderDetail();
+
+	expect(host.textContent).toContain("2026/11/24 06:50:55");
+	expect(runCard()?.textContent).toContain("2026/11/24 06:50:29");
+	expect(dataCard()?.textContent).toContain("2026/11/23 22:17:32");
+});
+
 it("refreshes an active run to its terminal status and shows the backend failure explanation", async () => {
 	fixture.latest.mockResolvedValueOnce(preparing).mockResolvedValue(failed);
 	await renderDetail();

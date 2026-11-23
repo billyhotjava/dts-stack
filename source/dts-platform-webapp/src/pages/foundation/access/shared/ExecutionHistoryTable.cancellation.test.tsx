@@ -146,6 +146,13 @@ describe("execution cancellation", () => {
 		host.remove();
 		vi.useRealTimers();
 	});
+	it("renders run history in Beijing time regardless of the browser time zone", async () => {
+		fixture.rows = [{ ...row("failed"), startTime: "2026-11-23T22:50:29Z", endTime: "2026-11-24T06:50:44+08:00" }];
+		await act(async () => root.render(<ExecutionHistoryTable taskId={13} />));
+		expect(host.textContent).toContain("2026/11/24 06:50:29");
+		expect(host.textContent).toContain("2026/11/24 06:50:44");
+		expect(host.textContent).toContain("15秒");
+	});
 	it("polls the submitted execution identity and shows resource waiting without invented progress", async () => {
 		fixture.execution.mockResolvedValue({ ...row("preparing"), id: 91, resourceReserved: false });
 		await render("success");

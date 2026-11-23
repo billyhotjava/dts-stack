@@ -12,7 +12,7 @@ import dataSourcesService from "@/api/services/dataSourcesService";
 import { JourneyContextBar } from "@/components/journey";
 import { PageHeader } from "@/components/page-header";
 import { actionColumn, CompactTable, toSpringSort } from "@/components/table";
-import { formatTimestamp } from "@/utils/format";
+import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 import styles from "./AccessWorkspace.module.css";
 import { runAccessPlanOperation } from "./accessPlanOperations";
 import {
