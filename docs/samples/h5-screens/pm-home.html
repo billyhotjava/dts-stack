@@ -465,11 +465,13 @@ var DATA = {
 
   function fit() {
     var vw = window.innerWidth, vh = window.innerHeight;
+    if (!vw || !vh) return; // 容器被隐藏时尺寸为 0，保留原缩放，恢复显示时再算
     var s = Math.min(vw / W, vh / H);
     var x = (vw - W * s) / 2, y = (vh - H * s) / 2;
     screen.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
   }
   window.addEventListener("resize", fit);
+  if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.documentElement);
   fit();
 
   function $(id) { return document.getElementById(id); }

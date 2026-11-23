@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>超长布局测试 1920 宽滚动</title>
+<!--
+  超长布局 demo（静态 H5，示例数据）
+  - 设计宽度 1920，内容高度约 6000，按容器宽度等比缩放，纵向在页面内部滚动。
+  - 顶部进度条、右侧分区导航、回到顶部、自动滚动开关；左下角诊断条显示视口、缩放和滚动位置。
+  - 导入后大屏画布保持 1920×1080 即可（不要把画布拉长，否则整体会被缩小）。
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; background: #020a1c; }
+  body { overflow-x: hidden; overflow-y: auto; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; color: #cfe6ff; }
+  body::-webkit-scrollbar { width: 10px; }
+  body::-webkit-scrollbar-thumb { background: rgba(47,140,255,.5); border-radius: 5px; }
+  body::-webkit-scrollbar-track { background: rgba(2,10,28,.9); }
+  :root { --cyan: #19e6ff; --blue: #2f8cff; --green: #2cf5a5; --yellow: #ffcf3f; --red: #ff4d6a; --purple: #a67bff;
+          --num: "DIN Alternate", "Bahnschrift", "Consolas", monospace; }
+  #holder { position: relative; width: 100%; overflow: hidden; }
+  #page {
+    position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0;
+    background:
+      radial-gradient(ellipse 60% 900px at 50% 300px, rgba(25,110,255,.22), transparent 70%),
+      linear-gradient(180deg, #031130, #020a1c 30%, #041233 60%, #020a1c);
+  }
+  .grid { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background-image:
+      linear-gradient(rgba(47,140,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(47,140,255,.05) 1px, transparent 1px);
+    background-size: 48px 48px; }
+
+  .hero { position: relative; height: 160px; text-align: center; }
+  .hero h1 { padding-top: 30px; font-size: 46px; letter-spacing: 12px;
+    background: linear-gradient(180deg, #fff, #9fe9ff 55%, #2f8cff); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 14px rgba(25,230,255,.6)); }
+  .hero p { margin-top: 10px; font-size: 15px; letter-spacing: 8px; color: rgba(159,233,255,.55); }
+  .hero .asof { position: absolute; left: 60px; top: 60px; font-size: 16px; color: #9fd6ff; letter-spacing: 0; }
+
+  section { position: relative; margin: 0 60px 48px; padding-bottom: 24px;
+    background: linear-gradient(180deg, rgba(10,40,92,.5), rgba(6,22,52,.35)); border: 1px solid rgba(47,140,255,.25); }
+  section::before { content: ""; position: absolute; left: -1px; top: -1px; width: 20px; height: 20px; border: 2px solid var(--cyan); border-right: 0; border-bottom: 0; }
+  .st { height: 56px; line-height: 56px; padding-left: 44px; position: relative; font-size: 24px; font-weight: 700; letter-spacing: 3px; color: #eaf6ff;
+    background: linear-gradient(90deg, rgba(25,140,255,.35), transparent 70%); border-bottom: 1px solid rgba(25,230,255,.4); margin-bottom: 20px; }
+  .st::before { content: ""; position: absolute; left: 16px; top: 21px; width: 13px; height: 13px; background: var(--cyan); transform: rotate(45deg); box-shadow: 0 0 10px var(--cyan); }
+  .st small { position: absolute; right: 20px; font-size: 14px; font-weight: 400; color: #7fb2e6; letter-spacing: 0; }
+  .st .no { color: var(--yellow); margin-right: 12px; font-family: var(--num); }
+
+  .kpis { display: flex; gap: 20px; padding: 0 24px; }
+  .kpi { flex: 1; height: 150px; padding: 22px; background: linear-gradient(135deg, rgba(25,120,255,.22), rgba(8,32,72,.3)); border: 1px solid rgba(47,140,255,.35); }
+  .kpi .l { font-size: 17px; color: #8fc3ff; }
+  .kpi .v { font-family: var(--num); font-size: 52px; font-weight: 700; color: #fff; line-height: 70px; }
+  .kpi .v small { font-size: 17px; color: #8fc3ff; margin-left: 4px; font-family: inherit; }
+
+  table { width: calc(100% - 48px); margin: 0 24px; border-collapse: collapse; font-size: 16px; }
+  th { height: 46px; background: rgba(25,120,255,.2); color: #8fc3ff; font-weight: 400; text-align: left; padding: 0 14px; }
+  td { height: 46px; padding: 0 14px; border-bottom: 1px dashed rgba(47,140,255,.15); }
+  tr:hover td { background: rgba(25,230,255,.06); }
+  .pg { display: inline-block; width: 160px; height: 8px; background: rgba(47,140,255,.15); vertical-align: middle; margin-right: 10px; }
+  .pg i { display: block; height: 100%; }
+  .tag { display: inline-block; padding: 0 10px; height: 24px; line-height: 24px; font-size: 13px; border-radius: 2px; }
+
+  .vline { position: relative; margin: 0 24px; padding-left: 300px; }
+  .vline::before { content: ""; position: absolute; left: 260px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, var(--cyan), rgba(25,230,255,.1)); }
+  .ev { position: relative; height: 96px; }
+  .ev .dt { position: absolute; left: -300px; width: 230px; text-align: right; top: 14px; font-family: var(--num); font-size: 20px; color: #9fe9ff; }
+  .ev .pt { position: absolute; left: -48px; top: 18px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; }
+  .ev .tt { font-size: 20px; color: #fff; padding-top: 10px; }
+  .ev .ds { font-size: 15px; color: #8fb8e0; margin-top: 6px; }
+
+  .cards { display: flex; flex-wrap: wrap; gap: 20px; padding: 0 24px; }
+  .card { width: calc((100% - 60px) / 4); height: 200px; padding: 20px; background: rgba(6,26,62,.7); border: 1px solid rgba(47,140,255,.35); position: relative; }
+  .card .nm { font-size: 20px; color: #fff; }
+  .card .row { display: flex; justify-content: space-between; margin-top: 14px; font-size: 15px; color: #8fc3ff; }
+  .card .row b { font-family: var(--num); font-size: 24px; color: #fff; font-weight: 700; }
+  .card .ld { position: absolute; left: 20px; right: 20px; bottom: 22px; height: 10px; background: rgba(47,140,255,.15); }
+  .card .ld i { display: block; height: 100%; }
+
+  .end { height: 200px; text-align: center; padding-top: 70px; font-size: 22px; color: rgba(159,233,255,.6); letter-spacing: 6px; }
+  .end b { display: block; font-size: 14px; letter-spacing: 2px; margin-top: 12px; color: #ffcf3f; font-weight: 400; }
+
+  /* 固定在视口上的控件（不随内容缩放） */
+  #progress { position: fixed; left: 0; top: 0; height: 4px; width: 0; z-index: 50; background: linear-gradient(90deg, #2f8cff, #19e6ff); box-shadow: 0 0 10px #19e6ff; }
+  #nav { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 50; display: flex; flex-direction: column; gap: 6px; }
+  #nav a { display: block; padding: 6px 12px; font-size: 13px; color: #9fd6ff; text-decoration: none; cursor: pointer; white-space: nowrap;
+    background: rgba(4,20,52,.85); border: 1px solid rgba(47,140,255,.4); border-right: 3px solid transparent; }
+  #nav a.on { color: #fff; border-right-color: var(--cyan); background: rgba(25,120,255,.35); }
+  #tools { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; gap: 8px; }
+  #tools button { font-size: 13px; padding: 6px 12px; color: #fff; cursor: pointer; background: rgba(25,120,255,.55); border: 1px solid rgba(25,230,255,.6); }
+  #tools button.on { background: rgba(44,245,165,.55); }
+  #diag { position: fixed; left: 8px; bottom: 8px; z-index: 60; font: 12px/1.6 Consolas, monospace; color: #00241a; background: rgba(44,245,165,.92);
+    padding: 4px 10px; border-radius: 3px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="holder">
+  <div id="page">
+    <div class="grid"></div>
+    <div class="hero">
+      <div class="asof" id="asof"></div>
+      <h1>项目执行情况月报</h1>
+      <p>LONG-SCROLL LAYOUT TEST · 1920 WIDE</p>
+    </div>
+
+    <section id="s1"><div class="st"><span class="no">01</span>核心指标<small>示例数据</small></div><div class="kpis" id="kpis"></div></section>
+    <section id="s2"><div class="st"><span class="no">02</span>项目清单<small id="s2c"></small></div>
+      <table><thead><tr><th style="width:70px">序号</th><th>项目名称</th><th style="width:150px">责任部门</th><th style="width:150px">项目经理</th>
+        <th style="width:150px">阶段</th><th style="width:280px">进度</th><th style="width:120px">状态</th><th style="width:150px">计划完成</th></tr></thead>
+        <tbody id="rows"></tbody></table></section>
+    <section id="s3"><div class="st"><span class="no">03</span>里程碑时间线<small>2026 年度</small></div><div class="vline" id="events"></div></section>
+    <section id="s4"><div class="st"><span class="no">04</span>部门执行概况<small>人力饱和度</small></div><div class="cards" id="cards"></div></section>
+    <section id="s5"><div class="st"><span class="no">05</span>风险与问题<small id="s5c"></small></div>
+      <table><thead><tr><th style="width:90px">等级</th><th>问题描述</th><th style="width:260px">所属项目</th><th style="width:160px">责任人</th><th style="width:120px">已持续</th></tr></thead>
+        <tbody id="risks"></tbody></table></section>
+    <div class="end">— 已到页面底部 —<b id="endInfo"></b></div>
+  </div>
+</div>
+<div id="nav"></div>
+<div id="tools"><button id="auto">自动滚动</button><button id="top">回到顶部</button></div>
+<div id="diag" title="点击隐藏"></div>
+
+<script>
+var DATA = {
+  asOf: "2026-11-23",
+  kpis: [["在研项目", 48, "个"], ["本月完成里程碑", 11, "个"], ["计划完成率", 87.6, "%", 1], ["经费执行率", 86.0, "%", 1], ["风险预警", 7, "项"]],
+  depts: ["总体部", "电子部", "软件部", "结构部", "试验中心", "工艺部", "质量部", "物资部", "计划部", "综合部", "信息部", "保密办"],
+  stages: ["立项论证", "方案设计", "研制生产", "试验验证", "交付验收"],
+  names: ["智能感知平台研制", "综合保障系统升级", "新一代数据中台", "精密结构件国产化", "仿真试验床建设", "质量追溯系统", "协同研发门户",
+          "试验数据管理平台", "装配工艺数字化", "供应链协同平台", "测控设备更新", "知识库建设", "安全保密系统改造", "能源管理系统",
+          "数字档案馆", "移动办公平台", "科研经费管理", "设备健康监测", "标准规范库", "培训考试系统"],
+  events: [["01-15", "年度计划下达", "48 个项目纳入年度计划"], ["02-28", "智能感知平台方案评审", "通过专家评审，进入详细设计"],
+           ["03-20", "质量追溯系统需求冻结", "完成 126 项需求确认"], ["04-18", "新一代数据中台一期上线", "接入 32 个业务系统"],
+           ["05-30", "仿真试验床环境搭建", "完成机房与网络改造"], ["06-26", "半年度检查", "里程碑按期率 91.5%"],
+           ["07-22", "精密结构件首件试制", "首件检验发现 2 项问题"], ["08-29", "协同研发门户试运行", "覆盖 8 个研发部门"],
+           ["09-25", "综合保障系统联调", "联调环境资源不足，已协调"], ["10-30", "数据中台二期评审", "通过阶段评审"],
+           ["11-20", "智能感知平台第二阶段联调", "完成 85% 测试用例"], ["12-25", "年度总结评审（计划）", "—"]],
+  risks: [["高", "关键器件交期延误 45 天", "精密结构件国产化", "张工", 45], ["高", "联调环境资源不足", "综合保障系统升级", "李工", 21],
+          ["中", "外协合同签订滞后", "仿真试验床建设", "王工", 14], ["中", "软件测试缺陷收敛偏慢", "智能感知平台研制", "赵工", 12],
+          ["中", "经费执行率低于计划 8%", "精密结构件国产化", "张工", 30], ["中", "核心岗位人员变动", "新一代数据中台", "陈工", 9],
+          ["低", "评审资料归档不完整", "质量追溯系统", "刘工", 6], ["低", "周报提交不及时", "协同研发门户", "周工", 3]]
+};
+
+(function () {
+  var W = 1920;
+  var page = document.getElementById("page"), holder = document.getElementById("holder"), diag = document.getElementById("diag");
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  var COLORS = { "正常": "#2cf5a5", "关注": "#ffcf3f", "滞后": "#ff4d6a" };
+  $("asof").textContent = "● 数据截止 " + DATA.asOf + "（示例数据）";
+
+  /* 01 指标 */
+  var h = "";
+  DATA.kpis.forEach(function (k) { h += '<div class="kpi"><div class="l">' + esc(k[0]) + '</div><div class="v">' + k[1].toFixed(k[3] || 0) + '<small>' + esc(k[2]) + '</small></div></div>'; });
+  $("kpis").innerHTML = h;
+
+  /* 02 项目清单：40 行，用固定算法生成示例数据 */
+  h = "";
+  for (var i = 0; i < 40; i++) {
+    var pg = (i * 37 + 23) % 97 + 3, st = pg >= 70 ? "正常" : pg >= 45 ? "关注" : "滞后", c = COLORS[st];
+    var nm = DATA.names[i % DATA.names.length] + (i >= DATA.names.length ? "（二期）" : "");
+    h += "<tr><td>" + (i + 1) + "</td><td style='color:#fff'>" + esc(nm) + "</td><td>" + DATA.depts[i % DATA.depts.length] + "</td><td>" +
+      "经理" + String.fromCharCode(65 + i % 26) + "</td><td>" + DATA.stages[i % 5] + "</td><td><span class='pg'><i style='width:" + pg + "%;background:" + c +
+      ";box-shadow:0 0 6px " + c + "'></i></span>" + pg + "%</td><td><span class='tag' style='color:" + c + ";background:" + c + "22'>" + st +
+      "</span></td><td>2026-" + (i % 2 ? "12" : "11") + "-" + (10 + i % 18) + "</td></tr>";
+  }
+  $("rows").innerHTML = h;
+  $("s2c").textContent = "共 40 项";
+
+  /* 03 时间线 */
+  h = "";
+  DATA.events.forEach(function (e, idx) {
+    var done = idx < 11, c = done ? "#2cf5a5" : "#ffcf3f";
+    h += '<div class="ev"><div class="dt">2026-' + e[0] + '</div><i class="pt" style="background:' + c + ';box-shadow:0 0 12px ' + c + '"></i>' +
+      '<div class="tt">' + esc(e[1]) + (done ? "" : '<span class="tag" style="margin-left:12px;color:#ffcf3f;background:#ffcf3f22">计划</span>') + '</div><div class="ds">' + esc(e[2]) + '</div></div>';
+  });
+  $("events").innerHTML = h;
+
+  /* 04 部门卡片 */
+  h = "";
+  DATA.depts.forEach(function (d, idx) {
+    var load = 96 - idx * 6, c = load >= 90 ? "#ff4d6a" : load >= 75 ? "#ffcf3f" : "#2f8cff";
+    h += '<div class="card"><div class="nm">' + esc(d) + '</div><div class="row"><span>在研项目</span><b>' + (3 + (idx * 5) % 7) + '</b></div>' +
+      '<div class="row"><span>人力饱和度</span><b style="color:' + c + '">' + load + '%</b></div><div class="ld"><i style="width:' + load + '%;background:' + c + ';box-shadow:0 0 8px ' + c + '"></i></div></div>';
+  });
+  $("cards").innerHTML = h;
+
+  /* 05 风险 */
+  h = "";
+  var LV = { "高": "#ff4d6a", "中": "#ffcf3f", "低": "#2cf5a5" };
+  DATA.risks.forEach(function (r) {
+    h += "<tr><td><span class='tag' style='color:#fff;background:" + LV[r[0]] + "aa'>" + r[0] + "</span></td><td style='color:#fff'>" + esc(r[1]) + "</td><td>" + esc(r[2]) +
+      "</td><td>" + esc(r[3]) + "</td><td>" + r[4] + " 天</td></tr>";
+  });
+  $("risks").innerHTML = h;
+  $("s5c").textContent = "共 " + DATA.risks.length + " 项";
+
+  /* 按宽度缩放：内容用 transform 缩放，外层高度跟着缩放后的高度走，保证滚动距离正确 */
+  var scale = 1;
+  function fit() {
+    var cw = document.documentElement.clientWidth;
+    if (!cw) return; // 容器被隐藏时宽度为 0，保留原缩放，恢复显示时再算
+    scale = cw / W;
+    page.style.transform = "scale(" + scale + ")";
+    holder.style.height = Math.ceil(page.offsetHeight * scale) + "px";
+    $("endInfo").textContent = "内容设计高度 " + page.offsetHeight + "px · 缩放后 " + Math.round(page.offsetHeight * scale) + "px";
+    update();
+  }
+
+  /* 分区导航、进度条、诊断条 */
+  var secs = [["s1", "核心指标"], ["s2", "项目清单"], ["s3", "里程碑"], ["s4", "部门概况"], ["s5", "风险问题"]];
+  var navHtml = "";
+  secs.forEach(function (s) { navHtml += '<a data-id="' + s[0] + '">' + s[1] + '</a>'; });
+  $("nav").innerHTML = navHtml;
+  var links = $("nav").children;
+  function scrollToY(y) { window.scrollTo(0, y); }
+  for (var n = 0; n < links.length; n++) {
+    links[n].onclick = function () { scrollToY($(this.getAttribute("data-id")).offsetTop * scale - 10); };
+  }
+  $("top").onclick = function () { scrollToY(0); };
+
+  function update() {
+    var y = window.pageYOffset, max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    $("progress").style.width = Math.min(100, y / max * 100) + "%";
+    var cur = 0;
+    for (var k = 0; k < secs.length; k++) if ($(secs[k][0]).offsetTop * scale - window.innerHeight / 3 <= y) cur = k;
+    for (var m = 0; m < links.length; m++) links[m].className = m === cur ? "on" : "";
+    diag.textContent = "设计宽 " + W + " · 视口 " + window.innerWidth + "×" + window.innerHeight + " · 缩放 " + scale.toFixed(3) +
+      " · 滚动 " + Math.round(y) + "/" + Math.round(max) + "（" + Math.round(y / max * 100) + "%）";
+  }
+  window.addEventListener("scroll", update);
+  window.addEventListener("resize", fit);
+  if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.documentElement);
+  diag.onclick = function () { diag.style.display = "none"; };
+
+  /* 自动滚动：到底后停 3 秒回到顶部 */
+  var autoOn = false, last = 0, pauseUntil = 0, backToTop = false;
+  $("auto").onclick = function () { autoOn = !autoOn; this.className = autoOn ? "on" : ""; this.textContent = autoOn ? "停止滚动" : "自动滚动"; last = 0; };
+  function loop(ts) {
+    if (autoOn && ts > pauseUntil) {
+      var dt = last ? ts - last : 0, max = document.documentElement.scrollHeight - window.innerHeight;
+      if (backToTop) { backToTop = false; scrollToY(0); pauseUntil = ts + 2000; }
+      else if (window.pageYOffset >= max - 1) { backToTop = true; pauseUntil = ts + 3000; }
+      else window.scrollBy(0, Math.max(1, dt * 0.06 * window.innerHeight / 540));
+    }
+    last = ts;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  fit();
+})();
+</script>
+</body>
+</html>
