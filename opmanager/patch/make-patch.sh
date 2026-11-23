@@ -183,7 +183,7 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
   [[ ${#TOOL_FILES[@]} -eq 0 ]] || echo "  手工工具（不自动执行）：$(cd "$STAGE/tools" && ls | tr '\n' ' ')"
   cat <<'EOF'
 
-现场步骤（root，先把整个补丁目录拷到硬盘，在该目录执行）：
+现场步骤（root，建议先把整个补丁目录拷到硬盘，在该目录执行）：
   0. 在 /data/dts-stack 执行 ./stop.sh 停止服务，按现场流程手工备份 PostgreSQL 数据
   1. 把实际要升级的 Docker 镜像 tar 放入 images/，每个镜像仓库放一个要升级的标签
   2. bash upgrade.sh plan       查看将要做的改动，现场不会被修改
@@ -194,9 +194,9 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
 说明：
   - 部署目录默认 /data/dts-stack，备份在 /data/dtsbackup/stack/<日期>/patch-<补丁名>-<时间>/。
   - 镜像名和标签读取 tar 的内容，文件名可以自定。SHA256SUMS 校验固定补丁文件。
-  - 本次涉及的旧镜像导出到本目录 rollback/ 下。plan 会检查镜像 tar 是否完整，并列出导出旧镜像、加载新镜像所需和可用空间。
+  - 本次涉及的旧镜像导出到备份目录的 images/ 下。plan 会检查镜像 tar 是否完整，并列出导出旧镜像、加载新镜像所需和可用空间。
   - 服务等待就绪超时（整栈启动默认 30 分钟）时补丁内容已全部更新：先看日志，服务起来后执行 check，确认是补丁问题再 rollback。
-  - 请把本目录保留到回滚窗口结束。PostgreSQL 数据仍使用步骤 0 的备份。
+  - 请把本目录和备份目录保留到回滚窗口结束。PostgreSQL 数据仍使用步骤 0 的备份。
   - plan 中标为“现场文件和起点版本不同”的文件，说明现场手工改过；apply 会先备份再覆盖，请确认改动已不再需要。
 EOF
 } > "$STAGE/README.txt"

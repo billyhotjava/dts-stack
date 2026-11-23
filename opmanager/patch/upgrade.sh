@@ -61,7 +61,7 @@ no_symlink_under_target() {
 
 verify_package() {
   [[ -f "$PKG/SHA256SUMS" && -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 SHA256SUMS 或 patch.conf"
-  # images/ 由现场投放，rollback/ 保存现场备份。旧清单里的镜像条目也不参与校验。
+  # images/ 由现场投放；rollback/ 是早期版本放旧镜像备份的位置。旧清单里的镜像条目也不参与校验。
   [[ -z "$(find "$PKG" -path "$PKG/rollback" -prune -o -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
   (cd "$PKG" && sed -E '/^[[:xdigit:]]{64} [ *](\.\/)?images\//d' SHA256SUMS | sha256sum --quiet --strict -c -) ||
     die "补丁文件校验失败，请重新拷贝补丁包"
@@ -617,32 +617,39 @@ site_images_bytes() {
 avail_bytes() { df -B1 --output=avail "$1" | tail -n 1 | tr -d ' '; }
 mb() { echo $(( $1 / 1048576 )); }
 
-# 旧镜像导出到补丁目录，新镜像加载到 Docker 目录；两者在同一块盘上时合计，另留 1 GB 余量。
+# 已存在的最近一级目录（备份根目录第一次使用时还不存在）。
+existing_dir() {
+  local dir="$1"
+  while [[ ! -d "$dir" ]]; do dir=$(dirname -- "$dir"); done
+  printf '%s\n' "$dir"
+}
+
+# 旧镜像导出到本次备份目录，新镜像加载到 Docker 目录；两者在同一块盘上时合计，另留 1 GB 余量。
 check_disk_space() { # plan | apply
-  local backup incoming=0 tar docker_root pkg_avail docker_avail margin=1073741824 problem=""
+  local backup incoming=0 tar docker_root backup_dir backup_avail docker_avail margin=1073741824 problem=""
   backup=$(site_images_bytes)
   for tar in "${IMAGE_TARS[@]}"; do incoming=$((incoming + $(stat -c %s "$tar"))); done
   if (( backup + incoming == 0 )); then
     info "没有要导出或加载的镜像"
     return 0
   fi
-  if (( backup > 0 )) && ! (: > "$PKG/.write-test.$$") 2>/dev/null; then
-    problem="补丁目录不可写（是否在光盘上直接运行？）：旧镜像要导出到 $PKG/rollback/。请把整个补丁目录拷到硬盘后再执行"
+  backup_dir=$(existing_dir "$BACKUP_ROOT")
+  if (( backup > 0 )) && [[ ! -w "$backup_dir" ]]; then
+    problem="备份目录 $BACKUP_ROOT 不可写，旧镜像无法导出"
   fi
-  rm -f "$PKG/.write-test.$$"
   docker_root=$(docker info -f '{{.DockerRootDir}}')
-  pkg_avail=$(avail_bytes "$PKG")
+  backup_avail=$(avail_bytes "$backup_dir")
   docker_avail=$(avail_bytes "$docker_root")
-  info "导出旧镜像约 $(mb "$backup") MB → $PKG/rollback/（可用 $(mb "$pkg_avail") MB）"
+  info "导出旧镜像约 $(mb "$backup") MB → $BACKUP_ROOT/<当天日期>/patch-$NAME-<时间>/images/（可用 $(mb "$backup_avail") MB）"
   info "加载新镜像约 $(mb "$incoming") MB → $docker_root（可用 $(mb "$docker_avail") MB）"
-  if [[ "$(stat -c %d "$PKG")" == "$(stat -c %d "$docker_root")" ]]; then
+  if [[ "$(stat -c %d "$backup_dir")" == "$(stat -c %d "$docker_root")" ]]; then
     info "两者在同一块盘上，合计约 $(mb $((backup + incoming))) MB"
-    if [[ -z "$problem" ]] && (( pkg_avail < backup + incoming + margin )); then
-      problem="磁盘空间不足：导出旧镜像和加载新镜像合计约 $(mb $((backup + incoming))) MB，另留 1 GB 余量，当前可用 $(mb "$pkg_avail") MB"
+    if [[ -z "$problem" ]] && (( backup_avail < backup + incoming + margin )); then
+      problem="磁盘空间不足：导出旧镜像和加载新镜像合计约 $(mb $((backup + incoming))) MB，另留 1 GB 余量，当前可用 $(mb "$backup_avail") MB"
     fi
   else
-    if [[ -z "$problem" ]] && (( pkg_avail < backup + margin )); then
-      problem="补丁目录所在磁盘空间不足：导出旧镜像约需 $(mb "$backup") MB，另留 1 GB 余量，当前可用 $(mb "$pkg_avail") MB"
+    if [[ -z "$problem" ]] && (( backup_avail < backup + margin )); then
+      problem="备份目录 $BACKUP_ROOT 所在磁盘空间不足：导出旧镜像约需 $(mb "$backup") MB，另留 1 GB 余量，当前可用 $(mb "$backup_avail") MB"
     fi
     if [[ -z "$problem" ]] && (( docker_avail < incoming + margin )); then
       problem="Docker 目录 $docker_root 空间不足：加载新镜像约需 $(mb "$incoming") MB，另留 1 GB 余量，当前可用 $(mb "$docker_avail") MB"
@@ -725,7 +732,7 @@ print_plan() {
   for image in "${SITE_IMAGES[@]}"; do
     if docker image inspect "$image" >/dev/null 2>&1; then present=$((present + 1)); else missing+=("$image"); fi
   done
-  info "apply 时把本次涉及的 $present 个本机旧镜像导出到 $PKG/rollback/"
+  info "apply 时把本次涉及的 $present 个本机旧镜像导出到本次备份目录的 images/"
   if (( ${#missing[@]} )); then info "本机没有、不导出：${missing[*]}"; fi
   check_disk_space "$1"
 }
@@ -788,7 +795,7 @@ backup_before_apply() { # 备份目录 时间戳
   done
   # 现场旧镜像逐个导出到补丁目录；会被补丁同名覆盖的再打 rollback 标签留在本机。
   : > "$dir/images.tsv"
-  local image_dir="$PKG/rollback/${dir##*/}/images" archive image
+  local image_dir="$dir/images" archive image
   local -A overwritten=()
   for tag in "${IMAGE_TAGS[@]}"; do overwritten["$tag"]=1; done
   for image in "${SITE_IMAGES[@]}"; do
@@ -826,9 +833,9 @@ apply_failed() {
   (( BASH_SUBSHELL == 0 )) || return 0
   if [[ "$CURRENT_STEP" == 备份 ]]; then
     # 半截的导出文件只占空间，重新执行时会再导出一份。
-    rm -rf -- "$PKG/rollback/${1##*/}"
+    rm -rf -- "$1/images"
     printf '\n[失败] 旧镜像或运行文件备份失败，未加载补丁镜像，未修改现场运行文件。\n' >&2
-    printf '       已删除本次导出到一半的镜像文件（%s）。\n' "$PKG/rollback/${1##*/}" >&2
+    printf '       已删除本次导出到一半的镜像文件（%s）。\n' "$1/images" >&2
   else
     printf '\n[失败] 补丁在“%s”这一步出错，现场可能已部分更新。\n' "$CURRENT_STEP" >&2
     printf '       查看上面的错误；需要恢复时执行：bash %q/upgrade.sh rollback --from %q\n' "$PKG" "$1" >&2

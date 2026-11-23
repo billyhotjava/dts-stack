@@ -370,7 +370,7 @@ head -c 100 "${PKG}/images/platform rebuilt.tar" > "${TMP_DIR}/bad/images/platfo
 bash "${TMP_DIR}/bad/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" > "${TMP_DIR}/corrupt.log" 2>&1 && fail "truncated image archive accepted"
 grep -q '镜像归档损坏：platform rebuilt.tar' "${TMP_DIR}/corrupt.log" || fail "truncation not reported"
 rm -rf "${TMP_DIR}/bad"
-[[ ! -e "${PKG}/rollback" ]] || fail "corrupted archive caused an image export"
+[[ -z "$(find "${PKG}" "${BACKUP}" -name '*.tar' -path '*/images/*' ! -path "${PKG}/images/*" 2>/dev/null)" ]] || fail "corrupted archive caused an image export"
 
 cp -- "${PKG}/images/platform rebuilt.tar" "${PKG}/images/platform duplicate.tar"
 if run plan > "${TMP_DIR}/duplicate.log" 2>&1; then fail "duplicate image accepted"; fi
@@ -403,7 +403,7 @@ if DTS_FAKE_SAVE_FAIL=dts-platform:1.0.0 run apply --yes > "${TMP_DIR}/save-fail
 fi
 grep -q '备份失败，未加载补丁镜像' "${TMP_DIR}/save-failed.log" || fail "backup failure hint missing"
 grep -q 'upgrade.sh rollback' "${TMP_DIR}/save-failed.log" && fail "failed backup suggested rollback"
-[[ -z "$(find "${PKG}/rollback" -type f 2>/dev/null)" ]] || fail "half-finished image export left behind: $(find "${PKG}/rollback" -type f)"
+[[ -z "$(find "${BACKUP}" -path '*/images/*' -type f 2>/dev/null)" ]] || fail "half-finished image export left behind: $(find "${BACKUP}" -path '*/images/*' -type f)"
 grep -q '^docker load ' "${STATE}/docker.log" && fail "loaded images despite failed backup"
 [[ ! -e "${BACKUP}/patch-last" && "$(snapshot)" == "${before}" ]] || fail "failed backup modified the site"
 
@@ -453,7 +453,9 @@ grep -q "${token}" "${TMP_DIR}/apply.log" && fail "token printed to the console"
 [[ "$(awk -F'\t' '$1 == "dts-admin" { print $4 }' "${STATE}/containers.tsv")" == "${token}" ]] || fail "dts-admin not recreated with the token"
 # 只导出本次镜像仓库涉及的标签；会被同名覆盖的另打 rollback 标签
 last="$(cat "${BACKUP}/patch-last")"
-saved_dir="${PKG}/rollback/${last##*/}/images"
+saved_dir="${last}/images"
+[[ "${last}" == "${BACKUP}/$(date +%Y%m%d)/patch-t1-"* ]] || fail "backup not under the day directory: ${last}"
+[[ ! -e "${PKG}/rollback" ]] || fail "old images exported into the patch directory"
 [[ "$(cd "${saved_dir}" && ls | tr '\n' ' ')" == "dts-addax%3A6.3.0.tar dts-addax%3A6.4.0.tar dts-platform%3A1.0.0.tar " ]] ||
   fail "unexpected image export: $(ls "${saved_dir}")"
 [[ "$(cut -f3 "${saved_dir}/dts-platform%3A1.0.0.tar")" == sha256:old-platform ]] || fail "old platform image not exported"
@@ -494,7 +496,7 @@ run rollback --yes > "${TMP_DIR}/rollback.log" || { cat "${TMP_DIR}/rollback.log
 [[ "$(snapshot)" == "${before}" ]] || { diff <(echo "${before}") <(snapshot) >&2 || true; fail "rollback did not restore the site"; }
 [[ "$(awk -F'\t' '$1 == "dts-platform:1.0.0" { print $2 }' "${STATE}/images.tsv")" == sha256:old-platform ]] ||
   fail "old image tag not restored"
-grep -q 'docker load -i .*/rollback/.*/images/dts-platform%3A1.0.0.tar' "${STATE}/docker.log" || fail "pruned old image not loaded from the export"
+grep -q "docker load -i ${BACKUP}/.*/images/dts-platform%3A1.0.0.tar" "${STATE}/docker.log" || fail "pruned old image not loaded from the export"
 grep -q ' rollback t1 ' "${TARGET}/.dts-patch-history" || fail "rollback not recorded"
 # 服务都在运行时只重建受影响的服务，不启动全部
 grep -qx 'compose -f docker-compose.legacy.yml up -d --no-deps --force-recreate dts-admin dts-airflow-scheduler dts-dbt-runtime-init dts-ingestion dts-pg dts-platform' "${STATE}/docker.log" ||
