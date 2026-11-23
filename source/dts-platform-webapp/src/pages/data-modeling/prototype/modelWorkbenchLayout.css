@@ -3135,6 +3135,14 @@
 	color: #1e40af;
 }
 
+.dmx-build-next-step {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+}
+
 .dmx-build-dialog .dmx-model-check {
 	display: flex;
 	flex-direction: column;

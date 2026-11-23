@@ -15,12 +15,14 @@ export function PlanningDefaultSyncDialog({
 	planId,
 	planName,
 	target,
+	zIndex,
 	onClose,
 	onSynced,
 }: {
 	planId: string;
 	planName: string;
 	target: PlanningDefaultTarget;
+	zIndex?: number;
 	onClose: () => void;
 	onSynced: (result: PlanExecutionDeployment) => void;
 }) {
@@ -97,6 +99,7 @@ export function PlanningDefaultSyncDialog({
 			open
 			title="同步默认加工任务"
 			width={900}
+			zIndex={zIndex}
 			maskClosable={false}
 			onCancel={busy ? undefined : onClose}
 			footer={

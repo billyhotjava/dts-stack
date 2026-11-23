@@ -14,7 +14,8 @@ import { IN_FLIGHT_REFRESH_MS } from "./ModelBuildProgressNotice";
 import { ModelCheckSummary } from "./ModelCheckSummary";
 import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { ModelModuleFactsPanel } from "./ModelModuleFactsPanel";
-import { BuildRecomputePreviewAction } from "./ModelRecomputePreviewAction";
+import { BuildRecomputePreviewAction, buildRunBlocker } from "./ModelRecomputePreviewAction";
+import { ModelTaskSyncAction } from "./ModelTaskSyncAction";
 import { ModelWorkbenchPrimaryActions } from "./ModelWorkbenchHeader";
 import { OdsHistoricalDataConfirmation } from "./OdsHistoricalDataConfirmation";
 import { Button, RequestState } from "./PrototypePrimitives";
@@ -63,6 +64,7 @@ function skippedWithDependents(check: ModelCheckResult | null, selected: string[
 }
 
 const PREVIEW_LIMIT = 5;
+const BUILD_DIALOG_CHILD_Z_INDEX = 1101; // The structure-build dialog backdrop uses 1100.
 
 function formatModelPreview(names: string[], limit = PREVIEW_LIMIT) {
 	const unique = [...new Set(names.filter(Boolean))];
@@ -364,6 +366,8 @@ export function ModelReleaseProgressDialog({
 		!scopeProgress.some((row) => row.structure === "BUILDING") &&
 		((scopeIds ? scopeProgress.some((row) => row.structure !== "READY") : progress?.primary.action === "BUILD") ||
 			check?.models.some((row) => !skipped.has(row.modelSpecId) && row.targetAction === "CREATE"));
+	const runnableIds = requestedIds.filter((id) => !skipped.has(id));
+	const runReady = buildRunBlocker(selection, runnableIds, environment, progress);
 	const actionButtons = (
 		<>
 			<Button disabled={busy || loading} onClick={() => void load()}>
@@ -384,7 +388,7 @@ export function ModelReleaseProgressDialog({
 			</Button>
 			<BuildRecomputePreviewAction
 				models={selection}
-				selectedIds={requestedIds.filter((id) => !skipped.has(id))}
+				selectedIds={runnableIds}
 				environment={environment}
 				progress={progress}
 				disabled={busy || loading || Boolean(failure)}
@@ -455,6 +459,24 @@ export function ModelReleaseProgressDialog({
 						<p className="dmx-build-banner dmx-build-banner--notice" role="status">
 							{notice}
 						</p>
+					) : null}
+					{!runReady.reason ? (
+						<div className="dmx-build-banner dmx-build-banner--notice dmx-build-next-step">
+							<span>
+								表结构已建好。要产出数据，下一步：先把模型加入加工任务（已加入的可跳过），部署完成后点「重算预览」配置运行。
+							</span>
+							<ModelTaskSyncAction
+								planId={planId}
+								modelIds={runReady.calculable.map(({ id }) => id)}
+								environment={progress!.environment}
+								zIndex={BUILD_DIALOG_CHILD_Z_INDEX}
+								onSynced={(result) =>
+									setNotice(
+										`已加入默认加工任务 r${result.jobRevision}，正在部署。部署完成后点「重算预览」配置运行。`,
+									)
+								}
+							/>
+						</div>
 					) : null}
 					{check ? <ModelCheckSummary check={check} /> : null}
 					{check && check.models.length > 0 && (() => {

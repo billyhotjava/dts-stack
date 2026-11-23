@@ -7,8 +7,23 @@ import type { ModelRecomputePreview, ModelRunSelection } from "@/api/modelRunPla
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelRecomputePreviewAction } from "./ModelRecomputePreviewAction";
 
-const api = vi.hoisted(() => ({ workspace: vi.fn(), preview: vi.fn(), configureRun: vi.fn(), runReceipt: vi.fn() }));
-vi.mock("@/api/modelSpecApi", () => ({ getPlanExecutionWorkspace: api.workspace }));
+const api = vi.hoisted(() => ({
+	workspace: vi.fn(),
+	preview: vi.fn(),
+	configureRun: vi.fn(),
+	runReceipt: vi.fn(),
+	publications: vi.fn(),
+	defaultPreview: vi.fn(),
+	syncDefault: vi.fn(),
+}));
+vi.mock("@/api/modelSpecApi", () => ({
+	getPlanExecutionWorkspace: api.workspace,
+	listPlanExecutionPublications: api.publications,
+}));
+vi.mock("@/api/planExecutionDefaultApi", () => ({
+	getPlanningDefaultPreview: api.defaultPreview,
+	syncPlanningDefault: api.syncDefault,
+}));
 vi.mock("@/api/modelRunPlanApi", () => ({ getModelRecomputePreview: api.preview }));
 vi.mock("@/pages/ops/ModelRunPlanDialog", () => ({
 	ModelRunPlanDialog: ({
@@ -104,6 +119,7 @@ beforeAll(() => {
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	api.publications.mockResolvedValue([]);
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
@@ -148,6 +164,11 @@ it("previews the selected task only and exposes states and the existing schedule
 	expect(document.body.textContent).toContain("需核对部署");
 	expect(document.body.textContent).toContain("其他加工任务的模型");
 	expect(document.body.textContent).toContain("本次勾选中需先更新加工任务版本的模型（1）");
+	const addToTask = Array.from(document.querySelectorAll("button")).find(
+		(button) => button.textContent === "加入加工任务",
+	);
+	expect(addToTask?.disabled).toBe(true);
+	expect(addToTask?.title).toBe("所选模型在该环境还没建好表结构，暂不能加入加工任务");
 	expect(document.body.textContent).toContain("postgres-primary");
 	expect(document.querySelector("a")?.getAttribute("href")).toBe("/ops/instances?tab=schedule&planId=plan");
 });
@@ -281,4 +302,69 @@ it("opens the same confirmation for selected models or the entire task's pending
 		selectedModelSpecIds: ["unknown"],
 		includeDownstream: false,
 	});
+});
+
+it("adds built models to the default task from the empty state and then waits for deployment", async () => {
+	api.workspace
+		.mockResolvedValueOnce({ bindings: [] })
+		.mockResolvedValueOnce({ bindings: [{ ...tasks[1], deploymentStatus: "DEPLOYING", deployedChecksum: "old" }] });
+	api.publications.mockResolvedValue([
+		{
+			candidateId: "candidate-1",
+			candidateVersion: 1,
+			environment: "test",
+			executionTargetKey: "postgres-primary",
+			models: [],
+			releaseIds: [],
+			canDeploy: true,
+			entries: [{ releaseId: "entry-1", modelSpecId: "chosen", modelRevision: 1, name: "本次选中模型" }],
+		},
+	]);
+	api.defaultPreview.mockResolvedValue({
+		environment: "test",
+		executionTargetKey: "postgres-primary",
+		bindingId: null,
+		bindingVersion: null,
+		scopeChecksum: null,
+		models: [
+			{
+				modelSpecId: "chosen",
+				name: "本次选中模型",
+				modelRevision: 1,
+				implementationRevision: 1,
+				targetIdentifier: "dwd.chosen",
+				inCurrentScope: false,
+			},
+		],
+		eligibleExistingBindings: [],
+		previewChecksum: "preview-checksum",
+		canSync: true,
+	});
+	api.syncDefault.mockResolvedValue({
+		bindingId: "binding-new",
+		jobRevision: 3,
+		scopeChecksum: "scope",
+		replayed: false,
+	});
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+	expect(document.body.textContent).toContain("所选模型还没加入加工任务");
+	const button = (label: string) =>
+		Array.from(document.querySelectorAll("button")).find((item) => item.textContent === label);
+	await act(async () => button("加入加工任务")!.click());
+	expect(api.defaultPreview).toHaveBeenCalledWith("plan", {
+		environment: "test",
+		executionTargetKey: "postgres-primary",
+	});
+	expect(document.body.textContent).toContain("本次纳入");
+	await act(async () => button("确认同步")!.click());
+	expect(api.syncDefault).toHaveBeenCalledExactlyOnceWith("plan", {
+		environment: "test",
+		executionTargetKey: "postgres-primary",
+		previewChecksum: "preview-checksum",
+		deploymentId: expect.any(String),
+	});
+	expect(document.body.textContent).toContain("已加入默认加工任务 r3，正在部署");
+	expect(document.body.textContent).toContain("当前有加工任务正在部署更新");
+	expect(api.workspace).toHaveBeenCalledTimes(2);
 });

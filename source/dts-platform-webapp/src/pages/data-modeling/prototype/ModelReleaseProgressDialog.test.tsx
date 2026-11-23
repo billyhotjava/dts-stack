@@ -10,13 +10,14 @@ const api = vi.hoisted(() => ({
 	check: vi.fn(),
 	inspect: vi.fn(),
 	confirm: vi.fn(),
+	publications: vi.fn(),
 }));
 vi.mock("@/api/modelReleaseProgressApi", () => ({
 	getReleaseProgress: api.progress,
 	startReleaseProgressBuild: api.build,
 }));
 vi.mock("@/api/odsPreparationApi", () => ({ inspectOdsTarget: api.inspect, confirmOdsData: api.confirm }));
-vi.mock("@/api/modelSpecApi", () => ({ checkModels: api.check }));
+vi.mock("@/api/modelSpecApi", () => ({ checkModels: api.check, listPlanExecutionPublications: api.publications }));
 vi.mock("./useModelingAccess", () => ({ useModelingAuthorization: () => ({ data: { canReleaseModels: true } }) }));
 vi.mock("./DeliveryContainer", () => ({
 	DeliveryContainer: ({ children, embedded }: any) => <section data-embedded={String(embedded)}>{children}</section>,
@@ -84,6 +85,7 @@ beforeEach(() => {
 		plan: { odsPreparation: [] },
 	});
 	api.build.mockResolvedValue({ started: true, structureBuild: null, progress: progress() });
+	api.publications.mockResolvedValue([]);
 });
 afterEach(async () => {
 	await act(async () => root.unmount());
@@ -172,21 +174,42 @@ it("shows a failed data run without offering another structure build when struct
 	expect([...host.querySelectorAll("button")].find((item) => item.textContent === "表结构已就绪")?.disabled).toBe(true);
 });
 
-it.each([false, true])("offers recompute preview after the selected table finishes building (embedded=%s)", async (embedded) => {
+it.each([false, true])("offers the next data step after the selected table finishes building (embedded=%s)", async (embedded) => {
 	const calculable = { ...model, modelType: "FACT", layer: "DWD", materialization: "table" } satisfies ModelSpecView;
 	const ready = progress();
 	ready.models[0].structure = "READY";
 	ready.primary = { ...ready.primary, action: "NONE", label: "表结构已就绪" };
 	api.build.mockResolvedValueOnce({ started: true, structureBuild: null, progress: ready });
+	api.publications.mockResolvedValue([
+		{
+			candidateId: "candidate-1",
+			candidateVersion: 1,
+			environment: "dev",
+			executionTargetKey: "postgres-primary",
+			models: [],
+			releaseIds: [],
+			canDeploy: true,
+			entries: [{ releaseId: "entry-1", modelSpecId: model.id, modelRevision: 2, name: model.name }],
+		},
+	]);
 	await act(async () => root.render(<ModelPublishDialog models={[calculable]} canMaintain step={embedded ? "verification" : undefined} onClose={() => {}} />));
-	const preview = () => [...host.querySelectorAll("button")].find((item) => item.textContent === "重算预览");
-	expect(preview()).toBeUndefined();
+	const button = (label: string) => [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+	expect(button("重算预览")?.disabled).toBe(true);
+	expect(button("重算预览")?.title).toBe("表结构还没在该环境建好，请先创建表结构");
+	expect(host.textContent).not.toContain("表结构已建好");
 	await clickBuild();
 	await clickBuild();
-	expect(preview()?.disabled).toBe(false);
+	expect(button("重算预览")?.disabled).toBe(false);
+	expect(host.textContent).toContain("表结构已建好。要产出数据，下一步");
+	expect(api.publications).toHaveBeenCalledWith("plan-1");
+	expect(button("加入加工任务")?.disabled).toBe(false);
 });
 
-it.each(["revision", "target", "view"])("hides build preview without current calculable evidence (%s)", async (variant) => {
+it.each([
+	["revision", "模型已有新版本，请先重新创建表结构"],
+	["target", "请先读取该环境的构建进度"],
+	["view", "所选模型不需要计算数据（视图、只建结构或源表）"],
+])("keeps build preview visible but disabled without current calculable evidence (%s)", async (variant, reason) => {
 	const candidate = { ...model, modelType: "FACT", layer: "DWD", materialization: variant === "view" ? "view" : "table" } satisfies ModelSpecView;
 	const value = progress();
 	value.models[0].structure = "READY";
@@ -194,7 +217,11 @@ it.each(["revision", "target", "view"])("hides build preview without current cal
 	if (variant === "target") value.environment = "test";
 	api.progress.mockResolvedValueOnce(value);
 	await act(async () => root.render(<ModelPublishDialog models={[candidate]} canMaintain onClose={() => {}} />));
-	expect([...host.querySelectorAll("button")].some((item) => item.textContent === "重算预览")).toBe(false);
+	const preview = [...host.querySelectorAll("button")].find((item) => item.textContent === "重算预览");
+	expect(preview?.disabled).toBe(true);
+	expect(preview?.title).toBe(reason);
+	expect(host.textContent).not.toContain("表结构已建好");
+	expect(api.publications).not.toHaveBeenCalled();
 });
 it("enables structure repair when inspection finds an existing view needs its definition refreshed", async () => {
 	const value = progress();
