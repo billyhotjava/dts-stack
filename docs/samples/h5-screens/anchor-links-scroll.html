@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H5 锚点链接跳转测试页（href &amp; #）</title>
+<!--
+  H5 页内锚点链接测试 Demo（静态单文件，无外部依赖，示例数据）
+  - 覆盖大屏 iframe(srcDoc) 中常见的 <a href="#..."> 写法：
+    1) 普通英文 ID（href="#s1" / href="#s2"）与嵌套 <span> 的链接
+    2) 中文 ID（href="#里程碑节点"）
+    3) URL 编码中文 ID（href="#%E8%B5%84%E6%BA%90%E4%BF%9D%E9%9A%9C"）
+    4) 传统 <a name="legacy-risk"></a> 锚点
+    5) 回到顶部（href="#" 与 href="#top"）
+    6) 页面自带 preventDefault() 的链接对照（验证不被平台兜底脚本覆盖）
+  - 导入大屏管理后保持默认 1920×1080 画布即可，内容按容器宽度自适应并在页内滚动。
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: #031126; }
+  body {
+    min-height: 100%;
+    background:
+      radial-gradient(ellipse 65% 520px at 50% 0%, rgba(37, 99, 235, 0.24), transparent 72%),
+      linear-gradient(180deg, #04142e 0%, #030d1f 55%, #04132a 100%);
+    color: #dbeafe;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    line-height: 1.6;
+  }
+  :root {
+    --cyan: #22d3ee;
+    --blue: #3b82f6;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --panel: rgba(10, 31, 68, 0.72);
+    --line: rgba(59, 130, 246, 0.34);
+  }
+
+  /* 顶部固定导航：全部使用标准 <a href="#..."> */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 32px;
+    background: rgba(3, 15, 36, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(34, 211, 238, 0.32);
+  }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #f0f9ff; }
+  .brand small { display: block; font-size: 12px; font-weight: 400; letter-spacing: 1px; color: #7dd3fc; }
+  .top-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .top-links a {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: rgba(15, 42, 92, 0.65);
+    color: #bae6fd;
+    font-size: 13px;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .top-links a:hover {
+    background: rgba(37, 99, 235, 0.45);
+    border-color: var(--cyan);
+    color: #ffffff;
+  }
+
+  .container {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 28px 180px 120px 32px;
+  }
+  .banner {
+    margin-bottom: 28px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(12, 42, 86, 0.55);
+    font-size: 14px;
+    color: #bfdbfe;
+  }
+  .banner strong { color: #67e8f9; }
+  .banner code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.75);
+    color: #fde68a;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
+  }
+
+  section {
+    scroll-margin-top: 88px;
+    margin-bottom: 36px;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: inset 0 0 28px rgba(37, 99, 235, 0.12);
+  }
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(59, 130, 246, 0.28);
+  }
+  .sec-head h2 { font-size: 21px; color: #f8fafc; letter-spacing: 1px; }
+  .sec-head .tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    color: #67e8f9;
+    font-size: 12px;
+    font-family: Consolas, Monaco, monospace;
+  }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .kpi-card {
+    display: block;
+    padding: 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(59, 130, 246, 0.32);
+    background: linear-gradient(135deg, rgba(30, 64, 175, 0.3), rgba(8, 25, 56, 0.6));
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .kpi-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .kpi-card .label { font-size: 13px; color: #93c5fd; }
+  .kpi-card .val { margin: 8px 0 4px; font-size: 34px; font-weight: 700; color: #ffffff; }
+  .kpi-card .hint { font-size: 12px; color: #67e8f9; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px dashed rgba(59, 130, 246, 0.22); }
+  th { background: rgba(30, 64, 175, 0.28); color: #93c5fd; font-weight: 600; }
+  tr:hover td { background: rgba(34, 211, 238, 0.06); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+  .pill-ok { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+  .pill-warn { background: rgba(251, 191, 36, 0.2); color: #fde68a; }
+  .pill-bad { background: rgba(248, 113, 113, 0.24); color: #fca5a5; }
+
+  .timeline { display: grid; gap: 14px; }
+  .tl-item {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: rgba(6, 23, 52, 0.65);
+    border-left: 3px solid var(--cyan);
+  }
+  .tl-date { font-family: Consolas, Monaco, monospace; color: #67e8f9; font-weight: 600; }
+  .tl-desc { font-size: 13px; color: #93c5fd; margin-top: 4px; }
+
+  .dept-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .dept-card {
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    background: rgba(6, 23, 52, 0.72);
+  }
+  .dept-card h3 { font-size: 16px; color: #ffffff; margin-bottom: 10px; }
+  .bar-track { height: 10px; border-radius: 999px; background: rgba(59, 130, 246, 0.18); overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #22d3ee); }
+
+  .inline-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; align-items: center; }
+  .inline-actions a {
+    color: #67e8f9;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(8, 30, 68, 0.7);
+    font-size: 13px;
+  }
+  .inline-actions a:hover { background: rgba(34, 211, 238, 0.18); color: #ffffff; }
+  #custom-note { font-size: 13px; color: #fde68a; }
+
+  /* 右侧浮动锚点导航：标准 <a href="#..."> */
+  .side-nav {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 140px;
+  }
+  .side-nav a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(59, 130, 246, 0.42);
+    border-right: 3px solid transparent;
+    background: rgba(4, 18, 44, 0.9);
+    color: #bae6fd;
+    font-size: 13px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .side-nav a:hover {
+    border-right-color: var(--cyan);
+    background: rgba(37, 99, 235, 0.38);
+    color: #ffffff;
+  }
+
+  /* 左下角运行状态诊断条 */
+  .status-bar {
+    position: fixed;
+    left: 16px;
+    bottom: 14px;
+    z-index: 50;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.92);
+    color: #022c22;
+    font: 12px/1.5 Consolas, Monaco, monospace;
+  }
+
+  @media (max-width: 1024px) {
+    .container { padding: 20px 20px 100px; }
+    .side-nav { display: none; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    H5 锚点链接跳转测试页
+    <small>ANCHOR LINK DEMO · 测试 href=&quot;#...&quot; 在大屏 iframe(srcDoc) 中是否正常定位</small>
+  </div>
+  <nav class="top-links" aria-label="顶部锚点导航">
+    <a href="#s1"><span>01 概览指标</span></a>
+    <a href="#s2"><span>02 重点任务</span></a>
+    <a href="#里程碑节点"><span>03 里程碑(中文ID)</span></a>
+    <a href="#%E8%B5%84%E6%BA%90%E4%BF%9D%E9%9A%9C"><span>04 资源保障(编码ID)</span></a>
+    <a href="#legacy-risk"><span>05 风险清单(name)</span></a>
+    <a href="#top"><span>回顶部(#top)</span></a>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="banner">
+    <strong>验证方法：</strong>
+    将本文件导入大屏管理并预览，分别点击顶部导航、右侧目录、卡片快捷链接和底部回顶链接（均采用标准 <code>&lt;a href=&quot;#...&quot;&gt;</code> 写法）。
+    正常情况下页面应在内部平滑滚动到目标分区，且左下角 <code>location.href</code> 保持为 <code>about:srcdoc</code>，不会跳出或套娃加载外层平台页。
+  </div>
+
+  <!-- 01 普通英文 ID -->
+  <section id="s1">
+    <div class="sec-head">
+      <h2>01 核心运行指标</h2>
+      <span class="tag">id=&quot;s1&quot;</span>
+    </div>
+    <div class="kpi-grid">
+      <a class="kpi-card" href="#s2">
+        <div class="label">在研重点任务（点击跳到 #s2）</div>
+        <div class="val">24</div>
+        <div class="hint">href=&quot;#s2&quot; → 重点任务清单</div>
+      </a>
+      <a class="kpi-card" href="#里程碑节点">
+        <div class="label">本季里程碑（点击跳到中文 ID）</div>
+        <div class="val">12</div>
+        <div class="hint">href=&quot;#里程碑节点&quot; → 里程碑时间线</div>
+      </a>
+      <a class="kpi-card" href="#%E8%B5%84%E6%BA%90%E4%BF%9D%E9%9A%9C">
+        <div class="label">参研团队（点击跳到 URL 编码 ID）</div>
+        <div class="val">6</div>
+        <div class="hint">href=&quot;#%E8%B5%84%E6%BA%90%E4%BF%9D%E9%9A%9C&quot;</div>
+      </a>
+      <a class="kpi-card" href="#legacy-risk">
+        <div class="label">待闭环风险（点击跳到 a name）</div>
+        <div class="val">8</div>
+        <div class="hint">href=&quot;#legacy-risk&quot; → 风险清单</div>
+      </a>
+    </div>
+    <div class="inline-actions">
+      <a id="custom-prevent-link" href="#s2">自带 preventDefault 的链接对照（点击仅更新右侧提示，不滚动）</a>
+      <span id="custom-note"></span>
+    </div>
+  </section>
+
+  <!-- 02 普通英文 ID + 长表格撑开滚动高度 -->
+  <section id="s2">
+    <div class="sec-head">
+      <h2>02 重点任务执行清单</h2>
+      <span class="tag">id=&quot;s2&quot;</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:72px">序号</th>
+          <th>任务名称</th>
+          <th style="width:140px">责任部门</th>
+          <th style="width:120px">当前阶段</th>
+          <th style="width:100px">进度</th>
+          <th style="width:100px">状态</th>
+          <th style="width:130px">快捷定位</th>
+        </tr>
+      </thead>
+      <tbody id="task-rows"></tbody>
+    </table>
+  </section>
+
+  <!-- 03 中文 ID -->
+  <section id="里程碑节点">
+    <div class="sec-head">
+      <h2>03 里程碑节点时间线</h2>
+      <span class="tag">id=&quot;里程碑节点&quot;</span>
+    </div>
+    <div class="timeline" id="milestone-list"></div>
+  </section>
+
+  <!-- 04 URL 编码中文 ID -->
+  <section id="资源保障">
+    <div class="sec-head">
+      <h2>04 部门资源保障负荷</h2>
+      <span class="tag">id=&quot;资源保障&quot;（由 #%E8%B5%84%E6%BA%90%E4%BF%9D%E9%9A%9C 跳转）</span>
+    </div>
+    <div class="dept-grid" id="dept-grid"></div>
+  </section>
+
+  <!-- 05 传统 <a name="..."> 锚点 -->
+  <a name="legacy-risk" style="display:block;scroll-margin-top:88px;"></a>
+  <section>
+    <div class="sec-head">
+      <h2>05 风险与待协调事项</h2>
+      <span class="tag">&lt;a name=&quot;legacy-risk&quot;&gt;&lt;/a&gt;</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:90px">等级</th>
+          <th>风险描述</th>
+          <th style="width:220px">关联任务</th>
+          <th style="width:120px">责任人</th>
+          <th style="width:120px">持续天数</th>
+        </tr>
+      </thead>
+      <tbody id="risk-rows"></tbody>
+    </table>
+    <div class="inline-actions">
+      <a href="#">回到页面顶部（href=&quot;#&quot;）</a>
+      <a href="#top">回到页面顶部（href=&quot;#top&quot;）</a>
+      <a href="#s1">返回 01 核心指标（href=&quot;#s1&quot;）</a>
+    </div>
+  </section>
+</main>
+
+<aside class="side-nav" aria-label="右侧锚点目录">
+  <a href="#s1"><span>01 概览指标</span></a>
+  <a href="#s2"><span>02 重点任务</span></a>
+  <a href="#里程碑节点"><span>03 里程碑</span></a>
+  <a href="#%E8%B5%84%E6%BA%90%E4%BF%9D%E9%9A%9C"><span>04 资源保障</span></a>
+  <a href="#legacy-risk"><span>05 风险清单</span></a>
+  <a href="#"><span>↑ 回到顶部</span></a>
+</aside>
+
+<div class="status-bar" id="status-bar"></div>
+
+<script>
+(function () {
+  var depts = ["总体部", "电子部", "软件部", "结构部", "试验中心", "质量部"];
+  var stages = ["立项论证", "方案设计", "研制生产", "试验验证", "交付验收"];
+  var tasks = [
+    "智能感知平台研制", "综合保障系统升级", "新一代数据中台", "精密结构件国产化",
+    "仿真试验床建设", "质量追溯系统", "协同研发门户", "试验数据管理平台",
+    "装配工艺数字化", "供应链协同平台", "测控设备更新", "知识库建设",
+    "能源管理系统", "数字档案馆", "设备健康监测", "标准规范库"
+  ];
+
+  var taskHtml = "";
+  for (var i = 0; i < tasks.length; i++) {
+    var pg = (i * 29 + 21) % 92 + 8;
+    var st = pg >= 75 ? ["正常", "pill-ok"] : pg >= 45 ? ["关注", "pill-warn"] : ["滞后", "pill-bad"];
+    taskHtml +=
+      "<tr><td>" + (i + 1) + "</td><td>" + tasks[i] + "</td><td>" + depts[i % depts.length] + "</td><td>" +
+      stages[i % stages.length] + "</td><td>" + pg + "%</td><td><span class='pill " + st[1] + "'>" + st[0] +
+      "</span></td><td><a href='#legacy-risk' style='color:#67e8f9;text-decoration:none'>查看风险 ↓</a></td></tr>";
+  }
+  document.getElementById("task-rows").innerHTML = taskHtml;
+
+  var milestones = [
+    ["2026-02-28", "总体方案评审", "完成 16 项子系统接口基线确认"],
+    ["2026-04-18", "中台一期联调上线", "打通主数据、指标与报表服务"],
+    ["2026-06-26", "半年度质量复审", "里程碑按期完成率达到 91.5%"],
+    ["2026-08-29", "重点系统试运行", "覆盖 6 个核心研发业务部门"],
+    ["2026-10-30", "集成验证与压测", "核心大屏与查询接口响应达标"],
+    ["2026-12-20", "年度交付验收（计划）", "完成全量资料归档与运行移交"]
+  ];
+  var msHtml = "";
+  for (var m = 0; m < milestones.length; m++) {
+    msHtml +=
+      "<div class='tl-item'><div class='tl-date'>" + milestones[m][0] + "</div><div><strong>" +
+      milestones[m][1] + "</strong><div class='tl-desc'>" + milestones[m][2] + "</div></div></div>";
+  }
+  document.getElementById("milestone-list").innerHTML = msHtml;
+
+  var loads = [94, 88, 85, 76, 71, 63];
+  var deptHtml = "";
+  for (var d = 0; d < depts.length; d++) {
+    deptHtml +=
+      "<div class='dept-card'><h3>" + depts[d] + "</h3><div>在研任务：" + (3 + d) + " 项 · 人力饱和度：<strong>" +
+      loads[d] + "%</strong></div><div class='bar-track'><div class='bar-fill' style='width:" + loads[d] +
+      "%'></div></div></div>";
+  }
+  document.getElementById("dept-grid").innerHTML = deptHtml;
+
+  var risks = [
+    ["高", "关键器件交期延误 45 天", "精密结构件国产化", "张工", 45, "pill-bad"],
+    ["高", "联调测试环境资源不足", "综合保障系统升级", "李工", 21, "pill-bad"],
+    ["中", "外协配套合同签订滞后", "仿真试验床建设", "王工", 14, "pill-warn"],
+    ["中", "缺陷收敛速率低于预期", "智能感知平台研制", "赵工", 12, "pill-warn"],
+    ["低", "评审资料归档待补齐", "质量追溯系统", "刘工", 6, "pill-ok"],
+    ["低", "周报填报规范待统一", "协同研发门户", "周工", 3, "pill-ok"]
+  ];
+  var riskHtml = "";
+  for (var r = 0; r < risks.length; r++) {
+    riskHtml +=
+      "<tr><td><span class='pill " + risks[r][5] + "'>" + risks[r][0] + "</span></td><td>" + risks[r][1] +
+      "</td><td>" + risks[r][2] + "</td><td>" + risks[r][3] + "</td><td>" + risks[r][4] + " 天</td></tr>";
+  }
+  document.getElementById("risk-rows").innerHTML = riskHtml;
+
+  /* 对照项：页面自身拦截 click + preventDefault 时，平台锚点兜底不应覆盖 */
+  var customCount = 0;
+  document.getElementById("custom-prevent-link").addEventListener("click", function (e) {
+    e.preventDefault();
+    customCount++;
+    document.getElementById("custom-note").textContent = "已由页面自定义 click 事件接管（第 " + customCount + " 次），未触发默认跳转";
+  });
+
+  function updateStatus() {
+    var y = Math.round(window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+    document.getElementById("status-bar").textContent =
+      "href=" + window.location.href + " | scrollY=" + y + "px";
+  }
+  window.addEventListener("scroll", updateStatus);
+  updateStatus();
+})();
+</script>
+</body>
+</html>

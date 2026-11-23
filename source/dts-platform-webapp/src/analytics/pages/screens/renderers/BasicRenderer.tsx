@@ -5,6 +5,7 @@ import { isSafeSrcUrl } from '../sanitize';
 import { resolveTextColor } from './shared/chartUtils';
 import { renderMarkdownToHtml } from './shared/markdownUtils';
 import { NumberCardBasic, StatCardBasic, TitleBasic } from './basic/ResponsiveText';
+import { prepareH5SrcDoc } from './h5SrcDoc';
 import { resolveScreenFontFamily } from '../screenTypography';
 
 /**
@@ -649,7 +650,7 @@ export function renderBasic(
             if (typeof c.html === 'string' && c.html) {
                 return (
                     <iframe
-                        srcDoc={c.html}
+                        srcDoc={prepareH5SrcDoc(c.html)}
                         sandbox="allow-scripts"
                         style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
                         title="H5 页面"
