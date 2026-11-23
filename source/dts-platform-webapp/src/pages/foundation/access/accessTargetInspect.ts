@@ -1,5 +1,5 @@
 import type { IngestionTargetInspectItem, IngestionTargetInspectResponse } from "@/api/ingestion";
-import type { AccessKind, AccessPlanFormValues } from "./accessPlan.types";
+import type { AccessKind, AccessPlanFormValues, IndependentFileTarget } from "./accessPlan.types";
 
 export type TargetInspectVerdict =
 	| {
@@ -17,6 +17,7 @@ export type TargetInspectVerdict =
 			title: string;
 			summary: string;
 			items: IngestionTargetInspectItem[];
+			independentFileTarget?: IndependentFileTarget;
 	  }
 	| {
 			decision: "block";
@@ -45,7 +46,8 @@ const formatDownstreamLabels = (item: IngestionTargetInspectItem) =>
  * - inspectionSkipped -> block file recreation, allow other modes with a notice
  * - forbidden / MODEL_DERIVED / incompatible API table -> block with clear reason
  * - destructive overwrite (recreate_existing or database full_refresh on existing table) -> require explicit confirm modal
- * - existing table / shared writers for incremental, append or per-task replace -> show info notice and save directly
+ * - new file task with per-task replace on an existing table -> confirm that previous data stays
+ * - other existing table / shared writers -> show info notice and save directly
  */
 export function evaluateTargetInspection(
 	response: IngestionTargetInspectResponse | null | undefined,
@@ -54,6 +56,7 @@ export function evaluateTargetInspection(
 		syncMode?: AccessPlanFormValues["syncMode"];
 		fileLandingMode?: AccessPlanFormValues["fileLandingMode"];
 		fileLoadMode?: AccessPlanFormValues["fileLoadMode"];
+		newFileTarget?: IndependentFileTarget;
 	},
 ): TargetInspectVerdict {
 	const isFileRecreate = context.kind === "file" && context.fileLandingMode === "recreate_existing";
@@ -122,6 +125,22 @@ export function evaluateTargetInspection(
 			title,
 			summary,
 			items: existingItems,
+		};
+	}
+
+	if (
+		existingItems.length &&
+		context.kind === "file" &&
+		context.newFileTarget &&
+		(context.fileLoadMode || "replace") === "replace"
+	) {
+		return {
+			decision: "confirm",
+			title: "确认新任务写入已有表",
+			summary:
+				"新任务作为独立来源写入，目标表中的原有数据会保留。与旧批次重叠的记录可能重复。若要更新原任务的数据，请取消并在原任务详情点击「上传新文件」。原任务已删除时，请先核对旧批次归属。",
+			items: existingItems,
+			independentFileTarget: context.newFileTarget,
 		};
 	}
 

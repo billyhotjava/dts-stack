@@ -124,6 +124,11 @@ export type AccessPlanCreateRequest = {
 	fieldClassifications?: Record<string, ClassificationLevel | string>;
 };
 
+export type IndependentFileTarget = {
+	targetDataSourceId: string;
+	targetTable: string;
+};
+
 export type AccessPlanPayloadContext = {
 	kind: AccessKind;
 	values: AccessPlanFormValues;
@@ -132,6 +137,7 @@ export type AccessPlanPayloadContext = {
 	selectedSource?: DataSourceSelectionItem | null;
 	selectedTarget?: DataSourceSelectionItem | null;
 	fileUploadResult?: ManagedFileUploadResult | null;
+	confirmedIndependentFileTarget?: IndependentFileTarget;
 };
 
 export type AccessPlanBootstrap = {

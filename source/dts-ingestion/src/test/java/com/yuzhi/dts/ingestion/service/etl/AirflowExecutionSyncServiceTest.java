@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.service.etl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +28,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -117,6 +120,36 @@ class AirflowExecutionSyncServiceTest {
         assertThat(execution.getRowsFailed()).isEqualTo(1);
         assertThat(execution.getErrorMessage()).contains("暂存阶段","原数据已保留");
         verify(atomicRefresh,never()).commit(any(),any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED：目标表已有历史数据，请先确认数据来源。",
+        "FILE_BATCH_ALREADY_IMPORTED: 本文件已由其他接入任务写入。"
+    })
+    void reportsWhyAnAcceptedFileWasNotCommitted(String reason) throws Exception {
+        var task = task(50L, "model-refresh", "dag-refresh");
+        task.setSyncMode("full_refresh");
+        task.setSourceType("csv");
+        var config = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        config.putObject("modelTarget").put("schemaVersion", 1);
+        task.setDestinationConfig(config);
+        var execution = runningExecution(501L, "manual__refresh", task);
+        when(atomicRefresh.observeCommit(task, execution)).thenReturn(new AtomicModelRefreshService.CommitObservation(
+            AtomicModelRefreshService.CommitState.NOT_COMMITTED, null));
+        doThrow(new IllegalStateException(reason)).when(atomicRefresh).commit(task, execution);
+        pollBatch(execution);
+        when(airflowClient.getDagRunLookup("dag-refresh", "manual__refresh"))
+            .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
+        stubAddaxTaskLog("dag-refresh", "manual__refresh", AddaxRunStatisticsTest.CLEAN_RUN_LOG);
+
+        syncService.syncRunningExecutions();
+
+        assertThat(execution.getStatus()).isEqualTo("failed");
+        assertThat(execution.getRowsWritten()).isZero();
+        assertThat(execution.getErrorMessage()).isEqualTo(reason + " 原表和原数据已保留。");
+        assertThat(execution.getFailureAdvice()).contains("数据来源");
+        verify(incrementalSyncService, never()).updateCheckpointOnSuccess(any(), any());
     }
 
     @Test

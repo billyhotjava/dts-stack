@@ -32,6 +32,7 @@ export type FileLandingSpec = {
 	referenceTable?: string;
 	targetTable: string;
 	recreateConfirmed?: boolean;
+	independentSourceConfirmed?: boolean;
 	columns: ManagedFileColumn[];
 };
 

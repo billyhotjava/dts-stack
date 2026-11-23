@@ -72,6 +72,41 @@ class ModelFileBatchPostgresIT {
     }
 
     @Test
+    void firstReplacementNeedsConfirmedSourceInAnExistingTable() {
+        jdbc.update("update " + target + " set _dts_task_id='43' where _dts_task_id='42'");
+
+        assertThatThrownBy(() -> write(batch(FileLoadMode.REPLACE, "hash-new"), columns()))
+            .hasMessageContaining("FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED");
+        assertThat(contents()).containsExactlyInAnyOrder("a-old-1", "a-old-2", "c-old", "other-task", "legacy");
+    }
+
+    @Test
+    void replacementRefusesAFileAndSheetAlreadyWrittenByAnotherTask() {
+        jdbc.update("insert into " + target
+            + " (content,_dts_task_id,_dts_execution_id,_dts_file_hash,_dts_source_sheet)"
+            + " values ('new-1','43','11','hash-a','Sheet1'),('new-2','43','11','hash-a','Sheet1')");
+
+        assertThatThrownBy(() -> {
+            try (Connection connection = DriverManager.getConnection(url, user, password)) {
+                batch(FileLoadMode.REPLACE, "hash-a").write(connection, target, stage, columns(), true);
+            }
+        })
+            .hasMessageContaining("FILE_BATCH_ALREADY_IMPORTED");
+        assertThat(contents()).containsExactlyInAnyOrder("a-old-1", "a-old-2", "c-old", "other-task", "legacy", "new-1", "new-2");
+    }
+
+    @Test
+    void confirmedIndependentSourceCanWriteDifferentMappedDataAlongsideExistingRows() throws Exception {
+        jdbc.update("update " + target + " set _dts_task_id='43',_dts_source_sheet='Sheet1' where _dts_task_id='42'");
+
+        var newSource = new ModelFileBatch("42", "10", "batch-10", "hash-a", "measure.xlsx", "Sheet1", 1,
+            FileLoadMode.REPLACE, true);
+
+        assertThat(write(newSource, columns())).isEqualTo(2);
+        assertThat(contents()).containsExactlyInAnyOrder("a-old-1", "a-old-2", "c-old", "other-task", "legacy", "new-1", "new-2");
+    }
+
+    @Test
     void appendReplacesOnlyAnEarlierRunOfTheSameFile() throws Exception {
         write(batch(FileLoadMode.APPEND, "hash-a"), columns());
 
@@ -96,7 +131,7 @@ class ModelFileBatchPostgresIT {
     }
 
     private ModelFileBatch batch(FileLoadMode mode, String hash) {
-        return new ModelFileBatch("42", "10", "batch-10", hash, "measure.xlsx", "Sheet1", 1, mode);
+        return new ModelFileBatch("42", "10", "batch-10", hash, "measure.xlsx", "Sheet1", 1, mode, false);
     }
 
     @Test

@@ -397,6 +397,16 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 	const landing = buildFileLandingSpec(values, fileUploadResult, table);
 	const admission = buildManagedFileAdmissionFields(fileUploadResult);
 	const destination = buildDestination(context);
+	const confirmedTarget = context.confirmedIndependentFileTarget;
+	if (
+		confirmedTarget &&
+		landing.landingMode === "create_new" &&
+		landing.loadMode === "replace" &&
+		confirmedTarget.targetDataSourceId === destination.config.targetDataSourceId &&
+		confirmedTarget.targetTable === table
+	) {
+		landing.independentSourceConfirmed = true;
+	}
 	return {
 		name: requireText(values.name, "请输入任务名称"),
 		description: normalizeText(values.description) || undefined,
@@ -434,7 +444,20 @@ export const buildAccessPlanUpdateDTO = (
 	context: AccessPlanPayloadContext,
 ): IngestionTaskDTO => {
 	if (!existing.id) throw new Error("编辑任务缺少 ID");
-	const request = buildAccessPlanCreateRequest(context);
+	const previousLanding = context.kind === "file" ? extractFileLandingFromTask(existing) : null;
+	const previousConfirmation =
+		previousLanding?.independentSourceConfirmed &&
+		previousLanding.landingMode === "create_new" &&
+		previousLanding.loadMode === "replace"
+			? {
+					targetDataSourceId: normalizeText(existing.destinationConfig?.targetDataSourceId),
+					targetTable: previousLanding.targetTable,
+				}
+			: undefined;
+	const request = buildAccessPlanCreateRequest({
+		...context,
+		confirmedIndependentFileTarget: context.confirmedIndependentFileTarget ?? previousConfirmation,
+	});
 	const resource = context.kind === "api" ? requireApiResource(request.source.config.resource) : undefined;
 	const sourceTables = request.streams.include || [];
 	const targetTables =

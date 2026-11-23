@@ -1,7 +1,6 @@
 import { Alert, Button, Form, Modal, Space, Spin, Steps, Tag, Typography } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { IngestionTargetInspectItem } from "@/api/ingestion";
 import { PageHeader } from "@/components/page-header";
 import { useRouter, useSearchParams } from "@/routes/hooks";
 import { AccessPlanReviewStep } from "./AccessPlanReviewStep";
@@ -11,6 +10,7 @@ import { describeAccessPlanFileWrite, fileReferenceKey } from "./accessManagedFi
 import { ACCESS_KIND_LABELS, type AccessPlanFormValues, type AccessPlanStep } from "./accessPlan.types";
 import { normalizeAccessKind, requireSafeApiResourcePath } from "./accessPlanPayload";
 import { acquireSingleFlight, releaseSingleFlight } from "./accessSingleFlight";
+import type { TargetInspectVerdict } from "./accessTargetInspect";
 import { DatabaseAccessStep } from "./DatabaseAccessStep";
 import { FileAccessStep } from "./FileAccessStep";
 import { LandingScheduleStep } from "./LandingScheduleStep";
@@ -44,12 +44,6 @@ const parseEditId = (value: string | null) => {
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 };
 
-type PendingOverwriteConfirm = {
-	title: string;
-	summary: string;
-	items: IngestionTargetInspectItem[];
-};
-
 export default function AccessPlanWizardPage() {
 	const searchParams = useSearchParams();
 	const router = useRouter();
@@ -59,7 +53,9 @@ export default function AccessPlanWizardPage() {
 	const executeAfterSave = kind === "file" && editId !== undefined && searchParams.get("next") === "execute";
 	const [currentStep, setCurrentStep] = useState<AccessPlanStep>(0);
 	const [submitError, setSubmitError] = useState("");
-	const [pendingConfirm, setPendingConfirm] = useState<PendingOverwriteConfirm | null>(null);
+	const [pendingConfirm, setPendingConfirm] = useState<Extract<TargetInspectVerdict, { decision: "confirm" }> | null>(
+		null,
+	);
 	const [form] = Form.useForm<AccessPlanFormValues>();
 	const submitLockRef = useRef(false);
 	const wizard = useAccessPlanWizard({ kind, editId, form });
@@ -151,12 +147,12 @@ export default function AccessPlanWizardPage() {
 	};
 
 	const executeConfirmedSave = async () => {
-		if (!acquireSingleFlight(submitLockRef)) return;
+		if (!pendingConfirm || !acquireSingleFlight(submitLockRef)) return;
 		setPendingConfirm(null);
 		setSubmitError("");
 		let result: Awaited<ReturnType<typeof wizard.submit>>;
 		try {
-			result = await wizard.submit();
+			result = await wizard.submit(pendingConfirm.independentFileTarget);
 		} catch (error: unknown) {
 			const message = safeAccessPlanErrorMessage(error, "接入任务保存失败，请核对配置后重试；当前输入已保留。");
 			setSubmitError(message);
@@ -179,11 +175,7 @@ export default function AccessPlanWizardPage() {
 				throw new TargetInspectionBlockedError(verdict.message);
 			}
 			if (verdict?.decision === "confirm") {
-				setPendingConfirm({
-					title: verdict.title,
-					summary: verdict.summary,
-					items: verdict.items,
-				});
+				setPendingConfirm(verdict);
 				return;
 			}
 			if (verdict?.decision === "info" || (verdict?.decision === "allow" && verdict.notice)) {
@@ -404,8 +396,11 @@ export default function AccessPlanWizardPage() {
 				open={Boolean(pendingConfirm)}
 				title={pendingConfirm?.title || "确认覆盖已有目标表"}
 				width={680}
-				okText="确认并保存"
-				okButtonProps={{ danger: kind === "file" && values.fileLandingMode === "recreate_existing", loading: wizard.saving }}
+				okText={pendingConfirm?.independentFileTarget ? "作为独立来源保存" : "确认并保存"}
+				okButtonProps={{
+					danger: kind === "file" && values.fileLandingMode === "recreate_existing",
+					loading: wizard.saving,
+				}}
 				cancelText="取消"
 				onCancel={() => setPendingConfirm(null)}
 				onOk={() => void executeConfirmedSave()}

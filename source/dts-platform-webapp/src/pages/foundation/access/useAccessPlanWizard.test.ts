@@ -434,6 +434,53 @@ describe("saveAccessPlan", () => {
 		expect(mocks.admitTask).toHaveBeenCalledWith(22);
 	});
 
+	it("retains independent source confirmation when admission retries the persisted file draft", async () => {
+		const input = {
+			kind: "file" as const,
+			values: { ...values, fileTargetTable: "public.ods_patent_register" },
+			defaultDestination: destination,
+			existingTask: null,
+			fileUploadResult: {
+				fileId: "file-patent",
+				fileType: "csv",
+				originalName: "patent.csv",
+				columns: [{ name: "patent_no", type: "string" }],
+			},
+		};
+		mocks.createTask.mockImplementationOnce(async (request) => {
+			mocks.getTask.mockResolvedValueOnce({
+				id: 23,
+				name: request.name,
+				sourceType: request.source.type,
+				sourceConfig: request.source.config,
+				destinationConfig: request.destination.config,
+			});
+			return { taskId: 23 };
+		});
+		mocks.admitTask.mockRejectedValueOnce(new Error("TARGET_ASSET_UNRESOLVED")).mockResolvedValueOnce({ id: 23 });
+		await expect(
+			saveAccessPlan({
+				...input,
+				confirmedIndependentFileTarget: {
+					targetDataSourceId: input.values.targetDataSourceId,
+					targetTable: input.values.fileTargetTable,
+				},
+			}),
+		).rejects.toThrow("任务草稿 23 已保存，但尚未生效");
+		mocks.updateTask.mockResolvedValue({ id: 23 });
+
+		await expect(saveAccessPlan({ ...input, resumeTaskId: 23 })).resolves.toEqual({ taskId: 23, updated: true });
+		expect(mocks.createTask).toHaveBeenCalledTimes(1);
+		expect(mocks.updateTask).toHaveBeenCalledWith(
+			23,
+			expect.objectContaining({
+				sourceConfig: expect.objectContaining({
+					_fileLanding: expect.objectContaining({ independentSourceConfirmed: true }),
+				}),
+			}),
+		);
+	});
+
 	it("never falls back to create while an edit task is still unavailable", async () => {
 		await expect(
 			saveAccessPlan({

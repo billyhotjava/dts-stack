@@ -125,6 +125,17 @@ it("refreshes an active run to its terminal status and shows the backend failure
 	expect(fixture.latest).toHaveBeenCalledTimes(2);
 });
 
+it.each(["FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED", "FILE_BATCH_ALREADY_IMPORTED"])(
+	"shows the file write failure without its %s code",
+	async (code) => {
+		const explanation = "请核对原接入任务已写入的数据。";
+		fixture.latest.mockResolvedValue({ ...failed, errorMessage: `${code}：${explanation}` });
+		await renderDetail();
+		expect(runCard()?.textContent).toContain(explanation);
+		expect(runCard()?.textContent).not.toContain(code);
+	},
+);
+
 it("refreshes the latest execution when data status is refreshed without mixing environment-scoped attempts", async () => {
 	fixture.latest
 		.mockResolvedValueOnce({ ...preparing, id: 232, executionId: "real-run-232", status: "SUCCESS" })

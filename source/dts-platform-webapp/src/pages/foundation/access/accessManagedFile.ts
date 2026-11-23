@@ -198,6 +198,7 @@ export const extractFileLandingFromTask = (task: IngestionTaskDTO): FileLandingS
 		referenceTable: typeof landing.referenceTable === "string" ? landing.referenceTable : undefined,
 		targetTable,
 		recreateConfirmed: landing.recreateConfirmed === true,
+		...(landing.independentSourceConfirmed === true ? { independentSourceConfirmed: true } : {}),
 		columns: extractManagedFileFromTask(task)?.columns || [],
 	};
 };

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * A managed file batch committed into a model table that several tasks may write. The staged rows get
@@ -24,7 +25,8 @@ record ModelFileBatch(
     String sourceFile,
     String sourceSheet,
     long rowOffset,
-    FileLoadMode mode
+    FileLoadMode mode,
+    boolean independentSourceConfirmed
 ) {
     static final String MISSING_COLUMNS =
         "MODEL_REFRESH_TECHNICAL_COLUMNS_MISSING：模型表缺少平台技术字段，无法只替换本任务的数据，原数据已保留";
@@ -56,7 +58,8 @@ record ModelFileBatch(
             text(source, "_originalName"),
             text(source, "_sheetName"),
             rowOffset(source),
-            FileLoadMode.of(source)
+            FileLoadMode.of(source),
+            source.path("_fileLanding").path("independentSourceConfirmed").booleanValue()
         );
     }
 
@@ -107,6 +110,10 @@ record ModelFileBatch(
             FileScopeLedger.deleteSuperseded(connection, target, this, scope, execution.getEffectiveConfigChecksum());
         } else {
             FileScopeLedger.preflight(connection, target, Long.valueOf(taskId), null, fileHash, null);
+            if (mode == FileLoadMode.REPLACE) {
+                requireNoRepeatedFileBatch(connection, target, stage, columns, autoId);
+                requireReplacementSource(connection, target);
+            }
         }
         if (scope == null && (!sameFileOnly || hasText(fileHash))) {
             String delete = "DELETE FROM " + target + " WHERE CAST(" + quote(DtsOdsTechnicalColumns.TASK_ID) + " AS text) = ?"
@@ -148,6 +155,70 @@ record ModelFileBatch(
             int inserted = statement.executeUpdate();
             if (scope != null) FileScopeLedger.record(connection, target, this, scope, execution, inserted);
             return inserted;
+        }
+    }
+
+    private void requireReplacementSource(Connection connection, String target) throws SQLException {
+        if (independentSourceConfirmed) return;
+        String owner = quote(DtsOdsTechnicalColumns.TASK_ID);
+        String sql = "SELECT EXISTS (SELECT 1 FROM " + target + ") AND NOT EXISTS (SELECT 1 FROM "
+            + target + " WHERE CAST(" + owner + " AS text) = ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setQueryTimeout(10);
+            statement.setString(1, taskId);
+            try (var rows = statement.executeQuery()) {
+                rows.next();
+                if (rows.getBoolean(1)) {
+                    throw new IllegalStateException("FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED：目标表已有历史数据，本任务没有可替换的旧记录。"
+                        + "请沿用原接入任务上传新文件。若文件来自独立数据来源，请在新建接入计划时选择「作为独立来源保存」。");
+                }
+            }
+        }
+    }
+
+    /** Called with the target write lock held. Compare the mapped business rows, including repeated values. */
+    private void requireNoRepeatedFileBatch(
+        Connection connection, String target, String stage, Map<String, String> columns, boolean autoId
+    ) throws SQLException {
+        if (!hasText(fileHash) || !columns.containsKey(DtsOdsTechnicalColumns.FILE_HASH)
+            || !columns.containsKey(DtsOdsTechnicalColumns.SOURCE_SHEET)) return;
+        String projection = columns.keySet().stream()
+            .filter(name -> !DtsOdsTechnicalColumns.isTechnicalColumn(name) && !(autoId && "id".equalsIgnoreCase(name)))
+            .map(ModelFileBatch::quote)
+            .collect(Collectors.joining(", "));
+        if (projection.isEmpty()) return;
+        String row = "to_jsonb(ROW(" + projection + "))";
+        String sql = """
+            WITH previous AS (
+                SELECT CAST("_dts_task_id" AS text) AS owner, CAST("_dts_execution_id" AS text) AS run,
+                       %1$s AS row_data, count(*) AS copies
+                FROM %2$s
+                WHERE CAST("_dts_task_id" AS text) IS DISTINCT FROM ?
+                    AND "_dts_execution_id" IS NOT NULL
+                    AND CAST("_dts_file_hash" AS text) = ?
+                    AND CAST("_dts_source_sheet" AS text) IS NOT DISTINCT FROM ?
+                GROUP BY 1, 2, 3
+            ), incoming AS (
+                SELECT %1$s AS row_data, count(*) AS copies FROM %3$s GROUP BY 1
+            )
+            SELECT EXISTS (
+                SELECT 1 FROM previous p LEFT JOIN incoming i USING (row_data)
+                GROUP BY p.owner, p.run
+                HAVING count(*) = (SELECT count(*) FROM incoming) AND bool_and(p.copies = coalesce(i.copies, 0))
+            )
+            """.formatted(row, target, stage);
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setQueryTimeout(10);
+            statement.setString(1, taskId);
+            statement.setString(2, fileHash);
+            statement.setString(3, sourceSheet);
+            try (var rows = statement.executeQuery()) {
+                rows.next();
+                if (rows.getBoolean(1)) {
+                    throw new IllegalStateException("FILE_BATCH_ALREADY_IMPORTED：同一文件和工作表的数据已由其他任务写入。"
+                        + "如需更新，请在原接入任务中上传新文件。");
+                }
+            }
         }
     }
 

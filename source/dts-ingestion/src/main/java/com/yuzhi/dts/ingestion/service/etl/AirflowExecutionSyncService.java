@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import org.springframework.data.domain.PageRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +43,8 @@ public class AirflowExecutionSyncService {
 
     private static final Logger LOG = LoggerFactory.getLogger(AirflowExecutionSyncService.class);
     private static final int MAX_FAILURE_MSG_LEN = 4000;
+    private static final Pattern FILE_IMPORT_REJECTION_CODE =
+        Pattern.compile("(?:FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED|FILE_BATCH_ALREADY_IMPORTED)[:：]");
 
     private final IngestionExecutionRepository executionRepository;
     private final IngestionTaskRepository taskRepository;
@@ -370,6 +373,7 @@ public class AirflowExecutionSyncService {
                 errorMessage = "暂存阶段：" + (StringUtils.hasText(errorMessage) ? errorMessage : "接入未完成")
                     + " 本批次未提交到模型表，原数据已保留。";
         }
+        boolean fileImportRejected = false;
         if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task, execution) && !targetAlreadyCommitted) {
             try {
                 atomicRefresh.commit(task, execution);
@@ -399,10 +403,12 @@ public class AirflowExecutionSyncService {
                 } else {
                     status = "failed";
                     execution.setRowsWritten(0L);
-                    if (ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution))
-                        && failure instanceof IllegalStateException && failure.getMessage() != null
-                        && failure.getMessage().startsWith("FILE_RECREATE_")) {
-                        errorMessage = failure.getMessage() + " 原表和原数据已保留。";
+                    String reason = failure instanceof IllegalStateException ? failure.getMessage() : null;
+                    fileImportRejected = reason != null && FILE_IMPORT_REJECTION_CODE.matcher(reason).lookingAt();
+                    boolean recreateRejected = reason != null && reason.startsWith("FILE_RECREATE_")
+                        && ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution));
+                    if (fileImportRejected || recreateRejected) {
+                        errorMessage = reason + " 原表和原数据已保留。";
                     } else {
                         errorMessage = "MODEL_REFRESH_NOT_COMMITTED：本批次未提交到模型表，原数据已保留，请查看执行日志。";
                     }
@@ -420,7 +426,8 @@ public class AirflowExecutionSyncService {
             execution.setErrorMessage(normalizedMessage);
             String category = ExecutionFailureClassifier.classify(normalizedMessage);
             execution.setFailureCategory(category);
-            execution.setFailureAdvice(ExecutionFailureClassifier.advice(category));
+            execution.setFailureAdvice(fileImportRejected ? "请核对数据来源和已接入批次，确认后使用对应接入任务。"
+                : ExecutionFailureClassifier.advice(category));
         } else {
             execution.setErrorMessage(null);
             execution.setFailureCategory(null);

@@ -25,6 +25,7 @@ import {
 	type AccessPlanFormValues,
 	type AccessPlanPayloadContext,
 	type AccessPlanRuntimeState,
+	type IndependentFileTarget,
 } from "./accessPlan.types";
 import {
 	buildAccessPlanCreateRequest,
@@ -694,6 +695,8 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 
 	const inspectBeforeSave = useCallback(async (): Promise<TargetInspectVerdict> => {
 		const values = form.getFieldsValue(true) as AccessPlanFormValues;
+		const taskId = editId ?? savedTaskIdRef.current;
+		const targetDataSourceId = normalizeText(values.targetDataSourceId);
 		const inspectionContext = {
 			kind,
 			syncMode: values.syncMode,
@@ -733,79 +736,90 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		}
 		try {
 			const response = await ingestionTaskAPI.inspectTargets({
-				taskId: editId ?? savedTaskIdRef.current,
-				targetDataSourceId: normalizeText(values.targetDataSourceId) || undefined,
+				taskId,
+				targetDataSourceId: targetDataSourceId || undefined,
 				kind,
 				syncMode: kind === "file" ? "full_refresh" : values.syncMode || "full_refresh",
 				landingMode: kind === "file" ? values.fileLandingMode || "create_new" : undefined,
 				targets: targets.slice(0, 1000),
 			});
-			return evaluateTargetInspection(response, inspectionContext);
+			return evaluateTargetInspection(response, {
+				...inspectionContext,
+				newFileTarget:
+					kind === "file" && taskId === undefined && targetDataSourceId
+						? { targetDataSourceId, targetTable: targets[0] }
+						: undefined,
+			});
 		} catch {
 			return evaluateTargetInspection(undefined, inspectionContext);
 		}
 	}, [editId, form, kind, state.discoveredTables, state.fileUploadResult]);
 
-	const submit = useCallback(async () => {
-		const existingTaskMatches = editId === undefined ? state.existingTask === null : state.existingTask?.id === editId;
-		if (state.loading || state.loadedContextKey !== contextKey || !existingTaskMatches) {
-			throw new Error("编辑任务尚未加载完成，不能创建新任务");
-		}
-		if (state.uploadingFile) throw new Error("文件仍在上传解析，请等待完成后再保存");
-		await form.validateFields();
-		const values = form.getFieldsValue(true);
-		if (
-			kind === "database" &&
-			values.tableSelectionMode === "manual" &&
-			state.discoveryFingerprint !== databaseDiscoveryFingerprint(values)
-		) {
-			throw new Error("数据库连接或筛选条件已变更，请重新发现并选择源表");
-		}
-		if (kind === "file") {
-			const admission = resolveManagedFileAdmissionState(state.fileUploadResult);
-			if (!admission.ready) throw new Error(admission.reason);
-			if (!fileFloorMatchesSelection(state.fileUploadResult, values.fileClassification)) {
-				throw new Error("数据密级封存与当前选择不一致，请重新上传");
+	const submit = useCallback(
+		async (confirmedIndependentFileTarget?: IndependentFileTarget) => {
+			const existingTaskMatches =
+				editId === undefined ? state.existingTask === null : state.existingTask?.id === editId;
+			if (state.loading || state.loadedContextKey !== contextKey || !existingTaskMatches) {
+				throw new Error("编辑任务尚未加载完成，不能创建新任务");
 			}
-		}
-		const selectedSource = state.dataSources.find((item) => item.id === values.sourceDataSourceId);
-		const selectedTarget = state.targetDataSources.find((item) => item.id === values.targetDataSourceId);
-		setState((previous) => ({ ...previous, saving: true }));
-		try {
-			return await saveAccessPlan({
-				kind,
-				values,
-				owner: userInfo?.username || userInfo?.login,
-				defaultDestination: state.defaultDestination,
-				selectedSource,
-				selectedTarget,
-				fileUploadResult: state.fileUploadResult,
-				existingTask: state.existingTask,
-				editId,
-				resumeTaskId: editId === undefined ? savedTaskIdRef.current : undefined,
-				onTaskSaved: (taskId) => {
-					savedTaskIdRef.current = taskId;
-				},
-			});
-		} finally {
-			setState((previous) => ({ ...previous, saving: false }));
-		}
-	}, [
-		contextKey,
-		editId,
-		form,
-		kind,
-		state.dataSources,
-		state.defaultDestination,
-		state.discoveryFingerprint,
-		state.existingTask,
-		state.fileUploadResult,
-		state.loadedContextKey,
-		state.loading,
-		state.targetDataSources,
-		state.uploadingFile,
-		userInfo,
-	]);
+			if (state.uploadingFile) throw new Error("文件仍在上传解析，请等待完成后再保存");
+			await form.validateFields();
+			const values = form.getFieldsValue(true);
+			if (
+				kind === "database" &&
+				values.tableSelectionMode === "manual" &&
+				state.discoveryFingerprint !== databaseDiscoveryFingerprint(values)
+			) {
+				throw new Error("数据库连接或筛选条件已变更，请重新发现并选择源表");
+			}
+			if (kind === "file") {
+				const admission = resolveManagedFileAdmissionState(state.fileUploadResult);
+				if (!admission.ready) throw new Error(admission.reason);
+				if (!fileFloorMatchesSelection(state.fileUploadResult, values.fileClassification)) {
+					throw new Error("数据密级封存与当前选择不一致，请重新上传");
+				}
+			}
+			const selectedSource = state.dataSources.find((item) => item.id === values.sourceDataSourceId);
+			const selectedTarget = state.targetDataSources.find((item) => item.id === values.targetDataSourceId);
+			setState((previous) => ({ ...previous, saving: true }));
+			try {
+				return await saveAccessPlan({
+					kind,
+					values,
+					confirmedIndependentFileTarget,
+					owner: userInfo?.username || userInfo?.login,
+					defaultDestination: state.defaultDestination,
+					selectedSource,
+					selectedTarget,
+					fileUploadResult: state.fileUploadResult,
+					existingTask: state.existingTask,
+					editId,
+					resumeTaskId: editId === undefined ? savedTaskIdRef.current : undefined,
+					onTaskSaved: (taskId) => {
+						savedTaskIdRef.current = taskId;
+					},
+				});
+			} finally {
+				setState((previous) => ({ ...previous, saving: false }));
+			}
+		},
+		[
+			contextKey,
+			editId,
+			form,
+			kind,
+			state.dataSources,
+			state.defaultDestination,
+			state.discoveryFingerprint,
+			state.existingTask,
+			state.fileUploadResult,
+			state.loadedContextKey,
+			state.loading,
+			state.targetDataSources,
+			state.uploadingFile,
+			userInfo,
+		],
+	);
 
 	return {
 		...state,

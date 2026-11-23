@@ -140,4 +140,21 @@ describe("evaluateTargetInspection (F2/S14/T03)", () => {
 		});
 		expect(dbIncremental.decision).toBe("info");
 	});
+
+	it("confirms a new file task's default replacement on an existing table even without listed owners", () => {
+		const item = { target: "public.ods_patent_register", category: "EXTERNAL_UNREGISTERED", exists: true };
+		const newFileTarget = { targetDataSourceId: "warehouse", targetTable: "ods_patent_register" };
+		const context = { kind: "file", newFileTarget, fileLandingMode: "create_new" } as const;
+
+		expect(evaluateTargetInspection({ items: [item] }, context)).toMatchObject({
+			decision: "confirm",
+			title: "确认新任务写入已有表",
+			summary: expect.stringContaining("原任务详情点击「上传新文件」"),
+			items: [item],
+			independentFileTarget: newFileTarget,
+		});
+		expect(evaluateTargetInspection({ items: [{ ...item, exists: false }] }, context).decision).toBe("allow");
+		expect(evaluateTargetInspection({ items: [item] }, { ...context, newFileTarget: undefined }).decision).toBe("info");
+		expect(evaluateTargetInspection({ items: [item] }, { ...context, fileLoadMode: "append" }).decision).toBe("info");
+	});
 });

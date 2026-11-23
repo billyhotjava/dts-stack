@@ -283,6 +283,45 @@ describe("buildAccessPlanCreateRequest", () => {
 		expect(appended.source.config._fileLanding).toMatchObject({ landingMode: "create_new", loadMode: "append" });
 	});
 
+	it("saves independent source confirmation only for the reviewed target and retains it on same-target edits", () => {
+		const values = baseValues({ fileTargetTable: "public.orders" });
+		const initial = context("file", values, { fileUploadResult: ordersFile });
+		const confirmed = {
+			...initial,
+			confirmedIndependentFileTarget: { targetDataSourceId: values.targetDataSourceId, targetTable: "public.orders" },
+		};
+		const request = buildAccessPlanCreateRequest(confirmed);
+		expect(request.source.config._fileLanding).toHaveProperty("independentSourceConfirmed", true);
+		expect(buildAccessPlanCreateRequest(initial).source.config._fileLanding).not.toHaveProperty(
+			"independentSourceConfirmed",
+		);
+		const saved: IngestionTaskDTO = {
+			id: 61,
+			name: request.name,
+			sourceType: request.source.type,
+			syncMode: "full_refresh",
+			sourceConfig: request.source.config,
+			destinationConfig: request.destination.config,
+		};
+		expect(buildAccessPlanUpdateDTO(saved, initial).sourceConfig?._fileLanding).toHaveProperty(
+			"independentSourceConfirmed",
+			true,
+		);
+		for (const change of [
+			{ fileTargetTable: "public.orders_v2" },
+			{ targetDataSourceId: "33333333-3333-3333-3333-333333333333" },
+			{ fileLoadMode: "append" as const },
+		]) {
+			const changedValues = { ...values, ...change };
+			expect(
+				buildAccessPlanCreateRequest({ ...confirmed, values: changedValues }).source.config._fileLanding,
+			).not.toHaveProperty("independentSourceConfirmed");
+			expect(
+				buildAccessPlanUpdateDTO(saved, { ...initial, values: changedValues }).sourceConfig?._fileLanding,
+			).not.toHaveProperty("independentSourceConfirmed");
+		}
+	});
+
 	it("refuses to append while recreating the original table", () => {
 		const values = baseValues({
 			fileTargetTable: "public.orders",
