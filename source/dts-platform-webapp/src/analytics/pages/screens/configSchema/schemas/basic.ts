@@ -267,7 +267,15 @@ const iframeSchema: ComponentConfigSchema = {
     type: 'iframe',
     groups: [STANDARD_GROUPS.content],
     fields: [
-        { key: 'src', label: '嵌入地址', type: 'text', group: 'content' },
+        { key: 'html', label: 'H5 页面', type: 'html-file', group: 'content' },
+        {
+            key: 'src',
+            label: '嵌入地址',
+            type: 'text',
+            group: 'content',
+            // 已嵌入 H5 页面时以页面内容为准，地址不再生效
+            showIf: (config) => !(typeof config.html === 'string' && config.html),
+        },
     ],
 };
 

@@ -7,6 +7,7 @@ import {
 	buildScreenPackageZip,
 	parseScreenImportFile,
 } from "./screenPackage";
+import { buildScreenPayload, normalizeScreenConfig, validateScreenPayload } from "../screenSpec";
 
 function asImportFile(name: string, blob: Blob): File {
 	return Object.assign(blob, {
@@ -144,4 +145,41 @@ test("parseScreenImportFile restores zip resources by uploading images and repla
 		((result.source.components as Array<{ config: { imageUrl: string } }>)[0]).config.imageUrl,
 		"/api/infra/screen-images/restored-logo.jpg",
 	);
+});
+
+test("parseScreenImportFile turns a single-page html file into a full-canvas iframe screen", async () => {
+	const html = "<!DOCTYPE html><html><body><script>window.x=1</script>项目驾驶舱</body></html>";
+	const file = asImportFile("pm-home.html", new Blob([html], { type: "text/html" }));
+
+	const result = await parseScreenImportFile(file);
+
+	assert.equal(result.kind, "html");
+	assert.equal(result.source.name, "pm-home");
+	assert.equal(result.source.width, 1920);
+	assert.equal(result.source.height, 1080);
+	const components = result.source.components as Array<Record<string, unknown>>;
+	assert.equal(components.length, 1);
+	assert.equal(components[0].type, "iframe");
+	assert.deepEqual(
+		[components[0].x, components[0].y, components[0].width, components[0].height],
+		[0, 0, 1920, 1080],
+	);
+	assert.deepEqual(components[0].config, { html });
+});
+
+test("html import survives normalize, payload build, and validation unchanged", async () => {
+	const html = "<html><body><div id='app'></div><script>document.title='t'</script></body></html>";
+	const result = await parseScreenImportFile(asImportFile("board.htm", new Blob([html])));
+
+	const normalized = normalizeScreenConfig({ ...result.source, classification: "INTERNAL" }, { id: "" });
+	const payload = buildScreenPayload(normalized.config);
+	const validation = validateScreenPayload(payload);
+
+	assert.deepEqual(validation.errors, []);
+	assert.equal(payload.classification, "INTERNAL");
+	assert.equal((payload.components[0].config as { html?: string }).html, html);
+});
+
+test("parseScreenImportFile rejects an empty html file", async () => {
+	await assert.rejects(parseScreenImportFile(asImportFile("empty.html", new Blob(["  \n"]))), /empty/);
 });

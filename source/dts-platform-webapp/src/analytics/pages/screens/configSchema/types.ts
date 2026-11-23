@@ -20,6 +20,7 @@ export type FieldType =
   | 'font-family'
   | 'json'
   | 'image-url'
+  | 'html-file'
   // Complex editors (v1 implemented)
   | 'color-array'
   | 'axis-config'

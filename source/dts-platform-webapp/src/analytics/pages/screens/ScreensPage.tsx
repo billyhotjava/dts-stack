@@ -834,7 +834,7 @@ export default function ScreensPage() {
 			}
 		} catch (err) {
 			console.error("Failed to parse import file:", err);
-			toast.error("大屏导入失败，请检查大屏包或 JSON 文件格式");
+			toast.error("大屏导入失败，请检查大屏包、JSON 或 HTML 文件");
 		}
 	}, []);
 
@@ -1120,7 +1120,7 @@ export default function ScreensPage() {
 							data-testid="analytics-screen-import"
 							onClick={handleOpenImport}
 							disabled={isImporting}
-							title="从大屏包（zip）或旧版 JSON 文件导入大屏（将创建为新草稿）"
+							title="从大屏包（zip）、旧版 JSON 文件或单页 HTML 文件导入大屏（将创建为新草稿）"
 						>
 							{isImporting ? "导入中..." : "导入大屏"}
 						</button>

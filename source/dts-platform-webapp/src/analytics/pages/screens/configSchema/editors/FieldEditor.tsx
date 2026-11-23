@@ -97,6 +97,53 @@ interface ImageUrlFieldProps {
     onChange: (v: unknown) => void;
 }
 
+interface HtmlFileFieldProps {
+    value: unknown;
+    onChange: (v: unknown) => void;
+}
+
+/**
+ * H5 页面：读取本地单页 HTML 存入 config.html，随大屏保存。
+ * 在原大屏中替换内容，授权、密级和版本记录都保留。
+ */
+const HtmlFileField: React.FC<HtmlFileFieldProps> = ({ value, onChange }) => {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const html = typeof value === 'string' ? value : '';
+
+    const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        if (!file) return;
+        const text = await file.text();
+        if (!text.trim()) {
+            message.error('HTML 文件内容为空');
+            return;
+        }
+        onChange(text);
+        message.success(`已载入 ${file.name}，保存后生效`);
+    };
+
+    return (
+        <div style={{ display: 'grid', gap: 6, width: '100%', minWidth: 0 }}>
+            <div style={{ fontSize: 12, color: 'var(--color-text-tertiary, #6b7280)' }}>
+                {html ? `已嵌入 HTML（${(new Blob([html]).size / 1024).toFixed(1)} KB）` : '未嵌入，可选择单页 HTML 文件'}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button size="small" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
+                    {html ? '替换 HTML 文件' : '选择 HTML 文件'}
+                </Button>
+            </div>
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".html,.htm,text/html"
+                style={{ display: 'none' }}
+                onChange={handleSelect}
+            />
+        </div>
+    );
+};
+
 const ImageUrlField: React.FC<ImageUrlFieldProps> = ({ value, onChange }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
@@ -417,6 +464,9 @@ const FieldEditor: React.FC<FieldEditorProps> = ({ field, value, onChange, theme
 
     case 'image-url':
       return <ImageUrlField value={value} onChange={onChange} />;
+
+    case 'html-file':
+      return <HtmlFileField value={value} onChange={onChange} />;
 
     case 'gradient':
     case 'icon-select':

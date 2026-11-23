@@ -644,6 +644,18 @@ export function renderBasic(
             );
 
         case 'iframe':
+            // 导入的 H5 页面随大屏保存在 config.html，由大屏权限控制可见性。
+            // 沙箱不给 allow-same-origin：页面脚本可运行，但拿不到平台登录态和接口。
+            if (typeof c.html === 'string' && c.html) {
+                return (
+                    <iframe
+                        srcDoc={c.html}
+                        sandbox="allow-scripts"
+                        style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
+                        title="H5 页面"
+                    />
+                );
+            }
             return isSafeSrcUrl(c.src) ? (
                 <iframe
                     src={c.src as string}

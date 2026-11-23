@@ -20,7 +20,7 @@ test("CreateScreenIntakeModal owns the screen package file picker in import mode
 
 	assert.match(source, /file\?:\s*File/);
 	assert.match(source, /setFile/);
-	assert.match(source, /accept="application\/json,\s*application\/zip,\s*\.json,\s*\.zip"/);
+	assert.match(source, /accept="application\/json,\s*application\/zip,\s*text\/html,\s*\.json,\s*\.zip,\s*\.html,\s*\.htm"/);
 	assert.match(source, /mode\s*===\s*['"]import['"]/);
-	assert.match(source, /请选择大屏包 \(\.zip\) 或旧版 JSON 文件/);
+	assert.match(source, /请选择大屏包 \(\.zip\)、旧版 JSON 文件或单页 HTML 文件 \(\.html\)/);
 });

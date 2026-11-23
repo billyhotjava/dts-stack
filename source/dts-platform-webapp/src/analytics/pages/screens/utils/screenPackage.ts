@@ -21,7 +21,7 @@ type ScreenPackageManifest = {
 };
 
 export type ScreenImportFileResult = {
-	kind: "json" | "zip";
+	kind: "json" | "zip" | "html";
 	fileName: string;
 	payload: Record<string, unknown>;
 	source: Record<string, unknown>;
@@ -75,6 +75,62 @@ function isScreenPackageFile(file: File): boolean {
 	const name = file.name.toLowerCase();
 	const type = String(file.type || "").toLowerCase();
 	return name.endsWith(".zip") || type.includes("zip");
+}
+
+function isH5PageFile(file: File): boolean {
+	const name = file.name.toLowerCase();
+	return name.endsWith(".html") || name.endsWith(".htm") || String(file.type || "").toLowerCase() === "text/html";
+}
+
+export const H5_SCREEN_WIDTH = 1920;
+export const H5_SCREEN_HEIGHT = 1080;
+
+/**
+ * 单页 H5 导入：整页 HTML 存进一个铺满画布的 iframe 组件（config.html），
+ * 随大屏一起保存，因此沿用大屏的授权、密级、发布和版本。
+ */
+export function buildH5ScreenSource(html: string, fileName: string): Record<string, unknown> {
+	const baseName = fileName.replace(/\.html?$/i, "") || "H5 大屏";
+	return {
+		name: baseName,
+		description: `由 H5 文件导入：${fileName}`,
+		width: H5_SCREEN_WIDTH,
+		height: H5_SCREEN_HEIGHT,
+		backgroundColor: "#000000",
+		components: [
+			{
+				id: "h5-page",
+				type: "iframe",
+				name: "H5 页面",
+				x: 0,
+				y: 0,
+				width: H5_SCREEN_WIDTH,
+				height: H5_SCREEN_HEIGHT,
+				zIndex: 1,
+				locked: true,
+				visible: true,
+				config: { html },
+			},
+		],
+	};
+}
+
+async function parseHtmlImportFile(file: File): Promise<ScreenImportFileResult> {
+	const html = await file.text();
+	if (!html.trim()) {
+		throw new Error("H5 file is empty");
+	}
+	const source = buildH5ScreenSource(html, file.name);
+	return {
+		kind: "html",
+		fileName: file.name,
+		payload: source,
+		source,
+		resourcesInlined: false,
+		inlinedResourceCount: 0,
+		restoredResourceCount: 0,
+		warnings: [],
+	};
 }
 
 function isPackageableImageUrl(value: unknown): value is string {
@@ -372,6 +428,9 @@ export async function parseScreenImportFile(
 ): Promise<ScreenImportFileResult> {
 	if (isScreenPackageFile(file)) {
 		return parseZipImportFile(file, options);
+	}
+	if (isH5PageFile(file)) {
+		return parseHtmlImportFile(file);
 	}
 	return parseJsonImportFile(file);
 }

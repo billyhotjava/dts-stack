@@ -100,7 +100,7 @@ export function useImportNewRevision({ screenId, getLocal, onMerged, api = analy
 			try {
 				parsed = await readScreenImportFile(file);
 			} catch {
-				setError({ message: "文件不是有效的大屏 JSON 或大屏包" });
+				setError({ message: "文件不是有效的大屏 JSON、大屏包或 HTML 文件" });
 				setStage("picking");
 				return;
 			}

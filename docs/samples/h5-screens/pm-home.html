@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目管理驾驶舱</title>
+<!--
+  项目管理首页大屏（静态 H5）
+  - 单文件、无外部依赖，内网可直接使用；设计尺寸 1920x1080，按容器等比缩放。
+  - 页面数据集中在下方 DATA 对象中，按实际情况修改即可。
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #020a1c; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
+    color: #cfe6ff;
+  }
+  :root {
+    --cyan: #19e6ff;
+    --blue: #2f8cff;
+    --green: #2cf5a5;
+    --yellow: #ffcf3f;
+    --orange: #ff8a3d;
+    --red: #ff4d6a;
+    --purple: #a67bff;
+    --panel: rgba(8, 32, 72, 0.55);
+    --line: rgba(47, 140, 255, 0.35);
+    --num: "DIN Alternate", "DIN", "Bahnschrift", "Consolas", "Roboto Mono", monospace;
+  }
+
+  #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; }
+  #screen {
+    position: absolute; left: 0; top: 0;
+    width: 1920px; height: 1080px;
+    transform-origin: 0 0;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 52%, rgba(25, 110, 255, 0.22), transparent 70%),
+      radial-gradient(ellipse 35% 30% at 8% 90%, rgba(25, 230, 255, 0.10), transparent 70%),
+      radial-gradient(ellipse 35% 30% at 92% 12%, rgba(166, 123, 255, 0.10), transparent 70%),
+      linear-gradient(180deg, #031130 0%, #020a1c 55%, #030d24 100%);
+    overflow: hidden;
+  }
+  #bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .grid {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(47, 140, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(47, 140, 255, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+  .scanline {
+    position: absolute; left: 0; right: 0; height: 160px; top: -160px;
+    background: linear-gradient(180deg, transparent, rgba(25, 230, 255, 0.06), transparent);
+    animation: scan 9s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes scan { 0% { top: -160px; } 100% { top: 1080px; } }
+
+  /* ---------- 头部 ---------- */
+  .header { position: absolute; left: 0; top: 0; width: 1920px; height: 96px; }
+  .header svg { position: absolute; left: 0; top: 0; }
+  .title {
+    position: absolute; left: 0; right: 0; top: 14px; text-align: center;
+    font-size: 40px; font-weight: 700; letter-spacing: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #9fe9ff 55%, #2f8cff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 12px rgba(25, 230, 255, 0.55));
+  }
+  .subtitle {
+    position: absolute; left: 0; right: 0; top: 66px; text-align: center;
+    font-size: 13px; letter-spacing: 8px; color: rgba(159, 233, 255, 0.55);
+  }
+  .head-left, .head-right {
+    position: absolute; top: 30px; font-size: 16px; color: #9fd6ff;
+    display: flex; align-items: center;
+  }
+  .head-left { left: 40px; }
+  .head-right { right: 40px; }
+  .head-right .clock { font-family: var(--num); font-size: 26px; color: #fff; margin-left: 14px; letter-spacing: 2px; text-shadow: 0 0 10px rgba(25, 230, 255, 0.8); }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 8px; box-shadow: 0 0 8px var(--green); animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.25; } }
+
+  /* ---------- 指标卡 ---------- */
+  .kpis { position: absolute; left: 30px; top: 108px; width: 1860px; height: 112px; display: flex; justify-content: space-between; }
+  .kpi {
+    position: relative; width: 296px; height: 112px; padding: 16px 18px 0 96px;
+    background: linear-gradient(135deg, rgba(25, 120, 255, 0.20), rgba(8, 32, 72, 0.35));
+    border: 1px solid rgba(47, 140, 255, 0.35);
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    overflow: hidden;
+  }
+  .kpi::after {
+    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.10), transparent);
+    transform: skewX(-20deg);
+    animation: shine 6s ease-in-out infinite;
+  }
+  .kpi:nth-child(2)::after { animation-delay: 1s; }
+  .kpi:nth-child(3)::after { animation-delay: 2s; }
+  .kpi:nth-child(4)::after { animation-delay: 3s; }
+  .kpi:nth-child(5)::after { animation-delay: 4s; }
+  .kpi:nth-child(6)::after { animation-delay: 5s; }
+  @keyframes shine { 0% { left: -60%; } 30%, 100% { left: 130%; } }
+  .kpi .icon {
+    position: absolute; left: 18px; top: 22px; width: 64px; height: 64px;
+  }
+  .kpi .icon .ring { animation: spin 10s linear infinite; transform-origin: 32px 32px; }
+  .kpi .label { font-size: 16px; color: #8fc3ff; letter-spacing: 1px; }
+  .kpi .value { font-family: var(--num); font-size: 40px; font-weight: 700; color: #fff; line-height: 52px; }
+  .kpi .value small { font-size: 16px; font-weight: 400; color: #8fc3ff; margin-left: 4px; font-family: inherit; }
+  .kpi .delta { position: absolute; right: 16px; bottom: 12px; font-size: 13px; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+
+  /* ---------- 面板 ---------- */
+  .panel {
+    position: absolute;
+    background: linear-gradient(180deg, rgba(10, 40, 92, 0.55), rgba(6, 22, 52, 0.45));
+    border: 1px solid rgba(47, 140, 255, 0.25);
+    box-shadow: inset 0 0 30px rgba(25, 120, 255, 0.12);
+  }
+  .panel .corner { position: absolute; width: 16px; height: 16px; border-color: var(--cyan); border-style: solid; }
+  .panel .tl { left: -1px; top: -1px; border-width: 2px 0 0 2px; }
+  .panel .tr { right: -1px; top: -1px; border-width: 2px 2px 0 0; }
+  .panel .bl { left: -1px; bottom: -1px; border-width: 0 0 2px 2px; }
+  .panel .br { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; }
+  .panel-title {
+    height: 44px; line-height: 44px; padding-left: 38px; position: relative;
+    font-size: 19px; font-weight: 700; letter-spacing: 2px; color: #eaf6ff;
+    background: linear-gradient(90deg, rgba(25, 140, 255, 0.35), rgba(25, 140, 255, 0) 70%);
+  }
+  .panel-title::before {
+    content: ""; position: absolute; left: 14px; top: 15px; width: 12px; height: 12px;
+    background: var(--cyan); transform: rotate(45deg); box-shadow: 0 0 10px var(--cyan);
+  }
+  .panel-title .extra { position: absolute; right: 16px; top: 0; font-size: 13px; font-weight: 400; color: #7fb2e6; letter-spacing: 0; }
+  .panel-title::after {
+    content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 1px;
+    background: linear-gradient(90deg, var(--cyan), rgba(25, 230, 255, 0));
+  }
+
+  /* ---------- 阶段分布 ---------- */
+  .donut-wrap { position: absolute; left: 14px; top: 56px; width: 220px; height: 220px; }
+  .donut-center { position: absolute; left: 0; top: 0; width: 220px; height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .donut-center .n { font-family: var(--num); font-size: 44px; color: #fff; font-weight: 700; text-shadow: 0 0 14px rgba(25, 230, 255, 0.9); }
+  .donut-center .t { font-size: 14px; color: #8fc3ff; }
+  .legend { position: absolute; left: 248px; top: 66px; width: 200px; }
+  .legend .row { display: flex; align-items: center; height: 33px; font-size: 15px; color: #bcdcff; padding: 0 8px; border-radius: 2px; transition: background 0.4s; }
+  .legend .row.on { background: rgba(25, 230, 255, 0.14); }
+  .legend .sw { width: 10px; height: 10px; margin-right: 10px; transform: rotate(45deg); }
+  .legend .nm { flex: 1; }
+  .legend .v { font-family: var(--num); font-size: 18px; color: #fff; width: 34px; text-align: right; }
+  .legend .p { font-family: var(--num); font-size: 13px; color: #7fb2e6; width: 52px; text-align: right; }
+
+  /* ---------- 部门负荷 ---------- */
+  .bars { position: absolute; left: 18px; right: 18px; top: 58px; }
+  .bar-row { display: flex; align-items: center; height: 38px; }
+  .bar-row .nm { width: 78px; font-size: 15px; color: #bcdcff; }
+  .bar-row .track { flex: 1; height: 12px; background: rgba(47, 140, 255, 0.12); position: relative; overflow: hidden; }
+  .bar-row .fill { position: absolute; left: 0; top: 0; height: 100%; width: 0; transition: width 1.6s cubic-bezier(.2, .8, .2, 1); }
+  .bar-row .fill::after {
+    content: ""; position: absolute; right: 0; top: -3px; width: 4px; height: 18px; background: #fff; box-shadow: 0 0 10px #fff;
+  }
+  .bar-row .fill .flow {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.18) 0 6px, transparent 6px 12px);
+    background-size: 17px 17px;
+    animation: flow 1.2s linear infinite;
+  }
+  @keyframes flow { to { background-position: 17px 0; } }
+  .bar-row .v { width: 62px; text-align: right; font-family: var(--num); font-size: 18px; color: #fff; }
+
+  /* ---------- 中心 ---------- */
+  .center { position: absolute; left: 500px; top: 232px; width: 920px; height: 468px; }
+  .center svg { position: absolute; left: 0; top: 0; }
+  .spin { animation: spin 24s linear infinite; }
+  .spin-r { animation: spin 36s linear infinite reverse; }
+  .spin-f { animation: spin 8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .core { position: absolute; left: 360px; top: 154px; width: 200px; height: 160px; text-align: center; pointer-events: none; }
+  .core .n { font-family: var(--num); font-size: 76px; font-weight: 700; line-height: 92px; color: #fff; text-shadow: 0 0 24px rgba(25, 230, 255, 0.95), 0 0 4px #fff; }
+  .core .t { font-size: 17px; color: #9fe9ff; letter-spacing: 4px; }
+  .core .s { font-size: 13px; color: #6fa3d6; margin-top: 4px; }
+  .node {
+    position: absolute; width: 168px; padding: 8px 10px; transform: translate(-50%, -50%);
+    background: rgba(6, 26, 62, 0.82); border: 1px solid rgba(47, 140, 255, 0.5);
+    box-shadow: 0 0 18px rgba(25, 120, 255, 0.25);
+    transition: box-shadow 0.4s, border-color 0.4s, transform 0.4s;
+  }
+  .node.on { border-color: var(--cyan); box-shadow: 0 0 26px rgba(25, 230, 255, 0.6); transform: translate(-50%, -50%) scale(1.06); }
+  .node .nm { font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 12px; color: #8fc3ff; }
+  .node .pg { font-family: var(--num); font-size: 18px; color: #fff; }
+  .node .st { padding: 0 6px; height: 18px; line-height: 18px; border-radius: 2px; font-size: 12px; }
+  .node .mini { height: 3px; background: rgba(47, 140, 255, 0.2); margin-top: 6px; }
+  .node .mini i { display: block; height: 100%; }
+
+  /* ---------- 甘特 ---------- */
+  .gantt { position: absolute; left: 16px; right: 16px; top: 54px; bottom: 10px; }
+  .g-head { position: absolute; left: 196px; right: 0; top: 0; height: 26px; display: flex; }
+  .g-head span { flex: 1; text-align: center; font-size: 13px; color: #7fb2e6; border-left: 1px dashed rgba(47, 140, 255, 0.18); }
+  .g-body { position: absolute; left: 0; right: 0; top: 30px; bottom: 0; }
+  .g-row { position: relative; height: 34px; display: flex; align-items: center; transition: background 0.4s; }
+  .g-row.on { background: rgba(25, 230, 255, 0.08); }
+  .g-row .nm { width: 196px; padding-right: 12px; font-size: 14px; color: #cfe6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-row .nm b { display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: middle; border-radius: 50%; }
+  .g-row .lane { position: relative; flex: 1; height: 100%; }
+  .g-row .lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(47, 140, 255, 0.10); }
+  .g-bar { position: absolute; top: 10px; height: 15px; background: rgba(47, 140, 255, 0.22); border: 1px solid rgba(47, 140, 255, 0.5); }
+  .g-bar .done { position: absolute; left: 0; top: 0; bottom: 0; width: 0; transition: width 1.8s cubic-bezier(.2, .8, .2, 1); }
+  .g-bar .txt { position: absolute; right: -44px; top: -2px; font-family: var(--num); font-size: 13px; color: #fff; }
+  .g-ms { position: absolute; top: 11px; width: 11px; height: 11px; transform: translateX(-50%) rotate(45deg); border: 1px solid #fff; }
+  .g-today { position: absolute; top: -30px; bottom: 0; width: 0; border-left: 1px dashed var(--yellow); }
+  .g-today span { position: absolute; top: -2px; left: 4px; font-size: 12px; color: var(--yellow); white-space: nowrap; }
+
+  /* ---------- 趋势 ---------- */
+  .chart-legend { position: absolute; right: 16px; top: 52px; font-size: 13px; color: #9fc8ef; }
+  .chart-legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin: 0 6px 0 14px; }
+
+  /* ---------- 预警列表 ---------- */
+  .risk { position: absolute; left: 14px; right: 14px; top: 98px; bottom: 12px; overflow: hidden; }
+  .risk-head { position: absolute; left: 14px; right: 14px; top: 56px; height: 34px; display: flex; align-items: center; font-size: 14px; color: #7fb2e6; background: rgba(25, 120, 255, 0.16); }
+  .risk-list { animation: roll 30s linear infinite; }
+  .risk:hover .risk-list { animation-play-state: paused; }
+  @keyframes roll { to { transform: translateY(-50%); } }
+  .r-row { display: flex; align-items: center; height: 42px; font-size: 14px; border-bottom: 1px dashed rgba(47, 140, 255, 0.16); }
+  .c1 { width: 64px; text-align: center; }
+  .c2 { flex: 1; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c3 { width: 136px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #9fc8ef; }
+  .c4 { width: 58px; text-align: center; font-family: var(--num); color: #9fc8ef; }
+  .lv { display: inline-block; width: 40px; height: 22px; line-height: 22px; font-size: 13px; border-radius: 2px; }
+  .lv-h { color: #fff; background: rgba(255, 77, 106, 0.75); box-shadow: 0 0 10px rgba(255, 77, 106, 0.7); animation: blink 1.4s ease-in-out infinite; }
+  .lv-m { color: #1a1200; background: var(--yellow); }
+  .lv-l { color: #00241a; background: var(--green); }
+
+  .footer { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 12px; color: rgba(127, 178, 230, 0.45); letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="screen">
+    <canvas id="bg" width="1920" height="1080"></canvas>
+    <div class="grid"></div>
+    <div class="scanline"></div>
+
+    <!-- 头部 -->
+    <div class="header">
+      <svg width="1920" height="96" viewBox="0 0 1920 96">
+        <defs>
+          <linearGradient id="hl" x1="0" x2="1">
+            <stop offset="0" stop-color="#19e6ff" stop-opacity="0"/>
+            <stop offset="0.5" stop-color="#19e6ff" stop-opacity="1"/>
+            <stop offset="1" stop-color="#19e6ff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="hb" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1e6cff" stop-opacity="0.35"/>
+            <stop offset="1" stop-color="#1e6cff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 62 L600 62 L640 88 L1280 88 L1320 62 L1920 62" fill="none" stroke="#2f8cff" stroke-opacity="0.6" stroke-width="1.5"/>
+        <path d="M640 88 L660 6 L1260 6 L1280 88 Z" fill="url(#hb)"/>
+        <path d="M600 62 L640 88 L1280 88 L1320 62" fill="none" stroke="#19e6ff" stroke-width="2.5"/>
+        <rect x="700" y="86" width="520" height="4" fill="url(#hl)">
+          <animate attributeName="opacity" values="0.3;1;0.3" dur="3s" repeatCount="indefinite"/>
+        </rect>
+        <g fill="#19e6ff">
+          <rect x="560" y="56" width="26" height="4"><animate attributeName="opacity" values="1;0.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+          <rect x="522" y="56" width="26" height="4"><animate attributeName="opacity" values="1;0.2;1" dur="1.2s" begin="0.3s" repeatCount="indefinite"/></rect>
+          <rect x="484" y="56" width="26" height="4"><animate attributeName="opacity" values="1;0.2;1" dur="1.2s" begin="0.6s" repeatCount="indefinite"/></rect>
+          <rect x="1334" y="56" width="26" height="4"><animate attributeName="opacity" values="1;0.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+          <rect x="1372" y="56" width="26" height="4"><animate attributeName="opacity" values="1;0.2;1" dur="1.2s" begin="0.3s" repeatCount="indefinite"/></rect>
+          <rect x="1410" y="56" width="26" height="4"><animate attributeName="opacity" values="1;0.2;1" dur="1.2s" begin="0.6s" repeatCount="indefinite"/></rect>
+        </g>
+        <circle r="3" fill="#fff">
+          <animateMotion dur="5s" repeatCount="indefinite" path="M0 62 L600 62 L640 88 L1280 88 L1320 62 L1920 62"/>
+        </circle>
+      </svg>
+      <div class="title" id="title">项目管理驾驶舱</div>
+      <div class="subtitle">PROJECT MANAGEMENT COCKPIT</div>
+      <div class="head-left"><span class="dot-live"></span><span id="asof"></span></div>
+      <div class="head-right"><span id="date"></span><span class="clock" id="clock">--:--:--</span></div>
+    </div>
+
+    <!-- 指标卡 -->
+    <div class="kpis" id="kpis"></div>
+
+    <!-- 左：阶段分布 -->
+    <div class="panel" style="left:30px;top:232px;width:458px;height:290px;">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="panel-title">项目阶段分布<span class="extra">单位：个</span></div>
+      <div class="donut-wrap">
+        <svg id="donut" width="220" height="220" viewBox="0 0 220 220"></svg>
+        <div class="donut-center"><div class="n" id="donutN">0</div><div class="t" id="donutT">在研项目</div></div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <!-- 左：部门负荷 -->
+    <div class="panel" style="left:30px;top:534px;width:458px;height:526px;">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="panel-title">部门资源负荷<span class="extra">人力饱和度</span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <!-- 中：健康总览 -->
+    <div class="center" id="center">
+      <svg width="920" height="468" viewBox="0 0 920 468">
+        <defs>
+          <radialGradient id="coreGlow" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#19e6ff" stop-opacity="0.45"/>
+            <stop offset="0.6" stop-color="#1e6cff" stop-opacity="0.12"/>
+            <stop offset="1" stop-color="#1e6cff" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="arcG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2cf5a5"/>
+            <stop offset="1" stop-color="#19e6ff"/>
+          </linearGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <!-- 底座椭圆 -->
+        <g transform="translate(460 404)">
+          <ellipse rx="330" ry="54" fill="none" stroke="#2f8cff" stroke-opacity="0.35" stroke-width="1.5"/>
+          <ellipse rx="250" ry="40" fill="none" stroke="#19e6ff" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 10">
+            <animate attributeName="stroke-dashoffset" from="0" to="-160" dur="6s" repeatCount="indefinite"/>
+          </ellipse>
+          <ellipse rx="170" ry="26" fill="rgba(25,230,255,0.10)" stroke="#19e6ff" stroke-opacity="0.7"/>
+        </g>
+        <circle cx="460" cy="234" r="200" fill="url(#coreGlow)"/>
+        <!-- 连接线 -->
+        <g id="links"></g>
+        <!-- 外圈刻度 -->
+        <g transform="translate(460 234)">
+          <g class="spin-r"><circle r="182" fill="none" stroke="#2f8cff" stroke-opacity="0.5" stroke-width="10" stroke-dasharray="1.5 7.5"/></g>
+          <g class="spin"><circle r="160" fill="none" stroke="#19e6ff" stroke-opacity="0.85" stroke-width="2" stroke-dasharray="120 40 20 40 200 60"/></g>
+          <circle r="142" fill="none" stroke="#2f8cff" stroke-opacity="0.25" stroke-width="16"/>
+          <circle id="healthArc" r="142" fill="none" stroke="url(#arcG)" stroke-width="16" stroke-linecap="round"
+                  transform="rotate(-90)" stroke-dasharray="0 892" filter="url(#glow)"/>
+          <g class="spin-f"><path d="M0 -122 A122 122 0 0 1 105.6 61" fill="none" stroke="#a67bff" stroke-width="2" stroke-opacity="0.8"/></g>
+          <circle r="112" fill="rgba(4,20,52,0.85)" stroke="#19e6ff" stroke-opacity="0.35"/>
+        </g>
+      </svg>
+      <div class="core">
+        <div class="n" id="healthN">0</div>
+        <div class="t">综合健康指数</div>
+        <div class="s" id="healthS"></div>
+      </div>
+      <div id="nodes"></div>
+    </div>
+
+    <!-- 中：里程碑甘特 -->
+    <div class="panel" style="left:500px;top:712px;width:920px;height:348px;">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="panel-title">重点项目里程碑<span class="extra" id="ganttExtra"></span></div>
+      <div class="gantt">
+        <div class="g-head" id="gHead"></div>
+        <div class="g-body" id="gBody"></div>
+      </div>
+    </div>
+
+    <!-- 右：预算执行 -->
+    <div class="panel" style="left:1432px;top:232px;width:458px;height:350px;">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="panel-title">经费执行趋势<span class="extra"></span></div>
+      <div class="chart-legend"><i style="background:#19e6ff"></i>实际执行<i style="background:#ffcf3f"></i>计划执行</div>
+      <svg id="trend" width="458" height="290" viewBox="0 0 458 290" style="position:absolute;left:0;top:60px;"></svg>
+    </div>
+
+    <!-- 右：风险预警 -->
+    <div class="panel" style="left:1432px;top:594px;width:458px;height:466px;">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="panel-title">风险预警<span class="extra" id="riskExtra"></span></div>
+      <div class="risk-head"><span class="c1">等级</span><span class="c2">预警内容</span><span class="c3">所属项目</span><span class="c4">天数</span></div>
+      <div class="risk"><div class="risk-list" id="riskList"></div></div>
+    </div>
+
+    <div class="footer" id="footer"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+ * 页面数据：按实际情况修改。数值均为示例。
+ * ===================================================================== */
+var DATA = {
+  title: "项目管理驾驶舱",
+  asOf: "2026-11-23",            // 数据截止日期，甘特图“今日”线按此定位
+  year: 2026,
+  footer: "数据来源：项目管理台账（示例数据）",
+  kpis: [
+    { label: "在研项目", value: 48, unit: "个", delta: "+6 较去年", trend: "up", color: "#19e6ff", icon: "folder" },
+    { label: "本年新立项", value: 12, unit: "个", delta: "+3 较去年", trend: "up", color: "#2f8cff", icon: "flag" },
+    { label: "合同总额", value: 36.85, unit: "亿元", decimals: 2, delta: "+12.4%", trend: "up", color: "#a67bff", icon: "coin" },
+    { label: "计划完成率", value: 87.6, unit: "%", decimals: 1, delta: "+2.1pt", trend: "up", color: "#2cf5a5", icon: "check" },
+    { label: "里程碑按期率", value: 92.3, unit: "%", decimals: 1, delta: "-0.8pt", trend: "down", color: "#ffcf3f", icon: "clock" },
+    { label: "风险预警", value: 7, unit: "项", delta: "高风险 2 项", trend: "down", color: "#ff4d6a", icon: "alert" }
+  ],
+  stages: [
+    { name: "立项论证", value: 6, color: "#a67bff" },
+    { name: "方案设计", value: 9, color: "#2f8cff" },
+    { name: "研制生产", value: 18, color: "#19e6ff" },
+    { name: "试验验证", value: 8, color: "#2cf5a5" },
+    { name: "交付验收", value: 5, color: "#ffcf3f" },
+    { name: "收尾归档", value: 2, color: "#ff8a3d" }
+  ],
+  departments: [
+    { name: "总体部", value: 96 },
+    { name: "电子部", value: 91 },
+    { name: "软件部", value: 88 },
+    { name: "结构部", value: 82 },
+    { name: "试验中心", value: 78 },
+    { name: "工艺部", value: 71 },
+    { name: "质量部", value: 66 },
+    { name: "物资部", value: 58 },
+    { name: "计划部", value: 52 },
+    { name: "综合部", value: 43 },
+    { name: "信息部", value: 37 }
+  ],
+  health: { score: 86, text: "良好 · 较上月 +3" },
+  keyProjects: [
+    { name: "智能感知平台研制", progress: 78, status: "正常" },
+    { name: "综合保障系统升级", progress: 64, status: "关注" },
+    { name: "新一代数据中台", progress: 85, status: "正常" },
+    { name: "精密结构件国产化", progress: 41, status: "滞后" },
+    { name: "仿真试验床建设", progress: 72, status: "正常" },
+    { name: "质量追溯系统", progress: 93, status: "正常" }
+  ],
+  // 甘特：start/end 为月份（可带小数，1.0 = 1月1日），milestones 为里程碑所在月份
+  gantt: [
+    { name: "智能感知平台研制", start: 1.0, end: 12.9, progress: 78, milestones: [3.5, 7.2, 11.6] },
+    { name: "综合保障系统升级", start: 2.2, end: 12.5, progress: 64, milestones: [5.0, 9.4] },
+    { name: "新一代数据中台", start: 1.5, end: 11.9, progress: 85, milestones: [4.1, 8.0, 11.5] },
+    { name: "精密结构件国产化", start: 3.0, end: 12.9, progress: 41, milestones: [6.3, 10.5] },
+    { name: "仿真试验床建设", start: 4.2, end: 12.0, progress: 72, milestones: [6.8, 9.9] },
+    { name: "质量追溯系统", start: 1.0, end: 11.2, progress: 93, milestones: [3.2, 7.6, 10.8] },
+    { name: "协同研发门户", start: 5.5, end: 12.9, progress: 55, milestones: [8.5, 12.0] }
+  ],
+  // 经费执行：累计执行率（%），actual 只填已发生月份
+  budget: {
+    plan:   [6, 13, 21, 30, 39, 48, 57, 65, 73, 81, 90, 100],
+    actual: [5, 11, 19, 27, 37, 45, 53, 62, 71, 78, 86],
+    total: "本年预算 12.6 亿元"
+  },
+  risks: [
+    { level: "高", text: "关键器件交期延误 45 天", project: "精密结构件国产化", days: 45 },
+    { level: "高", text: "联调环境资源不足", project: "综合保障系统升级", days: 21 },
+    { level: "中", text: "外协合同签订滞后", project: "仿真试验床建设", days: 14 },
+    { level: "中", text: "软件测试缺陷收敛偏慢", project: "智能感知平台研制", days: 12 },
+    { level: "中", text: "经费执行率低于计划 8%", project: "精密结构件国产化", days: 30 },
+    { level: "低", text: "评审资料归档不完整", project: "质量追溯系统", days: 6 },
+    { level: "中", text: "核心岗位人员变动", project: "新一代数据中台", days: 9 },
+    { level: "低", text: "周报提交不及时", project: "协同研发门户", days: 3 },
+    { level: "低", text: "试验大纲待会签", project: "仿真试验床建设", days: 5 }
+  ]
+};
+
+/* ===================================================================== */
+(function () {
+  var W = 1920, H = 1080;
+  var screen = document.getElementById("screen");
+
+  function fit() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var s = Math.min(vw / W, vh / H);
+    var x = (vw - W * s) / 2, y = (vh - H * s) / 2;
+    screen.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function countUp(el, target, decimals, dur) {
+    var t0 = null;
+    decimals = decimals || 0;
+    dur = dur || 1800;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      el.textContent = (target * e).toFixed(decimals);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  var STATUS = {
+    "正常": { c: "#2cf5a5", bg: "rgba(44,245,165,0.18)" },
+    "关注": { c: "#ffcf3f", bg: "rgba(255,207,63,0.18)" },
+    "滞后": { c: "#ff4d6a", bg: "rgba(255,77,106,0.22)" }
+  };
+
+  /* ---------- 头部 ---------- */
+  $("title").textContent = DATA.title;
+  document.title = DATA.title;
+  $("asof").textContent = "数据截止 " + DATA.asOf;
+  $("footer").textContent = DATA.footer;
+  var WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function tick() {
+    var d = new Date();
+    $("date").textContent = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "  星期" + WEEK[d.getDay()];
+    $("clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  /* ---------- 指标卡 ---------- */
+  var ICONS = {
+    folder: '<path d="M20 24h9l3 3h12v15H20z" fill="none" stroke="C" stroke-width="2"/>',
+    flag: '<path d="M24 44V20M24 21h18l-4 6 4 6H24" fill="none" stroke="C" stroke-width="2"/>',
+    coin: '<circle cx="32" cy="32" r="11" fill="none" stroke="C" stroke-width="2"/><path d="M28 27l4 5 4-5M32 32v8M28 34h8" fill="none" stroke="C" stroke-width="2"/>',
+    check: '<circle cx="32" cy="32" r="11" fill="none" stroke="C" stroke-width="2"/><path d="M26 32l4 4 8-8" fill="none" stroke="C" stroke-width="2.4"/>',
+    clock: '<circle cx="32" cy="32" r="11" fill="none" stroke="C" stroke-width="2"/><path d="M32 25v7l5 4" fill="none" stroke="C" stroke-width="2.2"/>',
+    alert: '<path d="M32 20l13 23H19z" fill="none" stroke="C" stroke-width="2"/><path d="M32 28v7M32 38v2" stroke="C" stroke-width="2.4"/>'
+  };
+  var kpiHtml = "";
+  DATA.kpis.forEach(function (k, i) {
+    var c = k.color;
+    kpiHtml +=
+      '<div class="kpi">' +
+        '<svg class="icon" viewBox="0 0 64 64">' +
+          '<circle cx="32" cy="32" r="30" fill="' + c + '" fill-opacity="0.10"/>' +
+          '<g class="ring"><circle cx="32" cy="32" r="29" fill="none" stroke="' + c + '" stroke-width="2" stroke-dasharray="30 12 6 12"/></g>' +
+          ICONS[k.icon].replace(/C/g, c) +
+        '</svg>' +
+        '<div class="label">' + esc(k.label) + '</div>' +
+        '<div class="value"><span data-k="' + i + '">0</span><small>' + esc(k.unit) + '</small></div>' +
+        '<div class="delta ' + (k.trend === "up" ? "up" : "down") + '">' + (k.trend === "up" ? "▲ " : "▼ ") + esc(k.delta) + '</div>' +
+      '</div>';
+  });
+  $("kpis").innerHTML = kpiHtml;
+  DATA.kpis.forEach(function (k, i) {
+    countUp(document.querySelector('[data-k="' + i + '"]'), k.value, k.decimals || 0);
+  });
+
+  /* ---------- 阶段分布环形图 ---------- */
+  var stageTotal = DATA.stages.reduce(function (s, x) { return s + x.value; }, 0);
+  var donut = $("donut");
+  var R = 84, CIRC = 2 * Math.PI * R;
+  donut.appendChild(svgEl("circle", { cx: 110, cy: 110, r: 104, fill: "none", stroke: "#2f8cff", "stroke-opacity": 0.35, "stroke-dasharray": "2 6" }));
+  donut.appendChild(svgEl("circle", { cx: 110, cy: 110, r: R, fill: "none", stroke: "rgba(47,140,255,0.12)", "stroke-width": 26 }));
+  var segs = [], acc = 0;
+  DATA.stages.forEach(function (s) {
+    var len = s.value / stageTotal * CIRC;
+    var seg = svgEl("circle", {
+      cx: 110, cy: 110, r: R, fill: "none", stroke: s.color, "stroke-width": 22,
+      "stroke-dasharray": "0 " + CIRC, "stroke-dashoffset": -acc,
+      transform: "rotate(-90 110 110)"
+    });
+    seg.style.transition = "stroke-dasharray 1.4s ease, stroke-width 0.4s";
+    seg.style.filter = "drop-shadow(0 0 6px " + s.color + ")";
+    donut.appendChild(seg);
+    segs.push({ el: seg, len: len });
+    acc += len;
+  });
+  var inner = svgEl("g", {});
+  inner.appendChild(svgEl("circle", { cx: 110, cy: 110, r: 64, fill: "none", stroke: "#19e6ff", "stroke-opacity": 0.5, "stroke-dasharray": "40 20 4 20" }));
+  inner.setAttribute("class", "spin-f");
+  inner.style.transformOrigin = "110px 110px";
+  donut.appendChild(inner);
+  setTimeout(function () {
+    segs.forEach(function (s) { s.el.setAttribute("stroke-dasharray", Math.max(0, s.len - 2) + " " + CIRC); });
+  }, 200);
+  var legendHtml = "";
+  DATA.stages.forEach(function (s) {
+    legendHtml += '<div class="row"><i class="sw" style="background:' + s.color + ';box-shadow:0 0 8px ' + s.color + '"></i>' +
+      '<span class="nm">' + esc(s.name) + '</span><span class="v">' + s.value + '</span>' +
+      '<span class="p">' + (s.value / stageTotal * 100).toFixed(1) + '%</span></div>';
+  });
+  $("legend").innerHTML = legendHtml;
+  countUp($("donutN"), stageTotal, 0);
+  var legendRows = $("legend").children, stageIdx = -1;
+  function cycleStage() {
+    if (stageIdx >= 0) { legendRows[stageIdx].className = "row"; segs[stageIdx].el.setAttribute("stroke-width", 22); }
+    stageIdx = (stageIdx + 1) % DATA.stages.length;
+    legendRows[stageIdx].className = "row on";
+    segs[stageIdx].el.setAttribute("stroke-width", 30);
+    $("donutN").textContent = DATA.stages[stageIdx].value;
+    $("donutT").textContent = DATA.stages[stageIdx].name;
+  }
+  setTimeout(function () { cycleStage(); setInterval(cycleStage, 3000); }, 2600);
+
+  /* ---------- 部门负荷 ---------- */
+  function loadColor(v) {
+    if (v >= 90) return ["#ff4d6a", "#ff8a3d"];
+    if (v >= 75) return ["#ffcf3f", "#ff8a3d"];
+    return ["#2f8cff", "#19e6ff"];
+  }
+  var barHtml = "";
+  DATA.departments.forEach(function (d, i) {
+    var c = loadColor(d.value);
+    barHtml += '<div class="bar-row"><span class="nm">' + esc(d.name) + '</span>' +
+      '<div class="track"><div class="fill" data-w="' + d.value + '" style="background:linear-gradient(90deg,' + c[0] + '33,' + c[1] + ');box-shadow:0 0 10px ' + c[1] + '88;transition-delay:' + (i * 0.08) + 's"><i class="flow"></i></div></div>' +
+      '<span class="v" style="color:' + (d.value >= 90 ? "#ff8a9c" : "#fff") + '">' + d.value + '%</span></div>';
+  });
+  $("bars").innerHTML = barHtml;
+  setTimeout(function () {
+    var fills = document.querySelectorAll(".bar-row .fill");
+    for (var i = 0; i < fills.length; i++) fills[i].style.width = fills[i].getAttribute("data-w") + "%";
+  }, 300);
+
+  /* ---------- 中心健康总览 ---------- */
+  countUp($("healthN"), DATA.health.score, 0, 2200);
+  $("healthS").textContent = DATA.health.text;
+  setTimeout(function () {
+    var len = 2 * Math.PI * 142;
+    var arc = $("healthArc");
+    arc.style.transition = "stroke-dasharray 2.2s cubic-bezier(.2,.8,.2,1)";
+    arc.setAttribute("stroke-dasharray", (len * DATA.health.score / 100) + " " + len);
+  }, 200);
+
+  var cx = 460, cy = 234;
+  var pos = [
+    [118, 64], [118, 234], [118, 404 - 34],
+    [802, 64], [802, 234], [802, 404 - 34]
+  ];
+  var links = $("links"), nodesHtml = "";
+  DATA.keyProjects.slice(0, 6).forEach(function (p, i) {
+    var st = STATUS[p.status] || STATUS["正常"];
+    var x = pos[i][0], y = pos[i][1];
+    var sx = x < cx ? x + 84 : x - 84;
+    var ex = x < cx ? cx - 186 : cx + 186;
+    var ey = cy + (y - cy) * 0.55;
+    var d = "M" + sx + " " + y + " L" + ((sx + ex) / 2) + " " + y + " L" + ex + " " + ey;
+    links.appendChild(svgEl("path", { d: d, fill: "none", stroke: st.c, "stroke-opacity": 0.35, "stroke-width": 1.5 }));
+    var flow = svgEl("path", { d: d, fill: "none", stroke: st.c, "stroke-width": 2.5, "stroke-dasharray": "14 140", filter: "url(#glow)" });
+    var an = svgEl("animate", { attributeName: "stroke-dashoffset", from: 154, to: 0, dur: (2 + i * 0.3) + "s", repeatCount: "indefinite" });
+    flow.appendChild(an);
+    links.appendChild(flow);
+    links.appendChild(svgEl("circle", { cx: ex, cy: ey, r: 4, fill: st.c, filter: "url(#glow)" }));
+    nodesHtml += '<div class="node" style="left:' + x + 'px;top:' + y + 'px">' +
+      '<div class="nm">' + esc(p.name) + '</div>' +
+      '<div class="meta"><span class="pg">' + p.progress + '<small style="font-size:12px">%</small></span>' +
+      '<span class="st" style="color:' + st.c + ';background:' + st.bg + '">' + esc(p.status) + '</span></div>' +
+      '<div class="mini"><i style="width:' + p.progress + '%;background:' + st.c + ';box-shadow:0 0 6px ' + st.c + '"></i></div>' +
+      '</div>';
+  });
+  $("nodes").innerHTML = nodesHtml;
+
+  /* ---------- 甘特 ---------- */
+  var head = "";
+  for (var m = 1; m <= 12; m++) head += "<span>" + m + "月</span>";
+  $("gHead").innerHTML = head;
+  function mpos(month) { return (month - 1) / 12 * 100; }
+  var asOf = DATA.asOf.split("-");
+  var asOfMonth = parseInt(asOf[1], 10) + (parseInt(asOf[2], 10) - 1) / 31;
+  $("ganttExtra").textContent = DATA.year + " 年度 · ◆ 里程碑";
+  var gHtml = "";
+  DATA.gantt.forEach(function (g, i) {
+    var st = g.progress >= 70 ? STATUS["正常"] : (g.progress >= 50 ? STATUS["关注"] : STATUS["滞后"]);
+    var left = mpos(g.start), width = mpos(g.end) - left;
+    var ms = "";
+    (g.milestones || []).forEach(function (mm) {
+      var done = mm <= asOfMonth;
+      ms += '<i class="g-ms" style="left:' + mpos(mm) + '%;background:' + (done ? st.c : "#06204a") + ';box-shadow:0 0 8px ' + st.c + '"></i>';
+    });
+    gHtml += '<div class="g-row"><div class="nm"><b style="background:' + st.c + ';box-shadow:0 0 6px ' + st.c + '"></b>' + esc(g.name) + '</div>' +
+      '<div class="lane">' +
+        '<div class="g-bar" style="left:' + left + '%;width:' + width + '%">' +
+          '<div class="done" data-w="' + g.progress + '" style="background:linear-gradient(90deg,' + st.c + '55,' + st.c + ');box-shadow:0 0 10px ' + st.c + '88;transition-delay:' + (i * 0.1) + 's"></div>' +
+        '</div>' + ms +
+      '</div></div>';
+  });
+  $("gBody").innerHTML = gHtml;
+  var firstLane = document.querySelector(".g-row .lane");
+  var todayHtml = '<div class="g-today" style="left:' + mpos(asOfMonth) + '%;height:' + (DATA.gantt.length * 34 + 30) + 'px"><span>今日</span></div>';
+  firstLane.insertAdjacentHTML("beforeend", todayHtml);
+  setTimeout(function () {
+    var ds = document.querySelectorAll(".g-bar .done");
+    for (var i = 0; i < ds.length; i++) ds[i].style.width = ds[i].getAttribute("data-w") + "%";
+  }, 400);
+
+  /* 甘特行与中心节点联动轮播 */
+  var gRows = $("gBody").children, nodeEls = $("nodes").children, focus = -1;
+  function cycleFocus() {
+    if (focus >= 0) {
+      gRows[focus].className = "g-row";
+      if (nodeEls[focus]) nodeEls[focus].className = "node";
+    }
+    focus = (focus + 1) % gRows.length;
+    gRows[focus].className = "g-row on";
+    if (nodeEls[focus]) nodeEls[focus].className = "node on";
+  }
+  setTimeout(function () { cycleFocus(); setInterval(cycleFocus, 3500); }, 2000);
+
+  /* ---------- 经费执行趋势 ---------- */
+  var tv = $("trend");
+  var L = 46, T = 20, CW = 390, CH = 210;
+  var defs = svgEl("defs", {});
+  var lg = svgEl("linearGradient", { id: "areaG", x1: 0, y1: 0, x2: 0, y2: 1 });
+  lg.appendChild(svgEl("stop", { offset: 0, "stop-color": "#19e6ff", "stop-opacity": 0.55 }));
+  lg.appendChild(svgEl("stop", { offset: 1, "stop-color": "#19e6ff", "stop-opacity": 0 }));
+  defs.appendChild(lg);
+  var clip = svgEl("clipPath", { id: "reveal" });
+  var clipRect = svgEl("rect", { x: L, y: 0, width: 0, height: 290 });
+  clip.appendChild(clipRect);
+  defs.appendChild(clip);
+  tv.appendChild(defs);
+  for (var gi = 0; gi <= 5; gi++) {
+    var gy = T + CH - gi / 5 * CH;
+    tv.appendChild(svgEl("line", { x1: L, x2: L + CW, y1: gy, y2: gy, stroke: "#2f8cff", "stroke-opacity": 0.15, "stroke-dasharray": "3 4" }));
+    var lt = svgEl("text", { x: L - 10, y: gy + 4, fill: "#7fb2e6", "font-size": 12, "text-anchor": "end" });
+    lt.textContent = (gi * 20) + "%";
+    tv.appendChild(lt);
+  }
+  function px(i) { return L + i / 11 * CW; }
+  function py(v) { return T + CH - v / 100 * CH; }
+  for (var mi = 0; mi < 12; mi++) {
+    var mt = svgEl("text", { x: px(mi), y: T + CH + 22, fill: "#7fb2e6", "font-size": 12, "text-anchor": "middle" });
+    mt.textContent = (mi + 1) + "月";
+    tv.appendChild(mt);
+  }
+  function smooth(points) {
+    var d = "M" + points[0][0] + " " + points[0][1];
+    for (var i = 1; i < points.length; i++) {
+      var p0 = points[i - 1], p1 = points[i];
+      var mx = (p0[0] + p1[0]) / 2;
+      d += " C" + mx + " " + p0[1] + " " + mx + " " + p1[1] + " " + p1[0] + " " + p1[1];
+    }
+    return d;
+  }
+  var planPts = DATA.budget.plan.map(function (v, i) { return [px(i), py(v)]; });
+  var actPts = DATA.budget.actual.map(function (v, i) { return [px(i), py(v)]; });
+  var g = svgEl("g", { "clip-path": "url(#reveal)" });
+  var actLine = smooth(actPts);
+  var last = actPts[actPts.length - 1];
+  g.appendChild(svgEl("path", { d: actLine + " L" + last[0] + " " + (T + CH) + " L" + actPts[0][0] + " " + (T + CH) + " Z", fill: "url(#areaG)" }));
+  g.appendChild(svgEl("path", { d: smooth(planPts), fill: "none", stroke: "#ffcf3f", "stroke-width": 2, "stroke-dasharray": "6 5" }));
+  g.appendChild(svgEl("path", { d: actLine, fill: "none", stroke: "#19e6ff", "stroke-width": 3, filter: "url(#glow)" }));
+  actPts.forEach(function (p) {
+    g.appendChild(svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, fill: "#031130", stroke: "#19e6ff", "stroke-width": 2 }));
+  });
+  tv.appendChild(g);
+  // 末点脉冲
+  var pulse = svgEl("circle", { cx: last[0], cy: last[1], r: 6, fill: "none", stroke: "#19e6ff", "stroke-width": 2 });
+  pulse.appendChild(svgEl("animate", { attributeName: "r", values: "5;16", dur: "1.6s", repeatCount: "indefinite" }));
+  pulse.appendChild(svgEl("animate", { attributeName: "opacity", values: "1;0", dur: "1.6s", repeatCount: "indefinite" }));
+  tv.appendChild(pulse);
+  var lastAct = DATA.budget.actual[DATA.budget.actual.length - 1];
+  var lastPlan = DATA.budget.plan[DATA.budget.actual.length - 1];
+  var tip = svgEl("g", { transform: "translate(" + (last[0] - 124) + " " + (last[1] + 16) + ")" });
+  tip.appendChild(svgEl("rect", { width: 108, height: 32, fill: "rgba(4,20,52,0.9)", stroke: "#19e6ff", "stroke-opacity": 0.7 }));
+  var tt = svgEl("text", { x: 54, y: 21, fill: "#fff", "font-size": 13, "text-anchor": "middle" });
+  tt.textContent = "执行 " + lastAct + "% / 计划 " + lastPlan + "%";
+  tip.appendChild(tt);
+  tv.appendChild(tip);
+  document.querySelector("#trend").parentNode.querySelector(".extra").textContent = DATA.budget.total;
+  (function revealChart() {
+    var t0 = null;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / 2000);
+      clipRect.setAttribute("width", (CW + 20) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  })();
+
+  /* ---------- 风险预警 ---------- */
+  var LV = { "高": "lv-h", "中": "lv-m", "低": "lv-l" };
+  var high = DATA.risks.filter(function (r) { return r.level === "高"; }).length;
+  $("riskExtra").textContent = "共 " + DATA.risks.length + " 项 · 高风险 " + high + " 项";
+  var rows = "";
+  DATA.risks.forEach(function (r) {
+    rows += '<div class="r-row"><span class="c1"><span class="lv ' + (LV[r.level] || "lv-l") + '">' + esc(r.level) + '</span></span>' +
+      '<span class="c2" title="' + esc(r.text) + '">' + esc(r.text) + '</span>' +
+      '<span class="c3">' + esc(r.project) + '</span><span class="c4">' + r.days + '</span></div>';
+  });
+  $("riskList").innerHTML = rows + rows; // 复制一份实现无缝滚动
+
+  /* ---------- 背景粒子 ---------- */
+  var cv = $("bg"), ctx = cv.getContext("2d");
+  var P = [];
+  for (var i = 0; i < 70; i++) {
+    P.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35, r: Math.random() * 1.6 + 0.6 });
+  }
+  function drawBg() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < P.length; i++) {
+      var p = P[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx = -p.vx;
+      if (p.y < 0 || p.y > H) p.vy = -p.vy;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(120,210,255,0.7)";
+      ctx.fill();
+      for (var j = i + 1; j < P.length; j++) {
+        var q = P[j], dx = p.x - q.x, dy = p.y - q.y, dd = dx * dx + dy * dy;
+        if (dd < 18000) {
+          ctx.strokeStyle = "rgba(47,140,255," + (0.22 * (1 - dd / 18000)) + ")";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawBg);
+  }
+  drawBg();
+})();
+</script>
+</body>
+</html>

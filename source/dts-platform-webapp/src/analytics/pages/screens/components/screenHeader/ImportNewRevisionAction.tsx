@@ -119,14 +119,14 @@ export const ImportNewRevisionAction = forwardRef<ImportNewRevisionHandle, Impor
 				<input
 					ref={fileInput}
 					type="file"
-					accept=".json,.zip,application/json,application/zip"
+					accept=".json,.zip,.html,.htm,application/json,application/zip,text/html"
 					hidden
 					onChange={readFile((file) => void flow.chooseFile(file))}
 				/>
 				<input
 					ref={baseInput}
 					type="file"
-					accept=".json,.zip,application/json,application/zip"
+					accept=".json,.zip,.html,.htm,application/json,application/zip,text/html"
 					hidden
 					onChange={readFile((file) => void flow.changeBase(file))}
 				/>
