@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
 	listWarehousePlans: vi.fn(),
 	getPlanExecutionWorkspace: vi.fn(),
 	getModelingAuthorization: vi.fn(),
+	getFixedTaskScope: vi.fn(),
 	runPlanExecutionNow: vi.fn(),
 	repairPlanExecutionBinding: vi.fn(),
 	listPlanExecutionPublications: vi.fn(),
@@ -17,6 +18,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/api/warehousePlanApi", () => ({ listWarehousePlans: api.listWarehousePlans }));
 vi.mock("@/api/modelingAccessApi", () => ({ getModelingAuthorization: api.getModelingAuthorization }));
+vi.mock("@/api/planExecutionScopeApi", () => ({ getFixedTaskScope: api.getFixedTaskScope }));
 vi.mock("@/api/modelSpecApi", () => ({
 	getPlanExecutionWorkspace: api.getPlanExecutionWorkspace,
 	runPlanExecutionNow: api.runPlanExecutionNow,
@@ -26,9 +28,16 @@ vi.mock("@/api/modelSpecApi", () => ({
 	deployPlanExecution: api.deployPlanExecution,
 }));
 vi.mock("./ModelRunPlanDialog", () => ({
-	ModelRunPlanDialog: ({ onSubmitted }: { onSubmitted: (value: unknown) => void }) => (
+	ModelRunPlanDialog: ({
+		initialMode,
+		onSubmitted,
+	}: {
+		initialMode?: string;
+		onSubmitted: (value: unknown) => void;
+	}) => (
 		<button
 			type="button"
+			data-initial-mode={initialMode}
 			onClick={() =>
 				onSubmitted({
 					pipelineRunGroupId: "group-one",
@@ -89,6 +98,8 @@ const binding = (
 		latestOperationalRun: {},
 		latestRelation: {},
 		allowedActions,
+		jobRevision: 1,
+		modelCount: 2,
 		...extra,
 	}) as PlanExecutionBinding;
 
@@ -134,7 +145,7 @@ const rows = () =>
 const buttonIn = (row: Element | undefined, label: string) =>
 	Array.from(row?.querySelectorAll("button") ?? []).find((item) => item.textContent?.replace(/\s/g, "") === label);
 
-it("distinguishes same-named public layers and searches models by name in the chosen scope", async () => {
+it("identifies same-named planning scopes in the table and picker and reads exact model scope on request", async () => {
 	api.listWarehousePlans.mockResolvedValue([
 		{ ...plan("finance", "部门公共层"), ownerDepartmentId: "1202" },
 		{ ...plan("planning", "部门公共层"), ownerDepartmentId: "1204" },
@@ -145,7 +156,19 @@ it("distinguishes same-named public layers and searches models by name in the ch
 			{ code: "1204", name: "规划部" },
 		],
 	});
-	api.getPlanExecutionWorkspace.mockResolvedValue({ bindings: [] });
+	api.getPlanExecutionWorkspace.mockImplementation(async (planId: string) => ({
+		bindings: [binding(`${planId}-run`, [])],
+	}));
+	api.getFixedTaskScope.mockResolvedValue([
+		{
+			modelSpecId: "monthly-budget",
+			modelName: "预算月报",
+			targetIdentifier: "biz_ads_budget_month",
+			modelRevision: 1,
+			implementationRevision: 1,
+			publicationKind: "STRUCTURE_BUILD",
+		},
+	]);
 	api.listPlanExecutionPublications.mockImplementation(async (planId: string) => [
 		{
 			candidateId: `${planId}-candidate`,
@@ -163,6 +186,13 @@ it("distinguishes same-named public layers and searches models by name in the ch
 	]);
 
 	await mount();
+	const financeRow = container.querySelector('tr[data-row-key="finance-run"]');
+	const planningRow = container.querySelector('tr[data-row-key="planning-run"]');
+	expect(financeRow?.textContent).toContain("财务部 · 部门公共层");
+	expect(planningRow?.textContent).toContain("规划部 · 部门公共层");
+	expect(api.getModelingAuthorization).toHaveBeenCalledTimes(1);
+	expect(api.getFixedTaskScope).not.toHaveBeenCalled();
+
 	const deploymentSelector = container
 		.querySelector('input[aria-label="选择部署版本"]')
 		?.closest(".ant-select-selector");
@@ -189,6 +219,15 @@ it("distinguishes same-named public layers and searches models by name in the ch
 		modelInput?.dispatchEvent(new Event("input", { bubbles: true }));
 	});
 	expect(modelLabels()).toEqual(["进度月报 · 模型 r1"]);
+
+	const modelScope = buttonIn(financeRow ?? undefined, "查看模型范围（2）");
+	expect(modelScope).toBeDefined();
+	await act(async () => modelScope?.click());
+	expect(api.getFixedTaskScope).toHaveBeenCalledExactlyOnceWith("finance", "finance-run");
+	const scopeDialog = document.body.querySelector('[role="dialog"]');
+	expect(scopeDialog?.textContent).toContain("财务部 · 部门公共层 · 调度模型范围");
+	expect(scopeDialog?.textContent).toContain("预算月报");
+	expect(scopeDialog?.textContent).toContain("biz_ads_budget_month");
 });
 
 it("restores department names on explicit refresh after a directory outage", async () => {
@@ -229,6 +268,78 @@ it("lists each plan's bindings with its state and puts the focused plan first", 
 	expect(rows()[1].textContent).toContain("仅手动运行");
 });
 
+it("shows the active run's start and completed run's end without mixing different runs", async () => {
+	const activeStart = "2026-11-23T09:00:03Z";
+	const partialEnd = "2026-11-23T09:00:05Z";
+	const completedStart = "2026-11-23T08:00:00Z";
+	const completedEnd = "2026-11-23T08:00:20Z";
+	api.listWarehousePlans.mockResolvedValue([plan("plan-a", "财务规划"), plan("plan-b", "项目规划")]);
+	api.getPlanExecutionWorkspace.mockImplementation(async (planId: string) => ({
+		bindings:
+			planId === "plan-a"
+				? [
+						binding("binding-a", ["STOP_RUN", "PAUSE"], {
+							latestOperationalRun: {
+								status: "SUBMITTED",
+								airflowRunId: "active",
+								finishedAt: partialEnd,
+							},
+							latestDagRun: { dagRunId: "active", state: "running", startedAt: activeStart },
+						}),
+					]
+				: [
+						binding("binding-b", ["RUN_NOW"], {
+							latestOperationalRun: {
+								status: "COMPLETED",
+								airflowRunId: "completed",
+								startedAt: completedStart,
+								finishedAt: completedEnd,
+							},
+							latestDagRun: { dagRunId: "different", state: "running", startedAt: "2026-11-23T07:59:30Z" },
+						}),
+					],
+	}));
+	await mount();
+
+	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
+	const project = rows().find((row) => row.textContent?.includes("项目规划"));
+	expect(finance?.textContent).toContain("运行中");
+	expect(Array.from(finance?.querySelectorAll("time") ?? [], (time) => time.dateTime)).toEqual([activeStart]);
+	expect(finance?.textContent).not.toContain("结束");
+	expect(buttonIn(finance, "重新计算")).toBeUndefined();
+
+	expect(project?.textContent).toContain("已完成");
+	expect(project?.textContent).toContain("耗时 20.0 秒");
+	expect(Array.from(project?.querySelectorAll("time") ?? [], (time) => time.dateTime)).toEqual([
+		completedStart,
+		completedEnd,
+	]);
+	expect(buttonIn(project, "重新计算")).toBeDefined();
+});
+
+it("shows a newer scheduled run while the platform still shows the previous completion", async () => {
+	api.listWarehousePlans.mockResolvedValue([plan("plan-a", "财务规划")]);
+	api.getPlanExecutionWorkspace.mockResolvedValue({
+		bindings: [
+			binding("binding-a", ["RUN_NOW"], {
+				latestOperationalRun: {
+					status: "COMPLETED",
+					airflowRunId: "previous",
+					finishedAt: "2026-11-23T08:00:20Z",
+				},
+				latestDagRun: { dagRunId: "new", state: "running", startedAt: "2026-11-23T09:00:03Z" },
+			}),
+		],
+	});
+	await mount();
+
+	const finance = rows()[0];
+	expect(finance.textContent).toContain("运行中");
+	expect(finance.querySelector("time")?.dateTime).toBe("2026-11-23T09:00:03Z");
+	expect(finance.textContent).not.toContain("结束");
+	expect(buttonIn(finance, "重新计算")?.disabled).toBe(true);
+});
+
 it("explains why an incomplete source batch stopped full recomputation", async () => {
 	api.listWarehousePlans.mockResolvedValue([plan("plan-a", "财务规划")]);
 	api.getPlanExecutionWorkspace.mockResolvedValue({
@@ -249,9 +360,10 @@ it("runs a binding now and repairs another only through the actions the server a
 	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
 	const project = rows().find((row) => row.textContent?.includes("项目规划"));
 	expect(buttonIn(finance, "修复部署")).toBeUndefined();
-	expect(buttonIn(project, "配置并运行")).toBeUndefined();
+	expect(buttonIn(project, "重新计算")).toBeUndefined();
 
-	await act(async () => buttonIn(finance, "配置并运行")?.click());
+	await act(async () => buttonIn(finance, "重新计算")?.click());
+	expect(container.querySelector("[data-initial-mode]")?.getAttribute("data-initial-mode")).toBe("INITIALIZE");
 	expect(api.runPlanExecutionNow).not.toHaveBeenCalled();
 	await act(async () =>
 		Array.from(container.querySelectorAll("button"))
@@ -331,7 +443,7 @@ it("links the submitted run using the server-returned DAG and run identities", a
 	});
 	await act(async () => root.render(<PlanExecutionSchedulePanel onViewRun={onViewRun} />));
 	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
-	await act(async () => buttonIn(finance, "配置并运行")?.click());
+	await act(async () => buttonIn(finance, "重新计算")?.click());
 	await act(async () =>
 		Array.from(container.querySelectorAll("button"))
 			.find((button) => button.textContent === "提交已确认计划")

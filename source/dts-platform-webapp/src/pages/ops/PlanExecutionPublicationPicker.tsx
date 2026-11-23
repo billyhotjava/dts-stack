@@ -1,6 +1,5 @@
 import { Alert, Button, Modal, Select, Typography } from "antd";
 import { useEffect, useState } from "react";
-import { getModelingAuthorization } from "@/api/modelingAccessApi";
 import {
 	deployPlanExecution,
 	listPlanExecutionPublications,
@@ -15,18 +14,30 @@ import { PlanningDefaultSyncDialog } from "./PlanningDefaultSyncDialog";
 type Choice = { plan: WarehousePlanHeader; publication: PlanExecutionPublication };
 const ENV: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
 
+export function formatSchedulePlanLabel(
+	plan: WarehousePlanHeader,
+	departmentNames: ReadonlyMap<string, string> | null | undefined,
+) {
+	const code = plan.ownerDepartmentId;
+	if (!code) return plan.name;
+	const department = departmentNames?.get(code) || `部门 ${code}`;
+	return `${department} · ${plan.name}`;
+}
+
 export function PlanExecutionPublicationPicker({
 	plans,
+	departmentNames,
 	onDeployed,
+	onRefresh,
 	refreshKey,
 }: {
 	plans: WarehousePlanHeader[];
+	departmentNames: ReadonlyMap<string, string> | null | undefined;
 	onDeployed: () => Promise<void>;
+	onRefresh: () => void;
 	refreshKey: unknown;
 }) {
 	const [choices, setChoices] = useState<Choice[]>([]);
-	const [departmentNames, setDepartmentNames] = useState<Map<string, string> | null>();
-	const [departmentRefreshKey, setDepartmentRefreshKey] = useState(0);
 	const [selected, setSelected] = useState<string>();
 	const [releaseIds, setReleaseIds] = useState<string[]>([]);
 	const [deploymentId, setDeploymentId] = useState("");
@@ -39,21 +50,6 @@ export function PlanExecutionPublicationPicker({
 		planLabel: string;
 		target: PlanningDefaultTarget;
 	}>();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the refresh button explicitly reloads the department directory.
-	useEffect(() => {
-		let current = true;
-		void getModelingAuthorization().then(
-			({ departments }) => {
-				if (current) setDepartmentNames(new Map(departments.map(({ code, name }) => [code, name])));
-			},
-			() => {
-				if (current) setDepartmentNames(null);
-			},
-		);
-		return () => {
-			current = false;
-		};
-	}, [departmentRefreshKey]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey is the explicit publication refresh trigger.
 	useEffect(() => {
 		let current = true;
@@ -83,9 +79,7 @@ export function PlanExecutionPublicationPicker({
 	}, [plans, refreshKey]);
 	const labelCounts = new Map<string, number>();
 	const displayChoices = choices.map(({ plan, publication }) => {
-		const departmentCode = plan.ownerDepartmentId;
-		const department = departmentCode && (departmentNames?.get(departmentCode) || `部门 ${departmentCode}`);
-		const planLabel = department ? `${department} · ${plan.name}` : plan.name;
+		const planLabel = formatSchedulePlanLabel(plan, departmentNames);
 		const targetLabel = [ENV[publication.environment] || publication.environment, publication.executionTargetKey]
 			.filter(Boolean)
 			.join(" · ");
@@ -181,13 +175,7 @@ export function PlanExecutionPublicationPicker({
 					>
 						同步默认加工任务
 					</Button>
-					<Button
-						disabled={busy}
-						onClick={() => {
-							setDepartmentRefreshKey((key) => key + 1);
-							void onDeployed();
-						}}
-					>
+					<Button disabled={busy} onClick={onRefresh}>
 						刷新
 					</Button>
 				</div>

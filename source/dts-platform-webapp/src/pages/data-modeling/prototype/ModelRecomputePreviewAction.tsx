@@ -216,6 +216,7 @@ function ModelRecomputePreviewDialog({
 				planName={`${ENVIRONMENT_LABELS[binding.environment] || binding.environment} · 加工任务 r${binding.jobRevision}`}
 				bindingId={binding.id}
 				zIndex={zIndex}
+				initialMode="INITIALIZE"
 				{...runSelection}
 				onClose={() => setRunSelection(undefined)}
 				onSubmitted={(result) => {

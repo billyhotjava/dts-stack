@@ -21,6 +21,7 @@ type Props = {
 	planName: string;
 	bindingId: string;
 	zIndex?: number;
+	initialMode?: ModelRunMode;
 	selection?: ModelRunSelection;
 	unavailableModelIds?: string[];
 	onClose: () => void;
@@ -31,14 +32,21 @@ const MODES = [
 	{ value: "TRIAL", label: "只读试算" },
 	{ value: "INCREMENTAL", label: "增量运行" },
 	{ value: "BACKFILL", label: "按日期范围补数" },
-	{ value: "INITIALIZE", label: "初始化全量数据" },
+	{ value: "INITIALIZE", label: "全量重算" },
 ];
+const SUBMISSION_LABELS: Record<ModelRunMode, string> = {
+	TRIAL: "提交只读试算",
+	INCREMENTAL: "提交增量运行",
+	BACKFILL: "提交补数",
+	INITIALIZE: "提交全量重算",
+};
 
 export function ModelRunPlanDialog({
 	planId,
 	planName,
 	bindingId,
 	zIndex,
+	initialMode = "TRIAL",
 	selection,
 	unavailableModelIds,
 	onClose,
@@ -48,7 +56,7 @@ export function ModelRunPlanDialog({
 	const [options, setOptions] = useState<ModelRunOptions>();
 	const [failure, setFailure] = useState("");
 	const [loading, setLoading] = useState(true);
-	const [mode, setMode] = useState<ModelRunMode>("TRIAL");
+	const [mode, setMode] = useState<ModelRunMode>(initialMode);
 	const [inputs, setInputs] = useState<Record<string, ModelRunInput>>({});
 	const [taskIds, setTaskIds] = useState<Record<string, number | null>>({});
 	const [reading, setReading] = useState("");
@@ -227,7 +235,8 @@ export function ModelRunPlanDialog({
 			onPolicySaved?.();
 		}
 	};
-	const complete = options?.sources.every((source) => inputs[source.sourceBindingId]);
+	const sources = options?.sources ?? [];
+	const unreadBatchCount = sources.filter(({ sourceBindingId }) => !inputs[sourceBindingId]).length;
 	const unavailable = options?.models?.filter(({ modelSpecId }) => unavailableModelIds?.includes(modelSpecId)) ?? [];
 	const scopeReady = !selection || (Boolean(options?.models?.length) && unavailable.length === 0);
 	const modelNames = new Map(options?.models?.map(({ modelSpecId, name }) => [modelSpecId, name]));
@@ -247,6 +256,25 @@ export function ModelRunPlanDialog({
 							change.afterTo &&
 							change.afterFrom < change.afterTo)));
 	const expired = approved ? Date.parse(approved.expiresAt) <= now : false;
+	const estimationBlocker = [
+		loading && "正在读取运行所需的模型和来源。",
+		!options && "请重新打开运行计划以读取模型和来源。",
+		!scopeReady && "请先核对本次运行的模型范围。",
+		reading && "正在读取已提交批次。",
+		unreadBatchCount > 0 && `还有 ${unreadBatchCount} 个来源需要填写接入任务编号并读取批次。`,
+		needsRange && !rangeValid && "请填写日期字段，选择有效的开始和结束日期。",
+		!changeValid && "请补齐并确认数据变更范围。",
+		mode === "BACKFILL" &&
+			(replacementReason.trim().length < 5 || !replaceConfirmed) &&
+			"请填写至少 5 个字的范围替换依据，并确认明细完整。",
+	].find(Boolean);
+	const submissionBlocker = [
+		expired && "请重新估算运行成本。",
+		!approved && "请先估算运行成本。",
+		mode === "INITIALIZE" && !initializeConfirmed && "请先确认重算范围和输入覆盖。",
+		mode === "BACKFILL" && !replaceConfirmed && "请先确认补数范围和明细覆盖。",
+	].find(Boolean);
+	const nextStep = estimationBlocker || submissionBlocker;
 	const changeBudget = (key: keyof ModelRunBudget, value: number | null) => {
 		invalidate();
 		setBudget((old) => ({ ...old, [key]: value ?? 0 }));
@@ -256,50 +284,45 @@ export function ModelRunPlanDialog({
 			open
 			title={`${planName} · 运行计划`}
 			width={980}
+			style={{ top: 24 }}
+			styles={{ body: { maxHeight: "calc(100vh - 200px)", overflowY: "auto" } }}
 			zIndex={zIndex}
 			onCancel={busy ? undefined : onClose}
 			maskClosable={false}
 			footer={
-				<Space wrap>
-					<Button disabled={busy} onClick={onClose}>
-						关闭
-					</Button>
-					<Button
-						loading={busy && !approved}
-						disabled={
-							loading ||
-							!complete ||
-							!scopeReady ||
-							Boolean(reading) ||
-							(needsRange && !rangeValid) ||
-							!changeValid ||
-							(mode === "BACKFILL" && (replacementReason.trim().length < 5 || !replaceConfirmed)) ||
-							busy
-						}
-						onClick={() => void estimate()}
-					>
-						估算运行成本
-					</Button>
-					{mode === "INCREMENTAL" && !selection && onPolicySaved ? (
-						<Button disabled={!approved || expired || busy} onClick={() => void savePolicy()}>
-							保存为定时运行配置
-						</Button>
+				<>
+					{nextStep ? (
+						<Typography.Text type="secondary" aria-live="polite" style={{ display: "block", marginBottom: 8 }}>
+							{nextStep}
+						</Typography.Text>
 					) : null}
-					<Button
-						type="primary"
-						loading={busy && Boolean(approved)}
-						disabled={
-							!approved ||
-							expired ||
-							busy ||
-							(mode === "INITIALIZE" && !initializeConfirmed) ||
-							(mode === "BACKFILL" && !replaceConfirmed)
-						}
-						onClick={() => void submit()}
-					>
-						{mode === "TRIAL" ? "提交只读试算" : "提交数据运行"}
-					</Button>
-				</Space>
+					<Space wrap>
+						<Button disabled={busy} onClick={onClose}>
+							关闭
+						</Button>
+						<Button
+							type={!approved || expired ? "primary" : "default"}
+							loading={busy && !approved}
+							disabled={Boolean(estimationBlocker) || busy}
+							onClick={() => void estimate()}
+						>
+							估算运行成本
+						</Button>
+						{mode === "INCREMENTAL" && !selection && onPolicySaved ? (
+							<Button disabled={!approved || expired || busy} onClick={() => void savePolicy()}>
+								保存为定时运行配置
+							</Button>
+						) : null}
+						<Button
+							type={approved && !expired ? "primary" : "default"}
+							loading={busy && Boolean(approved)}
+							disabled={Boolean(nextStep) || busy}
+							onClick={() => void submit()}
+						>
+							{SUBMISSION_LABELS[mode]}
+						</Button>
+					</Space>
+				</>
 			}
 		>
 			{failure ? <Alert type="error" showIcon message={failure} style={{ marginBottom: 12 }} /> : null}
@@ -345,67 +368,73 @@ export function ModelRunPlanDialog({
 							}}
 						/>
 					</Space>
-					<p>批次标识用于固定已提交输入；当前接入事实未声明业务范围完整覆盖。完整范围替换的确认由本次操作单独记录。</p>
-					<Table
-						size="small"
-						pagination={false}
-						scroll={{ x: 650 }}
-						rowKey="sourceBindingId"
-						dataSource={options?.sources || []}
-						columns={[
-							{ title: "固定来源", dataIndex: "reference" },
-							{
-								title: "接入任务编号",
-								render: (_, source) => (
-									<Space>
-										<InputNumber
-											aria-label={`${source.reference} 接入任务编号`}
-											min={1}
-											precision={0}
-											disabled={busy || Boolean(reading)}
-											value={taskIds[source.sourceBindingId]}
-											onChange={(value) => {
-												invalidate();
-												setTaskIds((old) => ({ ...old, [source.sourceBindingId]: value }));
-												setInputs((old) => {
-													const next = { ...old };
-													delete next[source.sourceBindingId];
-													return next;
-												});
-											}}
-										/>
-										<Button
-											loading={reading === source.sourceBindingId}
-											disabled={busy || Boolean(reading) || !taskIds[source.sourceBindingId]}
-											onClick={() => void readBatch(source.sourceBindingId)}
-										>
-											读取已提交批次
-										</Button>
-									</Space>
-								),
-							},
-							{
-								title: "已提交批次 / 行数",
-								render: (_, source) => {
-									const input = inputs[source.sourceBindingId];
-									return input ? `${input.batchId} / ${input.committedRows.toLocaleString()}` : "待选择";
-								},
-							},
-							{
-								title: "接入覆盖声明",
-								render: (_, source) => {
-									const coverage = inputs[source.sourceBindingId]?.coverageStatus;
-									return coverage === "RANGE"
-										? "按范围声明（边界待核实）"
-										: coverage === "AS_OF"
-											? "时点声明，非连续历史覆盖"
-											: coverage === "UNSPECIFIED"
-												? "未声明业务覆盖"
-												: "覆盖范围未知";
-								},
-							},
-						]}
-					/>
+					{sources.length > 0 ? (
+						<>
+							<Typography.Text type="secondary" style={{ display: "block", marginBottom: 8 }}>
+								从接入任务详情获取编号，填写到对应来源行，再点「读取已提交批次」。
+							</Typography.Text>
+							<Table
+								size="small"
+								pagination={false}
+								scroll={{ x: 650 }}
+								rowKey="sourceBindingId"
+								dataSource={sources}
+								columns={[
+									{ title: "固定来源", dataIndex: "reference" },
+									{
+										title: "接入任务编号",
+										render: (_, source) => (
+											<Space>
+												<InputNumber
+													aria-label={`${source.reference} 接入任务编号`}
+													min={1}
+													precision={0}
+													disabled={busy || Boolean(reading)}
+													value={taskIds[source.sourceBindingId]}
+													onChange={(value) => {
+														invalidate();
+														setTaskIds((old) => ({ ...old, [source.sourceBindingId]: value }));
+														setInputs((old) => {
+															const next = { ...old };
+															delete next[source.sourceBindingId];
+															return next;
+														});
+													}}
+												/>
+												<Button
+													loading={reading === source.sourceBindingId}
+													disabled={busy || Boolean(reading) || !taskIds[source.sourceBindingId]}
+													onClick={() => void readBatch(source.sourceBindingId)}
+												>
+													读取已提交批次
+												</Button>
+											</Space>
+										),
+									},
+									{
+										title: "已提交批次 / 行数",
+										render: (_, source) => {
+											const input = inputs[source.sourceBindingId];
+											return input ? `${input.batchId} / ${input.committedRows.toLocaleString()}` : "待选择";
+										},
+									},
+									{
+										title: "接入覆盖声明",
+										render: (_, source) => {
+											const coverage = inputs[source.sourceBindingId]?.coverageStatus;
+											return coverage === "RANGE"
+												? "按范围声明（边界待核实）"
+												: coverage === "AS_OF"
+													? "时点声明，非连续历史覆盖"
+													: coverage === "UNSPECIFIED"
+														? "未声明业务覆盖"
+														: "覆盖范围未知";
+										},
+									},
+								]}
+							/>
+						</>
+					) : null}
 					{mode !== "INITIALIZE" && (
 						<Space wrap>
 							<Input
@@ -489,10 +518,12 @@ export function ModelRunPlanDialog({
 					{mode === "INITIALIZE" ? (
 						<>
 							{options?.sources.length ? (
-								<Typography.Text type="secondary">全量重算要求所选批次覆盖来源表的全部记录，运行前会校验。</Typography.Text>
+								<Typography.Text type="secondary">
+									全量重算要求所选批次覆盖来源表的全部记录，运行前会校验。
+								</Typography.Text>
 							) : null}
 							<Checkbox
-								disabled={busy}
+								disabled={busy || !approved || expired}
 								checked={initializeConfirmed}
 								onChange={(event) => setInitializeConfirmed(event.target.checked)}
 							>

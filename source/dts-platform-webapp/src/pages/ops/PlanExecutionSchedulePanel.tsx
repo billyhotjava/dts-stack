@@ -1,11 +1,13 @@
 import { Alert, Button, Pagination, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getModelingAuthorization } from "@/api/modelingAccessApi";
 import { cancelModelRun, recoverModelRun } from "@/api/modelRunPlanApi";
 import {
 	enablePlanExecution,
 	getPlanExecutionWorkspace,
 	type PlanExecutionBinding,
+	type PlanOperationalRun,
 	type PlanOperationalRunResult,
 	pausePlanExecution,
 	repairPlanExecutionBinding,
@@ -14,8 +16,8 @@ import { listWarehousePlans, type WarehousePlanHeader } from "@/api/warehousePla
 import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
 import { ModelRunPlanDialog } from "./ModelRunPlanDialog";
-import { instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
-import { PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
+import { formatRunDuration, instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
+import { formatSchedulePlanLabel, PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
 import { PlanExecutionScopeDialog } from "./PlanExecutionScopeDialog";
 
 type ScheduleRow = { plan: WarehousePlanHeader; binding: PlanExecutionBinding };
@@ -23,12 +25,41 @@ type ScheduleRow = { plan: WarehousePlanHeader; binding: PlanExecutionBinding };
 const PAGE_SIZE = 10;
 const ENVIRONMENT_LABELS: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
 const STATE_LABELS: Record<PlanExecutionBinding["state"], { label: string; color: string }> = {
-	ONLINE: { label: "运行正常", color: "green" },
+	ONLINE: { label: "已启用", color: "green" },
 	DEPLOYING: { label: "部署中", color: "blue" },
 	DISABLED: { label: "已部署，未启用", color: "default" },
 	DEGRADED: { label: "异常", color: "red" },
 	UNKNOWN: { label: "待核验", color: "orange" },
 };
+
+const WAITING_RUN_STATES = new Set(["PENDING", "CLAIMED", "QUEUED", "SUBMITTED", "SCHEDULED"]);
+const ACTIVE_RUN_STATES = new Set([...WAITING_RUN_STATES, "RUNNING", "CANCEL_REQUESTED", "UNKNOWN"]);
+
+function scheduleRun({ latestOperationalRun: run, latestDagRun: dag }: PlanExecutionBinding): PlanOperationalRun {
+	const status = run?.status?.toUpperCase();
+	const dagStatus = dag?.state?.toUpperCase();
+	const sameDagRun = run?.airflowRunId && run.airflowRunId === dag?.dagRunId ? dag : undefined;
+	const lastRunTime = run?.finishedAt ?? run?.startedAt ?? run?.createdAt;
+	// A scheduled run can start in Airflow before the platform records its dispatch.
+	const newerDagRunning =
+		!sameDagRun &&
+		status &&
+		!ACTIVE_RUN_STATES.has(status) &&
+		dagStatus === "RUNNING" &&
+		dag?.startedAt &&
+		lastRunTime &&
+		Date.parse(dag.startedAt) > Date.parse(lastRunTime);
+	if (!status || newerDagRunning) {
+		return { status: dagStatus, startedAt: dag?.startedAt, finishedAt: dag?.finishedAt, airflowRunId: dag?.dagRunId };
+	}
+
+	return {
+		...run,
+		status: WAITING_RUN_STATES.has(status) && sameDagRun && dagStatus === "RUNNING" ? "RUNNING" : status,
+		startedAt: run.startedAt ?? sameDagRun?.startedAt,
+		finishedAt: run.finishedAt ?? sameDagRun?.finishedAt,
+	};
+}
 
 const formatTime = (value?: string | null) => {
 	if (!value) return "—";
@@ -46,6 +77,8 @@ export function PlanExecutionSchedulePanel({
 	const [page, setPage] = useState(1);
 	const [total, setTotal] = useState(0);
 	const [visiblePlans, setVisiblePlans] = useState<WarehousePlanHeader[]>([]);
+	const [departmentNames, setDepartmentNames] = useState<Map<string, string> | null>();
+	const [departmentRefreshKey, setDepartmentRefreshKey] = useState(0);
 	const sequence = useRef(0);
 	const previousFocus = useRef(focusPlanId);
 	const [rows, setRows] = useState<ScheduleRow[]>([]);
@@ -58,6 +91,22 @@ export function PlanExecutionSchedulePanel({
 	const [fixedScope, setFixedScope] = useState<ScheduleRow | null>(null);
 	const [runScope, setRunScope] = useState<ScheduleRow | null>(null);
 	const recoveryKeys = useRef<Record<string, string>>({});
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the refresh button explicitly reloads the department directory.
+	useEffect(() => {
+		let current = true;
+		void getModelingAuthorization().then(
+			({ departments }) => {
+				if (current) setDepartmentNames(new Map(departments.map(({ code, name }) => [code, name])));
+			},
+			() => {
+				if (current) setDepartmentNames(null);
+			},
+		);
+		return () => {
+			current = false;
+		};
+	}, [departmentRefreshKey]);
 
 	const load = useCallback(async () => {
 		const current = ++sequence.current;
@@ -216,10 +265,13 @@ export function PlanExecutionSchedulePanel({
 				key: "plan",
 				render: (_, row) => (
 					<Space direction="vertical" size={0}>
-						<strong>{row.plan.name}</strong>
+						<strong>{formatSchedulePlanLabel(row.plan, departmentNames)}</strong>
 						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
 							{row.binding.airflowDagId || "DAG 待生成"}
 						</Typography.Text>
+						<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => setFixedScope(row)}>
+							查看模型范围（{row.binding.modelCount}）
+						</Button>
 					</Space>
 				),
 			},
@@ -246,7 +298,7 @@ export function PlanExecutionSchedulePanel({
 						: "仅手动运行",
 			},
 			{
-				title: "状态",
+				title: "任务状态",
 				key: "state",
 				render: (_, row) => {
 					const state = STATE_LABELS[row.binding.state];
@@ -255,7 +307,9 @@ export function PlanExecutionSchedulePanel({
 							<Tag color={state.color}>{state.label}</Tag>
 							{row.binding.primaryBlocker ? (
 								<Typography.Text type="danger" style={{ fontSize: 12 }}>
-									{row.binding.primaryBlocker.message}
+									{row.binding.primaryBlocker.code === "MODEL_RUN_POLICY_STALE"
+										? "当前任务版本需要重新确认定时运行配置，请在「重新计算」中保存增量配置。"
+										: row.binding.primaryBlocker.message}
 								</Typography.Text>
 							) : null}
 						</Space>
@@ -265,18 +319,54 @@ export function PlanExecutionSchedulePanel({
 			{
 				title: "最近运行",
 				key: "latest-run",
+				width: 218,
 				render: (_, row) => {
-					const run = row.binding.latestOperationalRun;
-					if (!run?.status) return "—";
+					const run = scheduleRun(row.binding);
+					if (!run.status) return <Typography.Text type="secondary">暂无运行记录</Typography.Text>;
+					// A model can finish before the other models in the run have finished.
+					const finishedAt = ACTIVE_RUN_STATES.has(run.status) ? null : run.finishedAt;
+					const statusLabel =
+						run.status === "SUBMITTED"
+							? "已提交"
+							: run.status === "CLAIMED"
+								? "正在准备"
+								: instanceStatusLabel(run.status);
 					return (
 						<Space direction="vertical" size={0}>
-							<Tag color={instanceStatusColor(run.status)}>{instanceStatusLabel(run.status)}</Tag>
-							<Typography.Text type="secondary" style={{ fontSize: 12 }}>
-								{formatTime(run.finishedAt || run.startedAt || run.createdAt)}
-								{run.errorCode ? ` · ${run.errorCode}` : ""}
-							</Typography.Text>
+							<Tag color={instanceStatusColor(run.status)}>{statusLabel}</Tag>
+							{run.startedAt || run.createdAt ? (
+								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+									{run.startedAt ? "开始" : "发起"}{" "}
+									<time dateTime={run.startedAt || run.createdAt || undefined}>
+										{formatTime(run.startedAt || run.createdAt)}
+									</time>
+								</Typography.Text>
+							) : run.status === "RUNNING" ? (
+								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+									开始时间待同步
+								</Typography.Text>
+							) : null}
+							{finishedAt ? (
+								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+									结束 <time dateTime={finishedAt}>{formatTime(finishedAt)}</time>
+								</Typography.Text>
+							) : null}
+							{finishedAt && run.startedAt ? (
+								<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+									耗时 {formatRunDuration(Date.parse(finishedAt) - Date.parse(run.startedAt))}
+								</Typography.Text>
+							) : null}
+							{run.errorCode ? (
+								<Typography.Text
+									type="secondary"
+									ellipsis={{ tooltip: run.errorCode }}
+									style={{ fontSize: 12, maxWidth: 194 }}
+								>
+									{run.errorCode}
+								</Typography.Text>
+							) : null}
 							{run.errorCode === "MODEL_RUN_INITIALIZE_INPUT_INCOMPLETE" ? (
-								<Typography.Text type="danger" style={{ fontSize: 12 }}>
+								<Typography.Text type="danger" style={{ fontSize: 12, whiteSpace: "normal" }}>
 									全量重算已停止，所选接入批次未覆盖来源表中的全部记录。
 								</Typography.Text>
 							) : null}
@@ -287,69 +377,65 @@ export function PlanExecutionSchedulePanel({
 			{
 				title: "操作",
 				key: "actions",
-				render: (_, row) => (
-					<Space wrap>
-						<Button size="small" onClick={() => setFixedScope(row)}>
-							查看固定版本
-						</Button>
-						{row.binding.latestOperationalRun.airflowRunId && onViewRun ? (
-							<Button
-								size="small"
-								onClick={() =>
-									onViewRun(
-										row.binding.latestOperationalRun.airflowRunId as string,
-										row.binding.airflowDagId || undefined,
-									)
-								}
-							>
-								查看实例
-							</Button>
-						) : null}
-						{row.binding.allowedActions.includes("PAUSE") ? (
-							<Button size="small" disabled={!!busyBinding} onClick={() => void pause(row)}>
-								暂停后续触发
-							</Button>
-						) : null}
-						{row.binding.allowedActions.includes("ENABLE") ? (
-							<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void enable(row)}>
-								启用运行
-							</Button>
-						) : null}
-						{row.binding.allowedActions.includes("RUN_NOW") ? (
-							<Button
-								disabled={Boolean(busyBinding)}
-								loading={busyBinding === row.binding.id}
-								onClick={() => setRunScope(row)}
-								size="small"
-							>
-								配置并运行
-							</Button>
-						) : null}
-						{row.binding.allowedActions.includes("REPAIR_DEPLOYMENT") ? (
-							<Button
-								disabled={Boolean(busyBinding)}
-								loading={busyBinding === row.binding.id}
-								onClick={() => void repair(row)}
-								size="small"
-							>
-								修复部署
-							</Button>
-						) : null}
-						{row.binding.allowedActions.includes("STOP_RUN") && row.binding.latestOperationalRun.pipelineRunGroupId ? (
-							<Button size="small" danger disabled={Boolean(busyBinding)} onClick={() => void cancelRun(row)}>
-								停止本次运行
-							</Button>
-						) : null}
-						{row.binding.allowedActions.includes("RECOVER_RUN") ? (
-							<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void recoverRun(row)}>
-								重新确认停止
-							</Button>
-						) : null}
-					</Space>
-				),
+				width: 340,
+				onCell: () => ({ style: { maxWidth: "none" } }),
+				render: (_, row) => {
+					const { airflowRunId, status } = scheduleRun(row.binding);
+					return (
+						<Space size={6} style={{ whiteSpace: "nowrap" }}>
+							{airflowRunId && onViewRun ? (
+								<Button size="small" onClick={() => onViewRun(airflowRunId, row.binding.airflowDagId || undefined)}>
+									查看实例
+								</Button>
+							) : null}
+							{row.binding.allowedActions.includes("PAUSE") ? (
+								<Button size="small" disabled={!!busyBinding} onClick={() => void pause(row)}>
+									暂停后续触发
+								</Button>
+							) : null}
+							{row.binding.allowedActions.includes("ENABLE") ? (
+								<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void enable(row)}>
+									启用运行
+								</Button>
+							) : null}
+							{row.binding.allowedActions.includes("RUN_NOW") ? (
+								<Button
+									disabled={Boolean(busyBinding) || status === "RUNNING"}
+									loading={busyBinding === row.binding.id}
+									onClick={() => setRunScope(row)}
+									size="small"
+									type="primary"
+								>
+									重新计算
+								</Button>
+							) : null}
+							{row.binding.allowedActions.includes("REPAIR_DEPLOYMENT") ? (
+								<Button
+									disabled={Boolean(busyBinding)}
+									loading={busyBinding === row.binding.id}
+									onClick={() => void repair(row)}
+									size="small"
+								>
+									修复部署
+								</Button>
+							) : null}
+							{row.binding.allowedActions.includes("STOP_RUN") &&
+							row.binding.latestOperationalRun.pipelineRunGroupId ? (
+								<Button size="small" danger disabled={Boolean(busyBinding)} onClick={() => void cancelRun(row)}>
+									停止本次运行
+								</Button>
+							) : null}
+							{row.binding.allowedActions.includes("RECOVER_RUN") ? (
+								<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void recoverRun(row)}>
+									重新确认停止
+								</Button>
+							) : null}
+						</Space>
+					);
+				},
 			},
 		],
-		[busyBinding, repair, enable, pause, onViewRun, cancelRun, recoverRun],
+		[busyBinding, departmentNames, repair, enable, pause, onViewRun, cancelRun, recoverRun],
 	);
 
 	return (
@@ -388,7 +474,16 @@ export function PlanExecutionSchedulePanel({
 					style={{ marginBottom: 12 }}
 				/>
 			) : null}
-			<PlanExecutionPublicationPicker plans={visiblePlans} onDeployed={load} refreshKey={rows} />
+			<PlanExecutionPublicationPicker
+				plans={visiblePlans}
+				departmentNames={departmentNames}
+				onDeployed={load}
+				onRefresh={() => {
+					setDepartmentRefreshKey((key) => key + 1);
+					void load();
+				}}
+				refreshKey={rows}
+			/>
 			<Pagination
 				current={page}
 				pageSize={PAGE_SIZE}
@@ -402,7 +497,7 @@ export function PlanExecutionSchedulePanel({
 			/>
 			<CompactTable<ScheduleRow>
 				pagination={false}
-				scroll={{ x: 900 }}
+				scroll={{ x: 1160 }}
 				columns={columns}
 				dataSource={rows}
 				loading={loading}
@@ -413,7 +508,7 @@ export function PlanExecutionSchedulePanel({
 			{fixedScope ? (
 				<PlanExecutionScopeDialog
 					planId={fixedScope.plan.id}
-					planName={fixedScope.plan.name}
+					planName={formatSchedulePlanLabel(fixedScope.plan, departmentNames)}
 					bindingId={fixedScope.binding.id}
 					onClose={() => setFixedScope(null)}
 				/>
@@ -422,8 +517,9 @@ export function PlanExecutionSchedulePanel({
 				<ModelRunPlanDialog
 					key={runScope.binding.id}
 					planId={runScope.plan.id}
-					planName={runScope.plan.name}
+					planName={formatSchedulePlanLabel(runScope.plan, departmentNames)}
 					bindingId={runScope.binding.id}
+					initialMode="INITIALIZE"
 					onPolicySaved={() => {
 						setRunScope(null);
 						setNotice("定时运行配置已保存，将读取所选接入任务最新已提交批次，并沿用已确认的日期范围和预算。");

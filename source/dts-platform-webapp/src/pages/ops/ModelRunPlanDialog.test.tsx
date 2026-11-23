@@ -134,7 +134,7 @@ it("clears trial dates when entering full initialization", async () => {
 	expect(selector).not.toBeNull();
 	await act(async () => selector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
 	const initialize = [...document.body.querySelectorAll<HTMLElement>(".ant-select-item-option")].find(
-		(option) => option.textContent === "初始化全量数据",
+		(option) => option.textContent === "全量重算",
 	);
 	expect(initialize).toBeDefined();
 	await act(async () => initialize?.click());
@@ -146,7 +146,64 @@ it("clears trial dates when entering full initialization", async () => {
 		expect.any(String),
 		expect.objectContaining({ mode: "INITIALIZE", outputRange: null }),
 	);
-	expect(button("提交数据运行").disabled).toBe(true);
+	expect(button("提交全量重算").disabled).toBe(true);
+});
+it("guides recomputation through required batches, estimate and explicit confirmation", async () => {
+	const source = { sourceBindingId: "budget-source", resolvedVersion: "v1", reference: "public.ods_finance_budget" };
+	api.options.mockResolvedValue({
+		bindingVersion: 3,
+		sources: [source],
+		executorLimits: { timeoutSeconds: 300, threads: 4 },
+	});
+	api.batch.mockResolvedValue({ taskId: 42, executionId: 105, batchId: "budget-batch", committedRows: 10 });
+	await act(async () =>
+		root.render(
+			<ModelRunPlanDialog
+				planId="warehouse-plan"
+				planName="财务部"
+				bindingId="job-1"
+				initialMode="INITIALIZE"
+				onClose={() => {}}
+				onSubmitted={submitted}
+			/>,
+		),
+	);
+	expect(document.body.querySelector('input[aria-label="日期字段"]')).toBeNull();
+	expect(document.body.textContent).toContain("还有 1 个来源需要填写接入任务编号并读取批次");
+	expect(button("估算运行成本").disabled).toBe(true);
+	expect(button("提交全量重算").disabled).toBe(true);
+	await input(`${source.reference} 接入任务编号`, "42");
+	await act(async () => button("读取已提交批次").click());
+	expect(api.batch).toHaveBeenCalledExactlyOnceWith("warehouse-plan", "job-1", source.sourceBindingId, 42, undefined);
+	expect(document.body.textContent).toContain("请先估算运行成本");
+	expect(button("估算运行成本").disabled).toBe(false);
+	await act(async () => button("估算运行成本").click());
+	expect(api.create).toHaveBeenCalledWith(
+		"warehouse-plan",
+		"job-1",
+		expect.any(String),
+		expect.objectContaining({
+			mode: "INITIALIZE",
+			outputRange: null,
+			sources: [
+				{
+					sourceBindingId: source.sourceBindingId,
+					resolvedVersion: source.resolvedVersion,
+					ingestionTaskId: 42,
+					executionId: 105,
+					batchId: "budget-batch",
+					range: null,
+				},
+			],
+		}),
+	);
+	expect(document.body.textContent).toContain("请先确认重算范围和输入覆盖");
+	expect(button("提交全量重算").disabled).toBe(true);
+	expect(api.run).not.toHaveBeenCalled();
+	await act(async () => document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
+	expect(button("提交全量重算").disabled).toBe(false);
+	await act(async () => button("提交全量重算").click());
+	expect(submitted).toHaveBeenCalledWith(expect.objectContaining({ airflowRunId: "managed_run" }));
 });
 it("retries an ambiguous submit with the same identity rather than opening another run", async () => {
 	await mount();
