@@ -262,6 +262,56 @@ class DbtScopedProjectServiceTest {
     }
 
     @Test
+    void plannedRunAcceptsAMissingEmptyModelRootInAVerifiedDeploymentBundle() throws Exception {
+        Path emptyModelRoot = Path.of("dbt_model/models");
+        Files.writeString(workspace.resolve("dbt_project.yml"), """
+            name: dts_test
+            version: 1.0.0
+            config-version: 2
+            profile: dts_test
+            model-paths: [models, dbt_model/models]
+            """);
+        Files.createDirectories(workspace.resolve(emptyModelRoot));
+        var entry = candidateEntry();
+        var deployed = service.prepareDeployment(List.of(entry));
+        Path bundle = Path.of(deployed.projectDir());
+        Files.delete(bundle.resolve(emptyModelRoot));
+
+        assertThat(service.verifyCandidateProject(deployed.bundleChecksum())).isEqualTo(bundle);
+        assertThat(service.sourceDefinitions(deployed.bundleChecksum())).containsExactly("ods.finance_event");
+        var candidate = service.prepareCandidate(List.of(entry), CandidateOrigin.BATCH_WORKBENCH, deployed.bundleChecksum());
+        var planned = service.preparePlannedRun(candidate, List.of(entry));
+
+        assertThat(Path.of(planned.projectDir()).resolve(emptyModelRoot)).isDirectory();
+        assertThat(Path.of(planned.projectDir()).resolve("models/ods/sources.yml")).isRegularFile();
+        Files.delete(workspace.resolve(emptyModelRoot));
+        assertFailureCode(service::workspaceSourceDefinitions, "MATERIALIZATION_WORKSPACE_INVALID");
+    }
+
+    @Test
+    void refreshingPlatformMacrosPreservesEmptyDeclaredModelRoots() throws Exception {
+        Path emptyModelRoot = Path.of("dbt_model/models");
+        Files.writeString(workspace.resolve("dbt_project.yml"), """
+            name: dts_test
+            version: 1.0.0
+            config-version: 2
+            profile: dts_test
+            model-paths: [models, dbt_model/models]
+            """);
+        Files.createDirectories(workspace.resolve(emptyModelRoot));
+        var deployed = service.prepareDeployment(List.of(candidateEntry()));
+        assertThat(Path.of(deployed.projectDir()).resolve(emptyModelRoot)).isDirectory();
+        Path platformMacro = workspace.resolve(PlatformDbtMacros.DIRECTORY).resolve("dts_data_run.sql");
+        Files.writeString(platformMacro, Files.readString(platformMacro) + "\n-- updated platform macro\n");
+
+        String refreshedChecksum = service.refreshDeploymentPlatformMacros(deployed.bundleChecksum());
+
+        assertThat(refreshedChecksum).isNotEqualTo(deployed.bundleChecksum());
+        assertThat(service.verifyCandidateProject(refreshedChecksum).resolve(emptyModelRoot)).isDirectory();
+        assertThat(service.sourceDefinitions(refreshedChecksum)).containsExactly("ods.finance_event");
+    }
+
+    @Test
     void listsNormalizedWorkspaceSourceDefinitions() throws Exception {
         Files.writeString(
             workspace.resolve("models/ods/pm_sources.yml"),

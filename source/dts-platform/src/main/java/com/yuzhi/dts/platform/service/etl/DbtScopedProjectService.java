@@ -186,7 +186,7 @@ public class DbtScopedProjectService {
             copyDirectoryIfExists(dependencyDir.resolve("macros"), temporary.resolve("macros"));
             copyVendoredPackages(dependencyDir, temporary);
             copyDirectoryIfExists(dependencyDir.resolve("packages"), temporary.resolve("packages"));
-            copyCandidateDependencies(dependencyDir, temporary, overlay);
+            copyCandidateDependencies(dependencyDir, temporary, overlay, dependencyBundleChecksum != null);
             writeCandidateArtifacts(temporary, overlay, origin);
             com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.writeDeployment(temporary, deploymentUpstreams);
             if (origin == CandidateOrigin.STRUCTURE_BUILD) writeStructureProof(temporary);
@@ -253,7 +253,7 @@ public class DbtScopedProjectService {
         Path workspaceDir = bundleChecksum == null ? resolveWorkspaceDir() : verifyCandidateProject(bundleChecksum);
         Set<String> definitions = new java.util.TreeSet<>();
         try {
-            for (Path modelsDir : modelRoots(workspaceDir)) {
+            for (Path modelsDir : modelRoots(workspaceDir, bundleChecksum != null)) {
                 if (!Files.isDirectory(modelsDir)) continue;
                 try (var walk = Files.walk(modelsDir)) {
                     for (Path file : walk.filter(Files::isRegularFile).toList()) {
@@ -342,7 +342,7 @@ public class DbtScopedProjectService {
         }
     }
 
-    /** Copies exactly the files a bundle checksum covers. */
+    /** Copies the verified input files and preserves the model roots declared in the project. */
     private void copyBundleInputs(Path bundle, Path target) throws IOException {
         List<Path> inputs;
         try (var walk = Files.walk(bundle)) {
@@ -352,6 +352,9 @@ public class DbtScopedProjectService {
                 .toList();
         }
         Files.createDirectories(target);
+        for (Path modelRoot : modelRoots(bundle, true)) {
+            Files.createDirectories(target.resolve(bundle.relativize(modelRoot)));
+        }
         for (Path input : inputs) {
             Path copy = target.resolve(bundle.relativize(input).toString()).normalize();
             ensureInside(target, copy);
@@ -931,10 +934,12 @@ public class DbtScopedProjectService {
     private void copyCandidateDependencies(
         Path workspaceDir,
         Path scopedProjectDir,
-        CandidateOverlay overlay
+        CandidateOverlay overlay,
+        boolean verifiedBundle
     ) throws IOException {
         Map<String, Path> workspaceNodes = new LinkedHashMap<>();
-        for (Path modelRoot : modelRoots(workspaceDir)) {
+        List<Path> roots = modelRoots(workspaceDir, verifiedBundle);
+        for (Path modelRoot : roots) {
             Path relativeRoot = workspaceDir.relativize(modelRoot);
             Path scopedModelRoot = scopedProjectDir.resolve(relativeRoot).normalize();
             ensureInside(scopedProjectDir, scopedModelRoot);
@@ -996,7 +1001,7 @@ public class DbtScopedProjectService {
             .flatMap(artifact -> extractSourceDefinitions(artifact.content()).stream())
             .collect(LinkedHashSet::new, Set::add, Set::addAll);
         requiredSources.removeAll(candidateSources);
-        copyRelevantSourceFiles(workspaceDir, scopedProjectDir, requiredSources);
+        copyRelevantSourceFiles(workspaceDir, scopedProjectDir, requiredSources, roots);
     }
 
     private static boolean isManagedPlanFile(String path) {
@@ -1230,6 +1235,7 @@ public class DbtScopedProjectService {
                     "Existing candidate project does not match its bundle checksum"
                 );
             }
+            restoreMissingModelRoots(stableProject, expectedChecksum);
             deleteRecursively(temporary);
             return;
         }
@@ -1249,7 +1255,21 @@ public class DbtScopedProjectService {
                     concurrent
                 );
             }
+            restoreMissingModelRoots(stableProject, expectedChecksum);
             deleteRecursively(temporary);
+        }
+    }
+
+    private void restoreMissingModelRoots(Path project, String checksum) throws IOException {
+        List<Path> missingRoots = modelRoots(project, true).stream()
+            .filter(root -> Files.notExists(root, LinkOption.NOFOLLOW_LINKS))
+            .toList();
+        if (missingRoots.isEmpty()) return;
+
+        // A file-identical bundle can be reused after restoring its empty roots.
+        verifyCandidateProject(checksum);
+        for (Path root : missingRoots) {
+            Files.createDirectories(root);
         }
     }
 
@@ -1485,7 +1505,7 @@ public class DbtScopedProjectService {
         return indexed;
     }
 
-    private List<Path> modelRoots(Path workspaceDir) {
+    private List<Path> modelRoots(Path workspaceDir, boolean verifiedBundle) {
         Path projectFile = workspaceDir.resolve("dbt_project.yml");
         LoaderOptions options = new LoaderOptions();
         options.setAllowDuplicateKeys(false);
@@ -1525,7 +1545,8 @@ public class DbtScopedProjectService {
                 }
                 Path root = workspaceDir.resolve(relative).normalize();
                 ensureInside(workspaceDir, root);
-                if (!Files.isDirectory(root)) {
+                // Empty directories are not part of a deployed bundle's verified file checksum.
+                if (!Files.isDirectory(root) && !(verifiedBundle && Files.notExists(root, LinkOption.NOFOLLOW_LINKS))) {
                     throw new ScopedProjectException(
                         "MATERIALIZATION_WORKSPACE_INVALID",
                         "Configured dbt model path is unavailable: " + normalized
@@ -1754,13 +1775,15 @@ public class DbtScopedProjectService {
     private void copyRelevantSourceFiles(
         Path workspaceDir,
         Path scopedProjectDir,
-        Set<SourceReference> requiredSources
+        Set<SourceReference> requiredSources,
+        List<Path> roots
     ) throws IOException {
         if (requiredSources == null || requiredSources.isEmpty()) {
             return;
         }
         Set<SourceReference> remainingSources = new LinkedHashSet<>(requiredSources);
-        for (Path modelsDir : modelRoots(workspaceDir)) {
+        for (Path modelsDir : roots) {
+            if (Files.notExists(modelsDir, LinkOption.NOFOLLOW_LINKS)) continue;
             try (var walk = Files.walk(modelsDir)) {
                 for (Path file : walk.filter(Files::isRegularFile).toList()) {
                     String lower = file.toString().toLowerCase(Locale.ROOT);
