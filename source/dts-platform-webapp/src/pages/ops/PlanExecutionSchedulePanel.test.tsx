@@ -7,6 +7,7 @@ import type { PlanExecutionBinding } from "@/api/modelSpecApi";
 const api = vi.hoisted(() => ({
 	listWarehousePlans: vi.fn(),
 	getPlanExecutionWorkspace: vi.fn(),
+	getModelingAuthorization: vi.fn(),
 	runPlanExecutionNow: vi.fn(),
 	repairPlanExecutionBinding: vi.fn(),
 	listPlanExecutionPublications: vi.fn(),
@@ -15,6 +16,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/warehousePlanApi", () => ({ listWarehousePlans: api.listWarehousePlans }));
+vi.mock("@/api/modelingAccessApi", () => ({ getModelingAuthorization: api.getModelingAuthorization }));
 vi.mock("@/api/modelSpecApi", () => ({
 	getPlanExecutionWorkspace: api.getPlanExecutionWorkspace,
 	runPlanExecutionNow: api.runPlanExecutionNow,
@@ -110,6 +112,7 @@ beforeEach(() => {
 					],
 	}));
 	api.listPlanExecutionPublications.mockResolvedValue([]);
+	api.getModelingAuthorization.mockResolvedValue({ departments: [] });
 	api.enablePlanExecution.mockResolvedValue({});
 	api.runPlanExecutionNow.mockResolvedValue({});
 	api.repairPlanExecutionBinding.mockResolvedValue({});
@@ -130,6 +133,92 @@ const rows = () =>
 	Array.from(container.querySelectorAll("tbody tr")).filter((row) => row.textContent?.includes("规划"));
 const buttonIn = (row: Element | undefined, label: string) =>
 	Array.from(row?.querySelectorAll("button") ?? []).find((item) => item.textContent?.replace(/\s/g, "") === label);
+
+it("distinguishes same-named public layers and searches models by name in the chosen scope", async () => {
+	api.listWarehousePlans.mockResolvedValue([
+		{ ...plan("finance", "部门公共层"), ownerDepartmentId: "1202" },
+		{ ...plan("planning", "部门公共层"), ownerDepartmentId: "1204" },
+	]);
+	api.getModelingAuthorization.mockResolvedValue({
+		departments: [
+			{ code: "1202", name: "财务部" },
+			{ code: "1204", name: "规划部" },
+		],
+	});
+	api.getPlanExecutionWorkspace.mockResolvedValue({ bindings: [] });
+	api.listPlanExecutionPublications.mockImplementation(async (planId: string) => [
+		{
+			candidateId: `${planId}-candidate`,
+			environment: "dev",
+			executionTargetKey: "postgres-primary",
+			canDeploy: true,
+			entries:
+				planId === "finance"
+					? [{ releaseId: "67d31072-0642-4a73-9a31-cbfb477ff4cb", name: "预算月报", modelRevision: 1 }]
+					: [
+							{ releaseId: "2d8fa014-e7dc-4e9a-975d-c81965467283", name: "进度月报", modelRevision: 1 },
+							{ releaseId: "b388b9df-dce3-4b72-807a-de7b075b360e", name: "风险月报", modelRevision: 1 },
+						],
+		},
+	]);
+
+	await mount();
+	const deploymentSelector = container
+		.querySelector('input[aria-label="选择部署版本"]')
+		?.closest(".ant-select-selector");
+	await act(async () => deploymentSelector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+	const options = [...document.body.querySelectorAll<HTMLElement>(".ant-select-item-option")];
+	expect(options.map((option) => option.textContent)).toEqual([
+		expect.stringMatching(/财务部 · 部门公共层.*开发环境 · postgres-primary/),
+		expect.stringMatching(/规划部 · 部门公共层.*开发环境 · postgres-primary/),
+	]);
+	await act(async () => options[1].click());
+	const modelInput = container.querySelector<HTMLInputElement>('input[aria-label="选择本次执行的模型"]');
+	expect(modelInput).not.toBeNull();
+	await act(async () =>
+		modelInput?.closest(".ant-select-selector")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
+	);
+	const modelLabels = () =>
+		[...document.body.querySelectorAll(".ant-select-item-option")]
+			.map((option) => option.textContent)
+			.filter((label) => label?.endsWith(" · 模型 r1"));
+	expect(modelLabels()).toEqual(["进度月报 · 模型 r1", "风险月报 · 模型 r1"]);
+
+	await act(async () => {
+		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(modelInput, "进度");
+		modelInput?.dispatchEvent(new Event("input", { bubbles: true }));
+	});
+	expect(modelLabels()).toEqual(["进度月报 · 模型 r1"]);
+});
+
+it("restores department names on explicit refresh after a directory outage", async () => {
+	api.listWarehousePlans.mockResolvedValue([{ ...plan("finance", "部门公共层"), ownerDepartmentId: "1202" }]);
+	api.getPlanExecutionWorkspace.mockResolvedValue({ bindings: [] });
+	api.getModelingAuthorization
+		.mockRejectedValueOnce({ response: { status: 503 } })
+		.mockResolvedValue({ departments: [{ code: "1202", name: "财务部" }] });
+	api.listPlanExecutionPublications.mockResolvedValue([
+		{
+			candidateId: "finance-candidate",
+			environment: "dev",
+			executionTargetKey: "postgres-primary",
+			canDeploy: true,
+			entries: [{ releaseId: "67d31072-0642-4a73-9a31-cbfb477ff4cb", name: "预算月报", modelRevision: 1 }],
+		},
+	]);
+
+	await mount();
+	const deploymentInput = container.querySelector('input[aria-label="选择部署版本"]');
+	const deploymentSelector = deploymentInput?.closest(".ant-select-selector");
+	await act(async () => deploymentSelector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+	expect(document.body.querySelector(".ant-select-item-option")?.textContent).toContain("部门 1202 · 部门公共层");
+
+	await act(async () => buttonIn(container, "刷新")?.click());
+	if (deploymentInput?.getAttribute("aria-expanded") !== "true") {
+		await act(async () => deploymentSelector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+	}
+	expect(document.body.querySelector(".ant-select-item-option")?.textContent).toContain("财务部 · 部门公共层");
+});
 
 it("lists each plan's bindings with its state and puts the focused plan first", async () => {
 	await mount("plan-b");

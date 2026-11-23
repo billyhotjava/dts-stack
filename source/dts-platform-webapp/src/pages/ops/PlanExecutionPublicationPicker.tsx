@@ -1,5 +1,6 @@
 import { Alert, Button, Modal, Select, Typography } from "antd";
 import { useEffect, useState } from "react";
+import { getModelingAuthorization } from "@/api/modelingAccessApi";
 import {
 	deployPlanExecution,
 	listPlanExecutionPublications,
@@ -24,6 +25,8 @@ export function PlanExecutionPublicationPicker({
 	refreshKey: unknown;
 }) {
 	const [choices, setChoices] = useState<Choice[]>([]);
+	const [departmentNames, setDepartmentNames] = useState<Map<string, string> | null>();
+	const [departmentRefreshKey, setDepartmentRefreshKey] = useState(0);
 	const [selected, setSelected] = useState<string>();
 	const [releaseIds, setReleaseIds] = useState<string[]>([]);
 	const [deploymentId, setDeploymentId] = useState("");
@@ -31,7 +34,26 @@ export function PlanExecutionPublicationPicker({
 	const [notice, setNotice] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [confirming, setConfirming] = useState(false);
-	const [defaultScope, setDefaultScope] = useState<{ plan: WarehousePlanHeader; target: PlanningDefaultTarget }>();
+	const [defaultScope, setDefaultScope] = useState<{
+		planId: string;
+		planLabel: string;
+		target: PlanningDefaultTarget;
+	}>();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the refresh button explicitly reloads the department directory.
+	useEffect(() => {
+		let current = true;
+		void getModelingAuthorization().then(
+			({ departments }) => {
+				if (current) setDepartmentNames(new Map(departments.map(({ code, name }) => [code, name])));
+			},
+			() => {
+				if (current) setDepartmentNames(null);
+			},
+		);
+		return () => {
+			current = false;
+		};
+	}, [departmentRefreshKey]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey is the explicit publication refresh trigger.
 	useEffect(() => {
 		let current = true;
@@ -59,7 +81,24 @@ export function PlanExecutionPublicationPicker({
 			current = false;
 		};
 	}, [plans, refreshKey]);
-	const choice = choices.find((value) => value.publication.candidateId === selected);
+	const labelCounts = new Map<string, number>();
+	const displayChoices = choices.map(({ plan, publication }) => {
+		const departmentCode = plan.ownerDepartmentId;
+		const department = departmentCode && (departmentNames?.get(departmentCode) || `部门 ${departmentCode}`);
+		const planLabel = department ? `${department} · ${plan.name}` : plan.name;
+		const targetLabel = [ENV[publication.environment] || publication.environment, publication.executionTargetKey]
+			.filter(Boolean)
+			.join(" · ");
+		const label = `${planLabel} · ${targetLabel}`;
+		labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
+		return { plan, publication, planLabel, targetLabel, label };
+	});
+	const labeledChoices = displayChoices.map((item) => {
+		if (labelCounts.get(item.label) === 1) return item;
+		const planLabel = `${item.plan.code} · ${item.planLabel}`;
+		return { ...item, planLabel, label: `${planLabel} · ${item.targetLabel}` };
+	});
+	const choice = labeledChoices.find((value) => value.publication.candidateId === selected);
 	const selectedEntries = choice?.publication.entries.filter((entry) => releaseIds.includes(entry.releaseId)) || [];
 	const deploy = async () => {
 		if (!choice || !deploymentId || !selectedEntries.length) return;
@@ -100,17 +139,22 @@ export function PlanExecutionPublicationPicker({
 						}}
 						style={{ width: 320, maxWidth: "100%", minWidth: 0 }}
 						placeholder="选择规划与环境"
-						options={choices.map(({ plan, publication }) => ({
+						virtual={false}
+						options={labeledChoices.map(({ plan, publication, planLabel, targetLabel, label }) => ({
 							value: publication.candidateId,
-							label: [
-								plan.name,
-								ENV[publication.environment] || publication.environment,
-								publication.executionTargetKey,
-							]
-								.filter(Boolean)
-								.join(" · "),
+							label,
+							planLabel,
+							targetLabel,
+							"aria-label": label,
+							title: departmentNames === null && plan.ownerDepartmentId ? `${label}（部门名称读取失败）` : label,
 							disabled: !publication.canDeploy,
 						}))}
+						optionRender={({ data }) => (
+							<div style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+								<div>{data.planLabel}</div>
+								<div>{data.targetLabel}</div>
+							</div>
+						)}
 					/>
 					<Button
 						disabled={!choice?.publication.canDeploy || !selectedEntries.length || busy}
@@ -126,7 +170,8 @@ export function PlanExecutionPublicationPicker({
 						onClick={() => {
 							if (choice?.publication.executionTargetKey)
 								setDefaultScope({
-									plan: choice.plan,
+									planId: choice.plan.id,
+									planLabel: choice.planLabel,
 									target: {
 										environment: choice.publication.environment,
 										executionTargetKey: choice.publication.executionTargetKey,
@@ -136,7 +181,13 @@ export function PlanExecutionPublicationPicker({
 					>
 						同步默认加工任务
 					</Button>
-					<Button disabled={busy} onClick={() => void onDeployed()}>
+					<Button
+						disabled={busy}
+						onClick={() => {
+							setDepartmentRefreshKey((key) => key + 1);
+							void onDeployed();
+						}}
+					>
 						刷新
 					</Button>
 				</div>
@@ -145,6 +196,7 @@ export function PlanExecutionPublicationPicker({
 						<Select
 							mode="multiple"
 							aria-label="选择本次执行的模型"
+							optionFilterProp="label"
 							value={releaseIds}
 							disabled={busy}
 							placeholder="请选择本次需要计算的模型"
@@ -177,9 +229,7 @@ export function PlanExecutionPublicationPicker({
 					onOk={() => void deploy()}
 					onCancel={() => !busy && setConfirming(false)}
 				>
-					<p>
-						{choice?.plan.name} · {ENV[choice?.publication.environment || ""] || choice?.publication.environment}
-					</p>
+					<p>{choice?.label}</p>
 					<ul>
 						{selectedEntries.map((entry) => (
 							<li key={entry.releaseId}>
@@ -191,8 +241,8 @@ export function PlanExecutionPublicationPicker({
 				</Modal>
 				{defaultScope ? (
 					<PlanningDefaultSyncDialog
-						planId={defaultScope.plan.id}
-						planName={defaultScope.plan.name}
+						planId={defaultScope.planId}
+						planName={defaultScope.planLabel}
 						target={defaultScope.target}
 						onClose={() => setDefaultScope(undefined)}
 						onSynced={(result) => {
