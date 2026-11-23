@@ -231,6 +231,10 @@ def main():
                     if rel.parts[0] == "target" and str(rel) not in {"target/manifest.json", "target/catalog.json"}:
                         continue
                     z.write(p, str(rel))
+            with (evidence / (domain + "-platform-offline-check.json")).open("w") as report:
+                run([*java_base, "java", java_image, "-cp", "classes:lib/*",
+                     "com.yuzhi.dts.platform.service.modeling.imports.check.ModelPackageOfflineCheck",
+                     "--format", "json", "/delivery/" + filename], stdout=report, timeout=240)
             counts = collections.Counter(r["status"] for r in results["results"])
             packages[domain] = {"file": filename, "sha256": sha(archive), "sourceCommit": commit,
                 "models": len(models), "canonicalModels": len(models)-technical, "odsModels": len(ods),

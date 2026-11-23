@@ -47,7 +47,7 @@ forbiddenEntries:
 - target/partial_parse.msgpack
 reverseModeling:
   modelSpecs: 19
-  technicalNodes: 4
+  technicalNodes: 5
   targetPlanningMappings:
   - dataDomain
   - businessProcess
