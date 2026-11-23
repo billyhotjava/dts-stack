@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import org.hibernate.query.criteria.JpaExpression;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -145,6 +146,10 @@ public class IngestionTaskQueryService {
             }
             if (StringUtils.hasText(query)) {
                 String pattern = "%" + query.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+                Expression<String> sourceDataSourceText = ((JpaExpression<?>) root.get("sourceDataSourceId")).cast(String.class);
+                Expression<String> tableMappingText = ((JpaExpression<?>) root.get("tableMapping")).cast(String.class);
+                Expression<String> destinationConfigText = ((JpaExpression<?>) root.get("destinationConfig")).cast(String.class);
+                Expression<String> sourceConfigText = ((JpaExpression<?>) root.get("sourceConfig")).cast(String.class);
                 predicates.add(
                     criteriaBuilder.or(
                         criteriaBuilder.like(criteriaBuilder.lower(root.<String>get("name")), pattern),
@@ -161,17 +166,17 @@ public class IngestionTaskQueryService {
                             criteriaBuilder.lower(criteriaBuilder.coalesce(root.<String>get("lastModifiedBy"), "")),
                             pattern
                         ),
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("sourceDataSourceId").as(String.class)), pattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(sourceDataSourceText), pattern),
                         criteriaBuilder.like(
-                            criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("tableMapping").as(String.class), "")),
+                            criteriaBuilder.lower(criteriaBuilder.coalesce(tableMappingText, "")),
                             pattern
                         ),
                         criteriaBuilder.like(
-                            criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("destinationConfig").as(String.class), "")),
+                            criteriaBuilder.lower(criteriaBuilder.coalesce(destinationConfigText, "")),
                             pattern
                         ),
                         criteriaBuilder.like(
-                            criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("sourceConfig").as(String.class), "")),
+                            criteriaBuilder.lower(criteriaBuilder.coalesce(sourceConfigText, "")),
                             pattern
                         )
                     )
