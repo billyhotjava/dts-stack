@@ -2,6 +2,8 @@ import { PlusOutlined } from "@ant-design/icons";
 import {
 	Alert,
 	Button,
+	Collapse,
+	ConfigProvider,
 	Divider,
 	Form,
 	Input,
@@ -11,6 +13,7 @@ import {
 	Select,
 	Space,
 	Switch,
+	Tag,
 	Typography,
 } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -143,6 +146,7 @@ export default function ConnectionProfileFormModal({
 	const [draftTesting, setDraftTesting] = useState(false);
 	const [draftTestResult, setDraftTestResult] = useState<ConnectionTestResult | null>(null);
 	const [deptOptions, setDeptOptions] = useState<{ label: string; value: string }[]>([]);
+	const [advancedOpen, setAdvancedOpen] = useState(false);
 
 	const [excelModalOpen, setExcelModalOpen] = useState(false);
 	const [excelUploading, setExcelUploading] = useState(false);
@@ -231,6 +235,7 @@ export default function ConnectionProfileFormModal({
 		setExcelParseResult(null);
 		setApiTestResult(null);
 		setDraftTestResult(null);
+		setAdvancedOpen(false);
 		if (!editing) {
 			form.resetFields();
 			if (initialConnectorKey) {
@@ -281,10 +286,29 @@ export default function ConnectionProfileFormModal({
 	const typeValue = Form.useWatch("type", form);
 	const jdbcValue = Form.useWatch("jdbcUrl", form);
 	const apiAuthProviderValue = Form.useWatch("apiAuthProvider", form);
+	const apiDefaultHeadersJsonValue = Form.useWatch("apiDefaultHeadersJson", form);
+	const apiRequestPolicyJsonValue = Form.useWatch("apiRequestPolicyJson", form);
+	const apiRateLimitJsonValue = Form.useWatch("apiRateLimitJson", form);
+	const apiTlsJsonValue = Form.useWatch("apiTlsJson", form);
+	const propsJsonValue = Form.useWatch("propsJson", form);
 
 	const apiSource = isApiSourceType(typeValue);
 	const jdbcRequired = !apiSource && isJdbcType(typeValue, jdbcValue);
 	const fileSource = isFileSource(typeValue);
+
+	const advancedConfiguredCount = useMemo(() => {
+		const candidates = apiSource
+			? [apiDefaultHeadersJsonValue, apiRequestPolicyJsonValue, apiRateLimitJsonValue, apiTlsJsonValue, propsJsonValue]
+			: [propsJsonValue];
+		return candidates.filter((value) => typeof value === "string" && value.trim().length > 0).length;
+	}, [
+		apiSource,
+		apiDefaultHeadersJsonValue,
+		apiRequestPolicyJsonValue,
+		apiRateLimitJsonValue,
+		apiTlsJsonValue,
+		propsJsonValue,
+	]);
 
 	// API 源类型时按需加载契约
 	useEffect(() => {
@@ -636,7 +660,22 @@ export default function ConnectionProfileFormModal({
 			onSaved();
 			onClose();
 		} catch (error: any) {
-			if (error?.errorFields) return; // validation error already surfaced by antd
+			if (error?.errorFields) {
+				const advancedFieldNames = new Set([
+					"apiDefaultHeadersJson",
+					"apiRequestPolicyJson",
+					"apiRateLimitJson",
+					"apiTlsJson",
+					"propsJson",
+				]);
+				const hasAdvancedError = (error.errorFields as Array<{ name?: Array<string | number> }>).some((item) =>
+					item.name?.some((part) => advancedFieldNames.has(String(part))),
+				);
+				if (hasAdvancedError) {
+					setAdvancedOpen(true);
+				}
+				return; // validation error already surfaced by antd
+			}
 		} finally {
 			setSaving(false);
 		}
@@ -774,6 +813,9 @@ export default function ConnectionProfileFormModal({
 			<Modal
 				title={editing ? "编辑数据源" : "新增数据源"}
 				open={open}
+				width={780}
+				centered
+				styles={{ body: { maxHeight: "calc(100vh - 180px)", overflowY: "auto", paddingRight: 4 } }}
 				onCancel={onClose}
 				onOk={handleSave}
 				okText="保存"
@@ -790,337 +832,432 @@ export default function ConnectionProfileFormModal({
 								测试连接
 							</Button>
 						) : null}
+						{apiSource ? (
+							<Button
+								onClick={() => void handleApiConnectionTest()}
+								loading={apiTesting}
+								disabled={!editing?.id}
+								title={!editing?.id ? "请先保存为托管连接后再测试" : undefined}
+							>
+								{editing?.id ? "测试已保存连接" : "请先保存为托管连接"}
+							</Button>
+						) : null}
 						{originNode}
 					</>
 				)}
 				destroyOnClose
 			>
-				<Form layout="vertical" form={form} preserve={false}>
-					<Form.Item name="name" label="名称" rules={[{ required: true, message: "请输入名称" }]}>
-						<Input placeholder="例如：ERP 数据库" />
-					</Form.Item>
-					<Form.Item name="connectorKey" label="连接器" rules={[{ required: true, message: "请选择连接器" }]}>
-						<Select
-							options={connectorOptions}
-							placeholder={connectorsLoading ? "连接器加载中..." : "请选择连接器"}
-							loading={connectorsLoading}
-							disabled={connectorsLoading || connectorOptions.length === 0}
-							showSearch
-							optionFilterProp="label"
-							onChange={(value) => applyConnectorDefaults(value)}
-						/>
-					</Form.Item>
-					{connectorsError ? (
-						<Alert
-							type="error"
-							showIcon
-							className="mb-4"
-							message="连接器目录不可用"
-							description={connectorsError}
-							action={
-								<Button size="small" onClick={() => void loadConnectors()} loading={connectorsLoading}>
-									重新加载
-								</Button>
-							}
-						/>
-					) : null}
-					{selectedConnector?.description ? (
-						<Text type="secondary" className="block -mt-2 mb-3">
-							{selectedConnector.description}
-						</Text>
-					) : null}
-					<ConnectorDriverNotice
-						driver={selectedConnector?.driver}
-						onManageDrivers={() => router.push("/foundation/jdbc-drivers")}
-					/>
-					<Form.Item
-						name="type"
-						label="源类型"
-						tooltip="源类型由连接器目录统一维护，选择连接器后自动填充"
-						rules={[{ required: true, message: "请选择连接器以确定源类型" }]}
-					>
-						<Input disabled placeholder="选择连接器后自动填充" />
-					</Form.Item>
-					{apiSource && (
-						<>
+				<ConfigProvider
+					theme={{
+						components: {
+							Form: { itemMarginBottom: 12, verticalLabelPadding: "0 0 4px" },
+							Collapse: { headerPadding: "8px 12px", contentPadding: "12px 12px 0" },
+						},
+					}}
+				>
+					<Form layout="vertical" form={form} preserve={false}>
+						<div className="grid gap-x-4 md:grid-cols-12">
 							<Form.Item
-								name="apiBaseUrl"
-								label="API Base URL"
-								rules={[
-									{ required: true, message: "请输入 API Base URL" },
-									{
-										validator: async (_: any, value: string) => {
-											if (!value) return Promise.resolve();
-											try {
-												const url = new URL(String(value).trim());
-												if (url.protocol !== "http:" && url.protocol !== "https:") {
-													return Promise.reject(new Error("仅支持 http/https"));
-												}
-												return Promise.resolve();
-											} catch {
-												return Promise.reject(new Error("URL 格式不合法"));
-											}
-										},
-									},
-								]}
+								name="name"
+								label="名称"
+								className="md:col-span-4"
+								rules={[{ required: true, message: "请输入名称" }]}
 							>
-								<Input placeholder="https://api.example.com" />
+								<Input placeholder="例如：ERP 数据库" />
 							</Form.Item>
-							<Form.Item name="apiAllowHttp" label="允许明文 HTTP" valuePropName="checked" initialValue={false}>
-								<Switch checkedChildren="允许" unCheckedChildren="禁止" />
+							<Form.Item
+								name="connectorKey"
+								label="连接器"
+								className="md:col-span-5"
+								rules={[{ required: true, message: "请选择连接器" }]}
+							>
+								<Select
+									options={connectorOptions}
+									placeholder={connectorsLoading ? "连接器加载中..." : "请选择连接器"}
+									loading={connectorsLoading}
+									disabled={connectorsLoading || connectorOptions.length === 0}
+									showSearch
+									optionFilterProp="label"
+									onChange={(value) => applyConnectorDefaults(value)}
+								/>
 							</Form.Item>
-							<div className="grid gap-4 md:grid-cols-2">
+							<Form.Item
+								name="type"
+								label="源类型"
+								className="md:col-span-3"
+								tooltip="源类型由连接器目录统一维护，选择连接器后自动填充"
+								rules={[{ required: true, message: "请选择连接器以确定源类型" }]}
+							>
+								<Input disabled placeholder="自动填充" />
+							</Form.Item>
+						</div>
+						{selectedConnector?.description ? (
+							<Text type="secondary" className="block -mt-1 mb-3 text-xs">
+								{selectedConnector.description}
+							</Text>
+						) : null}
+						{connectorsError ? (
+							<Alert
+								type="error"
+								showIcon
+								className="mb-3"
+								message="连接器目录不可用"
+								description={connectorsError}
+								action={
+									<Button size="small" onClick={() => void loadConnectors()} loading={connectorsLoading}>
+										重新加载
+									</Button>
+								}
+							/>
+						) : null}
+						<ConnectorDriverNotice
+							driver={selectedConnector?.driver}
+							onManageDrivers={() => router.push("/foundation/jdbc-drivers")}
+						/>
+						{apiSource && (
+							<>
+								<div className="grid gap-x-4 md:grid-cols-12">
+									<Form.Item
+										name="apiBaseUrl"
+										label="API Base URL"
+										className="md:col-span-9"
+										rules={[
+											{ required: true, message: "请输入 API Base URL" },
+											{
+												validator: async (_: any, value: string) => {
+													if (!value) return Promise.resolve();
+													try {
+														const url = new URL(String(value).trim());
+														if (url.protocol !== "http:" && url.protocol !== "https:") {
+															return Promise.reject(new Error("仅支持 http/https"));
+														}
+														return Promise.resolve();
+													} catch {
+														return Promise.reject(new Error("URL 格式不合法"));
+													}
+												},
+											},
+										]}
+									>
+										<Input placeholder="https://api.example.com" />
+									</Form.Item>
+									<Form.Item
+										name="apiAllowHttp"
+										label="允许明文 HTTP"
+										className="md:col-span-3"
+										valuePropName="checked"
+										initialValue={false}
+									>
+										<Switch checkedChildren="允许" unCheckedChildren="禁止" />
+									</Form.Item>
+								</div>
+								<div className="grid gap-x-4 md:grid-cols-12">
+									<Form.Item
+										name="readerType"
+										label="Reader 类型"
+										className="md:col-span-4"
+										initialValue="httpreader"
+										rules={[{ required: true, message: "请输入 Reader 类型" }]}
+									>
+										<Input disabled placeholder="httpreader" />
+									</Form.Item>
+									<Form.Item name="apiAuthProvider" label="鉴权方式" className="md:col-span-8" initialValue="none">
+										<Select
+											loading={apiContractLoading}
+											options={apiAuthProviders.map((item) => ({
+												label: item.enabled === false ? `${item.label || item.id}（即将支持）` : item.label || item.id,
+												value: item.id,
+												disabled: item.enabled === false,
+											}))}
+											placeholder="选择鉴权方式"
+										/>
+									</Form.Item>
+								</div>
+								{selectedApiAuthProvider?.fields?.length ? (
+									<div className="mb-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 pt-3">
+										<div className="grid gap-x-4 md:grid-cols-2">
+											{selectedApiAuthProvider.fields.map((field) => {
+												const secretField =
+													Boolean(field.sensitive) && String(field.type || "").toLowerCase() !== "secretref";
+												return (
+													<Form.Item
+														key={field.name}
+														name={secretField ? ["apiAuthSecrets", field.name] : ["apiAuthConfig", field.name]}
+														label={field.label || field.name}
+														extra={secretField && editing ? "留空保持已有密钥不变" : undefined}
+														rules={[
+															{
+																required: Boolean(field.required) && (!secretField || !editing),
+																message: `请输入${field.label || field.name}`,
+															},
+														]}
+													>
+														{buildApiAuthFieldInput(field)}
+													</Form.Item>
+												);
+											})}
+										</div>
+									</div>
+								) : null}
+								{apiTestResult ? (
+									<Alert
+										className="mb-3"
+										type={apiTestResult.connected ? "success" : "warning"}
+										showIcon
+										message={apiTestResult.connected ? "连接成功" : "连接失败"}
+										description={
+											apiTestResult.connected
+												? `HTTP ${apiTestResult.httpStatus ?? "-"} · 样本 ${apiTestResult.sampleCount ?? 0} 条 · ${apiTestResult.elapsedMs ?? 0} ms`
+												: apiTestResult.advice ||
+													apiTestResult.message ||
+													apiTestResult.failureCategory ||
+													"请检查 API 配置"
+										}
+									/>
+								) : null}
+							</>
+						)}
+						{jdbcRequired && connectorUsesCustomDriver && (
+							<>
+								<Form.Item
+									name="driverId"
+									label="JDBC 驱动"
+									rules={[{ required: true, message: "请选择管理员已安装的 JDBC 驱动" }]}
+								>
+									<Select
+										options={driverOptions}
+										placeholder={driversLoading ? "驱动加载中..." : "选择驱动以自动填充"}
+										loading={driversLoading}
+										allowClear
+										showSearch
+										optionFilterProp="label"
+										onChange={(value) => handleDriverSelect(value as string)}
+									/>
+								</Form.Item>
+								<div className="grid gap-x-4 md:grid-cols-2">
+									<Form.Item name="driverClass" label="驱动主类">
+										<Input placeholder="可自动填充，例如：org.postgresql.Driver" />
+									</Form.Item>
+									<Form.Item name="driverVersion" label="驱动文件/版本">
+										<Input placeholder="可填 jar 文件名或版本号" />
+									</Form.Item>
+								</div>
+							</>
+						)}
+						{jdbcRequired && !connectorUsesCustomDriver ? (
+							<>
+								<Form.Item name="driverClass" hidden>
+									<Input />
+								</Form.Item>
+								<Form.Item name="driverVersion" hidden>
+									<Input />
+								</Form.Item>
+							</>
+						) : null}
+						{!apiSource && (
+							<>
+								<Form.Item
+									name="jdbcUrl"
+									label="JDBC URL"
+									rules={[{ required: jdbcRequired, message: "请输入 JDBC URL" }]}
+								>
+									<Input placeholder="jdbc:xxx://host:port/db" />
+								</Form.Item>
+								<div className="grid gap-x-4 md:grid-cols-2">
+									<Form.Item
+										name="username"
+										label="用户名"
+										rules={[{ required: jdbcRequired, message: "请输入用户名" }]}
+									>
+										<Input placeholder="数据库账号" />
+									</Form.Item>
+									<Form.Item
+										name="password"
+										label={editing ? "密码（留空保持不变）" : "密码"}
+										rules={[{ required: jdbcRequired && !editing, message: "请输入密码" }]}
+									>
+										<Input.Password placeholder="******" />
+									</Form.Item>
+								</div>
+								{jdbcRequired && draftTestResult ? (
+									<Alert
+										className="mb-3"
+										showIcon
+										type={draftTestResult.success ? "success" : "error"}
+										message={draftTestResult.success ? "连接测试成功" : "连接测试失败"}
+										description={
+											<div className="text-xs">
+												{draftTestResult.message ? <div>{draftTestResult.message}</div> : null}
+												{[
+													draftTestResult.elapsedMillis != null ? `耗时 ${draftTestResult.elapsedMillis} ms` : null,
+													draftTestResult.engineVersion ? `引擎版本 ${draftTestResult.engineVersion}` : null,
+													draftTestResult.driverVersion ? `驱动版本 ${draftTestResult.driverVersion}` : null,
+												]
+													.filter(Boolean)
+													.join(" · ")}
+												{draftTestResult.suggestion ? <div>建议：{draftTestResult.suggestion}</div> : null}
+											</div>
+										}
+									/>
+								) : null}
+							</>
+						)}
+						{!jdbcRequired && !apiSource && (
+							<div className={fileSource ? "grid gap-x-4 md:grid-cols-2" : undefined}>
 								<Form.Item
 									name="readerType"
 									label="Reader 类型"
-									initialValue="httpreader"
 									rules={[{ required: true, message: "请输入 Reader 类型" }]}
 								>
-									<Input disabled placeholder="httpreader" />
+									<Input placeholder="例如：excelreader、httpreader" />
 								</Form.Item>
-								<Form.Item name="apiAuthProvider" label="鉴权方式" initialValue="none">
-									<Select
-										loading={apiContractLoading}
-										options={apiAuthProviders.map((item) => ({
-											label: item.enabled === false ? `${item.label || item.id}（即将支持）` : item.label || item.id,
-											value: item.id,
-											disabled: item.enabled === false,
-										}))}
-										placeholder="选择鉴权方式"
-									/>
-								</Form.Item>
+								{fileSource && (
+									<Form.Item label="字段解析">
+										<Space>
+											<Button onClick={openExcelModal}>上传 Excel/CSV 并解析</Button>
+											{excelParseResult?.columns?.length ? (
+												<Text type="secondary">已解析 {excelParseResult.columns.length} 列</Text>
+											) : null}
+										</Space>
+									</Form.Item>
+								)}
 							</div>
-							{selectedApiAuthProvider?.fields?.length ? (
-								<div className="grid gap-4 md:grid-cols-2">
-									{selectedApiAuthProvider.fields.map((field) => {
-										const secretField =
-											Boolean(field.sensitive) && String(field.type || "").toLowerCase() !== "secretref";
-										return (
+						)}
+						<div className="grid gap-x-4 md:grid-cols-2">
+							<Form.Item
+								name="classification"
+								label="源数据密级"
+								tooltip="可不选，不选按平台默认“内部”登记。设置后只能升高，不能降低；派生数据会继承全部上游中的最高密级。"
+							>
+								<Select
+									allowClear={!editing?.props?.classification}
+									placeholder="未设置（按“内部”登记）"
+									options={CLASSIFICATION_OPTIONS.map((option) => ({
+										...option,
+										disabled:
+											Boolean(editing?.props?.classification) &&
+											CLASSIFICATION_RANK[option.value] <
+												CLASSIFICATION_RANK[String(editing?.props?.classification).toUpperCase()],
+									}))}
+								/>
+							</Form.Item>
+							<Form.Item name="ownerDept" label="归属部门">
+								<Select
+									showSearch
+									allowClear
+									placeholder="选择归属部门（可选）"
+									options={deptOptions}
+									filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
+								/>
+							</Form.Item>
+						</div>
+						<Form.Item name="description" label="描述">
+							<Input.TextArea autoSize={{ minRows: 1, maxRows: 3 }} placeholder="可选" />
+						</Form.Item>
+						<Collapse
+							size="small"
+							className="my-1"
+							activeKey={advancedOpen ? ["advanced"] : []}
+							onChange={(keys) =>
+								setAdvancedOpen(Array.isArray(keys) ? keys.includes("advanced") : keys === "advanced")
+							}
+							items={[
+								{
+									key: "advanced",
+									forceRender: true,
+									label: (
+										<div className="flex flex-wrap items-center gap-2">
+											<span className="font-medium">高级配置</span>
+											<Text type="secondary" className="text-xs">
+												{apiSource ? "默认请求头、请求/限流/TLS 策略与扩展 JSON（可选）" : "扩展配置 JSON（可选）"}
+											</Text>
+											{advancedConfiguredCount > 0 ? (
+												<Tag color="blue" className="m-0">
+													已填 {advancedConfiguredCount} 项
+												</Tag>
+											) : null}
+										</div>
+									),
+									children: (
+										<>
+											{apiSource && (
+												<>
+													<div className="grid gap-x-4 md:grid-cols-2">
+														<Form.Item
+															name="apiDefaultHeadersJson"
+															label="默认请求头 JSON（可选）"
+															rules={[{ validator: jsonObjectValidator("默认请求头") }]}
+														>
+															<Input.TextArea rows={2} placeholder='{"Accept":"application/json"}' />
+														</Form.Item>
+														<Form.Item
+															name="apiRequestPolicyJson"
+															label="请求策略 JSON"
+															rules={[{ validator: jsonObjectValidator("请求策略") }]}
+														>
+															<Input.TextArea
+																rows={2}
+																placeholder='{"connectTimeoutMillis":5000,"readTimeoutMillis":30000}'
+															/>
+														</Form.Item>
+													</div>
+													<div className="grid gap-x-4 md:grid-cols-2">
+														<Form.Item
+															name="apiRateLimitJson"
+															label="限流策略 JSON"
+															rules={[{ validator: jsonObjectValidator("限流策略") }]}
+														>
+															<Input.TextArea rows={2} placeholder='{"requestsPerSecond":5,"maxConcurrency":2}' />
+														</Form.Item>
+														<Form.Item
+															name="apiTlsJson"
+															label="TLS 策略 JSON"
+															rules={[{ validator: jsonObjectValidator("TLS 策略") }]}
+														>
+															<Input.TextArea rows={2} placeholder='{"verifyTls":true}' />
+														</Form.Item>
+													</div>
+												</>
+											)}
 											<Form.Item
-												key={field.name}
-												name={secretField ? ["apiAuthSecrets", field.name] : ["apiAuthConfig", field.name]}
-												label={field.label || field.name}
-												extra={secretField && editing ? "留空保持已有密钥不变" : undefined}
+												name="propsJson"
+												label="扩展配置 JSON（可选）"
 												rules={[
 													{
-														required: Boolean(field.required) && (!secretField || !editing),
-														message: `请输入${field.label || field.name}`,
+														validator: async (_: any, value: string) => {
+															if (!value) return Promise.resolve();
+															try {
+																parseJson(value);
+																return Promise.resolve();
+															} catch {
+																return Promise.reject(new Error("JSON 格式错误"));
+															}
+														},
 													},
 												]}
 											>
-												{buildApiAuthFieldInput(field)}
+												<Input.TextArea rows={apiSource ? 2 : 3} placeholder='{"readerConfig":{"column":["*"]}}' />
 											</Form.Item>
-										);
-									})}
-								</div>
-							) : null}
-							<Form.Item
-								name="apiDefaultHeadersJson"
-								label="默认请求头 JSON（可选）"
-								rules={[{ validator: jsonObjectValidator("默认请求头") }]}
-							>
-								<Input.TextArea rows={3} placeholder='{"Accept":"application/json"}' />
-							</Form.Item>
-							<div className="grid gap-4 md:grid-cols-3">
-								<Form.Item
-									name="apiRequestPolicyJson"
-									label="请求策略 JSON"
-									rules={[{ validator: jsonObjectValidator("请求策略") }]}
-								>
-									<Input.TextArea rows={3} placeholder='{"connectTimeoutMillis":5000,"readTimeoutMillis":30000}' />
-								</Form.Item>
-								<Form.Item
-									name="apiRateLimitJson"
-									label="限流策略 JSON"
-									rules={[{ validator: jsonObjectValidator("限流策略") }]}
-								>
-									<Input.TextArea rows={3} placeholder='{"requestsPerSecond":5,"maxConcurrency":2}' />
-								</Form.Item>
-								<Form.Item
-									name="apiTlsJson"
-									label="TLS 策略 JSON"
-									rules={[{ validator: jsonObjectValidator("TLS 策略") }]}
-								>
-									<Input.TextArea rows={3} placeholder='{"verifyTls":true}' />
-								</Form.Item>
-							</div>
-							<Form.Item label="连接测试">
-								<Space direction="vertical" style={{ width: "100%" }}>
-									<Button onClick={handleApiConnectionTest} loading={apiTesting} disabled={!editing?.id}>
-										{editing?.id ? "测试已保存连接" : "请先保存为托管连接"}
-									</Button>
-									{apiTestResult ? (
-										<Alert
-											type={apiTestResult.connected ? "success" : "warning"}
-											showIcon
-											message={apiTestResult.connected ? "连接成功" : "连接失败"}
-											description={
-												apiTestResult.connected
-													? `HTTP ${apiTestResult.httpStatus ?? "-"} · 样本 ${apiTestResult.sampleCount ?? 0} 条 · ${apiTestResult.elapsedMs ?? 0} ms`
-													: apiTestResult.advice ||
-														apiTestResult.message ||
-														apiTestResult.failureCategory ||
-														"请检查 API 配置"
-											}
-										/>
-									) : null}
-								</Space>
-							</Form.Item>
-						</>
-					)}
-					{jdbcRequired && connectorUsesCustomDriver && (
-						<Form.Item
-							name="driverId"
-							label="JDBC 驱动"
-							rules={[{ required: true, message: "请选择管理员已安装的 JDBC 驱动" }]}
-						>
-							<Select
-								options={driverOptions}
-								placeholder={driversLoading ? "驱动加载中..." : "选择驱动以自动填充"}
-								loading={driversLoading}
-								allowClear
-								showSearch
-								optionFilterProp="label"
-								onChange={(value) => handleDriverSelect(value as string)}
-							/>
-						</Form.Item>
-					)}
-					{jdbcRequired && connectorUsesCustomDriver && (
-						<Form.Item name="driverClass" label="驱动主类">
-							<Input placeholder="可自动填充，例如：org.postgresql.Driver" />
-						</Form.Item>
-					)}
-					{jdbcRequired && connectorUsesCustomDriver && (
-						<Form.Item name="driverVersion" label="驱动文件/版本">
-							<Input placeholder="可填 jar 文件名或版本号" />
-						</Form.Item>
-					)}
-					{jdbcRequired && !connectorUsesCustomDriver ? (
-						<>
-							<Form.Item name="driverClass" hidden>
-								<Input />
-							</Form.Item>
-							<Form.Item name="driverVersion" hidden>
-								<Input />
-							</Form.Item>
-						</>
-					) : null}
-					{!apiSource && (
-						<>
-							<Form.Item
-								name="jdbcUrl"
-								label="JDBC URL"
-								rules={[{ required: jdbcRequired, message: "请输入 JDBC URL" }]}
-							>
-								<Input placeholder="jdbc:xxx://host:port/db" />
-							</Form.Item>
-							<Form.Item name="username" label="用户名" rules={[{ required: jdbcRequired, message: "请输入用户名" }]}>
-								<Input placeholder="数据库账号" />
-							</Form.Item>
-							<Form.Item
-								name="password"
-								label={editing ? "密码（留空保持不变）" : "密码"}
-								rules={[{ required: jdbcRequired && !editing, message: "请输入密码" }]}
-							>
-								<Input.Password placeholder="******" />
-							</Form.Item>
-							{jdbcRequired && draftTestResult ? (
-								<Alert
-									className="mb-4"
-									showIcon
-									type={draftTestResult.success ? "success" : "error"}
-									message={draftTestResult.success ? "连接测试成功" : "连接测试失败"}
-									description={
-										<div className="text-xs">
-											{draftTestResult.message ? <div>{draftTestResult.message}</div> : null}
-											{[
-												draftTestResult.elapsedMillis != null ? `耗时 ${draftTestResult.elapsedMillis} ms` : null,
-												draftTestResult.engineVersion ? `引擎版本 ${draftTestResult.engineVersion}` : null,
-												draftTestResult.driverVersion ? `驱动版本 ${draftTestResult.driverVersion}` : null,
-											]
-												.filter(Boolean)
-												.join(" · ")}
-											{draftTestResult.suggestion ? <div>建议：{draftTestResult.suggestion}</div> : null}
-										</div>
-									}
-								/>
-							) : null}
-						</>
-					)}
-					{!jdbcRequired && !apiSource && (
-						<Form.Item
-							name="readerType"
-							label="Reader 类型"
-							rules={[{ required: true, message: "请输入 Reader 类型" }]}
-						>
-							<Input placeholder="例如：excelreader、httpreader" />
-						</Form.Item>
-					)}
-					{!jdbcRequired && fileSource && (
-						<Form.Item label="字段解析">
-							<Space>
-								<Button onClick={openExcelModal}>上传 Excel/CSV 并解析</Button>
-								{excelParseResult?.columns?.length ? (
-									<Text type="secondary">已解析 {excelParseResult.columns.length} 列</Text>
-								) : null}
-							</Space>
-						</Form.Item>
-					)}
-					<Form.Item
-						name="classification"
-						label="源数据密级"
-						tooltip="可不选，不选按平台默认“内部”登记。设置后只能升高，不能降低；派生数据会继承全部上游中的最高密级。"
-					>
-						<Select
-							allowClear={!editing?.props?.classification}
-							placeholder="未设置（按“内部”登记）"
-							options={CLASSIFICATION_OPTIONS.map((option) => ({
-								...option,
-								disabled:
-									Boolean(editing?.props?.classification) &&
-									CLASSIFICATION_RANK[option.value] <
-										CLASSIFICATION_RANK[String(editing?.props?.classification).toUpperCase()],
-							}))}
-						/>
-					</Form.Item>
-					<Form.Item name="description" label="描述">
-						<Input.TextArea rows={2} placeholder="可选" />
-					</Form.Item>
-					<Form.Item name="ownerDept" label="归属部门">
-						<Select
-							showSearch
-							allowClear
-							placeholder="选择归属部门（可选）"
-							options={deptOptions}
-							filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
-						/>
-					</Form.Item>
-					<Form.Item
-						name="propsJson"
-						label="扩展配置 JSON（可选）"
-						rules={[
-							{
-								validator: async (_: any, value: string) => {
-									if (!value) return Promise.resolve();
-									try {
-										parseJson(value);
-										return Promise.resolve();
-									} catch {
-										return Promise.reject(new Error("JSON 格式错误"));
-									}
+										</>
+									),
 								},
-							},
-						]}
-					>
-						<Input.TextArea rows={4} placeholder='{"readerConfig":{"column":["*"]}}' />
-					</Form.Item>
-					{editing?.lastError && <Text type="danger">最近错误：{editing.lastError}</Text>}
-				</Form>
+							]}
+						/>
+						{editing?.lastError && (
+							<Text type="danger" className="mt-2 block">
+								最近错误：{editing.lastError}
+							</Text>
+						)}
+					</Form>
+				</ConfigProvider>
 			</Modal>
 
 			<Modal
 				title="Excel/CSV 字段解析"
 				open={excelModalOpen}
+				width={640}
+				centered
+				styles={{ body: { maxHeight: "calc(100vh - 200px)", overflowY: "auto", paddingRight: 4 } }}
 				onCancel={() => setExcelModalOpen(false)}
 				onOk={handleExcelParse}
 				okText={excelParseResult ? "确认密级并应用" : "解析字段预览"}
@@ -1128,97 +1265,113 @@ export default function ConnectionProfileFormModal({
 				confirmLoading={excelParsing}
 				destroyOnClose
 			>
-				<Space direction="vertical" style={{ width: "100%" }}>
-					<Form layout="vertical">
-						<Form.Item label="文件密级" tooltip="可不选，不选按平台默认“内部”登记">
-							<Select
-								allowClear
-								value={excelClassification}
-								onChange={(value) => {
-									setExcelClassification(value);
-									setExcelPrepared(null);
-									setExcelParseResult(null);
-									setExcelColumnClassifications({});
-								}}
-								placeholder="未设置（按“内部”登记）"
-								options={CLASSIFICATION_OPTIONS}
-								disabled={Boolean(excelPrepared)}
-							/>
-						</Form.Item>
-					</Form>
-					<Upload
-						name="file"
-						multiple={false}
-						maxCount={1}
-						showUploadList={false}
-						accept=".xlsx,.csv"
-						customRequest={handleExcelUpload}
-						disabled={excelUploading}
-					>
-						<p className="ant-upload-drag-icon">
-							<PlusOutlined />
-						</p>
-						<p className="ant-upload-text">点击或拖拽上传 Excel/CSV 文件（≤200MB）</p>
-						<p className="ant-upload-hint">{excelPrepared?.fileName || "支持 .xlsx / .csv"}</p>
-					</Upload>
-
-					{excelPrepared?.sheets?.length ? (
+				<ConfigProvider theme={{ components: { Form: { itemMarginBottom: 12, verticalLabelPadding: "0 0 4px" } } }}>
+					<Space direction="vertical" style={{ width: "100%" }}>
 						<Form layout="vertical">
-							<Form.Item label="工作表">
+							<Form.Item label="文件密级" tooltip="可不选，不选按平台默认“内部”登记">
 								<Select
-									value={excelSheetName}
-									onChange={(value) => setExcelSheetName(value)}
-									options={excelPrepared.sheets.map((sheet) => ({
-										label: sheet.name,
-										value: sheet.name,
-									}))}
+									allowClear
+									value={excelClassification}
+									onChange={(value) => {
+										setExcelClassification(value);
+										setExcelPrepared(null);
+										setExcelParseResult(null);
+										setExcelColumnClassifications({});
+									}}
+									placeholder="未设置（按“内部”登记）"
+									options={CLASSIFICATION_OPTIONS}
+									disabled={Boolean(excelPrepared)}
 								/>
 							</Form.Item>
 						</Form>
-					) : null}
+						<Upload
+							name="file"
+							multiple={false}
+							maxCount={1}
+							showUploadList={false}
+							accept=".xlsx,.csv"
+							customRequest={handleExcelUpload}
+							disabled={excelUploading}
+						>
+							<p className="ant-upload-drag-icon">
+								<PlusOutlined />
+							</p>
+							<p className="ant-upload-text">点击或拖拽上传 Excel/CSV 文件（≤200MB）</p>
+							<p className="ant-upload-hint">{excelPrepared?.fileName || "支持 .xlsx / .csv"}</p>
+						</Upload>
 
-					{excelParseResult?.columns?.length ? (
-						<Form layout="vertical">
-							{excelParseResult.columns.map((column) => (
-								<Form.Item key={column.name} label={`${column.label || column.name}（${column.name}）`}>
+						{excelPrepared?.sheets?.length ? (
+							<Form layout="vertical">
+								<Form.Item label="工作表">
 									<Select
-										value={excelColumnClassifications[column.name] || excelFileLevel}
-										onChange={(value) =>
-											setExcelColumnClassifications((current) => ({ ...current, [column.name]: value }))
-										}
-										options={CLASSIFICATION_OPTIONS.map((option) => ({
-											...option,
-											disabled: CLASSIFICATION_RANK[option.value] < CLASSIFICATION_RANK[excelFileLevel || "PUBLIC"],
+										value={excelSheetName}
+										onChange={(value) => setExcelSheetName(value)}
+										options={excelPrepared.sheets.map((sheet) => ({
+											label: sheet.name,
+											value: sheet.name,
 										}))}
 									/>
 								</Form.Item>
-							))}
+							</Form>
+						) : null}
+
+						{excelParseResult?.columns?.length ? (
+							<Form layout="vertical">
+								<div className="grid gap-x-4 md:grid-cols-2">
+									{excelParseResult.columns.map((column) => (
+										<Form.Item key={column.name} label={`${column.label || column.name}（${column.name}）`}>
+											<Select
+												value={excelColumnClassifications[column.name] || excelFileLevel}
+												onChange={(value) =>
+													setExcelColumnClassifications((current) => ({ ...current, [column.name]: value }))
+												}
+												options={CLASSIFICATION_OPTIONS.map((option) => ({
+													...option,
+													disabled: CLASSIFICATION_RANK[option.value] < CLASSIFICATION_RANK[excelFileLevel || "PUBLIC"],
+												}))}
+											/>
+										</Form.Item>
+									))}
+								</div>
+							</Form>
+						) : null}
+
+						<Divider className="my-2" />
+
+						<Form layout="vertical">
+							<div className="grid gap-x-4 md:grid-cols-2">
+								<Form.Item label="表头行（1-based）">
+									<InputNumber
+										min={1}
+										className="w-full"
+										value={excelHeaderRow}
+										onChange={(v) => setExcelHeaderRow(v || 1)}
+									/>
+								</Form.Item>
+								<Form.Item label="数据起始行（1-based）">
+									<InputNumber
+										min={1}
+										className="w-full"
+										value={excelDataStartRow}
+										onChange={(v) => setExcelDataStartRow(v || 2)}
+									/>
+								</Form.Item>
+								<Form.Item label="分隔符">
+									<Input value={excelDelimiter} onChange={(e) => setExcelDelimiter(e.target.value || ",")} />
+								</Form.Item>
+								<Form.Item label="日期格式">
+									<Input value={excelDateFormat} onChange={(e) => setExcelDateFormat(e.target.value)} />
+								</Form.Item>
+								<Form.Item label="合并单元格填充">
+									<Switch checked={excelFillMerged} onChange={setExcelFillMerged} />
+								</Form.Item>
+								<Form.Item label="容错跳过">
+									<Switch checked={excelSkipErrors} onChange={setExcelSkipErrors} />
+								</Form.Item>
+							</div>
 						</Form>
-					) : null}
-
-					<Divider />
-
-					<Form layout="vertical">
-						<Form.Item label="表头行（1-based）">
-							<InputNumber min={1} value={excelHeaderRow} onChange={(v) => setExcelHeaderRow(v || 1)} />
-						</Form.Item>
-						<Form.Item label="数据起始行（1-based）">
-							<InputNumber min={1} value={excelDataStartRow} onChange={(v) => setExcelDataStartRow(v || 2)} />
-						</Form.Item>
-						<Form.Item label="分隔符">
-							<Input value={excelDelimiter} onChange={(e) => setExcelDelimiter(e.target.value || ",")} />
-						</Form.Item>
-						<Form.Item label="日期格式">
-							<Input value={excelDateFormat} onChange={(e) => setExcelDateFormat(e.target.value)} />
-						</Form.Item>
-						<Form.Item label="合并单元格填充">
-							<Switch checked={excelFillMerged} onChange={setExcelFillMerged} />
-						</Form.Item>
-						<Form.Item label="容错跳过">
-							<Switch checked={excelSkipErrors} onChange={setExcelSkipErrors} />
-						</Form.Item>
-					</Form>
-				</Space>
+					</Space>
+				</ConfigProvider>
 			</Modal>
 		</>
 	);
