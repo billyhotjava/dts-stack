@@ -151,13 +151,10 @@ services/dts-dbt/macros/nullif_placeholder.sql
 services/dts-dbt/macros/parse_numeric_safe.sql"
 grep -q '  bin/old-tool.sh$' "${PKG}/base.sha256" || fail "base checksum for removed file missing"
 grep -q '  services/dts-airflow/extra/dts_runtime/op.py$' "${PKG}/base.sha256" || fail "base checksum for updated file missing"
-(cd "${PKG}" && sha256sum --quiet -c SHA256SUMS) || fail "package checksums invalid"
-grep -q '  images/' "${PKG}/SHA256SUMS" && fail "site-supplied image archives must not be pinned"
+[[ ! -e "${PKG}/SHA256SUMS" ]] || fail "package must not carry SHA256SUMS"
 mv "${PKG}/images/dts-platform.tar" "${PKG}/images/platform rebuilt.tar"
 mv "${PKG}/images/dts-addax.tar" "${TMP_DIR}/generated-addax.tar"
 make_image_tar "${PKG}/images/new-addax.tar" dts-addax:6.4.0
-# 现场旧清单可能仍列出已更名或已删除的镜像。
-printf '%064x  images/dts-addax.tar\n' 0 >> "${PKG}/SHA256SUMS"
 
 # ---------- 模拟现场 ----------
 TARGET="${TMP_DIR}/site"
@@ -386,14 +383,12 @@ echo dts-airflow-scheduler > "${STATE}/abnormal"
 grep -q '执行前已不正常的服务.*dts-airflow-scheduler(restarting)' <<< "$(run plan)" || fail "plan misses abnormal service"
 rm "${STATE}/abnormal"
 
-# 校验不通过时停在任何改动之前
+# 补丁目录中有符号链接时停在任何改动之前
 cp -a "${PKG}" "${TMP_DIR}/bad"
-echo tampered >> "${TMP_DIR}/bad/dts-stack/services/dts-airflow/extra/dts_runtime/op.py"
+ln -s /etc/passwd "${TMP_DIR}/bad/dts-stack/bin/linked.sh"
 if bash "${TMP_DIR}/bad/upgrade.sh" apply --yes --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null 2>&1; then
-  fail "tampered package applied"
+  fail "package with symlink applied"
 fi
-rm -rf "${TMP_DIR}/bad"; cp -a "${PKG}" "${TMP_DIR}/bad"; echo x > "${TMP_DIR}/bad/dts-stack/extra.sh"
-bash "${TMP_DIR}/bad/upgrade.sh" plan --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null 2>&1 && fail "unlisted file accepted"
 [[ "$(snapshot)" == "${before}" ]] || fail "failed apply changed the site"
 
 # docker save 失败时，运行文件和镜像都不更新，也不能指向别的补丁备份。

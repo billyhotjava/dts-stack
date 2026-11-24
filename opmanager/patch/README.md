@@ -10,7 +10,6 @@ dts-patch-<名称>/
 ├── upgrade.sh      唯一入口：plan | apply | check | rollback
 ├── README.txt      本包内容与现场步骤
 ├── patch.conf      补丁名（备份、check、rollback 按它对应）；FROM/TO 是 dts-stack/ 运行文件的起止版本，不代表镜像
-├── SHA256SUMS      固定补丁文件的校验值
 ├── base.sha256     起点版本中被覆盖或删除文件的校验值（plan 用来发现现场手工改过的文件）
 ├── images/         现场投放要升级的 *.tar，按归档内的镜像名和标签加载
 ├── dts-stack/      两个版本之间改动过的运行文件，路径对应部署目录
@@ -59,7 +58,7 @@ bash upgrade.sh rollback   # 恢复到最近一次 apply 之前（--from <备份
   确认是补丁导致起不来再 rollback。
 
 把实际要升级的 Docker 镜像 tar 放入 `images/`。文件名可以自定，脚本读取 tar 内的镜像名和标签。
-同一镜像仓库只放一个目标标签。`SHA256SUMS` 校验脚本、运行文件等固定内容。
+同一镜像仓库只放一个目标标签。
 plan 和 apply 会完整读取每个镜像 tar，按镜像配置里各层的校验值核对，拷贝损坏的 tar 在任何改动之前就会被发现。
 
 apply 在加载镜像前，将本机存在的同仓库旧镜像导出至本次备份目录

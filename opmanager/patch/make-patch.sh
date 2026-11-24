@@ -193,7 +193,7 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
 
 说明：
   - 部署目录默认 /data/dts-stack，备份在 /data/dtsbackup/stack/<日期>/patch-<补丁名>-<时间>/。
-  - 镜像名和标签读取 tar 的内容，文件名可以自定。SHA256SUMS 校验固定补丁文件。
+  - 镜像名和标签读取 tar 的内容，文件名可以自定。
   - 本次涉及的旧镜像导出到备份目录的 images/ 下。plan 会检查镜像 tar 是否完整，并列出导出旧镜像、加载新镜像所需和可用空间。
   - 服务等待就绪超时（整栈启动默认 30 分钟）时补丁内容已全部更新：先看日志，服务起来后执行 check，确认是补丁问题再 rollback。
   - 请把本目录和备份目录保留到回滚窗口结束。PostgreSQL 数据仍使用步骤 0 的备份。
@@ -204,9 +204,6 @@ EOF
 # 镜像由现场放入 images/，所以只更新手工工具的补丁也可以生成。
 [[ "$file_count" -gt 0 || "$remove_count" -gt 0 || ${#IMAGE_TARS[@]} -gt 0 || -n "$ENV_ADD" || ${#STEP_FILES[@]} -gt 0 || ${#TOOL_FILES[@]} -gt 0 ]] ||
   die "补丁没有任何内容"
-
-(cd "$STAGE" && find . -path ./images -prune -o -type f -printf '%P\n' | LC_ALL=C sort | xargs -r -d '\n' sha256sum --) > "$WORK/SHA256SUMS"
-mv "$WORK/SHA256SUMS" "$STAGE/SHA256SUMS"
 
 mkdir -p "$OUTPUT"
 mv "$STAGE" "$PKG"

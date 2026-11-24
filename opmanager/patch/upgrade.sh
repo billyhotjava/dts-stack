@@ -60,16 +60,9 @@ no_symlink_under_target() {
 }
 
 verify_package() {
-  [[ -f "$PKG/SHA256SUMS" && -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 SHA256SUMS 或 patch.conf"
-  # images/ 由现场投放；rollback/ 是早期版本放旧镜像备份的位置。旧清单里的镜像条目也不参与校验。
+  [[ -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 patch.conf"
+  # rollback/ 是早期版本放旧镜像备份的位置。
   [[ -z "$(find "$PKG" -path "$PKG/rollback" -prune -o -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
-  (cd "$PKG" && sed -E '/^[[:xdigit:]]{64} [ *](\.\/)?images\//d' SHA256SUMS | sha256sum --quiet --strict -c -) ||
-    die "补丁文件校验失败，请重新拷贝补丁包"
-  local unlisted
-  unlisted=$(comm -23 <(cd "$PKG" && find . \( -path ./rollback -o -path ./images \) -prune -o \
-    -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) \
-    <(sed -E 's/^[[:xdigit:]]{64}  //' "$PKG/SHA256SUMS" | LC_ALL=C sort))
-  [[ -z "$unlisted" ]] || die "补丁目录中有未登记的文件：$(echo "$unlisted" | head -n 3 | tr '\n' ' ')"
 }
 
 load_package() {
