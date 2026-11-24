@@ -1,0 +1,239 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { InfraDataSource } from "@/api/services/dataSourcesService";
+
+const mocks = vi.hoisted(() => ({
+	listConnectors: vi.fn(),
+	listDrivers: vi.fn(),
+	listDepts: vi.fn(),
+	getApiConnectorContract: vi.fn(),
+	getApiAuthProviders: vi.fn(),
+	createDataSource: vi.fn(),
+	updateWithImpact: vi.fn(),
+	push: vi.fn(),
+}));
+
+vi.mock("@/api/services/connectorsService", () => ({
+	default: { list: mocks.listConnectors },
+}));
+
+vi.mock("@/api/services/jdbcDriversService", () => ({
+	default: { list: mocks.listDrivers },
+}));
+
+vi.mock("@/api/services/deptService", () => ({
+	listDepartments: mocks.listDepts,
+}));
+
+vi.mock("@/api/ingestion", () => ({
+	ingestionTaskAPI: {
+		getApiConnectorContract: mocks.getApiConnectorContract,
+		getApiAuthProviders: mocks.getApiAuthProviders,
+		testManagedApiConnection: vi.fn(),
+	},
+}));
+
+vi.mock("@/api/services/dataSourcesService", () => ({
+	default: {
+		create: mocks.createDataSource,
+		updateWithImpact: mocks.updateWithImpact,
+		testDraft: vi.fn(),
+		excelPrepare: vi.fn(),
+		excelParse: vi.fn(),
+	},
+}));
+
+vi.mock("@/routes/hooks", () => ({
+	useRouter: () => ({ push: mocks.push }),
+}));
+
+import ConnectionProfileFormModal from "./ConnectionProfileFormModal";
+
+let container: HTMLDivElement;
+let root: Root;
+
+const HTTP_CONNECTOR = {
+	connectorKey: "http-api",
+	name: "HTTP API",
+	sourceType: "httpreader",
+	defaultEngine: "API_RUNTIME",
+	description: "HTTP/REST API 数据接入连接器",
+};
+
+const flush = async () => {
+	await act(async () => {
+		await Promise.resolve();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	});
+};
+
+beforeEach(() => {
+	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+	window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+		matches: false,
+		media: query,
+		onchange: null,
+		addListener: vi.fn(),
+		removeListener: vi.fn(),
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+		dispatchEvent: vi.fn(),
+	}));
+	if (typeof ResizeObserver === "undefined") {
+		(globalThis as any).ResizeObserver = class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		};
+	}
+	mocks.listConnectors.mockResolvedValue([HTTP_CONNECTOR]);
+	mocks.listDrivers.mockResolvedValue([]);
+	mocks.listDepts.mockResolvedValue([]);
+	mocks.getApiConnectorContract.mockResolvedValue({
+		contractVersion: "1.0.0",
+		defaultReaderType: "httpreader",
+		authProviders: [{ id: "none", label: "无鉴权", enabled: true }],
+	});
+	mocks.getApiAuthProviders.mockResolvedValue([]);
+	mocks.createDataSource.mockResolvedValue({ id: "ds-new" });
+	mocks.updateWithImpact.mockResolvedValue({ connectionChanged: false });
+
+	container = document.createElement("div");
+	document.body.appendChild(container);
+	root = createRoot(container);
+});
+
+afterEach(async () => {
+	await act(async () => root.unmount());
+	container.remove();
+	vi.clearAllMocks();
+	document.body.innerHTML = "";
+});
+
+describe("ConnectionProfileFormModal compact layout", () => {
+	it("bounds modal height, collapses advanced JSON by default, and places API test in the footer", async () => {
+		await act(async () => {
+			root.render(
+				<ConnectionProfileFormModal
+					open
+					editing={null}
+					initialConnectorKey="http-api"
+					onClose={vi.fn()}
+					onSaved={vi.fn()}
+				/>,
+			);
+		});
+		await flush();
+
+		const modalBody = document.body.querySelector(".ant-modal-body") as HTMLElement | null;
+		expect(modalBody).not.toBeNull();
+		expect(modalBody?.style.overflowY).toBe("auto");
+		expect(modalBody?.style.maxHeight).toContain("100vh");
+
+		const footer = document.body.querySelector(".ant-modal-footer") as HTMLElement | null;
+		const apiTestButton = [...(footer?.querySelectorAll("button") || [])].find((btn) =>
+			btn.textContent?.includes("请先保存为托管连接"),
+		) as HTMLButtonElement | undefined;
+		expect(apiTestButton).toBeDefined();
+		expect(apiTestButton?.disabled).toBe(true);
+
+		const collapseItem = document.body.querySelector(".ant-collapse-item") as HTMLElement | null;
+		expect(collapseItem).not.toBeNull();
+		expect(collapseItem?.classList.contains("ant-collapse-item-active")).toBe(false);
+		expect(document.body.textContent).toContain("高级配置");
+	});
+
+	it("preserves collapsed advanced JSON values when saving an edited API source", async () => {
+		const editing: InfraDataSource = {
+			id: "ds-api-1",
+			name: "erptest1",
+			connectorKey: "http-api",
+			type: "httpreader",
+			props: {
+				readerType: "httpreader",
+				baseUrl: "http://39.106.43.56:8080",
+				authProvider: "none",
+				defaultHeaders: { Accept: "application/json" },
+				requestPolicy: { allowHttp: true, connectTimeoutMillis: 5000 },
+				rateLimit: { requestsPerSecond: 5 },
+				tls: { verifyTls: false },
+				customTag: "keep-me",
+			},
+		};
+		const onSaved = vi.fn();
+		const onClose = vi.fn();
+
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={editing} onClose={onClose} onSaved={onSaved} />);
+		});
+		await flush();
+
+		// 高级配置默认收起，但展示已填数量提示，且 forceRender 保留全部字段值
+		const collapseItem = document.body.querySelector(".ant-collapse-item") as HTMLElement | null;
+		expect(collapseItem?.classList.contains("ant-collapse-item-active")).toBe(false);
+		expect(collapseItem?.textContent).toContain("已填 5 项");
+
+		const saveButton = [...document.body.querySelectorAll(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
+		) as HTMLButtonElement;
+		expect(saveButton).toBeDefined();
+
+		await act(async () => {
+			saveButton.click();
+		});
+		await flush();
+
+		expect(mocks.updateWithImpact).toHaveBeenCalledTimes(1);
+		const [, payload] = mocks.updateWithImpact.mock.calls[0];
+		expect(payload.props?.defaultHeaders).toEqual({ Accept: "application/json" });
+		expect(payload.props?.requestPolicy).toEqual({ allowHttp: true, connectTimeoutMillis: 5000 });
+		expect(payload.props?.rateLimit).toEqual({ requestsPerSecond: 5 });
+		expect(payload.props?.tls).toEqual({ verifyTls: false });
+		expect(payload.props?.customTag).toBe("keep-me");
+		expect(onSaved).toHaveBeenCalledTimes(1);
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("auto-expands advanced config when a collapsed JSON field fails validation", async () => {
+		const editing: InfraDataSource = {
+			id: "ds-api-2",
+			name: "erptest2",
+			connectorKey: "http-api",
+			type: "httpreader",
+			props: {
+				readerType: "httpreader",
+				baseUrl: "https://api.example.com",
+				authProvider: "none",
+				requestPolicy: { allowHttp: false },
+			},
+		};
+
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={editing} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		const textarea = document.body.querySelector('textarea[id="apiDefaultHeadersJson"]') as HTMLTextAreaElement;
+		expect(textarea).not.toBeNull();
+		const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+		await act(async () => {
+			setter?.call(textarea, "{invalid-json");
+			textarea.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		await flush();
+
+		const saveButton = [...document.body.querySelectorAll(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
+		) as HTMLButtonElement;
+		await act(async () => {
+			saveButton.click();
+		});
+		await flush();
+
+		expect(mocks.updateWithImpact).not.toHaveBeenCalled();
+		const collapseItem = document.body.querySelector(".ant-collapse-item") as HTMLElement | null;
+		expect(collapseItem?.classList.contains("ant-collapse-item-active")).toBe(true);
+	});
+});
