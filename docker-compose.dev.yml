@@ -24,6 +24,98 @@ x-vite-env: &vite-env
   TZ: ${TZ:-Asia/Shanghai}
   VITE_ENABLE_MOCK: "false"
 
+x-backend-hot: &backend-hot
+  entrypoint:
+    - /bin/sh
+    - -ec
+  command:
+    - |
+      MOD="$${DTS_DEV_HOT_MODULE:?missing DTS_DEV_HOT_MODULE}"
+      MAIN_CLASS="$${DTS_DEV_HOT_MAIN_CLASS:?missing DTS_DEV_HOT_MAIN_CLASS}"
+      FALLBACK_CMD="$${DTS_DEV_HOT_FALLBACK_CMD:?missing DTS_DEV_HOT_FALLBACK_CMD}"
+      CLASSES_DIR="/workspace-src/$${MOD}/target/classes"
+      if [ "$${DTS_DEV_BACKEND_RELOAD:-false}" != "true" ] || [ ! -d "$$CLASSES_DIR" ]; then
+        exec /bin/sh -c "$$FALLBACK_CMD"
+      fi
+      if [ -n "$${DTS_DEV_HOT_PREFLIGHT:-}" ]; then
+        /bin/sh "$$DTS_DEV_HOT_PREFLIGHT"
+      fi
+      EXTRACT_DIR="/tmp/dev-hot-extracted"
+      if [ ! -d "$$EXTRACT_DIR/lib" ]; then
+        rm -rf "$$EXTRACT_DIR"
+        JAVA_TOOL_OPTIONS= java -Djarmode=tools -jar /app/app.jar extract --destination "$$EXTRACT_DIR" >/dev/null
+        if [ ! -d "$$EXTRACT_DIR/lib" ]; then
+          echo "[dev-hot:$${MOD}] ERROR: failed to extract /app/app.jar into $$EXTRACT_DIR" >&2
+          exit 1
+        fi
+      fi
+      CP="$$CLASSES_DIR"
+      if [ -d "/workspace-src/dts-common/target/classes" ]; then
+        rm -f "$$EXTRACT_DIR"/lib/dts-common-*.jar
+        CP="$${CP}:/workspace-src/dts-common/target/classes"
+      fi
+      for lb in "$$EXTRACT_DIR"/lib/logback-classic-*.jar "$$EXTRACT_DIR"/lib/logback-core-*.jar; do
+        [ -f "$$lb" ] && CP="$${CP}:$$lb"
+      done
+      CP="$${CP}:$$EXTRACT_DIR/lib/*"
+      JDWP_OPTS=""
+      if [ "$${DTS_DEV_JDWP_ENABLED:-true}" = "true" ]; then
+        JDWP_OPTS="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+      fi
+      STAMP_FILE="/workspace-src/$${MOD}/target/.dev-hot/reload.stamp"
+      read_stamp() {
+        if [ -f "$$STAMP_FILE" ]; then
+          cat "$$STAMP_FILE" 2>/dev/null || true
+        fi
+      }
+      CHILD_PID=""
+      STOP_REQUESTED=0
+      stop_child() {
+        if [ -n "$$CHILD_PID" ] && kill -0 "$$CHILD_PID" 2>/dev/null; then
+          kill -TERM "$$CHILD_PID" 2>/dev/null || true
+          i=0
+          while kill -0 "$$CHILD_PID" 2>/dev/null && [ "$$i" -lt 25 ]; do
+            sleep 1
+            i=$$((i + 1))
+          done
+          if kill -0 "$$CHILD_PID" 2>/dev/null; then
+            kill -KILL "$$CHILD_PID" 2>/dev/null || true
+          fi
+          wait "$$CHILD_PID" 2>/dev/null || true
+        fi
+        CHILD_PID=""
+      }
+      trap 'STOP_REQUESTED=1; stop_child; exit 0' TERM INT
+      while [ "$$STOP_REQUESTED" -eq 0 ]; do
+        LAST_STAMP="$$(read_stamp)"
+        echo "[dev-hot:$${MOD}] Starting $${MAIN_CLASS} from $${CLASSES_DIR} (stamp=$${LAST_STAMP:-init}) ..."
+        java $$JAVA_OPTS $$JDWP_OPTS $${DTS_DEV_EXTRA_JAVA_OPTS:-} -cp "$$CP" "$$MAIN_CLASS" &
+        CHILD_PID=$$!
+        while [ "$$STOP_REQUESTED" -eq 0 ]; do
+          if ! kill -0 "$$CHILD_PID" 2>/dev/null; then
+            EXIT_CODE=0
+            wait "$$CHILD_PID" || EXIT_CODE=$$?
+            CHILD_PID=""
+            echo "[dev-hot:$${MOD}] Process exited ($${EXIT_CODE}); waiting for next reload stamp ..."
+            while [ "$$STOP_REQUESTED" -eq 0 ]; do
+              CUR_STAMP="$$(read_stamp)"
+              if [ "$$CUR_STAMP" != "$$LAST_STAMP" ]; then
+                break
+              fi
+              sleep 1
+            done
+            break
+          fi
+          CUR_STAMP="$$(read_stamp)"
+          if [ "$$CUR_STAMP" != "$$LAST_STAMP" ]; then
+            echo "[dev-hot:$${MOD}] Reload trigger detected ($${LAST_STAMP:-init} -> $${CUR_STAMP}); restarting JVM ..."
+            stop_child
+            break
+          fi
+          sleep 1
+        done
+      done
+
 services:
   dts-admin-webapp:
     working_dir: /workspace-src/dts-admin-webapp
@@ -62,8 +154,33 @@ services:
       - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src
       - ./pnpm-store/platform:/pnpm-store
   dts-admin:
+    <<: *backend-hot
+    environment:
+      DTS_DEV_BACKEND_RELOAD: ${DTS_DEV_BACKEND_RELOAD:-false}
+      DTS_DEV_EXTRA_JAVA_OPTS: ${DTS_DEV_EXTRA_JAVA_OPTS:-}
+      DTS_DEV_HOT_FALLBACK_CMD: "exec java $$JAVA_OPTS -jar /app/app.jar"
+      DTS_DEV_HOT_MAIN_CLASS: com.yuzhi.dts.admin.DtsAdminApp
+      DTS_DEV_HOT_MODULE: dts-admin
+      DTS_DEV_JDWP_ENABLED: ${DTS_DEV_JDWP_ENABLED:-true}
     ports: !override
       - "127.0.0.1:38012:8081"
+      - "127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}:5005"
+    volumes:
+      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src:ro
+  dts-platform:
+    <<: *backend-hot
+    environment:
+      DTS_DEV_BACKEND_RELOAD: ${DTS_DEV_BACKEND_RELOAD:-false}
+      DTS_DEV_EXTRA_JAVA_OPTS: ${DTS_DEV_EXTRA_JAVA_OPTS:-}
+      DTS_DEV_HOT_FALLBACK_CMD: "exec /bin/sh /opt/dts/bin/dts-platform-entrypoint.sh"
+      DTS_DEV_HOT_MAIN_CLASS: com.yuzhi.dts.platform.DtsPlatformApp
+      DTS_DEV_HOT_MODULE: dts-platform
+      DTS_DEV_HOT_PREFLIGHT: /opt/dts/bin/prepare-dbt-runtime-profile-root.sh
+      DTS_DEV_JDWP_ENABLED: ${DTS_DEV_JDWP_ENABLED:-true}
+    ports: !override
+      - "127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}:5005"
+    volumes:
+      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src:ro
   dts-pg:
     environment:
       POSTGRES_HOST: /var/run/postgresql

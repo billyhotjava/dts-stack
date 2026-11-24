@@ -28,9 +28,30 @@ fi
 services=(dts-admin dts-platform dts-ingestion dts-analytics dts-admin-webapp dts-platform-webapp)
 
 if [[ "$MODE" == "local" ]]; then
+  for state_dir in "$SCRIPT_DIR/.local/runtime/.dev-backend" "$SCRIPT_DIR/.local/dev-backend"; do
+    pid_file="${state_dir}/watch.pid"
+    if [[ -f "${pid_file}" ]]; then
+      watch_pid="$(tr -d '[:space:]' < "${pid_file}" 2>/dev/null || true)"
+      if [[ -n "${watch_pid}" && "${watch_pid}" =~ ^[0-9]+$ ]] && kill -0 "${watch_pid}" 2>/dev/null; then
+        if ps -p "${watch_pid}" -o args= 2>/dev/null | grep -Fq "dts-dev-backend-watch"; then
+          echo "[dev-stop] Stopping backend hot-reload watcher (pid ${watch_pid}) ..."
+          kill -TERM "${watch_pid}" 2>/dev/null || true
+          for _ in 1 2 3 4 5; do
+            kill -0 "${watch_pid}" 2>/dev/null || break
+            sleep 0.5
+          done
+          if kill -0 "${watch_pid}" 2>/dev/null; then
+            kill -KILL "${watch_pid}" 2>/dev/null || true
+          fi
+        fi
+      fi
+      rm -f "${pid_file}"
+    fi
+  done
   set -a
   source "$SCRIPT_DIR/imgversion.conf"
   set +a
+  export DTS_DEV_BACKEND_RELOAD="${DTS_DEV_BACKEND_RELOAD:-false}"
   compose_files=(--env-file "$SCRIPT_DIR/.env" -f "$SCRIPT_DIR/docker-compose-app.yml" -f "$SCRIPT_DIR/docker-compose.dev.yml")
   if [[ -d .local/runtime/services ]]; then
     compose_files=(--project-directory "$SCRIPT_DIR/.local/runtime" "${compose_files[@]}")

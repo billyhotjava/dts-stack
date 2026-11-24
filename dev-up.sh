@@ -9,9 +9,19 @@ MODE="images"  # images | local
 WITH_WEBAPP_DEFAULT=1
 WITH_ANALYTICS=0
 FORCE_AIRFLOW_BUILD=0
+BACKEND_HOT=1
+BACKEND_WATCH=1
+BACKEND_ONLY=0
+RELOAD_ONLY=0
+WATCH_ONLY=0
+RELOAD_SERVICES=()
 
 usage(){
-  echo "Usage: $0 [--mode images|local] [--no-webapp] [--analytics] [--analytics-dev] [--force-airflow-build]"
+  cat <<EOF
+Usage: $0 [--mode images|local] [--no-webapp] [--analytics] [--analytics-dev] [--force-airflow-build] [--no-backend-hot] [--no-watch] [--backend-only]
+       $0 --reload [dts-platform|dts-admin|dts-common|all]
+       $0 --watch
+EOF
 }
 
 registry_reachable() {
@@ -104,6 +114,21 @@ while (($#)); do
       WITH_ANALYTICS=1;;
     --force-airflow-build)
       FORCE_AIRFLOW_BUILD=1;;
+    --no-backend-hot)
+      BACKEND_HOT=0
+      BACKEND_WATCH=0;;
+    --no-watch)
+      BACKEND_WATCH=0;;
+    --backend-only)
+      BACKEND_ONLY=1;;
+    --reload)
+      RELOAD_ONLY=1
+      if [[ $# -gt 1 && "${2}" != -* ]]; then
+        shift
+        RELOAD_SERVICES+=("$1")
+      fi;;
+    --watch)
+      WATCH_ONLY=1;;
     -h|--help)
       usage; exit 0;;
     *)
@@ -111,6 +136,292 @@ while (($#)); do
   esac
   shift
 done
+
+dev_backend_state_dir() {
+  if [[ -d "${SCRIPT_DIR}/.local/runtime/services" ]]; then
+    printf '%s' "${SCRIPT_DIR}/.local/runtime/.dev-backend"
+  else
+    printf '%s' "${SCRIPT_DIR}/.local/dev-backend"
+  fi
+}
+
+resolve_dev_maven_settings() {
+  local state_dir="$1"
+  if [[ -n "${DTS_DEV_MAVEN_SETTINGS:-}" && -f "${DTS_DEV_MAVEN_SETTINGS}" ]]; then
+    printf '%s' "${DTS_DEV_MAVEN_SETTINGS}"
+    return 0
+  fi
+  local m2_repo="${DTS_DEV_M2_REPO:-${HOME}/.m2/repository}"
+  local user_settings="${HOME}/.m2/settings.xml"
+  local sample_remote="${m2_repo}/org/springframework/cloud/spring-cloud-dependencies/2024.0.1/_remote.repositories"
+  local mirror_id=""
+  if [[ -f "${sample_remote}" ]]; then
+    mirror_id="$(awk -F'>' '/>/ { split($2, a, "="); if (a[1] != "" && a[1] != "central") { print a[1]; exit } }' "${sample_remote}" || true)"
+  fi
+  if [[ -n "${mirror_id}" ]]; then
+    if [[ -f "${user_settings}" ]] && grep -Fq "<id>${mirror_id}</id>" "${user_settings}" 2>/dev/null; then
+      return 0
+    fi
+    mkdir -p "${state_dir}"
+    local gen_settings="${state_dir}/mvn-settings.xml"
+    cat > "${gen_settings}" <<EOF
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>${mirror_id}</id>
+      <mirrorOf>*</mirrorOf>
+      <url>http://127.0.0.1/offline-mirror</url>
+    </mirror>
+  </mirrors>
+</settings>
+EOF
+    printf '%s' "${gen_settings}"
+  fi
+}
+
+stamp_backend_reload() {
+  local mod="$1"
+  local stamp_dir="${SCRIPT_DIR}/source/${mod}/target/.dev-hot"
+  local stamp_file="${stamp_dir}/reload.stamp"
+  local stamp_val
+  stamp_val="$(date +%s.%N 2>/dev/null || date +%s).$$"
+  mkdir -p "${stamp_dir}"
+  printf '%s\n' "${stamp_val}" > "${stamp_file}.tmp.$$"
+  mv -f "${stamp_file}.tmp.$$" "${stamp_file}"
+}
+
+backend_module_needs_compile() {
+  local mod="$1"
+  local classes_dir="${SCRIPT_DIR}/source/${mod}/target/classes"
+  local stamp_file="${SCRIPT_DIR}/source/${mod}/target/.dev-hot/reload.stamp"
+  if [[ ! -d "${classes_dir}" || ! -f "${stamp_file}" ]]; then
+    return 0
+  fi
+  if find "${SCRIPT_DIR}/source/${mod}/src/main" -type f -newer "${stamp_file}" -print -quit 2>/dev/null | grep -q .; then
+    return 0
+  fi
+  if [[ "${mod}" != "dts-common" ]] && [[ -d "${SCRIPT_DIR}/source/dts-common/src/main" ]]; then
+    if find "${SCRIPT_DIR}/source/dts-common/src/main" -type f -newer "${stamp_file}" -print -quit 2>/dev/null | grep -q .; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+compile_backend_hot() {
+  local force="$1"
+  shift
+  local requested=("$@")
+  if [[ ${#requested[@]} -eq 0 ]]; then
+    requested=(dts-platform dts-admin)
+  fi
+
+  local need_common=0
+  local need_platform=0
+  local need_admin=0
+  local svc
+  for svc in "${requested[@]}"; do
+    case "${svc}" in
+      dts-platform|platform) need_platform=1 ;;
+      dts-admin|admin) need_admin=1 ;;
+      dts-common|common) need_common=1; need_platform=1; need_admin=1 ;;
+      all) need_common=1; need_platform=1; need_admin=1 ;;
+      *)
+        echo "[dev-up] Unsupported backend hot-reload target: ${svc} (expected dts-platform|dts-admin|dts-common|all)" >&2
+        return 1
+        ;;
+    esac
+  done
+
+  if [[ "${force}" != "1" ]]; then
+    if [[ "${need_platform}" == "1" ]] && ! backend_module_needs_compile dts-platform; then
+      need_platform=0
+    fi
+    if [[ "${need_admin}" == "1" ]] && ! backend_module_needs_compile dts-admin; then
+      need_admin=0
+    fi
+    if [[ ! -d "${SCRIPT_DIR}/source/dts-common/target/classes" ]]; then
+      need_common=1
+    elif [[ -d "${SCRIPT_DIR}/source/dts-common/src/main" && ( "${need_platform}" == "1" || "${need_admin}" == "1" ) ]]; then
+      if [[ ! -f "${SCRIPT_DIR}/source/dts-platform/target/.dev-hot/reload.stamp" ]] || \
+         find "${SCRIPT_DIR}/source/dts-common/src/main" -type f -newer "${SCRIPT_DIR}/source/dts-platform/target/.dev-hot/reload.stamp" -print -quit 2>/dev/null | grep -q .; then
+        need_common=1
+      fi
+    fi
+  else
+    if [[ ! -d "${SCRIPT_DIR}/source/dts-common/target/classes" ]]; then
+      need_common=1
+    fi
+  fi
+
+  local compile_mods=()
+  local stamp_mods=()
+  [[ "${need_common}" == "1" ]] && compile_mods+=(dts-common)
+  if [[ "${need_platform}" == "1" ]]; then
+    compile_mods+=(dts-platform)
+    stamp_mods+=(dts-platform)
+  fi
+  if [[ "${need_admin}" == "1" ]]; then
+    compile_mods+=(dts-admin)
+    stamp_mods+=(dts-admin)
+  fi
+
+  if [[ ${#compile_mods[@]} -eq 0 ]]; then
+    echo "[dev-up] Backend hot-reload classes already up to date (dts-platform, dts-admin)."
+    return 0
+  fi
+
+  if ! command -v mvn >/dev/null 2>&1; then
+    echo "[dev-up] ERROR: mvn not found on host; install Maven or pass --no-backend-hot." >&2
+    return 1
+  fi
+
+  local state_dir
+  state_dir="$(dev_backend_state_dir)"
+  mkdir -p "${state_dir}"
+  local lock_file="${state_dir}/compile.lock"
+  local settings_file
+  settings_file="$(resolve_dev_maven_settings "${state_dir}")"
+  local mvn_args=(-o -q -f "${SCRIPT_DIR}/source/pom.xml" -P!docker-compose -DskipTests -Dspotless.apply.skip=true -Dcheckstyle.skip=true -Dmodernizer.skip=true)
+  if [[ -n "${settings_file}" ]]; then
+    mvn_args+=(-s "${settings_file}")
+  fi
+
+  local pl_csv
+  pl_csv="$(IFS=,; echo "${compile_mods[*]}")"
+  echo "[dev-up] Offline compiling backend hot-reload modules: ${pl_csv} ..."
+  (
+    flock -x 9
+    mvn "${mvn_args[@]}" -pl "${pl_csv}" compile
+    for svc in "${stamp_mods[@]}"; do
+      stamp_backend_reload "${svc}"
+    done
+  ) 9>"${lock_file}"
+  echo "[dev-up] Backend hot-reload triggered for: ${stamp_mods[*]:-${pl_csv}}"
+}
+
+stop_backend_watcher() {
+  local state_dir="$1"
+  local pid_file="${state_dir}/watch.pid"
+  if [[ -f "${pid_file}" ]]; then
+    local old_pid
+    old_pid="$(tr -d '[:space:]' < "${pid_file}" 2>/dev/null || true)"
+    if [[ -n "${old_pid}" && "${old_pid}" =~ ^[0-9]+$ ]] && kill -0 "${old_pid}" 2>/dev/null; then
+      if ps -p "${old_pid}" -o args= 2>/dev/null | grep -Fq "dts-dev-backend-watch"; then
+        kill -TERM "${old_pid}" 2>/dev/null || true
+        for _ in 1 2 3 4; do
+          kill -0 "${old_pid}" 2>/dev/null || break
+          sleep 0.5
+        done
+      fi
+    fi
+    rm -f "${pid_file}"
+  fi
+}
+
+start_backend_watcher() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "[dev-up] WARNING: python3 not found; skipping backend auto-watch (use './dev-up.sh --reload' manually)." >&2
+    return 0
+  fi
+  local state_dir
+  state_dir="$(dev_backend_state_dir)"
+  mkdir -p "${state_dir}"
+  stop_backend_watcher "${state_dir}"
+  local log_file="${state_dir}/watch.log"
+  local pid_file="${state_dir}/watch.pid"
+
+  local launch_prefix=(nohup)
+  if command -v setsid >/dev/null 2>&1; then
+    launch_prefix=(setsid nohup)
+  fi
+
+  "${launch_prefix[@]}" python3 -c '
+import os, signal, subprocess, sys, time
+
+repo_root = sys.argv[2]
+dev_up = os.path.join(repo_root, "dev-up.sh")
+watch_map = {
+    "dts-common": os.path.join(repo_root, "source", "dts-common", "src", "main"),
+    "dts-platform": os.path.join(repo_root, "source", "dts-platform", "src", "main"),
+    "dts-admin": os.path.join(repo_root, "source", "dts-admin", "src", "main"),
+}
+ignore_suffixes = (".swp", ".swo", ".tmp", "~", ".bak")
+
+def scan(root):
+    snap = {}
+    if not os.path.isdir(root):
+        return snap
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+        for fn in filenames:
+            if fn.startswith(".") or fn.endswith(ignore_suffixes):
+                continue
+            p = os.path.join(dirpath, fn)
+            try:
+                st = os.stat(p)
+                snap[p] = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                pass
+    return snap
+
+running = True
+def handle_sig(signum, frame):
+    global running
+    running = False
+signal.signal(signal.SIGTERM, handle_sig)
+signal.signal(signal.SIGINT, handle_sig)
+
+state = {m: scan(d) for m, d in watch_map.items()}
+print(f"[dev-watch] Watching backend sources under {repo_root}/source/*/src/main ...", flush=True)
+pending = set()
+last_change = 0.0
+
+while running:
+    time.sleep(1.0)
+    if not running:
+        break
+    changed = False
+    for mod, root in watch_map.items():
+        cur = scan(root)
+        if cur != state[mod]:
+            state[mod] = cur
+            pending.add(mod)
+            changed = True
+    if changed:
+        last_change = time.monotonic()
+        continue
+    if pending and (time.monotonic() - last_change) >= 1.5:
+        mods = sorted(pending)
+        pending.clear()
+        cmd = [dev_up]
+        for m in mods:
+            cmd.extend(["--reload", m])
+        ts = time.strftime("%H:%M:%S")
+        print(f"[dev-watch {ts}] Change detected in {mods}; triggering offline compile & hot-reload ...", flush=True)
+        res = subprocess.run(cmd)
+        if res.returncode != 0:
+            print(f"[dev-watch {ts}] Compile failed (rc={res.returncode}); running JVM untouched until next save.", flush=True)
+        for mod, root in watch_map.items():
+            state[mod] = scan(root)
+print("[dev-watch] Stopped.", flush=True)
+' dts-dev-backend-watch "${SCRIPT_DIR}" >> "${log_file}" 2>&1 < /dev/null &
+  local watch_pid=$!
+  printf '%s\n' "${watch_pid}" > "${pid_file}"
+  echo "[dev-up] Backend auto-watch started (pid ${watch_pid}, log: ${log_file})."
+}
+
+if [[ "${RELOAD_ONLY}" == "1" ]]; then
+  compile_backend_hot 1 "${RELOAD_SERVICES[@]}"
+  exit 0
+fi
+
+if [[ "${WATCH_ONLY}" == "1" ]]; then
+  start_backend_watcher
+  exit 0
+fi
 
 # Local development runs analytics from the same image as the app stack.
 if [[ "$MODE" == "local" ]]; then
@@ -331,6 +642,31 @@ if [[ "${ENABLE_MINIO}" == "true" ]]; then
   export MINIO_REGION_NAME MINIO_SERVER_URL MINIO_BROWSER_REDIRECT_URL
 fi
 
+if [[ "$MODE" == "local" && "${BACKEND_ONLY}" == "1" ]]; then
+  if [[ "${BACKEND_HOT}" == "1" ]]; then
+    compile_backend_hot 0 dts-platform dts-admin
+    export DTS_DEV_BACKEND_RELOAD="true"
+    export DTS_DEV_JDWP_ENABLED="${DTS_DEV_JDWP_ENABLED:-true}"
+    echo "[dev-up] Switching dts-admin & dts-platform to backend hot-reload (--no-deps) ..."
+  else
+    export DTS_DEV_BACKEND_RELOAD="false"
+    echo "[dev-up] Switching dts-admin & dts-platform back to baked JAR mode (--no-deps) ..."
+  fi
+  "${compose_cmd[@]}" "${compose_files[@]}" up -d --no-deps dts-admin dts-platform
+  if [[ "${BACKEND_HOT}" == "1" ]]; then
+    if [[ "${BACKEND_WATCH}" == "1" ]]; then
+      start_backend_watcher
+    fi
+    echo "[dev-up] Backend hot-reload active:"
+    echo "  - JDWP HotSwap (0s method-body reload): dts-platform=127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}, dts-admin=127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}"
+    echo "  - Manual reload: ./dev-up.sh --reload [dts-platform|dts-admin|dts-common]"
+    echo "  - Revert to baked JARs: ./dev-up.sh --mode local --backend-only --no-backend-hot"
+  else
+    stop_backend_watcher "$(dev_backend_state_dir)"
+  fi
+  exit 0
+fi
+
 # Ensure Postgres from core stack is running and healthy
 echo "[dev-up] Ensuring Postgres (dts-pg) is running ..."
 pg_cid=$("${compose_cmd[@]}" "${compose_files[@]}" ps -q dts-pg || true)
@@ -447,7 +783,15 @@ for svc in "${services[@]}"; do
 done
 
 if [[ "$MODE" == "local" ]]; then
-  echo "[dev-up] Starting services with backend images and Vite HMR ..."
+  if [[ "${BACKEND_HOT}" == "1" ]]; then
+    compile_backend_hot 0 dts-platform dts-admin
+    export DTS_DEV_BACKEND_RELOAD="true"
+    export DTS_DEV_JDWP_ENABLED="${DTS_DEV_JDWP_ENABLED:-true}"
+    echo "[dev-up] Starting services with backend hot-reload (dts-platform, dts-admin) and Vite HMR ..."
+  else
+    export DTS_DEV_BACKEND_RELOAD="false"
+    echo "[dev-up] Starting services with backend images and Vite HMR ..."
+  fi
   if [[ "${#other_services[@]}" -gt 0 ]]; then
     "${compose_cmd[@]}" "${compose_files[@]}" up -d "${other_services[@]}"
   fi
@@ -458,6 +802,15 @@ if [[ "$MODE" == "local" ]]; then
   "${compose_cmd[@]}" "${compose_files[@]}" up -d "${openmetadata_services[@]}" >/dev/null 2>&1 || true
   if [[ "${#dev_services[@]}" -gt 0 ]]; then
     "${compose_cmd[@]}" "${compose_files[@]}" up -d "${dev_services[@]}"
+  fi
+  if [[ "${BACKEND_HOT}" == "1" ]]; then
+    if [[ "${BACKEND_WATCH}" == "1" ]]; then
+      start_backend_watcher
+    fi
+    echo "[dev-up] Backend hot-reload active:"
+    echo "  - JDWP HotSwap (0s method-body reload): dts-platform=127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}, dts-admin=127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}"
+    echo "  - Manual reload: ./dev-up.sh --reload [dts-platform|dts-admin|dts-common]"
+    echo "  - Revert to baked JARs: ./dev-up.sh --mode local --no-backend-hot (or ./start.sh dev dts-platform dts-admin)"
   fi
 else
   echo "[dev-up] Starting source dev services with build ..."
