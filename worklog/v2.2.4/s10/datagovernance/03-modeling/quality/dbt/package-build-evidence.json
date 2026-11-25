@@ -1,0 +1,230 @@
+{
+  "file": "quality-dbt-model-20261125-r1-integrated.zip",
+  "sourceCommit": "4a77ca856cb7ddc95c2069e4e2a00dad76a09c65",
+  "domain": "quality",
+  "domainPackage": "quality",
+  "dbtProject": "quality_ncr_analytics",
+  "models": 10,
+  "canonicalModels": 9,
+  "odsModels": 1,
+  "technicalModels": 1,
+  "externalSources": 0,
+  "catalogModels": 10,
+  "tests": 57,
+  "modelTypes": {
+    "SOURCE": 1,
+    "DIMENSION": 3,
+    "FACT": 1,
+    "SUMMARY": 3,
+    "APPLICATION": 1
+  },
+  "buildDate": "2026-11-25",
+  "architecture": "linux/amd64",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:b62bdc5819883d9cc13bcfc74cc8596fd93f6b451dbc4005d365cc1a9da932ae",
+  "postgresImage": "postgres:17.6",
+  "postgresImageId": "sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929",
+  "dbtVersion": "1.10.22",
+  "databaseIsolation": "disposable network-none PostgreSQL 17.6 tmpfs; no deployed database connection",
+  "buildResults": {
+    "success": 11,
+    "pass": 57
+  },
+  "buildResultsByRound": [
+    {
+      "success": 11,
+      "pass": 57
+    },
+    {
+      "success": 11,
+      "pass": 57
+    },
+    {
+      "success": 11,
+      "pass": 57
+    },
+    {
+      "success": 11,
+      "pass": 57
+    },
+    {
+      "success": 11,
+      "pass": 56,
+      "warn": 1
+    },
+    {
+      "success": 11,
+      "pass": 57
+    }
+  ],
+  "fullReloadBusinessDataUnchanged": true,
+  "odsRebuildPreservedRawRows": true,
+  "emptyTableBuildPass": true,
+  "invalidDateAndUnknownEnumCheck": "PASS",
+  "comparedDownstreamModels": 8,
+  "downstreamResultSha256": "d3935f12669f78cc25aa664363df49700a2499426f7c78d54c39d00994513d94",
+  "odsBusinessTextFields": 26,
+  "odsTotalColumns": 37,
+  "pgCommentCoverage": {
+    "totalModels": 10,
+    "tableCommentsPresent": 10,
+    "tableCommentsChinese": 10,
+    "totalColumns": 197,
+    "columnCommentsPresent": 197,
+    "columnCommentsChinese": 197,
+    "missingTableComments": [],
+    "missingColumnComments": [],
+    "models": [
+      {
+        "name": "ods_quality_nonconforming",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 37,
+        "columnCommentsChinese": 37
+      },
+      {
+        "name": "stg_quality__nonconforming",
+        "relkind": "view",
+        "tableCommentChinese": true,
+        "columns": 34,
+        "columnCommentsChinese": 34
+      },
+      {
+        "name": "dim_quality_inspection_type",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 4,
+        "columnCommentsChinese": 4
+      },
+      {
+        "name": "dim_quality_characteristic_class",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 4,
+        "columnCommentsChinese": 4
+      },
+      {
+        "name": "dim_quality_closure_status",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 4,
+        "columnCommentsChinese": 4
+      },
+      {
+        "name": "biz_dwd_quality_nonconforming",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 48,
+        "columnCommentsChinese": 48
+      },
+      {
+        "name": "biz_dws_quality_ncr_by_project",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 8,
+        "columnCommentsChinese": 8
+      },
+      {
+        "name": "biz_dws_quality_ncr_by_unit",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 8,
+        "columnCommentsChinese": 8
+      },
+      {
+        "name": "biz_dws_quality_ncr_by_unit_inspection",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 10,
+        "columnCommentsChinese": 10
+      },
+      {
+        "name": "biz_ads_quality_ncr_board",
+        "relkind": "table",
+        "tableCommentChinese": true,
+        "columns": 40,
+        "columnCommentsChinese": 40
+      }
+    ]
+  },
+  "screenSqlExecutions": 98,
+  "platformOfflineCheck": "quality-platform-offline-check-20261125-r1.json",
+  "platformOfflineCheckImageId": "sha256:0518191eec156a5801151054cb01419a6b7f811cdd56f42222ccc2571b4de954",
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0,
+      "statuses": {
+        "success": 2
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 57
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 57
+      }
+    },
+    {
+      "command": "dbt run --select ods_quality_nonconforming",
+      "exitCode": 0,
+      "statuses": {
+        "success": 2
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 57
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 57
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 56,
+        "warn": 1
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 57
+      }
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "deployment": "NOT_EXECUTED",
+  "customerImportPublishAndUiAcceptance": "NOT_EXECUTED",
+  "note": "本机 linux/amd64 隔离数据库构建、STG宏展开、全表全字段PG中文注释覆盖验证、大屏SQL验证与平台离线导入检查通过；如需鲲鹏 ARM64 正式交付，请在远程 116.204.84.99 同步提交后按正式入口重打。",
+  "sha256": "abf444e40d8ad0431498cbc22908b9e09a4b39a0f6d15a677dee42e8aa4497a5"
+}

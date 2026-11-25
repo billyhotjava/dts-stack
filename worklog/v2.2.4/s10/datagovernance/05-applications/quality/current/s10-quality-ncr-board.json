@@ -1,0 +1,1464 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-quality-ncr-board",
+  "name": "质量不合格品管控看板",
+  "description": "质量域不合格品管控看板：总记录数、未闭环记录总数、经济损失总额（万元，3位小数）、经济损失按项目/责任单位（部门）统计、不合格品按科室部门/项目/检验类别分布（总记录数与未闭环数）及明细列表。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [
+    {
+      "key": "respUnit",
+      "label": "责任单位(部门)",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "projectCode",
+      "label": "项目代号",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "inspectionType",
+      "label": "检验类别",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "characteristicClass",
+      "label": "产品特性分类",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "qn-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "qn-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 620,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "质量不合格品管控看板",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-header-subtitle",
+      "type": "title",
+      "name": "副标题",
+      "x": 48,
+      "y": 70,
+      "width": 620,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品台账 · 闭环跟踪与经济损失分析",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1700,
+      "y": 62,
+      "width": 180,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "qn-filter-respUnit",
+      "type": "filter-select",
+      "name": "责任单位筛选",
+      "x": 928,
+      "y": 24,
+      "width": 196,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "责任单位",
+        "variableKey": "respUnit",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.resp_unit AS label, d.resp_unit AS value FROM public.biz_ads_quality_ncr_board d ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "qn-filter-projectCode",
+      "type": "filter-select",
+      "name": "项目代号筛选",
+      "x": 1136,
+      "y": 24,
+      "width": 164,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "项目代号",
+        "variableKey": "projectCode",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.project_code AS label, d.project_code AS value FROM public.biz_ads_quality_ncr_board d ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "qn-filter-inspectionType",
+      "type": "filter-select",
+      "name": "检验类别筛选",
+      "x": 1312,
+      "y": 24,
+      "width": 184,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "检验类别",
+        "variableKey": "inspectionType",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT inspection_type_name AS label, inspection_type_code AS value FROM public.dim_quality_inspection_type WHERE inspection_type_code <> 'IT-UNKNOWN' ORDER BY type_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "qn-filter-characteristicClass",
+      "type": "filter-select",
+      "name": "产品特性筛选",
+      "x": 1508,
+      "y": 24,
+      "width": 176,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "产品特性",
+        "variableKey": "characteristicClass",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT characteristic_class_name AS label, characteristic_class_code AS value FROM public.dim_quality_characteristic_class WHERE characteristic_class_code <> 'CC-UNKNOWN' ORDER BY class_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "qn-kpi-total-bg",
+      "type": "shape",
+      "name": "不合格品总记录数卡片",
+      "x": 20,
+      "y": 120,
+      "width": 458,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-kpi-total-dot",
+      "type": "title",
+      "name": "不合格品总记录数标记",
+      "x": 358,
+      "y": 130,
+      "width": 100,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "qn-kpi-total",
+      "type": "number-card",
+      "name": "不合格品总记录数",
+      "x": 28,
+      "y": 126,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "不合格品总记录数",
+        "value": 0,
+        "suffix": "条",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "不合格品总记录数",
+          "definition": "统计不合格品台账总记录数",
+          "unit": "条",
+          "sourceTable": "biz_ads_quality_ncr_board",
+          "frequency": "随不合格品台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(*)::bigint AS value FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-kpi-total-caption",
+      "type": "title",
+      "name": "不合格品总记录数说明",
+      "x": 40,
+      "y": 206,
+      "width": 418,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "筛选范围内不合格品记录总数",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-kpi-open-bg",
+      "type": "shape",
+      "name": "未闭环记录总数卡片",
+      "x": 494,
+      "y": 120,
+      "width": 458,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-kpi-open-dot",
+      "type": "title",
+      "name": "未闭环记录总数标记",
+      "x": 832,
+      "y": 130,
+      "width": 100,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#D84B4B",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "qn-kpi-open",
+      "type": "number-card",
+      "name": "未闭环记录总数",
+      "x": 502,
+      "y": 126,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "未闭环记录总数",
+        "value": 0,
+        "suffix": "条",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "未闭环记录总数",
+          "definition": "是否闭环不为“是/已闭环”的不合格品记录总数",
+          "unit": "条",
+          "sourceTable": "biz_ads_quality_ncr_board",
+          "frequency": "随不合格品台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(*) FILTER (WHERE d.is_open)::bigint AS value FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-kpi-open-caption",
+      "type": "title",
+      "name": "未闭环记录总数说明",
+      "x": 514,
+      "y": 206,
+      "width": 418,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "当前尚未完成闭环的不合格品记录",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#D84B4B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-kpi-loss-bg",
+      "type": "shape",
+      "name": "不合格品经济损失总额卡片",
+      "x": 968,
+      "y": 120,
+      "width": 458,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-kpi-loss-dot",
+      "type": "title",
+      "name": "不合格品经济损失总额标记",
+      "x": 1306,
+      "y": 130,
+      "width": 100,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "qn-kpi-loss",
+      "type": "number-card",
+      "name": "不合格品经济损失总额",
+      "x": 976,
+      "y": 126,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "不合格品经济损失总额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 3,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "不合格品经济损失总额",
+          "definition": "筛选范围内不合格品经济损失合计（万元，3位小数）",
+          "unit": "万元",
+          "sourceTable": "biz_ads_quality_ncr_board",
+          "frequency": "随不合格品台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(COALESCE(SUM(d.economic_loss_wan), 0), 3) AS value FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-kpi-loss-caption",
+      "type": "title",
+      "name": "不合格品经济损失总额说明",
+      "x": 988,
+      "y": 206,
+      "width": 418,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "金额单位：万元（保留 3 位小数）",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-kpi-rate-bg",
+      "type": "shape",
+      "name": "闭环率卡片",
+      "x": 1442,
+      "y": 120,
+      "width": 458,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-kpi-rate-dot",
+      "type": "title",
+      "name": "闭环率标记",
+      "x": 1780,
+      "y": 130,
+      "width": 100,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "qn-kpi-rate",
+      "type": "number-card",
+      "name": "闭环率",
+      "x": 1450,
+      "y": 126,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "闭环率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 1,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "闭环率",
+          "definition": "已完成闭环的不合格品占比（空范围返回空值）",
+          "unit": "%",
+          "sourceTable": "biz_ads_quality_ncr_board",
+          "frequency": "随不合格品台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE d.is_closed) / NULLIF(COUNT(*), 0), 1) AS value FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-kpi-rate-caption",
+      "type": "title",
+      "name": "闭环率说明",
+      "x": 1462,
+      "y": 206,
+      "width": 418,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已闭环记录数 ÷ 总记录数",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-loss-proj-panel",
+      "type": "shape",
+      "name": "不合格品经济损失按项目统计（万元）背景",
+      "x": 20,
+      "y": 248,
+      "width": 932,
+      "height": 238,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-loss-proj-title",
+      "type": "title",
+      "name": "不合格品经济损失按项目统计（万元）标题",
+      "x": 40,
+      "y": 260,
+      "width": 892,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品经济损失按项目统计（万元）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-chart-loss-proj",
+      "type": "bar-chart",
+      "name": "经济损失按项目统计",
+      "x": 36,
+      "y": 294,
+      "width": 900,
+      "height": 182,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "项目代号",
+        "series": [
+          {
+            "name": "经济损失(万元)",
+            "field": "经济损失"
+          }
+        ],
+        "seriesColors": [
+          "#E39A2D"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 34,
+        "chartPaddingBottom": 26,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_code AS 项目代号, ROUND(COALESCE(SUM(d.economic_loss_wan), 0), 3) AS 经济损失 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.project_code ORDER BY 经济损失 DESC, 项目代号 LIMIT 15",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-loss-unit-panel",
+      "type": "shape",
+      "name": "不合格品经济损失按责任单位（部门）统计（万元）背景",
+      "x": 968,
+      "y": 248,
+      "width": 932,
+      "height": 238,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-loss-unit-title",
+      "type": "title",
+      "name": "不合格品经济损失按责任单位（部门）统计（万元）标题",
+      "x": 988,
+      "y": 260,
+      "width": 892,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品经济损失按责任单位（部门）统计（万元）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-chart-loss-unit",
+      "type": "bar-chart",
+      "name": "经济损失按责任单位统计",
+      "x": 984,
+      "y": 294,
+      "width": 900,
+      "height": 182,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "责任单位",
+        "series": [
+          {
+            "name": "经济损失(万元)",
+            "field": "经济损失"
+          }
+        ],
+        "seriesColors": [
+          "#2A9D8F"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 34,
+        "chartPaddingBottom": 26,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.resp_unit AS 责任单位, ROUND(COALESCE(SUM(d.economic_loss_wan), 0), 3) AS 经济损失 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.resp_unit ORDER BY 经济损失 DESC, 责任单位 LIMIT 15",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-dist-unit-panel",
+      "type": "shape",
+      "name": "不合格品按科室/部门分布（总记录数 / 未闭环数）背景",
+      "x": 20,
+      "y": 498,
+      "width": 640,
+      "height": 250,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-dist-unit-title",
+      "type": "title",
+      "name": "不合格品按科室/部门分布（总记录数 / 未闭环数）标题",
+      "x": 40,
+      "y": 510,
+      "width": 600,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品按科室/部门分布（总记录数 / 未闭环数）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-chart-dist-unit",
+      "type": "bar-chart",
+      "name": "不合格品按科室部门分布",
+      "x": 36,
+      "y": 544,
+      "width": 608,
+      "height": 194,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "部门",
+        "series": [
+          {
+            "name": "总记录数",
+            "field": "总记录数"
+          },
+          {
+            "name": "未闭环数",
+            "field": "未闭环数"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#D84B4B"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 34,
+        "chartPaddingBottom": 26,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.resp_unit AS 部门, COUNT(*)::bigint AS 总记录数, COUNT(*) FILTER (WHERE d.is_open)::bigint AS 未闭环数 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.resp_unit ORDER BY 总记录数 DESC, 未闭环数 DESC, 部门 LIMIT 15",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-dist-proj-panel",
+      "type": "shape",
+      "name": "不合格品按项目分布（总记录数 / 未闭环数）背景",
+      "x": 676,
+      "y": 498,
+      "width": 680,
+      "height": 250,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-dist-proj-title",
+      "type": "title",
+      "name": "不合格品按项目分布（总记录数 / 未闭环数）标题",
+      "x": 696,
+      "y": 510,
+      "width": 640,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品按项目分布（总记录数 / 未闭环数）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-chart-dist-proj",
+      "type": "bar-chart",
+      "name": "不合格品按项目分布",
+      "x": 692,
+      "y": 544,
+      "width": 648,
+      "height": 194,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "项目代号",
+        "series": [
+          {
+            "name": "总记录数",
+            "field": "总记录数"
+          },
+          {
+            "name": "未闭环数",
+            "field": "未闭环数"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#D84B4B"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 34,
+        "chartPaddingBottom": 26,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_code AS 项目代号, COUNT(*)::bigint AS 总记录数, COUNT(*) FILTER (WHERE d.is_open)::bigint AS 未闭环数 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.project_code ORDER BY 总记录数 DESC, 未闭环数 DESC, 项目代号 LIMIT 15",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-dist-insp-panel",
+      "type": "shape",
+      "name": "不合格品按检验类别分布（总记录数 / 未闭环数）背景",
+      "x": 1372,
+      "y": 498,
+      "width": 528,
+      "height": 250,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-dist-insp-title",
+      "type": "title",
+      "name": "不合格品按检验类别分布（总记录数 / 未闭环数）标题",
+      "x": 1392,
+      "y": 510,
+      "width": 488,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品按检验类别分布（总记录数 / 未闭环数）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-chart-dist-insp",
+      "type": "bar-chart",
+      "name": "不合格品按检验类别分布",
+      "x": 1388,
+      "y": 544,
+      "width": 496,
+      "height": 194,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "检验类别",
+        "series": [
+          {
+            "name": "总记录数",
+            "field": "总记录数"
+          },
+          {
+            "name": "未闭环数",
+            "field": "未闭环数"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#D84B4B"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 34,
+        "chartPaddingBottom": 26,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH filtered AS (  SELECT d.inspection_type_code, d.is_open FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]) SELECT it.inspection_type_name AS 检验类别,   COUNT(f.inspection_type_code)::bigint AS 总记录数,   COUNT(f.inspection_type_code) FILTER (WHERE f.is_open)::bigint AS 未闭环数 FROM public.dim_quality_inspection_type it LEFT JOIN filtered f ON f.inspection_type_code = it.inspection_type_code WHERE it.inspection_type_code <> 'IT-UNKNOWN' GROUP BY it.inspection_type_name, it.type_order ORDER BY it.type_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qn-detail-panel",
+      "type": "shape",
+      "name": "不合格品明细列表背景",
+      "x": 20,
+      "y": 760,
+      "width": 1880,
+      "height": 304,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "qn-detail-title",
+      "type": "title",
+      "name": "不合格品明细列表标题",
+      "x": 40,
+      "y": 772,
+      "width": 1840,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "不合格品明细列表",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "qn-detail-table",
+      "type": "table",
+      "name": "不合格品明细列表",
+      "x": 36,
+      "y": 806,
+      "width": 1848,
+      "height": 248,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "发起时间",
+            "alias": "发起时间",
+            "align": "center",
+            "width": 112
+          },
+          {
+            "source": "项目代号",
+            "alias": "项目代号",
+            "align": "center",
+            "width": 96
+          },
+          {
+            "source": "产品名称",
+            "alias": "产品名称",
+            "align": "left",
+            "width": 156
+          },
+          {
+            "source": "责任单位(部门)",
+            "alias": "责任单位(部门)",
+            "align": "center",
+            "width": 116
+          },
+          {
+            "source": "科室联系人",
+            "alias": "科室联系人",
+            "align": "center",
+            "width": 96
+          },
+          {
+            "source": "检验类别",
+            "alias": "检验类别",
+            "align": "center",
+            "width": 94
+          },
+          {
+            "source": "特性分类",
+            "alias": "特性分类",
+            "align": "center",
+            "width": 84
+          },
+          {
+            "source": "送检数",
+            "alias": "送检数",
+            "align": "right",
+            "width": 78
+          },
+          {
+            "source": "不合格数",
+            "alias": "不合格数",
+            "align": "right",
+            "width": 86
+          },
+          {
+            "source": "经济损失(万元)",
+            "alias": "经济损失(万元)",
+            "align": "right",
+            "width": 132
+          },
+          {
+            "source": "闭环状态",
+            "alias": "闭环状态",
+            "align": "center",
+            "width": 86
+          },
+          {
+            "source": "不合格品情况描述",
+            "alias": "不合格品情况描述",
+            "align": "left",
+            "width": 356
+          },
+          {
+            "source": "处置及纠正措施落实情况",
+            "alias": "处置及纠正措施落实情况",
+            "align": "left",
+            "width": 356
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(TO_CHAR(d.initiated_date, 'YYYY-MM-DD'), '—') AS \"发起时间\", d.project_code AS \"项目代号\", COALESCE(d.product_name, '—') AS \"产品名称\", d.resp_unit AS \"责任单位(部门)\", COALESCE(d.dept_contact, '—') AS \"科室联系人\", d.inspection_type_name AS \"检验类别\", d.characteristic_class_name AS \"特性分类\", COALESCE(TO_CHAR(d.inspected_qty, 'FM999,999,990.###'), '—') AS \"送检数\", COALESCE(TO_CHAR(d.nonconforming_qty, 'FM999,999,990.###'), '—') AS \"不合格数\", TO_CHAR(COALESCE(d.economic_loss_wan, 0), 'FM999,999,990.000') AS \"经济损失(万元)\", d.closure_status_name AS \"闭环状态\", COALESCE(d.ncr_desc, '—') AS \"不合格品情况描述\", COALESCE(d.disposition_and_implementation, '—') AS \"处置及纠正措施落实情况\" FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] ORDER BY d.is_open DESC, d.initiated_date DESC NULLS LAST, d.economic_loss_wan DESC, d.ncr_key LIMIT 200",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "projectCode",
+              "variableKey": "projectCode"
+            },
+            {
+              "name": "inspectionType",
+              "variableKey": "inspectionType"
+            },
+            {
+              "name": "characteristicClass",
+              "variableKey": "characteristicClass"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "pages": []
+}

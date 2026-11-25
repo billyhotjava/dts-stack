@@ -1,0 +1,28 @@
+name: quality_ncr_analytics
+version: 1.0.0
+config-version: 2
+profile: dts
+model-paths:
+- models
+macro-paths:
+- macros
+test-paths:
+- tests
+clean-targets:
+- target
+- dbt_packages
+on-run-start:
+- '{{ ensure_date_helpers() }}'
+models:
+  quality_ncr_analytics:
+    +persist_docs:
+      relation: true
+      columns: true
+    +tags:
+    - domain:QUALITY
+    - quality
+    +materialized: table
+    stg:
+      +materialized: view
+    ads:
+      +materialized: table

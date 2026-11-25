@@ -79,7 +79,14 @@
       "dataDomainCodes": [
         "PATENT"
       ]
+    },
+    {
+      "code": "quality",
+      "name": "质量管理",
+      "dataDomainCodes": [
+        "QUALITY"
+      ]
     }
   ],
-  "note": "EQP 与项目管理并列，设备采购、付款和设备风险均归设备领域；项目预算可归 FINANCE，同时服务 PJM 集市。包目录、数据域与部门公共层不是同一个概念。PJM/EQP 当前包不带 domainCode；财务/专利当前包含 FINANCE/PATENT 语义键，须映射现场记录，均不包含现场记录 ID。本清单尚未应用到环境，不改变已有记录。"
+  "note": "EQP 与项目管理并列，设备采购、付款和设备风险均归设备领域；项目预算可归 FINANCE，同时服务 PJM 集市；质量管理（quality）承接不合格品审理台账，归属 QUALITY 数据域，与项目管理包内项目级质量问题（QUALITY_ISSUE/QUALITY_MEASURE）并存不冲突。包目录、数据域与部门公共层不是同一个概念。PJM/EQP 当前包不带 domainCode；财务/专利/质量当前包含 FINANCE/PATENT/QUALITY 语义键，须映射现场记录，均不包含现场记录 ID。本清单尚未应用到环境，不改变已有记录。"
 }

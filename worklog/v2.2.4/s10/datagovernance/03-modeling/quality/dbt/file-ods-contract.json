@@ -1,0 +1,166 @@
+{
+  "sourceCommit": "4a77ca856cb7ddc95c2069e4e2a00dad76a09c65",
+  "businessStringType": "text",
+  "technicalColumns": [
+    {
+      "name": "_dts_source_system",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_table",
+      "data_type": "varchar(300)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_import_time",
+      "data_type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "_dts_batch_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_execution_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_task_id",
+      "data_type": "varchar(64)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_file",
+      "data_type": "varchar(500)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_sheet",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_file_hash",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_row_number",
+      "data_type": "integer",
+      "nullable": true
+    }
+  ],
+  "landingSql": {
+    "ods_quality_nonconforming": {
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_quality_nonconforming\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_quality_nonconforming\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid",
+        "COMMENT ON TABLE \"public\".\"ods_quality_nonconforming\" IS '不合格品记录台账（ODS原始接入表，26项业务字段全text落地）'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"id\" IS 'ODS自增主键ID'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"initiated_at\" IS '发起时间：不合格品审理单发起日期或时间文本'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"resp_unit\" IS '责任单位（部门名称）：当前以部门/科室名称承载'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"product_name\" IS '产品名称'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"ncr_desc\" IS '不合格品情况描述'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"inspected_qty\" IS '送检数'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"nonconforming_qty\" IS '不合格品数量'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"matching_target\" IS '配套对象'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"project_stage\" IS '产品/项目阶段'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"project_code\" IS '产品/项目代号'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"characteristic_class\" IS '产品特性分类（枚举：一般件、重要件）'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"dept_contact\" IS '科室联系人'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"contract_name\" IS '合同名称'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"contract_no\" IS '合同编号'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"supplier_name\" IS '供应商名称'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"impact_analysis\" IS '不合格品影响分析'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"nature_assessment\" IS '不合格品性质初判'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"disposition_suggestion\" IS '不合格品处置方式初步建议'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"is_contract_deviation\" IS '是否导致偏离顾客合同要求'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"root_cause_analysis\" IS '不合格品产生原因分析'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"secondary_cause\" IS '二级原因'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"corrective_action\" IS '纠正措施'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"disposition_and_implementation\" IS '不合格品处置情况及纠正措施落实情况'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"effectiveness_evaluation\" IS '不合格品处置情况及供方纠正和纠正措施有效性评价'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"economic_loss_wan\" IS '经济损失（万元，保留3位小数）'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"inspection_type\" IS '检验类别（枚举：过程检验、入所检验、最终检验）'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"is_closed\" IS '是否闭环'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_source_system\" IS 'DTS接入技术字段：数据来源系统'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_source_table\" IS 'DTS接入技术字段：来源表或来源文件名'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_import_time\" IS 'DTS接入技术字段：数据接入时间戳'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_batch_id\" IS 'DTS接入技术字段：接入批次编号'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_execution_id\" IS 'DTS接入技术字段：接入执行实例编号'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_task_id\" IS 'DTS接入技术字段：接入任务编号'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_source_file\" IS 'DTS接入技术字段：来源原始文件名称'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_source_sheet\" IS 'DTS接入技术字段：来源工作表名称'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_file_hash\" IS 'DTS接入技术字段：来源文件SHA256校验和'",
+        "COMMENT ON COLUMN \"public\".\"ods_quality_nonconforming\".\"_dts_row_number\" IS 'DTS接入技术字段：来源文件数据行号'"
+      ],
+      "preSql": [
+        "create table \"public\".\"ods_quality_nonconforming\" (\"id\" bigserial primary key, \"initiated_at\" text, \"resp_unit\" text, \"product_name\" text, \"ncr_desc\" text, \"inspected_qty\" text, \"nonconforming_qty\" text, \"matching_target\" text, \"project_stage\" text, \"project_code\" text, \"characteristic_class\" text, \"dept_contact\" text, \"contract_name\" text, \"contract_no\" text, \"supplier_name\" text, \"impact_analysis\" text, \"nature_assessment\" text, \"disposition_suggestion\" text, \"is_contract_deviation\" text, \"root_cause_analysis\" text, \"secondary_cause\" text, \"corrective_action\" text, \"disposition_and_implementation\" text, \"effectiveness_evaluation\" text, \"economic_loss_wan\" text, \"inspection_type\" text, \"is_closed\" text, \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_quality_nonconforming\" (\"id\" bigserial primary key, \"initiated_at\" text, \"resp_unit\" text, \"product_name\" text, \"ncr_desc\" text, \"inspected_qty\" text, \"nonconforming_qty\" text, \"matching_target\" text, \"project_stage\" text, \"project_code\" text, \"characteristic_class\" text, \"dept_contact\" text, \"contract_name\" text, \"contract_no\" text, \"supplier_name\" text, \"impact_analysis\" text, \"nature_assessment\" text, \"disposition_suggestion\" text, \"is_contract_deviation\" text, \"root_cause_analysis\" text, \"secondary_cause\" text, \"corrective_action\" text, \"disposition_and_implementation\" text, \"effectiveness_evaluation\" text, \"economic_loss_wan\" text, \"inspection_type\" text, \"is_closed\" text, \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_quality_nonconforming.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"initiated_at\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"resp_unit\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"product_name\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"ncr_desc\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"inspected_qty\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"nonconforming_qty\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"matching_target\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"project_stage\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"project_code\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"characteristic_class\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"dept_contact\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"contract_name\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"contract_no\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"supplier_name\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"impact_analysis\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"nature_assessment\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"disposition_suggestion\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"is_contract_deviation\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"root_cause_analysis\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"secondary_cause\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"corrective_action\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"disposition_and_implementation\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"effectiveness_evaluation\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"economic_loss_wan\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"inspection_type\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"is_closed\" text",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_quality_nonconforming\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_quality_nonconforming.xlsx'",
+        "ALTER TABLE \"ods_quality_nonconforming\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ]
+    }
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fee189e0d6907e3cffe43d380e248ae3bfae58393bd18c9420f008894f41d27a",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "351a4fa8e9da7a27131f08bc692d5a35c4f78e45df9c9687ae5a3413e3c04ed8"
+  }
+}

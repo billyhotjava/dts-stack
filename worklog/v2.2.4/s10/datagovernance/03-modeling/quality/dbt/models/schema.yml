@@ -1,0 +1,1362 @@
+version: 2
+models:
+- name: ods_quality_nonconforming
+  description: 不合格品记录台账原始文件接入表（26项业务字段全text落地，resp_unit为责任单位/部门，dept_contact为科室联系人）
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: ODS
+        technicalOnly: false
+        modelType: SOURCE
+        grain:
+          statement: 每行一条不合格品原始文件接入记录，保留原始批次
+          keys:
+          - id
+        fieldRoles:
+          id: KEY
+          initiated_at: ATTRIBUTE
+          resp_unit: ATTRIBUTE
+          product_name: ATTRIBUTE
+          ncr_desc: ATTRIBUTE
+          inspected_qty: ATTRIBUTE
+          nonconforming_qty: ATTRIBUTE
+          matching_target: ATTRIBUTE
+          project_stage: ATTRIBUTE
+          project_code: ATTRIBUTE
+          characteristic_class: ATTRIBUTE
+          dept_contact: ATTRIBUTE
+          contract_name: ATTRIBUTE
+          contract_no: ATTRIBUTE
+          supplier_name: ATTRIBUTE
+          impact_analysis: ATTRIBUTE
+          nature_assessment: ATTRIBUTE
+          disposition_suggestion: ATTRIBUTE
+          is_contract_deviation: ATTRIBUTE
+          root_cause_analysis: ATTRIBUTE
+          secondary_cause: ATTRIBUTE
+          corrective_action: ATTRIBUTE
+          disposition_and_implementation: ATTRIBUTE
+          effectiveness_evaluation: ATTRIBUTE
+          economic_loss_wan: ATTRIBUTE
+          inspection_type: ATTRIBUTE
+          is_closed: ATTRIBUTE
+          _dts_source_system: ATTRIBUTE
+          _dts_source_table: ATTRIBUTE
+          _dts_import_time: ATTRIBUTE
+          _dts_batch_id: ATTRIBUTE
+          _dts_execution_id: ATTRIBUTE
+          _dts_task_id: ATTRIBUTE
+          _dts_source_file: ATTRIBUTE
+          _dts_source_sheet: ATTRIBUTE
+          _dts_file_hash: ATTRIBUTE
+          _dts_row_number: ATTRIBUTE
+  columns:
+  - name: id
+    data_type: bigint
+    nullable: false
+    identity: true
+    description: ODS自增主键ID
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: initiated_at
+    data_type: text
+    nullable: true
+    description: 发起时间：不合格品审理单发起日期或时间文本
+  - name: resp_unit
+    data_type: text
+    nullable: true
+    description: 责任单位（部门名称）：当前以部门/科室名称承载
+  - name: product_name
+    data_type: text
+    nullable: true
+    description: 产品名称
+  - name: ncr_desc
+    data_type: text
+    nullable: true
+    description: 不合格品情况描述
+  - name: inspected_qty
+    data_type: text
+    nullable: true
+    description: 送检数
+  - name: nonconforming_qty
+    data_type: text
+    nullable: true
+    description: 不合格品数量
+  - name: matching_target
+    data_type: text
+    nullable: true
+    description: 配套对象
+  - name: project_stage
+    data_type: text
+    nullable: true
+    description: 产品/项目阶段
+  - name: project_code
+    data_type: text
+    nullable: true
+    description: 产品/项目代号
+  - name: characteristic_class
+    data_type: text
+    nullable: true
+    description: 产品特性分类（枚举：一般件、重要件）
+  - name: dept_contact
+    data_type: text
+    nullable: true
+    description: 科室联系人
+  - name: contract_name
+    data_type: text
+    nullable: true
+    description: 合同名称
+  - name: contract_no
+    data_type: text
+    nullable: true
+    description: 合同编号
+  - name: supplier_name
+    data_type: text
+    nullable: true
+    description: 供应商名称
+  - name: impact_analysis
+    data_type: text
+    nullable: true
+    description: 不合格品影响分析
+  - name: nature_assessment
+    data_type: text
+    nullable: true
+    description: 不合格品性质初判
+  - name: disposition_suggestion
+    data_type: text
+    nullable: true
+    description: 不合格品处置方式初步建议
+  - name: is_contract_deviation
+    data_type: text
+    nullable: true
+    description: 是否导致偏离顾客合同要求
+  - name: root_cause_analysis
+    data_type: text
+    nullable: true
+    description: 不合格品产生原因分析
+  - name: secondary_cause
+    data_type: text
+    nullable: true
+    description: 二级原因
+  - name: corrective_action
+    data_type: text
+    nullable: true
+    description: 纠正措施
+  - name: disposition_and_implementation
+    data_type: text
+    nullable: true
+    description: 不合格品处置情况及纠正措施落实情况
+  - name: effectiveness_evaluation
+    data_type: text
+    nullable: true
+    description: 不合格品处置情况及供方纠正和纠正措施有效性评价
+  - name: economic_loss_wan
+    data_type: text
+    nullable: true
+    description: 经济损失（万元，保留3位小数）
+  - name: inspection_type
+    data_type: text
+    nullable: true
+    description: 检验类别（枚举：过程检验、入所检验、最终检验）
+  - name: is_closed
+    data_type: text
+    nullable: true
+    description: 是否闭环
+  - name: _dts_source_system
+    data_type: varchar(200)
+    nullable: true
+    description: DTS接入技术字段：数据来源系统
+  - name: _dts_source_table
+    data_type: varchar(300)
+    nullable: true
+    description: DTS接入技术字段：来源表或来源文件名
+  - name: _dts_import_time
+    data_type: timestamp
+    nullable: true
+    default: CURRENT_TIMESTAMP
+    description: DTS接入技术字段：数据接入时间戳
+  - name: _dts_batch_id
+    data_type: varchar(128)
+    nullable: true
+    description: DTS接入技术字段：接入批次编号
+  - name: _dts_execution_id
+    data_type: varchar(128)
+    nullable: true
+    description: DTS接入技术字段：接入执行实例编号
+  - name: _dts_task_id
+    data_type: varchar(64)
+    nullable: true
+    description: DTS接入技术字段：接入任务编号
+  - name: _dts_source_file
+    data_type: varchar(500)
+    nullable: true
+    description: DTS接入技术字段：来源原始文件名称
+  - name: _dts_source_sheet
+    data_type: varchar(200)
+    nullable: true
+    description: DTS接入技术字段：来源工作表名称
+  - name: _dts_file_hash
+    data_type: varchar(128)
+    nullable: true
+    description: DTS接入技术字段：来源文件SHA256校验和
+  - name: _dts_row_number
+    data_type: integer
+    nullable: true
+    description: DTS接入技术字段：来源文件数据行号
+- name: stg_quality__nonconforming
+  description: 不合格品台账STG清洗层：按责任单位（部门）取最新批次，清洗占位符并解析日期、数量与经济损失（万元，3位小数）
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: STG
+        technicalOnly: true
+  columns:
+  - name: ods_id
+    data_type: bigint
+    description: 原始ODS接入记录主键ID
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: initiated_at_raw
+    data_type: text
+    description: 发起时间原始文本
+  - name: initiated_date
+    data_type: date
+    description: 解析后的发起日期
+  - name: resp_unit
+    data_type: text
+    description: 责任单位（部门名称）
+  - name: product_name
+    data_type: text
+    description: 产品名称
+  - name: ncr_desc
+    data_type: text
+    description: 不合格品情况描述
+  - name: inspected_qty_raw
+    data_type: text
+    description: 送检数原始文本
+  - name: inspected_qty
+    data_type: numeric(18, 3)
+    description: 数值化送检数
+  - name: nonconforming_qty_raw
+    data_type: text
+    description: 不合格品数量原始文本
+  - name: nonconforming_qty
+    data_type: numeric(18, 3)
+    description: 数值化不合格品数量
+  - name: matching_target
+    data_type: text
+    description: 配套对象
+  - name: project_stage
+    data_type: text
+    description: 产品/项目阶段
+  - name: project_code
+    data_type: text
+    description: 产品/项目代号
+  - name: characteristic_class_raw
+    data_type: text
+    description: 产品特性分类原始文本
+  - name: dept_contact
+    data_type: text
+    description: 科室联系人
+  - name: contract_name
+    data_type: text
+    description: 合同名称
+  - name: contract_no
+    data_type: text
+    description: 合同编号
+  - name: supplier_name
+    data_type: text
+    description: 供应商名称
+  - name: impact_analysis
+    data_type: text
+    description: 不合格品影响分析
+  - name: nature_assessment
+    data_type: text
+    description: 不合格品性质初判
+  - name: disposition_suggestion
+    data_type: text
+    description: 不合格品处置方式初步建议
+  - name: is_contract_deviation_raw
+    data_type: text
+    description: 是否导致偏离顾客合同要求原始文本
+  - name: root_cause_analysis
+    data_type: text
+    description: 不合格品产生原因分析
+  - name: secondary_cause
+    data_type: text
+    description: 二级原因
+  - name: corrective_action
+    data_type: text
+    description: 纠正措施
+  - name: disposition_and_implementation
+    data_type: text
+    description: 不合格品处置情况及纠正措施落实情况
+  - name: effectiveness_evaluation
+    data_type: text
+    description: 不合格品处置情况及供方纠正和纠正措施有效性评价
+  - name: economic_loss_wan_raw
+    data_type: text
+    description: 经济损失原始文本
+  - name: economic_loss_wan
+    data_type: numeric(18, 3)
+    description: 数值化经济损失（万元，保留3位小数）
+  - name: inspection_type_raw
+    data_type: text
+    description: 检验类别原始文本
+  - name: is_closed_raw
+    data_type: text
+    description: 是否闭环原始文本
+  - name: imported_at
+    data_type: timestamp
+    description: 数据接入时间
+  - name: source_file
+    data_type: text
+    description: 来源原始文件名
+  - name: source_sheet
+    data_type: text
+    description: 来源工作表名称
+- name: dim_quality_inspection_type
+  description: 检验类别维度：覆盖过程检验、入所检验、最终检验三类枚举及未识别兜底。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个检验类别稳定编码一行
+          keys:
+          - inspection_type_code
+        fieldRoles:
+          inspection_type_code: KEY
+          inspection_type_name: ATTRIBUTE
+          source_value: ATTRIBUTE
+          type_order: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_a5d0070126e833fafaaad88be446338b
+        dimensionDefinition:
+          name: 检验类别
+          abbreviation: 检验类别
+          definition: 不合格品记录对应的检验阶段类别：过程检验、入所检验、最终检验。
+          attributes:
+          - code: INSPECTION_TYPE_CODE
+            name: 检验类别稳定编码
+            definition: 稳定大写ASCII检验类别编码
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: INSPECTION_TYPE_NAME
+            name: 检验类别名称
+            definition: 检验类别业务中文名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: SOURCE_VALUE
+            name: 原始映射值
+            definition: 标准源系统枚举值
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: TYPE_ORDER
+            name: 显示顺序
+            definition: 大屏与报表展示顺序
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: inspection_type_code
+    data_type: text
+    description: 检验类别稳定编码
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: INSPECTION_TYPE_CODE
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        config:
+          severity: warn
+        values:
+        - IT-PROCESS
+        - IT-INCOMING
+        - IT-FINAL
+        - IT-UNKNOWN
+  - name: inspection_type_name
+    data_type: text
+    description: 检验类别中文名称
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: INSPECTION_TYPE_NAME
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: source_value
+    data_type: text
+    description: 标准源枚举值
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_VALUE
+  - name: type_order
+    data_type: integer
+    description: 展示顺序
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TYPE_ORDER
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: dim_quality_characteristic_class
+  description: 产品特性分类维度：覆盖一般件、重要件两类枚举及未识别兜底。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个产品特性分类稳定编码一行
+          keys:
+          - characteristic_class_code
+        fieldRoles:
+          characteristic_class_code: KEY
+          characteristic_class_name: ATTRIBUTE
+          source_value: ATTRIBUTE
+          class_order: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_5b48ed4a89eeac4c6ce99ba4f59931dd
+        dimensionDefinition:
+          name: 产品特性分类
+          abbreviation: 产品特性分类
+          definition: 不合格品涉及产品的特性分级：一般件、重要件。
+          attributes:
+          - code: CHARACTERISTIC_CLASS_CODE
+            name: 产品特性分类稳定编码
+            definition: 稳定大写ASCII产品特性分类编码
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: CHARACTERISTIC_CLASS_NAME
+            name: 产品特性分类名称
+            definition: 产品特性分类业务中文名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: SOURCE_VALUE
+            name: 原始映射值
+            definition: 标准源系统枚举值
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: CLASS_ORDER
+            name: 显示顺序
+            definition: 大屏与报表展示顺序
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: characteristic_class_code
+    data_type: text
+    description: 产品特性分类稳定编码
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CHARACTERISTIC_CLASS_CODE
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        config:
+          severity: warn
+        values:
+        - CC-GENERAL
+        - CC-IMPORTANT
+        - CC-UNKNOWN
+  - name: characteristic_class_name
+    data_type: text
+    description: 产品特性分类中文名称
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CHARACTERISTIC_CLASS_NAME
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: source_value
+    data_type: text
+    description: 标准源枚举值
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_VALUE
+  - name: class_order
+    data_type: integer
+    description: 展示顺序
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CLASS_ORDER
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: dim_quality_closure_status
+  description: 不合格品闭环状态维度：统一标准化已闭环、未闭环与未识别状态。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个闭环状态稳定编码一行
+          keys:
+          - closure_status_code
+        fieldRoles:
+          closure_status_code: KEY
+          closure_status_name: ATTRIBUTE
+          is_closed: ATTRIBUTE
+          status_order: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_4e5a3aa33666cf762c1b7f895b0901c9
+        dimensionDefinition:
+          name: 不合格品闭环状态
+          abbreviation: 闭环状态
+          definition: 不合格品处置及纠正措施落实的闭环状态。
+          attributes:
+          - code: CLOSURE_STATUS_CODE
+            name: 闭环状态稳定编码
+            definition: 稳定大写ASCII闭环状态编码
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: CLOSURE_STATUS_NAME
+            name: 闭环状态名称
+            definition: 闭环状态业务中文名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: IS_CLOSED
+            name: 是否已闭环
+            definition: 布尔标识是否已完成闭环
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: STATUS_ORDER
+            name: 显示顺序
+            definition: 大屏与报表展示顺序
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: closure_status_code
+    data_type: text
+    description: 闭环状态稳定编码
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CLOSURE_STATUS_CODE
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        config:
+          severity: warn
+        values:
+        - CS-CLOSED
+        - CS-OPEN
+        - CS-UNKNOWN
+  - name: closure_status_name
+    data_type: text
+    description: 闭环状态中文名称
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CLOSURE_STATUS_NAME
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: is_closed
+    data_type: boolean
+    description: 是否已闭环
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IS_CLOSED
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: status_order
+    data_type: integer
+    description: 展示顺序
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: STATUS_ORDER
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: biz_dwd_quality_nonconforming
+  description: 不合格品明细事实表：每行代表一条不合格品审理记录，resp_unit为责任单位（部门名称），dept_contact为科室联系人，核算3位小数经济损失（万元）。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWD
+        technicalOnly: false
+        modelType: FACT
+        grain:
+          statement: 每行代表一条不合格品审理记录
+          keys:
+          - ncr_key
+        fieldRoles:
+          ncr_key: KEY
+          ods_id: ATTRIBUTE
+          initiated_date: ATTRIBUTE
+          initiated_at_raw: ATTRIBUTE
+          initiated_year: ATTRIBUTE
+          initiated_month: ATTRIBUTE
+          resp_unit: ATTRIBUTE
+          project_code: ATTRIBUTE
+          project_stage: ATTRIBUTE
+          product_name: ATTRIBUTE
+          ncr_desc: ATTRIBUTE
+          inspected_qty: MEASURE
+          nonconforming_qty: MEASURE
+          matching_target: ATTRIBUTE
+          characteristic_class_code: ATTRIBUTE
+          characteristic_class_name: ATTRIBUTE
+          characteristic_class_raw: ATTRIBUTE
+          dept_contact: ATTRIBUTE
+          contract_name: ATTRIBUTE
+          contract_no: ATTRIBUTE
+          supplier_name: ATTRIBUTE
+          impact_analysis: ATTRIBUTE
+          nature_assessment: ATTRIBUTE
+          disposition_suggestion: ATTRIBUTE
+          is_contract_deviation: ATTRIBUTE
+          is_contract_deviation_raw: ATTRIBUTE
+          root_cause_analysis: ATTRIBUTE
+          secondary_cause: ATTRIBUTE
+          corrective_action: ATTRIBUTE
+          disposition_and_implementation: ATTRIBUTE
+          effectiveness_evaluation: ATTRIBUTE
+          economic_loss_wan: MEASURE
+          economic_loss_wan_raw: ATTRIBUTE
+          inspection_type_code: ATTRIBUTE
+          inspection_type_name: ATTRIBUTE
+          inspection_type_raw: ATTRIBUTE
+          inspection_type_order: ATTRIBUTE
+          closure_status_code: ATTRIBUTE
+          closure_status_name: ATTRIBUTE
+          is_closed: ATTRIBUTE
+          is_open: ATTRIBUTE
+          is_closed_raw: ATTRIBUTE
+          is_quality_issue: ATTRIBUTE
+          quality_issue: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          source_file: ATTRIBUTE
+          source_sheet: ATTRIBUTE
+          etl_time: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.ods_quality_nonconforming
+          layer: ODS
+  columns:
+  - name: ncr_key
+    data_type: text
+    description: 不合格品记录稳定业务主键
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: ods_id
+    data_type: bigint
+    description: 原始ODS记录ID
+  - name: initiated_date
+    data_type: date
+    description: 发起日期
+  - name: initiated_at_raw
+    data_type: text
+    description: 发起时间原始文本
+  - name: initiated_year
+    data_type: integer
+    description: 发起年度
+  - name: initiated_month
+    data_type: date
+    description: 发起月份（月初日期）
+  - name: resp_unit
+    data_type: text
+    description: 责任单位（部门名称）
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: project_code
+    data_type: text
+    description: 产品/项目代号
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: project_stage
+    data_type: text
+    description: 产品/项目阶段
+  - name: product_name
+    data_type: text
+    description: 产品名称
+  - name: ncr_desc
+    data_type: text
+    description: 不合格品情况描述
+  - name: inspected_qty
+    data_type: numeric(18, 3)
+    description: 送检数
+  - name: nonconforming_qty
+    data_type: numeric(18, 3)
+    description: 不合格品数量
+  - name: matching_target
+    data_type: text
+    description: 配套对象
+  - name: characteristic_class_code
+    data_type: text
+    description: 产品特性分类稳定编码
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        config:
+          severity: warn
+        values:
+        - CC-GENERAL
+        - CC-IMPORTANT
+        - CC-UNKNOWN
+  - name: characteristic_class_name
+    data_type: text
+    description: 产品特性分类中文名称
+  - name: characteristic_class_raw
+    data_type: text
+    description: 产品特性分类原始文本
+  - name: dept_contact
+    data_type: text
+    description: 科室联系人
+  - name: contract_name
+    data_type: text
+    description: 合同名称
+  - name: contract_no
+    data_type: text
+    description: 合同编号
+  - name: supplier_name
+    data_type: text
+    description: 供应商名称
+  - name: impact_analysis
+    data_type: text
+    description: 不合格品影响分析
+  - name: nature_assessment
+    data_type: text
+    description: 不合格品性质初判
+  - name: disposition_suggestion
+    data_type: text
+    description: 不合格品处置方式初步建议
+  - name: is_contract_deviation
+    data_type: boolean
+    description: 是否导致偏离顾客合同要求（布尔）
+  - name: is_contract_deviation_raw
+    data_type: text
+    description: 是否导致偏离顾客合同要求原始文本
+  - name: root_cause_analysis
+    data_type: text
+    description: 不合格品产生原因分析
+  - name: secondary_cause
+    data_type: text
+    description: 二级原因
+  - name: corrective_action
+    data_type: text
+    description: 纠正措施
+  - name: disposition_and_implementation
+    data_type: text
+    description: 不合格品处置情况及纠正措施落实情况
+  - name: effectiveness_evaluation
+    data_type: text
+    description: 不合格品处置情况及供方纠正和纠正措施有效性评价
+  - name: economic_loss_wan
+    data_type: numeric(18, 3)
+    description: 经济损失（万元，保留3位小数）
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: economic_loss_wan_raw
+    data_type: text
+    description: 经济损失原始文本
+  - name: inspection_type_code
+    data_type: text
+    description: 检验类别稳定编码
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        config:
+          severity: warn
+        values:
+        - IT-PROCESS
+        - IT-INCOMING
+        - IT-FINAL
+        - IT-UNKNOWN
+  - name: inspection_type_name
+    data_type: text
+    description: 检验类别中文名称
+  - name: inspection_type_raw
+    data_type: text
+    description: 检验类别原始文本
+  - name: inspection_type_order
+    data_type: integer
+    description: 检验类别展示顺序
+  - name: closure_status_code
+    data_type: text
+    description: 闭环状态稳定编码
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        config:
+          severity: warn
+        values:
+        - CS-CLOSED
+        - CS-OPEN
+        - CS-UNKNOWN
+  - name: closure_status_name
+    data_type: text
+    description: 闭环状态中文名称
+  - name: is_closed
+    data_type: boolean
+    description: 是否已闭环
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: is_open
+    data_type: boolean
+    description: 是否未闭环
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: is_closed_raw
+    data_type: text
+    description: 是否闭环原始文本
+  - name: is_quality_issue
+    data_type: boolean
+    description: 是否存在待核对数据质量异常
+  - name: quality_issue
+    data_type: text
+    description: 数据质量待核对异常说明
+  - name: imported_at
+    data_type: timestamp
+    description: 数据接入时间
+  - name: source_file
+    data_type: text
+    description: 来源原始文件名
+  - name: source_sheet
+    data_type: text
+    description: 来源工作表名称
+  - name: etl_time
+    data_type: timestamp
+    description: 模型加工时间（上海时区）
+- name: biz_dws_quality_ncr_by_project
+  description: 不合格品按产品/项目代号汇总：统计总记录数、未闭环数、已闭环数、闭环率、经济损失总额（万元，3位小数）与不合格品总数量。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每个产品/项目代号一行
+          keys:
+          - project_code
+        fieldRoles:
+          project_code: KEY
+          total_records: MEASURE
+          open_records: MEASURE
+          closed_records: MEASURE
+          closure_rate_pct: MEASURE
+          total_economic_loss_wan: MEASURE
+          total_nonconforming_qty: MEASURE
+          etl_time: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_nonconforming
+          layer: DWD
+  columns:
+  - name: project_code
+    data_type: text
+    description: 产品/项目代号
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: total_records
+    data_type: bigint
+    description: 不合格品总记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: open_records
+    data_type: bigint
+    description: 未闭环记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: closed_records
+    data_type: bigint
+    description: 已闭环记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: closure_rate_pct
+    data_type: numeric(10, 2)
+    description: 闭环率（%）
+  - name: total_economic_loss_wan
+    data_type: numeric(18, 3)
+    description: 经济损失总额（万元，保留3位小数）
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: total_nonconforming_qty
+    data_type: numeric(18, 3)
+    description: 不合格品总数量
+  - name: etl_time
+    data_type: timestamp
+    description: 模型加工时间（上海时区）
+- name: biz_dws_quality_ncr_by_unit
+  description: 不合格品按责任单位（部门）汇总：统计总记录数、未闭环数、已闭环数、闭环率与经济损失总额（万元，3位小数）。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每个责任单位（部门）一行
+          keys:
+          - resp_unit
+        fieldRoles:
+          resp_unit: KEY
+          total_records: MEASURE
+          open_records: MEASURE
+          closed_records: MEASURE
+          closure_rate_pct: MEASURE
+          total_economic_loss_wan: MEASURE
+          total_nonconforming_qty: MEASURE
+          etl_time: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_nonconforming
+          layer: DWD
+  columns:
+  - name: resp_unit
+    data_type: text
+    description: 责任单位（部门名称）
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: total_records
+    data_type: bigint
+    description: 不合格品总记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: open_records
+    data_type: bigint
+    description: 未闭环记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: closed_records
+    data_type: bigint
+    description: 已闭环记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: closure_rate_pct
+    data_type: numeric(10, 2)
+    description: 闭环率（%）
+  - name: total_economic_loss_wan
+    data_type: numeric(18, 3)
+    description: 经济损失总额（万元，保留3位小数）
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: total_nonconforming_qty
+    data_type: numeric(18, 3)
+    description: 不合格品总数量
+  - name: etl_time
+    data_type: timestamp
+    description: 模型加工时间（上海时区）
+- name: biz_dws_quality_ncr_by_unit_inspection
+  description: 不合格品按责任单位（部门）× 检验类别汇总：支撑按部门/科室分布及按检验类别分布分析。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每个责任单位（部门）× 检验类别一行
+          keys:
+          - unit_inspection_key
+        fieldRoles:
+          unit_inspection_key: KEY
+          resp_unit: ATTRIBUTE
+          inspection_type_code: ATTRIBUTE
+          inspection_type_name: ATTRIBUTE
+          inspection_type_order: ATTRIBUTE
+          total_records: MEASURE
+          open_records: MEASURE
+          closed_records: MEASURE
+          total_economic_loss_wan: MEASURE
+          etl_time: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_nonconforming
+          layer: DWD
+  columns:
+  - name: unit_inspection_key
+    data_type: text
+    description: 责任单位（部门）×检验类别稳定主键
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: resp_unit
+    data_type: text
+    description: 责任单位（部门名称）
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: inspection_type_code
+    data_type: text
+    description: 检验类别稳定编码
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: inspection_type_name
+    data_type: text
+    description: 检验类别中文名称
+  - name: inspection_type_order
+    data_type: integer
+    description: 检验类别展示顺序
+  - name: total_records
+    data_type: bigint
+    description: 不合格品总记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: open_records
+    data_type: bigint
+    description: 未闭环记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: closed_records
+    data_type: bigint
+    description: 已闭环记录数
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: total_economic_loss_wan
+    data_type: numeric(18, 3)
+    description: 经济损失总额（万元，保留3位小数）
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: etl_time
+    data_type: timestamp
+    description: 模型加工时间（上海时区）
+- name: biz_ads_quality_ncr_board
+  description: 质量不合格品管控看板应用宽表：服务9项大屏指标、按项目/部门/检验类别分布图表、经济损失统计与明细列表。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: ADS
+        technicalOnly: false
+        modelType: APPLICATION
+        consumptionScenarios:
+        - 不合格品质量管控看板指标统计、多维分布分析与明细查询
+        grain:
+          statement: 每条不合格品记录一行的大屏应用宽表
+          keys:
+          - ncr_key
+        fieldRoles:
+          ncr_key: KEY
+          ods_id: ATTRIBUTE
+          initiated_date: ATTRIBUTE
+          initiated_year: ATTRIBUTE
+          initiated_month: ATTRIBUTE
+          resp_unit: ATTRIBUTE
+          project_code: ATTRIBUTE
+          project_stage: ATTRIBUTE
+          product_name: ATTRIBUTE
+          ncr_desc: ATTRIBUTE
+          inspected_qty: MEASURE
+          nonconforming_qty: MEASURE
+          matching_target: ATTRIBUTE
+          characteristic_class_code: ATTRIBUTE
+          characteristic_class_name: ATTRIBUTE
+          dept_contact: ATTRIBUTE
+          contract_name: ATTRIBUTE
+          contract_no: ATTRIBUTE
+          supplier_name: ATTRIBUTE
+          impact_analysis: ATTRIBUTE
+          nature_assessment: ATTRIBUTE
+          disposition_suggestion: ATTRIBUTE
+          is_contract_deviation: ATTRIBUTE
+          root_cause_analysis: ATTRIBUTE
+          secondary_cause: ATTRIBUTE
+          corrective_action: ATTRIBUTE
+          disposition_and_implementation: ATTRIBUTE
+          effectiveness_evaluation: ATTRIBUTE
+          economic_loss_wan: MEASURE
+          inspection_type_code: ATTRIBUTE
+          inspection_type_name: ATTRIBUTE
+          inspection_type_order: ATTRIBUTE
+          closure_status_code: ATTRIBUTE
+          closure_status_name: ATTRIBUTE
+          is_closed: ATTRIBUTE
+          is_open: ATTRIBUTE
+          is_quality_issue: ATTRIBUTE
+          quality_issue: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_nonconforming
+          layer: DWD
+  columns:
+  - name: ncr_key
+    data_type: text
+    description: 不合格品记录稳定业务主键
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: ods_id
+    data_type: bigint
+    description: 原始ODS记录ID
+  - name: initiated_date
+    data_type: date
+    description: 发起日期
+  - name: initiated_year
+    data_type: integer
+    description: 发起年度
+  - name: initiated_month
+    data_type: date
+    description: 发起月份（月初日期）
+  - name: resp_unit
+    data_type: text
+    description: 责任单位（部门名称）
+  - name: project_code
+    data_type: text
+    description: 产品/项目代号
+  - name: project_stage
+    data_type: text
+    description: 产品/项目阶段
+  - name: product_name
+    data_type: text
+    description: 产品名称
+  - name: ncr_desc
+    data_type: text
+    description: 不合格品情况描述
+  - name: inspected_qty
+    data_type: numeric(18, 3)
+    description: 送检数
+  - name: nonconforming_qty
+    data_type: numeric(18, 3)
+    description: 不合格品数量
+  - name: matching_target
+    data_type: text
+    description: 配套对象
+  - name: characteristic_class_code
+    data_type: text
+    description: 产品特性分类稳定编码
+  - name: characteristic_class_name
+    data_type: text
+    description: 产品特性分类中文名称
+  - name: dept_contact
+    data_type: text
+    description: 科室联系人
+  - name: contract_name
+    data_type: text
+    description: 合同名称
+  - name: contract_no
+    data_type: text
+    description: 合同编号
+  - name: supplier_name
+    data_type: text
+    description: 供应商名称
+  - name: impact_analysis
+    data_type: text
+    description: 不合格品影响分析
+  - name: nature_assessment
+    data_type: text
+    description: 不合格品性质初判
+  - name: disposition_suggestion
+    data_type: text
+    description: 不合格品处置方式初步建议
+  - name: is_contract_deviation
+    data_type: boolean
+    description: 是否导致偏离顾客合同要求（布尔）
+  - name: root_cause_analysis
+    data_type: text
+    description: 不合格品产生原因分析
+  - name: secondary_cause
+    data_type: text
+    description: 二级原因
+  - name: corrective_action
+    data_type: text
+    description: 纠正措施
+  - name: disposition_and_implementation
+    data_type: text
+    description: 不合格品处置情况及纠正措施落实情况
+  - name: effectiveness_evaluation
+    data_type: text
+    description: 不合格品处置情况及供方纠正和纠正措施有效性评价
+  - name: economic_loss_wan
+    data_type: numeric(18, 3)
+    description: 经济损失（万元，保留3位小数）
+  - name: inspection_type_code
+    data_type: text
+    description: 检验类别稳定编码
+  - name: inspection_type_name
+    data_type: text
+    description: 检验类别中文名称
+  - name: inspection_type_order
+    data_type: integer
+    description: 检验类别展示顺序
+  - name: closure_status_code
+    data_type: text
+    description: 闭环状态稳定编码
+  - name: closure_status_name
+    data_type: text
+    description: 闭环状态中文名称
+  - name: is_closed
+    data_type: boolean
+    description: 是否已闭环
+  - name: is_open
+    data_type: boolean
+    description: 是否未闭环
+  - name: is_quality_issue
+    data_type: boolean
+    description: 是否存在待核对数据质量异常
+  - name: quality_issue
+    data_type: text
+    description: 数据质量待核对异常说明
+  - name: imported_at
+    data_type: timestamp
+    description: 数据接入时间
+  - name: etl_time
+    data_type: timestamp
+    description: 模型加工时间（上海时区）

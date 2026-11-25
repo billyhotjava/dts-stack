@@ -1,0 +1,55 @@
+version: 1
+package:
+  name: quality-dbt-model-integrated
+  dbtProject: quality_ncr_analytics
+  dbtProjectVersion: 1.0.0
+  deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  rootEntry: dbt_project.yml
+  purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
+  sourceRevisionPolicy: COMMITTED_WORKTREE_HEAD_RESOLVED_AT_FORMAL_BUILD
+inventory:
+  models: 10
+  modelSpecs: 9
+  technicalModels: 1
+  sources: 0
+  odsModels: 1
+  modelColumns: 197
+  modelTypes:
+    SOURCE: 1
+    DIMENSION: 3
+    FACT: 1
+    SUMMARY: 3
+    APPLICATION: 1
+  dbtTests: 57
+requiredEntries:
+- dbt_project.yml
+- models/
+- macros/
+- tests/
+- target/manifest.json
+- target/catalog.json
+- package-contract.yml
+- ods-tables.json
+- file-ods-contract.json
+- docs/metric-handbook.md
+- docs/metric-registry.json
+forbiddenEntries:
+- profiles.yml
+- .env
+- logs/
+- dbt_packages/
+- target/index.html
+- target/run_results.json
+- target/partial_parse.msgpack
+reverseModeling:
+  domainCodePolicy: BUSINESS_HINT_NO_TARGET_RECORD_IDS
+  planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
+  governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
+  doesNotExecuteSqlDuringInspection: true
+  modelSpecs: 9
+indicators:
+  catalogEntry: docs/metric-handbook.md
+  registryEntry: docs/metric-registry.json
+  stableCodes: 10
+  creationMode: MANUAL_AFTER_MODEL_ONLINE
+  autoCreatedByReverseModeling: false

@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "domainPackage": "quality",
+  "tables": [
+    {
+      "name": "ods_quality_nonconforming",
+      "displayName": "不合格品记录台账",
+      "comment": "不合格品记录台账（ODS原始接入表）：resp_unit 为责任单位（部门名称），dept_contact 为科室联系人。",
+      "domainPackage": "quality",
+      "dataDomainCode": "QUALITY",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键ID"
+        },
+        {
+          "name": "initiated_at",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "发起时间：不合格品审理单发起日期或时间文本"
+        },
+        {
+          "name": "resp_unit",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "责任单位（部门名称）：当前以部门/科室名称承载"
+        },
+        {
+          "name": "product_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "产品名称"
+        },
+        {
+          "name": "ncr_desc",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品情况描述"
+        },
+        {
+          "name": "inspected_qty",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "送检数"
+        },
+        {
+          "name": "nonconforming_qty",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品数量"
+        },
+        {
+          "name": "matching_target",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "配套对象"
+        },
+        {
+          "name": "project_stage",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "产品/项目阶段"
+        },
+        {
+          "name": "project_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "产品/项目代号"
+        },
+        {
+          "name": "characteristic_class",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "产品特性分类（枚举：一般件、重要件）"
+        },
+        {
+          "name": "dept_contact",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "科室联系人"
+        },
+        {
+          "name": "contract_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "合同名称"
+        },
+        {
+          "name": "contract_no",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "合同编号"
+        },
+        {
+          "name": "supplier_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "供应商名称"
+        },
+        {
+          "name": "impact_analysis",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品影响分析"
+        },
+        {
+          "name": "nature_assessment",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品性质初判"
+        },
+        {
+          "name": "disposition_suggestion",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品处置方式初步建议"
+        },
+        {
+          "name": "is_contract_deviation",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否导致偏离顾客合同要求"
+        },
+        {
+          "name": "root_cause_analysis",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品产生原因分析"
+        },
+        {
+          "name": "secondary_cause",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "二级原因"
+        },
+        {
+          "name": "corrective_action",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "纠正措施"
+        },
+        {
+          "name": "disposition_and_implementation",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品处置情况及纠正措施落实情况"
+        },
+        {
+          "name": "effectiveness_evaluation",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "不合格品处置情况及供方纠正和纠正措施有效性评价"
+        },
+        {
+          "name": "economic_loss_wan",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "经济损失（万元，保留3位小数）"
+        },
+        {
+          "name": "inspection_type",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "检验类别（枚举：过程检验、入所检验、最终检验）"
+        },
+        {
+          "name": "is_closed",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否闭环"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP",
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ],
+      "businessColumns": [
+        "initiated_at",
+        "resp_unit",
+        "product_name",
+        "ncr_desc",
+        "inspected_qty",
+        "nonconforming_qty",
+        "matching_target",
+        "project_stage",
+        "project_code",
+        "characteristic_class",
+        "dept_contact",
+        "contract_name",
+        "contract_no",
+        "supplier_name",
+        "impact_analysis",
+        "nature_assessment",
+        "disposition_suggestion",
+        "is_contract_deviation",
+        "root_cause_analysis",
+        "secondary_cause",
+        "corrective_action",
+        "disposition_and_implementation",
+        "effectiveness_evaluation",
+        "economic_loss_wan",
+        "inspection_type",
+        "is_closed"
+      ],
+      "fixtureRows": 48,
+      "note": "全部 26 列不合格品业务字段按原始 text 落地，resp_unit 即责任单位（部门名称），dept_contact 为科室联系人，所有 37 列均附完整中文注释。"
+    }
+  ],
+  "fileLandingContract": {
+    "sourceCommit": "4a77ca856cb7ddc95c2069e4e2a00dad76a09c65",
+    "sourceHashes": {
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fee189e0d6907e3cffe43d380e248ae3bfae58393bd18c9420f008894f41d27a",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "351a4fa8e9da7a27131f08bc692d5a35c4f78e45df9c9687ae5a3413e3c04ed8"
+    },
+    "generatedBy": "FileOdsContractTest",
+    "dynamicSourceDefaults": true
+  }
+}

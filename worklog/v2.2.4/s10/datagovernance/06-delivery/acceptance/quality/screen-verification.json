@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "schemaVersion": 1,
+  "validator": "/opt/prod/s10/v2.2.4/source/dts-platform-webapp/src/analytics/pages/screens/screenSpec.ts",
+  "validatorSha256": "b613bdda60c0d04030ab1ca67dba2eb8e6e896f43a69032d9d01b7ec74b3a564",
+  "screen": {
+    "path": "05-applications/quality/current/s10-quality-ncr-board.json",
+    "sha256": "89bacb66516e8302d8fb521fe3662c8ed581e5205b30e91917b081813c8d715b",
+    "components": 42,
+    "sqlQueries": 14,
+    "filters": [
+      "respUnit",
+      "projectCode",
+      "inspectionType",
+      "characteristicClass"
+    ],
+    "errors": [],
+    "warnings": [],
+    "inputSchemaVersion": 2,
+    "normalizedSchemaVersion": 1,
+    "roundTrip": {
+      "stable": true,
+      "allowedDiffs": [
+        "changed $.schemaVersion",
+        "removed $.id"
+      ]
+    }
+  }
+}

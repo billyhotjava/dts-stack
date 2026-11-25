@@ -375,23 +375,40 @@
     "research-contract": {
       "sqlModels": 4,
       "currentModelPackage": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r3-integrated.zip"
+    },
+    "quality": {
+      "sqlModels": 10,
+      "fixtureRows": 48,
+      "excel": [
+        "02-ingestion/quality/ods_quality_nonconforming.xlsx"
+      ],
+      "screens": [
+        {
+          "path": "05-applications/quality/current/s10-quality-ncr-board.json",
+          "status": "current"
+        }
+      ],
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
+      "odsTables": [
+        "ods_quality_nonconforming"
+      ]
     }
   },
   "files": [
     {
       "path": "01-planning/business-categories-and-domains.json",
       "kind": "support",
-      "sha256": "5c723cd81ecd5a156918696eb35091c924c9a9be9f19192778895008943e2319"
+      "sha256": "e94a80c81cf4b1c784aab9e59d5dc6b23151b30cafedfc2f608b03ff97cd51fb"
     },
     {
       "path": "01-planning/business-processes.json",
       "kind": "support",
-      "sha256": "688a4a2ff25a414214cbfd6e8c7cd424094f76a4ee2f119241fe2f723b5615d9"
+      "sha256": "16e57e6ea2b81589547aaffbbb10599c6240d93984c4cbb701e95d3e48d1afaa"
     },
     {
       "path": "01-planning/data-marts.json",
       "kind": "support",
-      "sha256": "8159f879d80126139ae0bce45292af6068d64a70804d88e151a92e1f5e405412"
+      "sha256": "ab0a6393ede1a3e4a7f11f6ff65f1d1924c9a63346e40fb64952ef989e30d68d"
     },
     {
       "path": "01-planning/eqp/asset-map.json",
@@ -479,6 +496,21 @@
       "sha256": "49d21c1a0da537298cdedc72ac31fa55cff9d7282ce9d3c7c1fbb80460e32d37"
     },
     {
+      "path": "01-planning/quality/asset-map.json",
+      "kind": "support",
+      "sha256": "2a4dc17ce8de632f488ccbee92851274a6726e9f8bd7c99c2647839c699742a4"
+    },
+    {
+      "path": "01-planning/quality/index.html",
+      "kind": "support",
+      "sha256": "f808386073550b98d67d6b01e208842527ff3a61cc7c7164617dcb7668bcfd49"
+    },
+    {
+      "path": "01-planning/quality/model-map.csv",
+      "kind": "support",
+      "sha256": "3526bdbd7489d77f2195acae989fd364db6585b82cd1503a1ed272c3372d97c4"
+    },
+    {
       "path": "01-planning/references/business-domains.html",
       "kind": "support",
       "sha256": "212346958790e88837dc1779ae0715a8eabb80d25c943d04689f1e17c3027eb4"
@@ -516,7 +548,7 @@
     {
       "path": "01-planning/subject-domains.json",
       "kind": "support",
-      "sha256": "ae57257ccb2fec0405548585c8b3d892ada37928086f793e02a116b230966938"
+      "sha256": "f7af440d6263b4d950ad3090c780fc383578143b35b6e7e63aa164480f209875"
     },
     {
       "path": "01-planning/warehouse-layers.json",
@@ -802,6 +834,26 @@
       "path": "02-ingestion/pjm/ods_tech_state_v2.xlsx",
       "kind": "support",
       "sha256": "5cf1c044a9dceaf98c73d50a659cd159bba2df64fa5a7cf8498d8cadb22eeeb1"
+    },
+    {
+      "path": "02-ingestion/quality/excel-mapping.json",
+      "kind": "data",
+      "sha256": "6d3c687d13aeb6737faa8c2ec6dbc7cef13d9b73194ac0ab9ef882441bdcb262"
+    },
+    {
+      "path": "02-ingestion/quality/index.html",
+      "kind": "data",
+      "sha256": "39095534c91087dfe115aa8f81ccd64bc826e2582400c325a0f42a48e3b2cdce"
+    },
+    {
+      "path": "02-ingestion/quality/ods_quality_nonconforming.csv",
+      "kind": "data",
+      "sha256": "980e409e5e9307dcbbedd1deced47e5a6e3faf0c62a564239413dfe598d0ef4a"
+    },
+    {
+      "path": "02-ingestion/quality/ods_quality_nonconforming.xlsx",
+      "kind": "data",
+      "sha256": "1e77f9b037e739a740efe011f63fb1cfaf865fe24930e2b66506168330929bb6"
     },
     {
       "path": "03-modeling/eqp/dbt/dbt_project.yml",
@@ -2039,6 +2091,146 @@
       "sha256": "bd5b2d7d4016f2366da43c174681d5196112b177ad898599ba6a635bcda3c8e7"
     },
     {
+      "path": "03-modeling/quality/dbt/dbt_project.yml",
+      "kind": "model",
+      "sha256": "6642be0a90bd43a9c1b22163339a016d6e89919752b7e518f4ce8ed7937698ef"
+    },
+    {
+      "path": "03-modeling/quality/dbt/docs/metric-handbook.md",
+      "kind": "model",
+      "sha256": "ecdb467774113a61e1d600bd6ab236890a62f0fb3730fb31dbf36364e9d82c97"
+    },
+    {
+      "path": "03-modeling/quality/dbt/docs/metric-registry.json",
+      "kind": "model",
+      "sha256": "5fcdfb49b8000f8704aa0cdcdeb05d76c267ae92ce7750503ac0d0beda2d83c7"
+    },
+    {
+      "path": "03-modeling/quality/dbt/file-ods-contract.json",
+      "kind": "model",
+      "sha256": "0fabf8bb81c860cba03cb8f1b6cfe756f7b90cc171545478b3b7b240056a912a"
+    },
+    {
+      "path": "03-modeling/quality/dbt/index.html",
+      "kind": "model",
+      "sha256": "7885f472b7d3b9af76a6224a303737b79de7114fb21de1dd22ecce3ae7f77ff3"
+    },
+    {
+      "path": "03-modeling/quality/dbt/macros/dts_latest_snapshot.sql",
+      "kind": "model",
+      "sha256": "23c0be0aa37489a71e8a597e916caa688ff6e3e456a2fef22b7c70738c0e3272"
+    },
+    {
+      "path": "03-modeling/quality/dbt/macros/dts_schema_only.sql",
+      "kind": "model",
+      "sha256": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb"
+    },
+    {
+      "path": "03-modeling/quality/dbt/macros/ensure_date_helpers.sql",
+      "kind": "model",
+      "sha256": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3"
+    },
+    {
+      "path": "03-modeling/quality/dbt/macros/get_custom_schema.sql",
+      "kind": "model",
+      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073"
+    },
+    {
+      "path": "03-modeling/quality/dbt/macros/nullif_placeholder.sql",
+      "kind": "model",
+      "sha256": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5"
+    },
+    {
+      "path": "03-modeling/quality/dbt/macros/parse_numeric_safe.sql",
+      "kind": "model",
+      "sha256": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/ads/biz_ads_quality_ncr_board.sql",
+      "kind": "model",
+      "sha256": "c785953be6133ef8516876d50f13e6f0877f00da2fafd122f24ede8611e6b51a"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dim/dim_quality_characteristic_class.sql",
+      "kind": "model",
+      "sha256": "47166783f4c308d463ea75741b3ebd98d9255ed868f1a1369e9444d38cb0683a"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dim/dim_quality_closure_status.sql",
+      "kind": "model",
+      "sha256": "e9bb6d1501734e5d3d6847eccd87c26166919a0a9a22440a40ced00061df700c"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dim/dim_quality_inspection_type.sql",
+      "kind": "model",
+      "sha256": "58caf0caca6f885b73bb76d24ea05ace511e0879e5e8878fe96d8fc7f3d6f6fa"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_nonconforming.sql",
+      "kind": "model",
+      "sha256": "3f152d361a7cdf59a7aac883eb966353c02ee79ab58dd61ca64d51a364ef4fad"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_project.sql",
+      "kind": "model",
+      "sha256": "de042686617801198764a7bedae3e29c47dfbee55e8dfe2a102d9f9fc5b8749e"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit.sql",
+      "kind": "model",
+      "sha256": "d9541757cab531cd5b4e615b16693ea6f8fb80f4788125832971092c81333dc6"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit_inspection.sql",
+      "kind": "model",
+      "sha256": "80743de0f52ba881b2d4d3ee28585a4bde1d27e7946a80c056707cea10e61120"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/ods/ods_quality_nonconforming.sql",
+      "kind": "model",
+      "sha256": "a7346ca164f22b17bf85c0b9765a5dd19dd573a5f93e1c778fed57d3706abb4e"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/schema.yml",
+      "kind": "model",
+      "sha256": "1e088b092af74d489015459e934424c6b6ab2ab7002aa9c62dd58c5edb014184"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/stg/stg_quality__nonconforming.sql",
+      "kind": "model",
+      "sha256": "2e6a9d21227726015ef47a4f08a5243b87f1b9d51180380f20bb8f8ebad1b67e"
+    },
+    {
+      "path": "03-modeling/quality/dbt/ods-tables.json",
+      "kind": "model",
+      "sha256": "c6e55463b7a018a0ba8b24fb05c7f90ddeefcd2f80cc8743298e4e9699c21340"
+    },
+    {
+      "path": "03-modeling/quality/dbt/package-build-evidence.json",
+      "kind": "model",
+      "sha256": "37e6919944ab4e6c469902ddd62cc40571fd1d75bb5a489132b25049146106fa"
+    },
+    {
+      "path": "03-modeling/quality/dbt/package-contract.yml",
+      "kind": "model",
+      "sha256": "e05389967f69dd1da90a347cb09968996084ec32f774976c41e35487d76df8b1"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_ncr_data_checks.sql",
+      "kind": "model",
+      "sha256": "94e034c607c60c645f65ca16af45a270d8b25de66bab97f406c90c84367d4158"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_ncr_summary_reconcile.sql",
+      "kind": "model",
+      "sha256": "1d6393ae7ed594bb091dd4fc670e09a1aa7d36fd5d6d70e7a35c382fa87c2cf2"
+    },
+    {
+      "path": "03-modeling/quality/index.html",
+      "kind": "model",
+      "sha256": "786648883d719e251b65f9728c10be69fa31ff8e5afafdf796d056df56921ef5"
+    },
+    {
       "path": "03-modeling/research-contract/dbt/README.md",
       "kind": "source",
       "sha256": "68871455f197c0975f1ad7a9f6f93b34ff223786810235eebad3cde4f40d45f7"
@@ -2126,12 +2318,17 @@
     {
       "path": "04-quality/index.html",
       "kind": "support",
-      "sha256": "07f8198d55bbf7ddf4b50e9632f64d0ced76a5f95550a7452ea68b04fe8eface"
+      "sha256": "266922cd8cdd27e292556059ca367db1e5d0695c93bb5ba01fc437b7889aeead"
     },
     {
       "path": "04-quality/patent/domain-profile.html",
       "kind": "support",
       "sha256": "32f09bf7d06d7c562ec1718faa99b6beed13bf7b22d3207f01553b4a9adedb57"
+    },
+    {
+      "path": "04-quality/quality/domain-profile.html",
+      "kind": "support",
+      "sha256": "d1d8054516f3736b2978a5bd6b18df2adadee4a8ec3d5beaeb6364b6ea4ef007"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -2294,6 +2491,21 @@
       "sha256": "6a454fec21705139f50a4e769b21d1d1a3ea6618a80828e88b4b025e18a3164d"
     },
     {
+      "path": "05-applications/quality/current/SHA256SUMS",
+      "kind": "support",
+      "sha256": "bf023fd274cb9c96a39dbfa9b7a094e7de65a564874bf5348ad6dbc1805004e5"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-ncr-board.json",
+      "kind": "screen",
+      "sha256": "89bacb66516e8302d8fb521fe3662c8ed581e5205b30e91917b081813c8d715b"
+    },
+    {
+      "path": "05-applications/quality/index.html",
+      "kind": "support",
+      "sha256": "5c69054c0f7b7c150c9c134f8c879742704bea81da9772f4cd6b4c19f789e9f2"
+    },
+    {
       "path": "06-delivery/acceptance/content-verification.json",
       "kind": "support",
       "sha256": "abfa369893dc7ab3cf3b7663b9fe9fe4be25b775063f377519f697a241fa4f1e"
@@ -2349,6 +2561,11 @@
       "sha256": "0b8be7e289523b635f059c4a8f972892d865d6a83aff6817326810287c9a5952"
     },
     {
+      "path": "06-delivery/acceptance/quality/screen-verification.json",
+      "kind": "support",
+      "sha256": "455a9f6feb31ebf0f91ede411369eb8c2dd864ee5b59fc7e2360c00335a774c3"
+    },
+    {
       "path": "06-delivery/acceptance/screens-verification.json",
       "kind": "support",
       "sha256": "c517beeb9f90c21e2193e4b0a0c5ff4bc7f058d013a11135882713f270a390f7"
@@ -2356,7 +2573,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "3553900b7354c50efd68a08fd274174fab34fafb2d987098a6522439393b3a49"
+      "sha256": "7e8d16d34467e018d7fcfe6397402dea673674303e70677293cd32e5f8b3e619"
     },
     {
       "path": "06-delivery/index.html",
@@ -2374,16 +2591,6 @@
       "sha256": "c75f098ce25cead3e92ff57566b942a9012bb018171be1f5fa032bce38f2644d"
     },
     {
-      "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
-      "kind": "support",
-      "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648"
-    },
-    {
-      "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r2.json",
-      "kind": "support",
-      "sha256": "8c42c62a6506c7f0d3cd8d48f246585bfea0c1bd1eb814c6973209520e398e38"
-    },
-    {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
       "kind": "model",
       "sha256": "f44f837f550c8cfbd7e16aa7db841cc3447ada06f115244b235ed19cd60d014f"
@@ -2392,6 +2599,16 @@
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip.sha256",
       "kind": "support",
       "sha256": "a62589cbe63b21baec6073f9ef34261402cbb0e97630ff054249bd7164b9e3fb"
+    },
+    {
+      "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
+      "kind": "support",
+      "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648"
+    },
+    {
+      "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r2.json",
+      "kind": "support",
+      "sha256": "8c42c62a6506c7f0d3cd8d48f246585bfea0c1bd1eb814c6973209520e398e38"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r3.json",
@@ -2449,16 +2666,6 @@
       "sha256": "590547bdb3bc4854b7f350439ca62b64e1e0e396f7e760d96f501e20cc498fd9"
     },
     {
-      "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261101-r3.json",
-      "kind": "support",
-      "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07"
-    },
-    {
-      "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r4.json",
-      "kind": "support",
-      "sha256": "df2a60c070ddb5cc344e70902c81fa41f5c38f12a4e5e81d4c06a413119bef66"
-    },
-    {
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
       "kind": "model",
       "sha256": "47ebf43d4ddc7b5f07c3be6ccc1250c1c60df593b5e1c4026587331d2f920f2e"
@@ -2467,6 +2674,16 @@
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip.sha256",
       "kind": "support",
       "sha256": "8b95eaa63d2dd2a849f1432f695637043aee9805fec1956393df2df5216706e3"
+    },
+    {
+      "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261101-r3.json",
+      "kind": "support",
+      "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07"
+    },
+    {
+      "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r4.json",
+      "kind": "support",
+      "sha256": "df2a60c070ddb5cc344e70902c81fa41f5c38f12a4e5e81d4c06a413119bef66"
     },
     {
       "path": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r5.json",
@@ -2547,6 +2764,36 @@
       "path": "06-delivery/packages/pjm/screen-kpi-regression-20261110.log",
       "kind": "support",
       "sha256": "63dd5d18a1bd2c38ccc49c27440ed65793f1da04f91a70ecc40e98f8784b229f"
+    },
+    {
+      "path": "06-delivery/packages/quality/README.md",
+      "kind": "support",
+      "sha256": "97a20c03272f833be2f4f20b97725c76fce303f42372733b2a45c3ab77107a7f"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
+      "kind": "package",
+      "sha256": "abf444e40d8ad0431498cbc22908b9e09a4b39a0f6d15a677dee42e8aa4497a5"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "6a4853907041123a4d0159dd7299aee48a9d0590ee085c2da9884d1b3c3297a2"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r1.json",
+      "kind": "support",
+      "sha256": "37e6919944ab4e6c469902ddd62cc40571fd1d75bb5a489132b25049146106fa"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r1.json",
+      "kind": "support",
+      "sha256": "8eaa32f390e673cb96caccadcf42e0daf93bba252d96e3a55f43ee076a692005"
+    },
+    {
+      "path": "06-delivery/packages/quality/screen-sql-results.json",
+      "kind": "support",
+      "sha256": "ea3938f2bf5d9d0f6c4f911b8e52a7d468eb169a0d7d03a37e8008fa5e389d2a"
     },
     {
       "path": "06-delivery/packages/research-contract/README.md",
@@ -2644,14 +2891,19 @@
       "sha256": "17796373de7ef81d9770687673855f928429047430ea3749fa96df65f0e34ad9"
     },
     {
+      "path": "departments/quality/index.html",
+      "kind": "support",
+      "sha256": "99100467a8b694d2255e1b0656c5046e91fc5e54e0fb0c4bb551fb6bffe28a76"
+    },
+    {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "13016ed957a74acffe49aa0cf9e2505cf4c8476971800684271d1eccc09e6323"
+      "sha256": "0225b18688025ed776a364f16ae3524d4c403bc9cc729a9099b91a1622bc79d1"
     },
     {
       "path": "index.html",
       "kind": "support",
-      "sha256": "100cc000d7bbec06607e37cc3de3af04a5670753fac4beb28e0e80582f6bb907"
+      "sha256": "f8187766a53bdccd4a22071e1057a2ef46176df6143f2804fa96947ec53d4ba7"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"

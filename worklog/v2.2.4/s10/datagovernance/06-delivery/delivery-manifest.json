@@ -199,6 +199,42 @@
       "externalSources": 0,
       "architecture": "linux/arm64",
       "platformOfflineCheck": "06-delivery/packages/research-contract/research-contract-platform-offline-check-20261113-r3.json"
+    },
+    "quality": {
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
+      "sha256": "abf444e40d8ad0431498cbc22908b9e09a4b39a0f6d15a677dee42e8aa4497a5",
+      "sourceCommit": "4a77ca856cb7ddc95c2069e4e2a00dad76a09c65",
+      "currentSourceDirectory": "03-modeling/quality/dbt",
+      "sourceFiles": 27,
+      "sourceSnapshot": "Pinned canonical sources with STG local helpers expanded for JSQLParser compatibility; source-provenance.json records input/output hashes",
+      "excludedSnapshotPrefixes": [
+        "target/"
+      ],
+      "models": 10,
+      "canonicalModels": 9,
+      "technicalModels": 1,
+      "odsModels": 1,
+      "externalSources": 0,
+      "buildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r1.json",
+      "dbtImageId": "sha256:b62bdc5819883d9cc13bcfc74cc8596fd93f6b451dbc4005d365cc1a9da932ae",
+      "ingestionStructureValidation": "PASS",
+      "platformMacroCopies": {
+        "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+        "macros/ensure_date_helpers.sql": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
+        "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+        "macros/parse_numeric_safe.sql": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
+      },
+      "renamedBusinessMacros": {},
+      "dbtPackageDependencies": [],
+      "buildResults": {
+        "pass": 57,
+        "success": 11
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "architecture": "linux/amd64",
+      "platformOfflineCheck": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r1.json",
+      "sizeBytes": 129370
     }
   },
   "equipmentScreen": {
@@ -1570,6 +1606,241 @@
       "file": "06-delivery/packages/finance/MIGRATE-FINANCE-ODS-TEXT.md",
       "sha256": "af30aac070a1b8a2c6b703e39e743a856012e9cc9d5f7b1e7c1bda5ddab1f462",
       "origin": "finance ODS migration instructions"
+    },
+    {
+      "file": "01-planning/quality/asset-map.json",
+      "sha256": "2a4dc17ce8de632f488ccbee92851274a6726e9f8bd7c99c2647839c699742a4",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "01-planning/quality/index.html",
+      "sha256": "f808386073550b98d67d6b01e208842527ff3a61cc7c7164617dcb7668bcfd49",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "01-planning/quality/model-map.csv",
+      "sha256": "3526bdbd7489d77f2195acae989fd364db6585b82cd1503a1ed272c3372d97c4",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "02-ingestion/quality/excel-mapping.json",
+      "sha256": "6d3c687d13aeb6737faa8c2ec6dbc7cef13d9b73194ac0ab9ef882441bdcb262",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "02-ingestion/quality/index.html",
+      "sha256": "39095534c91087dfe115aa8f81ccd64bc826e2582400c325a0f42a48e3b2cdce",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "02-ingestion/quality/ods_quality_nonconforming.csv",
+      "sha256": "980e409e5e9307dcbbedd1deced47e5a6e3faf0c62a564239413dfe598d0ef4a",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "02-ingestion/quality/ods_quality_nonconforming.xlsx",
+      "sha256": "1e77f9b037e739a740efe011f63fb1cfaf865fe24930e2b66506168330929bb6",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/dbt_project.yml",
+      "sha256": "6642be0a90bd43a9c1b22163339a016d6e89919752b7e518f4ce8ed7937698ef",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/docs/metric-handbook.md",
+      "sha256": "ecdb467774113a61e1d600bd6ab236890a62f0fb3730fb31dbf36364e9d82c97",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/docs/metric-registry.json",
+      "sha256": "5fcdfb49b8000f8704aa0cdcdeb05d76c267ae92ce7750503ac0d0beda2d83c7",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/file-ods-contract.json",
+      "sha256": "0fabf8bb81c860cba03cb8f1b6cfe756f7b90cc171545478b3b7b240056a912a",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/index.html",
+      "sha256": "7885f472b7d3b9af76a6224a303737b79de7114fb21de1dd22ecce3ae7f77ff3",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/macros/dts_latest_snapshot.sql",
+      "sha256": "23c0be0aa37489a71e8a597e916caa688ff6e3e456a2fef22b7c70738c0e3272",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/macros/dts_schema_only.sql",
+      "sha256": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/macros/ensure_date_helpers.sql",
+      "sha256": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/macros/get_custom_schema.sql",
+      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/macros/nullif_placeholder.sql",
+      "sha256": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/macros/parse_numeric_safe.sql",
+      "sha256": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/ads/biz_ads_quality_ncr_board.sql",
+      "sha256": "c785953be6133ef8516876d50f13e6f0877f00da2fafd122f24ede8611e6b51a",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dim/dim_quality_characteristic_class.sql",
+      "sha256": "47166783f4c308d463ea75741b3ebd98d9255ed868f1a1369e9444d38cb0683a",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dim/dim_quality_closure_status.sql",
+      "sha256": "e9bb6d1501734e5d3d6847eccd87c26166919a0a9a22440a40ced00061df700c",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dim/dim_quality_inspection_type.sql",
+      "sha256": "58caf0caca6f885b73bb76d24ea05ace511e0879e5e8878fe96d8fc7f3d6f6fa",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_nonconforming.sql",
+      "sha256": "3f152d361a7cdf59a7aac883eb966353c02ee79ab58dd61ca64d51a364ef4fad",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_project.sql",
+      "sha256": "de042686617801198764a7bedae3e29c47dfbee55e8dfe2a102d9f9fc5b8749e",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit.sql",
+      "sha256": "d9541757cab531cd5b4e615b16693ea6f8fb80f4788125832971092c81333dc6",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit_inspection.sql",
+      "sha256": "80743de0f52ba881b2d4d3ee28585a4bde1d27e7946a80c056707cea10e61120",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/ods/ods_quality_nonconforming.sql",
+      "sha256": "a7346ca164f22b17bf85c0b9765a5dd19dd573a5f93e1c778fed57d3706abb4e",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/schema.yml",
+      "sha256": "1e088b092af74d489015459e934424c6b6ab2ab7002aa9c62dd58c5edb014184",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/models/stg/stg_quality__nonconforming.sql",
+      "sha256": "2e6a9d21227726015ef47a4f08a5243b87f1b9d51180380f20bb8f8ebad1b67e",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/ods-tables.json",
+      "sha256": "c6e55463b7a018a0ba8b24fb05c7f90ddeefcd2f80cc8743298e4e9699c21340",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/package-build-evidence.json",
+      "sha256": "37e6919944ab4e6c469902ddd62cc40571fd1d75bb5a489132b25049146106fa",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/package-contract.yml",
+      "sha256": "e05389967f69dd1da90a347cb09968996084ec32f774976c41e35487d76df8b1",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/tests/test_quality_ncr_data_checks.sql",
+      "sha256": "94e034c607c60c645f65ca16af45a270d8b25de66bab97f406c90c84367d4158",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/dbt/tests/test_quality_ncr_summary_reconcile.sql",
+      "sha256": "1d6393ae7ed594bb091dd4fc670e09a1aa7d36fd5d6d70e7a35c382fa87c2cf2",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "03-modeling/quality/index.html",
+      "sha256": "786648883d719e251b65f9728c10be69fa31ff8e5afafdf796d056df56921ef5",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "04-quality/quality/domain-profile.html",
+      "sha256": "d1d8054516f3736b2978a5bd6b18df2adadee4a8ec3d5beaeb6364b6ea4ef007",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "05-applications/quality/current/SHA256SUMS",
+      "sha256": "bf023fd274cb9c96a39dbfa9b7a094e7de65a564874bf5348ad6dbc1805004e5",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "05-applications/quality/current/s10-quality-ncr-board.json",
+      "sha256": "89bacb66516e8302d8fb521fe3662c8ed581e5205b30e91917b081813c8d715b",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "05-applications/quality/index.html",
+      "sha256": "5c69054c0f7b7c150c9c134f8c879742704bea81da9772f4cd6b4c19f789e9f2",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/acceptance/quality/screen-verification.json",
+      "sha256": "455a9f6feb31ebf0f91ede411369eb8c2dd864ee5b59fc7e2360c00335a774c3",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/README.md",
+      "sha256": "97a20c03272f833be2f4f20b97725c76fce303f42372733b2a45c3ab77107a7f",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
+      "sha256": "abf444e40d8ad0431498cbc22908b9e09a4b39a0f6d15a677dee42e8aa4497a5",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip.sha256",
+      "sha256": "6a4853907041123a4d0159dd7299aee48a9d0590ee085c2da9884d1b3c3297a2",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r1.json",
+      "sha256": "37e6919944ab4e6c469902ddd62cc40571fd1d75bb5a489132b25049146106fa",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r1.json",
+      "sha256": "8eaa32f390e673cb96caccadcf42e0daf93bba252d96e3a55f43ee076a692005",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/screen-sql-results.json",
+      "sha256": "ea3938f2bf5d9d0f6c4f911b8e52a7d468eb169a0d7d03a37e8008fa5e389d2a",
+      "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "departments/quality/index.html",
+      "sha256": "99100467a8b694d2255e1b0656c5046e91fc5e54e0fb0c4bb551fb6bffe28a76",
+      "origin": "v2.2.4 quality domain addition"
     }
   ],
   "equipmentRiskScreen": {

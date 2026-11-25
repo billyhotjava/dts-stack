@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "domainPackage": "quality",
+  "dataDomainCode": "QUALITY",
+  "dbtProject": "quality_ncr_analytics",
+  "metrics": [
+    {
+      "code": "Q_NCR_TOTAL_RECORDS",
+      "name": "不合格品记录总记录数",
+      "unit": "条",
+      "model": "biz_ads_quality_ncr_board",
+      "expression": "COUNT(*)"
+    },
+    {
+      "code": "Q_NCR_OPEN_RECORDS",
+      "name": "未闭环不合格品记录总数",
+      "unit": "条",
+      "model": "biz_ads_quality_ncr_board",
+      "expression": "COUNT(*) FILTER (WHERE is_open)"
+    },
+    {
+      "code": "Q_NCR_CLOSED_RECORDS",
+      "name": "已闭环不合格品记录总数",
+      "unit": "条",
+      "model": "biz_ads_quality_ncr_board",
+      "expression": "COUNT(*) FILTER (WHERE is_closed)"
+    },
+    {
+      "code": "Q_NCR_CLOSURE_RATE",
+      "name": "不合格品闭环率",
+      "unit": "%",
+      "model": "biz_ads_quality_ncr_board",
+      "expression": "ROUND(100.0 * COUNT(*) FILTER (WHERE is_closed) / NULLIF(COUNT(*), 0), 1)"
+    },
+    {
+      "code": "Q_NCR_ECONOMIC_LOSS_TOTAL",
+      "name": "不合格品经济损失总额",
+      "unit": "万元",
+      "precision": 3,
+      "model": "biz_ads_quality_ncr_board",
+      "expression": "ROUND(COALESCE(SUM(economic_loss_wan), 0), 3)"
+    },
+    {
+      "code": "Q_NCR_ECONOMIC_LOSS_BY_PROJECT",
+      "name": "不合格品经济损失按项目统计",
+      "unit": "万元",
+      "precision": 3,
+      "model": "biz_dws_quality_ncr_by_project",
+      "expression": "SUM(total_economic_loss_wan) BY project_code"
+    },
+    {
+      "code": "Q_NCR_ECONOMIC_LOSS_BY_UNIT",
+      "name": "不合格品经济损失按责任单位（部门）统计",
+      "unit": "万元",
+      "precision": 3,
+      "model": "biz_dws_quality_ncr_by_unit",
+      "expression": "SUM(total_economic_loss_wan) BY resp_unit"
+    },
+    {
+      "code": "Q_NCR_DIST_BY_UNIT",
+      "name": "不合格品按部门/科室分布",
+      "unit": "条",
+      "model": "biz_dws_quality_ncr_by_unit",
+      "expression": "total_records, open_records BY resp_unit"
+    },
+    {
+      "code": "Q_NCR_DIST_BY_PROJECT",
+      "name": "不合格品按项目分布",
+      "unit": "条",
+      "model": "biz_dws_quality_ncr_by_project",
+      "expression": "total_records, open_records BY project_code"
+    },
+    {
+      "code": "Q_NCR_DIST_BY_INSPECTION_TYPE",
+      "name": "不合格品按检验类别分布",
+      "unit": "条",
+      "model": "biz_dws_quality_ncr_by_unit_inspection",
+      "expression": "SUM(total_records), SUM(open_records) BY inspection_type_code"
+    }
+  ]
+}
