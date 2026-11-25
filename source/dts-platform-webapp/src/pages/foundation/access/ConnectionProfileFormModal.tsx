@@ -999,12 +999,21 @@ export default function ConnectionProfileFormModal({
 											{selectedApiAuthProvider.fields.map((field) => {
 												const secretField =
 													Boolean(field.sensitive) && String(field.type || "").toLowerCase() !== "secretref";
+												const showLoginHint =
+													selectedApiAuthProvider.id === "jwtLogin" &&
+													["loginUrl", "username", "expiresInPath"].includes(field.name);
 												return (
 													<Form.Item
 														key={field.name}
 														name={secretField ? ["apiAuthSecrets", field.name] : ["apiAuthConfig", field.name]}
 														label={field.label || field.name}
-														extra={secretField && editing ? "留空保持已有密钥不变" : undefined}
+														extra={
+															secretField && editing
+																? "留空保持已有密钥不变"
+																: showLoginHint
+																	? field.description
+																	: undefined
+														}
 														rules={[
 															{
 																required: Boolean(field.required) && (!secretField || !editing),

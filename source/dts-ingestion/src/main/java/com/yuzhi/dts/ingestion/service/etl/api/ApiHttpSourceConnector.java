@@ -48,10 +48,11 @@ public class ApiHttpSourceConnector implements SourceConnector {
         if (!"full_refresh".equalsIgnoreCase(syncMode) && !"incremental".equalsIgnoreCase(syncMode)) {
             throw new IllegalArgumentException("API 数据接入暂只支持 full_refresh/incremental");
         }
+        Map<String, Object> normalized = ApiSourceConfigNormalizer.normalize(
+            context.sourceConfig(), context.sourceDataSourceId(), context.taskName(), apiProperties.getTablePrefix()
+        );
+        ApiSnapshotConfig.resolve(normalized, syncMode);
         if ("incremental".equals(syncMode)) {
-            Map<String, Object> normalized = ApiSourceConfigNormalizer.normalize(
-                context.sourceConfig(), context.sourceDataSourceId(), context.taskName(), apiProperties.getTablePrefix()
-            );
             requireIncrementalCursors(normalized);
         }
     }

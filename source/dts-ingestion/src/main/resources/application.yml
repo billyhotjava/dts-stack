@@ -67,6 +67,7 @@ dts:
       table-prefix: ${DTS_INGESTION_API_TABLE_PREFIX:ods_api_}
       allow-http: ${DTS_INGESTION_API_ALLOW_HTTP:false}
       allowed-hosts: ${DTS_INGESTION_API_ALLOWED_HOSTS:}
+      private-targets: ${DTS_INGESTION_API_PRIVATE_TARGETS:}
       retry:
         max-retries: ${DTS_INGESTION_API_RETRY_MAX_RETRIES:3}
         base-backoff: ${DTS_INGESTION_API_RETRY_BASE_BACKOFF:200ms}

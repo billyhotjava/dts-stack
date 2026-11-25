@@ -942,9 +942,13 @@ export const buildApiReaderConfig = (values: Record<string, any>) => {
 	const query = parseOptionalJsonObject(values.apiQueryJson, "API Query 参数");
 	const pagination = parseOptionalJsonObject(values.apiPaginationJson, "API 分页配置");
 	const cursor = parseOptionalJsonObject(values.apiCursorJson, "API 增量游标");
-	const bodyTemplate = parseOptionalJson(values.apiBodyTemplateJson, "API Body 模板");
+	const bodyTemplate = values.apiBodyTemplateJson;
+	if (typeof bodyTemplate === "string" && normalizeText(bodyTemplate)) {
+		// Retain the original bytes used to compute the signature. Existing raw bodies can be saved unchanged.
+		if (bodyTemplate !== values.apiSavedBodyTemplate) parseJson(bodyTemplate, "API Body 模板");
+		resource.bodyTemplate = bodyTemplate;
+	}
 	if (query) resource.query = query;
-	if (bodyTemplate !== undefined) resource.bodyTemplate = bodyTemplate;
 	if (pagination) resource.pagination = pagination;
 	if (cursor) resource.cursor = cursor;
 	return {
@@ -1177,6 +1181,7 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		(asRecord(sourceConfig.resource) as Record<string, any> | undefined) ||
 		(Array.isArray(sourceConfig.resources) ? (sourceConfig.resources[0] as Record<string, any> | undefined) : undefined) ||
 		{};
+	const savedBodyTemplate = typeof apiResource.bodyTemplate === "string" ? apiResource.bodyTemplate : undefined;
 	const syncPrefix =
 		normalizeText(
 			destinationConfig.tablePrefix ||
@@ -1246,7 +1251,20 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		apiMethod: normalizeText(apiResource.method) || "GET",
 		apiRecordPath: normalizeText(apiResource.recordPath) || undefined,
 		apiQueryJson: apiResource.query ? JSON.stringify(apiResource.query, null, 2) : undefined,
-		apiBodyTemplateJson: apiResource.bodyTemplate ? JSON.stringify(apiResource.bodyTemplate, null, 2) : undefined,
+		apiBodyTemplateJson:
+			savedBodyTemplate ?? JSON.stringify(apiResource.bodyTemplate, null, 2),
+		apiSavedBodyTemplate: savedBodyTemplate,
+		apiResponsePolicy: apiResource.responsePolicy
+			? {
+					successPath: apiResource.responsePolicy.successPath,
+					successValue: String(apiResource.responsePolicy.successValue ?? ""),
+					codePath: apiResource.responsePolicy.codePath,
+					successCode: String(apiResource.responsePolicy.successCode ?? ""),
+					totalPath: apiResource.responsePolicy.totalPath,
+				}
+			: undefined,
+		apiLandingWriteMode: apiResource.landing?.writeMode === "replace_snapshot" ? ("replace_snapshot" as const) : undefined,
+		apiAllowEmptySnapshot: apiResource.landing?.allowEmptySnapshot === true ? true : undefined,
 		apiPaginationJson: apiResource.pagination ? JSON.stringify(apiResource.pagination, null, 2) : undefined,
 		apiCursorJson: apiResource.cursor ? JSON.stringify(apiResource.cursor, null, 2) : undefined,
 		fileAutoId: fileAutoId,

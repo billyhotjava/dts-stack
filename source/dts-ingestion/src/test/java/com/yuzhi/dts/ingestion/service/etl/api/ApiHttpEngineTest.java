@@ -13,6 +13,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
@@ -29,6 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import org.junit.jupiter.api.AfterEach;
@@ -127,6 +129,53 @@ class ApiHttpEngineTest {
             .isInstanceOf(ApiHttpException.class)
             .extracting("code")
             .isEqualTo("API_RUNTIME_BLOCKED_URL");
+    }
+
+    @Test
+    void privateTargetsMustMatchHostPortAndConnectionOrigin() throws Exception {
+        ApiProperties properties = new ApiProperties();
+        properties.setPrivateTargets(List.of("erp.example.test:8443", "erp.example.test:8080"));
+        InetAddress privateIp = InetAddress.getByName("10.18.24.7");
+        ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, host -> new InetAddress[] {privateIp}, false);
+        String base = "https://erp.example.test:8443";
+
+        var target = engine.resolveTarget(URI.create(base + "/orders"), Map.of("baseUrl", base));
+        assertThat(new ApiHttpEngine.PinnedDnsResolver(target).resolve("erp.example.test")).containsExactly(privateIp);
+
+        for (String disallowed : List.of("https://erp.example.test:443", "https://alias.example.test:8443")) {
+            assertThatThrownBy(() -> engine.resolveTarget(URI.create(disallowed), Map.of("baseUrl", disallowed)))
+                .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+        }
+        assertThatThrownBy(() -> engine.resolveTarget(URI.create(base), Map.of("baseUrl", "https://other.example.test:8443")))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+
+        var http = URI.create("http://erp.example.test:8080");
+        assertThatThrownBy(() -> engine.resolveTarget(http, Map.of("baseUrl", http.toString())))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+        assertThat(engine.resolveTarget(http, Map.of("baseUrl", http.toString(), "requestPolicy", Map.of("allowHttp", true))).addresses())
+            .containsExactly(privateIp);
+    }
+
+    @Test
+    void privateTargetsRejectAnyUnsafeDnsAnswerEvenForAnApprovedEndpoint() throws Exception {
+        ApiProperties properties = new ApiProperties();
+        properties.setPrivateTargets(List.of("erp.example.test:8443"));
+        String base = "https://erp.example.test:8443";
+        InetAddress privateIp = InetAddress.getByName("10.18.24.7");
+
+        for (String unsafe : List.of("127.0.0.1", "169.254.1.2", "239.0.0.1", "100.64.0.1", "93.184.216.34")) {
+            var unsafeIp = InetAddress.getByName(unsafe);
+            ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, host -> new InetAddress[] {privateIp, unsafeIp}, false);
+            assertThatThrownBy(() -> engine.resolveTarget(URI.create(base), Map.of("baseUrl", base)))
+                .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+        }
+
+        var publicIp = InetAddress.getByName("93.184.216.34");
+        ApiHttpEngine publicDns = new ApiHttpEngine(duration -> {}, properties, host -> new InetAddress[] {publicIp}, false);
+        assertThatThrownBy(() -> publicDns.resolveTarget(URI.create(base), Map.of("baseUrl", base)))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+        var publicUri = URI.create("https://public.example.test");
+        assertThat(publicDns.resolveTarget(publicUri, Map.of("baseUrl", publicUri.toString())).addresses()).containsExactly(publicIp);
     }
 
     @Test
@@ -609,6 +658,119 @@ class ApiHttpEngineTest {
         assertThat(first.get(0).bodyText()).isEqualTo("Bearer jwt-token-123");
         assertThat(second.get(0).bodyText()).isEqualTo("Bearer jwt-token-123");
         assertThat(loginAttempts).hasValue(1);
+    }
+
+    @Test
+    void jwtLoginExpandsStoredQueryValueOnceAndIsolatesTokensByConnectionAndCredentials() throws Exception {
+        List<String> loginQueries = new ArrayList<>();
+        AtomicReference<String> loginContentType = new AtomicReference<>();
+        startServer(exchange -> {
+            if ("/login".equals(exchange.getRequestURI().getPath())) {
+                loginQueries.add(exchange.getRequestURI().getRawQuery());
+                loginContentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+                write(exchange, 200, "{\"data\":{\"token\":\"token-" + loginQueries.size() + "\"}}");
+                return;
+            }
+            write(exchange, 200, exchange.getRequestHeaders().getFirst("access_token"));
+        });
+        ApiHttpEngine engine = engine();
+        Map<String, Object> auth = Map.of(
+            "provider", "jwtLogin", "loginUrl", "/login?client_secret={{secrets.password}}&signature=synthetic",
+            "loginContentType", "application/x-www-form-urlencoded", "tokenPath", "data.token",
+            "tokenPlacement", "header", "tokenHeaderName", "access_token"
+        );
+        ExecutionPlan first = plan(Map.of(), Map.of(), Map.of(
+            "auth", auth, "sourceDataSourceId", "connection-a", "secrets", Map.of("password", "A%2BB%3D")
+        ), Map.of("path", "/orders"));
+        ExecutionPlan second = plan(Map.of(), Map.of(), Map.of(
+            "auth", auth, "sourceDataSourceId", "connection-b", "secrets", Map.of("password", "A%2BB%3D")
+        ), Map.of("path", "/orders"));
+        ExecutionPlan rotated = plan(Map.of(), Map.of(), Map.of(
+            "auth", auth, "sourceDataSourceId", "connection-a", "secrets", Map.of("password", "C%2FD%3D")
+        ), Map.of("path", "/orders"));
+
+        assertThat(engine.execute(first).getFirst().bodyText()).isEqualTo("token-1");
+        assertThat(engine.execute(first).getFirst().bodyText()).isEqualTo("token-1");
+        assertThat(engine.execute(second).getFirst().bodyText()).isEqualTo("token-2");
+        assertThat(engine.execute(rotated).getFirst().bodyText()).isEqualTo("token-3");
+        assertThat(loginQueries).containsExactly(
+            "client_secret=A%2BB%3D&signature=synthetic",
+            "client_secret=A%2BB%3D&signature=synthetic",
+            "client_secret=C%2FD%3D&signature=synthetic"
+        );
+        assertThat(loginContentType).hasValue("application/x-www-form-urlencoded");
+    }
+
+    @Test
+    void jwtLoginRejectsMissingSecretAndInvalidExpandedUriWithoutEchoingQuery() throws Exception {
+        AtomicInteger hits = new AtomicInteger();
+        startServer(exchange -> {
+            hits.incrementAndGet();
+            write(exchange, 200, "{}");
+        });
+        ApiHttpEngine engine = engine();
+        var auth = Map.of("provider", "jwtLogin", "loginUrl",
+            "/login?client_secret={{secretRefs.password}}&signature=synthetic-signature&bad=%", "tokenPath", "data.token");
+
+        for (Map<String, String> secrets : List.of(Map.<String, String>of(), Map.of("password", "A%2BB%3D"))) {
+            var execution = plan(Map.of(), Map.of(), Map.of("auth", auth, "secrets", secrets), Map.of("path", "/orders"));
+            assertThatThrownBy(() -> engine.execute(execution))
+                .isInstanceOf(ApiHttpException.class)
+                .hasNoCause()
+                .hasMessageNotContaining("synthetic-signature")
+                .hasMessageNotContaining("A%2BB%3D");
+        }
+        assertThat(hits).hasValue(0);
+    }
+
+    @Test
+    void postSerializesStructuredJsonAndPreservesSignedStringBody() throws Exception {
+        AtomicReference<String> contentType = new AtomicReference<>();
+        startServer(exchange -> {
+            contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+            write(exchange, 200, new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+        });
+        ApiHttpEngine engine = engine();
+        var structured = plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", Map.of("org", List.of("A"))));
+        assertThat(engine.execute(structured).getFirst().bodyText()).isEqualTo("{\"org\":[\"A\"]}");
+        assertThat(contentType.get()).startsWith("application/json");
+
+        String signed = " { \"org\": [ \"A\" ] }\n";
+        var raw = plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", signed));
+        assertThat(engine.execute(raw).getFirst().bodyText()).isEqualTo(signed);
+    }
+
+    @Test
+    void responsePolicyRequiresBusinessSuccessArrayAndExactIntegerTotal() throws Exception {
+        AtomicReference<String> response = new AtomicReference<>(
+            "{\"success\":true,\"code\":1000000000,\"data\":{\"rows\":[{\"id\":1}],\"total\":1}}"
+        );
+        startServer(exchange -> write(exchange, 200, response.get()));
+        var plan = plan(Map.of(), Map.of(), Map.of("path", "/orders", "recordPath", "$.data.rows", "responsePolicy", Map.of(
+            "successPath", "$.success", "successValue", true, "codePath", "$.code", "successCode", "1000000000",
+            "totalPath", "$.data.total"
+        )));
+        ApiHttpEngine engine = engine();
+        var page = engine.execute(plan).getFirst();
+        assertThat(page.records()).hasSize(1);
+        assertThat(page.declaredTotal()).isEqualTo(1L);
+
+        response.set("{\"success\":false,\"code\":1000000000,\"message\":\"private-reply\",\"data\":{\"rows\":[],\"total\":0}}");
+        assertThatThrownBy(() -> engine.execute(plan)).isInstanceOf(ApiHttpException.class)
+            .hasMessageNotContaining("private-reply").extracting("code").isEqualTo("API_RUNTIME_BUSINESS_ERROR");
+
+        response.set("{\"success\":\"true\",\"code\":1000000000,\"data\":{\"rows\":[],\"total\":0}}");
+        assertThatThrownBy(() -> engine.execute(plan)).isInstanceOf(ApiHttpException.class)
+            .extracting("code").isEqualTo("API_RUNTIME_BUSINESS_ERROR");
+
+        for (String badData : List.of(
+            "{\"rows\":{\"id\":1},\"total\":1}", "{\"rows\":[]}", "{\"rows\":[],\"total\":0.1}",
+            "{\"rows\":[],\"total\":9223372036854775808}", "{\"rows\":[],\"total\":-1}"
+        )) {
+            response.set("{\"success\":true,\"code\":\"1000000000\",\"data\":" + badData + "}");
+            assertThatThrownBy(() -> engine.execute(plan)).isInstanceOf(ApiHttpException.class)
+                .extracting("code").isEqualTo("API_RUNTIME_RESPONSE_PARSE");
+        }
     }
 
     @Test

@@ -115,6 +115,27 @@ class ApiDataSourceSupportTest {
     }
 
     @Test
+    void validateRequest_requiresManagedOpmSecretInLoginUrl() {
+        DataSourceRequest directValue = opmRequest("/login?client%5Fsecret=fixture%2Bvalue");
+        assertThatThrownBy(() -> ApiDataSourceSupport.validateRequest(directValue))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("loginUrl.client_secret")
+            .hasMessageNotContaining("fixture");
+
+        ApiDataSourceSupport.validateRequest(opmRequest("/login?client_secret={{secrets.password}}"));
+        ApiDataSourceSupport.validateRequest(opmRequest("/login?client_secret={{secretRefs.password}}"));
+        ApiDataSourceSupport.validateRequest(opmRequest("/login?mode=jwt"));
+    }
+
+    private DataSourceRequest opmRequest(String loginUrl) {
+        return new DataSourceRequest(
+            "外部系统 API", "api", null, null, null,
+            Map.of("baseUrl", "https://example.test/openapi", "auth", Map.of("provider", "jwtLogin", "loginUrl", loginUrl)),
+            Map.of("password", "fixture%2Bvalue")
+        );
+    }
+
+    @Test
     void normalizeProps_addsApiConnectorDefaults() {
         Map<String, Object> props = ApiDataSourceSupport.normalizeProps(Map.of("baseUrl", "https://example.test/openapi"));
 

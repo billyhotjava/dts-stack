@@ -1,41 +1,28 @@
 import nccloud.open.api.auto.token.cur.utils.APICurUtils;
 import nccloud.open.api.auto.token.itf.IAPIUtils;
 
-public class OpenAPITest
-{
+/** ç”¨å‹ YonBIP/NCC OPM OpenAPI åè®®å‚è€ƒã€‚æœ¬æœºåªä½¿ç”¨åˆæˆå‡­æ®ï¼Œæ­£å¼è”è°ƒé€šè¿‡æ‰˜ç®¡è¿æ¥è¿è¡Œã€‚ */
+public class OpenAPITest {
     public static void main(String[] args) throws Exception {
-        IAPIUtils util = null;
-        // util = new APIOldUtils(); // 2021.05Ö®Ç°µÄ°æ±¾
-        util = new APICurUtils();//2021.05°æ±¾¼°ÒÔºó°æ±¾
-        // ·şÎñµØÖ·ip
-        String ip = "127.0.0.1";
-// ·şÎñµØÖ·¶Ë¿ÚºÅ
-        String port = "8080";
-// ÕËÌ×±àÂë£¬¿ª·¢»·¾³Ê¹ÓÃdevelop£¬Éú²ú»·¾³ĞèÒªÊ¹ÓÃÓÃrootÕËºÅµÇÂ¼£¬ÔÚ¡°ÏµÍ³¹ÜÀí¡±½Úµã²é¿´ÕËÌ×±àÂë
-        String busi_center = "S001";
-// µÚÈı·½Ó¦ÓÃ±àÂë
-        String app_id = "BI";
-// app_secret£¬ÓÃÓÚÇëÇó¼ÓÇ©
-        String app_secret = "f96fc1eda9f94c828d8e";
-// ¹«Ô¿£¬¼Ó½âÃÜÊ¹ÓÃ
-        String public_key = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiRXfllBFcNBFbWTddarDUmA6JMnY9uk2hvq5S3fY7CbEi7n2En/nQX9rK2QKLhQ5YrrwRze+ECIXBiHdp/tIu+yhhQ+PyFXvYeeKFoQOyVvbrmQGyphSciO6XHTV9+JieAEbqGk3cM6zPBEVqGIXBbXm2X5O/eqlpF+WZxu4Zv/PdDp0M8th9li4r8NCR05axX/DdluubT7uxZHOGGFR/A210RdI6K6TII3XISwdVz7oaoUgLaECMj2wVPz3iGamSeCI1oFkFLz00pBMiafXbRnlwHwOurT/WmQ8NXMxsZac06km2ZqLA/7QahWSPn7kEWArj00un49l/wo78JK5owIDAQAB";
-// nccÓÃ»§Ãû
-        String ncc_user = "15884605550";
-// nccÓÃ»§ÃÜÂë
-        String password = "";
+        String host = requiredEnvironment("ERP_HOST");
+        String port = requiredEnvironment("ERP_PORT");
+        String bizCenter = requiredEnvironment("ERP_BIZ_CENTER");
+        String appId = requiredEnvironment("ERP_APP_ID");
+        String appSecret = requiredEnvironment("ERP_APP_SECRET");
+        String publicKey = requiredEnvironment("ERP_RSA_PUBLIC_KEY");
 
-        util.init(ip, port, busi_center, app_id, app_secret, public_key, ncc_user, null);
-
+        IAPIUtils util = new APICurUtils();
+        util.init(host, port, bizCenter, appId, appSecret, publicKey, null, null);
         String token = util.getToken();
+        util.setApiUrl("nccloud/api/pim/bi/queryData");
+        util.getAPIRetrun(token, "{}");
+    }
 
-        // ÇëÇóµÄOpenAPI½Ó¿ÚµØÖ·£¬×¢ÒânccloudÇ°ÃæÃ»ÓĞ"/"
-        String apiuri = "nccloud/api/pim/bi/queryData";
-        util.setApiUrl(apiuri);
-// ¶ÔÓ¦½Ó¿ÚµØÖ·µÄÇëÇó²ÎÊı
-        String requestParam = "{}";
-// Ğ¯´øtoken·ÃÎÊ½Ó¿Ú£¬»ñÈ¡½á¹û
-        String result = util.getAPIRetrun(token, requestParam);
-        System.out.println(result);
-
+    private static String requiredEnvironment(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("ç¼ºå°‘ç¯å¢ƒå˜é‡ " + name);
+        }
+        return value;
     }
 }

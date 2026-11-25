@@ -8,7 +8,7 @@ OPM 的令牌签名、业务签名、加密后的应用密钥都是固定值（[
 
 ## 2. 做什么
 
-新增 `tools/yonbip-opm/OpmCredential.java`：单个文件，只依赖 JDK，用 `java OpmCredential.java` 直接运行，不需要编译和打包。
+工具位于 `tools/yonbip-opm/OpmCredential.java`，只依赖 JDK 21。在仓库根目录运行 `java tools/yonbip-opm/OpmCredential.java --biz-center <账套> --client-id <应用> --public-key-file <公钥文件>`，然后按提示输入应用密钥。非交互调用使用受控标准输入。公钥文件为 X.509 Base64 文本。
 
 **输入**
 
@@ -18,7 +18,7 @@ OPM 的令牌签名、业务签名、加密后的应用密钥都是固定值（[
 | `--client-id` | 应用编码 | 命令行参数 |
 | `--public-key-file` | 用友公钥（Base64 文本） | 文件路径 |
 | `--body` | 业务请求体，默认 `{}` | 命令行参数 |
-| 应用密钥 | 用友单独交付 | **只从标准输入读**，不接受命令行参数，避免进入 shell 历史和进程列表 |
+| 应用密钥 | 用友单独交付 | **从不回显的控制台提示或标准输入读取**。不作为命令行参数传入 |
 
 **算法**（与 SDK 一致，依据 [核对记录 §2](../../assets/opm-sdk-check/README.md#2-反编译确认的协议)）
 
@@ -47,11 +47,12 @@ OPM 的令牌签名、业务签名、加密后的应用密钥都是固定值（[
      "signature": "<业务签名>",
      "repeat_check": "Y",
      "ucg_flag": "y",
-     "Content-Type": "application/json;charset=utf-8",
-     "Idempotency-Key": "dts-readonly-query"
+     "Content-Type": "application/json;charset=utf-8"
    }
    ```
-4. 一行提示：业务签名对应的请求体原文。连接上配置的请求体必须与它逐字一致。
+4. 业务签名覆盖传入的请求体原文。接入任务配置的请求体应使用相同内容。工具不再次打印请求体。
+
+登录密码为可重复使用的身份材料。直接录入托管密码框，禁止录屏、写入普通配置或归档输出。工具默认输出不含 `Idempotency-Key`。只有在用友确认只读查询可安全重放且固定值不会跨周期或查询复用结果后，才添加 `Idempotency-Key: dts-readonly-query`。
 
 加密每次都会得到不同的结果（OAEP 自带随机数），但服务端都能解开。两个签名每次相同。
 

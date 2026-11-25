@@ -3,11 +3,14 @@ package com.yuzhi.dts.platform.service.infra;
 import com.yuzhi.dts.platform.service.infra.dto.DataSourceRequest;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -36,6 +39,8 @@ final class ApiDataSourceSupport {
         "private_key",
         "secret"
     );
+
+    private static final Pattern LOGIN_SECRET_REFERENCE = Pattern.compile("\\{\\{(?:secrets|secretRefs)\\.[A-Za-z0-9_.-]+}}");
 
     private ApiDataSourceSupport() {}
 
@@ -168,6 +173,9 @@ final class ApiDataSourceSupport {
                 if (isSensitivePlaintextKey(currentPath, key) && StringUtils.hasText(asText(entry.getValue()))) {
                     return currentPath;
                 }
+                if ("loginurl".equals(normalizeKey(key)) && hasInlineClientSecret(asText(entry.getValue()))) {
+                    return currentPath + ".client_secret";
+                }
                 String nested = findSensitivePlaintextKey(entry.getValue(), currentPath);
                 if (StringUtils.hasText(nested)) {
                     return nested;
@@ -185,6 +193,30 @@ final class ApiDataSourceSupport {
             }
         }
         return null;
+    }
+
+    private static boolean hasInlineClientSecret(String loginUrl) {
+        if (loginUrl == null || loginUrl.indexOf('?') < 0) {
+            return false;
+        }
+        String query = loginUrl.substring(loginUrl.indexOf('?') + 1).split("#", 2)[0];
+        for (String parameter : query.split("[&;]")) {
+            int equals = parameter.indexOf('=');
+            if (equals < 0) {
+                continue;
+            }
+            String name;
+            try {
+                name = normalizeKey(URLDecoder.decode(parameter.substring(0, equals), StandardCharsets.UTF_8));
+            } catch (IllegalArgumentException invalidEncoding) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "登录 URL 查询参数格式不合法");
+            }
+            if (("client_secret".equals(name) || "clientsecret".equals(name))
+                && !LOGIN_SECRET_REFERENCE.matcher(parameter.substring(equals + 1)).matches()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isSensitivePlaintextKey(String path, String key) {

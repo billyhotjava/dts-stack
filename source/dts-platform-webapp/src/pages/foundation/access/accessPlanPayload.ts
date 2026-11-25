@@ -135,8 +135,9 @@ const buildDestination = (context: AccessPlanPayloadContext) => {
 };
 
 export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): AccessPlanApiSourceConfigDTO => {
+	const replaceSnapshot = values.apiLandingWriteMode === "replace_snapshot";
 	const pagination =
-		values.apiPageParam || values.apiSizeParam || values.apiPageSize
+		values.apiPageParam || values.apiSizeParam || (!replaceSnapshot && values.apiPageSize)
 			? {
 					type: "page",
 					pageParam: normalizeText(values.apiPageParam) || "page",
@@ -147,6 +148,21 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 	const cursorField = normalizeText(values.apiCursorField);
 	if (values.syncMode === "incremental" && !cursorField) {
 		throw new Error("API 增量采集需要配置响应游标字段");
+	}
+	if (replaceSnapshot && (values.syncMode === "incremental" || pagination)) {
+		throw new Error("快照替换仅支持无分页的全量采集");
+	}
+	const policy = values.apiResponsePolicy;
+	const successPath = normalizeText(policy?.successPath);
+	const successValue = normalizeText(policy?.successValue);
+	const codePath = normalizeText(policy?.codePath);
+	const successCode = normalizeText(policy?.successCode);
+	const totalPath = normalizeText(policy?.totalPath);
+	if (Boolean(successPath) !== Boolean(successValue) || Boolean(codePath) !== Boolean(successCode)) {
+		throw new Error("请同时填写响应字段路径和对应的成功值");
+	}
+	if (replaceSnapshot && (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
+		throw new Error("快照替换需要填写业务成功条件、记录路径和记录总数路径");
 	}
 	const cursor =
 		values.syncMode === "incremental"
@@ -164,6 +180,21 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 	});
 	if (!isUnknownRecord(rawConfig)) throw new Error("API 来源配置无效");
 	const resource = requireApiResource(rawConfig.resource);
+	if (successPath || codePath || totalPath) {
+		const expectedSuccess = successValue === "true" ? true : successValue === "false" ? false : successValue;
+		resource.responsePolicy = {
+			...(successPath ? { successPath, successValue: expectedSuccess } : {}),
+			...(codePath ? { codePath, successCode } : {}),
+			...(totalPath ? { totalPath } : {}),
+		};
+	}
+	if (replaceSnapshot && isUnknownRecord(resource.landing)) {
+		resource.landing = {
+			...resource.landing,
+			writeMode: "replace_snapshot",
+			allowEmptySnapshot: values.apiAllowEmptySnapshot === true,
+		};
+	}
 	return {
 		...rawConfig,
 		readerType: requireText(rawConfig.readerType, "缺少 API Reader 类型"),
@@ -553,6 +584,9 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 		apiTargetTable:
 			legacy.apiTargetTable ||
 			(legacyModelTarget ? `${legacyModelTarget.schemaName}.${legacyModelTarget.tableName}` : undefined),
+		apiResponsePolicy: legacy.apiResponsePolicy,
+		apiLandingWriteMode: legacy.apiLandingWriteMode,
+		apiAllowEmptySnapshot: legacy.apiAllowEmptySnapshot,
 		apiPageParam: optionalText(pagination.pageParam),
 		apiSizeParam: optionalText(pagination.sizeParam),
 		apiPageSize: Number(pagination.pageSize) > 0 ? Number(pagination.pageSize) : undefined,

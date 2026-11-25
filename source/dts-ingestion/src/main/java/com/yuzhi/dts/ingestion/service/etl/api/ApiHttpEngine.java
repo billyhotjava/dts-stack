@@ -1,7 +1,10 @@
 package com.yuzhi.dts.ingestion.service.etl.api;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import com.yuzhi.dts.ingestion.config.ApiProperties;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
@@ -16,6 +19,8 @@ import java.net.URLEncoder;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
@@ -23,8 +28,10 @@ import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collection;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -34,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
@@ -62,6 +70,8 @@ public class ApiHttpEngine {
     private static final Duration DEFAULT_JWT_TOKEN_TTL = Duration.ofMinutes(30);
     private static final Duration JWT_REFRESH_SKEW = Duration.ofSeconds(60);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final Pattern SECRET_QUERY_VALUE = Pattern.compile("\\{\\{(?:secrets|secretRefs)\\.([A-Za-z0-9_.-]+)}}");
+    private static final Pattern ENCODED_QUERY_VALUE = Pattern.compile("(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+");
     private static final List<String> SUPPORTED_AUTH_PROVIDERS = List.of(
         "none",
         "apiKey",
@@ -140,8 +150,16 @@ public class ApiHttpEngine {
         int attempts,
         int pageNo,
         List<JsonNode> records,
-        String cursorValue
+        String cursorValue,
+        Long declaredTotal
     ) {
+        public ApiHttpResult(
+            String resourceId, URI uri, int statusCode, Map<String, List<String>> headers, byte[] body,
+            int attempts, int pageNo, List<JsonNode> records, String cursorValue
+        ) {
+            this(resourceId, uri, statusCode, headers, body, attempts, pageNo, records, cursorValue, null);
+        }
+
         public String bodyText() {
             return new String(body == null ? new byte[0] : body, StandardCharsets.UTF_8);
         }
@@ -221,6 +239,9 @@ public class ApiHttpEngine {
         }
         Map<String, Object> payload = safeMap(plan.payload());
         Map<String, Object> sourceConfig = safeMap(payload.get("sourceConfig"));
+        if (StringUtils.hasText(firstText(payload, "sourceDataSourceId"))) {
+            sourceConfig.put("sourceDataSourceId", firstText(payload, "sourceDataSourceId"));
+        }
         String baseUrl = text(sourceConfig.get("baseUrl"));
         if (!StringUtils.hasText(baseUrl)) {
             throw new IllegalArgumentException("API baseUrl 不能为空");
@@ -372,7 +393,8 @@ public class ApiHttpEngine {
                         continue;
                     }
                     if (status >= 200 && status < 300) {
-                        List<JsonNode> records = extractRecords(body, resource);
+                        CheckedResponse checked = checkResponse(body, resource, status, attempts);
+                        List<JsonNode> records = checked.records();
                         String cursorValue = cursorTracker.advance(records, cursor);
                         return new ApiHttpResult(
                             resourceId,
@@ -383,7 +405,8 @@ public class ApiHttpEngine {
                             attempts,
                             pageNo,
                             records,
-                            cursorValue
+                            cursorValue,
+                            checked.declaredTotal()
                         );
                     }
                     if (status == 401
@@ -572,6 +595,66 @@ public class ApiHttpEngine {
         return JsonPathLite.readRecords(parseBody(body, 1), recordPath);
     }
 
+    private CheckedResponse checkResponse(byte[] body, Map<String, Object> resource, int status, int attempts) {
+        if (!resource.containsKey("responsePolicy")) {
+            return new CheckedResponse(extractRecords(body, resource), null);
+        }
+        Map<String, Object> policy = safeMap(resource.get("responsePolicy"));
+        if (policy.isEmpty()) {
+            throw new ApiHttpException("API_RUNTIME_RESPONSE_POLICY", "API 响应校验配置必须是非空对象", status, attempts);
+        }
+
+        JsonNode root;
+        try {
+            root = OBJECT_MAPPER.reader()
+                .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                .readTree(body);
+        } catch (IOException ex) {
+            throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 响应不是有效的 JSON", status, attempts);
+        }
+        checkResponseValue(root, policy, "successPath", "successValue", status, attempts);
+        checkResponseValue(root, policy, "codePath", "successCode", status, attempts);
+
+        String recordPath = firstText(resource, "recordPath");
+        JsonNode rows = JsonPathLite.read(root, recordPath);
+        if (!rows.isArray()) {
+            throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 记录字段必须是 JSON 数组", status, attempts);
+        }
+
+        Long total = null;
+        String totalPath = firstText(policy, "totalPath");
+        if (policy.containsKey("totalPath")) {
+            JsonNode declared = JsonPathLite.read(root, totalPath);
+            if (!declared.isIntegralNumber() || !declared.canConvertToLong() || declared.longValue() < 0) {
+                throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 声明总数必须是非负整数", status, attempts);
+            }
+            total = declared.longValue();
+        }
+        return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), total);
+    }
+
+    private void checkResponseValue(
+        JsonNode root, Map<String, Object> policy, String pathKey, String valueKey, int status, int attempts
+    ) {
+        if (!policy.containsKey(pathKey) && !policy.containsKey(valueKey)) {
+            return;
+        }
+        String path = firstText(policy, pathKey);
+        Object expected = policy.get(valueKey);
+        if (!StringUtils.hasText(path) || !(expected instanceof String || expected instanceof Boolean || expected instanceof Number)) {
+            throw new ApiHttpException("API_RUNTIME_RESPONSE_POLICY", "API 响应校验字段和期望值必须成对配置", status, attempts);
+        }
+        JsonNode actual = JsonPathLite.read(root, path);
+        boolean matches = expected instanceof Boolean flag
+            ? actual.isBoolean() && actual.booleanValue() == flag
+            : (actual.isTextual() || actual.isNumber()) && actual.asText().equals(String.valueOf(expected));
+        if (!matches) {
+            throw new ApiHttpException("API_RUNTIME_BUSINESS_ERROR", "API 返回业务失败", status, attempts);
+        }
+    }
+
+    private record CheckedResponse(List<JsonNode> records, Long declaredTotal) {}
+
     private JsonNode parseBody(byte[] body, int attempts) {
         try {
             return OBJECT_MAPPER.readTree(body == null ? new byte[0] : body);
@@ -645,7 +728,7 @@ public class ApiHttpEngine {
     private URI guardRelatedUri(String baseUrl, URI uri, Map<String, Object> requestPolicy, String messagePrefix) {
         Map<String, Object> policy = safeMap(requestPolicy);
         validateUri(uri, policy);
-        if (sameOrigin(baseUrl, uri) || allowedByPolicy(uri.getHost(), policy)) {
+        if (sameOrigin(baseUrl, uri) || (!isApprovedPrivateTarget(URI.create(baseUrl)) && allowedByPolicy(uri.getHost(), policy))) {
             return uri;
         }
         throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", messagePrefix + uri.getHost(), null, 0);
@@ -742,7 +825,8 @@ public class ApiHttpEngine {
         int attempts
     ) throws IOException {
         validateUri(uri, requestPolicy);
-        ResolvedTarget target = resolveTarget(uri.getHost());
+        ResolvedTarget target = resolveTarget(uri, sourceConfig);
+        requireVerifiedPrivateTls(uri, target, tlsPolicy);
         HttpUriRequestBase request = buildRequest(uri, method, sourceConfig, resource, requestPolicy);
         try (CloseableHttpClient client = buildClient(requestPolicy, tlsPolicy, sourceConfig, target)) {
             return client.execute(request, response -> {
@@ -767,7 +851,8 @@ public class ApiHttpEngine {
         int attempts
     ) throws IOException {
         validateUri(uri, requestPolicy);
-        ResolvedTarget target = resolveTarget(uri.getHost());
+        ResolvedTarget target = resolveTarget(uri, sourceConfig);
+        requireVerifiedPrivateTls(uri, target, tlsPolicy);
         HttpUriRequestBase request = new HttpUriRequestBase(method, uri);
         headers.forEach(request::setHeader);
         if (!("GET".equals(method) || "HEAD".equals(method) || "DELETE".equals(method))) {
@@ -788,6 +873,14 @@ public class ApiHttpEngine {
                     : readBody(entity.getContent(), maxResponseBytes, attempts);
                 return new PinnedHttpResponse(response.getCode(), responseHeaders(response.getHeaders()), responseBody);
             });
+        }
+    }
+
+    private void requireVerifiedPrivateTls(URI uri, ResolvedTarget target, Map<String, Object> tlsPolicy) {
+        if ("https".equalsIgnoreCase(uri.getScheme())
+            && Arrays.stream(target.addresses()).allMatch(this::isPrivateUnicast)
+            && !bool(tlsPolicy.get("verifyTls"), true)) {
+            throw new ApiHttpException("API_RUNTIME_TLS", "私网 HTTPS 必须验证服务端证书", null, 0);
         }
     }
 
@@ -863,20 +956,32 @@ public class ApiHttpEngine {
 
         Object bodyTemplate = resource.get("bodyTemplate");
         if (!("GET".equals(method) || "HEAD".equals(method) || "DELETE".equals(method))) {
-            byte[] body = (bodyTemplate == null ? "" : String.valueOf(bodyTemplate)).getBytes(StandardCharsets.UTF_8);
-            request.setEntity(new ByteArrayEntity(body, requestContentType(headers)));
+            boolean structuredBody = bodyTemplate instanceof Map<?, ?> || bodyTemplate instanceof List<?>;
+            byte[] body;
+            try {
+                body = structuredBody
+                    ? OBJECT_MAPPER.writeValueAsBytes(bodyTemplate)
+                    : (bodyTemplate == null ? "" : String.valueOf(bodyTemplate)).getBytes(StandardCharsets.UTF_8);
+            } catch (JsonProcessingException ex) {
+                throw new ApiHttpException("API_RUNTIME_REQUEST_BODY", "API 请求体无法序列化为 JSON", null, 0);
+            }
+            ContentType defaultContentType = structuredBody ? ContentType.APPLICATION_JSON : ContentType.APPLICATION_OCTET_STREAM;
+            request.setEntity(new ByteArrayEntity(body, requestContentType(headers, defaultContentType)));
         }
         return request;
     }
 
-    private ContentType requestContentType(Map<String, Object> headers) {
+    private ContentType requestContentType(Map<String, Object> headers, ContentType defaultContentType) {
         String value = headers.entrySet().stream()
             .filter(entry -> "Content-Type".equalsIgnoreCase(entry.getKey()))
             .map(Map.Entry::getValue)
             .filter(java.util.Objects::nonNull)
             .map(String::valueOf)
             .findFirst()
-            .orElse("application/octet-stream");
+            .orElse(null);
+        if (value == null) {
+            return defaultContentType;
+        }
         try {
             return ContentType.parse(value);
         } catch (RuntimeException ignored) {
@@ -1036,7 +1141,7 @@ public class ApiHttpEngine {
         if (!StringUtils.hasText(loginUrl) || !StringUtils.hasText(tokenPath)) {
             throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录配置不完整", null, 0);
         }
-        String cacheKey = jwtCacheKey(sourceConfig, auth);
+        String cacheKey = jwtCacheKey(sourceConfig, auth, secrets);
         CachedToken cached = jwtTokenCache.get(cacheKey);
         Instant now = Instant.now();
         if (cached != null && cached.expiresAt().isAfter(now.plus(JWT_REFRESH_SKEW))) {
@@ -1054,18 +1159,24 @@ public class ApiHttpEngine {
     private void invalidateJwtToken(Map<String, Object> sourceConfig) {
         Map<String, Object> auth = normalizedAuth(sourceConfig);
         if (StringUtils.hasText(firstText(auth, "loginUrl")) && StringUtils.hasText(firstText(auth, "tokenPath"))) {
-            jwtTokenCache.remove(jwtCacheKey(sourceConfig, auth));
+            jwtTokenCache.remove(jwtCacheKey(sourceConfig, auth, safeMap(sourceConfig.get("secrets"))));
         }
     }
 
-    private String jwtCacheKey(Map<String, Object> sourceConfig, Map<String, Object> auth) {
-        return firstText(sourceConfig, "baseUrl")
-            + "|"
-            + firstText(auth, "loginUrl")
-            + "|"
-            + firstText(auth, "tokenPath")
-            + "|"
-            + firstText(auth, "tokenPlacement");
+    private String jwtCacheKey(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
+        try {
+            byte[] configuration = OBJECT_MAPPER.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .writeValueAsBytes(List.of(
+                    Optional.ofNullable(firstText(sourceConfig, "sourceDataSourceId")).orElse(""),
+                    Optional.ofNullable(firstText(sourceConfig, "baseUrl")).orElse(""),
+                    auth, secrets
+                ));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(configuration));
+        } catch (JsonProcessingException ex) {
+            throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录配置无效", null, 0);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
     }
 
     private CachedToken resolveOAuth2Token(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
@@ -1156,12 +1267,12 @@ public class ApiHttpEngine {
         String loginUrl = firstText(auth, "loginUrl");
         String loginMethod = Optional.ofNullable(firstText(auth, "loginMethod")).orElse("POST").trim().toUpperCase(Locale.ROOT);
         String body = renderSecretTemplate(firstText(auth, "loginBodyTemplate"), secrets);
-        URI uri = buildAuthUri(sourceConfig, loginUrl);
+        URI uri = jwtLoginUri(sourceConfig, loginUrl, secrets);
         try {
             PinnedHttpResponse response = executeRawPinned(
                 uri,
                 loginMethod,
-                Map.of("Content-Type", "application/json"),
+                Map.of("Content-Type", jwtLoginContentType(auth)),
                 body,
                 safeMap(sourceConfig.get("requestPolicy")),
                 safeMap(sourceConfig.get("tls")),
@@ -1183,8 +1294,65 @@ public class ApiHttpEngine {
         } catch (ApiHttpException ex) {
             throw ex;
         } catch (IOException ex) {
-            throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录调用失败", null, 1, ex);
+            // The response or failing request can include the access token or expanded login URL.
+            throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录调用失败", null, 1);
         }
+    }
+
+    private String jwtLoginContentType(Map<String, Object> auth) {
+        String configured = firstText(auth, "loginContentType");
+        if (!StringUtils.hasText(configured) || "application/json".equalsIgnoreCase(configured)) {
+            return "application/json";
+        }
+        if ("application/x-www-form-urlencoded".equalsIgnoreCase(configured)) {
+            return "application/x-www-form-urlencoded";
+        }
+        throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录请求 Content-Type 配置无效", null, 0);
+    }
+
+    private URI jwtLoginUri(Map<String, Object> sourceConfig, String template, Map<String, Object> secrets) {
+        try {
+            if (!template.contains("{{") && !template.contains("}}")) {
+                return buildAuthUri(sourceConfig, template);
+            }
+
+            int queryStart = template.indexOf('?');
+            if (queryStart < 0 || template.substring(0, queryStart).contains("{{") || template.contains("#")) {
+                throw invalidLoginUri();
+            }
+            String[] parameters = template.substring(queryStart + 1).split("&", -1);
+            for (int i = 0; i < parameters.length; i++) {
+                String parameter = parameters[i];
+                if (!parameter.contains("{{") && !parameter.contains("}}")) {
+                    continue;
+                }
+                int equals = parameter.indexOf('=');
+                if (equals <= 0 || parameter.substring(0, equals).contains("{{")) {
+                    throw invalidLoginUri();
+                }
+                var placeholder = SECRET_QUERY_VALUE.matcher(parameter.substring(equals + 1));
+                if (!placeholder.matches()) {
+                    throw invalidLoginUri();
+                }
+                String secret = text(secrets.get(placeholder.group(1)));
+                if (!StringUtils.hasText(secret) || !ENCODED_QUERY_VALUE.matcher(secret).matches()) {
+                    throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录地址引用的托管密钥缺失或未经 URL 编码", null, 0);
+                }
+                parameters[i] = parameter.substring(0, equals + 1) + secret;
+            }
+            URI uri = buildAuthUri(sourceConfig, template.substring(0, queryStart + 1) + String.join("&", parameters));
+            if (!sameOrigin(firstText(sourceConfig, "baseUrl"), uri)) {
+                throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "JWT 登录地址引用托管密钥时必须与连接基础地址同源", null, 0);
+            }
+            return uri;
+        } catch (IllegalArgumentException ex) {
+            // URI parsing errors can echo query parameters. Keep the diagnostic free of credentials.
+            throw invalidLoginUri();
+        }
+    }
+
+    private ApiHttpException invalidLoginUri() {
+        return new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录地址无效；托管密钥占位符必须是完整的查询参数值", null, 0);
     }
 
     private String renderSecretTemplate(String template, Map<String, Object> secrets) {
@@ -1474,6 +1642,14 @@ public class ApiHttpEngine {
     }
 
     ResolvedTarget resolveTarget(String host) {
+        return resolveTarget(host, null, Map.of());
+    }
+
+    ResolvedTarget resolveTarget(URI uri, Map<String, Object> sourceConfig) {
+        return resolveTarget(uri.getHost(), uri, sourceConfig);
+    }
+
+    private ResolvedTarget resolveTarget(String host, URI uri, Map<String, Object> sourceConfig) {
         if (!StringUtils.hasText(host)) {
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 无效", null, 0);
         }
@@ -1487,13 +1663,31 @@ public class ApiHttpEngine {
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host DNS 未返回地址", null, 0);
         }
         if (!allowNonGlobalTargetsForTests) {
-            for (InetAddress address : addresses) {
-                if (!isGlobalUnicast(address)) {
-                    throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 解析到非公网单播地址", null, 0);
+            if (uri != null && isApprovedPrivateTarget(uri)) {
+                if (!sameOrigin(firstText(sourceConfig, "baseUrl"), uri)
+                    || !Arrays.stream(addresses).allMatch(this::isPrivateUnicast)) {
+                    throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "已登记的私网目标必须与连接同源且只解析到私网地址", null, 0);
                 }
+                if ("http".equalsIgnoreCase(uri.getScheme())
+                    && !bool(safeMap(sourceConfig.get("requestPolicy")).get("allowHttp"), false)) {
+                    throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "私网明文 HTTP 必须在托管连接中启用", null, 0);
+                }
+            } else if (!Arrays.stream(addresses).allMatch(this::isGlobalUnicast)) {
+                throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 解析到未经批准的非公网地址", null, 0);
             }
         }
         return new ResolvedTarget(host, addresses);
+    }
+
+    private boolean isApprovedPrivateTarget(URI uri) {
+        String authority = uri.getHost() + ":" + effectivePort(uri);
+        return apiProperties.getPrivateTargets().stream().anyMatch(authority::equalsIgnoreCase);
+    }
+
+    private boolean isPrivateUnicast(InetAddress address) {
+        byte[] bytes = address.getAddress();
+        return (bytes.length == 4 && address.isSiteLocalAddress())
+            || (bytes.length == 16 && (bytes[0] & 0xfe) == 0xfc);
     }
 
     private List<String> allowedHosts(Object raw) {
@@ -1605,7 +1799,7 @@ public class ApiHttpEngine {
         if (bytes.length == 16) {
             int first = Byte.toUnsignedInt(bytes[0]);
             int second = Byte.toUnsignedInt(bytes[1]);
-            // fc00::/7 is unique-local, never a valid outbound API target.
+            // Unique-local addresses require an explicit private target grant.
             if ((first & 0xfe) == 0xfc) {
                 return false;
             }

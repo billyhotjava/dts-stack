@@ -60,9 +60,11 @@ public class ApiAuthProviderRegistry {
             "JWT 登录换令牌",
             "调用客户登录端点换取短时 JWT，内存缓存并在过期或 401 后重取",
             List.of(
-                field("loginUrl", "登录 URL", "url", true, false, "客户应用登录端点"),
+                field("loginUrl", "登录 URL", "url", true, false, "客户应用登录端点；查询参数值可引用托管密钥"),
                 field("loginMethod", "登录方法", "select", false, false, "默认 POST", Map.of("options", List.of("POST", "GET"))),
-                field("loginBodyTemplate", "登录报文模板", "textarea", true, false, "使用 {{secretRefs.password}} 等占位符引用密钥"),
+                field("loginContentType", "登录请求 Content-Type", "select", false, false, "默认 application/json",
+                    Map.of("options", List.of("application/json", "application/x-www-form-urlencoded"))),
+                field("loginBodyTemplate", "登录报文模板", "textarea", false, false, "可选。使用 {{secretRefs.password}} 等占位符引用密钥"),
                 field("tokenPath", "Token JSON 路径", "text", true, false, "例如 $.data.token 或 access_token"),
                 field("expiresInPath", "过期秒数字段", "text", false, false, "可选；缺省解析 JWT exp claim"),
                 field("tokenPlacement", "Token 注入位置", "select", false, false, "默认 Authorization: Bearer", Map.of("options", List.of("bearer", "header"))),

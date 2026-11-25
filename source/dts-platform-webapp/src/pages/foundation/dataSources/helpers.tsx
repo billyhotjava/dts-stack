@@ -272,7 +272,7 @@ export const API_AUTH_CATALOG: ApiAuthCatalogProvider[] = [
 	{
 		id: "jwtLogin",
 		label: "JWT 登录（用户名密码）",
-		description: "先用用户名/密码调用登录接口获取 JWT，缓存并按有效期自动刷新后注入请求头。",
+		description: "调用登录接口获取令牌，缓存并按有效期刷新后注入请求头。",
 		enabled: true,
 		fields: [
 			{
@@ -280,9 +280,14 @@ export const API_AUTH_CATALOG: ApiAuthCatalogProvider[] = [
 				label: "登录地址",
 				type: "url",
 				required: true,
-				description: "例如 https://example.com/auth/login（支持站内相对路径）",
+				description: "支持站内相对路径。用友 OPM 可在登录地址中使用 {{secrets.password}} 引用托管密钥。",
 			},
-			{ name: "username", label: "登录用户名", type: "text", required: true },
+			{
+				name: "username",
+				label: "登录用户名",
+				type: "text",
+				description: "填写时生成用户名和密码的登录请求体。留空时不发送登录请求体（如用友 OPM）。",
+			},
 			{ name: "password", label: "登录密码", type: "password", required: true, sensitive: true },
 			{
 				name: "tokenPath",
@@ -290,6 +295,12 @@ export const API_AUTH_CATALOG: ApiAuthCatalogProvider[] = [
 				type: "text",
 				defaultValue: "access_token",
 				description: "登录响应中 access_token 所在字段（支持 a.b.c 点路径）",
+			},
+			{
+				name: "expiresInPath",
+				label: "过期秒数字段",
+				type: "text",
+				description: "例如 data.expires_in。留空时按 JWT 解析，无法解析时默认缓存 30 分钟。",
 			},
 			{
 				name: "loginMethod",
@@ -300,6 +311,16 @@ export const API_AUTH_CATALOG: ApiAuthCatalogProvider[] = [
 					{ label: "GET", value: "GET" },
 				],
 				defaultValue: "POST",
+			},
+			{
+				name: "loginContentType",
+				label: "登录请求 Content-Type",
+				type: "select",
+				options: [
+					{ label: "JSON（默认）", value: "application/json" },
+					{ label: "表单", value: "application/x-www-form-urlencoded" },
+				],
+				description: "选填。用友要求表单格式时选“表单”。",
 			},
 			{
 				name: "tokenPlacement",

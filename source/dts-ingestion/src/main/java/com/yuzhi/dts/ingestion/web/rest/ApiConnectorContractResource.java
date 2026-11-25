@@ -150,6 +150,7 @@ public class ApiConnectorContractResource {
             request.dataSourceId()
         );
         Map<String, Object> sourceConfig = sourceConfig(apiInfo);
+        sourceConfig.put("sourceDataSourceId", request.dataSourceId().toString());
         return ApiSourceConfigNormalizer.normalize(sourceConfig, request.dataSourceId(), "connection_test");
     }
 

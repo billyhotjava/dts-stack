@@ -11,7 +11,7 @@
 在部署目录 Compose 的 `dts-ingestion` 环境变量中加入：
 
 ```
-DTS_INGESTION_API_PRIVATE_TARGETS=<用友主机>:<端口>
+DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443
 ```
 
 改动通过正式交付包和部署流程生效，不直接改运行中的容器。
@@ -29,13 +29,14 @@ DTS_INGESTION_API_PRIVATE_TARGETS=<用友主机>:<端口>
 | 基础地址 | 用友地址，例如 `https://<用友主机>:<端口>`；只有 HTTP 时打开“允许明文 HTTP”，并附审批记录（ADR-F9-04） |
 | 登录 URL | 小工具输出的登录地址（含 `{{secrets.password}}`） |
 | 登录方法 | `POST` |
+| 登录请求 Content-Type | `application/x-www-form-urlencoded`，与用友 SDK 的空请求体一致 |
 | 登录用户名 | **留空**。留空时不生成登录请求体（S3/T01） |
 | 登录密码 | 小工具输出的加密密钥 |
 | Token JSON 路径 | `data.access_token` |
 | 过期秒数字段 | `data.expires_in`；用友确认的字段名不同时按实际填写，没有该字段时留空，默认缓存 30 分钟 |
 | Token 注入位置 | `header` |
 | Token Header 名 | `access_token` |
-| 默认请求头 | 小工具输出的 JSON |
+| 默认请求头 | 小工具输出的 JSON。仅在用友确认只读重放与固定值的去重行为后添加 `Idempotency-Key: dts-readonly-query` |
 
 **第四步：新建接入任务**
 

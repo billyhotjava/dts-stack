@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { AccessPlanReviewStep } from "./AccessPlanReviewStep";
+import type { AccessPlanFormValues } from "./accessPlan.types";
 import { ApiAccessStep } from "./ApiAccessStep";
 import { DatabaseAccessStep } from "./DatabaseAccessStep";
 import { FileAccessStep, validateOfflineFile } from "./FileAccessStep";
@@ -27,10 +28,17 @@ const target = {
 	recommended: true,
 };
 
-function renderInForm(node: (form: ReturnType<typeof Form.useForm>[0]) => React.ReactNode) {
+function renderInForm(
+	node: (form: ReturnType<typeof Form.useForm>[0]) => React.ReactNode,
+	initialValues?: Partial<AccessPlanFormValues>,
+) {
 	function Harness() {
 		const [form] = Form.useForm();
-		return <Form form={form}>{node(form)}</Form>;
+		return (
+			<Form form={form} initialValues={initialValues}>
+				{node(form)}
+			</Form>
+		);
 	}
 	return renderToStaticMarkup(
 		<MemoryRouter>
@@ -89,6 +97,27 @@ describe("access plan steps", () => {
 		expect(html).toContain("分页参数");
 		expect(html).toContain("增量游标");
 		expect(html).not.toContain("JSON");
+		expect(html).toContain("测试并预览小样本");
+	});
+
+	it("renders the signed POST body and keeps the preview action limited to GET", () => {
+		const html = renderInForm(
+			(form) => (
+				<ApiAccessStep
+					form={form}
+					dataSources={[{ ...source, type: "api", connectorCategory: "API" }]}
+					preview={null}
+					previewing={false}
+					onPreview={vi.fn()}
+					onPreviewInputChange={vi.fn()}
+				/>
+			),
+			{ apiMethod: "POST", apiBodyTemplateJson: "{}" },
+		);
+		expect(html).toContain("请求体（JSON）");
+		expect(html).toContain("用友 OPM 首期填写 {}");
+		expect(html).toContain("记录总数路径");
+		expect(html).not.toContain("测试并预览小样本");
 	});
 
 	it("shows file classification before the managed upload action", () => {

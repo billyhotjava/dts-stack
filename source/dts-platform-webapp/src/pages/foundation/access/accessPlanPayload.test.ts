@@ -167,6 +167,88 @@ describe("buildAccessPlanCreateRequest", () => {
 		expect(request).toMatchObject({ draft: true, runNow: false });
 	});
 
+	it("saves and reopens a signed API request and its snapshot validation settings", () => {
+		const values = baseValues({
+			apiMethod: "POST",
+			apiResourcePath: "/nccloud/api/pim/bi/queryData",
+			apiRecordPath: "data.datas",
+			apiBodyTemplateJson: "{}",
+			apiLandingWriteMode: "replace_snapshot",
+			apiPageSize: 100,
+			apiResponsePolicy: {
+				successPath: "success",
+				successValue: "true",
+				codePath: "code",
+				successCode: "0",
+				totalPath: "data.total",
+			},
+		});
+		const request = buildAccessPlanCreateRequest(context("api", values));
+		const task = buildAccessPlanUpdateDTO({ id: 65 } as IngestionTaskDTO, context("api", values));
+		expect(request.source.config.resource).toMatchObject({
+			method: "POST",
+			bodyTemplate: "{}",
+			recordPath: "data.datas",
+			responsePolicy: { ...values.apiResponsePolicy, successValue: true },
+			landing: { writeMode: "replace_snapshot", allowEmptySnapshot: false },
+		});
+		expect(task.sourceConfig?.resource).toEqual(request.source.config.resource);
+		expect(request.source.config.resource).not.toHaveProperty("pagination");
+		expect(toAccessPlanFormValues(task)).toMatchObject({
+			apiBodyTemplateJson: "{}",
+			apiResponsePolicy: values.apiResponsePolicy,
+			apiLandingWriteMode: "replace_snapshot",
+		});
+
+		const resource = request.source.config.resource as Record<string, unknown>;
+		const emptySnapshotTask = {
+			...task,
+			sourceConfig: {
+				resource: { ...resource, landing: { writeMode: "replace_snapshot", allowEmptySnapshot: true } },
+			},
+		};
+		const reopened = toAccessPlanFormValues(emptySnapshotTask);
+		const updated = buildAccessPlanUpdateDTO(emptySnapshotTask, context("api", baseValues(reopened)));
+		expect(updated.sourceConfig?.resource).toMatchObject({ landing: { allowEmptySnapshot: true } });
+	});
+
+	it("retains exact request text when reopening a saved API plan", () => {
+		const signedBody = '{\n  "tenant": "ERP"\n}\n';
+		const values = baseValues({ apiMethod: "POST", apiResourcePath: "/v1/orders", apiBodyTemplateJson: signedBody });
+		const created = buildAccessPlanUpdateDTO({ id: 65 } as IngestionTaskDTO, context("api", values));
+		expect(created.sourceConfig?.resource).toMatchObject({ bodyTemplate: signedBody });
+		expect(toAccessPlanFormValues(created).apiBodyTemplateJson).toBe(signedBody);
+
+		const resource = created.sourceConfig?.resource as Record<string, unknown>;
+		const legacy = { ...created, sourceConfig: { resource: { ...resource, bodyTemplate: "existing raw body" } } };
+		const reopened = baseValues(toAccessPlanFormValues(legacy));
+		const updated = buildAccessPlanUpdateDTO(legacy, context("api", { ...reopened, apiMethod: "GET" }));
+		expect(updated.sourceConfig?.resource).toMatchObject({ method: "GET", bodyTemplate: "existing raw body" });
+	});
+
+	it("rejects invalid request JSON, incomplete validation, and incremental snapshot replacement", () => {
+		const values = baseValues({ apiMethod: "POST", apiResourcePath: "/v1/orders" });
+		expect(() => buildAccessPlanCreateRequest(context("api", { ...values, apiBodyTemplateJson: "{" }))).toThrow(
+			"API Body 模板",
+		);
+		expect(() =>
+			buildAccessPlanCreateRequest(context("api", { ...values, apiResponsePolicy: { successPath: "success" } })),
+		).toThrow("请同时填写响应字段路径和对应的成功值");
+		expect(() =>
+			buildAccessPlanCreateRequest(
+				context("api", {
+					...values,
+					syncMode: "incremental",
+					apiCursorField: "updatedAt",
+					apiLandingWriteMode: "replace_snapshot",
+				}),
+			),
+		).toThrow("快照替换仅支持无分页的全量采集");
+		expect(() =>
+			buildAccessPlanCreateRequest(context("api", { ...values, apiLandingWriteMode: "replace_snapshot" })),
+		).toThrow("快照替换需要填写业务成功条件、记录路径和记录总数路径");
+	});
+
 	it("always saves a classified file as a non-running draft", () => {
 		const file: ManagedFileUploadResult = {
 			fileType: "excel",

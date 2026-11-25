@@ -1,4 +1,4 @@
-import { Alert, Button, Form, Input, InputNumber, Select, Space, Typography } from "antd";
+import { Alert, Button, Collapse, Form, Input, InputNumber, Select, Space, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
@@ -31,6 +31,8 @@ export function ApiAccessStep({
 	const apiResourceId = Form.useWatch("apiResourceId", form);
 	const apiResourcePath = Form.useWatch("apiResourcePath", form);
 	const apiTargetTable = Form.useWatch("apiTargetTable", form);
+	const apiMethod = Form.useWatch("apiMethod", form) || form.getFieldValue("apiMethod") || "GET";
+	const syncMode = Form.useWatch("syncMode", form);
 	const manualTargetRef = useRef(false);
 	const lastAutoTargetRef = useRef("");
 
@@ -144,6 +146,15 @@ export function ApiAccessStep({
 			<Form.Item name="apiRecordPath" label="记录路径">
 				<Input placeholder="例如：data.items；响应本身为数组时留空" onChange={onPreviewInputChange} />
 			</Form.Item>
+			{apiMethod !== "GET" ? (
+				<Form.Item
+					name="apiBodyTemplateJson"
+					label="请求体（JSON）"
+					extra="用友 OPM 首期填写 {}，与签名时的请求体一致。"
+				>
+					<Input.TextArea rows={3} placeholder="{}" onChange={onPreviewInputChange} />
+				</Form.Item>
+			) : null}
 			<div>
 				<Typography.Text strong>分页参数</Typography.Text>
 				<div className="mt-3 grid gap-4 md:grid-cols-3">
@@ -172,12 +183,57 @@ export function ApiAccessStep({
 					</Form.Item>
 				</div>
 			</div>
-			<div>
-				<Button type="primary" ghost loading={previewing} onClick={onPreview}>
-					测试并预览小样本
-				</Button>
-			</div>
-			{preview ? (
+			<Collapse
+				items={[
+					{
+						key: "response-and-landing",
+						label: "响应校验与写入方式",
+						forceRender: true,
+						children: (
+							<div className="grid gap-x-4 md:grid-cols-2">
+								<Form.Item name={["apiResponsePolicy", "successPath"]} label="成功标识路径">
+									<Input placeholder="例如 success" />
+								</Form.Item>
+								<Form.Item name={["apiResponsePolicy", "successValue"]} label="成功标识值">
+									<Input placeholder="例如 true" />
+								</Form.Item>
+								<Form.Item name={["apiResponsePolicy", "codePath"]} label="业务状态码路径">
+									<Input placeholder="例如 status.code" />
+								</Form.Item>
+								<Form.Item name={["apiResponsePolicy", "successCode"]} label="业务成功状态码">
+									<Input placeholder="例如 0" />
+								</Form.Item>
+								<Form.Item name={["apiResponsePolicy", "totalPath"]} label="记录总数路径">
+									<Input placeholder="例如 data.total" />
+								</Form.Item>
+								<Form.Item
+									name="apiLandingWriteMode"
+									label="写入方式"
+									initialValue="append_dedup"
+									extra="快照替换需校验业务成功和记录总数，仅适用于无分页的全量采集。"
+								>
+									<Select
+										options={[
+											{ value: "append_dedup", label: "追加去重" },
+											{ value: "replace_snapshot", label: "全量快照替换", disabled: syncMode === "incremental" },
+										]}
+									/>
+								</Form.Item>
+							</div>
+						),
+					},
+				]}
+			/>
+			{apiMethod === "GET" ? (
+				<div>
+					<Button type="primary" ghost loading={previewing} onClick={onPreview}>
+						测试并预览小样本
+					</Button>
+				</div>
+			) : (
+				<Typography.Text type="secondary">保存后可手动执行任务，并在目标表中核对采集结果。</Typography.Text>
+			)}
+			{apiMethod === "GET" && preview ? (
 				<Alert
 					showIcon
 					type={preview.connected ? "success" : "warning"}

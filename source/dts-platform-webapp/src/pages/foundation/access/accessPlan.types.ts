@@ -56,6 +56,17 @@ export type AccessPlanFormValues = {
 	apiTargetTable?: string;
 	apiMethod: "GET" | "POST" | "PUT" | "PATCH";
 	apiRecordPath?: string;
+	apiBodyTemplateJson?: string;
+	apiSavedBodyTemplate?: string;
+	apiResponsePolicy?: {
+		successPath?: string;
+		successValue?: string;
+		codePath?: string;
+		successCode?: string;
+		totalPath?: string;
+	};
+	apiLandingWriteMode?: "append_dedup" | "replace_snapshot";
+	apiAllowEmptySnapshot?: boolean;
 	apiPageParam?: string;
 	apiSizeParam?: string;
 	apiPageSize?: number;

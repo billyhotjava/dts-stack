@@ -81,6 +81,26 @@ final class ApiBatchCommitReceipt {
         }
     }
 
+    record SnapshotPublication(long taskId, long executionId, String batchId, String resourceId, String scope) {}
+
+    static SnapshotPublication latestSnapshot(Connection connection, String target) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+            SELECT task_id, execution_id, batch_id, metrics #>> '{snapshot,resource}', metrics #>> '{snapshot,scope}'
+            FROM dts_api_ingestion_batch_receipt
+            WHERE metrics #>> '{snapshot,target}' = ?
+            ORDER BY execution_id DESC
+            LIMIT 1
+            """)) {
+            statement.setQueryTimeout(10);
+            statement.setString(1, target);
+            try (var row = statement.executeQuery()) {
+                return row.next()
+                    ? new SnapshotPublication(row.getLong(1), row.getLong(2), row.getString(3), row.getString(4), row.getString(5))
+                    : null;
+            }
+        }
+    }
+
     static void write(Connection connection, ObjectMapper mapper, IngestionTask task, IngestionExecution execution,
         long rowsRead, long rowsWritten, Map<String, Object> metrics) throws Exception {
         try (var statement = connection.prepareStatement("INSERT INTO " + TABLE

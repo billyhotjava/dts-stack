@@ -4,8 +4,15 @@ import test from "node:test";
 
 const CONNECTOR_REGISTRY_SOURCE = readFileSync(new URL("../ConnectorRegistryPage.tsx", import.meta.url), "utf8");
 const CONNECTION_PROFILES_SOURCE = readFileSync(new URL("./ConnectionProfilesPage.tsx", import.meta.url), "utf8");
-const CONNECTION_PROFILE_DETAIL_SOURCE = readFileSync(new URL("./ConnectionProfileDetailPage.tsx", import.meta.url), "utf8");
-const CONNECTION_PROFILE_FORM_SOURCE = readFileSync(new URL("./ConnectionProfileFormModal.tsx", import.meta.url), "utf8");
+const CONNECTION_PROFILE_DETAIL_SOURCE = readFileSync(
+	new URL("./ConnectionProfileDetailPage.tsx", import.meta.url),
+	"utf8",
+);
+const CONNECTION_PROFILE_FORM_SOURCE = readFileSync(
+	new URL("./ConnectionProfileFormModal.tsx", import.meta.url),
+	"utf8",
+);
+const API_AUTH_HELPERS_SOURCE = readFileSync(new URL("../dataSources/helpers.tsx", import.meta.url), "utf8");
 const DRIVER_NOTICE_SOURCE = readFileSync(new URL("../components/ConnectorDriverNotice.tsx", import.meta.url), "utf8");
 const JDBC_DRIVERS_SOURCE = readFileSync(new URL("../JdbcDriversPage.tsx", import.meta.url), "utf8");
 const INGESTION_API_SOURCE = readFileSync(new URL("../../../api/ingestion.ts", import.meta.url), "utf8");
@@ -79,6 +86,15 @@ test("api data source form emits engine-compatible auth references", () => {
 	assert.match(CONNECTION_PROFILE_FORM_SOURCE, /buildApiAuthRefName/);
 	assert.match(CONNECTION_PROFILE_FORM_SOURCE, /authRefConfig\[buildApiAuthRefName\(field\.name\)\]\s*=\s*secretRef/);
 	assert.doesNotMatch(CONNECTION_PROFILE_FORM_SOURCE, /\.\.\.\(authConfig \? \{ config: authConfig \} : \{\}\)/);
+});
+
+test("jwt login keeps the secret placeholder in the URL and omits the body without a username", () => {
+	assert.match(API_AUTH_HELPERS_SOURCE, /name: "loginUrl"[\s\S]{0,220}\{\{secrets\.password\}\}/);
+	assert.match(API_AUTH_HELPERS_SOURCE, /name: "expiresInPath"/);
+	assert.match(
+		CONNECTION_PROFILE_FORM_SOURCE,
+		/if \(authProvider === "jwtLogin"\)[\s\S]{0,430}username \? \{ loginBodyTemplate:/,
+	);
 });
 
 test("api data source form exposes the plaintext HTTP policy explicitly", () => {

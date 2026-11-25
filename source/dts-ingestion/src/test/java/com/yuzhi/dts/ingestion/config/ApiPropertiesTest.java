@@ -59,6 +59,21 @@ class ApiPropertiesTest {
             .run(context -> assertThat(context).hasFailed());
     }
 
+    @Test
+    void bindsExactPrivateTargetsAndRejectsWildcardOrMissingPort() {
+        contextRunner.withPropertyValues("dts.ingestion.api.private-targets=erp.example.test:8443,[fd12::1]:443")
+            .run(context -> assertThat(context.getBean(ApiProperties.class).getPrivateTargets())
+                .containsExactly("erp.example.test:8443", "[fd12::1]:443"));
+
+        for (String invalid : new String[] {"*.example.test:8443", "erp.example.test", "erp.example.test:8443/path"}) {
+            contextRunner.withPropertyValues("dts.ingestion.api.private-targets=" + invalid)
+                .run(context -> assertThat(context).hasFailed());
+        }
+
+        contextRunner.withPropertyValues("dts.ingestion.api.private-targets=")
+            .run(context -> assertThat(context.getBean(ApiProperties.class).getPrivateTargets()).isEmpty());
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(ApiProperties.class)
     static class Config {}

@@ -122,3 +122,9 @@ java -cp out:$CP com.yuzhi.dts.ingestion.service.etl.api.OpmViaJwtLoginCheck
 
 - 现有登录请求固定发送 `Content-Type: application/json`，请求体为空，而 SDK 用表单格式。模拟服务端对此不做校验，用友是否接受需在测试端确认（F9 §6 第 6 项）。
 - 用友返回 `success=false` 但带有 `data.datas=[]` 时，现有引擎按“成功、0 行”处理（F9 问题 H04）。追加方式下不会写入任何数据；如果实施全量快照替换，默认拒绝空快照（S1/T03）。
+
+## 6. 离线凭据工具本机复核
+
+`tools/yonbip-opm/OpmCredential.java` 在本机 JDK 21.0.13 使用合成 2048 位 RSA 密钥对验证。分别用短应用密钥、多块 UTF-8 应用密钥，以及 `{}`、含中文的 JSON 请求体组成四组输入。两种签名均逐字匹配仓库内用友 SDK。工具输出的密码单次 URL 解码后，按私钥实际模长拆块并使用独立 JDK 实现解密，四组均还原原文。用同一独立实现解密 SDK 密文也还原原文。登录 URL 保留托管密钥引用，应用密钥原文未出现在命令行参数和输出中。
+
+本次复核只覆盖工具及当前 SDK 样件。托管连接到落库的集成、用友测试接口与正式 ARM64 运行结果，按 [S4](../../stories/S4-用友ERP明细接口配置接入与端到端验收/README.md) 登记。

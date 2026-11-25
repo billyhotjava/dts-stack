@@ -287,4 +287,54 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		expect(payload.props?.__apiSecretMeta).toBeUndefined();
 		expect(payload.secrets).toBeUndefined();
 	});
+
+	it.each(["", "service-user"])("preserves JWT login URL and expiry when saving username %j", async (username) => {
+		const loginUrl = username ? "/login" : "/token?client_secret={{secrets.password}}";
+		const editing: InfraDataSource = {
+			id: "ds-jwt-1",
+			name: "ERP 连接",
+			connectorKey: "http-api",
+			type: "httpreader",
+			props: {
+				readerType: "httpreader",
+				baseUrl: "https://erp.example.test",
+				authProvider: "jwtLogin",
+				auth: {
+					provider: "jwtLogin",
+					loginUrl,
+					username,
+					tokenPath: "data.access_token",
+					loginContentType: username ? undefined : "application/x-www-form-urlencoded",
+					expiresInPath: "data.expires_in",
+					secretRefs: { password: "password" },
+				},
+			},
+		};
+
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={editing} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_expiresInPath")?.value).toBe(
+			"data.expires_in",
+		);
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthSecrets_password")?.value).toBe("");
+		expect(document.body.textContent).toContain("留空时不发送登录请求体");
+
+		const saveButton = [...document.body.querySelectorAll<HTMLButtonElement>(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
+		);
+		await act(async () => saveButton?.click());
+		await flush();
+
+		expect(mocks.updateWithImpact).toHaveBeenCalledTimes(1);
+		const [, payload] = mocks.updateWithImpact.mock.calls[0];
+		expect(payload.props.auth).toMatchObject({ loginUrl, expiresInPath: "data.expires_in", passwordRef: "password" });
+		expect(payload.props.auth.loginBodyTemplate).toBe(
+			username ? JSON.stringify({ username, password: "{{secrets.password}}" }) : undefined,
+		);
+		expect(payload.props.auth.loginContentType).toBe(username ? undefined : "application/x-www-form-urlencoded");
+		expect(payload.secrets).toBeUndefined();
+	});
 });

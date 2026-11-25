@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,8 @@ public class ApiProperties {
     private boolean allowHttp = false;
 
     private List<String> allowedHosts = new ArrayList<>();
+
+    private List<String> privateTargets = List.of();
 
     @Valid
     private final Retry retry = new Retry();
@@ -118,6 +121,34 @@ public class ApiProperties {
 
     public void setAllowedHosts(List<String> allowedHosts) {
         this.allowedHosts = allowedHosts == null ? new ArrayList<>() : new ArrayList<>(allowedHosts);
+    }
+
+    public List<String> getPrivateTargets() {
+        return privateTargets;
+    }
+
+    public void setPrivateTargets(List<String> privateTargets) {
+        this.privateTargets = privateTargets == null
+            ? List.of()
+            : privateTargets.stream().map(String::trim).filter(value -> !value.isEmpty()).toList();
+    }
+
+    @AssertTrue(message = "private-targets must contain exact host:port entries")
+    public boolean isPrivateTargetsValid() {
+        for (String target : privateTargets) {
+            try {
+                URI uri = URI.create("https://" + target);
+                if (uri.getHost() == null || uri.getPort() < 1 || uri.getPort() > 65535
+                    || uri.getRawUserInfo() != null || !uri.getRawPath().isEmpty()
+                    || uri.getRawQuery() != null || uri.getRawFragment() != null
+                    || !target.equalsIgnoreCase(uri.getHost() + ":" + uri.getPort())) {
+                    return false;
+                }
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public Retry getRetry() {

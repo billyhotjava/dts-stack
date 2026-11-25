@@ -3,11 +3,13 @@ package com.yuzhi.dts.ingestion.service.etl.api;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.yuzhi.dts.ingestion.config.ApiProperties;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
+import com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
 import java.security.MessageDigest;
 import java.sql.Connection;
@@ -18,6 +20,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -95,8 +98,12 @@ public class ApiRawLandingService {
         ApiBatchCommitReceipt.requireIdentity(task, execution);
         Map<String, Object> sourceConfig = safeMap(safeMap(plan.payload()).get("sourceConfig"));
         Map<String, ResourceConfig> resources = resolveResources(sourceConfig);
+        ApiSnapshotConfig snapshot = ApiSnapshotConfig.resolve(sourceConfig, firstText(plan.payload(), "syncMode"));
+        if (snapshot != null && (isCursorCheckpoint(plan) || isBackfill(execution) || ModelTargetGuard.isBound(task))) {
+            throw new IllegalArgumentException("API 快照替换仅用于非回补的独占 ODS 表");
+        }
         LandingSession session = new LandingSession(plan, task, execution, control, sourceConfig, resources, checkpoints,
-            metadataService.openConnection(targetInfo(task)));
+            snapshot, metadataService.openConnection(targetInfo(task)));
         try {
             session.claim();
             return session;
@@ -139,6 +146,7 @@ public class ApiRawLandingService {
         private final ApiExecutionWorkers.Control control;
         private final Map<String, Object> sourceConfig;
         private final Map<String, ResourceConfig> configured;
+        private final ApiSnapshotConfig snapshot;
         private final Map<String, ResourceConfig> seen = new LinkedHashMap<>();
         private final Map<String, String> cursors = new LinkedHashMap<>();
         private final Map<String, String> originalCursors;
@@ -147,10 +155,12 @@ public class ApiRawLandingService {
         private boolean initialized;
         private boolean published;
         private long bytes;
+        private long snapshotRows;
+        private String snapshotScope;
 
         private LandingSession(ExecutionPlan plan, IngestionTask task, IngestionExecution execution,
             ApiExecutionWorkers.Control control, Map<String, Object> sourceConfig,
-            Map<String, ResourceConfig> configured, Map<String, String> checkpoints, Connection connection) {
+            Map<String, ResourceConfig> configured, Map<String, String> checkpoints, ApiSnapshotConfig snapshot, Connection connection) {
             this.connection = connection;
             this.plan = plan;
             this.task = task;
@@ -158,11 +168,15 @@ public class ApiRawLandingService {
             this.control = control;
             this.sourceConfig = sourceConfig;
             this.configured = configured;
+            this.snapshot = snapshot;
             this.originalCursors = checkpoints;
             cursors.putAll(checkpoints);
         }
 
         private void claim() throws Exception {
+            if (snapshot != null) {
+                connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            }
             if (!ApiBatchCommitReceipt.tryLease(connection, task, execution))
                 throw new ApiCommitUnconfirmedException("原API执行仍有目标会话，需先核对原执行结果", null);
             requireRunning();
@@ -186,6 +200,22 @@ public class ApiRawLandingService {
                 throw new ApiHttpException("API_RUNTIME_STAGE_LIMIT", "API 本次采集量超过暂存上限，请缩小采集范围", null, 0);
             String resourceId = page.resourceId();
             ResourceConfig resource = configured.getOrDefault(resourceId, ResourceConfig.fallback(resourceId, tablePrefix()));
+            if (snapshot != null) {
+                if (initialized || page.pageNo() != 1 || page.statusCode() != 200 || page.uri() == null
+                    || !snapshot.resourceId().equals(resourceId)) {
+                    throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照必须且只能收到已配置资源的一页完整响应");
+                }
+                if (page.records() == null || page.records().stream().anyMatch(record -> record == null || !record.isObject())) {
+                    throw snapshotFailure("API_SNAPSHOT_INVALID_RECORD", "API 快照的每条记录必须是 JSON 对象");
+                }
+                snapshotRows = page.records().size();
+                if (page.declaredTotal() == null || page.declaredTotal() != snapshotRows) {
+                    throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照实际行数与源端总条数不一致");
+                }
+                if (snapshotRows == 0 && !snapshot.allowEmpty()) {
+                    throw snapshotFailure("API_SNAPSHOT_EMPTY_REJECTED", "当前任务禁止用空快照覆盖旧数据");
+                }
+            }
             try {
                 if (!initialized) {
                     connection.setAutoCommit(false);
@@ -201,7 +231,13 @@ public class ApiRawLandingService {
                     initialized = true;
                 }
                 ResourceConfig staged = new ResourceConfig(resourceId, "pg_temp." + stage, resource.cursor());
-                insertResourceRecords(connection, staged, sourceConfig, task, execution, List.of(page));
+                long stagedRows = insertResourceRecords(connection, staged, sourceConfig, task, execution, page, snapshot != null);
+                if (snapshot != null) {
+                    if (stagedRows != snapshotRows) {
+                        throw snapshotFailure("API_SNAPSHOT_ROW_LOSS", "API 快照暂存行数与源端总条数不一致");
+                    }
+                    snapshotScope = snapshotScope(page);
+                }
                 String candidate = cursorTracker.advance(page.records(), resource.cursor());
                 String maximum = cursorTracker.maximum(cursors.get(resourceId), candidate, resource.cursor());
                 if (maximum != null) cursors.put(resourceId, maximum);
@@ -217,7 +253,12 @@ public class ApiRawLandingService {
 
         LandingResult publish(java.util.function.Consumer<ApiIngestionResult> captureLineage) {
             requireRunning();
-            if (!initialized) return new LandingResult(0L, List.of(), Map.of());
+            if (!initialized) {
+                if (snapshot != null) {
+                    throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照缺少响应");
+                }
+                return new LandingResult(0L, List.of(), Map.of());
+            }
             long written = 0L;
             Map<String, Object> metrics = new LinkedHashMap<>();
             boolean commitStarted = false;
@@ -257,6 +298,11 @@ public class ApiRawLandingService {
                     control.checkRunning();
                     TableId target = TableId.parse(resource.targetTable());
                     String effectiveSchema = resolveEffectiveSchema(connection, target.schema());
+                    if (snapshot != null) {
+                        TableId snapshotTarget = new TableId(effectiveSchema, target.table());
+                        written += replaceSnapshot(resource, snapshotTarget, columns, metrics);
+                        continue;
+                    }
                     if (boundTarget) {
                         if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
                         modelTargets.validate(task, connection, effectiveSchema, target.table(), modelWriteColumns(includeTaskId));
@@ -304,6 +350,126 @@ public class ApiRawLandingService {
             }
         }
 
+        private String snapshotScope(ApiHttpEngine.ApiHttpResult page) throws Exception {
+            Map<String, Object> scope = new LinkedHashMap<>();
+            scope.put("sourceDataSourceId", task.getSourceDataSourceId());
+            scope.put("baseUrl", sourceConfig.get("baseUrl"));
+            scope.put("endpoint", page.uri().toASCIIString());
+            for (String key : List.of("path", "method", "query", "bodyTemplate", "recordPath", "responsePolicy")) {
+                scope.put(key, snapshot.resource().get(key));
+            }
+            scope.put("headers", snapshotHeaders(sourceConfig.get("defaultHeaders")));
+            scope.put("resourceHeaders", snapshotHeaders(snapshot.resource().get("headers")));
+            Map<String, Object> auth = safeMap(sourceConfig.get("auth"));
+            String login = firstText(auth, "loginUrl");
+            if (login != null) {
+                auth.put("loginUrl", login.replaceAll("(?i)([?&](?:signature|client_secret)=)[^&]*", "$1"));
+            }
+            scope.put("auth", auth);
+            scope.put("authProvider", sourceConfig.get("authProvider"));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(objectMapper.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsBytes(scope)));
+        }
+
+        private Map<String, Object> snapshotHeaders(Object value) {
+            Map<String, Object> headers = safeMap(value);
+            headers.keySet().removeIf(key -> "signature".equalsIgnoreCase(key) || "Idempotency-Key".equalsIgnoreCase(key));
+            return headers;
+        }
+
+        private long replaceSnapshot(ResourceConfig resource, TableId target, String columns, Map<String, Object> metrics)
+            throws Exception {
+            if (modelTargets == null) {
+                throw snapshotFailure("API_SNAPSHOT_TARGET_UNVERIFIED", "无法验证 API 快照目标表");
+            }
+            ModelTargetGuard.UnboundTargetPolicy policy = modelTargets.checkUnboundTarget(task, connection, target.schema(), target.table());
+            if (!policy.allowed() || !policy.platformReachable() || !policy.structureMutationAllowed()) {
+                throw snapshotFailure("API_SNAPSHOT_TARGET_UNVERIFIED", "API 快照目标表的写入权限未获验证");
+            }
+            String qualifiedTarget = target.qualifiedName();
+            // Serialize first creation of the same table as well as other snapshot publications.
+            try (var lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
+                lock.setQueryTimeout(queryTimeoutSeconds());
+                lock.setString(1, "dts-api-snapshot:" + qualifiedTarget);
+                lock.execute();
+            }
+            if (!physicalTableExists(connection, target.schema(), target.table())) {
+                ensureLandingTable(connection, qualifiedTarget);
+            }
+            // Ordinary database writers also conflict with this lock. Readers remain concurrent.
+            try (Statement lock = connection.createStatement()) {
+                lock.setQueryTimeout(queryTimeoutSeconds());
+                lock.execute("LOCK TABLE " + qualifiedTarget + " IN SHARE ROW EXCLUSIVE MODE");
+                lock.execute("SET LOCAL row_security = off");
+            }
+            ApiBatchCommitReceipt.SnapshotPublication previous = ApiBatchCommitReceipt.latestSnapshot(connection, qualifiedTarget);
+            if (previous != null) {
+                if (previous.taskId() != task.getId() || !resource.resourceId().equals(previous.resourceId())) {
+                    throw snapshotFailure("API_SNAPSHOT_TARGET_SHARED", "API 快照目标表已归属其他任务或资源");
+                }
+                if (!snapshotScope.equals(previous.scope())) {
+                    throw snapshotFailure("API_SNAPSHOT_SCOPE_CHANGED", "API 快照取数范围已变更，请使用独占空表");
+                }
+                if (previous.executionId() >= execution.getId()) {
+                    throw snapshotFailure("API_SNAPSHOT_STALE", "已有更新的 API 快照");
+                }
+            }
+            String foreignRows = previous == null ? "" : " WHERE _dts_task_id IS DISTINCT FROM ?"
+                + " OR _dts_source_resource IS DISTINCT FROM ? OR _dts_batch_id IS DISTINCT FROM ?";
+            try (PreparedStatement check = connection.prepareStatement("SELECT 1 FROM " + qualifiedTarget + foreignRows + " LIMIT 1")) {
+                check.setQueryTimeout(queryTimeoutSeconds());
+                if (previous != null) {
+                    check.setString(1, task.getId().toString());
+                    check.setString(2, resource.resourceId());
+                    check.setString(3, previous.batchId());
+                }
+                try (ResultSet rows = check.executeQuery()) {
+                    if (rows.next()) {
+                        throw snapshotFailure("API_SNAPSHOT_TARGET_SHARED", "API 快照目标表包含其他来源或无可验证归属的数据");
+                    }
+                }
+            }
+            control.checkRunning();
+            long deleted = 0;
+            if (previous != null) {
+                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM " + qualifiedTarget
+                    + " WHERE _dts_task_id = ? AND _dts_source_resource = ? AND _dts_batch_id = ?")) {
+                    delete.setQueryTimeout(queryTimeoutSeconds());
+                    delete.setString(1, task.getId().toString());
+                    delete.setString(2, resource.resourceId());
+                    delete.setString(3, previous.batchId());
+                    deleted = delete.executeLargeUpdate();
+                }
+            }
+            long written;
+            try (PreparedStatement insert = connection.prepareStatement("INSERT INTO " + qualifiedTarget + " (" + columns
+                + ") SELECT " + columns + " FROM pg_temp." + quoteIdentifier(stage) + " WHERE _dts_source_resource = ?")) {
+                insert.setQueryTimeout(queryTimeoutSeconds());
+                insert.setString(1, resource.resourceId());
+                written = insert.executeLargeUpdate();
+            }
+            if (written != snapshotRows) {
+                throw snapshotFailure("API_SNAPSHOT_ROW_LOSS", "API 快照写入行数与源端总条数不一致");
+            }
+            try (PreparedStatement verify = connection.prepareStatement("SELECT count(*), count(*) FILTER (WHERE "
+                + "_dts_task_id = ? AND _dts_source_resource = ? AND _dts_batch_id = ?) FROM " + qualifiedTarget)) {
+                verify.setQueryTimeout(queryTimeoutSeconds());
+                verify.setString(1, task.getId().toString());
+                verify.setString(2, resource.resourceId());
+                verify.setString(3, execution.getBatchId());
+                try (ResultSet rows = verify.executeQuery()) {
+                    rows.next();
+                    if (rows.getLong(1) != snapshotRows || rows.getLong(2) != snapshotRows) {
+                        throw snapshotFailure("API_SNAPSHOT_ROW_LOSS", "API 快照目标表行数或批次归属校验失败");
+                    }
+                }
+            }
+            metrics.put(resource.resourceId() + ".rowsDeleted", deleted);
+            metrics.put(resource.resourceId() + ".rowsWritten", written);
+            metrics.put("snapshot", Map.of("target", qualifiedTarget, "resource", resource.resourceId(), "scope", snapshotScope));
+            return written;
+        }
+
         @Override
         public void close() {
             try {
@@ -315,6 +481,10 @@ public class ApiRawLandingService {
                     .warn("API batch committed but connection cleanup failed execution={}", execution.getId(), failure);
             }
         }
+    }
+
+    private static ApiHttpException snapshotFailure(String code, String message) {
+        return new ApiHttpException(code, message, null, 0);
     }
 
     private boolean physicalTableExists(Connection connection, String schema, String table) throws Exception {
@@ -378,7 +548,8 @@ public class ApiRawLandingService {
         Map<String, Object> sourceConfig,
         IngestionTask task,
         IngestionExecution execution,
-        List<ApiHttpEngine.ApiHttpResult> pages
+        ApiHttpEngine.ApiHttpResult page,
+        boolean preserveDuplicates
     ) throws Exception {
         long rowsWritten = 0L;
         String sql = insertSql(TableId.parse(resource.targetTable()));
@@ -386,25 +557,31 @@ public class ApiRawLandingService {
             statement.setQueryTimeout(queryTimeoutSeconds());
             int batchSize = Math.max(1, apiProperties.getLanding().getBatchSize());
             int pending = 0;
-            for (ApiHttpEngine.ApiHttpResult page : pages) {
-                List<JsonNode> records = page.records() == null ? List.of() : page.records();
-                int recordNo = 1;
-                for (JsonNode record : records) {
-                    if (Thread.currentThread().isInterrupted())
-                        throw new ApiHttpException("API_RUNTIME_CANCELLED", "API 分页写入已请求停止", null, 0);
-                    bindInsert(statement, resource, sourceConfig, task, execution, page, record, recordNo++);
-                    if (batchSize == 1) {
-                        int affected = statement.executeUpdate();
-                        if (affected > 0) {
-                            rowsWritten += affected;
-                        }
-                    } else {
-                        statement.addBatch();
-                        pending++;
-                        if (pending >= batchSize) {
-                            rowsWritten += affectedRows(statement.executeBatch());
-                            pending = 0;
-                        }
+            List<JsonNode> records = page.records() == null ? List.of() : page.records();
+            Map<String, Integer> occurrences = preserveDuplicates ? new HashMap<>() : null;
+            int recordNo = 1;
+            for (JsonNode record : records) {
+                if (Thread.currentThread().isInterrupted())
+                    throw new ApiHttpException("API_RUNTIME_CANCELLED", "API 分页写入已请求停止", null, 0);
+                String hash = recordHash(record);
+                if (occurrences != null) {
+                    int occurrence = occurrences.merge(hash, 1, Integer::sum);
+                    if (occurrence > 1) {
+                        hash += "#" + occurrence;
+                    }
+                }
+                bindInsert(statement, resource, sourceConfig, task, execution, page, record, recordNo++, hash);
+                if (batchSize == 1) {
+                    int affected = statement.executeUpdate();
+                    if (affected > 0) {
+                        rowsWritten += affected;
+                    }
+                } else {
+                    statement.addBatch();
+                    pending++;
+                    if (pending >= batchSize) {
+                        rowsWritten += affectedRows(statement.executeBatch());
+                        pending = 0;
                     }
                 }
             }
@@ -438,7 +615,8 @@ public class ApiRawLandingService {
         IngestionExecution execution,
         ApiHttpEngine.ApiHttpResult page,
         JsonNode record,
-        int recordNo
+        int recordNo,
+        String hash
     ) throws Exception {
         String cursorValue = cursorValue(record, resource.cursor());
         statement.setString(1, objectMapper.writeValueAsString(record));
@@ -451,7 +629,7 @@ public class ApiRawLandingService {
         statement.setInt(8, page.pageNo());
         statement.setInt(9, recordNo);
         statement.setString(10, cursorValue);
-        statement.setString(11, recordHash(record));
+        statement.setString(11, hash);
         statement.setString(12, task == null || task.getId() == null ? null : String.valueOf(task.getId()));
     }
 
