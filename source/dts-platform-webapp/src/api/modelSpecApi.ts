@@ -64,6 +64,7 @@ export type ModelWorkbenchCatalogPage = {
 	page: number;
 	size: number;
 	totalPages: number;
+	matchingModelIds?: string[];
 };
 
 export type ModelWorkbenchCatalogPageParams = {

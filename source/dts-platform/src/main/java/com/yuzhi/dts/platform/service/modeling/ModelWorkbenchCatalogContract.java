@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
 import java.util.List;
 import java.util.UUID;
@@ -43,10 +44,16 @@ public final class ModelWorkbenchCatalogContract {
         long totalElements,
         int page,
         int size,
-        int totalPages
+        int totalPages,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<UUID> matchingModelIds
     ) {
         public CatalogPage {
             content = content == null ? List.of() : List.copyOf(content);
+            matchingModelIds = matchingModelIds == null ? null : List.copyOf(matchingModelIds);
+        }
+
+        public CatalogPage(List<CatalogEntry> content, long totalElements, int page, int size, int totalPages) {
+            this(content, totalElements, page, size, totalPages, null);
         }
 
         public static CatalogPage empty(int page, int size) {

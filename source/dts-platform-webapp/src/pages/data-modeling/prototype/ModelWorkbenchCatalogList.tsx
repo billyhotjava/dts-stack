@@ -117,7 +117,22 @@ export function ModelWorkbenchCatalogList({
 	const [catalogFailure, setCatalogFailure] = useState<string | null>(null);
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-	const [catalogPage, setCatalogPage] = useState<ModelWorkbenchCatalogPage | null>(null);
+	const catalogFilters = useMemo(
+		() => ({
+			query: query.trim() || undefined,
+			planId: scopePlanId || planFilter || undefined,
+			domainId: domainFilter || undefined,
+			objectType: typeFilter || undefined,
+			layer: layerFilter || undefined,
+			status: statusFilter || undefined,
+		}),
+		[domainFilter, layerFilter, planFilter, query, scopePlanId, statusFilter, typeFilter],
+	);
+	const [catalogResult, setCatalogResult] = useState<{
+		filters: typeof catalogFilters;
+		page: ModelWorkbenchCatalogPage;
+	} | null>(null);
+	const catalogPage = catalogResult?.filters === catalogFilters ? catalogResult.page : null;
 	const [catalogLoading, setCatalogLoading] = useState(true);
 	const [compatibilityFallback, setCompatibilityFallback] = useState(false);
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -194,7 +209,7 @@ export function ModelWorkbenchCatalogList({
 					.toLowerCase()
 					.includes(normalized);
 			}),
-		[allLocalRows, domainById, domainFilter, layerFilter, normalized, planFilter, statusFilter, typeFilter],
+		[allLocalRows, domainById, domainFilter, layerFilter, normalized, planFilter, typeFilter],
 	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each filter change intentionally resets server paging.
@@ -206,7 +221,7 @@ export function ModelWorkbenchCatalogList({
 		setCatalogFailure(null);
 		if (scopePlanId === null) {
 			// The department has no public layer yet: nothing to page on the server, and that is not an outage.
-			setCatalogPage(null);
+			setCatalogResult(null);
 			setCatalogLoading(false);
 			setCompatibilityFallback(false);
 			return;
@@ -215,21 +230,16 @@ export function ModelWorkbenchCatalogList({
 		void listModelWorkbenchCatalogPage({
 			page: page - 1,
 			size: pageSize,
-			query: query.trim() || undefined,
-			planId: scopePlanId || planFilter || undefined,
-			domainId: domainFilter || undefined,
-			objectType: typeFilter || undefined,
-			layer: layerFilter || undefined,
-			status: statusFilter || undefined,
+			...catalogFilters,
 		})
 			.then((result) => {
 				if (!active) return;
-				setCatalogPage(result);
+				setCatalogResult({ filters: catalogFilters, page: result });
 				setCompatibilityFallback(false);
 			})
 			.catch((error: unknown) => {
 				if (!active) return;
-				setCatalogPage(null);
+				setCatalogResult(null);
 				setCompatibilityFallback(!statusFilter);
 				if (statusFilter)
 					setCatalogFailure(normalizeModelingRequestFailure(error, "当前状态筛选失败，请刷新重试。").message);
@@ -241,15 +251,11 @@ export function ModelWorkbenchCatalogList({
 			active = false;
 		};
 	}, [
-		domainFilter,
-		layerFilter,
+		catalogFilters,
 		page,
 		pageSize,
-		planFilter,
-		query,
 		scopePlanId,
 		statusFilter,
-		typeFilter,
 		refreshKey,
 		models,
 		dimensions,
@@ -289,7 +295,7 @@ export function ModelWorkbenchCatalogList({
 		[objectAccess, catalogPage, canMaintain, dimensionById, modelById, onChooseDimension, onChooseModel],
 	);
 	const departmentWithoutPlan = scopePlanId === null;
-	const useLocalRows = compatibilityFallback || departmentWithoutPlan;
+	const useLocalRows = departmentWithoutPlan || (compatibilityFallback && !statusFilter);
 	const localProgressKey = filteredLocalRows
 		.map((row) => (row.model ? `${row.model.id}:${row.model.revision}:${row.model.checksum}` : ""))
 		.filter(Boolean)
@@ -420,8 +426,13 @@ export function ModelWorkbenchCatalogList({
 			),
 		);
 	const filteredSelectableModels = useMemo(() => {
-		const candidates = filteredLocalRows
-			.map((row) => row.model)
+		if (!useLocalRows && !catalogPage?.totalElements) return [];
+
+		const matchingModels =
+			statusFilter && !useLocalRows
+				? (catalogPage?.matchingModelIds || []).map((id) => modelById.get(id))
+				: localRows.map((row) => row.model);
+		const candidates = matchingModels
 			.filter((model): model is ModelSpecView =>
 				Boolean(
 					model &&
@@ -433,7 +444,17 @@ export function ModelWorkbenchCatalogList({
 			);
 		const targetPlanKey = selectedPlanKey ?? (candidates[0]?.planId || "");
 		return candidates.filter((model) => (model.planId || "") === targetPlanKey).slice(0, 100);
-	}, [canMaintain, filteredLocalRows, objectAccess, samePlanAsSelection, selectedPlanKey]);
+	}, [
+		canMaintain,
+		catalogPage,
+		localRows,
+		modelById,
+		objectAccess,
+		samePlanAsSelection,
+		selectedPlanKey,
+		statusFilter,
+		useLocalRows,
+	]);
 	const allFilteredSelected =
 		filteredSelectableModels.length > 0 && filteredSelectableModels.every((model) => selectedIds.has(model.id));
 	const allPageModelsSelected =
@@ -720,7 +741,7 @@ export function ModelWorkbenchCatalogList({
 				<div className="dmx-model-list-toolbar__actions">
 					{filteredSelectableModels.length > pageSelectableModels.length && !allFilteredSelected ? (
 						<Button
-							disabled={busy || !detailsReady}
+							disabled={busy || !detailsReady || (!useLocalRows && catalogLoading)}
 							onClick={() => setSelectedIds(new Set(filteredSelectableModels.map((model) => model.id)))}
 						>
 							全选当前筛选（{filteredSelectableModels.length}）

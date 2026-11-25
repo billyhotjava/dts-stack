@@ -97,7 +97,8 @@ public class ModelWorkbenchCatalogQueryService {
         var content = start >= matches.size() ? java.util.List.<ModelWorkbenchCatalogContract.CatalogEntry>of()
             : matches.subList((int) start, Math.min(matches.size(), (int) start + request.size()));
         return new CatalogPage(content, matches.size(), request.page(), request.size(),
-            (matches.size() + request.size() - 1) / request.size());
+            (matches.size() + request.size() - 1) / request.size(),
+            matches.stream().map(ModelWorkbenchCatalogContract.CatalogEntry::id).toList());
     }
 
     private static CatalogQuery normalize(CatalogQuery request) {

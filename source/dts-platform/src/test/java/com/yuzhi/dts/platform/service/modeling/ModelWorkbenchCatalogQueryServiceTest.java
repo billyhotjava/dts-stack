@@ -102,6 +102,7 @@ class ModelWorkbenchCatalogQueryServiceTest {
         assertThat(result.totalElements()).isEqualTo(2);
         assertThat(result.totalPages()).isEqualTo(2);
         assertThat(result.content()).containsExactly(entries.getLast());
+        assertThat(result.matchingModelIds()).containsExactly(entries.getFirst().id(), entries.getLast().id());
         org.mockito.Mockito.verify(progress,org.mockito.Mockito.times(3)).current(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList());
     }
 

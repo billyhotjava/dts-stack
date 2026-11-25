@@ -594,6 +594,94 @@ describe("ModelWorkbenchCatalogList", () => {
 
 		expect(onMaterialize).toHaveBeenCalledWith(models);
 	});
+
+	it("uses the server status matches for cross-page selection and keeps empty results unselectable", async () => {
+		const readyModels = Array.from({ length: 11 }, (_, index) => ({
+			...draftModel,
+			id: `ready-model-${index}`,
+			name: `已构建模型 ${index}`,
+		}));
+		const models = [...readyModels, publishedModel];
+		let finishDraftQuery!: () => void;
+		const draftQuery = new Promise<void>((resolve) => {
+			finishDraftQuery = resolve;
+		});
+		apiMocks.listWorkbenchCatalogPage.mockImplementation(async ({ status, page, size }) => {
+			if (status === "NOT_READY") await draftQuery;
+			if (status === "NEEDS_ATTENTION") throw new Error("status lookup failed");
+			const matches = status === "NOT_READY" ? [] : status === "READY" ? readyModels : models;
+			return {
+				content: matches.slice(page * size, (page + 1) * size).map((model) => ({
+					kind: "MODEL_SPEC",
+					id: model.id,
+					name: model.name,
+					code: "—",
+					planId: model.planId,
+					domainId: model.domainId,
+					objectType: model.modelType,
+					layer: model.layer,
+					status: model.status,
+					revision: model.revision,
+				})),
+				matchingModelIds: status ? matches.map((model) => model.id) : undefined,
+				totalElements: matches.length,
+				page,
+				size,
+				totalPages: Math.ceil(matches.length / size),
+			};
+		});
+		const onMaterialize = vi.fn();
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchCatalogList
+					busy={false}
+					canMaintain
+					dimensions={[]}
+					domains={[]}
+					failureMessage=""
+					models={models}
+					onCloneDimension={vi.fn()}
+					onChooseDimension={vi.fn()}
+					onChooseModel={vi.fn()}
+					onCreate={vi.fn()}
+					onGoToGraphDimension={vi.fn()}
+					onGoToGraphModel={vi.fn()}
+					onMaterialize={onMaterialize}
+					onRefresh={vi.fn()}
+					onRemoveDimension={vi.fn()}
+					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
+				/>,
+			),
+		);
+		const button = (label: string) =>
+			Array.from(container.querySelectorAll("button")).find((item) => item.textContent?.includes(label));
+		const changeStatus = async (value: string) => {
+			const filter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]')!;
+			await act(async () => {
+				filter.value = value;
+				filter.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+		};
+
+		expect(button("全选当前筛选（12）")).toBeDefined();
+		await changeStatus("NOT_READY");
+		expect(button("全选当前筛选")).toBeUndefined();
+		await act(async () => finishDraftQuery());
+		expect(container.textContent).toContain("没有匹配模型");
+		expect(button("全选当前筛选")).toBeUndefined();
+
+		await changeStatus("NEEDS_ATTENTION");
+		expect(container.textContent).toContain("状态筛选失败");
+		expect(button("全选当前筛选")).toBeUndefined();
+
+		await changeStatus("READY");
+		const selectAll = button("全选当前筛选（11）");
+		expect(selectAll).toBeDefined();
+		await act(async () => selectAll?.click());
+		await act(async () => button("生成构建发布单（11）")?.click());
+		expect(onMaterialize).toHaveBeenCalledWith(readyModels);
+	});
 });
 
 // F4: one unreadable model must not discard the other rows.
