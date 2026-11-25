@@ -1,3 +1,4 @@
+{{ config(severity='error') }}
 with input_values(raw_value, expected_qty, expected_loss) as (
     values
         (null::text, null::numeric, null::numeric),

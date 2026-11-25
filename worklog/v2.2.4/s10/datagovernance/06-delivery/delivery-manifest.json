@@ -1764,7 +1764,7 @@
     },
     {
       "file": "03-modeling/quality/dbt/package-build-evidence.json",
-      "sha256": "37e6919944ab4e6c469902ddd62cc40571fd1d75bb5a489132b25049146106fa",
+      "sha256": "929a4879f29db9ce2b353be84f4482423949ca2aaa47f5ead5b94d33d906d6f7",
       "origin": "v2.2.4 quality domain addition"
     },
     {
@@ -1794,12 +1794,12 @@
     },
     {
       "file": "05-applications/quality/current/SHA256SUMS",
-      "sha256": "1b941821d6336e776c3aaebc57f2bd4a35bfc2b85c56d232b3f387b6a3f48081",
+      "sha256": "6c928bc15d174b9f1990e6b1c9826ce2b4ccdc24c7eec084b2366e9ccaceaf10",
       "origin": "v2.2.4 quality domain addition"
     },
     {
       "file": "05-applications/quality/current/s10-quality-ncr-board.json",
-      "sha256": "362d0a0860a6ec8b269cfe632839558d9e02bdc61e60c7e3bed065be394f3fa0",
+      "sha256": "3338b3acccb2394e5053cb97ee3abb1f42d57156bfa514231ab208562fc834dc",
       "origin": "v2.2.4 quality domain addition"
     },
     {
@@ -1809,7 +1809,7 @@
     },
     {
       "file": "06-delivery/acceptance/quality/screen-verification.json",
-      "sha256": "97067e8ca2a1ef882d15b7857fd94523bfe76d0de562cda674173c6346b95151",
+      "sha256": "9b01a92d8f074c9c8a89e3b1ee2e01201c4ba73c6922c5118b2127193e2c82ef",
       "origin": "v2.2.4 quality domain addition"
     },
     {
@@ -1839,7 +1839,7 @@
     },
     {
       "file": "06-delivery/packages/quality/screen-sql-results.json",
-      "sha256": "ea3938f2bf5d9d0f6c4f911b8e52a7d468eb169a0d7d03a37e8008fa5e389d2a",
+      "sha256": "4ad651693670e2b2e19d6593106bdad8c1d14af56c6782eadd76b710899d0887",
       "origin": "v2.2.4 quality domain addition"
     },
     {

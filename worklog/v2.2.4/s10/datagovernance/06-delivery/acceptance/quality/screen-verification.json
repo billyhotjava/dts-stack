@@ -5,7 +5,7 @@
   "validatorSha256": "b613bdda60c0d04030ab1ca67dba2eb8e6e896f43a69032d9d01b7ec74b3a564",
   "screen": {
     "path": "05-applications/quality/current/s10-quality-ncr-board.json",
-    "sha256": "362d0a0860a6ec8b269cfe632839558d9e02bdc61e60c7e3bed065be394f3fa0",
+    "sha256": "3338b3acccb2394e5053cb97ee3abb1f42d57156bfa514231ab208562fc834dc",
     "components": 42,
     "sqlQueries": 14,
     "filters": [

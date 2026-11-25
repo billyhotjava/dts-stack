@@ -143,7 +143,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.resp_unit AS label, d.resp_unit AS value FROM public.biz_ads_quality_ncr_board d WHERE 1 = 1 [[ AND d.resp_unit IN ({{deptName}}) ]] ORDER BY 1",
+          "query": "SELECT DISTINCT d.resp_unit AS label, d.resp_unit AS value FROM public.biz_ads_quality_ncr_board d ORDER BY 1",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []

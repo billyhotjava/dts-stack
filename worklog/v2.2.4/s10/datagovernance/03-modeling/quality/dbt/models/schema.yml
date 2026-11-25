@@ -226,10 +226,10 @@ models:
     data_tests:
     - unique:
         config:
-          severity: warn
+          severity: error
     - not_null:
         config:
-          severity: warn
+          severity: error
   - name: initiated_at_raw
     data_type: text
     description: 发起时间原始文本
@@ -730,7 +730,7 @@ models:
           severity: error
     - not_null:
         config:
-          severity: warn
+          severity: error
   - name: ods_id
     data_type: bigint
     description: 原始ODS记录ID
@@ -1226,7 +1226,7 @@ models:
           severity: error
     - not_null:
         config:
-          severity: warn
+          severity: error
   - name: ods_id
     data_type: bigint
     description: 原始ODS记录ID

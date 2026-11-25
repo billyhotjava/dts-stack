@@ -31,7 +31,7 @@ batches as (
 ranked_batches as (
   select *, row_number() over (
     {% if scope_columns %}partition by {% for column in scope_columns %}snapshot_scope_{{ loop.index }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
-    order by imported_at desc nulls last, last_row_id desc
+    order by imported_at desc nulls last, last_row_id desc nulls last, snapshot_batch desc
   ) as batch_rank
   from batches
 )
