@@ -1790,12 +1790,12 @@
     },
     {
       "file": "05-applications/quality/current/SHA256SUMS",
-      "sha256": "bf023fd274cb9c96a39dbfa9b7a094e7de65a564874bf5348ad6dbc1805004e5",
+      "sha256": "70ab27153814b0d8d32acd9566698f38aa11703455d685332ae2b17e6a4fed5b",
       "origin": "v2.2.4 quality domain addition"
     },
     {
       "file": "05-applications/quality/current/s10-quality-ncr-board.json",
-      "sha256": "89bacb66516e8302d8fb521fe3662c8ed581e5205b30e91917b081813c8d715b",
+      "sha256": "95e0cdaa8ef7f00e050fc44c6a259fb9a1bc0753b3dbe37642c0d6a330f41709",
       "origin": "v2.2.4 quality domain addition"
     },
     {
@@ -1805,7 +1805,7 @@
     },
     {
       "file": "06-delivery/acceptance/quality/screen-verification.json",
-      "sha256": "455a9f6feb31ebf0f91ede411369eb8c2dd864ee5b59fc7e2360c00335a774c3",
+      "sha256": "27c9deafacccdd3a88893e2eac1dc3b0214bd028fc1c9f86a2da12c6856fdc51",
       "origin": "v2.2.4 quality domain addition"
     },
     {
