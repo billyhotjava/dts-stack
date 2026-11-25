@@ -388,11 +388,11 @@
           "status": "current"
         }
       ],
-      "package": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
       "odsTables": [
         "ods_quality_nonconforming"
       ],
-      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
+      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
       "odsInitialization": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql"
     }
   },
@@ -2210,7 +2210,7 @@
     {
       "path": "03-modeling/quality/dbt/package-build-evidence.json",
       "kind": "model",
-      "sha256": "929a4879f29db9ce2b353be84f4482423949ca2aaa47f5ead5b94d33d906d6f7"
+      "sha256": "c218cc49d93558ebd5de722321f1fd619a4860af447974f29a366e7f194ddfe7"
     },
     {
       "path": "03-modeling/quality/dbt/package-contract.yml",
@@ -2240,7 +2240,7 @@
     {
       "path": "03-modeling/quality/index.html",
       "kind": "model",
-      "sha256": "64f3f18db1ae62a361f0d1cd757d19f7a939147c4f185e311275c6b07eefecc5"
+      "sha256": "6d7b37242eeb91a3626d82d6d53704389aaaa365e08fa8c6c13b4e6cf7900c78"
     },
     {
       "path": "03-modeling/research-contract/dbt/README.md",
@@ -2585,12 +2585,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "977c731c9158a7d1b34e883acda11c030dede8bc2792c3132e881f88c87fdd49"
+      "sha256": "68a1552c3df95a6df074a78b41d541fe18fb1b3e84ebab8e7097d0088187f154"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "7ee7dbb62b54d1e86fbd91bc58c1f61084f0e63329da5e7f05f5fb2e97380022"
+      "sha256": "8d9307d2160d8172a5ed82f991286d4b13f4b16b72d75f13ddd9fd7d1d064ec4"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2780,7 +2780,7 @@
     {
       "path": "06-delivery/packages/quality/README.md",
       "kind": "support",
-      "sha256": "3b964a7d868757a25a357ef71ba2c88a80eacd65de4eb75c326c95675b69235c"
+      "sha256": "8fa9dd133f5ce6a4b0654322c3a5c6b851566375c9f274c9c55ed908e28e05e7"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -2905,12 +2905,12 @@
     {
       "path": "departments/quality/index.html",
       "kind": "support",
-      "sha256": "15034341afb9c192b24e2bc4d756681d2af72306f4afc1de24ed1961ace3f59f"
+      "sha256": "a11b63c5220b4c1d7581f3bc6a76402c905ecabfec8e70558e8869210281c60d"
     },
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "324673a075b3853d52a7280e887a56422d8a511c7b572669c86c5adaad3cbb2b"
+      "sha256": "48d853d96edeeb705028c9cb7224aef331dd7e60f3bfddf37daa65ec6abb3e90"
     },
     {
       "path": "index.html",
@@ -2930,12 +2930,12 @@
     {
       "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
       "kind": "support",
-      "sha256": "49de5197d039b59eda55082ca44192b0e8ffc949ecfe6731bd3e0a20fcbb7779"
+      "sha256": "828a68a7284205a7548a869a02de25f4ba6de3a72d6ee37c08c529afb5f54fab"
     },
     {
       "path": "06-delivery/packages/quality/SHA256SUMS",
       "kind": "support",
-      "sha256": "c6157153c1aee14fedacce78910b61b7b34a004dd643b835355a91065b8966ec"
+      "sha256": "22480c63ef7d67e3294f60cf86d4aa3d48a90c5766bd4aa9abaee5c003d6bad6"
     },
     {
       "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
@@ -2946,6 +2946,26 @@
       "path": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r2.json",
       "kind": "support",
       "sha256": "e506f43ad34f142b6ad1a3cbbf398f41cee0e018e706118a4522aa8f6e5c2fc4"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
+      "kind": "package",
+      "sha256": "2759400cfd61f5bcf3da752da6c4ee445fa817d1b1afbabedc735726d7b20db1"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "8a6cf547496b8d9db9d785adca04cff8b854d4c25f7168ed61ac63654100c7b1"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r3.json",
+      "kind": "support",
+      "sha256": "20b25399b8708905e9a256b812f1935b849e92ed6741c8cc6da17e44d31961f0"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r3.json",
+      "kind": "support",
+      "sha256": "ad88e489f1609ff70e84ba642297e82363d40122922b73d9dd518195fbeb176a"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"

@@ -1,7 +1,7 @@
 {
   "localSourceVerification": true,
-  "formalArm64PackageRequired": true,
-  "verificationScope": "linux/amd64 local isolated regression after 4 quality-domain fixes; formal Kunpeng ARM64 package remains r2 until synced & rebuilt on 116.204.84.99",
+  "formalArm64PackageRequired": false,
+  "verificationScope": "linux/amd64 local extended scenario regression (IDENTITY, bigserial, negative test, empty table, 197 PG Chinese comments, 98 screen SQL runs); formal Kunpeng linux/arm64 package built and verified as r3 in 06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r3.json",
   "sourceCommit": "0f7cbbc66703d15c0b633c6642a60c701119f1a2",
   "workingTreeModified": true,
   "domain": "quality",
@@ -533,5 +533,8 @@
         }
       ]
     }
-  }
+  },
+  "formalArm64Package": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
+  "formalArm64Sha256": "2759400cfd61f5bcf3da752da6c4ee445fa817d1b1afbabedc735726d7b20db1",
+  "formalArm64SourceCommit": "95cf7f4f834ea3f5d5219c9dc8e62fbeea1c8f97"
 }
