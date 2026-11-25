@@ -583,6 +583,50 @@ class IngestionTaskResourceTest {
     }
 
     @Test
+    void updateTask_apiPreservesDestinationAndIncrementalCursor() throws Exception {
+        UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList())).thenReturn(
+            new IngestionSourceResolver.ResolvedSource("httpreader", Map.of("readerType", "httpreader", "connectorType", "api"), null)
+        );
+        when(connectorCapabilityService.normalizeSyncMode("incremental")).thenReturn("incremental");
+        when(ingestionTaskService.update(eq(113L), any())).thenAnswer(invocation -> invocation.getArgument(1));
+
+        mockMvc.perform(put("/api/ingestion/tasks/113").contentType(MediaType.APPLICATION_JSON).content("""
+            {
+              "id": 113,
+              "name": "erp_test2",
+              "sourceType": "httpreader",
+              "sourceDataSourceId": "11111111-2222-3333-4444-555555555555",
+              "sourceConfig": {
+                "connectorType": "api",
+                "readerType": "httpreader",
+                "resource": {
+                  "resourceId": "api_query_s10_fin_cost_center",
+                  "path": "/api/query/s10/fin/cost-center",
+                  "method": "GET",
+                  "targetTable": "ods_api_api_query_s10_fin_cost_center",
+                  "cursor": {"type": "field", "field": "updatedAt", "injectInto": "query", "parameterName": "updatedAfter"}
+                }
+              },
+              "destinationType": "postgresqlwriter",
+              "destinationConfig": {
+                "targetDataSourceId": "22222222-3333-4444-5555-666666666666",
+                "jdbcUrl": "jdbc:postgresql://pg:5432/biadmin"
+              },
+              "syncMode": "incremental",
+              "syncSchedule": "manual"
+            }
+            """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.sourceType").value("httpreader"))
+            .andExpect(jsonPath("$.destinationType").value("postgresqlwriter"))
+            .andExpect(jsonPath("$.destinationConfig.targetDataSourceId").value("22222222-3333-4444-5555-666666666666"))
+            .andExpect(jsonPath("$.destinationConfig.writerType").value("postgresqlwriter"))
+            .andExpect(jsonPath("$.tableMapping[0].source").value("api_query_s10_fin_cost_center"))
+            .andExpect(jsonPath("$.tableMapping[0].target").value("ods_api_api_query_s10_fin_cost_center"));
+    }
+
+    @Test
     void createTask_jdbcFlagsCannotBypassDraftAdmission() throws Exception {
         UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
         Map<String, Object> readerConfig = new java.util.LinkedHashMap<>();

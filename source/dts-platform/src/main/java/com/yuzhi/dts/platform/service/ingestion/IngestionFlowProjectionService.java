@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.ingestion;
 
+import com.yuzhi.dts.common.ingestion.ManagedApiLandingPlan;
 import com.yuzhi.dts.common.ingestion.ManagedDatabaseLandingPlan;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovQualityWorkflowRun;
@@ -238,7 +239,7 @@ public class IngestionFlowProjectionService {
             // Initial physical landing precedes catalog observation. A complete
             // managed plan can run without claiming asset or quality readiness.
             if (!qualityEnabled && !StringUtils.hasText(policyRef) && !hasExplicitTargetAsset(payload)
-                && (isNewManagedFileTarget(payload) || isManagedDatabaseTarget(payload))) {
+                && (isNewManagedFileTarget(payload) || isManagedDatabaseTarget(payload) || isManagedApiTarget(payload))) {
                 return unresolvedAssetProjection();
             }
             throw unprocessable("TARGET_ASSET_UNRESOLVED");
@@ -319,6 +320,36 @@ public class IngestionFlowProjectionService {
             text(design.getOrDefault("destinationType", destination.get("type"))),
             text(config.get("targetDataSourceId")), text(design.get("syncMode")), sources, targets
         );
+    }
+
+    private boolean isManagedApiTarget(Map<String, Object> design) {
+        Map<String, Object> source = map(design.get("source"));
+        Map<String, Object> destination = map(design.get("destination"));
+        Map<String, Object> config = map(design.get("destinationConfig"));
+        if (config.isEmpty()) config = map(destination.get("config"));
+        List<String> sources = new java.util.ArrayList<>();
+        List<String> targets = new java.util.ArrayList<>();
+        if (design.get("tableMapping") instanceof Iterable<?> mappings) {
+            for (Object entry : mappings) {
+                Map<String, Object> mapping = map(entry);
+                sources.add(text(mapping.get("source")));
+                targets.add(text(mapping.get("target")));
+            }
+        }
+        return ManagedApiLandingPlan.isConfigured(
+            firstText(design.get("sourceType"), source.get("type")),
+            firstText(design.get("sourceDataSourceId"), source.get("dataSourceId")),
+            firstText(design.get("destinationType"), destination.get("type")),
+            text(config.get("targetDataSourceId")),
+            text(design.get("syncMode")),
+            sources,
+            targets
+        );
+    }
+
+    private String firstText(Object primary, Object fallback) {
+        String first = text(primary);
+        return StringUtils.hasText(first) ? first : text(fallback);
     }
 
     private boolean hasExplicitTargetAsset(Map<String, Object> design) {

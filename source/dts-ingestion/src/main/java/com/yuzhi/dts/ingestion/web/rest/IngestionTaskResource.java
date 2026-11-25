@@ -416,10 +416,18 @@ public class IngestionTaskResource {
                     IngestionSensitiveConfigSupport.stripRawSecrets(toJsonNode(apiRuntimeConfig))
                 );
                 Map<String, Object> apiDestinationConfig = safeMap(request.destination() == null ? null : request.destination().config());
-                String apiWriterType = resolvePlugin(
-                    request.destination() == null ? null : request.destination().definitionId(),
-                    apiDestinationConfig,
-                    List.of("writerType", "writer", "type")
+                String requestedApiWriter = request.destination() == null
+                    ? null
+                    : (StringUtils.hasText(request.destination().definitionId())
+                        ? request.destination().definitionId()
+                        : request.destination().type());
+                String apiWriterType = normalizeAddaxPlugin(
+                    resolvePlugin(
+                        requestedApiWriter,
+                        apiDestinationConfig,
+                        List.of("writerType", "writer", "type")
+                    ),
+                    false
                 );
                 if (StringUtils.hasText(apiWriterType)) {
                     taskDTO.setDestinationType(apiWriterType);
@@ -2540,7 +2548,7 @@ public class IngestionTaskResource {
         boolean isApiSourceUpdate = ApiConnectorTypes.CONNECTOR_TYPE.equals(connectorType);
         validateSyncModeCapability(connectorType, syncMode);
         Map<String, Object> syncConfig = safeMap(jsonNodeToMap(taskDTO.getSyncConfig()));
-        if ("incremental".equalsIgnoreCase(syncMode)) {
+        if ("incremental".equalsIgnoreCase(syncMode) && !isApiSourceUpdate) {
             if (!StringUtils.hasText(normalize(syncConfig.get("incrementalColumn")))) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "增量同步缺少增量列配置");
             }
@@ -2628,8 +2636,22 @@ public class IngestionTaskResource {
                 apiTablePrefix()
             );
             taskDTO.setTableMapping(tableMapping.isEmpty() ? null : toJsonNode(tableMapping));
-            taskDTO.setDestinationType(null);
-            taskDTO.setDestinationConfig(null);
+            Map<String, Object> apiDestinationConfig = safeMap(writerConfigForUpdate);
+            String apiWriterType = normalizeAddaxPlugin(
+                resolvePlugin(
+                    taskDTO.getDestinationType(),
+                    apiDestinationConfig,
+                    List.of("writerType", "writer", "type")
+                ),
+                false
+            );
+            if (StringUtils.hasText(apiWriterType)) {
+                taskDTO.setDestinationType(apiWriterType);
+                apiDestinationConfig.putIfAbsent("writerType", apiWriterType);
+            }
+            if (!apiDestinationConfig.isEmpty()) {
+                taskDTO.setDestinationConfig(toJsonNode(apiDestinationConfig));
+            }
         } else if (rebuildMapping) {
             com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolved =
                 (resolvedSource != null) ? resolvedSource

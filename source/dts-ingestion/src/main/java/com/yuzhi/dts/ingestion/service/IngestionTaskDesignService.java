@@ -1,6 +1,8 @@
 package com.yuzhi.dts.ingestion.service;
 
+import com.yuzhi.dts.common.ingestion.ManagedApiLandingPlan;
 import com.yuzhi.dts.common.ingestion.ManagedDatabaseLandingPlan;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -289,6 +291,11 @@ public class IngestionTaskDesignService {
             destinationConfig == null ? null : destinationConfig.path("targetDataSourceId").asText(null),
             syncMode, plannedSources, plannedTargets
         );
+        boolean managedApiLanding = ManagedApiLandingPlan.isConfigured(
+            sourceType, sourceDataSourceId == null ? null : sourceDataSourceId.toString(), destinationType,
+            destinationConfig == null ? null : destinationConfig.path("targetDataSourceId").asText(null),
+            syncMode, plannedSources, plannedTargets
+        );
         JsonNode fileLanding = sourceConfig == null ? objectMapper.nullNode() : sourceConfig.path("_fileLanding");
         String fileTarget = fileLanding.path("targetTable").asText(null);
         String targetSourceId = destinationConfig == null ? null : destinationConfig.path("targetDataSourceId").asText(null);
@@ -299,7 +306,8 @@ public class IngestionTaskDesignService {
                     && fileLanding.path("recreateConfirmed").isBoolean() && fileLanding.path("recreateConfirmed").booleanValue()
                     && fileTarget.equals(fileLanding.path("referenceTable").asText(null))
                     && targetSourceId.equals(fileLanding.path("referenceDataSourceId").asText(null))));
-        if (targetDatasetId == null && (qualityEnabled || StringUtils.hasText(policyRef) || !(managedLanding || managedFileLanding))) {
+        if (targetDatasetId == null
+            && (qualityEnabled || StringUtils.hasText(policyRef) || !(managedLanding || managedFileLanding || managedApiLanding))) {
             issues.add(issue("TARGET_ASSET_UNRESOLVED", "targetDatasetId", "请选择唯一的目标数据资产"));
         }
         requireText(issues, syncMode, "SYNC_MODE_REQUIRED", "syncMode", "同步模式不能为空");
@@ -310,11 +318,14 @@ public class IngestionTaskDesignService {
         if (syncConfig != null && !syncConfig.isNull() && !syncConfig.isObject()) {
             issues.add(issue("SYNC_CONFIG_INVALID", "syncConfig", "同步参数必须是 JSON 对象"));
         }
-        if (
-            "incremental".equals(normalizedSyncMode)
-                && (syncConfig == null || !syncConfig.isObject() || missingText(syncConfig.get("incrementalColumn")))
-        ) {
-            issues.add(issue("INCREMENTAL_COLUMN_REQUIRED", "syncConfig.incrementalColumn", "增量同步必须配置增量列"));
+        if ("incremental".equals(normalizedSyncMode)) {
+            if (ApiConnectorTypes.isApiSourceType(sourceType)) {
+                if (!hasApiIncrementalCursor(sourceConfig)) {
+                    issues.add(issue("INCREMENTAL_CURSOR_REQUIRED", "source.config.resource.cursor.field", "API 增量采集需要配置响应游标字段"));
+                }
+            } else if (syncConfig == null || !syncConfig.isObject() || missingText(syncConfig.get("incrementalColumn"))) {
+                issues.add(issue("INCREMENTAL_COLUMN_REQUIRED", "syncConfig.incrementalColumn", "增量同步必须配置增量列"));
+            }
         }
         if (tableMapping == null || !tableMapping.isArray() || tableMapping.isEmpty()) {
             issues.add(issue("TABLE_MAPPING_REQUIRED", "tableMapping", "至少配置一条表映射"));
@@ -442,6 +453,26 @@ public class IngestionTaskDesignService {
 
     private String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private boolean hasApiIncrementalCursor(JsonNode sourceConfig) {
+        if (sourceConfig == null || !sourceConfig.isObject()) {
+            return false;
+        }
+        JsonNode resources = sourceConfig.path("resources");
+        if (resources.isArray() && !resources.isEmpty()) {
+            for (JsonNode resource : resources) {
+                if (!resource.isObject() || missingText(resource.path("cursor").path("field"))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        JsonNode resource = sourceConfig.path("resource");
+        if (resource.isObject() && !missingText(resource.path("cursor").path("field"))) {
+            return true;
+        }
+        return !missingText(sourceConfig.path("cursor").path("field"));
     }
 
     private String trimToNull(String value) {

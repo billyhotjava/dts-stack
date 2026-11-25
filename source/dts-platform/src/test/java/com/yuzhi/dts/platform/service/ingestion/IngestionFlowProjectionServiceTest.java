@@ -282,6 +282,32 @@ class IngestionFlowProjectionServiceTest {
     }
 
     @Test
+    void designReferenceValidationAllowsCompleteApiLandingBeforeCatalogObservation() {
+        Map<String, Object> design = new java.util.LinkedHashMap<>(Map.of(
+            "sourceType", "httpreader",
+            "sourceDataSourceId", "11111111-2222-3333-4444-555555555555",
+            "destinationType", "postgresqlwriter",
+            "syncMode", "full_refresh",
+            "destinationConfig", Map.of("targetDataSourceId", "a0000000-0000-0000-0000-000000000001"),
+            "tableMapping", List.of(
+                Map.of("source", "api_query_s10_fin_cost_center", "target", "ods_api_api_query_s10_fin_cost_center")
+            )
+        ));
+        assertThat(service.validateDesignReferences(design, null).resolutionState()).isEqualTo("UNRESOLVED");
+        design.put("syncMode", "incremental");
+        assertThat(service.validateDesignReferences(design, null).resolutionState()).isEqualTo("UNRESOLVED");
+        verify(datasetRepository, never()).findById(org.mockito.ArgumentMatchers.any());
+        design.put("postIngestionQualityEnabled", true);
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+        design.put("postIngestionQualityEnabled", false);
+        design.put("targetDatasetId", "invalid-existing-reference");
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+        design.remove("targetDatasetId");
+        design.put("destinationConfig", Map.of());
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+    }
+
+    @Test
     void designReferenceValidationStillRejectsUnresolvedNonFileTarget() {
         Map<String, Object> design = Map.of(
             "sourceType", "mysqlreader",

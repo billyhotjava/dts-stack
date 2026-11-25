@@ -68,6 +68,38 @@ class IngestionTaskDesignServiceTest {
     }
 
     @Test
+    void apiLandingDesignDoesNotRequireAnAssetBeforeItsFirstExecution() {
+        IngestionTaskDTO task = taskDto();
+        task.setSourceType("httpreader");
+        task.setTargetDatasetId(null);
+        task.setQualityPolicyRef(null);
+        task.setDestinationConfig(objectMapper.createObjectNode()
+            .put("targetDataSourceId", "a0000000-0000-0000-0000-000000000001"));
+        when(taskQueryService.findOne(13L)).thenReturn(Optional.of(task));
+
+        IngestionTaskDesignDTO design = service.getDesign(13L);
+        assertThat(design.validation().valid()).isTrue();
+        assertThat(design.destination().assetRef().datasetId()).isNull();
+        assertThat(design.postIngestionQuality().enabled()).isFalse();
+
+        task.setSyncMode("incremental");
+        task.setSourceConfig(objectMapper.createObjectNode().set("resource",
+            objectMapper.createObjectNode().set("cursor", objectMapper.createObjectNode().put("field", "updatedAt"))));
+        assertThat(service.getDesign(13L).validation().valid()).isTrue();
+
+        task.setSourceConfig(objectMapper.createObjectNode().put("endpoint", "/api/cost-centers"));
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code)
+            .contains("INCREMENTAL_CURSOR_REQUIRED");
+
+        task.setSyncMode("full_refresh");
+        task.setDestinationConfig(objectMapper.createObjectNode());
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code)
+            .contains("TARGET_ASSET_UNRESOLVED");
+    }
+
+    @Test
     void newManagedFileLandingDoesNotRequireAnAssetBeforeCatalogObservation() {
         IngestionTaskDTO task = taskDto();
         task.setSourceType("txtfilereader");
