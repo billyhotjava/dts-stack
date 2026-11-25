@@ -5,6 +5,7 @@ import collections
 import csv
 import hashlib
 import importlib.util
+import inspect
 import io
 import json
 import os
@@ -83,8 +84,16 @@ def main():
         project.mkdir()
         snapshot = subprocess.check_output(["git", "-C", str(REPO), "archive", commit + ":" + source.as_posix()])
         with tarfile.open(fileobj=io.BytesIO(snapshot)) as source_archive:
-            source_archive.extractall(project, filter="data")
-        (project / "package-build-evidence.json").unlink(missing_ok=True)
+            if "filter" in inspect.signature(source_archive.extractall).parameters:
+                source_archive.extractall(project, filter="data")
+            else:
+                for member in source_archive.getmembers():
+                    if member.name.startswith("/") or ".." in Path(member.name).parts or member.issym() or member.islnk():
+                        raise ValueError("Unsafe tar member: " + member.name)
+                source_archive.extractall(project)
+        evidence_file = project / "package-build-evidence.json"
+        if evidence_file.exists():
+            evidence_file.unlink()
         source_hashes[domain] = {str(p.relative_to(project)): sha(p) for p in sorted(project.rglob("*")) if p.is_file()}
         compiled = {}
         for path in sorted((project / "models").rglob("*.sql")):
