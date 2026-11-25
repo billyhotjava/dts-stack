@@ -572,6 +572,62 @@ class InfraManagementServiceTest {
         order.verify(dataSourceRepository).delete(source);
     }
 
+    @Test
+    void deleteDataSourceRejectsDeletionWhenReferencedByNonDeletedIngestionTasks() {
+        authenticateJwt(AuthoritiesConstants.INST_DATA_OWNER, Map.of());
+        UUID sourceId = UUID.randomUUID();
+        InfraDataSource source = new InfraDataSource();
+        source.setId(sourceId);
+        source.setName("httpapitest1");
+        source.setType("httpreader");
+        source.setStatus("ACTIVE");
+
+        when(dataSourceRepository.findById(sourceId)).thenReturn(Optional.of(source));
+        when(ingestionServiceClient.isEnabled()).thenReturn(true);
+        when(ingestionServiceClient.listTasksBySource(sourceId, false))
+            .thenReturn(
+                new com.yuzhi.dts.platform.web.rest.ApiResponse<>(
+                    200,
+                    "ok",
+                    List.of(Map.of("id", 3L, "name", "erp_test1", "status", "draft"))
+                )
+            );
+
+        assertThatThrownBy(() -> service.deleteDataSource(sourceId, null))
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> {
+                    assertThat(ex.getStatusCode().value()).isEqualTo(409);
+                    assertThat(ex.getReason()).contains("erp_test1（草稿）").contains("数据接入");
+                }
+            );
+        org.mockito.Mockito.verify(dataSourceRepository, org.mockito.Mockito.never()).delete(org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.verify(datasetRepository, org.mockito.Mockito.never()).saveAll(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void deleteDataSourceFailsClosedWhenIngestionTaskLookupIsUnavailable() {
+        authenticateJwt(AuthoritiesConstants.INST_DATA_OWNER, Map.of());
+        UUID sourceId = UUID.randomUUID();
+        InfraDataSource source = new InfraDataSource();
+        source.setId(sourceId);
+        source.setName("httpapitest1");
+        source.setType("httpreader");
+        source.setStatus("ACTIVE");
+
+        when(dataSourceRepository.findById(sourceId)).thenReturn(Optional.of(source));
+        when(ingestionServiceClient.isEnabled()).thenReturn(true);
+        when(ingestionServiceClient.listTasksBySource(sourceId, false))
+            .thenReturn(new com.yuzhi.dts.platform.web.rest.ApiResponse<>(503, "unavailable", null));
+
+        assertThatThrownBy(() -> service.deleteDataSource(sourceId, null))
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode().value()).isEqualTo(503)
+            );
+        org.mockito.Mockito.verify(dataSourceRepository, org.mockito.Mockito.never()).delete(org.mockito.ArgumentMatchers.any());
+    }
+
     private AdminInfraClient.AdminDataLakeConfig adminLake(UUID id) {
         AdminInfraClient.AdminDataLakeConfig lake = new AdminInfraClient.AdminDataLakeConfig();
         setField(lake, "id", id);

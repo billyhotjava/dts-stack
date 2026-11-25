@@ -656,7 +656,7 @@ public class IngestionTaskProxyResource {
             "删除接入任务失败",
             Map.of("taskId", id),
             () -> {
-                accessDecisionService.requireTaskAccess(id, true);
+                accessDecisionService.requireTaskDeleteAccess(id);
                 return ingestionClient.deleteTask(id);
             }
         );

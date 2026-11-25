@@ -125,12 +125,16 @@ export default function ConnectionProfilesPage() {
 		}
 		Modal.confirm({
 			title: "删除连接配置",
-			content: `确认删除“${record.name}”？已绑定任务将无法继续运行。`,
+			content: `确认删除“${record.name}”？如仍有关联接入任务，请先在数据接入中删除或更换来源连接。`,
 			okType: "danger",
 			onOk: async () => {
-				await dataSourcesService.remove(record.id);
-				message.success("连接配置已删除");
-				await load();
+				try {
+					await dataSourcesService.remove(record.id);
+					message.success("连接配置已删除");
+					await load();
+				} catch (error: any) {
+					message.error(error?.message || "删除连接配置失败");
+				}
 			},
 		});
 	};

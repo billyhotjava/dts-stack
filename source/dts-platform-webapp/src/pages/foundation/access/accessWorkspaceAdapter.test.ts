@@ -116,3 +116,10 @@ test("offline file without a recorded name does not repeat the access kind", () 
 	assert.equal(rows[0].sourceName, "");
 	assert.equal(rows[0].resourceSummary, "文件名未记录");
 });
+
+test("flags non-file tasks whose managed source connection was removed", () => {
+	const rows = toAccessWorkspaceRows([{ ...tasks[1], sourceDataSourceId: "deleted-api-id" }], sources);
+
+	assert.equal(rows[0].sourceName, "来源连接未匹配");
+	assert.equal(rows[0].sourceAlert, "来源连接已失效");
+});

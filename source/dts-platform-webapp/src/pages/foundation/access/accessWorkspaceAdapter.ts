@@ -107,7 +107,8 @@ export const toAccessWorkspaceRows = (
 			resourceSummary: resolveResourceSummary(task, kind),
 			syncMode: task.syncMode || "-",
 			lifecycle: resolveLifecycle(task.status),
-			sourceAlert: isSourceUnhealthy(source) ? "来源连接心跳异常" : undefined,
+			sourceAlert:
+				!source && kind !== "file" ? "来源连接已失效" : isSourceUnhealthy(source) ? "来源连接心跳异常" : undefined,
 			lastExecutionStatus: task.lastExecutionStatus,
 			lastExecutedAt: task.lastExecutedAt,
 			owner: task.createdBy || task.lastModifiedBy || "未记录",

@@ -575,12 +575,43 @@ public class InfraManagementService {
         InfraDataSource entity = dataSourceRepository.findById(id).orElseThrow(EntityNotFoundException::new);
         ensureNotSystemManaged(entity.getType(), activeDeptHeader);
         ensureDeptScopeWritable(entity, activeDeptHeader);
+        ensureNoActiveIngestionTasks(entity);
         List<CatalogDataset> linkedDatasets = datasetRepository.findBySourceIdAndEnabledTrueOrderByNameAscIdAsc(id);
         linkedDatasets.forEach(dataset -> dataset.setEnabled(false));
         if (!linkedDatasets.isEmpty()) {
             datasetRepository.saveAll(linkedDatasets);
         }
         dataSourceRepository.delete(entity);
+    }
+
+    private void ensureNoActiveIngestionTasks(InfraDataSource entity) {
+        if (entity == null || entity.getId() == null || ingestionServiceClient == null || !ingestionServiceClient.isEnabled()) {
+            return;
+        }
+        ApiResponse<Object> response = ingestionServiceClient.listTasksBySource(entity.getId(), false);
+        if (response == null || response.getStatus() < 200 || response.getStatus() >= 300) {
+            throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "无法校验该数据连接的关联接入任务，请稍后重试"
+            );
+        }
+        List<IngestionTaskSummary> tasks = extractTaskSummaries(response.getData());
+        if (tasks.isEmpty()) {
+            return;
+        }
+        String preview = tasks
+            .stream()
+            .limit(3)
+            .map(task -> {
+                String label = StringUtils.hasText(task.name()) ? task.name() : ("任务 #" + task.id());
+                return "draft".equalsIgnoreCase(task.status()) ? label + "（草稿）" : label;
+            })
+            .collect(Collectors.joining("、"));
+        String suffix = tasks.size() > 3 ? " 等 " + tasks.size() + " 个任务" : "";
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "该数据连接仍被接入任务引用（" + preview + suffix + "），请先在数据接入中删除或更换来源连接后再删除"
+        );
     }
 
     public List<InfraDataStorageDto> listDataStorages() {

@@ -1049,6 +1049,7 @@ public class IngestionServiceClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record TaskAccessProjection(
         Long id,
+        String ownerDept,
         String sourceKind,
         String sourceType,
         UUID sourceDataSourceId,
@@ -1061,6 +1062,7 @@ public class IngestionServiceClient {
         private Map<String, Object> toMap() {
             Map<String, Object> metadata = new java.util.LinkedHashMap<>();
             putIfNotNull(metadata, "id", id);
+            putIfNotNull(metadata, "ownerDept", ownerDept);
             putIfNotNull(metadata, "sourceKind", sourceKind);
             putIfNotNull(metadata, "sourceType", sourceType);
             putIfNotNull(metadata, "sourceDataSourceId", sourceDataSourceId == null ? null : sourceDataSourceId.toString());

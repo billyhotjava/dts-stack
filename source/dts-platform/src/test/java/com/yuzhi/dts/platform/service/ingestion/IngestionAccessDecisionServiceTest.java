@@ -644,6 +644,51 @@ class IngestionAccessDecisionServiceTest {
             .doesNotContainKeys("password", "secretAccessKey", "pwd");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void orphanTaskWithDeletedSourceIsVisibleAndDeletableWithinScopeButBlockedForExecutionAndSave() {
+        UUID deletedSource = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        Map<String, Object> ownOrphan = new LinkedHashMap<>();
+        ownOrphan.put("id", 3L);
+        ownOrphan.put("name", "erp_test1");
+        ownOrphan.put("status", "draft");
+        ownOrphan.put("ownerDept", "dept-a");
+        ownOrphan.put("sourceType", "httpreader");
+        ownOrphan.put("sourceDataSourceId", deletedSource.toString());
+        ownOrphan.put("destinationConfig", Map.of("targetDataSourceId", targetId.toString()));
+
+        Map<String, Object> foreignOrphan = new LinkedHashMap<>(ownOrphan);
+        foreignOrphan.put("id", 4L);
+        foreignOrphan.put("ownerDept", "dept-b");
+
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+        when(dataSourceRepository.findAll()).thenReturn(List.of(dataSource(targetId, "POSTGRESQL", "dept-a", null)));
+        when(ingestionClient.listTasks(Map.of("page", 0, "size", 500)))
+            .thenReturn(new ApiResponse<>(200, "ok", Map.of("content", List.of(ownOrphan, foreignOrphan), "totalElements", 2)));
+
+        ApiResponse<Map<String, Object>> listed = service.listVisibleTasks(Map.of("page", "0", "size", "20"));
+        assertThat(listed.getData()).containsEntry("totalElements", 1);
+        List<Map<String, Object>> content = (List<Map<String, Object>>) listed.getData().get("content");
+        assertThat(content).extracting(task -> task.get("id")).containsExactly(3L);
+
+        when(dataSourceRepository.findById(deletedSource)).thenReturn(Optional.empty());
+        when(dataSourceRepository.findById(targetId)).thenReturn(Optional.of(dataSource(targetId, "POSTGRESQL", "dept-a", null)));
+        when(ingestionClient.getTask(3L)).thenReturn(new ApiResponse<>(200, "ok", ownOrphan));
+        when(ingestionClient.getTask(4L)).thenReturn(new ApiResponse<>(200, "ok", foreignOrphan));
+
+        // Own-dept cleared user can inspect and delete orphan task, but cannot execute or save with missing source
+        service.requireTaskAccess(3L, false);
+        service.requireTaskDeleteAccess(3L);
+        assertThatThrownBy(() -> service.requireTaskAccess(3L, true))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> service.requireCreateOrUpdateAccess(ownOrphan, true))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+
+        // Cross-department orphan task remains denied even for delete
+        assertForbidden(() -> service.requireTaskDeleteAccess(4L));
+    }
+
     private Map<String, Object> databaseTask(long id, UUID sourceId, UUID targetId) {
         return Map.of(
             "id", id,

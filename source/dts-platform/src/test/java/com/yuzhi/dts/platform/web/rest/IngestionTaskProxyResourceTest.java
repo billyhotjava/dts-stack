@@ -435,7 +435,7 @@ class IngestionTaskProxyResourceTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.status").value("deleted"));
 
-        verify(accessDecisionService).requireTaskAccess(19L, true);
+        verify(accessDecisionService).requireTaskDeleteAccess(19L);
         verify(ingestionClient).deleteTask(19L);
         verify(auditService).auditActionStrict(
             eq("INGESTION_TASK_DELETE"),
@@ -494,7 +494,7 @@ class IngestionTaskProxyResourceTest {
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409));
 
-        verify(accessDecisionService).requireTaskAccess(19L, true);
+        verify(accessDecisionService).requireTaskDeleteAccess(19L);
         verify(ingestionClient).deleteTask(19L);
         verify(odsTableMappingSyncService, never()).removeFromIngestionPayload(anyMap());
         verify(externalRunLogService, never()).deleteIngestionRuns(any(), eq(19L));

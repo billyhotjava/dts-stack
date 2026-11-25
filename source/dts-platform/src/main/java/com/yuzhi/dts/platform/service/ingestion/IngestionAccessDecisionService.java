@@ -98,6 +98,18 @@ public class IngestionAccessDecisionService {
     }
 
     public Map<String, Object> requireTaskAccess(Long taskId, boolean requireExplicitClearance) {
+        return requireTaskAccessInternal(taskId, requireExplicitClearance, !requireExplicitClearance);
+    }
+
+    public Map<String, Object> requireTaskDeleteAccess(Long taskId) {
+        return requireTaskAccessInternal(taskId, true, true);
+    }
+
+    private Map<String, Object> requireTaskAccessInternal(
+        Long taskId,
+        boolean requireExplicitClearance,
+        boolean allowMissingSource
+    ) {
         if (taskId == null || taskId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "任务标识无效");
         }
@@ -111,7 +123,7 @@ public class IngestionAccessDecisionService {
         }
         Map<String, Object> canonicalTask = canonicalizeTaskPayloadIdentifiers(response.getData());
         response.setData(canonicalTask);
-        requireTaskPayloadAccess(canonicalTask, requireExplicitClearance);
+        requirePayloadAccess(canonicalTask, requireExplicitClearance, HttpStatus.FORBIDDEN, allowMissingSource);
         return canonicalTask;
     }
 
@@ -128,16 +140,16 @@ public class IngestionAccessDecisionService {
             throw new ResponseStatusException(status == null ? HttpStatus.BAD_GATEWAY : status, "无法读取接入任务授权元数据");
         }
         Map<String, Object> canonicalTask = canonicalizeTaskPayloadIdentifiers(response.getData());
-        requireTaskPayloadAccess(canonicalTask, requireExplicitClearance);
+        requirePayloadAccess(canonicalTask, requireExplicitClearance, HttpStatus.FORBIDDEN, true);
         return canonicalTask;
     }
 
     public void requireTaskPayloadAccess(Map<String, Object> task, boolean requireExplicitClearance) {
-        requirePayloadAccess(task, requireExplicitClearance, HttpStatus.FORBIDDEN);
+        requirePayloadAccess(task, requireExplicitClearance, HttpStatus.FORBIDDEN, !requireExplicitClearance);
     }
 
     public void requireCreateOrUpdateAccess(Map<String, Object> payload, boolean requireExplicitClearance) {
-        requirePayloadAccess(payload, requireExplicitClearance, HttpStatus.BAD_REQUEST);
+        requirePayloadAccess(payload, requireExplicitClearance, HttpStatus.BAD_REQUEST, false);
     }
 
     /**
@@ -488,7 +500,12 @@ public class IngestionAccessDecisionService {
         }
     }
 
-    private void requirePayloadAccess(Map<String, Object> payload, boolean requireExplicitClearance, HttpStatus missingStatus) {
+    private void requirePayloadAccess(
+        Map<String, Object> payload,
+        boolean requireExplicitClearance,
+        HttpStatus missingStatus,
+        boolean allowMissingSource
+    ) {
         boolean fileTask = isFileTask(payload);
         UUID sourceId = sourceDataSourceId(payload);
         UUID targetId = targetDataSourceId(payload);
@@ -501,12 +518,63 @@ public class IngestionAccessDecisionService {
         if (fileTask) {
             assertFileTaskClearance(payload);
             if (sourceId != null) {
-                requireDataSourceAccess(sourceId, true);
+                requireSourceAccessOrOrphan(payload, sourceId, allowMissingSource);
             }
         } else if (sourceId != null) {
-            requireDataSourceAccess(sourceId, true);
+            requireSourceAccessOrOrphan(payload, sourceId, allowMissingSource);
         }
         requireDataSourceAccess(targetId, false);
+    }
+
+    private void requireSourceAccessOrOrphan(Map<String, Object> payload, UUID sourceId, boolean allowMissingSource) {
+        var existingSource = dataSourceRepository.findById(sourceId);
+        if (existingSource.isPresent()) {
+            InfraDataSource dataSource = existingSource.get();
+            assertActiveAndVisible(dataSource);
+            assertExplicitClearance(dataSource);
+            return;
+        }
+        if (!allowMissingSource) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据源不存在");
+        }
+        assertOrphanTaskAccess(payload);
+    }
+
+    private void assertOrphanTaskAccess(Map<String, Object> task) {
+        if (!isInstituteMaintainer()) {
+            String ownerDept = DepartmentUtils.normalize(text(task == null ? null : task.get("ownerDept")));
+            String department = DepartmentUtils.normalize(resolveTokenDepartment());
+            if (!StringUtils.hasText(ownerDept) || !StringUtils.hasText(department) || !ownerDept.equalsIgnoreCase(department)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问来源连接已删除的接入任务");
+            }
+        }
+        String userLevel = classificationUtils
+            .getCurrentUserExplicitMaxLevel()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "当前用户未配置显式密级"));
+        String requiredLevel = resolveOrphanTaskRequiredLevel(task);
+        if (!SecurityLevelCatalog.isDataAtLeast(userLevel, requiredLevel)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "任务密级超出当前用户密级");
+        }
+    }
+
+    private String resolveOrphanTaskRequiredLevel(Map<String, Object> task) {
+        List<String> candidateLevels = new ArrayList<>();
+        for (Map<String, Object> seal : classificationSeals(task)) {
+            for (String key : List.of("effectiveLevel", "sourceFloor", "fileFloor")) {
+                String level = strictOptionalDataLevel(seal.get(key));
+                if (StringUtils.hasText(level)) {
+                    candidateLevels.add(level);
+                }
+            }
+        }
+        if (candidateLevels.isEmpty()) {
+            return SecurityLevelCatalog.normalizeDataCodeOrDefault(null);
+        }
+        try {
+            return SecurityLevelCatalog.maxDataCode(candidateLevels);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "任务密级封存无效");
+        }
     }
 
     private void assertFileTaskClearance(Map<String, Object> task) {
@@ -591,12 +659,17 @@ public class IngestionAccessDecisionService {
         String userLevel = classificationUtils.getCurrentUserExplicitMaxLevel().orElse(null);
         Set<UUID> visibleIds = new LinkedHashSet<>();
         Set<UUID> clearedSourceIds = new LinkedHashSet<>();
+        Set<UUID> existingIds = new LinkedHashSet<>();
         List<InfraDataSource> sources = dataSourceRepository.findAll();
         if (sources == null) {
-            return new TaskVisibilityScope(Set.of(), Set.of());
+            return new TaskVisibilityScope(Set.of(), Set.of(), Set.of(), instituteMaintainer, department, userLevel);
         }
         for (InfraDataSource source : sources) {
-            if (source == null || source.getId() == null || !ACTIVE.equalsIgnoreCase(text(source.getStatus()))) {
+            if (source == null || source.getId() == null) {
+                continue;
+            }
+            existingIds.add(source.getId());
+            if (!ACTIVE.equalsIgnoreCase(text(source.getStatus()))) {
                 continue;
             }
             String owner = DepartmentUtils.normalize(source.getOwnerDept());
@@ -609,7 +682,14 @@ public class IngestionAccessDecisionService {
                 clearedSourceIds.add(source.getId());
             }
         }
-        return new TaskVisibilityScope(Set.copyOf(visibleIds), Set.copyOf(clearedSourceIds));
+        return new TaskVisibilityScope(
+            Set.copyOf(visibleIds),
+            Set.copyOf(clearedSourceIds),
+            Set.copyOf(existingIds),
+            instituteMaintainer,
+            department,
+            userLevel
+        );
     }
 
     private boolean hasSourceClearance(InfraDataSource dataSource, String userLevel) {
@@ -633,9 +713,40 @@ public class IngestionAccessDecisionService {
         if (targetId == null || !visibilityScope.visibleDataSourceIds().contains(targetId)) {
             return false;
         }
-        return isFileTask(task)
-            ? sourceId == null || visibilityScope.clearedSourceDataSourceIds().contains(sourceId)
-            : sourceId != null && visibilityScope.clearedSourceDataSourceIds().contains(sourceId);
+        if (isFileTask(task)) {
+            return sourceId == null
+                || visibilityScope.clearedSourceDataSourceIds().contains(sourceId)
+                || (!visibilityScope.existingDataSourceIds().contains(sourceId) && isOrphanTaskVisible(task, visibilityScope));
+        }
+        if (sourceId == null) {
+            return false;
+        }
+        if (visibilityScope.clearedSourceDataSourceIds().contains(sourceId)) {
+            return true;
+        }
+        return !visibilityScope.existingDataSourceIds().contains(sourceId) && isOrphanTaskVisible(task, visibilityScope);
+    }
+
+    private boolean isOrphanTaskVisible(Map<String, Object> task, TaskVisibilityScope visibilityScope) {
+        if (!visibilityScope.instituteMaintainer()) {
+            String ownerDept = DepartmentUtils.normalize(text(task.get("ownerDept")));
+            if (
+                !StringUtils.hasText(ownerDept) ||
+                !StringUtils.hasText(visibilityScope.department()) ||
+                !ownerDept.equalsIgnoreCase(visibilityScope.department())
+            ) {
+                return false;
+            }
+        }
+        if (!StringUtils.hasText(visibilityScope.userLevel())) {
+            return false;
+        }
+        try {
+            String requiredLevel = resolveOrphanTaskRequiredLevel(task);
+            return SecurityLevelCatalog.isDataAtLeast(visibilityScope.userLevel(), requiredLevel);
+        } catch (ResponseStatusException ex) {
+            return false;
+        }
     }
 
     private Map.Entry<?, ?> findNormalizedEntry(Object value, String requestedName) {
@@ -1082,7 +1193,14 @@ public class IngestionAccessDecisionService {
         return SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES);
     }
 
-    private record TaskVisibilityScope(Set<UUID> visibleDataSourceIds, Set<UUID> clearedSourceDataSourceIds) {}
+    private record TaskVisibilityScope(
+        Set<UUID> visibleDataSourceIds,
+        Set<UUID> clearedSourceDataSourceIds,
+        Set<UUID> existingDataSourceIds,
+        boolean instituteMaintainer,
+        String department,
+        String userLevel
+    ) {}
 
     private UUID parseUuid(Object value) {
         if (value instanceof UUID uuid) {
