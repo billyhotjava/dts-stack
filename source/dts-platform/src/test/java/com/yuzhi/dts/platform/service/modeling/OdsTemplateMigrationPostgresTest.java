@@ -348,8 +348,8 @@ class OdsTemplateMigrationPostgresTest {
         // 6. Verify template columns and readiness were persisted
         var migratedTemplate = templateRepository.findByCodeOrTableName(TENANT, "ods_biz_budget");
         assertThat(migratedTemplate).isPresent();
-        assertThat(migratedTemplate.get().view().columns()).hasSize(2);
-        assertThat(migratedTemplate.get().view().ownerDept()).isEqualTo("dept-fin");
+        assertThat(migratedTemplate.orElseThrow().view().columns()).hasSize(2);
+        assertThat(migratedTemplate.orElseThrow().view().ownerDept()).isEqualTo("dept-fin");
 
         // 7. Verify same name and dbt_unique_id are released for re-import without unique constraint violation
         UUID reimportedId = UUID.randomUUID();

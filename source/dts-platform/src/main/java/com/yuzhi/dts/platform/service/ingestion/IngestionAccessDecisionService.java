@@ -529,7 +529,7 @@ public class IngestionAccessDecisionService {
     private void requireSourceAccessOrOrphan(Map<String, Object> payload, UUID sourceId, boolean allowMissingSource) {
         var existingSource = dataSourceRepository.findById(sourceId);
         if (existingSource.isPresent()) {
-            InfraDataSource dataSource = existingSource.get();
+            InfraDataSource dataSource = existingSource.orElseThrow();
             assertActiveAndVisible(dataSource);
             assertExplicitClearance(dataSource);
             return;
