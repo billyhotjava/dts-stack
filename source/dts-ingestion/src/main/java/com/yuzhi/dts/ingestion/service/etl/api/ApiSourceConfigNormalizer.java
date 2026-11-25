@@ -6,10 +6,27 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.util.StringUtils;
 
 public final class ApiSourceConfigNormalizer {
+
+    private static final Set<String> CONNECTION_OWNED_KEYS = Set.of(
+        "baseUrl",
+        "baseURL",
+        "authProvider",
+        "auth",
+        "defaultHeaders",
+        "requestPolicy",
+        "retryPolicy",
+        "rateLimit",
+        "tls",
+        "secrets",
+        "props",
+        "api",
+        "readerConfig"
+    );
 
     private static final List<String> NESTED_RUNTIME_KEYS = List.of(
         "baseUrl",
@@ -18,6 +35,7 @@ public final class ApiSourceConfigNormalizer {
         "auth",
         "defaultHeaders",
         "requestPolicy",
+        "retryPolicy",
         "rateLimit",
         "tls",
         "resource",
@@ -73,6 +91,12 @@ public final class ApiSourceConfigNormalizer {
         normalized.put("resource", normalizedResources.get(0));
         normalized.put("resources", normalizedResources);
         return normalized;
+    }
+
+    public static Map<String, Object> stripConnectionOwnedConfig(Map<String, Object> sourceConfig) {
+        Map<String, Object> cleaned = safeMap(sourceConfig);
+        CONNECTION_OWNED_KEYS.forEach(cleaned::remove);
+        return cleaned;
     }
 
     public static List<String> resolveResourceIds(Map<String, Object> normalizedSourceConfig) {

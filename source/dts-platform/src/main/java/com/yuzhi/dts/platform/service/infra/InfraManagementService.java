@@ -780,11 +780,16 @@ public class InfraManagementService {
             props.put("connectorKey", connectorKey);
         }
         boolean apiType = ApiDataSourceSupport.isApiType(request.type());
+        String previousApiProvider = null;
+        String nextApiProvider = null;
         if (apiType) {
+            Map<String, Object> existingProps = readProps(entity.getProps());
+            previousApiProvider = ApiDataSourceSupport.extractAuthProviderId(existingProps);
             props = ApiDataSourceSupport.normalizeProps(props);
-            ApiSecretMetadata previousMetadata = apiSecretMetadataService.readFromProps(readProps(entity.getProps()));
+            nextApiProvider = ApiDataSourceSupport.extractAuthProviderId(props);
+            ApiSecretMetadata previousMetadata = apiSecretMetadataService.readFromProps(existingProps);
             ApiSecretMetadata nextMetadata = apiSecretMetadataService.computeMetadata(
-                ApiDataSourceSupport.extractAuthProviderId(props),
+                nextApiProvider,
                 request.secrets(),
                 previousMetadata
             );
@@ -799,7 +804,9 @@ public class InfraManagementService {
             }
         }
         entity.setProps(writeProps(props));
-        if (request.secrets() != null) {
+        if (apiType) {
+            applyApiSecrets(entity, request.secrets(), previousApiProvider, nextApiProvider);
+        } else if (request.secrets() != null) {
             secretService.applySecrets(entity, request.secrets());
         }
         entity.setLastModifiedBy(username);
@@ -928,8 +935,64 @@ public class InfraManagementService {
         if (!Objects.equals(beforePassword, afterPassword)) {
             changedFields.add("password");
         }
+        if (ApiDataSourceSupport.isApiType(beforeType) || ApiDataSourceSupport.isApiType(afterType)) {
+            Map<String, Object> safeBeforeSecrets = beforeSecrets == null ? Collections.emptyMap() : beforeSecrets;
+            Map<String, Object> safeAfterSecrets = afterSecrets == null ? Collections.emptyMap() : afterSecrets;
+            if (!Objects.equals(safeBeforeSecrets, safeAfterSecrets)) {
+                changedFields.add("secrets");
+            }
+        }
         boolean changed = !changedFields.isEmpty();
         return new ConnectionChange(changed, List.copyOf(changedFields), beforeSig, afterSig);
+    }
+
+    private void applyApiSecrets(
+        InfraDataSource entity,
+        Map<String, Object> incomingSecrets,
+        String previousProvider,
+        String nextProvider
+    ) {
+        String prev = normalizeType(previousProvider);
+        String next = normalizeType(nextProvider);
+        boolean existingEntity = entity.getId() != null;
+        boolean providerChanged = existingEntity && StringUtils.hasText(prev) && !prev.equals(next);
+        if ("none".equals(next)) {
+            if (providerChanged || (incomingSecrets != null && !incomingSecrets.isEmpty())) {
+                secretService.applySecrets(entity, Collections.emptyMap());
+            }
+            return;
+        }
+        if (incomingSecrets == null) {
+            if (providerChanged) {
+                secretService.applySecrets(entity, Collections.emptyMap());
+            }
+            return;
+        }
+        if (incomingSecrets.isEmpty()) {
+            if (providerChanged) {
+                secretService.applySecrets(entity, Collections.emptyMap());
+            }
+            return;
+        }
+        if (existingEntity && !providerChanged) {
+            Map<String, Object> merged = new LinkedHashMap<>();
+            Map<String, Object> existingSecrets = secretService.readSecrets(entity);
+            if (existingSecrets != null && !existingSecrets.isEmpty()) {
+                merged.putAll(existingSecrets);
+            }
+            incomingSecrets.forEach((key, value) -> {
+                if (!StringUtils.hasText(key) || value == null) {
+                    return;
+                }
+                if (value instanceof String text && !StringUtils.hasText(text)) {
+                    return;
+                }
+                merged.put(key, value);
+            });
+            secretService.applySecrets(entity, merged);
+            return;
+        }
+        secretService.applySecrets(entity, incomingSecrets);
     }
 
     private Map<String, Object> buildConnectionSignature(
@@ -954,7 +1017,53 @@ public class InfraManagementService {
         signature.put("readerType", normalizeText(extractReaderType(props)));
         signature.put("format", normalizeText(props.get("format")));
         signature.put("passwordPresent", StringUtils.hasText(extractPassword(secrets)));
+        if (ApiDataSourceSupport.isApiType(type)) {
+            signature.put("baseUrl", normalizeText(extractApiProp(props, "baseUrl", "baseURL")));
+            signature.put("authProvider", normalizeText(ApiDataSourceSupport.extractAuthProviderId(props)));
+            signature.put("auth", redactSensitivePayload(extractApiPropMap(props, "auth")));
+            signature.put("defaultHeaders", redactSensitivePayload(extractApiPropMap(props, "defaultHeaders")));
+            signature.put("requestPolicy", extractApiPropMap(props, "requestPolicy"));
+            signature.put("retryPolicy", extractApiPropMap(props, "retryPolicy"));
+            signature.put("rateLimit", extractApiPropMap(props, "rateLimit"));
+            signature.put("tls", redactSensitivePayload(extractApiPropMap(props, "tls")));
+        }
         return signature;
+    }
+
+    private Object extractApiProp(Map<String, Object> props, String... keys) {
+        if (props == null || props.isEmpty() || keys == null) {
+            return null;
+        }
+        for (String key : keys) {
+            if (props.containsKey(key) && props.get(key) != null) {
+                return props.get(key);
+            }
+        }
+        for (String nestedKey : List.of("api", "readerConfig")) {
+            Object nested = props.get(nestedKey);
+            if (nested instanceof Map<?, ?> map) {
+                for (String key : keys) {
+                    if (map.containsKey(key) && map.get(key) != null) {
+                        return map.get(key);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private Map<String, Object> extractApiPropMap(Map<String, Object> props, String key) {
+        Object raw = extractApiProp(props, key);
+        if (!(raw instanceof Map<?, ?> map) || map.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<String, Object> copy = new LinkedHashMap<>();
+        map.forEach((k, v) -> {
+            if (k != null) {
+                copy.put(String.valueOf(k), v);
+            }
+        });
+        return copy;
     }
 
     private Object normalizeNumber(Object value) {

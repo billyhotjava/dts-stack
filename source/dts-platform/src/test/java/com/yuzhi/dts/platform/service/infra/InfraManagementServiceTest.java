@@ -771,6 +771,98 @@ class InfraManagementServiceTest {
             .doesNotContain("top-secret-token", "plain-api-key", "encrypted-later-secret");
     }
 
+    @Test
+    void updateDataSourceWithImpact_apiPolicyAndSecretChangesNotifyTasksAndPreserveUntouchedSecrets() throws Exception {
+        UUID id = UUID.randomUUID();
+        InfraDataSource entity = new InfraDataSource();
+        entity.setId(id);
+        entity.setName("httpapitest1");
+        entity.setType("httpreader");
+        entity.setConnectorKey("http-api");
+        entity.setStatus("ACTIVE");
+        entity.setLastVerifiedAt(Instant.parse("2026-04-20T08:00:00Z"));
+        Map<String, Object> initialProps = new LinkedHashMap<>();
+        initialProps.put("baseUrl", "http://10.20.0.150/api");
+        initialProps.put("authProvider", "jwtLogin");
+        initialProps.put(
+            "auth",
+            Map.of("provider", "jwtLogin", "loginUrl", "/auth/login", "secretRefs", Map.of("username", "username", "password", "password"))
+        );
+        initialProps.put("requestPolicy", Map.of("allowHttp", false));
+        entity.setProps(objectMapper.writeValueAsString(initialProps));
+
+        Map<String, Object> storedSecrets = new LinkedHashMap<>();
+        storedSecrets.put("username", "svc-user");
+        storedSecrets.put("password", "old-pass");
+
+        when(dataSourceRepository.findById(id)).thenReturn(Optional.of(entity));
+        when(connectorRepository.findByConnectorKeyIgnoreCase("http-api")).thenReturn(Optional.of(httpApiConnector()));
+        when(secretService.readSecrets(entity)).thenAnswer(inv -> new LinkedHashMap<>(storedSecrets));
+        org.mockito.Mockito
+            .doAnswer(inv -> {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> next = (Map<String, Object>) inv.getArgument(1);
+                storedSecrets.clear();
+                storedSecrets.putAll(next);
+                return null;
+            })
+            .when(secretService)
+            .applySecrets(org.mockito.ArgumentMatchers.same(entity), org.mockito.ArgumentMatchers.anyMap());
+        when(dataSourceRepository.save(org.mockito.ArgumentMatchers.any(InfraDataSource.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(ingestionServiceClient.isEnabled()).thenReturn(true);
+        when(ingestionServiceClient.listTasksBySource(id, false))
+            .thenReturn(
+                new com.yuzhi.dts.platform.web.rest.ApiResponse<>(
+                    200,
+                    "ok",
+                    Map.of("content", List.of(Map.of("id", 6L, "name", "httpapitest1", "status", "active")))
+                )
+            );
+        when(ingestionServiceClient.createChangeLog(org.mockito.ArgumentMatchers.anyMap()))
+            .thenReturn(new com.yuzhi.dts.platform.web.rest.ApiResponse<>(200, "ok", Map.of("id", 101L)));
+
+        DataSourceRequest updateRequest = new DataSourceRequest(
+            "httpapitest1",
+            "httpreader",
+            "http-api",
+            null,
+            null,
+            null,
+            null,
+            Map.of(
+                "baseUrl",
+                "http://10.20.0.150/api",
+                "authProvider",
+                "jwtLogin",
+                "auth",
+                Map.of("provider", "jwtLogin", "loginUrl", "/auth/login", "secretRefs", Map.of("username", "username", "password", "password")),
+                "requestPolicy",
+                Map.of("allowHttp", true)
+            ),
+            Map.of("password", "rotated-pass")
+        );
+
+        InfraManagementService.DataSourceUpdateImpact impact = service.updateDataSourceWithImpact(id, updateRequest, "operator", null);
+
+        assertThat(impact.connectionChanged()).isTrue();
+        assertThat(impact.affectedTasks()).isEqualTo(1);
+        assertThat(impact.changeLogCreated()).isEqualTo(1);
+        assertThat(impact.taskIds()).containsExactly(6L);
+        assertThat(entity.getLastVerifiedAt()).isNull();
+        // Partial secret rotation under the same provider must preserve untouched keys
+        assertThat(storedSecrets).containsEntry("username", "svc-user").containsEntry("password", "rotated-pass");
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<Map<String, Object>> changeLogCaptor =
+            (org.mockito.ArgumentCaptor<Map<String, Object>>) (org.mockito.ArgumentCaptor<?>) org.mockito.ArgumentCaptor.forClass(Map.class);
+        org.mockito.Mockito.verify(ingestionServiceClient).createChangeLog(changeLogCaptor.capture());
+        String detailJson = String.valueOf(changeLogCaptor.getValue().get("detail"));
+        assertThat(detailJson)
+            .contains("requestPolicy")
+            .contains("secrets")
+            .doesNotContain("old-pass", "rotated-pass", "svc-user");
+    }
+
     private InfraConnector httpApiConnector() {
         InfraConnector connector = new InfraConnector();
         connector.setConnectorKey("http-api");

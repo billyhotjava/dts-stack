@@ -30,6 +30,7 @@ import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
 import com.yuzhi.dts.ingestion.service.etl.IngestionExecutionLineageSnapshot;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizer;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionResult;
 import com.yuzhi.dts.ingestion.service.etl.rollback.RollbackRecoveryService;
@@ -1915,16 +1916,28 @@ public class IngestionTaskService {
         IngestionTask task,
         com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
     ) {
-        Map<String, Object> merged = new LinkedHashMap<>();
         Map<String, Object> managedConfig = source == null || source.readerConfig() == null
             ? Map.of()
             : source.readerConfig();
-        merged.putAll(managedConfig);
         JsonNode taskConfig = task.getSourceConfig();
         if (task.getSourceDataSourceId() != null) {
             taskConfig = stripRawSecrets(taskConfig);
         }
-        merged.putAll(jsonObjectMap(taskConfig, "sourceConfig"));
+        Map<String, Object> taskMap = new LinkedHashMap<>(jsonObjectMap(taskConfig, "sourceConfig"));
+        if (task.getSourceDataSourceId() != null && !managedConfig.isEmpty()) {
+            // Managed connection is the single source of truth for connection-owned config
+            // (baseUrl, auth, defaultHeaders, requestPolicy/allowHttp, rateLimit, tls, secrets).
+            // Strip any stale connection snapshot from historical task rows before overlaying
+            // live managed config so connection edits take effect immediately.
+            taskMap = ApiSourceConfigNormalizer.stripConnectionOwnedConfig(taskMap);
+        }
+        Map<String, Object> merged = new LinkedHashMap<>(taskMap);
+        managedConfig.forEach((key, value) -> {
+            if ("resources".equals(key) && (merged.containsKey("resources") || merged.containsKey("resource"))) {
+                return;
+            }
+            merged.put(key, value);
+        });
         overlayManagedSecrets(merged, managedConfig);
         return merged;
     }

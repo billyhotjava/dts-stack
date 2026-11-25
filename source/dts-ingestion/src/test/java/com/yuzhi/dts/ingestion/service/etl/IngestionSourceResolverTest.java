@@ -30,7 +30,11 @@ class IngestionSourceResolverTest {
                 "auth",
                 Map.of("provider", "jwtLogin", "loginUrl", "/login", "tokenPath", "$.data.token"),
                 "defaultHeaders",
-                Map.of("X-Tenant", "demo")
+                Map.of("X-Tenant", "demo"),
+                "requestPolicy",
+                Map.of("allowHttp", true, "connectTimeoutMillis", 5000),
+                "rateLimit",
+                Map.of("requestsPerSecond", 5)
             ),
             Map.of("password", "secret-password", "tenantSecret", "tenant-secret"),
             "ACTIVE"
@@ -54,6 +58,8 @@ class IngestionSourceResolverTest {
             .containsEntry("connectorType", "api")
             .containsEntry("baseUrl", "https://crm.example.test/openapi")
             .containsEntry("authProvider", "jwtLogin")
+            .containsEntry("requestPolicy", Map.of("allowHttp", true, "connectTimeoutMillis", 5000))
+            .containsEntry("rateLimit", Map.of("requestsPerSecond", 5))
             .containsEntry("resources", List.of("orders"));
         @SuppressWarnings("unchecked")
         Map<String, Object> secrets = (Map<String, Object>) source.readerConfig().get("secrets");

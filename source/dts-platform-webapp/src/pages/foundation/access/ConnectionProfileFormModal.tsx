@@ -246,6 +246,12 @@ export default function ConnectionProfileFormModal({
 		const props = editing.props || {};
 		const apiSource = isApiSourceType(editing.type);
 		const existingApiRequestPolicy = apiSource ? readApiConfigPart(props, "requestPolicy") : undefined;
+		const extraApiRequestPolicy = (() => {
+			if (!existingApiRequestPolicy) return undefined;
+			const { allowHttp: _allowHttp, ...rest } = existingApiRequestPolicy;
+			return Object.keys(rest).length ? rest : undefined;
+		})();
+		const extraProps = omitReaderType(editing.props);
 		form.setFieldsValue({
 			name: editing.name,
 			connectorKey: editing.connectorKey || inferConnectorKey(editing.type, props),
@@ -257,14 +263,14 @@ export default function ConnectionProfileFormModal({
 			readerType: editing.props?.readerType || editing.props?.reader,
 			driverClass: editing.props?.driverClass,
 			driverVersion: editing.props?.driverVersion,
-			propsJson: editing.props ? JSON.stringify(omitReaderType(editing.props), null, 2) : "",
+			propsJson: extraProps ? JSON.stringify(extraProps, null, 2) : "",
 			apiBaseUrl: apiSource ? readApiBaseUrl(props) : undefined,
 			apiAuthProvider: apiSource ? readApiAuthProvider(props) : undefined,
 			apiAuthConfig: apiSource ? readApiAuthConfig(props) : undefined,
 			apiAuthSecrets: {},
 			apiAuthSecretRefs: apiSource ? readApiAuthSecretRefs(props) : undefined,
 			apiDefaultHeadersJson: apiSource ? stringifyJson(readApiConfigPart(props, "defaultHeaders")) : "",
-			apiRequestPolicyJson: apiSource ? stringifyJson(readApiConfigPart(props, "requestPolicy")) : "",
+			apiRequestPolicyJson: apiSource ? stringifyJson(extraApiRequestPolicy) : "",
 			apiAllowHttp: apiSource ? existingApiRequestPolicy?.allowHttp === true : false,
 			apiRateLimitJson: apiSource ? stringifyJson(readApiConfigPart(props, "rateLimit")) : "",
 			apiTlsJson: apiSource ? stringifyJson(readApiConfigPart(props, "tls")) : "",
@@ -285,6 +291,8 @@ export default function ConnectionProfileFormModal({
 	const connectorValue = Form.useWatch("connectorKey", form);
 	const typeValue = Form.useWatch("type", form);
 	const jdbcValue = Form.useWatch("jdbcUrl", form);
+	const apiBaseUrlValue = Form.useWatch("apiBaseUrl", form);
+	const apiAllowHttpValue = Form.useWatch("apiAllowHttp", form);
 	const apiAuthProviderValue = Form.useWatch("apiAuthProvider", form);
 	const apiDefaultHeadersJsonValue = Form.useWatch("apiDefaultHeadersJson", form);
 	const apiRequestPolicyJsonValue = Form.useWatch("apiRequestPolicyJson", form);
@@ -479,12 +487,17 @@ export default function ConnectionProfileFormModal({
 				.filter((field) => field.sensitive && String(field.type || "").toLowerCase() !== "secretref")
 				.map((field) => field.name),
 		);
+		const sameEditingProvider =
+			Boolean(editing) &&
+			String(readApiAuthProvider(editing?.props) || "none").toLowerCase() === authProvider.toLowerCase();
 		const existingSecretRefs =
 			cleanRecord(
 				Object.fromEntries(
-					Object.entries(cleanRecord(values.apiAuthSecretRefs) || {}).filter(
-						([key]) => !secretFieldNames.size || secretFieldNames.has(key),
-					),
+					Object.entries(
+						cleanRecord(values.apiAuthSecretRefs) ||
+							(sameEditingProvider ? readApiAuthSecretRefs(editing?.props) : {}) ||
+							{},
+					).filter(([key]) => !secretFieldNames.size || secretFieldNames.has(key)),
 				),
 			) || {};
 		const nextSecretRefs: Record<string, string> = {};
@@ -921,6 +934,13 @@ export default function ConnectionProfileFormModal({
 										name="apiBaseUrl"
 										label="API Base URL"
 										className="md:col-span-9"
+										extra={
+											typeof apiBaseUrlValue === "string" &&
+											apiBaseUrlValue.trim().toLowerCase().startsWith("http://") &&
+											!apiAllowHttpValue
+												? "当前为明文 HTTP 地址，如需采集请开启右侧“允许明文 HTTP”开关"
+												: undefined
+										}
 										rules={[
 											{ required: true, message: "请输入 API Base URL" },
 											{

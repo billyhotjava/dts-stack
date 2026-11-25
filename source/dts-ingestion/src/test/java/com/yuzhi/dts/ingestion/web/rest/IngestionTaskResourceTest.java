@@ -627,6 +627,88 @@ class IngestionTaskResourceTest {
     }
 
     @Test
+    void updateTask_apiWithManagedSecretsDoesNotLeakRawSecretsAndRejectsClientSecrets() throws Exception {
+        UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
+        Map<String, Object> managedReaderConfig = Map.of(
+            "readerType", "httpreader",
+            "connectorType", "api",
+            "baseUrl", "http://10.20.0.150/api",
+            "authProvider", "apiKey",
+            "auth", Map.of("provider", "apiKey", "name", "X-Api-Key", "valueRef", "value", "secretRefs", Map.of("value", "value")),
+            "requestPolicy", Map.of("allowHttp", true),
+            "secrets", Map.of("value", "raw-managed-api-key"),
+            "props", Map.of(
+                "__apiSecretMeta", Map.of("providerId", "apiKey"),
+                "requestPolicy", Map.of("allowHttp", true)
+            )
+        );
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList())).thenReturn(
+            new IngestionSourceResolver.ResolvedSource("httpreader", managedReaderConfig, null)
+        );
+        when(apiAuthProviderRegistry.findDescriptor("apiKey")).thenReturn(
+            Optional.of(new ApiAuthProviderDescriptor("apiKey", "API Key", "stable", List.of(), true, true))
+        );
+        when(connectorCapabilityService.normalizeSyncMode("full_refresh")).thenReturn("full_refresh");
+        when(ingestionTaskService.update(eq(6L), any())).thenAnswer(invocation -> {
+            IngestionTaskDTO dto = invocation.getArgument(1);
+            assertThat(com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport.containsRawSecrets(dto.getSourceConfig()))
+                .isFalse();
+            return dto;
+        });
+
+        mockMvc.perform(put("/api/ingestion/tasks/6").contentType(MediaType.APPLICATION_JSON).content("""
+            {
+              "id": 6,
+              "name": "httpapitest1",
+              "sourceType": "httpreader",
+              "sourceDataSourceId": "11111111-2222-3333-4444-555555555555",
+              "sourceConfig": {
+                "connectorType": "api",
+                "readerType": "httpreader",
+                "resource": {
+                  "resourceId": "query_s10_fin_cost_center",
+                  "path": "/query/s10_fin_cost_center",
+                  "method": "GET",
+                  "targetTable": "ods_api_query_s10_fin_cost_center"
+                }
+              },
+              "destinationType": "postgresqlwriter",
+              "destinationConfig": {
+                "targetDataSourceId": "a0000000-0000-0000-0000-000000000001"
+              },
+              "syncMode": "full_refresh",
+              "syncSchedule": "manual"
+            }
+            """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.sourceConfig.secrets").doesNotExist())
+            .andExpect(jsonPath("$.sourceConfig.props").doesNotExist())
+            .andExpect(jsonPath("$.sourceConfig.baseUrl").doesNotExist())
+            .andExpect(jsonPath("$.sourceConfig.auth").doesNotExist())
+            .andExpect(jsonPath("$.sourceConfig.requestPolicy").doesNotExist())
+            .andExpect(jsonPath("$.sourceConfig.resource.path").value("/query/s10_fin_cost_center"))
+            .andExpect(jsonPath("$.destinationType").value("postgresqlwriter"))
+            .andExpect(jsonPath("$.destinationConfig.targetDataSourceId").value("a0000000-0000-0000-0000-000000000001"));
+
+        mockMvc.perform(put("/api/ingestion/tasks/6").contentType(MediaType.APPLICATION_JSON).content("""
+            {
+              "id": 6,
+              "name": "httpapitest1",
+              "sourceType": "httpreader",
+              "sourceDataSourceId": "11111111-2222-3333-4444-555555555555",
+              "sourceConfig": {
+                "secrets": {"value": "client-raw-secret"},
+                "resource": {"resourceId": "r1", "path": "/query/s10", "method": "GET"}
+              },
+              "syncMode": "full_refresh",
+              "syncSchedule": "manual"
+            }
+            """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INGESTION_RAW_CREDENTIALS_FORBIDDEN"));
+    }
+
+    @Test
     void createTask_jdbcFlagsCannotBypassDraftAdmission() throws Exception {
         UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
         Map<String, Object> readerConfig = new java.util.LinkedHashMap<>();

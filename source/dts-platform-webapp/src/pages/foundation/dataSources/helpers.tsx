@@ -136,11 +136,14 @@ export const omitReaderType = (props?: Record<string, any>) => {
 		rateLimit: _rateLimit,
 		tls: _tls,
 		connectorType: _connectorType,
+		connectorKey: _connectorKey,
 		sourceCategory: _sourceCategory,
 		contractVersion: _contractVersion,
+		classification: _classification,
+		__apiSecretMeta: _apiSecretMeta,
 		...rest
 	} = props;
-	return rest;
+	return Object.keys(rest).length ? rest : undefined;
 };
 
 export const firstRecord = (...values: any[]) => values.map(asRecord).find(Boolean);

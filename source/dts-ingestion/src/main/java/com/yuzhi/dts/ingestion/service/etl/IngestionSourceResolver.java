@@ -163,6 +163,12 @@ public class IngestionSourceResolver {
         if (!apiInfo.defaultHeaders().isEmpty()) {
             readerConfig.put("defaultHeaders", apiInfo.defaultHeaders());
         }
+        for (String policyKey : List.of("requestPolicy", "retryPolicy", "rateLimit", "tls")) {
+            Map<String, Object> policy = resolveApiPolicy(apiInfo.props(), policyKey);
+            if (!policy.isEmpty()) {
+                readerConfig.put(policyKey, policy);
+            }
+        }
         if (!apiInfo.secrets().isEmpty()) {
             readerConfig.put("secrets", apiInfo.secrets());
         }
@@ -244,6 +250,20 @@ public class IngestionSourceResolver {
         }
         Map<String, Object> api = extractMap(props, "api");
         return extractMap(api, "defaultHeaders", "headers");
+    }
+
+    private Map<String, Object> resolveApiPolicy(Map<String, Object> props, String key) {
+        Map<String, Object> direct = extractMap(props, key);
+        if (!direct.isEmpty()) {
+            return direct;
+        }
+        Map<String, Object> api = extractMap(props, "api");
+        Map<String, Object> fromApi = extractMap(api, key);
+        if (!fromApi.isEmpty()) {
+            return fromApi;
+        }
+        Map<String, Object> readerConfig = extractMap(props, "readerConfig");
+        return extractMap(readerConfig, key);
     }
 
     private String resolveReaderType(

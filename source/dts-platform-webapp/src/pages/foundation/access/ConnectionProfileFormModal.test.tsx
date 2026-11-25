@@ -236,4 +236,55 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		const collapseItem = document.body.querySelector(".ant-collapse-item") as HTMLElement | null;
 		expect(collapseItem?.classList.contains("ant-collapse-item-active")).toBe(true);
 	});
+
+	it("preserves apiKey secretRefs on edit and keeps internal metadata out of propsJson", async () => {
+		mocks.getApiConnectorContract.mockResolvedValue({
+			contractVersion: "1.2.0",
+			defaultReaderType: "httpreader",
+			authProviders: [
+				{ id: "none", label: "无鉴权", enabled: true },
+				{ id: "apiKey", label: "API Key", enabled: true },
+			],
+		});
+		const editing: InfraDataSource = {
+			id: "ds-api-key-1",
+			name: "httpapitest1",
+			connectorKey: "http-api",
+			type: "httpreader",
+			props: {
+				readerType: "httpreader",
+				connectorKey: "http-api",
+				baseUrl: "http://10.20.0.150/api",
+				authProvider: "apiKey",
+				auth: { provider: "apiKey", name: "X-Api-Key", valueRef: "value", secretRefs: { value: "value" } },
+				requestPolicy: { allowHttp: false },
+				__apiSecretMeta: { providerId: "apiKey", fields: [{ fieldName: "value", maskedDisplay: "MI***n2En" }] },
+			},
+		};
+		const onSaved = vi.fn();
+
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={editing} onClose={vi.fn()} onSaved={onSaved} />);
+		});
+		await flush();
+
+		const collapseItem = document.body.querySelector(".ant-collapse-item") as HTMLElement | null;
+		expect(collapseItem?.textContent).not.toContain("已填");
+		expect(document.body.textContent).toContain("当前为明文 HTTP 地址");
+
+		const saveButton = [...document.body.querySelectorAll(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
+		) as HTMLButtonElement;
+		await act(async () => {
+			saveButton.click();
+		});
+		await flush();
+
+		expect(mocks.updateWithImpact).toHaveBeenCalledTimes(1);
+		const [, payload] = mocks.updateWithImpact.mock.calls[0];
+		expect(payload.props?.auth?.valueRef).toBe("value");
+		expect(payload.props?.auth?.secretRefs).toEqual({ value: "value" });
+		expect(payload.props?.__apiSecretMeta).toBeUndefined();
+		expect(payload.secrets).toBeUndefined();
+	});
 });

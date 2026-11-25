@@ -394,6 +394,52 @@ class IngestionTaskServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void managedApiConnectionEditsShouldOverrideStaleTaskConnectionSnapshot() throws Exception {
+        IngestionTask task = createTestTaskEntity();
+        task.setSourceType("httpreader");
+        task.setSourceDataSourceId(TEST_SOURCE_ID);
+        task.setSourceConfig(objectMapper.readTree("""
+            {
+              "baseUrl": "http://old-host/api",
+              "authProvider": "apiKey",
+              "auth": {"provider": "apiKey", "name": "old-key"},
+              "requestPolicy": {"allowHttp": false},
+              "defaultHeaders": {"X-Old": "stale"},
+              "props": {"baseUrl": "http://old-host/api", "requestPolicy": {"allowHttp": false}},
+              "resource": {"resourceId": "cost_center", "path": "/query/s10_fin_cost_center", "method": "GET"}
+            }
+            """));
+        var resolved = new com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource(
+            "httpreader",
+            Map.of(
+                "readerType", "httpreader",
+                "connectorType", "api",
+                "baseUrl", "http://10.20.0.150/api",
+                "authProvider", "bearerToken",
+                "auth", Map.of("provider", "bearerToken", "tokenRef", "token"),
+                "requestPolicy", Map.of("allowHttp", true),
+                "secrets", Map.of("token", "fresh-token")
+            ),
+            null
+        );
+        Method method = IngestionTaskService.class.getDeclaredMethod(
+            "mergedApiSourceConfig",
+            IngestionTask.class,
+            com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource.class
+        );
+        method.setAccessible(true);
+
+        Map<String, Object> merged = (Map<String, Object>) method.invoke(ingestionTaskService, task, resolved);
+
+        assertThat(merged.get("baseUrl")).isEqualTo("http://10.20.0.150/api");
+        assertThat(merged.get("authProvider")).isEqualTo("bearerToken");
+        assertThat((Map<String, Object>) merged.get("requestPolicy")).containsEntry("allowHttp", true);
+        assertThat(merged).doesNotContainKey("defaultHeaders");
+        assertThat((Map<String, Object>) merged.get("resource")).containsEntry("path", "/query/s10_fin_cost_center");
+    }
+
+    @Test
     void databaseAllSelectionShouldDiscoverTablesBeforeResolvingRuntimeSource() throws Exception {
         IngestionTask task = createTestTaskEntity();
         task.setSourceDataSourceId(TEST_SOURCE_ID);

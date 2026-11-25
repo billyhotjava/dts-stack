@@ -394,6 +394,9 @@ public class IngestionTaskResource {
             Map<String, Object> resolvedReaderConfig = resolvedSource != null ? resolvedSource.readerConfig() : safeMap(request.source().config());
             Map<String, Object> mergedReaderConfig = mergeReaderOverrides(safeMap(resolvedReaderConfig), sourceOverrides);
             if (isApiSource) {
+                if (IngestionSensitiveConfigSupport.containsRawSecrets(toJsonNode(request.source().config()))) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+                }
                 Map<String, Object> apiRuntimeConfig = ApiSourceConfigNormalizer.normalize(
                     mergedReaderConfig,
                     request.source().dataSourceId(),
@@ -412,8 +415,9 @@ public class IngestionTaskResource {
                 taskDTO.setQualityPolicyRef(request.qualityPolicyRef());
                 taskDTO.setSourceType(ApiConnectorTypes.DEFAULT_READER_TYPE);
                 taskDTO.setSourceDataSourceId(request.source().dataSourceId());
+                Map<String, Object> persistedApiConfig = ApiSourceConfigNormalizer.stripConnectionOwnedConfig(apiRuntimeConfig);
                 taskDTO.setSourceConfig(
-                    IngestionSensitiveConfigSupport.stripRawSecrets(toJsonNode(apiRuntimeConfig))
+                    IngestionSensitiveConfigSupport.stripRawSecrets(toJsonNode(persistedApiConfig))
                 );
                 Map<String, Object> apiDestinationConfig = safeMap(request.destination() == null ? null : request.destination().config());
                 String requestedApiWriter = request.destination() == null
@@ -2559,28 +2563,38 @@ public class IngestionTaskResource {
             syncConfig.remove("initialWatermark");
         }
         taskDTO.setSyncConfig(syncConfig.isEmpty() ? null : toJsonNode(syncConfig));
+        if (!isFileSourceUpdate && hasConnectionOverride(jsonNodeToMap(taskDTO.getSourceConfig()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "入湖任务必须使用已配置的数据源连接");
+        }
         Map<String, Object> sourceOverrides = isFileSourceUpdate
             ? safeMap(jsonNodeToMap(taskDTO.getSourceConfig()))
             : sanitizeSourceOverrides(jsonNodeToMap(taskDTO.getSourceConfig()));
         if (isApiSourceUpdate) {
+            if (IngestionSensitiveConfigSupport.containsRawSecrets(taskDTO.getSourceConfig())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+            }
             com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource apiResolvedSource =
                 taskDTO.getSourceDataSourceId() == null ? null : sourceResolver.resolve(taskDTO.getSourceDataSourceId(), List.of());
-            sourceOverrides = mergeReaderOverrides(
+            Map<String, Object> apiRuntimeConfig = mergeReaderOverrides(
                 apiResolvedSource == null ? Map.of() : safeMap(apiResolvedSource.readerConfig()),
                 sourceOverrides
             );
-            sourceOverrides = ApiSourceConfigNormalizer.normalize(
-                sourceOverrides,
+            apiRuntimeConfig = ApiSourceConfigNormalizer.normalize(
+                apiRuntimeConfig,
                 taskDTO.getSourceDataSourceId(),
                 taskDTO.getName(),
                 apiTablePrefix()
             );
-            validateApiAuthProviderEnabled(sourceOverrides);
+            validateApiAuthProviderEnabled(apiRuntimeConfig);
+            sourceOverrides = ApiSourceConfigNormalizer.stripConnectionOwnedConfig(apiRuntimeConfig);
         }
-        if (!isFileSourceUpdate && hasConnectionOverride(jsonNodeToMap(taskDTO.getSourceConfig()))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "入湖任务必须使用已配置的数据源连接");
-        }
-        taskDTO.setSourceConfig(sourceOverrides.isEmpty() ? null : toJsonNode(sourceOverrides));
+        taskDTO.setSourceConfig(
+            sourceOverrides.isEmpty()
+                ? null
+                : (isApiSourceUpdate
+                    ? IngestionSensitiveConfigSupport.stripRawSecrets(toJsonNode(sourceOverrides))
+                    : toJsonNode(sourceOverrides))
+        );
         if (!StringUtils.hasText(taskDTO.getSourceType())) {
             String inferred = resolvePlugin(null, sourceOverrides, List.of("readerType", "reader", "type", "name", "sourceType"));
             if (StringUtils.hasText(inferred)) {
