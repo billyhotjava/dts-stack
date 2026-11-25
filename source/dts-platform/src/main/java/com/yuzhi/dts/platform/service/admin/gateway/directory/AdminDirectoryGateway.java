@@ -66,7 +66,8 @@ public class AdminDirectoryGateway {
         boolean enabled,
         String accessState,
         String syncState,
-        String personnelLevel
+        String personnelLevel,
+        String legacyDeptCode
     ) {}
 
     public Optional<UserAuthSnapshot> fetchUserAuthSnapshot(String username) {

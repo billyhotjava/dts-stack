@@ -307,34 +307,32 @@ public class KeycloakApiResource {
         KeycloakUserDTO u = keycloakAdminClient.findById(id, token).orElse(stores.findUserById(id));
         if (u != null) {
             try {
-                // Enrich with current group memberships as full paths for UI pre-selection
-                List<com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO> groups = keycloakAdminClient.listUserGroups(u.getId(), token);
-                if (groups != null && !groups.isEmpty()) {
-                    List<String> paths = new java.util.ArrayList<>();
-                    for (var g : groups) {
-                        if (g.getPath() != null && !g.getPath().isBlank()) paths.add(g.getPath());
+                u.setGroups(keycloakAdminClient.listUserGroupsStrict(u.getId(), token).stream()
+                    .map(KeycloakGroupDTO::getPath)
+                    .filter(StringUtils::hasText)
+                    .toList());
+            } catch (RuntimeException ex) {
+                // An unavailable membership list is distinct from a user with no group.
+                u.setGroups(null);
+                LOG.warn("Could not read memberships for user {}: {}", u.getId(), ex.getMessage());
+            }
+            if (StringUtils.hasText(u.getUsername())) {
+                var department = adminUserService.resolveDepartments(List.of(u.getUsername())).get(u.getUsername());
+                if (department != null && StringUtils.hasText(department.deptCode())) {
+                    Map<String, List<String>> attributes = new LinkedHashMap<>();
+                    if (u.getAttributes() != null) {
+                        attributes.putAll(u.getAttributes());
                     }
-                    if (!paths.isEmpty()) {
-                        u.setGroups(paths);
+                    attributes.put("dept_code", List.of(department.deptCode()));
+                    if (StringUtils.hasText(department.deptName())) {
+                        attributes.put("dept_name", List.of(department.deptName()));
+                    } else {
+                        attributes.remove("dept_name");
                     }
+                    u.setAttributes(attributes);
+                    u.setDepartmentGroupExpected(adminUserService.expectsDepartmentGroup(department.deptCode()) ? null : Boolean.FALSE);
                 }
-                // Fallback: if groups are empty but dept_code attribute exists, map by dts_org_id -> group path
-                if ((u.getGroups() == null || u.getGroups().isEmpty()) && u.getAttributes() != null) {
-                    String deptCode = null;
-                    java.util.List<String> vals = u.getAttributes().get("dept_code");
-                    if (vals != null && !vals.isEmpty()) deptCode = vals.get(0);
-                    if (deptCode != null && !deptCode.isBlank()) {
-                        for (var root : keycloakAdminClient.listGroups(token)) {
-                            java.util.Optional<String> matchPath = findGroupPathByOrgId(root, deptCode);
-                            if (matchPath.isPresent()) {
-                                // Avoid Optional.get(); prefer orElseThrow per modernizer rule
-                                u.setGroups(java.util.List.of(matchPath.orElseThrow()));
-                                break;
-                            }
-                        }
-                    }
-                }
-            } catch (Exception ignored) {}
+            }
             cacheUser(u);
         }
         String actor = currentUser();
@@ -806,7 +804,10 @@ public class KeycloakApiResource {
         } else {
             command.markRealmRolesUnspecified();
         }
-        command.setGroupPaths(normalizeList(payload.getGroups()));
+        List<String> groupPaths = normalizeList(payload.getGroups());
+        if (!groupPaths.isEmpty()) {
+            command.setGroupPaths(groupPaths);
+        }
         command.setAttributes(attributes);
 
         String personLevel = resolvePersonLevel(attributes);
@@ -1905,29 +1906,6 @@ public class KeycloakApiResource {
             return true;
         }
         return lower.startsWith("default-roles-");
-    }
-
-    private java.util.Optional<String> findGroupPathByOrgId(com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO node, String orgId) {
-        if (node == null) return java.util.Optional.empty();
-        try {
-            if (node.getAttributes() != null) {
-                java.util.List<String> orgIds = node.getAttributes().get("dts_org_id");
-                if (orgIds != null) {
-                    for (String v : orgIds) {
-                        if (v != null && v.equals(orgId)) {
-                            return java.util.Optional.ofNullable(node.getPath());
-                        }
-                    }
-                }
-            }
-            if (node.getSubGroups() != null) {
-                for (var child : node.getSubGroups()) {
-                    var m = findGroupPathByOrgId(child, orgId);
-                    if (m.isPresent()) return m;
-                }
-            }
-        } catch (Exception ignored) {}
-        return java.util.Optional.empty();
     }
 
     @PostMapping("/keycloak/users/{id}/roles")

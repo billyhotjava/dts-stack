@@ -1463,10 +1463,12 @@ function isPublicAnalyticsUrl(url: string): boolean {
 	);
 }
 
-function redirectToLoginWithCurrentPath() {
+function redirectToLoginWithCurrentPath(authContextStale = false) {
+	const href = resolveLoginHref(resolveCurrentAppPath());
 	userStore.getState().actions.clearUserInfoAndToken();
 	markPortalSessionLogout(Date.now());
-	window.location.replace(resolveLoginHref(resolveCurrentAppPath()));
+	const separator = href.includes("?") ? "&" : "?";
+	window.location.replace(authContextStale ? `${href}${separator}reason=SEC_AUTH_CONTEXT_STALE` : href);
 }
 
 /** Delays before retrying a read that failed inside the gateway (S10DC-154). */
@@ -1503,6 +1505,10 @@ async function apiFetch(url: string, init: RequestInit, allowRedirect: boolean):
 
 	const response = await fetchThroughGateway(url, { ...init, credentials: "include", headers });
 	if (response.status !== 401 || !allowRedirect || isPublicAnalyticsUrl(url)) {
+		return response;
+	}
+	if (extractErrorCode(response, await readErrorText(response.clone())) === "SEC_AUTH_CONTEXT_STALE") {
+		redirectToLoginWithCurrentPath(true);
 		return response;
 	}
 	const refreshed = await refreshPortalSessionIfPossible().catch(() => null);

@@ -132,6 +132,7 @@ public class ChangeSnapshotFormatter {
             "false", "停用"
         )));
         map.put("groupPaths", FieldMeta.label("所属组织"));
+        map.put("requestedDeptCode", FieldMeta.label("申请部门编码"));
         map.put("realmRoles", FieldMeta.label("角色"));
         map.put("attributes", FieldMeta.label("扩展属性"));
         map.put("reason", FieldMeta.label("审批备注"));

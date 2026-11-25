@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.domain.permission.AssetGrant;
@@ -14,6 +16,7 @@ import com.yuzhi.dts.platform.repository.permission.AssetGrantRepository;
 import com.yuzhi.dts.platform.repository.permission.AssetOwnershipRepository;
 import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
+import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayException;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.GrantCommand;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeCommand;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeDecision;
@@ -145,7 +148,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 true,
                 "ACTIVE",
                 "SYNCED",
-                "GENERAL"
+                "GENERAL",
+                null
             )
         ));
 
@@ -198,7 +202,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 true,
                 "ACTIVE",
                 "SYNCED",
-                "IMPORTANT"
+                "IMPORTANT",
+                null
             )
         ));
         AssetGrant viewerGrant = new AssetGrant();
@@ -237,7 +242,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 true,
                 "ACTIVE",
                 "SYNCED",
-                "GENERAL"
+                "GENERAL",
+                null
             )
         ));
 
@@ -258,6 +264,77 @@ class ScreenScopeAndExtraDeptGrantTest {
     }
 
     @Test
+    void rechecksOlderCachedDepartmentBeforeRevokingSessionAfterRelogin() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user"))
+            .thenReturn(Optional.of(movedUserSnapshot("D01", "10")), Optional.of(movedUserSnapshot("D03", "30")));
+
+        assertThat(service.resolveScreenDataScope(movedUserCommand("D01")).deptCodes()).containsExactly("D01");
+        assertThat(service.resolveScreenDataScope(movedUserCommand("D01")).deptCodes()).containsExactly("D01");
+        ScreenScopeDecision decision = service.resolveScreenDataScope(movedUserCommand("D03"));
+
+        assertThat(decision.authContextStale()).isFalse();
+        assertThat(decision.deptCodes()).containsExactly("D03");
+        verify(directoryGateway, times(2)).fetchUserAuthSnapshot("moved_user");
+        verifyNoInteractions(sessionRegistry);
+    }
+
+    @Test
+    void verifiedLegacyOrgIdUsesCanonicalScopeButDoesNotAcceptPreviousDept() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user"))
+            .thenReturn(Optional.of(movedUserSnapshot("D03", "30")));
+
+        ScreenScopeDecision current = service.resolveScreenDataScope(movedUserCommand("30"));
+        assertThat(current.screenReadAllowed()).isTrue();
+        assertThat(current.authContextStale()).isFalse();
+        assertThat(current.deptCodes()).containsExactly("D03");
+        verifyNoInteractions(sessionRegistry);
+
+        ScreenScopeDecision previous = service.resolveScreenDataScope(movedUserCommand("10"));
+        assertThat(previous.authContextStale()).isTrue();
+        assertThat(previous.reason()).isEqualTo("dept_changed");
+        verify(sessionRegistry).invalidateByUsername("moved_user");
+    }
+
+    @Test
+    void unavailableDirectoryRecheckPreservesCachedRejection() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user"))
+            .thenReturn(Optional.of(movedUserSnapshot("D01", "10")))
+            .thenThrow(new AdminGatewayException("directory unavailable"));
+
+        assertThat(service.resolveScreenDataScope(movedUserCommand("D01")).screenReadAllowed()).isTrue();
+        ScreenScopeDecision decision = service.resolveScreenDataScope(movedUserCommand("D03"));
+
+        assertThat(decision.authContextStale()).isTrue();
+        assertThat(decision.reason()).isEqualTo("dept_changed");
+        verify(directoryGateway, times(2)).fetchUserAuthSnapshot("moved_user");
+        verify(sessionRegistry).invalidateByUsername("moved_user");
+    }
+
+    @Test
+    void verifiedLegacyOrgIdDoesNotPreventRevocationAfterGovernanceRoleDowngrade() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user"))
+            .thenReturn(Optional.of(movedUserSnapshot("D03", "30")));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(
+            new ScreenScopeCommand("moved_user", List.of("ROLE_DEPT_LEADER"), "30", "71", null, true, List.of())
+        );
+
+        assertThat(decision.authContextStale()).isTrue();
+        assertThat(decision.reason()).isEqualTo("role_downgraded");
+        verify(sessionRegistry).invalidateByUsername("moved_user");
+    }
+
+    private static AdminDirectoryGateway.UserAuthSnapshot movedUserSnapshot(String deptCode, String legacyDeptCode) {
+        return new AdminDirectoryGateway.UserAuthSnapshot(
+            "kc-moved", "moved_user", "调岗员工", deptCode, null, List.of("ROLE_EMPLOYEE"), true, true, "ACTIVE", "SYNCED", "GENERAL", legacyDeptCode
+        );
+    }
+
+    private static ScreenScopeCommand movedUserCommand(String deptCode) {
+        return new ScreenScopeCommand("moved_user", List.of("ROLE_EMPLOYEE"), deptCode, "71", null, true, List.of());
+    }
+
+    @Test
     void screenScopedAllDeptsGrantGivesAllOnlyOnTargetScreenAndRevertsOnRevoke() {
         when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(
             orgNode(1L, "D01", "规划部"),
@@ -275,7 +352,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 true,
                 "ACTIVE",
                 "SYNCED",
-                "IMPORTANT"
+                "IMPORTANT",
+                null
             )
         ));
 

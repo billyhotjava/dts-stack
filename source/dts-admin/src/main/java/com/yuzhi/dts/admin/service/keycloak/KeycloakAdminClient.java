@@ -63,6 +63,13 @@ public interface KeycloakAdminClient {
     List<KeycloakGroupDTO> listUserGroups(String userId, String accessToken);
 
     /**
+     * Read memberships for a write operation. An unavailable group list must not be treated as empty.
+     */
+    default List<KeycloakGroupDTO> listUserGroupsStrict(String userId, String accessToken) {
+        return listUserGroups(userId, accessToken);
+    }
+
+    /**
      * List members of a group (direct members).
      */
     List<KeycloakUserDTO> listGroupMembers(String groupId, int first, int max, String accessToken);

@@ -21,6 +21,7 @@ import com.yuzhi.dts.admin.service.audit.AuditOperationKind;
 import com.yuzhi.dts.admin.service.audit.AuditOperationType;
 import com.yuzhi.dts.admin.service.audit.ChangeSnapshotFormatter;
 import com.yuzhi.dts.admin.service.dto.keycloak.ApprovalDTOs;
+import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakRoleDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.ChangeRequestService;
@@ -105,6 +106,8 @@ public class AdminUserService {
     private final String managementClientSecret;
     private final String targetClientId;
     private final boolean useClientRoles;
+    @Value("#{ ${dts.keycloak.group-provisioning-enabled:false} or ${dts.mdm.gateway.auto-provision-users:true} }")
+    private boolean organizationGroupProvisioningEnabled;
     private final ThreadLocal<ApprovalAuditCollector> approvalAuditCollector = new ThreadLocal<>();
     private final ThreadLocal<Boolean> suppressAuditFailure = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -1428,12 +1431,24 @@ public class AdminUserService {
         if (request.isRealmRolesSpecified() && "create".equals(action)) {
             payload.put("realmRoles", sanitizeRealmRoleList(request.getRealmRoles()));
         }
+        Map<String, List<String>> attributes = new LinkedHashMap<>(normalizeAttributesMap(request.getAttributes()));
         if (request.isGroupPathsSpecified()) {
             payload.put("groupPaths", request.getGroupPaths());
+            for (String path : normalizeGroupPathList(request.getGroupPaths())) {
+                Optional<OrganizationNode> department = resolveOrganizationFromPath(path);
+                if (department.isPresent()) {
+                    OrganizationNode node = department.orElseThrow();
+                    requireAssignableDepartment(node, path);
+                    payload.put("requestedDeptCode", departmentCode(node));
+                    attributes.remove("dept_code");
+                    attributes.remove("dept_name");
+                    break;
+                }
+            }
         }
         payload.put("enabled", request.getEnabled());
         payload.put("reason", request.getReason());
-        payload.put("attributes", normalizeAttributesMap(request.getAttributes()));
+        payload.put("attributes", attributes);
         sanitizeDefaultRealmRolesInMap(payload);
         return payload;
     }
@@ -2472,8 +2487,7 @@ public class AdminUserService {
     /**
      * 把 Keycloak user attribute {@code dept_code}/{@code dept_name} 镜像到快照的部门列。
      *
-     * <p>{@code dept_code} 有两种写法：MDM 同步写组织编码，DTS 手工维护写组织节点 ID。
-     * 这里统一规整为组织编码；组织本身没有编码时保留节点 ID（与组织删除保护的判断口径一致）。
+     * <p>历史手工维护账号可能存组织节点 ID。这里统一规整为组织编码，没有编码时保留节点 ID。
      * 属性缺失时不改动快照，避免简要表示（无 attributes）把已有部门清空。
      */
     private void mirrorDepartment(AdminKeycloakUser entity, KeycloakUserDTO dto) {
@@ -2694,19 +2708,24 @@ public class AdminUserService {
     }
 
     private void ensureDeptCodeAttribute(KeycloakUserDTO dto, List<String> groupPaths) {
-        if (dto == null || groupPaths == null || groupPaths.isEmpty()) {
+        if (groupPaths.isEmpty() || StringUtils.isNotBlank(extractSingle(dto, "dept_code"))) {
             return;
         }
-        resolveOrganizationIdFromPath(groupPaths.get(0)).ifPresent(orgId -> {
-            Map<String, List<String>> attributes = dto.getAttributes() == null
-                ? new LinkedHashMap<>()
-                : new LinkedHashMap<>(dto.getAttributes());
-            attributes.put("dept_code", List.of(String.valueOf(orgId)));
-            dto.setAttributes(attributes);
-        });
+        resolveOrganizationFromPath(groupPaths.getFirst()).ifPresent(node -> setDepartmentAttributes(dto, node));
     }
 
-    private Optional<Long> resolveOrganizationIdFromPath(String groupPath) {
+    private void setDepartmentAttributes(KeycloakUserDTO dto, OrganizationNode node) {
+        Map<String, List<String>> attributes = new LinkedHashMap<>(dto.getAttributes());
+        attributes.put("dept_code", List.of(departmentCode(node)));
+        attributes.put("dept_name", List.of(node.getName()));
+        dto.setAttributes(attributes);
+    }
+
+    private static String departmentCode(OrganizationNode node) {
+        return StringUtils.firstNonBlank(StringUtils.trimToNull(node.getDeptCode()), String.valueOf(node.getId()));
+    }
+
+    private Optional<OrganizationNode> resolveOrganizationFromPath(String groupPath) {
         if (!StringUtils.isNotBlank(groupPath)) {
             return Optional.empty();
         }
@@ -2726,7 +2745,123 @@ public class AdminUserService {
             OrganizationNode parent = current.orElseThrow();
             current = organizationRepository.findFirstByParentIdAndName(parent.getId(), segments[i]);
         }
-        return current.map(OrganizationNode::getId);
+        return current;
+    }
+
+    private record RequestedDepartment(String path, OrganizationNode node) {}
+
+    private RequestedDepartment requestedDepartment(List<String> paths, String accessToken) {
+        for (String path : paths) {
+            Optional<OrganizationNode> candidate = resolveOrganizationFromPath(path);
+            if (candidate.isPresent()) {
+                OrganizationNode node = candidate.orElseThrow();
+                requireAssignableDepartment(node, path);
+                return new RequestedDepartment(path, node);
+            }
+            if (keycloakAdminClient.findGroupByPath(path, accessToken).isEmpty()) {
+                throw new IllegalArgumentException("组织或用户组不存在: " + path);
+            }
+        }
+        return null;
+    }
+
+    private static void requireAssignableDepartment(OrganizationNode node, String path) {
+        String status = StringUtils.trimToNull(node.getStatus());
+        if (node.isRoot() || (status != null && !Set.of("1", "ACTIVE", "ENABLED", "TRUE").contains(status.toUpperCase(Locale.ROOT)))) {
+            throw new IllegalArgumentException("组织机构不可分配: " + path);
+        }
+    }
+
+    private record DepartmentMembershipChange(List<String> paths, String addedGroup, List<String> removedGroups) {}
+
+    @Transactional(readOnly = true)
+    public boolean expectsDepartmentGroup(String deptCode) {
+        if (organizationGroupProvisioningEnabled) {
+            return true;
+        }
+        Optional<OrganizationNode> node = organizationRepository.findFirstByDeptCodeIgnoreCase(deptCode);
+        if (node.isEmpty() && deptCode.length() <= 18 && deptCode.chars().allMatch(Character::isDigit)) {
+            node = organizationRepository.findById(Long.parseLong(deptCode));
+        }
+        return node.map(department -> StringUtils.isNotBlank(department.getKeycloakGroupId())).orElse(true);
+    }
+
+    private DepartmentMembershipChange syncDepartmentMembership(
+        String userId, String targetPath, OrganizationNode department, String accessToken
+    ) {
+        String targetGroupId = StringUtils.trimToNull(department.getKeycloakGroupId());
+        if (targetGroupId == null) {
+            targetGroupId = keycloakAdminClient.findGroupByPath(targetPath, accessToken)
+                .map(KeycloakGroupDTO::getId)
+                .filter(StringUtils::isNotBlank)
+                .orElse(null);
+        }
+        if (targetGroupId == null) {
+            if (!organizationGroupProvisioningEnabled) {
+                return new DepartmentMembershipChange(List.of(targetPath), null, List.of());
+            }
+            throw new IllegalStateException("未找到组织对应的 Keycloak 组: " + targetPath);
+        }
+        List<KeycloakGroupDTO> memberships = keycloakAdminClient.listUserGroupsStrict(userId, accessToken);
+        List<String> paths = new ArrayList<>();
+        paths.add(targetPath);
+        List<String> oldDepartmentGroups = new ArrayList<>();
+        boolean hasTarget = false;
+        for (KeycloakGroupDTO group : memberships) {
+            String groupId = group.getId();
+            String path = normalizeGroupPath(group.getPath());
+            if (StringUtils.isBlank(groupId)) {
+                throw new IllegalStateException("Keycloak 用户组缺少标识");
+            }
+            if (targetGroupId.equals(groupId)) {
+                hasTarget = true;
+            } else if (
+                organizationRepository.findByKeycloakGroupId(groupId).isPresent() ||
+                resolveOrganizationFromPath(path).filter(node -> StringUtils.isBlank(node.getKeycloakGroupId())).isPresent()
+            ) {
+                oldDepartmentGroups.add(groupId);
+            } else if (path != null) {
+                paths.add(path);
+            }
+        }
+        List<String> removalAttempts = new ArrayList<>();
+        String additionAttempt = null;
+        try {
+            for (String oldGroupId : oldDepartmentGroups) {
+                removalAttempts.add(oldGroupId);
+                keycloakAdminClient.removeUserFromGroup(userId, oldGroupId, accessToken);
+            }
+            if (!hasTarget) {
+                additionAttempt = targetGroupId;
+                keycloakAdminClient.addUserToGroup(userId, targetGroupId, accessToken);
+            }
+        } catch (RuntimeException ex) {
+            restoreDepartmentMembership(userId, additionAttempt, removalAttempts, accessToken, ex);
+            throw ex;
+        }
+        return new DepartmentMembershipChange(paths, additionAttempt, removalAttempts);
+    }
+
+    private void restoreDepartmentMembership(
+        String userId, String addedGroup, List<String> removedGroups, String accessToken, RuntimeException failure
+    ) {
+        if (addedGroup != null) {
+            try {
+                keycloakAdminClient.removeUserFromGroup(userId, addedGroup, accessToken);
+            } catch (RuntimeException restoreFailure) {
+                failure.addSuppressed(restoreFailure);
+                LOG.warn("Unable to remove target Keycloak group when restoring department membership for user {}", userId, restoreFailure);
+                return;
+            }
+        }
+        for (String groupId : removedGroups) {
+            try {
+                keycloakAdminClient.addUserToGroup(userId, groupId, accessToken);
+            } catch (RuntimeException restoreFailure) {
+                failure.addSuppressed(restoreFailure);
+                LOG.warn("Unable to restore Keycloak department group {} for user {}", groupId, userId, restoreFailure);
+            }
+        }
     }
 
     private String resolveFullName(KeycloakUserDTO dto) {
@@ -4189,9 +4324,9 @@ public class AdminUserService {
             KeycloakUserDTO dto = toUserDto(payload);
             ensureAllowedSecurityLevel(extractPersonLevel(dto), "人员密级不允许为非密");
             List<String> requestedGroupPaths = normalizeGroupPathList(stringList(payload.get("groupPaths")));
-            if (!requestedGroupPaths.isEmpty()) {
-                dto.setGroups(new ArrayList<>(requestedGroupPaths));
-                ensureDeptCodeAttribute(dto, requestedGroupPaths);
+            RequestedDepartment department = requestedDepartment(requestedGroupPaths, accessToken);
+            if (department != null) {
+                setDepartmentAttributes(dto, department.node());
             }
             Optional<KeycloakUserDTO> existing = keycloakAdminClient.findByUsernameStrict(dto.getUsername(), accessToken);
             KeycloakUserDTO target;
@@ -4298,11 +4433,12 @@ public class AdminUserService {
                     LOG.warn("Failed to assign roles on create for user {}: {}", target.getUsername(), e.getMessage());
                 }
             }
-            if (!requestedGroupPaths.isEmpty()) {
-                target.setGroups(new ArrayList<>(requestedGroupPaths));
-                ensureDeptCodeAttribute(target, requestedGroupPaths);
+            if (department != null) {
+                target.setGroups(syncDepartmentMembership(target.getId(), department.path(), department.node(), accessToken).paths());
+                setDepartmentAttributes(target, department.node());
+            } else {
+                refreshUserGroups(target, accessToken);
             }
-            refreshUserGroups(target, accessToken);
             AdminKeycloakUser savedEntity = syncSnapshot(target);
             detail.put("keycloakId", target.getId());
             String resolvedTarget = (savedEntity != null && savedEntity.getId() != null)
@@ -4325,23 +4461,19 @@ public class AdminUserService {
             String keycloakId = stringValue(payload.get("keycloakId"));
             KeycloakUserDTO existing = locateUser(username, keycloakId, accessToken);
             KeycloakUserDTO update = toUserDto(payload);
-            boolean groupSpecified = payload.containsKey("groupPaths");
-            List<String> requestedGroupPaths;
-            if (groupSpecified) {
-                requestedGroupPaths = normalizeGroupPathList(stringList(payload.get("groupPaths")));
-            } else {
-                requestedGroupPaths = normalizeGroupPathList(existing.getGroups());
-                if (requestedGroupPaths.isEmpty()) {
-                    requestedGroupPaths = userRepository
-                        .findByUsernameIgnoreCase(existing.getUsername())
-                        .map(AdminKeycloakUser::getGroupPaths)
-                        .map(this::normalizeGroupPathList)
-                        .orElseGet(ArrayList::new);
-                }
-            }
-            update.setGroups(new ArrayList<>(requestedGroupPaths));
-            ensureDeptCodeAttribute(update, requestedGroupPaths);
             ensureAllowedSecurityLevel(extractPersonLevel(update), "人员密级不允许为非密");
+            List<String> requestedGroupPaths = normalizeGroupPathList(stringList(payload.get("groupPaths")));
+            RequestedDepartment department = requestedDepartment(requestedGroupPaths, accessToken);
+            List<String> groupPaths = List.of();
+            if (department != null) {
+                setDepartmentAttributes(update, department.node());
+            } else {
+                Optional<AdminKeycloakUser> approved = userRepository.findByUsernameIgnoreCase(existing.getUsername());
+                groupPaths = approved.map(AdminKeycloakUser::getGroupPaths)
+                    .map(this::normalizeGroupPathList)
+                    .orElseGet(() -> normalizeGroupPathList(existing.getGroups()));
+                preserveDepartmentAttributes(update, existing, approved);
+            }
             update.setId(existing.getId());
             // If roles present, split to realm/client and apply via role-mappings APIs
             List<String> requestedRoles = stringList(payload.get("realmRoles"));
@@ -4403,9 +4535,26 @@ public class AdminUserService {
                 // Avoid including roles in representation update
                 update.setRealmRoles(new ArrayList<>());
             }
-            KeycloakUserDTO updated = keycloakAdminClient.updateUser(existing.getId(), update, accessToken);
-            updated.setGroups(new ArrayList<>(requestedGroupPaths));
-            ensureDeptCodeAttribute(updated, requestedGroupPaths);
+            DepartmentMembershipChange membership = department == null
+                ? null
+                : syncDepartmentMembership(existing.getId(), department.path(), department.node(), accessToken);
+            if (membership != null) {
+                groupPaths = membership.paths();
+            }
+            update.setGroups(groupPaths);
+            KeycloakUserDTO updated;
+            try {
+                updated = keycloakAdminClient.updateUser(existing.getId(), update, accessToken);
+            } catch (RuntimeException ex) {
+                if (membership != null) {
+                    restoreDepartmentMembership(existing.getId(), membership.addedGroup(), membership.removedGroups(), accessToken, ex);
+                }
+                throw ex;
+            }
+            updated.setGroups(groupPaths);
+            if (department != null) {
+                setDepartmentAttributes(updated, department.node());
+            }
             // refresh role names from role-mappings to keep snapshot accurate
             try {
                 List<String> names = keycloakAdminClient.listUserRealmRoles(existing.getId(), accessToken);
@@ -4413,7 +4562,6 @@ public class AdminUserService {
                     updated.setRealmRoles(new ArrayList<>(names));
                 }
             } catch (Exception ignored) {}
-            refreshUserGroups(updated, accessToken);
             AdminKeycloakUser updatedEntity = syncSnapshot(updated);
             detail.put("keycloakId", existing.getId());
             String targetId = (updatedEntity != null && updatedEntity.getId() != null)
@@ -4425,6 +4573,16 @@ public class AdminUserService {
             auditUserChange(actor, auditAction, username, "FAILED", detail);
             throw ex;
         }
+    }
+
+    private void preserveDepartmentAttributes(KeycloakUserDTO update, KeycloakUserDTO existing, Optional<AdminKeycloakUser> approved) {
+        Map<String, List<String>> attributes = update.getAttributes();
+        String code = StringUtils.firstNonBlank(approved.map(AdminKeycloakUser::getDeptCode).orElse(null), extractSingle(existing, "dept_code"));
+        String name = StringUtils.firstNonBlank(approved.map(AdminKeycloakUser::getDeptName).orElse(null), extractSingle(existing, "dept_name"));
+        attributes.remove("dept_code");
+        attributes.remove("dept_name");
+        if (code != null) attributes.put("dept_code", List.of(code));
+        if (name != null) attributes.put("dept_name", List.of(name));
     }
 
     private void applyDelete(Map<String, Object> payload, String accessToken, String actor) {

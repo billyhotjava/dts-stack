@@ -107,6 +107,49 @@ class ScreenAuthDirectoryResourceTest {
     }
 
     @Test
+    void usesApprovedAccountDepartmentAfterTransferAndExcludesConflictingNumericAlias() {
+        HttpServletRequest request = new MockHttpServletRequest();
+        when(authenticator.authenticate(request, "dts-platform"))
+            .thenReturn(new AdminInboundServiceAuthenticator.Decision(true, "dts-platform", "accepted"));
+
+        AdminKeycloakUser snapshot = new AdminKeycloakUser();
+        snapshot.setKeycloakId("kc-moved");
+        snapshot.setUsername("moved");
+        snapshot.setDeptCode("D02");
+        snapshot.setEnabled(true);
+        snapshot.setMdmEnabled(1);
+        when(userRepository.findByUsernameIgnoreCase("moved")).thenReturn(Optional.of(snapshot));
+
+        PersonProfile profile = new PersonProfile();
+        profile.setId(1L);
+        profile.setDeptCode("D01");
+        profile.setLifecycleStatus(PersonLifecycleStatus.ACTIVE);
+        when(profileRepository.findByAnyIdentifierLowerIn(Set.of("kc-moved", "moved"))).thenReturn(List.of(profile));
+
+        OrganizationNode department = new OrganizationNode();
+        department.setId(20L);
+        department.setDeptCode("D02");
+        department.setName("财务部");
+        department.setStatus("ACTIVE");
+        when(organizationRepository.findFirstByDeptCodeIgnoreCase("D02")).thenReturn(Optional.of(department));
+
+        var data = resource.authSnapshot("moved", request).getData();
+        assertThat(data.active()).isTrue();
+        assertThat(data.deptCode()).isEqualTo("D02");
+        assertThat(data.deptName()).isEqualTo("财务部");
+        assertThat(data.legacyDeptCode()).isEqualTo("20");
+
+        OrganizationNode conflictingDepartment = new OrganizationNode();
+        conflictingDepartment.setId(30L);
+        conflictingDepartment.setDeptCode("20");
+        when(organizationRepository.findFirstByDeptCodeIgnoreCase("20")).thenReturn(Optional.of(conflictingDepartment));
+
+        var conflictingData = resource.authSnapshot("moved", request).getData();
+        assertThat(conflictingData.deptCode()).isEqualTo("D02");
+        assertThat(conflictingData.legacyDeptCode()).isNull();
+    }
+
+    @Test
     void marksInactiveWhenProfileRetiredOrSuspended() {
         HttpServletRequest request = new MockHttpServletRequest();
         when(authenticator.authenticate(request, "dts-platform"))
@@ -115,7 +158,6 @@ class ScreenAuthDirectoryResourceTest {
         AdminKeycloakUser snapshot = new AdminKeycloakUser();
         snapshot.setKeycloakId("kc-002");
         snapshot.setUsername("lisi");
-        snapshot.setDeptCode("D01");
         snapshot.setEnabled(true);
         snapshot.setMdmEnabled(1);
         snapshot.setAccessState("ACTIVE");
@@ -219,5 +261,6 @@ class ScreenAuthDirectoryResourceTest {
         var disabledData = resource.authSnapshot("it110u03", request).getData();
         assertThat(disabledData.deptCode()).isNull();
         assertThat(disabledData.deptName()).isNull();
+        assertThat(disabledData.legacyDeptCode()).isNull();
     }
 }

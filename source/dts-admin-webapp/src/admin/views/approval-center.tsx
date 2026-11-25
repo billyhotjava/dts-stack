@@ -1150,6 +1150,9 @@ export default function ApprovalCenterView() {
 			);
 			// 刷新变更请求列表
 			await queryClient.invalidateQueries({ queryKey: ["admin", "change-requests"] });
+			if (status === "APPROVED" && resourceType === "USER") {
+				await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+			}
 			// 若为菜单/角色相关的本地可见性更新，联动刷新菜单与角色面板缓存
 			try {
 				await queryClient.invalidateQueries({ queryKey: ["admin", "portal-menus"] });

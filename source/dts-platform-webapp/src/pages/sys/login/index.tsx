@@ -188,6 +188,7 @@ function LoginPage() {
 	const brandLabel = bilingual("sys.login.brandName");
 	const brandIllustrationAlt = bilingual("sys.login.brandIllustrationAlt");
 	const showClassifiedLoginBadge = GLOBAL_CONFIG.showClassifiedLoginBadge;
+	const authContextStale = new URLSearchParams(location.search).get("reason") === "SEC_AUTH_CONTEXT_STALE";
 
 	return (
 		<div className="relative grid min-h-screen lg:grid-cols-2 bg-background">
@@ -217,6 +218,11 @@ function LoginPage() {
 				) : null}
 				<div className="flex flex-1 items-center justify-center">
 					<div className="w-full max-w-xs">
+						{authContextStale && (
+							<p role="status" className="mb-4 text-sm text-muted-foreground">
+								当前账号的部门或权限已变更，请重新登录后继续。
+							</p>
+						)}
 						<LoginProvider>
 							<LoginForm />
 							<RegisterForm />

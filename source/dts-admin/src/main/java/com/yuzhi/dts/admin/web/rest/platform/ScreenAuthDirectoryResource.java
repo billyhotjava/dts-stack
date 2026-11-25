@@ -79,7 +79,8 @@ public class ScreenAuthDirectoryResource {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user snapshot not found"));
 
         PersonProfile profile = resolveProfile(user);
-        String rawDept = firstNonBlank(profile == null ? null : profile.getDeptCode(), user.getDeptCode());
+        String accountDept = firstNonBlank(user.getDeptCode());
+        String rawDept = firstNonBlank(accountDept, profile == null ? null : profile.getDeptCode());
         OrganizationNode matchedOrgNode = findOrganizationNode(rawDept);
         OrganizationNode activeOrgNode = matchedOrgNode != null && activeDepartment(matchedOrgNode)
             ? matchedOrgNode
@@ -95,7 +96,7 @@ public class ScreenAuthDirectoryResource {
         }
         String resolvedDeptName = firstNonBlank(
             activeOrgNode == null ? null : activeOrgNode.getName(),
-            matchedOrgNode != null ? null : (profile == null ? null : profile.getDeptName()),
+            matchedOrgNode == null && accountDept == null && profile != null ? profile.getDeptName() : null,
             matchedOrgNode != null ? null : user.getDeptName()
         );
 
@@ -123,9 +124,22 @@ public class ScreenAuthDirectoryResource {
                 user.isEnabled(),
                 user.getAccessState(),
                 user.getSyncState(),
-                user.getPersonSecurityLevel()
+                user.getPersonSecurityLevel(),
+                legacyDeptCode(activeOrgNode, resolvedDeptCode)
             )
         );
+    }
+
+    private String legacyDeptCode(OrganizationNode activeOrgNode, String canonicalDeptCode) {
+        if (activeOrgNode == null) {
+            return null;
+        }
+        String nodeId = activeOrgNode.getId().toString();
+        // A different organization may use this numeric ID as its department code.
+        if (nodeId.equals(canonicalDeptCode) || organizationRepository.findFirstByDeptCodeIgnoreCase(nodeId).isPresent()) {
+            return null;
+        }
+        return nodeId;
     }
 
     private PersonProfile resolveProfile(AdminKeycloakUser user) {
@@ -247,6 +261,7 @@ public class ScreenAuthDirectoryResource {
         boolean enabled,
         String accessState,
         String syncState,
-        String personnelLevel
+        String personnelLevel,
+        String legacyDeptCode
     ) {}
 }

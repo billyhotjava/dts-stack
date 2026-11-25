@@ -3,7 +3,6 @@ import { Button, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useState } from "react";
 import type { KeycloakGroup, KeycloakRole, KeycloakUser, UserProfileConfig } from "#/keycloak";
-import type { OrganizationNode } from "@/admin/types";
 import { adminApi } from "@/admin/api/adminApi";
 import { KeycloakGroupService, KeycloakUserProfileService, KeycloakUserService } from "@/api/services/keycloakService";
 import { isKeycloakBuiltInRole } from "@/constants/keycloak-roles";
@@ -16,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
 import { getAttributeDisplayName } from "@/utils/translation";
 // import ResetPasswordModal from "./reset-password-modal";
 import UserModal from "./user-management.modal";
+import { findUserDepartment, type UserOrganizationNode } from "./user-department";
 import { ApprovalStatus } from "./user-approval-status";
 
 const RESERVED_PROFILE_ATTRIBUTES = new Set<string>([
@@ -60,7 +60,7 @@ export default function UserDetailView() {
 	// 2) display name catalog: ROLE_NAME -> 中文名称/展示名
 	const [roleDisplayNameCatalog, setRoleDisplayNameCatalog] = useState<Record<string, string>>({});
 	const [departmentName, setDepartmentName] = useState<string>("");
-	const [orgIndexById, setOrgIndexById] = useState<Record<string, OrganizationNode>>({});
+	const [orgIndexById, setOrgIndexById] = useState<Record<string, UserOrganizationNode> | null>(null);
 
 	// UserProfile相关状态
 	const [, setUserProfileConfig] = useState<UserProfileConfig | null>(null);
@@ -156,11 +156,11 @@ export default function UserDetailView() {
 
 	// Build organization index when needed for mapping dept_code -> name
 	const ensureOrgIndex = useCallback(async () => {
-		if (Object.keys(orgIndexById).length > 0) return;
+		if (orgIndexById) return;
 		try {
 			const tree = await adminApi.getOrganizations({ auditSilent: true });
-			const index: Record<string, OrganizationNode> = {};
-			const visit = (nodes?: OrganizationNode[]) => {
+			const index: Record<string, UserOrganizationNode> = {};
+			const visit = (nodes?: UserOrganizationNode[]) => {
 				if (!nodes) return;
 				for (const n of nodes) {
 					index[String(n.id)] = n;
@@ -176,30 +176,18 @@ export default function UserDetailView() {
 
 	// Derive department display name
 	useEffect(() => {
-		const compute = async () => {
-			// 1) Prefer group path leaf from detailed groups
-			const pathFromUserGroups = userGroups && userGroups.length > 0 ? userGroups[0]?.path : undefined;
-			const pathFromUser = user?.groups && user.groups.length > 0 ? user.groups[0] : undefined;
-			const chosenPath = pathFromUserGroups || pathFromUser || "";
-			const leaf = leafOfPath(chosenPath);
-			if (leaf) {
-				setDepartmentName(leaf);
-				return;
-			}
-			// 2) Fallback to dept_code attribute: try map id -> org name; else show raw value
-			const dc = getSingleAttributeValue(user?.attributes, "dept_code");
-			if (dc) {
-				// Try to map to organization name if looks like id
-				if (!orgIndexById[dc]) {
-					await ensureOrgIndex();
-				}
-				const node = orgIndexById[dc];
-				setDepartmentName(node?.name || dc);
-				return;
-			}
-			setDepartmentName("");
-		};
-		compute();
+		const deptName = getSingleAttributeValue(user?.attributes, "dept_name").trim();
+		if (deptName) {
+			setDepartmentName(deptName);
+			return;
+		}
+		const deptCode = getSingleAttributeValue(user?.attributes, "dept_code").trim();
+		if (deptCode) {
+			if (!orgIndexById) void ensureOrgIndex();
+			setDepartmentName(findUserDepartment(deptCode, orgIndexById ?? {})?.[1].name || deptCode);
+			return;
+		}
+		setDepartmentName(leafOfPath(userGroups[0]?.path || user?.groups?.[0]));
 	}, [user, userGroups, orgIndexById, ensureOrgIndex]);
 
 	// 角色表格列定义

@@ -5,7 +5,7 @@ import menuService from "@/api/services/menuService";
 import { GLOBAL_CONFIG } from "@/global-config";
 import useUserStore, { useUserInfo, useUserToken } from "@/store/userStore";
 import { isDevFallbackAccessToken } from "@/utils/devAuthTokens";
-import { LOGIN_ROUTE, resolveCurrentAppPath, resolveLoginHref } from "../constants";
+import { isLoginRouteActive, LOGIN_ROUTE, resolveCurrentAppPath, resolveLoginHref } from "../constants";
 import { useRouter } from "../hooks";
 
 const MENU_RETRY_MS = 3000;
@@ -141,6 +141,7 @@ export default function LoginAuthGuard({ children }: Props) {
 	}, [accessToken, forceLogout, hasSessionMarker, needsBackendSessionCheck]);
 
 	const check = useCallback(() => {
+		if (isLoginRouteActive()) return;
 		if (!hasSessionMarker || isTokenExpired(accessToken)) {
 			console.warn("[LoginAuthGuard] redirect: no session marker or expired dev token", {
 				hasToken: !!hasSessionMarker,

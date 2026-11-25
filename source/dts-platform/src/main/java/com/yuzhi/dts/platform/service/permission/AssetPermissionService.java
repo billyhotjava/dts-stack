@@ -629,25 +629,17 @@ public class AssetPermissionService {
         String effectiveDeptCode = trimToNull(command.userDeptCode());
 
         if (!BUILTIN_SYSTEM_ACCOUNTS.contains(username.toLowerCase(Locale.ROOT)) && directoryGateway != null) {
-            Optional<AdminDirectoryGateway.UserAuthSnapshot> snapshotOpt = loadCachedUserSnapshot(username);
+            Optional<AdminDirectoryGateway.UserAuthSnapshot> snapshotOpt = loadCachedUserSnapshot(username, effectiveRoles, effectiveDeptCode);
             if (snapshotOpt.isPresent()) {
                 AdminDirectoryGateway.UserAuthSnapshot snapshot = snapshotOpt.orElseThrow();
-                if (!snapshot.active()) {
-                    revokeStaleUserSession(username);
-                    return ScreenScopeDecision.stale("account_inactive");
-                }
-                String snapshotDept = trimToNull(snapshot.deptCode());
-                if (!equalsIgnoreCaseNullable(effectiveDeptCode, snapshotDept)) {
-                    revokeStaleUserSession(username);
-                    return ScreenScopeDecision.stale("dept_changed");
-                }
                 List<String> snapshotRoles = normalizeRoleTokens(snapshot.roles());
-                if (hasDowngradedGovernanceRole(effectiveRoles, snapshotRoles)) {
+                String staleReason = authContextStaleReason(snapshot, snapshotRoles, effectiveRoles, effectiveDeptCode);
+                if (staleReason != null) {
                     revokeStaleUserSession(username);
-                    return ScreenScopeDecision.stale("role_downgraded");
+                    return ScreenScopeDecision.stale(staleReason);
                 }
                 effectiveRoles = snapshotRoles;
-                effectiveDeptCode = snapshotDept;
+                effectiveDeptCode = trimToNull(snapshot.deptCode());
             }
         }
 
@@ -1087,15 +1079,25 @@ public class AssetPermissionService {
         return List.copyOf(normalized);
     }
 
-    private Optional<AdminDirectoryGateway.UserAuthSnapshot> loadCachedUserSnapshot(String username) {
+    private Optional<AdminDirectoryGateway.UserAuthSnapshot> loadCachedUserSnapshot(
+        String username,
+        List<String> sessionRoles,
+        String sessionDeptCode
+    ) {
         String key = username.toLowerCase(Locale.ROOT);
         Instant now = Instant.now();
         CachedUserSnapshot cached = userSnapshotCache.get(key);
-        if (cached != null && cached.expiresAt().isAfter(now)) {
-            return Optional.ofNullable(cached.snapshot());
+        boolean cacheValid = cached != null && cached.expiresAt().isAfter(now);
+        AdminDirectoryGateway.UserAuthSnapshot cachedSnapshot = cacheValid ? cached.snapshot() : null;
+        if (cacheValid && (cachedSnapshot == null
+            || authContextStaleReason(cachedSnapshot, normalizeRoleTokens(cachedSnapshot.roles()), sessionRoles, sessionDeptCode) == null)) {
+            return Optional.ofNullable(cachedSnapshot);
         }
         try {
             Optional<AdminDirectoryGateway.UserAuthSnapshot> fetched = directoryGateway.fetchUserAuthSnapshot(username);
+            if (fetched.isEmpty() && cachedSnapshot != null) {
+                return Optional.of(cachedSnapshot);
+            }
             if (userSnapshotCache.size() >= USER_SNAPSHOT_MAX_ENTRIES) {
                 userSnapshotCache.clear();
             }
@@ -1103,8 +1105,26 @@ public class AssetPermissionService {
             return fetched;
         } catch (AdminGatewayException ex) {
             log.warn("event=screen_scope_snapshot_unavailable username={} message={}", username, ex.getMessage());
-            return Optional.empty();
+            return Optional.ofNullable(cachedSnapshot);
         }
+    }
+
+    private static String authContextStaleReason(
+        AdminDirectoryGateway.UserAuthSnapshot snapshot,
+        List<String> snapshotRoles,
+        List<String> sessionRoles,
+        String sessionDeptCode
+    ) {
+        if (!snapshot.active()) {
+            return "account_inactive";
+        }
+        String canonicalDeptCode = trimToNull(snapshot.deptCode());
+        boolean matchesLegacyDept = canonicalDeptCode != null && sessionDeptCode != null
+            && sessionDeptCode.equals(snapshot.legacyDeptCode());
+        if (!equalsIgnoreCaseNullable(sessionDeptCode, canonicalDeptCode) && !matchesLegacyDept) {
+            return "dept_changed";
+        }
+        return hasDowngradedGovernanceRole(sessionRoles, snapshotRoles) ? "role_downgraded" : null;
     }
 
     private void revokeStaleUserSession(String username) {

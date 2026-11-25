@@ -57,24 +57,30 @@ class KeycloakAuthResourceSessionContractTest {
             "openid profile"
         );
         when(keycloakAuthService.login("alice", "secret"))
-            .thenReturn(new KeycloakAuthService.LoginResult(kcTokens, Map.of("username", "alice", "roles", List.of("ROLE_USER"))));
+            .thenReturn(new KeycloakAuthService.LoginResult(kcTokens, Map.of("username", "alice", "id", "kc-alice", "roles", List.of("ROLE_USER"))));
         when(adminAuthGateway.profile(eq("alice"), anyMap(), eq("kc-access")))
             .thenReturn(
                 new AdminAuthGateway.ProfileResult(
-                    Map.of("username", "alice", "fullName", "Alice", "roles", List.of("ROLE_DEPT_DATA_OWNER"))
+                    Map.of(
+                        "username", "alice",
+                        "fullName", "Alice",
+                        "roles", List.of("ROLE_DEPT_DATA_OWNER"),
+                        "attributes", Map.of("dept_code", List.of("D02"))
+                    )
                 )
             );
         when(registry.hasActiveSession(eq("alice"), anyString())).thenReturn(false);
         when(
-            registry.createSession(
+            registry.createVerifiedSession(
                 eq("alice"),
                 anyList(),
                 anyList(),
-                isNull(),
+                eq("D02"),
                 isNull(),
                 eq("Alice"),
                 anyString(),
-                any(AdminTokens.class)
+                any(AdminTokens.class),
+                eq("kc-alice")
             )
         )
             .thenReturn(
@@ -84,7 +90,7 @@ class KeycloakAuthResourceSessionContractTest {
                     "Alice",
                     List.of("ROLE_DEPT_DATA_OWNER"),
                     List.of("portal.view"),
-                    null,
+                    "D02",
                     null,
                     "portal-access",
                     "portal-refresh",
@@ -150,7 +156,7 @@ class KeycloakAuthResourceSessionContractTest {
             );
         when(registry.hasActiveSession(eq("alice"), anyString())).thenReturn(false);
         when(
-            registry.createSession(
+            registry.createVerifiedSession(
                 eq("alice"),
                 anyList(),
                 anyList(),
@@ -158,7 +164,8 @@ class KeycloakAuthResourceSessionContractTest {
                 isNull(),
                 eq("Alice"),
                 anyString(),
-                any(AdminTokens.class)
+                any(AdminTokens.class),
+                isNull()
             )
         )
             .thenReturn(
@@ -232,7 +239,7 @@ class KeycloakAuthResourceSessionContractTest {
             );
         when(registry.hasActiveSession(eq("alice"), anyString())).thenReturn(false);
         when(
-            registry.createSession(
+            registry.createVerifiedSession(
                 eq("alice"),
                 anyList(),
                 anyList(),
@@ -240,7 +247,8 @@ class KeycloakAuthResourceSessionContractTest {
                 isNull(),
                 eq("Alice"),
                 anyString(),
-                any(AdminTokens.class)
+                any(AdminTokens.class),
+                isNull()
             )
         )
             .thenReturn(

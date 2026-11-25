@@ -1,5 +1,6 @@
 package com.yuzhi.dts.admin.service.keycloak;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
@@ -470,23 +471,29 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
     @Override
     public List<KeycloakGroupDTO> listUserGroups(String userId, String accessToken) {
         if (!StringUtils.hasText(userId)) return List.of();
-        URI uri = UriComponentsBuilder.fromUri(userUri(userId, "groups")).queryParam("briefRepresentation", false).build(true).toUri();
         try {
-            ResponseEntity<String> response = exchange(uri, HttpMethod.GET, accessToken, null);
-            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null || response.getBody().isBlank()) {
-                return List.of();
-            }
-            List<Map<String, Object>> body = objectMapper.readValue(response.getBody(), LIST_OF_MAP);
-            List<KeycloakGroupDTO> out = new ArrayList<>();
-            for (Map<String, Object> it : body) {
-                try {
-                    out.add(toGroupDto(it));
-                } catch (Exception ignore) {}
-            }
-            return out;
-        } catch (Exception ex) {
+            return listUserGroupsStrict(userId, accessToken);
+        } catch (RuntimeException ex) {
             LOG.warn("Failed to list groups for user {}: {}", userId, ex.getMessage());
             return List.of();
+        }
+    }
+
+    @Override
+    public List<KeycloakGroupDTO> listUserGroupsStrict(String userId, String accessToken) {
+        URI uri = UriComponentsBuilder.fromUri(userUri(userId, "groups")).queryParam("briefRepresentation", false).build(true).toUri();
+        ResponseEntity<String> response = exchange(uri, HttpMethod.GET, accessToken, null);
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw toRuntime("查询 Keycloak 用户组失败", response);
+        }
+        if (!StringUtils.hasText(response.getBody())) {
+            throw new IllegalStateException("Keycloak 用户组响应为空");
+        }
+        try {
+            List<Map<String, Object>> groups = objectMapper.readValue(response.getBody(), LIST_OF_MAP);
+            return groups.stream().map(this::toGroupDto).toList();
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Keycloak 用户组响应格式错误", ex);
         }
     }
 

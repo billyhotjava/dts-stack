@@ -1,6 +1,8 @@
 package com.yuzhi.dts.admin.service.dto.keycloak;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import java.util.*;
 
@@ -15,6 +17,7 @@ public class KeycloakUserDTO {
     private Boolean emailVerified;
     private Map<String, List<String>> attributes = new HashMap<>();
     private List<String> groups = new ArrayList<>();
+    private Boolean departmentGroupExpected;
     private List<String> realmRoles = new ArrayList<>();
     private boolean realmRolesSpecified;
     private Map<String, List<String>> clientRoles = new HashMap<>();
@@ -98,6 +101,16 @@ public class KeycloakUserDTO {
 
     public void setGroups(List<String> groups) {
         this.groups = groups;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public Boolean getDepartmentGroupExpected() {
+        return departmentGroupExpected;
+    }
+
+    public void setDepartmentGroupExpected(Boolean departmentGroupExpected) {
+        this.departmentGroupExpected = departmentGroupExpected;
     }
 
     public List<String> getRealmRoles() {

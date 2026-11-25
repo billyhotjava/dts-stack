@@ -49,6 +49,21 @@ it("refreshes the session before retrying with cookies", async () => {
 	expect(mocks.replace).not.toHaveBeenCalled();
 });
 
+it("asks the viewer to sign in again without refreshing a revoked screen session", async () => {
+	request.mockResolvedValue(
+		new Response(JSON.stringify({ code: "SEC_AUTH_CONTEXT_STALE" }), { status: 401 }),
+	);
+
+	const response = await fetchWithPlatformAuth("/bi/api/screens/48/viewer-scope");
+
+	expect(await response.json()).toEqual({ code: "SEC_AUTH_CONTEXT_STALE" });
+	expect(mocks.refresh).not.toHaveBeenCalled();
+	expect(mocks.clear).toHaveBeenCalledOnce();
+	expect(mocks.replace).toHaveBeenCalledWith(
+		"/login?redirect=%2Fbi%2Fpublic%2Fdashboard%2Fshare-id&reason=SEC_AUTH_CONTEXT_STALE",
+	);
+});
+
 it.each([403, 404])("does not turn an authenticated denial into a login loop: %s", async (status) => {
 	request.mockResolvedValue(new Response(null, { status }));
 	await fetchWithPlatformAuth("/bi/api/public/dashboard/share-id");

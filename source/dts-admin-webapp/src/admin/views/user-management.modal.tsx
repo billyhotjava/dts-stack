@@ -5,8 +5,6 @@ import { Button, TreeSelect } from "antd";
 import type { CreateUserRequest, KeycloakUser, UpdateUserRequest } from "#/keycloak";
 import { KeycloakUserService } from "@/api/services/keycloakService";
 import { adminApi } from "@/admin/api/adminApi";
-// 职位字段已废弃，改为联系方式（phone）
-import type { OrganizationNode } from "@/admin/types";
 import { Icon } from "@/components/icon";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
@@ -16,48 +14,14 @@ import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Switch } from "@/ui/switch";
 import { PERSON_SECURITY_LEVELS } from "@/constants/governance";
-
-type OrgTreeOption = {
-	value: string;
-	title: string;
-	key: string;
-	selectable: boolean;
-	children?: OrgTreeOption[];
-};
-
-const normalizeGroupPath = (path: string | undefined): string => {
-	if (!path) return "";
-	return path.startsWith("/") ? path : `/${path}`;
-};
-
-const areGroupPathsEqual = (current: string[], original: string[]): boolean => {
-	if (current.length !== original.length) {
-		return false;
-	}
-	return current.every((value, index) => value === original[index]);
-};
-
-const buildOrgOptions = (
-	nodes: OrganizationNode[] = [],
-	ancestors: string[] = [],
-	index: Record<string, OrganizationNode>,
-): OrgTreeOption[] => {
-	return nodes
-		.filter((node) => String(node?.status ?? "1") !== "0")
-		.map((node) => {
-		const segment = node.name ?? "";
-		const nextPath = segment ? [...ancestors, segment] : [...ancestors];
-		const groupPath = normalizeGroupPath(node.groupPath ?? `/${nextPath.join("/")}`);
-		index[groupPath] = node;
-		return {
-			value: groupPath,
-			title: segment || groupPath,
-			key: groupPath,
-			selectable: Boolean(groupPath),
-			children: node.children && node.children.length > 0 ? buildOrgOptions(node.children, nextPath, index) : undefined,
-		};
-	});
-};
+import {
+	buildOrgOptions,
+	isAssignableOrganization,
+	needsUserOrganizationUpdate,
+	normalizeUserGroupPath,
+	resolveUserOrganizationPath,
+	type UserOrganizationNode,
+} from "./user-department";
 
 interface UserModalProps {
 	open: boolean;
@@ -76,11 +40,6 @@ interface FormData {
 	attributes: Record<string, string[]>;
 }
 
-interface FormState {
-	originalData: FormData;
-	groupPaths: string[];
-}
-
 const createEmptyFormData = (): FormData => ({
 	username: "",
 	fullName: "",
@@ -90,26 +49,39 @@ const createEmptyFormData = (): FormData => ({
 	attributes: {},
 });
 
-const createEmptyFormState = (): FormState => ({
-	originalData: createEmptyFormData(),
-	groupPaths: [],
-});
-
 export default function UserModal({ open, mode, user, onCancel, onSuccess }: UserModalProps) {
 	const queryClient = useQueryClient();
-	const [formData, setFormData] = useState<FormData>(() => createEmptyFormData());
-	const [formState, setFormState] = useState<FormState>(() => createEmptyFormState());
+	const [formData, setFormData] = useState(createEmptyFormData);
+	const [originalData, setOriginalData] = useState(createEmptyFormData);
 	const [loading, setLoading] = useState(false);
 	const [userLoading, setUserLoading] = useState(false);
 	const [error, setError] = useState<string>("");
 	const [personLevel, setPersonLevel] = useState<string>("GENERAL");
-	const [orgOptions, setOrgOptions] = useState<OrgTreeOption[]>([]);
-	const [orgIndex, setOrgIndex] = useState<Record<string, OrganizationNode>>({});
+	const [orgOptions, setOrgOptions] = useState<ReturnType<typeof buildOrgOptions>>([]);
+	const [orgIndex, setOrgIndex] = useState<Record<string, UserOrganizationNode>>({});
 	const [orgLoading, setOrgLoading] = useState(false);
-	const [selectedGroupPaths, setSelectedGroupPaths] = useState<string[]>([]);
+	const [departmentChoice, setDepartmentChoice] = useState<string | null>();
 	const [mdmEnabled, setMdmEnabled] = useState<number | null>(null);
-	const [resolvedUser, setResolvedUser] = useState<KeycloakUser | null>(null);
+	const [resolvedUser, setResolvedUser] = useState<(KeycloakUser & { departmentGroupExpected?: boolean | null }) | null>(null);
 	const activeUser = resolvedUser ?? user;
+	const originalOrganizationPath = mode === "edit"
+		? resolveUserOrganizationPath(activeUser?.attributes?.dept_code?.[0], activeUser?.groups, orgIndex)
+		: undefined;
+	const organizationPath = departmentChoice === undefined ? originalOrganizationPath : departmentChoice ?? undefined;
+	const organization = organizationPath ? orgIndex[organizationPath] : undefined;
+	const organizationChanged = mode === "create" || organizationPath !== originalOrganizationPath;
+	const updateOrganization = Boolean(
+		organizationPath &&
+		organization &&
+		needsUserOrganizationUpdate(
+			organization,
+			organizationPath,
+			originalOrganizationPath,
+			activeUser?.groups,
+			resolvedUser?.departmentGroupExpected,
+		),
+	);
+	const organizationNeedsSync = !organizationChanged && updateOrganization;
 
 	useEffect(() => {
 		let cancelled = false;
@@ -153,7 +125,7 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 	const loadOrganizations = useCallback(async () => {
 		setOrgLoading(true);
 		try {
-			const index: Record<string, OrganizationNode> = {};
+			const index: Record<string, UserOrganizationNode> = {};
 			const tree = await adminApi.getOrganizations({ auditSilent: true });
 			const options = buildOrgOptions(tree ?? [], [], index);
 			setOrgOptions(options);
@@ -246,26 +218,12 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 
 	const handleOrganizationChange = (value: string | string[] | null) => {
 		const nextValue = Array.isArray(value) ? value[0] : value;
-		if (!nextValue) {
-			setSelectedGroupPaths([]);
-			// Clear dept_code when no organization is selected
-			updateSingleValueAttribute("dept_code", "");
-			return;
-		}
-		const normalized = normalizeGroupPath(nextValue);
-		setSelectedGroupPaths([normalized]);
-		const node = orgIndex[normalized];
-		// Persist selected organization id as dept_code (aligns with Keycloak group's dts_org_id)
-		if (node?.id != null) {
-			updateSingleValueAttribute("dept_code", String(node.id));
-		}
+		setDepartmentChoice(nextValue ? normalizeUserGroupPath(nextValue) : null);
 	};
 
 	useEffect(() => {
-		if (!open) {
-			setSelectedGroupPaths([]);
-			return;
-		}
+		setDepartmentChoice(undefined);
+		if (!open) return;
 
 		if (mode === "edit" && activeUser) {
 			const candidateLevel = (
@@ -278,31 +236,6 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 			const resolvedLevel = PERSON_SECURITY_LEVELS.some((option) => option.value === normalizedCandidate)
 				? normalizedCandidate
 				: "GENERAL";
-			let existingGroups = Array.isArray(activeUser.groups)
-				? activeUser.groups.map((item: string) => normalizeGroupPath(item)).filter((item: string) => item)
-				: [];
-			// Fallback: if no groups returned but dept_code attribute exists, match by organization id (dts_org_id)
-			if (existingGroups.length === 0) {
-				const deptCode = (activeUser.attributes?.dept_code?.[0] || "").trim();
-				if (deptCode && Object.keys(orgIndex).length > 0) {
-					let matchedPath: string | undefined;
-					for (const [path, node] of Object.entries(orgIndex)) {
-						if (String(node?.id ?? "") === deptCode) {
-							matchedPath = path;
-							break;
-						}
-					}
-					// Last resort: try matching by leaf segment for legacy data
-					if (!matchedPath) {
-						matchedPath = Object.keys(orgIndex).find(
-							(p) => p.endsWith(`/${deptCode}`) || p.split("/").includes(deptCode),
-						);
-					}
-					if (matchedPath) {
-						existingGroups = [normalizeGroupPath(matchedPath)];
-					}
-				}
-			}
 			const normalizedAttributes = normalizeAttributesForState(activeUser.attributes || {}, resolvedLevel);
 			const initialFormData: FormData = {
 				username: activeUser.username || "",
@@ -315,14 +248,7 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 
 			setPersonLevel(resolvedLevel);
 			setFormData(initialFormData);
-			setSelectedGroupPaths(existingGroups);
-			setFormState({
-				originalData: {
-					...initialFormData,
-					attributes: { ...initialFormData.attributes },
-				},
-				groupPaths: existingGroups,
-			});
+			setOriginalData(initialFormData);
 		} else {
 			// 创建用户时默认不允许选择“非密”，默认值调整为“一般”
 			const defaultLevel = "GENERAL";
@@ -338,53 +264,11 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 
 			setPersonLevel(defaultLevel);
 			setFormData(emptyData);
-			setSelectedGroupPaths([]);
-			setFormState({
-				originalData: {
-					...emptyData,
-					attributes: { ...emptyData.attributes },
-				},
-				groupPaths: [],
-			});
+			setOriginalData(emptyData);
 		}
 
 		setError("");
 	}, [open, mode, activeUser, normalizeAttributesForState]);
-
-	// Ensure organization selection is pre-filled after org tree loads
-	useEffect(() => {
-		if (!open || mode !== "edit" || !activeUser) return;
-		if (selectedGroupPaths.length > 0) return;
-		// Prefer groups from user payload
-		let existingGroups = Array.isArray(activeUser.groups)
-			? activeUser.groups.map((item: string) => normalizeGroupPath(item)).filter((item: string) => item)
-			: [];
-		if (existingGroups.length > 0) {
-			setSelectedGroupPaths(existingGroups);
-			return;
-		}
-		// Fallback: map by dept_code -> dts_org_id once orgIndex has data
-		if (Object.keys(orgIndex).length > 0) {
-			const deptCode = (activeUser.attributes?.dept_code?.[0] || "").trim();
-			if (deptCode) {
-				let matchedPath: string | undefined;
-				for (const [path, node] of Object.entries(orgIndex)) {
-					if (String(node?.id ?? "") === deptCode) {
-						matchedPath = path;
-						break;
-					}
-				}
-				if (!matchedPath) {
-					matchedPath = Object.keys(orgIndex).find(
-						(p) => p.endsWith(`/${deptCode}`) || p.split("/").includes(deptCode),
-					);
-				}
-				if (matchedPath) {
-					setSelectedGroupPaths([normalizeGroupPath(matchedPath)]);
-				}
-			}
-		}
-	}, [open, mode, activeUser, orgIndex, selectedGroupPaths.length]);
 
 	useEffect(() => {
 		if (!open) {
@@ -415,18 +299,14 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 		})();
 	}, [open, mode, activeUser?.username]);
 
-	const hasUserInfoChanged = (normalizedAttributes?: Record<string, string[]>, groupPaths?: string[]): boolean => {
-		const { originalData, groupPaths: originalGroupPaths } = formState;
-		const attributesToCompare = normalizedAttributes ?? buildAttributesPayload();
-		const pathsToCompare = groupPaths ?? selectedGroupPaths;
+	const hasUserInfoChanged = (attributes: Record<string, string[]>): boolean => {
 		return (
 			formData.username !== originalData.username ||
 			formData.email !== originalData.email ||
 			formData.fullName !== originalData.fullName ||
 			formData.enabled !== originalData.enabled ||
 			formData.emailVerified !== originalData.emailVerified ||
-			JSON.stringify(attributesToCompare) !== JSON.stringify(originalData.attributes) ||
-			!areGroupPathsEqual(pathsToCompare, originalGroupPaths)
+			JSON.stringify(attributes) !== JSON.stringify(originalData.attributes)
 		);
 	};
 
@@ -445,21 +325,26 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 			return;
 		}
 
-		const attributesPayload = buildAttributesPayload();
-		const groupPathsPayload = selectedGroupPaths.map((item) => normalizeGroupPath(item)).filter((item) => item);
-
-		// 部门必填：创建与编辑均需选择所属组织
-		if (groupPathsPayload.length === 0) {
-			setError("所属组织为必填项，请先选择所属组织");
-			return;
+		if (organizationChanged) {
+			if (!organizationPath || !organization) {
+				setError("所属组织为必填项，请先选择所属组织");
+				return;
+			}
+			if (!isAssignableOrganization(organization)) {
+				setError("所选组织不能作为所属部门，请选择具体的启用部门");
+				return;
+			}
 		}
 
-		const hasUserInfoChanges = hasUserInfoChanged(attributesPayload, groupPathsPayload);
+		const attributesPayload = buildAttributesPayload();
+		const departmentPayload = updateOrganization && organizationPath ? { groups: [organizationPath] } : {};
 
-		if (mode === "edit" && !hasUserInfoChanges) {
+		if (mode === "edit" && !updateOrganization && !hasUserInfoChanged(attributesPayload)) {
 			toast.info("没有检测到任何变更");
 			return;
 		}
+		delete attributesPayload.dept_code;
+		delete attributesPayload.dept_name;
 
 		setLoading(true);
 		setError("");
@@ -474,14 +359,8 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 					fullName: fullName,
 					enabled: formData.enabled,
 					emailVerified: formData.emailVerified,
-					attributes: attributesPayload,
-					groups: groupPathsPayload.length > 0 ? groupPathsPayload : undefined,
-					// Persist deptCode as organization id (dts_org_id) to align with Keycloak group attribute
-					deptCode: (() => {
-						const p = groupPathsPayload[0];
-						const node = p ? orgIndex[normalizeGroupPath(p)] : undefined;
-						return node ? String(node.id) : attributesPayload.dept_code?.[0] || undefined;
-					})(),
+						attributes: attributesPayload,
+						...departmentPayload,
 				};
 
 				const response = await KeycloakUserService.createUser(createData);
@@ -491,32 +370,23 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 					toast.success("用户创建请求已提交，等待审批");
 				}
 			} else if (mode === "edit" && activeUser?.id) {
-				const emailPayload = email || (formState.originalData.email ? "" : undefined);
+				const updateData: UpdateUserRequest = {
+					id: activeUser.id,
+					username,
+					email: email || (originalData.email ? "" : undefined),
+					firstName: fullName,
+					fullName: fullName,
+					enabled: formData.enabled,
+					emailVerified: formData.emailVerified,
+					attributes: attributesPayload,
+						...departmentPayload,
+				};
 
-				if (hasUserInfoChanges) {
-					const updateData: UpdateUserRequest = {
-						id: activeUser.id,
-						username,
-						email: emailPayload,
-						firstName: fullName,
-						fullName: fullName,
-						enabled: formData.enabled,
-						emailVerified: formData.emailVerified,
-						attributes: attributesPayload,
-						groups: groupPathsPayload.length > 0 ? groupPathsPayload : [],
-						deptCode: (() => {
-							const p = groupPathsPayload[0];
-							const node = p ? orgIndex[normalizeGroupPath(p)] : undefined;
-							return node ? String(node.id) : attributesPayload.dept_code?.[0] || undefined;
-						})(),
-					};
-
-					const response = await KeycloakUserService.updateUser(activeUser.id, updateData);
-					if (response?.message) {
-						toast.success(`用户信息更新请求提交成功: ${response.message}`);
-					} else {
-						toast.success("用户信息更新请求提交成功");
-					}
+				const response = await KeycloakUserService.updateUser(activeUser.id, updateData);
+				if (response?.message) {
+					toast.success(`用户信息更新请求提交成功: ${response.message}`);
+				} else {
+					toast.success("用户信息更新请求提交成功");
 				}
 			}
 
@@ -627,7 +497,7 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 									<TreeSelect
 										id="department"
 										allowClear
-										value={selectedGroupPaths[0] ?? undefined}
+										value={organizationPath}
 										treeData={orgOptions}
 										showSearch
 										treeNodeFilterProp="title"
@@ -638,9 +508,11 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 										treeDefaultExpandAll
 										getPopupContainer={(triggerNode) => triggerNode.parentElement ?? document.body}
 										onChange={(value) => handleOrganizationChange(value as string | string[] | null)}
-										onSelect={(value) => handleOrganizationChange(value as string)}
 									/>
-									<p className="text-xs text-muted-foreground">必须选择所属组织，平台将依据组织控制数据访问范围。</p>
+									<p className="text-xs text-muted-foreground">新建或调整所属组织时，请选择具体的启用部门。</p>
+									{organizationNeedsSync && (
+										<p className="text-xs text-muted-foreground">当前部门的组织分组需要同步，保存后将提交审批。</p>
+									)}
 								</div>
 								<div className="space-y-2">
 									<Label htmlFor="phone">联系方式</Label>
@@ -704,7 +576,7 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 					<Button type="default" onClick={onCancel}>
 						取消
 					</Button>
-					<Button type="primary" onClick={handleSubmit} disabled={loading || userLoading}>
+					<Button type="primary" onClick={handleSubmit} disabled={loading || userLoading || orgLoading}>
 						{userLoading ? "加载中..." : loading ? "处理中..." : "确定"}
 					</Button>
 				</DialogFooter>

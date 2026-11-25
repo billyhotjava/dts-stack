@@ -39,6 +39,7 @@ const FIELD_LABELS: Record<string, string> = {
 	personnelLevel: "人员密级",
 	deptCode: "部门编码",
 	dept_code: "部门编码",
+	requestedDeptCode: "申请部门编码",
 	department: "所属部门",
 	fullNameZh: "中文姓名",
 	title: "标题",
