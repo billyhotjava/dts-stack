@@ -25,7 +25,7 @@ DOMAINS = {
     "eqp": "20261113-r3",
     "patent": "20261113-r5",
     "research-contract": "20261113-r3",
-    "quality": "20261125-r2",
+    "quality": "20261126-r3",
 }
 
 def run(args, **kwargs):
