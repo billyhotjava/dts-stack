@@ -15,7 +15,7 @@
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F6 对外接口合并为一套](sprint-110-202611-open-mdm-api/features/F6-对外接口合并为一套/README.md) | 数据 API 与主数据共用外部应用令牌和唯一入口 `/openapi/**`；旧入口 410（原 Sprint111，2026-11-18 并入） | 9 Task | IN_PROGRESS（1120 已构建，待统一数据 API 真实复验） |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F7 数据产品重构](sprint-110-202611-open-mdm-api/features/F7-数据产品重构/README.md) | 数据产品成员按资产标识存储，后端发布/下线，详情展示真实数据 API 与授权 | 6 Task | IN_PROGRESS（1120 已构建，待完整页面验收） |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F8 数据产品发布与共享](sprint-110-202611-open-mdm-api/features/F8-数据产品发布与共享/README.md) | 按数据产品批量加成员、批量生成接口、按产品授权；不限分层，放行交给上层审批系统（现只留入口）；查询改参数绑定 | 7 Task | IN_PROGRESS（84.99 有首版运行记录，1120 已构建补差镜像，待升级与真实调用） |
-| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F9 用友 ERP 接入与 API 采集引擎去硬编码重构](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md) | 消除 DTS API 采集链路 H01～H09 硬编码（受控私网、鉴权 SPI、通用响应校验、POST Body/分页、快照覆盖、多格式时间游标与契约驱动前端），以配置化 `yonbipOpm` 插件接入用友 ERP 明细接口并覆盖四阶段测试 | 4 Story / 11 Task | DRAFT |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F9 用友 ERP 接入与 API 采集引擎去硬编码重构](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md) | 先验证一个获准的只读明细接口，再交付托管鉴权、POST 预览和完整 ODS 快照。通用扩展、档案及指标按协议和业务条件安排 | 4 Story / 11 Task | DRAFT |
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 
@@ -35,6 +35,6 @@ Sprint109累计：5 Feature、52 Story、295 Task（含2026-11-17新增F4的5 St
 
 2026-11-18 Sprint110 F7：数据产品重构（[README](sprint-110-202611-open-mdm-api/features/F7-数据产品重构/README.md)）。成员改为按统一资产标识存储并迁移旧文本；发布只要求至少一个成员资产，密级、部门、指标、SLA 均可选；去掉不起作用的申请/查看消费/查看审计/合同按钮，详情改为展示真实数据 API、对外地址和已授权外部应用。按用户确认删除“数据推送”菜单（原型，无推送逻辑，表保留）。代码与本机测试完成。
 
-2026-11-25 Sprint110 F9：用友 ERP 接入与 API 采集引擎去硬编码重构（[README](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md)）。针对用友 `demo/src` 交付的 YonBIP OPM 协议与 `example.json` 数据接入需求，系统审计并重构 DTS 存量 API 采集链路 9 类硬编码（H01～H09），以纯净 JDK 21 可插拔 `yonbipOpm` 鉴权插件与契约驱动前端实现零代码配置接入；每个 Story 均附完整自动化测试、官方 JAR 字节级向量对拍及四阶段验收方法。4 Story / 11 Task（DRAFT）。
+2026-11-25 Sprint110 F9：用友 ERP 接入与 API 采集引擎去硬编码重构（[README](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md)）。已按评审收敛首期。以用友 OPM 样件作为验证起点，先确认真实协议、获准网络路径和接口范围，再验证单个 ERP 明细接口的完整 ODS 快照、失败保留和四阶段交付。F9 引用 Sprint 109 PG-107 / S10DC-353 的业务对账。4 Story / 11 Task（DRAFT）。
 
 Sprint110 累计 9 Feature、47 Task（含 F9 的 4 Story / 11 Task）。F6～F8 已纳入 `fd3523ea6` 的 1120 正式镜像。各版本的部署记录、路由与凭据迁移、页面和真实调用待验收项见 [Sprint110 集成验收证据](sprint-110-202611-open-mdm-api/it/README.md)。

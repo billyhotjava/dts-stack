@@ -1,78 +1,57 @@
 # F9/S4：用友 ERP 明细接口配置接入与端到端验收
 
-归属：[F9 用友 ERP 接入与 API 采集引擎去硬编码重构](../../README.md) · 状态：**DRAFT** · 优先级：P0 · 依赖：S1～S3
+归属：[F9 用友 ERP 接入与 API 采集引擎重构](../../README.md) · 状态：**DRAFT** · 优先级：P0
 
----
+## 1. 本期交付与前置验证
 
-## 1. 使用场景与配置蓝图
+本期完成一个用友项目预算执行明细只读接口从 DTS 托管连接、测试预览、手动及周期采集到 PostgreSQL ODS 的完整链路。样例接口为 `POST /nccloud/api/pim/bi/queryData`，请求体为 `{}`，记录在 `data.datas`，正式配置以双方签认的真实测试账套契约为准。全量快照只在确认返回范围和完整性后发布。
 
-验证在不写任何一行用友专属业务代码的前提下，仅通过 DTS 托管连接与 API 接入向导配置，即可完整拉取用友 `nccloud/api/pim/bi/queryData` 接口返回的 `example.json` 数据并落库到 PostgreSQL ODS 表：
+[T02 的联调准备](T02-用友真实环境联调四阶段交付与数据核对.md#1-联调准备与依赖)可先于 S1～S3 完成，先核对真实测试端点、部署侧出站路径、受支持的鉴权等级及单接口的源数据范围。Mock 测试设计与授权样本准备可并行。T01 正式执行依赖相应的 S1～S2 后端实现，页面和正式环境验收依赖 S1～S3、T01 与部署授权。
 
-- **托管连接配置（连接管理）**：
-  - 连接器：`HTTP API`；`baseUrl`：`http(s)://{ERP_HOST}:{PORT}`；按现场协议设置 `allowHttp` / 自签 CA；
-  - 鉴权方式：`yonbipOpm`；按现场交付填写 `tokenPath`（默认 `/nccloud/opm/accesstoken`）、`bizCenter`、`clientId`、`clientSecret`、`publicKey`、`secretLevel`（默认 `L0`）、`extraHeadersJson`（默认 `{"repeat_check":"Y","ucg_flag":"y"}`）；
-  - 运维配置（`.env`）：将现场 ERP 主机/网段加入 `DTS_INGESTION_API_ALLOWED_PRIVATE_HOSTS` / `DTS_INGESTION_API_ALLOWED_PRIVATE_CIDRS`。
-- **API 采集任务配置（数据接入向导）**：
-  - 来源系统：`erp`；资源标识：`budget_exec_details`；目标表：`ods_api_erp_budget_exec_details`；
-  - 请求方法：`POST`；资源路径：`/nccloud/api/pim/bi/queryData`；请求体模板：`{}`；记录路径：`data.datas`；
-  - 业务响应校验：`successPath=$.success`、`successValues=[true]`、`codePath=$.code`、`successCodes=["1000000000"]`、`messagePath=$.message`；
-  - 同步模式：`full_refresh`；落库模式：`replace_snapshot`（应对当前样例无主键/无 `ts` 场景，后续用友补齐主键与增量后可直接切换）。
+通用 REST 的授权、分页、失败恢复和并发发布验证沿用 [Sprint109/F2/S7/T03](../../../../../sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md)。本切片的真实用友联调结果回填 [Sprint109/F2/S9/T02](../../../../../sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md)（PG-107 / S10DC-353），使用同一组结果和证据。
 
----
+真实 PBS 档案、项目预算档案及采购大屏指标以各自的接口、字段、业务粒度和验收口径确认后推进。本期可演示第二个 Mock 资源凭配置独立接入。
 
-## 2. Task 列表
+## 2. 配置蓝图
 
-| Task | 内容摘要 | 状态 |
+- **托管连接**：在现有连接管理选择 HTTP API 与本期支持的 OPM 配置，填写经双方确认的 HTTPS 基地址、信任证书、令牌端点、账套、应用 ID、托管凭据及协议选项。若用友交付的正式端点仍为明文 HTTP，登记为待双方解决的联调条件。
+- **权限和网络**：由运维按 [S1/T01](../S1-DTS-API采集引擎去硬编码重构/T01-受控私网放行与可配置网络策略.md) 核对精确的连接、环境和 HTTPS 目的。真实测试账号仅查授权账套及数据。
+- **API 任务**：选已保存连接，按确认结果填写资源路径、方法、请求模板、记录路径、业务成功/失败条件和完整性规则。配置全量快照及隔离的目标表，手动、周期执行使用相同的授权、校验和发布规则。
+
+## 3. 任务与验证
+
+| Task | 产出 | 状态 |
 |---|---|---|
-| [T01](T01-Mock-OPM服务端与example.json全链路集成测试.md) | 搭建协议级 Mock OPM 服务端（完整验签/解密/L0～L4/Token 过期模拟），加载真实 `example.json` 跑通 `dts-ingestion` → PostgreSQL ODS 落库与二次全量覆盖端到端测试 | DRAFT |
-| [T02](T02-用友真实环境联调四阶段交付与数据核对.md) | 严格按四阶段边界完成：本机全量回归 → 远程鲲鹏（`116.204.84.99`）正式构建 → 经确认部署 → 真实页面配置与用友 ERP 联调核对，并归档数据质量与字段缺口反馈单 | DRAFT |
+| [T01](T01-Mock-OPM服务端与example.json全链路集成测试.md) | 本机 Mock HTTP 与隔离 PostgreSQL 联合验证，覆盖协议配置、每行内容、二次快照和发布前完整性检查 | DRAFT |
+| [T02](T02-用友真实环境联调四阶段交付与数据核对.md) | 真实测试环境前置探测及契约确认、四阶段交付、真实接口对账、现场页面和未决业务项留证 | DRAFT |
 
----
+1. **本机源码与测试**。使用现有 PostgreSQL 集成测试入口 `mvn -f source/pom.xml -pl dts-ingestion -am verify`，依照 [Sprint109 已核实的运行条件](../../../../../sprint-109-202611-protocol-ui-review/it/f2-data-integration/full-regression-20261117.md#环境与复现)准备独立 PostgreSQL 测试库并核对用例确实执行。前端用仓库声明的 pnpm 版本运行现有命令，覆盖接入向导、连接表单和源码契约，再做构建和受影响范围的回归。
 
-## 3. 测试方法（四阶段分层验证）
+   ~~~bash
+   corepack pnpm@10.28.0 --dir source/dts-platform-webapp exec tsc --noEmit
+   corepack pnpm@10.28.0 --dir source/dts-platform-webapp exec vitest run \
+     src/pages/foundation/access/ConnectionProfileFormModal.test.tsx \
+     src/pages/foundation/access/AccessPlanSteps.test.tsx \
+     src/pages/foundation/access/accessPlanPayload.test.ts \
+     --maxWorkers=2
+   node --test source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfiles.source-contract.test.ts
+   corepack pnpm@10.28.0 --dir source/dts-platform-webapp build
+   ~~~
 
-严格遵守 `AGENTS.md` 中的四阶段验证报告边界，未执行的阶段不得宣称完成：
+2. **正式构建与交付包**。在 84.99 按仓库正式入口构建同一提交的 ARM64 镜像和交付包，验证 `imgversion.conf`、实际镜像及清单与校验和。
+3. **容器部署与 ARM64 整栈验收**。经用户确认在正式 Compose 环境部署同一交付包，检查实际镜像和有效配置，使用获准只读端点检查运行态握手、预览、落库和失败保留旧快照。按发布方案核对回退条件。25.38 如纳入现场模拟验收，仅接收已核验的同批正式交付包。
+4. **真实 ERP 与页面验收**。分别记录真实用友测试账套及现场页面的受测版本、账号权限范围、操作和结果。测试故障、删改增及第二端点的结果注明来源；只有获准的真实测试账套和用友配合才能执行对应的真实变更测试。浏览器版本以实际验收记录为准，DTS 客户侧验证覆盖 Chrome 95。
 
-### 阶段 1：本机源码与 Mock 全链路集成测试
-1. **后端 Mock OPM + PostgreSQL 端到端集成测试**（加载 `worklog/v2.2.4/s10/req/erp/demo/src/example.json`）：
-   ```bash
-   mvn -f source/pom.xml -pl dts-ingestion test \
-     -Dtest="YonbipOpmExampleJsonIntegrationTest,com.yuzhi.dts.ingestion.service.etl.api.**.*Test"
-   ```
-2. **前端全量类型检查、单测、源码契约测试与构建**：
-   ```bash
-   pnpm --dir source/dts-platform-webapp exec tsc --noEmit && \
-   pnpm --dir source/dts-platform-webapp test && \
-   pnpm --dir source/dts-platform-webapp test:contracts && \
-   pnpm --dir source/dts-platform-webapp build
-   ```
-3. **GitNexus 变更影响复核**：提交前执行 `node .gitnexus/run.cjs detect-changes --scope all --repo .`，确认无未覆盖的高危回归。
-
-### 阶段 2：远程鲲鹏（ARM64 `116.204.84.99`）正式构建与校验
-- 在远程确认分支 `v2.2.4` 干净且 `git merge --ff-only origin/v2.2.4` 后 `HEAD` 与本机已推送 SHA 一致；
-- 通过仓库正式构建入口严格按 `imgversion.conf` 构建受影响服务镜像（`dts-ingestion`、`dts-platform-webapp` 等）；
-- 在鲲鹏 ARM64 JDK 21 环境下复跑 `YonbipOpmCryptoParityTest`，验证 ARM64 平台 `SHA1PRNG` + RSA + AES 签名结果与 x86_64 100% 一致；
-- 记录源码 SHA、镜像 tag、镜像 ID 与构建清单。
-
-### 阶段 3：容器部署与运维配置核对（须经用户确认）
-- 仅在用户确认后通过 `/data/dts-stack` 正式发布流程升级容器，并在 `.env` 配置受控私网白名单（仅放行目标 ERP 地址）；
-- 核对容器运行镜像 ID、健康检查 `/actuator/health`、`/api/ingestion/api/auth-providers` 响应包含 `yonbipOpm`。
-
-### 阶段 4：真实页面验收与用友 ERP 联调对账
-按以下手工/半自动走查步骤逐项留存截图、脱敏请求响应与数据库查询证据至 `sprint-110/it/`：
-
-| 用例编号 | 验收环节 | 操作与验证点 | 通过标准 |
-|---|---|---|---|
-| **S4-TC01** | 托管连接创建与探活 | 在【连接管理】新建 HTTP API 连接，选 `yonbipOpm`，填入用友测试凭据保存，点击“测试已保存连接” | 返回连接成功且认证通过；数据库密文存储密钥，重新编辑不回显明文 |
-| **S4-TC02** | API 接入配置与小样本预览 | 在【数据接入 → 新建 API 接入】选择该连接，配置 `POST /nccloud/api/pim/bi/queryData`、Body `{}`、`recordPath=data.datas`、`responsePolicy`、`replace_snapshot`，点击“测试并预览小样本” | 页面返回 `connected=true`，预览展示真实业务明细前 5 条样本，39 个字段清晰可见 |
-| **S4-TC03** | 首轮全量采集与落库核对 | 执行采集任务，查询目标表 `ods_api_erp_budget_exec_details` | `COUNT(*)` 等于接口返回的 `data.total`（Mock 场景精确为 115 条）；随机抽检 5 行 39 个字段 JSON 值与 ERP 原文一致（含中文、小数金额、`null` 字段） |
-| **S4-TC04** | 二次重拉快照一致性 | 变更 1 条记录金额、删除 1 条记录、新增 1 条记录后再次执行全量任务 | `replace_snapshot` 模式下目标表精确反映最新快照，无新旧行混杂；模拟 ERP 返回 `success=false` 或断网失败时任务报错且旧快照完整保留 |
-| **S4-TC05** | 扩展性验证（零代码接入新接口） | 复用同一 `yonbipOpm` 连接，新建第二个资源任务指向模拟 PBS/项目预算端点（不同路径、不同 `recordPath`、不同 `bodyTemplate`） | 无需修改任何前后端代码即可完成预览与独立表落库 |
-| **S4-TC06** | 数据质量核查单归档 | 针对真实返回跑一次只读 SQL 剖析（检查主键唯一性、1:N 重复膨胀、`ct_code`/`req_dept`/计划日期/PBS 缺失率） | 生成结构化核对报告交用友与甲方确认，作为下游模型与大屏开发的前置依据 |
-
----
+| 用例 | 执行环境 | 通过标准 |
+|---|---|---|
+| S4-TC01 托管连接 | 本机 Mock，真实测试账套，获准现场页面 | 只读连接保存、鉴权探活、权限范围和提示符合确认结果。凭据密文保存，重进编辑页不回显明文 |
+| S4-TC02 资源配置与预览 | 本机 Mock，真实测试账套，获准现场页面 | 已授权的接口可用于预览和执行。预览输出符合后端的字段许可和脱敏规则，其余原始记录通过受控对账核验。认证失败、业务失败和空结果可区分 |
+| S4-TC03 首轮全量 | 本机 Mock，真实测试账套 | 发布前验证源返回范围、结束条件及行数一致性。发布后逐行校验完整 JSON 记录多重集，同内容重复按出现次数计数。Mock 样例 115 条，每条 39 字段，另验合法重复记录 |
+| S4-TC04 替换与保留 | 本机 Mock 故障注入。真实变更仅在获准测试账套且用友可配合时执行 | 二次合法快照完整反映删、改、增；业务请求失败、返回截断或不完整、非法空批次时失败并保留最近一次成功快照 |
+| S4-TC05 复用已保存连接 | 本机 Mock | 以不同路径、记录路径和请求体模板配置第二资源并独立落表 |
+| S4-TC06 业务范围和差异记录 | 真实测试账套，业务对账 | 记录组织与期间范围、业务键、金额单位及状态映射确认情况。无法取得字段或业务签认时，登记差异、责任方与待验收项 |
 
 ## 4. 完成标准
 
-- [ ] Mock OPM + `example.json` 全链路集成测试（115 条 × 39 字段 + 二次快照替换 + 异常回滚）本机全绿；
-- [ ] 四阶段证据（源码/测试、鲲鹏正式构建、容器部署、真实页面验收）分别归档至 `worklog/v2.2.4/sprint-110-202611-open-mdm-api/it/`。
+- [ ] T01 的 Mock 与真实 PostgreSQL 验证通过，固定样例、后续快照及失败保留都能复核。
+- [ ] T02 的四阶段证据归档到 [Sprint110 验收目录](../../../../it/README.md)，区分 Mock、真实测试账套、现场页面及业务结果。传输验证完成后，PG-107 / S10DC-353 按 Sprint109 原有业务签认条件判断是否关闭。

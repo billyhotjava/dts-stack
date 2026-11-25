@@ -6,25 +6,23 @@
 
 ## 1. 使用场景与配置化设计
 
-基于 S1 重构后的 `ApiAuthStrategy` SPI，以**独立可插拔鉴权插件 `yonbipOpm`** 的形态纯净实现用友 YonBIP/NCC OPM 开放平台鉴权与报文加解密协议（对应 `demo/src/OpenAPIUtil-1.0.0.jar` 的 `APICurUtils`）。
+基于 S1 的 `ApiAuthStrategy` SPI 增加 `yonbipOpm`。首期以 `OpenAPITest.java` 调用的 `APICurUtils` 默认组合 `client_credentials` + `L0` 做联调。用友须确认目标环境及版本、令牌地址和请求、HTTPS 链路、有效期、失效响应及业务查询报文，并提供脱敏请求响应。样件只有单次明细查询，分页、增量与全量覆盖按 S4 单独验证。
 
-**反硬编码设计红线**：
-- 绝不在代码中写死 `nccloud/api/pim/bi/queryData`、`S001`、`BI`、`data.datas`、`1000000000` 或任何真实凭据；
-- 鉴权插件的每一项协议参数均通过 `ApiAuthProviderDescriptor` 向前端声明，支持按连接配置与覆盖：
+SDK 中的 `password`、续令牌及 `L1`～`L4` 属于后续可选能力。用友提出现实需要并提供对应报文和验签样例后再启用。
+
+业务地址、账套与应用编码、数据路径、业务状态码及凭据由连接和资源配置提供。鉴权参数通过 `ApiAuthProviderDescriptor` 向前端声明。
 
 | 配置项 | 必填 | 默认值（可覆盖） | 存储方式 | 说明 |
 |---|---|---|---|---|
-| `tokenPath` | 否 | `/nccloud/opm/accesstoken` | 普通配置 | 获取令牌的相对路径（或同源/白名单 URL） |
-| `grantType` | 否 | `client_credentials` | 下拉选择 | 支持 `client_credentials`、`password` |
-| `bizCenter` | 是 | — | 普通配置 | 账套编码（如测试 `S001`） |
-| `clientId` | 是 | — | 普通配置 | 第三方应用编码（如 `BI`） |
-| `clientSecret` | 是 | — | `secretRef`（密文） | 应用密钥，用于 RSA 加密与签名 |
+| `tokenPath` | 否 | `/nccloud/opm/accesstoken` | 普通配置 | 相对路径或 S1 策略允许的 HTTPS 地址 |
+| `grantType` | 否 | `client_credentials` | 下拉选择 | 首期只开放该授权模式 |
+| `bizCenter` | 是 | — | 普通配置 | 用友为目标环境配置的账套编码 |
+| `clientId` | 是 | — | 普通配置 | 用友为目标环境配置的应用编码 |
+| `clientSecret` | 是 | — | `secretRef`（密文） | 应用密钥，参与取令牌的 RSA 加密与签名 |
 | `publicKey` | 是 | — | 普通配置 / 文本域 | X.509 Base64 公钥（用于加密与签名加盐） |
-| `secretLevel` | 否 | `L0` | 下拉选择 | `L0` 明文、`L1` AES-CTR、`L2` GZIP、`L3` 压缩后加密、`L4` 加密后压缩 |
-| `username` / `password` | 条件 | — | `password` 为 `secretRef` | 仅 `grantType=password` 时使用 |
+| `secretLevel` | 否 | `L0` | 下拉选择 | 首期只开放 `L0`，业务 JSON 由 HTTPS 传输 |
 | `tokenFieldPath` | 否 | `data.access_token` | 高级可选 | 令牌响应 JSON 路径 |
-| `securityKeyFieldPath` | 否 | `data.security_key` | 高级可选 | 对称密钥响应 JSON 路径（`L1`/`L3`/`L4` 用） |
-| `expiresInFieldPath` | 否 | `data.expires_in` | 高级可选 | 有效期秒数路径（缺失时取 `ApiProperties.Auth` 默认 TTL） |
+| `expiresInFieldPath` | 条件 | — | 高级可选 | 按真实报文配置有效期秒数路径；无字段时使用用友确认的缓存有效期 |
 | `extraHeadersJson` | 否 | `{"repeat_check":"Y","ucg_flag":"y"}` | 高级可选 | OPM 附加协议头（默认对齐官方 SDK，可按网关差异改写或置空） |
 
 ---
@@ -33,9 +31,9 @@
 
 | Task | 内容摘要 | 状态 |
 |---|---|---|
-| [T01](T01-OPM加解密签名核心与官方JAR向量对拍.md) | 纯 JDK 21 实现 RSA-OAEP-SHA256 分块加密、`SHA1PRNG`+SHA-256 签名、AES/CTR/NoPadding 加解密、GZIP 压缩解压，并与官方 JAR 做字节级对拍测试 | DRAFT |
-| [T02](T02-OPM令牌生命周期与L0-L4报文加解密插件.md) | 实现 `YonbipOpmAuthStrategy`（取 Token、缓存、过期/失效刷新、请求签名、L0～L4 加解密、连接探活 `probeConnection`）并注册至 `ApiAuthProviderRegistry` | DRAFT |
-| [T03](T03-用友示例凭据脱敏与安全基线检查.md) | 对仓库 `worklog/v2.2.4/s10/req/erp/demo/src/OpenAPITest.java` 中疑似真实凭据脱敏，核查日志/错误信息零密钥泄露 | DRAFT |
+| [T01](T01-OPM加解密签名核心与官方JAR向量对拍.md) | RSA-OAEP-SHA256 独立互验、`SHA1PRNG` + SHA-256 签名对拍及 L0 报文 | DRAFT |
+| [T02](T02-OPM令牌生命周期与L0-L4报文加解密插件.md) | 实现已确认模式的换令牌、按连接隔离缓存、失效恢复、请求签名及真实探活 | DRAFT |
+| [T03](T03-用友示例凭据脱敏与安全基线检查.md) | 通报并核查已提交的疑似凭据，脱敏仓库样件、验收数据和日志 | DRAFT |
 
 ---
 
@@ -43,13 +41,13 @@
 
 ### 3.1 测试分层与执行命令
 
-1. **官方 JAR 字节级交叉对拍测试（核心验收手段，test-only 校验）**：
-   - 将 `worklog/v2.2.4/s10/req/erp/demo/src/OpenAPIUtil-1.0.0.jar` **仅作为测试类路径（或通过 `URLClassLoader` 在单元测试内加载，严禁加入 `pom.xml` 编译/运行依赖）**，与我方纯 JDK 21 `YonbipOpmCrypto` 执行同一批测试向量交叉验证：
+1. **签名向量对拍与 RSA-OAEP 互验**
+   - 将 `worklog/v2.2.4/s10/req/erp/demo/src/OpenAPIUtil-1.0.0.jar` 仅用于本机测试，按 T01 校验签名、RSA 解密还原和 SDK 已知限制。
    ```bash
    mvn -f source/pom.xml -pl dts-ingestion test -Dtest="YonbipOpmCryptoParityTest,YonbipOpmAuthStrategyTest"
    ```
-2. **协议全链路本地 Mock OPM 服务端测试**：
-   - 在单测中启动本地嵌入式 HTTP/HTTPS 服务模拟 `/nccloud/opm/accesstoken`（严格校验 RSA 解密后的 `client_secret` 与 `signature`）与业务端点（严格校验 `access_token`、`client_id`、`signature` 及 `L0`～`L4` 报文），使用 `example.json` 作为业务响应体验证完整调用：
+2. **协议全链路本地 Mock OPM 服务端测试**
+   - Mock 独立校验令牌请求的实际参数、RSA 解密与签名，以及业务请求的 `access_token`、`client_id`、`signature` 和 L0 报文。用脱敏样例或合成数据，并在 S4 留存真实联调证据。
    ```bash
    mvn -f source/pom.xml -pl dts-ingestion test -Dtest="YonbipOpmEndToEndTest"
    ```
@@ -60,19 +58,19 @@
 
 | 用例编号 | 测试类型 | 测试场景与输入条件 | 断言与通过标准 |
 |---|---|---|---|
-| **S2-TC01** | 官方 JAR 签名对拍 | 用 5 组不同测试向量（含空 Body `""`、`"{}"`、含中文 JSON Body、多字段 JSON、取 Token 拼接串）分别调用我方 `YonbipOpmCrypto.sign()` 与 `OpenAPIUtil-1.0.0.jar` 的 `SHA256Util.getSHA256()` | 5 组输出 64 位十六进制 SHA-256 签名**逐字符 100% 一致**；验证强制 UTF-8 编码不受 JVM `-Dfile.encoding` 影响 |
-| **S2-TC02** | RSA 加解密互验 | 生成 2048-bit RSA 密钥对，输入短串（20 字节）与超分块长串（200 字节 > 117 字节分块上限），分别由我方加密并用官方 JAR `Decryption.priDecrypt` 解密，再反向互验 | 双向解密还原与原文 100% 一致；验证 `URLEncoder` 编码后服务端可正常 URL Decode 解密 |
-| **S2-TC03** | AES-CTR & GZIP 对拍 | 对含中文与大体积 JSON（直接使用 `example.json` 141KB 原文）分别测试 `L0`/`L1`/`L2`/`L3`/`L4` 五种安全等级的请求编码与响应解码，并与官方 JAR `Encryption.symEncrypt`/`Decryption.symDecrypt`/`CompressUtil.gzip*` 互验 | 五个安全等级双向加解密/解压结果与原文逐字符一致，无中文乱码 |
-| **S2-TC04** | Token 缓存与刷新 | 连续发起 3 次业务查询（含多页翻页） | 第 1 次调用 1 次 `tokenPath` 并缓存，第 2～3 次命中缓存不重复取 Token；Token 临近过期（`< refreshSkew`）自动刷新 |
-| **S2-TC05** | 业务码失效重登重试 | Mock 业务端点第 1 次返回 HTTP 200 + `{"success":false,"code":"TOKEN_EXPIRED","message":"token失效"}`（配置在 `responsePolicy.tokenInvalidCodes`），第 2 次换新 Token 后返回 `example.json` | 引擎自动清缓存重新换取 Token 并重试 1 次，最终成功提取 115 条记录；若第 2 次仍失效则明确报鉴权错误停止 |
-| **S2-TC06** | 参数全配置化验证 | 修改 `tokenPath=/custom/opm/token`、`extraHeadersJson={"repeat_check":"N"}`、`grantType=password`、`secretLevel=L3` | 实际发出请求的 URL、Header、Form 参数与报文转换全部严格随配置变化，无任何硬编码残留 |
-| **S2-TC07** | 连接探活 `probeConnection` | 在连接管理页触发对 `yonbipOpm` 连接的连通测试 | 调用配置的 `tokenPath` 完成鉴权验证并返回 `connected=true, authOk=true`（不访问硬编码 `/`）；密钥错误时返回明确鉴权失败信息且不泄露明文密钥 |
-| **S2-TC08** | 凭据脱敏基线 | 扫描 `worklog/v2.2.4/s10/req/erp/demo/src/OpenAPITest.java` 与测试日志 | 源码中无真实 `app_secret`/`public_key`/手机号；运行错误日志中 `clientSecret`/`access_token` 均被脱敏或省略 |
+| **S2-TC01** | SDK 签名对拍 | 用空 Body、`{}`、含中文或多字段 JSON 及取令牌输入验证实际签名原文 | 签名确定性部分与同一向量的 SDK 结果逐字符一致，独立检查令牌和业务签名原文 |
+| **S2-TC02** | RSA-OAEP 互验 | 临时 2048 位密钥验证短串、117 字节边界及 200 字节多块数据 | SDK 和 DTS 公钥加密输出分别由独立 JDK 私钥实现解密还原；单次 URL 编码后解码可还原密文 |
+| **S2-TC03** | L0 报文 | 使用脱敏或合成的含中文 JSON，验证请求与响应 | JSON 字节以 UTF-8 传输，实际发送的 Body 与签名时一致 |
+| **S2-TC04** | 缓存、到期与轮换 | 并发、多次调用、两个配置相同的连接、更换凭据、旧请求迟到 | 同一连接和凭据代次共用有效令牌，跨连接及轮换后重新取令牌，旧响应不能清除新令牌 |
+| **S2-TC05** | 鉴权失败 | Mock 返回 HTTP 401 空体或网关错误，或用友确认的业务失效码 | 首次可重放的只读查询换令牌重试一次，仍失败则报告鉴权错误；一般业务失败按业务错误处理 |
+| **S2-TC06** | 配置与受控传输 | 调整令牌路径和附加协议头，分别验证允许地址、非法目的地与不受信证书 | 发出的 URL/Query/Header 与配置一致；未获准地址、身份标头覆盖及证书错误在发出凭据前被拦截 |
+| **S2-TC07** | 连接探活 | 已有有效令牌时修改保存的凭据并测试连接 | 探活实际使用当前配置向令牌端点认证；错密钥报告失败，错误信息脱敏 |
+| **S2-TC08** | 凭据和样件处置 | 核对 Java 样例、F9 文档、测试数据以及错误日志 | 当前受审文件和日志通过脱敏检查，既有提交中的疑似凭据有用友核查及轮换回执或明确待办 |
 
 ---
 
 ## 4. 完成标准
 
 - [ ] `OpenAPIUtil-1.0.0.jar` 未进入任何生产 `pom.xml` 或交付镜像；
-- [ ] S2-TC01～S2-TC08 全部自动化通过，尤其是官方 JAR 字节级对拍测试全绿；
-- [ ] `OpenAPITest.java` 凭据脱敏完成并通知用友核查轮换。
+- [ ] S2-TC01～S2-TC08 对应的自动化检查和人工凭据核查通过，S4 留存用友测试端证据；
+- [ ] Java 样例、F9 文档与测试输入完成脱敏，疑似凭据的核查和轮换结论已归档。

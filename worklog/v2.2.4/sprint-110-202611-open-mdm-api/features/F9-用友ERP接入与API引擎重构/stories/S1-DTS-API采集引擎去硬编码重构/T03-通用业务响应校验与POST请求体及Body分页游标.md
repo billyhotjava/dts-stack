@@ -1,50 +1,23 @@
 # F9/S1/T03：通用业务响应校验与 POST 请求体及 Body 分页游标
 
-归属：[F9](../../README.md) / [S1](README.md) · 类型：后端重构（`dts-ingestion`） · 状态：**DRAFT**
+归属：[F9](../../README.md) / [S1](README.md) · 类型：后端设计与开发（`dts-ingestion`） · 状态：**DRAFT**
 
----
+## 1. 本期范围
 
-## 1. 目标与重构内容
-
-消除 H04、H06、H07 中的响应判定、请求体序列化、分页/游标注入与记录提取写死问题：
-
-1. **通用可配置 `responsePolicy`（解决 HTTP 200 假成功，不写死任何厂商字段）**：
-   - 在 `ApiSourceContracts` 与 `ApiSourceConfigNormalizer`（支持连接级默认 + 资源级覆盖）新增可选 `responsePolicy`：
-     - `successPath`（可选，如 `$.success`）与 `successValues`（可选列表，如 `[true, "true"]`）
-     - `codePath`（可选，如 `$.code`）与 `successCodes`（可选列表，如 `["0", "1000000000"]`）
-     - `messagePath`（可选，如 `$.message`）
-     - `tokenInvalidCodes`（可选列表，命中时视为鉴权失效，触发 `ApiAuthStrategy.invalidateOnAuthFailure` 并重试一次）
-   - 在 `ApiHttpEngine.executePage` 解码响应体后、提取记录前执行 `responsePolicy` 校验：不满足条件时抛出带业务码和 `message` 的 `ApiHttpException`，彻底杜绝 HTTP 200 报错被当成空数据页静默结束。
-2. **修复 `bodyTemplate` 序列化缺陷与默认 `Content-Type`**：
-   - 当 `bodyTemplate` 为 `Map`/`List` 等结构化对象时，通过 Jackson `OBJECT_MAPPER.writeValueAsString(...)` 序列化为规范 JSON（修复原 `String.valueOf(bodyTemplate)` 生成 `{k=v}` 非法 JSON 的 Bug）；为字符串时保持原样，允许显式传 `"{}"`；
-   - 若请求含 JSON Body 且未显式指定 `Content-Type`，默认使用 `application/json;charset=UTF-8`（不再硬编码 `application/octet-stream`）。
-3. **支持分页与增量游标按 `injectInto` 注入 JSON Body（并在注入后统一交由 `ApiAuthStrategy` 计算签名）**：
-   - 扩展 `pagination.injectInto` 与 `cursor.injectInto` 支持 `query`（默认，向后兼容）与 `body`；
-   - 当 `injectInto = body` 时，在 `bodyTemplate` 的 JSON 对象副本上按点路径（如 `pageInfo.pageIndex` 或顶层 `pageNum`、`modifiedSince`）合并写入参数并序列化，再触发 `ApiAuthStrategy.prepareRequest`，确保每页动态 Body 的签名正确重算。
-   - **重试语义解耦**：将 `requestPolicy.readOnlyQuery`（或 `retryPolicy.retryablePost`）纳入只读 POST 查询重试判断，避免非写接口因不识别 `Idempotency-Key` 而完全无法做 Token 失效恢复或 5xx 退避重试。
-4. **对齐 `recordPath` 根数组语义**：
-   - 当 `recordPath` 为空或 `"$"` 且响应 JSON 根节点为数组时直接返回根数组元素；根节点非数组且未配置 `recordPath` 时抛出明确 `API_RUNTIME_RESPONSE_PARSE` 提示，消除前后端语义矛盾。
-
----
+1. 依据已确认的 OPM 明细接口契约，为已批准的只读资源配置 POST 方法、相对路径、固定 JSON 请求体及响应字段。只有双方确认当前接口接收 `{}` 时才按此发送。序列化的最终字节在签名前确定，使用商定的编码和媒体类型。业务请求的路径、请求体和响应规则由托管资源配置读取，预览请求不能覆盖。
+2. 先处理传输状态，再解码响应及校验业务结果，然后提取记录。已配置的成功布尔条件和成功码条件需同时满足，字段缺失、类型不符、记录字段缺失或实际值非约定数组均失败。合法空数组单独记录，在完成本次读取后按 S1/T04 的快照发布规则处理。无业务响应校验配置的既有任务保留原处理，防止存量接口升级后改变行为。
+3. 只在明确识别到的认证失效，且资源已经确认为只读时，允许刷新后重放该业务请求一次。普通超时或服务端错误的既有重试语义保留。返回调用者时只提供可公开的错误类别、经确认的业务错误码及排查标识，第三方原始错误正文和响应样本需经后端授权与脱敏。
+4. 本期使用真实 ERP 已确认的读取方式。候选实现中的任意 JSON 模板、Body 分页或游标、其他方法及根数组策略留待有真实接口和验收用例时扩展。样例中的单次响应不能证明分页参数、最大数据量或全量读取能力，正式快照需依据已确认的完整性条件发布。
 
 ## 2. 影响范围
 
-- `source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiSourceContracts.java`
-- `source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiSourceConfigNormalizer.java`
-- `source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiHttpEngine.java`
-- `source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/JsonPathLite.java`
+- `ApiSourceContracts`、`ApiSourceConfigNormalizer`、`ApiHttpEngine` 与 `JsonPathLite`。
+- 用于接入、连接探活和样本预览的服务端资源配置校验。
 
----
+## 3. 测试与完成标准
 
-## 3. 测试方法与验证标准
-
-- **单元测试**（`ApiHttpEngineTest`、`ApiSourceConfigNormalizerTest`、`JsonPathLiteTest`）：
-  1. 对应 **S1-TC06**：验证 `responsePolicy` 的 4 种组合（仅 `successPath`、仅 `codePath`、两者组合、命中 `tokenInvalidCodes` 触发刷新重试）；验证未配 `responsePolicy` 时保持原行为。
-  2. 对应 **S1-TC08**：验证 `bodyTemplate` 传 `Map`、`List`、JSON String、`null` 时的序列化结果与 `Content-Type`；验证 `pagination.injectInto=body` 含嵌套点路径的多页翻页与空页停止；验证 `cursor.injectInto=body` 注入增量起点与回灌上下界；验证每页 Body 变化后 Strategy 收到的明文 Body 同步变化。
-  3. 对应 **S1-TC09**：验证根数组响应在 `recordPath=""`、`null`、`"$"` 下均正确提取，对象响应留空 `recordPath` 时明确报错。
-- **执行命令**：
-  ```bash
-  mvn -f source/pom.xml -pl dts-ingestion test \
-    -Dtest="ApiHttpEngineTest,ApiSourceConfigNormalizerTest,JsonPathLiteTest"
-  ```
-- **完成标准**：全部新增及回归测试通过，配置归一化 round-trip 不丢失 `responsePolicy` 与 `bodyTemplate`。
+- **S1-TC06** 验证 HTTP 200 携业务失败、成功条件缺失、记录类型错误及超限分别报错，错误响应和日志仅使用后端过滤的安全摘要。真实空数组单独验收。
+- **S1-TC08** 本期核对有效 JSON 结构、最终字节、签名顺序和记录提取。动态 Body 注入保留为候选，当真实接口证明需要后补多页和越界失败用例。
+- **S1-TC09** 核对 `recordPath` 对应样例数组及现有存量行为。留空时采用根数组的通用扩展作为候选，需另验证根数组和非数组行为。
+- 联合 S1-TC05 验证授权失效的单次刷新、非授权资源不能重放，以及现有 GET、未配置业务判定和 Query 分页的回归。
+- 后端定向测试入口为 `mvn -f source/pom.xml -pl dts-ingestion -am test -Dtest=ApiHttpEngineTest,ApiSourceConfigNormalizerTest,JsonPathLiteTest,ApiConnectorContractResourceTest -Dsurefire.failIfNoSpecifiedTests=false`。

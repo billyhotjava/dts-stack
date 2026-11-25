@@ -6,19 +6,20 @@
 
 ## 1. 目标与重构内容
 
-消除 H08、H09 中的落库模式与时间游标格式硬编码：
+先实现 H08 所需的完整快照发布。H09 的多格式时间游标在用友交付可验证的增量及补采契约后纳入实施。复用 [Sprint 109/F2/S14 目标表规则](../../../../../sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S14-三类接入目标表规则统一与去阻断重构/README.md)。
 
 1. **可配置 ODS 落库写入模式 `landing.writeMode`（`ApiSourceContracts`、`ApiSourceConfigNormalizer`、`ApiRawLandingService`）**：
    - 在 `landing` 配置中新增 `writeMode`（字符串枚举）：
-     - `append_dedup`（默认值，100% 保持现有行为）：按 `(_dts_source_resource, _dts_record_hash)` 去重追加，保留历史内容版本；
-     - `replace_snapshot`（仅允许 `syncMode = full_refresh`）：在 `LandingSession.publish()` 同一数据库事务内，先对目标表执行 `DELETE FROM <target> WHERE _dts_source_resource = ?`，再将本次完整拉取并暂存在 `pg_temp.<stage>` 的全部记录插入目标表，随后写批次回执并提交事务。
+     - `append_dedup`（默认）：沿用按资源和内容哈希去重追加。
+     - `replace_snapshot`：仅用于 `syncMode = full_refresh` 的普通全量运行，按物理目标、`_dts_task_id` 和资源标识确定归属。沿用同一物理表写入互斥，校验运行时冻结的范围及批次顺序，禁止旧批次覆盖已发布的新批次。在同一事务内只替换本任务该资源的旧数据，插入已确认的完整暂存结果并写回执。
    - **一致性与安全约束**：
-     - 翻页采集阶段只写入隔离临时表 `pg_temp`，任何一页 HTTP 失败、校验失败或超限中断均不会触碰目标表；
-     - 若配置为 `incremental` 且强行指定 `replace_snapshot`，在 `ApiHttpSourceConnector.validate()` 阶段直接拒绝（防止增量误清历史）；
-     - 保留单次空数据防误清保护开关（`landing.allowEmptySnapshotReplace`，默认 `false`，避免上游异常返回空数组时意外清空现有快照，可通过配置显式允许）。
-2. **`CursorTracker` 支持可配置时间格式与时区（消除仅认 ISO-8601/epoch 写死）**：
+     - 仅对目标结构、删除权限和任务归属均可验证的目标启用。现有行缺少可靠归属时保留原数据，须先按现有 ODS 规则核对归属或选用已授权的独占目标表。禁止对增量、回补窗口或跨范围变更套用快照覆盖。
+     - 发布前校验业务响应、冻结的组织/账套和过滤范围、分页完成条件，以及源端约定的总条数或等价完整性证据。有 `data.total` 时比较同一快照范围的采集行数。遇到缺页、范围变化、总数不符或无法证明完整时，失败并保留最近成功快照。
+     - 快照在暂存和目标表均保留源记录的出现次数。不能沿用 `append_dedup` 的内容哈希唯一约束丢弃两个合法同值行。实施前验证目标索引及已有读者兼容性。
+     - `landing.allowEmptySnapshotReplace` 默认关闭。仅当授权启用且源端证明确实为空时，允许以空快照清理该任务范围。取消、超限或提交失败沿用现有回执与恢复逻辑。
+2. **候选能力，`CursorTracker` 的时间格式、时区与补采窗口**：
    - 在 `cursor` 配置增加可选 `dateFormat`（如 `yyyy-MM-dd HH:mm:ss`）与 `timeZone`（如 `Asia/Shanghai`，默认 `UTC`）；
-   - `parseInstant` 优先按配置的 `dateFormat` + `timeZone` 使用 `DateTimeFormatter` 解析，并按相同格式输出回看后的 `startValue`（如 `2026-11-16 10:52:40`）；未配置 `dateFormat` 时保持原有 epoch 与 ISO-8601 解析完全兼容。
+   - 统一定义解析、游标回看和回补上下界的序列化，以源端确认的时区和边界为准。回补继续与日常游标隔离。历史版本回算以源端或 DTS 已留存版本为限。
 
 ---
 
@@ -35,13 +36,12 @@
 ## 3. 测试方法与验证标准
 
 - **数据库集成与单元测试**（`ApiRawLandingServiceTest`、`ApiHttpSourceConnectorTest`、`CursorTrackerTest`）：
-  1. 对应 **S1-TC10**：在真实/测试 PostgreSQL 中连续执行两轮 `replace_snapshot`，验证修改行替换、删除行消失、新增行写入、同表不同 `_dts_source_resource` 行完全保留。
-  2. 对应 **S1-TC11**：模拟第 2 轮在拉取或发布前抛异常，验证事务回滚且目标表第 1 轮数据完整无损；验证默认 `allowEmptySnapshotReplace=false` 时空结果拒绝清空旧快照。
-  3. 对应 **S1-TC12**：验证 `incremental + replace_snapshot` 被 `validate()` 拒绝；验证默认 `append_dedup` 回归全绿。
-  4. 对应 **S1-TC13**：验证 `CursorTracker` 在 `yyyy-MM-dd HH:mm:ss` + `Asia/Shanghai` 下正确比较大小、推进游标与计算 `lookbackSeconds`；验证原有 ISO-8601 与 epoch 毫秒/秒用例全通过。
+  1. **S1-TC10**：两轮替换后逐内容及出现次数比对，检查同表其他任务的同名资源和本任务其他资源均保留，覆盖并发写入、旧批次晚到及重复回执。
+  2. **S1-TC11**：分别验证中途错误、非空成功体总数不符、范围变化、提交失败及取消。最近成功快照完整保留。另测默认拒绝空响应替换与授权后合法发布完整空批次。
+  3. **S1-TC12**：增量、回补、归属不清的目标拒绝 `replace_snapshot`。默认 `append_dedup` 及既有目标回归。
+  4. **S1-TC13**（候选）：验证北京时间格式的游标比较、回看、补采上下界，以及 ISO-8601/epoch 兼容。
 - **执行命令**：
   ```bash
-  mvn -f source/pom.xml -pl dts-ingestion test \
-    -Dtest="ApiRawLandingServiceTest,ApiHttpSourceConnectorTest,CursorTrackerTest"
+  mvn -f source/pom.xml -pl dts-ingestion -am verify
   ```
-- **完成标准**：所有用例通过；`ApiRawLandingService` 批次回执与恢复机制在两种 `writeMode` 下均一致生效。
+- **完成标准**：本期用例在测试 PostgreSQL 留证。两种 `writeMode` 的批次回执和恢复机制均按原有约束生效。

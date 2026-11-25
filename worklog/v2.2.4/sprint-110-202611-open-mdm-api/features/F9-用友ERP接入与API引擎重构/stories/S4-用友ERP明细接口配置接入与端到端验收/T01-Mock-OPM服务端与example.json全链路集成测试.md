@@ -1,36 +1,26 @@
-# F9/S4/T01：Mock OPM 服务端与 `example.json` 全链路集成测试
+# F9/S4/T01：Mock OPM 服务端与采购明细样例集成测试
 
 归属：[F9](../../README.md) / [S4](README.md) · 类型：集成测试（`dts-ingestion`） · 状态：**DRAFT**
 
----
+## 1. 目标与输入
 
-## 1. 目标与测试内容
+通过本机 Mock HTTP 和真实隔离 PostgreSQL，验证已确认的 OPM 鉴权配置、业务响应校验与全量快照。Mock 的协议依据来自已确认的样例与 [S2](../S2-用友YonBIP-OPM协议插件与配置化适配/README.md) 独立测试向量。使用合成凭据及获准脱敏的采购明细 fixture。保留 `example.json` 体现的 115 行、每行 39 字段及空值、小数、中文等边界。
 
-在 `dts-ingestion` 测试套件中构建完全模拟用友 YonBIP/NCC OPM 网关的测试服务端（`MockYonbipOpmServer`），并直接读取 `worklog/v2.2.4/s10/req/erp/demo/src/example.json` 作为业务返回体，端到端验证整条采集流水线：
+测试设计可在 T02 联调准备时并行。正式运行依赖 S1、S2 相关实现可测及 PostgreSQL 测试库可用。
 
-1. **协议级严格校验（防止“假通过”）**：
-   - Mock 令牌端点 `/nccloud/opm/accesstoken` 必须真实解密客户端上传的 RSA-OAEP-SHA256 `client_secret`、重算 `SHA1PRNG`+SHA-256 签名并校验 `biz_center`/`grant_type`，校验通过才发放随机 `access_token` 与 `security_key`；
-   - Mock 业务端点 `/nccloud/api/pim/bi/queryData` 必须校验 `access_token`、`client_id`、`signature`、`repeat_check`、`ucg_flag`，并支持按配置切换 `L0`～`L4` 报文加解密、返回 `example.json` 全文、以及注入可控故障（HTTP 200 `success=false`、Token 过期、分页响应）。
-2. **全链路执行与数据库落库校验**：
-   - 通过 `ApiHttpSourceConnector` → `ApiIngestionExecutor` → `ApiHttpEngine` → `ApiRawLandingService` 完整走通；
-   - 验证首轮采集后 `ods_api_erp_budget_exec_details` 精确落库 115 行，逐行校验 39 个 JSON 字段与 `example.json` 源数据 100% 一致；
-   - 验证修改 1 行/删 1 行/增 1 行后二轮 `replace_snapshot` 采集结果精确一致；
-   - 验证模拟业务报错（HTTP 200 + `success=false`）时执行失败且第 1 轮 115 行完整保留；
-   - 验证同一连接零代码配置第二个 Mock 资源（如 `/nccloud/api/pim/bi/queryPbs`）独立落库至 `ods_api_erp_pbs`。
+## 2. 测试内容
 
----
+1. **协议模拟**。按已确认的凭据、参数、响应和报文策略校验请求，覆盖令牌过期、业务失败、完整单批和本期实际支持的分页方式。使用与生产实现独立的预期或已确认的向量，确保错误参数和不完整记录可被检出。
+2. **实际采集和对账**。沿 `ApiHttpSourceConnector`、`ApiIngestionExecutor`、`ApiHttpEngine` 到目标表走真实执行。首轮检查 115 行、每行 39 字段，并对 JSON 内容和每个相同记录的出现次数做多重集比较。再注入一组源协议允许的重复记录，确认发布后保留正确次数。
+3. **快照覆盖与异常**。用修改一条、删除一条、新增一条的第二批测试内容替换，校验多重集与源完全一致。随后模拟业务失败、声明总数与返回条数不符、错误分页终止和不合规则的空结果，验证在发布前失败且第二批成功快照完整保留。若已确认空快照可以发布，另测合法空批次。共享表如果在本期支持，额外校验另一任务的数据完整保留。
+4. **连接复用**。用同一连接配置不同请求方式或模板、记录路径的第二个 Mock 资源，验收其目标表独立落库。场景只证明配置扩展路径可用。
 
-## 2. 影响范围
+## 3. 执行与完成标准
 
-- `source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/auth/yonbip/MockYonbipOpmServer.java`
-- `source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/auth/yonbip/YonbipOpmExampleJsonIntegrationTest.java`
+按 dts-ingestion 现有 Failsafe 约定命名集成用例 `YonbipOpmExampleJsonIT`，用本机独立测试库运行，归档测试数、关键断言和受测提交。
 
----
+~~~bash
+mvn -f source/pom.xml -pl dts-ingestion -am verify
+~~~
 
-## 3. 测试方法与验证标准
-
-- **执行命令**：
-  ```bash
-  mvn -f source/pom.xml -pl dts-ingestion test -Dtest="YonbipOpmExampleJsonIntegrationTest"
-  ```
-- **完成标准**：覆盖 S4-TC03、S4-TC04、S4-TC05 的全量自动化断言在 PostgreSQL 测试实例下稳定通过，且不依赖外网或远程 ERP 服务。
+S4-TC01～TC05 的 Mock 范围按 Story 测试矩阵验证。测试须实际运行并通过，有条件跳过的用例登记待执行。真实用友与现场页面结果由 T02 独立记录。
