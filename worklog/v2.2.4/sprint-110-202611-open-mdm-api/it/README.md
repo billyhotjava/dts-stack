@@ -206,5 +206,17 @@ apply 在启动阶段失败：dts-platform 迁移 `20261116_20_model_run_plan.xm
 |---|---|---|
 | 源码与测试 | NOT_RUN | 当前组织、人员、授权画像，统一写入与消费、存量迁移与权限回归 |
 | 正式构建与交付包 | NOT_RUN | 84.99 同一提交的 ARM64 制品、清单和校验，备份副本升级与回退 |
-| 容器部署 | NOT_RUN | 经确认的目标环境、镜像 ID、配置与数据库对账。回归基线 `575351570` 已于 2026-11-25 21:18 部署到 84.99（platform、platform-webapp、admin、admin-webapp、ingestion），不代表 F10 部署 |
+| 容器部署 | NOT_RUN | 经确认的目标环境、镜像 ID、配置与数据库对账。回归基线 `575351570` 已于 2026-11-25 21:18 部署到 84.99，不代表 F10 部署，镜像见下表 |
 | 真实页面和业务验收 | NOT_RUN | 证书登录、Chrome 95、调部门、跨部门大屏和外部主数据消费 |
+
+84.99 回归基线运行记录（2026-11-25 只读核对，Compose 项目 `dts-stack`，部署目录 `/data/dts-stack`，镜像标签均为 `1.0.0`，revision 标签均为 `575351570208a0f1ee515da91780d11a4f49b35f`）：
+
+| 服务 | 镜像 ID | 启动时间（UTC） |
+|---|---|---|
+| dts-admin | `sha256:7c3b47cec87d4391e1fc312aa73390b62b3c8637f8cbd5110e76bbd28df82ceb` | 2026-11-25 13:17:57 |
+| dts-admin-webapp | `sha256:d24af942de1cc6f4898d36417dcd7bc36747fca70e6aa736e88a01082f93cfba` | 2026-11-25 13:17:57 |
+| dts-ingestion | `sha256:0c762f3d0821be8dfb0e3695eacbd6c79ac727da40f0517c5fc2c87417b10be4` | 2026-11-25 13:17:57 |
+| dts-platform | `sha256:1c09662025ddaf2e95ed0dc985bcce5652fddc3c79fe12fd393dcb72e96dcdfd` | 2026-11-25 13:18:29 |
+| dts-platform-webapp | `sha256:ef2457569e388233de6fb1f7d4c7045051f112c28c31c86337a3408b9b26f785` | 2026-11-25 13:19:11 |
+
+84.99 `/root/Downloads` 下未找到这次部署对应的交付包、`delivery-manifest.json` 或升级报告，部署方式和包校验和待补记；在补齐前，这条记录只说明运行中的镜像版本，不作为正式交付证据。
