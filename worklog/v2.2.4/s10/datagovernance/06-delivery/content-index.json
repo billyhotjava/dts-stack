@@ -2505,12 +2505,12 @@
     {
       "path": "05-applications/quality/current/SHA256SUMS",
       "kind": "support",
-      "sha256": "70ab27153814b0d8d32acd9566698f38aa11703455d685332ae2b17e6a4fed5b"
+      "sha256": "1b941821d6336e776c3aaebc57f2bd4a35bfc2b85c56d232b3f387b6a3f48081"
     },
     {
       "path": "05-applications/quality/current/s10-quality-ncr-board.json",
       "kind": "screen",
-      "sha256": "95e0cdaa8ef7f00e050fc44c6a259fb9a1bc0753b3dbe37642c0d6a330f41709"
+      "sha256": "362d0a0860a6ec8b269cfe632839558d9e02bdc61e60c7e3bed065be394f3fa0"
     },
     {
       "path": "05-applications/quality/index.html",
@@ -2575,7 +2575,7 @@
     {
       "path": "06-delivery/acceptance/quality/screen-verification.json",
       "kind": "support",
-      "sha256": "27c9deafacccdd3a88893e2eac1dc3b0214bd028fc1c9f86a2da12c6856fdc51"
+      "sha256": "97067e8ca2a1ef882d15b7857fd94523bfe76d0de562cda674173c6346b95151"
     },
     {
       "path": "06-delivery/acceptance/screens-verification.json",
@@ -2585,7 +2585,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "64e72752d280a42bffda81099a02dcc92091b8e6bf77cd2ee5f4a4c08fc15149"
+      "sha256": "a525a6a005c985fa821ca7b840ae6c314be357120b815af1758f4e81cb0092b9"
     },
     {
       "path": "06-delivery/index.html",

@@ -276,7 +276,7 @@
       "id": "qn-kpi-total-bg",
       "type": "shape",
       "name": "不合格品总记录数卡片",
-      "x": 20,
+      "x": 494,
       "y": 120,
       "width": 458,
       "height": 116,
@@ -295,7 +295,7 @@
       "id": "qn-kpi-total-dot",
       "type": "title",
       "name": "不合格品总记录数标记",
-      "x": 358,
+      "x": 832,
       "y": 130,
       "width": 100,
       "height": 28,
@@ -314,7 +314,7 @@
       "id": "qn-kpi-total",
       "type": "number-card",
       "name": "不合格品总记录数",
-      "x": 28,
+      "x": 502,
       "y": 126,
       "width": 442,
       "height": 78,
@@ -373,7 +373,7 @@
       "id": "qn-kpi-total-caption",
       "type": "title",
       "name": "不合格品总记录数说明",
-      "x": 40,
+      "x": 514,
       "y": 206,
       "width": 418,
       "height": 22,
@@ -392,7 +392,7 @@
       "id": "qn-kpi-open-bg",
       "type": "shape",
       "name": "未闭环记录总数卡片",
-      "x": 494,
+      "x": 20,
       "y": 120,
       "width": 458,
       "height": 116,
@@ -411,7 +411,7 @@
       "id": "qn-kpi-open-dot",
       "type": "title",
       "name": "未闭环记录总数标记",
-      "x": 832,
+      "x": 358,
       "y": 130,
       "width": 100,
       "height": 28,
@@ -430,7 +430,7 @@
       "id": "qn-kpi-open",
       "type": "number-card",
       "name": "未闭环记录总数",
-      "x": 502,
+      "x": 28,
       "y": 126,
       "width": 442,
       "height": 78,
@@ -489,7 +489,7 @@
       "id": "qn-kpi-open-caption",
       "type": "title",
       "name": "未闭环记录总数说明",
-      "x": 514,
+      "x": 40,
       "y": 206,
       "width": 418,
       "height": 22,
@@ -740,9 +740,9 @@
       "id": "qn-loss-proj-panel",
       "type": "shape",
       "name": "不合格品经济损失按项目统计（万元）背景",
-      "x": 20,
-      "y": 248,
-      "width": 932,
+      "x": 652,
+      "y": 510,
+      "width": 608,
       "height": 238,
       "zIndex": 1,
       "locked": false,
@@ -759,9 +759,9 @@
       "id": "qn-loss-proj-title",
       "type": "title",
       "name": "不合格品经济损失按项目统计（万元）标题",
-      "x": 40,
-      "y": 260,
-      "width": 892,
+      "x": 672,
+      "y": 522,
+      "width": 568,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -776,11 +776,11 @@
     },
     {
       "id": "qn-chart-loss-proj",
-      "type": "treemap-chart",
+      "type": "line-chart",
       "name": "经济损失按项目统计",
-      "x": 36,
-      "y": 294,
-      "width": 900,
+      "x": 668,
+      "y": 556,
+      "width": 576,
       "height": 182,
       "zIndex": 20,
       "locked": false,
@@ -788,13 +788,34 @@
       "config": {
         "title": "",
         "titleFontSize": 0,
-        "seriesLabelFontSize": 15,
-        "_fieldMapping": {
-          "dimension": "项目代号",
-          "measures": [
-            "经济损失"
-          ]
-        }
+        "xAxisField": "项目代号",
+        "series": [
+          {
+            "name": "经济损失(万元)",
+            "field": "经济损失"
+          }
+        ],
+        "seriesColors": [
+          "#E39A2D"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "axisFontSize": 14,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "outside",
+        "axisSeriesLabelStrategy": "all",
+        "axisSeriesLabelStep": 1,
+        "seriesLabelFontSize": 12,
+        "chartPaddingTop": 22,
+        "chartPaddingBottom": 30,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "xAxisLabelRotate": 0,
+        "lineWidth": 2,
+        "smooth": false,
+        "showArea": false
       },
       "dataSource": {
         "type": "sql",
@@ -828,10 +849,10 @@
     {
       "id": "qn-loss-unit-panel",
       "type": "shape",
-      "name": "不合格品经济损失按责任单位（部门）统计（万元）背景",
-      "x": 968,
-      "y": 248,
-      "width": 932,
+      "name": "不合格品经济损失按责任单位统计（万元）背景",
+      "x": 20,
+      "y": 510,
+      "width": 616,
       "height": 238,
       "zIndex": 1,
       "locked": false,
@@ -847,16 +868,16 @@
     {
       "id": "qn-loss-unit-title",
       "type": "title",
-      "name": "不合格品经济损失按责任单位（部门）统计（万元）标题",
-      "x": 988,
-      "y": 260,
-      "width": 892,
+      "name": "不合格品经济损失按责任单位统计（万元）标题",
+      "x": 40,
+      "y": 522,
+      "width": 576,
       "height": 28,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "不合格品经济损失按责任单位（部门）统计（万元）",
+        "text": "不合格品经济损失按责任单位统计（万元）",
         "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -867,9 +888,9 @@
       "id": "qn-chart-loss-unit",
       "type": "pie-chart",
       "name": "经济损失按责任单位统计",
-      "x": 984,
-      "y": 294,
-      "width": 900,
+      "x": 36,
+      "y": 556,
+      "width": 584,
       "height": 182,
       "zIndex": 20,
       "locked": false,
@@ -931,10 +952,10 @@
     {
       "id": "qn-dist-unit-panel",
       "type": "shape",
-      "name": "不合格品按科室/部门分布（总记录数 / 未闭环数）背景",
+      "name": "不合格品按责任单位分布背景",
       "x": 20,
-      "y": 498,
-      "width": 640,
+      "y": 248,
+      "width": 932,
       "height": 250,
       "zIndex": 1,
       "locked": false,
@@ -950,16 +971,16 @@
     {
       "id": "qn-dist-unit-title",
       "type": "title",
-      "name": "不合格品按科室/部门分布（总记录数 / 未闭环数）标题",
+      "name": "不合格品按责任单位分布标题",
       "x": 40,
-      "y": 510,
-      "width": 600,
+      "y": 260,
+      "width": 892,
       "height": 28,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "不合格品按科室/部门分布（总记录数 / 未闭环数）",
+        "text": "不合格品按责任单位分布",
         "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -968,11 +989,11 @@
     },
     {
       "id": "qn-chart-dist-unit",
-      "type": "line-chart",
-      "name": "不合格品按科室部门分布",
+      "type": "bar-chart",
+      "name": "不合格品按责任单位分布",
       "x": 36,
-      "y": 544,
-      "width": 608,
+      "y": 294,
+      "width": 900,
       "height": 194,
       "zIndex": 20,
       "locked": false,
@@ -1011,9 +1032,8 @@
         "chartPaddingLeft": 12,
         "chartPaddingRight": 20,
         "xAxisLabelRotate": 0,
-        "lineWidth": 0,
-        "smooth": false,
-        "showArea": false
+        "stackMode": "off",
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
@@ -1047,10 +1067,10 @@
     {
       "id": "qn-dist-proj-panel",
       "type": "shape",
-      "name": "不合格品按项目分布（总记录数 / 未闭环数）背景",
-      "x": 676,
-      "y": 498,
-      "width": 680,
+      "name": "不合格品按项目分布背景",
+      "x": 968,
+      "y": 248,
+      "width": 932,
       "height": 250,
       "zIndex": 1,
       "locked": false,
@@ -1066,16 +1086,16 @@
     {
       "id": "qn-dist-proj-title",
       "type": "title",
-      "name": "不合格品按项目分布（总记录数 / 未闭环数）标题",
-      "x": 696,
-      "y": 510,
-      "width": 640,
+      "name": "不合格品按项目分布标题",
+      "x": 988,
+      "y": 260,
+      "width": 892,
       "height": 28,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "不合格品按项目分布（总记录数 / 未闭环数）",
+        "text": "不合格品按项目分布",
         "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -1084,11 +1104,11 @@
     },
     {
       "id": "qn-chart-dist-proj",
-      "type": "line-chart",
+      "type": "bar-chart",
       "name": "不合格品按项目分布",
-      "x": 692,
-      "y": 544,
-      "width": 648,
+      "x": 984,
+      "y": 294,
+      "width": 900,
       "height": 194,
       "zIndex": 20,
       "locked": false,
@@ -1127,9 +1147,8 @@
         "chartPaddingLeft": 12,
         "chartPaddingRight": 20,
         "xAxisLabelRotate": 0,
-        "lineWidth": 2,
-        "smooth": false,
-        "showArea": false
+        "stackMode": "off",
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
@@ -1163,11 +1182,11 @@
     {
       "id": "qn-dist-insp-panel",
       "type": "shape",
-      "name": "不合格品按检验类别分布（总记录数 / 未闭环数）背景",
-      "x": 1372,
-      "y": 498,
-      "width": 528,
-      "height": 250,
+      "name": "不合格品按检验类别分布背景",
+      "x": 1276,
+      "y": 510,
+      "width": 624,
+      "height": 238,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -1182,16 +1201,16 @@
     {
       "id": "qn-dist-insp-title",
       "type": "title",
-      "name": "不合格品按检验类别分布（总记录数 / 未闭环数）标题",
-      "x": 1392,
-      "y": 510,
-      "width": 488,
+      "name": "不合格品按检验类别分布标题",
+      "x": 1296,
+      "y": 522,
+      "width": 584,
       "height": 28,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "不合格品按检验类别分布（总记录数 / 未闭环数）",
+        "text": "不合格品按检验类别分布",
         "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -1202,10 +1221,10 @@
       "id": "qn-chart-dist-insp",
       "type": "radar-chart",
       "name": "不合格品按检验类别分布",
-      "x": 1388,
-      "y": 544,
-      "width": 496,
-      "height": 194,
+      "x": 1292,
+      "y": 556,
+      "width": 592,
+      "height": 182,
       "zIndex": 20,
       "locked": false,
       "visible": true,
@@ -1339,79 +1358,78 @@
             "source": "发起时间",
             "alias": "发起时间",
             "align": "center",
-            "width": 112
+            "width": 120,
+            "widthUnit": "px"
           },
           {
             "source": "项目代号",
             "alias": "项目代号",
             "align": "center",
-            "width": 96
+            "width": 104,
+            "widthUnit": "px"
           },
           {
             "source": "产品名称",
             "alias": "产品名称",
             "align": "left",
-            "width": 156
+            "width": 170,
+            "widthUnit": "px"
           },
           {
             "source": "责任单位(部门)",
             "alias": "责任单位(部门)",
             "align": "center",
-            "width": 116
+            "width": 126,
+            "widthUnit": "px"
           },
           {
             "source": "科室联系人",
             "alias": "科室联系人",
             "align": "center",
-            "width": 96
+            "width": 104,
+            "widthUnit": "px"
           },
           {
             "source": "检验类别",
             "alias": "检验类别",
             "align": "center",
-            "width": 94
+            "width": 102,
+            "widthUnit": "px"
           },
           {
             "source": "特性分类",
             "alias": "特性分类",
             "align": "center",
-            "width": 84
-          },
-          {
-            "source": "送检数",
-            "alias": "送检数",
-            "align": "right",
-            "width": 78
-          },
-          {
-            "source": "不合格数",
-            "alias": "不合格数",
-            "align": "right",
-            "width": 86
+            "width": 92,
+            "widthUnit": "px"
           },
           {
             "source": "经济损失(万元)",
             "alias": "经济损失(万元)",
             "align": "right",
-            "width": 132
+            "width": 144,
+            "widthUnit": "px"
           },
           {
             "source": "闭环状态",
             "alias": "闭环状态",
             "align": "center",
-            "width": 86
+            "width": 94,
+            "widthUnit": "px"
           },
           {
             "source": "不合格品情况描述",
             "alias": "不合格品情况描述",
             "align": "left",
-            "width": 356
+            "width": 386,
+            "widthUnit": "px"
           },
           {
             "source": "处置及纠正措施落实情况",
             "alias": "处置及纠正措施落实情况",
             "align": "left",
-            "width": 356
+            "width": 390,
+            "widthUnit": "px"
           }
         ]
       },
