@@ -8,18 +8,24 @@ const mocks = vi.hoisted(() => ({
 	listPlanningCatalogDomains: vi.fn(),
 	createPlanningCatalogDomain: vi.fn(),
 	updatePlanningCatalogDomain: vi.fn(),
+	deletePlanningCatalogDomain: vi.fn(),
+	confirmDialog: vi.fn(),
 }));
 
+vi.mock("@/utils/confirmDialog", () => ({ confirmDialog: mocks.confirmDialog }));
 vi.mock("./services/planningCatalogDomainService", () => ({
 	listPlanningCatalogDomains: mocks.listPlanningCatalogDomains,
 	createPlanningCatalogDomain: mocks.createPlanningCatalogDomain,
 	updatePlanningCatalogDomain: mocks.updatePlanningCatalogDomain,
-	deletePlanningCatalogDomain: vi.fn(),
+	deletePlanningCatalogDomain: mocks.deletePlanningCatalogDomain,
 }));
 import { CatalogDomainForm } from "./PlanningCatalogEditors";
 
 let container: HTMLDivElement;
 let root: Root;
+
+const findDeleteButton = () =>
+	[...container.querySelectorAll("button")].find((button) => /^删\s*除$/.test(button.textContent ?? ""));
 
 beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -126,5 +132,64 @@ describe("CatalogDomainForm global architecture context", () => {
 		expect(code.value).toBe("FINANCE");
 		expect(onDone).not.toHaveBeenCalled();
 		expect(mocks.createPlanningCatalogDomain).not.toHaveBeenCalled();
+	});
+
+	it.each(["", "EQP"])("deletes a saved domain by ID after confirmation with code %j", async (code) => {
+		mocks.listPlanningCatalogDomains.mockResolvedValue([]);
+		mocks.deletePlanningCatalogDomain.mockResolvedValue(undefined);
+		mocks.confirmDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+		const onDone = vi.fn().mockResolvedValue(undefined);
+		await act(async () =>
+			root.render(
+				<CatalogDomainForm canMaintain initial={{ id: "equipment-id", code, name: "设备域" }} onDone={onDone} />,
+			),
+		);
+
+		const remove = findDeleteButton();
+		expect(remove).toBeDefined();
+		await act(async () => remove?.click());
+		expect(mocks.deletePlanningCatalogDomain).not.toHaveBeenCalled();
+		await act(async () => remove?.click());
+		expect(mocks.confirmDialog).toHaveBeenLastCalledWith(expect.objectContaining({ title: "确认删除数据域" }));
+		expect(mocks.deletePlanningCatalogDomain).toHaveBeenCalledExactlyOnceWith("equipment-id");
+		expect(onDone).toHaveBeenCalledWith("数据域已删除");
+	});
+
+	it("hides delete on creation and disables it for a read-only domain", async () => {
+		mocks.listPlanningCatalogDomains.mockResolvedValue([]);
+		await act(async () => root.render(<CatalogDomainForm canMaintain initial={null} onDone={vi.fn()} />));
+		expect(findDeleteButton()).toBeUndefined();
+
+		await act(async () =>
+			root.render(
+				<CatalogDomainForm
+					canMaintain={false}
+					initial={{ id: "equipment-id", code: "", name: "设备域" }}
+					onDone={vi.fn()}
+				/>,
+			),
+		);
+		const remove = findDeleteButton();
+		expect(remove?.disabled).toBe(true);
+		await act(async () => remove?.click());
+		expect(mocks.confirmDialog).not.toHaveBeenCalled();
+		expect(mocks.deletePlanningCatalogDomain).not.toHaveBeenCalled();
+	});
+
+	it("reports a domain delete conflict without closing the editor", async () => {
+		mocks.listPlanningCatalogDomains.mockResolvedValue([]);
+		mocks.confirmDialog.mockResolvedValueOnce(true);
+		mocks.deletePlanningCatalogDomain.mockRejectedValueOnce({ response: { status: 409 } });
+		const onDone = vi.fn();
+		await act(async () =>
+			root.render(
+				<CatalogDomainForm canMaintain initial={{ id: "equipment-id", code: "", name: "设备域" }} onDone={onDone} />,
+			),
+		);
+		const remove = findDeleteButton();
+		expect(remove).toBeDefined();
+		await act(async () => remove?.click());
+		expect(container.querySelector('[role="alert"]')?.textContent).toContain("请先确认没有下级或关联对象");
+		expect(onDone).not.toHaveBeenCalled();
 	});
 });

@@ -189,7 +189,7 @@ export function CatalogDomainForm({
 				<Button disabled={!canMaintain || busy} primary onClick={() => void save()}>
 					{busy ? "处理中…" : editing ? `保存${label}` : `新建${label}`}
 				</Button>
-				{editing?.code ? (
+				{editing?.id ? (
 					<Button danger disabled={!canMaintain || busy} onClick={() => void remove()}>
 						删除
 					</Button>
