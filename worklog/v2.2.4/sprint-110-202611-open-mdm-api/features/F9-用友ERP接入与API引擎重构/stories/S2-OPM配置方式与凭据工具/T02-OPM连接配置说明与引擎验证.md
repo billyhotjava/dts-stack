@@ -4,7 +4,12 @@
 
 ## 1. 配置说明
 
-写一份面向实施人员的配置说明，放在本 Feature 的 `assets/` 下。交付现场时转成 HTML 随包提供（现场麒麟浏览器打不开 `.md`）。内容如下：
+已编写面向实施人员的配置说明，放置在本 Feature 的 `assets/` 下（含离线单文件 HTML，可直接用现场麒麟浏览器打开）：
+
+- Markdown 版：[opm-connection-config-guide.md](../../assets/opm-connection-config-guide.md)
+- 离线 HTML 版：[opm-connection-config-guide.html](../../assets/opm-connection-config-guide.html)
+
+配置要点摘要如下：
 
 **第一步：运维放行地址**
 
@@ -76,3 +81,9 @@ DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443
 
 - 引擎验证 6 项全部通过（S2-TC04），日志与报错检查通过（S2-TC05，与 T03 共用）。结果写入核对记录，并注明受测提交。
 - 配置说明经一名未参与开发的实施人员按步骤操作一遍，记录遇到的问题并修正。
+
+## 4. 本机验证记录（2026-11-25）
+
+- 配置说明已交付 [opm-connection-config-guide.md](../../assets/opm-connection-config-guide.md) 与 [opm-connection-config-guide.html](../../assets/opm-connection-config-guide.html)。
+- 正式写法引擎验证（S2-TC04，9/9 通过）与日志/异常防泄露扫描（S2-TC05）已在本机通过，详见 [核对记录 §7](../../assets/opm-sdk-check/README.md#7-s2t02-正式写法引擎复验与安全基线2026-11-259-项通过)。
+- 待完成：未参与开发的实施人员独立演练与现场交付核对。

@@ -221,6 +221,64 @@ class ApiHttpSourceConnectorTest {
         assertThat(plan.checkpointPolicy().cursorField()).isEqualTo("updatedAt");
     }
 
+    @Test
+    void snapshotReplaceValidationRejectsIncrementalPaginationMultiResourceRedirectsAndMissingPolicy() {
+        Map<String, Object> validPolicy = Map.of(
+            "successPath", "success",
+            "successValue", true,
+            "codePath", "code",
+            "successCode", "1000000000",
+            "totalPath", "data.total"
+        );
+        Map<String, Object> validResource = Map.of(
+            "resourceId", "budget_exec",
+            "path", "/nccloud/api/pim/bi/queryData",
+            "method", "POST",
+            "bodyTemplate", "{}",
+            "recordPath", "data.datas",
+            "responsePolicy", validPolicy,
+            "landing", Map.of("writeMode", "replace_snapshot", "allowEmptySnapshot", false)
+        );
+        // Valid full_refresh single non-paginated snapshot passes validation
+        connector.validate(syncContext("full_refresh", Map.of("resource", validResource)));
+
+        // Incremental rejected
+        Map<String, Object> incResource = new java.util.LinkedHashMap<>(validResource);
+        incResource.put("cursor", Map.of("field", "ts"));
+        assertThatThrownBy(() -> connector.validate(syncContext("incremental", Map.of("resource", incResource))))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("快照替换仅支持单资源、无分页的全量采集");
+
+        // Pagination rejected
+        Map<String, Object> pagedResource = new java.util.LinkedHashMap<>(validResource);
+        pagedResource.put("pagination", Map.of("type", "page", "pageSize", 100));
+        assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of("resource", pagedResource))))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("快照替换仅支持单资源、无分页的全量采集");
+
+        // Multiple resources rejected
+        assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of(
+            "resources", List.of(validResource, Map.of("resourceId", "second", "path", "/second"))
+        ))))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("快照替换仅支持单资源、无分页的全量采集");
+
+        // Redirects rejected
+        assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of(
+            "requestPolicy", Map.of("followRedirects", true),
+            "resource", validResource
+        ))))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("不允许跟随重定向");
+
+        // Missing responsePolicy / totalPath rejected
+        Map<String, Object> noPolicyResource = new java.util.LinkedHashMap<>(validResource);
+        noPolicyResource.remove("responsePolicy");
+        assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of("resource", noPolicyResource))))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("业务成功条件、记录路径和总条数路径");
+    }
+
     private SourceConnectorContext syncContext(String mode, Map<String, Object> source) {
         return new SourceConnectorContext(42L, "orders", UUID.randomUUID(), "api", source, mode, Map.of(), List.of());
     }

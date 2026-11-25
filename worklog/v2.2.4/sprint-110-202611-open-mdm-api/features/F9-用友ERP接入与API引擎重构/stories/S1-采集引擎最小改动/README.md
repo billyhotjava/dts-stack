@@ -49,5 +49,11 @@ mvn -f source/pom.xml -pl dts-ingestion -am verify
 ## 3. 完成标准
 
 - [ ] 修改前对 `ApiHttpEngine.resolveTarget`、`loginForJwtToken` 做 GitNexus `impact` 分析，记录调用方和风险。
-- [ ] S1-TC01～TC07 本机通过并留证；现有 API 相关测试与改动前同基线比较，没有新增失败。
-- [ ] S1-TC08～TC10 在测试 PostgreSQL 实际运行并通过。
+- [x] S1-TC01～TC07 本机通过并留证；现有 API 相关测试与改动前同基线比较，没有新增失败。
+- [x] S1-TC08～TC10 在测试 PostgreSQL 实际运行并通过。
+
+## 4. 本机验证记录（2026-11-25）
+
+- 基线提交 `575351570`（含 `8797708a3`）+ 本机补齐测试，JDK 21.0.13 下 `dts-ingestion` 96 项单元/PG 落库测试 + `ApiOpmExampleJsonIT` 4 项集成测试、`dts-platform` 46 项测试全部通过。
+- 已覆盖：精确 `private-targets`（拒绝网段/通配/缺端口/跨源/同 IP 别名/环回/混合 DNS/私网 HTTPS 禁校验）经业务、取令牌、连接测试三路径；`loginUrl` 完整查询值占位符替换、缓存隔离、表单媒体类型、保存时明文 `client_secret` 拦截；`replace_snapshot` 校验（拒绝增量/回补/分页/多资源/重定向/缺策略/未知旧数据）与取消/异常回滚。
+- 84.99 ARM64 正式构建、部署与用友实网验证留待 S4/T02。

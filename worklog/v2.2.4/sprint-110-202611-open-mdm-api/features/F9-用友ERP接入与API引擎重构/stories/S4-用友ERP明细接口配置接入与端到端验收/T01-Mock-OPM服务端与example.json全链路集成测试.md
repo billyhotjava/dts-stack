@@ -49,6 +49,11 @@ mvn -f source/pom.xml -pl dts-ingestion -am verify
 
 ## 4. 本机验证记录（2026-11-25）
 
-- JDK 21 下运行 243 项采集定向回归及 `ApiOpmExampleJsonIT`，全部通过。集成用例经采集连接器、执行器和 HTTP 引擎连接本机模拟服务，再写入独立 PostgreSQL 17.6 测试库。
-- 用例使用合成的 115 行、每行 39 字段，加 1 条完全重复记录。核对金额精度、内容及出现次数，覆盖先后批次、取数范围变化、业务失败、声明总数不符、部分响应、记录类型错误、空批次控制、目标写入失败、删除未生效回滚及独占检查。
-- 此用例固定校验合成签名和密文，测试服务使用环回地址。SDK 对拍、非环回私网访问及令牌重取有各自的本机验证。网络中途断开、真实配置和现场四阶段结果继续按验收计划留证。
+- 基线提交 `575351570`（含 `8797708a3`）+ 本机补齐测试，JDK 21.0.13 下执行：
+  - `dts-ingestion` API 定向单元与 PG 落库测试 **96 项全部通过**（`ApiPropertiesTest` 3、`ApiHttpEngineTest` 48、`ApiHttpSourceConnectorTest` 10、`ApiRawLandingServiceTest` 12、`ApiConnectorContractResourceTest` 12、`ApiAuthProviderRegistryTest` 5、`OpmCredentialToolTest` 1、`CursorTrackerTest` 4、`JsonPathLiteTest` 1）。
+  - `ApiOpmExampleJsonIT` **4 项集成用例全部通过**（隔离 PostgreSQL 17.6 Testcontainers）：
+    1. 使用由 `example.json` 按 S2/T03 规则确定性脱敏派生的样本文件 `source/dts-ingestion/src/test/resources/fixtures/yonbip-opm-budget-exec-sanitized.json`（115 行 × 39 字段保留原空值分布、基数、中文与金额精度，另加 1 条完全重复行共 116 行，零敏感原文泄露），经真实子进程 `tools/yonbip-opm/OpmCredential.java` 生成配置，由严格模拟服务端真实 RSA-OAEP-SHA256 解密与独立 SHA-256 验签，完成两轮快照替换与多项失败/独占回滚校验。
+    2. `midStreamDisconnectPreservesPreviousSnapshot`：模拟 200 响应传输中途断连，核对失败回滚并完整保留上一成功批次 116 行。
+    3. `token401RefreshRetryFailureAndExpiryRefreshWorkEndToEnd`：验证令牌复用、401 重登恢复、重登失败保留旧快照，以及按 `expiresInPath` 到期主动刷新。
+    4. `secondResourceOnSameManagedConnectionLandsIndependently`（S4-TC05）：同一托管连接在另一任务配置第二个资源路径与记录路径，共享缓存令牌并独立落表。
+- 非环回私网准入（`allowNonGlobalTargetsForTests=false` + `private-targets`）由 `ApiHttpEngineTest`、`ApiConnectorContractResourceTest` 与 `OpmViaJwtLoginCheck`（9/9 通过）在本机覆盖；真实用友配置、84.99 ARM64 正式构建部署及现场四阶段验收留待 T02 独立留证。

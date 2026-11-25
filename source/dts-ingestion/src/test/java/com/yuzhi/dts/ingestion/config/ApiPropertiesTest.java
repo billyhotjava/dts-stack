@@ -65,7 +65,13 @@ class ApiPropertiesTest {
             .run(context -> assertThat(context.getBean(ApiProperties.class).getPrivateTargets())
                 .containsExactly("erp.example.test:8443", "[fd12::1]:443"));
 
-        for (String invalid : new String[] {"*.example.test:8443", "erp.example.test", "erp.example.test:8443/path"}) {
+        for (String invalid : new String[] {
+            "*.example.test:8443",
+            "erp.example.test",
+            "erp.example.test:8443/path",
+            "10.20.30.0/24:8080",
+            "10.0.0.0/8:443"
+        }) {
             contextRunner.withPropertyValues("dts.ingestion.api.private-targets=" + invalid)
                 .run(context -> assertThat(context).hasFailed());
         }

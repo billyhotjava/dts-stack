@@ -128,3 +128,15 @@ java -cp out:$CP com.yuzhi.dts.ingestion.service.etl.api.OpmViaJwtLoginCheck
 `tools/yonbip-opm/OpmCredential.java` 在本机 JDK 21.0.13 使用合成 2048 位 RSA 密钥对验证。分别用短应用密钥、多块 UTF-8 应用密钥，以及 `{}`、含中文的 JSON 请求体组成四组输入。两种签名均逐字匹配仓库内用友 SDK。工具输出的密码单次 URL 解码后，按私钥实际模长拆块并使用独立 JDK 实现解密，四组均还原原文。用同一独立实现解密 SDK 密文也还原原文。登录 URL 保留托管密钥引用，应用密钥原文未出现在命令行参数和输出中。
 
 本次复核只覆盖工具及当前 SDK 样件。托管连接到落库的集成、用友测试接口与正式 ARM64 运行结果，按 [S4](../../stories/S4-用友ERP明细接口配置接入与端到端验收/README.md) 登记。
+
+## 7. S2/T02 正式写法引擎复验与安全基线（2026-11-25，9 项通过）
+
+- **受测基线**：`origin/v2.2.4` 提交 `575351570`（含 F9 核心提交 `8797708a3`）+ 本机补齐测试改动，本机 JDK 21.0.13。
+- **引擎验证（S2-TC04）**：[OpmViaJwtLoginCheck.java](OpmViaJwtLoginCheck.java) 已升级为正式写法并重跑通过（9 通过 / 0 失败）：
+  - 不依赖任何用友 SDK；直接子进程调用 `tools/yonbip-opm/OpmCredential.java`（标准输入读取密钥）生成登录 URL（含 `{{secrets.password}}`）、加密密钥和默认请求头。
+  - 关闭 `allowNonGlobalTargetsForTests` 测试开关，绑定本机真实 RFC1918 私网接口，经正式 `private-targets` 精确放行同源主机与端口；校验未登记同 IP 别名主机被 `API_RUNTIME_BLOCKED_URL` 拒绝。
+  - 验证 `application/x-www-form-urlencoded` 空体取令牌（RSA-OAEP-SHA256 真解密 + 独立 SHA-256 签名校验）、业务取数 115 行及声明总数一致、令牌复用、401 重登恢复（含 `Idempotency-Key` 演练场景）、`success=false` 且 `data=null` 失败且不含 `errorStack`、`success=false` 且 `data.datas=[]` 经 `responsePolicy` 拦截为 `API_RUNTIME_BUSINESS_ERROR`。
+- **自动化单元回归（S2-TC01~TC03、S2-TC05）**：
+  - `OpmCredentialToolTest` 验证 3 个独立 JVM 进程（含 `-Djava.security.egd=file:/dev/urandom`）签名一致、>117 字节 UTF-8 密钥多块 OAEP-SHA256 加密与单次 URL 解码后私钥还原、输出不含密钥原文。
+  - `ApiHttpEngineTest` 与 `ApiConnectorContractResourceTest` 挂载 Logback `ListAppender` 覆盖登录 HTTP 500、登录网络中断、业务空体 401、业务失败（含 `errorStack`）和业务 HTTP 500，异常链、日志与连接测试诊断均零泄露。
+- **未完成边界**：本记录仅代表本机源码与模拟验证；实施人员按配置说明实操走查、用友旧凭据作废回执、84.99 ARM64 正式构建/容器部署与真实用友测试账套验收仍待后续阶段执行。

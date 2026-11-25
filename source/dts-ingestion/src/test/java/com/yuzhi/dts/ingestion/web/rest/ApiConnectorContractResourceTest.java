@@ -480,6 +480,53 @@ class ApiConnectorContractResourceTest {
             .containsEntry("errorCode", "API_RUNTIME_AUTH");
     }
 
+    @Test
+    void testConnection_enforcesPrivateTargetsAndRedactsSecretsOnFailure() throws Exception {
+        java.net.InetAddress privateIp = java.net.InetAddress.getByName("10.18.24.7");
+        UUID blockedId = UUID.randomUUID();
+        ApiProperties properties = new ApiProperties();
+        properties.setPrivateTargets(List.of("erp-approved.internal.test:8443"));
+        ApiHttpEngine engine = new ApiHttpEngine(properties);
+        Class<?> resolverType = Class.forName("com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngine$HostAddressResolver");
+        Object fakeResolver = java.lang.reflect.Proxy.newProxyInstance(
+            resolverType.getClassLoader(),
+            new Class<?>[] { resolverType },
+            (proxy, method, args) -> new java.net.InetAddress[] { privateIp }
+        );
+        org.springframework.test.util.ReflectionTestUtils.setField(engine, "hostAddressResolver", fakeResolver);
+        ApiConnectorContractResource realResource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, engine);
+
+        String secretVal = "SYN_TEST_CONN_ENC_SECRET%2B%3D";
+        String sigVal = "SYN_TEST_CONN_SIG_999";
+        when(sourceResolver.resolveApiInfo(blockedId)).thenReturn(
+            new IngestionSourceResolver.ApiConnectionInfo(
+                blockedId,
+                "Blocked Private API",
+                "https://erp-unapproved.internal.test:8443",
+                "jwtLogin",
+                Map.of(
+                    "provider", "jwtLogin",
+                    "loginUrl", "/nccloud/opm/accesstoken?client_secret={{secrets.password}}&signature=" + sigVal,
+                    "tokenPath", "data.access_token"
+                ),
+                Map.of("signature", sigVal),
+                Map.of("connectorType", "api"),
+                Map.of("password", secretVal)
+            )
+        );
+
+        Map<String, Object> blockedBody = realResource
+            .testConnection(new ApiConnectorContractResource.ApiConnectionTestRequest(blockedId, Map.of("path", "/health"), Map.of()))
+            .getBody();
+        assertThat(blockedBody)
+            .containsEntry("connected", false)
+            .containsEntry("errorCode", "API_RUNTIME_BLOCKED_URL");
+        assertThat(String.valueOf(blockedBody))
+            .doesNotContain(secretVal)
+            .doesNotContain(sigVal)
+            .doesNotContain("client_secret=");
+    }
+
     private Object apiInfo(UUID dataSourceId) {
         return new IngestionSourceResolver.ApiConnectionInfo(
             dataSourceId,

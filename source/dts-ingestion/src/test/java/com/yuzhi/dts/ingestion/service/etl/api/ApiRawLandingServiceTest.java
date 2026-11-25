@@ -207,6 +207,93 @@ class ApiRawLandingServiceTest {
         assertThat(sent.getValue().getFirst().table()).isEqualTo("ods_api_crm_orders");
     }
 
+    @Test void snapshotReplaceRejectsBackfillLegacyRowsAndPrePublishCancellation() throws Exception {
+        var targets = mock(com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.class);
+        when(targets.checkUnboundTarget(any(), any(), any(), any()))
+            .thenReturn(new com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.UnboundTargetPolicy(true, true, true));
+        var landing = new ApiRawLandingService(metadata, null, objectMapper, new ApiProperties(), targets, null);
+        ExecutionPlan snapshotPlan = new ExecutionPlan(
+            "api-http", "api", "1.2.0", null,
+            Map.of(
+                "syncMode", "full_refresh",
+                "sourceConfig", Map.of(
+                    "baseUrl", "https://erp.example.test",
+                    "resources", List.of(Map.of(
+                        "resourceId", "budget_exec",
+                        "path", "/nccloud/api/pim/bi/queryData",
+                        "method", "POST",
+                        "bodyTemplate", "{}",
+                        "recordPath", "data.datas",
+                        "targetTable", "ods_api_erp_guard",
+                        "responsePolicy", Map.of(
+                            "successPath", "success", "successValue", true,
+                            "codePath", "code", "successCode", "1000000000",
+                            "totalPath", "data.total"
+                        ),
+                        "landing", Map.of("writeMode", "replace_snapshot", "allowEmptySnapshot", false)
+                    ))
+                )
+            ),
+            List.of(),
+            new ExecutionPlan.CheckpointPolicy("none", null, "task_success"),
+            Map.of("engine", "api-http")
+        );
+
+        // 1. Backfill execution rejected immediately
+        var backfillExec = execution();
+        backfillExec.setBackfillWindowStart(Instant.parse("2026-01-01T00:00:00Z"));
+        backfillExec.setBackfillWindowEnd(Instant.parse("2026-01-02T00:00:00Z"));
+        assertThatThrownBy(() -> landing.openSession(snapshotPlan, task(), backfillExec, new ApiExecutionWorkers.Control(), Map.of()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("非回补");
+
+        // 2. Pre-existing legacy table containing NULL _dts_task_id row rejected without modifying data
+        jdbc.execute("CREATE TABLE ods_api_erp_guard (id BIGSERIAL PRIMARY KEY, _dts_raw_record JSONB NOT NULL, "
+            + "_dts_source_system TEXT, _dts_source_resource TEXT, _dts_endpoint TEXT, "
+            + "_dts_import_time TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), _dts_batch_id TEXT, "
+            + "_dts_execution_id TEXT, _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, "
+            + "_dts_cursor_value TEXT, _dts_record_hash TEXT NOT NULL, UNIQUE (_dts_source_resource, _dts_record_hash))");
+        jdbc.execute("INSERT INTO ods_api_erp_guard(_dts_raw_record, _dts_source_resource, _dts_record_hash) "
+            + "VALUES ('{\"legacy\":true}'::jsonb, 'budget_exec', 'legacy-hash')");
+        var legacyPage = new ApiHttpEngine.ApiHttpResult(
+            "budget_exec", URI.create("https://erp.example.test/nccloud/api/pim/bi/queryData"), 200,
+            Map.of(), "{\"data\":{\"datas\":[{\"id\":1}],\"total\":1}}".getBytes(StandardCharsets.UTF_8),
+            1, 1, List.of(objectMapper.readTree("{\"id\":1}")), null, 1L
+        );
+        assertThatThrownBy(() -> landing.land(snapshotPlan, task(), execution(), List.of(legacyPage)))
+            .isInstanceOf(IllegalStateException.class)
+            .hasStackTraceContaining("无可验证归属的数据");
+        assertThat(count("ods_api_erp_guard")).isEqualTo(1);
+
+        // 3. Clean table round 1 publishes, then round 2 cancelled before publish preserves round 1 intact
+        jdbc.execute("DROP TABLE ods_api_erp_guard");
+        var exec1 = execution();
+        exec1.setId(201L);
+        exec1.setBatchId("snap-batch-1");
+        assertThat(landing.land(snapshotPlan, task(), exec1, List.of(legacyPage)).rowsWritten()).isEqualTo(1);
+        assertThat(count("ods_api_erp_guard")).isEqualTo(1);
+
+        var exec2 = execution();
+        exec2.setId(202L);
+        exec2.setBatchId("snap-batch-2");
+        var cancelControl = new ApiExecutionWorkers.Control();
+        var round2Page = new ApiHttpEngine.ApiHttpResult(
+            "budget_exec", URI.create("https://erp.example.test/nccloud/api/pim/bi/queryData"), 200,
+            Map.of(), "{\"data\":{\"datas\":[{\"id\":2},{\"id\":3}],\"total\":2}}".getBytes(StandardCharsets.UTF_8),
+            1, 1, List.of(objectMapper.readTree("{\"id\":2}"), objectMapper.readTree("{\"id\":3}")), null, 2L
+        );
+        try (var session = landing.openSession(snapshotPlan, task(), exec2, cancelControl, Map.of())) {
+            session.accept(round2Page);
+            cancelControl.requestStop(new ApiHttpException("API_RUNTIME_CANCELLED", "API 执行已请求停止", null, 0));
+            assertThatThrownBy(() -> session.publish(result -> {}))
+                .isInstanceOf(ApiHttpException.class)
+                .extracting("code")
+                .isEqualTo("API_RUNTIME_CANCELLED");
+        }
+        assertThat(count("ods_api_erp_guard")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT _dts_batch_id FROM ods_api_erp_guard", String.class)).isEqualTo("snap-batch-1");
+    }
+
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }
     private long count(String table) { return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class); }
 

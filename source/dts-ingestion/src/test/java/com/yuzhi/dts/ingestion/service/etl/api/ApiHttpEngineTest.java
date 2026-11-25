@@ -3,6 +3,9 @@ package com.yuzhi.dts.ingestion.service.etl.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpsConfigurator;
@@ -11,8 +14,11 @@ import com.yuzhi.dts.ingestion.config.ApiProperties;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
@@ -21,6 +27,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +42,7 @@ import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.util.unit.DataSize;
 
 class ApiHttpEngineTest {
@@ -1285,6 +1293,268 @@ class ApiHttpEngineTest {
         );
 
         assertThat(results.get(0).bodyText()).contains("updatedAfter=2025-12-31T23%3A55%3A00Z");
+    }
+
+    @Test
+    void privateTargetsEnforcedAcrossBusinessTokenAndPrivateHttpsPaths() throws Exception {
+        InetAddress privateIp = discoverLocalPrivateIpv4();
+        server = HttpServer.create(new InetSocketAddress(privateIp, 0), 0);
+        server.createContext("/login", exchange -> write(exchange, 200, "{\"data\":{\"token\":\"priv-tok\"}}"));
+        server.createContext("/orders", exchange -> {
+            String token = exchange.getRequestHeaders().getFirst("access_token");
+            write(exchange, "priv-tok".equals(token) ? 200 : 401, "{\"data\":{\"items\":[{\"id\":1}]}}");
+        });
+        serverExecutor = Executors.newCachedThreadPool();
+        server.setExecutor(serverExecutor);
+        server.start();
+        int port = server.getAddress().getPort();
+
+        ApiProperties properties = new ApiProperties();
+        properties.setPrivateTargets(List.of("erp.internal.test:" + port, "erp.internal.test:8443"));
+        ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, host -> new InetAddress[] { privateIp }, false);
+
+        Map<String, Object> auth = Map.of(
+            "provider", "jwtLogin",
+            "loginUrl", "/login?client_secret={{secrets.password}}",
+            "loginContentType", "application/x-www-form-urlencoded",
+            "tokenPath", "data.token",
+            "tokenPlacement", "header",
+            "tokenHeaderName", "access_token"
+        );
+        ExecutionPlan approved = new ExecutionPlan(
+            "api-http", "api", "1.2.0", null,
+            Map.of("sourceConfig", Map.of(
+                "sourceDataSourceId", "priv-ds-1",
+                "baseUrl", "http://erp.internal.test:" + port,
+                "auth", auth,
+                "secrets", Map.of("password", "ENC%2BVAL%3D"),
+                "requestPolicy", Map.of("allowHttp", true),
+                "resources", List.of(Map.of("resourceId", "orders", "path", "/orders", "recordPath", "data.items"))
+            )),
+            List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of("engine", "api-http")
+        );
+        assertThat(engine.execute(approved).getFirst().records()).hasSize(1);
+
+        // Cross-origin login URL referencing managed secret is rejected even when another host shares the same private IP
+        ExecutionPlan crossOriginLogin = new ExecutionPlan(
+            "api-http", "api", "1.2.0", null,
+            Map.of("sourceConfig", Map.of(
+                "sourceDataSourceId", "priv-ds-2",
+                "baseUrl", "http://erp.internal.test:" + port,
+                "auth", Map.of(
+                    "provider", "jwtLogin",
+                    "loginUrl", "http://other.internal.test:" + port + "/login?client_secret={{secrets.password}}",
+                    "tokenPath", "data.token"
+                ),
+                "secrets", Map.of("password", "ENC%2BVAL%3D"),
+                "requestPolicy", Map.of("allowHttp", true),
+                "resources", List.of(Map.of("resourceId", "orders", "path", "/orders"))
+            )),
+            List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of("engine", "api-http")
+        );
+        assertThatThrownBy(() -> engine.execute(crossOriginLogin))
+            .isInstanceOf(ApiHttpException.class)
+            .extracting("code")
+            .isEqualTo("API_RUNTIME_BLOCKED_URL");
+
+        // Private HTTPS must verify server TLS certificate (verifyTls=false is rejected)
+        ExecutionPlan insecurePrivateHttps = new ExecutionPlan(
+            "api-http", "api", "1.2.0", null,
+            Map.of("sourceConfig", Map.of(
+                "sourceDataSourceId", "priv-ds-3",
+                "baseUrl", "https://erp.internal.test:8443",
+                "tls", Map.of("verifyTls", false),
+                "resources", List.of(Map.of("resourceId", "orders", "path", "/orders"))
+            )),
+            List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of("engine", "api-http")
+        );
+        assertThatThrownBy(() -> engine.execute(insecurePrivateHttps))
+            .isInstanceOf(ApiHttpException.class)
+            .extracting("code")
+            .isEqualTo("API_RUNTIME_TLS");
+    }
+
+    @Test
+    void jwtLoginAndBusinessFailuresRedactSecretsAcrossExceptionsLogsAndDiagnostics() throws Exception {
+        String encryptedSecret = "SYN_ENC_SECRET_A%2BB%2FC%3D";
+        String loginSignature = "SYN_LOGIN_SIG_9876543210";
+        String businessSignature = "SYN_BIZ_SIG_1234567890";
+        String accessToken = "SYN_ACCESS_TOKEN_ABCDEF";
+        String securityKey = "SYN_SECURITY_KEY_XYZ999";
+        String errorStack = "SYN_ERROR_STACK_SECRET_TRACE";
+        String rawBodySnippet = "SYN_RAW_BODY_PRIVATE_PAYLOAD";
+        List<String> forbiddenTokens = List.of(
+            encryptedSecret,
+            loginSignature,
+            businessSignature,
+            accessToken,
+            securityKey,
+            errorStack,
+            rawBodySnippet,
+            "client_secret="
+        );
+
+        Logger ingestionLogger = (Logger) LoggerFactory.getLogger("com.yuzhi.dts.ingestion");
+        Logger httpClientLogger = (Logger) LoggerFactory.getLogger("org.apache.hc");
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        ingestionLogger.addAppender(appender);
+        httpClientLogger.addAppender(appender);
+        try {
+            AtomicReference<String> loginMode = new AtomicReference<>("http500");
+            AtomicReference<String> bizMode = new AtomicReference<>("empty401");
+            startServer(exchange -> {
+                if ("/nccloud/opm/accesstoken".equals(exchange.getRequestURI().getPath())) {
+                    if ("http500".equals(loginMode.get())) {
+                        write(
+                            exchange,
+                            500,
+                            "{\"message\":\"" + rawBodySnippet + "\",\"security_key\":\"" + securityKey + "\",\"errorStack\":\"" + errorStack + "\"}"
+                        );
+                        return;
+                    }
+                    write(
+                        exchange,
+                        200,
+                        "{\"success\":true,\"code\":1000000000,\"data\":{\"access_token\":\"" + accessToken + "\",\"security_key\":\"" + securityKey + "\",\"expires_in\":3600}}"
+                    );
+                    return;
+                }
+                if ("empty401".equals(bizMode.get())) {
+                    exchange.sendResponseHeaders(401, -1);
+                    exchange.close();
+                    return;
+                }
+                if ("biz500".equals(bizMode.get())) {
+                    write(exchange, 500, "{\"message\":\"" + rawBodySnippet + "\",\"errorStack\":\"" + errorStack + "\"}");
+                    return;
+                }
+                write(
+                    exchange,
+                    200,
+                    "{\"success\":false,\"code\":5000,\"message\":\"" + rawBodySnippet + "\",\"errorStack\":\"" + errorStack + "\",\"data\":{\"total\":0,\"datas\":[]}}"
+                );
+            });
+
+            ApiHttpEngine engine = engine();
+            Map<String, Object> auth = Map.of(
+                "provider", "jwtLogin",
+                "loginUrl", "/nccloud/opm/accesstoken?grant_type=client_credentials&client_id=SYN_APP&biz_center=SYN_BC&client_secret={{secrets.password}}&signature=" + loginSignature,
+                "loginContentType", "application/x-www-form-urlencoded",
+                "tokenPath", "data.access_token",
+                "expiresInPath", "data.expires_in",
+                "tokenPlacement", "header",
+                "tokenHeaderName", "access_token"
+            );
+            Map<String, Object> sourceOverrides = Map.of(
+                "sourceDataSourceId", "s2-tc05-ds",
+                "auth", auth,
+                "secrets", Map.of("password", encryptedSecret),
+                "defaultHeaders", Map.of("client_id", "SYN_APP", "signature", businessSignature, "repeat_check", "Y", "ucg_flag", "y")
+            );
+            Map<String, Object> resourceOverrides = Map.of(
+                "path", "/nccloud/api/pim/bi/queryData",
+                "method", "POST",
+                "bodyTemplate", "{}",
+                "recordPath", "data.datas",
+                "responsePolicy", Map.of(
+                    "successPath", "success",
+                    "successValue", true,
+                    "codePath", "code",
+                    "successCode", "1000000000",
+                    "totalPath", "data.total"
+                )
+            );
+            ExecutionPlan plan = plan(Map.of(), Map.of("maxRetries", 0), sourceOverrides, resourceOverrides);
+
+            // 1. Login HTTP 500
+            Throwable login500 = org.assertj.core.api.Assertions.catchThrowableOfType(() -> engine.execute(plan), ApiHttpException.class);
+            assertThat(login500).isNotNull();
+            assertNoSecretLeakage(login500, appender.list, forbiddenTokens);
+
+            // 2. Login network disconnect (immediate socket close)
+            try (ServerSocket dropSocket = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))) {
+                ExecutorService dropper = Executors.newSingleThreadExecutor();
+                dropper.submit(() -> {
+                    try (var socket = dropSocket.accept()) {
+                        // close immediately without sending response
+                    } catch (IOException ignored) {}
+                });
+                try {
+                    Map<String, Object> dropSource = new LinkedHashMap<>(sourceOverrides);
+                    dropSource.put("baseUrl", "http://127.0.0.1:" + dropSocket.getLocalPort());
+                    dropSource.put("requestPolicy", Map.of("allowHttp", true));
+                    dropSource.put("resources", List.of(resourceOverrides));
+                    ExecutionPlan dropPlan = new ExecutionPlan(
+                        "api-http", "api", "1.2.0", null,
+                        Map.of("sourceConfig", dropSource), List.of(),
+                        new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of("engine", "api-http")
+                    );
+                    Throwable loginDrop = org.assertj.core.api.Assertions.catchThrowableOfType(() -> engine.execute(dropPlan), ApiHttpException.class);
+                    assertThat(loginDrop).isNotNull();
+                    assertNoSecretLeakage(loginDrop, appender.list, forbiddenTokens);
+                } finally {
+                    dropper.shutdownNow();
+                }
+            }
+
+            // 3. Business empty-body 401
+            loginMode.set("ok");
+            bizMode.set("empty401");
+            Throwable biz401 = org.assertj.core.api.Assertions.catchThrowableOfType(() -> engine.execute(plan), ApiHttpException.class);
+            assertThat(biz401).isNotNull();
+            assertNoSecretLeakage(biz401, appender.list, forbiddenTokens);
+
+            // 4. Business HTTP 200 failure with errorStack & raw body
+            bizMode.set("bizFail");
+            Throwable bizFail = org.assertj.core.api.Assertions.catchThrowableOfType(() -> engine.execute(plan), ApiHttpException.class);
+            assertThat(bizFail).isNotNull();
+            assertNoSecretLeakage(bizFail, appender.list, forbiddenTokens);
+
+            // 5. Business HTTP 500
+            bizMode.set("biz500");
+            Throwable biz500 = org.assertj.core.api.Assertions.catchThrowableOfType(() -> engine.execute(plan), ApiHttpException.class);
+            assertThat(biz500).isNotNull();
+            assertNoSecretLeakage(biz500, appender.list, forbiddenTokens);
+        } finally {
+            ingestionLogger.detachAppender(appender);
+            httpClientLogger.detachAppender(appender);
+        }
+    }
+
+    private static void assertNoSecretLeakage(Throwable thrown, List<ILoggingEvent> logs, List<String> forbiddenTokens) {
+        StringBuilder diagnostic = new StringBuilder();
+        for (Throwable cur = thrown; cur != null; cur = cur.getCause()) {
+            diagnostic.append(cur.getClass().getName()).append(": ").append(cur.getMessage()).append('\n');
+        }
+        for (ILoggingEvent event : logs) {
+            diagnostic.append(event.getFormattedMessage()).append('\n');
+            if (event.getThrowableProxy() != null) {
+                diagnostic.append(event.getThrowableProxy().getMessage()).append('\n');
+            }
+        }
+        String text = diagnostic.toString();
+        for (String token : forbiddenTokens) {
+            assertThat(text).as("diagnostic/log leaked sensitive token").doesNotContain(token);
+        }
+    }
+
+    private static InetAddress discoverLocalPrivateIpv4() throws Exception {
+        Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+        while (interfaces.hasMoreElements()) {
+            NetworkInterface iface = interfaces.nextElement();
+            if (!iface.isUp() || iface.isLoopback()) {
+                continue;
+            }
+            Enumeration<InetAddress> addresses = iface.getInetAddresses();
+            while (addresses.hasMoreElements()) {
+                InetAddress addr = addresses.nextElement();
+                if (addr instanceof Inet4Address && addr.isSiteLocalAddress()) {
+                    return addr;
+                }
+            }
+        }
+        return InetAddress.getByName("10.18.24.7");
     }
 
     private void startServer(com.sun.net.httpserver.HttpHandler handler) throws IOException {

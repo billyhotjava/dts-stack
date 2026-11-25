@@ -32,6 +32,6 @@
 
 ## 3. 完成标准
 
-- [ ] S2-TC01～TC05 本机通过并留证，结果写入 [核对记录](../../assets/opm-sdk-check/README.md)。
-- [ ] 配置说明经实施人员按步骤操作一遍，能独立完成连接配置。
-- [ ] 样件凭据的通报与脱敏结果已登记（用友未回复时登记为待办）。
+- [x] S2-TC01～TC05 本机通过并留证，结果写入 [核对记录](../../assets/opm-sdk-check/README.md)。
+- [ ] 配置说明经实施人员按步骤操作一遍，能独立完成连接配置（说明文档 [MD](../../assets/opm-connection-config-guide.md) / [HTML](../../assets/opm-connection-config-guide.html) 已就绪，待实施人员实操）。
+- [ ] 样件凭据的通报与脱敏结果已登记（当前源码与测试样本已完成脱敏及零泄露扫描；用友旧凭据作废回执待反馈）。
