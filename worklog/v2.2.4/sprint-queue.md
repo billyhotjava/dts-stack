@@ -17,6 +17,7 @@
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F8 数据产品发布与共享](sprint-110-202611-open-mdm-api/features/F8-数据产品发布与共享/README.md) | 按数据产品批量加成员、批量生成接口、按产品授权；不限分层，放行交给上层审批系统（现只留入口）；查询改参数绑定 | 7 Task | IN_PROGRESS（84.99 有首版运行记录，1120 已构建补差镜像，待升级与真实调用） |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F9 用友 ERP 接入](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md) | 首期按用友 OPM 方式接入项目预算执行明细：用现有“登录换令牌”加默认请求头配置，固定值由离线小工具算出；补齐精确内网准入、登录托管密钥及缓存隔离，首期按单资源完整快照发布。分页、增量、档案及指标第二阶段安排 | 4 Story / 10 Task | DRAFT |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F10 全平台统一部门编码](sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/README.md) | 承接 Sprint107/F4 剩余范围，统一组织与人员编码、鉴权和下游写入，完成存量迁移和升退验收 | 4 Story / 9 Task | DRAFT，升级风险高，待只读盘点 |
+| [Sprint112](sprint-112-202612-master-data-module/README.md) | [F1 独立主数据模块](sprint-112-202612-master-data-module/features/F1-独立主数据模块/README.md) | 组织与人员主数据从 dts-admin 拆成独立模块，人员与账号分开，各消费方改从主数据模块读取；以 Sprint110/F10 统一编码为前提 | 5 Story / 14 Task | DRAFT，架构决定待确认，时间盒待定 |
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 
@@ -41,3 +42,5 @@ Sprint109累计：5 Feature、52 Story、295 Task（含2026-11-17新增F4的5 St
 2026-11-25 新增 Sprint110/F10，沿用 Sprint107/F4 稳定标识。已完成的手工调部门修复列为回归基线，剩余编码收口、存量处理和正式升退归入 F10。当前只有方案与风险评估。 [F10 发布计划](sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/assets/release-plan.md)
 
 Sprint110 累计 10 Feature、55 Task（含 F9 的 4 Story / 10 Task 和 F10 的 4 Story / 9 Task）。F6～F8 已纳入 `fd3523ea6` 的 1120 正式镜像。各版本的部署记录、路由与凭据迁移、页面和真实调用待验收项见 [Sprint110 集成验收证据](sprint-110-202611-open-mdm-api/it/README.md)。
+
+2026-11-25 新建 Sprint112（Sprint111 已并入 Sprint110/F6，不再复用该编号）：独立主数据模块（[README](sprint-112-202612-master-data-module/README.md)）。同日用户确认部门编码全局唯一，不论多少分支机构或集团，已记入 F10。1 Feature、5 Story、14 Task，均为 DRAFT；架构决定 M-1～M-7 为草案，待用户确认后定稿。
