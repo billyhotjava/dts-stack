@@ -13,6 +13,7 @@
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1>质量不合格品接入测试数据与字段映射</h1>
 <p>本目录包含 <a href="ods_quality_nonconforming.xlsx">ods_quality_nonconforming.xlsx</a>（工作表：<code>不合格品记录台账</code>，中文表头）与 <a href="ods_quality_nonconforming.csv">ods_quality_nonconforming.csv</a>（UTF-8，英文 ODS 列名），共 <strong>48 行 / 26 列</strong>，两者逐值一致。原文件映射清单见 <a href="excel-mapping.json">excel-mapping.json</a>（SHA256：<code>1e77f9b037e739a740efe011f63fb1cfaf865fe24930e2b66506168330929bb6</code>）。</p>
+<p>每次上传整份跨部门质量台账，包含本次仍有效的全部明细。接入层追加保留历史，模型以最新一次非空批次为准。补录、改派或删行时，先更新整份台账再上传。空文件不能替换上一批。项目代号、合同编号等有前导零的单元格请在 Excel 中按文本保存。</p>
 <ul>
 <li><strong>责任单位（部门）</strong>：<code>resp_unit</code> 承载部门/科室名称（一室、二室、三室、工艺室、电装室、总装室、检验室），<code>dept_contact</code> 承载科室联系人。</li>
 <li><strong>检验类别</strong>：过程检验（20）、入所检验（16）、最终检验（12）。</li>

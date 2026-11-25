@@ -4,6 +4,15 @@
 with normalized as (
     select
         s.*,
+        cast(json_build_array(
+            s.initiated_at_raw, s.resp_unit, s.product_name, s.ncr_desc,
+            s.inspected_qty_raw, s.nonconforming_qty_raw, s.matching_target, s.project_stage,
+            s.project_code, s.characteristic_class_raw, s.dept_contact, s.contract_name,
+            s.contract_no, s.supplier_name, s.impact_analysis, s.nature_assessment,
+            s.disposition_suggestion, s.is_contract_deviation_raw, s.root_cause_analysis,
+            s.secondary_cause, s.corrective_action, s.disposition_and_implementation,
+            s.effectiveness_evaluation, s.economic_loss_wan_raw, s.inspection_type_raw, s.is_closed_raw
+        ) as text) as snapshot_row,
         upper(btrim(translate(
             regexp_replace(coalesce(s.inspection_type_raw, ''), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
             '（）　', '() '
@@ -79,34 +88,20 @@ checked as (
             case when j.inspection_type_code = 'IT-UNKNOWN' then '检验类别未识别' end,
             case when j.characteristic_class_code = 'CC-UNKNOWN' then '产品特性分类未识别' end,
             case when j.closure_status_code = 'CS-UNKNOWN' then '是否闭环未识别' end,
-            case when j.economic_loss_wan_raw is not null and j.economic_loss_wan is null then '经济损失格式无效' end,
+            case when j.economic_loss_wan_raw is not null and j.economic_loss_wan is null then '经济损失格式无效或超出范围' end,
             case when j.economic_loss_wan < 0 then '经济损失为负数' end,
+            case when j.inspected_qty_raw is not null and j.inspected_qty is null then '送检数无效' end,
+            case when j.nonconforming_qty_raw is not null and j.nonconforming_qty is null then '不合格品数量无效' end,
             case when j.inspected_qty is not null and j.nonconforming_qty is not null
                       and j.nonconforming_qty > j.inspected_qty then '不合格品数量大于送检数' end
         ) as quality_issue
     from joined j
 )
 select
-    'QNCR-' || md5(concat_ws('|',
-        coalesce(initiated_at_raw, ''),
-        coalesce(project_code, ''),
-        coalesce(resp_unit, ''),
-        coalesce(dept_contact, ''),
-        coalesce(product_name, ''),
-        coalesce(contract_no, ''),
-        coalesce(ncr_desc, ''),
-        row_number() over (
-            partition by
-                coalesce(initiated_at_raw, ''),
-                coalesce(project_code, ''),
-                coalesce(resp_unit, ''),
-                coalesce(dept_contact, ''),
-                coalesce(product_name, ''),
-                coalesce(contract_no, ''),
-                coalesce(ncr_desc, '')
-            order by ods_id
-        )::text
-    )) as ncr_key,
+    -- 来源没有审理单编号。用结构化行内容和重复序号标识当前快照的明细。
+    'QNCR-' || md5(cast(json_build_array(
+        snapshot_row, row_number() over (partition by snapshot_row order by ods_id)
+    ) as text)) as ncr_key,
     ods_id,
     initiated_date,
     initiated_at_raw,
@@ -137,7 +132,7 @@ select
     corrective_action,
     disposition_and_implementation,
     effectiveness_evaluation,
-    round(coalesce(economic_loss_wan, 0::numeric), 3)::numeric(18, 3) as economic_loss_wan,
+    (case when economic_loss_wan >= 0 then economic_loss_wan end)::numeric(23, 8) as economic_loss_wan,
     economic_loss_wan_raw,
     inspection_type_code,
     inspection_type_name,

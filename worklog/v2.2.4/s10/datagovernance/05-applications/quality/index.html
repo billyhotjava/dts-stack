@@ -22,9 +22,9 @@
 <li><strong>不合格品经济损失按责任单位（部门）统计（万元）</strong>（中上右栏柱状图，基于 <code>resp_unit</code>）</li>
 <li><strong>不合格品按科室/部门分布</strong>（中下左栏分组柱状图：总记录数 / 未闭环数，基于 <code>resp_unit</code>）</li>
 <li><strong>不合格品按项目分布</strong>（中下中栏分组柱状图：总记录数 / 未闭环数）</li>
-<li><strong>不合格品按检验类别分布</strong>（中下右栏分组柱状图：总记录数 / 未闭环数，固定按过程检验/入所检验/最终检验排序）</li>
+<li><strong>不合格品按检验类别分布</strong>（中下右栏分组柱状图：总记录数 / 未闭环数，排序为过程检验/入所检验/最终检验/未识别）</li>
 <li><strong>不合格品明细列表</strong>（底部全宽表格，展示发起时间、项目代号、产品名称、责任单位(部门)、科室联系人、检验类别、特性分类、送检数、不合格数、经济损失(万元)、闭环状态、情况描述及处置落实情况，未闭环优先，显式 <code>LIMIT 200</code>）</li>
 </ol>
-<p>顶部提供 4 个联动筛选器（责任单位(部门)、项目代号、检验类别、产品特性分类），空选即“全部”。已通过前端真实 <a href="../../06-delivery/acceptance/quality/screen-verification.json">screenSpec.ts 规范化与往返校验</a>（0 错误 / 0 警告）以及隔离库 <a href="../../06-delivery/packages/quality/screen-sql-results.json">98 次 SQL 筛选组合执行验证</a>。</p></article></main>
+<p>顶部提供 4 个联动筛选器（责任单位(部门)、项目代号、检验类别、产品特性分类），空选即“全部”。<a href="../../06-delivery/acceptance/quality/screen-verification.json">当前配置的 screenSpec.ts 校验</a>。原交付包的隔离库 SQL 记录见 <a href="../../06-delivery/packages/quality/screen-sql-results.json">r1 验证记录</a>。</p></article></main>
 <footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div>
 </body></html>

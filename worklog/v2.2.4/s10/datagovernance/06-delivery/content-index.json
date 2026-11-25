@@ -843,7 +843,7 @@
     {
       "path": "02-ingestion/quality/index.html",
       "kind": "data",
-      "sha256": "39095534c91087dfe115aa8f81ccd64bc826e2582400c325a0f42a48e3b2cdce"
+      "sha256": "3eb8947c7c19e1901b92b9e0b09111089f740633d2825e55b12f241e3aded0ef"
     },
     {
       "path": "02-ingestion/quality/ods_quality_nonconforming.csv",
@@ -2098,12 +2098,12 @@
     {
       "path": "03-modeling/quality/dbt/docs/metric-handbook.md",
       "kind": "model",
-      "sha256": "ecdb467774113a61e1d600bd6ab236890a62f0fb3730fb31dbf36364e9d82c97"
+      "sha256": "275814b6f874e167040181be3bb864e49dc901b37e3aff0a65df3983c0d72a71"
     },
     {
       "path": "03-modeling/quality/dbt/docs/metric-registry.json",
       "kind": "model",
-      "sha256": "5fcdfb49b8000f8704aa0cdcdeb05d76c267ae92ce7750503ac0d0beda2d83c7"
+      "sha256": "e91331f5dc139c575f3dc5e2913984810c4cad380bce9219ca142f91f10f60a5"
     },
     {
       "path": "03-modeling/quality/dbt/file-ods-contract.json",
@@ -2113,12 +2113,12 @@
     {
       "path": "03-modeling/quality/dbt/index.html",
       "kind": "model",
-      "sha256": "7885f472b7d3b9af76a6224a303737b79de7114fb21de1dd22ecce3ae7f77ff3"
+      "sha256": "ada8748589d9121f977d2c7ab335c7dcbf8623a2a83a28b0dc2e1573bb6f8a4a"
     },
     {
       "path": "03-modeling/quality/dbt/macros/dts_latest_snapshot.sql",
       "kind": "model",
-      "sha256": "23c0be0aa37489a71e8a597e916caa688ff6e3e456a2fef22b7c70738c0e3272"
+      "sha256": "87fa1aa735c3af03748fb4cd55c5e90ea103a49fbf8ff879ef65a0dfb7af7623"
     },
     {
       "path": "03-modeling/quality/dbt/macros/dts_schema_only.sql",
@@ -2143,7 +2143,7 @@
     {
       "path": "03-modeling/quality/dbt/macros/parse_numeric_safe.sql",
       "kind": "model",
-      "sha256": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
+      "sha256": "c06aecd3186ae80d42d9df904be94c15bd36ece3dcd1f233a9051931bf976a91"
     },
     {
       "path": "03-modeling/quality/dbt/models/ads/biz_ads_quality_ncr_board.sql",
@@ -2168,22 +2168,22 @@
     {
       "path": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_nonconforming.sql",
       "kind": "model",
-      "sha256": "3f152d361a7cdf59a7aac883eb966353c02ee79ab58dd61ca64d51a364ef4fad"
+      "sha256": "19010f065b4ba2924a0bc725d56f7a65d31fd2d8aa91e5f9313bcb691bde19f6"
     },
     {
       "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_project.sql",
       "kind": "model",
-      "sha256": "de042686617801198764a7bedae3e29c47dfbee55e8dfe2a102d9f9fc5b8749e"
+      "sha256": "01aca7358d8a7822367b95b7d76eb3c09b1eccc2d277a2dc6542081bb5021eb3"
     },
     {
       "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit.sql",
       "kind": "model",
-      "sha256": "d9541757cab531cd5b4e615b16693ea6f8fb80f4788125832971092c81333dc6"
+      "sha256": "5da3c6adf195dc72a8c2cc42b666259a881a8ce67b01175ac43ca175e7035559"
     },
     {
       "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit_inspection.sql",
       "kind": "model",
-      "sha256": "80743de0f52ba881b2d4d3ee28585a4bde1d27e7946a80c056707cea10e61120"
+      "sha256": "7fb799e00479253a86253f8ee39e9b8855a4b77dfd3505f6b0ae5b0937f715c3"
     },
     {
       "path": "03-modeling/quality/dbt/models/ods/ods_quality_nonconforming.sql",
@@ -2193,12 +2193,12 @@
     {
       "path": "03-modeling/quality/dbt/models/schema.yml",
       "kind": "model",
-      "sha256": "1e088b092af74d489015459e934424c6b6ab2ab7002aa9c62dd58c5edb014184"
+      "sha256": "9e7fb5f0b9346313979b6f57e203272b0b570e736690a2dcb3ece0732c8eaa37"
     },
     {
       "path": "03-modeling/quality/dbt/models/stg/stg_quality__nonconforming.sql",
       "kind": "model",
-      "sha256": "2e6a9d21227726015ef47a4f08a5243b87f1b9d51180380f20bb8f8ebad1b67e"
+      "sha256": "8cea7b731bd62ff346c7f9167271eea2afbe6162f38f1b6bb0cbcdd93c375b32"
     },
     {
       "path": "03-modeling/quality/dbt/ods-tables.json",
@@ -2213,7 +2213,7 @@
     {
       "path": "03-modeling/quality/dbt/package-contract.yml",
       "kind": "model",
-      "sha256": "e05389967f69dd1da90a347cb09968996084ec32f774976c41e35487d76df8b1"
+      "sha256": "82a0fa2231d64a10acf33ac7dc56f38c804d8134f55d4c77498d90e18948b0eb"
     },
     {
       "path": "03-modeling/quality/dbt/tests/test_quality_ncr_data_checks.sql",
@@ -2221,14 +2221,19 @@
       "sha256": "94e034c607c60c645f65ca16af45a270d8b25de66bab97f406c90c84367d4158"
     },
     {
+      "path": "03-modeling/quality/dbt/tests/test_quality_ncr_numeric_parse.sql",
+      "kind": "model",
+      "sha256": "5b5a9ed38f10e8217e960b4c8a020147b862857db7a0fbbed633a337b9bf847c"
+    },
+    {
       "path": "03-modeling/quality/dbt/tests/test_quality_ncr_summary_reconcile.sql",
       "kind": "model",
-      "sha256": "1d6393ae7ed594bb091dd4fc670e09a1aa7d36fd5d6d70e7a35c382fa87c2cf2"
+      "sha256": "74c7df06c9b72d28187dd49fe0f2015914ef4691bc92013fca4f03bdb0046a7e"
     },
     {
       "path": "03-modeling/quality/index.html",
       "kind": "model",
-      "sha256": "786648883d719e251b65f9728c10be69fa31ff8e5afafdf796d056df56921ef5"
+      "sha256": "6b60373cbf10fa96db04ebcf2b7945aad11f64813c9a957c96e120753dda89c4"
     },
     {
       "path": "03-modeling/research-contract/dbt/README.md",
@@ -2328,7 +2333,7 @@
     {
       "path": "04-quality/quality/domain-profile.html",
       "kind": "support",
-      "sha256": "d1d8054516f3736b2978a5bd6b18df2adadee4a8ec3d5beaeb6364b6ea4ef007"
+      "sha256": "160fba9e7728c609b51b991f4cfbd0a2fe6312818de854c5c8fd18fa36ff68fa"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -2493,17 +2498,17 @@
     {
       "path": "05-applications/quality/current/SHA256SUMS",
       "kind": "support",
-      "sha256": "bf023fd274cb9c96a39dbfa9b7a094e7de65a564874bf5348ad6dbc1805004e5"
+      "sha256": "277c905a21bd9a7e4497ad808ad6ac3b8989afb640743fc307b30c5b38f93130"
     },
     {
       "path": "05-applications/quality/current/s10-quality-ncr-board.json",
       "kind": "screen",
-      "sha256": "89bacb66516e8302d8fb521fe3662c8ed581e5205b30e91917b081813c8d715b"
+      "sha256": "ccaea43ac428d5e7ed6143a55f3216085f1648bc5771eb6231c345620575505b"
     },
     {
       "path": "05-applications/quality/index.html",
       "kind": "support",
-      "sha256": "5c69054c0f7b7c150c9c134f8c879742704bea81da9772f4cd6b4c19f789e9f2"
+      "sha256": "b920fdf7c0367467e42fbef072211c6425ae54815264eed5271d6d6869b998b8"
     },
     {
       "path": "06-delivery/acceptance/content-verification.json",
@@ -2563,7 +2568,7 @@
     {
       "path": "06-delivery/acceptance/quality/screen-verification.json",
       "kind": "support",
-      "sha256": "455a9f6feb31ebf0f91ede411369eb8c2dd864ee5b59fc7e2360c00335a774c3"
+      "sha256": "626fd0c4d83fd138ccad0b073d62355d397715a4c9f63efce84a7310d8b1ad3f"
     },
     {
       "path": "06-delivery/acceptance/screens-verification.json",
@@ -2573,7 +2578,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "7e8d16d34467e018d7fcfe6397402dea673674303e70677293cd32e5f8b3e619"
+      "sha256": "1ee19fa71954cf86262fa8d77180ba837fcad601684177f810d8ffea526c23f5"
     },
     {
       "path": "06-delivery/index.html",
@@ -2768,7 +2773,7 @@
     {
       "path": "06-delivery/packages/quality/README.md",
       "kind": "support",
-      "sha256": "97a20c03272f833be2f4f20b97725c76fce303f42372733b2a45c3ab77107a7f"
+      "sha256": "70e19e3bb96f3a9e9fc7e14559b9f73b67368b80fa91c91d467072cb2de96cc5"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -2893,7 +2898,7 @@
     {
       "path": "departments/quality/index.html",
       "kind": "support",
-      "sha256": "99100467a8b694d2255e1b0656c5046e91fc5e54e0fb0c4bb551fb6bffe28a76"
+      "sha256": "8f40d8e5e75d7d4ebbdef2eb4aba8421eb3af5949156ecae231eddec03cdb660"
     },
     {
       "path": "guide.html",

@@ -38,7 +38,7 @@
       "unit": "万元",
       "precision": 3,
       "model": "biz_ads_quality_ncr_board",
-      "expression": "ROUND(COALESCE(SUM(economic_loss_wan), 0), 3)"
+      "expression": "ROUND(SUM(economic_loss_wan), 3)"
     },
     {
       "code": "Q_NCR_ECONOMIC_LOSS_BY_PROJECT",
@@ -46,7 +46,7 @@
       "unit": "万元",
       "precision": 3,
       "model": "biz_dws_quality_ncr_by_project",
-      "expression": "SUM(total_economic_loss_wan) BY project_code"
+      "expression": "ROUND(total_economic_loss_wan, 3) BY project_code"
     },
     {
       "code": "Q_NCR_ECONOMIC_LOSS_BY_UNIT",
@@ -54,7 +54,7 @@
       "unit": "万元",
       "precision": 3,
       "model": "biz_dws_quality_ncr_by_unit",
-      "expression": "SUM(total_economic_loss_wan) BY resp_unit"
+      "expression": "ROUND(total_economic_loss_wan, 3) BY resp_unit"
     },
     {
       "code": "Q_NCR_DIST_BY_UNIT",

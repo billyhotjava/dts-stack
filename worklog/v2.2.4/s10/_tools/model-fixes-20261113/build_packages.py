@@ -12,13 +12,21 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 import zipfile
 import yaml
 
 REPO = Path(__file__).resolve().parents[5]
 ASSETS = REPO / "worklog/v2.2.4/s10/datagovernance"
-DOMAINS = {"pjm": "r8", "finance": "r4", "eqp": "r3", "patent": "r5", "research-contract": "r3"}
+DOMAINS = {
+    "pjm": "20261113-r8",
+    "finance": "20261113-r4",
+    "eqp": "20261113-r3",
+    "patent": "20261113-r5",
+    "research-contract": "20261113-r3",
+    "quality": "20261125-r2",
+}
 
 def run(args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, text=True, **kwargs)
@@ -46,6 +54,9 @@ def main():
     parser.add_argument("--domain", choices=DOMAINS, help="Build only the selected domain")
     args = parser.parse_args()
     domains = {args.domain: DOMAINS[args.domain]} if args.domain else DOMAINS
+    branch = subprocess.check_output(["git", "-C", str(REPO), "branch", "--show-current"], text=True).strip()
+    if branch != "v2.2.4":
+        raise SystemExit("Formal packages require the v2.2.4 branch")
     commit = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(["git", "-C", str(REPO), "status", "--porcelain"], text=True).strip():
         raise SystemExit("Formal packages require a clean committed worktree")
@@ -56,7 +67,8 @@ def main():
     spec = importlib.util.spec_from_file_location("renderer", Path(__file__).parents[1] / "pjm/render_staging.py")
     renderer = importlib.util.module_from_spec(spec); spec.loader.exec_module(renderer)
     config = {}
-    for line in (REPO / "imgversion.conf").read_text().splitlines():
+    image_versions = subprocess.check_output(["git", "-C", str(REPO), "show", commit + ":imgversion.conf"], text=True)
+    for line in image_versions.splitlines():
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1); config[key] = value.strip().strip('"')
     image = config["IMAGE_DBT"]
@@ -66,15 +78,18 @@ def main():
     source_hashes = {}
     policy_files = []
     for domain in domains:
-        source = ASSETS / "03-modeling" / domain / "dbt"
+        source = (ASSETS / "03-modeling" / domain / "dbt").relative_to(REPO)
         project = projects / domain
-        shutil.copytree(source, project, ignore=shutil.ignore_patterns("target", "logs", "__pycache__", "dbt_packages"))
-        source_hashes[domain] = {str(p.relative_to(source)): sha(p) for p in sorted(source.rglob("*"))
-                                 if p.is_file() and not {"target", "logs", "__pycache__", "dbt_packages"} & set(p.relative_to(source).parts)}
+        project.mkdir()
+        snapshot = subprocess.check_output(["git", "-C", str(REPO), "archive", commit + ":" + source.as_posix()])
+        with tarfile.open(fileobj=io.BytesIO(snapshot)) as source_archive:
+            source_archive.extractall(project, filter="data")
+        (project / "package-build-evidence.json").unlink(missing_ok=True)
+        source_hashes[domain] = {str(p.relative_to(project)): sha(p) for p in sorted(project.rglob("*")) if p.is_file()}
         compiled = {}
         for path in sorted((project / "models").rglob("*.sql")):
             original = path.read_text()
-            text = original if path.parent.name == "ods" else renderer.render(original, source)
+            text = original if path.parent.name == "ods" else renderer.render(original, project)
             if "{%" in text or any(not re.match(r"^(config|ref)\s*\(", expression.strip())
                                    for expression in re.findall(r"{{(.*?)}}", text, re.S)):
                 raise SystemExit("Unexpanded model helper: " + str(path))
@@ -82,7 +97,7 @@ def main():
             compiled[str(path.relative_to(project))] = sha(path)
             policy_files.append(path)
         save(project / "source-provenance.json", {"sourceCommit": commit, "domain": domain,
-             "canonicalSource": str(source.relative_to(REPO)), "inputs": source_hashes[domain], "compiledModels": compiled})
+             "canonicalSource": source.as_posix(), "inputs": source_hashes[domain], "compiledModels": compiled})
     checker = output / "checker"; checker.mkdir()
     with zipfile.ZipFile(args.platform_jar) as jar:
         for name in jar.namelist():
@@ -131,14 +146,50 @@ def main():
             time.sleep(1)
         for domain, revision in domains.items():
             project = projects / domain
+            first_quality_build = domain == "quality" and sql(
+                "SELECT to_regclass('public.ods_quality_nonconforming') IS NULL;"
+            ).strip() == "t"
             dbt(project, domain, "ods", "run", "--select", "path:models/ods")
+            if domain == "quality":
+                if first_quality_build:
+                    contract = json.loads((project / "file-ods-contract.json").read_text())
+                    post_sql = contract["landingSql"]["ods_quality_nonconforming"]["postSql"]
+                    table = r'"public"\."ods_quality_nonconforming"'
+                    comment_sql = re.compile(
+                        rf"""COMMENT ON (?:TABLE {table}|COLUMN {table}\."[a-z_][a-z0-9_]*") IS '(?:[^']|'')*'"""
+                    )
+                    comments = [statement for statement in post_sql if comment_sql.fullmatch(statement)]
+                    if len(comments) != 38:
+                        raise AssertionError("Quality ODS comment contract requires one table comment and 37 column comments")
+                    sql("BEGIN;\n" + ";\n".join(comments) + ";\nCOMMIT;")
+                ods_structure = json.loads(sql("""
+                    SELECT json_build_object(
+                        'businessTextColumns', count(*) FILTER (
+                            WHERE a.attname <> 'id' AND NOT starts_with(a.attname, '_dts_') AND a.atttypid = 'text'::regtype
+                        ),
+                        'totalColumns', count(*),
+                        'tableCommentChinese', coalesce(obj_description(c.oid, 'pg_class'), '') COLLATE "C" ~ '[一-鿿]',
+                        'columnCommentsChinese', count(*) FILTER (
+                            WHERE col_description(c.oid, a.attnum) COLLATE "C" ~ '[一-鿿]'
+                        )
+                    )
+                    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+                    WHERE c.oid = 'public.ods_quality_nonconforming'::regclass
+                      AND a.attnum > 0 AND NOT a.attisdropped
+                    GROUP BY c.oid;
+                """).strip())
+                save(evidence / "quality-ods-structure.json", ods_structure)
+                if ods_structure != {"businessTextColumns": 26, "totalColumns": 37,
+                                     "tableCommentChinese": True, "columnCommentsChinese": 37}:
+                    raise AssertionError("Quality ODS structure or Chinese comments differ from the contract")
             ods = [p.stem for p in sorted((project / "models/ods").glob("*.sql"))]
             current_ods = [name for name in ods if name not in loaded]
             rounds = []
             for round_no in [1, 2]:
                 for name in current_ods:
                     path = ASSETS / "02-ingestion" / ("finance" if domain == "research-contract" else domain) / (name + ".csv")
-                    with path.open(encoding="utf-8-sig") as source:
+                    fixture = subprocess.check_output(["git", "-C", str(REPO), "show", commit + ":" + path.relative_to(REPO).as_posix()])
+                    with io.StringIO(fixture.decode("utf-8-sig"), newline="") as source:
                         reader = csv.DictReader(source); columns = list(reader.fieldnames)
                         tech = ["_dts_source_system", "_dts_source_file", "_dts_source_sheet", "_dts_task_id",
                                 "_dts_execution_id", "_dts_batch_id", "_dts_import_time", "_dts_row_number"]
@@ -219,7 +270,7 @@ def main():
             for entry in contract.get("requiredEntries", []):
                 if not (project / entry).exists():
                     raise AssertionError("Required package entry missing: " + domain + "/" + entry)
-            filename = domain + "-dbt-model-20261113-" + revision + "-integrated.zip"
+            filename = domain + "-dbt-model-" + revision + "-integrated.zip"
             archive = output / filename
             with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
                 for p in sorted(project.rglob("*")):

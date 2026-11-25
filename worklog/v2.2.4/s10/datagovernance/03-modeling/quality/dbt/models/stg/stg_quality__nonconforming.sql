@@ -1,5 +1,5 @@
--- 不合格品台账 STG 清洗层：按责任单位（部门）取最新导入批次快照，保留全部 26 项原始业务文本，
--- 同步解析发起日期、送检数、不合格品数量及经济损失（万元，保留 3 位小数）。
+-- 不合格品台账 STG 清洗层：取跨部门整份台账最新非空导入批次，保留全部 26 项原始业务文本，
+-- 同步解析发起日期、送检数、不合格品数量及经济损失（万元）。
 -- 采用扁平单层 FROM 结构以兼容平台 SQL 读集静态解析器（JSQLParser）。
 select
     o.id::bigint as ods_id,
@@ -9,9 +9,9 @@ select
     {{ nullif_placeholder('o.product_name') }} as product_name,
     {{ nullif_placeholder('o.ncr_desc') }} as ncr_desc,
     {{ nullif_placeholder('o.inspected_qty') }} as inspected_qty_raw,
-    {{ parse_numeric_safe('o.inspected_qty') }}::numeric(18,3) as inspected_qty,
+    {{ parse_numeric_safe('o.inspected_qty') }} as inspected_qty,
     {{ nullif_placeholder('o.nonconforming_qty') }} as nonconforming_qty_raw,
-    {{ parse_numeric_safe('o.nonconforming_qty') }}::numeric(18,3) as nonconforming_qty,
+    {{ parse_numeric_safe('o.nonconforming_qty') }} as nonconforming_qty,
     {{ nullif_placeholder('o.matching_target') }} as matching_target,
     {{ nullif_placeholder('o.project_stage') }} as project_stage,
     {{ nullif_placeholder('o.project_code') }} as project_code,
@@ -30,10 +30,10 @@ select
     {{ nullif_placeholder('o.disposition_and_implementation') }} as disposition_and_implementation,
     {{ nullif_placeholder('o.effectiveness_evaluation') }} as effectiveness_evaluation,
     {{ nullif_placeholder('o.economic_loss_wan') }} as economic_loss_wan_raw,
-    {{ parse_numeric_safe('o.economic_loss_wan', '万元') }}::numeric(18,3) as economic_loss_wan,
+    {{ parse_numeric_safe('o.economic_loss_wan', '万元') }} as economic_loss_wan,
     {{ nullif_placeholder('o.inspection_type') }} as inspection_type_raw,
     {{ nullif_placeholder('o.is_closed') }} as is_closed_raw,
     o._dts_import_time as imported_at,
     cast(o._dts_source_file as text) as source_file,
     cast(o._dts_source_sheet as text) as source_sheet
-from ({{ dts_latest_snapshot(ref('ods_quality_nonconforming'), ['resp_unit']) }}) o
+from ({{ dts_latest_snapshot(ref('ods_quality_nonconforming'), []) }}) o

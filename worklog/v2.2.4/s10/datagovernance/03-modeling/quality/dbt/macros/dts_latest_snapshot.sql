@@ -1,6 +1,6 @@
 {% macro dts_latest_snapshot(relation, scope_columns, date_columns=[]) -%}
-{# Each nonempty project/department ledger is a complete snapshot.
-   Keep ODS history, select one execution per scope, and retain every row in it. #}
+{# Keep ODS history and select one nonempty execution per scope.
+   An empty scope list selects a complete workbook across all departments. #}
 with snapshot_source as (
   select * from {{ relation }}
 ),
@@ -30,7 +30,7 @@ batches as (
 ),
 ranked_batches as (
   select *, row_number() over (
-    partition by {% for column in scope_columns %}snapshot_scope_{{ loop.index }}{% if not loop.last %}, {% endif %}{% endfor %}
+    {% if scope_columns %}partition by {% for column in scope_columns %}snapshot_scope_{{ loop.index }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
     order by imported_at desc nulls last, last_row_id desc
   ) as batch_rank
   from batches

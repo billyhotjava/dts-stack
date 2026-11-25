@@ -206,7 +206,7 @@
       "sourceCommit": "4a77ca856cb7ddc95c2069e4e2a00dad76a09c65",
       "currentSourceDirectory": "03-modeling/quality/dbt",
       "sourceFiles": 27,
-      "sourceSnapshot": "Pinned canonical sources with STG local helpers expanded for JSQLParser compatibility; source-provenance.json records input/output hashes",
+      "sourceSnapshot": "Historical r1 package inputs recorded in source-provenance.json. Its recorded Git revision predates the quality models.",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -234,7 +234,8 @@
       "fullReloadBusinessDataUnchanged": true,
       "architecture": "linux/amd64",
       "platformOfflineCheck": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r1.json",
-      "sizeBytes": 129370
+      "sizeBytes": 129370,
+      "sourceProvenanceStatus": "R1_HEAD_PREDATES_QUALITY_MODEL"
     }
   },
   "equipmentScreen": {

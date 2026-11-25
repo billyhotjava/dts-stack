@@ -220,7 +220,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT inspection_type_name AS label, inspection_type_code AS value FROM public.dim_quality_inspection_type WHERE inspection_type_code <> 'IT-UNKNOWN' ORDER BY type_order",
+          "query": "SELECT inspection_type_name AS label, inspection_type_code AS value FROM public.dim_quality_inspection_type ORDER BY type_order",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
@@ -560,7 +560,7 @@
         "valueField": "value",
         "metricNote": {
           "displayName": "不合格品经济损失总额",
-          "definition": "筛选范围内不合格品经济损失合计（万元，3位小数）",
+          "definition": "筛选范围内已填有效金额的经济损失合计（万元，汇总后保留3位小数）",
           "unit": "万元",
           "sourceTable": "biz_ads_quality_ncr_board",
           "frequency": "随不合格品台账接入及模型构建刷新"
@@ -571,7 +571,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(d.economic_loss_wan), 0), 3) AS value FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]",
+          "query": "SELECT ROUND(SUM(d.economic_loss_wan), 3) AS value FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -813,7 +813,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_code AS 项目代号, ROUND(COALESCE(SUM(d.economic_loss_wan), 0), 3) AS 经济损失 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.project_code ORDER BY 经济损失 DESC, 项目代号 LIMIT 15",
+          "query": "SELECT d.project_code AS 项目代号, ROUND(SUM(d.economic_loss_wan), 3) AS 经济损失 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.project_code ORDER BY 经济损失 DESC NULLS LAST, 项目代号 LIMIT 15",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -920,7 +920,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.resp_unit AS 责任单位, ROUND(COALESCE(SUM(d.economic_loss_wan), 0), 3) AS 经济损失 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.resp_unit ORDER BY 经济损失 DESC, 责任单位 LIMIT 15",
+          "query": "SELECT d.resp_unit AS 责任单位, ROUND(SUM(d.economic_loss_wan), 3) AS 经济损失 FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] GROUP BY d.resp_unit ORDER BY 经济损失 DESC NULLS LAST, 责任单位 LIMIT 15",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -1256,7 +1256,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH filtered AS (  SELECT d.inspection_type_code, d.is_open FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]) SELECT it.inspection_type_name AS 检验类别,   COUNT(f.inspection_type_code)::bigint AS 总记录数,   COUNT(f.inspection_type_code) FILTER (WHERE f.is_open)::bigint AS 未闭环数 FROM public.dim_quality_inspection_type it LEFT JOIN filtered f ON f.inspection_type_code = it.inspection_type_code WHERE it.inspection_type_code <> 'IT-UNKNOWN' GROUP BY it.inspection_type_name, it.type_order ORDER BY it.type_order",
+          "query": "WITH filtered AS (  SELECT d.inspection_type_code, d.is_open FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]]) SELECT it.inspection_type_name AS 检验类别,   COUNT(f.inspection_type_code)::bigint AS 总记录数,   COUNT(f.inspection_type_code) FILTER (WHERE f.is_open)::bigint AS 未闭环数 FROM public.dim_quality_inspection_type it LEFT JOIN filtered f ON f.inspection_type_code = it.inspection_type_code GROUP BY it.inspection_type_name, it.type_order ORDER BY it.type_order",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -1435,7 +1435,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(TO_CHAR(d.initiated_date, 'YYYY-MM-DD'), '—') AS \"发起时间\", d.project_code AS \"项目代号\", COALESCE(d.product_name, '—') AS \"产品名称\", d.resp_unit AS \"责任单位(部门)\", COALESCE(d.dept_contact, '—') AS \"科室联系人\", d.inspection_type_name AS \"检验类别\", d.characteristic_class_name AS \"特性分类\", COALESCE(TO_CHAR(d.inspected_qty, 'FM999,999,990.###'), '—') AS \"送检数\", COALESCE(TO_CHAR(d.nonconforming_qty, 'FM999,999,990.###'), '—') AS \"不合格数\", TO_CHAR(COALESCE(d.economic_loss_wan, 0), 'FM999,999,990.000') AS \"经济损失(万元)\", d.closure_status_name AS \"闭环状态\", COALESCE(d.ncr_desc, '—') AS \"不合格品情况描述\", COALESCE(d.disposition_and_implementation, '—') AS \"处置及纠正措施落实情况\" FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] ORDER BY d.is_open DESC, d.initiated_date DESC NULLS LAST, d.economic_loss_wan DESC, d.ncr_key LIMIT 200",
+          "query": "SELECT COALESCE(TO_CHAR(d.initiated_date, 'YYYY-MM-DD'), '—') AS \"发起时间\", d.project_code AS \"项目代号\", COALESCE(d.product_name, '—') AS \"产品名称\", d.resp_unit AS \"责任单位(部门)\", COALESCE(d.dept_contact, '—') AS \"科室联系人\", d.inspection_type_name AS \"检验类别\", d.characteristic_class_name AS \"特性分类\", COALESCE(CAST(TRIM_SCALE(d.inspected_qty) AS text), '—') AS \"送检数\", COALESCE(CAST(TRIM_SCALE(d.nonconforming_qty) AS text), '—') AS \"不合格数\", COALESCE(TO_CHAR(d.economic_loss_wan, 'FM999,999,999,999,999,990.000'), '—') AS \"经济损失(万元)\", d.closure_status_name AS \"闭环状态\", COALESCE(d.ncr_desc, '—') AS \"不合格品情况描述\", COALESCE(d.disposition_and_implementation, '—') AS \"处置及纠正措施落实情况\" FROM public.biz_ads_quality_ncr_board d WHERE 1=1 [[ AND d.resp_unit = {{respUnit}} ]] [[ AND d.project_code = {{projectCode}} ]] [[ AND d.inspection_type_code = {{inspectionType}} ]] [[ AND d.characteristic_class_code = {{characteristicClass}} ]] ORDER BY d.is_open DESC, d.initiated_date DESC NULLS LAST, d.economic_loss_wan DESC NULLS LAST, d.ncr_key LIMIT 200",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": [

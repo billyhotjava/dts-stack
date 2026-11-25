@@ -210,7 +210,7 @@ models:
     nullable: true
     description: DTS接入技术字段：来源文件数据行号
 - name: stg_quality__nonconforming
-  description: 不合格品台账STG清洗层：按责任单位（部门）取最新批次，清洗占位符并解析日期、数量与经济损失（万元，3位小数）
+  description: 不合格品台账STG清洗层：取跨部门整份台账最新非空批次，清洗占位符并解析日期、数量与经济损失
   config:
     contract:
       enforced: true
@@ -312,8 +312,8 @@ models:
     data_type: text
     description: 经济损失原始文本
   - name: economic_loss_wan
-    data_type: numeric(18, 3)
-    description: 数值化经济损失（万元，保留3位小数）
+    data_type: numeric
+    description: 数值化经济损失（万元，保留汇总所需精度）
   - name: inspection_type_raw
     data_type: text
     description: 检验类别原始文本
@@ -653,7 +653,7 @@ models:
         config:
           severity: warn
 - name: biz_dwd_quality_nonconforming
-  description: 不合格品明细事实表：每行代表一条不合格品审理记录，resp_unit为责任单位（部门名称），dept_contact为科室联系人，核算3位小数经济损失（万元）。
+  description: 不合格品明细事实表：每行代表一条不合格品审理记录，resp_unit为责任单位（部门名称），dept_contact为科室联系人，保留经济损失汇总所需精度（万元）。
   config:
     contract:
       enforced: true
@@ -723,11 +723,11 @@ models:
   columns:
   - name: ncr_key
     data_type: text
-    description: 不合格品记录稳定业务主键
+    description: 当前快照内的不合格品明细标识，完整重复上传时可复现
     data_tests:
     - unique:
         config:
-          severity: warn
+          severity: error
     - not_null:
         config:
           severity: warn
@@ -841,12 +841,8 @@ models:
     data_type: text
     description: 不合格品处置情况及供方纠正和纠正措施有效性评价
   - name: economic_loss_wan
-    data_type: numeric(18, 3)
-    description: 经济损失（万元，保留3位小数）
-    data_tests:
-    - not_null:
-        config:
-          severity: warn
+    data_type: numeric(23, 8)
+    description: 有效经济损失（万元），缺失或无效时为空
   - name: economic_loss_wan_raw
     data_type: text
     description: 经济损失原始文本
@@ -927,7 +923,7 @@ models:
     data_type: timestamp
     description: 模型加工时间（上海时区）
 - name: biz_dws_quality_ncr_by_project
-  description: 不合格品按产品/项目代号汇总：统计总记录数、未闭环数、已闭环数、闭环率、经济损失总额（万元，3位小数）与不合格品总数量。
+  description: 不合格品按产品/项目代号汇总：统计总记录数、未闭环数、已闭环数、闭环率、经济损失总额（万元）与不合格品总数量。
   config:
     contract:
       enforced: true
@@ -990,20 +986,16 @@ models:
     data_type: numeric(10, 2)
     description: 闭环率（%）
   - name: total_economic_loss_wan
-    data_type: numeric(18, 3)
-    description: 经济损失总额（万元，保留3位小数）
-    data_tests:
-    - not_null:
-        config:
-          severity: warn
+    data_type: numeric
+    description: 有效经济损失总额（万元），无有效金额时为空
   - name: total_nonconforming_qty
-    data_type: numeric(18, 3)
-    description: 不合格品总数量
+    data_type: numeric
+    description: 不合格品总数量，无有效数量时为空
   - name: etl_time
     data_type: timestamp
     description: 模型加工时间（上海时区）
 - name: biz_dws_quality_ncr_by_unit
-  description: 不合格品按责任单位（部门）汇总：统计总记录数、未闭环数、已闭环数、闭环率与经济损失总额（万元，3位小数）。
+  description: 不合格品按责任单位（部门）汇总：统计总记录数、未闭环数、已闭环数、闭环率与经济损失总额（万元）。
   config:
     contract:
       enforced: true
@@ -1066,15 +1058,11 @@ models:
     data_type: numeric(10, 2)
     description: 闭环率（%）
   - name: total_economic_loss_wan
-    data_type: numeric(18, 3)
-    description: 经济损失总额（万元，保留3位小数）
-    data_tests:
-    - not_null:
-        config:
-          severity: warn
+    data_type: numeric
+    description: 有效经济损失总额（万元），无有效金额时为空
   - name: total_nonconforming_qty
-    data_type: numeric(18, 3)
-    description: 不合格品总数量
+    data_type: numeric
+    description: 不合格品总数量，无有效数量时为空
   - name: etl_time
     data_type: timestamp
     description: 模型加工时间（上海时区）
@@ -1161,12 +1149,8 @@ models:
         config:
           severity: warn
   - name: total_economic_loss_wan
-    data_type: numeric(18, 3)
-    description: 经济损失总额（万元，保留3位小数）
-    data_tests:
-    - not_null:
-        config:
-          severity: warn
+    data_type: numeric
+    description: 有效经济损失总额（万元），无有效金额时为空
   - name: etl_time
     data_type: timestamp
     description: 模型加工时间（上海时区）
@@ -1235,11 +1219,11 @@ models:
   columns:
   - name: ncr_key
     data_type: text
-    description: 不合格品记录稳定业务主键
+    description: 当前快照内的不合格品明细标识，完整重复上传时可复现
     data_tests:
     - unique:
         config:
-          severity: warn
+          severity: error
     - not_null:
         config:
           severity: warn
@@ -1325,8 +1309,8 @@ models:
     data_type: text
     description: 不合格品处置情况及供方纠正和纠正措施有效性评价
   - name: economic_loss_wan
-    data_type: numeric(18, 3)
-    description: 经济损失（万元，保留3位小数）
+    data_type: numeric(23, 8)
+    description: 有效经济损失（万元），缺失或无效时为空
   - name: inspection_type_code
     data_type: text
     description: 检验类别稳定编码
