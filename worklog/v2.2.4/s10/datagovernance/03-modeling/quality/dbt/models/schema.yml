@@ -1,7 +1,7 @@
 version: 2
 models:
 - name: ods_quality_nonconforming
-  description: 不合格品记录台账原始文件接入表（26项业务字段全text落地，resp_unit为责任单位/部门，dept_contact为科室联系人）
+  description: 不合格品记录台账原始接入表（数据库生成行 ID，26 项业务字段按 text 落地）
   config:
     meta:
       dts:
@@ -56,14 +56,14 @@ models:
     data_type: bigint
     nullable: false
     identity: true
-    description: ODS自增主键ID
+    description: ODS自增主键ID，由数据库生成，用于追溯单条入库记录
     data_tests:
     - unique:
         config:
-          severity: warn
+          severity: error
     - not_null:
         config:
-          severity: warn
+          severity: error
   - name: initiated_at
     data_type: text
     nullable: true

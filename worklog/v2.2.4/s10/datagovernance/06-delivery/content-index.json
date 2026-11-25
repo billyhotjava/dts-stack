@@ -503,7 +503,7 @@
     {
       "path": "01-planning/quality/index.html",
       "kind": "support",
-      "sha256": "f808386073550b98d67d6b01e208842527ff3a61cc7c7164617dcb7668bcfd49"
+      "sha256": "d1a296c26cb27cecd196f3a0405bd4373a6060a9dd9e6cae5a45c97a566906ea"
     },
     {
       "path": "01-planning/quality/model-map.csv",
@@ -838,12 +838,12 @@
     {
       "path": "02-ingestion/quality/excel-mapping.json",
       "kind": "data",
-      "sha256": "6d3c687d13aeb6737faa8c2ec6dbc7cef13d9b73194ac0ab9ef882441bdcb262"
+      "sha256": "f18a4a25b24ef6547a7cd694b341fdeb7889ee7caa9fd8ea05d18c8b2894b16a"
     },
     {
       "path": "02-ingestion/quality/index.html",
       "kind": "data",
-      "sha256": "3eb8947c7c19e1901b92b9e0b09111089f740633d2825e55b12f241e3aded0ef"
+      "sha256": "2700ae776e09efb725df4cb7c471c3f27fe312c4b827f8c0028568553be81b07"
     },
     {
       "path": "02-ingestion/quality/ods_quality_nonconforming.csv",
@@ -2113,7 +2113,7 @@
     {
       "path": "03-modeling/quality/dbt/index.html",
       "kind": "model",
-      "sha256": "ada8748589d9121f977d2c7ab335c7dcbf8623a2a83a28b0dc2e1573bb6f8a4a"
+      "sha256": "3f15b1bc4d34550727b7ecacf0f57cd8deb513c513430f5f9edd93fa1623ee43"
     },
     {
       "path": "03-modeling/quality/dbt/macros/dts_latest_snapshot.sql",
@@ -2193,7 +2193,7 @@
     {
       "path": "03-modeling/quality/dbt/models/schema.yml",
       "kind": "model",
-      "sha256": "9e7fb5f0b9346313979b6f57e203272b0b570e736690a2dcb3ece0732c8eaa37"
+      "sha256": "024de9e701401980b8d39bcbe4c09678343a152d5961d69bbc2e0cb30dde5497"
     },
     {
       "path": "03-modeling/quality/dbt/models/stg/stg_quality__nonconforming.sql",
@@ -2213,7 +2213,7 @@
     {
       "path": "03-modeling/quality/dbt/package-contract.yml",
       "kind": "model",
-      "sha256": "82a0fa2231d64a10acf33ac7dc56f38c804d8134f55d4c77498d90e18948b0eb"
+      "sha256": "bf7e87940a654880ad840e1de6f40fd0b64ac8a7118d3151a6c724f9ca8c59c8"
     },
     {
       "path": "03-modeling/quality/dbt/tests/test_quality_ncr_data_checks.sql",
@@ -2231,9 +2231,14 @@
       "sha256": "74c7df06c9b72d28187dd49fe0f2015914ef4691bc92013fca4f03bdb0046a7e"
     },
     {
+      "path": "03-modeling/quality/dbt/tests/test_quality_ods_identity_contract.sql",
+      "kind": "model",
+      "sha256": "429c3e0b00254dcfab3998f2d9b9e3f139704ca0d00bd5f8b2ac315a86b546c9"
+    },
+    {
       "path": "03-modeling/quality/index.html",
       "kind": "model",
-      "sha256": "6b60373cbf10fa96db04ebcf2b7945aad11f64813c9a957c96e120753dda89c4"
+      "sha256": "59184f79a407ff0f21dc9cb5778daf31811de21ef5ad634bf362cd51a1b748b5"
     },
     {
       "path": "03-modeling/research-contract/dbt/README.md",
@@ -2333,7 +2338,7 @@
     {
       "path": "04-quality/quality/domain-profile.html",
       "kind": "support",
-      "sha256": "160fba9e7728c609b51b991f4cfbd0a2fe6312818de854c5c8fd18fa36ff68fa"
+      "sha256": "16be8dd24b839acb1c62b0cbea2fa52e1779f9dd56136de6a50611189bcbbd6a"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -2773,7 +2778,7 @@
     {
       "path": "06-delivery/packages/quality/README.md",
       "kind": "support",
-      "sha256": "70e19e3bb96f3a9e9fc7e14559b9f73b67368b80fa91c91d467072cb2de96cc5"
+      "sha256": "01bcef5b7f78111ccc38e7a6eb39603a38f921880cdcd80b588ef8a188e52c08"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",

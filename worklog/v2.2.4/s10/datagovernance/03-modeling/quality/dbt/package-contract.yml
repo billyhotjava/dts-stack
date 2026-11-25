@@ -20,7 +20,7 @@ inventory:
     FACT: 1
     SUMMARY: 3
     APPLICATION: 1
-  dbtTests: 54
+  dbtTests: 55
 requiredEntries:
 - dbt_project.yml
 - models/

@@ -137,6 +137,7 @@ def main():
         print(domain, label, "PASS", flush=True)
     loaded = set()
     packages = {}
+    quality_ods_sql = output / "initialize-ods-quality-nonconforming.sql"
     try:
         deadline = time.monotonic() + 60
         while subprocess.run(["docker", "exec", pg, "pg_isready", "-U", "postgres", "-d", "biadmin"],
@@ -164,6 +165,15 @@ def main():
                     sql("BEGIN;\n" + ";\n".join(comments) + ";\nCOMMIT;")
                 ods_structure = json.loads(sql("""
                     SELECT json_build_object(
+                        'idType', max(format_type(a.atttypid, a.atttypmod)) FILTER (WHERE a.attname = 'id'),
+                        'idNotNull', bool_and(a.attnotnull) FILTER (WHERE a.attname = 'id'),
+                        'idIdentity', max(a.attidentity::text) FILTER (WHERE a.attname = 'id'),
+                        'idSequenceAttached', pg_get_serial_sequence('public.ods_quality_nonconforming', 'id') IS NOT NULL,
+                        'idPrimaryKey', EXISTS (
+                            SELECT 1 FROM pg_constraint p JOIN pg_attribute key_column ON key_column.attrelid = p.conrelid
+                            WHERE p.conrelid = c.oid AND p.contype = 'p' AND key_column.attname = 'id'
+                              AND p.conkey = ARRAY[key_column.attnum]
+                        ),
                         'businessTextColumns', count(*) FILTER (
                             WHERE a.attname <> 'id' AND NOT starts_with(a.attname, '_dts_') AND a.atttypid = 'text'::regtype
                         ),
@@ -179,9 +189,16 @@ def main():
                     GROUP BY c.oid;
                 """).strip())
                 save(evidence / "quality-ods-structure.json", ods_structure)
-                if ods_structure != {"businessTextColumns": 26, "totalColumns": 37,
+                if ods_structure != {"idType": "bigint", "idNotNull": True, "idIdentity": "d",
+                                     "idSequenceAttached": True, "idPrimaryKey": True,
+                                     "businessTextColumns": 26, "totalColumns": 37,
                                      "tableCommentChinese": True, "columnCommentsChinese": 37}:
-                    raise AssertionError("Quality ODS structure or Chinese comments differ from the contract")
+                    raise AssertionError("Quality ODS identity, structure or Chinese comments differ from the contract")
+                if first_quality_build:
+                    quality_ods_sql.write_text(subprocess.check_output([
+                        "docker", "exec", pg, "pg_dump", "--schema-only", "--no-owner", "--no-privileges",
+                        "--table=public.ods_quality_nonconforming", "-U", "postgres", "-d", "biadmin",
+                    ], text=True), encoding="utf-8")
             ods = [p.stem for p in sorted((project / "models/ods").glob("*.sql"))]
             current_ods = [name for name in ods if name not in loaded]
             rounds = []
@@ -191,6 +208,8 @@ def main():
                     fixture = subprocess.check_output(["git", "-C", str(REPO), "show", commit + ":" + path.relative_to(REPO).as_posix()])
                     with io.StringIO(fixture.decode("utf-8-sig"), newline="") as source:
                         reader = csv.DictReader(source); columns = list(reader.fieldnames)
+                        if domain == "quality" and (len(columns) != 26 or "id" in columns or any(c.startswith("_dts_") for c in columns)):
+                            raise AssertionError("Quality ODS fixture must contain only the 26 business fields")
                         tech = ["_dts_source_system", "_dts_source_file", "_dts_source_sheet", "_dts_task_id",
                                 "_dts_execution_id", "_dts_batch_id", "_dts_import_time", "_dts_row_number"]
                         payload = io.StringIO(); writer = csv.writer(payload, lineterminator="\n")
@@ -200,6 +219,11 @@ def main():
                                  "batch-" + str(round_no), "2026-11-13 " + str(12 + round_no) + ":00:00", row_no])
                     sql("COPY " + name + "(" + ",".join('"' + c + '"' for c in columns + tech) +
                         ") FROM STDIN WITH (FORMAT csv);\n" + payload.getvalue() + "\\.\n")
+                if domain == "quality" and sql(f"""
+                    SELECT count(*) > 0 AND count(*) = count(DISTINCT id)
+                    FROM public.ods_quality_nonconforming WHERE _dts_execution_id = 'complete-{round_no}';
+                """).strip() != "t":
+                    raise AssertionError(f"Quality ODS round {round_no} did not generate a unique ID for each input row")
                 dbt(project, domain, "build-" + str(round_no), "build")
                 results = json.loads((project / "target/run_results.json").read_text())
                 save(evidence / (domain + "-build-" + str(round_no) + ".json"), results)
@@ -292,11 +316,16 @@ def main():
                 "technicalModels": technical, "tests": inventory["dbtTests"], "buildResults": dict(counts),
                 "fullReloadBusinessDataUnchanged": True,
                 "comparisonExcludes": ["ODS append history", "*_id", "_dts_*", "id", "import_time", "imported_at", "source_imported_at", "etl_time", "patent_key"]}
+            if domain == "quality":
+                packages[domain]["odsInitialization"] = {"file": quality_ods_sql.name, "sha256": sha(quality_ods_sql)}
             save(output / "delivery-manifest.json", {"sourceCommit": commit, "architecture": "linux/arm64",
                  "dbtImage": image, "dbtImageId": image_info["Id"], "platformGuardJarSha256": sha(args.platform_jar),
                  "sqlPolicyModels": len(policy_files), "modelPackages": packages})
         export_date_helper(projects, domains, output, sql)
-        (output / "SHA256SUMS").write_text("".join(sha(p) + "  " + p.name + "\n" for p in sorted(output.glob("*.zip"))))
+        artifacts = sorted(output.glob("*.zip"))
+        if quality_ods_sql.is_file():
+            artifacts.append(quality_ods_sql)
+        (output / "SHA256SUMS").write_text("".join(sha(p) + "  " + p.name + "\n" for p in artifacts))
     finally:
         run(["docker", "rm", "-f", pg], stdout=subprocess.DEVNULL)
     print("ALL OFFLINE PACKAGES VERIFIED", commit, flush=True)

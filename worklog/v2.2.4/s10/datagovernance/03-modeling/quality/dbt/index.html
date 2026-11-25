@@ -12,9 +12,10 @@
 <div class="breadcrumbs"><a href="../../../index.html">资料总览</a><span>/</span><span>质量管理</span><span>/</span><span>不合格品质量管控 dbt 模型</span></div>
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1>不合格品质量管控 dbt 模型（quality_ncr_analytics）</h1>
-<p>工程包含 10 个 SQL 模型、197 个字段定义（均有中文说明）、54 项数据测试，0 个外部 source，0 个外部 dbt 依赖包。</p>
+<p>工程包含 10 个 SQL 模型、197 个字段定义（均有中文说明）、55 项数据测试，0 个外部 source，0 个外部 dbt 依赖包。</p>
+<p>逆向导入登记 ODS 模板。接入前按<a href="../../../06-delivery/packages/quality/README.md">交付说明</a>建立并核验实表。ODS 的 <code>id</code> 是数据库生成的非空主键，用于追溯入库行。</p>
 <table><thead><tr><th>层级</th><th>模型名</th><th>类型</th><th>说明</th></tr></thead><tbody>
-<tr><td>ODS_RAW</td><td><code>ods_quality_nonconforming</code></td><td>SOURCE</td><td>不合格品记录台账（26 业务 text 列 + id + 10 _dts_* 技术列，共 37 列均含中文注释；<code>resp_unit</code> 为责任单位/部门，<code>dept_contact</code> 为科室联系人）</td></tr>
+<tr><td>ODS_RAW</td><td><code>ods_quality_nonconforming</code></td><td>SOURCE</td><td>不合格品记录台账（26 个业务 text 列、1 个自增主键 id、10 个 _dts_* 技术列，均有中文说明）</td></tr>
 <tr><td>STG</td><td><code>stg_quality__nonconforming</code></td><td>TECHNICAL</td><td>取跨部门整份台账的最新非空批次，清洗占位符并解析日期、数量和金额</td></tr>
 <tr><td>DWD</td><td><code>dim_quality_inspection_type</code></td><td>DIMENSION</td><td>检验类别维度：<code>IT-PROCESS</code>（过程检验）、<code>IT-INCOMING</code>（入所检验）、<code>IT-FINAL</code>（最终检验）、<code>IT-UNKNOWN</code></td></tr>
 <tr><td>DWD</td><td><code>dim_quality_characteristic_class</code></td><td>DIMENSION</td><td>产品特性分类维度：<code>CC-GENERAL</code>（一般件）、<code>CC-IMPORTANT</code>（重要件）、<code>CC-UNKNOWN</code></td></tr>

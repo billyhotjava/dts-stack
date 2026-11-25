@@ -17,7 +17,7 @@
 <li><strong>总体基线</strong>：总记录数 48 条，未闭环 18 条，已闭环 30 条，闭环率 62.5%，经济损失总额 <strong>129.060 万元</strong>（3 位小数）。</li>
 <li><strong>检验类别枚举</strong>：过程检验（<code>IT-PROCESS</code>，20 条）、入所检验（<code>IT-INCOMING</code>，16 条）、最终检验（<code>IT-FINAL</code>，12 条）。</li>
 <li><strong>产品特性分类枚举</strong>：一般件（<code>CC-GENERAL</code>，27 条）、重要件（<code>CC-IMPORTANT</code>，21 条）。</li>
-<li><strong>内置质量规则</strong>：54 项 dbt 数据测试，涵盖明细主键唯一性、标准码、数值解析、明细与汇总对账和异常记录检查。明细主键重复会阻断构建，业务字段异常会标记原记录。</li>
+<li><strong>内置质量规则</strong>：55 项 dbt 数据测试，涵盖 ODS 自增主键结构、行 ID 非空和唯一性、标准码、数值解析、明细与汇总对账和异常记录检查。<a href="../../03-modeling/quality/dbt/tests/test_quality_ods_identity_contract.sql">ODS 结构检查</a>在空表上也能发现缺失的自增能力；业务字段异常会标记原记录。</li>
 <li><strong>跨部门全量台账</strong>：原始层保留历史，明细与指标按最新非空批次计算。重传同一台账时，明细主键和统计结果保持一致。</li>
 </ul></article></main>
 <footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div>
