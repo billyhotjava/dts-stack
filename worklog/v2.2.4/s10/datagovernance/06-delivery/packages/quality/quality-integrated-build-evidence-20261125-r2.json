@@ -1,0 +1,174 @@
+{
+  "file": "quality-dbt-model-20261125-r2-integrated.zip",
+  "sha256": "56cf2c884674f763bab38c5ce8cc7a7fc4ac6aeed0b68265eb5ada6b3ad52a2e",
+  "sourceCommit": "5d4d20add66e14cacbfba5f3564810de86d124d6",
+  "architecture": "linux/arm64",
+  "buildCompletedAt": "2026-11-25T14:32:39.664130Z",
+  "domain": "quality",
+  "dbtProject": "quality_ncr_analytics",
+  "dbtVersion": "1.10.22",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+  "postgresImage": "postgres:17.6",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "databaseIsolation": "disposable network-none PostgreSQL tmpfs",
+  "models": 10,
+  "canonicalModels": 9,
+  "technicalModels": 1,
+  "odsModels": 1,
+  "externalSources": 0,
+  "tests": 55,
+  "sqlPolicyModelsPassed": 10,
+  "sourceFilesVerifiedAgainstGit": 28,
+  "expandedModelFilesVerified": 10,
+  "buildResultsByRound": [
+    {
+      "success": 11,
+      "pass": 55
+    },
+    {
+      "success": 11,
+      "pass": 55
+    }
+  ],
+  "fixtureMode": "Two complete CSV batches in isolated PostgreSQL, excluding ID from the inserted columns",
+  "fixtureBatchIdChecks": "PASS",
+  "fixtureRowsPerBatch": 48,
+  "fullReloadBusinessDataUnchanged": true,
+  "downstreamComparison": {
+    "first": {
+      "biz_dws_quality_ncr_by_project": {
+        "rows": 8,
+        "hash": "c5923cecc8fd71488f1a7c6bbd6fc99a"
+      },
+      "biz_dws_quality_ncr_by_unit": {
+        "rows": 7,
+        "hash": "d7ee6a0b8e3c62a3dc74bc299f35f18c"
+      },
+      "biz_dws_quality_ncr_by_unit_inspection": {
+        "rows": 21,
+        "hash": "db0cf40e99565cbf89f374fdb75cb75e"
+      },
+      "stg_quality__nonconforming": {
+        "rows": 48,
+        "hash": "8e882b63748e1ef92d5962ad5173bed9"
+      },
+      "biz_dwd_quality_nonconforming": {
+        "rows": 48,
+        "hash": "bbbbee212c246961bf44e23c681f9d83"
+      },
+      "biz_ads_quality_ncr_board": {
+        "rows": 48,
+        "hash": "5e2e0a721819789a3fdfd65b1535e236"
+      },
+      "dim_quality_closure_status": {
+        "rows": 3,
+        "hash": "f9e4b0abf192c59cf82af49457f31481"
+      },
+      "dim_quality_inspection_type": {
+        "rows": 4,
+        "hash": "817fe2b2856b27c928baa0254d240874"
+      },
+      "dim_quality_characteristic_class": {
+        "rows": 3,
+        "hash": "9025e022b4849f3db812953d00065e04"
+      }
+    },
+    "second": {
+      "biz_dws_quality_ncr_by_project": {
+        "rows": 8,
+        "hash": "c5923cecc8fd71488f1a7c6bbd6fc99a"
+      },
+      "biz_dws_quality_ncr_by_unit": {
+        "rows": 7,
+        "hash": "d7ee6a0b8e3c62a3dc74bc299f35f18c"
+      },
+      "biz_dws_quality_ncr_by_unit_inspection": {
+        "rows": 21,
+        "hash": "db0cf40e99565cbf89f374fdb75cb75e"
+      },
+      "stg_quality__nonconforming": {
+        "rows": 48,
+        "hash": "8e882b63748e1ef92d5962ad5173bed9"
+      },
+      "biz_dwd_quality_nonconforming": {
+        "rows": 48,
+        "hash": "bbbbee212c246961bf44e23c681f9d83"
+      },
+      "biz_ads_quality_ncr_board": {
+        "rows": 48,
+        "hash": "5e2e0a721819789a3fdfd65b1535e236"
+      },
+      "dim_quality_closure_status": {
+        "rows": 3,
+        "hash": "f9e4b0abf192c59cf82af49457f31481"
+      },
+      "dim_quality_inspection_type": {
+        "rows": 4,
+        "hash": "817fe2b2856b27c928baa0254d240874"
+      },
+      "dim_quality_characteristic_class": {
+        "rows": 3,
+        "hash": "9025e022b4849f3db812953d00065e04"
+      }
+    }
+  },
+  "odsStructure": {
+    "idType": "bigint",
+    "idNotNull": true,
+    "idIdentity": "d",
+    "idSequenceAttached": true,
+    "idPrimaryKey": true,
+    "businessTextColumns": 26,
+    "totalColumns": 37,
+    "tableCommentChinese": true,
+    "columnCommentsChinese": 37
+  },
+  "odsInitialization": {
+    "file": "initialize-ods-quality-nonconforming.sql",
+    "sha256": "49de5197d039b59eda55082ca44192b0e8ffc949ecfe6731bd3e0a20fcbb7779",
+    "independentRestore": {
+      "architecture": "linux/arm64",
+      "postgresImage": "postgres:17.6",
+      "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "databaseIsolation": "disposable network-none PostgreSQL tmpfs",
+      "initializationSqlSha256": "49de5197d039b59eda55082ca44192b0e8ffc949ecfe6731bd3e0a20fcbb7779",
+      "structure": {
+        "idType": "bigint",
+        "idIdentity": "d",
+        "idNotNull": true,
+        "idSequenceAttached": true,
+        "idPrimaryKey": true,
+        "totalColumns": 37,
+        "businessTextColumns": 26,
+        "tableCommentChinese": true,
+        "columnCommentsChinese": 37
+      },
+      "withoutIdInserts": [
+        {
+          "id": 1,
+          "project_code": "00042",
+          "economic_loss_wan": "0003.250"
+        },
+        {
+          "id": 2,
+          "project_code": "00043",
+          "economic_loss_wan": "0"
+        }
+      ],
+      "existingTableRestoreExitCode": 3,
+      "existingRowsUnchanged": true
+    }
+  },
+  "platformGuard": {
+    "image": "dts-platform:1.0.0",
+    "imageId": "sha256:1c09662025ddaf2e95ed0dc985bcce5652fddc3c79fe12fd393dcb72e96dcdfd",
+    "imageSourceCommit": "575351570208a0f1ee515da91780d11a4f49b35f",
+    "jarSha256": "15f8499bfd044c0aafd10f6702e0ef698c61015db5ac0bb9eedf767b959a5686",
+    "offlineReport": "quality-platform-offline-check-20261125-r2.json",
+    "errors": 0,
+    "warnings": 0
+  },
+  "deployment": "NOT_EXECUTED",
+  "customerImportPublishAndUiAcceptance": "NOT_EXECUTED"
+}

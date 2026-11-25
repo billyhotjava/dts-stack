@@ -2,10 +2,12 @@
 
 [质量域 dbt 工程](../../../03-modeling/quality/dbt/index.html)包含 **10 个 SQL 节点、9 个可导入模型、1 个 STG 技术节点、0 个外部来源、55 项 dbt 数据测试**。逆向建模登记 ODS 模板，正式接入前使用同次交付的建表 SQL 准备物理表。
 
-## 正式构建产物
+## r2 正式构建产物
 
-- 质量域集成模型 ZIP，用于逆向建模和登记 ODS 模板。
-- `initialize-ods-quality-nonconforming.sql`。正式入口从隔离 PostgreSQL 中已核验的空 ODS 表导出结构和注释，供现场首建。模型 ZIP 和 SQL 的名称与 SHA256 记录在同次构建的 `delivery-manifest.json` 与 `SHA256SUMS`。
+- [质量域集成模型包 r2](quality-dbt-model-20261125-r2-integrated.zip)（[ZIP SHA256](quality-dbt-model-20261125-r2-integrated.zip.sha256)），用于逆向建模和登记 ODS 模板。
+- [ODS 首建 SQL](initialize-ods-quality-nonconforming.sql)从隔离 PostgreSQL 中已核验的空 ODS 表导出结构和注释，供现场首次建表。
+- [交付文件校验和](SHA256SUMS)和[交付清单](../../delivery-manifest.json)记录同次构建的 ZIP 和首建 SQL。
+- [鲲鹏构建与样例验证记录](quality-integrated-build-evidence-20261125-r2.json)和[平台离线导入检查](quality-platform-offline-check-20261125-r2.json)。构建使用隔离数据库中的 48 行台账样例，核对 ODS 自增主键和原始字段类型，并比对两轮样例装载后的下游结果。现场建表、接入、发布及页面验收以现场记录为准。
 - 当前下游应用配置见 [质量不合格品管控看板](../../../05-applications/quality/index.html)。接入测试数据与字段映射见 [质量域接入页](../../../02-ingestion/quality/index.html)。
 
 通过仓库 `build_packages.py --domain quality` 在已同步目标提交的干净鲲鹏 `linux/arm64` 环境正式出包。正式交付核对同一次构建的提交 SHA、模型包、建表 SQL 和校验和。

@@ -201,12 +201,12 @@
       "platformOfflineCheck": "06-delivery/packages/research-contract/research-contract-platform-offline-check-20261113-r3.json"
     },
     "quality": {
-      "package": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
-      "sha256": "abf444e40d8ad0431498cbc22908b9e09a4b39a0f6d15a677dee42e8aa4497a5",
-      "sourceCommit": "4a77ca856cb7ddc95c2069e4e2a00dad76a09c65",
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
+      "sha256": "56cf2c884674f763bab38c5ce8cc7a7fc4ac6aeed0b68265eb5ada6b3ad52a2e",
+      "sourceCommit": "5d4d20add66e14cacbfba5f3564810de86d124d6",
       "currentSourceDirectory": "03-modeling/quality/dbt",
-      "sourceFiles": 27,
-      "sourceSnapshot": "Historical r1 package inputs recorded in source-provenance.json. Its recorded Git revision predates the quality models.",
+      "sourceFiles": 28,
+      "sourceSnapshot": "Verified committed inputs and expanded model SHA256 values from source-provenance.json in r2",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -215,27 +215,31 @@
       "technicalModels": 1,
       "odsModels": 1,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r1.json",
-      "dbtImageId": "sha256:b62bdc5819883d9cc13bcfc74cc8596fd93f6b451dbc4005d365cc1a9da932ae",
+      "buildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
+      "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
         "macros/ensure_date_helpers.sql": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
         "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
-        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
-        "macros/parse_numeric_safe.sql": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5"
       },
       "renamedBusinessMacros": {},
       "dbtPackageDependencies": [],
       "buildResults": {
-        "pass": 57,
-        "success": 11
+        "success": 11,
+        "pass": 55
       },
       "fullReloadBusinessDataUnchanged": true,
-      "architecture": "linux/amd64",
-      "platformOfflineCheck": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r1.json",
-      "sizeBytes": 129370,
-      "sourceProvenanceStatus": "R1_HEAD_PREDATES_QUALITY_MODEL"
+      "architecture": "linux/arm64",
+      "platformOfflineCheck": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r2.json",
+      "sizeBytes": 134883,
+      "tests": 55,
+      "platformGuardJarSha256": "15f8499bfd044c0aafd10f6702e0ef698c61015db5ac0bb9eedf767b959a5686",
+      "odsInitialization": {
+        "file": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
+        "sha256": "49de5197d039b59eda55082ca44192b0e8ffc949ecfe6731bd3e0a20fcbb7779"
+      }
     }
   },
   "equipmentScreen": {
@@ -1842,6 +1846,36 @@
       "file": "departments/quality/index.html",
       "sha256": "99100467a8b694d2255e1b0656c5046e91fc5e54e0fb0c4bb551fb6bffe28a76",
       "origin": "v2.2.4 quality domain addition"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
+      "sha256": "56cf2c884674f763bab38c5ce8cc7a7fc4ac6aeed0b68265eb5ada6b3ad52a2e",
+      "origin": "quality ARM64 r2 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip.sha256",
+      "sha256": "60a5a8e588453ff2c9d7a12f8c6cf10ea7db49aea8222f43a4adfc41e251ab3d",
+      "origin": "quality ARM64 r2 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
+      "sha256": "49de5197d039b59eda55082ca44192b0e8ffc949ecfe6731bd3e0a20fcbb7779",
+      "origin": "quality ARM64 r2 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/SHA256SUMS",
+      "sha256": "c6157153c1aee14fedacce78910b61b7b34a004dd643b835355a91065b8966ec",
+      "origin": "quality ARM64 r2 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
+      "sha256": "fd9f0f9b56fcb01827bcf07bd590c54a28eda3f3c0bdbd0485733a5c0c7cc56d",
+      "origin": "quality ARM64 r2 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r2.json",
+      "sha256": "e506f43ad34f142b6ad1a3cbbf398f41cee0e018e706118a4522aa8f6e5c2fc4",
+      "origin": "quality ARM64 r2 formal build"
     }
   ],
   "equipmentRiskScreen": {
