@@ -16,6 +16,7 @@
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F7 数据产品重构](sprint-110-202611-open-mdm-api/features/F7-数据产品重构/README.md) | 数据产品成员按资产标识存储，后端发布/下线，详情展示真实数据 API 与授权 | 6 Task | IN_PROGRESS（1120 已构建，待完整页面验收） |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F8 数据产品发布与共享](sprint-110-202611-open-mdm-api/features/F8-数据产品发布与共享/README.md) | 按数据产品批量加成员、批量生成接口、按产品授权；不限分层，放行交给上层审批系统（现只留入口）；查询改参数绑定 | 7 Task | IN_PROGRESS（84.99 有首版运行记录，1120 已构建补差镜像，待升级与真实调用） |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F9 用友 ERP 接入](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md) | 首期按用友 OPM 方式接入项目预算执行明细：用现有“登录换令牌”加默认请求头配置，固定值由离线小工具算出；补齐精确内网准入、登录托管密钥及缓存隔离，首期按单资源完整快照发布。分页、增量、档案及指标第二阶段安排 | 4 Story / 10 Task | DRAFT |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F10 全平台统一部门编码](sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/README.md) | 承接 Sprint107/F4 剩余范围，统一组织与人员编码、鉴权和下游写入，完成存量迁移和升退验收 | 4 Story / 9 Task | DRAFT，升级风险高，待只读盘点 |
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 
@@ -37,4 +38,6 @@ Sprint109累计：5 Feature、52 Story、295 Task（含2026-11-17新增F4的5 St
 
 2026-11-25 Sprint110 F9：用友 ERP 接入（[README](sprint-110-202611-open-mdm-api/features/F9-用友ERP接入与API引擎重构/README.md)）。同日按评审改版：首期协议定为 OPM（SDK 已反编译并实测核对，28 项通过）。OPM 的签名和取令牌参数都是固定值，因此改为最小方案：不写 OPM 鉴权代码，用现有“登录换令牌”配置（已验证 6 项通过），首期同时要求精确私网准入、登录托管密钥及缓存隔离，并支持校验通过后的完整快照发布。规范草案改为 V0.7：查询参数放 URL、请求体固定 `{}`，第一阶段优先补主键/`ts`/`dr`，完整快照发布须核对业务成功与真实总数。F9 引用 Sprint 109 PG-107 / S10DC-353 的业务对账。4 Story / 10 Task（DRAFT）。
 
-Sprint110 累计 9 Feature、46 Task（含 F9 的 4 Story / 10 Task）。F6～F8 已纳入 `fd3523ea6` 的 1120 正式镜像。各版本的部署记录、路由与凭据迁移、页面和真实调用待验收项见 [Sprint110 集成验收证据](sprint-110-202611-open-mdm-api/it/README.md)。
+2026-11-25 新增 Sprint110/F10，沿用 Sprint107/F4 稳定标识。已完成的手工调部门修复列为回归基线，剩余编码收口、存量处理和正式升退归入 F10。当前只有方案与风险评估。 [F10 发布计划](sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/assets/release-plan.md)
+
+Sprint110 累计 10 Feature、55 Task（含 F9 的 4 Story / 10 Task 和 F10 的 4 Story / 9 Task）。F6～F8 已纳入 `fd3523ea6` 的 1120 正式镜像。各版本的部署记录、路由与凭据迁移、页面和真实调用待验收项见 [Sprint110 集成验收证据](sprint-110-202611-open-mdm-api/it/README.md)。

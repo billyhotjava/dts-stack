@@ -2,7 +2,7 @@
 
 稳定标识：`DTS-SCREEN-DATA-PERMISSION-AND-GRANT`；Sprint：109；版本：v2.2.4；建立日期：2026-11-18。
 状态：**IN_PROGRESS（前后端实现和本机测试已完成；84.99 已部署 402～408 批次并复验单屏授权与撤权；多角色同屏和 dbt 存量对照待完成）**；负责人/估算/时间盒：待排期。
-需求依据：2026-11-18 用户关于数据大屏安全权限的四轮讨论与最终拍板决定；统一承接并吸收原 [Sprint107/F3](../../../../v2.2.3/sprint107/features/F3-同一大屏按部门显示数据/README.md) 及 2026-11-18 临时迁入的 Sprint110/F8（已整体合并至本 Feature，全仓仅保留此一份）。部门编码统一前置依赖 [Sprint107/F4](../../../../v2.2.3/sprint107/features/F4-全平台统一部门编码/README.md)。
+需求依据为 2026-11-18 用户关于数据大屏权限的四轮讨论与最终决定。本 Feature 承接原 [Sprint107/F3](../../../../v2.2.3/sprint107/features/F3-同一大屏按部门显示数据/README.md) 及当时临时迁入的 Sprint110/F8。部门编码严格切换和存量验收依赖 [Sprint110/F10](../../../sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/README.md)，源需求见 [Sprint107/F4](../../../../v2.2.3/sprint107/features/F4-全平台统一部门编码/README.md)。
 
 ## 1. 完整目标与已拍板规则（D-F5-01～06）
 

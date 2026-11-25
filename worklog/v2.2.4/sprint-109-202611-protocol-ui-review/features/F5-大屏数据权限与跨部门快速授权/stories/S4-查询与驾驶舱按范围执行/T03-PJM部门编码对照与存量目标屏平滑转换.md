@@ -9,7 +9,7 @@
 
 ## 输入依赖
 
-Sprint107/F4 统一部门编码；[84.99 发布实例核查](../../assets/instance-and-source-review-20261118.md)。
+统一部门编码的剩余范围见 [Sprint110/F10](../../../../../sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/README.md)。现有大屏实例以 [84.99 发布实例核查](../../assets/instance-and-source-review-20261118.md) 为依据。
 
 ## 验证与完成标准
 
