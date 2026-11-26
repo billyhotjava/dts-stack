@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("./apiClient", () => ({ default: { get } }));
 
-import { getOdsTemplateRevision, type OdsTemplateRef } from "./odsTemplateApi";
+import { getOdsTemplate, getOdsTemplateRevision, type OdsTemplateRef } from "./odsTemplateApi";
 
 const ref: OdsTemplateRef = {
 	templateId: "tpl-1",
@@ -12,9 +12,29 @@ const ref: OdsTemplateRef = {
 	revision: 2,
 };
 
-describe("saved ODS template revision", () => {
-	afterEach(() => get.mockReset());
+afterEach(() => get.mockReset());
 
+it("preserves generated primary key constraints when loading the current ODS template", async () => {
+	get.mockResolvedValue({
+		data: {
+			id: "tpl-1",
+			tableName: "ods_contract",
+			columns: [
+				{ name: "id", dataType: "bigint", nullable: false, primaryKey: true, identity: true },
+				{ name: "resp_person", dataType: "text", nullable: true },
+			],
+		},
+	});
+
+	await expect(getOdsTemplate("tpl-1")).resolves.toMatchObject({
+		columns: [
+			{ name: "id", dataType: "bigint", nullable: false, primaryKey: true, identity: true },
+			{ name: "resp_person", dataType: "text", nullable: true, primaryKey: false, identity: false },
+		],
+	});
+});
+
+describe("saved ODS template revision", () => {
 	it("loads only the saved template and revision", async () => {
 		get.mockResolvedValue({
 			data: [

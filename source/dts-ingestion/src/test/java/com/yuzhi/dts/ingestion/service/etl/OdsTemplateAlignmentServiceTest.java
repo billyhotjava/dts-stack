@@ -105,9 +105,9 @@ class OdsTemplateAlignmentServiceTest {
             "2",
             false,
             List.of(
-                new OdsTemplateAlignmentService.TemplateColumn("amount", "金额", "bigint", null, null, null, true, null, null),
-                new OdsTemplateAlignmentService.TemplateColumn("code", "编码", "varchar", 50, null, null, true, null, null),
-                new OdsTemplateAlignmentService.TemplateColumn("dept_name", "部门名称", "varchar", 120, null, null, true, null, null)
+                new OdsTemplateAlignmentService.TemplateColumn("amount", "金额", "bigint", null, null, null, true, null, null, null, null, null),
+                new OdsTemplateAlignmentService.TemplateColumn("code", "编码", "varchar", 50, null, null, true, null, null, null, null, null),
+                new OdsTemplateAlignmentService.TemplateColumn("dept_name", "部门名称", "varchar", 120, null, null, true, null, null, null, null, null)
             )
         );
 
@@ -179,7 +179,7 @@ class OdsTemplateAlignmentServiceTest {
         );
         var request = new OdsTemplateAlignmentService.AlignTemplateRequest("tpl-1", "ods_contract", "ods_contract", revision,
             false, List.of(new OdsTemplateAlignmentService.TemplateColumn(
-                "resp_person", "负责人", "varchar", 500, null, null, true, comment, null
+                "resp_person", "负责人", "varchar", 500, null, null, true, comment, null, null, null, null
             )));
 
         var result = service.alignTaskToTemplate(67L, request);
@@ -240,7 +240,8 @@ class OdsTemplateAlignmentServiceTest {
 
         var req = new OdsTemplateAlignmentService.AlignTemplateRequest(
             "tpl-1", "ods_budget", "ods_budget", "2", true,
-            List.of(new OdsTemplateAlignmentService.TemplateColumn("amount", "金额", "integer", null, null, null, true, null, null))
+            List.of(new OdsTemplateAlignmentService.TemplateColumn(
+                "amount", "金额", "integer", null, null, null, true, null, null, null, null, null))
         );
 
         assertThatThrownBy(() -> service.alignTaskToTemplate(56L, req))

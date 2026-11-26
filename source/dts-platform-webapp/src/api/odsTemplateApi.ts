@@ -9,6 +9,7 @@ export type OdsTemplateColumn = {
 	scale?: number | null;
 	nullable?: boolean;
 	primaryKey?: boolean;
+	identity?: boolean;
 	defaultValue?: string | null;
 	description?: string | null;
 };
@@ -72,6 +73,7 @@ const normalizeColumn = (raw: unknown): OdsTemplateColumn | null => {
 		scale: typeof row.scale === "number" && Number.isFinite(row.scale) ? row.scale : null,
 		nullable: typeof row.nullable === "boolean" ? row.nullable : true,
 		primaryKey: row.primaryKey === true,
+		identity: row.identity === true,
 		defaultValue: typeof row.defaultValue === "string" ? row.defaultValue : null,
 		description: typeof row.description === "string" ? row.description : null,
 	};
