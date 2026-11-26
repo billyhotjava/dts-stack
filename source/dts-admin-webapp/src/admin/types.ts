@@ -260,7 +260,9 @@ export type UserDepartmentSkipReason =
 	| "DEPARTMENT_AMBIGUOUS"
 	| "DEPARTMENT_UNASSIGNABLE"
 	| "KEYCLOAK_USER_MISSING"
-	| "TARGET_GROUP_MISSING";
+	| "TARGET_GROUP_MISSING"
+	| "KEYCLOAK_DEPARTMENT_CONFLICT"
+	| "USER_REMOVED";
 
 export interface UserDepartmentResult {
 	username: string;
@@ -272,6 +274,8 @@ export interface UserDepartmentResult {
 	approvedDeptCode?: string | null;
 	approvedDeptName?: string | null;
 	keycloakDeptCode?: string | null;
+	/** Keycloak 部门属性指向另一个部门时的部门名称。 */
+	keycloakDeptName?: string | null;
 	departmentGroups: string[];
 	targetDeptCode?: string | null;
 	targetDeptName?: string | null;
@@ -296,6 +300,8 @@ export interface UserDepartmentRun {
 	mdmDiffers: number;
 	items: UserDepartmentResult[];
 	error?: string | null;
+	/** 任务已执行但审计写入失败的原因。 */
+	auditError?: string | null;
 }
 
 export interface OrganizationCreatePayload {

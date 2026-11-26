@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -86,6 +87,7 @@ class UserDepartmentRepairServiceTest {
     private final OrganizationNode oldDept = org(123L, "D01", "旧部门", "g-old", root);
     private final OrganizationNode newDept = org(456L, "D02", "新部门", "g-new", root);
     private final List<Runnable> pending = new ArrayList<>();
+    private long nextUserId = 1;
     private AdminUserService adminUserService;
 
     @BeforeEach
@@ -227,6 +229,75 @@ class UserDepartmentRepairServiceTest {
     }
 
     @Test
+    void keycloakAttributePointingToAnotherDepartmentIsOnlyReported() {
+        users(snapshot("dave", "D02", "新部门"), snapshot("erin", "D02", "新部门"));
+        keycloakUser("dave", "D01", "旧部门", group("g-old", "/院/旧部门"));
+        keycloakUser("erin", "123", "旧部门", group("g-old", "/院/旧部门"));
+
+        RunView view = run(Mode.REPAIR);
+
+        assertThat(view.items())
+            .extracting(UserResult::username, UserResult::skipReason, UserResult::keycloakDeptName)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("dave", SkipReason.KEYCLOAK_DEPARTMENT_CONFLICT, "旧部门"),
+                org.assertj.core.groups.Tuple.tuple("erin", SkipReason.KEYCLOAK_DEPARTMENT_CONFLICT, "旧部门")
+            );
+        verify(keycloakAdminClient, never()).listUserGroupsStrict(anyString(), anyString());
+        verify(keycloakAdminClient, never()).updateUser(anyString(), any(), anyString());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void usesTheLatestSnapshotAndOnlyWritesDepartmentColumns() {
+        AdminKeycloakUser listed = snapshot("frank", "D01", "旧部门");
+        users(listed);
+        AdminKeycloakUser approvedMeanwhile = copyOf(listed, "D02", "新部门");
+        AdminKeycloakUser rowAtSave = copyOf(listed, "D02", "新部门");
+        rowAtSave.setPhone("13800000000");
+        rowAtSave.setEnabled(false);
+        when(userRepository.findById(listed.getId())).thenReturn(Optional.of(approvedMeanwhile), Optional.of(rowAtSave));
+        keycloakUser("frank", "456", "新部门", group("g-old", "/院/旧部门"));
+
+        RunView view = run(Mode.REPAIR);
+
+        assertThat(view.items().getFirst().outcome()).isEqualTo(Outcome.REPAIRED);
+        verify(keycloakAdminClient).addUserToGroup("kc-frank", "g-new", TOKEN);
+        verify(keycloakAdminClient).removeUserFromGroup("kc-frank", "g-old", TOKEN);
+        verify(userRepository).save(rowAtSave);
+        assertThat(rowAtSave.getDeptCode()).isEqualTo("D02");
+        assertThat(rowAtSave.getGroupPaths()).containsExactly("/院/新部门");
+        assertThat(rowAtSave.getPhone()).isEqualTo("13800000000");
+        assertThat(rowAtSave.isEnabled()).isFalse();
+        assertThat(listed.getDeptCode()).isEqualTo("D01");
+    }
+
+    @Test
+    void auditFailureIsShownInTheResult() {
+        users(snapshot("gina", "D02", "新部门"));
+        keycloakUser("gina", "D02", "新部门", group("g-new", "/院/新部门"));
+        doThrow(new IllegalStateException("审计库不可用")).when(auditV2Service).record(any());
+
+        RunView view = run(Mode.CHECK);
+
+        assertThat(view.status()).isEqualTo("DONE");
+        assertThat(view.auditError()).isEqualTo("审计库不可用");
+    }
+
+    @Test
+    void unexpectedErrorStillEndsTheRunAndRecordsAudit() {
+        users(snapshot("hank", "D02", "新部门"));
+        when(keycloakAdminClient.findByUsernameStrict("hank", TOKEN)).thenThrow(new StackOverflowError());
+        UserDepartmentRepairService service = service(Runnable::run);
+
+        assertThatThrownBy(() -> service.start(Mode.REPAIR, AUDIT)).isInstanceOf(StackOverflowError.class);
+
+        assertThat(service.latest()).get().extracting(RunView::status).isEqualTo("FAILED");
+        verify(auditV2Service).record(any());
+        users();
+        assertThat(service.start(Mode.CHECK, AUDIT).runId()).isNotBlank();
+    }
+
+    @Test
     void onlyOneRunAtATime() {
         users();
         UserDepartmentRepairService service = service(pending::add);
@@ -260,6 +331,16 @@ class UserDepartmentRepairServiceTest {
 
     private void users(AdminKeycloakUser... users) {
         lenient().when(userRepository.findAllExcludingUsernames(any(), any())).thenReturn(new PageImpl<>(List.of(users)));
+        for (AdminKeycloakUser user : users) {
+            lenient().when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+        }
+    }
+
+    private static AdminKeycloakUser copyOf(AdminKeycloakUser source, String deptCode, String deptName) {
+        AdminKeycloakUser copy = snapshotWithId(source.getId(), source.getUsername(), deptCode, deptName);
+        copy.setPhone(source.getPhone());
+        copy.setEnabled(source.isEnabled());
+        return copy;
     }
 
     private KeycloakUserDTO keycloakUser(String username, String deptCode, String deptName, KeycloakGroupDTO... groups) {
@@ -282,8 +363,13 @@ class UserDepartmentRepairServiceTest {
         return group;
     }
 
-    private static AdminKeycloakUser snapshot(String username, String deptCode, String deptName) {
+    private AdminKeycloakUser snapshot(String username, String deptCode, String deptName) {
+        return snapshotWithId(nextUserId++, username, deptCode, deptName);
+    }
+
+    private static AdminKeycloakUser snapshotWithId(Long id, String username, String deptCode, String deptName) {
         AdminKeycloakUser user = new AdminKeycloakUser();
+        user.setId(id);
         user.setUsername(username);
         user.setKeycloakId("kc-" + username);
         user.setDeptCode(deptCode);

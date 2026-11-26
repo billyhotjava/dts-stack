@@ -38,6 +38,8 @@ export const SKIP_REASON_LABELS: Record<UserDepartmentSkipReason, string> = {
 	DEPARTMENT_UNASSIGNABLE: "所属部门已停用或为根组织",
 	KEYCLOAK_USER_MISSING: "Keycloak 中没有该账号",
 	TARGET_GROUP_MISSING: "所属部门缺少 Keycloak 部门组",
+	KEYCLOAK_DEPARTMENT_CONFLICT: "Keycloak 部门属性是另一个部门，需人工确认以哪边为准",
+	USER_REMOVED: "检查过程中账号已删除",
 };
 
 export type ResultFilter = "ALL" | UserDepartmentOutcome | "MDM_DIFFERS";
@@ -69,6 +71,12 @@ export function describeResult(item: UserDepartmentResult) {
 	return item.issues.map((issue) => ISSUE_LABELS[issue]).join("、");
 }
 
+/** Keycloak 部门属性；指向另一个部门时带上部门名称。 */
+export function keycloakDepartment(item: UserDepartmentResult) {
+	if (!item.keycloakDeptCode) return "";
+	return item.keycloakDeptName ? `${item.keycloakDeptCode}（${item.keycloakDeptName}）` : item.keycloakDeptCode;
+}
+
 function csvCell(value: unknown) {
 	const text = value == null ? "" : String(value);
 	return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -95,7 +103,7 @@ export function buildResultCsv(items: readonly UserDepartmentResult[]) {
 		describeResult(item),
 		item.targetDeptName || item.approvedDeptName,
 		item.approvedDeptCode,
-		item.keycloakDeptCode,
+		keycloakDepartment(item),
 		item.departmentGroups.join(" | "),
 		item.targetGroupPath,
 		item.mdmDiffers ? item.mdmDeptCode : "",

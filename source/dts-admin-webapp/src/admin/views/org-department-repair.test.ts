@@ -4,6 +4,7 @@ import {
 	buildResultCsv,
 	describeResult,
 	filterResults,
+	keycloakDepartment,
 	organizationStats,
 	repairableCount,
 } from "./org-department-repair";
@@ -76,6 +77,18 @@ describe("人员部门检查结果", () => {
 			"无法确定归属",
 		);
 		expect(describeResult(result({ outcome: "FAILED", error: "Keycloak 401" }))).toBe("Keycloak 401");
+		expect(describeResult(result({ outcome: "SKIPPED", skipReason: "KEYCLOAK_DEPARTMENT_CONFLICT" }))).toContain(
+			"需人工确认",
+		);
+	});
+
+	it("Keycloak 部门属性指向另一个部门时带上部门名称", () => {
+		expect(keycloakDepartment(result({ keycloakDeptCode: "D01", keycloakDeptName: "综合部" }))).toBe("D01（综合部）");
+		expect(keycloakDepartment(result({ keycloakDeptCode: "12" }))).toBe("12");
+		expect(keycloakDepartment(result({ keycloakDeptCode: null }))).toBe("");
+		expect(buildResultCsv([result({ keycloakDeptCode: "D01", keycloakDeptName: "综合部" })])).toContain(
+			"D01（综合部）",
+		);
 	});
 
 	it("导出清单带 BOM，含逗号和引号的内容加引号", () => {

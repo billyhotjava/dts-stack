@@ -12,6 +12,7 @@ import {
 	describeResult,
 	filterResults,
 	ISSUE_LABELS,
+	keycloakDepartment,
 	OUTCOME_COLORS,
 	OUTCOME_LABELS,
 	type ResultFilter,
@@ -106,7 +107,9 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 				<div className="min-w-0 space-y-0.5 text-xs">
 					<div>
 						<span className="text-muted-foreground">部门属性：</span>
-						<span className="font-mono">{item.keycloakDeptCode || "-"}</span>
+						<span className={`font-mono ${item.keycloakDeptName ? "text-amber-600" : ""}`}>
+							{keycloakDepartment(item) || "-"}
+						</span>
 					</div>
 					<div className="truncate" title={item.departmentGroups.join("\n")}>
 						<span className="text-muted-foreground">部门组：</span>
@@ -134,7 +137,8 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 			<div className="space-y-4">
 				<p className="text-sm text-muted-foreground">
 					以用户管理中已审批的部门为准，检查每个人在 Keycloak 中的部门属性和部门组是否一致。修复只把 Keycloak
-					对齐到已审批的部门，保留专项组，不改变任何人的所属部门；无法确定归属的人员只列出，不做修改。三员账号不在检查范围内。
+					对齐到已审批的部门，保留专项组，不改变任何人的所属部门；无法确定归属、或 Keycloak
+					部门属性是另一个部门的人员只列出，不做修改。三员账号不在检查范围内。
 				</p>
 
 				<div className="flex flex-wrap items-center gap-2">
@@ -173,8 +177,8 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 					<Alert
 						type="warning"
 						showIcon
-						message={`将修改 ${repairable} 个人员的 Keycloak 部门组和部门属性`}
-						description="修复按人重新读取 Keycloak 现状后执行，单人失败会恢复其部门组并继续处理其他人。部门实际发生变化的人员，下次打开大屏时需要重新登录。"
+						message={`上次检查有 ${repairable} 人需要修复，将修改他们的 Keycloak 部门组和部门属性`}
+						description="修复时会重新检查全部人员，按每个人最新的用户信息和 Keycloak 现状执行，实际修复人数以修复结果为准。单人失败会恢复其部门组并继续处理其他人。已登录的人员重新登录后按修复后的部门组生效。"
 						action={
 							<div className="flex flex-col gap-2">
 								<Button
@@ -203,6 +207,10 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 				) : (
 					<RunSummary run={run} />
 				)}
+
+				{run?.auditError && !running ? (
+					<Alert type="warning" showIcon message="任务已执行，但审计记录写入失败" description={run.auditError} />
+				) : null}
 
 				{run && !running && run.items.length > 0 ? (
 					<div className="space-y-3">
