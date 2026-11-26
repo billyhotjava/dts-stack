@@ -481,10 +481,19 @@ export function DataMartForm({
 		}
 	};
 
+	const effectiveStatus = retired ? "RETIRED" : editing?.status;
+	const statusTone = effectiveStatus === "CURRENT" ? "success" : effectiveStatus === "DRAFT" ? "warning" : "neutral";
+
 	return (
 		<div className="dmx-planning-editor">
-			{editing ? (
-				<div className="dmx-capability-note">状态：{DATA_MART_STATUS_LABEL[retired ? "RETIRED" : editing.status]}</div>
+			{editing && effectiveStatus ? (
+				<div className="dmx-planning-status-bar">
+					<div className="dmx-planning-status-bar__meta">
+						<span>状态</span>
+						<span className={`dmx-status dmx-status--${statusTone}`}>{DATA_MART_STATUS_LABEL[effectiveStatus]}</span>
+					</div>
+					{editing.code ? <span className="dmx-planning-status-bar__code">{editing.code}</span> : null}
+				</div>
 			) : null}
 			{retired ? <div className="dmx-capability-note">{retiredMessage}</div> : null}
 			<div className="dmx-form-grid" style={{ alignItems: "start" }}>
@@ -502,7 +511,7 @@ export function DataMartForm({
 					<span className="required">中文名称</span>
 					<input disabled={!editable || busy} onChange={(event) => setName(event.target.value)} value={name} />
 				</label>
-				<label>
+				<label className="dmx-form-field--wide">
 					<span className="required">关联数据域</span>
 					<select
 						disabled={!editable || busy}
@@ -667,9 +676,22 @@ export function SubjectDomainForm({
 		}
 	};
 
+	const subjectStatusTone =
+		editing?.status === "CURRENT" ? "success" : editing?.status === "DRAFT" ? "warning" : "neutral";
+
 	return (
 		<div className="dmx-planning-editor">
-			{editing ? <div className="dmx-capability-note">状态：{SUBJECT_DOMAIN_STATUS_LABEL[editing.status]}</div> : null}
+			{editing ? (
+				<div className="dmx-planning-status-bar">
+					<div className="dmx-planning-status-bar__meta">
+						<span>状态</span>
+						<span className={`dmx-status dmx-status--${subjectStatusTone}`}>
+							{SUBJECT_DOMAIN_STATUS_LABEL[editing.status]}
+						</span>
+					</div>
+					{editing.code ? <span className="dmx-planning-status-bar__code">{editing.code}</span> : null}
+				</div>
+			) : null}
 			<div className="dmx-form-grid items-start">
 				<label>
 					<span className="required">主题域编码</span>
@@ -690,7 +712,7 @@ export function SubjectDomainForm({
 					<span className="required">主题域名称</span>
 					<input disabled={!editable || busy} onChange={(event) => setName(event.target.value)} value={name} />
 				</label>
-				<label>
+				<label className="dmx-form-field--wide">
 					<span className="required">数据集市</span>
 					<select disabled={!editable || busy || Boolean(initialMartId)} onChange={(event) => setMartId(event.target.value)} value={martId}>
 						<option value="">请选择</option>
