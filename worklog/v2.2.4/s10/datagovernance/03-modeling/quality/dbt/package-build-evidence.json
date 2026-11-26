@@ -1,7 +1,7 @@
 {
   "localSourceVerification": true,
   "formalArm64PackageRequired": false,
-  "verificationScope": "linux/amd64 local extended scenario regression (IDENTITY, bigserial, negative test, empty table, 197 PG Chinese comments, 98 screen SQL runs); formal Kunpeng linux/arm64 package built and verified as r3 in 06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r3.json",
+  "verificationScope": "Historical linux/amd64 extended scenario regression; current Kunpeng linux/arm64 package verification is recorded in 06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
   "sourceCommit": "0f7cbbc66703d15c0b633c6642a60c701119f1a2",
   "workingTreeModified": true,
   "domain": "quality",
@@ -486,7 +486,7 @@
   ],
   "deployment": "NOT_EXECUTED",
   "customerImportPublishAndUiAcceptance": "NOT_EXECUTED",
-  "note": "本机 linux/amd64 隔离数据库完成全部 5 组回归场景（IDENTITY PK 建表/双批幂等、TargetTableProvisioner bigserial 复用、错误可空 bigint 负向拦截、空表结构检查、10表/197列 PG 中文注释与最新大屏 14x7 SQL 回归）及临时 ZIP 平台离线体检；本记录仅代表本机源码回归，正式鲲鹏 ARM64 交付包仍须提交推送后在 116.204.84.99 按正式入口构建。",
+  "note": "本机 linux/amd64 回归对应本记录保存的源码版本，覆盖自增主键、已有表复用、错误结构拦截、空表构建、中文注释和大屏查询。当前正式交付的源码版本与构建结果见 formalArm64Package 及其构建记录。",
   "tempVerificationZip": {
     "file": "quality-dbt-model-local-verify.zip",
     "sizeBytes": 135985,
@@ -534,7 +534,7 @@
       ]
     }
   },
-  "formalArm64Package": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
-  "formalArm64Sha256": "2759400cfd61f5bcf3da752da6c4ee445fa817d1b1afbabedc735726d7b20db1",
-  "formalArm64SourceCommit": "95cf7f4f834ea3f5d5219c9dc8e62fbeea1c8f97"
+  "formalArm64Package": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
+  "formalArm64Sha256": "942c75a7d17793d1d656f5aa263fd632aeae8b14fa932e22d59bcd10a15e23df",
+  "formalArm64SourceCommit": "8a440dd5277d7c852a40f94e1b58cf4d9ace578f"
 }

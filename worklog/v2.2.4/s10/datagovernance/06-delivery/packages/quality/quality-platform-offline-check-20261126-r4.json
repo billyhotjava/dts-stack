@@ -1,0 +1,26 @@
+{
+  "rules" : "dts-model-import-rules/v1",
+  "archive" : "/delivery/quality-dbt-model-20261126-r4-integrated.zip",
+  "packageChecksum" : "96e8ec7f9cff1193ddedad2b7e1824e36454e3d9249d1fef42192f14126f7855",
+  "models" : 9,
+  "technicalNodes" : 70,
+  "errors" : 0,
+  "warnings" : 0,
+  "findings" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "model" : null,
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+  } ],
+  "toolVersion" : "development",
+  "toolCommit" : "unknown",
+  "rootCauses" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+    "recoveryAction" : null,
+    "occurrences" : 1,
+    "models" : [ ],
+    "files" : [ ]
+  } ]
+}

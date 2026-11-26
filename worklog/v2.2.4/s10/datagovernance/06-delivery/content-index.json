@@ -388,11 +388,11 @@
           "status": "current"
         }
       ],
-      "package": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
       "odsTables": [
         "ods_quality_nonconforming"
       ],
-      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
+      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
       "odsInitialization": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql"
     }
   },
@@ -2100,7 +2100,7 @@
     {
       "path": "03-modeling/quality/dbt/docs/metric-handbook.md",
       "kind": "model",
-      "sha256": "275814b6f874e167040181be3bb864e49dc901b37e3aff0a65df3983c0d72a71"
+      "sha256": "a2cfe109c512e8dd05f42fe871dd42e4bdb2fe8d140895bf17375fad947d40cb"
     },
     {
       "path": "03-modeling/quality/dbt/docs/metric-registry.json",
@@ -2115,7 +2115,7 @@
     {
       "path": "03-modeling/quality/dbt/index.html",
       "kind": "model",
-      "sha256": "9fda85357353c7ced351ea8560ea07113ccc3b88812cfd924f17c75496b1b77d"
+      "sha256": "5d40da7323e3d37d7338b5146da61597072a91e7836b4d47293c716f6462cf2e"
     },
     {
       "path": "03-modeling/quality/dbt/macros/dts_latest_snapshot.sql",
@@ -2165,7 +2165,7 @@
     {
       "path": "03-modeling/quality/dbt/models/dim/dim_quality_inspection_type.sql",
       "kind": "model",
-      "sha256": "58caf0caca6f885b73bb76d24ea05ace511e0879e5e8878fe96d8fc7f3d6f6fa"
+      "sha256": "36f8ca05222bc5376513d89d992344ccf1baa536a99e60c6b1b7ea751422b4af"
     },
     {
       "path": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_nonconforming.sql",
@@ -2195,7 +2195,7 @@
     {
       "path": "03-modeling/quality/dbt/models/schema.yml",
       "kind": "model",
-      "sha256": "d896079897ee2257ea1449bd7cc09e699452146b33ae8868e333cccf03823192"
+      "sha256": "a0e43a9e99c3e5a432117b484bf340552f7b441a27e4286e784d68047b3c77bb"
     },
     {
       "path": "03-modeling/quality/dbt/models/stg/stg_quality__nonconforming.sql",
@@ -2210,7 +2210,7 @@
     {
       "path": "03-modeling/quality/dbt/package-build-evidence.json",
       "kind": "model",
-      "sha256": "c218cc49d93558ebd5de722321f1fd619a4860af447974f29a366e7f194ddfe7"
+      "sha256": "8c0607e8b071c619ce6c07548d8e43348649894454f0c85562f5c78293b82047"
     },
     {
       "path": "03-modeling/quality/dbt/package-contract.yml",
@@ -2240,7 +2240,7 @@
     {
       "path": "03-modeling/quality/index.html",
       "kind": "model",
-      "sha256": "6d7b37242eeb91a3626d82d6d53704389aaaa365e08fa8c6c13b4e6cf7900c78"
+      "sha256": "84ae3efd7eaa5a04f198b4e1abc0a211b7a6ae445f70bd25d82b84498d761506"
     },
     {
       "path": "03-modeling/research-contract/dbt/README.md",
@@ -2515,7 +2515,7 @@
     {
       "path": "05-applications/quality/index.html",
       "kind": "support",
-      "sha256": "b920fdf7c0367467e42fbef072211c6425ae54815264eed5271d6d6869b998b8"
+      "sha256": "903fad49643de38e0ee2ef9ab0539a2669ff8022cd264e4d70c9a4cc89d8d786"
     },
     {
       "path": "06-delivery/acceptance/content-verification.json",
@@ -2585,12 +2585,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "68a1552c3df95a6df074a78b41d541fe18fb1b3e84ebab8e7097d0088187f154"
+      "sha256": "04f9b37225ca7216e9969553d5c71337705333951e0431a0419c5919a5e74034"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "8d9307d2160d8172a5ed82f991286d4b13f4b16b72d75f13ddd9fd7d1d064ec4"
+      "sha256": "7e19ba05d0a413dfa7b3226c14bfbb3475308f0cb2d36132f8248b4f80865db1"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2780,7 +2780,7 @@
     {
       "path": "06-delivery/packages/quality/README.md",
       "kind": "support",
-      "sha256": "8fa9dd133f5ce6a4b0654322c3a5c6b851566375c9f274c9c55ed908e28e05e7"
+      "sha256": "bf4d57371864ebd5264beec77c2d74909efb350520cdc38cc7c63233b443cca9"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -2905,12 +2905,12 @@
     {
       "path": "departments/quality/index.html",
       "kind": "support",
-      "sha256": "a11b63c5220b4c1d7581f3bc6a76402c905ecabfec8e70558e8869210281c60d"
+      "sha256": "3b349153b3268a2c99f9e0004293b0f77b489ffe534518f30579974d757a4573"
     },
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "48d853d96edeeb705028c9cb7224aef331dd7e60f3bfddf37daa65ec6abb3e90"
+      "sha256": "cbb58ee908dbc09148530cc34af6c3fd413268e9e27580b4ed6582926e91f1f9"
     },
     {
       "path": "index.html",
@@ -2930,12 +2930,12 @@
     {
       "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
       "kind": "support",
-      "sha256": "828a68a7284205a7548a869a02de25f4ba6de3a72d6ee37c08c529afb5f54fab"
+      "sha256": "f86cdf6cd34c6a070ef6e1a10f1498a180f1e461bf08c95718a0961467c1ca5e"
     },
     {
       "path": "06-delivery/packages/quality/SHA256SUMS",
       "kind": "support",
-      "sha256": "22480c63ef7d67e3294f60cf86d4aa3d48a90c5766bd4aa9abaee5c003d6bad6"
+      "sha256": "656df5ae0e817cc736122423898aa71e53ec1f5d716fed4014f9a8da8a4d2b5f"
     },
     {
       "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
@@ -2966,6 +2966,26 @@
       "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r3.json",
       "kind": "support",
       "sha256": "ad88e489f1609ff70e84ba642297e82363d40122922b73d9dd518195fbeb176a"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
+      "kind": "package",
+      "sha256": "942c75a7d17793d1d656f5aa263fd632aeae8b14fa932e22d59bcd10a15e23df"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "afc747dff1797e784f4ee45a515fb0642c9ca441e4e6a8cda84f9690e17a4e3b"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
+      "kind": "support",
+      "sha256": "e2997f85004fde8d02d32d642bd8e5bded9d9799d497ef3e6275d60430941916"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r4.json",
+      "kind": "support",
+      "sha256": "49c9af06172403d0866cd27483696a149533e84bbdc1b327111f7f28d419d13e"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"
