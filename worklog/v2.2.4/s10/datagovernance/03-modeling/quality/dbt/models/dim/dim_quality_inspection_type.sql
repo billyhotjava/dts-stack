@@ -7,6 +7,5 @@ select
 from (values
     ('IT-PROCESS',  '过程检验', '过程检验', 10),
     ('IT-INCOMING', '入所检验', '入所检验', 20),
-    ('IT-FINAL',    '最终检验', '最终检验', 30),
-    ('IT-UNKNOWN',  '未识别',   '',         99)
+    ('IT-FINAL',    '最终检验', '最终检验', 30)
 ) as inspection_types

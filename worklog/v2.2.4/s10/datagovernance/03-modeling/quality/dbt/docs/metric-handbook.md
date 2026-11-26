@@ -13,7 +13,7 @@
 | `Q_NCR_ECONOMIC_LOSS_BY_UNIT` | 不合格品经济损失按责任单位（部门）统计 | 万元 | `biz_dws_quality_ncr_by_unit` / `biz_ads_quality_ncr_board` | 按 `resp_unit` 汇总有效金额，展示时保留 3 位小数 |
 | `Q_NCR_DIST_BY_UNIT` | 不合格品按部门/科室分布 | 条 | `biz_dws_quality_ncr_by_unit` / `biz_ads_quality_ncr_board` | 按 `resp_unit` 分组统计总记录数与未闭环数 |
 | `Q_NCR_DIST_BY_PROJECT` | 不合格品按项目分布 | 条 | `biz_dws_quality_ncr_by_project` / `biz_ads_quality_ncr_board` | 按 `project_code` 分组统计总记录数与未闭环数 |
-| `Q_NCR_DIST_BY_INSPECTION_TYPE` | 不合格品按检验类别分布 | 条 | `biz_dws_quality_ncr_by_unit_inspection` / `biz_ads_quality_ncr_board` | 按 `inspection_type_code`（过程检验/入所检验/最终检验/未识别）统计总记录数与未闭环数 |
+| `Q_NCR_DIST_BY_INSPECTION_TYPE` | 不合格品按检验类别分布 | 条 | `biz_dws_quality_ncr_by_unit_inspection` / `biz_ads_quality_ncr_board` | 按 `inspection_type_code`（过程检验/入所检验/最终检验）统计总记录数与未闭环数 |
 
 - 每次上传跨部门完整台账。原始层保留历史，明细和指标以最新非空批次为准。
 - 原表没有审理单编号。`ncr_key` 标识当前快照的明细，原样重传可复现。内容改动后键可能变化。完全相同的多行仍分别保留。
@@ -21,6 +21,6 @@
 
 ## 维度编码标准
 
-- **检验类别（`dim_quality_inspection_type`）**：`IT-PROCESS`（过程检验）、`IT-INCOMING`（入所检验）、`IT-FINAL`（最终检验）、`IT-UNKNOWN`（未识别）。
+- **检验类别（`dim_quality_inspection_type`）**：`IT-PROCESS`（过程检验）、`IT-INCOMING`（入所检验）、`IT-FINAL`（最终检验）。
 - **产品特性分类（`dim_quality_characteristic_class`）**：`CC-GENERAL`（一般件）、`CC-IMPORTANT`（重要件）、`CC-UNKNOWN`（未识别）。
 - **闭环状态（`dim_quality_closure_status`）**：`CS-CLOSED`（已闭环）、`CS-OPEN`（未闭环）、`CS-UNKNOWN`（未识别）。

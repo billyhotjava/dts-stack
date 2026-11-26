@@ -17,7 +17,7 @@
 <table><thead><tr><th>层级</th><th>模型名</th><th>类型</th><th>说明</th></tr></thead><tbody>
 <tr><td>ODS_RAW</td><td><code>ods_quality_nonconforming</code></td><td>SOURCE</td><td>不合格品记录台账（26 个业务 text 列、1 个自增主键 id、10 个 _dts_* 技术列，均有中文说明）</td></tr>
 <tr><td>STG</td><td><code>stg_quality__nonconforming</code></td><td>TECHNICAL</td><td>取跨部门整份台账的最新非空批次，清洗占位符并解析日期、数量和金额</td></tr>
-<tr><td>DWD</td><td><code>dim_quality_inspection_type</code></td><td>DIMENSION</td><td>检验类别维度：<code>IT-PROCESS</code>（过程检验）、<code>IT-INCOMING</code>（入所检验）、<code>IT-FINAL</code>（最终检验）、<code>IT-UNKNOWN</code></td></tr>
+<tr><td>DWD</td><td><code>dim_quality_inspection_type</code></td><td>DIMENSION</td><td>检验类别维度：<code>IT-PROCESS</code>（过程检验）、<code>IT-INCOMING</code>（入所检验）、<code>IT-FINAL</code>（最终检验）</td></tr>
 <tr><td>DWD</td><td><code>dim_quality_characteristic_class</code></td><td>DIMENSION</td><td>产品特性分类维度：<code>CC-GENERAL</code>（一般件）、<code>CC-IMPORTANT</code>（重要件）、<code>CC-UNKNOWN</code></td></tr>
 <tr><td>DWD</td><td><code>dim_quality_closure_status</code></td><td>DIMENSION</td><td>闭环状态维度：<code>CS-CLOSED</code>（已闭环）、<code>CS-OPEN</code>（未闭环）、<code>CS-UNKNOWN</code></td></tr>
 <tr><td>DWD</td><td><code>biz_dwd_quality_nonconforming</code></td><td>FACT</td><td>不合格品明细事实表，关联三张维度表并输出 <code>is_quality_issue</code> 数据核对标记</td></tr>

@@ -330,7 +330,7 @@ models:
     data_type: text
     description: 来源工作表名称
 - name: dim_quality_inspection_type
-  description: 检验类别维度：覆盖过程检验、入所检验、最终检验三类枚举及未识别兜底。
+  description: 检验类别维度：覆盖过程检验、入所检验、最终检验三类标准枚举。
   config:
     contract:
       enforced: true
@@ -406,7 +406,6 @@ models:
         - IT-PROCESS
         - IT-INCOMING
         - IT-FINAL
-        - IT-UNKNOWN
   - name: inspection_type_name
     data_type: text
     description: 检验类别中文名称
