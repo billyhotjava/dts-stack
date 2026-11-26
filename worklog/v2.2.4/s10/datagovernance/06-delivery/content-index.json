@@ -2210,7 +2210,7 @@
     {
       "path": "03-modeling/quality/dbt/package-build-evidence.json",
       "kind": "model",
-      "sha256": "8c0607e8b071c619ce6c07548d8e43348649894454f0c85562f5c78293b82047"
+      "sha256": "7ac19ad85ef279320b05baf85b4ee4f2921249b34e677c2843b063bb8cfaedee"
     },
     {
       "path": "03-modeling/quality/dbt/package-contract.yml",
@@ -2585,7 +2585,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "04f9b37225ca7216e9969553d5c71337705333951e0431a0419c5919a5e74034"
+      "sha256": "0e6b050d2d918f95d54086448942c15b4606d45918ac626194f101e525e48f22"
     },
     {
       "path": "06-delivery/index.html",
@@ -2805,7 +2805,7 @@
     {
       "path": "06-delivery/packages/quality/screen-sql-results.json",
       "kind": "support",
-      "sha256": "4ad651693670e2b2e19d6593106bdad8c1d14af56c6782eadd76b710899d0887"
+      "sha256": "49a5f1b0794b00c03a21ebf966d5d1b1b3a6ad9d4518402a0221818e43c1750f"
     },
     {
       "path": "06-delivery/packages/research-contract/README.md",

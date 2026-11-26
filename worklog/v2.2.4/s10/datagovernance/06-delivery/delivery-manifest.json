@@ -1764,7 +1764,7 @@
     },
     {
       "file": "03-modeling/quality/dbt/package-build-evidence.json",
-      "sha256": "c218cc49d93558ebd5de722321f1fd619a4860af447974f29a366e7f194ddfe7",
+      "sha256": "7ac19ad85ef279320b05baf85b4ee4f2921249b34e677c2843b063bb8cfaedee",
       "origin": "v2.2.4 quality domain addition"
     },
     {
@@ -1839,7 +1839,7 @@
     },
     {
       "file": "06-delivery/packages/quality/screen-sql-results.json",
-      "sha256": "4ad651693670e2b2e19d6593106bdad8c1d14af56c6782eadd76b710899d0887",
+      "sha256": "49a5f1b0794b00c03a21ebf966d5d1b1b3a6ad9d4518402a0221818e43c1750f",
       "origin": "v2.2.4 quality domain addition"
     },
     {

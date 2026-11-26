@@ -88,7 +88,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -105,10 +105,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -357,7 +353,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -381,12 +377,6 @@
             "最终检验",
             12,
             6,
-            20
-          ],
-          [
-            "未识别",
-            0,
-            0,
             20
           ]
         ]
@@ -754,7 +744,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -771,10 +761,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -942,7 +928,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -966,12 +952,6 @@
             "最终检验",
             2,
             2,
-            3
-          ],
-          [
-            "未识别",
-            0,
-            0,
             3
           ]
         ]
@@ -1171,7 +1151,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -1188,10 +1168,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -1359,7 +1335,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -1382,12 +1358,6 @@
           [
             "最终检验",
             1,
-            0,
-            4
-          ],
-          [
-            "未识别",
-            0,
             0,
             4
           ]
@@ -1528,7 +1498,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -1545,10 +1515,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -1797,7 +1763,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -1819,12 +1785,6 @@
           ],
           [
             "最终检验",
-            0,
-            0,
-            20
-          ],
-          [
-            "未识别",
             0,
             0,
             20
@@ -2041,7 +2001,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -2058,10 +2018,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -2310,7 +2266,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -2333,12 +2289,6 @@
           [
             "最终检验",
             3,
-            0,
-            11
-          ],
-          [
-            "未识别",
-            0,
             0,
             11
           ]
@@ -2527,7 +2477,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -2544,10 +2494,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -2657,7 +2603,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -2679,12 +2625,6 @@
           ],
           [
             "最终检验",
-            0,
-            0,
-            1
-          ],
-          [
-            "未识别",
             0,
             0,
             1
@@ -2795,7 +2735,7 @@
       },
       "qn-filter-inspectionType": {
         "name": "检验类别筛选",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "label",
           "value"
@@ -2812,10 +2752,6 @@
           [
             "最终检验",
             "IT-FINAL"
-          ],
-          [
-            "未识别",
-            "IT-UNKNOWN"
           ]
         ]
       },
@@ -2925,7 +2861,7 @@
       },
       "qn-chart-dist-insp": {
         "name": "不合格品按检验类别分布",
-        "rowCount": 4,
+        "rowCount": 3,
         "columns": [
           "检验类别",
           "总记录数",
@@ -2947,12 +2883,6 @@
           ],
           [
             "最终检验",
-            0,
-            0,
-            1
-          ],
-          [
-            "未识别",
             0,
             0,
             1

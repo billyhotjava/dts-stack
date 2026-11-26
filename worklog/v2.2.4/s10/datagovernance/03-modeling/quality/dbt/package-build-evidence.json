@@ -1,9 +1,9 @@
 {
   "localSourceVerification": true,
   "formalArm64PackageRequired": false,
-  "verificationScope": "Historical linux/amd64 extended scenario regression; current Kunpeng linux/arm64 package verification is recorded in 06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
-  "sourceCommit": "0f7cbbc66703d15c0b633c6642a60c701119f1a2",
-  "workingTreeModified": true,
+  "verificationScope": "linux/amd64 local extended scenario regression (IDENTITY, bigserial, negative test, empty table, dirty-data IT-UNKNOWN fallback, 197 PG Chinese comments, 98 screen SQL runs with 3-enum dim_quality_inspection_type); formal Kunpeng linux/arm64 package built and verified as r4 in 06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
+  "sourceCommit": "8a440dd5277d7c852a40f94e1b58cf4d9ace578f",
+  "workingTreeModified": false,
   "domain": "quality",
   "domainPackage": "quality",
   "dbtProject": "quality_ncr_analytics",
@@ -34,8 +34,8 @@
     "SUMMARY": 3,
     "APPLICATION": 1
   },
-  "buildDate": "2026-11-25",
-  "verifiedAt": "2026-11-25T16:42:51.437809Z",
+  "buildDate": "2026-11-26",
+  "verifiedAt": "2026-11-26T02:21:23.820651Z",
   "architecture": "linux/amd64",
   "dbtImage": "dts-dbt:1.10.0",
   "dbtImageId": "sha256:b62bdc5819883d9cc13bcfc74cc8596fd93f6b451dbc4005d365cc1a9da932ae",
@@ -78,6 +78,12 @@
         "pass": 55
       },
       "errorSeverityTestsPassed": "10/10",
+      "dimInspectionTypeRows": 3,
+      "dimInspectionTypeCodes": [
+        "IT-PROCESS",
+        "IT-INCOMING",
+        "IT-FINAL"
+      ],
       "batch2Ids": {
         "total_rows": 96,
         "null_ids": 0,
@@ -101,8 +107,8 @@
           "sha256": "15edb4e8350f2c4818fca5e0921d9b719f18a0103bf41a563895f1d9441b0cdd"
         },
         "dim_quality_inspection_type": {
-          "rows": 4,
-          "sha256": "c5c5479467ef36b89cf00093b3bccee964f032df94366537041da7242aed09a6"
+          "rows": 3,
+          "sha256": "0228b3e420e8ed716a3ecca9675eb601bd8315dbfae5882ce076d3505442deaa"
         },
         "dim_quality_characteristic_class": {
           "rows": 3,
@@ -133,7 +139,7 @@
           "sha256": "2f16237a554ffa8a935f941b41edc5e7948dfff7aa99dff826839d2de86b4526"
         }
       },
-      "downstreamResultSha256": "487c000552de5dea59468f1187fab1a9c4ea8dbce0d4c96d32c068177ff37f40",
+      "downstreamResultSha256": "52d9ddd3c41d654e857e299b1224798c0ecf6be386afc7490d0fad4bc794d5dc",
       "fullReloadBusinessDataUnchanged": true
     },
     "B_targetTableProvisionerBigserialPk": {
@@ -184,6 +190,9 @@
     "D_emptyTableStructureCheck": {
       "status": "PASS",
       "odsRowCount": 0,
+      "dimInspectionTypeRows": 3,
+      "dwdRowCount": 0,
+      "adsRowCount": 0,
       "buildResults": {
         "success": 11,
         "pass": 55
@@ -191,6 +200,35 @@
     },
     "E_baselinePgCommentsAndScreenSql": {
       "status": "PASS",
+      "dirtyDataFallbackCheck": {
+        "status": "PASS",
+        "inputInspectionType": "未知检验类型",
+        "buildExitCode": 0,
+        "buildStatuses": {
+          "success": 11,
+          "pass": 54,
+          "warn": 1
+        },
+        "dimInspectionTypeRows": 3,
+        "dimInspectionTypeCodes": [
+          "IT-PROCESS",
+          "IT-INCOMING",
+          "IT-FINAL"
+        ],
+        "dwdFallback": {
+          "inspection_type_code": "IT-UNKNOWN",
+          "inspection_type_name": "未识别",
+          "inspection_type_order": 99,
+          "is_quality_issue": true,
+          "quality_issue": "检验类别未识别"
+        },
+        "adsFallback": {
+          "inspection_type_code": "IT-UNKNOWN",
+          "inspection_type_name": "未识别",
+          "is_quality_issue": true,
+          "quality_issue": "检验类别未识别"
+        }
+      },
       "batchIds": {
         "total_rows": 48,
         "null_ids": 0,
@@ -202,7 +240,7 @@
         "success": 11,
         "pass": 55
       },
-      "downstreamResultSha256": "487c000552de5dea59468f1187fab1a9c4ea8dbce0d4c96d32c068177ff37f40",
+      "downstreamResultSha256": "52d9ddd3c41d654e857e299b1224798c0ecf6be386afc7490d0fad4bc794d5dc",
       "pgCommentCoverage": {
         "totalModels": 10,
         "tableCommentsPresent": 10,
@@ -292,13 +330,18 @@
         "scenarioCount": 7,
         "totalExecutions": 98,
         "resultsFile": "06-delivery/packages/quality/screen-sql-results.json",
+        "inspectionTypeFilterRowsAllScenarios": 3,
+        "inspectionTypeChartRowsAllScenarios": 3,
+        "unknownInspectionTypeAbsentInAllScenarios": true,
         "baselineAllKeyMetrics": {
           "respUnitFilterCount": 7,
+          "inspectionTypeFilterCount": 3,
           "totalRecords": 48,
           "openRecords": 18,
           "economicLossWan": "129.060",
           "closureRatePct": "62.5",
-          "openDetailTableRows": 18
+          "openDetailTableRows": 18,
+          "totalDetailRows": 48
         }
       }
     }
@@ -306,7 +349,7 @@
   "fullReloadBusinessDataUnchanged": true,
   "emptyTableBuildPass": true,
   "comparedDownstreamModels": 9,
-  "downstreamResultSha256": "487c000552de5dea59468f1187fab1a9c4ea8dbce0d4c96d32c068177ff37f40",
+  "downstreamResultSha256": "52d9ddd3c41d654e857e299b1224798c0ecf6be386afc7490d0fad4bc794d5dc",
   "odsBusinessTextFields": 26,
   "odsTotalColumns": 37,
   "pgCommentCoverage": {
@@ -470,6 +513,16 @@
       }
     },
     {
+      "scenario": "E-dirty-boundary-build",
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "success": 11,
+        "pass": 54,
+        "warn": 1
+      }
+    },
+    {
       "scenario": "E-final-build",
       "command": "dbt build --no-partial-parse",
       "exitCode": 0,
@@ -486,11 +539,11 @@
   ],
   "deployment": "NOT_EXECUTED",
   "customerImportPublishAndUiAcceptance": "NOT_EXECUTED",
-  "note": "本机 linux/amd64 回归对应本记录保存的源码版本，覆盖自增主键、已有表复用、错误结构拦截、空表构建、中文注释和大屏查询。当前正式交付的源码版本与构建结果见 formalArm64Package 及其构建记录。",
+  "note": "本机 linux/amd64 隔离数据库完成 r4 全部 5 组回归场景（IDENTITY PK 建表/双批幂等、TargetTableProvisioner bigserial 复用、错误可空 bigint 负向拦截、空表结构检查、脏数据 IT-UNKNOWN 兜底验证、10表/197列 PG 中文注释与最新大屏 14x7 SQL 回归，确认 dim_quality_inspection_type 仅保留 3 项标准枚举且大屏全场景无未识别/IT-UNKNOWN）及临时 ZIP 平台离线体检；本记录代表本机扩展回归，正式鲲鹏 ARM64 交付包由 116.204.84.99 按正式入口构建。",
   "tempVerificationZip": {
     "file": "quality-dbt-model-local-verify.zip",
-    "sizeBytes": 135985,
-    "sha256": "969fc844eaf990bb095683bda59b0b291404b27a397128a553efc1714dd6c962",
+    "sizeBytes": 136395,
+    "sha256": "04eaea69a21b35825d6265372150180d0311010adebbd2122644134f822cbf04",
     "retainedInRepo": false
   },
   "platformOfflineCheckResult": {
@@ -499,14 +552,14 @@
     "image": "dts-platform:1.0.0",
     "imageId": "sha256:0518191eec156a5801151054cb01419a6b7f811cdd56f42222ccc2571b4de954",
     "tempZip": "quality-dbt-model-local-verify.zip",
-    "tempZipSha256": "969fc844eaf990bb095683bda59b0b291404b27a397128a553efc1714dd6c962",
+    "tempZipSha256": "04eaea69a21b35825d6265372150180d0311010adebbd2122644134f822cbf04",
     "errors": 0,
     "warnings": 0,
     "models": 9,
     "report": {
       "rules": "dts-model-import-rules/v1",
       "archive": "/delivery/quality-dbt-model-local-verify.zip",
-      "packageChecksum": "dceb7bb4769e892eabb1e873c66cbdd0e447e8f24c1e94868b4357ea65fe2f9c",
+      "packageChecksum": "0a46b30f3445e6e785cb6015687addfa360ea8b81a05da5d12100debf4fa1bfb",
       "models": 9,
       "technicalNodes": 70,
       "errors": 0,
