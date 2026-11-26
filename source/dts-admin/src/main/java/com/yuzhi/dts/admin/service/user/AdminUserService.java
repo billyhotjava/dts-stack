@@ -1432,6 +1432,10 @@ public class AdminUserService {
         payload.put("username", username);
         payload.put("fullName", normalizeStringValue(request.getFullName()));
         payload.put("email", normalizeStringValue(request.getEmail()));
+        if ("update".equals(action) && request.getEmail() != null && request.getEmail().isBlank()) {
+            // 编辑时显式清空邮箱；未填写邮箱（null）表示保持原值。
+            payload.put("clearEmail", true);
+        }
         payload.put("phone", normalizeStringValue(request.getPhone()));
         String normalizedPersonLevel = normalizeSecurityLevel(request.getPersonSecurityLevel());
         ensureAllowedSecurityLevel(normalizedPersonLevel, "人员密级不允许为非密");
@@ -4504,6 +4508,10 @@ public class AdminUserService {
                 preserveDepartmentAttributes(update, existing, approved);
             }
             update.setId(existing.getId());
+            // Keycloak 26 把 PUT 中缺少的 email 当作删除；没有要求清空时沿用账号现有邮箱。
+            if (update.getEmail() == null) {
+                update.setEmail(Boolean.TRUE.equals(payload.get("clearEmail")) ? "" : existing.getEmail());
+            }
             // If roles present, split to realm/client and apply via role-mappings APIs
             List<String> requestedRoles = stringList(payload.get("realmRoles"));
             if (requestedRoles != null && !requestedRoles.isEmpty()) {

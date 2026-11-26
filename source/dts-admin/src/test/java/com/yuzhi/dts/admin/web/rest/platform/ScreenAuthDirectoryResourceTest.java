@@ -262,5 +262,7 @@ class ScreenAuthDirectoryResourceTest {
         assertThat(disabledData.deptCode()).isNull();
         assertThat(disabledData.deptName()).isNull();
         assertThat(disabledData.legacyDeptCode()).isNull();
+        // 停用部门不给数据范围，但带回账号部门，平台不会因此反复撤销会话。
+        assertThat(disabledData.accountDeptCode()).isEqualTo("IT11002");
     }
 }

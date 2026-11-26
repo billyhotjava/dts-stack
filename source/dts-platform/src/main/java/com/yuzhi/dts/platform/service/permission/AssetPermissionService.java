@@ -8,6 +8,7 @@ import com.yuzhi.dts.platform.repository.permission.AssetGrantRepository;
 import com.yuzhi.dts.platform.repository.permission.AssetOwnershipRepository;
 import com.yuzhi.dts.platform.repository.visualization.BiReportLinkRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.GovernanceRoleAliases;
 import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
 import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayException;
@@ -632,7 +633,7 @@ public class AssetPermissionService {
             Optional<AdminDirectoryGateway.UserAuthSnapshot> snapshotOpt = loadCachedUserSnapshot(username, effectiveRoles, effectiveDeptCode);
             if (snapshotOpt.isPresent()) {
                 AdminDirectoryGateway.UserAuthSnapshot snapshot = snapshotOpt.orElseThrow();
-                List<String> snapshotRoles = normalizeRoleTokens(snapshot.roles());
+                List<String> snapshotRoles = snapshotRoles(snapshot);
                 String staleReason = authContextStaleReason(snapshot, snapshotRoles, effectiveRoles, effectiveDeptCode);
                 if (staleReason != null) {
                     revokeStaleUserSession(username);
@@ -1090,7 +1091,7 @@ public class AssetPermissionService {
         boolean cacheValid = cached != null && cached.expiresAt().isAfter(now);
         AdminDirectoryGateway.UserAuthSnapshot cachedSnapshot = cacheValid ? cached.snapshot() : null;
         if (cacheValid && (cachedSnapshot == null
-            || authContextStaleReason(cachedSnapshot, normalizeRoleTokens(cachedSnapshot.roles()), sessionRoles, sessionDeptCode) == null)) {
+            || authContextStaleReason(cachedSnapshot, snapshotRoles(cachedSnapshot), sessionRoles, sessionDeptCode) == null)) {
             return Optional.ofNullable(cachedSnapshot);
         }
         try {
@@ -1121,20 +1122,25 @@ public class AssetPermissionService {
         String canonicalDeptCode = trimToNull(snapshot.deptCode());
         boolean matchesLegacyDept = canonicalDeptCode != null && sessionDeptCode != null
             && sessionDeptCode.equals(snapshot.legacyDeptCode());
-        if (!equalsIgnoreCaseNullable(sessionDeptCode, canonicalDeptCode) && !matchesLegacyDept) {
+        // 登录态部门来自账号自身的部门属性。账号部门未变时（含部门已停用、挂在根组织、
+        // 账号无部门而由人员档案补位），重新登录拿到的仍是同一部门，不能判为变更，否则会反复踢回登录页。
+        boolean matchesAccountDept = equalsIgnoreCaseNullable(sessionDeptCode, trimToNull(snapshot.accountDeptCode()));
+        if (!equalsIgnoreCaseNullable(sessionDeptCode, canonicalDeptCode) && !matchesLegacyDept && !matchesAccountDept) {
             return "dept_changed";
         }
         return hasDowngradedGovernanceRole(sessionRoles, snapshotRoles) ? "role_downgraded" : null;
     }
 
+    /** 快照只有原始角色名，补上与登录时相同的标准角色后再比对和放行。 */
+    private static List<String> snapshotRoles(AdminDirectoryGateway.UserAuthSnapshot snapshot) {
+        return GovernanceRoleAliases.withCanonicalRoles(normalizeRoleTokens(snapshot.roles()));
+    }
+
+    /** 撤销失败时直接报错：会话仍有效时跳转登录页会被自动恢复登录，再回到大屏形成循环。 */
     private void revokeStaleUserSession(String username) {
         userSnapshotCache.remove(username.toLowerCase(Locale.ROOT));
         if (sessionRegistry != null) {
-            try {
-                sessionRegistry.invalidateByUsername(username);
-            } catch (RuntimeException ex) {
-                log.warn("event=screen_scope_session_revoke_failed username={} message={}", username, ex.getMessage());
-            }
+            sessionRegistry.invalidateByUsername(username);
         }
     }
 

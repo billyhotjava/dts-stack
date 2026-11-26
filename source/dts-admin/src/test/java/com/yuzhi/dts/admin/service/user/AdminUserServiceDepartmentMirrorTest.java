@@ -314,6 +314,38 @@ class AdminUserServiceDepartmentMirrorTest {
         assertThat(existing.getGroupPaths()).containsExactly("/新部门");
     }
 
+    @Test
+    void profileUpdateWithoutEmailKeepsTheAccountEmail() {
+        AdminKeycloakUser existing = snapshot("D002", "新部门");
+        KeycloakUserDTO keycloakUser = user(Map.of("dept_code", List.of("D002")));
+        keycloakUser.setEmail("alice@example.test");
+        when(userRepository.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(existing));
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(existing));
+        when(keycloakAdminClient.findByUsername("alice", "token")).thenReturn(Optional.of(keycloakUser));
+        when(keycloakAdminClient.updateUser(eq("kc-1"), any(), eq("token"))).thenAnswer(call -> call.getArgument(1));
+
+        ReflectionTestUtils.invokeMethod(service, "applyUpdate", updatePayload(List.of()), "token", "operator");
+
+        verify(keycloakAdminClient).updateUser(eq("kc-1"), argThat(dto -> "alice@example.test".equals(dto.getEmail())), eq("token"));
+    }
+
+    @Test
+    void profileUpdateClearsTheEmailOnlyWhenAsked() {
+        AdminKeycloakUser existing = snapshot("D002", "新部门");
+        KeycloakUserDTO keycloakUser = user(Map.of("dept_code", List.of("D002")));
+        keycloakUser.setEmail("alice@example.test");
+        when(userRepository.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(existing));
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(existing));
+        when(keycloakAdminClient.findByUsername("alice", "token")).thenReturn(Optional.of(keycloakUser));
+        when(keycloakAdminClient.updateUser(eq("kc-1"), any(), eq("token"))).thenAnswer(call -> call.getArgument(1));
+        Map<String, Object> payload = new java.util.HashMap<>(updatePayload(List.of()));
+        payload.put("clearEmail", true);
+
+        ReflectionTestUtils.invokeMethod(service, "applyUpdate", payload, "token", "operator");
+
+        verify(keycloakAdminClient).updateUser(eq("kc-1"), argThat(dto -> "".equals(dto.getEmail())), eq("token"));
+    }
+
     private static Map<String, Object> updatePayload(List<String> groups) {
         return Map.of(
             "username", "alice",

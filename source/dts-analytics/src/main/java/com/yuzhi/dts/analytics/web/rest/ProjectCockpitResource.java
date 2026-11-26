@@ -395,7 +395,11 @@ public class ProjectCockpitResource {
                             screenOwnershipService.resolveScreenDataScope(screen, user, ctx, snap.canRead());
                     if (scope.authContextStale()) {
                         return new CockpitScopeAccess(
-                                ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Auth context stale"),
+                                // 前端凭这个错误码在登录页提示“部门或权限已变更”。
+                                ResponseEntity.status(401).contentType(MediaType.APPLICATION_JSON).body(objectMapper
+                                        .createObjectNode()
+                                        .put("code", "SEC_AUTH_CONTEXT_STALE")
+                                        .put("error", "登录态部门或角色已变更，请重新登录")),
                                 null,
                                 Set.of());
                     }

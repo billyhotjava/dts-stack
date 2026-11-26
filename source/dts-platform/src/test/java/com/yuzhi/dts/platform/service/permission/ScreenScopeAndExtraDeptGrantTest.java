@@ -149,7 +149,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 "ACTIVE",
                 "SYNCED",
                 "GENERAL",
-                null
+                null,
+                "D02"
             )
         ));
 
@@ -203,7 +204,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 "ACTIVE",
                 "SYNCED",
                 "IMPORTANT",
-                null
+                null,
+                "D01"
             )
         ));
         AssetGrant viewerGrant = new AssetGrant();
@@ -243,7 +245,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 "ACTIVE",
                 "SYNCED",
                 "GENERAL",
-                null
+                null,
+                "D03"
             )
         ));
 
@@ -324,9 +327,85 @@ class ScreenScopeAndExtraDeptGrantTest {
         verify(sessionRegistry).invalidateByUsername("moved_user");
     }
 
+    @Test
+    void accountInDisabledOrRootDepartmentGetsNoDeptScopeWithoutRevokingSession() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user")).thenReturn(Optional.of(snapshot(null, "IT11002", "ROLE_EMPLOYEE")));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(movedUserCommand("IT11002"));
+
+        assertThat(decision.authContextStale()).isFalse();
+        assertThat(decision.deptCodes()).isEmpty();
+        verifyNoInteractions(sessionRegistry);
+    }
+
+    @Test
+    void accountWithoutDepartmentUsesProfileDepartmentWithoutRevokingSession() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user")).thenReturn(Optional.of(snapshot("D01", null, "ROLE_EMPLOYEE")));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(movedUserCommand(null));
+
+        assertThat(decision.authContextStale()).isFalse();
+        assertThat(decision.deptCodes()).containsExactly("D01");
+        verifyNoInteractions(sessionRegistry);
+    }
+
+    @Test
+    void departmentAssignedAfterLoginStillRevokesSession() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user")).thenReturn(Optional.of(snapshot("D01", "D01", "ROLE_EMPLOYEE")));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(movedUserCommand(null));
+
+        assertThat(decision.authContextStale()).isTrue();
+        assertThat(decision.reason()).isEqualTo("dept_changed");
+        verify(sessionRegistry).invalidateByUsername("moved_user");
+    }
+
+    @Test
+    void aliasGovernanceRoleIsNotTreatedAsDowngrade() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user"))
+            .thenReturn(Optional.of(snapshot("D03", "D03", "DEPARTMENT_LEADER")));
+
+        // 登录时 DEPARTMENT_LEADER 会映射出 ROLE_DEPT_LEADER，同时保留原名。
+        ScreenScopeDecision decision = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "moved_user", List.of("ROLE_DEPT_LEADER", "ROLE_DEPARTMENT_LEADER"), "D03", "71", null, true, List.of()
+        ));
+
+        assertThat(decision.authContextStale()).isFalse();
+        verifyNoInteractions(sessionRegistry);
+    }
+
+    @Test
+    void aliasInstituteLeaderKeepsInstituteScope() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user"))
+            .thenReturn(Optional.of(snapshot("D03", "D03", "INSTITUTE_LEADER")));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "moved_user", List.of("ROLE_INST_LEADER", "ROLE_INSTITUTE_LEADER"), "D03", "71", null, true, List.of()
+        ));
+
+        assertThat(decision.authContextStale()).isFalse();
+        assertThat(decision.scope()).isEqualTo("ALL");
+    }
+
+    @Test
+    void failedSessionRevokeIsReportedInsteadOfSendingUserToLogin() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user")).thenReturn(Optional.of(movedUserSnapshot("D03", null)));
+        when(sessionRegistry.invalidateByUsername("moved_user")).thenThrow(new IllegalStateException("session store unavailable"));
+
+        assertThatThrownBy(() -> service.resolveScreenDataScope(movedUserCommand("D01")))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("session store unavailable");
+    }
+
+    private static AdminDirectoryGateway.UserAuthSnapshot snapshot(String deptCode, String accountDeptCode, String role) {
+        return new AdminDirectoryGateway.UserAuthSnapshot(
+            "kc-moved", "moved_user", "调岗员工", deptCode, null, List.of(role), true, true, "ACTIVE", "SYNCED", "GENERAL", null, accountDeptCode
+        );
+    }
+
     private static AdminDirectoryGateway.UserAuthSnapshot movedUserSnapshot(String deptCode, String legacyDeptCode) {
         return new AdminDirectoryGateway.UserAuthSnapshot(
-            "kc-moved", "moved_user", "调岗员工", deptCode, null, List.of("ROLE_EMPLOYEE"), true, true, "ACTIVE", "SYNCED", "GENERAL", legacyDeptCode
+            "kc-moved", "moved_user", "调岗员工", deptCode, null, List.of("ROLE_EMPLOYEE"), true, true, "ACTIVE", "SYNCED", "GENERAL", legacyDeptCode, deptCode
         );
     }
 
@@ -353,7 +432,8 @@ class ScreenScopeAndExtraDeptGrantTest {
                 "ACTIVE",
                 "SYNCED",
                 "IMPORTANT",
-                null
+                null,
+                "D02"
             )
         ));
 

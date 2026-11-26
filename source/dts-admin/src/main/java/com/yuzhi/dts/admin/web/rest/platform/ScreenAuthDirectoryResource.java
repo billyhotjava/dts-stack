@@ -125,7 +125,8 @@ public class ScreenAuthDirectoryResource {
                 user.getAccessState(),
                 user.getSyncState(),
                 user.getPersonSecurityLevel(),
-                legacyDeptCode(activeOrgNode, resolvedDeptCode)
+                legacyDeptCode(activeOrgNode, resolvedDeptCode),
+                accountDept
             )
         );
     }
@@ -262,6 +263,8 @@ public class ScreenAuthDirectoryResource {
         String accessState,
         String syncState,
         String personnelLevel,
-        String legacyDeptCode
+        String legacyDeptCode,
+        /** 账号自身的已审批部门（未经组织解析），平台据此判断登录态部门是否真的变了。 */
+        String accountDeptCode
     ) {}
 }

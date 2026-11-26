@@ -91,4 +91,30 @@ class KeycloakAdminRestClientKeycloakIT {
             .containsEntry("phone", List.of("13800000000"))
             .containsEntry("fullName", List.of("部门修复测试"));
     }
+
+    @Test
+    void profileUpdateKeepsEmailWhenSentBackAndClearsItOnlyWhenEmpty() {
+        KeycloakAdminRestClient client = new KeycloakAdminRestClient(baseUrl + "/realms/S10", new RestTemplateBuilder(), new ObjectMapper());
+        KeycloakUserDTO created = new KeycloakUserDTO();
+        created.setUsername("profile-update-it");
+        created.setEmail("profile-update-it@example.test");
+        created.setEnabled(true);
+        created.setAttributes(new LinkedHashMap<>(Map.of(
+            "fullName", List.of("资料修改测试"),
+            "person_security_level", List.of("GENERAL")
+        )));
+        String id = client.createUser(created, token).getId();
+        KeycloakUserDTO update = new KeycloakUserDTO();
+        update.setUsername("profile-update-it");
+        update.setFullName("资料修改测试二");
+        update.setAttributes(new LinkedHashMap<>(Map.of("person_security_level", List.of("GENERAL"))));
+
+        update.setEmail("profile-update-it@example.test");
+        client.updateUser(id, update, token);
+        assertThat(client.findByIdStrict(id, token).orElseThrow().getEmail()).isEqualTo("profile-update-it@example.test");
+
+        update.setEmail("");
+        client.updateUser(id, update, token);
+        assertThat(client.findByIdStrict(id, token).orElseThrow().getEmail()).isNull();
+    }
 }
