@@ -373,7 +373,7 @@ public class AirflowExecutionSyncService {
                 errorMessage = "暂存阶段：" + (StringUtils.hasText(errorMessage) ? errorMessage : "接入未完成")
                     + " 本批次未提交到模型表，原数据已保留。";
         }
-        boolean fileImportRejected = false;
+        String fileRejectionAdvice = null;
         if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task, execution) && !targetAlreadyCommitted) {
             try {
                 atomicRefresh.commit(task, execution);
@@ -404,10 +404,14 @@ public class AirflowExecutionSyncService {
                     status = "failed";
                     execution.setRowsWritten(0L);
                     String reason = failure instanceof IllegalStateException ? failure.getMessage() : null;
-                    fileImportRejected = reason != null && FILE_IMPORT_REJECTION_CODE.matcher(reason).lookingAt();
+                    if (reason != null && FILE_IMPORT_REJECTION_CODE.matcher(reason).lookingAt()) {
+                        fileRejectionAdvice = "请核对数据来源和已接入批次，确认后使用对应接入任务。";
+                    } else if (reason != null && reason.startsWith(ModelFileBatch.AUTO_ID_REQUIRED + "：")) {
+                        fileRejectionAdvice = "请选择 id 已配置自增的湖表后重试。";
+                    }
                     boolean recreateRejected = reason != null && reason.startsWith("FILE_RECREATE_")
                         && ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution));
-                    if (fileImportRejected || recreateRejected) {
+                    if (fileRejectionAdvice != null || recreateRejected) {
                         errorMessage = reason + " 原表和原数据已保留。";
                     } else {
                         errorMessage = "MODEL_REFRESH_NOT_COMMITTED：本批次未提交到模型表，原数据已保留，请查看执行日志。";
@@ -426,7 +430,7 @@ public class AirflowExecutionSyncService {
             execution.setErrorMessage(normalizedMessage);
             String category = ExecutionFailureClassifier.classify(normalizedMessage);
             execution.setFailureCategory(category);
-            execution.setFailureAdvice(fileImportRejected ? "请核对数据来源和已接入批次，确认后使用对应接入任务。"
+            execution.setFailureAdvice(fileRejectionAdvice != null ? fileRejectionAdvice
                 : ExecutionFailureClassifier.advice(category));
         } else {
             execution.setErrorMessage(null);

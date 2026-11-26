@@ -30,6 +30,7 @@ record ModelFileBatch(
 ) {
     static final String MISSING_COLUMNS =
         "MODEL_REFRESH_TECHNICAL_COLUMNS_MISSING：模型表缺少平台技术字段，无法只替换本任务的数据，原数据已保留";
+    static final String AUTO_ID_REQUIRED = "MODEL_INGESTION_FILE_TARGET_AUTO_ID_REQUIRED";
     private static final Set<String> IDENTITY_COLUMNS = Set.of(
         DtsOdsTechnicalColumns.TASK_ID,
         DtsOdsTechnicalColumns.EXECUTION_ID,
@@ -83,6 +84,7 @@ record ModelFileBatch(
         if (!columns.containsKey(DtsOdsTechnicalColumns.TASK_ID) || !columns.containsKey(DtsOdsTechnicalColumns.EXECUTION_ID)) {
             throw new IllegalStateException(MISSING_COLUMNS);
         }
+        if (autoId) requireGeneratedTargetId(connection, target);
         boolean verifiedRows = execution != null && execution.getFileSourceSnapshot() != null
             && execution.getFileSourceSnapshot().path("version").asInt() == 1
             && execution.getFileSourceSnapshot().path("positionVerified").asBoolean();
@@ -155,6 +157,31 @@ record ModelFileBatch(
             int inserted = statement.executeUpdate();
             if (scope != null) FileScopeLedger.record(connection, target, this, scope, execution, inserted);
             return inserted;
+        }
+    }
+
+    private static void requireGeneratedTargetId(Connection connection, String target) throws SQLException {
+        try (var query = connection.prepareStatement("""
+            SELECT 1
+            FROM pg_catalog.pg_attribute a
+            LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+            CROSS JOIN LATERAL pg_catalog.pg_get_serial_sequence(a.attrelid::regclass::text, a.attname)
+                AS owned_sequence(name)
+            WHERE a.attrelid = pg_catalog.to_regclass(?) AND a.attname = 'id'
+              AND a.attnum > 0 AND NOT a.attisdropped
+              AND a.atttypid IN ('smallint'::regtype, 'integer'::regtype, 'bigint'::regtype)
+              AND owned_sequence.name IS NOT NULL
+              AND (a.attidentity <> '' OR pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+                    = pg_catalog.format('nextval(%L::regclass)', owned_sequence.name::regclass))
+            """)) {
+            query.setQueryTimeout(10);
+            query.setString(1, target);
+            try (var rows = query.executeQuery()) {
+                if (!rows.next()) {
+                    throw new IllegalStateException(AUTO_ID_REQUIRED
+                        + "：目标表 " + target + " 的 id 无法自动生成，不能执行「自动增加主键」。");
+                }
+            }
         }
     }
 

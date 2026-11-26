@@ -29,7 +29,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -123,11 +123,12 @@ class AirflowExecutionSyncServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-        "FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED：目标表已有历史数据，请先确认数据来源。",
-        "FILE_BATCH_ALREADY_IMPORTED: 本文件已由其他接入任务写入。"
+    @CsvSource(delimiter = '|', value = {
+        "FILE_TARGET_SOURCE_CONFIRMATION_REQUIRED：目标表已有历史数据，请先确认数据来源。|数据来源|RUNTIME_ERROR",
+        "FILE_BATCH_ALREADY_IMPORTED: 本文件已由其他接入任务写入。|数据来源|RUNTIME_ERROR",
+        "MODEL_INGESTION_FILE_TARGET_AUTO_ID_REQUIRED：目标表的 id 无法自动生成。|自增|MODEL_TARGET_ERROR"
     })
-    void reportsWhyAnAcceptedFileWasNotCommitted(String reason) throws Exception {
+    void reportsWhyAnAcceptedFileWasNotCommitted(String reason, String expectedAdvice, String expectedCategory) throws Exception {
         var task = task(50L, "model-refresh", "dag-refresh");
         task.setSyncMode("full_refresh");
         task.setSourceType("csv");
@@ -148,7 +149,8 @@ class AirflowExecutionSyncServiceTest {
         assertThat(execution.getStatus()).isEqualTo("failed");
         assertThat(execution.getRowsWritten()).isZero();
         assertThat(execution.getErrorMessage()).isEqualTo(reason + " 原表和原数据已保留。");
-        assertThat(execution.getFailureAdvice()).contains("数据来源");
+        assertThat(execution.getFailureCategory()).isEqualTo(expectedCategory);
+        assertThat(execution.getFailureAdvice()).contains(expectedAdvice);
         verify(incrementalSyncService, never()).updateCheckpointOnSuccess(any(), any());
     }
 

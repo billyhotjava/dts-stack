@@ -13,6 +13,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -128,6 +131,39 @@ class ModelFileBatchPostgresIT {
         assertThatThrownBy(() -> write(batch(FileLoadMode.REPLACE, "hash-a"), columns))
             .hasMessageContaining("MODEL_REFRESH_TECHNICAL_COLUMNS_MISSING");
         assertThat(contents()).hasSize(5);
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "DROP DEFAULT, false", "DROP DEFAULT, true", "SET DEFAULT 777, true" })
+    void autoIdRejectsTablesWithoutGeneratedIdsBeforeReplacingRows(String defaultChange, boolean ownedSequence) throws Exception {
+        jdbc.execute("ALTER TABLE " + target + " ALTER COLUMN id DROP IDENTITY, DROP CONSTRAINT ods_measure_pkey");
+        jdbc.execute("ALTER TABLE " + target + " ALTER COLUMN id DROP NOT NULL, ALTER COLUMN id " + defaultChange);
+        if (ownedSequence) {
+            jdbc.execute("CREATE SEQUENCE " + schema + ".test_serial_id_seq OWNED BY " + target + ".id");
+        }
+
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            assertThatThrownBy(() -> batch(FileLoadMode.REPLACE, "hash-a").write(connection, target, stage, columns(), true))
+                .hasMessageContaining("FILE_TARGET_AUTO_ID_REQUIRED");
+        }
+        assertThat(contents()).containsExactlyInAnyOrder("a-old-1", "a-old-2", "c-old", "other-task", "legacy");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void autoIdUsesTheTargetsIdentityOrSerialSequence(boolean identity) throws Exception {
+        if (!identity) {
+            String sequence = schema + ".test_serial_id_seq";
+            jdbc.execute("ALTER TABLE " + target + " ALTER COLUMN id DROP IDENTITY");
+            jdbc.execute("CREATE SEQUENCE " + sequence + " START WITH 6 OWNED BY " + target + ".id");
+            jdbc.execute("ALTER TABLE " + target + " ALTER COLUMN id SET DEFAULT nextval('" + sequence + "')");
+        }
+
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            assertThat(batch(FileLoadMode.REPLACE, "hash-a").write(connection, target, stage, columns(), true)).isEqualTo(2);
+        }
+        assertThat(jdbc.queryForList("SELECT id FROM " + target + " WHERE _dts_execution_id='10' ORDER BY id", Long.class))
+            .containsExactly(6L, 7L);
     }
 
     private ModelFileBatch batch(FileLoadMode mode, String hash) {
