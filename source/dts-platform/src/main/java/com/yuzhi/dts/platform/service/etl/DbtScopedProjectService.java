@@ -1870,11 +1870,13 @@ public class DbtScopedProjectService {
             Instant cutoff = Instant.now().minus(MAX_SCOPED_AGE);
             for (int i = 0; i < directories.size(); i++) {
                 Path directory = directories.get(i);
+                if (Files.isRegularFile(directory.resolveSibling(directory.getFileName() + DEPLOYMENT_MARKER))) {
+                    continue;
+                }
                 FileTime modified = lastModified(directory);
                 boolean expired = modified.toInstant().isBefore(cutoff);
                 boolean overflow = i >= MAX_SCOPED_DIRS;
-                boolean active = Files.isRegularFile(directory.resolve(ACTIVE_MARKER))
-                    || Files.isRegularFile(directory.resolveSibling(directory.getFileName() + DEPLOYMENT_MARKER));
+                boolean active = Files.isRegularFile(directory.resolve(ACTIVE_MARKER));
                 if (expired || (overflow && !active)) {
                     deleteRecursively(directory);
                 }

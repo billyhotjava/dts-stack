@@ -10,7 +10,10 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Can
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
@@ -144,6 +147,26 @@ class DbtScopedProjectServiceTest {
 
         service.releaseCandidateProject(first.bundleChecksum());
         assertThat(projectDir.resolve(".dts-active")).doesNotExist();
+    }
+
+    @Test
+    void cleanupPreservesExpiredDeploymentAndRemovesExpiredTemporaryCandidate() throws Exception {
+        var entries = List.of(candidateEntry());
+        var deployment = service.prepareDeployment(entries);
+        service.retainDeploymentProject(deployment.bundleChecksum());
+        service.releaseCandidateProject(deployment.bundleChecksum());
+        Path deployedDir = Path.of(deployment.projectDir());
+        Path expiredTemporaryDir = Files.createDirectory(deployedDir.resolveSibling("candidate-" + "0".repeat(64)));
+        FileTime expired = FileTime.from(Instant.now().minus(2, ChronoUnit.DAYS));
+        Files.setLastModifiedTime(deployedDir, expired);
+        Files.setLastModifiedTime(expiredTemporaryDir, expired);
+
+        Files.writeString(workspace.resolve("models/dwd/upstream_finance.sql"), "select 2 as finance_id\n");
+        var next = service.prepareCandidate(entries);
+
+        assertThat(next.bundleChecksum()).isNotEqualTo(deployment.bundleChecksum());
+        assertThat(service.verifyCandidateProject(deployment.bundleChecksum())).isEqualTo(deployedDir);
+        assertThat(expiredTemporaryDir).doesNotExist();
     }
 
     @Test
