@@ -67,7 +67,9 @@ describe("人员部门检查结果", () => {
 	it("只有完成且审计写入成功的检查才能发起修复", () => {
 		expect(repairableCount(run({}))).toBe(2);
 		expect(repairableCount(run({ status: "RUNNING" }))).toBe(0);
-		expect(repairableCount(run({ status: "PARTIAL" }))).toBe(0);
+		// 个别人员检查失败不影响修复其余人员。
+		expect(repairableCount(run({ status: "PARTIAL", outcomes: { NEEDS_REPAIR: 2, FAILED: 1 } }))).toBe(2);
+		expect(repairableCount(run({ status: "FAILED", error: "Keycloak 不可用" }))).toBe(0);
 		expect(repairableCount(run({ auditError: "审计写入失败" }))).toBe(0);
 		expect(repairableCount(run({ mode: "REPAIR", outcomes: { REPAIRED: 2 } }))).toBe(0);
 		expect(repairableCount(null)).toBe(0);

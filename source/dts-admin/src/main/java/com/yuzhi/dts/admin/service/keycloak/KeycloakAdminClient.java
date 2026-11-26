@@ -42,8 +42,11 @@ public interface KeycloakAdminClient {
 
     KeycloakUserDTO updateUser(String userId, KeycloakUserDTO payload, String accessToken);
 
-    /** Replace the attribute map without sending the account status or other profile fields. */
-    default void replaceUserAttributes(String userId, Map<String, List<String>> attributes, String accessToken) {
+    /**
+     * Replace the attribute map of an account that was just read. The identity fields of {@code current} are sent back
+     * unchanged because Keycloak 26 removes a missing email; the account status is left out so it stays as it is.
+     */
+    default void replaceUserAttributes(KeycloakUserDTO current, Map<String, List<String>> attributes, String accessToken) {
         throw new IllegalStateException("Keycloak 用户属性写入不可用");
     }
 

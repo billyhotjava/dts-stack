@@ -81,16 +81,24 @@ class KeycloakAdminRestClientDepartmentRepairTest {
     }
 
     @Test
-    void putsOnlyTheMergedAttributesAndExposesAnUncertainResponseWithoutRetrying() {
+    void sendsTheIdentityFieldsWithoutAccountStatusAndExposesAnUncertainResponseWithoutRetrying() {
+        // Keycloak 26 clears the email when it is missing from the PUT body; the status must stay untouched.
         server.expect(requestTo(USER_URL))
             .andExpect(method(HttpMethod.PUT))
             .andExpect(content().json("""
-                {"attributes":{"dept_code":["D02"],"custom_attribute":["keep-me"]}}
+                {"username":"staff","email":"staff@example.test","emailVerified":true,
+                 "attributes":{"dept_code":["D02"],"custom_attribute":["keep-me"]}}
                 """, JsonCompareMode.STRICT))
             .andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+        KeycloakUserDTO current = new KeycloakUserDTO();
+        current.setId("stable-id");
+        current.setUsername("staff");
+        current.setEmail("staff@example.test");
+        current.setEmailVerified(true);
+        current.setEnabled(false);
 
         assertThatThrownBy(() -> client.replaceUserAttributes(
-            "stable-id", Map.of("dept_code", List.of("D02"), "custom_attribute", List.of("keep-me")), TOKEN
+            current, Map.of("dept_code", List.of("D02"), "custom_attribute", List.of("keep-me")), TOKEN
         )).isInstanceOfSatisfying(RestClientResponseException.class, exception ->
             assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY));
         server.verify();

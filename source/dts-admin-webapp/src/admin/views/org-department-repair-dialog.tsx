@@ -192,7 +192,7 @@ export default function OrgDepartmentRepairDialog({ actor, onClose, onRepairComp
 						type="warning"
 						showIcon
 						message={`本次检查有 ${repairable} 人需要修复`}
-						description="仅处理本次检查列出的待修复人员。检查后部门归属发生变化的人员会跳过，可重新检查后处理。已登录的人员重新登录后按修复后的部门组生效。"
+						description={`仅处理本次检查列出的待修复人员${countOf(run?.outcomes, "FAILED") > 0 ? "，检查失败的人员不在本次修复范围内" : ""}。检查后部门归属发生变化的人员会跳过，可重新检查后处理。已登录的人员重新登录后按修复后的部门组生效。`}
 						action={
 							<div className="flex flex-col gap-2">
 								<Button

@@ -84,9 +84,9 @@ public class InMemoryKeycloakAdminClient implements KeycloakAdminClient {
     }
 
     @Override
-    public void replaceUserAttributes(String userId, Map<String, List<String>> attributes, String accessToken) {
-        KeycloakUserDTO user = findByIdStrict(userId, accessToken)
-            .orElseThrow(() -> new IllegalArgumentException("Keycloak user not found: " + userId));
+    public void replaceUserAttributes(KeycloakUserDTO current, Map<String, List<String>> attributes, String accessToken) {
+        KeycloakUserDTO user = findByIdStrict(current.getId(), accessToken)
+            .orElseThrow(() -> new IllegalArgumentException("Keycloak user not found: " + current.getId()));
         user.setAttributes(copyAttributes(attributes));
     }
 

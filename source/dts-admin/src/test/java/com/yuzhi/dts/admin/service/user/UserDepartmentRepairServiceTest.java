@@ -140,9 +140,10 @@ class UserDepartmentRepairServiceTest {
         groupDefinitions.put("g-new", group("g-new", "/院/新部门"));
         groupDefinitions.put("g-old", group("g-old", "/院/旧部门"));
         lenient().doAnswer(call -> {
-            remoteUsers.get(call.<String>getArgument(0)).setAttributes(new LinkedHashMap<>(call.<Map<String, List<String>>>getArgument(1)));
+            remoteUsers.get(call.<KeycloakUserDTO>getArgument(0).getId())
+                .setAttributes(new LinkedHashMap<>(call.<Map<String, List<String>>>getArgument(1)));
             return null;
-        }).when(keycloakAdminClient).replaceUserAttributes(anyString(), any(), eq(TOKEN));
+        }).when(keycloakAdminClient).replaceUserAttributes(any(), any(), eq(TOKEN));
         lenient().doAnswer(call -> {
             remoteGroups.get(call.<String>getArgument(0)).add(groupDefinitions.get(call.<String>getArgument(1)));
             return null;
@@ -168,7 +169,7 @@ class UserDepartmentRepairServiceTest {
         assertThat(alice.targetGroupPath()).isEqualTo("/院/新部门");
         verify(keycloakAdminClient, never()).addUserToGroup(anyString(), anyString(), anyString());
         verify(keycloakAdminClient, never()).removeUserFromGroup(anyString(), anyString(), anyString());
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
         verify(userRepository, never()).updateRepairedDepartment(any(), any(), any(), any(), any(), any(), any(), any());
         verify(auditV2Service).record(argThat((AuditActionRequest request) -> ButtonCodes.ORG_USER_DEPT_CHECK.equals(request.buttonCode())));
     }
@@ -189,7 +190,7 @@ class UserDepartmentRepairServiceTest {
         verify(keycloakAdminClient).addUserToGroup("kc-alice", "g-new", TOKEN);
         verify(keycloakAdminClient, never()).removeUserFromGroup("kc-alice", "g-special", TOKEN);
         verify(keycloakAdminClient).replaceUserAttributes(
-            eq("kc-alice"),
+            argThat((KeycloakUserDTO current) -> "kc-alice".equals(current.getId()) && "alice@example.test".equals(current.getEmail())),
             argThat(update ->
                 update.get("dept_code").equals(List.of("D02")) &&
                 update.get("phone").equals(List.of("01012345678"))
@@ -214,7 +215,7 @@ class UserDepartmentRepairServiceTest {
 
         assertThat(view.outcomes()).containsEntry(Outcome.CONSISTENT, 1);
         assertThat(view.items()).isEmpty();
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
         verify(userRepository, never()).updateRepairedDepartment(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
@@ -243,7 +244,8 @@ class UserDepartmentRepairServiceTest {
         users(snapshot("alice", "D02", "新部门"), snapshot("carol", "456", "新部门"));
         keycloakUser("alice", "456", "新部门", group("g-old", "/院/旧部门"));
         keycloakUser("carol", "456", "新部门", group("g-new", "/院/新部门"));
-        doThrow(new IllegalStateException("Keycloak 拒绝")).when(keycloakAdminClient).replaceUserAttributes(eq("kc-alice"), any(), eq(TOKEN));
+        doThrow(new IllegalStateException("Keycloak 拒绝")).when(keycloakAdminClient)
+            .replaceUserAttributes(argThat((KeycloakUserDTO current) -> "kc-alice".equals(current.getId())), any(), eq(TOKEN));
 
         RunView view = run(Mode.REPAIR);
 
@@ -273,7 +275,7 @@ class UserDepartmentRepairServiceTest {
                 org.assertj.core.groups.Tuple.tuple("erin", SkipReason.KEYCLOAK_DEPARTMENT_CONFLICT, "旧部门")
             );
         verify(keycloakAdminClient, never()).listUserGroupsStrict(anyString(), anyString());
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
         verify(userRepository, never()).updateRepairedDepartment(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
@@ -291,7 +293,7 @@ class UserDepartmentRepairServiceTest {
 
         assertThat(view.items().getFirst().skipReason()).isEqualTo(SkipReason.CHECK_CHANGED);
         assertThat(approvedMeanwhile.getDeptCode()).isEqualTo("D01");
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
         verify(keycloakAdminClient, never()).addUserToGroup(anyString(), anyString(), anyString());
         verify(userRepository, never()).updateRepairedDepartment(any(), any(), any(), any(), any(), any(), any(), any());
     }
@@ -328,7 +330,7 @@ class UserDepartmentRepairServiceTest {
         RunView view = run(Mode.REPAIR);
 
         assertThat(view.items()).singleElement().extracting(UserResult::skipReason).isEqualTo(SkipReason.DIRECTORY_BUSY);
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
         verify(userRepository, never()).updateRepairedDepartment(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
@@ -350,7 +352,7 @@ class UserDepartmentRepairServiceTest {
         );
         verify(keycloakAdminClient, never()).addUserToGroup(anyString(), anyString(), anyString());
         verify(keycloakAdminClient, never()).removeUserFromGroup(anyString(), anyString(), anyString());
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
     }
 
     @Test
@@ -367,7 +369,7 @@ class UserDepartmentRepairServiceTest {
         assertThat(view.items())
             .extracting(UserResult::skipReason)
             .containsExactly(SkipReason.DEPARTMENT_AMBIGUOUS, SkipReason.KEYCLOAK_DEPARTMENT_AMBIGUOUS);
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
     }
 
     @Test
@@ -379,7 +381,7 @@ class UserDepartmentRepairServiceTest {
         RunView view = run(Mode.CHECK);
 
         assertThat(view.items()).singleElement().extracting(UserResult::skipReason).isEqualTo(SkipReason.KEYCLOAK_USER_MISMATCH);
-        verify(keycloakAdminClient, never()).replaceUserAttributes(anyString(), any(), anyString());
+        verify(keycloakAdminClient, never()).replaceUserAttributes(any(), any(), anyString());
     }
 
     @Test
@@ -442,6 +444,50 @@ class UserDepartmentRepairServiceTest {
     }
 
     @Test
+    void anAttributeWriteThatDropsTheEmailFailsBeforeGroupsMove() {
+        users(snapshot("ivy", "456", "新部门"));
+        keycloakUser("ivy", "456", "新部门", group("g-old", "/院/旧部门"));
+        doAnswer(call -> {
+            KeycloakUserDTO stored = remoteUsers.get(call.<KeycloakUserDTO>getArgument(0).getId());
+            stored.setAttributes(new LinkedHashMap<>(call.<Map<String, List<String>>>getArgument(1)));
+            stored.setEmail(null);
+            return null;
+        }).when(keycloakAdminClient).replaceUserAttributes(any(), any(), eq(TOKEN));
+
+        RunView view = run(Mode.REPAIR);
+
+        assertThat(view.items().getFirst()).satisfies(item -> {
+            assertThat(item.outcome()).isEqualTo(Outcome.FAILED);
+            assertThat(item.error()).contains("邮箱");
+        });
+        verify(keycloakAdminClient, never()).addUserToGroup(anyString(), anyString(), anyString());
+        verify(keycloakAdminClient, never()).removeUserFromGroup(anyString(), anyString(), anyString());
+        verify(userRepository, never()).updateRepairedDepartment(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void oneFailedAccountInTheCheckDoesNotBlockRepairingTheOthers() {
+        users(snapshot("jack", "456", "新部门"), snapshot("kate", "456", "新部门"));
+        keycloakUser("jack", "456", "新部门", group("g-old", "/院/旧部门"));
+        keycloakUser("kate", "456", "新部门", group("g-old", "/院/旧部门"));
+        remoteGroups.get("kc-kate").add(new KeycloakGroupDTO());
+
+        UserDepartmentRepairService service = service(Runnable::run);
+        RunView check = service.start(Mode.CHECK, AUDIT);
+        assertThat(check.status()).isEqualTo("PARTIAL");
+        assertThat(check.outcomes()).containsEntry(Outcome.NEEDS_REPAIR, 1).containsEntry(Outcome.FAILED, 1);
+
+        RunView repair = service.startRepair(check.runId(), AUDIT);
+
+        assertThat(repair.items()).singleElement().satisfies(item -> {
+            assertThat(item.username()).isEqualTo("jack");
+            assertThat(item.outcome()).isEqualTo(Outcome.REPAIRED);
+        });
+        verify(keycloakAdminClient).addUserToGroup("kc-jack", "g-new", TOKEN);
+        verify(keycloakAdminClient, never()).addUserToGroup(eq("kc-kate"), anyString(), anyString());
+    }
+
+    @Test
     void onlyOneRunAtATime() {
         users();
         UserDepartmentRepairService service = service(pending::add);
@@ -493,6 +539,7 @@ class UserDepartmentRepairServiceTest {
         KeycloakUserDTO dto = new KeycloakUserDTO();
         dto.setId("kc-" + username);
         dto.setUsername(username);
+        dto.setEmail(username + "@example.test");
         Map<String, List<String>> attributes = new LinkedHashMap<>();
         attributes.put("dept_code", List.of(deptCode));
         attributes.put("dept_name", List.of(deptName));

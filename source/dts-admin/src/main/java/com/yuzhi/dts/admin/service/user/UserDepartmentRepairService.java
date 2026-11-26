@@ -602,9 +602,10 @@ public class UserDepartmentRepairService {
         if (writeName) {
             attributes.put(ATTR_DEPT_NAME, List.of(target.name()));
         }
+        String emailBefore = keycloakUser.getEmail();
         RuntimeException writeFailure = null;
         try {
-            keycloakAdminClient.replaceUserAttributes(keycloakUser.getId(), attributes, token);
+            keycloakAdminClient.replaceUserAttributes(keycloakUser, attributes, token);
         } catch (RestClientResponseException ex) {
             if (!ex.getStatusCode().is5xxServerError()) {
                 throw ex;
@@ -618,6 +619,9 @@ public class UserDepartmentRepairService {
         if (confirmed.isEmpty() || !Objects.equals(target.code(), single(confirmed.orElseThrow(), ATTR_DEPT_CODE))
             || (writeName && !Objects.equals(target.name(), single(confirmed.orElseThrow(), ATTR_DEPT_NAME)))) {
             throw new IllegalStateException("无法确认 Keycloak 部门属性写入，请重新检查", writeFailure);
+        }
+        if (!Objects.equals(emailBefore, confirmed.orElseThrow().getEmail())) {
+            throw new IllegalStateException("写入部门属性后 Keycloak 账号邮箱发生变化，请人工核对该账号");
         }
     }
 
@@ -818,8 +822,8 @@ public class UserDepartmentRepairService {
         }
 
         synchronized List<Candidate> confirmedCandidates() {
-            if (mode != Mode.CHECK || finishedAt == null || error != null || auditError != null
-                || results.stream().anyMatch(result -> result.outcome() == Outcome.FAILED)) {
+            // 个别人员检查失败只排除这些人；整批失败或审计未写入时不能修复。
+            if (mode != Mode.CHECK || finishedAt == null || error != null || auditError != null) {
                 return List.of();
             }
             return List.copyOf(candidates);

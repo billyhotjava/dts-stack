@@ -63,9 +63,11 @@ export function countOf<K extends string>(counts: Partial<Record<K, number>> | u
 	return counts?.[key] ?? 0;
 }
 
-/** 只有最近一次检查完成并写入审计后，才允许修复本批人员。 */
+/** 只有最近一次检查完成并写入审计后，才允许修复本批人员；个别人员检查失败时只修复其余待修复人员。 */
 export function repairableCount(run: UserDepartmentRun | null | undefined) {
-	if (!run || run.mode !== "CHECK" || run.status !== "DONE" || run.auditError != null) return 0;
+	if (!run || run.mode !== "CHECK" || (run.status !== "DONE" && run.status !== "PARTIAL") || run.auditError != null) {
+		return 0;
+	}
 	return countOf(run.outcomes, "NEEDS_REPAIR");
 }
 

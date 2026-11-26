@@ -197,8 +197,16 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
     }
 
     @Override
-    public void replaceUserAttributes(String userId, Map<String, List<String>> attributes, String accessToken) {
-        ResponseEntity<String> response = exchange(userUri(userId), HttpMethod.PUT, accessToken, Map.of("attributes", attributes));
+    public void replaceUserAttributes(KeycloakUserDTO current, Map<String, List<String>> attributes, String accessToken) {
+        // Keycloak 26 with the declarative user profile clears root fields such as email when they are missing.
+        Map<String, Object> representation = new LinkedHashMap<>();
+        if (current.getUsername() != null) representation.put("username", current.getUsername());
+        if (current.getEmail() != null) representation.put("email", current.getEmail());
+        if (current.getFirstName() != null) representation.put("firstName", current.getFirstName());
+        if (current.getLastName() != null) representation.put("lastName", current.getLastName());
+        if (current.getEmailVerified() != null) representation.put("emailVerified", current.getEmailVerified());
+        representation.put("attributes", attributes);
+        ResponseEntity<String> response = exchange(userUri(current.getId()), HttpMethod.PUT, accessToken, representation);
         if (!response.getStatusCode().is2xxSuccessful()) {
             throw requestStatusFailure("更新 Keycloak 用户属性失败", response);
         }
