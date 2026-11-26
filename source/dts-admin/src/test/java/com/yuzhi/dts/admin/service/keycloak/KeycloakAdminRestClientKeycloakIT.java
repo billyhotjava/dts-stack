@@ -117,4 +117,38 @@ class KeycloakAdminRestClientKeycloakIT {
         client.updateUser(id, update, token);
         assertThat(client.findByIdStrict(id, token).orElseThrow().getEmail()).isNull();
     }
+
+    @Test
+    void accountWithoutEmailCanBeRepairedAndUpdated() {
+        KeycloakAdminRestClient client = new KeycloakAdminRestClient(baseUrl + "/realms/S10", new RestTemplateBuilder(), new ObjectMapper());
+        KeycloakUserDTO created = new KeycloakUserDTO();
+        created.setUsername("no-email-it");
+        created.setEnabled(true);
+        created.setAttributes(new LinkedHashMap<>(Map.of(
+            "fullName", List.of("无邮箱账号"),
+            "person_security_level", List.of("GENERAL"),
+            "dept_code", List.of("456")
+        )));
+        String id = client.createUser(created, token).getId();
+        KeycloakUserDTO current = client.findByIdStrict(id, token).orElseThrow();
+        assertThat(current.getEmail()).isNull();
+        Map<String, List<String>> attributes = new LinkedHashMap<>(current.getAttributes());
+        attributes.put("dept_code", List.of("D02"));
+
+        client.replaceUserAttributes(current, attributes, token);
+
+        KeycloakUserDTO repaired = client.findByIdStrict(id, token).orElseThrow();
+        assertThat(repaired.getEmail()).isNull();
+        assertThat(repaired.getAttributes()).containsEntry("dept_code", List.of("D02"));
+
+        KeycloakUserDTO update = new KeycloakUserDTO();
+        update.setUsername("no-email-it");
+        update.setFullName("无邮箱账号二");
+        update.setAttributes(new LinkedHashMap<>(Map.of("person_security_level", List.of("GENERAL"), "dept_code", List.of("D02"))));
+        client.updateUser(id, update, token);
+
+        KeycloakUserDTO updated = client.findByIdStrict(id, token).orElseThrow();
+        assertThat(updated.getEmail()).isNull();
+        assertThat(updated.getAttributes()).containsEntry("fullName", List.of("无邮箱账号二"));
+    }
 }
