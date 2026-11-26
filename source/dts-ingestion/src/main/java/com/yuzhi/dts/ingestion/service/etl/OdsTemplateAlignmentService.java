@@ -123,16 +123,7 @@ public class OdsTemplateAlignmentService {
             .orElseThrow(() -> new IllegalArgumentException("任务不存在: " + taskId));
 
         ResolvedTemplateSpec spec = resolveTemplateSpec(task, request);
-        if (spec.columns().isEmpty()) {
-            throw new IllegalArgumentException("INGESTION_TEMPLATE_COLUMNS_REQUIRED：模板字段列表不能为空");
-        }
-        for (TemplateColumn col : spec.columns()) {
-            if (col == null || !StringUtils.hasText(col.name()) || !SAFE_IDENTIFIER.matcher(col.name().trim()).matches()) {
-                throw new IllegalArgumentException(
-                    "INGESTION_TEMPLATE_COLUMN_INVALID：非法模板字段名 " + (col == null ? "null" : col.name())
-                );
-            }
-        }
+        validateTemplateColumns(spec.columns());
 
         List<IngestionTargetResolver.ResolvedTarget> targets = targetResolver.resolveTaskTargets(task);
         IngestionTargetResolver.ResolvedTarget target;
@@ -185,6 +176,10 @@ public class OdsTemplateAlignmentService {
 
                 Map<String, ExistingColumn> existingColumns = loadExistingColumns(connection, schema, table);
                 if (existingColumns.isEmpty()) {
+                    if (!spec.registered() && (spec.templateId() != null || spec.templateCode() != null)) {
+                        spec = loadRegisteredTemplate(spec);
+                        validateTemplateColumns(spec.columns());
+                    }
                     createTableFromTemplate(connection, quotedSchema, quotedTable, spec.columns());
                     tableCreated = true;
                     for (TemplateColumn col : spec.columns()) {
@@ -316,7 +311,8 @@ public class OdsTemplateAlignmentService {
         String templateCode,
         String tableName,
         String revision,
-        List<TemplateColumn> columns
+        List<TemplateColumn> columns,
+        boolean registered
     ) {}
 
     private ResolvedTemplateSpec resolveTemplateSpec(IngestionTask task, AlignTemplateRequest request) {
@@ -333,39 +329,69 @@ public class OdsTemplateAlignmentService {
             if (tableName == null) tableName = trimOrNull(existingRef.path("tableName").asText(null));
         }
 
-        if (cols.isEmpty() && platformInfraClient != null) {
-            String lookupKey = StringUtils.hasText(templateCode) ? templateCode : tableName;
-            JsonNode fetched = platformInfraClient.fetchOdsTemplate(lookupKey);
-            if (fetched != null && fetched.isObject()) {
-                if (templateId == null) templateId = trimOrNull(fetched.path("id").asText(null));
-                if (templateCode == null) templateCode = trimOrNull(fetched.path("code").asText(null));
-                if (tableName == null) tableName = trimOrNull(fetched.path("tableName").asText(null));
-                if (revision == null) revision = trimOrNull(fetched.path("revision").asText(null));
-                List<TemplateColumn> parsed = new ArrayList<>();
-                JsonNode colsNode = fetched.path("columns");
-                if (colsNode.isArray()) {
-                    for (JsonNode c : colsNode) {
-                        if (!c.isObject()) continue;
-                        parsed.add(new TemplateColumn(
-                            trimOrNull(c.path("name").asText(null)),
-                            trimOrNull(c.path("label").asText(null)),
-                            trimOrNull(c.path("dataType").asText(null)),
-                            c.hasNonNull("length") ? c.path("length").asInt() : null,
-                            c.hasNonNull("precision") ? c.path("precision").asInt() : null,
-                            c.hasNonNull("scale") ? c.path("scale").asInt() : null,
-                            c.hasNonNull("nullable") ? c.path("nullable").asBoolean() : Boolean.TRUE,
-                            trimOrNull(c.path("comment").asText(null)),
-                            trimOrNull(c.path("description").asText(null)),
-                            c.path("primaryKey").asBoolean(false),
-                            c.path("identity").asBoolean(false),
-                            trimOrNull(c.path("defaultValue").asText(null))
-                        ));
-                    }
-                }
-                cols = parsed;
+        var spec = new ResolvedTemplateSpec(templateId, templateCode, tableName, revision, cols, false);
+        if (cols.isEmpty() && (templateId != null || templateCode != null || tableName != null)) {
+            return loadRegisteredTemplate(spec);
+        }
+        return spec;
+    }
+
+    private ResolvedTemplateSpec loadRegisteredTemplate(ResolvedTemplateSpec spec) {
+        String lookupKey = spec.templateId() != null ? spec.templateId()
+            : spec.templateCode() != null ? spec.templateCode() : spec.tableName();
+        Integer revision = null;
+        if (spec.revision() != null) {
+            try {
+                revision = Integer.valueOf(spec.revision());
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("INGESTION_TEMPLATE_ALIGN_REVISION_INVALID：ODS 模板版本格式无效", ex);
             }
         }
-        return new ResolvedTemplateSpec(templateId, templateCode, tableName, revision, cols);
+        JsonNode fetched = platformInfraClient == null ? null : platformInfraClient.fetchOdsTemplate(lookupKey, revision);
+        if (fetched == null || !fetched.path("columns").isArray() || fetched.path("columns").isEmpty()) {
+            throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_TEMPLATE_UNAVAILABLE：无法读取已登记的 ODS 模板，请刷新后重试");
+        }
+        String templateId = trimOrNull(fetched.path("id").asText(null));
+        String templateCode = trimOrNull(fetched.path("code").asText(null));
+        String tableName = trimOrNull(fetched.path("tableName").asText(null));
+        String fetchedRevision = trimOrNull(fetched.path("revision").asText(null));
+        if ((spec.templateId() != null && !spec.templateId().equals(templateId))
+            || (spec.templateCode() != null && !spec.templateCode().equals(templateCode))
+            || (revision != null && !revision.toString().equals(fetchedRevision))) {
+            throw new IllegalStateException("INGESTION_TEMPLATE_ALIGN_REVISION_CHANGED：ODS 模板已变化，请刷新后重试");
+        }
+        List<TemplateColumn> columns = new ArrayList<>();
+        for (JsonNode c : fetched.path("columns")) {
+            if (!c.isObject()) continue;
+            columns.add(new TemplateColumn(
+                trimOrNull(c.path("name").asText(null)),
+                trimOrNull(c.path("label").asText(null)),
+                trimOrNull(c.path("dataType").asText(null)),
+                c.hasNonNull("length") ? c.path("length").asInt() : null,
+                c.hasNonNull("precision") ? c.path("precision").asInt() : null,
+                c.hasNonNull("scale") ? c.path("scale").asInt() : null,
+                c.hasNonNull("nullable") ? c.path("nullable").asBoolean() : Boolean.TRUE,
+                trimOrNull(c.path("comment").asText(null)),
+                trimOrNull(c.path("description").asText(null)),
+                c.path("primaryKey").asBoolean(false),
+                c.path("identity").asBoolean(false),
+                trimOrNull(c.path("defaultValue").asText(null))
+            ));
+        }
+        return new ResolvedTemplateSpec(templateId, templateCode, tableName, fetchedRevision, columns, true);
+    }
+
+    private static void validateTemplateColumns(List<TemplateColumn> columns) {
+        if (columns.isEmpty()) {
+            throw new IllegalArgumentException("INGESTION_TEMPLATE_COLUMNS_REQUIRED：模板字段列表不能为空");
+        }
+        for (TemplateColumn col : columns) {
+            if (col == null || !StringUtils.hasText(col.name()) || !SAFE_IDENTIFIER.matcher(col.name().trim()).matches()) {
+                throw new IllegalArgumentException(
+                    "INGESTION_TEMPLATE_COLUMN_INVALID：非法模板字段名 " + (col == null ? "null" : col.name())
+                );
+            }
+        }
     }
 
     private void createTableFromTemplate(

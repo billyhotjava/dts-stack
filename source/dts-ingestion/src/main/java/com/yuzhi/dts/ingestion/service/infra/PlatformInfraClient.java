@@ -366,8 +366,13 @@ public class PlatformInfraClient {
         );
     }
 
-    /** Fetch an ODS template definition from dts-platform by code or tableName (read-only). */
+    /** Fetch the current ODS template definition from dts-platform. */
     public JsonNode fetchOdsTemplate(String codeOrTableName) {
+        return fetchOdsTemplate(codeOrTableName, null);
+    }
+
+    /** Fetch a registered ODS template by ID, code or table name, optionally at a specific revision. */
+    public JsonNode fetchOdsTemplate(String codeOrTableName, Integer revision) {
         if (!StringUtils.hasText(codeOrTableName)) {
             return null;
         }
@@ -375,8 +380,12 @@ public class PlatformInfraClient {
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
         applyServiceHeaders(headers);
         try {
+            URI uri = buildUri("/internal/modeling/ods-templates/" + codeOrTableName.trim());
+            if (revision != null) {
+                uri = UriComponentsBuilder.fromUri(uri).queryParam("revision", revision).build(true).toUri();
+            }
             ResponseEntity<JsonNode> response = restTemplate.exchange(
-                buildUri("/internal/modeling/ods-templates/" + codeOrTableName.trim()),
+                uri,
                 HttpMethod.GET,
                 new HttpEntity<>(headers),
                 JsonNode.class

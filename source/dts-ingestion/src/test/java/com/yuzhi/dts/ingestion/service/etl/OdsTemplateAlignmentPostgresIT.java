@@ -2,9 +2,12 @@ package com.yuzhi.dts.ingestion.service.etl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
@@ -14,16 +17,16 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @EnabledIfEnvironmentVariable(named = "DTS_F2_PG_URL", matches = ".+")
 class OdsTemplateAlignmentPostgresIT {
 
-    @ParameterizedTest(name = "fetch template from platform = {0}")
-    @ValueSource(booleans = {true, false})
-    void createsTableWithDatabaseGeneratedPrimaryKeyAndImportTime(boolean fetchTemplate) throws Exception {
+    @ParameterizedTest(name = "registered template = {0}, posted columns = {1}")
+    @CsvSource({"true,true", "true,false", "false,true"})
+    void createsTableWithDatabaseGeneratedPrimaryKeyAndImportTime(boolean registeredTemplate, boolean postColumns) throws Exception {
         String url = System.getenv("DTS_F2_PG_URL");
         String user = System.getenv("DTS_F2_PG_USER");
         String password = System.getenv("DTS_F2_PG_PASSWORD");
@@ -57,15 +60,21 @@ class OdsTemplateAlignmentPostgresIT {
               {"name":"_dts_import_time","dataType":"timestamp","nullable":true,"defaultValue":"CURRENT_TIMESTAMP"}
             ]
             """);
-        var requestBody = mapper.createObjectNode().put("templateCode", templateCode);
-        if (fetchTemplate) {
+        var requestBody = mapper.createObjectNode().put("tableName", table);
+        if (registeredTemplate) {
+            requestBody.put("templateCode", templateCode).put("revision", "2");
             var template = mapper.createObjectNode()
-                .put("id", "quality-ods-template").put("code", templateCode).put("tableName", table).put("revision", "2");
+                .put("id", "quality-ods-template").put("code", templateCode).put("tableName", table).put("revision", 2);
             template.set("columns", columns);
-            when(platform.fetchOdsTemplate(templateCode)).thenReturn(template);
-        } else {
-            requestBody.put("tableName", table);
-            requestBody.set("columns", columns);
+            when(platform.fetchOdsTemplate(templateCode, 2)).thenReturn(template);
+        }
+        if (postColumns) {
+            var postedColumns = columns.deepCopy();
+            if (registeredTemplate) {
+                // Older clients sent the primary key flag but omitted the identity flag.
+                ((ObjectNode) postedColumns.get(0)).remove("identity");
+            }
+            requestBody.set("columns", postedColumns);
         }
         var request = mapper.treeToValue(requestBody, OdsTemplateAlignmentService.AlignTemplateRequest.class);
 
@@ -100,6 +109,12 @@ class OdsTemplateAlignmentPostgresIT {
                 Long.class, "2026-11-25 08:30", "质量部", "2026-11-26 13:05", "检验部");
             assertThat(ids).containsExactly(1L, 2L);
             assertThat(jdbc.queryForObject("SELECT count(_dts_import_time) FROM " + target, Long.class)).isEqualTo(2L);
+            if (registeredTemplate) {
+                verify(platform).fetchOdsTemplate(templateCode, 2);
+                assertThat(result.odsTemplateRef()).containsEntry("revision", "2");
+            } else {
+                verifyNoInteractions(platform);
+            }
         } finally {
             jdbc.execute("DROP TABLE IF EXISTS " + target);
         }

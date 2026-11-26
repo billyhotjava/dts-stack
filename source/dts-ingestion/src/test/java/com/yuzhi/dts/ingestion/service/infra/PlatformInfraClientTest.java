@@ -89,6 +89,26 @@ class PlatformInfraClientTest {
     }
 
     @Test
+    void fetchOdsTemplateUsesRequestedRevision() {
+        PlatformInfraClient client = buildClient(props("env-runtime-secret"));
+        MockRestServiceServer server = bindServer(client);
+        String templateId = "5ac56f36-b41f-456d-a970-cb2ebd80afb5";
+        server
+            .expect(requestTo("http://platform.test/api/internal/modeling/ods-templates/" + templateId + "?revision=2"))
+            .andExpect(method(GET))
+            .andExpect(header("X-DTS-Service-Token", "env-runtime-secret"))
+            .andRespond(withSuccess("""
+                {"status":200,"data":{"revision":2,"columns":[{"name":"id","identity":true}]}}
+                """, MediaType.APPLICATION_JSON));
+
+        var template = client.fetchOdsTemplate(templateId, 2);
+
+        assertThat(template.path("revision").asInt()).isEqualTo(2);
+        assertThat(template.path("columns").get(0).path("identity").asBoolean()).isTrue();
+        server.verify();
+    }
+
+    @Test
     void fetchDataSourceDetailUsesRuntimeEndpointWithConfiguredToken() {
         // 部署配置中的 pairwise token 必须优先，避免历史 settings 密钥覆盖轮换后的凭据。
         PlatformInfraClient client = buildClient(props("env-runtime-secret"));
