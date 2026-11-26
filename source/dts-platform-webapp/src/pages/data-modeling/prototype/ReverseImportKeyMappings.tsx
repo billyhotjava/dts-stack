@@ -15,6 +15,19 @@ import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
  */
 export type ImportKeyType = "DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN" | "DIMENSION_DEFINITION";
 export type ImportKeyMappings = Partial<Record<ImportKeyType, Record<string, string>>>;
+export type RememberedKeyToken = `${ImportKeyType}\u0000${string}`;
+
+export function rememberedKeyToken(type: ImportKeyType, key: string): RememberedKeyToken {
+	return `${type}\u0000${key}`;
+}
+
+type BatchKeyField = "domainId" | "businessProcessId" | "dataMartId" | "subjectDomainId";
+const BATCH_KEY_FIELDS: Array<{ type: ImportKeyType; field: BatchKeyField }> = [
+	{ type: "DOMAIN", field: "domainId" },
+	{ type: "BUSINESS_PROCESS", field: "businessProcessId" },
+	{ type: "DATA_MART", field: "dataMartId" },
+	{ type: "SUBJECT_DOMAIN", field: "subjectDomainId" },
+];
 export type PackageGroupKey = {
 	type: ImportKeyType;
 	key: string;
@@ -39,12 +52,7 @@ export const KEY_TYPE_LABELS: Record<ImportKeyType, string> = {
 	DATA_MART: "数据集市",
 	SUBJECT_DOMAIN: "主题域",
 };
-const KEY_TYPES: ImportKeyType[] = [
-	"DOMAIN",
-	"BUSINESS_PROCESS",
-	"DATA_MART",
-	"SUBJECT_DOMAIN",
-];
+const KEY_TYPES: ImportKeyType[] = ["DOMAIN", "BUSINESS_PROCESS", "DATA_MART", "SUBJECT_DOMAIN"];
 
 type KeyedModel = DbtArchiveInspection["package"]["models"][number];
 
@@ -227,6 +235,134 @@ export function retainAvailableKeyMappings(saved: ImportKeyMappings, context: Ke
 	return result;
 }
 
+/**
+ * Splits historical per-key mappings returned by the server into whole-package defaults (when every
+ * relevant model/key in the package shares a single target) vs genuine per-group differences, while
+ * recording which remaining entries originated from history so a whole-package edit supersedes them.
+ */
+export function splitRememberedKeyMappings(
+	saved: ImportKeyMappings,
+	inspection: DbtArchiveInspection | null,
+	context: KeyContext,
+	currentDefaults: ImportBatchDefaults,
+	currentKeyMappings: ImportKeyMappings = {},
+): {
+	defaults: ImportBatchDefaults;
+	keyMappings: ImportKeyMappings;
+	rememberedKeys: Set<RememberedKeyToken>;
+} {
+	const available = retainAvailableKeyMappings(saved || {}, context);
+	const models = inspection?.package.models || [];
+	const groupKeys = packageGroupKeys(inspection);
+	const defaults: ImportBatchDefaults = { ...currentDefaults };
+	const keyMappings: ImportKeyMappings = { ...currentKeyMappings };
+	const rememberedKeys = new Set<RememberedKeyToken>();
+
+	for (const { type, field } of BATCH_KEY_FIELDS) {
+		if (currentDefaults[field] || Object.keys(currentKeyMappings[type] || {}).length > 0) continue;
+		const savedForType = available[type];
+		if (!savedForType) continue;
+
+		const packageKeys = groupKeys.filter((item) => item.type === type).map((item) => item.key);
+		if (!packageKeys.length) continue;
+
+		const matchedEntries = packageKeys
+			.map((key) => [key, savedForType[key]] as const)
+			.filter((entry): entry is readonly [string, string] => Boolean(entry[1]));
+		if (!matchedEntries.length) continue;
+
+		const uniqueTargets = new Set(matchedEntries.map(([, target]) => target));
+		const coversAllApplicableModels =
+			type === "DOMAIN"
+				? models.length > 0 && models.every((model) => Boolean(modelKey(model, "DOMAIN")))
+				: type === "BUSINESS_PROCESS"
+					? models
+							.filter((model) => model.semantics?.modelType === "FACT")
+							.every((model) => Boolean(modelKey(model, "BUSINESS_PROCESS")))
+					: models
+							.filter((model) => model.semantics?.modelType === "APPLICATION")
+							.every((model) => Boolean(modelKey(model, type)));
+
+		const singleTarget =
+			matchedEntries.length === packageKeys.length && uniqueTargets.size === 1 && coversAllApplicableModels
+				? matchedEntries[0][1]
+				: "";
+
+		const canPromote =
+			Boolean(singleTarget) &&
+			(type === "DOMAIN" ||
+				type === "DATA_MART" ||
+				(type === "BUSINESS_PROCESS" &&
+					Boolean(defaults.domainId) &&
+					context.businessProcesses.some((item) => item.id === singleTarget && item.domainId === defaults.domainId)) ||
+				(type === "SUBJECT_DOMAIN" &&
+					Boolean(defaults.dataMartId) &&
+					context.subjectDomains.some((item) => item.id === singleTarget && item.martId === defaults.dataMartId)));
+
+		if (canPromote) {
+			defaults[field] = singleTarget;
+		} else {
+			keyMappings[type] = Object.fromEntries(matchedEntries);
+			for (const [key] of matchedEntries) {
+				rememberedKeys.add(rememberedKeyToken(type, key));
+			}
+		}
+	}
+
+	return { defaults, keyMappings, rememberedKeys };
+}
+
+/**
+ * When the operator explicitly changes a whole-package default, drops historical (non-manual)
+ * per-key mappings of the affected type(s) while preserving explicit in-session group overrides.
+ */
+export function reconcileKeyMappingsWithBatchChange(
+	current: ImportKeyMappings,
+	rememberedKeys: ReadonlySet<RememberedKeyToken>,
+	prevDefaults: ImportBatchDefaults,
+	nextDefaults: ImportBatchDefaults,
+): { keyMappings: ImportKeyMappings; rememberedKeys: Set<RememberedKeyToken> } {
+	const affectedTypes = new Set<ImportKeyType>();
+	if (nextDefaults.domainId !== prevDefaults.domainId) {
+		affectedTypes.add("DOMAIN");
+		affectedTypes.add("BUSINESS_PROCESS");
+	}
+	if (nextDefaults.businessProcessId !== prevDefaults.businessProcessId) {
+		affectedTypes.add("BUSINESS_PROCESS");
+	}
+	if (nextDefaults.dataMartId !== prevDefaults.dataMartId) {
+		affectedTypes.add("DATA_MART");
+		affectedTypes.add("SUBJECT_DOMAIN");
+	}
+	if (nextDefaults.subjectDomainId !== prevDefaults.subjectDomainId) {
+		affectedTypes.add("SUBJECT_DOMAIN");
+	}
+	if (!affectedTypes.size || !rememberedKeys.size) {
+		return { keyMappings: current, rememberedKeys: new Set(rememberedKeys) };
+	}
+
+	const nextRemembered = new Set(rememberedKeys);
+	const nextMappings: ImportKeyMappings = { ...current };
+	let changed = false;
+	for (const type of affectedTypes) {
+		const entries = current[type];
+		if (!entries) continue;
+		const kept: Record<string, string> = {};
+		for (const [key, target] of Object.entries(entries)) {
+			const token = rememberedKeyToken(type, key);
+			if (nextRemembered.has(token)) {
+				nextRemembered.delete(token);
+				changed = true;
+			} else if (target) {
+				kept[key] = target;
+			}
+		}
+		if (Object.keys(kept).length) nextMappings[type] = kept;
+		else delete nextMappings[type];
+	}
+	return { keyMappings: changed ? nextMappings : current, rememberedKeys: nextRemembered };
+}
+
 /** Key mappings other than domains travel in context.keyMappings; domains keep using domainMappings. */
 export function previewKeyMappings(keyMappings: ImportKeyMappings): Record<string, Record<string, string>> {
 	const { DOMAIN: _domain, ...others } = keyMappings;
@@ -319,7 +455,7 @@ export function ReverseImportKeyMappings({
 				<ReverseImportSection
 					title="分组差异设置（可选）"
 					nested
-					defaultOpen={false}
+					defaultOpen={differences > 0}
 					summary={differences ? "已单独设置 " + differences + " 组" : "全部沿用整包设置"}
 				>
 					<div className="dmx-mapping-grid">{groups.map(field)}</div>

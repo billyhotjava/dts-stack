@@ -56,8 +56,11 @@ import {
 	type ImportKeyMappings,
 	packageGroupKeys,
 	previewKeyMappings,
+	type RememberedKeyToken,
+	reconcileKeyMappingsWithBatchChange,
+	rememberedKeyToken,
 	ReverseImportKeyMappings,
-	retainAvailableKeyMappings,
+	splitRememberedKeyMappings,
 } from "./ReverseImportKeyMappings";
 import {
 	type FieldResolutions,
@@ -104,6 +107,9 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const { plans, loading } = department;
 	const [inspectionPlanId, setInspectionPlanId] = useState("");
 	const [planContext, setPlanContext] = useState<ModelingImportContext>(EMPTY_PLAN_CONTEXT);
+	const [planContextPlanId, setPlanContextPlanId] = useState("");
+	const planContextRef = useRef<ModelingImportContext>(EMPTY_PLAN_CONTEXT);
+	planContextRef.current = planContext;
 	const [archive, setArchive] = useState<File | null>(null);
 	const [inspection, setInspection] = useState<DbtArchiveInspection | null>(null);
 	const [preview, setPreview] = useState<ModelSpecImportPreview | null>(null);
@@ -118,6 +124,12 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	const [renameMappings, setRenameMappings] = useState<RenameMapping[]>([]);
 	const [semanticOverrides, setSemanticOverrides] = useState<Record<string, ModelSpecImportSemanticOverride>>({});
 	const batch = useImportBatchSettings(inspection, semanticOverrides);
+	const batchDefaultsRef = useRef(batch.defaults);
+	batchDefaultsRef.current = batch.defaults;
+	const keyMappingsRef = useRef(keyMappings);
+	keyMappingsRef.current = keyMappings;
+	const rememberedKeysRef = useRef<Set<RememberedKeyToken>>(new Set());
+	const loadedKeyMappingsRef = useRef("");
 	const [conflictResolutions, setConflictResolutions] = useState<Record<string, ModelSpecImportConflictResolution>>({});
 	const [fieldResolutions, setFieldResolutions] = useState<FieldResolutions>({});
 	const fieldChoicesDirty = fieldResolutionsChanged(preview, fieldResolutions);
@@ -175,17 +187,21 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 	useEffect(() => {
 		if (!needPlanContext || !planId) {
 			setPlanContext(EMPTY_PLAN_CONTEXT);
+			setPlanContextPlanId("");
 			return;
 		}
 		let active = true;
+		setPlanContextPlanId("");
 		void loadModelingImportContext(planId)
 			.then((context) => {
 				if (!active) return;
 				setPlanContext(context);
+				setPlanContextPlanId(planId);
 			})
 			.catch((error) => {
 				if (!active) return;
 				setPlanContext(EMPTY_PLAN_CONTEXT);
+				setPlanContextPlanId("");
 				setFailure(normalizeModelingRequestFailure(error, "数据域或来源基线读取失败。"));
 			});
 		return () => { active = false; };
@@ -208,19 +224,42 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 		[packageDomains, domainMappings, keyMappings, batch.defaults.domainId],
 	);
 	const projectKey = inspection?.package.dbt?.projectName || "";
+	const inspectionChecksum = inspection?.package.packageChecksum || "";
 	useEffect(() => {
 		// Offer only mappings confirmed in earlier imports of this dbt project into this plan (no inference).
-		if (!planId || !projectKey) return;
+		// Load once per (plan, project, package) after planContext is ready so later context refreshes (e.g.
+		// registering an external source) never wipe the operator's in-session selections.
+		if (!planId || !projectKey || planContextPlanId !== planId || !inspection) return;
+		const loadKey = `${planId}\u0000${projectKey}\u0000${inspectionChecksum}`;
+		if (loadedKeyMappingsRef.current === loadKey) return;
 		let active = true;
 		getModelSpecImportKeyMappings(planId, projectKey)
 			.then((saved) => {
-				if (active) setKeyMappings(retainAvailableKeyMappings(saved || {}, planContext));
+				if (!active) return;
+				loadedKeyMappingsRef.current = loadKey;
+				const applied = splitRememberedKeyMappings(
+					saved || {},
+					inspection,
+					planContextRef.current,
+					batchDefaultsRef.current,
+					keyMappingsRef.current,
+				);
+				rememberedKeysRef.current = applied.rememberedKeys;
+				setKeyMappings(applied.keyMappings);
+				if (
+					applied.defaults.domainId !== batchDefaultsRef.current.domainId ||
+					applied.defaults.businessProcessId !== batchDefaultsRef.current.businessProcessId ||
+					applied.defaults.dataMartId !== batchDefaultsRef.current.dataMartId ||
+					applied.defaults.subjectDomainId !== batchDefaultsRef.current.subjectDomainId
+				) {
+					batch.setDefaults(applied.defaults);
+				}
 			})
 			.catch(() => undefined);
 		return () => {
 			active = false;
 		};
-	}, [planId, projectKey, planContext]);
+	}, [planId, projectKey, planContextPlanId, inspection, inspectionChecksum, batch.setDefaults]);
 	const previewRunId = preview?.runId || "";
 	const applyRunning = step === 3 && result?.status === "RUNNING";
 	useEffect(() => {
@@ -298,6 +337,8 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 		setRequestedSelection([]);
 		setDomainMappings({});
 		setKeyMappings({});
+		rememberedKeysRef.current = new Set();
+		loadedKeyMappingsRef.current = "";
 		setDomainLevels({});
 		setSourceMappings({});
 		setRenameMappings([]);
@@ -325,7 +366,8 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
             setFailure(null); setInspection(next);
             setSelected(next.package.models.filter((model) => isInspectionCandidateSelectable(next, model.dbtUniqueId)).map((model) => model.dbtUniqueId));
             setSemanticOverrides(initialImportOverrides(next)); batch.reset();
-            setDomainMappings({}); setKeyMappings({}); setDomainLevels({}); setSourceMappings({});
+            setDomainMappings({}); setKeyMappings({}); rememberedKeysRef.current = new Set(); loadedKeyMappingsRef.current = "";
+            setDomainLevels({}); setSourceMappings({});
             setPreview(null); setResult(null); setStep(1);
         },
     });
@@ -619,7 +661,11 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 								domainMappings={requestDomainMappings}
 								domains={planContext.domains}
 								inspection={inspection}
-								onDomainMapping={(code, value) => { setDomainMappings((current) => ({ ...current, [code]: value })); setKeyMappings((current) => ({ ...current, DOMAIN: { ...current.DOMAIN, [code]: value } })); }}
+								onDomainMapping={(code, value) => {
+									rememberedKeysRef.current.delete(rememberedKeyToken("DOMAIN", code));
+									setDomainMappings((current) => ({ ...current, [code]: value }));
+									setKeyMappings((current) => ({ ...current, DOMAIN: { ...current.DOMAIN, [code]: value } }));
+								}}
 								onRenameMappings={setRenameMappings}
 								onSelected={setSelected}
 								onSemanticOverride={(id, value) => {
@@ -641,20 +687,24 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 										defaults={batch.defaults}
 										domainLevels={domainLevels}
 										onDomainLevelChange={(key, level) => setDomainLevels((current) => ({ ...current, [key]: level }))}
-										onChange={(type, key, target) =>
+										onChange={(type, key, target) => {
+											rememberedKeysRef.current.delete(rememberedKeyToken(type, key));
 											setKeyMappings((current) => {
 												const values = { ...(current[type] || {}) };
 												if (target) values[key] = target;
 												else delete values[key];
 												return { ...current, [type]: values };
-											})
-										}
+											});
+										}}
 									/>
 								}
 								worksheetPanel={
 									<ReverseImportWorksheets
 										keyMappings={keyMappings}
-										onKeyMappings={setKeyMappings}
+										onKeyMappings={(next) => {
+											rememberedKeysRef.current = new Set();
+											setKeyMappings(next);
+										}}
 										planId={planId}
 										sourceMappings={resolvedSourceMappings}
 										selected={selected}
@@ -684,8 +734,18 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 									onInheritMany: batch.inheritMany,
 									onInherit: batch.inherit,
                                     onChange: (next) => {
+                                        const reconciled = reconcileKeyMappingsWithBatchChange(
+                                            keyMappings,
+                                            rememberedKeysRef.current,
+                                            batch.defaults,
+                                            next,
+                                        );
+                                        rememberedKeysRef.current = reconciled.rememberedKeys;
+                                        if (reconciled.keyMappings !== keyMappings) {
+                                            setKeyMappings(reconciled.keyMappings);
+                                        }
                                         if (next.domainId !== batch.defaults.domainId) {
-                                            const ids = batchDomainModelIds(inspection, batch.customFields, keyMappings);
+                                            const ids = batchDomainModelIds(inspection, batch.customFields, reconciled.keyMappings);
                                             batch.inheritMany(ids, ["businessProcessId"]);
                                             setSemanticOverrides((current) => clearImportDomainProcesses(current, ids));
                                         }

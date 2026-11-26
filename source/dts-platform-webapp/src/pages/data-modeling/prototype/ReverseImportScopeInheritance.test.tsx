@@ -269,6 +269,24 @@ it("keeps group differences optional and displays dimension definitions by busin
 	expect(host.textContent).not.toContain("3 个未确认");
 });
 
+it("auto-expands group differences whenever a group override is active so it cannot hide from the operator", async () => {
+	await act(async () =>
+		root.render(
+			<ReverseImportKeyMappings
+				keys={packageGroupKeys(inspection)}
+				context={context}
+				mappings={{ DOMAIN: { PATENT: "project" } }}
+				onChange={vi.fn()}
+				defaults={defaults}
+			/>,
+		),
+	);
+	const advanced = host.querySelector('details[aria-label="分组差异设置（可选）"]') as HTMLDetailsElement;
+	expect(advanced).not.toBeNull();
+	expect(advanced.open).toBe(true);
+	expect(advanced.textContent).toContain("已单独设置 1 组");
+});
+
 it("does not offer source registration when selected models have no external sources", async () => {
 	await act(async () => root.render(<ConfirmStep {...props()} onSourcesChanged={vi.fn()} />));
 	expect(host.textContent).not.toContain("登记并确认来源");
