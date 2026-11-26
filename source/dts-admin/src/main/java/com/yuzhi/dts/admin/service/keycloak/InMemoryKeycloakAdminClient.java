@@ -59,6 +59,11 @@ public class InMemoryKeycloakAdminClient implements KeycloakAdminClient {
     }
 
     @Override
+    public Optional<KeycloakUserDTO> findByIdStrict(String userId, String accessToken) {
+        return findById(userId, accessToken);
+    }
+
+    @Override
     public KeycloakUserDTO createUser(KeycloakUserDTO payload, String accessToken) {
         ensureUniqueUsername(payload.getUsername());
         return stores.createUser(copyUser(payload));
@@ -76,6 +81,13 @@ public class InMemoryKeycloakAdminClient implements KeycloakAdminClient {
         merge(existing, payload);
         stores.users.put(existing.getId(), existing);
         return existing;
+    }
+
+    @Override
+    public void replaceUserAttributes(String userId, Map<String, List<String>> attributes, String accessToken) {
+        KeycloakUserDTO user = findByIdStrict(userId, accessToken)
+            .orElseThrow(() -> new IllegalArgumentException("Keycloak user not found: " + userId));
+        user.setAttributes(copyAttributes(attributes));
     }
 
     @Override

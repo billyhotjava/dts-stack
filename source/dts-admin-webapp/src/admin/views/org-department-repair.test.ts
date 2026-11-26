@@ -64,9 +64,11 @@ describe("人员部门检查结果", () => {
 		expect(filterResults(items, "ALL", "人事").map((i) => i.username)).toEqual(["c"]);
 	});
 
-	it("只有完成的检查才能发起修复", () => {
+	it("只有完成且审计写入成功的检查才能发起修复", () => {
 		expect(repairableCount(run({}))).toBe(2);
 		expect(repairableCount(run({ status: "RUNNING" }))).toBe(0);
+		expect(repairableCount(run({ status: "PARTIAL" }))).toBe(0);
+		expect(repairableCount(run({ auditError: "审计写入失败" }))).toBe(0);
 		expect(repairableCount(run({ mode: "REPAIR", outcomes: { REPAIRED: 2 } }))).toBe(0);
 		expect(repairableCount(null)).toBe(0);
 	});
@@ -98,6 +100,22 @@ describe("人员部门检查结果", () => {
 		expect(row).toContain('"张""三"');
 		expect(row).toContain('"/院/综合部 | /院/a,b"');
 		expect(row.split(",")[2]).toBe("需修复");
+	});
+
+	it("导出将公式前缀和控制字符按文本处理", () => {
+		const csv = buildResultCsv([
+			result({
+				fullName: "=1+1",
+				approvedDeptCode: "  +1",
+				keycloakDeptCode: "\t@A1",
+				mdmDeptCode: "-1",
+				mdmDiffers: true,
+			}),
+		]);
+		expect(csv).toContain(",'=1+1,");
+		expect(csv).toContain(",'  +1,");
+		expect(csv).toContain(",'\t@A1,");
+		expect(csv).toContain(",'-1");
 	});
 });
 

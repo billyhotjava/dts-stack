@@ -8,11 +8,47 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface AdminKeycloakUserRepository
     extends JpaRepository<AdminKeycloakUser, Long>, JpaSpecificationExecutor<AdminKeycloakUser> {
+
+    /** Normal directory writers can proceed concurrently. Batch repair excludes them one account at a time. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Query(value = "select 1 from pg_advisory_xact_lock_shared(hashtext('dts:admin:department-directory'), 1)", nativeQuery = true)
+    int lockDirectoryWriter();
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Query(value = "select pg_try_advisory_xact_lock(hashtext('dts:admin:department-directory'), 1)", nativeQuery = true)
+    boolean tryLockDirectoryRepair();
+
+    @Modifying
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Query(
+        value = """
+            update admin_keycloak_user
+               set dept_code = :deptCode, dept_name = :deptName, group_paths = cast(:groupPathsJson as jsonb)
+             where id = :id and kc_id = :keycloakId
+               and dept_code is not distinct from :expectedDeptCode
+               and dept_name is not distinct from :expectedDeptName
+               and coalesce(group_paths, cast('[]' as jsonb)) = cast(:expectedGroupPathsJson as jsonb)
+            """,
+        nativeQuery = true
+    )
+    int updateRepairedDepartment(
+        @Param("id") Long id,
+        @Param("keycloakId") String keycloakId,
+        @Param("expectedDeptCode") String expectedDeptCode,
+        @Param("expectedDeptName") String expectedDeptName,
+        @Param("expectedGroupPathsJson") String expectedGroupPathsJson,
+        @Param("deptCode") String deptCode,
+        @Param("deptName") String deptName,
+        @Param("groupPathsJson") String groupPathsJson
+    );
 
     Optional<AdminKeycloakUser> findByKeycloakId(String keycloakId);
 

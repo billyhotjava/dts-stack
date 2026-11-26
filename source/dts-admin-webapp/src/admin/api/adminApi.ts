@@ -307,9 +307,10 @@ export const adminApi = {
 		}),
 
 	/** 最近一次人员部门检查/修复任务；没有时为 null。 */
-	getUserDepartmentRun: () =>
+	getUserDepartmentRun: (signal?: AbortSignal) =>
 		apiClient.get<UserDepartmentRun | null>({
 			url: "/admin/orgs/user-departments/run",
+			signal,
 		}),
 
 	startUserDepartmentCheck: () =>
@@ -317,9 +318,10 @@ export const adminApi = {
 			url: "/admin/orgs/user-departments/check",
 		}),
 
-	startUserDepartmentRepair: () =>
+	startUserDepartmentRepair: (checkRunId: string) =>
 		apiClient.post<UserDepartmentRun>({
 			url: "/admin/orgs/user-departments/repair",
+			data: { checkRunId },
 		}),
 
 	/**

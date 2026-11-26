@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Input, Modal, Progress, Select, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Download, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { adminApi } from "@/admin/api/adminApi";
 import type { UserDepartmentResult, UserDepartmentRun } from "@/admin/types";
@@ -19,39 +19,58 @@ import {
 	repairableCount,
 } from "./org-department-repair";
 
-const RUN_QUERY_KEY = ["admin", "orgs", "user-department-run"] as const;
-
 interface Props {
-	open: boolean;
+	actor: string;
 	onClose: () => void;
+	onRepairComplete: (runId: string) => void;
 }
 
-export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
+type StartRequest = { mode: "CHECK" } | { mode: "REPAIR"; checkRunId: string };
+
+export default function OrgDepartmentRepairDialog({ actor, onClose, onRepairComplete }: Props) {
 	const queryClient = useQueryClient();
+	const instanceId = useId();
+	const queryKey = ["admin", "orgs", "user-department-run", actor, instanceId] as const;
 	const [filter, setFilter] = useState<ResultFilter>("ALL");
 	const [keyword, setKeyword] = useState("");
-	const [confirmRepair, setConfirmRepair] = useState(false);
-	const { data: run, isLoading } = useQuery({
-		queryKey: RUN_QUERY_KEY,
-		queryFn: () => adminApi.getUserDepartmentRun(),
-		enabled: open,
-		refetchInterval: (query) => (query.state.data?.status === "RUNNING" ? 1500 : false),
+	const [confirmationRunId, setConfirmationRunId] = useState<string | null>(null);
+	const { data, isLoading, isError, isFetching, refetch } = useQuery({
+		queryKey,
+		queryFn: ({ signal }) => adminApi.getUserDepartmentRun(signal),
+		gcTime: 0,
+		retry: false,
+		refetchInterval: ({ state }) => (state.status !== "error" && state.data?.status === "RUNNING" ? 1500 : false),
 	});
-	const running = run?.status === "RUNNING";
+	const latest = isError ? null : data;
+	const running = latest?.status === "RUNNING";
+	const run = latest?.actor === actor ? latest : null;
 	const repairable = repairableCount(run);
+	const repairRunId = repairable > 0 && run ? run.runId : null;
+	const confirmRepair = repairRunId !== null && confirmationRunId === repairRunId;
+
+	useEffect(() => {
+		if (confirmationRunId !== null && confirmationRunId !== repairRunId) {
+			setConfirmationRunId(null);
+		}
+	}, [confirmationRunId, repairRunId]);
 
 	const startMutation = useMutation({
-		mutationFn: (mode: "CHECK" | "REPAIR") =>
-			mode === "CHECK" ? adminApi.startUserDepartmentCheck() : adminApi.startUserDepartmentRepair(),
-		onSuccess: (started) => {
-			queryClient.setQueryData(RUN_QUERY_KEY, started);
-			setConfirmRepair(false);
+		mutationFn: (request: StartRequest) =>
+			request.mode === "CHECK"
+				? adminApi.startUserDepartmentCheck()
+				: adminApi.startUserDepartmentRepair(request.checkRunId),
+		onSuccess: async () => {
+			setConfirmationRunId(null);
 			setFilter("ALL");
+			await queryClient.invalidateQueries({ queryKey });
 		},
-		onError: (error: unknown) => {
+		onError: async (error: unknown) => {
+			setConfirmationRunId(null);
 			toast.error(error instanceof Error ? error.message : "任务启动失败");
+			await queryClient.invalidateQueries({ queryKey });
 		},
 	});
+	const busy = isLoading || isError || isFetching || startMutation.isPending;
 
 	// 修复完成后刷新用户列表，让列表和编辑弹窗读到新的部门。
 	const finishedRepair = useRef<string | null>(null);
@@ -59,8 +78,9 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 		if (run?.mode === "REPAIR" && run.status !== "RUNNING" && finishedRepair.current !== run.runId) {
 			finishedRepair.current = run.runId;
 			void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+			onRepairComplete(run.runId);
 		}
-	}, [queryClient, run]);
+	}, [onRepairComplete, queryClient, run]);
 
 	const rows = useMemo(() => filterResults(run?.items ?? [], filter, keyword), [run, filter, keyword]);
 
@@ -133,7 +153,7 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 	];
 
 	return (
-		<Modal open={open} onCancel={onClose} width={1080} title="人员部门检查与修复" footer={null} destroyOnClose={false}>
+		<Modal open onCancel={onClose} width={1080} title="人员部门检查与修复" footer={null}>
 			<div className="space-y-4">
 				<p className="text-sm text-muted-foreground">
 					以用户管理中已审批的部门为准，检查每个人在 Keycloak 中的部门属性和部门组是否一致。修复只把 Keycloak
@@ -144,26 +164,20 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 				<div className="flex flex-wrap items-center gap-2">
 					<Button
 						type="primary"
-						icon={<ShieldCheck size={16} />}
-						loading={startMutation.isPending && startMutation.variables === "CHECK"}
-						disabled={running}
-						onClick={() => startMutation.mutate("CHECK")}
+						loading={startMutation.isPending && startMutation.variables?.mode === "CHECK"}
+						disabled={busy || running}
+						onClick={() => startMutation.mutate({ mode: "CHECK" })}
 					>
 						{run ? "重新检查" : "开始检查"}
 					</Button>
 					<Button
 						danger
-						icon={<Wrench size={16} />}
-						disabled={running || repairable === 0}
-						onClick={() => setConfirmRepair(true)}
+						disabled={busy || running || repairRunId === null}
+						onClick={() => setConfirmationRunId(repairRunId)}
 					>
 						{repairable > 0 ? `修复 ${repairable} 人` : "修复"}
 					</Button>
-					<Button
-						icon={<Download size={16} />}
-						disabled={!run || running || run.items.length === 0}
-						onClick={exportCsv}
-					>
+					<Button disabled={busy || !run || running || run.items.length === 0} onClick={exportCsv}>
 						导出清单
 					</Button>
 					{run ? (
@@ -177,8 +191,8 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 					<Alert
 						type="warning"
 						showIcon
-						message={`上次检查有 ${repairable} 人需要修复，将修改他们的 Keycloak 部门组和部门属性`}
-						description="修复时会重新检查全部人员，按每个人最新的用户信息和 Keycloak 现状执行，实际修复人数以修复结果为准。单人失败会恢复其部门组并继续处理其他人。已登录的人员重新登录后按修复后的部门组生效。"
+						message={`本次检查有 ${repairable} 人需要修复`}
+						description="仅处理本次检查列出的待修复人员。检查后部门归属发生变化的人员会跳过，可重新检查后处理。已登录的人员重新登录后按修复后的部门组生效。"
 						action={
 							<div className="flex flex-col gap-2">
 								<Button
@@ -186,11 +200,12 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 									danger
 									type="primary"
 									loading={startMutation.isPending}
-									onClick={() => startMutation.mutate("REPAIR")}
+									disabled={busy || running}
+									onClick={() => startMutation.mutate({ mode: "REPAIR", checkRunId: repairRunId })}
 								>
 									确认修复
 								</Button>
-								<Button size="small" onClick={() => setConfirmRepair(false)}>
+								<Button size="small" onClick={() => setConfirmationRunId(null)}>
 									取消
 								</Button>
 							</div>
@@ -200,6 +215,19 @@ export default function OrgDepartmentRepairDialog({ open, onClose }: Props) {
 
 				{isLoading ? (
 					<div className="py-10 text-center text-sm text-muted-foreground">加载中…</div>
+				) : isError ? (
+					<Alert
+						type="error"
+						showIcon
+						message="暂时无法读取检查或修复结果"
+						action={
+							<Button size="small" loading={isFetching} onClick={() => void refetch()}>
+								重新加载
+							</Button>
+						}
+					/>
+				) : running && !run ? (
+					<Alert type="info" showIcon message="已有其他管理员发起的任务正在执行，请等待完成。" />
 				) : !run ? (
 					<div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
 						尚未检查。检查只读取数据，不会修改任何内容。
@@ -284,6 +312,14 @@ function RunSummary({ run }: { run: UserDepartmentRun }) {
 		.filter(([, count]) => count > 0);
 	return (
 		<div className="space-y-3">
+			{run.status === "PARTIAL" ? (
+				<Alert
+					type="warning"
+					showIcon
+					message="部分人员未处理完成"
+					description={run.error || "请查看清单中的跳过或失败原因。"}
+				/>
+			) : null}
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
 				{tiles.map((tile) => (
 					<div key={tile.label} className="rounded-lg border border-border px-4 py-3">

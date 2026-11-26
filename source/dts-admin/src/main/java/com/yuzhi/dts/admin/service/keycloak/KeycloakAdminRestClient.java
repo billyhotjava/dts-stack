@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.util.StringUtils;
@@ -193,6 +194,14 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
             return findById(userId, accessToken).orElseGet(() -> copyDto(payload));
         }
         throw toRuntime("更新 Keycloak 用户失败", response);
+    }
+
+    @Override
+    public void replaceUserAttributes(String userId, Map<String, List<String>> attributes, String accessToken) {
+        ResponseEntity<String> response = exchange(userUri(userId), HttpMethod.PUT, accessToken, Map.of("attributes", attributes));
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw requestStatusFailure("更新 Keycloak 用户属性失败", response);
+        }
     }
 
     @Override
@@ -373,6 +382,32 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
         return fetchById(userId, accessToken);
     }
 
+    @Override
+    public Optional<KeycloakUserDTO> findByIdStrict(String userId, String accessToken) {
+        if (!StringUtils.hasText(userId)) {
+            throw new IllegalArgumentException("Keycloak 用户标识不能为空");
+        }
+        ResponseEntity<String> response = exchange(userUri(userId), HttpMethod.GET, accessToken, null);
+        if (response.getStatusCode().value() == 404) {
+            return Optional.empty();
+        }
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw requestStatusFailure("查询 Keycloak 用户失败", response);
+        }
+        if (!StringUtils.hasText(response.getBody())) {
+            throw new IllegalStateException("Keycloak 用户响应为空");
+        }
+        try {
+            KeycloakUserDTO user = toUserDto(objectMapper.readValue(response.getBody(), MAP_TYPE));
+            if (!userId.equals(user.getId()) || !StringUtils.hasText(user.getUsername())) {
+                throw new IllegalStateException("Keycloak 用户响应的账号标识不完整或不匹配");
+            }
+            return Optional.of(user);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Keycloak 用户响应格式错误", ex);
+        }
+    }
+
     private Optional<KeycloakUserDTO> fetchById(String userId, String accessToken) {
         URI uri = userUri(userId);
         try {
@@ -484,7 +519,7 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
         URI uri = UriComponentsBuilder.fromUri(userUri(userId, "groups")).queryParam("briefRepresentation", false).build(true).toUri();
         ResponseEntity<String> response = exchange(uri, HttpMethod.GET, accessToken, null);
         if (!response.getStatusCode().is2xxSuccessful()) {
-            throw toRuntime("查询 Keycloak 用户组失败", response);
+            throw requestStatusFailure("查询 Keycloak 用户组失败", response);
         }
         if (!StringUtils.hasText(response.getBody())) {
             throw new IllegalStateException("Keycloak 用户组响应为空");
@@ -1226,6 +1261,11 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
             return new IllegalStateException(message + ": " + body);
         }
         return new IllegalStateException(message + ": HTTP " + response.getStatusCode().value());
+    }
+
+    private RestClientResponseException requestStatusFailure(String message, ResponseEntity<String> response) {
+        var status = response.getStatusCode();
+        return new RestClientResponseException(message + ": HTTP " + status.value(), status, "", null, null, null);
     }
 
     private static URI resolveRolesEndpoint(String issuerUri) {

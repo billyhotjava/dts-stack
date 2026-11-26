@@ -4,6 +4,7 @@ import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakRoleDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface KeycloakAdminClient {
@@ -32,9 +33,19 @@ public interface KeycloakAdminClient {
 
     Optional<KeycloakUserDTO> findById(String userId, String accessToken);
 
+    /** Read the exact account by stable ID. Only a confirmed missing account is empty. */
+    default Optional<KeycloakUserDTO> findByIdStrict(String userId, String accessToken) {
+        throw new IllegalStateException("Keycloak 稳定账号读取不可用");
+    }
+
     KeycloakUserDTO createUser(KeycloakUserDTO payload, String accessToken);
 
     KeycloakUserDTO updateUser(String userId, KeycloakUserDTO payload, String accessToken);
+
+    /** Replace the attribute map without sending the account status or other profile fields. */
+    default void replaceUserAttributes(String userId, Map<String, List<String>> attributes, String accessToken) {
+        throw new IllegalStateException("Keycloak 用户属性写入不可用");
+    }
 
     void deleteUser(String userId, String accessToken);
 

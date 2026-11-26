@@ -34,12 +34,16 @@ export const ISSUE_LABELS: Record<UserDepartmentIssue, string> = {
 export const SKIP_REASON_LABELS: Record<UserDepartmentSkipReason, string> = {
 	NO_DEPARTMENT: "未设置所属部门",
 	DEPARTMENT_NOT_FOUND: "所属部门在组织机构中不存在",
-	DEPARTMENT_AMBIGUOUS: "部门编码与另一组织的 ID 相同，无法确定归属",
+	DEPARTMENT_AMBIGUOUS: "部门编码或组织 ID 有多个匹配，无法确定归属",
 	DEPARTMENT_UNASSIGNABLE: "所属部门已停用或为根组织",
 	KEYCLOAK_USER_MISSING: "Keycloak 中没有该账号",
 	TARGET_GROUP_MISSING: "所属部门缺少 Keycloak 部门组",
 	KEYCLOAK_DEPARTMENT_CONFLICT: "Keycloak 部门属性是另一个部门，需人工确认以哪边为准",
 	USER_REMOVED: "检查过程中账号已删除",
+	CHECK_CHANGED: "本次检查后人员部门信息发生变化，请重新检查",
+	DIRECTORY_BUSY: "人员目录正在更新，请稍后重新检查",
+	KEYCLOAK_USER_MISMATCH: "Keycloak 账号标识与用户目录不一致",
+	KEYCLOAK_DEPARTMENT_AMBIGUOUS: "Keycloak 部门属性有多个匹配，需人工确认",
 };
 
 export type ResultFilter = "ALL" | UserDepartmentOutcome | "MDM_DIFFERS";
@@ -59,9 +63,9 @@ export function countOf<K extends string>(counts: Partial<Record<K, number>> | u
 	return counts?.[key] ?? 0;
 }
 
-/** 只有最近一次完成的检查发现了需修复的人员时，才允许修复。 */
+/** 只有最近一次检查完成并写入审计后，才允许修复本批人员。 */
 export function repairableCount(run: UserDepartmentRun | null | undefined) {
-	if (!run || run.mode !== "CHECK" || run.status !== "DONE") return 0;
+	if (!run || run.mode !== "CHECK" || run.status !== "DONE" || run.auditError != null) return 0;
 	return countOf(run.outcomes, "NEEDS_REPAIR");
 }
 
@@ -79,7 +83,8 @@ export function keycloakDepartment(item: UserDepartmentResult) {
 
 function csvCell(value: unknown) {
 	const text = value == null ? "" : String(value);
-	return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+	const safe = /^(?:\s*[=+@-]|[\t\r\n])/u.test(text) ? `'${text}` : text;
+	return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /** 导出给现场核对的清单，Excel 打开不乱码（带 BOM）。 */

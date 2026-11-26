@@ -262,7 +262,11 @@ export type UserDepartmentSkipReason =
 	| "KEYCLOAK_USER_MISSING"
 	| "TARGET_GROUP_MISSING"
 	| "KEYCLOAK_DEPARTMENT_CONFLICT"
-	| "USER_REMOVED";
+	| "USER_REMOVED"
+	| "CHECK_CHANGED"
+	| "DIRECTORY_BUSY"
+	| "KEYCLOAK_USER_MISMATCH"
+	| "KEYCLOAK_DEPARTMENT_AMBIGUOUS";
 
 export interface UserDepartmentResult {
 	username: string;
@@ -288,7 +292,7 @@ export interface UserDepartmentResult {
 export interface UserDepartmentRun {
 	runId: string;
 	mode: UserDepartmentRunMode;
-	status: "RUNNING" | "DONE" | "FAILED";
+	status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED";
 	actor?: string | null;
 	startedAt: string;
 	finishedAt?: string | null;

@@ -100,6 +100,7 @@ public class OrganizationService {
         if (records == null || records.isEmpty()) {
             return 0;
         }
+        adminKeycloakUserRepository.lockDirectoryWriter();
         Map<String, MdmOrgRecord> byCode = new LinkedHashMap<>();
         for (MdmOrgRecord r : records) {
             if (StringUtils.isNotBlank(r.deptCode())) {
@@ -198,6 +199,7 @@ public class OrganizationService {
     }
 
     public OrganizationNode create(String name, Long parentId, String description, boolean isRoot) {
+        adminKeycloakUserRepository.lockDirectoryWriter();
         OrganizationNode parent = null;
         if (isRoot) {
             if (parentId != null) {
@@ -240,6 +242,7 @@ public class OrganizationService {
     }
 
     public Optional<OrganizationNode> update(Long id, String name, String description, Long parentId, Boolean isRoot) {
+        adminKeycloakUserRepository.lockDirectoryWriter();
         return repository
             .findById(id)
             .map(entity -> {
@@ -287,6 +290,7 @@ public class OrganizationService {
     }
 
     public OrganizationNode ensureUnassignedRoot() {
+        adminKeycloakUserRepository.lockDirectoryWriter();
         OrganizationNode existingRoot = repository.findByParentIsNullOrderByIdAsc().stream().findFirst().orElse(null);
         if (StringUtils.isBlank(defaultRootName)) {
             return existingRoot;
@@ -332,6 +336,7 @@ public class OrganizationService {
         if (!isKeycloakSyncEnabled()) {
             return;
         }
+        adminKeycloakUserRepository.lockDirectoryWriter();
         String token = resolveManagementToken();
         for (OrganizationNode root : findTree()) {
             syncSubtree(root, token);
@@ -374,6 +379,7 @@ public class OrganizationService {
     }
 
     public void delete(Long id) {
+        adminKeycloakUserRepository.lockDirectoryWriter();
         repository.findById(id).ifPresent(entity -> {
             Long nodeId = entity.getId();
             if (nodeId == null) {

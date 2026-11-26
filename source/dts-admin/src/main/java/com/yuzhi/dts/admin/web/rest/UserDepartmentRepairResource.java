@@ -9,11 +9,14 @@ import com.yuzhi.dts.admin.service.user.UserDepartmentRepairService.RunView;
 import com.yuzhi.dts.admin.web.rest.api.ApiResponse;
 import com.yuzhi.dts.common.net.IpAddressUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,15 +41,17 @@ public class UserDepartmentRepairResource {
 
     @PostMapping("/check")
     public ResponseEntity<ApiResponse<RunView>> check(HttpServletRequest request) {
-        return start(Mode.CHECK, request);
+        return start(request, null);
     }
+
+    public record RepairRequest(@NotBlank String checkRunId) {}
 
     @PostMapping("/repair")
-    public ResponseEntity<ApiResponse<RunView>> repair(HttpServletRequest request) {
-        return start(Mode.REPAIR, request);
+    public ResponseEntity<ApiResponse<RunView>> repair(@Valid @RequestBody RepairRequest body, HttpServletRequest request) {
+        return start(request, body.checkRunId());
     }
 
-    private ResponseEntity<ApiResponse<RunView>> start(Mode mode, HttpServletRequest request) {
+    private ResponseEntity<ApiResponse<RunView>> start(HttpServletRequest request, String checkRunId) {
         AuditContext audit = new AuditContext(
             SecurityUtils.getCurrentAuditableLogin(),
             SecurityUtils.getCurrentUserAuthorities(),
@@ -56,7 +61,8 @@ public class UserDepartmentRepairResource {
             request.getMethod()
         );
         try {
-            return ResponseEntity.accepted().body(ApiResponse.ok(repairService.start(mode, audit)));
+            RunView run = checkRunId == null ? repairService.start(Mode.CHECK, audit) : repairService.startRepair(checkRunId, audit);
+            return ResponseEntity.accepted().body(ApiResponse.ok(run));
         } catch (IllegalStateException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(ex.getMessage()));
         }

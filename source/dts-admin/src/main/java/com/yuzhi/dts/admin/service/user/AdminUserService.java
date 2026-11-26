@@ -216,6 +216,11 @@ public class AdminUserService {
             normalizedRole != null;
         // 任一状态或扩展过滤都视为「带条件查询」，不触发从 Keycloak 补齐快照。
         boolean hasStatus = mdmStatus != null || accountEnabled != null || hasExtendedFilter;
+        if ((hasKeyword && !hasExtendedFilter && isLikelyUsernameKeyword(normalizedKeyword)) ||
+            (!hasKeyword && !hasStatus && safePage == 0)) {
+            // Refresh may update rows already loaded into this transaction's persistence context.
+            userRepository.lockDirectoryWriter();
+        }
 
         Page<AdminKeycloakUser> result = querySnapshots(
             pageable,
@@ -429,6 +434,7 @@ public class AdminUserService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void refreshSnapshotsFromKeycloak() {
+        userRepository.lockDirectoryWriter();
         String token = resolveManagementToken();
         if (!StringUtils.isNotBlank(token)) {
             LOG.warn("skip snapshot refresh: management token unavailable");
@@ -500,6 +506,7 @@ public class AdminUserService {
         if (StringUtils.isBlank(username)) {
             return Optional.empty();
         }
+        userRepository.lockDirectoryWriter();
         String accessToken = resolveSnapshotAccessToken();
         if (StringUtils.isBlank(accessToken)) {
             return Optional.empty();
@@ -519,6 +526,7 @@ public class AdminUserService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void refreshSnapshotsFromProfiles() {
+        userRepository.lockDirectoryWriter();
         try {
             String token = null;
             boolean tokenResolved = false;
@@ -2518,6 +2526,7 @@ public class AdminUserService {
         if (StringUtils.isBlank(username)) {
             return;
         }
+        userRepository.lockDirectoryWriter();
         String accessToken = resolveSnapshotAccessToken();
         if (StringUtils.isBlank(accessToken)) {
             LOG.debug("Skip refreshing snapshot for {} because no access token is available", username);
@@ -3896,6 +3905,7 @@ public class AdminUserService {
         if (accessToken == null || accessToken.isBlank()) {
             throw new IllegalStateException("缺少授权令牌，无法执行审批操作");
         }
+        userRepository.lockDirectoryWriter();
         for (AdminApprovalItem item : approval.getItems()) {
             Map<String, Object> payload = readPayload(item.getPayloadJson());
             String action = stringValue(payload.get("action"));
@@ -4064,6 +4074,12 @@ public class AdminUserService {
     }
 
     String resolveManagementToken() {
+        return resolveDepartmentManagementToken().accessToken();
+    }
+
+    record ManagementToken(String accessToken, Instant expiresAt) {}
+
+    ManagementToken resolveDepartmentManagementToken() {
         if (StringUtils.isBlank(managementClientId)) {
             throw new IllegalStateException("缺少 Keycloak 管理客户端 ID 配置，无法通过 Service Account 执行审批操作");
         }
@@ -4072,12 +4088,15 @@ public class AdminUserService {
         }
 
         try {
+            Instant requestedAt = Instant.now();
             var tokenResponse = keycloakAuthService.obtainClientCredentialsToken(managementClientId, managementClientSecret);
             if (tokenResponse == null || tokenResponse.accessToken() == null || tokenResponse.accessToken().isBlank()) {
                 throw new IllegalStateException("Keycloak 管理客户端未返回 access_token");
             }
             LOG.info("Using client credentials token for Keycloak admin operations (clientId={})", managementClientId);
-            return tokenResponse.accessToken();
+            Long expiresIn = tokenResponse.expiresIn();
+            // Clients that omit the TTL can still be used, but the batch must fetch a fresh token for the next account.
+            return new ManagementToken(tokenResponse.accessToken(), expiresIn == null ? requestedAt : requestedAt.plusSeconds(expiresIn));
         } catch (Exception ex) {
             throw new IllegalStateException("获取 Keycloak 管理客户端访问令牌失败: " + ex.getMessage(), ex);
         }

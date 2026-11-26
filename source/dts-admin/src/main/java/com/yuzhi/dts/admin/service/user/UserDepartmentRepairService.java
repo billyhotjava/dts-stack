@@ -1,5 +1,7 @@
 package com.yuzhi.dts.admin.service.user;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
 import com.yuzhi.dts.admin.domain.OrganizationNode;
 import com.yuzhi.dts.admin.domain.PersonImportRecord;
@@ -16,17 +18,22 @@ import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,8 +41,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * 批量检查并修复人员部门：以 admin 账号快照中已审批的部门为准，把 Keycloak 的部门属性和部门组对齐过去。
@@ -83,11 +93,15 @@ public class UserDepartmentRepairService {
         DEPARTMENT_AMBIGUOUS,
         DEPARTMENT_UNASSIGNABLE,
         KEYCLOAK_USER_MISSING,
+        KEYCLOAK_USER_MISMATCH,
         TARGET_GROUP_MISSING,
         /** Keycloak 部门属性指向另一个现有部门，以哪边为准需要人工确认。 */
         KEYCLOAK_DEPARTMENT_CONFLICT,
+        KEYCLOAK_DEPARTMENT_AMBIGUOUS,
         /** 任务开始后账号快照已被删除。 */
         USER_REMOVED,
+        CHECK_CHANGED,
+        DIRECTORY_BUSY,
     }
 
     public record UserResult(
@@ -107,7 +121,13 @@ public class UserDepartmentRepairService {
         String targetGroupPath,
         String mdmDeptCode,
         boolean mdmDiffers
-    ) {}
+    ) {
+        private UserResult withOutcome(Outcome result, SkipReason reason, String message) {
+            return new UserResult(username, fullName, result, issues, reason, message, approvedDeptCode, approvedDeptName,
+                keycloakDeptCode, keycloakDeptName, departmentGroups, targetDeptCode, targetDeptName, targetGroupPath,
+                mdmDeptCode, mdmDiffers);
+        }
+    }
 
     public record RunView(
         String runId,
@@ -133,13 +153,23 @@ public class UserDepartmentRepairService {
     private record Department(OrganizationNode node, String code, String name, String groupPath, boolean assignable) {}
 
     private record Directory(
-        Map<String, Department> byCode,
+        Map<String, List<Department>> byCode,
         Map<Long, Department> byId,
         Map<String, Department> byGroupId,
         Map<String, Department> byPathWithoutGroup
     ) {}
 
     private record Resolution(Department department, SkipReason reason) {}
+
+    private record Membership(String id, String path) {}
+
+    private record CheckedDepartment(
+        String username, String keycloakId, String snapshotCode, String snapshotName, List<String> snapshotGroups,
+        Long organizationId, String targetCode, String targetName, String targetPath, String targetGroupId,
+        String keycloakCode, String keycloakName, List<Membership> memberships
+    ) {}
+
+    private record Candidate(Long userId, CheckedDepartment before, UserResult preview) {}
 
     private final AdminUserService adminUserService;
     private final AdminKeycloakUserRepository userRepository;
@@ -148,6 +178,7 @@ public class UserDepartmentRepairService {
     private final KeycloakAdminClient keycloakAdminClient;
     private final TriadAccountRegistry triadAccounts;
     private final AuditV2Service auditV2Service;
+    private final ObjectMapper objectMapper;
     private final TransactionTemplate readOnlyTransaction;
     private final TransactionTemplate writeTransaction;
     private final Executor executor;
@@ -162,6 +193,7 @@ public class UserDepartmentRepairService {
         KeycloakAdminClient keycloakAdminClient,
         TriadAccountRegistry triadAccounts,
         AuditV2Service auditV2Service,
+        ObjectMapper objectMapper,
         PlatformTransactionManager transactionManager
     ) {
         this(
@@ -172,6 +204,7 @@ public class UserDepartmentRepairService {
             keycloakAdminClient,
             triadAccounts,
             auditV2Service,
+            objectMapper,
             transactionManager,
             Executors.newSingleThreadExecutor(r -> {
                 Thread thread = new Thread(r, "user-department-repair");
@@ -189,6 +222,7 @@ public class UserDepartmentRepairService {
         KeycloakAdminClient keycloakAdminClient,
         TriadAccountRegistry triadAccounts,
         AuditV2Service auditV2Service,
+        ObjectMapper objectMapper,
         PlatformTransactionManager transactionManager,
         Executor executor
     ) {
@@ -199,6 +233,7 @@ public class UserDepartmentRepairService {
         this.keycloakAdminClient = keycloakAdminClient;
         this.triadAccounts = triadAccounts;
         this.auditV2Service = auditV2Service;
+        this.objectMapper = objectMapper;
         this.readOnlyTransaction = new TransactionTemplate(transactionManager);
         this.readOnlyTransaction.setReadOnly(true);
         this.writeTransaction = new TransactionTemplate(transactionManager);
@@ -207,13 +242,37 @@ public class UserDepartmentRepairService {
 
     /** 发起检查或修复。已有任务在执行时抛出 {@link IllegalStateException}。 */
     public synchronized RunView start(Mode mode, AuditContext audit) {
+        if (mode != Mode.CHECK) {
+            throw new IllegalStateException("请确认最近一次已完成的检查后再修复");
+        }
+        return startRun(mode, audit, null, List.of());
+    }
+
+    public synchronized RunView startRepair(String checkRunId, AuditContext audit) {
+        Run check = current;
+        if (check == null || !check.runId.equals(checkRunId) || !Objects.equals(check.actor, audit.actor())) {
+            throw new IllegalStateException("检查结果已变更或不属于当前管理员，请重新检查");
+        }
+        List<Candidate> candidates = check.confirmedCandidates();
+        if (candidates.isEmpty()) {
+            throw new IllegalStateException("请先完成检查并确认需要修复的人员");
+        }
+        return startRun(Mode.REPAIR, audit, checkRunId, candidates);
+    }
+
+    private RunView startRun(Mode mode, AuditContext audit, String checkRunId, List<Candidate> candidates) {
         Run running = current;
         if (running != null && running.isRunning()) {
             throw new IllegalStateException("已有人员部门检查或修复任务正在执行，请等待完成");
         }
-        Run run = new Run(mode, audit.actor());
+        Run run = new Run(mode, audit.actor(), checkRunId);
         current = run;
-        executor.execute(() -> execute(run, audit));
+        try {
+            executor.execute(() -> execute(run, audit, candidates));
+        } catch (RejectedExecutionException ex) {
+            run.finish("后台任务未启动，请重新发起", null);
+            throw new IllegalStateException("后台任务未启动，请重新发起", ex);
+        }
         return run.view();
     }
 
@@ -223,44 +282,96 @@ public class UserDepartmentRepairService {
         return run == null ? Optional.empty() : Optional.of(run.view());
     }
 
-    private void execute(Run run, AuditContext audit) {
+    private void execute(Run run, AuditContext audit, List<Candidate> candidates) {
+        String failure = "任务异常终止，请查看服务日志";
         try {
-            String token = adminUserService.resolveManagementToken();
-            Directory directory = readOnlyTransaction.execute(status -> loadDirectory());
-            List<AdminKeycloakUser> users = userRepository
-                .findAllExcludingUsernames(triadAccounts.protectedUsernames(), Pageable.unpaged(Sort.by("id")))
-                .getContent();
             Map<String, String> mdmDeptByKeycloakId = new HashMap<>();
             for (PersonImportRecord record : importRecordRepository.findLatestAppliedMdmRecords()) {
                 if (record.getKeycloakUserId() != null) {
                     mdmDeptByKeycloakId.putIfAbsent(record.getKeycloakUserId(), record.getDeptCode());
                 }
             }
-            Map<String, Optional<String>> targetGroupIds = new HashMap<>();
-            run.begin(users.size());
-            for (AdminKeycloakUser listed : users) {
-                // 一次任务可能持续几分钟，期间的审批会改快照；每个人都按最新快照判断和保存。
-                Optional<AdminKeycloakUser> current = userRepository.findById(listed.getId());
-                run.add(
-                    current.isEmpty()
-                        ? new ResultBuilder(listed, null, null, false).skipped(SkipReason.USER_REMOVED)
-                        : process(current.orElseThrow(), run.mode, token, directory, mdmDeptByKeycloakId, targetGroupIds)
-                );
+            ManagementCredential credential = new ManagementCredential();
+            if (run.mode == Mode.CHECK) {
+                checkDirectory(run, credential, mdmDeptByKeycloakId);
+            } else {
+                run.begin(candidates.size());
+                for (Candidate candidate : candidates) {
+                    run.add(repairCandidate(run, candidate, credential.token(), mdmDeptByKeycloakId));
+                }
             }
-            run.finish(null);
+            failure = null;
         } catch (RuntimeException ex) {
             LOG.warn("User department {} run {} failed", run.mode, run.runId, ex);
-            run.finish(ex.getMessage());
+            failure = errorText(ex);
         } finally {
-            if (run.isRunning()) {
-                run.finish("任务异常终止，请查看服务日志");
+            String auditError = "审计记录未完成，请查看服务日志";
+            try {
+                auditError = recordAudit(run.completedView(failure), audit, run.checkRunId);
+            } finally {
+                run.finish(failure, auditError);
             }
-            recordAudit(run, audit);
         }
     }
 
+    private final class ManagementCredential {
+        private AdminUserService.ManagementToken currentToken;
+
+        String token() {
+            if (currentToken == null || currentToken.expiresAt() == null || !currentToken.expiresAt().isAfter(Instant.now().plusSeconds(30))) {
+                currentToken = adminUserService.resolveDepartmentManagementToken();
+            }
+            return currentToken.accessToken();
+        }
+    }
+
+    private void checkDirectory(Run run, ManagementCredential credential, Map<String, String> mdmDeptByKeycloakId) {
+        Directory directory = readOnlyTransaction.execute(status -> loadDirectory());
+        List<AdminKeycloakUser> users = userRepository
+            .findAllExcludingUsernames(triadAccounts.protectedUsernames(), Pageable.unpaged(Sort.by("id")))
+            .getContent();
+        Map<String, Optional<String>> targetGroupIds = new HashMap<>();
+        run.begin(users.size());
+        for (AdminKeycloakUser user : users) {
+            run.add(process(run, user, credential.token(), directory, mdmDeptByKeycloakId, targetGroupIds, null));
+        }
+    }
+
+    private UserResult repairCandidate(Run run, Candidate candidate, String token, Map<String, String> mdmDeptByKeycloakId) {
+        try {
+            return writeTransaction.execute(status -> {
+                if (!userRepository.tryLockDirectoryRepair()) {
+                    return candidate.preview().withOutcome(Outcome.SKIPPED, SkipReason.DIRECTORY_BUSY, null);
+                }
+                Optional<AdminKeycloakUser> found = userRepository.findById(candidate.userId());
+                if (found.isEmpty()) {
+                    return candidate.preview().withOutcome(Outcome.SKIPPED, SkipReason.USER_REMOVED, null);
+                }
+                AdminKeycloakUser user = found.orElseThrow();
+                if (!sameSnapshot(user, candidate.before()) || triadAccounts.isProtectedUsername(user.getUsername())) {
+                    return candidate.preview().withOutcome(Outcome.SKIPPED, SkipReason.CHECK_CHANGED, null);
+                }
+                return process(run, user, token, loadDirectory(), mdmDeptByKeycloakId, new HashMap<>(), candidate);
+            });
+        } catch (RuntimeException ex) {
+            if (keycloakUnavailable(ex) || ex instanceof CannotCreateTransactionException) {
+                throw ex;
+            }
+            LOG.warn("Could not save department repair for {}", candidate.preview().username(), ex);
+            return candidate.preview().withOutcome(Outcome.FAILED, null, errorText(ex));
+        }
+    }
+
+    private static boolean sameSnapshot(AdminKeycloakUser user, CheckedDepartment checked) {
+        return Objects.equals(user.getUsername(), checked.username())
+            && Objects.equals(user.getKeycloakId(), checked.keycloakId())
+            && Objects.equals(user.getDeptCode(), checked.snapshotCode())
+            && Objects.equals(user.getDeptName(), checked.snapshotName())
+            && groupPaths(user).equals(checked.snapshotGroups());
+    }
+
     private Directory loadDirectory() {
-        Map<String, Department> byCode = new HashMap<>();
+        Map<String, List<Department>> byCode = new HashMap<>();
         Map<Long, Department> byId = new HashMap<>();
         Map<String, Department> byGroupId = new HashMap<>();
         Map<String, Department> byPathWithoutGroup = new HashMap<>();
@@ -275,7 +386,7 @@ public class UserDepartmentRepairService {
             );
             String code = StringUtils.trimToNull(node.getDeptCode());
             if (code != null) {
-                byCode.putIfAbsent(code.toLowerCase(Locale.ROOT), department);
+                byCode.computeIfAbsent(code.toLowerCase(Locale.ROOT), key -> new ArrayList<>()).add(department);
             }
             byId.put(node.getId(), department);
             String groupId = StringUtils.trimToNull(node.getKeycloakGroupId());
@@ -294,7 +405,11 @@ public class UserDepartmentRepairService {
         if (raw == null) {
             return new Resolution(null, SkipReason.NO_DEPARTMENT);
         }
-        Department byCode = directory.byCode().get(raw.toLowerCase(Locale.ROOT));
+        List<Department> matches = directory.byCode().getOrDefault(raw.toLowerCase(Locale.ROOT), List.of());
+        if (matches.size() > 1) {
+            return new Resolution(null, SkipReason.DEPARTMENT_AMBIGUOUS);
+        }
+        Department byCode = matches.isEmpty() ? null : matches.getFirst();
         Department byId = raw.length() <= 18 && raw.chars().allMatch(Character::isDigit) ? directory.byId().get(Long.parseLong(raw)) : null;
         if (byCode != null && byId != null && byCode != byId) {
             return new Resolution(null, SkipReason.DEPARTMENT_AMBIGUOUS);
@@ -304,12 +419,13 @@ public class UserDepartmentRepairService {
     }
 
     private UserResult process(
+        Run run,
         AdminKeycloakUser user,
-        Mode mode,
         String token,
         Directory directory,
         Map<String, String> mdmDeptByKeycloakId,
-        Map<String, Optional<String>> targetGroupIds
+        Map<String, Optional<String>> targetGroupIds,
+        Candidate candidate
     ) {
         String approvedCode = StringUtils.trimToNull(user.getDeptCode());
         Resolution resolution = resolve(approvedCode, directory);
@@ -324,14 +440,26 @@ public class UserDepartmentRepairService {
             return result.skipped(SkipReason.DEPARTMENT_UNASSIGNABLE);
         }
         try {
-            Optional<KeycloakUserDTO> found = keycloakAdminClient.findByUsernameStrict(user.getUsername(), token);
-            if (found.isEmpty() || StringUtils.isBlank(found.get().getId())) {
+            String keycloakId = StringUtils.trimToNull(user.getKeycloakId());
+            if (keycloakId == null) {
                 return result.skipped(SkipReason.KEYCLOAK_USER_MISSING);
             }
-            KeycloakUserDTO keycloakUser = found.get();
+            Optional<KeycloakUserDTO> found = keycloakAdminClient.findByIdStrict(keycloakId, token);
+            if (found.isEmpty()) {
+                return result.skipped(SkipReason.KEYCLOAK_USER_MISSING);
+            }
+            KeycloakUserDTO keycloakUser = found.orElseThrow();
+            if (!keycloakId.equals(keycloakUser.getId()) || !StringUtils.equalsIgnoreCase(user.getUsername(), keycloakUser.getUsername())) {
+                return result.skipped(SkipReason.KEYCLOAK_USER_MISMATCH);
+            }
             String keycloakDeptCode = single(keycloakUser, ATTR_DEPT_CODE);
+            String keycloakDeptName = single(keycloakUser, ATTR_DEPT_NAME);
             result.keycloakDeptCode(keycloakDeptCode);
-            Department keycloakDepartment = resolve(keycloakDeptCode, directory).department();
+            Resolution keycloakResolution = resolve(keycloakDeptCode, directory);
+            if (keycloakResolution.reason() == SkipReason.DEPARTMENT_AMBIGUOUS) {
+                return result.skipped(SkipReason.KEYCLOAK_DEPARTMENT_AMBIGUOUS);
+            }
+            Department keycloakDepartment = keycloakResolution.department();
             if (keycloakDepartment != null && keycloakDepartment != target) {
                 // 登录令牌里的部门取自这个属性，改写它等于给这个人调部门，不能自动处理。
                 result.keycloakDeptName(keycloakDepartment.name());
@@ -340,53 +468,87 @@ public class UserDepartmentRepairService {
             String targetGroupId = targetGroupIds
                 .computeIfAbsent(String.valueOf(target.node().getId()), id -> findTargetGroup(target, token))
                 .orElse(null);
-            if (targetGroupId == null && adminUserService.organizationGroupProvisioningEnabled()) {
+            List<Membership> memberships = readMemberships(keycloakId, token);
+            List<Membership> departmentGroups = memberships.stream()
+                .filter(group -> group.id().equals(targetGroupId) || departmentOfGroup(group, directory) != null)
+                .toList();
+            result.departmentGroups(departmentGroups.stream().map(group -> Objects.toString(group.path(), group.id())).toList());
+            if (targetGroupId == null && (adminUserService.organizationGroupProvisioningEnabled() || !departmentGroups.isEmpty())) {
                 return result.skipped(SkipReason.TARGET_GROUP_MISSING);
             }
-            List<Issue> issues = new ArrayList<>();
-            if (targetGroupId != null) {
-                boolean hasTarget = false;
-                boolean hasOldGroup = false;
-                List<String> departmentGroups = new ArrayList<>();
-                for (KeycloakGroupDTO group : keycloakAdminClient.listUserGroupsStrict(keycloakUser.getId(), token)) {
-                    Department department = departmentOfGroup(group, directory);
-                    if (department == null && !targetGroupId.equals(group.getId())) {
-                        continue;
-                    }
-                    departmentGroups.add(Objects.toString(group.getPath(), group.getId()));
-                    if (targetGroupId.equals(group.getId())) {
-                        hasTarget = true;
-                    } else {
-                        hasOldGroup = true;
-                    }
-                }
-                result.departmentGroups(departmentGroups);
-                if (!hasTarget) {
-                    issues.add(Issue.MISSING_GROUP);
-                }
-                if (hasOldGroup) {
-                    issues.add(Issue.OLD_GROUP);
-                }
+            CheckedDepartment observed = new CheckedDepartment(
+                user.getUsername(), user.getKeycloakId(), user.getDeptCode(), user.getDeptName(), groupPaths(user),
+                target.node().getId(), target.code(), target.name(), target.groupPath(), targetGroupId,
+                keycloakDeptCode, keycloakDeptName, memberships
+            );
+            if (candidate != null && !candidate.before().equals(observed)) {
+                return result.skipped(SkipReason.CHECK_CHANGED);
             }
-            if (!Objects.equals(single(keycloakUser, ATTR_DEPT_CODE), target.code()) || !Objects.equals(single(keycloakUser, ATTR_DEPT_NAME), target.name())) {
+            List<Issue> issues = new ArrayList<>();
+            if (targetGroupId != null && departmentGroups.stream().noneMatch(group -> group.id().equals(targetGroupId))) {
+                issues.add(Issue.MISSING_GROUP);
+            }
+            if (departmentGroups.stream().anyMatch(group -> !group.id().equals(targetGroupId))) {
+                issues.add(Issue.OLD_GROUP);
+            }
+            // Some deployed realms only manage dept_code. A missing dept_name is not a repair target.
+            if (!Objects.equals(keycloakDeptCode, target.code())
+                || (keycloakDeptName != null && target.name() != null && !keycloakDeptName.equals(target.name()))) {
                 issues.add(Issue.ATTRIBUTE);
             }
-            if (!Objects.equals(approvedCode, target.code()) || !Objects.equals(StringUtils.trimToNull(user.getDeptName()), target.name())) {
+            List<String> expectedPaths = expectedGroupPaths(target, targetGroupId, memberships, directory);
+            if (!Objects.equals(user.getDeptCode(), target.code())
+                || !Objects.equals(user.getDeptName(), target.name())
+                || !groupPaths(user).equals(expectedPaths)) {
                 issues.add(Issue.SNAPSHOT);
             }
             result.issues(issues);
             if (issues.isEmpty()) {
                 return result.outcome(Outcome.CONSISTENT);
             }
-            if (mode == Mode.CHECK) {
-                return result.outcome(Outcome.NEEDS_REPAIR);
+            if (candidate == null) {
+                UserResult preview = result.outcome(Outcome.NEEDS_REPAIR);
+                run.addCandidate(new Candidate(user.getId(), observed, preview));
+                return preview;
             }
-            repair(user, keycloakUser, target, issues, token);
+            repair(user, keycloakUser, target, targetGroupId, issues, expectedPaths, directory, token);
             return result.outcome(Outcome.REPAIRED);
         } catch (RuntimeException ex) {
-            LOG.warn("User department {} failed for {}: {}", mode, user.getUsername(), ex.getMessage());
-            return result.failed(ex.getMessage());
+            if (keycloakUnavailable(ex)) {
+                run.add(result.failed(errorText(ex)));
+                throw ex;
+            }
+            LOG.warn("User department {} failed for {}: {}", run.mode, user.getUsername(), ex.getMessage());
+            return result.failed(errorText(ex));
         }
+    }
+
+    private List<Membership> readMemberships(String keycloakId, String token) {
+        return keycloakAdminClient.listUserGroupsStrict(keycloakId, token).stream().map(group -> {
+            if (StringUtils.isBlank(group.getId())) {
+                throw new IllegalStateException("Keycloak 用户组缺少标识");
+            }
+            return new Membership(group.getId(), StringUtils.trimToNull(group.getPath()));
+        }).sorted(Comparator.comparing(Membership::id)).toList();
+    }
+
+    private static List<String> groupPaths(AdminKeycloakUser user) {
+        return user.getGroupPaths() == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(user.getGroupPaths()));
+    }
+
+    private static List<String> expectedGroupPaths(
+        Department target, String targetGroupId, List<Membership> memberships, Directory directory
+    ) {
+        Set<String> expected = new LinkedHashSet<>();
+        if (target.groupPath() != null) {
+            expected.add(target.groupPath());
+        }
+        for (Membership group : memberships) {
+            if (group.path() != null && !group.id().equals(targetGroupId) && departmentOfGroup(group, directory) == null) {
+                expected.add(group.path());
+            }
+        }
+        return List.copyOf(expected);
     }
 
     private Optional<String> findTargetGroup(Department target, String token) {
@@ -397,47 +559,84 @@ public class UserDepartmentRepairService {
         return keycloakAdminClient.findGroupByPath(target.groupPath(), token).map(KeycloakGroupDTO::getId).filter(StringUtils::isNotBlank);
     }
 
-    private static Department departmentOfGroup(KeycloakGroupDTO group, Directory directory) {
-        Department department = group.getId() == null ? null : directory.byGroupId().get(group.getId());
-        if (department == null && group.getPath() != null) {
-            department = directory.byPathWithoutGroup().get(group.getPath());
+    private static Department departmentOfGroup(Membership group, Directory directory) {
+        Department department = directory.byGroupId().get(group.id());
+        if (department == null && group.path() != null) {
+            department = directory.byPathWithoutGroup().get(group.path());
         }
         return department;
     }
 
-    /** 与审批执行一致：先迁移部门组（失败自动恢复），再只改部门两个属性，最后规整快照。 */
-    private void repair(AdminKeycloakUser user, KeycloakUserDTO keycloakUser, Department target, List<Issue> issues, String token) {
-        AdminUserService.DepartmentMembershipChange membership = null;
-        if (issues.contains(Issue.MISSING_GROUP) || issues.contains(Issue.OLD_GROUP)) {
-            membership = adminUserService.syncDepartmentMembership(keycloakUser.getId(), target.groupPath(), target.node(), token);
-        }
+    private void repair(
+        AdminKeycloakUser user, KeycloakUserDTO keycloakUser, Department target, String targetGroupId,
+        List<Issue> issues, List<String> expectedPaths, Directory directory, String token
+    ) {
+        String keycloakId = keycloakUser.getId();
         if (issues.contains(Issue.ATTRIBUTE)) {
-            Map<String, List<String>> attributes = new LinkedHashMap<>(keycloakUser.getAttributes() == null ? Map.of() : keycloakUser.getAttributes());
-            attributes.put(ATTR_DEPT_CODE, List.of(target.code()));
+            writeDepartmentAttributes(keycloakUser, target, token);
+        }
+        if (issues.contains(Issue.MISSING_GROUP) || issues.contains(Issue.OLD_GROUP)) {
+            adminUserService.syncDepartmentMembership(keycloakId, target.groupPath(), target.node(), token);
+            List<Membership> current = readMemberships(keycloakId, token);
+            if (current.stream().noneMatch(group -> group.id().equals(targetGroupId))
+                || current.stream().anyMatch(group -> !group.id().equals(targetGroupId) && departmentOfGroup(group, directory) != null)
+                || !expectedPaths.equals(expectedGroupPaths(target, targetGroupId, current, directory))) {
+                throw new IllegalStateException("Keycloak 部门组回读与检查结果不一致，请重新检查");
+            }
+        }
+        if (issues.contains(Issue.SNAPSHOT)
+            && userRepository.updateRepairedDepartment(
+                user.getId(), keycloakId, user.getDeptCode(), user.getDeptName(), groupsJson(groupPaths(user)),
+                target.code(), target.name(), groupsJson(expectedPaths)
+            ) != 1) {
+            throw new IllegalStateException("账号快照已变化，请重新检查 Keycloak 和账号部门组");
+        }
+    }
+
+    private void writeDepartmentAttributes(KeycloakUserDTO keycloakUser, Department target, String token) {
+        Map<String, List<String>> attributes = new LinkedHashMap<>(
+            keycloakUser.getAttributes() == null ? Map.of() : keycloakUser.getAttributes()
+        );
+        attributes.put(ATTR_DEPT_CODE, List.of(target.code()));
+        boolean writeName = single(keycloakUser, ATTR_DEPT_NAME) != null && target.name() != null;
+        if (writeName) {
             attributes.put(ATTR_DEPT_NAME, List.of(target.name()));
-            keycloakUser.setAttributes(attributes);
-            try {
-                keycloakAdminClient.updateUser(keycloakUser.getId(), keycloakUser, token);
-            } catch (RuntimeException ex) {
-                if (membership != null) {
-                    adminUserService.restoreDepartmentMembership(keycloakUser.getId(), membership.addedGroup(), membership.removedGroups(), token, ex);
-                }
+        }
+        RuntimeException writeFailure = null;
+        try {
+            keycloakAdminClient.replaceUserAttributes(keycloakUser.getId(), attributes, token);
+        } catch (RestClientResponseException ex) {
+            if (!ex.getStatusCode().is5xxServerError()) {
                 throw ex;
             }
+            writeFailure = ex;
+        } catch (ResourceAccessException ex) {
+            writeFailure = ex;
         }
-        List<String> groupPaths = membership == null ? null : membership.paths();
-        writeTransaction.executeWithoutResult(status -> {
-            // 只改部门相关列，其他字段以库里当前值为准。
-            AdminKeycloakUser current = userRepository
-                .findById(user.getId())
-                .orElseThrow(() -> new IllegalStateException("账号快照已删除，Keycloak 已对齐但用户列表未更新"));
-            current.setDeptCode(target.code());
-            current.setDeptName(target.name());
-            if (groupPaths != null) {
-                current.setGroupPaths(groupPaths);
-            }
-            userRepository.save(current);
-        });
+        // A lost response can follow a successful write. Confirm it before changing group memberships.
+        Optional<KeycloakUserDTO> confirmed = keycloakAdminClient.findByIdStrict(keycloakUser.getId(), token);
+        if (confirmed.isEmpty() || !Objects.equals(target.code(), single(confirmed.orElseThrow(), ATTR_DEPT_CODE))
+            || (writeName && !Objects.equals(target.name(), single(confirmed.orElseThrow(), ATTR_DEPT_NAME)))) {
+            throw new IllegalStateException("无法确认 Keycloak 部门属性写入，请重新检查", writeFailure);
+        }
+    }
+
+    private String groupsJson(List<String> paths) {
+        try {
+            return objectMapper.writeValueAsString(paths);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("无法保存部门组路径", ex);
+        }
+    }
+
+    private static boolean keycloakUnavailable(RuntimeException ex) {
+        return ex instanceof ResourceAccessException
+            || (ex instanceof RestClientResponseException response
+                && (response.getStatusCode().is5xxServerError() || Set.of(401, 403, 429).contains(response.getStatusCode().value())));
+    }
+
+    private static String errorText(RuntimeException ex) {
+        return StringUtils.defaultIfBlank(ex.getMessage(), ex.getClass().getSimpleName());
     }
 
     private static String single(KeycloakUserDTO user, String key) {
@@ -445,12 +644,16 @@ public class UserDepartmentRepairService {
         return values == null || values.isEmpty() ? null : StringUtils.trimToNull(values.getFirst());
     }
 
-    private void recordAudit(Run run, AuditContext audit) {
-        RunView view = run.view();
+    private String recordAudit(RunView view, AuditContext audit, String checkRunId) {
         boolean repair = view.mode() == Mode.REPAIR;
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("runId", view.runId());
+        if (checkRunId != null) {
+            detail.put("checkRunId", checkRunId);
+        }
         detail.put("total", view.total());
+        detail.put("processed", view.processed());
+        detail.put("status", view.status());
         detail.put("outcomes", view.outcomes());
         detail.put("issues", view.issues());
         detail.put("skipReasons", view.skipReasons());
@@ -478,24 +681,28 @@ public class UserDepartmentRepairService {
         if (view.error() != null) {
             detail.put("error", view.error());
         }
-        String summary = (repair ? "修复人员部门" : "检查人员部门") + (view.error() == null ? "完成" : "失败：" + view.error());
+        String summary = (repair ? "修复人员部门" : "检查人员部门") + switch (view.status()) {
+            case "DONE" -> "完成";
+            case "PARTIAL" -> "部分完成，请查看处理明细";
+            default -> "失败：" + view.error();
+        };
         try {
             auditV2Service.record(
                 AuditActionRequest
                     .builder(audit.actor(), repair ? ButtonCodes.ORG_USER_DEPT_REPAIR : ButtonCodes.ORG_USER_DEPT_CHECK)
                     .actorRoles(audit.actorRoles())
                     .summary(summary)
-                    .result(view.error() == null ? AuditResultStatus.SUCCESS : AuditResultStatus.FAILED)
+                    .result("DONE".equals(view.status()) ? AuditResultStatus.SUCCESS : AuditResultStatus.FAILED)
                     .client(audit.clientIp(), audit.userAgent())
                     .request(audit.uri(), audit.method())
                     .detail("detail", detail)
                     .allowEmptyTargets()
                     .build()
             );
+            return null;
         } catch (RuntimeException ex) {
-            // 修复已经执行，不能回退；把审计失败显示在结果里，由管理员补记或排查。
             LOG.warn("Failed to record audit for user department run {}", view.runId(), ex);
-            run.auditFailed(StringUtils.defaultIfBlank(ex.getMessage(), ex.getClass().getSimpleName()));
+            return errorText(ex);
         }
     }
 
@@ -579,16 +786,19 @@ public class UserDepartmentRepairService {
         private final String runId = UUID.randomUUID().toString();
         private final Mode mode;
         private final String actor;
+        private final String checkRunId;
         private final Instant startedAt = Instant.now();
         private final List<UserResult> results = new ArrayList<>();
+        private final List<Candidate> candidates = new ArrayList<>();
         private Instant finishedAt;
         private int total;
         private String error;
         private String auditError;
 
-        Run(Mode mode, String actor) {
+        Run(Mode mode, String actor, String checkRunId) {
             this.mode = mode;
             this.actor = actor;
+            this.checkRunId = checkRunId;
         }
 
         synchronized boolean isRunning() {
@@ -603,16 +813,33 @@ public class UserDepartmentRepairService {
             results.add(result);
         }
 
-        synchronized void finish(String error) {
+        synchronized void addCandidate(Candidate candidate) {
+            candidates.add(candidate);
+        }
+
+        synchronized List<Candidate> confirmedCandidates() {
+            if (mode != Mode.CHECK || finishedAt == null || error != null || auditError != null
+                || results.stream().anyMatch(result -> result.outcome() == Outcome.FAILED)) {
+                return List.of();
+            }
+            return List.copyOf(candidates);
+        }
+
+        synchronized void finish(String error, String auditError) {
             this.error = error;
+            this.auditError = auditError;
             this.finishedAt = Instant.now();
         }
 
-        synchronized void auditFailed(String message) {
-            this.auditError = message;
+        synchronized RunView completedView(String batchError) {
+            return view(Instant.now(), batchError, null);
         }
 
         synchronized RunView view() {
+            return view(finishedAt, error, auditError);
+        }
+
+        private RunView view(Instant completion, String batchError, String auditFailure) {
             Map<Outcome, Integer> outcomes = new EnumMap<>(Outcome.class);
             Map<Issue, Integer> issues = new EnumMap<>(Issue.class);
             Map<SkipReason, Integer> reasons = new EnumMap<>(SkipReason.class);
@@ -627,12 +854,24 @@ public class UserDepartmentRepairService {
                 if (result.mdmDiffers()) {
                     mdmDiffers++;
                 }
-                if (result.outcome() != Outcome.CONSISTENT || result.mdmDiffers()) {
+                if (completion != null && (result.outcome() != Outcome.CONSISTENT || result.mdmDiffers())) {
                     items.add(result);
                 }
             }
-            String status = finishedAt == null ? "RUNNING" : error == null ? "DONE" : "FAILED";
-            return new RunView(runId, mode, status, actor, startedAt, finishedAt, total, results.size(), outcomes, issues, reasons, mdmDiffers, List.copyOf(items), error, auditError);
+            String status = status(completion, batchError, outcomes);
+            return new RunView(runId, mode, status, actor, startedAt, completion, total, results.size(), outcomes, issues,
+                reasons, mdmDiffers, List.copyOf(items), batchError, auditFailure);
+        }
+
+        private String status(Instant completion, String batchError, Map<Outcome, Integer> outcomes) {
+            if (completion == null) {
+                return "RUNNING";
+            }
+            if (batchError != null) {
+                return "FAILED";
+            }
+            return outcomes.containsKey(Outcome.FAILED) || (mode == Mode.REPAIR && outcomes.containsKey(Outcome.SKIPPED))
+                ? "PARTIAL" : "DONE";
         }
     }
 }

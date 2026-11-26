@@ -1,34 +1,30 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input as AntInput, Table, Tag, Tooltip } from "antd";
-import {
-	Building2,
-	ChevronDown,
-	ChevronRight,
-	CloudDownload,
-	FolderTree,
-	Network,
-	Plus,
-	Search,
-	ShieldCheck,
-	Users,
-} from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Building2, ChevronDown, ChevronRight, FolderTree, Network, Search, Users } from "lucide-react";
+import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { adminApi } from "@/admin/api/adminApi";
-import { KeycloakGroupService, KeycloakUserService } from "@/api/services/keycloakService";
 import type { KeycloakUser } from "#/keycloak";
-import type { OrganizationNode, OrganizationCreatePayload, OrganizationUpdatePayload } from "@/admin/types";
+import { adminApi } from "@/admin/api/adminApi";
+import { AdminSessionContext } from "@/admin/lib/session-context";
+import {
+	normalizeAdminRole,
+	type OrganizationCreatePayload,
+	type OrganizationNode,
+	type OrganizationUpdatePayload,
+} from "@/admin/types";
+import { KeycloakGroupService, KeycloakUserService } from "@/api/services/keycloakService";
 import { Icon } from "@/components/icon";
+import { useUserInfo, useUserToken } from "@/store/userStore";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/ui/form";
 import { Input } from "@/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
-import { Text } from "@/ui/typography";
-import { Textarea } from "@/ui/textarea";
 import { Switch } from "@/ui/switch";
+import { Textarea } from "@/ui/textarea";
+import { Text } from "@/ui/typography";
 import OrgDepartmentRepairDialog from "./org-department-repair-dialog";
 import { organizationStats } from "./org-department-repair";
 import { isAssignableOrganization } from "./user-department";
@@ -83,6 +79,14 @@ interface ParentOption {
 
 export default function OrgManagementView() {
 	const queryClient = useQueryClient();
+	const adminSession = useContext(AdminSessionContext);
+	const { username, roles } = useUserInfo();
+	const { accessToken } = useUserToken();
+	const actor = username?.trim();
+	const isSystemAdmin = adminSession
+		? adminSession.role === "SYSADMIN" && adminSession.username === actor
+		: roles?.some((role) => normalizeAdminRole(typeof role === "string" ? role : role.code) === "SYSADMIN");
+	const repairActor = accessToken && isSystemAdmin && actor ? actor : null;
 	const { data: tree = [], isLoading } = useQuery<OrganizationNode[]>({
 		queryKey: ["admin", "organizations"],
 		queryFn: () => adminApi.getOrganizations(),
@@ -92,8 +96,12 @@ export default function OrgManagementView() {
 	const [search, setSearch] = useState("");
 	const [selectedId, setSelectedId] = useState<number | null>(null);
 	const [syncDialogOpen, setSyncDialogOpen] = useState(false);
-	const [repairDialogOpen, setRepairDialogOpen] = useState(false);
+	const [repairDialogActor, setRepairDialogActor] = useState<string | null>(null);
+	const [completedRepairId, setCompletedRepairId] = useState<string | null>(null);
 	const [memberKeyword, setMemberKeyword] = useState("");
+	useEffect(() => {
+		setRepairDialogActor((current) => (current === repairActor ? current : null));
+	}, [repairActor]);
 	const [formState, setFormState] = useState<FormState>({
 		open: false,
 		mode: "create",
@@ -125,6 +133,7 @@ export default function OrgManagementView() {
 	// Group members for the selected organization (by Keycloak group id)
 	const [members, setMembers] = useState<Array<{ username: string; fullName?: string }>>([]);
 	const [membersLoading, setMembersLoading] = useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: A repair can change members without changing the selected group.
 	useEffect(() => {
 		let cancelled = false;
 		async function loadMembers() {
@@ -204,7 +213,7 @@ export default function OrgManagementView() {
 		return () => {
 			cancelled = true;
 		};
-	}, [selected?.keycloakGroupId]);
+	}, [selected?.keycloakGroupId, selected?.groupPath, selected?.id, completedRepairId]);
 
 	const visibleMembers = useMemo(() => {
 		const keyword = memberKeyword.trim().toLowerCase();
@@ -447,14 +456,12 @@ export default function OrgManagementView() {
 						</div>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
-						<Button icon={<ShieldCheck size={16} />} onClick={() => setRepairDialogOpen(true)}>
-							检查人员部门
-						</Button>
-						<Button icon={<CloudDownload size={16} />} onClick={openSyncDialog} disabled={syncMutation.isPending}>
+						{repairActor ? <Button onClick={() => setRepairDialogActor(repairActor)}>检查人员部门</Button> : null}
+						<Button onClick={openSyncDialog} disabled={syncMutation.isPending}>
 							{syncMutation.isPending ? "同步中…" : "同步院端数据"}
 						</Button>
 						<Tooltip title={rootExists ? "已有根组织，请选中部门后创建下级" : undefined}>
-							<Button type="primary" icon={<Plus size={16} />} onClick={openCreateRoot} disabled={rootExists}>
+							<Button type="primary" onClick={openCreateRoot} disabled={rootExists}>
 								创建部门
 							</Button>
 						</Tooltip>
@@ -525,7 +532,7 @@ export default function OrgManagementView() {
 								{selected && !selected.isRoot && !isAssignableOrganization(selected) ? <Tag>已停用</Tag> : null}
 							</div>
 							<div className="flex flex-wrap gap-2">
-								<Button size="small" icon={<Plus size={14} />} onClick={openCreateChild} disabled={!selected}>
+								<Button size="small" onClick={openCreateChild} disabled={!selected}>
 									创建下级
 								</Button>
 								<Button size="small" onClick={openEdit} disabled={!selected}>
@@ -624,7 +631,8 @@ export default function OrgManagementView() {
 									]}
 								/>
 								<p className="mt-2 text-xs text-muted-foreground">
-									成员按 Keycloak 部门组读取，停用账号不显示。与用户管理中的所属部门对不上时，可用“检查人员部门”修复。
+									成员按 Keycloak 部门组读取，停用账号不显示。
+									{repairActor ? "与用户管理中的所属部门对不上时，可用“检查人员部门”修复。" : null}
 								</p>
 							</div>
 						)}
@@ -653,7 +661,14 @@ export default function OrgManagementView() {
 				onConfirm={handleConfirmDelete}
 			/>
 
-			<OrgDepartmentRepairDialog open={repairDialogOpen} onClose={() => setRepairDialogOpen(false)} />
+			{repairActor && repairDialogActor === repairActor ? (
+				<OrgDepartmentRepairDialog
+					key={repairActor}
+					actor={repairActor}
+					onClose={() => setRepairDialogActor(null)}
+					onRepairComplete={setCompletedRepairId}
+				/>
+			) : null}
 
 			<Dialog open={syncDialogOpen} onOpenChange={(val) => (val ? openSyncDialog() : closeSyncDialog())}>
 				<DialogContent className="max-w-[480px]">

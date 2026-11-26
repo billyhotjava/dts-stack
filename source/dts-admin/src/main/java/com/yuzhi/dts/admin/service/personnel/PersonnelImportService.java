@@ -219,6 +219,9 @@ public class PersonnelImportService {
     private RecordOutcome processRecordInNewTransaction(Long batchId, PersonnelPayload payload, boolean dryRun) {
         RecordOutcome outcome = requiresNewTransaction()
             .execute(status -> {
+                if (!dryRun) {
+                    adminKeycloakUserRepository.lockDirectoryWriter();
+                }
                 PersonImportBatch batchRef = batchRepository.getReferenceById(batchId);
                 PersonImportRecord record = buildRecord(batchRef, payload);
                 RecordOutcome recordOutcome = applyPayload(batchId, record, payload, dryRun);
