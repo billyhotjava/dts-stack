@@ -678,6 +678,24 @@
       "allowEmptyTargets": true
     },
     {
+      "buttonCode": "ADMIN_ORG_USER_DEPT_CHECK",
+      "moduleKey": "system-admin",
+      "moduleName": "系统管理",
+      "operationCode": "ORG_USER_DEPT_CHECK",
+      "operationName": "检查人员部门一致性",
+      "operationKind": "QUERY",
+      "allowEmptyTargets": true
+    },
+    {
+      "buttonCode": "ADMIN_ORG_USER_DEPT_REPAIR",
+      "moduleKey": "system-admin",
+      "moduleName": "系统管理",
+      "operationCode": "ORG_USER_DEPT_REPAIR",
+      "operationName": "修复人员部门一致性",
+      "operationKind": "EXECUTE",
+      "allowEmptyTargets": true
+    },
+    {
       "buttonCode": "ADMIN_ORG_LIST",
       "moduleKey": "system-admin",
       "moduleName": "系统管理",

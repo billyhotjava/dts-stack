@@ -238,6 +238,9 @@ export interface OrganizationNode {
 	description?: string;
 	keycloakGroupId?: string;
 	groupPath?: string;
+	/** 标准部门编码；为空时业务上暂用组织 ID。 */
+	deptCode?: string | null;
+	path?: string[];
 	// legacy fields kept optional for compatibility with draft flows
 	code?: string;
 	leader?: string;
@@ -246,6 +249,53 @@ export interface OrganizationNode {
 	sensitivity?: string;
 	level?: number;
 	children?: OrganizationNode[];
+}
+
+export type UserDepartmentRunMode = "CHECK" | "REPAIR";
+export type UserDepartmentOutcome = "CONSISTENT" | "NEEDS_REPAIR" | "REPAIRED" | "SKIPPED" | "FAILED";
+export type UserDepartmentIssue = "ATTRIBUTE" | "MISSING_GROUP" | "OLD_GROUP" | "SNAPSHOT";
+export type UserDepartmentSkipReason =
+	| "NO_DEPARTMENT"
+	| "DEPARTMENT_NOT_FOUND"
+	| "DEPARTMENT_AMBIGUOUS"
+	| "DEPARTMENT_UNASSIGNABLE"
+	| "KEYCLOAK_USER_MISSING"
+	| "TARGET_GROUP_MISSING";
+
+export interface UserDepartmentResult {
+	username: string;
+	fullName?: string | null;
+	outcome: UserDepartmentOutcome;
+	issues: UserDepartmentIssue[];
+	skipReason?: UserDepartmentSkipReason | null;
+	error?: string | null;
+	approvedDeptCode?: string | null;
+	approvedDeptName?: string | null;
+	keycloakDeptCode?: string | null;
+	departmentGroups: string[];
+	targetDeptCode?: string | null;
+	targetDeptName?: string | null;
+	targetGroupPath?: string | null;
+	mdmDeptCode?: string | null;
+	mdmDiffers: boolean;
+}
+
+/** 人员部门检查/修复任务；后台执行，status 为 RUNNING 时需要轮询。 */
+export interface UserDepartmentRun {
+	runId: string;
+	mode: UserDepartmentRunMode;
+	status: "RUNNING" | "DONE" | "FAILED";
+	actor?: string | null;
+	startedAt: string;
+	finishedAt?: string | null;
+	total: number;
+	processed: number;
+	outcomes: Partial<Record<UserDepartmentOutcome, number>>;
+	issues: Partial<Record<UserDepartmentIssue, number>>;
+	skipReasons: Partial<Record<UserDepartmentSkipReason, number>>;
+	mdmDiffers: number;
+	items: UserDepartmentResult[];
+	error?: string | null;
 }
 
 export interface OrganizationCreatePayload {

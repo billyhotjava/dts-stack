@@ -2683,7 +2683,7 @@ public class AdminUserService {
             );
     }
 
-    private String buildGroupPath(OrganizationNode node) {
+    String buildGroupPath(OrganizationNode node) {
         if (node == null) {
             return null;
         }
@@ -2721,11 +2721,11 @@ public class AdminUserService {
         dto.setAttributes(attributes);
     }
 
-    private static String departmentCode(OrganizationNode node) {
+    static String departmentCode(OrganizationNode node) {
         return StringUtils.firstNonBlank(StringUtils.trimToNull(node.getDeptCode()), String.valueOf(node.getId()));
     }
 
-    private Optional<OrganizationNode> resolveOrganizationFromPath(String groupPath) {
+    Optional<OrganizationNode> resolveOrganizationFromPath(String groupPath) {
         if (!StringUtils.isNotBlank(groupPath)) {
             return Optional.empty();
         }
@@ -2766,13 +2766,23 @@ public class AdminUserService {
     }
 
     private static void requireAssignableDepartment(OrganizationNode node, String path) {
-        String status = StringUtils.trimToNull(node.getStatus());
-        if (node.isRoot() || (status != null && !Set.of("1", "ACTIVE", "ENABLED", "TRUE").contains(status.toUpperCase(Locale.ROOT)))) {
+        if (!isAssignableDepartment(node)) {
             throw new IllegalArgumentException("组织机构不可分配: " + path);
         }
     }
 
-    private record DepartmentMembershipChange(List<String> paths, String addedGroup, List<String> removedGroups) {}
+    /** 组织是否要求有对应的 Keycloak 部门组；为 false 时缺组不算异常。 */
+    boolean organizationGroupProvisioningEnabled() {
+        return organizationGroupProvisioningEnabled;
+    }
+
+    /** 根组织和非启用状态的组织不能作为人员所属部门。 */
+    static boolean isAssignableDepartment(OrganizationNode node) {
+        String status = StringUtils.trimToNull(node.getStatus());
+        return !node.isRoot() && (status == null || Set.of("1", "ACTIVE", "ENABLED", "TRUE").contains(status.toUpperCase(Locale.ROOT)));
+    }
+
+    record DepartmentMembershipChange(List<String> paths, String addedGroup, List<String> removedGroups) {}
 
     @Transactional(readOnly = true)
     public boolean expectsDepartmentGroup(String deptCode) {
@@ -2786,7 +2796,7 @@ public class AdminUserService {
         return node.map(department -> StringUtils.isNotBlank(department.getKeycloakGroupId())).orElse(true);
     }
 
-    private DepartmentMembershipChange syncDepartmentMembership(
+    DepartmentMembershipChange syncDepartmentMembership(
         String userId, String targetPath, OrganizationNode department, String accessToken
     ) {
         String targetGroupId = StringUtils.trimToNull(department.getKeycloakGroupId());
@@ -2842,7 +2852,7 @@ public class AdminUserService {
         return new DepartmentMembershipChange(paths, additionAttempt, removalAttempts);
     }
 
-    private void restoreDepartmentMembership(
+    void restoreDepartmentMembership(
         String userId, String addedGroup, List<String> removedGroups, String accessToken, RuntimeException failure
     ) {
         if (addedGroup != null) {
@@ -4053,7 +4063,7 @@ public class AdminUserService {
         approval.setRetryCount(current + 1);
     }
 
-    private String resolveManagementToken() {
+    String resolveManagementToken() {
         if (StringUtils.isBlank(managementClientId)) {
             throw new IllegalStateException("缺少 Keycloak 管理客户端 ID 配置，无法通过 Service Account 执行审批操作");
         }

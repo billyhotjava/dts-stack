@@ -56,6 +56,8 @@ public final class ButtonCodes {
     public static final String ORG_UPDATE = "ADMIN_ORG_UPDATE";
     public static final String ORG_DELETE = "ADMIN_ORG_DELETE";
     public static final String ORG_SYNC = "ADMIN_ORG_SYNC";
+    public static final String ORG_USER_DEPT_CHECK = "ADMIN_ORG_USER_DEPT_CHECK";
+    public static final String ORG_USER_DEPT_REPAIR = "ADMIN_ORG_USER_DEPT_REPAIR";
     public static final String ORG_LIST = "ADMIN_ORG_LIST";
 
     // Dataset management

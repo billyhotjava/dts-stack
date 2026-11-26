@@ -18,6 +18,7 @@ import type {
 	RoleAssignmentUserQuery,
 	SystemConfigItem,
 	UpsertWorkflowTemplatePayload,
+	UserDepartmentRun,
 	WorkflowTemplateConfig,
 } from "@/admin/types";
 import type {
@@ -303,6 +304,22 @@ export const adminApi = {
 	syncOrganizations: () =>
 		apiClient.post<OrganizationNode[]>({
 			url: "/admin/orgs/sync",
+		}),
+
+	/** 最近一次人员部门检查/修复任务；没有时为 null。 */
+	getUserDepartmentRun: () =>
+		apiClient.get<UserDepartmentRun | null>({
+			url: "/admin/orgs/user-departments/run",
+		}),
+
+	startUserDepartmentCheck: () =>
+		apiClient.post<UserDepartmentRun>({
+			url: "/admin/orgs/user-departments/check",
+		}),
+
+	startUserDepartmentRepair: () =>
+		apiClient.post<UserDepartmentRun>({
+			url: "/admin/orgs/user-departments/repair",
 		}),
 
 	/**
