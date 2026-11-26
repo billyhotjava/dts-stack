@@ -11,6 +11,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.yuzhi.dts.platform.config.DtsIngestionProperties;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -53,6 +56,37 @@ class IngestionServiceClientTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "不合格, %E4%B8%8D%E5%90%88%E6%A0%BC",
+        "不合格 + A&B%, %E4%B8%8D%E5%90%88%E6%A0%BC%20%2B%20A%26B%25"
+    })
+    void forwardsTaskListKeywordWithSingleEncoding(String keyword, String encodedKeyword) {
+        DtsIngestionProperties properties = new DtsIngestionProperties();
+        properties.setBaseUrl("http://ingestion.test/ingestion%20gateway/");
+        IngestionServiceClient gatewayClient = new IngestionServiceClient(new RestTemplateBuilder(), properties);
+        RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(gatewayClient, "restTemplate");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("sourceKind", "file");
+        params.put("query", keyword);
+        params.put("sort", List.of("lastRunAt,desc", "id,asc"));
+        params.put("page", 0);
+
+        String expectedUri = "http://ingestion.test/ingestion%20gateway/api/ingestion/tasks/list?sourceKind=file&query=" +
+            encodedKeyword + "&sort=lastRunAt%2Cdesc&sort=id%2Casc&page=0";
+        server.expect(requestTo(expectedUri))
+            .andExpect(method(GET))
+            .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"content\":[],\"totalElements\":0}"));
+
+        ApiResponse<Map<String, Object>> response = gatewayClient.listTasks(params);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getData()).containsEntry("totalElements", 0);
+        server.verify();
     }
 
     @Test

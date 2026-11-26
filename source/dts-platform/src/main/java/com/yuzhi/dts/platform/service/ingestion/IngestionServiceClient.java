@@ -17,10 +17,12 @@ import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
@@ -41,6 +43,7 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 @Component
 public class IngestionServiceClient {
@@ -1190,6 +1193,7 @@ public class IngestionServiceClient {
     }
 
     private URI buildAbsoluteUri(String suffix, Map<String, ?> params) {
+        // The base URI is already encoded. Encode decoded query parameters before appending them.
         UriComponentsBuilder builder = UriComponentsBuilder.fromUri(buildAbsoluteUri(suffix));
         if (params != null && !params.isEmpty()) {
             params.forEach(
@@ -1197,14 +1201,15 @@ public class IngestionServiceClient {
                     if (!StringUtils.hasText(key) || value == null) {
                         return;
                     }
-                    if (value instanceof Iterable<?> iterable) {
-                        for (Object item : iterable) {
-                            if (item != null) {
-                                builder.queryParam(key, item);
-                            }
+                    String encodedKey = UriUtils.encode(key, StandardCharsets.UTF_8);
+                    Iterable<?> items = value instanceof Iterable<?> iterable ? iterable : List.of(value);
+                    for (Object item : items) {
+                        if (item != null) {
+                            String text = item instanceof Optional<?> optional
+                                ? optional.map(Object::toString).orElse(null)
+                                : item.toString();
+                            builder.queryParam(encodedKey, text == null ? null : UriUtils.encode(text, StandardCharsets.UTF_8));
                         }
-                    } else {
-                        builder.queryParam(key, value);
                     }
                 }
             );
