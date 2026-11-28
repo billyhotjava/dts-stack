@@ -100,7 +100,7 @@ export default function AccessPlanWizardPage() {
 			) {
 				await form.validateFields(["fileScopeCode", "filePeriodCode", "fileScopeConfirmed"]);
 			}
-			if (kind === "database" && values.tableSelectionMode === "manual" && !values.selectedTables.length) {
+			if (kind === "database" && values.tableSelectionMode === "manual" && !form.getFieldValue("selectedTables")?.length) {
 				throw new Error("请选择需要接入的源表");
 			}
 			if (kind === "api") {

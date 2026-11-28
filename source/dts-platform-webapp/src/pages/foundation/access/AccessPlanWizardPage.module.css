@@ -77,4 +77,8 @@
 		align-items: flex-start;
 		flex-direction: column;
 	}
+
+	.sourceTable :global(.ant-pagination .ant-pagination-options) {
+		display: inline-block;
+	}
 }

@@ -1,9 +1,11 @@
 import { Alert, Button, Empty, Form, Input, Radio, Select, Space, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { TableInfo } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
-import { CompactTable } from "@/components/table";
+import { CompactTable, compareCell } from "@/components/table";
+import styles from "./AccessPlanWizardPage.module.css";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { applyPrefixToTables } from "./shared/ingestionFormHelpers";
 
@@ -32,8 +34,9 @@ export function DatabaseAccessStep({
 }: Props) {
 	const navigate = useNavigate();
 	const selectionMode = Form.useWatch("tableSelectionMode", form) || "all";
-	const selectedTables = Form.useWatch("selectedTables", form) || [];
+	const selectedTables = Form.useWatch("selectedTables", { form, preserve: true }) || [];
 	const syncPrefix = Form.useWatch("syncPrefix", form) || "";
+	const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
 	const previewSourceTables =
 		selectionMode === "manual" ? selectedTables : discoveredTables.map((table) => tableKey(table));
 	const previewTargetTables = applyPrefixToTables(previewSourceTables, syncPrefix);
@@ -88,7 +91,15 @@ export function DatabaseAccessStep({
 				</Form.Item>
 			</div>
 			<div>
-				<Button type="primary" ghost loading={discovering} onClick={onDiscover}>
+				<Button
+					type="primary"
+					ghost
+					loading={discovering}
+					onClick={() => {
+						setPagination((previous) => ({ ...previous, current: 1 }));
+						onDiscover();
+					}}
+				>
 					发现源表
 				</Button>
 			</div>
@@ -101,10 +112,15 @@ export function DatabaseAccessStep({
 			</Form.Item>
 			{discoveredTables.length ? (
 				<CompactTable
+					className={styles.sourceTable}
 					size="small"
 					rowKey={tableKey}
 					dataSource={discoveredTables}
-					pagination={{ pageSize: 10, showSizeChanger: false }}
+					pagination={{
+						...pagination,
+						onChange: (current, pageSize) =>
+							setPagination((previous) => ({ current: previous.pageSize === pageSize ? current : 1, pageSize })),
+					}}
 					rowSelection={
 						selectionMode === "manual"
 							? {
@@ -114,11 +130,18 @@ export function DatabaseAccessStep({
 							: undefined
 					}
 					columns={[
-						{ title: "Schema", dataIndex: "schema", key: "schema", render: (value) => value || "-" },
+						{
+							title: "Schema",
+							dataIndex: "schema",
+							key: "schema",
+							sorter: (a, b) => compareCell(a.schema, b.schema),
+							render: (value) => value || "-",
+						},
 						{
 							title: "表",
 							dataIndex: "name",
 							key: "name",
+							sorter: (a, b) => compareCell(a.name, b.name),
 							render: (_value, row) => (
 								<Space wrap>
 									<span style={{ overflowWrap: "anywhere" }}>{tableKey(row)}</span>
@@ -140,6 +163,7 @@ export function DatabaseAccessStep({
 							dataIndex: "comment",
 							key: "comment",
 							width: "32%",
+							sorter: (a, b) => compareCell(a.comment, b.comment),
 							render: (value: string | null | undefined) => (
 								<span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{value?.trim() || "—"}</span>
 							),

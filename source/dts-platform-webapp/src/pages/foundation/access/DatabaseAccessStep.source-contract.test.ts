@@ -18,9 +18,16 @@ const SUBMIT_SOURCE = WIZARD_SOURCE.slice(
 test("database ingestion exposes one authoritative table-selection workflow", () => {
 	assert.match(STEP_SOURCE, /name="tableSelectionMode"/);
 	assert.match(STEP_SOURCE, /selectionMode === "manual"/);
+	assert.match(STEP_SOURCE, /Form\.useWatch\("selectedTables", \{ form, preserve: true \}\)/);
 	assert.match(STEP_SOURCE, /selectedRowKeys:\s*selectedTables/);
 	assert.match(STEP_SOURCE, /form\.setFieldValue\("selectedTables", keys\.map\(String\)\)/);
 	assert.doesNotMatch(STEP_SOURCE, /readerTables|批量录入表名|onApplyTables/);
+});
+
+test("database source tables use the compact table page-size options and reset to page one on resize", () => {
+	assert.match(STEP_SOURCE, /useState\(\{ current: 1, pageSize: 10 \}\)/);
+	assert.doesNotMatch(STEP_SOURCE, /showSizeChanger:\s*false/);
+	assert.match(STEP_SOURCE, /current: previous\.pageSize === pageSize \? current : 1/);
 });
 
 test("database access payload uses the same selected tables for reader, streams and edit mapping", () => {
