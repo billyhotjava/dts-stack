@@ -56,6 +56,15 @@ import ConnectionProfileFormModal from "./ConnectionProfileFormModal";
 let container: HTMLDivElement;
 let root: Root;
 
+const POSTGRES_CONNECTOR = {
+	connectorKey: "postgresql",
+	name: "PostgreSQL",
+	sourceType: "postgres",
+	defaultEngine: "ADDAX",
+	description: "PostgreSQL 数据库批量接入连接器",
+	configSchema: { defaults: { driverClass: "org.postgresql.Driver" } },
+};
+
 const HTTP_CONNECTOR = {
 	connectorKey: "http-api",
 	name: "HTTP API",
@@ -456,5 +465,124 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		expect(payload.secrets).toEqual({ password: "ENC%2BSECRET%3D%3D" });
 		expect(onSaved).toHaveBeenCalledTimes(1);
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	const selectConnectorOption = async (labelKeyword: string) => {
+		const selector = document.body.querySelector("#connectorKey")?.closest(".ant-select-selector");
+		expect(selector, "missing connector Select").not.toBeNull();
+		await act(async () => {
+			selector?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+		});
+		await flush();
+		const option = [...document.body.querySelectorAll<HTMLElement>(".ant-select-item-option")].find((el) =>
+			el.textContent?.includes(labelKeyword),
+		);
+		expect(option, `missing connector option containing ${labelKeyword}`).toBeDefined();
+		await act(async () => {
+			option?.click();
+		});
+		await flush();
+	};
+
+	const readConnectorSelectionText = () =>
+		document.body.querySelector("#connectorKey")?.closest(".ant-select")?.querySelector(".ant-select-selection-item")
+			?.textContent || "";
+
+	it("selects HTTP API connector on the first pick without resetting typed fields", async () => {
+		mocks.listConnectors.mockResolvedValue([POSTGRES_CONNECTOR, HTTP_CONNECTOR]);
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={null} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		const nameInput = document.body.querySelector<HTMLInputElement>("#name");
+		expect(nameInput).not.toBeNull();
+		const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+		await act(async () => {
+			setter?.call(nameInput, "ERP 接口源");
+			nameInput?.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		await flush();
+
+		await selectConnectorOption("HTTP API");
+
+		expect(readConnectorSelectionText()).toContain("HTTP API");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("httpreader");
+		expect(document.body.querySelector<HTMLInputElement>("#name")?.value).toBe("ERP 接口源");
+		expect(document.body.querySelector<HTMLInputElement>("#apiBaseUrl")).not.toBeNull();
+
+		// 切换到数据库再切回 HTTP API，每次均一次选中生效
+		await selectConnectorOption("PostgreSQL");
+		expect(readConnectorSelectionText()).toContain("PostgreSQL");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("postgres");
+		expect(document.body.querySelector<HTMLInputElement>("#jdbcUrl")).not.toBeNull();
+
+		await selectConnectorOption("HTTP API");
+		expect(readConnectorSelectionText()).toContain("HTTP API");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("httpreader");
+	});
+
+	it("keeps user-selected connector when opened with initialConnectorKey", async () => {
+		mocks.listConnectors.mockResolvedValue([POSTGRES_CONNECTOR, HTTP_CONNECTOR]);
+		await act(async () => {
+			root.render(
+				<ConnectionProfileFormModal
+					open
+					editing={null}
+					initialConnectorKey="postgresql"
+					onClose={vi.fn()}
+					onSaved={vi.fn()}
+				/>,
+			);
+		});
+		await flush();
+
+		expect(readConnectorSelectionText()).toContain("PostgreSQL");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("postgres");
+
+		await selectConnectorOption("HTTP API");
+
+		expect(readConnectorSelectionText()).toContain("HTTP API");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("httpreader");
+	});
+
+	it("keeps HTTP API selected and avoids retry loops when contract loading fails", async () => {
+		mocks.listConnectors.mockResolvedValue([POSTGRES_CONNECTOR, HTTP_CONNECTOR]);
+		mocks.getApiConnectorContract.mockRejectedValue(new Error("contract unavailable"));
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={null} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		await selectConnectorOption("HTTP API");
+		await flush();
+
+		expect(readConnectorSelectionText()).toContain("HTTP API");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("httpreader");
+		expect(mocks.getApiConnectorContract).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps HTTP API selected on the first pick when switching connector in edit mode", async () => {
+		mocks.listConnectors.mockResolvedValue([POSTGRES_CONNECTOR, HTTP_CONNECTOR]);
+		const editing: InfraDataSource = {
+			id: "ds-pg-1",
+			name: "核心业务库",
+			connectorKey: "postgresql",
+			type: "postgres",
+			jdbcUrl: "jdbc:postgresql://127.0.0.1:5432/erp",
+			username: "erp_ro",
+		};
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={editing} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		expect(readConnectorSelectionText()).toContain("PostgreSQL");
+
+		await selectConnectorOption("HTTP API");
+
+		expect(readConnectorSelectionText()).toContain("HTTP API");
+		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("httpreader");
+		expect(document.body.querySelector<HTMLInputElement>("#name")?.value).toBe("核心业务库");
 	});
 });

@@ -16,7 +16,7 @@ import {
 	Tag,
 	Typography,
 } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	type ApiAuthProviderDescriptorDTO,
 	type ApiConnectionTestResultDTO,
@@ -39,7 +39,6 @@ import { Upload } from "@/components/upload";
 import { useRouter } from "@/routes/hooks";
 import { ConnectorDriverNotice } from "../components/ConnectorDriverNotice";
 import type { ApiAuthCatalogProvider } from "../dataSources/helpers";
-import YonbipOpmCredentialModal from "./YonbipOpmCredentialModal";
 import {
 	asRecord,
 	buildApiAuthFieldInput,
@@ -61,6 +60,7 @@ import {
 	resolveApiAuthCatalog,
 	stringifyJson,
 } from "../dataSources/helpers";
+import YonbipOpmCredentialModal from "./YonbipOpmCredentialModal";
 
 type UploadRequestOption = Parameters<NonNullable<import("antd").UploadProps["customRequest"]>>[0];
 
@@ -143,6 +143,9 @@ export default function ConnectionProfileFormModal({
 	const [driversLoading, setDriversLoading] = useState(false);
 	const [apiContract, setApiContract] = useState<ApiConnectorContractDTO | null>(null);
 	const [apiContractLoading, setApiContractLoading] = useState(false);
+	const apiContractRef = useRef<ApiConnectorContractDTO | null>(null);
+	const apiContractLoadingRef = useRef(false);
+	const appliedInitialConnectorRef = useRef<string | null>(null);
 	const [apiTesting, setApiTesting] = useState(false);
 	const [apiTestResult, setApiTestResult] = useState<ApiConnectionTestResultDTO | null>(null);
 	const [draftTesting, setDraftTesting] = useState(false);
@@ -208,22 +211,28 @@ export default function ConnectionProfileFormModal({
 	}, []);
 
 	const loadApiContract = useCallback(async () => {
-		if (apiContract || apiContractLoading) return;
+		if (apiContractRef.current || apiContractLoadingRef.current) return;
+		apiContractLoadingRef.current = true;
 		setApiContractLoading(true);
 		try {
 			const contract = await ingestionTaskAPI.getApiConnectorContract();
 			if (contract?.authProviders?.length) {
+				apiContractRef.current = contract;
 				setApiContract(contract);
 				return;
 			}
 			const authProviders = await ingestionTaskAPI.getApiAuthProviders();
-			setApiContract({ ...(contract || {}), authProviders });
+			const resolved = { ...(contract || {}), authProviders };
+			apiContractRef.current = resolved;
+			setApiContract(resolved);
 		} catch {
+			apiContractRef.current = null;
 			setApiContract(null);
 		} finally {
+			apiContractLoadingRef.current = false;
 			setApiContractLoading(false);
 		}
-	}, [apiContract, apiContractLoading]);
+	}, []);
 
 	// 首次打开时加载字典；后续打开复用缓存
 	useEffect(() => {
@@ -282,8 +291,7 @@ export default function ConnectionProfileFormModal({
 			apiTlsJson: apiSource ? stringifyJson(readApiConfigPart(props, "tls")) : "",
 			classification: props.classification,
 		});
-		if (apiSource) void loadApiContract();
-	}, [open, editing, form, loadApiContract, initialConnectorKey]);
+	}, [open, editing, form, initialConnectorKey]);
 
 	// drivers 列表加载完后回填 driverId（编辑态）
 	useEffect(() => {
@@ -411,17 +419,16 @@ export default function ConnectionProfileFormModal({
 					jdbcUrl: undefined,
 					username: undefined,
 					password: undefined,
-					readerType: apiContract?.defaultReaderType || "httpreader",
+					readerType: apiContractRef.current?.defaultReaderType || "httpreader",
 					apiAuthProvider: form.getFieldValue("apiAuthProvider") || "none",
 				});
-				void loadApiContract();
 				return;
 			}
 			if (!isJdbcType(type, form.getFieldValue("jdbcUrl"))) {
 				form.setFieldsValue({ readerType: form.getFieldValue("readerType") || "" });
 			}
 		},
-		[apiContract?.defaultReaderType, form, loadApiContract],
+		[form],
 	);
 
 	const applyConnectorDefaults = useCallback(
@@ -430,6 +437,7 @@ export default function ConnectionProfileFormModal({
 			if (!connector) return;
 			const nextType = connector.sourceType;
 			if (!nextType) return;
+			const previousType = form.getFieldValue("type");
 			const defaults = asRecord(connector.configSchema?.defaults);
 			form.setFieldsValue({
 				type: nextType,
@@ -443,21 +451,34 @@ export default function ConnectionProfileFormModal({
 					(typeof defaults?.driverVersion === "string" ? defaults.driverVersion : undefined),
 				readerType:
 					connectorKey === "http-api"
-						? apiContract?.defaultReaderType || "httpreader"
+						? apiContractRef.current?.defaultReaderType || "httpreader"
 						: typeof defaults?.readerType === "string"
 							? defaults.readerType
-							: form.getFieldValue("readerType"),
+							: isApiSourceType(previousType)
+								? undefined
+								: form.getFieldValue("readerType"),
 			});
 			handleTypeChange(nextType);
 		},
-		[apiContract?.defaultReaderType, connectors, form, handleTypeChange],
+		[connectors, form, handleTypeChange],
 	);
 
 	useEffect(() => {
-		if (!open || editing || !initialConnectorKey) return;
+		if (!open || editing || !initialConnectorKey) {
+			appliedInitialConnectorRef.current = null;
+			return;
+		}
+		if (appliedInitialConnectorRef.current === initialConnectorKey) return;
+		const currentConnectorKey = form.getFieldValue("connectorKey");
+		if (currentConnectorKey && currentConnectorKey !== initialConnectorKey) {
+			appliedInitialConnectorRef.current = initialConnectorKey;
+			return;
+		}
+		if (!connectors.some((item) => item.connectorKey === initialConnectorKey)) return;
+		appliedInitialConnectorRef.current = initialConnectorKey;
 		form.setFieldsValue({ connectorKey: initialConnectorKey });
 		applyConnectorDefaults(initialConnectorKey);
-	}, [open, editing, initialConnectorKey, form, applyConnectorDefaults]);
+	}, [open, editing, initialConnectorKey, connectors, form, applyConnectorDefaults]);
 
 	const handleDriverSelect = (id?: string) => {
 		if (!id) return;
