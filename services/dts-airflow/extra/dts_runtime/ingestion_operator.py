@@ -177,37 +177,49 @@ class DtsIngestionDockerOperator(DockerOperator):
                       image["imageRef"], image["imageId"], image["sourceRevision"])
         task_instance = context["ti"]
         self._attempt = control.start(self.task_id, task_instance.map_index, task_instance.try_number, image)
+        self.container = None
         if control.cancelled():
             control.write_stop(self._attempt, "not_started")
             raise RuntimeError("INGESTION_CANCEL_REQUESTED")
         # Once the base operator is entered, a missing container ID is ambiguous:
         # the Docker create response could have been lost. Leave that attempt open.
+        # Provider cleanup can mask a task timeout with a Docker conflict before Airflow calls on_kill.
+        auto_remove = self.auto_remove
+        self.auto_remove = "never"
         try:
             # Provider 3.12.2 searches by tag and would try to pull the verified image ID.
             return self._run_image()
         finally:
+            self.auto_remove = auto_remove
             self._record_stop_if_confirmed()
 
     def on_kill(self):
-        super().on_kill()
-        self._record_stop_if_confirmed()
+        try:
+            super().on_kill()
+        except NotFound:
+            pass
+        except (OSError, APIError) as error:
+            self.log.warning("INGESTION_DOCKER_STOP_UNCONFIRMED error_type=%s", type(error).__name__)
+        finally:
+            self._record_stop_if_confirmed()
 
     def _record_stop_if_confirmed(self):
         if self._run_control is None or self._attempt is None or self.container is None:
             return
         container_id = self.container["Id"]
+        remove = self.auto_remove != "never"
         try:
             try:
                 inspected = self.cli.inspect_container(container_id)
             except NotFound:
-                stopped = True  # This exact known container has been removed.
+                remove = False  # This exact known container has been removed.
             else:
                 if inspected.get("Image") != self._attempt["imageId"]:
                     raise ValueError("INGESTION_RUNTIME_IMAGE_IDENTITY")
                 state = inspected.get("State", {})
-                stopped = state.get("Running") is False and state.get("Restarting") is False
-            if stopped:
-                self._run_control.write_stop(self._attempt, "container_stopped", container_id)
+                if state.get("Running") is not False or state.get("Restarting") is not False:
+                    return
+            self._run_control.write_stop(self._attempt, "container_stopped", container_id)
         except (OSError, ValueError, APIError) as error:
             # Receipt IO is observation after the data operation. Preserve its outcome;
             # the backend retains cancellation pending when this proof is unavailable.
@@ -215,3 +227,11 @@ class DtsIngestionDockerOperator(DockerOperator):
                 "INGESTION_STOP_PROOF_UNCONFIRMED attempt=%s error_type=%s",
                 self._attempt["attemptId"], type(error).__name__,
             )
+            return
+        if remove:
+            try:
+                self.cli.remove_container(container_id, force=self.auto_remove == "force")
+            except NotFound:
+                pass
+            except (OSError, APIError) as error:
+                self.log.warning("INGESTION_DOCKER_REMOVE_FAILED error_type=%s", type(error).__name__)

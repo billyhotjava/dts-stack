@@ -13,6 +13,8 @@ MODULE_PATH = Path(__file__).resolve().parents[1] / "dts_runtime" / "ingestion_o
 
 
 class FakeDockerOperator:
+    auto_remove = "never"
+
     def __init__(self, task_id="writer", image="dts-addax:6.3.0", **kwargs):
         self.task_id = task_id
         self.image = image
@@ -147,6 +149,43 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.operator.cli.stop.assert_called_once_with("a" * 64)
         self.assertEqual(len(self.stops()), 1)
 
+    def test_timeout_reaches_airflow_kill_before_container_removal(self):
+        class TaskTimeout(BaseException):
+            pass
+
+        container_id = "a" * 64
+        state = {"Running": True, "Restarting": False}
+        self.operator.auto_remove = "success"
+        self.operator.cli.inspect_container.return_value = {"Image": self.image_id, "State": state}
+
+        def remove(container, force=False):
+            self.assertEqual(container, container_id)
+            if state["Running"]:
+                raise self.module.APIError("409: container is running")
+            self.assertEqual(len(self.stops()), 1)
+
+        def launch():
+            self.operator.container = {"Id": container_id}
+            try:
+                raise TaskTimeout("execution timed out")
+            finally:
+                if self.operator.auto_remove == "success":
+                    self.operator.cli.remove_container(container_id)
+
+        self.operator.cli.remove_container.side_effect = remove
+        self.operator.cli.stop.side_effect = lambda _: state.update(Running=False)
+        with mock.patch.object(FakeDockerOperator, "_run_image", side_effect=launch):
+            with self.assertRaisesRegex(TaskTimeout, "execution timed out"):
+                try:
+                    self.operator.execute(self.context)
+                except TaskTimeout:
+                    self.operator.on_kill()
+                    raise
+
+        self.operator.cli.stop.assert_called_once_with(container_id)
+        self.operator.cli.remove_container.assert_called_once()
+        self.assertEqual(json.loads(self.stops()[0].read_text())["containerId"], container_id)
+
     def test_known_removed_container_is_stopped_but_unknown_creation_is_not(self):
         self.operator.cli.inspect_container.side_effect = FakeNotFound()
         self.operator.execute(self.context)
@@ -165,11 +204,20 @@ class RuntimeStopProtocolTest(unittest.TestCase):
             self.assertEqual(self.operator.execute(self.context), "finished")
         self.assertEqual(self.stops(), [])
 
+    def test_remove_failure_keeps_success_and_the_stop_receipt(self):
+        self.operator.auto_remove = "success"
+        self.operator.cli.remove_container.side_effect = self.module.APIError("unavailable")
+
+        with self.assertLogs("ingestion-test", level="WARNING"):
+            self.assertEqual(self.operator.execute(self.context), "finished")
+
+        self.assertEqual(len(self.stops()), 1)
+
     def test_failed_docker_stop_does_not_create_stop_receipt(self):
         self.operator.cli.inspect_container.return_value = {"Image": self.image_id, "State": {"Running": True, "Restarting": False}}
         self.operator.execute(self.context)
         self.operator.cli.stop.side_effect = self.module.APIError("unavailable")
-        with self.assertRaises(self.module.APIError):
+        with self.assertLogs("ingestion-test", level="WARNING"):
             self.operator.on_kill()
         self.assertEqual(self.stops(), [])
 
