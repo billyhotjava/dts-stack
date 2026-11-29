@@ -30,7 +30,10 @@ public class OpmCredential {
     public static void main(String[] args) throws Exception {
         if (Arrays.equals(args, new String[] { "--help" })) {
             System.out.println(
-                "用法：java OpmCredential.java --biz-center <账套> --client-id <应用> --public-key-file <公钥文件> [--body <请求体>]"
+                "用法（JDK 21）：java tools/yonbip-opm/OpmCredential.java --biz-center <账套> --client-id <应用> --public-key-file <公钥文件> [--body <请求体>]"
+            );
+            System.out.println(
+                "用法（仅 JRE 21 交付包）：java -jar tools/yonbip-opm/OpmCredential.jar --biz-center <账套> --client-id <应用> --public-key-file <公钥文件> [--body <请求体>]"
             );
             return;
         }
@@ -43,9 +46,8 @@ public class OpmCredential {
             throw new IllegalArgumentException("请通过 --public-key-file 提供用友 Base64 公钥文件");
         }
 
-        String publicKeyText = Files.readString(Path.of(publicKeyFile), StandardCharsets.UTF_8).strip();
-        RSAPublicKey publicKey = (RSAPublicKey) KeyFactory.getInstance("RSA")
-            .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKeyText)));
+        String publicKeyText = readSingleLinePublicKey(Path.of(publicKeyFile));
+        RSAPublicKey publicKey = parseRsaPublicKey(publicKeyText);
         String requestBody = options.getOrDefault("--body", "{}");
         String clientSecret = readSecret();
         if (clientSecret == null || clientSecret.isBlank()) {
@@ -86,6 +88,44 @@ public class OpmCredential {
             }
         }
         return options;
+    }
+
+    private static String readSingleLinePublicKey(Path file) throws Exception {
+        String raw = Files.readString(file, StandardCharsets.UTF_8);
+        if (raw.startsWith("\uFEFF")) {
+            raw = raw.substring(1);
+        }
+        String text = raw.strip();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException("公钥文件不能为空");
+        }
+        if (text.contains("-----BEGIN") || text.contains("-----END")) {
+            throw new IllegalArgumentException(
+                "公钥文件包含 PEM 头尾标记，请去除头尾并整理为单行 Base64 文本（与用友 OPM 服务端存储格式保持一致）"
+            );
+        }
+        for (int i = 0; i < text.length(); i++) {
+            if (Character.isWhitespace(text.charAt(i))) {
+                throw new IllegalArgumentException(
+                    "公钥文件包含换行或空白字符，请整理为单行 Base64 文本后再计算签名（签名种子依赖公钥原文）"
+                );
+            }
+        }
+        return text;
+    }
+
+    private static RSAPublicKey parseRsaPublicKey(String publicKeyText) throws Exception {
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(publicKeyText);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("公钥文件不是合法的单行 Base64 X.509 文本", ex);
+        }
+        try {
+            return (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(decoded));
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("公钥内容无法解析为 RSA X.509 公钥，请核对用友提供的公钥文本", ex);
+        }
     }
 
     private static String identifier(String value, String option) {

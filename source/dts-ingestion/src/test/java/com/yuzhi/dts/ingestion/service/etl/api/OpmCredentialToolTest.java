@@ -81,15 +81,82 @@ class OpmCredentialToolTest {
         }
     }
 
+    @Test
+    void rejectsPemOrMultilinePublicKeyAndRunsPrebuiltJarWithUtf8BomKey() throws Exception {
+        KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+        keyGen.initialize(2048);
+        KeyPair pair = keyGen.generateKeyPair();
+        String pubKey = Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+
+        Path tool = locateTool();
+        Path tmpDir = Files.createTempDirectory("opm-tool-jar-test-");
+        try {
+            Path pemFile = tmpDir.resolve("pem.txt");
+            Files.writeString(pemFile, "-----BEGIN PUBLIC KEY-----\n" + pubKey + "\n-----END PUBLIC KEY-----\n", StandardCharsets.UTF_8);
+            String pemOut = runToolExpectFailure(List.of("java", tool.toString()), "SYN_BC", "SYN_APP", pemFile);
+            assertThat(pemOut).contains("PEM 头尾标记");
+
+            Path multilineFile = tmpDir.resolve("multiline.txt");
+            Files.writeString(multilineFile, pubKey.substring(0, 64) + "\n" + pubKey.substring(64), StandardCharsets.UTF_8);
+            String multilineOut = runToolExpectFailure(List.of("java", tool.toString()), "SYN_BC", "SYN_APP", multilineFile);
+            assertThat(multilineOut).contains("换行或空白字符");
+
+            // Compile into executable JAR (same as builds/dts-build.sh for JRE-only sites) and run with UTF-8 BOM key file
+            Path classesDir = tmpDir.resolve("classes");
+            Files.createDirectories(classesDir);
+            Path jarFile = tmpDir.resolve("OpmCredential.jar");
+            Process javac = new ProcessBuilder("javac", "--release", "21", "-encoding", "UTF-8", "-d", classesDir.toString(), tool.toString())
+                .redirectErrorStream(true).start();
+            String javacOut = new String(javac.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertThat(javac.waitFor()).as("javac output: %s", javacOut).isZero();
+
+            Process jar = new ProcessBuilder("jar", "--create", "--file", jarFile.toString(), "--main-class", "OpmCredential", "-C", classesDir.toString(), ".")
+                .redirectErrorStream(true).start();
+            String jarOut = new String(jar.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertThat(jar.waitFor()).as("jar output: %s", jarOut).isZero();
+
+            Path bomFile = tmpDir.resolve("bom.txt");
+            Files.writeString(bomFile, "\uFEFF" + pubKey + "\n", StandardCharsets.UTF_8);
+            ParsedOutput jarRun = runCommand(List.of("java", "-jar", jarFile.toString()), "SYN_BC", "SYN_APP", bomFile, "synthetic-jar-secret");
+            assertThat(jarRun.loginUrl()).contains("signature=" + independentSign("SYN_APP" + "synthetic-jar-secret" + pubKey, pubKey));
+            assertThat(rsaDecrypt(pair.getPrivate(), URLDecoder.decode(jarRun.encryptedSecret(), StandardCharsets.UTF_8))).isEqualTo("synthetic-jar-secret");
+        } finally {
+            try (var walk = Files.walk(tmpDir)) {
+                walk.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (Exception ignored) {}
+                });
+            }
+        }
+    }
+
     private record ParsedOutput(String loginUrl, String encryptedSecret, Map<String, Object> defaultHeaders, String rawOutput) {}
+
+    private String runToolExpectFailure(List<String> baseCmd, String bizCenter, String clientId, Path pubFile) throws Exception {
+        List<String> cmd = new ArrayList<>(baseCmd);
+        cmd.addAll(List.of("--biz-center", bizCenter, "--client-id", clientId, "--public-key-file", pubFile.toString()));
+        Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+        process.getOutputStream().close();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertThat(process.waitFor()).as("expected non-zero exit for invalid public key: %s", output).isNotZero();
+        return output;
+    }
 
     private ParsedOutput runTool(
         Path tool, List<String> jvmArgs, String bizCenter, String clientId, Path pubFile, String secret
     ) throws Exception {
-        List<String> cmd = new ArrayList<>();
-        cmd.add("java");
-        cmd.addAll(jvmArgs);
-        cmd.add(tool.toString());
+        List<String> baseCmd = new ArrayList<>();
+        baseCmd.add("java");
+        baseCmd.addAll(jvmArgs);
+        baseCmd.add(tool.toString());
+        return runCommand(baseCmd, bizCenter, clientId, pubFile, secret);
+    }
+
+    private ParsedOutput runCommand(
+        List<String> baseCmd, String bizCenter, String clientId, Path pubFile, String secret
+    ) throws Exception {
+        List<String> cmd = new ArrayList<>(baseCmd);
         cmd.add("--biz-center");
         cmd.add(bizCenter);
         cmd.add("--client-id");

@@ -30,6 +30,10 @@ mkdir -p \
   "${TEST_REPO}/tools" \
   "${FAKE_BIN}"
 
+mkdir -p "${TEST_REPO}/tools/yonbip-opm"
+cp "${REPO_ROOT}/tools/yonbip-opm/OpmCredential.java" "${TEST_REPO}/tools/yonbip-opm/"
+cp "${REPO_ROOT}/tools/yonbip-opm/opm-connection-config-guide.html" "${TEST_REPO}/tools/yonbip-opm/"
+cp "${REPO_ROOT}/tools/yonbip-opm/README.md" "${TEST_REPO}/tools/yonbip-opm/"
 cp "${REPO_ROOT}/builds/dts-build.sh" "${TEST_REPO}/builds/dts-build.sh"
 mkdir -p "${TEST_REPO}/builds/lib"
 cp "${REPO_ROOT}/builds/lib/dts-model-checker.sh" "${TEST_REPO}/builds/lib/dts-model-checker.sh"
@@ -438,6 +442,18 @@ if ! grep -qx 'dts-stack/docs/release/v2.2.3/upgrade-lite-operations-kylin-kunpe
   echo "expected packaged archive to include upgrade lite operation guide" >&2
   exit 1
 fi
+
+for opm_file in \
+  tools/yonbip-opm/OpmCredential.java \
+  tools/yonbip-opm/OpmCredential.jar \
+  tools/yonbip-opm/opm-connection-config-guide.html \
+  tools/yonbip-opm/README.md
+do
+  if ! grep -qx "dts-stack/${opm_file}" <<<"${ARCHIVE_CONTENTS}"; then
+    echo "expected packaged archive to include ${opm_file}" >&2
+    exit 1
+  fi
+done
 
 if ! grep -qx 'images/' <<<"${ARCHIVE_CONTENTS}"; then
   echo "expected packaged archive to include top-level images/ directory" >&2

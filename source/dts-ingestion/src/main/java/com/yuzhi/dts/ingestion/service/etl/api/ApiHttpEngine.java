@@ -409,14 +409,14 @@ public class ApiHttpEngine {
                             checked.declaredTotal()
                         );
                     }
-                    if (status == 401
-                        && isJwtLogin(sourceConfig)
-                        && !jwtTokenRefreshedAfter401
-                        && retries < maxRetries) {
+                    if (status == 401 && isJwtLogin(sourceConfig)) {
+                        // Always evict the rejected token so subsequent runs do not keep reusing a revoked/expired cache entry.
+                        // Auth-layer 401 never reaches business mutation logic, so allow one re-login + replay even for POST without Idempotency-Key.
                         invalidateJwtToken(sourceConfig);
-                        jwtTokenRefreshedAfter401 = true;
-                        retries++;
-                        continue;
+                        if (!jwtTokenRefreshedAfter401) {
+                            jwtTokenRefreshedAfter401 = true;
+                            continue;
+                        }
                     }
                     if (shouldRetry(status) && retries < maxRetries) {
                         retries++;

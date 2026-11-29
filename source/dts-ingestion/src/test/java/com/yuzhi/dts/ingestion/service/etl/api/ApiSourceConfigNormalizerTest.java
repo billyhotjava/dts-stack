@@ -147,4 +147,30 @@ class ApiSourceConfigNormalizerTest {
             .containsEntry("rateLimit", Map.of("requestsPerSecond", 3))
             .containsEntry("tls", Map.of("verifyTls", false));
     }
+
+    @Test
+    void normalize_preservesResponsePolicyFromRootAndNestedConfig() {
+        Map<String, Object> responsePolicy = Map.of(
+            "successPath", "success",
+            "successValue", true,
+            "codePath", "code",
+            "successCode", "1000000000",
+            "totalPath", "data.total"
+        );
+        Map<String, Object> normalized = ApiSourceConfigNormalizer.normalize(
+            Map.of(
+                "api", Map.of(
+                    "path", "/nccloud/api/pim/bi/queryData",
+                    "recordPath", "data.datas",
+                    "responsePolicy", responsePolicy
+                )
+            ),
+            UUID.randomUUID(),
+            "erp-api"
+        );
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> resource = (Map<String, Object>) normalized.get("resource");
+        assertThat(resource).containsEntry("responsePolicy", responsePolicy);
+    }
 }

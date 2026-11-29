@@ -137,3 +137,10 @@ test("data source list and detail pages do not expose full-chain rollback", () =
 		assert.doesNotMatch(source, /rollbackExecute/);
 	}
 });
+
+test("connection profile form integrates the built-in YonBIP OPM credential wizard without JAR uploads", () => {
+	assert.match(DATA_SOURCES_SERVICE_SOURCE, /\/infra\/data-sources\/yonbip-opm\/credentials/);
+	assert.match(CONNECTION_PROFILE_FORM_SOURCE, /YonbipOpmCredentialModal/);
+	assert.match(CONNECTION_PROFILE_FORM_SOURCE, /打开用友 OPM 凭据向导/);
+	assert.match(CONNECTION_PROFILE_FORM_SOURCE, /handleApplyYonbipOpmCredentials/);
+});

@@ -1,6 +1,6 @@
 # F9/S2：OPM 配置方式与凭据工具
 
-归属：[F9 用友 ERP 接入](../../README.md) · 状态：**DRAFT** · 优先级：P0
+归属：[F9 用友 ERP 接入](../../README.md) · 状态：**IN_PROGRESS** · 优先级：P0
 
 ---
 

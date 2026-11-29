@@ -47,6 +47,7 @@ public final class ApiSourceConfigNormalizer {
         "query",
         "bodyTemplate",
         "recordPath",
+        "responsePolicy",
         "pagination",
         "cursor",
         "targetTable",
@@ -254,6 +255,7 @@ public final class ApiSourceConfigNormalizer {
             copyIfPresent(sourceConfig, rootResource, "query");
             copyIfPresent(sourceConfig, rootResource, "bodyTemplate");
             copyIfPresent(sourceConfig, rootResource, "recordPath");
+            copyIfPresent(sourceConfig, rootResource, "responsePolicy");
             copyIfPresent(sourceConfig, rootResource, "pagination");
             copyIfPresent(sourceConfig, rootResource, "cursor");
             copyIfPresent(sourceConfig, rootResource, "targetTable");

@@ -45,9 +45,16 @@ DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443
 
 ## 第二步：离线运行 OPM 凭据工具
 
-在具备 JDK 21 的受控终端中，将用友提供的 Base64 公钥保存为临时文本文件（例如 `/tmp/erp-pub.txt`，用后清理），运行仓库自带的单文件工具 `tools/yonbip-opm/OpmCredential.java`（不依赖任何第三方 jar，也不连接网络）：
+在具备 JRE 21（正式交付包提供预编译 JAR）或 JDK 21 的受控终端中，将用友提供的 **单行纯 Base64 X.509 公钥**（不含 `-----BEGIN PUBLIC KEY-----` 头尾与折行）保存为临时文本文件（例如 `/tmp/erp-pub.txt`，用后清理），运行工具（不依赖任何第三方 jar，也不连接网络）：
 
 ```bash
+# 方式一：仅安装 JRE 21（正式交付包推荐，位于 <部署目录>/tools/yonbip-opm/）
+java -jar tools/yonbip-opm/OpmCredential.jar \
+  --biz-center <账套编码> \
+  --client-id <应用编码> \
+  --public-key-file /tmp/erp-pub.txt
+
+# 方式二：安装完整 JDK 21（直接运行单文件源码）
 java tools/yonbip-opm/OpmCredential.java \
   --biz-center <账套编码> \
   --client-id <应用编码> \
@@ -96,9 +103,9 @@ java tools/yonbip-opm/OpmCredential.java \
 | 登录密码 | 粘贴工具输出的 **登录密码（托管密钥）** | 由 DTS 托管加密存储，再次打开编辑页面时不回显；后续编辑如不更换密钥保持留空即可 |
 | Token JSON 路径 | `data.access_token` | 对应 OPM 令牌响应结构 |
 | 过期秒数字段 | `data.expires_in` | 按用友实际返回字段填写；若响应不含有效期则留空（默认缓存 30 分钟） |
-| Token 注入位置 | `header` | OPM 通过自定义请求头传递令牌 |
+| Token 注入位置 | `自定义请求头`（`header`） | OPM 通过自定义请求头传递令牌 |
 | Token Header 名 | `access_token` | 与 OPM 协议一致 |
-| 默认请求头 | 粘贴工具输出的 **默认请求头 JSON** | 仅在用友确认只读重放及去重行为后，才额外添加 `"Idempotency-Key": "dts-readonly-query"` |
+| 默认请求头（在弹窗底部展开 **「高级配置」** 折叠面板） | 粘贴工具输出的 **默认请求头 JSON** | HTTP 401 鉴权失效会自动清缓存并重登重放一次；仅在用友确认只读重放及去重行为且需要开启 5xx/网络重试时，才额外添加 `"Idempotency-Key": "dts-readonly-query"` |
 
 保存连接后，重新打开确认「登录地址」「过期秒数字段」「登录请求 Content-Type」正确回显，且「登录密码」为空（提示「留空保持已有密钥不变」）。
 

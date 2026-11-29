@@ -145,20 +145,28 @@ class ApiOpmExampleJsonIT {
             assertThat(logins.get()).isEqualTo(1);
 
             reject(executor, plan, task, 2, "已有更新的 API 快照");
+            // Tuning expiresInPath or passwordRef does not change data scope and must still publish to the same table
+            ExecutionPlan tunedAuthPlan = plan(
+                task, sourceId, baseUrl, opm, "/nccloud/api/pim/bi/queryData", "data.datas", "ods_api_erp_snapshot",
+                Map.of(), false, false, null, "application/x-www-form-urlencoded"
+            );
+            assertThat(executor.execute(tunedAuthPlan, task, execution(30)).rowsWritten()).isEqualTo(116);
+            assertRecords("ods_api_erp_snapshot", changed);
+
             reject(
                 executor,
                 plan(task, sourceId, baseUrl, opm, "/nccloud/api/pim/bi/queryData", "data.datas", "ods_api_erp_snapshot", Map.of("org", "new-scope"), false, false),
                 task,
-                4,
+                40,
                 "取数范围已变更"
             );
             response.set(envelope(true, initial.size() + 1, initial));
-            reject(executor, plan, task, 5, "总条数不一致");
+            reject(executor, plan, task, 50, "总条数不一致");
 
             // Business failure with empty array & business failure with data=null both preserve previous snapshot
             response.set(envelope(false, 0, mapper.createArrayNode()));
             ExecutionPlan permitsEmpty = plan(task, sourceId, baseUrl, opm, "/nccloud/api/pim/bi/queryData", "data.datas", "ods_api_erp_snapshot", Map.of(), true, false);
-            assertThatThrownBy(() -> executor.execute(permitsEmpty, task, execution(6))).isInstanceOf(ApiHttpException.class);
+            assertThatThrownBy(() -> executor.execute(permitsEmpty, task, execution(55))).isInstanceOf(ApiHttpException.class);
             assertRecords("ods_api_erp_snapshot", changed);
 
             ObjectNode bizFailNull = mapper.createObjectNode().put("success", false).put("code", 1).put("message", "denied").put("errorStack", "secret-stack");
@@ -170,12 +178,12 @@ class ApiOpmExampleJsonIT {
             assertRecords("ods_api_erp_snapshot", changed);
 
             response.set(envelope(true, 0, mapper.createArrayNode()));
-            reject(executor, plan, task, 7, "禁止用空快照");
+            reject(executor, plan, task, 70, "禁止用空快照");
             assertRecords("ods_api_erp_snapshot", changed);
 
             response.set(envelope(true, changed.size(), changed));
             jdbc.execute("ALTER TABLE ods_api_erp_snapshot ADD CONSTRAINT reject_insert CHECK (false) NOT VALID");
-            assertThatThrownBy(() -> executor.execute(plan, task, execution(8))).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> executor.execute(plan, task, execution(80))).isInstanceOf(IllegalStateException.class);
             assertRecords("ods_api_erp_snapshot", changed);
             jdbc.execute("ALTER TABLE ods_api_erp_snapshot DROP CONSTRAINT reject_insert");
 
@@ -190,27 +198,27 @@ class ApiOpmExampleJsonIT {
             ObjectNode triggerCheckRow = addedRow.deepCopy();
             triggerCheckRow.put("material_code", "SYN-MAT-TRIGGER-CHECK");
             response.set(envelope(true, 1, mapper.createArrayNode().add(triggerCheckRow)));
-            reject(executor, plan, task, 9, "目标表行数或批次归属校验失败");
+            reject(executor, plan, task, 90, "目标表行数或批次归属校验失败");
             assertRecords("ods_api_erp_snapshot", changed);
             jdbc.execute("DROP TRIGGER skip_snapshot_delete ON ods_api_erp_snapshot");
 
             businessStatus.set(206);
-            reject(executor, plan, task, 10, "一页完整响应");
+            reject(executor, plan, task, 100, "一页完整响应");
             businessStatus.set(200);
             response.set(envelope(true, 1, mapper.createArrayNode().addNull()));
-            reject(executor, plan, task, 11, "每条记录必须是 JSON 对象");
+            reject(executor, plan, task, 110, "每条记录必须是 JSON 对象");
             assertRecords("ods_api_erp_snapshot", changed);
             response.set(envelope(true, changed.size(), changed));
 
             when(targets.checkUnboundTarget(any(), any(), anyString(), anyString()))
                 .thenReturn(new ModelTargetGuard.UnboundTargetPolicy(true, false, false));
-            reject(executor, plan, task, 12, "写入权限未获验证");
+            reject(executor, plan, task, 120, "写入权限未获验证");
             assertRecords("ods_api_erp_snapshot", changed);
             when(targets.checkUnboundTarget(any(), any(), anyString(), anyString()))
                 .thenReturn(new ModelTargetGuard.UnboundTargetPolicy(true, true, true));
 
             response.set(envelope(true, 0, mapper.createArrayNode()));
-            assertThat(executor.execute(permitsEmpty, task, execution(13)).rowsWritten()).isZero();
+            assertThat(executor.execute(permitsEmpty, task, execution(130)).rowsWritten()).isZero();
             assertRecords("ods_api_erp_snapshot", mapper.createArrayNode());
 
             IngestionTask otherTask = task(101L, "other-task", sourceId);
@@ -219,7 +227,7 @@ class ApiOpmExampleJsonIT {
                 executor,
                 plan(otherTask, sourceId, baseUrl, opm, "/nccloud/api/pim/bi/queryData", "data.datas", "ods_api_erp_snapshot", Map.of(), false, false),
                 otherTask,
-                14,
+                140,
                 "已归属其他任务"
             );
         } finally {
@@ -340,8 +348,8 @@ class ApiOpmExampleJsonIT {
         server.start();
         try {
             String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
-            // Idempotency-Key enabled here to exercise ADR-F9-07 401 re-login & retry
-            ExecutionPlan plan = plan(task, sourceId, baseUrl, opm, "/nccloud/api/pim/bi/queryData", "data.datas", "ods_api_erp_token", Map.of(), false, true);
+            // Default OPM configuration (no Idempotency-Key) still evicts stale token and re-authenticates once on 401 (ADR-F9-07 Option B)
+            ExecutionPlan plan = plan(task, sourceId, baseUrl, opm, "/nccloud/api/pim/bi/queryData", "data.datas", "ods_api_erp_token", Map.of(), false, false);
 
             // 1. Initial login + cache reuse
             assertThat(executor.execute(plan, task, execution(1)).rowsWritten()).isEqualTo(2);
@@ -634,6 +642,24 @@ class ApiOpmExampleJsonIT {
         boolean allowEmpty,
         boolean enablePostRetry
     ) {
+        return plan(task, sourceId, baseUrl, opm, path, recordPath, targetTable, query, allowEmpty, enablePostRetry,
+            "data.expires_in", "application/x-www-form-urlencoded");
+    }
+
+    private ExecutionPlan plan(
+        IngestionTask task,
+        UUID sourceId,
+        String baseUrl,
+        OpmBundle opm,
+        String path,
+        String recordPath,
+        String targetTable,
+        Map<String, String> query,
+        boolean allowEmpty,
+        boolean enablePostRetry,
+        String expiresInPath,
+        String loginContentType
+    ) {
         Map<String, Object> resource = Map.of(
             "resourceId", "erp_" + task.getId(),
             "path", path,
@@ -655,19 +681,26 @@ class ApiOpmExampleJsonIT {
         if (enablePostRetry) {
             headers.put("Idempotency-Key", "dts-readonly-query");
         }
+        Map<String, Object> auth = new LinkedHashMap<>();
+        auth.put("provider", "jwtLogin");
+        auth.put("loginUrl", opm.loginUrl());
+        auth.put("tokenPath", "data.access_token");
+        if (expiresInPath != null) {
+            auth.put("expiresInPath", expiresInPath);
+        }
+        auth.put("tokenPlacement", "header");
+        auth.put("tokenHeaderName", "access_token");
+        if (loginContentType != null) {
+            auth.put("loginContentType", loginContentType);
+        }
+        if (expiresInPath == null) {
+            auth.put("passwordRef", "password");
+        }
         Map<String, Object> config = Map.of(
             "sourceDataSourceId", sourceId.toString(),
             "baseUrl", baseUrl,
             "authProvider", "jwtLogin",
-            "auth", Map.of(
-                "provider", "jwtLogin",
-                "loginUrl", opm.loginUrl(),
-                "tokenPath", "data.access_token",
-                "expiresInPath", "data.expires_in",
-                "tokenPlacement", "header",
-                "tokenHeaderName", "access_token",
-                "loginContentType", "application/x-www-form-urlencoded"
-            ),
+            "auth", auth,
             "secrets", Map.of("password", opm.encryptedSecret()),
             "requestPolicy", Map.of("allowHttp", true),
             "defaultHeaders", headers,

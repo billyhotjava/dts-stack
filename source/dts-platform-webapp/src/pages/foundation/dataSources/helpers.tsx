@@ -272,7 +272,8 @@ export const API_AUTH_CATALOG: ApiAuthCatalogProvider[] = [
 	{
 		id: "jwtLogin",
 		label: "JWT 登录（用户名密码）",
-		description: "调用登录接口获取令牌，缓存并按有效期刷新后注入请求头。",
+		description:
+			"调用登录接口获取令牌，缓存并按有效期刷新后注入请求头。用友 OPM 填法见交付包 tools/yonbip-opm/opm-connection-config-guide.html，默认请求头请在下方「高级配置」中填写。",
 		enabled: true,
 		fields: [
 			{
@@ -320,7 +321,7 @@ export const API_AUTH_CATALOG: ApiAuthCatalogProvider[] = [
 					{ label: "JSON（默认）", value: "application/json" },
 					{ label: "表单", value: "application/x-www-form-urlencoded" },
 				],
-				description: "选填。用友要求表单格式时选“表单”。",
+				description: "选填。用友 OPM 选「表单」（application/x-www-form-urlencoded）。",
 			},
 			{
 				name: "tokenPlacement",

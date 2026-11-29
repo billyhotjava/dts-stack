@@ -9,6 +9,7 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TESTS=(
   test_compose_analytics_semantic_publish_token.sh
   test_compose_service_token_matrix.sh
+  test_compose_ingestion_private_targets.sh
   test_airflow_runtime_operators.sh
   test_compose_legacy_v1_interpolation.sh
   test_init_keycloak_realm_provisioning.sh

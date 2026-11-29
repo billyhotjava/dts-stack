@@ -1443,6 +1443,23 @@ pack_deployment() {
     fi
   done
 
+  # Precompile YonBIP OPM credential helper into an executable jar for JRE-only sites (no jdk.compiler).
+  if [[ -f "${pack_dir}/tools/yonbip-opm/OpmCredential.java" ]] \
+    && command -v javac >/dev/null 2>&1 && command -v jar >/dev/null 2>&1; then
+    local opm_classes_dir="${tmp_dir}/opm-classes"
+    mkdir -p "${opm_classes_dir}"
+    if javac --release 21 -encoding UTF-8 -d "${opm_classes_dir}" "${pack_dir}/tools/yonbip-opm/OpmCredential.java" \
+      && jar --create --file "${pack_dir}/tools/yonbip-opm/OpmCredential.jar" --main-class OpmCredential -C "${opm_classes_dir}" .; then
+      chmod 0644 "${pack_dir}/tools/yonbip-opm/OpmCredential.jar"
+      echo "[dts-build]   + tools/yonbip-opm/OpmCredential.jar"
+    else
+      echo "[dts-build] ERROR: failed to compile tools/yonbip-opm/OpmCredential.java" >&2
+      rm -rf "${tmp_dir}"
+      return 1
+    fi
+    rm -rf "${opm_classes_dir}"
+  fi
+
   # Business macros and local profiles never cross the release boundary; the
   # platform macro directory ships whole.
   mkdir -p "${pack_dir}/services/dts-dbt/macros/dts_platform" "${pack_dir}/services/dts-dbt/profiles"

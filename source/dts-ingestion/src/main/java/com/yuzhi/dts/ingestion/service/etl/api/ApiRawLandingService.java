@@ -360,15 +360,32 @@ public class ApiRawLandingService {
             }
             scope.put("headers", snapshotHeaders(sourceConfig.get("defaultHeaders")));
             scope.put("resourceHeaders", snapshotHeaders(snapshot.resource().get("headers")));
-            Map<String, Object> auth = safeMap(sourceConfig.get("auth"));
+            scope.put("auth", snapshotAuth(sourceConfig.get("auth")));
+            scope.put("authProvider", sourceConfig.get("authProvider"));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(objectMapper.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsBytes(scope)));
+        }
+
+        private Map<String, Object> snapshotAuth(Object value) {
+            Map<String, Object> auth = safeMap(value);
+            // Exclude transport/caching metadata so tuning expiresInPath, loginContentType, or token placement
+            // does not falsely lock out an existing snapshot target table.
+            auth.keySet().removeIf(key ->
+                "expiresInPath".equalsIgnoreCase(key)
+                    || "loginContentType".equalsIgnoreCase(key)
+                    || "loginMethod".equalsIgnoreCase(key)
+                    || "loginBodyTemplate".equalsIgnoreCase(key)
+                    || "tokenPath".equalsIgnoreCase(key)
+                    || "tokenPlacement".equalsIgnoreCase(key)
+                    || "tokenHeaderName".equalsIgnoreCase(key)
+                    || "secretRefs".equalsIgnoreCase(key)
+                    || key.endsWith("Ref")
+            );
             String login = firstText(auth, "loginUrl");
             if (login != null) {
                 auth.put("loginUrl", login.replaceAll("(?i)([?&](?:signature|client_secret)=)[^&]*", "$1"));
             }
-            scope.put("auth", auth);
-            scope.put("authProvider", sourceConfig.get("authProvider"));
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(objectMapper.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsBytes(scope)));
+            return auth;
         }
 
         private Map<String, Object> snapshotHeaders(Object value) {

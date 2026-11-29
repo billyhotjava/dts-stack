@@ -1522,6 +1522,96 @@ class ApiHttpEngineTest {
         }
     }
 
+    @Test
+    void execute_postWithoutIdempotencyKeyEvictsAndReauthenticatesOnceOn401WithoutEnabling500Retry() throws Exception {
+        AtomicInteger loginAttempts = new AtomicInteger();
+        AtomicInteger bizAttempts = new AtomicInteger();
+        AtomicReference<String> mode = new AtomicReference<>("expireOnce");
+        AtomicReference<String> validToken = new AtomicReference<>("tok-1");
+
+        startServer(exchange -> {
+            if ("/nccloud/opm/accesstoken".equals(exchange.getRequestURI().getPath())) {
+                String tok = "tok-" + loginAttempts.incrementAndGet();
+                validToken.set(tok);
+                write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"access_token\":\"" + tok + "\",\"expires_in\":3600}}");
+                return;
+            }
+            bizAttempts.incrementAndGet();
+            String supplied = exchange.getRequestHeaders().getFirst("access_token");
+            String currentMode = mode.get();
+            if ("always401".equals(currentMode)) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
+            if ("http500".equals(currentMode)) {
+                write(exchange, 500, "{\"message\":\"server error\"}");
+                return;
+            }
+            if ("expireOnce".equals(currentMode) && "tok-1".equals(supplied)) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
+            if (!validToken.get().equals(supplied)) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
+            write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"total\":1,\"datas\":[{\"id\":1}]}}");
+        });
+
+        ApiHttpEngine engine = engine();
+        ExecutionPlan postPlan = plan(
+            Map.of(),
+            Map.of(),
+            Map.of(
+                "auth", Map.of(
+                    "provider", "jwtLogin",
+                    "loginUrl", "/nccloud/opm/accesstoken?client_secret={{secrets.password}}",
+                    "loginContentType", "application/x-www-form-urlencoded",
+                    "tokenPath", "data.access_token",
+                    "expiresInPath", "data.expires_in",
+                    "tokenPlacement", "header",
+                    "tokenHeaderName", "access_token"
+                ),
+                "secrets", Map.of("password", "ENC%2BSECRET%3D%3D"),
+                "defaultHeaders", Map.of("Content-Type", "application/json;charset=utf-8")
+            ),
+            Map.of("path", "/nccloud/api/pim/bi/queryData", "method", "POST", "bodyTemplate", "{}", "recordPath", "data.datas")
+        );
+
+        // 1. POST without Idempotency-Key recovers from 401 by evicting stale token and re-logging in once
+        List<ApiHttpEngine.ApiHttpResult> recovered = engine.execute(postPlan);
+        assertThat(recovered).hasSize(1);
+        assertThat(recovered.get(0).attempts()).isEqualTo(2);
+        assertThat(recovered.get(0).records()).hasSize(1);
+        assertThat(loginAttempts).hasValue(2);
+        assertThat(bizAttempts).hasValue(2);
+
+        // 2. Persistent 401 retries login at most once and evicts the rejected token so the next run re-authenticates cleanly
+        mode.set("always401");
+        assertThatThrownBy(() -> engine.execute(postPlan))
+            .isInstanceOf(ApiHttpException.class)
+            .satisfies(ex -> assertThat(((ApiHttpException) ex).getCode()).isEqualTo("API_RUNTIME_AUTH"));
+        assertThat(loginAttempts).hasValue(3);
+        assertThat(bizAttempts).hasValue(4);
+
+        // Next run after server recovers must fetch a fresh token rather than reusing the rejected tok-3
+        mode.set("ok");
+        List<ApiHttpEngine.ApiHttpResult> afterRecovery = engine.execute(postPlan);
+        assertThat(afterRecovery.get(0).attempts()).isEqualTo(1);
+        assertThat(loginAttempts).hasValue(4);
+        assertThat(bizAttempts).hasValue(5);
+
+        // 3. HTTP 500 on POST without Idempotency-Key still does NOT retry
+        mode.set("http500");
+        assertThatThrownBy(() -> engine.execute(postPlan))
+            .isInstanceOf(ApiHttpException.class)
+            .satisfies(ex -> assertThat(((ApiHttpException) ex).getCode()).isEqualTo("API_RUNTIME_SERVER"));
+        assertThat(bizAttempts).hasValue(6);
+    }
+
     private static void assertNoSecretLeakage(Throwable thrown, List<ILoggingEvent> logs, List<String> forbiddenTokens) {
         StringBuilder diagnostic = new StringBuilder();
         for (Throwable cur = thrown; cur != null; cur = cur.getCause()) {

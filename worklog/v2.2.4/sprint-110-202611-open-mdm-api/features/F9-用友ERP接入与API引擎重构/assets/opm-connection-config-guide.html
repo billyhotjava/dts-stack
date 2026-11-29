@@ -164,8 +164,15 @@ DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443</code></pre>
     </ul>
 
     <h2>第二步：离线运行 OPM 凭据工具</h2>
-    <p>在具备 JDK 21 的受控终端中，将用友公钥保存为临时文件（例如 <code>/tmp/erp-pub.txt</code>，用完即删），运行仓库内的纯 JDK 单文件工具 <code>tools/yonbip-opm/OpmCredential.java</code>：</p>
-    <pre><code>java tools/yonbip-opm/OpmCredential.java \
+    <p>在具备 JRE 21（正式交付包内置预编译 JAR）或 JDK 21 的受控终端中，将用友提供的<strong>单行纯 Base64 X.509 公钥</strong>（去除 PEM 头尾与折行）保存为临时文件（例如 <code>/tmp/erp-pub.txt</code>，用完即删），运行凭据工具：</p>
+    <pre><code># 方式一：仅安装 JRE 21（正式交付包推荐，位于 &lt;部署目录&gt;/tools/yonbip-opm/）
+java -jar tools/yonbip-opm/OpmCredential.jar \
+  --biz-center &lt;账套编码&gt; \
+  --client-id &lt;应用编码&gt; \
+  --public-key-file /tmp/erp-pub.txt
+
+# 方式二：安装完整 JDK 21（直接运行单文件源码）
+java tools/yonbip-opm/OpmCredential.java \
   --biz-center &lt;账套编码&gt; \
   --client-id &lt;应用编码&gt; \
   --public-key-file /tmp/erp-pub.txt</code></pre>
@@ -243,7 +250,7 @@ DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443</code></pre>
         </tr>
         <tr>
           <td>Token 注入位置</td>
-          <td><code>header</code></td>
+          <td><code>自定义请求头</code>（<code>header</code>）</td>
           <td>通过请求头传递令牌</td>
         </tr>
         <tr>
@@ -252,9 +259,9 @@ DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443</code></pre>
           <td>OPM 标准请求头名</td>
         </tr>
         <tr>
-          <td>默认请求头</td>
+          <td>默认请求头<br /><span style="color: var(--muted); font-size: 12px;">（展开弹窗底部「高级配置」折叠面板）</span></td>
           <td>粘贴工具输出的 <strong>默认请求头 JSON</strong></td>
-          <td>仅在用友确认只读重放与去重行为后，才额外添加 <code>"Idempotency-Key": "dts-readonly-query"</code></td>
+          <td>HTTP 401 鉴权失效会自动清缓存并重登重放 1 次；仅在用友确认只读重放与去重行为且需要开启 5xx/网络重试时，才额外添加 <code>"Idempotency-Key": "dts-readonly-query"</code></td>
         </tr>
       </tbody>
     </table>

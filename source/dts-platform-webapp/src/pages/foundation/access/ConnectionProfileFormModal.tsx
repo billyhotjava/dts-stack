@@ -31,6 +31,7 @@ import dataSourcesService, {
 	type ExcelImportParseResponse,
 	type ExcelImportPrepareResponse,
 	type InfraDataSource,
+	type YonbipOpmCredentialResult,
 } from "@/api/services/dataSourcesService";
 import { listDepartments } from "@/api/services/deptService";
 import jdbcDriversService, { type InfraJdbcDriver } from "@/api/services/jdbcDriversService";
@@ -38,6 +39,7 @@ import { Upload } from "@/components/upload";
 import { useRouter } from "@/routes/hooks";
 import { ConnectorDriverNotice } from "../components/ConnectorDriverNotice";
 import type { ApiAuthCatalogProvider } from "../dataSources/helpers";
+import YonbipOpmCredentialModal from "./YonbipOpmCredentialModal";
 import {
 	asRecord,
 	buildApiAuthFieldInput,
@@ -147,6 +149,8 @@ export default function ConnectionProfileFormModal({
 	const [draftTestResult, setDraftTestResult] = useState<ConnectionTestResult | null>(null);
 	const [deptOptions, setDeptOptions] = useState<{ label: string; value: string }[]>([]);
 	const [advancedOpen, setAdvancedOpen] = useState(false);
+	const [opmModalOpen, setOpmModalOpen] = useState(false);
+	const [pendingOpmResult, setPendingOpmResult] = useState<YonbipOpmCredentialResult | null>(null);
 
 	const [excelModalOpen, setExcelModalOpen] = useState(false);
 	const [excelUploading, setExcelUploading] = useState(false);
@@ -236,6 +240,8 @@ export default function ConnectionProfileFormModal({
 		setApiTestResult(null);
 		setDraftTestResult(null);
 		setAdvancedOpen(false);
+		setOpmModalOpen(false);
+		setPendingOpmResult(null);
 		if (!editing) {
 			form.resetFields();
 			if (initialConnectorKey) {
@@ -357,6 +363,43 @@ export default function ConnectionProfileFormModal({
 			),
 		[apiAuthProviderValue, apiAuthProviders],
 	);
+
+	// 切换到 jwtLogin 并挂载完子表单项后再写入 OPM 向导结果，避免 preserve={false} 与字段 initialValue 覆盖回填值
+	useEffect(() => {
+		if (!pendingOpmResult) return;
+		if (String(selectedApiAuthProvider?.id || "").toLowerCase() !== "jwtlogin") return;
+		let mergedHeaders: Record<string, any> = { ...pendingOpmResult.defaultHeaders };
+		const currentHeadersText = String(form.getFieldValue("apiDefaultHeadersJson") || "").trim();
+		if (currentHeadersText) {
+			try {
+				const parsed = parseJson(currentHeadersText);
+				if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+					mergedHeaders = { ...parsed, ...pendingOpmResult.defaultHeaders };
+				}
+			} catch {
+				// 草稿 JSON 语法错误时直接采用最新生成的 OPM 默认请求头
+			}
+		}
+		form.setFieldsValue({
+			apiAuthConfig: {
+				loginUrl: pendingOpmResult.loginUrl,
+				username: "",
+				tokenPath: pendingOpmResult.tokenPath,
+				expiresInPath: pendingOpmResult.expiresInPath,
+				loginMethod: pendingOpmResult.loginMethod,
+				loginContentType: pendingOpmResult.loginContentType,
+				tokenPlacement: pendingOpmResult.tokenPlacement,
+				tokenHeaderName: pendingOpmResult.tokenHeaderName,
+			},
+			apiAuthSecrets: {
+				password: pendingOpmResult.encryptedClientSecret,
+			},
+			apiDefaultHeadersJson: JSON.stringify(mergedHeaders, null, 2),
+		});
+		setAdvancedOpen(true);
+		setPendingOpmResult(null);
+		message.success("已生成用友 OPM 凭据并回填至表单（含默认请求头），请核对 API Base URL 后点击保存");
+	}, [pendingOpmResult, selectedApiAuthProvider?.id, form]);
 
 	const handleTypeChange = useCallback(
 		(type: string) => {
@@ -821,6 +864,11 @@ export default function ConnectionProfileFormModal({
 		}
 	};
 
+	const handleApplyYonbipOpmCredentials = (result: YonbipOpmCredentialResult) => {
+		setPendingOpmResult(result);
+		form.setFieldsValue({ apiAuthProvider: "jwtLogin" });
+	};
+
 	return (
 		<>
 			<Modal
@@ -981,7 +1029,25 @@ export default function ConnectionProfileFormModal({
 									>
 										<Input disabled placeholder="httpreader" />
 									</Form.Item>
-									<Form.Item name="apiAuthProvider" label="鉴权方式" className="md:col-span-8" initialValue="none">
+									<Form.Item
+										name="apiAuthProvider"
+										label="鉴权方式"
+										className="md:col-span-8"
+										initialValue="none"
+										extra={
+											<span className="text-xs">
+												接入用友 YonBIP/NCC OPM？
+												<Button
+													type="link"
+													size="small"
+													className="h-auto px-1 py-0 text-xs"
+													onClick={() => setOpmModalOpen(true)}
+												>
+													打开用友 OPM 凭据向导
+												</Button>
+											</span>
+										}
+									>
 										<Select
 											loading={apiContractLoading}
 											options={apiAuthProviders.map((item) => ({
@@ -995,18 +1061,26 @@ export default function ConnectionProfileFormModal({
 								</div>
 								{selectedApiAuthProvider?.fields?.length ? (
 									<div className="mb-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 pt-3">
+										{selectedApiAuthProvider.description ? (
+											<Text type="secondary" className="mb-2 block text-xs">
+												{selectedApiAuthProvider.description}
+											</Text>
+										) : null}
 										<div className="grid gap-x-4 md:grid-cols-2">
 											{selectedApiAuthProvider.fields.map((field) => {
 												const secretField =
 													Boolean(field.sensitive) && String(field.type || "").toLowerCase() !== "secretref";
 												const showLoginHint =
 													selectedApiAuthProvider.id === "jwtLogin" &&
-													["loginUrl", "username", "expiresInPath"].includes(field.name);
+													["loginUrl", "username", "expiresInPath", "loginContentType", "tokenHeaderName"].includes(
+														field.name,
+													);
 												return (
 													<Form.Item
 														key={field.name}
 														name={secretField ? ["apiAuthSecrets", field.name] : ["apiAuthConfig", field.name]}
 														label={field.label || field.name}
+														initialValue={!editing && !secretField ? field.defaultValue : undefined}
 														extra={
 															secretField && editing
 																? "留空保持已有密钥不变"
@@ -1402,6 +1476,12 @@ export default function ConnectionProfileFormModal({
 					</Space>
 				</ConfigProvider>
 			</Modal>
+
+			<YonbipOpmCredentialModal
+				open={opmModalOpen}
+				onClose={() => setOpmModalOpen(false)}
+				onApply={handleApplyYonbipOpmCredentials}
+			/>
 		</>
 	);
 }

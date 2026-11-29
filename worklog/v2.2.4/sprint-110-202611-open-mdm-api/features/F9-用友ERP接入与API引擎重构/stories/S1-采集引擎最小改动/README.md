@@ -1,6 +1,6 @@
 # F9/S1：采集引擎最小改动
 
-归属：[F9 用友 ERP 接入](../../README.md) · 状态：**DRAFT** · 优先级：P0
+归属：[F9 用友 ERP 接入](../../README.md) · 状态：**IN_PROGRESS** · 优先级：P0
 
 ---
 
@@ -48,7 +48,7 @@ mvn -f source/pom.xml -pl dts-ingestion -am verify
 
 ## 3. 完成标准
 
-- [ ] 修改前对 `ApiHttpEngine.resolveTarget`、`loginForJwtToken` 做 GitNexus `impact` 分析，记录调用方和风险。
+- [x] 修改前对 `ApiHttpEngine.resolveTarget`、`loginForJwtToken`、`executePage`、`invalidateJwtToken`、`ApiRawLandingService.snapshotScope`、`ApiSourceConfigNormalizer` 做 GitNexus `impact` 分析，记录调用方和风险（均为 LOW）。
 - [x] S1-TC01～TC07 本机通过并留证；现有 API 相关测试与改动前同基线比较，没有新增失败。
 - [x] S1-TC08～TC10 在测试 PostgreSQL 实际运行并通过。
 

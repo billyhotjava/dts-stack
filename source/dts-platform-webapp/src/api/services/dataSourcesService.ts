@@ -160,6 +160,27 @@ export type ExcelImportErrorPreviewResponse = {
 	rows: ExcelImportErrorRow[];
 };
 
+export type YonbipOpmCredentialRequest = {
+	bizCenter: string;
+	clientId: string;
+	clientSecret: string;
+	publicKey: string;
+	requestBody?: string;
+};
+
+export type YonbipOpmCredentialResult = {
+	loginUrl: string;
+	encryptedClientSecret: string;
+	tokenPath: string;
+	expiresInPath: string;
+	loginMethod: string;
+	loginContentType: string;
+	tokenPlacement: string;
+	tokenHeaderName: string;
+	defaultHeaders: Record<string, string>;
+	requestBodyUsed: string;
+};
+
 export default {
 	list: () => apiClient.get<InfraDataSource[]>({ url: "/infra/data-sources" }),
 	selections: (params?: { capability?: string }) =>
@@ -176,6 +197,9 @@ export default {
 	/** 保存前测试未保存的 JDBC 配置；编辑时未重输密码会复用已存密码（仅限地址与用户名未改动） */
 	testDraft: (payload: DraftConnectionTestPayload) =>
 		apiClient.post<ConnectionTestResult>({ url: "/infra/data-sources/test-draft", data: payload }),
+	/** 后端纯 JDK 算法计算用友 YonBIP/NCC OPM 凭据（明文仅内存参与计算，不落盘、不入库） */
+	generateYonbipOpmCredentials: (payload: YonbipOpmCredentialRequest) =>
+		apiClient.post<YonbipOpmCredentialResult>({ url: "/infra/data-sources/yonbip-opm/credentials", data: payload }),
 	excelPrepare: (file: File, classification?: string) => {
 		const formData = new FormData();
 		formData.append("file", file);

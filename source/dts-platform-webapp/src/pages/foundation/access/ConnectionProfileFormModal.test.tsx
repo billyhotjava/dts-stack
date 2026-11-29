@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	getApiAuthProviders: vi.fn(),
 	createDataSource: vi.fn(),
 	updateWithImpact: vi.fn(),
+	generateYonbipOpmCredentials: vi.fn(),
 	push: vi.fn(),
 }));
 
@@ -39,6 +40,7 @@ vi.mock("@/api/services/dataSourcesService", () => ({
 	default: {
 		create: mocks.createDataSource,
 		updateWithImpact: mocks.updateWithImpact,
+		generateYonbipOpmCredentials: mocks.generateYonbipOpmCredentials,
 		testDraft: vi.fn(),
 		excelPrepare: vi.fn(),
 		excelParse: vi.fn(),
@@ -321,6 +323,9 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		);
 		expect(document.body.querySelector<HTMLInputElement>("#apiAuthSecrets_password")?.value).toBe("");
 		expect(document.body.textContent).toContain("留空时不发送登录请求体");
+		expect(document.body.textContent).toContain("opm-connection-config-guide.html");
+		expect(document.body.textContent).toContain("默认请求头请在下方「高级配置」中填写");
+		expect(document.body.textContent).toContain("application/x-www-form-urlencoded");
 
 		const saveButton = [...document.body.querySelectorAll<HTMLButtonElement>(".ant-modal-footer button")].find(
 			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
@@ -336,5 +341,120 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		);
 		expect(payload.props.auth.loginContentType).toBe(username ? undefined : "application/x-www-form-urlencoded");
 		expect(payload.secrets).toBeUndefined();
+	});
+
+	it("generates YonBIP OPM credentials via built-in wizard, switches to jwtLogin, and populates form & defaultHeaders", async () => {
+		const generatedResult = {
+			loginUrl:
+				"/nccloud/opm/accesstoken?grant_type=client_credentials&client_id=SIM_DTS_APP&biz_center=SIM_BC01&client_secret={{secrets.password}}&signature=loginsig123",
+			encryptedClientSecret: "ENC%2BSECRET%3D%3D",
+			tokenPath: "data.access_token",
+			expiresInPath: "data.expires_in",
+			loginMethod: "POST",
+			loginContentType: "application/x-www-form-urlencoded",
+			tokenPlacement: "header",
+			tokenHeaderName: "access_token",
+			defaultHeaders: {
+				client_id: "SIM_DTS_APP",
+				signature: "bizsig456",
+				repeat_check: "Y",
+				ucg_flag: "y",
+				"Content-Type": "application/json;charset=utf-8",
+			},
+			requestBodyUsed: "{}",
+		};
+		mocks.generateYonbipOpmCredentials.mockResolvedValue(generatedResult);
+
+		const onSaved = vi.fn();
+		const onClose = vi.fn();
+		await act(async () => {
+			root.render(
+				<ConnectionProfileFormModal
+					open
+					editing={null}
+					initialConnectorKey="http-api"
+					onClose={onClose}
+					onSaved={onSaved}
+				/>,
+			);
+		});
+		await flush();
+
+		const setInput = async (selector: string, value: string) => {
+			const el = document.body.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
+			expect(el, `missing element ${selector}`).not.toBeNull();
+			const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+			const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+			await act(async () => {
+				setter?.call(el, value);
+				el?.dispatchEvent(new Event("input", { bubbles: true }));
+			});
+		};
+
+		await setInput("#name", "yonyou_sim");
+		await setInput("#apiBaseUrl", "http://10.20.0.150:28081");
+
+		const wizardButton = [...document.body.querySelectorAll<HTMLButtonElement>("button")].find((btn) =>
+			btn.textContent?.includes("打开用友 OPM 凭据向导"),
+		);
+		expect(wizardButton).toBeDefined();
+		await act(async () => wizardButton?.click());
+		await flush();
+
+		await setInput("#bizCenter", "SIM_BC01");
+		await setInput("#clientId", "SIM_DTS_APP");
+		await setInput("#clientSecret", "sim-dts-opm-secret-2026");
+		await setInput("#publicKey", "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A");
+
+		const generateButton = [...document.body.querySelectorAll<HTMLButtonElement>(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "生成并回填配置",
+		);
+		expect(generateButton).toBeDefined();
+		await act(async () => generateButton?.click());
+		await flush();
+
+		expect(mocks.generateYonbipOpmCredentials).toHaveBeenCalledWith({
+			bizCenter: "SIM_BC01",
+			clientId: "SIM_DTS_APP",
+			clientSecret: "sim-dts-opm-secret-2026",
+			publicKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A",
+			requestBody: "{}",
+		});
+
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_loginUrl")?.value).toBe(
+			generatedResult.loginUrl,
+		);
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthSecrets_password")?.value).toBe(
+			generatedResult.encryptedClientSecret,
+		);
+		const collapseItem = document.body.querySelector(".ant-collapse-item") as HTMLElement | null;
+		expect(collapseItem?.classList.contains("ant-collapse-item-active")).toBe(true);
+
+		const saveButton = [...document.body.querySelectorAll<HTMLButtonElement>(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
+		);
+		await act(async () => saveButton?.click());
+		await flush();
+
+		expect(mocks.createDataSource).toHaveBeenCalledTimes(1);
+		const [payload] = mocks.createDataSource.mock.calls[0];
+		expect(payload.props?.authProvider).toBe("jwtLogin");
+		expect(payload.props?.auth).toMatchObject({
+			provider: "jwtLogin",
+			loginUrl: generatedResult.loginUrl,
+			tokenPath: "data.access_token",
+			expiresInPath: "data.expires_in",
+			loginMethod: "POST",
+			loginContentType: "application/x-www-form-urlencoded",
+			tokenPlacement: "header",
+			tokenHeaderName: "access_token",
+			passwordRef: "password",
+			secretRefs: { password: "password" },
+		});
+		expect(payload.props?.auth?.loginBodyTemplate).toBeUndefined();
+		expect(payload.props?.defaultHeaders).toEqual(generatedResult.defaultHeaders);
+		expect(payload.secrets).toEqual({ password: "ENC%2BSECRET%3D%3D" });
+		expect(onSaved).toHaveBeenCalledTimes(1);
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });
