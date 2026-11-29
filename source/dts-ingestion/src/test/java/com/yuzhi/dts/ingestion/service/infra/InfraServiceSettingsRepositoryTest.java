@@ -91,6 +91,19 @@ class InfraServiceSettingsRepositoryTest {
         assertThat(new InfraServiceSettingsRepository(jdbc, new ObjectMapper(), crypto(null)).findByService("airflow")).isEmpty();
     }
 
+    @Test
+    void findUpdatedByReturnsPersistedActorOrEmptyWhenMissing() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ResultSet rows = mock(ResultSet.class);
+        when(rows.next()).thenReturn(true, false);
+        when(rows.getString("updated_by")).thenReturn("system");
+        answerRows(jdbc, rows);
+
+        InfraServiceSettingsRepository repository = new InfraServiceSettingsRepository(jdbc, new ObjectMapper(), crypto(null));
+        assertThat(repository.findUpdatedBy("airflow")).contains("system");
+        assertThat(repository.findUpdatedBy("airflow")).isEmpty();
+    }
+
     static InfraSettingsCryptoService crypto(Byte marker) {
         InfraSecurityProperties properties = new InfraSecurityProperties();
         if (marker != null) {

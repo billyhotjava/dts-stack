@@ -66,6 +66,16 @@ public class ApiExceptionHandler {
         if (status == HttpStatus.BAD_REQUEST.value() && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(reason)) {
             return stableError(status, "接入配置不能包含明文凭据，请使用托管连接或密钥引用", "INGESTION_RAW_CREDENTIALS_FORBIDDEN");
         }
+        if (status == HttpStatus.CONFLICT.value() && StringUtils.hasText(reason)) {
+            Matcher staleMatcher = CODED_REASON.matcher(reason.trim());
+            if (staleMatcher.matches() && "CLASSIFICATION_SEAL_STALE".equals(staleMatcher.group(1))) {
+                return stableError(
+                    status,
+                    "CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试",
+                    "CLASSIFICATION_SEAL_STALE"
+                );
+            }
+        }
         if (StringUtils.hasText(reason)) {
             Matcher matcher = CODED_REASON.matcher(reason.trim());
             if (matcher.matches()) {

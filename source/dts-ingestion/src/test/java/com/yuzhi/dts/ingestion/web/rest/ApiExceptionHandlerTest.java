@@ -99,6 +99,22 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void shouldReturnFixedSafeConflictForStaleClassificationSealWithoutLeakingDetail() {
+        var response = handler.handleStatus(new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "CLASSIFICATION_SEAL_STALE: draft classification evidence changed; password=opaque-secret"
+        ));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo(409);
+        assertThat(response.getBody().getCode()).isEqualTo("CLASSIFICATION_SEAL_STALE");
+        assertThat(response.getBody().getMessage())
+            .isEqualTo("CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试")
+            .doesNotContain("opaque-secret", "draft classification evidence");
+    }
+
+    @Test
     void shouldKeepUnknownUncodedConflictReasonsGeneric() {
         var response = handler.handleStatus(new ResponseStatusException(HttpStatus.CONFLICT, "unknown-conflict-detail"));
         assertThat(response.getBody()).isNotNull();

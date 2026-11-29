@@ -569,10 +569,18 @@ export interface ApiConnectionTestRequestDTO {
 
 export interface ManagedApiConnectionTestResourceDTO {
 	path: string;
-	method: "GET";
+	method: "GET" | "POST";
 	resourceId?: string;
 	displayName?: string;
 	recordPath?: string;
+	bodyTemplate?: string;
+	responsePolicy?: {
+		successPath?: string;
+		successValue?: boolean | string;
+		codePath?: string;
+		successCode?: string;
+		totalPath?: string;
+	};
 }
 
 export interface ManagedApiConnectionTestRequestDTO {

@@ -768,6 +768,181 @@ class IngestionTaskServiceTest {
     }
 
     @Test
+    void activeManagedApiEditShouldPreserveSameSourceClassificationSealWhenOnlySourceConfigChanges() {
+        Long taskId = 63L;
+        ObjectNode seal = createValidClassificationSeal();
+        IngestionTask active = createTestTaskEntity();
+        active.setId(taskId);
+        active.setStatus("active");
+        active.setSourceType("httpreader");
+        active.setSourceDataSourceId(TEST_SOURCE_ID);
+        active.setSourceConfig(objectMapper.createObjectNode().put("method", "POST").put("recordPath", "data.datas"));
+        active.setClassificationSeal(seal);
+
+        ObjectNode updatedSourceConfig = objectMapper.createObjectNode()
+            .put("method", "POST")
+            .put("recordPath", "data.datas")
+            .put("bodyTemplate", "{}");
+        IngestionTaskDTO incoming = createTestTaskDTO();
+        incoming.setId(taskId);
+        incoming.setStatus("draft");
+        incoming.setSourceType("httpreader");
+        incoming.setSourceDataSourceId(TEST_SOURCE_ID);
+        incoming.setSourceConfig(updatedSourceConfig);
+        incoming.setClassificationSeal(seal.deepCopy());
+
+        ingestionTaskService.setAccessContractService(accessContractService);
+        when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(active));
+        when(accessContractService.findLatestDraftRevision(taskId)).thenReturn(Optional.empty());
+        doAnswer(invocation -> {
+            IngestionTask target = invocation.getArgument(0);
+            target.setSourceType(incoming.getSourceType());
+            target.setSourceDataSourceId(incoming.getSourceDataSourceId());
+            target.setSourceConfig(incoming.getSourceConfig());
+            target.setClassificationSeal(incoming.getClassificationSeal());
+            target.setStatus("draft");
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(incoming));
+        when(accessContractService.recordDraftRevision(any(IngestionTask.class), isNull(), anyBoolean()))
+            .thenReturn(new IngestionTaskRevision());
+        when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(incoming);
+        when(accessContractService.enrichTaskDto(incoming)).thenReturn(incoming);
+
+        ingestionTaskService.update(taskId, incoming);
+
+        ArgumentCaptor<IngestionTask> draft = ArgumentCaptor.forClass(IngestionTask.class);
+        verify(accessContractService).recordDraftRevision(draft.capture(), isNull(), eq(false));
+        assertThat(draft.getValue().getClassificationSeal()).isEqualTo(seal);
+        assertThat(draft.getValue().getSourceConfig().path("bodyTemplate").asText()).isEqualTo("{}");
+    }
+
+    @Test
+    void activeManagedApiEditShouldClearStaleClassificationSealWhenDataSourceChanges() {
+        Long taskId = 64L;
+        ObjectNode oldSeal = createValidClassificationSeal();
+        UUID nextSourceId = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        IngestionTask active = createTestTaskEntity();
+        active.setId(taskId);
+        active.setStatus("active");
+        active.setSourceType("httpreader");
+        active.setSourceDataSourceId(TEST_SOURCE_ID);
+        active.setSourceConfig(objectMapper.createObjectNode().put("method", "POST"));
+        active.setClassificationSeal(oldSeal);
+        active.setFieldClassifications(objectMapper.createObjectNode().put("code", "INTERNAL"));
+
+        IngestionTaskDTO incoming = createTestTaskDTO();
+        incoming.setId(taskId);
+        incoming.setStatus("draft");
+        incoming.setSourceType("httpreader");
+        incoming.setSourceDataSourceId(nextSourceId);
+        incoming.setSourceConfig(objectMapper.createObjectNode().put("method", "POST").put("bodyTemplate", "{}"));
+        incoming.setClassificationSeal(oldSeal.deepCopy());
+
+        ingestionTaskService.setAccessContractService(accessContractService);
+        when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(active));
+        when(accessContractService.findLatestDraftRevision(taskId)).thenReturn(Optional.empty());
+        doAnswer(invocation -> {
+            IngestionTask target = invocation.getArgument(0);
+            target.setSourceDataSourceId(incoming.getSourceDataSourceId());
+            target.setSourceConfig(incoming.getSourceConfig());
+            target.setClassificationSeal(incoming.getClassificationSeal());
+            target.setStatus("draft");
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(incoming));
+        when(accessContractService.recordDraftRevision(any(IngestionTask.class), isNull(), anyBoolean()))
+            .thenReturn(new IngestionTaskRevision());
+        when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(incoming);
+        when(accessContractService.enrichTaskDto(incoming)).thenReturn(incoming);
+
+        ingestionTaskService.update(taskId, incoming);
+
+        ArgumentCaptor<IngestionTask> draft = ArgumentCaptor.forClass(IngestionTask.class);
+        verify(accessContractService).recordDraftRevision(draft.capture(), isNull(), eq(false));
+        assertThat(draft.getValue().getClassificationSeal()).isNull();
+        assertThat(draft.getValue().getFieldClassifications()).isNull();
+    }
+
+    @Test
+    void draftManagedApiEditShouldPreserveSameSourceClassificationSealWhenOnlySourceConfigChanges() {
+        Long taskId = 65L;
+        ObjectNode seal = createValidClassificationSeal();
+        IngestionTask draftEntity = createTestTaskEntity();
+        draftEntity.setId(taskId);
+        draftEntity.setStatus("draft");
+        draftEntity.setSourceType("httpreader");
+        draftEntity.setSourceDataSourceId(TEST_SOURCE_ID);
+        draftEntity.setSourceConfig(objectMapper.createObjectNode().put("method", "POST"));
+        draftEntity.setClassificationSeal(seal);
+
+        IngestionTaskDTO incoming = createTestTaskDTO();
+        incoming.setId(taskId);
+        incoming.setStatus("draft");
+        incoming.setSourceType("httpreader");
+        incoming.setSourceDataSourceId(TEST_SOURCE_ID);
+        incoming.setSourceConfig(objectMapper.createObjectNode().put("method", "POST").put("bodyTemplate", "{}"));
+        incoming.setClassificationSeal(seal.deepCopy());
+
+        when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(draftEntity));
+        doAnswer(invocation -> {
+            IngestionTask target = invocation.getArgument(0);
+            target.setSourceConfig(incoming.getSourceConfig());
+            target.setClassificationSeal(incoming.getClassificationSeal());
+            target.setStatus("draft");
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(incoming));
+        when(taskRepository.save(any(IngestionTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(incoming);
+
+        ingestionTaskService.update(taskId, incoming);
+
+        assertThat(draftEntity.getClassificationSeal()).isEqualTo(seal);
+        assertThat(draftEntity.getSourceConfig().path("bodyTemplate").asText()).isEqualTo("{}");
+    }
+
+    @Test
+    void activeManagedApiEditShouldClearForeignSubjectClassificationSealWhenSourceConfigChanges() {
+        Long taskId = 66L;
+        ObjectNode foreignSeal = createValidClassificationSeal();
+        foreignSeal.put("subjectKey", "data-source:99999999-9999-9999-9999-999999999999");
+        IngestionTask active = createTestTaskEntity();
+        active.setId(taskId);
+        active.setStatus("active");
+        active.setSourceType("httpreader");
+        active.setSourceDataSourceId(TEST_SOURCE_ID);
+        active.setSourceConfig(objectMapper.createObjectNode().put("method", "POST"));
+        active.setClassificationSeal(foreignSeal);
+
+        IngestionTaskDTO incoming = createTestTaskDTO();
+        incoming.setId(taskId);
+        incoming.setStatus("draft");
+        incoming.setSourceType("httpreader");
+        incoming.setSourceDataSourceId(TEST_SOURCE_ID);
+        incoming.setSourceConfig(objectMapper.createObjectNode().put("method", "POST").put("bodyTemplate", "{}"));
+        incoming.setClassificationSeal(foreignSeal.deepCopy());
+
+        ingestionTaskService.setAccessContractService(accessContractService);
+        when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(active));
+        when(accessContractService.findLatestDraftRevision(taskId)).thenReturn(Optional.empty());
+        doAnswer(invocation -> {
+            IngestionTask target = invocation.getArgument(0);
+            target.setSourceConfig(incoming.getSourceConfig());
+            target.setClassificationSeal(incoming.getClassificationSeal());
+            target.setStatus("draft");
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(incoming));
+        when(accessContractService.recordDraftRevision(any(IngestionTask.class), isNull(), anyBoolean()))
+            .thenReturn(new IngestionTaskRevision());
+        when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(incoming);
+        when(accessContractService.enrichTaskDto(incoming)).thenReturn(incoming);
+
+        ingestionTaskService.update(taskId, incoming);
+
+        ArgumentCaptor<IngestionTask> draft = ArgumentCaptor.forClass(IngestionTask.class);
+        verify(accessContractService).recordDraftRevision(draft.capture(), isNull(), eq(false));
+        assertThat(draft.getValue().getClassificationSeal()).isNull();
+    }
+
+    @Test
     void update_shouldRejectDraftToActiveBypass() {
         Long taskId = 1L;
         IngestionTaskDTO dto = createTestTaskDTO();

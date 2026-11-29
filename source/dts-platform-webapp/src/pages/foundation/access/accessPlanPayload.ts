@@ -207,16 +207,46 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 
 export const buildManagedApiConnectionTestRequest = (
 	values: AccessPlanFormValues,
-): ManagedApiConnectionTestRequestDTO => ({
-	dataSourceId: requireText(values.sourceDataSourceId, "请选择 API 连接"),
-	resource: {
-		path: requireSafeApiResourcePath(values.apiResourcePath),
-		method: "GET",
-		resourceId: normalizeText(values.apiResourceId) || undefined,
-		displayName: normalizeText(values.apiResourceDisplayName) || undefined,
-		recordPath: normalizeText(values.apiRecordPath) || undefined,
-	},
-});
+): ManagedApiConnectionTestRequestDTO => {
+	const rawMethod = normalizeText(values.apiMethod).toUpperCase() || "GET";
+	if (rawMethod !== "GET" && rawMethod !== "POST") {
+		throw new Error("样本预览仅支持 GET 或 POST 请求");
+	}
+	const policy = values.apiResponsePolicy;
+	const successPath = normalizeText(policy?.successPath);
+	const successValue = normalizeText(policy?.successValue);
+	const codePath = normalizeText(policy?.codePath);
+	const successCode = normalizeText(policy?.successCode);
+	const totalPath = normalizeText(policy?.totalPath);
+	const responsePolicy =
+		successPath || codePath || totalPath
+			? {
+					...(successPath && successValue
+						? {
+								successPath,
+								successValue: successValue === "true" ? true : successValue === "false" ? false : successValue,
+							}
+						: {}),
+					...(codePath && successCode ? { codePath, successCode } : {}),
+					...(totalPath ? { totalPath } : {}),
+				}
+			: undefined;
+	const rawBody = values.apiBodyTemplateJson;
+	const bodyTemplate =
+		rawMethod === "POST" && typeof rawBody === "string" && normalizeText(rawBody) ? rawBody : undefined;
+	return {
+		dataSourceId: requireText(values.sourceDataSourceId, "请选择 API 连接"),
+		resource: {
+			path: requireSafeApiResourcePath(values.apiResourcePath),
+			method: rawMethod,
+			resourceId: normalizeText(values.apiResourceId) || undefined,
+			displayName: normalizeText(values.apiResourceDisplayName) || undefined,
+			recordPath: normalizeText(values.apiRecordPath) || undefined,
+			...(bodyTemplate !== undefined ? { bodyTemplate } : {}),
+			...(responsePolicy && Object.keys(responsePolicy).length ? { responsePolicy } : {}),
+		},
+	};
+};
 
 const buildSync = (values: AccessPlanFormValues, kind: AccessKind) => {
 	const incremental = kind === "database" && values.syncMode === "incremental";

@@ -46,6 +46,8 @@ public class IngestionAccessDecisionService {
         "resourcePath",
         "recordPath",
         "method",
+        "bodyTemplate",
+        "responsePolicy",
         "query",
         "pagination",
         "cursor",
@@ -53,6 +55,7 @@ public class IngestionAccessDecisionService {
         "landing",
         "schemaSnapshot"
     );
+    private static final int API_TEST_MAX_BODY_LENGTH = 65_536;
     private static final Set<String> API_TEST_FORBIDDEN_KEYS = Set.of(
         "baseurl",
         "url",
@@ -289,11 +292,32 @@ public class IngestionAccessDecisionService {
         }
         resource.remove("resourcePath");
         String method = text(resource.get("method"));
-        if (StringUtils.hasText(method) && !"GET".equalsIgnoreCase(method)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_METHOD_FORBIDDEN: 连通测试仅允许 GET");
+        String normalizedMethod = StringUtils.hasText(method) ? method.trim().toUpperCase(Locale.ROOT) : "GET";
+        if (!"GET".equals(normalizedMethod) && !"POST".equals(normalizedMethod)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_METHOD_FORBIDDEN: 连通测试与样本预览仅允许 GET 或 POST");
+        }
+        if (resource.containsKey("bodyTemplate")) {
+            Object rawBody = resource.get("bodyTemplate");
+            if (rawBody != null) {
+                if (!(rawBody instanceof String bodyText)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplate 必须是文本");
+                }
+                if (!"POST".equals(normalizedMethod)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 仅 POST 预览支持 bodyTemplate");
+                }
+                if (bodyText.length() > API_TEST_MAX_BODY_LENGTH) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplate 长度超出限制");
+                }
+                if (bodyText.contains("{{")) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 预览请求体禁止包含模板占位符");
+                }
+            }
+        }
+        if (resource.containsKey("responsePolicy") && resource.get("responsePolicy") != null && !(resource.get("responsePolicy") instanceof Map<?, ?>)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_RESPONSE_POLICY_INVALID: responsePolicy 必须是对象");
         }
         if (!resource.isEmpty()) {
-            resource.put("method", "GET");
+            resource.put("method", normalizedMethod);
         }
         Map<String, Object> normalized = new LinkedHashMap<>();
         normalized.put("dataSourceId", dataSourceId.toString());

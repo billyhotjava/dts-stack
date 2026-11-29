@@ -527,6 +527,72 @@ class ApiConnectorContractResourceTest {
             .doesNotContain("client_secret=");
     }
 
+    @Test
+    void testConnection_shouldSupportReadOnlyPostPreviewWithBodyTemplateAndRejectMutatingMethods() throws Exception {
+        startMockApi(exchange -> {
+            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                write(exchange, 405, "{\"error\":\"method not allowed\"}");
+                return;
+            }
+            String reqBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            if (!"{}".equals(reqBody)) {
+                write(exchange, 400, "{\"error\":\"unexpected body\"}");
+                return;
+            }
+            write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"total\":2,\"datas\":[{\"budget_code\":\"B01\"},{\"budget_code\":\"B02\"}]}}");
+        });
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        UUID dataSourceId = UUID.randomUUID();
+        when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn(
+            managedApiInfo(
+                dataSourceId,
+                mockApiBaseUrl(),
+                "bearerToken",
+                Map.of("provider", "bearerToken", "tokenRef", "accessToken"),
+                Map.of("accessToken", "token-123")
+            )
+        );
+
+        Map<String, Object> body = resource
+            .testConnection(
+                new ApiConnectorContractResource.ApiConnectionTestRequest(
+                    dataSourceId,
+                    Map.of(
+                        "path", "/nccloud/api/pim/bi/queryData",
+                        "method", "POST",
+                        "recordPath", "data.datas",
+                        "bodyTemplate", "{}",
+                        "responsePolicy", Map.of("successPath", "success", "successValue", true, "codePath", "code", "successCode", "1000000000", "totalPath", "data.total")
+                    ),
+                    Map.of()
+                )
+            )
+            .getBody();
+
+        assertThat(body)
+            .containsEntry("connected", true)
+            .containsEntry("httpStatus", 200)
+            .containsEntry("sampleCount", 2)
+            .containsEntry("recordPathResolved", true);
+        assertThat((List<?>) body.get("sampleRecords")).hasSize(2);
+
+        assertThatThrownBy(() -> resource.testConnection(
+            new ApiConnectorContractResource.ApiConnectionTestRequest(
+                dataSourceId,
+                Map.of("path", "/v1/orders", "method", "PUT", "bodyTemplate", "{}"),
+                Map.of()
+            )
+        )).isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_TEST_METHOD_FORBIDDEN");
+
+        assertThatThrownBy(() -> resource.testConnection(
+            new ApiConnectorContractResource.ApiConnectionTestRequest(
+                dataSourceId,
+                Map.of("path", "/v1/orders", "method", "POST", "bodyTemplate", "{\"k\":\"{{secrets.password}}\"}"),
+                Map.of()
+            )
+        )).isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_TEST_BODY_INVALID");
+    }
+
     private Object apiInfo(UUID dataSourceId) {
         return new IngestionSourceResolver.ApiConnectionInfo(
             dataSourceId,

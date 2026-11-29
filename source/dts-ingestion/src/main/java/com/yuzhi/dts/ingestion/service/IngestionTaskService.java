@@ -531,7 +531,8 @@ public class IngestionTaskService {
                 }
                 IngestionTask before = snapshot(existingTask);
                 boolean sourceChanged = sourceIdentityChanged(before, candidate);
-                if (sourceChanged && java.util.Objects.equals(before.getClassificationSeal(), candidate.getClassificationSeal())) {
+                if (classificationSealSubjectChanged(before, candidate)
+                    && java.util.Objects.equals(before.getClassificationSeal(), candidate.getClassificationSeal())) {
                     candidate.setClassificationSeal(null);
                     candidate.setFieldClassifications(null);
                 }
@@ -3856,7 +3857,8 @@ public class IngestionTaskService {
         draft.setStatus("draft");
 
         boolean sourceChanged = sourceIdentityChanged(beforeDraft, draft);
-        if (sourceChanged && java.util.Objects.equals(previousClassificationSeal, draft.getClassificationSeal())) {
+        if (classificationSealSubjectChanged(beforeDraft, draft)
+            && java.util.Objects.equals(previousClassificationSeal, draft.getClassificationSeal())) {
             draft.setClassificationSeal(null);
             draft.setFieldClassifications(null);
         }
@@ -4494,6 +4496,29 @@ public class IngestionTaskService {
         return !java.util.Objects.equals(before.getSourceDataSourceId(), after.getSourceDataSourceId())
             || !java.util.Objects.equals(before.getSourceType(), after.getSourceType())
             || !java.util.Objects.equals(classificationSourceIdentity(before), classificationSourceIdentity(after));
+    }
+
+    private boolean classificationSealSubjectChanged(IngestionTask before, IngestionTask after) {
+        if (!sourceIdentityChanged(before, after)) {
+            return false;
+        }
+        if (!java.util.Objects.equals(before.getSourceDataSourceId(), after.getSourceDataSourceId())
+            || !java.util.Objects.equals(before.getSourceType(), after.getSourceType())) {
+            return true;
+        }
+        if (!isFileSourceType(after.getSourceType()) && after.getSourceDataSourceId() != null) {
+            // Managed non-file tasks seal classification on the managed data source
+            // ("data-source:<sourceDataSourceId>"), not on request/query options in
+            // sourceConfig (such as bodyTemplate, recordPath, pagination, or table filters).
+            JsonNode seal = after.getClassificationSeal();
+            if (seal != null && seal.isObject()) {
+                String expectedSubjectKey = "data-source:" + after.getSourceDataSourceId();
+                String subjectKey = seal.path("subjectKey").asText("").trim();
+                return !expectedSubjectKey.equals(subjectKey);
+            }
+            return false;
+        }
+        return true;
     }
 
     private JsonNode classificationSourceIdentity(IngestionTask task) {

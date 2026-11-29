@@ -63,6 +63,18 @@ public class InfraServiceSettingsRepository {
         );
     }
 
+    public Optional<String> findUpdatedBy(String service) {
+        if (!StringUtils.hasText(service)) {
+            return Optional.empty();
+        }
+        String sql = "select updated_by from infra_service_settings where service = ?";
+        return jdbcTemplate.query(
+            sql,
+            rs -> rs.next() ? Optional.ofNullable(rs.getString("updated_by")) : Optional.empty(),
+            service.trim()
+        );
+    }
+
     public void upsert(String service, Map<String, Object> settings, String updatedBy) {
         if (!StringUtils.hasText(service) || settings == null) {
             return;

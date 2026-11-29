@@ -1784,6 +1784,46 @@ class ApiHttpEngineTest {
         );
     }
 
+    @Test
+    void execute_shouldSkipBodyJsonParseOnProbeWhenPaginationOnlySetsMaxPages() throws Exception {
+        startServer(exchange -> {
+            if ("/login".equals(exchange.getRequestURI().getPath())) {
+                write(exchange, 200, "{\"data\":{\"token\":\"probe-token\"},\"expiresIn\":600}");
+                return;
+            }
+            exchange.getResponseHeaders().set("Content-Type", "text/html;charset=UTF-8");
+            write(exchange, 200, "<!DOCTYPE html><html><body>ERP Portal</body></html>");
+        });
+        ExecutionPlan plan = plan(
+            Map.of(),
+            Map.of("maxRetries", 0),
+            Map.of(
+                "auth",
+                Map.of(
+                    "provider",
+                    "jwtLogin",
+                    "loginUrl",
+                    "/login",
+                    "loginBodyTemplate",
+                    "{\"username\":\"{{secretRefs.username}}\",\"password\":\"{{secretRefs.password}}\"}",
+                    "tokenPath",
+                    "$.data.token",
+                    "expiresInPath",
+                    "$.expiresIn"
+                ),
+                "secrets",
+                Map.of("username", "api-user", "password", "api-pass")
+            ),
+            Map.of("path", "/", "pagination", Map.of("maxPages", 1))
+        );
+
+        List<ApiHttpEngine.ApiHttpResult> results = engine().execute(plan);
+
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).statusCode()).isEqualTo(200);
+        assertThat(results.get(0).records()).isEmpty();
+    }
+
     private String unsignedJwtWithExp(Instant expiresAt, String marker) {
         String header = base64Url("{\"alg\":\"none\",\"typ\":\"JWT\"}");
         String payload = base64Url("{\"exp\":" + expiresAt.getEpochSecond() + ",\"jti\":\"" + marker + "\"}");

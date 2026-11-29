@@ -100,13 +100,20 @@ describe("access plan steps", () => {
 		expect(html).toContain("测试并预览小样本");
 	});
 
-	it("renders the signed POST body and keeps the preview action limited to GET", () => {
+	it("renders the signed POST body, supports read-only POST sample preview table, and hides preview for PUT", () => {
 		const html = renderInForm(
 			(form) => (
 				<ApiAccessStep
 					form={form}
 					dataSources={[{ ...source, type: "api", connectorCategory: "API" }]}
-					preview={null}
+					preview={{
+						connected: true,
+						httpStatus: 200,
+						sampleCount: 115,
+						recordPathResolved: true,
+						elapsedMs: 42,
+						sampleRecords: [{ budget_code: "BG-001", budget_mny: 120000 }],
+					}}
 					previewing={false}
 					onPreview={vi.fn()}
 					onPreviewInputChange={vi.fn()}
@@ -117,7 +124,26 @@ describe("access plan steps", () => {
 		expect(html).toContain("请求体（JSON）");
 		expect(html).toContain("用友 OPM 首期填写 {}");
 		expect(html).toContain("记录总数路径");
-		expect(html).not.toContain("测试并预览小样本");
+		expect(html).toContain("测试并预览小样本");
+		expect(html).toContain("套用用友 OPM 首期模板");
+		expect(html).toContain("样本数据预览（展示前 1 条）");
+		expect(html).toContain("BG-001");
+		expect(html).toContain("budget_code");
+
+		const putHtml = renderInForm(
+			(form) => (
+				<ApiAccessStep
+					form={form}
+					dataSources={[{ ...source, type: "api", connectorCategory: "API" }]}
+					preview={null}
+					previewing={false}
+					onPreview={vi.fn()}
+					onPreviewInputChange={vi.fn()}
+				/>
+			),
+			{ apiMethod: "PUT", apiBodyTemplateJson: "{}" },
+		);
+		expect(putHtml).not.toContain("测试并预览小样本");
 	});
 
 	it("shows file classification before the managed upload action", () => {

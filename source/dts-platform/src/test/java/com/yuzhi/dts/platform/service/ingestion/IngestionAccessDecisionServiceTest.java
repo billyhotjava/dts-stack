@@ -414,6 +414,31 @@ class IngestionAccessDecisionServiceTest {
                 "dataSourceId", sourceId.toString(),
                 "resource", Map.of("path", "/health", "allowedHosts", List.of("localhost"))
             )));
+        assertBadRequest(() -> service.normalizeApiConnectionTest(Map.of(
+                "dataSourceId", sourceId.toString(),
+                "resource", Map.of("path", "/v1/orders", "method", "DELETE")
+            )));
+        assertBadRequest(() -> service.normalizeApiConnectionTest(Map.of(
+                "dataSourceId", sourceId.toString(),
+                "resource", Map.of("path", "/v1/query", "method", "POST", "bodyTemplate", "{\"pwd\":\"{{secrets.password}}\"}")
+            )));
+
+        Map<String, Object> postNormalized = service.normalizeApiConnectionTest(Map.of(
+            "dataSourceId", sourceId.toString(),
+            "resource", Map.of(
+                "path", "/nccloud/api/pim/bi/queryData",
+                "method", "POST",
+                "recordPath", "data.datas",
+                "bodyTemplate", "{}",
+                "responsePolicy", Map.of("successPath", "success", "successValue", true)
+            )
+        ));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> postResource = (Map<String, Object>) postNormalized.get("resource");
+        assertThat(postResource)
+            .containsEntry("method", "POST")
+            .containsEntry("bodyTemplate", "{}")
+            .containsEntry("recordPath", "data.datas");
     }
 
     @Test

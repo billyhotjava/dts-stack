@@ -1,11 +1,22 @@
-import { Alert, Button, Collapse, Form, Input, InputNumber, Select, Space, Typography } from "antd";
+import { Alert, Button, Collapse, Form, Input, InputNumber, Select, Space, Table, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ApiConnectionTestResultDTO } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { buildApiOdsTableName, normalizeIdentifier, normalizeText } from "./shared/ingestionFormHelpers";
+
+const formatPreviewCell = (value: unknown): string => {
+	if (value === null || value === undefined) return "-";
+	if (typeof value === "string") return value;
+	if (typeof value === "number" || typeof value === "boolean") return String(value);
+	try {
+		return JSON.stringify(value);
+	} catch {
+		return String(value);
+	}
+};
 
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
@@ -32,9 +43,74 @@ export function ApiAccessStep({
 	const apiResourcePath = Form.useWatch("apiResourcePath", form);
 	const apiTargetTable = Form.useWatch("apiTargetTable", form);
 	const apiMethod = Form.useWatch("apiMethod", form) || form.getFieldValue("apiMethod") || "GET";
+	const apiBodyTemplateJson = Form.useWatch("apiBodyTemplateJson", form) ?? form.getFieldValue("apiBodyTemplateJson");
 	const syncMode = Form.useWatch("syncMode", form);
+	const [responsePanelKeys, setResponsePanelKeys] = useState<string[]>([]);
 	const manualTargetRef = useRef(false);
 	const lastAutoTargetRef = useRef("");
+
+	const canPreview = apiMethod === "GET" || apiMethod === "POST";
+
+	const previewSampleRows = useMemo(() => {
+		if (!preview?.connected || !Array.isArray(preview.sampleRecords) || preview.sampleRecords.length === 0) {
+			return [];
+		}
+		return preview.sampleRecords.slice(0, 5).map((record, index) => ({
+			__rowKey: index,
+			...(record && typeof record === "object" && !Array.isArray(record) ? record : { value: record }),
+		}));
+	}, [preview]);
+
+	const previewColumns = useMemo(() => {
+		if (previewSampleRows.length === 0) return [];
+		const keys: string[] = [];
+		const seen = new Set<string>();
+		for (const row of previewSampleRows) {
+			for (const key of Object.keys(row)) {
+				if (key === "__rowKey" || seen.has(key)) continue;
+				seen.add(key);
+				keys.push(key);
+			}
+		}
+		return keys.map((key) => ({
+			title: key,
+			dataIndex: key,
+			key,
+			width: 160,
+			ellipsis: { showTitle: false },
+			render: (value: unknown) => {
+				const text = formatPreviewCell(value);
+				return (
+					<span title={text} className="block max-w-[220px] truncate font-mono text-xs">
+						{text}
+					</span>
+				);
+			},
+		}));
+	}, [previewSampleRows]);
+
+	const applyYonbipOpmPreset = () => {
+		const currentPath = normalizeText(form.getFieldValue("apiResourcePath"));
+		form.setFieldsValue({
+			apiMethod: "POST",
+			apiResourcePath: currentPath || "/nccloud/api/pim/bi/queryData",
+			apiRecordPath: "data.datas",
+			apiBodyTemplateJson: "{}",
+			apiPageParam: undefined,
+			apiSizeParam: undefined,
+			apiPageSize: undefined,
+			apiResponsePolicy: {
+				successPath: "success",
+				successValue: "true",
+				codePath: "code",
+				successCode: "1000000000",
+				totalPath: "data.total",
+			},
+			apiLandingWriteMode: "replace_snapshot",
+		});
+		setResponsePanelKeys(["response-and-landing"]);
+		onPreviewInputChange();
+	};
 
 	const derivedResourceId =
 		normalizeText(apiResourceId) ||
@@ -100,9 +176,14 @@ export function ApiAccessStep({
 
 	return (
 		<div className="space-y-5">
-			<Typography.Title level={4} className="!mb-0">
-				定义 API 资源
-			</Typography.Title>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<Typography.Title level={4} className="!mb-0">
+					定义 API 资源
+				</Typography.Title>
+				<Button type="link" size="small" className="h-auto p-0" onClick={applyYonbipOpmPreset}>
+					套用用友 OPM 首期模板
+				</Button>
+			</div>
 			<div className="grid gap-4 md:grid-cols-3">
 				<Form.Item name="sourceSystem" label="来源系统标识">
 					<Input placeholder="CRM" />
@@ -135,7 +216,12 @@ export function ApiAccessStep({
 			<div className="grid gap-4 md:grid-cols-[140px_1fr]">
 				<Form.Item name="apiMethod" label="请求方法" rules={[{ required: true }]}>
 					<Select
-						onChange={onPreviewInputChange}
+						onChange={(nextMethod) => {
+							if (nextMethod === "POST" && !normalizeText(form.getFieldValue("apiBodyTemplateJson"))) {
+								form.setFieldValue("apiBodyTemplateJson", "{}");
+							}
+							onPreviewInputChange();
+						}}
 						options={["GET", "POST", "PUT", "PATCH"].map((value) => ({ label: value, value }))}
 					/>
 				</Form.Item>
@@ -149,8 +235,29 @@ export function ApiAccessStep({
 			{apiMethod !== "GET" ? (
 				<Form.Item
 					name="apiBodyTemplateJson"
-					label="请求体（JSON）"
-					extra="用友 OPM 首期填写 {}，与签名时的请求体一致。"
+					label={
+						<Space size={8}>
+							<span>请求体（JSON）</span>
+							{!normalizeText(apiBodyTemplateJson) ? (
+								<Button
+									type="link"
+									size="small"
+									className="h-auto p-0 text-xs"
+									onClick={() => {
+										form.setFieldValue("apiBodyTemplateJson", "{}");
+										onPreviewInputChange();
+									}}
+								>
+									填入 {"{}"}
+								</Button>
+							) : null}
+						</Space>
+					}
+					extra={
+						!normalizeText(apiBodyTemplateJson)
+							? "当前为空（灰色占位符不会自动保存）；用友 OPM 首期请点上方「填入 {}」或点击右上角「套用用友 OPM 首期模板」。"
+							: "用友 OPM 首期填写 {}，与签名时的请求体一致。"
+					}
 				>
 					<Input.TextArea rows={3} placeholder="{}" onChange={onPreviewInputChange} />
 				</Form.Item>
@@ -184,6 +291,8 @@ export function ApiAccessStep({
 				</div>
 			</div>
 			<Collapse
+				activeKey={responsePanelKeys}
+				onChange={(keys) => setResponsePanelKeys(Array.isArray(keys) ? keys.map(String) : keys ? [String(keys)] : [])}
 				items={[
 					{
 						key: "response-and-landing",
@@ -192,19 +301,19 @@ export function ApiAccessStep({
 						children: (
 							<div className="grid gap-x-4 md:grid-cols-2">
 								<Form.Item name={["apiResponsePolicy", "successPath"]} label="成功标识路径">
-									<Input placeholder="例如 success" />
+									<Input placeholder="例如 success" onChange={onPreviewInputChange} />
 								</Form.Item>
 								<Form.Item name={["apiResponsePolicy", "successValue"]} label="成功标识值">
-									<Input placeholder="例如 true" />
+									<Input placeholder="例如 true" onChange={onPreviewInputChange} />
 								</Form.Item>
 								<Form.Item name={["apiResponsePolicy", "codePath"]} label="业务状态码路径">
-									<Input placeholder="例如 status.code" />
+									<Input placeholder="例如 status.code" onChange={onPreviewInputChange} />
 								</Form.Item>
 								<Form.Item name={["apiResponsePolicy", "successCode"]} label="业务成功状态码">
-									<Input placeholder="例如 0" />
+									<Input placeholder="例如 0" onChange={onPreviewInputChange} />
 								</Form.Item>
 								<Form.Item name={["apiResponsePolicy", "totalPath"]} label="记录总数路径">
-									<Input placeholder="例如 data.total" />
+									<Input placeholder="例如 data.total" onChange={onPreviewInputChange} />
 								</Form.Item>
 								<Form.Item
 									name="apiLandingWriteMode"
@@ -224,22 +333,62 @@ export function ApiAccessStep({
 					},
 				]}
 			/>
-			{apiMethod === "GET" ? (
-				<div>
+			{canPreview ? (
+				<Space wrap align="center">
 					<Button type="primary" ghost loading={previewing} onClick={onPreview}>
 						测试并预览小样本
 					</Button>
-				</div>
+					{apiMethod === "POST" ? (
+						<Typography.Text type="secondary" className="text-xs">
+							POST 预览仅限只读查询接口，最多拉取 1 页并展示前 5 条样本
+						</Typography.Text>
+					) : null}
+				</Space>
 			) : (
 				<Typography.Text type="secondary">保存后可手动执行任务，并在目标表中核对采集结果。</Typography.Text>
 			)}
-			{apiMethod === "GET" && preview ? (
-				<Alert
-					showIcon
-					type={preview.connected ? "success" : "warning"}
-					message={preview.connected ? `连接成功 · 样本 ${preview.sampleCount || 0} 条` : "连接未通过"}
-					description={preview.connected ? undefined : "请检查托管连接与资源定义后重试。"}
-				/>
+			{canPreview && preview ? (
+				<div className="space-y-3">
+					<Alert
+						showIcon
+						type={preview.connected ? "success" : "warning"}
+						message={
+							preview.connected
+								? `连接成功 · HTTP ${preview.httpStatus ?? 200} · 本页返回 ${preview.sampleCount ?? 0} 条${
+										preview.elapsedMs != null ? ` · ${preview.elapsedMs} ms` : ""
+									}`
+								: "连接未通过"
+						}
+						description={
+							preview.connected
+								? preview.sampleCount === 0 && !preview.recordPathResolved
+									? "当前未填写记录路径，如需提取业务明细行请填写「记录路径」（例如 data.datas）。"
+									: undefined
+								: [preview.message, preview.advice].filter(Boolean).join("；") || "请检查托管连接与资源定义后重试。"
+						}
+					/>
+					{previewSampleRows.length > 0 ? (
+						<div className="rounded-lg border border-slate-200/80 bg-white p-3">
+							<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+								<Typography.Text strong className="text-xs">
+									样本数据预览（展示前 {previewSampleRows.length} 条）
+								</Typography.Text>
+								<Tag color="blue" className="m-0">
+									共识别 {previewColumns.length} 个字段
+								</Tag>
+							</div>
+							<Table
+								size="small"
+								bordered
+								rowKey="__rowKey"
+								pagination={false}
+								columns={previewColumns}
+								dataSource={previewSampleRows}
+								scroll={{ x: "max-content" }}
+							/>
+						</div>
+					) : null}
+				</div>
 			) : null}
 		</div>
 	);

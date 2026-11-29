@@ -905,6 +905,11 @@ public class IngestionServiceClient {
             return new ApiResponse<>(400, "接入配置不能包含明文凭据，请使用托管连接或密钥引用",
                 "INGESTION_RAW_CREDENTIALS_FORBIDDEN", null);
         }
+        if (status == 409 && "CLASSIFICATION_SEAL_STALE".equals(code) &&
+            "CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试".equals(message)) {
+            return new ApiResponse<>(409, "CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试",
+                "CLASSIFICATION_SEAL_STALE", null);
+        }
         if (SAFE_INGESTION_ERROR_CODE.matcher(code).matches()) {
             String sanitized = sanitizeErrorMessage(message);
             if (StringUtils.hasText(sanitized)) {

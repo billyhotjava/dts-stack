@@ -536,11 +536,15 @@ public class ApiHttpEngine {
         if (pagination == null || pagination.isEmpty()) {
             return null;
         }
-        JsonNode body = parseBody(result.body(), result.attempts());
-        String nextUrl = nextUrlFromBody(body, pagination);
-        if (StringUtils.hasText(nextUrl)) {
-            URI nextUri = guardContinuationUri(baseUrl, uriFromNext(baseUrl, nextUrl), requestPolicy);
-            return new NextPage(appendQueryParameters(nextUri, authQueryParameters(sourceConfig)), true);
+        String nextUrlPath = firstText(pagination, "nextUrlPath");
+        JsonNode body = null;
+        if (StringUtils.hasText(nextUrlPath)) {
+            body = parseBody(result.body(), result.attempts());
+            String nextUrl = text(JsonPathLite.read(body, nextUrlPath).asText(null));
+            if (StringUtils.hasText(nextUrl)) {
+                URI nextUri = guardContinuationUri(baseUrl, uriFromNext(baseUrl, nextUrl), requestPolicy);
+                return new NextPage(appendQueryParameters(nextUri, authQueryParameters(sourceConfig)), true);
+            }
         }
         Optional<URI> linkNext = linkNextUri(result.headers());
         if (linkNext.isPresent()) {
@@ -553,6 +557,9 @@ public class ApiHttpEngine {
 
         String type = firstText(pagination, "type");
         if ("token".equalsIgnoreCase(type)) {
+            if (body == null) {
+                body = parseBody(result.body(), result.attempts());
+            }
             String token = text(JsonPathLite.read(body, firstText(pagination, "nextTokenPath")).asText(null));
             if (!StringUtils.hasText(token)) {
                 return null;
@@ -667,14 +674,6 @@ public class ApiHttpEngine {
                 ex
             );
         }
-    }
-
-    private String nextUrlFromBody(JsonNode body, Map<String, Object> pagination) {
-        String nextUrlPath = firstText(pagination, "nextUrlPath");
-        if (!StringUtils.hasText(nextUrlPath)) {
-            return null;
-        }
-        return text(JsonPathLite.read(body, nextUrlPath).asText(null));
     }
 
     private Optional<URI> linkNextUri(Map<String, List<String>> headers) {

@@ -36,8 +36,10 @@ public class ApiConnectorContractResource {
         "hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)";
     private static final long CONNECTION_TEST_TIMEOUT_MILLIS = 5_000L;
     private static final int CONNECTION_TEST_MAX_RESPONSE_BYTES = 1_048_576;
+    private static final int CONNECTION_TEST_MAX_BODY_BYTES = 65_536;
     private static final Set<String> CONNECTION_TEST_RESOURCE_KEYS = Set.of(
         "resourceId", "displayName", "path", "resourcePath", "recordPath", "method",
+        "bodyTemplate", "responsePolicy",
         "query", "pagination", "cursor", "targetTable", "landing", "schemaSnapshot"
     );
     private static final Set<String> FORBIDDEN_OVERRIDE_KEYS = Set.of(
@@ -184,7 +186,8 @@ public class ApiConnectorContractResource {
             resource.put("path", StringUtils.hasText(path) ? path : "/");
         }
         validateRelativeResourcePath(text(resource.get("path")));
-        resource.put("method", "GET");
+        String resolvedMethod = text(resource.get("method"));
+        resource.put("method", "POST".equalsIgnoreCase(resolvedMethod) ? "POST" : "GET");
         resource.putIfAbsent("resourceId", "connection_test");
         Map<String, Object> pagination = new LinkedHashMap<>(safeMap(resource.get("pagination")));
         pagination.put("maxPages", 1);
@@ -264,13 +267,34 @@ public class ApiConnectorContractResource {
         sanitized.remove("resourcePath");
 
         String method = text(raw.get("method"));
-        if (StringUtils.hasText(method) && !"GET".equalsIgnoreCase(method)) {
+        String normalizedMethod = StringUtils.hasText(method) ? method.trim().toUpperCase(java.util.Locale.ROOT) : "GET";
+        if (!"GET".equals(normalizedMethod) && !"POST".equals(normalizedMethod)) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "API_TEST_METHOD_FORBIDDEN: 连通测试仅允许 GET"
+                "API_TEST_METHOD_FORBIDDEN: 连通测试与样本预览仅允许 GET 或 POST"
             );
         }
-        sanitized.put("method", "GET");
+        if (raw.containsKey("bodyTemplate")) {
+            Object rawBody = raw.get("bodyTemplate");
+            if (rawBody != null) {
+                if (!(rawBody instanceof String bodyText)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplate 必须是文本");
+                }
+                if (!"POST".equals(normalizedMethod)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 仅 POST 预览支持 bodyTemplate");
+                }
+                if (bodyText.length() > CONNECTION_TEST_MAX_BODY_BYTES) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplate 长度超出限制");
+                }
+                if (bodyText.contains("{{")) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 预览请求体禁止包含模板占位符");
+                }
+            }
+        }
+        if (raw.containsKey("responsePolicy") && raw.get("responsePolicy") != null && !(raw.get("responsePolicy") instanceof Map<?, ?>)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_RESPONSE_POLICY_INVALID: responsePolicy 必须是对象");
+        }
+        sanitized.put("method", normalizedMethod);
         return sanitized;
     }
 

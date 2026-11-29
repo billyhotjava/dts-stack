@@ -392,6 +392,10 @@ class IngestionServiceClientTest {
         String rawBody = """
             {"status":400,"code":"INGESTION_RAW_CREDENTIALS_FORBIDDEN","message":"接入配置不能包含明文凭据，请使用托管连接或密钥引用","data":null}
             """;
+        String staleSealMessage = "CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试";
+        String staleSealBody = """
+            {"status":409,"code":"CLASSIFICATION_SEAL_STALE","message":"CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试","data":null}
+            """;
         String sharedActiveBody = """
             {"status":409,"code":"INGESTION_SHARED_TARGET_ACTIVE","message":"目标表 public.ods_orders 正由任务“订单接入”（#12，执行 #99）写入，请稍后重试或选择排队","data":null}
             """;
@@ -409,6 +413,13 @@ class IngestionServiceClientTest {
             """;
         return Stream.of(
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody, rawMessage, "INGESTION_RAW_CREDENTIALS_FORBIDDEN"),
+            Arguments.of(HttpStatus.CONFLICT, staleSealBody, staleSealMessage, "CLASSIFICATION_SEAL_STALE"),
+            Arguments.of(
+                HttpStatus.CONFLICT,
+                staleSealBody.replace(staleSealMessage, staleSealMessage + " password=opaque-secret"),
+                generic,
+                null
+            ),
             Arguments.of(HttpStatus.CONFLICT, sharedActiveBody, sharedActiveMessage, "INGESTION_SHARED_TARGET_ACTIVE"),
             Arguments.of(HttpStatus.BAD_REQUEST, derivedBody, derivedMessage, "INGESTION_TARGET_FORBIDDEN_DERIVED"),
             Arguments.of(

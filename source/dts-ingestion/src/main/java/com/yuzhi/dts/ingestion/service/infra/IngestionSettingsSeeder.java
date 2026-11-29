@@ -4,8 +4,12 @@ import com.yuzhi.dts.ingestion.config.AddaxProperties;
 import com.yuzhi.dts.ingestion.config.AirflowProperties;
 import com.yuzhi.dts.ingestion.config.IngestionOutboundPlatformProperties;
 import com.yuzhi.dts.ingestion.config.OpenMetadataProperties;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -40,26 +44,65 @@ public class IngestionSettingsSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        seedIfMissing(IngestionSettingsService.SERVICE_ADDAX, buildAddaxSettings());
-        seedIfMissing(IngestionSettingsService.SERVICE_AIRFLOW, buildAirflowSettings());
-        seedIfMissing(IngestionSettingsService.SERVICE_OPENMETADATA, buildOpenMetadataSettings());
-        seedIfMissing(IngestionSettingsService.SERVICE_PLATFORM, buildPlatformSettings());
+        seedOrSyncSystemCredentials(IngestionSettingsService.SERVICE_ADDAX, buildAddaxSettings(), List.of());
+        seedOrSyncSystemCredentials(
+            IngestionSettingsService.SERVICE_AIRFLOW,
+            buildAirflowSettings(),
+            List.of("username", "password")
+        );
+        seedOrSyncSystemCredentials(
+            IngestionSettingsService.SERVICE_OPENMETADATA,
+            buildOpenMetadataSettings(),
+            List.of("authToken")
+        );
+        seedOrSyncSystemCredentials(IngestionSettingsService.SERVICE_PLATFORM, buildPlatformSettings(), List.of());
     }
 
-    private void seedIfMissing(String service, Map<String, Object> settings) {
+    private void seedOrSyncSystemCredentials(
+        String service,
+        Map<String, Object> desiredSettings,
+        List<String> envSyncedCredentialKeys
+    ) {
+        Optional<Map<String, Object>> existingOpt;
         try {
-            if (repository.findByService(service).isPresent()) {
-                return;
-            }
+            existingOpt = repository.findByService(service);
         } catch (InfraServiceSettingsRepository.SettingsReadException ex) {
             LOG.error("[ingestion] Skipped seeding unreadable settings for service={}: {}", service, ex.getMessage());
             return;
         }
-        if (settings == null || settings.isEmpty()) {
+        if (existingOpt.isEmpty()) {
+            if (desiredSettings == null || desiredSettings.isEmpty()) {
+                return;
+            }
+            repository.upsert(service, desiredSettings, "system");
+            LOG.info("[ingestion] Seeded settings for service={} keys={}", service, desiredSettings.keySet());
             return;
         }
-        repository.upsert(service, settings, "system");
-        LOG.info("[ingestion] Seeded settings for service={} keys={}", service, settings.keySet());
+        if (envSyncedCredentialKeys == null || envSyncedCredentialKeys.isEmpty() || desiredSettings == null || desiredSettings.isEmpty()) {
+            return;
+        }
+        Optional<String> updatedBy = repository.findUpdatedBy(service);
+        if (updatedBy.isEmpty() || !"system".equalsIgnoreCase(updatedBy.get().trim())) {
+            return;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>(existingOpt.get());
+        List<String> changedKeys = new ArrayList<>();
+        for (String key : envSyncedCredentialKeys) {
+            Object desiredValue = desiredSettings.get(key);
+            if (!(desiredValue instanceof String desiredText) || !StringUtils.hasText(desiredText)) {
+                continue;
+            }
+            Object existingValue = merged.get(key);
+            String existingText = existingValue == null ? null : String.valueOf(existingValue).trim();
+            if (!Objects.equals(existingText, desiredText.trim())) {
+                merged.put(key, desiredText.trim());
+                changedKeys.add(key);
+            }
+        }
+        if (!changedKeys.isEmpty()) {
+            repository.upsert(service, merged, "system");
+            LOG.info("[ingestion] Synchronized system-seeded credentials for service={} keys={}", service, changedKeys);
+        }
     }
 
     private Map<String, Object> buildAddaxSettings() {

@@ -503,30 +503,80 @@ describe("toAccessPlanFormValues", () => {
 });
 
 describe("buildManagedApiConnectionTestRequest", () => {
-	it("sends only a managed data source and a strict relative GET resource", () => {
+	it("sends managed POST query preview with exact entered bodyTemplate and optional responsePolicy", () => {
 		const request = buildManagedApiConnectionTestRequest(
 			baseValues({
 				sourceDataSourceId: "11111111-1111-1111-1111-111111111111",
 				apiMethod: "POST",
 				apiResourceId: "orders",
-				apiResourcePath: "/v1/orders?status=active",
-				apiRecordPath: "data.items",
+				apiResourcePath: "/nccloud/api/pim/bi/queryData",
+				apiRecordPath: "data.datas",
+				apiBodyTemplateJson: "{}",
+				apiResponsePolicy: {
+					successPath: "success",
+					successValue: "true",
+					codePath: "code",
+					successCode: "1000000000",
+					totalPath: "data.total",
+				},
 			}),
 		);
 
 		expect(request).toEqual({
 			dataSourceId: "11111111-1111-1111-1111-111111111111",
 			resource: {
-				path: "/v1/orders?status=active",
-				method: "GET",
+				path: "/nccloud/api/pim/bi/queryData",
+				method: "POST",
 				resourceId: "orders",
 				displayName: undefined,
-				recordPath: "data.items",
+				recordPath: "data.datas",
+				bodyTemplate: "{}",
+				responsePolicy: {
+					successPath: "success",
+					successValue: true,
+					codePath: "code",
+					successCode: "1000000000",
+					totalPath: "data.total",
+				},
 			},
 		});
 		expect(request).not.toHaveProperty("sourceConfig");
 		expect(request).not.toHaveProperty("secrets");
 		expect(request).not.toHaveProperty("requestPolicy");
+
+		// Preview must match save behavior: blank POST body is not silently rewritten to "{}"
+		const emptyBodyReq = buildManagedApiConnectionTestRequest(
+			baseValues({
+				sourceDataSourceId: "11111111-1111-1111-1111-111111111111",
+				apiMethod: "POST",
+				apiResourcePath: "/nccloud/api/pim/bi/queryData",
+				apiBodyTemplateJson: "",
+			}),
+		);
+		expect(emptyBodyReq.resource.bodyTemplate).toBeUndefined();
+	});
+
+	it("sends strict GET preview without bodyTemplate and rejects mutating PUT/PATCH preview", () => {
+		const getReq = buildManagedApiConnectionTestRequest(
+			baseValues({
+				sourceDataSourceId: "11111111-1111-1111-1111-111111111111",
+				apiMethod: "GET",
+				apiResourcePath: "/v1/orders?status=active",
+				apiRecordPath: "data.items",
+			}),
+		);
+		expect(getReq.resource.method).toBe("GET");
+		expect(getReq.resource.bodyTemplate).toBeUndefined();
+
+		expect(() =>
+			buildManagedApiConnectionTestRequest(
+				baseValues({
+					sourceDataSourceId: "11111111-1111-1111-1111-111111111111",
+					apiMethod: "PUT",
+					apiResourcePath: "/v1/orders",
+				}),
+			),
+		).toThrow("样本预览仅支持 GET 或 POST 请求");
 	});
 });
 
