@@ -30,6 +30,7 @@ import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
 import com.yuzhi.dts.ingestion.service.etl.IngestionExecutionLineageSnapshot;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiRequestReplayPolicy;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizer;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionResult;
@@ -1108,6 +1109,7 @@ public class IngestionTaskService {
         Long taskId = initialWork.task().getId();
         Long executionId = initialWork.execution().getId();
         IngestionTask runtimeTask = initialWork.task();
+        IngestionExecution attemptedExecution = null;
         boolean executionSucceeded = false;
         boolean targetCommitted = false;
         try {
@@ -1117,6 +1119,7 @@ public class IngestionTaskService {
             }
             runtimeTask = claimed.task();
             IngestionExecution runtimeExecution = claimed.execution();
+            attemptedExecution = runtimeExecution;
             com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source = resolveSource(runtimeTask, null);
             ApiIngestionResult result = runApiIngestionPlan(runtimeTask, runtimeExecution, source);
             targetCommitted = true;
@@ -1152,8 +1155,9 @@ public class IngestionTaskService {
                 return;
             }
             IngestionTask failedTask = runtimeTask;
+            String replayKey = attemptedExecution == null ? null : ApiRequestReplayPolicy.recordedKey(attemptedExecution.getRuntimeControlSnapshot());
             IngestionExecution failedExecution = txTemplate.execute(status ->
-                finalizeApiExecutionFailure(taskId, executionId, failedTask, failureMessage)
+                finalizeApiExecutionFailure(taskId, executionId, failedTask, failureMessage, replayKey)
             );
             if (failedExecution != null && !statusEquals(failedExecution.getStatus(), "cancel_requested")
                 && !statusEquals(failedExecution.getStatus(), "cancelled")) {
@@ -1651,6 +1655,18 @@ public class IngestionTaskService {
         SourceConnector connector = sourceConnectorRegistry.find(context)
             .orElseThrow(() -> new IllegalStateException("未找到 API 数据源连接器: " + task.getSourceType()));
         ExecutionPlan plan = connector.buildExecutionPlan(context);
+        String replayKey = ApiRequestReplayPolicy.planKey(plan);
+        if ("FAILED_ONLY".equals(execution.getTriggerMode())) {
+            String previousKey = execution.getParentExecutionId() == null ? null
+                : executionRepository.findById(execution.getParentExecutionId())
+                    .map(parent -> ApiRequestReplayPolicy.recordedKey(parent.getRuntimeControlSnapshot())).orElse(null);
+            if (replayKey == null || !replayKey.equals(previousKey)) {
+                throw new IllegalStateException("无法确认 API 请求可按原配置安全重试，请核对后选择整批重跑");
+            }
+        }
+        if (replayKey != null && execution.getRuntimeControlSnapshot() instanceof com.fasterxml.jackson.databind.node.ObjectNode snapshot) {
+            snapshot.put(ApiRequestReplayPolicy.SNAPSHOT_FIELD, replayKey);
+        }
         ApiIngestionResult result = apiIngestionExecutor.execute(plan, task, execution);
         if (result == null) {
             throw new IllegalStateException("API 入湖执行未返回结果");
@@ -1711,7 +1727,8 @@ public class IngestionTaskService {
         Long taskId,
         Long executionId,
         IngestionTask runtimeTask,
-        String failureMessage
+        String failureMessage,
+        String replayKey
     ) {
         IngestionExecution execution = executionRepository.findByIdForUpdate(executionId).orElse(null);
         if (execution == null) {
@@ -1732,6 +1749,9 @@ public class IngestionTaskService {
         execution.setFailureAdvice(ExecutionFailureClassifier.advice(failureCategory));
         if (runtimeTask != null) {
             IngestionExecutionLineageSnapshot.applyIfMissing(execution, runtimeTask);
+        }
+        if (replayKey != null && execution.getRuntimeControlSnapshot() instanceof com.fasterxml.jackson.databind.node.ObjectNode snapshot) {
+            snapshot.put(ApiRequestReplayPolicy.SNAPSHOT_FIELD, replayKey);
         }
         retryService.scheduleRetryIfEligible(execution);
         executionRepository.save(execution);
@@ -2240,6 +2260,10 @@ public class IngestionTaskService {
         boolean canRetry = "failed".equalsIgnoreCase(previousStatus) || "error".equalsIgnoreCase(previousStatus);
         if (!canRetry) {
             throw new IllegalStateException("仅失败执行可使用 FAILED_ONLY 重试模式");
+        }
+        if (isApiSourceTask(validated.task()) &&
+            !StringUtils.hasText(ApiRequestReplayPolicy.recordedKey(validated.execution().getRuntimeControlSnapshot()))) {
+            throw new IllegalStateException("原执行缺少 API 安全重试依据，请核对后选择整批重跑");
         }
     }
 

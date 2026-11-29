@@ -30,6 +30,7 @@ import {
 	buildSyncConfigFromValues,
 	buildSyncScheduleSpec,
 	buildSyncScheduleText,
+	checkedOpmBodySignature,
 	mapTaskToForm,
 	normalizeIdentifier,
 	normalizeTableName,
@@ -134,24 +135,24 @@ const buildDestination = (context: AccessPlanPayloadContext) => {
 	};
 };
 
-export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): AccessPlanApiSourceConfigDTO => {
-	const replaceSnapshot = values.apiLandingWriteMode === "replace_snapshot";
-	const pagination =
-		values.apiPageParam || values.apiSizeParam || (!replaceSnapshot && values.apiPageSize)
-			? {
-					type: "page",
-					pageParam: normalizeText(values.apiPageParam) || "page",
-					sizeParam: normalizeText(values.apiSizeParam) || "pageSize",
-					pageSize: Number(values.apiPageSize) > 0 ? Number(values.apiPageSize) : 100,
-				}
-			: undefined;
-	const cursorField = normalizeText(values.apiCursorField);
-	if (values.syncMode === "incremental" && !cursorField) {
-		throw new Error("API 增量采集需要配置响应游标字段");
+const buildApiPagination = (values: AccessPlanFormValues) => {
+	const pageParam = normalizeText(values.apiPageParam);
+	const sizeParam = normalizeText(values.apiSizeParam);
+	const opmBudgetQuery =
+		values.apiMethod === "POST" && normalizeText(values.apiResourcePath) === "/nccloud/api/pim/bi/queryData";
+	// The wizard pre-fills a page size. This endpoint needs confirmed parameter names before enabling pagination.
+	if (!pageParam && !sizeParam && (opmBudgetQuery || values.apiLandingWriteMode === "replace_snapshot" || !values.apiPageSize)) {
+		return undefined;
 	}
-	if (replaceSnapshot && (values.syncMode === "incremental" || pagination)) {
-		throw new Error("快照替换仅支持无分页的全量采集");
-	}
+	return {
+		type: "page" as const,
+		pageParam: pageParam || "page",
+		sizeParam: sizeParam || "pageSize",
+		pageSize: Number(values.apiPageSize) > 0 ? Number(values.apiPageSize) : 100,
+	};
+};
+
+const buildApiResponsePolicy = (values: AccessPlanFormValues) => {
 	const policy = values.apiResponsePolicy;
 	const successPath = normalizeText(policy?.successPath);
 	const successValue = normalizeText(policy?.successValue);
@@ -161,9 +162,29 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 	if (Boolean(successPath) !== Boolean(successValue) || Boolean(codePath) !== Boolean(successCode)) {
 		throw new Error("请同时填写响应字段路径和对应的成功值");
 	}
-	if (replaceSnapshot && (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
+	if (values.apiLandingWriteMode === "replace_snapshot" && (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
 		throw new Error("快照替换需要填写业务成功条件、记录路径和记录总数路径");
 	}
+	if (!successPath && !codePath && !totalPath) return undefined;
+	const expectedSuccess = successValue === "true" ? true : successValue === "false" ? false : successValue;
+	return {
+		...(successPath ? { successPath, successValue: expectedSuccess } : {}),
+		...(codePath ? { codePath, successCode } : {}),
+		...(totalPath ? { totalPath } : {}),
+	};
+};
+
+export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): AccessPlanApiSourceConfigDTO => {
+	const replaceSnapshot = values.apiLandingWriteMode === "replace_snapshot";
+	const pagination = buildApiPagination(values);
+	const cursorField = normalizeText(values.apiCursorField);
+	if (values.syncMode === "incremental" && !cursorField) {
+		throw new Error("API 增量采集需要配置响应游标字段");
+	}
+	if (replaceSnapshot && (values.syncMode === "incremental" || pagination)) {
+		throw new Error("快照替换仅支持无分页的全量采集");
+	}
+	const responsePolicy = buildApiResponsePolicy(values);
 	const cursor =
 		values.syncMode === "incremental"
 			? {
@@ -180,14 +201,7 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 	});
 	if (!isUnknownRecord(rawConfig)) throw new Error("API 来源配置无效");
 	const resource = requireApiResource(rawConfig.resource);
-	if (successPath || codePath || totalPath) {
-		const expectedSuccess = successValue === "true" ? true : successValue === "false" ? false : successValue;
-		resource.responsePolicy = {
-			...(successPath ? { successPath, successValue: expectedSuccess } : {}),
-			...(codePath ? { codePath, successCode } : {}),
-			...(totalPath ? { totalPath } : {}),
-		};
-	}
+	if (responsePolicy) resource.responsePolicy = responsePolicy;
 	if (replaceSnapshot && isUnknownRecord(resource.landing)) {
 		resource.landing = {
 			...resource.landing,
@@ -212,28 +226,16 @@ export const buildManagedApiConnectionTestRequest = (
 	if (rawMethod !== "GET" && rawMethod !== "POST") {
 		throw new Error("样本预览仅支持 GET 或 POST 请求");
 	}
-	const policy = values.apiResponsePolicy;
-	const successPath = normalizeText(policy?.successPath);
-	const successValue = normalizeText(policy?.successValue);
-	const codePath = normalizeText(policy?.codePath);
-	const successCode = normalizeText(policy?.successCode);
-	const totalPath = normalizeText(policy?.totalPath);
-	const responsePolicy =
-		successPath || codePath || totalPath
-			? {
-					...(successPath && successValue
-						? {
-								successPath,
-								successValue: successValue === "true" ? true : successValue === "false" ? false : successValue,
-							}
-						: {}),
-					...(codePath && successCode ? { codePath, successCode } : {}),
-					...(totalPath ? { totalPath } : {}),
-				}
-			: undefined;
+	const responsePolicy = buildApiResponsePolicy(values);
 	const rawBody = values.apiBodyTemplateJson;
 	const bodyTemplate =
 		rawMethod === "POST" && typeof rawBody === "string" && normalizeText(rawBody) ? rawBody : undefined;
+	const opmBodySignature = checkedOpmBodySignature(values);
+	const replaceSnapshot = values.apiLandingWriteMode === "replace_snapshot";
+	const pagination = buildApiPagination(values);
+	if (replaceSnapshot && (values.syncMode === "incremental" || pagination)) {
+		throw new Error("快照替换仅支持无分页的全量采集");
+	}
 	return {
 		dataSourceId: requireText(values.sourceDataSourceId, "请选择 API 连接"),
 		resource: {
@@ -242,8 +244,13 @@ export const buildManagedApiConnectionTestRequest = (
 			resourceId: normalizeText(values.apiResourceId) || undefined,
 			displayName: normalizeText(values.apiResourceDisplayName) || undefined,
 			recordPath: normalizeText(values.apiRecordPath) || undefined,
+			...(opmBodySignature ? { opmBodySignature } : {}),
+			...(replaceSnapshot
+				? { landing: { writeMode: "replace_snapshot", allowEmptySnapshot: values.apiAllowEmptySnapshot === true } }
+				: {}),
+			...(pagination ? { pagination } : {}),
 			...(bodyTemplate !== undefined ? { bodyTemplate } : {}),
-			...(responsePolicy && Object.keys(responsePolicy).length ? { responsePolicy } : {}),
+			...(responsePolicy ? { responsePolicy } : {}),
 		},
 	};
 };

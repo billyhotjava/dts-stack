@@ -12,6 +12,7 @@ import java.util.Objects;
 /** A receipt is written in the very transaction that publishes raw rows and cursors. */
 final class ApiBatchCommitReceipt {
     private static final String TABLE = "dts_api_ingestion_batch_receipt";
+    private static final String SNAPSHOT_INDEX = "dts_api_receipt_snapshot_target_exec_idx";
     private static final String OWNER = "dts:api-batch-receipt:v1";
     private static final TypeReference<Map<String, Object>> METRICS = new TypeReference<>() {};
 
@@ -37,25 +38,49 @@ final class ApiBatchCommitReceipt {
     }
 
     static void ensure(Connection connection) throws SQLException {
+        if (snapshotIndexReady(connection)) return;
+        // Serialize first creation and upgrades of older receipt stores. Ready stores skip all DDL.
+        try (var lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
+            lock.setQueryTimeout(10);
+            lock.setString(1, "dts-api-batch-receipt-ddl");
+            lock.execute();
+        }
+        if (snapshotIndexReady(connection)) return;
         if (!exists(connection)) {
-            // Only first creation needs the schema lock; ordinary commits remain independent.
-            try (var lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
-                lock.setQueryTimeout(10);
-                lock.setString(1, "dts-api-batch-receipt-ddl");
-                lock.execute();
+            try (var statement = connection.createStatement()) {
+                statement.setQueryTimeout(10);
+                statement.execute("CREATE TABLE " + TABLE + " (task_id BIGINT NOT NULL, execution_id BIGINT NOT NULL,"
+                    + " batch_id TEXT NOT NULL, config_checksum TEXT NOT NULL, rows_read BIGINT NOT NULL,"
+                    + " rows_written BIGINT NOT NULL, metrics JSONB NOT NULL, source_tables JSONB NOT NULL, target_tables JSONB NOT NULL, committed_at TIMESTAMPTZ NOT NULL DEFAULT now(),"
+                    + " PRIMARY KEY (task_id, execution_id, batch_id))");
+                statement.execute("COMMENT ON TABLE " + TABLE + " IS '" + OWNER + "'");
             }
-            if (!exists(connection)) {
-                try (var statement = connection.createStatement()) {
-                    statement.setQueryTimeout(10);
-                    statement.execute("CREATE TABLE " + TABLE + " (task_id BIGINT NOT NULL, execution_id BIGINT NOT NULL,"
-                        + " batch_id TEXT NOT NULL, config_checksum TEXT NOT NULL, rows_read BIGINT NOT NULL,"
-                        + " rows_written BIGINT NOT NULL, metrics JSONB NOT NULL, source_tables JSONB NOT NULL, target_tables JSONB NOT NULL, committed_at TIMESTAMPTZ NOT NULL DEFAULT now(),"
-                        + " PRIMARY KEY (task_id, execution_id, batch_id))");
-                    statement.execute("COMMENT ON TABLE " + TABLE + " IS '" + OWNER + "'");
-                }
+        } else {
+            requireOwner(connection);
+        }
+        try (var statement = connection.createStatement()) {
+            statement.setQueryTimeout(60);
+            statement.execute("CREATE INDEX " + SNAPSHOT_INDEX + " ON " + TABLE
+                + " ((metrics #>> '{snapshot,target}'), execution_id DESC) WHERE (metrics #>> '{snapshot,target}') IS NOT NULL");
+        }
+    }
+
+    private static boolean snapshotIndexReady(Connection connection) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+            SELECT obj_description(t.oid, 'pg_class'), EXISTS (
+                SELECT 1 FROM pg_index i JOIN pg_class idx ON idx.oid = i.indexrelid
+                WHERE i.indrelid = t.oid AND idx.relname = ? AND i.indisvalid
+            ) FROM pg_class t WHERE t.oid = to_regclass(?)
+            """)) {
+            statement.setQueryTimeout(10);
+            statement.setString(1, SNAPSHOT_INDEX);
+            statement.setString(2, TABLE);
+            try (var row = statement.executeQuery()) {
+                if (!row.next()) return false;
+                if (!OWNER.equals(row.getString(1))) throw new IllegalStateException("API_RECEIPT_STORE_COLLISION");
+                return row.getBoolean(2);
             }
         }
-        requireOwner(connection);
     }
 
     static ApiIngestionResult read(Connection connection, ObjectMapper mapper,

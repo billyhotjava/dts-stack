@@ -130,6 +130,7 @@ class IngestionRetryServiceTest {
     void apiTransientFailureKeepsAutomaticRetryWithoutAnAirflowDag() {
         failed.getTask().setSourceType("httpreader");
         failed.setAirflowDagId(null);
+        failed.setRuntimeControlSnapshot(JsonNodeFactory.instance.objectNode().put("apiReplayKey", "read-only"));
         failed.setNextRetryAt(null);
 
         retryService.scheduleRetryIfEligible(failed);
@@ -144,6 +145,16 @@ class IngestionRetryServiceTest {
         verify(taskService).retryExecution(18L, 4142L, "FAILED_ONLY");
         assertThat(failed.getRetryCount()).isEqualTo(1);
         assertThat(failed.getNextRetryAt()).isNull();
+    }
+
+    @Test
+    void historicalApiFailureWithoutReplayProofCannotBeScheduledOrDispatched() {
+        failed.getTask().setSourceType("httpreader");
+        retryService.retryExecution(failed);
+        assertThat(failed.getNextRetryAt()).isNull();
+        retryService.scheduleRetryIfEligible(failed);
+        assertThat(failed.getNextRetryAt()).isNull();
+        org.mockito.Mockito.verifyNoInteractions(taskService);
     }
 
     @Test

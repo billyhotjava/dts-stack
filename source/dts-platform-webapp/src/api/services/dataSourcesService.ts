@@ -198,6 +198,8 @@ export default {
 	testDraft: (payload: DraftConnectionTestPayload) =>
 		apiClient.post<ConnectionTestResult>({ url: "/infra/data-sources/test-draft", data: payload }),
 	/** 后端纯 JDK 算法计算用友 YonBIP/NCC OPM 凭据（明文仅内存参与计算，不落盘、不入库） */
+	signYonbipOpmBody: (payload: { dataSourceId: string; publicKey: string; requestBody: string }) =>
+		apiClient.post<{ signature: string }>({ url: "/infra/data-sources/yonbip-opm/business-signature", data: payload }),
 	generateYonbipOpmCredentials: (payload: YonbipOpmCredentialRequest) =>
 		apiClient.post<YonbipOpmCredentialResult>({ url: "/infra/data-sources/yonbip-opm/credentials", data: payload }),
 	excelPrepare: (file: File, classification?: string) => {

@@ -12,10 +12,13 @@ final class ApiPageStatistics {
     private long bytes;
 
     void accept(ApiHttpEngine.ApiHttpResult page) {
-        long rows = page.records().size();
+        accept(page, page.records().size(), page.body() == null ? 0L : page.body().length);
+    }
+
+    void accept(ApiHttpEngine.ApiHttpResult page, long rows, long responseBytes) {
         rowsRead += rows;
         pages++;
-        bytes += page.body() == null ? 0L : page.body().length;
+        bytes += responseBytes;
         Map<String, Object> resource = resources.computeIfAbsent(page.resourceId(), id -> {
             Map<String, Object> stat = new LinkedHashMap<>();
             stat.put("resourceId", id);

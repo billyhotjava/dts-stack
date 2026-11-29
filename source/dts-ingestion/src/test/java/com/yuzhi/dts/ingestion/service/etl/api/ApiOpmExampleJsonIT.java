@@ -614,6 +614,65 @@ class ApiOpmExampleJsonIT {
         return targets;
     }
 
+    @Test
+    void upgradesBothHistoricalOpmReceiptFormatsAndIndexesExistingStore() throws Exception {
+        var service = landing(new ApiProperties(), allowTargets());
+        var task = task(300L, "snapshot-upgrade", UUID.fromString("00000000-0000-0000-0000-000000000123"));
+        var auth = Map.of("provider", "jwtLogin", "tokenPath", "data.access_token", "loginUrl",
+            "/nccloud/opm/accesstoken?grant_type=client_credentials&client_id=app&biz_center=ledger&client_secret={{secrets.password}}&signature=fixture");
+        publishScopeFixture(service, task, auth, 1, "ledger");
+        jdbc.execute("DROP INDEX dts_api_receipt_snapshot_target_exec_idx");
+
+        // Unversioned digests for this fixed URL and UUID, from 47d931b00 and 502f0a58f respectively.
+        setReceiptScope(1, "88c408645e0ee68787d056f2ff29df3fc534b9129d78ef8f8bc03da3e08b30c3");
+        publishScopeFixture(service, task, auth, 2, "ledger");
+        assertThat(jdbc.queryForObject("SELECT to_regclass('dts_api_receipt_snapshot_target_exec_idx') IS NOT NULL", Boolean.class)).isTrue();
+        String versioned = jdbc.queryForObject(
+            "SELECT metrics #>> '{snapshot,scope}' FROM dts_api_ingestion_batch_receipt WHERE execution_id=2", String.class);
+        assertThat(versioned).startsWith("v3:");
+        setReceiptScope(2, "b01f86ea15f45490a1f027621a63b2e3fd82e4261daa457e54a2ec5a55d2b00e");
+        var otherLedger = new LinkedHashMap<>(auth);
+        otherLedger.put("loginUrl", auth.get("loginUrl").replace("biz_center=ledger", "biz_center=other"));
+        assertThatThrownBy(() -> publishScopeFixture(service, task, otherLedger, 3, "other")).hasStackTraceContaining("取数范围已变更");
+        publishScopeFixture(service, task, auth, 4, "ledger");
+        assertThat(jdbc.queryForObject(
+            "SELECT metrics #>> '{snapshot,scope}' FROM dts_api_ingestion_batch_receipt WHERE execution_id=4", String.class)).isEqualTo(versioned);
+    }
+
+    @Test
+    void protectsLoginBodyTenantAndRejectsUnverifiableHistoricalScope() throws Exception {
+        var service = landing(new ApiProperties(), allowTargets());
+        var task = task(300L, "tenant-scope", UUID.fromString("00000000-0000-0000-0000-000000000123"));
+        var tenantA = Map.of("provider", "jwtLogin", "tokenPath", "data.access_token", "loginUrl", "/login", "loginBodyTemplate", "{\"tenant\":\"A\"}");
+        var tenantB = new LinkedHashMap<>(tenantA);
+        tenantB.put("loginBodyTemplate", "{\"tenant\":\"B\"}");
+        publishScopeFixture(service, task, tenantA, 1, "A");
+        assertThatThrownBy(() -> publishScopeFixture(service, task, tenantB, 2, "B")).hasStackTraceContaining("取数范围已变更");
+        setReceiptScope(1, "a21b9be93a541566d2d32ecf2514f0292b427f8ff154229b6452b28238fb6c4d"); // weak hash shared by A and B
+        assertThatThrownBy(() -> publishScopeFixture(service, task, tenantB, 3, "B")).hasStackTraceContaining("取数范围已变更");
+        assertThat(jdbc.queryForObject("SELECT _dts_raw_record ->> 'tenant' FROM ods_api_scope_fixture", String.class)).isEqualTo("A");
+        setReceiptScope(1, "7200ff3689d6804492e4fdbf90f1c1640960c4fcd422dde55ef481e0ce2c5ce5"); // full legacy hash for A
+        publishScopeFixture(service, task, tenantA, 4, "A");
+    }
+
+    private void setReceiptScope(long executionId, String scope) {
+        assertThat(jdbc.update("UPDATE dts_api_ingestion_batch_receipt SET metrics=jsonb_set(metrics, '{snapshot,scope}', to_jsonb(?::text)) WHERE execution_id=?",
+            scope, executionId)).isEqualTo(1);
+    }
+
+    private void publishScopeFixture(ApiRawLandingService service, IngestionTask task, Map<String, String> auth, long executionId, String tenant) {
+        String url = "https://erp.test";
+        var resource = Map.of("resourceId", "budget", "path", "/budget", "method", "POST", "bodyTemplate", "{}",
+            "recordPath", "data.datas", "targetTable", "ods_api_scope_fixture", "landing", Map.of("writeMode", "replace_snapshot"),
+            "responsePolicy", Map.of("successPath", "success", "successValue", true, "codePath", "code", "successCode", "1000000000", "totalPath", "data.total"));
+        var source = Map.of("baseUrl", url, "authProvider", "jwtLogin", "auth", auth, "resource", resource);
+        var plan = new ExecutionPlan("api-http", "api", "1.0.0", null, Map.of("sourceConfig", source, "syncMode", "full_refresh"),
+            List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "fixture"), Map.of());
+        var page = new ApiHttpEngine.ApiHttpResult("budget", java.net.URI.create(url + "/budget"), 200, Map.of(),
+            new byte[0], 1, 1, List.of(mapper.createObjectNode().put("tenant", tenant)), null, 1L);
+        assertThat(service.land(plan, task, execution(executionId), List.of(page)).rowsWritten()).isEqualTo(1);
+    }
+
     private ApiRawLandingService landing(ApiProperties policy, ModelTargetGuard targets) throws Exception {
         var metadata = mock(JdbcMetadataService.class);
         when(metadata.openConnection(any())).thenAnswer(call ->

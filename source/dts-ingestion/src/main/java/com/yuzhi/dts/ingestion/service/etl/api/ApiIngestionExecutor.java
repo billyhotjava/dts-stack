@@ -184,10 +184,18 @@ public class ApiIngestionExecutor {
         } else {
             try (ApiRawLandingService.LandingSession session =
                 rawLandingService.openSession(plan, context.task(), context.execution(), control, checkpoints)) {
-                httpEngine.execute(plan, context.execution(), checkpoints, page -> {
-                    session.accept(page);
-                    statistics.accept(page);
-                });
+                ApiSnapshotBodyReader snapshot = session.snapshotReader();
+                if (snapshot != null) {
+                    httpEngine.execute(plan, context.execution(), checkpoints, statistics::accept, (page, body, limit) -> {
+                        var counts = session.stageSnapshot(snapshot, page, body, limit);
+                        statistics.accept(page, counts.rows(), counts.bytes());
+                    });
+                } else {
+                    httpEngine.execute(plan, context.execution(), checkpoints, page -> {
+                        session.accept(page);
+                        statistics.accept(page);
+                    });
+                }
                 landing = session.publish(captureLineage);
             }
         }

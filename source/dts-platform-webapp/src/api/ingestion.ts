@@ -568,6 +568,9 @@ export interface ApiConnectionTestRequestDTO {
 }
 
 export interface ManagedApiConnectionTestResourceDTO {
+	opmBodySignature?: string;
+	landing?: { writeMode: "replace_snapshot"; allowEmptySnapshot: boolean };
+	pagination?: { type: "page"; pageParam: string; sizeParam: string; pageSize: number };
 	path: string;
 	method: "GET" | "POST";
 	resourceId?: string;
@@ -589,6 +592,7 @@ export interface ManagedApiConnectionTestRequestDTO {
 }
 
 export interface ApiConnectionTestResultDTO {
+	previewStatus?: "response_limit" | "timeout" | "snapshot_incomplete" | "invalid_sample";
 	connected?: boolean;
 	httpStatus?: number;
 	authOk?: boolean;

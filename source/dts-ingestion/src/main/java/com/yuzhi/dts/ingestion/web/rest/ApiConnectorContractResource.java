@@ -6,9 +6,13 @@ import com.yuzhi.dts.ingestion.service.etl.api.ApiAuthProviderRegistry;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngine;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpException;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiSnapshotConfig;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizer;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiSourceContracts;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
+import java.net.SocketTimeoutException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -20,6 +24,7 @@ import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,10 +41,13 @@ public class ApiConnectorContractResource {
         "hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)";
     private static final long CONNECTION_TEST_TIMEOUT_MILLIS = 5_000L;
     private static final int CONNECTION_TEST_MAX_RESPONSE_BYTES = 1_048_576;
+    private static final String OPM_TOKEN_PATH = "/nccloud/opm/accesstoken";
+    private static final String OPM_BUDGET_QUERY = "/nccloud/api/pim/bi/queryData";
+    private static final Pattern OPM_SIGNATURE = Pattern.compile("[0-9a-fA-F]{64}");
     private static final int CONNECTION_TEST_MAX_BODY_BYTES = 65_536;
     private static final Set<String> CONNECTION_TEST_RESOURCE_KEYS = Set.of(
         "resourceId", "displayName", "path", "resourcePath", "recordPath", "method",
-        "bodyTemplate", "responsePolicy",
+        "bodyTemplate", "responsePolicy", "opmBodySignature",
         "query", "pagination", "cursor", "targetTable", "landing", "schemaSnapshot"
     );
     private static final Set<String> FORBIDDEN_OVERRIDE_KEYS = Set.of(
@@ -111,18 +119,44 @@ public class ApiConnectorContractResource {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求不能为空");
         }
         validateManagedConnectionTestRequest(request);
+        Map<String, Object> requested = sanitizeProbeResource(request.resource());
         Instant startedAt = Instant.now();
         try {
             Map<String, Object> sourceConfig = connectionTestSourceConfig(request);
-            Map<String, Object> probeResource = probeResource(sourceConfig, request);
+            Map<String, Object> probeResource = probeResource(sourceConfig, requested);
             ExecutionPlan plan = buildConnectionTestPlan(sourceConfig, probeResource);
             List<ApiHttpEngine.ApiHttpResult> results = apiHttpEngine.execute(plan);
             return ResponseEntity.ok(successResponse(results, probeResource, startedAt));
         } catch (ApiHttpException ex) {
+            if ("API_RUNTIME_RESPONSE_TOO_LARGE".equals(ex.getCode())) {
+                Map<String, Object> response = baseResponse(startedAt);
+                response.put("previewStatus", "response_limit");
+                response.put("errorCode", ex.getCode());
+                response.put("message", "接口已返回响应，超过预览容量，未验证完整样本或鉴权结果。");
+                return ResponseEntity.ok(response);
+            }
+            if ("API_RUNTIME_NETWORK".equals(ex.getCode()) && ex.getCause() instanceof SocketTimeoutException) {
+                Map<String, Object> response = baseResponse(startedAt);
+                response.put("previewStatus", "timeout");
+                response.put("errorCode", ex.getCode());
+                response.put("message", "连接或读取响应在 5 秒内未完成，本次未取得样本。");
+                return ResponseEntity.ok(response);
+            }
+            Integer status = ex.getStatusCode();
+            if (status != null && status >= 200 && status < 300
+                && ("API_RUNTIME_RESPONSE_PARSE".equals(ex.getCode()) || "API_RUNTIME_BUSINESS_ERROR".equals(ex.getCode()))) {
+                Map<String, Object> response = baseResponse(startedAt);
+                response.put("connected", true);
+                response.put("httpStatus", status);
+                response.put("previewStatus", "invalid_sample");
+                response.put("errorCode", ex.getCode());
+                response.put("message", ex.getMessage());
+                return ResponseEntity.ok(response);
+            }
             return ResponseEntity.ok(failureResponse(ex.getCode(), ex.getMessage(), ex.getStatusCode(), startedAt));
         } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        } catch (RuntimeException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+        } catch (IllegalStateException | RestClientException ex) {
             return ResponseEntity.ok(failureResponse(null, ex.getMessage(), null, startedAt));
         }
     }
@@ -132,7 +166,7 @@ public class ApiConnectorContractResource {
         Map<String, Object> probeResource
     ) {
         Map<String, Object> planSourceConfig = new LinkedHashMap<>(sourceConfig);
-        planSourceConfig.put("requestPolicy", connectionTestPolicy(planSourceConfig));
+        planSourceConfig.put("requestPolicy", connectionTestPolicy(planSourceConfig, probeResource));
         planSourceConfig.put("retryPolicy", Map.of("maxRetries", 0));
         planSourceConfig.put("resources", List.of(probeResource));
         return new ExecutionPlan(
@@ -176,23 +210,82 @@ public class ApiConnectorContractResource {
         return sourceConfig;
     }
 
-    private Map<String, Object> probeResource(Map<String, Object> sourceConfig, ApiConnectionTestRequest request) {
-        Map<String, Object> resource = sanitizeProbeResource(request.resource());
-        if (resource.isEmpty()) {
-            resource.putAll(firstConfiguredResource(sourceConfig));
+    private Map<String, Object> probeResource(Map<String, Object> sourceConfig, Map<String, Object> requested) {
+        Map<String, Object> saved = requested.isEmpty() ? firstConfiguredResource(sourceConfig) : Map.of();
+        Map<String, Object> resource = requested;
+        if (!saved.isEmpty()) {
+            Map<String, Object> previewFields = new LinkedHashMap<>(saved);
+            previewFields.keySet().retainAll(CONNECTION_TEST_RESOURCE_KEYS);
+            resource = sanitizeProbeResource(previewFields);
+            if (saved.get("headers") instanceof Map<?, ?> headers && "GET".equals(resource.get("method"))) {
+                resource.put("headers", headers);
+            }
         }
         if (!StringUtils.hasText(text(resource.get("path")))) {
             String path = text(sourceConfig.get("path"));
             resource.put("path", StringUtils.hasText(path) ? path : "/");
         }
         validateRelativeResourcePath(text(resource.get("path")));
-        String resolvedMethod = text(resource.get("method"));
-        resource.put("method", "POST".equalsIgnoreCase(resolvedMethod) ? "POST" : "GET");
+        resource.putIfAbsent("method", "GET");
+        if ("POST".equals(resource.get("method"))
+            && (!OPM_BUDGET_QUERY.equals(resource.get("path")) || !isManagedOpmConnection(sourceConfig))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "API_TEST_POST_NOT_READ_ONLY: POST 预览仅开放已登记的用友预算执行明细查询");
+        }
         resource.putIfAbsent("resourceId", "connection_test");
         Map<String, Object> pagination = new LinkedHashMap<>(safeMap(resource.get("pagination")));
+        try {
+            ApiSnapshotConfig.resolve(Map.of(
+                "resource", resource, "requestPolicy", safeMap(sourceConfig.get("requestPolicy"))
+            ), "full_refresh");
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_SNAPSHOT_INVALID: " + ex.getMessage(), ex);
+        }
         pagination.put("maxPages", 1);
         resource.put("pagination", pagination);
         return resource;
+    }
+
+    private boolean isManagedOpmConnection(Map<String, Object> sourceConfig) {
+        Map<String, Object> auth = new LinkedHashMap<>(safeMap(sourceConfig.get("auth")));
+        safeMap(auth.get("config")).forEach(auth::putIfAbsent);
+        String loginUrl = text(auth.get("loginUrl"));
+        if (!"jwtLogin".equalsIgnoreCase(text(auth.getOrDefault("provider", sourceConfig.get("authProvider"))))
+            || !"POST".equalsIgnoreCase(text(auth.getOrDefault("loginMethod", "POST"))) || !StringUtils.hasText(loginUrl)) {
+            return false;
+        }
+        // Query values may contain managed-secret placeholders. Only the login endpoint identifies OPM here.
+        String loginEndpoint = loginUrl.split("\\?", 2)[0];
+        String baseUrl = text(sourceConfig.get("baseUrl"));
+        if (!StringUtils.hasText(baseUrl)) {
+            return false;
+        }
+        URI base;
+        URI login;
+        try {
+            base = new URI(baseUrl);
+            login = new URI(loginEndpoint);
+        } catch (java.net.URISyntaxException ex) {
+            return false;
+        }
+        if (!("http".equalsIgnoreCase(base.getScheme()) || "https".equalsIgnoreCase(base.getScheme()))
+            || base.getHost() == null || base.getRawQuery() != null || base.getRawFragment() != null || base.getRawUserInfo() != null) {
+            return false;
+        }
+        if (loginEndpoint.equals(OPM_TOKEN_PATH) || loginEndpoint.equals(OPM_TOKEN_PATH.substring(1))) {
+            return true;
+        }
+        if (!login.isAbsolute() || login.getRawUserInfo() != null || login.getRawFragment() != null
+            || !base.getScheme().equalsIgnoreCase(login.getScheme()) || !base.getHost().equalsIgnoreCase(login.getHost())
+            || httpPort(base) != httpPort(login)) {
+            return false;
+        }
+        String prefix = base.getRawPath().replaceFirst("/$", "");
+        return OPM_TOKEN_PATH.equals(login.getRawPath()) || (prefix + OPM_TOKEN_PATH).equals(login.getRawPath());
+    }
+
+    private static int httpPort(URI uri) {
+        return uri.getPort() >= 0 ? uri.getPort() : "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     private Map<String, Object> firstConfiguredResource(Map<String, Object> props) {
@@ -212,11 +305,14 @@ public class ApiConnectorContractResource {
         return Map.of();
     }
 
-    private Map<String, Object> connectionTestPolicy(Map<String, Object> sourceConfig) {
+    private Map<String, Object> connectionTestPolicy(Map<String, Object> sourceConfig, Map<String, Object> resource) {
         Map<String, Object> policy = new LinkedHashMap<>(safeMap(sourceConfig.get("requestPolicy")));
         policy.put("connectTimeoutMillis", CONNECTION_TEST_TIMEOUT_MILLIS);
         policy.put("readTimeoutMillis", CONNECTION_TEST_TIMEOUT_MILLIS);
         policy.put("maxResponseBytes", CONNECTION_TEST_MAX_RESPONSE_BYTES);
+        if ("POST".equals(resource.get("method"))) {
+            policy.put("followRedirects", false);
+        }
         return policy;
     }
 
@@ -235,7 +331,6 @@ public class ApiConnectorContractResource {
                 "API_TEST_OVERRIDE_FORBIDDEN: 禁止覆盖 sourceConfig、secrets 或 requestPolicy"
             );
         }
-        sanitizeProbeResource(request.resource());
     }
 
     private Map<String, Object> sanitizeProbeResource(Map<String, Object> requested) {
@@ -283,7 +378,7 @@ public class ApiConnectorContractResource {
                 if (!"POST".equals(normalizedMethod)) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 仅 POST 预览支持 bodyTemplate");
                 }
-                if (bodyText.length() > CONNECTION_TEST_MAX_BODY_BYTES) {
+                if (bodyText.getBytes(StandardCharsets.UTF_8).length > CONNECTION_TEST_MAX_BODY_BYTES) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplate 长度超出限制");
                 }
                 if (bodyText.contains("{{")) {
@@ -293,6 +388,14 @@ public class ApiConnectorContractResource {
         }
         if (raw.containsKey("responsePolicy") && raw.get("responsePolicy") != null && !(raw.get("responsePolicy") instanceof Map<?, ?>)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_RESPONSE_POLICY_INVALID: responsePolicy 必须是对象");
+        }
+        if ((raw.containsKey("landing") && !(raw.get("landing") instanceof Map<?, ?>))
+            || (raw.containsKey("pagination") && !(raw.get("pagination") instanceof Map<?, ?>))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_RESOURCE_INVALID: landing 和 pagination 必须是对象");
+        }
+        if (raw.containsKey("opmBodySignature") && (!"POST".equals(normalizedMethod) || !(raw.get("bodyTemplate") instanceof String)
+            || !(raw.get("opmBodySignature") instanceof String signature) || !OPM_SIGNATURE.matcher(signature).matches())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_SIGNATURE_INVALID: OPM 签名必须为 64 位十六进制字符串，并与 POST 请求体原文一同提交");
         }
         sanitized.put("method", normalizedMethod);
         return sanitized;
@@ -344,6 +447,22 @@ public class ApiConnectorContractResource {
             ? List.of()
             : results.stream().flatMap(result -> result.records().stream()).limit(5).map(record -> (Object) record).toList();
         Map<String, Object> response = baseResponse(startedAt);
+        Map<String, Object> landing = safeMap(probeResource.get("landing"));
+        if ("replace_snapshot".equals(landing.get("writeMode"))) {
+            ApiHttpEngine.ApiHttpResult page = results == null || results.size() != 1 ? null : results.getFirst();
+            String issue = null;
+            if (page == null || page.statusCode() != 200 || page.declaredTotal() == null || page.declaredTotal() != sampleCount) {
+                issue = "快照需要单页 HTTP 200 响应，且实际记录数必须与源端声明的总数一致。";
+            } else if (sampleCount == 0 && !Boolean.TRUE.equals(landing.get("allowEmptySnapshot"))) {
+                issue = "当前任务禁止用空快照覆盖目标表。";
+            } else if (page.records().stream().anyMatch(record -> record == null || !record.isObject())) {
+                issue = "快照中的每条记录都必须是 JSON 对象。";
+            }
+            if (issue != null) {
+                response.put("previewStatus", "snapshot_incomplete");
+                response.put("message", issue);
+            }
+        }
         response.put("connected", true);
         if (httpStatus != null) {
             response.put("httpStatus", httpStatus);

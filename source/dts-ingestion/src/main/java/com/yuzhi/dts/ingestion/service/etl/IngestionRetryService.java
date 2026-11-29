@@ -7,6 +7,7 @@ import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.service.IngestionRequiresNewExecutor;
 import com.yuzhi.dts.ingestion.service.IngestionTaskService;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiRequestReplayPolicy;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -217,7 +218,9 @@ public class IngestionRetryService {
                         + "where lower(e.status) = 'failed' and e.nextRetryAt is null "
                         + "and e.retryExhausted = false and lower(t.status) = 'active' "
                         + "and (lower(trim(t.sourceType)) in :apiSourceTypes "
-                        + "or (length(trim(e.airflowDagId)) > 0 and length(trim(e.executionId)) > 0)) "
+                        + "and length(trim(cast(function('jsonb_extract_path_text', e.runtimeControlSnapshot, :replayKey) as String))) > 0 "
+                        + "or (coalesce(lower(trim(t.sourceType)), '') not in :apiSourceTypes "
+                        + "and length(trim(e.airflowDagId)) > 0 and length(trim(e.executionId)) > 0)) "
                         + "and e.failureCategory in :categories "
                         + "and coalesce(cast(function('jsonb_extract_path_text', e.targetTables, '0', :fileBindingKey, 'mode') "
                         + "as String), '') <> :fileRecreateMode "
@@ -227,6 +230,7 @@ public class IngestionRetryService {
                 )
                 .setParameter("categories", categories)
                 .setParameter("apiSourceTypes", ApiConnectorTypes.supportedSourceTypes())
+                .setParameter("replayKey", ApiRequestReplayPolicy.SNAPSHOT_FIELD)
                 .setParameter("fileBindingKey", ManagedFileTargetBinding.KEY)
                 .setParameter("fileRecreateMode", ManagedFileTargetBinding.RECREATE_MODE)
                 .setMaxResults(RECONCILIATION_BATCH_SIZE)
@@ -249,10 +253,10 @@ public class IngestionRetryService {
         if (ManagedFileTargetBinding.isRecreate(ManagedFileTargetBinding.get(execution))) {
             return false;
         }
-        // API retries replay their resource atomically; JDBC/file retries need Airflow table results.
-        // Preparation has no such results.
-        return ApiConnectorTypes.isApiSourceType(execution.getTask().getSourceType())
-            || (StringUtils.hasText(execution.getAirflowDagId()) && StringUtils.hasText(execution.getExecutionId()));
+        if (ApiConnectorTypes.isApiSourceType(execution.getTask().getSourceType())) {
+            return StringUtils.hasText(ApiRequestReplayPolicy.recordedKey(execution.getRuntimeControlSnapshot()));
+        }
+        return StringUtils.hasText(execution.getAirflowDagId()) && StringUtils.hasText(execution.getExecutionId());
     }
 
     private record RetryClaim(Long executionId, Long taskId, int retryCount, int maxRetries) {}

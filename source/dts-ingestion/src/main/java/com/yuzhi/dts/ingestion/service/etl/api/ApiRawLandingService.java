@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -36,6 +37,16 @@ public class ApiRawLandingService {
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
     private static final String CHECKPOINT_TABLE = "dts_api_ingestion_checkpoint";
+    // The built-in OPM login selects its account and application in the URL, with no login body.
+    private static final Pattern OPM_LOGIN_SCOPE = Pattern.compile(
+        "/nccloud/opm/accesstoken\\?grant_type=client_credentials&client_id=[A-Za-z0-9._~-]+&biz_center=[A-Za-z0-9._~-]+&client_secret=&signature="
+    );
+
+    private record SnapshotScope(String current, String legacyFull, String legacyOpm) {
+        boolean matches(String stored) {
+            return stored != null && (stored.equals(current) || stored.equals(legacyFull) || stored.equals(legacyOpm));
+        }
+    }
 
     private final JdbcMetadataService metadataService;
     private final IngestionSourceResolver sourceResolver;
@@ -156,7 +167,7 @@ public class ApiRawLandingService {
         private boolean published;
         private long bytes;
         private long snapshotRows;
-        private String snapshotScope;
+        private SnapshotScope snapshotScope;
 
         private LandingSession(ExecutionPlan plan, IngestionTask task, IngestionExecution execution,
             ApiExecutionWorkers.Control control, Map<String, Object> sourceConfig,
@@ -218,16 +229,7 @@ public class ApiRawLandingService {
             }
             try {
                 if (!initialized) {
-                    connection.setAutoCommit(false);
-                    try (Statement statement = connection.createStatement()) {
-                        statement.setQueryTimeout(queryTimeoutSeconds());
-                        statement.execute("CREATE TEMPORARY TABLE " + quoteIdentifier(stage)
-                            + " (_dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, _dts_source_resource TEXT NOT NULL,"
-                            + " _dts_endpoint TEXT, _dts_import_time TIMESTAMPTZ, _dts_batch_id TEXT, _dts_execution_id TEXT,"
-                            + " _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT,"
-                            + " _dts_record_hash TEXT NOT NULL,"
-                            + " UNIQUE (_dts_source_resource, _dts_record_hash)) ON COMMIT PRESERVE ROWS");
-                    }
+                    createStage(true);
                     initialized = true;
                 }
                 ResourceConfig staged = new ResourceConfig(resourceId, "pg_temp." + stage, resource.cursor());
@@ -248,6 +250,84 @@ public class ApiRawLandingService {
             } catch (Exception failure) {
                 rollback(connection, failure);
                 throw new IllegalStateException("API 分页暂存失败: " + resourceId, failure);
+            }
+        }
+
+        private void createStage(boolean uniqueHashes) throws java.sql.SQLException {
+            connection.setAutoCommit(false);
+            try (Statement statement = connection.createStatement()) {
+                statement.setQueryTimeout(queryTimeoutSeconds());
+                statement.execute("CREATE TEMPORARY TABLE " + quoteIdentifier(stage)
+                    + " (_dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, _dts_source_resource TEXT NOT NULL,"
+                    + " _dts_endpoint TEXT, _dts_import_time TIMESTAMPTZ, _dts_batch_id TEXT, _dts_execution_id TEXT,"
+                    + " _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT,"
+                    + " _dts_record_hash TEXT NOT NULL"
+                    + (uniqueHashes ? ", UNIQUE (_dts_source_resource, _dts_record_hash)" : "") + ") ON COMMIT PRESERVE ROWS");
+            }
+        }
+
+        ApiSnapshotBodyReader snapshotReader() {
+            return ApiSnapshotBodyReader.forSnapshot(snapshot);
+        }
+
+        ApiSnapshotBodyReader.Counts stageSnapshot(ApiSnapshotBodyReader reader, ApiHttpEngine.ApiHttpResult page,
+            java.io.InputStream body, int maxResponseBytes) throws java.io.IOException {
+            requireRunning();
+            if (initialized || page.statusCode() != 200 || page.pageNo() != 1 || !snapshot.resourceId().equals(page.resourceId())) {
+                throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照必须且只能收到已配置资源的一页完整响应");
+            }
+            ResourceConfig resource = configured.get(page.resourceId());
+            String qualifiedStage = "pg_temp." + quoteIdentifier(stage);
+            int batchSize = Math.max(1, apiProperties.getLanding().getBatchSize());
+            try {
+                createStage(false);
+                ApiSnapshotBodyReader.Counts counts;
+                try (PreparedStatement insert = connection.prepareStatement(insertSql(new TableId("pg_temp", stage), false))) {
+                    insert.setQueryTimeout(queryTimeoutSeconds());
+                    counts = reader.read(body, maxResponseBytes, apiProperties.getLanding().getMaxStageBytes().toBytes(), page.attempts(),
+                        (row, number) -> {
+                            control.checkRunning();
+                            bindInsert(insert, resource, sourceConfig, task, execution, page, row, number, recordHash(row));
+                            insert.addBatch();
+                            if (number % batchSize == 0) {
+                                requireRunning();
+                                verifyBatch(insert, batchSize);
+                            }
+                        });
+                    int tail = (int) (counts.rows() % batchSize);
+                    if (tail > 0) verifyBatch(insert, tail);
+                }
+                if (counts.rows() == 0 && !snapshot.allowEmpty()) {
+                    throw snapshotFailure("API_SNAPSHOT_EMPTY_REJECTED", "当前任务禁止用空快照覆盖旧数据");
+                }
+                // Number duplicate hashes in PostgreSQL, keeping the same #2, #3... identities across JDBC batches.
+                try (Statement duplicates = connection.createStatement()) {
+                    duplicates.setQueryTimeout(queryTimeoutSeconds());
+                    duplicates.executeUpdate("WITH numbered AS (SELECT _dts_record_no, row_number() OVER "
+                        + "(PARTITION BY _dts_record_hash ORDER BY _dts_record_no) AS occurrence FROM " + qualifiedStage
+                        + ") UPDATE " + qualifiedStage + " AS staged SET _dts_record_hash = staged._dts_record_hash || '#' || numbered.occurrence "
+                        + "FROM numbered WHERE numbered.occurrence > 1 AND numbered._dts_record_no = staged._dts_record_no");
+                }
+                snapshotScope = snapshotScope(page);
+                requireRunning();
+                connection.commit();
+                initialized = true;
+                snapshotRows = counts.rows();
+                bytes = counts.bytes();
+                seen.put(page.resourceId(), resource);
+                statistics.accept(page, snapshotRows, bytes);
+                return counts;
+            } catch (Exception failure) {
+                boolean rolledBack = rollback(connection, failure);
+                if (rolledBack && failure instanceof java.io.IOException networkFailure) throw networkFailure;
+                if (failure instanceof RuntimeException runtimeFailure) throw runtimeFailure;
+                throw new IllegalStateException("API 快照暂存失败: " + resource.resourceId(), failure);
+            }
+        }
+
+        private void verifyBatch(PreparedStatement statement, int expected) throws java.sql.SQLException {
+            if (affectedRows(statement.executeBatch()) != expected) {
+                throw snapshotFailure("API_SNAPSHOT_ROW_LOSS", "API 快照暂存行数与源端总条数不一致");
             }
         }
 
@@ -350,7 +430,7 @@ public class ApiRawLandingService {
             }
         }
 
-        private String snapshotScope(ApiHttpEngine.ApiHttpResult page) throws Exception {
+        private SnapshotScope snapshotScope(ApiHttpEngine.ApiHttpResult page) throws Exception {
             Map<String, Object> scope = new LinkedHashMap<>();
             scope.put("sourceDataSourceId", task.getSourceDataSourceId());
             scope.put("baseUrl", sourceConfig.get("baseUrl"));
@@ -360,16 +440,40 @@ public class ApiRawLandingService {
             }
             scope.put("headers", snapshotHeaders(sourceConfig.get("defaultHeaders")));
             scope.put("resourceHeaders", snapshotHeaders(snapshot.resource().get("headers")));
-            scope.put("auth", snapshotAuth(sourceConfig.get("auth")));
             scope.put("authProvider", sourceConfig.get("authProvider"));
+            Map<String, Object> auth = new LinkedHashMap<>(safeMap(sourceConfig.get("auth")));
+            String login = firstText(auth, "loginUrl");
+            if (login != null) {
+                auth.put("loginUrl", login.replaceAll("(?i)([?&](?:signature|client_secret)=)[^&]*", "$1"));
+            }
+            String full = digestScope(scope, auth);
+            Map<String, Object> reducedAuth = snapshotAuth(auth);
+            boolean opm = "jwtLogin".equalsIgnoreCase(firstText(auth, "provider"))
+                && OPM_LOGIN_SCOPE.matcher(String.valueOf(auth.get("loginUrl"))).matches()
+                && firstText(auth, "loginBodyTemplate") == null
+                && safeMap(auth.get("config")).isEmpty()
+                && List.of("data.access_token", "$.data.access_token").contains(String.valueOf(auth.get("tokenPath")));
+            if (opm) {
+                String reduced = digestScope(scope, reducedAuth);
+                return new SnapshotScope("v3:" + reduced, full, reduced);
+            }
+            // Unversioned receipts may use either historical algorithm. A reduced JWT hash cannot
+            // prove the prior login body (e.g. tenant). Only accept a distinguishable full hash.
+            String provider = firstText(auth, "provider");
+            if (provider == null) provider = firstText(sourceConfig, "authProvider");
+            boolean acceptFull = !auth.equals(reducedAuth) || provider == null || "none".equalsIgnoreCase(provider);
+            return new SnapshotScope("v3:" + full, acceptFull ? full : null, null);
+        }
+
+        private String digestScope(Map<String, Object> scope, Map<String, Object> auth) throws Exception {
+            scope.put("auth", auth);
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(objectMapper.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsBytes(scope)));
         }
 
-        private Map<String, Object> snapshotAuth(Object value) {
-            Map<String, Object> auth = safeMap(value);
-            // Exclude transport/caching metadata so tuning expiresInPath, loginContentType, or token placement
-            // does not falsely lock out an existing snapshot target table.
+        private Map<String, Object> snapshotAuth(Map<String, Object> value) {
+            // Reproduce the unversioned 502f0a58f fingerprint for known OPM client_credentials receipts.
+            Map<String, Object> auth = new LinkedHashMap<>(value);
             auth.keySet().removeIf(key ->
                 "expiresInPath".equalsIgnoreCase(key)
                     || "loginContentType".equalsIgnoreCase(key)
@@ -381,10 +485,6 @@ public class ApiRawLandingService {
                     || "secretRefs".equalsIgnoreCase(key)
                     || key.endsWith("Ref")
             );
-            String login = firstText(auth, "loginUrl");
-            if (login != null) {
-                auth.put("loginUrl", login.replaceAll("(?i)([?&](?:signature|client_secret)=)[^&]*", "$1"));
-            }
             return auth;
         }
 
@@ -424,7 +524,7 @@ public class ApiRawLandingService {
                 if (previous.taskId() != task.getId() || !resource.resourceId().equals(previous.resourceId())) {
                     throw snapshotFailure("API_SNAPSHOT_TARGET_SHARED", "API 快照目标表已归属其他任务或资源");
                 }
-                if (!snapshotScope.equals(previous.scope())) {
+                if (!snapshotScope.matches(previous.scope())) {
                     throw snapshotFailure("API_SNAPSHOT_SCOPE_CHANGED", "API 快照取数范围已变更，请使用独占空表");
                 }
                 if (previous.executionId() >= execution.getId()) {
@@ -483,7 +583,7 @@ public class ApiRawLandingService {
             }
             metrics.put(resource.resourceId() + ".rowsDeleted", deleted);
             metrics.put(resource.resourceId() + ".rowsWritten", written);
-            metrics.put("snapshot", Map.of("target", qualifiedTarget, "resource", resource.resourceId(), "scope", snapshotScope));
+            metrics.put("snapshot", Map.of("target", qualifiedTarget, "resource", resource.resourceId(), "scope", snapshotScope.current()));
             return written;
         }
 
@@ -569,7 +669,7 @@ public class ApiRawLandingService {
         boolean preserveDuplicates
     ) throws Exception {
         long rowsWritten = 0L;
-        String sql = insertSql(TableId.parse(resource.targetTable()));
+        String sql = insertSql(TableId.parse(resource.targetTable()), true);
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setQueryTimeout(queryTimeoutSeconds());
             int batchSize = Math.max(1, apiProperties.getLanding().getBatchSize());
@@ -650,13 +750,13 @@ public class ApiRawLandingService {
         statement.setString(12, task == null || task.getId() == null ? null : String.valueOf(task.getId()));
     }
 
-    private String insertSql(TableId table) {
+    private String insertSql(TableId table, boolean deduplicate) {
         return "INSERT INTO "
             + table.qualifiedName()
             + " (_dts_raw_record, _dts_source_system, _dts_source_resource, _dts_endpoint, _dts_import_time, "
             + "_dts_batch_id, _dts_execution_id, _dts_page_no, _dts_record_no, _dts_cursor_value, _dts_record_hash, _dts_task_id) "
             + "VALUES (?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-            + "ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING";
+            + (deduplicate ? "ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING" : "");
     }
 
     private void ensureCheckpointTable(Connection connection) throws Exception {

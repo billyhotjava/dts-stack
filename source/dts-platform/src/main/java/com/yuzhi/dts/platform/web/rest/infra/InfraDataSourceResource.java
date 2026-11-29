@@ -590,7 +590,7 @@ public class InfraDataSourceResource {
             ApiResponse<Object> response = ingestionServiceClient.testApiConnection(Map.of("dataSourceId", id.toString()));
             Map<String, Object> data = asMap(response != null ? response.getData() : null);
             long elapsed = longValue(data.get("elapsedMs"), Duration.between(startedAt, Instant.now()).toMillis());
-            if (boolValue(data.get("connected"))) {
+            if (boolValue(data.get("connected")) && !data.containsKey("previewStatus")) {
                 return HiveConnectionTestResult.success(apiSuccessMessage(data), elapsed, "api-http", null, apiWarnings(data));
             }
             String message = firstText(data, "message", "advice");

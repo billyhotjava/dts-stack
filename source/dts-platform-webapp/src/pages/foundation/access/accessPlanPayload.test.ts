@@ -226,6 +226,32 @@ describe("buildAccessPlanCreateRequest", () => {
 		expect(updated.sourceConfig?.resource).toMatchObject({ method: "GET", bodyTemplate: "existing raw body" });
 	});
 
+	it("binds each OPM signature to the exact saved body and managed connection", () => {
+		const body = '{ "组织": "A" }\n';
+		const signature = "a".repeat(64);
+		const values = baseValues({
+			apiMethod: "POST",
+			apiResourcePath: "/nccloud/api/pim/bi/queryData",
+			apiBodyTemplateJson: body,
+			apiOpmSignedBody: body,
+			apiOpmSignedSourceId: baseValues().sourceDataSourceId,
+			apiOpmBodySignature: signature,
+		});
+		const unsigned = { ...values, apiOpmBodySignature: undefined };
+		expect(() => buildManagedApiConnectionTestRequest(unsigned)).toThrow("生成业务签名");
+		expect(() => buildAccessPlanCreateRequest(context("api", unsigned))).toThrow("生成业务签名");
+		const saved = buildAccessPlanUpdateDTO({ id: 65 } as IngestionTaskDTO, context("api", values));
+		expect(saved.sourceConfig?.resource).toMatchObject({ bodyTemplate: body, opmBodySignature: signature });
+		const reopened = baseValues(toAccessPlanFormValues(saved));
+		expect(buildAccessPlanUpdateDTO(saved, context("api", reopened)).sourceConfig?.resource).toMatchObject({
+			bodyTemplate: body,
+			opmBodySignature: signature,
+		});
+		for (const changed of [{ apiBodyTemplateJson: body.trim() }, { sourceDataSourceId: "other-source" }]) {
+			expect(() => buildAccessPlanUpdateDTO(saved, context("api", { ...reopened, ...changed }))).toThrow("重新生成");
+		}
+	});
+
 	it("rejects invalid request JSON, incomplete validation, and incremental snapshot replacement", () => {
 		const values = baseValues({ apiMethod: "POST", apiResourcePath: "/v1/orders" });
 		expect(() => buildAccessPlanCreateRequest(context("api", { ...values, apiBodyTemplateJson: "{" }))).toThrow(
@@ -503,6 +529,32 @@ describe("toAccessPlanFormValues", () => {
 });
 
 describe("buildManagedApiConnectionTestRequest", () => {
+	it("keeps the wizard default page size out of manually configured OPM requests", () => {
+		const values = baseValues({ apiMethod: "POST", apiResourcePath: "/nccloud/api/pim/bi/queryData", apiPageSize: 100 });
+		expect(buildManagedApiConnectionTestRequest(values).resource).not.toHaveProperty("pagination");
+		expect(buildAccessPlanCreateRequest(context("api", values)).source.config.resource).not.toHaveProperty("pagination");
+	});
+
+	it("carries snapshot validation and the resource signature for the exact current body", () => {
+		const values = baseValues({
+			apiResourcePath: "/nccloud/api/pim/bi/queryData",
+			apiMethod: "POST",
+			apiBodyTemplateJson: "{}",
+			apiOpmSignedBody: "{}",
+			apiOpmSignedSourceId: "11111111-1111-1111-1111-111111111111",
+			apiOpmBodySignature: "a".repeat(64),
+			apiLandingWriteMode: "replace_snapshot",
+			apiRecordPath: "data.datas",
+			apiResponsePolicy: {
+				successPath: "success", successValue: "true", codePath: "code", successCode: "0", totalPath: "data.total",
+			},
+		});
+		expect(buildManagedApiConnectionTestRequest(values).resource).toMatchObject({
+			landing: { writeMode: "replace_snapshot", allowEmptySnapshot: false },
+			opmBodySignature: "a".repeat(64),
+		});
+		expect(() => buildManagedApiConnectionTestRequest({ ...values, apiBodyTemplateJson: "{ }" })).toThrow("重新生成");
+	});
 	it("sends managed POST query preview with exact entered bodyTemplate and optional responsePolicy", () => {
 		const request = buildManagedApiConnectionTestRequest(
 			baseValues({

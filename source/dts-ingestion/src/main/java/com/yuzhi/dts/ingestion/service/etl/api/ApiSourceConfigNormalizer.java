@@ -46,6 +46,7 @@ public final class ApiSourceConfigNormalizer {
         "method",
         "query",
         "bodyTemplate",
+        "opmBodySignature",
         "recordPath",
         "responsePolicy",
         "pagination",
@@ -254,6 +255,7 @@ public final class ApiSourceConfigNormalizer {
             copyIfPresent(sourceConfig, rootResource, "method");
             copyIfPresent(sourceConfig, rootResource, "query");
             copyIfPresent(sourceConfig, rootResource, "bodyTemplate");
+            copyIfPresent(sourceConfig, rootResource, "opmBodySignature");
             copyIfPresent(sourceConfig, rootResource, "recordPath");
             copyIfPresent(sourceConfig, rootResource, "responsePolicy");
             copyIfPresent(sourceConfig, rootResource, "pagination");

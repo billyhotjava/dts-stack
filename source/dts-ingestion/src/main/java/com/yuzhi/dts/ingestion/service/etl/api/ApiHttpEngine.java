@@ -72,6 +72,7 @@ public class ApiHttpEngine {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final Pattern SECRET_QUERY_VALUE = Pattern.compile("\\{\\{(?:secrets|secretRefs)\\.([A-Za-z0-9_.-]+)}}");
     private static final Pattern ENCODED_QUERY_VALUE = Pattern.compile("(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+");
+    private static final Pattern OPM_SIGNATURE = Pattern.compile("[0-9a-fA-F]{64}");
     private static final List<String> SUPPORTED_AUTH_PROVIDERS = List.of(
         "none",
         "apiKey",
@@ -233,6 +234,16 @@ public class ApiHttpEngine {
     /** Production consumers finish each page before the next response is fetched. */
     public void execute(ExecutionPlan plan, IngestionExecution execution, Map<String, String> checkpoints,
         Consumer<ApiHttpResult> pageConsumer) {
+        execute(plan, execution, checkpoints, pageConsumer, null);
+    }
+
+    @FunctionalInterface
+    interface SnapshotBody {
+        void read(ApiHttpResult page, InputStream body, int maxResponseBytes) throws IOException;
+    }
+
+    void execute(ExecutionPlan plan, IngestionExecution execution, Map<String, String> checkpoints,
+        Consumer<ApiHttpResult> pageConsumer, SnapshotBody snapshotBody) {
         java.util.Objects.requireNonNull(pageConsumer, "pageConsumer");
         if (plan == null || !"api-http".equalsIgnoreCase(plan.engine())) {
             throw new IllegalArgumentException("API HTTP 执行计划无效");
@@ -251,8 +262,9 @@ public class ApiHttpEngine {
             throw new IllegalArgumentException("API resource 配置不能为空");
         }
 
+        boolean probe = plan.observabilityTags() != null && "true".equals(plan.observabilityTags().get("probe"));
         for (Map<String, Object> resource : resources) {
-            executeResource(baseUrl, sourceConfig, resource, execution, checkpoints, pageConsumer);
+            executeResource(baseUrl, sourceConfig, resource, execution, checkpoints, pageConsumer, snapshotBody, probe);
         }
     }
 
@@ -262,7 +274,9 @@ public class ApiHttpEngine {
         Map<String, Object> resource,
         IngestionExecution execution,
         Map<String, String> checkpoints,
-        Consumer<ApiHttpResult> pageConsumer
+        Consumer<ApiHttpResult> pageConsumer,
+        SnapshotBody snapshotBody,
+        boolean firstPageOnly
     ) {
         Map<String, Object> requestPolicy = mergedPolicy(sourceConfig, resource, "requestPolicy");
         Map<String, Object> retryPolicy = mergedPolicy(sourceConfig, resource, "retryPolicy");
@@ -296,8 +310,14 @@ public class ApiHttpEngine {
                 retryPolicy,
                 rateLimit,
                 cursor,
-                pageNo
+                pageNo,
+                snapshotBody
             );
+            if (snapshotBody != null) return; // The one-page snapshot has already been staged.
+            if (firstPageOnly) {
+                pageConsumer.accept(result);
+                return;
+            }
             consecutiveEmptyPages = result.records().isEmpty() ? consecutiveEmptyPages + 1 : 0;
             NextPage nextPage = nextPage(
                 baseUrl,
@@ -337,9 +357,10 @@ public class ApiHttpEngine {
         Map<String, Object> retryPolicy,
         Map<String, Object> rateLimit,
         Map<String, Object> cursor,
-        int pageNo
+        int pageNo,
+        SnapshotBody snapshotBody
     ) {
-        boolean retryAllowed = retryAllowed(method, sourceConfig, resource, retryPolicy);
+        boolean retryAllowed = ApiRequestReplayPolicy.retryAllowed(resource, sourceConfig);
         int maxRetries = retryAllowed
             ? nonNegativeInt(retryPolicy.get("maxRetries"), apiProperties.getRetry().getMaxRetries())
             : 0;
@@ -366,7 +387,7 @@ public class ApiHttpEngine {
                         requestPolicy,
                         tlsPolicy,
                         positiveBytes(requestPolicy.get("maxResponseBytes"), apiProperties.maxResponseBytesAsInt()),
-                        attempts
+                        attempts, resourceId, pageNo, snapshotBody
                     );
                     byte[] body = response.body();
                     int status = response.statusCode();
@@ -393,6 +414,9 @@ public class ApiHttpEngine {
                         continue;
                     }
                     if (status >= 200 && status < 300) {
+                        if (snapshotBody != null) {
+                            return new ApiHttpResult(resourceId, requestUri, status, response.headers(), null, attempts, pageNo, List.of(), null);
+                        }
                         CheckedResponse checked = checkResponse(body, resource, status, attempts);
                         List<JsonNode> records = checked.records();
                         String cursorValue = cursorTracker.advance(records, cursor);
@@ -410,9 +434,6 @@ public class ApiHttpEngine {
                         );
                     }
                     if (status == 401 && isJwtLogin(sourceConfig)) {
-                        // Always evict the rejected token so subsequent runs do not keep reusing a revoked/expired cache entry.
-                        // Auth-layer 401 never reaches business mutation logic, so allow one re-login + replay even for POST without Idempotency-Key.
-                        invalidateJwtToken(sourceConfig);
                         if (!jwtTokenRefreshedAfter401) {
                             jwtTokenRefreshedAfter401 = true;
                             continue;
@@ -619,17 +640,20 @@ public class ApiHttpEngine {
         } catch (IOException ex) {
             throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 响应不是有效的 JSON", status, attempts);
         }
-        checkResponseValue(root, policy, "successPath", "successValue", status, attempts);
-        checkResponseValue(root, policy, "codePath", "successCode", status, attempts);
-
+        Long total = validateResponsePolicy(root, policy, status, attempts);
         String recordPath = firstText(resource, "recordPath");
         JsonNode rows = JsonPathLite.read(root, recordPath);
         if (!rows.isArray()) {
             throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 记录字段必须是 JSON 数组", status, attempts);
         }
+        return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), total);
+    }
 
+    static Long validateResponsePolicy(JsonNode root, Map<String, Object> policy, int status, int attempts) {
+        checkResponseValue(root, policy, "successPath", "successValue", status, attempts);
+        checkResponseValue(root, policy, "codePath", "successCode", status, attempts);
         Long total = null;
-        String totalPath = firstText(policy, "totalPath");
+        String totalPath = java.util.Objects.toString(policy.get("totalPath"), "").trim();
         if (policy.containsKey("totalPath")) {
             JsonNode declared = JsonPathLite.read(root, totalPath);
             if (!declared.isIntegralNumber() || !declared.canConvertToLong() || declared.longValue() < 0) {
@@ -637,16 +661,16 @@ public class ApiHttpEngine {
             }
             total = declared.longValue();
         }
-        return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), total);
+        return total;
     }
 
-    private void checkResponseValue(
+    private static void checkResponseValue(
         JsonNode root, Map<String, Object> policy, String pathKey, String valueKey, int status, int attempts
     ) {
         if (!policy.containsKey(pathKey) && !policy.containsKey(valueKey)) {
             return;
         }
-        String path = firstText(policy, pathKey);
+        String path = java.util.Objects.toString(policy.get(pathKey), "").trim();
         Object expected = policy.get(valueKey);
         if (!StringUtils.hasText(path) || !(expected instanceof String || expected instanceof Boolean || expected instanceof Number)) {
             throw new ApiHttpException("API_RUNTIME_RESPONSE_POLICY", "API 响应校验字段和期望值必须成对配置", status, attempts);
@@ -821,15 +845,24 @@ public class ApiHttpEngine {
         Map<String, Object> requestPolicy,
         Map<String, Object> tlsPolicy,
         int maxResponseBytes,
-        int attempts
+        int attempts, String resourceId, int pageNo, SnapshotBody snapshotBody
     ) throws IOException {
         validateUri(uri, requestPolicy);
         ResolvedTarget target = resolveTarget(uri, sourceConfig);
         requireVerifiedPrivateTls(uri, target, tlsPolicy);
-        HttpUriRequestBase request = buildRequest(uri, method, sourceConfig, resource, requestPolicy);
+        AuthenticatedRequest prepared = buildRequest(uri, method, sourceConfig, resource, requestPolicy);
         try (CloseableHttpClient client = buildClient(requestPolicy, tlsPolicy, sourceConfig, target)) {
-            return client.execute(request, response -> {
+            return client.execute(prepared.request(), response -> {
+                if (response.getCode() == 401 && prepared.jwt() != null) {
+                    invalidateJwtToken(sourceConfig, prepared.jwt());
+                }
                 HttpEntity entity = response.getEntity();
+                if (snapshotBody != null && response.getCode() >= 200 && response.getCode() < 300) {
+                    Map<String, List<String>> headers = responseHeaders(response.getHeaders());
+                    var page = new ApiHttpResult(resourceId, uri, response.getCode(), headers, null, attempts, pageNo, List.of(), null);
+                    snapshotBody.read(page, entity == null ? InputStream.nullInputStream() : entity.getContent(), maxResponseBytes);
+                    return new PinnedHttpResponse(page.statusCode(), headers, null);
+                }
                 byte[] body = entity == null
                     ? new byte[0]
                     : readBody(entity.getContent(), maxResponseBytes, attempts);
@@ -935,7 +968,7 @@ public class ApiHttpEngine {
             .build();
     }
 
-    private HttpUriRequestBase buildRequest(
+    private AuthenticatedRequest buildRequest(
         URI uri,
         String method,
         Map<String, Object> sourceConfig,
@@ -946,7 +979,16 @@ public class ApiHttpEngine {
         HttpUriRequestBase request = new HttpUriRequestBase(method, uri);
         Map<String, Object> headers = new LinkedHashMap<>(safeMap(sourceConfig.get("defaultHeaders")));
         headers.putAll(safeMap(resource.get("headers")));
-        applyAuth(headers, sourceConfig);
+        if (resource.get("opmBodySignature") != null) {
+            Object signature = resource.get("opmBodySignature");
+            if (!"POST".equals(method) || !(resource.get("bodyTemplate") instanceof String)
+                || !(signature instanceof String value) || !OPM_SIGNATURE.matcher(value).matches()) {
+                throw new ApiHttpException("API_RUNTIME_CONFIG", "用友业务签名需要与 POST 请求体原文一同配置", null, 0);
+            }
+            headers.keySet().removeIf("signature"::equalsIgnoreCase);
+            headers.put("signature", value);
+        }
+        CachedToken jwt = applyAuth(headers, sourceConfig);
         headers.forEach((key, value) -> {
             if (StringUtils.hasText(key) && value != null) {
                 request.setHeader(key, String.valueOf(value));
@@ -967,7 +1009,7 @@ public class ApiHttpEngine {
             ContentType defaultContentType = structuredBody ? ContentType.APPLICATION_JSON : ContentType.APPLICATION_OCTET_STREAM;
             request.setEntity(new ByteArrayEntity(body, requestContentType(headers, defaultContentType)));
         }
-        return request;
+        return new AuthenticatedRequest(request, jwt);
     }
 
     private ContentType requestContentType(Map<String, Object> headers, ContentType defaultContentType) {
@@ -1067,11 +1109,11 @@ public class ApiHttpEngine {
         }
     }
 
-    private void applyAuth(Map<String, Object> headers, Map<String, Object> sourceConfig) {
+    private CachedToken applyAuth(Map<String, Object> headers, Map<String, Object> sourceConfig) {
         Map<String, Object> auth = normalizedAuth(sourceConfig);
         String provider = firstText(auth, "provider");
         if (!StringUtils.hasText(provider) || "none".equalsIgnoreCase(provider)) {
-            return;
+            return null;
         }
         if (SUPPORTED_AUTH_PROVIDERS.stream().noneMatch(supported -> supported.equalsIgnoreCase(provider))) {
             throw unsupportedAuthProvider(provider);
@@ -1109,10 +1151,12 @@ public class ApiHttpEngine {
             } else {
                 headers.put("Authorization", "Bearer " + token.token());
             }
+            return token;
         } else if ("oauth2ClientCredentials".equalsIgnoreCase(provider)) {
             CachedToken token = resolveOAuth2Token(sourceConfig, auth, secrets);
             headers.put("Authorization", "Bearer " + token.token());
         }
+        return null;
     }
 
     private ApiHttpException unsupportedAuthProvider(String provider) {
@@ -1146,19 +1190,23 @@ public class ApiHttpEngine {
         if (cached != null && cached.expiresAt().isAfter(now.plus(JWT_REFRESH_SKEW))) {
             return cached;
         }
-        CachedToken refreshed = loginForJwtToken(sourceConfig, auth, secrets, now);
-        jwtTokenCache.put(cacheKey, refreshed);
-        return refreshed;
+        return jwtTokenCache.compute(cacheKey, (key, current) -> {
+            Instant refreshTime = Instant.now();
+            if (current != null && current.expiresAt().isAfter(refreshTime.plus(JWT_REFRESH_SKEW))) {
+                return current;
+            }
+            return loginForJwtToken(sourceConfig, auth, secrets, refreshTime);
+        });
     }
 
     private boolean isJwtLogin(Map<String, Object> sourceConfig) {
         return "jwtLogin".equalsIgnoreCase(firstText(normalizedAuth(sourceConfig), "provider"));
     }
 
-    private void invalidateJwtToken(Map<String, Object> sourceConfig) {
+    private void invalidateJwtToken(Map<String, Object> sourceConfig, CachedToken rejected) {
         Map<String, Object> auth = normalizedAuth(sourceConfig);
         if (StringUtils.hasText(firstText(auth, "loginUrl")) && StringUtils.hasText(firstText(auth, "tokenPath"))) {
-            jwtTokenCache.remove(jwtCacheKey(sourceConfig, auth, safeMap(sourceConfig.get("secrets"))));
+            jwtTokenCache.remove(jwtCacheKey(sourceConfig, auth, safeMap(sourceConfig.get("secrets"))), rejected);
         }
     }
 
@@ -1732,31 +1780,6 @@ public class ApiHttpEngine {
         return false;
     }
 
-    private boolean retryAllowed(
-        String method,
-        Map<String, Object> sourceConfig,
-        Map<String, Object> resource,
-        Map<String, Object> retryPolicy
-    ) {
-        String normalized = StringUtils.hasText(method) ? method.trim().toUpperCase(Locale.ROOT) : "GET";
-        if ("GET".equals(normalized) || "HEAD".equals(normalized)) {
-            return true;
-        }
-        if ("PUT".equals(normalized) || "DELETE".equals(normalized)) {
-            return bool(retryPolicy.get("idempotent"), false) || bool(resource.get("idempotent"), false);
-        }
-        if ("POST".equals(normalized) || "PATCH".equals(normalized)) {
-            Map<String, Object> headers = new LinkedHashMap<>(safeMap(sourceConfig.get("defaultHeaders")));
-            headers.putAll(safeMap(resource.get("headers")));
-            return headers.entrySet().stream()
-                .filter(entry -> "Idempotency-Key".equalsIgnoreCase(entry.getKey()))
-                .map(Map.Entry::getValue)
-                .map(this::text)
-                .anyMatch(StringUtils::hasText);
-        }
-        return false;
-    }
-
     private boolean isGlobalUnicast(InetAddress address) {
         if (address == null
             || address.isAnyLocalAddress()
@@ -1979,6 +2002,8 @@ public class ApiHttpEngine {
             return Duration.ofNanos(waitNanos);
         }
     }
+
+    private record AuthenticatedRequest(HttpUriRequestBase request, CachedToken jwt) {}
 
     private record CachedToken(String token, Instant expiresAt) {}
 

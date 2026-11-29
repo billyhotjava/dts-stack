@@ -4,8 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ApiConnectionTestResultDTO } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
+import YonbipOpmCredentialModal from "./YonbipOpmCredentialModal";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { buildApiOdsTableName, normalizeIdentifier, normalizeText } from "./shared/ingestionFormHelpers";
+
+const previewStatusLabels = {
+	response_limit: "响应超过预览容量",
+	timeout: "预览超时",
+	snapshot_incomplete: "已连接 · 快照完整性检查未通过",
+	invalid_sample: "已连接 · 接口响应未通过校验",
+};
 
 const formatPreviewCell = (value: unknown): string => {
 	if (value === null || value === undefined) return "-";
@@ -44,12 +52,16 @@ export function ApiAccessStep({
 	const apiTargetTable = Form.useWatch("apiTargetTable", form);
 	const apiMethod = Form.useWatch("apiMethod", form) || form.getFieldValue("apiMethod") || "GET";
 	const apiBodyTemplateJson = Form.useWatch("apiBodyTemplateJson", form) ?? form.getFieldValue("apiBodyTemplateJson");
+	const selectedSourceId = Form.useWatch("sourceDataSourceId", { form, preserve: true }) ?? form.getFieldValue("sourceDataSourceId");
+	const signature = Form.useWatch("apiOpmBodySignature", { form, preserve: true });
+	const [signing, setSigning] = useState<{ requestBody: string; sourceId: string } | null>(null);
 	const syncMode = Form.useWatch("syncMode", form);
 	const [responsePanelKeys, setResponsePanelKeys] = useState<string[]>([]);
 	const manualTargetRef = useRef(false);
 	const lastAutoTargetRef = useRef("");
 
-	const canPreview = apiMethod === "GET" || apiMethod === "POST";
+	const canPreview = apiMethod === "GET" ||
+		(apiMethod === "POST" && (apiResourcePath ?? form.getFieldValue("apiResourcePath"))?.trim() === "/nccloud/api/pim/bi/queryData");
 
 	const previewSampleRows = useMemo(() => {
 		if (!preview?.connected || !Array.isArray(preview.sampleRecords) || preview.sampleRecords.length === 0) {
@@ -95,7 +107,7 @@ export function ApiAccessStep({
 			apiMethod: "POST",
 			apiResourcePath: currentPath || "/nccloud/api/pim/bi/queryData",
 			apiRecordPath: "data.datas",
-			apiBodyTemplateJson: "{}",
+			apiBodyTemplateJson: form.getFieldValue("apiBodyTemplateJson") || "{}",
 			apiPageParam: undefined,
 			apiSizeParam: undefined,
 			apiPageSize: undefined,
@@ -256,12 +268,47 @@ export function ApiAccessStep({
 					extra={
 						!normalizeText(apiBodyTemplateJson)
 							? "当前为空（灰色占位符不会自动保存）；用友 OPM 首期请点上方「填入 {}」或点击右上角「套用用友 OPM 首期模板」。"
-							: "用友 OPM 首期填写 {}，与签名时的请求体一致。"
+							: "用友 OPM 默认签名对应 {}。自定义正文请生成资源签名，空格和换行也参与计算。"
 					}
 				>
 					<Input.TextArea rows={3} placeholder="{}" onChange={onPreviewInputChange} />
 				</Form.Item>
 			) : null}
+			{apiMethod === "POST" && (
+				<Space wrap>
+					<Button
+						size="small"
+						disabled={!selectedSourceId || !apiBodyTemplateJson?.trim()}
+						onClick={() => {
+							if (apiBodyTemplateJson && selectedSourceId) setSigning({ requestBody: apiBodyTemplateJson, sourceId: selectedSourceId });
+						}}
+					>
+						{signature ? "重新生成用友业务签名" : "为此资源生成用友业务签名"}
+					</Button>
+					{signature && apiBodyTemplateJson === "{}" && (
+						<Button type="link" onClick={() => {
+							form.setFieldsValue({ apiOpmBodySignature: undefined, apiOpmSignedBody: undefined, apiOpmSignedSourceId: undefined });
+							onPreviewInputChange();
+						}}>使用连接默认签名</Button>
+					)}
+				</Space>
+			)}
+			{signing && (
+				<YonbipOpmCredentialModal
+					open
+					signing={{ requestBody: signing.requestBody, dataSourceId: signing.sourceId }}
+					onClose={() => setSigning(null)}
+					onSign={(value) => {
+						form.setFieldsValue({
+							apiOpmBodySignature: value,
+							apiOpmSignedBody: signing.requestBody,
+							apiOpmSignedSourceId: signing.sourceId,
+						});
+						onPreviewInputChange();
+					}}
+				/>
+			)}
+
 			<div>
 				<Typography.Text strong>分页参数</Typography.Text>
 				<div className="mt-3 grid gap-4 md:grid-cols-3">
@@ -322,6 +369,7 @@ export function ApiAccessStep({
 									extra="快照替换需校验业务成功和记录总数，仅适用于无分页的全量采集。"
 								>
 									<Select
+										onChange={onPreviewInputChange}
 										options={[
 											{ value: "append_dedup", label: "追加去重" },
 											{ value: "replace_snapshot", label: "全量快照替换", disabled: syncMode === "incremental" },
@@ -340,27 +388,29 @@ export function ApiAccessStep({
 					</Button>
 					{apiMethod === "POST" ? (
 						<Typography.Text type="secondary" className="text-xs">
-							POST 预览仅限只读查询接口，最多拉取 1 页并展示前 5 条样本
+							用友预算执行明细接口返回整份数据。预览限 1 MiB，展示前 5 条。
 						</Typography.Text>
 					) : null}
 				</Space>
 			) : (
-				<Typography.Text type="secondary">保存后可手动执行任务，并在目标表中核对采集结果。</Typography.Text>
+				<Typography.Text type="secondary">{apiMethod === "POST" ? "该 POST 接口未登记为只读查询，暂不提供预览。" : "保存后可手动执行任务，并在目标表中核对采集结果。"}</Typography.Text>
 			)}
 			{canPreview && preview ? (
 				<div className="space-y-3">
 					<Alert
 						showIcon
-						type={preview.connected ? "success" : "warning"}
+						type={preview.connected && !preview.previewStatus ? "success" : "warning"}
 						message={
-							preview.connected
+							preview.previewStatus
+								? previewStatusLabels[preview.previewStatus]
+								: preview.connected
 								? `连接成功 · HTTP ${preview.httpStatus ?? 200} · 本页返回 ${preview.sampleCount ?? 0} 条${
 										preview.elapsedMs != null ? ` · ${preview.elapsedMs} ms` : ""
 									}`
 								: "连接未通过"
 						}
 						description={
-							preview.connected
+							preview.previewStatus ? preview.message : preview.connected
 								? preview.sampleCount === 0 && !preview.recordPathResolved
 									? "当前未填写记录路径，如需提取业务明细行请填写「记录路径」（例如 data.datas）。"
 									: undefined

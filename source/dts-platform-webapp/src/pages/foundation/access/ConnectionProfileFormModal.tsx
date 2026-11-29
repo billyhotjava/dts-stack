@@ -636,7 +636,9 @@ export default function ConnectionProfileFormModal({
 				resource: { path: "/", method: "GET" },
 			});
 			setApiTestResult(result);
-			if (result?.connected) {
+			if (result?.previewStatus) {
+				message.warning(result.message);
+			} else if (result?.connected) {
 				message.success("API 连接成功");
 			} else {
 				message.warning(result?.message || result?.advice || "API 连接失败");
@@ -1126,11 +1128,11 @@ export default function ConnectionProfileFormModal({
 								{apiTestResult ? (
 									<Alert
 										className="mb-3"
-										type={apiTestResult.connected ? "success" : "warning"}
+										type={apiTestResult.connected && !apiTestResult.previewStatus ? "success" : "warning"}
 										showIcon
-										message={apiTestResult.connected ? "连接成功" : "连接失败"}
+										message={apiTestResult.previewStatus ? "样本未验证" : apiTestResult.connected ? "连接成功" : "连接失败"}
 										description={
-											apiTestResult.connected
+											apiTestResult.previewStatus ? apiTestResult.message : apiTestResult.connected
 												? `HTTP ${apiTestResult.httpStatus ?? "-"} · 样本 ${apiTestResult.sampleCount ?? 0} 条 · ${apiTestResult.elapsedMs ?? 0} ms`
 												: apiTestResult.advice ||
 													apiTestResult.message ||

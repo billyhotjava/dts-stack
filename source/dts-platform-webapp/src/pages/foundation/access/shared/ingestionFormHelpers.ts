@@ -902,6 +902,26 @@ const parseOptionalJsonObject = (value: any, label: string) => {
 	return parsed as Record<string, any>;
 };
 
+export const checkedOpmBodySignature = (values: Record<string, any>): string | undefined => {
+	if (normalizeText(values.apiMethod).toUpperCase() !== "POST") return undefined;
+	if (!values.apiOpmBodySignature) {
+		const body = values.apiBodyTemplateJson;
+		const savedDefault = values.apiSavedBodyTemplate === body && values.apiOpmSignedSourceId === values.sourceDataSourceId;
+		if (normalizeText(values.apiResourcePath) === "/nccloud/api/pim/bi/queryData" &&
+			typeof body === "string" && body.trim() && body !== "{}" && !savedDefault) {
+			throw new Error("请为当前用友请求体生成业务签名");
+		}
+		return undefined;
+	}
+	if (
+		values.apiOpmSignedBody !== values.apiBodyTemplateJson ||
+		values.apiOpmSignedSourceId !== values.sourceDataSourceId
+	) {
+		throw new Error("请求体或来源连接已变更，请重新生成用友业务签名");
+	}
+	return values.apiOpmBodySignature;
+};
+
 export const buildApiReaderConfig = (values: Record<string, any>) => {
 	const path = normalizeText(values.apiResourcePath);
 	if (!path) {
@@ -948,6 +968,8 @@ export const buildApiReaderConfig = (values: Record<string, any>) => {
 		if (bodyTemplate !== values.apiSavedBodyTemplate) parseJson(bodyTemplate, "API Body 模板");
 		resource.bodyTemplate = bodyTemplate;
 	}
+	const signature = checkedOpmBodySignature(values);
+	if (signature) resource.opmBodySignature = signature;
 	if (query) resource.query = query;
 	if (pagination) resource.pagination = pagination;
 	if (cursor) resource.cursor = cursor;
@@ -1254,6 +1276,9 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		apiBodyTemplateJson:
 			savedBodyTemplate ?? JSON.stringify(apiResource.bodyTemplate, null, 2),
 		apiSavedBodyTemplate: savedBodyTemplate,
+		apiOpmBodySignature: apiResource.opmBodySignature,
+		apiOpmSignedBody: apiResource.opmBodySignature ? savedBodyTemplate : undefined,
+		apiOpmSignedSourceId: task.sourceDataSourceId,
 		apiResponsePolicy: apiResource.responsePolicy
 			? {
 					successPath: apiResource.responsePolicy.successPath,

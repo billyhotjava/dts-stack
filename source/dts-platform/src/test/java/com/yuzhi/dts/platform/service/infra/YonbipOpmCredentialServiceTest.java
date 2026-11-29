@@ -88,6 +88,16 @@ class YonbipOpmCredentialServiceTest {
     }
 
     @Test
+    void signsExactUtf8BusinessBodyWithoutLoginCredentials() throws Exception {
+        String body = "{ \"组织\" : \"A\" }\n";
+        String signature = service.signBusinessBody("APP01", singleLinePublicKey, body);
+        assertThat(signature).isEqualTo(expectedOpmSign("APP01" + body + singleLinePublicKey, singleLinePublicKey));
+        assertThat(service.signBusinessBody("APP01", singleLinePublicKey, body.trim())).isNotEqualTo(signature);
+        assertThatThrownBy(() -> service.signBusinessBody("APP01", singleLinePublicKey, " "))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void rejectsPemHeadersAndWhitespaceInPublicKey() {
         String pem = "-----BEGIN PUBLIC KEY-----\n" + singleLinePublicKey + "\n-----END PUBLIC KEY-----";
         assertThatThrownBy(() ->

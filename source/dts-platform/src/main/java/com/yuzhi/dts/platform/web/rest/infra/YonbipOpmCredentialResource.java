@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.web.rest.infra;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.infra.YonbipOpmCredentialService;
+import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
 import com.yuzhi.dts.platform.service.infra.dto.YonbipOpmCredentialRequest;
 import com.yuzhi.dts.platform.service.infra.dto.YonbipOpmCredentialResult;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
@@ -10,6 +11,7 @@ import com.yuzhi.dts.platform.web.rest.ApiResponses;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -34,9 +36,32 @@ public class YonbipOpmCredentialResource {
     private final YonbipOpmCredentialService credentialService;
     private final AuditService auditService;
 
-    public YonbipOpmCredentialResource(YonbipOpmCredentialService credentialService, AuditService auditService) {
+    private final IngestionAccessDecisionService accessDecision;
+
+    public YonbipOpmCredentialResource(
+        YonbipOpmCredentialService credentialService, AuditService auditService, IngestionAccessDecisionService accessDecision
+    ) {
         this.credentialService = credentialService;
         this.auditService = auditService;
+        this.accessDecision = accessDecision;
+    }
+
+    public record BusinessSignatureRequest(UUID dataSourceId, String publicKey, String requestBody) {}
+
+    @PostMapping("/business-signature")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, String>>> signBusinessBody(@RequestBody BusinessSignatureRequest request) {
+        if (request == null || request.dataSourceId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择已保存的 API 数据源");
+        }
+        Map<String, Object> props = accessDecision.requireApiDataSourceProperties(request.dataSourceId());
+        String signature;
+        try {
+            signature = credentialService.signManagedBusinessBody(props, request.publicKey(), request.requestBody());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(Map.of("signature", signature)));
     }
 
     @PostMapping("/credentials")

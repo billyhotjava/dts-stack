@@ -57,6 +57,9 @@ export type AccessPlanFormValues = {
 	apiMethod: "GET" | "POST" | "PUT" | "PATCH";
 	apiRecordPath?: string;
 	apiBodyTemplateJson?: string;
+	apiOpmBodySignature?: string;
+	apiOpmSignedBody?: string;
+	apiOpmSignedSourceId?: string;
 	apiSavedBodyTemplate?: string;
 	apiResponsePolicy?: {
 		successPath?: string;

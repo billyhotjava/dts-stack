@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
 import com.yuzhi.dts.platform.service.infra.YonbipOpmCredentialService;
 import com.yuzhi.dts.platform.service.infra.dto.YonbipOpmCredentialRequest;
 import com.yuzhi.dts.platform.service.infra.dto.YonbipOpmCredentialResult;
@@ -17,6 +19,7 @@ import java.security.KeyPairGenerator;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +39,9 @@ class YonbipOpmCredentialResourceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock
+    private IngestionAccessDecisionService accessDecision;
+
     private YonbipOpmCredentialResource resource;
 
     @BeforeAll
@@ -48,7 +54,37 @@ class YonbipOpmCredentialResourceTest {
 
     @BeforeEach
     void setUp() {
-        resource = new YonbipOpmCredentialResource(new YonbipOpmCredentialService(), auditService);
+        resource = new YonbipOpmCredentialResource(new YonbipOpmCredentialService(), auditService, accessDecision);
+    }
+
+    @Test
+    void signsTheExactBodyWithClientIdOfTheAuthorizedManagedSource() {
+        UUID id = UUID.randomUUID();
+        var request = new YonbipOpmCredentialResource.BusinessSignatureRequest(id, singleLinePublicKey, " { } ");
+        when(accessDecision.requireApiDataSourceProperties(id)).thenReturn(
+            Map.of("api", Map.of("defaultHeaders", Map.of("Client_Id", "OPM1")))
+        );
+        var response = resource.signBusinessBody(request);
+        String expected = new YonbipOpmCredentialService().signBusinessBody("OPM1", singleLinePublicKey, " { } ");
+        assertThat(response.getBody().getData()).containsExactlyEntriesOf(Map.of("signature", expected));
+        assertThat(response.getHeaders().getCacheControl()).contains("no-store");
+    }
+
+    @Test
+    void signingRequiresAuthorizedSourceAndItsEffectiveDefaultClientId() {
+        UUID id = UUID.randomUUID();
+        var request = new YonbipOpmCredentialResource.BusinessSignatureRequest(id, singleLinePublicKey, "{}");
+        when(accessDecision.requireApiDataSourceProperties(id))
+            .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问其他部门的数据源"))
+            .thenReturn(Map.of("defaultHeaders", Map.of("Content-Type", "application/json"),
+                "api", Map.of("defaultHeaders", Map.of("client_id", "SHADOWED"))));
+        assertThatThrownBy(() -> resource.signBusinessBody(request)).isInstanceOfSatisfying(
+            ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)
+        );
+        assertThatThrownBy(() -> resource.signBusinessBody(request)).isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(ex.getReason()).contains("client_id");
+        });
     }
 
     @Test

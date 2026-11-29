@@ -47,6 +47,7 @@ public class IngestionAccessDecisionService {
         "recordPath",
         "method",
         "bodyTemplate",
+        "opmBodySignature",
         "responsePolicy",
         "query",
         "pagination",
@@ -258,6 +259,18 @@ public class IngestionAccessDecisionService {
         return new ApiResponse<>(firstResponse.getStatus(), firstResponse.getMessage(), firstResponse.getCode(), page);
     }
 
+    public Map<String, Object> requireApiDataSourceProperties(UUID dataSourceId) {
+        return dataSourceProperties(requireApiDataSource(dataSourceId));
+    }
+
+    private InfraDataSource requireApiDataSource(UUID dataSourceId) {
+        InfraDataSource dataSource = requireDataSourceAccess(dataSourceId, true);
+        if (!isApiDataSource(dataSource)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择 API 类型的数据源");
+        }
+        return dataSource;
+    }
+
     public Map<String, Object> normalizeApiConnectionTest(Map<String, Object> payload) {
         Map<String, Object> safe = payload == null ? Map.of() : payload;
         for (String key : safe.keySet()) {
@@ -266,10 +279,7 @@ public class IngestionAccessDecisionService {
             }
         }
         UUID dataSourceId = parseUuid(safe.get("dataSourceId"));
-        InfraDataSource dataSource = requireDataSourceAccess(dataSourceId, true);
-        if (!isApiDataSource(dataSource)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择 API 类型的数据源");
-        }
+        requireApiDataSource(dataSourceId);
         Map<String, Object> resource = mapValue(safe.get("resource"));
         if (safe.containsKey("resource") && !(safe.get("resource") instanceof Map<?, ?>)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "resource 必须是对象");

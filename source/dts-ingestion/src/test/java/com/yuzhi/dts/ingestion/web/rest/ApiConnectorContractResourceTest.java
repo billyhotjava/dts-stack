@@ -529,13 +529,18 @@ class ApiConnectorContractResourceTest {
 
     @Test
     void testConnection_shouldSupportReadOnlyPostPreviewWithBodyTemplateAndRejectMutatingMethods() throws Exception {
+        String signature = "a".repeat(64);
         startMockApi(exchange -> {
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 write(exchange, 405, "{\"error\":\"method not allowed\"}");
                 return;
             }
+            if (exchange.getRequestURI().getPath().equals("/nccloud/opm/accesstoken")) {
+                write(exchange, 200, "{\"token\":\"fixture-token\"}");
+                return;
+            }
             String reqBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            if (!"{}".equals(reqBody)) {
+            if (!"{}".equals(reqBody) || !signature.equals(exchange.getRequestHeaders().getFirst("signature"))) {
                 write(exchange, 400, "{\"error\":\"unexpected body\"}");
                 return;
             }
@@ -547,9 +552,9 @@ class ApiConnectorContractResourceTest {
             managedApiInfo(
                 dataSourceId,
                 mockApiBaseUrl(),
-                "bearerToken",
-                Map.of("provider", "bearerToken", "tokenRef", "accessToken"),
-                Map.of("accessToken", "token-123")
+                "jwtLogin",
+                Map.of("provider", "jwtLogin", "config", Map.of("loginUrl", mockApiBaseUrl() + "/nccloud/opm/accesstoken", "tokenPath", "token")),
+                Map.of()
             )
         );
 
@@ -562,6 +567,7 @@ class ApiConnectorContractResourceTest {
                         "method", "POST",
                         "recordPath", "data.datas",
                         "bodyTemplate", "{}",
+                        "opmBodySignature", signature,
                         "responsePolicy", Map.of("successPath", "success", "successValue", true, "codePath", "code", "successCode", "1000000000", "totalPath", "data.total")
                     ),
                     Map.of()
@@ -591,6 +597,76 @@ class ApiConnectorContractResourceTest {
                 Map.of()
             )
         )).isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_TEST_BODY_INVALID");
+    }
+
+    @Test
+    void rejectsUnregisteredPostForRequestedAndSavedResourcesBeforeHttp() {
+        UUID id = UUID.randomUUID();
+        var auth = Map.<String, Object>of("provider", "jwtLogin", "loginUrl", "/nccloud/opm/accesstoken?client_secret={{secrets.password}}");
+        var unregistered = Map.<String, Object>of("path", "/v1/orders", "method", "POST", "bodyTemplate", "{}");
+        var approved = Map.<String, Object>of("path", "/nccloud/api/pim/bi/queryData", "method", "POST", "bodyTemplate", "{}");
+        when(sourceResolver.resolveApiInfo(id)).thenReturn(new IngestionSourceResolver.ApiConnectionInfo(
+            id, "OPM", "https://erp.test", "jwtLogin", auth, Map.of(), Map.of("resource", unregistered), Map.of()));
+        for (var request : List.of(unregistered, Map.<String, Object>of())) {
+            assertThatThrownBy(() -> resource.testConnection(new ApiConnectorContractResource.ApiConnectionTestRequest(id, request, Map.of())))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_TEST_POST_NOT_READ_ONLY");
+        }
+        when(sourceResolver.resolveApiInfo(id)).thenReturn((IngestionSourceResolver.ApiConnectionInfo) apiInfo(id));
+        assertThatThrownBy(() -> resource.testConnection(new ApiConnectorContractResource.ApiConnectionTestRequest(id, approved, Map.of())))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_TEST_POST_NOT_READ_ONLY");
+        for (var invalid : List.of(
+            Map.<String, Object>of("path", "/orders", "method", "GET", "opmBodySignature", "a".repeat(64)),
+            Map.<String, Object>of("path", "/nccloud/api/pim/bi/queryData", "method", "POST", "bodyTemplate", "{}", "opmBodySignature", "invalid")
+        )) {
+            assertThatThrownBy(() -> resource.testConnection(new ApiConnectorContractResource.ApiConnectionTestRequest(id, invalid, Map.of())))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_TEST_SIGNATURE_INVALID");
+        }
+        verify(apiHttpEngine, org.mockito.Mockito.never()).execute(any());
+    }
+
+    @Test
+    void previewDistinguishesCapacityAndTimeoutFromConnectionFailures() {
+        UUID id = UUID.randomUUID();
+        when(sourceResolver.resolveApiInfo(id)).thenReturn((IngestionSourceResolver.ApiConnectionInfo) apiInfo(id));
+        when(apiHttpEngine.execute(any())).thenThrow(
+            new ApiHttpException("API_RUNTIME_RESPONSE_TOO_LARGE", "limit", null, 1),
+            new ApiHttpException("API_RUNTIME_NETWORK", "timeout", null, 1, new java.net.SocketTimeoutException()));
+        var request = new ApiConnectorContractResource.ApiConnectionTestRequest(id, Map.of("path", "/orders"), Map.of());
+        assertThat(resource.testConnection(request).getBody()).containsEntry("previewStatus", "response_limit").doesNotContainKeys("connected", "authOk");
+        assertThat(resource.testConnection(request).getBody()).containsEntry("previewStatus", "timeout").doesNotContainKeys("connected", "authOk");
+    }
+
+    @Test
+    void verifiesSnapshotCountsAndEmptyPolicyWithoutRequiringPagedSourcesToReturnAllRows() throws Exception {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var json = new java.util.concurrent.atomic.AtomicReference<>("{\"ok\":true,\"code\":0,\"total\":2,\"rows\":[{\"id\":1}]}");
+        startMockApi(exchange -> {
+            calls.incrementAndGet();
+            write(exchange, 200, json.get());
+        });
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        UUID id = UUID.randomUUID();
+        when(sourceResolver.resolveApiInfo(id)).thenReturn(managedApiInfo(id, mockApiBaseUrl(), "none", Map.of("provider","none"), Map.of()));
+        var probe = new java.util.LinkedHashMap<String, Object>();
+        probe.put("path", "/orders");
+        probe.put("recordPath", "rows");
+        probe.put("responsePolicy", Map.of("successPath", "ok", "successValue", true, "codePath", "code", "successCode", "0", "totalPath", "total"));
+        probe.put("landing", Map.of("writeMode", "replace_snapshot", "allowEmptySnapshot", false));
+        var request = new ApiConnectorContractResource.ApiConnectionTestRequest(id, probe, Map.of());
+        assertThat(resource.testConnection(request).getBody()).containsEntry("connected", true).containsEntry("previewStatus", "snapshot_incomplete");
+        probe.remove("landing");
+        probe.put("pagination", Map.of("type", "page", "pageSize", 1));
+        assertThat(resource.testConnection(request).getBody()).containsEntry("connected", true).doesNotContainKey("previewStatus");
+        assertThat(calls).hasValue(2);
+        probe.remove("pagination");
+        json.set("{\"ok\":true,\"code\":0,\"total\":0,\"rows\":[]}");
+        probe.put("landing", Map.of("writeMode", "replace_snapshot", "allowEmptySnapshot", false));
+        assertThat(resource.testConnection(request).getBody()).containsEntry("previewStatus", "snapshot_incomplete");
+        probe.put("landing", Map.of("writeMode", "replace_snapshot", "allowEmptySnapshot", true));
+        assertThat(resource.testConnection(request).getBody()).containsEntry("connected", true).doesNotContainKey("previewStatus");
+        json.set("{\"ok\":true,\"code\":0,\"rows\":[]}");
+        assertThat(resource.testConnection(request).getBody()).containsEntry("connected", true)
+            .containsEntry("previewStatus", "invalid_sample").containsEntry("errorCode", "API_RUNTIME_RESPONSE_PARSE");
     }
 
     private Object apiInfo(UUID dataSourceId) {

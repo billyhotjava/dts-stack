@@ -669,6 +669,67 @@ class ApiHttpEngineTest {
     }
 
     @Test
+    void lateUnauthorizedResponseCannotEvictTheRefreshedToken() throws Exception {
+        AtomicInteger logins = new AtomicInteger();
+        CountDownLatch slowEntered = new CountDownLatch(1);
+        CountDownLatch fastFinished = new CountDownLatch(1);
+        startServer(exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            if ("/login".equals(path)) {
+                write(exchange, 200, "{\"token\":\"t" + logins.incrementAndGet() + "\"}");
+                return;
+            }
+            String token = exchange.getRequestHeaders().getFirst("Authorization");
+            if ("Bearer t1".equals(token) && "/slow".equals(path)) {
+                slowEntered.countDown();
+                try {
+                    if (!fastFinished.await(10, TimeUnit.SECONDS)) throw new IOException("refresh timed out");
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(ex);
+                }
+            }
+            boolean expired = "Bearer t1".equals(token) && !"/warm".equals(path);
+            write(exchange, expired ? 401 : 200, token);
+        });
+        var engine = engine();
+        Map<String, Object> source = Map.of("auth", Map.of("provider", "jwtLogin", "loginUrl", "/login", "tokenPath", "token"));
+        engine.execute(plan(Map.of(), Map.of(), source, Map.of("path", "/warm")));
+        var slow = CompletableFuture.supplyAsync(() -> engine.execute(plan(Map.of(), Map.of(), source, Map.of(
+            "path", "/slow", "resourceId", "slow"
+        ))));
+        try {
+            assertThat(slowEntered.await(5, TimeUnit.SECONDS)).isTrue();
+            var fast = engine.execute(plan(Map.of(), Map.of(), source, Map.of("path", "/fast", "resourceId", "fast")));
+            assertThat(fast.getFirst().bodyText()).isEqualTo("Bearer t2");
+        } finally {
+            fastFinished.countDown();
+        }
+        assertThat(slow.get(10, TimeUnit.SECONDS).getFirst().bodyText()).isEqualTo("Bearer t2");
+        assertThat(logins).hasValue(2);
+    }
+
+    @Test
+    void signedResourceSendsExactBodyAndOverridesOnlyItsOwnSignature() throws Exception {
+        List<String> signatures = new java.util.concurrent.CopyOnWriteArrayList<>();
+        startServer(exchange -> {
+            signatures.addAll(exchange.getRequestHeaders().get("signature"));
+            write(exchange, 200, new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+        });
+        var engine = engine();
+        String body = "{ \"组织\" : \"A\" }\n";
+        String signature = "b".repeat(64);
+        var source = Map.<String, Object>of("defaultHeaders", Map.of("Signature", "original"));
+        var custom = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", body, "opmBodySignature", signature));
+        var original = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", "{}"));
+        assertThat(engine.execute(custom).getFirst().bodyText()).isEqualTo(body);
+        assertThat(engine.execute(original).getFirst().bodyText()).isEqualTo("{}");
+        var invalid = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", body, "opmBodySignature", "bad"));
+        assertThatThrownBy(() -> engine.execute(invalid)).isInstanceOf(ApiHttpException.class);
+        assertThat(signatures).containsExactly(signature, "original");
+    }
+
+    @Test
     void jwtLoginExpandsStoredQueryValueOnceAndIsolatesTokensByConnectionAndCredentials() throws Exception {
         List<String> loginQueries = new ArrayList<>();
         AtomicReference<String> loginContentType = new AtomicReference<>();

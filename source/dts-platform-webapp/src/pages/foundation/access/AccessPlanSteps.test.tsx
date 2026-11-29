@@ -119,10 +119,10 @@ describe("access plan steps", () => {
 					onPreviewInputChange={vi.fn()}
 				/>
 			),
-			{ apiMethod: "POST", apiBodyTemplateJson: "{}" },
+			{ apiMethod: "POST", apiResourcePath: "/nccloud/api/pim/bi/queryData", apiBodyTemplateJson: "{}" },
 		);
 		expect(html).toContain("请求体（JSON）");
-		expect(html).toContain("用友 OPM 首期填写 {}");
+		expect(html).toContain("用友 OPM 默认签名对应 {}");
 		expect(html).toContain("记录总数路径");
 		expect(html).toContain("测试并预览小样本");
 		expect(html).toContain("套用用友 OPM 首期模板");
@@ -144,6 +144,16 @@ describe("access plan steps", () => {
 			{ apiMethod: "PUT", apiBodyTemplateJson: "{}" },
 		);
 		expect(putHtml).not.toContain("测试并预览小样本");
+	});
+
+	it("presents an exceeded preview budget independently of connection failure", () => {
+		const html = renderInForm((form) => (
+			<ApiAccessStep form={form} dataSources={[]} preview={{ previewStatus: "response_limit", message: "接口已返回响应" }}
+				previewing={false} onPreview={vi.fn()} onPreviewInputChange={vi.fn()} />
+		));
+		expect(html).toContain("响应超过预览容量");
+		expect(html).toContain("接口已返回响应");
+		expect(html).not.toContain("连接未通过");
 	});
 
 	it("shows file classification before the managed upload action", () => {
@@ -287,10 +297,12 @@ describe("access plan steps", () => {
 				sourceName="CRM API"
 				targetName="平台默认湖"
 				fileUploadResult={null}
-				apiPreview={null}
+				apiPreview={{ connected: true, previewStatus: "snapshot_incomplete", message: "实际记录数与总数不一致" }}
 			/>,
 		);
 
+		expect(html).toContain("API 小样本验证未通过");
+		expect(html).toContain("实际记录数与总数不一致");
 		expect(html).toContain("订单 API");
 		expect(html).toContain("/orders");
 		expect(html).toContain("保存并立即生效");

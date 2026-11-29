@@ -61,6 +61,21 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
+    void signingCanOnlyReadPropertiesOfAnActiveApiSourceInScope() {
+        UUID id = UUID.randomUUID();
+        InfraDataSource allowed = dataSource(id, "HTTPREADER", "dept-a", "INTERNAL");
+        allowed.setProps("{\"classification\":\"INTERNAL\",\"defaultHeaders\":{\"client_id\":\"APP\"}}");
+        when(dataSourceRepository.findById(id)).thenReturn(
+            Optional.of(dataSource(id, "HTTPREADER", "dept-b", "INTERNAL")),
+            Optional.of(dataSource(id, "MYSQL", "dept-a", "INTERNAL")), Optional.of(allowed)
+        );
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+        assertForbidden(() -> service.requireApiDataSourceProperties(id));
+        assertBadRequest(() -> service.requireApiDataSourceProperties(id));
+        assertThat(service.requireApiDataSourceProperties(id)).containsEntry("defaultHeaders", Map.of("client_id", "APP"));
+    }
+
+    @Test
     void taskAccessRejectsCrossDepartmentSourceEvenWhenTargetIsVisible() {
         UUID sourceId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();

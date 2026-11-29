@@ -95,6 +95,48 @@ public class YonbipOpmCredentialService {
         }
     }
 
+    public String signManagedBusinessBody(Map<String, Object> props, String publicKey, String requestBody) {
+        Map<?, ?> headers = connectionHeaders(props);
+        if (headers.isEmpty() && props.get("api") instanceof Map<?, ?> api) {
+            headers = connectionHeaders(api);
+        }
+        if (headers.isEmpty() && props.get("readerConfig") instanceof Map<?, ?> reader) {
+            headers = connectionHeaders(reader);
+        }
+        String clientId = null;
+        for (var entry : headers.entrySet()) {
+            if (entry.getKey() instanceof String name && name.equalsIgnoreCase("client_id")) {
+                if (!(entry.getValue() instanceof String value) || value.isBlank() || (clientId != null && !clientId.equals(value))) {
+                    throw new IllegalArgumentException("API 数据源默认请求头中的 client_id 无效或存在冲突");
+                }
+                clientId = value;
+            }
+        }
+        if (clientId == null) {
+            throw new IllegalArgumentException("API 数据源默认请求头缺少应用编码 client_id");
+        }
+        return signBusinessBody(clientId, publicKey, requestBody);
+    }
+
+    private static Map<?, ?> connectionHeaders(Map<?, ?> props) {
+        if (props.get("defaultHeaders") instanceof Map<?, ?> headers) return headers;
+        return props.get("headers") instanceof Map<?, ?> headers ? headers : Map.of();
+    }
+
+    public String signBusinessBody(String rawClientId, String rawPublicKey, String requestBody) {
+        String clientId = validateIdentifier(rawClientId, "应用编码（client_id）");
+        String publicKey = normalizeSingleLinePublicKey(rawPublicKey);
+        parseRsaPublicKey(publicKey);
+        if (requestBody == null || requestBody.isBlank() || requestBody.length() > MAX_BODY_LENGTH) {
+            throw new IllegalArgumentException("请输入不超过 65536 个字符的业务请求体原文");
+        }
+        try {
+            return sign(clientId + requestBody + publicKey, publicKey);
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("用友业务请求体签名失败", ex);
+        }
+    }
+
     private static String validateIdentifier(String raw, String label) {
         String value = raw == null ? "" : raw.trim();
         if (value.isEmpty() || value.length() > MAX_IDENTIFIER_LENGTH || !value.matches("[a-zA-Z0-9._~-]+")) {

@@ -10,6 +10,17 @@ import org.junit.jupiter.api.Test;
 class ApiSourceConfigNormalizerTest {
 
     @Test
+    void normalizePreservesSignatureForFlatLegacyResource() {
+        String signature = "b".repeat(64);
+        Map<String, Object> normalized = ApiSourceConfigNormalizer.normalize(
+            Map.of("path", "/orders", "method", "POST", "bodyTemplate", "{} ", "opmBodySignature", signature),
+            UUID.randomUUID(), "orders"
+        );
+        assertThat(((Map<?, ?>) normalized.get("resource")).get("opmBodySignature")).isEqualTo(signature);
+        assertThat(((Map<?, ?>) normalized.get("resource")).get("bodyTemplate")).isEqualTo("{} ");
+    }
+
+    @Test
     void normalize_addsRawOdsLandingAndRemovesLegacyFieldMapping() {
         UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
 

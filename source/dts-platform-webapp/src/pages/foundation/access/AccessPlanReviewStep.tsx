@@ -44,6 +44,7 @@ export function AccessPlanReviewStep({
 	apiPreview,
 	discoveredTableNames,
 }: Props) {
+	const sampleVerified = apiPreview?.connected && !apiPreview.previewStatus;
 	const resource =
 		kind === "database"
 			? values.tableSelectionMode === "all"
@@ -114,10 +115,10 @@ export function AccessPlanReviewStep({
 			) : null}
 			{kind === "api" && apiPreview ? (
 				<Alert
-					type={apiPreview.connected ? "success" : "warning"}
+					type={sampleVerified ? "success" : "warning"}
 					showIcon
-					message={apiPreview.connected ? "API 小样本验证通过" : "API 小样本验证未通过"}
-					description={apiPreview.connected ? undefined : "请检查托管连接与资源定义后重试。"}
+					message={sampleVerified ? "API 小样本验证通过" : "API 小样本验证未通过"}
+					description={sampleVerified ? undefined : apiPreview.message || "请检查托管连接与资源定义后重试。"}
 				/>
 			) : null}
 		</div>

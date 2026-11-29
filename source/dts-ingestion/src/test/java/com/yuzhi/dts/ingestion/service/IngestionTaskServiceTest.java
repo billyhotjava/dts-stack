@@ -2520,7 +2520,7 @@ class IngestionTaskServiceTest {
             "api",
             "1.2.0",
             null,
-            Map.of("sourceDataSourceId", sourceId.toString()),
+            Map.of("sourceDataSourceId", sourceId.toString(), "sourceConfig", Map.of("resources", List.of(Map.of("method", "GET")))),
             List.of(),
             new ExecutionPlan.CheckpointPolicy("none", null, "task_success"),
             Map.of("engine", "api-http")
@@ -2544,8 +2544,43 @@ class IngestionTaskServiceTest {
             assertThat(saved.getErrorMessage()).contains("API_RUNTIME_TIMEOUT");
             assertThat(saved.getFailureCategory()).isEqualTo("RUNTIME_ERROR");
             assertThat(saved.getEndTime()).isNotNull();
+            assertThat(saved.getRuntimeControlSnapshot().path("apiReplayKey").textValue()).isEqualTo("read-only");
         });
         verify(apiIngestionExecutor).execute(eq(plan), eq(task), any(IngestionExecution.class));
+    }
+
+    @Test
+    void apiFailedOnlyChecksTheOriginalManagedIdempotencyKeyBeforeDispatch() {
+        IngestionTask task = createTestTaskEntity();
+        task.setSourceType("httpreader");
+        task.setSourceDataSourceId(UUID.randomUUID());
+        task.setSyncMode("full_refresh");
+        task.setSourceConfig(objectMapper.valueToTree(Map.of("resources", List.of(Map.of("path", "/orders", "method", "POST")))));
+        when(sourceConnectorRegistry.find(any(SourceConnectorContext.class))).thenReturn(
+            Optional.of(new com.yuzhi.dts.ingestion.service.etl.api.ApiHttpSourceConnector()));
+        when(apiIngestionExecutor.execute(any(), eq(task), any())).thenReturn(ApiIngestionResult.success(1L, 1L, Map.of()));
+        var original = new IngestionExecution();
+        original.setRuntimeControlSnapshot(objectMapper.createObjectNode());
+        var first = new com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource("api",
+            Map.of("baseUrl", "https://crm.example.test", "defaultHeaders", Map.of("Idempotency-Key", "original")), null);
+        var changed = new com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource("api",
+            Map.of("baseUrl", "https://crm.example.test", "defaultHeaders", Map.of("Idempotency-Key", "replacement")), null);
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(ingestionTaskService, "runApiIngestionPlan", task, original, first);
+        assertThat(original.getRuntimeControlSnapshot().path("apiReplayKey").textValue()).startsWith("sha256:").doesNotContain("original");
+
+        when(executionRepository.findById(443L)).thenReturn(Optional.of(original));
+        var retry = new IngestionExecution();
+        retry.setTriggerMode("FAILED_ONLY");
+        retry.setParentExecutionId(443L);
+        retry.setRuntimeControlSnapshot(objectMapper.createObjectNode());
+        assertThatThrownBy(() -> org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+            ingestionTaskService, "runApiIngestionPlan", task, retry, changed)).hasMessageContaining("整批重跑");
+        verify(apiIngestionExecutor, never()).execute(any(), eq(task), eq(retry));
+        assertThat(retry.getRuntimeControlSnapshot().has("apiReplayKey")).isFalse();
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(ingestionTaskService, "runApiIngestionPlan", task, retry, first);
+        retry.setTriggerMode("FULL_RERUN");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(ingestionTaskService, "runApiIngestionPlan", task, retry, changed);
+        verify(apiIngestionExecutor, times(2)).execute(any(), eq(task), eq(retry));
     }
 
     @Test
@@ -3316,6 +3351,7 @@ class IngestionTaskServiceTest {
         parent.setTask(task);
         parent.setTaskRevisionId(101L);
         parent.setStatus("failed");
+        parent.setRuntimeControlSnapshot(objectMapper.createObjectNode().put("apiReplayKey", "read-only"));
         when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
         when(executionRepository.findById(9L)).thenReturn(Optional.of(parent));
         enableVersionedContracts(task, 202L);
@@ -3323,6 +3359,23 @@ class IngestionTaskServiceTest {
         assertThatThrownBy(() -> ingestionTaskService.retryExecution(1L, 9L, "FAILED_ONLY"))
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("INGESTION_RETRY_REVISION_CHANGED");
 
+        verify(executionRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(apiIngestionExecutor);
+    }
+
+    @Test
+    void failedOnlyRejectsAnUnprovenApiAttemptBeforeCreatingAChild() {
+        IngestionTask task = createTestTaskEntity();
+        task.setSourceType("api");
+        task.setId(1L);
+        var parent = new IngestionExecution();
+        parent.setTask(task);
+        parent.setStatus("failed");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(executionRepository.findById(9L)).thenReturn(Optional.of(parent));
+
+        assertThatThrownBy(() -> ingestionTaskService.retryExecution(1L, 9L, "FAILED_ONLY"))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("整批重跑");
         verify(executionRepository, never()).saveAndFlush(any());
         verifyNoInteractions(apiIngestionExecutor);
     }

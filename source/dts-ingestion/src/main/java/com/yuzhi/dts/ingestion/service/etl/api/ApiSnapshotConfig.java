@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.util.StringUtils;
 
-record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?> resource) {
-    static ApiSnapshotConfig resolve(Map<String, Object> sourceConfig, String syncMode) {
+public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?> resource) {
+    public static ApiSnapshotConfig resolve(Map<String, Object> sourceConfig, String syncMode) {
         List<?> resources = sourceConfig.get("resources") instanceof List<?> all && !all.isEmpty()
             ? all
             : sourceConfig.get("resource") instanceof Map<?, ?> single ? List.of(single) : List.of();

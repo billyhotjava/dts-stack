@@ -232,6 +232,7 @@ class IncrementalReadSnapshotPostgresIT {
         var apiFailure = new IngestionExecution();
         apiFailure.setTask(apiTask); apiFailure.setStatus("failed"); apiFailure.setExecutionId("qa-api-run");
         apiFailure.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+        apiFailure.setRuntimeControlSnapshot(json.createObjectNode().put("apiReplayKey", "read-only"));
         var rebuildTargets = json.createArrayNode();
         rebuildTargets.addObject().putObject(ManagedFileTargetBinding.KEY)
             .put("schemaVersion", 1).put("mode", ManagedFileTargetBinding.RECREATE_MODE);
@@ -255,6 +256,12 @@ class IncrementalReadSnapshotPostgresIT {
                 rebuild.setTargetTables(rebuildTargets);
                 rebuild.setCreatedAt(execution.getCreatedAt().minusSeconds(1));
                 executions.save(rebuild);
+                var legacy = new IngestionExecution();
+                legacy.setTask(apiTask);
+                legacy.setStatus("failed");
+                legacy.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+                legacy.setCreatedAt(execution.getCreatedAt().minusSeconds(1));
+                executions.save(legacy);
             }
         });
         var properties = new com.yuzhi.dts.ingestion.config.IngestionProperties();
