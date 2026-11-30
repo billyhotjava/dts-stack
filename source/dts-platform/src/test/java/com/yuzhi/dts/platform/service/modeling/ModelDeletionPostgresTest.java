@@ -327,9 +327,12 @@ class ModelDeletionPostgresTest {
         assertThatThrownBy(() -> delete(model)).hasStackTraceContaining("stg_base ← dim_goal_standard");
     }
 
-    @Test void staleRevisionsAndNodesAnotherModelStillHoldsDoNotBlockDeletion() {
+    @Test void staleRevisionsPlatformMacroCopiesAndNodesAnotherModelStillHoldsDoNotBlockDeletion() {
         artifact(model,"model.quality.stg_goal","SQL","STG",1,"select 1");
         artifact(model,"model.quality.stg_other","SQL","STG",1,"select 1");
+        // A platform macro copy stored with the import: the platform supplies its own, so it never blocks.
+        artifact(model,"macro.quality.materialization_dts_schema_only_postgres","SQL","STG",1,"{% materialization %}");
+        artifact(kept,"model.quality.ods_goal","DEPENDENCY","MODEL",1,"[\"macro.quality.materialization_dts_schema_only_postgres\"]");
         // A superseded revision of kept used stg_goal; its current revision holds stg_other itself.
         artifact(kept,"model.quality.dim_goal_standard","DEPENDENCY","MODEL",0,"[\"model.quality.stg_goal\"]");
         artifact(kept,"model.quality.stg_other","SQL","STG",1,"select 1");

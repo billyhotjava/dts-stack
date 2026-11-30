@@ -51,16 +51,17 @@ begin
 
     -- An import stores STG/ephemeral SQL used by several models on one of them only; the others compile it into
     -- their own SQL from that holder. Deleting the holder alone would leave them unable to build or run.
+    -- Only model nodes count: platform macro copies stored with an import are supplied by the platform itself.
     with recursive held as (
         select a.plan_id, a.project_key, a.dbt_unique_id
           from modeling_dbt_artifact a join modeling_model_spec s on s.id=a.model_spec_id and s.tenant_id=p_tenant
          where a.model_spec_id=any(p_models) and a.artifact_type='SQL' and a.node_kind in ('STG','EPHEMERAL')
-           and a.status in ('COMPILED','IMPORTED')
+           and a.status in ('COMPILED','IMPORTED') and a.dbt_unique_id like 'model.%'
         except
         select a.plan_id, a.project_key, a.dbt_unique_id
           from modeling_dbt_artifact a join modeling_model_spec s on s.id=a.model_spec_id and s.tenant_id=p_tenant
          where not(a.model_spec_id=any(p_models)) and a.artifact_type='SQL' and a.node_kind in ('STG','EPHEMERAL')
-           and a.status in ('COMPILED','IMPORTED')
+           and a.status in ('COMPILED','IMPORTED') and a.dbt_unique_id like 'model.%'
     ), uses(consumer, plan_id, project_key, node) as (
         -- Each remaining model's current revision, then what the technical nodes it reads read in turn.
         select d.model_spec_id, d.plan_id, d.project_key, elem.value
