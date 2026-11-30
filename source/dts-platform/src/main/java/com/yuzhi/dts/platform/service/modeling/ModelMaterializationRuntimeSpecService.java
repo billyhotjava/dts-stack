@@ -192,6 +192,14 @@ public class ModelMaterializationRuntimeSpecService {
                     "该建表任务使用旧运行项目，请从模型重新发起建表");
             }
         }
+        // A structure build creates exactly the selected tables and the STG nodes they bring: upstream tables keep
+        // their data. Resolved before a profile lease is issued, so an incomplete import closure leaves nothing held.
+        String selector;
+        try {
+            selector = withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId()));
+        } catch (ModelReleaseCandidateException unavailable) {
+            throw recorded(runtime, unavailable.code(), unavailable.getMessage());
+        }
         ModelExecutionBudget budget = properties.executionBudget();
         LeaseView lease;
         boolean issuedNow = runtime.profileLeaseId() == null;
@@ -242,13 +250,11 @@ public class ModelMaterializationRuntimeSpecService {
             availabilityAudit.recordRuntimeDenied(runtime, unavailable.code(), now);
             throw recorded(runtime, unavailable.code(), unavailable.getMessage());
         }
-        // A structure build creates exactly the selected tables and the STG nodes they bring: upstream tables keep
-        // their data.
         RuntimeSpecView view = new RuntimeSpecView(
             runtime.dispatchId(),
             "RELEASE_BUILD",
             runtime.scopedBundleChecksum(),
-            withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId())),
+            selector,
             lease.targetName(),
             lease.profileLeaseId(),
             lease.expiresAt(),

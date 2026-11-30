@@ -1,10 +1,14 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -745,10 +749,11 @@ public class ModelMaterializationDispatchRepository {
     /**
      * The STG nodes that travel with the candidate's models (imported with each model's implementation, not models of
      * their own). A normal build reaches them through its "+" ancestor selection; a structure build selects only its
-     * own tables, so it names these nodes too, or a model that reads its STG view finds no relation.
+     * own tables, so it names these nodes too, or a model that reads its STG view finds no relation. An imported STG
+     * shared with another model is stored on only one owner, so the pinned import closure supplies the rest.
      */
     public List<String> technicalNodes(String tenantId, UUID candidateId) {
-        return jdbcTemplate
+        TreeSet<String> nodes = new TreeSet<>(jdbcTemplate
             .queryForList(
                 """
                 select distinct split_part(a.dbt_unique_id, '.', 3) as node
@@ -770,9 +775,60 @@ public class ModelMaterializationDispatchRepository {
                 String.class,
                 tenantId,
                 candidateId
-            )
+            ));
+        nodes.addAll(sharedTechnicalNodes(tenantId, candidateId));
+        return nodes
             .stream()
             .filter(node -> node != null && node.matches("[A-Za-z_][A-Za-z0-9_]*"))
+            .toList();
+    }
+
+    /** STG views another model owns in the import, resolved the same way as the candidate's build scope. */
+    private List<String> sharedTechnicalNodes(String tenantId, UUID candidateId) {
+        record Pin(UUID planId, CandidateArtifactEntry entry) {}
+        List<Pin> pins = jdbcTemplate.query(
+            """
+            select c.plan_id, e.model_spec_id, e.revision, e.checksum,
+                   e.implementation_revision, e.implementation_checksum, e.dbt_unique_id
+              from modeling_model_release_candidate_entry e
+              join modeling_model_release_candidate c
+                on c.tenant_id = e.tenant_id
+               and c.id = e.candidate_id
+             where e.tenant_id = ?
+               and e.candidate_id = ?
+               and e.implementation_mode = 'DBT_MANAGED'
+               and e.implementation_checksum is not null
+             order by e.model_spec_id
+            """,
+            (row, rowNumber) -> new Pin(
+                row.getObject("plan_id", UUID.class),
+                new CandidateArtifactEntry(
+                    row.getObject("model_spec_id", UUID.class),
+                    row.getInt("revision"),
+                    row.getString("checksum"),
+                    row.getInt("implementation_revision"),
+                    row.getString("implementation_checksum"),
+                    row.getString("dbt_unique_id"),
+                    List.of()
+                )
+            ),
+            tenantId,
+            candidateId
+        );
+        if (pins.isEmpty()) return List.of();
+        return ImportedDbtTechnicalDependencies.attach(
+                jdbcTemplate,
+                tenantId,
+                pins.getFirst().planId(),
+                pins.stream().map(Pin::entry).toList(),
+                message -> new ModelReleaseCandidateException("MATERIALIZATION_ARTIFACT_MISSING", message, Kind.CONFLICT)
+            )
+            .stream()
+            .flatMap(entry -> entry.artifacts().stream())
+            .filter(artifact -> "STG".equals(artifact.nodeKind()))
+            .map(artifact -> artifact.path())
+            .filter(path -> path.startsWith("models/") && path.endsWith(".sql"))
+            .map(path -> path.substring(path.lastIndexOf('/') + 1, path.length() - ".sql".length()))
             .toList();
     }
 

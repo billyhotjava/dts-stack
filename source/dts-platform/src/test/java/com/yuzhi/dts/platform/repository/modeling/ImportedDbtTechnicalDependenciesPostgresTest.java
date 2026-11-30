@@ -400,6 +400,9 @@ class ImportedDbtTechnicalDependenciesPostgresTest {
                 .contains(path(DIM), path(STG), path(BASE), "macros/quality_one.sql")
                 .doesNotContain("macros/parse_numeric_safe.sql")
         );
+        // The run-empty selection must build the attached STG view too; the ephemeral input is inlined.
+        assertThat(new ModelMaterializationDispatchRepository(jdbc).technicalNodes("tenant", candidateId))
+            .containsExactly(STG);
         var structureArtifacts = scope.entries().stream().map(e -> new CandidateArtifactEntry(
             e.modelSpecId(), e.modelRevision(), e.modelChecksum(), e.implementationRevision(),
             e.implementationChecksum(), e.dbtUniqueId(),

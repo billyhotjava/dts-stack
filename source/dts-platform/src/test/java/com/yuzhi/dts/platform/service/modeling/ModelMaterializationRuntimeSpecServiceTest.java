@@ -526,6 +526,31 @@ class ModelMaterializationRuntimeSpecServiceTest {
         verify(fixture.failures).recordAfterRollback(DISPATCH_ID, "MODEL_STRUCTURE_PROJECT_OBSOLETE");
     }
 
+    @Test
+    void incompleteSharedStagingIsRecordedBeforeAnyProfileLeaseIsIssued() {
+        Fixture fixture = fixture();
+        var token = fixture.tokens.issue(DISPATCH_ID, NOW);
+        var base = runtime(token, null);
+        var structure = new RuntimeSpecRecord(
+            base.dispatchId(), base.tenantId(), base.candidateId(), base.candidateVersion(), base.planId(),
+            base.attempt(), base.executionTargetKey(), base.airflowDagId(), base.airflowRunId(),
+            base.scopedBundleChecksum(), base.runtimeTokenDigest(), base.runtimeTokenExpiresAt(),
+            base.profileLeaseId(), base.runtimeConsumedAt(), base.environment(), base.targetName(),
+            base.selector(), base.pipelineRunId(), "STRUCTURE_BUILD");
+        when(fixture.dispatches.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(structure));
+        when(fixture.scopedProjects.isCreateOnlyStructureProject(base.scopedBundleChecksum())).thenReturn(true);
+        when(fixture.dispatches.technicalNodes("tenant-a", base.candidateId())).thenThrow(new ModelReleaseCandidateException(
+            "MATERIALIZATION_ARTIFACT_MISSING", "模型 dim 的技术依赖 stg 缺少完整且一致的固定版本产物",
+            ModelReleaseCandidateException.Kind.CONFLICT));
+
+        assertThatThrownBy(() -> fixture.service.consume(token.token()))
+            .isInstanceOfSatisfying(ModelMaterializationRuntimeException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MATERIALIZATION_ARTIFACT_MISSING"));
+
+        verify(fixture.leases, never()).issue(any());
+        verify(fixture.failures).recordAfterRollback(DISPATCH_ID, "MATERIALIZATION_ARTIFACT_MISSING");
+    }
+
     private static Fixture fixture() {
         ModelMaterializationProperties properties =
             new ModelMaterializationProperties();
