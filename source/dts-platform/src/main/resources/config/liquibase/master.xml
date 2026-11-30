@@ -327,4 +327,5 @@
     <include file="config/liquibase/changelog/20261121_01_model_delete_cleanup_product_members.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261122_01_modeling_ods_template.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261123_01_model_planning_default.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261130_01_model_import_apply_result_lookup_indexes.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

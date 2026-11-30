@@ -313,7 +313,7 @@ public class PlanOperationalRunRepository {
     public OperationalScope loadScope(UUID groupId) {
         List<ScopeArtifactRow> rows = jdbcTemplate.query(
             """
-            select d.id as group_id, d.tenant_id, d.binding_id,
+            select d.id as group_id, d.tenant_id, b.plan_id, d.binding_id,
                    d.binding_version, d.execution_target_key,
                    d.target_name, d.airflow_dag_id, d.airflow_run_id,
                    d.scope_checksum, b.desired_deployment_checksum,
@@ -393,6 +393,7 @@ public class PlanOperationalRunRepository {
                 new ScopeArtifactRow(
                     row.getObject("group_id", UUID.class),
                     row.getString("tenant_id"),
+                    row.getObject("plan_id", UUID.class),
                     row.getObject("binding_id", UUID.class),
                     row.getInt("binding_version"),
                     row.getString("execution_target_key"),
@@ -478,7 +479,8 @@ public class PlanOperationalRunRepository {
             first.scopeChecksum(),
             first.deploymentChecksum(),
             first.projectBundleChecksum(),
-            entries
+            ImportedDbtTechnicalDependencies.attach(jdbcTemplate, first.tenantId(), first.planId(), entries,
+                message -> failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", message, Kind.CONFLICT))
         );
     }
 
@@ -1651,6 +1653,7 @@ public class PlanOperationalRunRepository {
     private record ScopeArtifactRow(
         UUID groupId,
         String tenantId,
+        UUID planId,
         UUID bindingId,
         int bindingVersion,
         String executionTargetKey,

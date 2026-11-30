@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <!-- Support pinned imported dbt technical dependency lookups across import history without full table scans. -->
+ <changeSet id="20261130_01_model_import_apply_result_model_pin_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_spec_import_apply_result_model_pin ON modeling_model_spec_import_apply_result (model_spec_id, model_revision, implementation_revision) WHERE model_spec_id IS NOT NULL;</sql>
+  <rollback>DROP INDEX CONCURRENTLY IF EXISTS idx_model_spec_import_apply_result_model_pin;</rollback>
+ </changeSet>
+ <changeSet id="20261130_02_model_import_apply_result_run_status_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_spec_import_apply_result_run_status ON modeling_model_spec_import_apply_result (run_id, status);</sql>
+  <rollback>DROP INDEX CONCURRENTLY IF EXISTS idx_model_spec_import_apply_result_run_status;</rollback>
+ </changeSet>
+</databaseChangeLog>

@@ -620,6 +620,19 @@ public class DbtScopedProjectService {
             }
             for (CandidateArtifact artifact : entry.artifacts()) {
                 String normalizedPath = candidateArtifactPath(artifact.path(),!plannedSqlPaths.isEmpty());
+                CandidateArtifact normalized = new CandidateArtifact(
+                    normalizedPath,
+                    artifact.contentChecksum(),
+                    artifact.content(),
+                    StringUtils.hasText(artifact.nodeKind()) ? artifact.nodeKind().trim().toUpperCase(Locale.ROOT) : null,
+                    StringUtils.hasText(artifact.materialization()) ? artifact.materialization().trim().toLowerCase(Locale.ROOT) : null,
+                    normalizeExecutionSettings(artifact.executionSettings())
+                );
+                // Partial runs carry the same technical file on each consumer. Count its verified declaration once.
+                if (("STG".equals(normalized.nodeKind()) || "EPHEMERAL".equals(normalized.nodeKind()))
+                    && normalized.equals(artifactsByPath.get(normalizedPath))) {
+                    continue;
+                }
                 byte[] bytes = artifact.content().getBytes(StandardCharsets.UTF_8);
                 if (bytes.length > MAX_ARTIFACT_BYTES) {
                     throw new ScopedProjectException(
@@ -647,14 +660,6 @@ public class DbtScopedProjectService {
                     || isPackageCopyOfPlatformMacro(workspaceDir, normalizedPath, artifact.content())) {
                     continue;
                 }
-                CandidateArtifact normalized = new CandidateArtifact(
-                    normalizedPath,
-                    artifact.contentChecksum(),
-                    artifact.content(),
-                    StringUtils.hasText(artifact.nodeKind()) ? artifact.nodeKind().trim().toUpperCase(Locale.ROOT) : null,
-                    StringUtils.hasText(artifact.materialization()) ? artifact.materialization().trim().toLowerCase(Locale.ROOT) : null,
-                    normalizeExecutionSettings(artifact.executionSettings())
-                );
                 String node = sqlNodeName(normalizedPath);
                 CandidateArtifact existingPath = artifactsByPath.get(normalizedPath);
                 if (existingPath != null && (!existingPath.contentChecksum().equals(normalized.contentChecksum()) ||
