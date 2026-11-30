@@ -1,0 +1,858 @@
+version: 2
+models:
+- name: ods_quality_goal
+  description: 每行一条原始年度质量目标责任项，保留每批导入记录
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: ODS
+        technicalOnly: false
+        modelType: SOURCE
+        grain:
+          statement: 每行一条原始年度质量目标责任项，保留每批导入记录
+          keys:
+          - id
+        fieldRoles:
+          id: KEY
+          goal_name: ATTRIBUTE
+          goal_content: ATTRIBUTE
+          department_name: ATTRIBUTE
+          frequency_raw: ATTRIBUTE
+          q1_status: ATTRIBUTE
+          q2_status: ATTRIBUTE
+          q3_status: ATTRIBUTE
+          q4_status: ATTRIBUTE
+          fy_status: ATTRIBUTE
+          goal_level: ATTRIBUTE
+          report_year: ATTRIBUTE
+          _dts_source_system: ATTRIBUTE
+          _dts_source_table: ATTRIBUTE
+          _dts_import_time: ATTRIBUTE
+          _dts_batch_id: ATTRIBUTE
+          _dts_execution_id: ATTRIBUTE
+          _dts_task_id: ATTRIBUTE
+          _dts_source_file: ATTRIBUTE
+          _dts_source_sheet: ATTRIBUTE
+          _dts_file_hash: ATTRIBUTE
+          _dts_row_number: ATTRIBUTE
+  columns:
+  - name: id
+    data_type: bigint
+    description: ODS自增主键ID
+    nullable: false
+    identity: true
+    data_tests:
+    - unique
+    - not_null
+  - name: goal_name
+    data_type: text
+    description: 质量目标
+    nullable: true
+  - name: goal_content
+    data_type: text
+    description: 主要内容
+    nullable: true
+  - name: department_name
+    data_type: text
+    description: 部门
+    nullable: true
+  - name: frequency_raw
+    data_type: text
+    description: 检查频次
+    nullable: true
+  - name: q1_status
+    data_type: text
+    description: 第一季度
+    nullable: true
+  - name: q2_status
+    data_type: text
+    description: 第二季度
+    nullable: true
+  - name: q3_status
+    data_type: text
+    description: 第三季度
+    nullable: true
+  - name: q4_status
+    data_type: text
+    description: 第四季度
+    nullable: true
+  - name: fy_status
+    data_type: text
+    description: 全年
+    nullable: true
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+    nullable: true
+  - name: report_year
+    data_type: text
+    description: 业务年度，四位数字，在导入模板 K 列填写
+    nullable: true
+  - name: _dts_source_system
+    data_type: varchar(200)
+    description: DTS接入技术字段：数据来源系统
+    nullable: true
+  - name: _dts_source_table
+    data_type: varchar(300)
+    description: DTS接入技术字段：来源表或来源文件名
+    nullable: true
+  - name: _dts_import_time
+    data_type: timestamp
+    description: DTS接入技术字段：数据接入时间戳
+    nullable: true
+    default: CURRENT_TIMESTAMP
+  - name: _dts_batch_id
+    data_type: varchar(128)
+    description: DTS接入技术字段：接入批次编号
+    nullable: true
+  - name: _dts_execution_id
+    data_type: varchar(128)
+    description: DTS接入技术字段：接入执行实例编号
+    nullable: true
+  - name: _dts_task_id
+    data_type: varchar(64)
+    description: DTS接入技术字段：接入任务编号
+    nullable: true
+  - name: _dts_source_file
+    data_type: varchar(500)
+    description: DTS接入技术字段：来源原始文件名称
+    nullable: true
+  - name: _dts_source_sheet
+    data_type: varchar(200)
+    description: DTS接入技术字段：来源工作表名称
+    nullable: true
+  - name: _dts_file_hash
+    data_type: varchar(128)
+    description: DTS接入技术字段：来源文件SHA256校验和
+    nullable: true
+  - name: _dts_row_number
+    data_type: integer
+    description: DTS接入技术字段：来源文件数据行号
+    nullable: true
+- name: stg_quality__goal
+  description: 每个年度最新全量台账中的一条责任项
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: STG
+        technicalOnly: true
+  columns:
+  - name: ods_id
+    data_type: bigint
+    description: ODS自增记录编号，可定位本次导入责任项
+  - name: report_year
+    data_type: integer
+    description: 台账业务年度
+  - name: goal_name_raw
+    data_type: text
+    description: 原始目标表述，保留导入时文本
+  - name: goal_name
+    data_type: text
+    description: 质量目标
+  - name: goal_content
+    data_type: text
+    description: 主要内容
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+  - name: frequency_raw
+    data_type: text
+    description: 检查频次
+  - name: frequency_code
+    data_type: text
+    description: 检查频次编码，QTR季度、HALF半年、YEAR年度、UNKNOWN未识别
+  - name: q1_status
+    data_type: text
+    description: 第一季度
+  - name: q2_status
+    data_type: text
+    description: 第二季度
+  - name: q3_status
+    data_type: text
+    description: 第三季度
+  - name: q4_status
+    data_type: text
+    description: 第四季度
+  - name: fy_status
+    data_type: text
+    description: 全年
+  - name: source_file
+    data_type: varchar(500)
+    description: 导入文件名
+  - name: source_sheet
+    data_type: varchar(200)
+    description: 来源工作表名称
+  - name: source_row
+    data_type: integer
+    description: 接入记录行号
+  - name: batch_id
+    data_type: varchar(128)
+    description: 导入批次编号
+  - name: execution_id
+    data_type: varchar(128)
+    description: 接入执行编号
+  - name: imported_at
+    data_type: timestamp
+    description: 接入时间
+  - name: goal_standard_key
+    data_type: text
+    description: 本年度同层级目标标准键，按年度、层级和规范化目标原文生成
+- name: dim_quality_goal_standard
+  description: 每个年度、层级与规范化目标原文一条目标标准
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个年度、层级与规范化目标原文一条目标标准
+          keys:
+          - goal_standard_key
+        fieldRoles:
+          report_year: ATTRIBUTE
+          goal_level: ATTRIBUTE
+          goal_standard_key: KEY
+          goal_name: ATTRIBUTE
+          indicator_name: ATTRIBUTE
+          requirement_text: ATTRIBUTE
+          target_operator: ATTRIBUTE
+          target_value: ATTRIBUTE
+          target_unit: ATTRIBUTE
+          parse_type: ATTRIBUTE
+          indicator_key: ATTRIBUTE
+          operator_status: ATTRIBUTE
+          unit_status: ATTRIBUTE
+          possible_alias: ATTRIBUTE
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_6c61392a0e8847fb808d828936e7021f
+        dimensionDefinition:
+          name: 质量目标标准
+          abbreviation: 目标标准
+          definition: 每个年度、层级与规范化目标原文一条目标标准
+          attributes:
+          - code: REPORT_YEAR
+            name: 台账业务年度
+            definition: 台账业务年度
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: GOAL_LEVEL
+            name: 质量目标类型
+            definition: 质量目标类型
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: GOAL_STANDARD_KEY
+            name: 本年度同层级目标标准键，按年度、层级和规范化目标原文生成
+            definition: 本年度同层级目标标准键，按年度、层级和规范化目标原文生成
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: GOAL_NAME
+            name: 质量目标
+            definition: 质量目标
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+          - code: INDICATOR_NAME
+            name: 指标或审核事项名称
+            definition: 指标或审核事项名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 5
+          - code: REQUIREMENT_TEXT
+            name: 从目标原文分离的要求，未给出时为空
+            definition: 从目标原文分离的要求，未给出时为空
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 6
+          - code: TARGET_OPERATOR
+            name: 明示比较符编码，GE大于等于、LE小于等于、EQ等于、GT大于、LT小于
+            definition: 明示比较符编码，GE大于等于、LE小于等于、EQ等于、GT大于、LT小于
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 7
+          - code: TARGET_VALUE
+            name: 原文给出的目标值，百分数按百分制存储
+            definition: 原文给出的目标值，百分数按百分制存储
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 8
+          - code: TARGET_UNIT
+            name: 原文明示的目标值单位
+            definition: 原文明示的目标值单位
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 9
+          - code: PARSE_TYPE
+            name: 解析类型，EXPLICIT_NUMERIC明确数值要求、PERCENT_ONLY仅有百分数、QUALITATIVE定性、TEXT_REVIEW文本待核
+            definition: 解析类型，EXPLICIT_NUMERIC明确数值要求、PERCENT_ONLY仅有百分数、QUALITATIVE定性、TEXT_REVIEW文本待核
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 10
+          - code: INDICATOR_KEY
+            name: 从指标名称派生、可跨年度对照的标识
+            definition: 从指标名称派生、可跨年度对照的标识
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 11
+          - code: OPERATOR_STATUS
+            name: 比较符识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+            definition: 比较符识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 12
+          - code: UNIT_STATUS
+            name: 单位识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+            definition: 单位识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 13
+          - code: POSSIBLE_ALIAS
+            name: 当年同层级存在名称、比较符、值、单位一致但原文异写的目标
+            definition: 当年同层级存在名称、比较符、值、单位一致但原文异写的目标
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 14
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.ods_quality_goal
+          layer: ODS
+  columns:
+  - name: report_year
+    data_type: integer
+    description: 台账业务年度
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: REPORT_YEAR
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: GOAL_LEVEL
+  - name: goal_standard_key
+    data_type: text
+    description: 本年度同层级目标标准键，按年度、层级和规范化目标原文生成
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: GOAL_STANDARD_KEY
+    data_tests:
+    - unique
+    - not_null
+  - name: goal_name
+    data_type: text
+    description: 质量目标
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: GOAL_NAME
+  - name: indicator_name
+    data_type: text
+    description: 指标或审核事项名称
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: INDICATOR_NAME
+  - name: requirement_text
+    data_type: text
+    description: 从目标原文分离的要求，未给出时为空
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: REQUIREMENT_TEXT
+  - name: target_operator
+    data_type: text
+    description: 明示比较符编码，GE大于等于、LE小于等于、EQ等于、GT大于、LT小于
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TARGET_OPERATOR
+  - name: target_value
+    data_type: numeric
+    description: 原文给出的目标值，百分数按百分制存储
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TARGET_VALUE
+  - name: target_unit
+    data_type: text
+    description: 原文明示的目标值单位
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TARGET_UNIT
+  - name: parse_type
+    data_type: text
+    description: 解析类型，EXPLICIT_NUMERIC明确数值要求、PERCENT_ONLY仅有百分数、QUALITATIVE定性、TEXT_REVIEW文本待核
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PARSE_TYPE
+  - name: indicator_key
+    data_type: text
+    description: 从指标名称派生、可跨年度对照的标识
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: INDICATOR_KEY
+  - name: operator_status
+    data_type: text
+    description: 比较符识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: OPERATOR_STATUS
+  - name: unit_status
+    data_type: text
+    description: 单位识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: UNIT_STATUS
+  - name: possible_alias
+    data_type: boolean
+    description: 当年同层级存在名称、比较符、值、单位一致但原文异写的目标
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: POSSIBLE_ALIAS
+- name: biz_dwd_quality_goal_period
+  description: 每条责任项在每个考核期间一个填报状态
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWD
+        technicalOnly: false
+        modelType: FACT
+        grain:
+          statement: 每条责任项在每个考核期间一个填报状态
+          keys:
+          - ods_id
+          - period_code
+        fieldRoles:
+          ods_id: KEY
+          report_year: ATTRIBUTE
+          goal_standard_key: ATTRIBUTE
+          goal_name_raw: ATTRIBUTE
+          goal_name: ATTRIBUTE
+          goal_level: ATTRIBUTE
+          department_name: ATTRIBUTE
+          goal_content: ATTRIBUTE
+          frequency_raw: ATTRIBUTE
+          frequency_code: ATTRIBUTE
+          source_file: ATTRIBUTE
+          source_sheet: ATTRIBUTE
+          source_row: ATTRIBUTE
+          batch_id: ATTRIBUTE
+          execution_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          period_code: KEY
+          raw_status: ATTRIBUTE
+          expected_by_frequency: ATTRIBUTE
+          entered_status: ATTRIBUTE
+          status_code: ATTRIBUTE
+          is_applicable: ATTRIBUTE
+          is_checked: ATTRIBUTE
+          is_completed: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.ods_quality_goal
+          layer: ODS
+  columns:
+  - name: ods_id
+    data_type: bigint
+    description: ODS自增记录编号，可定位本次导入责任项
+  - name: report_year
+    data_type: integer
+    description: 台账业务年度
+  - name: goal_standard_key
+    data_type: text
+    description: 本年度同层级目标标准键，按年度、层级和规范化目标原文生成
+  - name: goal_name_raw
+    data_type: text
+    description: 原始目标表述，保留导入时文本
+  - name: goal_name
+    data_type: text
+    description: 质量目标
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: goal_content
+    data_type: text
+    description: 主要内容
+  - name: frequency_raw
+    data_type: text
+    description: 检查频次
+  - name: frequency_code
+    data_type: text
+    description: 检查频次编码，QTR季度、HALF半年、YEAR年度、UNKNOWN未识别
+  - name: source_file
+    data_type: varchar(500)
+    description: 导入文件名
+  - name: source_sheet
+    data_type: varchar(200)
+    description: 来源工作表名称
+  - name: source_row
+    data_type: integer
+    description: 接入记录行号
+  - name: batch_id
+    data_type: varchar(128)
+    description: 导入批次编号
+  - name: execution_id
+    data_type: varchar(128)
+    description: 接入执行编号
+  - name: imported_at
+    data_type: timestamp
+    description: 接入时间
+  - name: period_code
+    data_type: text
+    description: 考核期间编码，Q1至Q4、FY；汇总表另含仅累计季度的QUARTERS
+  - name: raw_status
+    data_type: text
+    description: 考核格原始填报值
+  - name: expected_by_frequency
+    data_type: boolean
+    description: 按样例频次推定本期应填，用于核对缺填
+  - name: entered_status
+    data_type: text
+    description: 整理空格后的填报值
+  - name: status_code
+    data_type: text
+    description: 状态编码，DONE、FAILED、UNCHECKED、PENDING、NOT_APPLICABLE、REVIEW
+  - name: is_applicable
+    data_type: boolean
+    description: 有明确填报状态，纳入本期分母
+  - name: is_checked
+    data_type: boolean
+    description: 已检查，含已完成和未完成
+  - name: is_completed
+    data_type: boolean
+    description: 检查结果填报已完成
+- name: biz_dws_quality_goal_level_period
+  description: 每年度、目标层级、统计期间一行
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每年度、目标层级、统计期间一行
+          keys:
+          - report_year
+          - goal_level
+          - period_code
+        fieldRoles:
+          report_year: KEY
+          goal_level: KEY
+          period_code: KEY
+          goal_count: MEASURE
+          assessment_count: MEASURE
+          checked_count: MEASURE
+          completed_count: MEASURE
+          failed_count: MEASURE
+          unchecked_count: MEASURE
+          pending_count: MEASURE
+          review_count: MEASURE
+          not_applicable_count: MEASURE
+          check_rate_pct: MEASURE
+          completion_rate_pct: MEASURE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_goal_period
+          layer: DWD
+  columns:
+  - name: report_year
+    data_type: integer
+    description: 台账业务年度
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+  - name: period_code
+    data_type: text
+    description: 考核期间编码，Q1至Q4、FY；汇总表另含仅累计季度的QUARTERS
+  - name: goal_count
+    data_type: bigint
+    description: 年度台账内去重目标标准数
+  - name: assessment_count
+    data_type: bigint
+    description: 期间内有明确填报状态的考核项次数
+  - name: checked_count
+    data_type: bigint
+    description: 已完成或未完成的考核项次数
+  - name: completed_count
+    data_type: bigint
+    description: 填报已完成的考核项次数
+  - name: failed_count
+    data_type: bigint
+    description: 填报未完成的考核项次数
+  - name: unchecked_count
+    data_type: bigint
+    description: 填报未检查的考核项次数
+  - name: pending_count
+    data_type: bigint
+    description: 填报待检查的考核项次数
+  - name: review_count
+    data_type: bigint
+    description: 填报值或适用性待核的考核格数
+  - name: not_applicable_count
+    data_type: bigint
+    description: 非计划期明确标注不适用的考核格数
+  - name: check_rate_pct
+    data_type: numeric
+    description: 检查完成率，百分制；分母零时为空
+  - name: completion_rate_pct
+    data_type: numeric
+    description: 目标完成率，百分制；分母零时为空
+- name: biz_dws_quality_goal_dept_period
+  description: 每年度、部门、统计期间一行，仅统计部门级目标
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每年度、部门、统计期间一行，仅统计部门级目标
+          keys:
+          - report_year
+          - period_code
+          - department_name
+        fieldRoles:
+          report_year: KEY
+          goal_level: ATTRIBUTE
+          period_code: KEY
+          department_name: KEY
+          goal_count: MEASURE
+          assessment_count: MEASURE
+          checked_count: MEASURE
+          completed_count: MEASURE
+          failed_count: MEASURE
+          unchecked_count: MEASURE
+          pending_count: MEASURE
+          review_count: MEASURE
+          not_applicable_count: MEASURE
+          check_rate_pct: MEASURE
+          completion_rate_pct: MEASURE
+          completion_rank: MEASURE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_goal_period
+          layer: DWD
+  columns:
+  - name: report_year
+    data_type: integer
+    description: 台账业务年度
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+  - name: period_code
+    data_type: text
+    description: 考核期间编码，Q1至Q4、FY；汇总表另含仅累计季度的QUARTERS
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: goal_count
+    data_type: bigint
+    description: 年度台账内去重目标标准数
+  - name: assessment_count
+    data_type: bigint
+    description: 期间内有明确填报状态的考核项次数
+  - name: checked_count
+    data_type: bigint
+    description: 已完成或未完成的考核项次数
+  - name: completed_count
+    data_type: bigint
+    description: 填报已完成的考核项次数
+  - name: failed_count
+    data_type: bigint
+    description: 填报未完成的考核项次数
+  - name: unchecked_count
+    data_type: bigint
+    description: 填报未检查的考核项次数
+  - name: pending_count
+    data_type: bigint
+    description: 填报待检查的考核项次数
+  - name: review_count
+    data_type: bigint
+    description: 填报值或适用性待核的考核格数
+  - name: not_applicable_count
+    data_type: bigint
+    description: 非计划期明确标注不适用的考核格数
+  - name: check_rate_pct
+    data_type: numeric
+    description: 检查完成率，百分制；分母零时为空
+  - name: completion_rate_pct
+    data_type: numeric
+    description: 目标完成率，百分制；分母零时为空
+  - name: completion_rank
+    data_type: bigint
+    description: 同年度同期间部门排名，按未舍入的完成率并列密排
+- name: biz_ads_quality_goal_exception
+  description: 每条未完成、未检查、待检查或待核责任项在单个期间一行
+  config:
+    meta:
+      dts:
+        domainCode: QUALITY
+        layer: ADS
+        technicalOnly: false
+        modelType: APPLICATION
+        grain:
+          statement: 每条未完成、未检查、待检查或待核责任项在单个期间一行
+          keys:
+          - ods_id
+          - period_code
+        fieldRoles:
+          report_year: ATTRIBUTE
+          period_code: KEY
+          goal_level: ATTRIBUTE
+          department_name: ATTRIBUTE
+          goal_name: ATTRIBUTE
+          goal_name_raw: ATTRIBUTE
+          goal_standard_key: ATTRIBUTE
+          indicator_name: ATTRIBUTE
+          indicator_key: ATTRIBUTE
+          requirement_text: ATTRIBUTE
+          target_operator: ATTRIBUTE
+          target_value: ATTRIBUTE
+          target_unit: ATTRIBUTE
+          parse_type: ATTRIBUTE
+          operator_status: ATTRIBUTE
+          unit_status: ATTRIBUTE
+          possible_alias: ATTRIBUTE
+          goal_content: ATTRIBUTE
+          frequency_raw: ATTRIBUTE
+          raw_status: ATTRIBUTE
+          status_code: ATTRIBUTE
+          ods_id: KEY
+          source_file: ATTRIBUTE
+          source_sheet: ATTRIBUTE
+          source_row: ATTRIBUTE
+          batch_id: ATTRIBUTE
+          execution_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+        consumptionScenarios:
+        - 质量目标大屏未完成、未检查、待检查和待核明细
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.biz_dwd_quality_goal_period
+          layer: DWD
+        - kind: DBT_MODEL
+          ref: model.quality_ncr_analytics.dim_quality_goal_standard
+          layer: DWD
+  columns:
+  - name: report_year
+    data_type: integer
+    description: 台账业务年度
+  - name: period_code
+    data_type: text
+    description: 考核期间编码，Q1至Q4、FY；汇总表另含仅累计季度的QUARTERS
+  - name: goal_level
+    data_type: text
+    description: 质量目标类型
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: goal_name
+    data_type: text
+    description: 质量目标
+  - name: goal_name_raw
+    data_type: text
+    description: 原始目标表述，保留导入时文本
+  - name: goal_standard_key
+    data_type: text
+    description: 本年度同层级目标标准键，按年度、层级和规范化目标原文生成
+  - name: indicator_name
+    data_type: text
+    description: 指标或审核事项名称
+  - name: indicator_key
+    data_type: text
+    description: 从指标名称派生、可跨年度对照的标识
+  - name: requirement_text
+    data_type: text
+    description: 从目标原文分离的要求，未给出时为空
+  - name: target_operator
+    data_type: text
+    description: 明示比较符编码，GE大于等于、LE小于等于、EQ等于、GT大于、LT小于
+  - name: target_value
+    data_type: numeric
+    description: 原文给出的目标值，百分数按百分制存储
+  - name: target_unit
+    data_type: text
+    description: 原文明示的目标值单位
+  - name: parse_type
+    data_type: text
+    description: 解析类型，EXPLICIT_NUMERIC明确数值要求、PERCENT_ONLY仅有百分数、QUALITATIVE定性、TEXT_REVIEW文本待核
+  - name: operator_status
+    data_type: text
+    description: 比较符识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+  - name: unit_status
+    data_type: text
+    description: 单位识别情况，KNOWN已识别、REVIEW待核、NOT_APPLICABLE不适用、UNSPECIFIED未给出
+  - name: possible_alias
+    data_type: boolean
+    description: 当年同层级存在名称、比较符、值、单位一致但原文异写的目标
+  - name: goal_content
+    data_type: text
+    description: 主要内容
+  - name: frequency_raw
+    data_type: text
+    description: 检查频次
+  - name: raw_status
+    data_type: text
+    description: 考核格原始填报值
+  - name: status_code
+    data_type: text
+    description: 状态编码，DONE、FAILED、UNCHECKED、PENDING、NOT_APPLICABLE、REVIEW
+  - name: ods_id
+    data_type: bigint
+    description: ODS自增记录编号，可定位本次导入责任项
+  - name: source_file
+    data_type: varchar(500)
+    description: 导入文件名
+  - name: source_sheet
+    data_type: varchar(200)
+    description: 来源工作表名称
+  - name: source_row
+    data_type: integer
+    description: 接入记录行号
+  - name: batch_id
+    data_type: varchar(128)
+    description: 导入批次编号
+  - name: execution_id
+    data_type: varchar(128)
+    description: 接入执行编号
+  - name: imported_at
+    data_type: timestamp
+    description: 接入时间

@@ -76,6 +76,76 @@
       "unit": "条",
       "model": "biz_dws_quality_ncr_by_unit_inspection",
       "expression": "SUM(total_records), SUM(open_records) BY inspection_type_code"
+    },
+    {
+      "code": "Q_GOAL_INST_COUNT",
+      "name": "所级质量目标总数",
+      "unit": "个",
+      "model": "biz_dws_quality_goal_level_period",
+      "expression": "goal_count WHERE goal_level='所级'"
+    },
+    {
+      "code": "Q_GOAL_DEPT_COUNT",
+      "name": "部门级质量目标总数",
+      "unit": "个",
+      "model": "biz_dws_quality_goal_level_period",
+      "expression": "goal_count WHERE goal_level='部门级'"
+    },
+    {
+      "code": "Q_GOAL_INST_CHECK_RATE",
+      "name": "所级检查完成率",
+      "unit": "%",
+      "model": "biz_dws_quality_goal_level_period",
+      "expression": "check_rate_pct WHERE goal_level='所级'"
+    },
+    {
+      "code": "Q_GOAL_DEPT_CHECK_RATE",
+      "name": "部门级检查完成率",
+      "unit": "%",
+      "model": "biz_dws_quality_goal_level_period",
+      "expression": "check_rate_pct WHERE goal_level='部门级'"
+    },
+    {
+      "code": "Q_GOAL_INST_COMPLETION_RATE",
+      "name": "所级目标完成率",
+      "unit": "%",
+      "model": "biz_dws_quality_goal_level_period",
+      "expression": "completion_rate_pct WHERE goal_level='所级'"
+    },
+    {
+      "code": "Q_GOAL_DEPT_COMPLETION_RATE",
+      "name": "部门级目标完成率",
+      "unit": "%",
+      "model": "biz_dws_quality_goal_level_period",
+      "expression": "completion_rate_pct WHERE goal_level='部门级'"
+    },
+    {
+      "code": "Q_GOAL_DEPT_PROGRESS",
+      "name": "各单位部门级目标数与完成情况",
+      "unit": "项次",
+      "model": "biz_dws_quality_goal_dept_period",
+      "expression": "goal_count, completed_count, assessment_count, completion_rate_pct BY department_name"
+    },
+    {
+      "code": "Q_GOAL_DEPT_RANK",
+      "name": "部门目标完成率排名",
+      "unit": "名",
+      "model": "biz_dws_quality_goal_dept_period",
+      "expression": "completion_rank BY department_name"
+    },
+    {
+      "code": "Q_GOAL_OVERDUE",
+      "name": "逾期未检查项次",
+      "unit": "项次",
+      "model": "biz_ads_quality_goal_exception",
+      "expression": "COUNT(*) FILTER (WHERE status_code IN ('UNCHECKED','PENDING') AND as_of_date > due_date)"
+    },
+    {
+      "code": "Q_GOAL_FAILED",
+      "name": "未完成项次",
+      "unit": "项次",
+      "model": "biz_ads_quality_goal_exception",
+      "expression": "COUNT(*) FILTER (WHERE status_code='FAILED') BY period_code"
     }
   ]
 }

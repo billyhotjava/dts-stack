@@ -159,6 +159,111 @@
       "subjectDomainCode": "QUALITY_NCR_OVERVIEW",
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
       "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "ods_quality_goal",
+      "file": "../../03-modeling/quality/dbt/models/ods/ods_quality_goal.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "ODS_RAW",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "stg_quality__goal",
+      "file": "../../03-modeling/quality/dbt/models/stg/stg_quality__goal.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "STG",
+      "modelType": "TECHNICAL",
+      "technicalOnly": true,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "dim_quality_goal_standard",
+      "file": "../../03-modeling/quality/dbt/models/dim/dim_quality_goal_standard.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "DWD",
+      "modelType": "DIMENSION",
+      "technicalOnly": false,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_dwd_quality_goal_period",
+      "file": "../../03-modeling/quality/dbt/models/dwd/biz_dwd_quality_goal_period.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "DWD",
+      "modelType": "FACT",
+      "technicalOnly": false,
+      "businessProcessCode": "QUALITY_GOAL",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_dws_quality_goal_level_period",
+      "file": "../../03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_level_period.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "DWS",
+      "modelType": "SUMMARY",
+      "technicalOnly": false,
+      "businessProcessCode": "QUALITY_GOAL",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_dws_quality_goal_dept_period",
+      "file": "../../03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_dept_period.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "DWS",
+      "modelType": "SUMMARY",
+      "technicalOnly": false,
+      "businessProcessCode": "QUALITY_GOAL",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_ads_quality_goal_exception",
+      "file": "../../03-modeling/quality/dbt/models/ads/biz_ads_quality_goal_exception.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "QUALITY",
+      "authoredDomainCode": "QUALITY",
+      "warehouseLayerCode": "ADS",
+      "modelType": "APPLICATION",
+      "technicalOnly": false,
+      "businessProcessCode": "QUALITY_GOAL",
+      "dataMartCode": "QUALITY_MART",
+      "subjectDomainCode": "QUALITY_GOAL_OVERVIEW",
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
     }
   ],
   "odsTables": [
@@ -199,6 +304,29 @@
       "modelType": "SOURCE",
       "dataDomainCode": "QUALITY",
       "businessProcessCode": "QUALITY_NCR"
+    },
+    {
+      "table": "ods_quality_goal",
+      "file": "02-ingestion/quality/ods_quality_goal.csv",
+      "excelFile": "02-ingestion/quality/ods_quality_goal.xlsx",
+      "rows": 15,
+      "columns": [
+        "goal_name",
+        "goal_content",
+        "department_name",
+        "frequency_raw",
+        "q1_status",
+        "q2_status",
+        "q3_status",
+        "q4_status",
+        "fy_status",
+        "goal_level",
+        "report_year"
+      ],
+      "warehouseLayerCode": "ODS_RAW",
+      "modelType": "SOURCE",
+      "dataDomainCode": "QUALITY",
+      "businessProcessCode": "QUALITY_GOAL"
     }
   ],
   "screens": [
@@ -209,6 +337,20 @@
         "biz_ads_quality_ncr_board",
         "dim_quality_inspection_type",
         "dim_quality_characteristic_class"
+      ],
+      "dataDomainCodes": [
+        "QUALITY"
+      ],
+      "dataMartCode": "QUALITY_MART",
+      "status": "PENDING_PAGE_ACCEPTANCE"
+    },
+    {
+      "name": "质量目标执行看板",
+      "file": "05-applications/quality/current/s10-quality-goal-board.json",
+      "modelNames": [
+        "biz_dwd_quality_goal_period",
+        "dim_quality_goal_standard",
+        "biz_dws_quality_goal_dept_period"
       ],
       "dataDomainCodes": [
         "QUALITY"

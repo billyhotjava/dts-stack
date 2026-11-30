@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "fileName": "ods_quality_goal.xlsx",
+  "sha256": "80424cc1b9eb2efd0f7f318c0e4fb9c5cb5bed98cc06062677fb3c08add03bf0",
+  "sheetName": "质量目标",
+  "headerRow": 1,
+  "targetTable": "ods_quality_goal",
+  "autoId": true,
+  "loadMode": "APPEND",
+  "rowCount": 15,
+  "targetPreparation": {
+    "qualifiedTable": "public.ods_quality_goal",
+    "templateCode": "quality_ncr_analytics:ods_quality_goal",
+    "instructions": "../../06-delivery/packages/quality/README.md",
+    "businessColumnType": "text"
+  },
+  "fileStructureMode": "manual",
+  "existingTableFileStructureMode": "reference_existing",
+  "columns": [
+    {
+      "source": "质量目标",
+      "target": "goal_name",
+      "type": "string",
+      "comment": "目标名称及其标准原文"
+    },
+    {
+      "source": "主要内容",
+      "target": "goal_content",
+      "type": "string",
+      "comment": "责任事项描述"
+    },
+    {
+      "source": "部门",
+      "target": "department_name",
+      "type": "string",
+      "comment": "责任部门"
+    },
+    {
+      "source": "检查频次",
+      "target": "frequency_raw",
+      "type": "string",
+      "comment": "检查频次原文"
+    },
+    {
+      "source": "第一季度",
+      "target": "q1_status",
+      "type": "string",
+      "comment": "第一季度上报状态"
+    },
+    {
+      "source": "第二季度",
+      "target": "q2_status",
+      "type": "string",
+      "comment": "第二季度上报状态"
+    },
+    {
+      "source": "第三季度",
+      "target": "q3_status",
+      "type": "string",
+      "comment": "第三季度上报状态"
+    },
+    {
+      "source": "第四季度",
+      "target": "q4_status",
+      "type": "string",
+      "comment": "第四季度上报状态"
+    },
+    {
+      "source": "全年",
+      "target": "fy_status",
+      "type": "string",
+      "comment": "全年单独考核状态"
+    },
+    {
+      "source": "质量目标类型（所级、部门级）",
+      "target": "goal_level",
+      "type": "string",
+      "comment": "所级或部门级"
+    },
+    {
+      "source": "业务年度",
+      "target": "report_year",
+      "type": "string",
+      "comment": "原截图未提供。样例文件增加四位年份文本，业务接入时填写台账年度"
+    }
+  ],
+  "note": "根据两张截图重建。第一页 A:J 为原始业务字段，K 为样例补录的业务年度 2025。每次按年度导入跨部门全量台账。第二页“业务指标”供核对展示要求，不导入 ODS。"
+}

@@ -1,0 +1,368 @@
+{
+  "status": "LOCAL_VERIFIED",
+  "version": "v2.2.4",
+  "verificationDate": "2026-11-30",
+  "baseCommit": "0d65b466963993a0950298a974c4031bf3ad009a",
+  "sourceState": "本机工作区中的质量域源码。本次验证尚未进入正式 ARM64 包。",
+  "inputSha256": {
+    "02-ingestion/quality/ods_quality_goal.csv": "65b6fc595989645c049795693a482c9d1386d57ab66d6b1c13bf5fe536931332",
+    "02-ingestion/quality/ods_quality_goal.xlsx": "80424cc1b9eb2efd0f7f318c0e4fb9c5cb5bed98cc06062677fb3c08add03bf0",
+    "02-ingestion/quality/ods_quality_nonconforming.csv": "980e409e5e9307dcbbedd1deced47e5a6e3faf0c62a564239413dfe598d0ef4a",
+    "05-applications/quality/current/s10-quality-goal-board.json": "ebffff574cf856fe39b5766a179fc730a50b2bc37226c8029780cb3845303d17",
+    "03-modeling/quality/dbt/models/quality_goal.yml": "88f105a0a75ef042f5eab19f635d9e0545dc4845a95b0db8317a57200d559f3e"
+  },
+  "scope": {
+    "domain": "QUALITY",
+    "process": "QUALITY_GOAL",
+    "subject": "QUALITY_GOAL_OVERVIEW",
+    "source": "客户两张截图转录",
+    "fixtureYear": 2025,
+    "yearIsExample": true,
+    "samples": {
+      "goalRowsPerImport": 15,
+      "nonconformingRowsPerImport": 48,
+      "workbookSheets": 2,
+      "requestedMetrics": 10
+    }
+  },
+  "environment": {
+    "architecture": "linux/amd64",
+    "postgres": "17.6",
+    "dbtCore": "1.10.22",
+    "imageIds": {
+      "postgres:17.6": "sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929",
+      "dts-dbt:1.10.0": "sha256:da7f7a4c5753f03e9e25ae35e72a243a54d8c9fa9d5e0126a054a7136edf2748"
+    }
+  },
+  "odsPhysicalStructure": {
+    "ods_quality_nonconforming": {
+      "idType": "bigint",
+      "idNotNull": true,
+      "idIdentity": "d",
+      "idSequenceAttached": true,
+      "idPrimaryKey": true,
+      "businessTextColumns": 26,
+      "totalColumns": 37,
+      "tableCommentChinese": true,
+      "columnCommentsChinese": 37
+    },
+    "ods_quality_goal": {
+      "idType": "bigint",
+      "idNotNull": true,
+      "idIdentity": "d",
+      "idSequenceAttached": true,
+      "idPrimaryKey": true,
+      "businessTextColumns": 11,
+      "totalColumns": 22,
+      "tableCommentChinese": true,
+      "columnCommentsChinese": 22
+    }
+  },
+  "dbt": {
+    "project": "quality_ncr_analytics",
+    "models": 17,
+    "businessModels": 15,
+    "technicalModels": 2,
+    "modelColumns": 336,
+    "goalModels": 7,
+    "fixtureImports": [
+      {
+        "level": 12,
+        "dept": 42,
+        "statusCells": 75,
+        "standards": [
+          {
+            "goal_level": "所级",
+            "goals": "4"
+          },
+          {
+            "goal_level": "部门级",
+            "goals": "8"
+          }
+        ],
+        "dbtResults": {
+          "success": 18,
+          "pass": 64
+        }
+      },
+      {
+        "level": 12,
+        "dept": 42,
+        "statusCells": 75,
+        "standards": [
+          {
+            "goal_level": "所级",
+            "goals": "4"
+          },
+          {
+            "goal_level": "部门级",
+            "goals": "8"
+          }
+        ],
+        "dbtResults": {
+          "success": 18,
+          "pass": 64
+        }
+      }
+    ],
+    "downstreamCounts": {
+      "ods_quality_goal": 30,
+      "stg_quality__goal": 15,
+      "biz_dwd_quality_nonconforming": 48
+    },
+    "goalPeriodSummaries": [
+      {
+        "goal_level": "所级",
+        "period_code": "FY",
+        "goal_count": "4",
+        "completed_count": "2",
+        "assessment_count": "3",
+        "check_rate_pct": "66.67",
+        "completion_rate_pct": "66.67"
+      },
+      {
+        "goal_level": "所级",
+        "period_code": "Q1",
+        "goal_count": "4",
+        "completed_count": "2",
+        "assessment_count": "2",
+        "check_rate_pct": "100.00",
+        "completion_rate_pct": "100.00"
+      },
+      {
+        "goal_level": "所级",
+        "period_code": "Q2",
+        "goal_count": "4",
+        "completed_count": "1",
+        "assessment_count": "3",
+        "check_rate_pct": "66.67",
+        "completion_rate_pct": "33.33"
+      },
+      {
+        "goal_level": "所级",
+        "period_code": "Q3",
+        "goal_count": "4",
+        "completed_count": "2",
+        "assessment_count": "2",
+        "check_rate_pct": "100.00",
+        "completion_rate_pct": "100.00"
+      },
+      {
+        "goal_level": "所级",
+        "period_code": "Q4",
+        "goal_count": "4",
+        "completed_count": "1",
+        "assessment_count": "3",
+        "check_rate_pct": "100.00",
+        "completion_rate_pct": "33.33"
+      },
+      {
+        "goal_level": "所级",
+        "period_code": "QUARTERS",
+        "goal_count": "4",
+        "completed_count": "6",
+        "assessment_count": "10",
+        "check_rate_pct": "90.00",
+        "completion_rate_pct": "60.00"
+      },
+      {
+        "goal_level": "部门级",
+        "period_code": "FY",
+        "goal_count": "8",
+        "completed_count": "1",
+        "assessment_count": "1",
+        "check_rate_pct": "100.00",
+        "completion_rate_pct": "100.00"
+      },
+      {
+        "goal_level": "部门级",
+        "period_code": "Q1",
+        "goal_count": "8",
+        "completed_count": "3",
+        "assessment_count": "5",
+        "check_rate_pct": "80.00",
+        "completion_rate_pct": "60.00"
+      },
+      {
+        "goal_level": "部门级",
+        "period_code": "Q2",
+        "goal_count": "8",
+        "completed_count": "5",
+        "assessment_count": "9",
+        "check_rate_pct": "77.78",
+        "completion_rate_pct": "55.56"
+      },
+      {
+        "goal_level": "部门级",
+        "period_code": "Q3",
+        "goal_count": "8",
+        "completed_count": "2",
+        "assessment_count": "5",
+        "check_rate_pct": "100.00",
+        "completion_rate_pct": "40.00"
+      },
+      {
+        "goal_level": "部门级",
+        "period_code": "Q4",
+        "goal_count": "8",
+        "completed_count": "2",
+        "assessment_count": "9",
+        "check_rate_pct": "55.56",
+        "completion_rate_pct": "22.22"
+      },
+      {
+        "goal_level": "部门级",
+        "period_code": "QUARTERS",
+        "goal_count": "8",
+        "completed_count": "12",
+        "assessment_count": "28",
+        "check_rate_pct": "75.00",
+        "completion_rate_pct": "42.86"
+      }
+    ],
+    "assertions": [
+      "台账全量追加两次；两次构建均完成并通过 64 项数据测试。",
+      "12 个层级汇总与 42 个部门汇总，逐一与输入 CSV 的各状态、完成率及检查率独立比较。",
+      "新增 7 个模型与原主题在同一 dbt 项目完成 docs generate。"
+    ],
+    "ncrRegression": {
+      "records": "48",
+      "open": "18",
+      "economic_loss_wan": "129.060"
+    }
+  },
+  "platformModelImport": {
+    "scope": "本机临时测试包，按正式 renderer 展开SQL后生成manifest/catalog",
+    "sqlPolicyModelsPassed": 17,
+    "temporaryTestArchiveSha256": "dc872ebcaa8105ee698cf8c460ee36d24b726c8f4b7f8694b965969c2d5e4592",
+    "modelsReported": 15,
+    "errors": 0,
+    "warnings": 0,
+    "findings": [
+      {
+        "severity": "INFO",
+        "code": "DBT_RUNTIME_NOT_CERTIFIED",
+        "model": null,
+        "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+      }
+    ]
+  },
+  "screenImport": {
+    "screen": "05-applications/quality/current/s10-quality-goal-board.json",
+    "sha256": "ebffff574cf856fe39b5766a179fc730a50b2bc37226c8029780cb3845303d17",
+    "validator": "source/dts-platform-webapp/src/analytics/pages/screens/screenImportFile.ts (readScreenImportFile) -> screenSpec.ts",
+    "sourceKey": "s10-quality-goal-board",
+    "placeholderCount": 16,
+    "inputSchemaVersion": 2,
+    "normalizedSchemaVersion": 1,
+    "pages": [
+      {
+        "id": "overview",
+        "components": 22,
+        "sql": 6
+      },
+      {
+        "id": "detail",
+        "components": 14,
+        "sql": 4
+      }
+    ],
+    "errors": [],
+    "warnings": [],
+    "roundTrip": "pages, components, globalVariables preserved",
+    "actions": [
+      "level-summary",
+      "dept-ranking",
+      "issue-counts"
+    ],
+    "actionTest": "通过真实表格行参数映射进入 detail；验证传递目标层级、责任部门、明细范围。",
+    "geometry": "all components fit 1920 x 1080",
+    "sqlBindings": "all named tags exactly match variable bindings"
+  },
+  "screenSql": {
+    "database": "PostgreSQL 17.6",
+    "testMethod": "SQL from both imported screen pages with fixture parameters substituted into native optional blocks",
+    "executions": 110,
+    "cases": {
+      "firstQuarter": {
+        "detailRows": 15,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "secondQuarter": {
+        "detailRows": 15,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "thirdQuarter": {
+        "detailRows": 15,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "fourthQuarter": {
+        "detailRows": 15,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "annual": {
+        "detailRows": 15,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "quarterTotal": {
+        "detailRows": 60,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "failed": {
+        "detailRows": 12,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "purchasing": {
+        "detailRows": 8,
+        "levelGroups": 1,
+        "departmentGroups": 1
+      },
+      "notYetDue": {
+        "detailRows": 4,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "overdue": {
+        "detailRows": 4,
+        "levelGroups": 2,
+        "departmentGroups": 7
+      },
+      "missingYear": {
+        "detailRows": 0,
+        "levelGroups": 0,
+        "departmentGroups": 0
+      }
+    },
+    "deadlineCaseInputs": {
+      "notYetDue": {
+        "period": "Q4",
+        "dueDate": "2025-12-31",
+        "asOfDate": "2025-12-31"
+      },
+      "overdue": {
+        "period": "Q4",
+        "dueDate": "2025-12-31",
+        "asOfDate": "2026-01-01"
+      },
+      "note": "日期为测试输入，现场期限待核定。"
+    }
+  },
+  "executionStages": {
+    "localSourceAndFixtures": "PASS",
+    "formalArm64BuildAndPackage": "NOT_RUN",
+    "stackDeployment": "NOT_RUN",
+    "liveDtsPageAcceptance": "NOT_RUN"
+  },
+  "openBusinessItems": [
+    "确认源业务年度、同名目标责任项分母及半年排期。",
+    "确认仅写100%的比较符、零值未写单位的计量单位。",
+    "真实逾期需本期适用的批准截止日，并使用对应快照的观察日。"
+  ]
+}

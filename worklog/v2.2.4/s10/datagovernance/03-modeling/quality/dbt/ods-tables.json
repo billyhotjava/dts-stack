@@ -271,6 +271,171 @@
       ],
       "fixtureRows": 48,
       "note": "全部 26 列不合格品业务字段按原始 text 落地，resp_unit 即责任单位（部门名称），dept_contact 为科室联系人，所有 37 列均附完整中文注释。"
+    },
+    {
+      "name": "ods_quality_goal",
+      "displayName": "质量目标台账",
+      "comment": "每行一条原始年度质量目标责任项，保留每批导入记录",
+      "domainPackage": "quality",
+      "dataDomainCode": "QUALITY",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键ID"
+        },
+        {
+          "name": "goal_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "质量目标"
+        },
+        {
+          "name": "goal_content",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "主要内容"
+        },
+        {
+          "name": "department_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "部门"
+        },
+        {
+          "name": "frequency_raw",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "检查频次"
+        },
+        {
+          "name": "q1_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "第一季度"
+        },
+        {
+          "name": "q2_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "第二季度"
+        },
+        {
+          "name": "q3_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "第三季度"
+        },
+        {
+          "name": "q4_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "第四季度"
+        },
+        {
+          "name": "fy_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "全年"
+        },
+        {
+          "name": "goal_level",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "质量目标类型"
+        },
+        {
+          "name": "report_year",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "业务年度，四位数字，在导入模板 K 列填写"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP",
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ],
+      "businessColumns": [
+        "goal_name",
+        "goal_content",
+        "department_name",
+        "frequency_raw",
+        "q1_status",
+        "q2_status",
+        "q3_status",
+        "q4_status",
+        "fy_status",
+        "goal_level",
+        "report_year"
+      ],
+      "fixtureRows": 15,
+      "note": "导入表 A:J 对应十个原始业务字段，K 列业务年度由台账提供者填写。十一列均按原始文本接入。"
     }
   ],
   "fileLandingContract": {

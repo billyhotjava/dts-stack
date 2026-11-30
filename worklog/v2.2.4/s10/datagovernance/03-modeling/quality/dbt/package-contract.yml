@@ -8,19 +8,19 @@ package:
   purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
   sourceRevisionPolicy: COMMITTED_WORKTREE_HEAD_RESOLVED_AT_FORMAL_BUILD
 inventory:
-  models: 10
-  modelSpecs: 9
-  technicalModels: 1
+  models: 17
+  modelSpecs: 15
+  technicalModels: 2
   sources: 0
-  odsModels: 1
-  modelColumns: 197
+  odsModels: 2
+  modelColumns: 336
   modelTypes:
-    SOURCE: 1
-    DIMENSION: 3
-    FACT: 1
-    SUMMARY: 3
-    APPLICATION: 1
-  dbtTests: 55
+    SOURCE: 2
+    DIMENSION: 4
+    FACT: 2
+    SUMMARY: 5
+    APPLICATION: 2
+  dbtTests: 64
 requiredEntries:
 - dbt_project.yml
 - models/
@@ -46,10 +46,10 @@ reverseModeling:
   planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
   governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
   doesNotExecuteSqlDuringInspection: true
-  modelSpecs: 9
+  modelSpecs: 15
 indicators:
   catalogEntry: docs/metric-handbook.md
   registryEntry: docs/metric-registry.json
-  stableCodes: 10
+  stableCodes: 20
   creationMode: MANUAL_AFTER_MODEL_ONLINE
   autoCreatedByReverseModeling: false

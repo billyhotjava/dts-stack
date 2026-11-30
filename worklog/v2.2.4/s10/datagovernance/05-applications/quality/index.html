@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>质量不合格品管控看板 · 数据治理业务资料</title>
+<title>质量管理看板 · 数据治理业务资料</title>
 <link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
 <body><a class="skip-link" href="#main">跳到正文</a>
 <aside class="sidebar" id="sidebar">
@@ -9,9 +9,18 @@
 <nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/quality/index.html">质量管理</a></summary><div class="nav-items"><a href="../../departments/quality/index.html">部门业务概览</a><a href="../../departments/quality/index.html#planning">数仓规划</a><a href="../../departments/quality/index.html#ingestion">数据接入</a><a href="../../departments/quality/index.html#modeling">数据建模</a><a href="../../departments/quality/index.html#quality">质量核对</a><a href="../../departments/quality/index.html#applications">大屏应用</a><a href="../../departments/quality/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
 <div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
 <div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
-<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>质量管理</span><span>/</span><span>质量不合格品管控看板</span></div>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>质量管理</span><span>/</span><span>质量管理看板</span></div>
 <span class="topbar-tag">业务资料库</span></header>
-<main id="main" tabindex="-1"><article class="document"><h1>质量不合格品管控看板</h1>
+<main id="main" tabindex="-1"><article class="document"><h1>质量管理看板</h1>
+<h2 id="quality-goal">质量目标执行看板</h2>
+<p><a href="current/s10-quality-goal-board.json">下载可导入的大屏 JSON</a> · <a href="quality-goal-preview.html">打开截图示例看板</a> · <a href="current/SHA256SUMS">核对文件校验和</a></p>
+<p>从大屏列表导入 JSON，选择业务域、密级和已构建质量模型的 PostgreSQL 数据库。该文件包含“目标执行总览”和“执行明细”两页，数据库占位符为 <code>{{DATABASE_ID}}</code>。</p>
+<ul><li>总览按所级、部门级列出台账去重目标数、应检与已检项次、已完成项次、检查完成率和目标完成率。部门列表展示各单位的部门级目标与完成率排名，同率并列。未完成事项按四个季度和独立全年分别展示。</li>
+<li>支持年度、期间、层级、部门筛选。年度留空使用最近台账年度，期间默认第一季度。“四季累计”汇总第一至第四季度的检查项次，全年读取原表全年列。去重统计保留同名目标的不同责任事项。</li>
+<li>选定某个季度或全年，在所选范围确实共用同一经批准的截止日时，填入统一截止日和该次快照的业务观察日。观察日晚于截止日时，未检查和待检查事项归为逾期。日期缺失或选择四季累计时，开放事项归入待核定逾期。当前快照用于判断当时的状态。</li>
+<li>点击层级、部门排名或异常分类的任一行，进入二级看板并继承筛选。明细显示指标名称、目标要求、主要内容、原表状态、目标原文与来源行。每组最多 100 条，可通过“明细页组”逐组查看；使用运行时返回按钮可恢复总览的筛选。</li></ul>
+<p>离线示例使用截图中的 15 条责任事项，可切换季度、全年、层级和查看异常明细。截图未提供统计年度与截止日，示例中逾期保持待核定。</p>
+<h2 id="ncr">质量不合格品管控看板</h2>
 <p>导入文件：<a href="current/s10-quality-ncr-board.json">current/s10-quality-ncr-board.json</a>，校验和：<a href="current/SHA256SUMS">current/SHA256SUMS</a>。浅色 <code>glacier</code> 主题、<code>1920x1080</code> 画布、S10DC-216 字号规范（指标值 30px、坐标轴 17px、表格 16px），共 <strong>42 个标准组件、14 条 SQL 查询</strong>，数据库占位符统一为 <code>{{DATABASE_ID}}</code>。</p>
 <h2>完整覆盖 9 项业务信息</h2>
 <ol>

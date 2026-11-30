@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>不合格品质量管控 dbt 模型 · 数据治理业务资料</title>
+<title>质量管理 dbt 模型 · 数据治理业务资料</title>
 <link rel="stylesheet" href="../../../_assets/site.css"><script src="../../../_assets/site.js" defer></script></head>
 <body><a class="skip-link" href="#main">跳到正文</a>
 <aside class="sidebar" id="sidebar">
@@ -9,10 +9,10 @@
 <nav aria-label="部门与治理环节"><a href="../../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../../departments/pjm/index.html">部门业务概览</a><a href="../../../departments/pjm/index.html#planning">数仓规划</a><a href="../../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../../departments/pjm/index.html#modeling">数据建模</a><a href="../../../departments/pjm/index.html#quality">质量核对</a><a href="../../../departments/pjm/index.html#applications">大屏应用</a><a href="../../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../../departments/eqp/index.html">部门业务概览</a><a href="../../../departments/eqp/index.html#planning">数仓规划</a><a href="../../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../../departments/eqp/index.html#modeling">数据建模</a><a href="../../../departments/eqp/index.html#quality">质量核对</a><a href="../../../departments/eqp/index.html#applications">大屏应用</a><a href="../../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../../departments/finance/index.html">部门业务概览</a><a href="../../../departments/finance/index.html#planning">数仓规划</a><a href="../../../departments/finance/index.html#ingestion">数据接入</a><a href="../../../departments/finance/index.html#modeling">数据建模</a><a href="../../../departments/finance/index.html#quality">质量核对</a><a href="../../../departments/finance/index.html#applications">大屏应用</a><a href="../../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../../departments/patent/index.html">部门业务概览</a><a href="../../../departments/patent/index.html#planning">数仓规划</a><a href="../../../departments/patent/index.html#ingestion">数据接入</a><a href="../../../departments/patent/index.html#modeling">数据建模</a><a href="../../../departments/patent/index.html#quality">质量核对</a><a href="../../../departments/patent/index.html#applications">大屏应用</a><a href="../../../departments/patent/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../../departments/quality/index.html">质量管理</a></summary><div class="nav-items"><a href="../../../departments/quality/index.html">部门业务概览</a><a href="../../../departments/quality/index.html#planning">数仓规划</a><a href="../../../departments/quality/index.html#ingestion">数据接入</a><a href="../../../departments/quality/index.html#modeling">数据建模</a><a href="../../../departments/quality/index.html#quality">质量核对</a><a href="../../../departments/quality/index.html#applications">大屏应用</a><a href="../../../departments/quality/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../../01-planning/index.html">数仓规划方案</a><a href="../../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
 <div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
 <div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
-<div class="breadcrumbs"><a href="../../../index.html">资料总览</a><span>/</span><span>质量管理</span><span>/</span><span>不合格品质量管控 dbt 模型</span></div>
+<div class="breadcrumbs"><a href="../../../index.html">资料总览</a><span>/</span><span>质量管理</span><span>/</span><span>质量管理 dbt 模型</span></div>
 <span class="topbar-tag">业务资料库</span></header>
-<main id="main" tabindex="-1"><article class="document"><h1>不合格品质量管控 dbt 模型（quality_ncr_analytics）</h1>
-<p>工程包含 10 个 SQL 模型、197 个字段定义（均有中文说明）、55 项数据测试，0 个外部 source，0 个外部 dbt 依赖包。</p>
+<main id="main" tabindex="-1"><article class="document"><h1>质量管理 dbt 模型（quality_ncr_analytics）</h1>
+<p>工程包含 17 个 SQL 模型、336 个字段定义（均有中文说明）、64 项数据测试，0 个外部 source，0 个外部 dbt 依赖包。</p>
 <p>逆向导入登记 ODS 模板，随后按<a href="../../../06-delivery/packages/quality/README.md">交付说明</a>通过标准单文件接入自动建表（或预建空表后选用已有湖表），并开启「自动增加主键」核验自增 <code>id</code>。</p>
 <table><thead><tr><th>层级</th><th>模型名</th><th>类型</th><th>说明</th></tr></thead><tbody>
 <tr><td>ODS_RAW</td><td><code>ods_quality_nonconforming</code></td><td>SOURCE</td><td>不合格品记录台账（26 个业务 text 列、1 个自增主键 id、10 个 _dts_* 技术列，均有中文说明）</td></tr>
@@ -25,6 +25,13 @@
 <tr><td>DWS</td><td><code>biz_dws_quality_ncr_by_unit</code></td><td>SUMMARY</td><td>按责任单位（部门）汇总：总记录数、未闭环数、已闭环数、闭环率、经济损失总额（万元）</td></tr>
 <tr><td>DWS</td><td><code>biz_dws_quality_ncr_by_unit_inspection</code></td><td>SUMMARY</td><td>按责任单位（部门） × 检验类别汇总：总记录数、未闭环数、已闭环数、经济损失总额（万元）</td></tr>
 <tr><td>ADS</td><td><code>biz_ads_quality_ncr_board</code></td><td>APPLICATION</td><td>大屏应用宽表，直接支撑 9 项业务统计、多维筛选与明细查询</td></tr>
+<tr><td>ODS_RAW</td><td><code>ods_quality_goal</code></td><td>SOURCE</td><td>台账原始十列、业务年度、批次和行号</td></tr>
+<tr><td>STG</td><td><code>stg_quality__goal</code></td><td>TECHNICAL</td><td>按业务年度选最近非空批次</td></tr>
+<tr><td>DWD</td><td><code>dim_quality_goal_standard</code></td><td>DIMENSION</td><td>按年度、层级和目标原文识别标准，分离指标与目标要求</td></tr>
+<tr><td>DWD</td><td><code>biz_dwd_quality_goal_period</code></td><td>FACT</td><td>一条责任项五个考核格，含不适用及待核</td></tr>
+<tr><td>DWS</td><td><code>biz_dws_quality_goal_level_period</code></td><td>SUMMARY</td><td>分级目标数、检查完成率及目标完成率</td></tr>
+<tr><td>DWS</td><td><code>biz_dws_quality_goal_dept_period</code></td><td>SUMMARY</td><td>各单位部门级目标数、完成情况、排名</td></tr>
+<tr><td>ADS</td><td><code>biz_ads_quality_goal_exception</code></td><td>APPLICATION</td><td>带目标要求和来源行的未完成、未检查、待检查、待核明细</td></tr>
 </tbody></table>
 <p>指标定义详见 <a href="docs/metric-handbook.md">docs/metric-handbook.md</a> 与 <a href="docs/metric-registry.json">docs/metric-registry.json</a>。</p></article></main>
 <footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../../guide.html">使用说明</a></footer></div>

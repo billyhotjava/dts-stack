@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>质量目标执行看板</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--background,#eef3f7);color:var(--foreground,#192c3f);font-family:Inter,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1420px;margin:auto;padding:22px clamp(12px,3.3vw,54px) 24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--border,#cedae0);padding:0 0 17px}
+.brand{display:flex;align-items:center;gap:13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3.2vw,38px);letter-spacing:-.06em;font-weight:720}.mark{display:grid;grid-template-columns:repeat(3,5px);align-items:end;background:#114b60;border-radius:8px;gap:3px;padding:10px;height:40px;min-width:41px}.mark i{height:9px;background:#fff}.mark i:nth-child(2){height:14px}.mark i:nth-child(3){height:20px}
+.small,.eyebrow,.caption,footer{font-size:12px;line-height:1.7;color:var(--muted-foreground,#536b79)}
+.controls,.segments{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls{margin:16px 0;justify-content:space-between}.segments{gap:2px;border:1px solid var(--border,#ccd6dd);border-radius:7px;background:var(--card,#fff);padding:3px}
+button,select{font:inherit;cursor:pointer;color:inherit}button:focus-visible,select:focus-visible{outline:3px solid #2f8dad;outline-offset:2px}button{border:0;background:transparent}.segments button{font-size:13px;border-radius:5px;padding:6px 12px}.segments button[aria-pressed=true]{background:#144a5e;color:white}
+select{margin-left:6px;border:1px solid var(--border,#c6d3d9);border-radius:5px;background:var(--card,#fff);padding:7px 25px 7px 9px}
+.summary,.lower{display:grid;gap:14px}.summary{grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr))}.lower{grid-template-columns:minmax(0,1.22fr) minmax(0,.9fr);margin:14px 0 10px}
+.card{border:1px solid var(--border,#cfdbe1);background:var(--card,#fff);color:var(--card-foreground,#192c3f);border-radius:12px;overflow:hidden}
+.summary .card{border-top:3px solid #1c788c}.summary .card:nth-child(2){border-top-color:#416da4}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:15px 18px 7px}h2{font-size:18px;letter-spacing:-.02em}h3{font-size:14px;font-weight:600}.facts{display:grid;grid-template-columns:.76fr 1.12fr 1.12fr;padding:7px 18px 17px;gap:10px}.metric strong{display:block;font-size:clamp(24px,2.8vw,43px);font-weight:660;letter-spacing:-.05em;color:var(--foreground,#163f51)}.metric small,.metric label{font-size:12px;color:var(--muted-foreground,#536b79)}.metric sub{font-size:14px;vertical-align:baseline;margin-left:2px}.meter{display:block;max-width:122px;height:4px;background:var(--muted,#e3edf0);border-radius:3px;margin:4px 0}.meter b{display:block;height:100%;background:#25828e;border-radius:3px}.achieve .meter b{background:#4977a9}
+.link{font-size:12px;color:var(--primary,#176284);font-weight:650;padding:5px 1px;text-decoration:underline;text-underline-offset:3px}.link:hover{text-decoration-thickness:2px}.pad{padding:0 18px 14px}.caption{margin:0 0 8px}.ranktable,.detailtable{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th{font-size:12px;font-weight:530;color:var(--muted-foreground,#506675);background:var(--muted,#f1f6f8)}th,td{padding:7px 5px;border-bottom:1px solid var(--border,#dce4e9);white-space:nowrap}.ranktable tbody tr:last-child td{border:0}.ranktable th:nth-child(1){width:40px}.ranktable td:last-child{width:23%}.rankval{display:block;width:100%}.rankval strong{font-size:13px}.rankval .meter{margin:2px 0 0}.rankval .meter b{background:#3b7797}.rightstack{display:grid;align-content:start;gap:14px}.flags{display:grid;grid-template-columns:1fr 1fr;gap:8px}.flag{background:var(--muted,#f2f6f8);text-align:left;padding:10px 14px;border-radius:6px}.flag span{display:block;font-size:12px}.flag b{font-size:27px;font-weight:620}.flag.fail{border-left:3px solid #b6563b}.flag.unknown{border-left:3px solid #a87929}.flag:hover,.trend button:hover{background:var(--accent,#e2edf1);color:var(--accent-foreground,#183647)}.trend{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.trend button{border:1px solid var(--border,#dce4e9);border-radius:5px;padding:8px 3px;text-align:center}.trend span{display:block;font-size:12px}.trend b{display:block;font-size:20px}.trend button:last-child{border-style:dashed}.note{padding-top:8px}.detail{margin-top:14px}.detail h2{font-size:19px}.scroller{overflow:auto}.detailtable td{white-space:normal;min-width:50px;vertical-align:top}.detailtable td:nth-child(2){min-width:150px}.detailtable td:nth-child(3){min-width:220px}.detailtable tbody tr:hover{background:var(--muted,#f4f8fa)}.st{font-size:12px;white-space:nowrap;padding:1px 3px;border-radius:3px;color:var(--foreground,#163f51);border:1px solid var(--border,#c7d9df)}[hidden]{display:none!important}footer{margin-top:12px}
+@media(max-width:780px){.lower{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}.metric strong{font-size:23px}.facts{padding:7px 12px 13px;gap:4px}.rightstack{grid-template-columns:1fr 1fr}.ranktable td,.ranktable th{white-space:normal}}
+@media(max-width:580px){.summary,.rightstack{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column;gap:3px}.segments button{padding:6px}.cardhead{padding:12px 12px 6px}.pad{padding:0 12px 12px}.controls{gap:9px}.ranktable th,.ranktable td{padding:5px 2px}.facts{gap:5px}.metric strong{font-size:28px}}
+@media(max-width:660px){
+.detailtable,.detailtable tbody,.detailtable tr,.detailtable td{display:block;width:100%}
+.detailtable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.detailtable tr{border-top:2px solid var(--border,#cad9df);padding:5px 0 9px}
+.detailtable td{padding:2px 0 2px 6.8em;position:relative;min-width:0!important;border:0}
+.detailtable td[data-label]::before{content:attr(data-label);position:absolute;left:0;font-size:11px;top:3px;color:var(--muted-foreground,#526b77)}
+.detailtable td:only-child{padding:5px}
+}
+.criterion{display:block;color:var(--primary,#176284)}.source{display:block;font-size:11px;color:var(--muted-foreground,#536b79);margin-top:3px}
+</style></head>
+<body><main><header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>质量目标执行看板</h1></div><span class="small">示例年度 2025 · 15 条责任事项 · 按客户截图重建</span></header>
+<section class="controls" aria-label="看板筛选"><div class="segments" aria-label="统计期间" id="periods"></div><label class="small">目标层级<select id="level"><option>全部层级</option><option>所级</option><option>部门级</option></select></label></section>
+<div id="summary" class="summary"></div>
+<div class="lower"><section class="card"><div class="cardhead"><h2 id="rankname"></h2></div><div class="pad"><p class="caption" id="rankdesc"></p><table class="ranktable"><thead><tr><th id="firstcol">排名</th><th>责任部门</th><th>目标数</th><th>已完成 / 应检</th><th>完成率</th></tr></thead><tbody id="ranks"></tbody></table></div></section>
+<div class="rightstack"><section class="card"><div class="cardhead"><h2>异常跟踪</h2><small class="eyebrow" id="selectedName"></small></div><div class="pad"><div class="flags" id="flags"></div><p class="caption note">示例缺少截止日，逾期数待核定。待核期明细列出未检查和待检查事项。</p></div></section>
+<section class="card"><div class="cardhead"><h2>各期未完成事项</h2></div><div class="pad"><p class="caption">按原表“未完成”计项次，全年列单列。</p><div class="trend" id="trend"></div></div></section></div></div>
+<section class="detail card" id="detail" hidden><div class="cardhead"><h2 id="detailtitle" tabindex="-1">事项明细</h2><button class="link" id="close">收起明细 ↑</button></div><div class="pad"><p class="caption" id="detailcount"></p><div class="scroller"><table class="detailtable"><thead><tr><th scope="col">源行</th><th scope="col">指标名称 / 目标要求</th><th scope="col">主要内容</th><th scope="col">责任部门</th><th scope="col">层级</th><th scope="col">检查频次</th><th scope="col">期间</th><th scope="col">原表状态</th></tr></thead><tbody id="details"></tbody></table></div></div></section>
+<footer>四季累计仅汇总第一至第四季度的项次，全年单列。目标数按台账内同层级的目标名称去重。期间应检项次按有业务状态的单元格计，示例中的 NAN 暂按本期不适用。检查完成率包含已完成和未完成，目标完成率只计已完成。分母为零显示“—”。</footer></main>
+<script>
+const periods=['第一季度','第二季度','第三季度','第四季度','全年'];
+const cumulative=periods.length;
+const choices=[...periods,'四季累计'];
+const statusNames=['NAN','已完成','未完成','未检查','待检查'];
+const records=[
+['产品一次交验合格率≥98%','统计各批次产品一次交验合格情况，计算月度合格率并汇总','质量部','1季度/次','所级',[1,3,1,1,1]],
+['产品一次交验合格率≥98%','每半年开展顾客满意度调查，形成分析报告','市场部','2次/年','所级',[0,1,0,2,0]],
+['质量管理体系年度审核','按计划完成年度内部审核与管理评审','质量部','年度','所级',[0,0,0,0,4]],
+['关键工序不良率≤0.5%','对关键工序不良品进行统计分析与改进跟踪','生产部','季度','所级',[1,2,1,2,0]],
+['关键工序不良率≤0.5%','统计供应商来料检验批次合格率，督促整改','采购部','季度','部门级',[1,1,1,1,0]],
+['关键工序不良率≤0.5%','新产品各阶段设计评审全覆盖，问题闭环','研发部','半年','部门级',[0,1,0,4,0]],
+['设备完好率≥95%','定期检查设备运行状态与保养记录','设备部','季度','部门级',[3,2,2,2,0]],
+['计量器具周检合格率100%','计量器具按周期送检，台账与证书核对','检验中心','年度','部门级',[0,0,0,0,1]],
+['质量培训覆盖率100%','全员质量意识与岗位技能培训按计划实施','综合管理部','半年','部门级',[0,1,0,4,0]],
+['出厂检验漏检率为0','出厂检验项目逐项核对，杜绝漏检错检','检验中心','季度','部门级',[2,3,2,4,0]],
+['出厂检验漏检率为0','不合格品评审、隔离、处置流程及时闭环','质量部','季度','部门级',[1,2,1,2,0]],
+['技术文件受控率100%','技术文件发放、更改、回收全过程受控','研发部','半年','部门级',[0,3,0,2,0]],
+['安全生产零事故','日常安全检查与隐患排查治理','生产部','季度','部门级',[1,1,2,4,0]],
+['库存物资账物相符率≥99%','定期盘点，核对账、卡、物一致性','采购部','半年','部门级',[0,1,0,1,0]],
+['质量改进项目年度完成率≥90%','年度立项的质量改进项目按计划推进验收','质量部','年度','所级',[0,0,0,0,1]],
+].map(([name,content,dept,freq,level,values],i)=>({name,content,dept,freq,level,values,row:i+2}));
+const el=id=>document.getElementById(id);
+let period=0;
+const scoped=()=>records.filter(r=>el('level').value==='全部层级'||r.level===el('level').value);
+const rate=(n,d)=>d?Number((100*n/d).toFixed(1))+'%':'—';
+const countAt=(rows,index,statuses)=>rows.filter(r=>statuses.includes(r.values[index])).length;
+function selectedIndices(){return period===cumulative?[0,1,2,3]:[period]}
+function selectedCount(rows,statuses){return selectedIndices().reduce((sum,i)=>sum+countAt(rows,i,statuses),0)}
+function summarize(rows){
+ const due=selectedCount(rows,[1,2,3,4]);
+ const done=selectedCount(rows,[1]);
+ const checked=done+selectedCount(rows,[2]);
+ return {targets:new Set(rows.map(r=>r.name)).size,due,done,checked};
+}
+const meter=(n,d)=>'<span class="meter"><b style="width:'+(d?100*n/d:0)+'%"></b></span>';
+function criterion(name){
+ const bound=name.match(/^(.+?)([≥≤])([\d.]+%)$/);
+ if(bound)return [bound[1],bound[2]+bound[3]];
+ if(name.endsWith('100%'))return [name.slice(0,-4),'100%（比较符待确认）'];
+ if(name.endsWith('为0'))return [name.slice(0,-2),'为 0（单位未注明）'];
+ if(name==='安全生产零事故')return ['安全生产','零事故（定性要求）'];
+ return [name,'考核标准待确认'];
+}
+function drill(rows,title,explanation,statuses){
+ const values=rows.flatMap(r=>selectedIndices().filter(i=>!statuses||statuses.includes(r.values[i])).map(i=>({r,i})));
+ el('detail').hidden=false;
+ el('detailtitle').textContent=title;
+ el('detailcount').textContent=choices[period]+' · '+explanation+' · '+values.length+' 条期间记录';
+ const labels=['源行','指标与要求','主要内容','责任部门','层级','检查频次','期间','原表状态'];
+ el('details').innerHTML=values.map(({r,i})=>{
+  const [metric,target]=criterion(r.name);
+  const identity='<b>'+metric+'</b><span class="criterion">'+target+'</span><small class="source">原文 '+r.name+'</small>';
+  const cells=[r.row,identity,r.content,r.dept,r.level,r.freq,periods[i],'<span class="st">'+statusNames[r.values[i]]+'</span>'];
+  return '<tr>'+cells.map((v,j)=>'<td data-label="'+labels[j]+'">'+v+'</td>').join('')+'</tr>';
+ }).join('')||'<tr><td colspan="8">当前条件下没有相关事项。</td></tr>';
+ el('detailtitle').focus({preventScroll:true});el('detail').scrollIntoView({block:'nearest'});
+}
+function summaryFor(level){
+ const rows=scoped().filter(r=>r.level===level),s=summarize(rows);
+ return '<section class="card"><div class="cardhead"><h2>'+level+'质量目标</h2><button class="link" data-scope="'+level+'">台账明细 ↗</button></div><div class="facts"><div class="metric"><label>台账目标总数</label><strong>'+s.targets+'<sub>个</sub></strong><small>'+rows.length+' 条责任事项</small></div><div class="metric"><label>检查完成率</label><strong>'+rate(s.checked,s.due)+'</strong>'+meter(s.checked,s.due)+'<small>已检 '+s.checked+' / 应检 '+s.due+'</small></div><div class="metric achieve"><label>目标完成率</label><strong>'+rate(s.done,s.due)+'</strong>'+meter(s.done,s.due)+'<small>完成 '+s.done+' / 应检 '+s.due+'</small></div></div></section>';
+}
+function render(){
+ el('detail').hidden=true;
+ const rows=scoped(),scope=el('level').value;
+ el('periods').innerHTML=choices.map((label,i)=>'<button data-period="'+i+'" aria-pressed="'+(i===period)+'">'+label+'</button>').join('');
+ el('summary').innerHTML=(scope==='全部层级'?['所级','部门级']:[scope]).map(summaryFor).join('');
+ const ranking=scope!=='所级',deptRows=rows.filter(r=>r.level===(ranking?'部门级':'所级'));
+ el('rankname').textContent=ranking?'部门完成率排名':'所级目标责任部门';
+ el('rankdesc').textContent=ranking?'按部门级事项完成率排名，同率并列、后续名次连续。点击部门查看台账。':'按责任部门展示所级事项。点击部门查看台账。';
+ el('firstcol').textContent=ranking?'名次':'';
+ const entries=Array.from(new Set(deptRows.map(r=>r.dept))).map(dept=>({dept,...summarize(deptRows.filter(r=>r.dept===dept))}));
+ const score=e=>e.due?e.done/e.due:-1;
+ entries.sort((a,b)=>(ranking?score(b)-score(a):0)||a.dept.localeCompare(b.dept,'zh-CN'));
+ el('ranks').innerHTML=entries.map(e=>{
+  const rank=1+new Set(entries.filter(other=>score(other)>score(e)).map(score)).size;
+  return '<tr><td>'+(ranking?(e.due?rank:'—'):'')+'</td><td><button class="link" data-dept="'+e.dept+'">'+e.dept+'</button></td><td>'+e.targets+'</td><td>'+e.done+' / '+e.due+'</td><td><div class="rankval"><strong>'+rate(e.done,e.due)+'</strong>'+meter(e.done,e.due)+'</div></td></tr>';
+ }).join('');
+ el('selectedName').textContent=choices[period];
+ el('flags').innerHTML='<button class="flag fail" data-flag="fail"><span>未完成事项 ↗</span><b>'+selectedCount(rows,[2])+'</b></button><button class="flag unknown" data-flag="unknown"><span>待核期事项 ↗</span><b>'+selectedCount(rows,[3,4])+'</b></button>';
+ el('trend').innerHTML=periods.map((p,i)=>'<button data-trend="'+i+'" aria-label="查看'+p+'未完成事项"><b>'+countAt(rows,i,[2])+'</b><span>'+p+'</span></button>').join('');
+}
+el('level').addEventListener('change',render);
+document.addEventListener('click',event=>{
+ const btn=event.target.closest('button');if(!btn)return;
+ if(btn.id==='close'){el('detail').hidden=true;return}
+ if(btn.hasAttribute('data-period')){period=Number(btn.dataset.period);render();return}
+ if(btn.hasAttribute('data-trend')){period=Number(btn.dataset.trend);render();drill(scoped(),'未完成事项明细','原表状态为未完成',[2]);return}
+ if(btn.dataset.scope){drill(scoped().filter(r=>r.level===btn.dataset.scope),btn.dataset.scope+'质量目标台账','列出全部责任事项，含本期不适用');return}
+ if(btn.dataset.dept){const lvl=el('level').value==='所级'?'所级':'部门级';drill(records.filter(r=>r.dept===btn.dataset.dept&&r.level===lvl),btn.dataset.dept+' · '+lvl+'目标明细','列出部门全部责任事项，含本期不适用');return}
+ if(btn.dataset.flag){const failed=btn.dataset.flag==='fail';drill(scoped(),failed?'未完成事项明细':'待核定逾期的事项',failed?'原表状态为未完成':'需补充截止日与统计基准日',failed?[2]:[3,4]);}
+});
+render();
+</script></body></html>

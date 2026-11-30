@@ -9,3 +9,10 @@ biz_dws_quality_ncr_by_project,../../03-modeling/quality/dbt/models/dws/biz_dws_
 biz_dws_quality_ncr_by_unit,../../03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit.sql,S10_PRJ,QUALITY,QUALITY,DWS,SUMMARY,False,QUALITY_NCR,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
 biz_dws_quality_ncr_by_unit_inspection,../../03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_unit_inspection.sql,S10_PRJ,QUALITY,QUALITY,DWS,SUMMARY,False,QUALITY_NCR,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
 biz_ads_quality_ncr_board,../../03-modeling/quality/dbt/models/ads/biz_ads_quality_ncr_board.sql,S10_PRJ,QUALITY,QUALITY,ADS,APPLICATION,False,QUALITY_NCR,QUALITY_MART,QUALITY_NCR_OVERVIEW,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+ods_quality_goal,../../03-modeling/quality/dbt/models/ods/ods_quality_goal.sql,S10_PRJ,QUALITY,QUALITY,ODS_RAW,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+stg_quality__goal,../../03-modeling/quality/dbt/models/stg/stg_quality__goal.sql,S10_PRJ,QUALITY,QUALITY,STG,TECHNICAL,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+dim_quality_goal_standard,../../03-modeling/quality/dbt/models/dim/dim_quality_goal_standard.sql,S10_PRJ,QUALITY,QUALITY,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dwd_quality_goal_period,../../03-modeling/quality/dbt/models/dwd/biz_dwd_quality_goal_period.sql,S10_PRJ,QUALITY,QUALITY,DWD,FACT,False,QUALITY_GOAL,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_quality_goal_level_period,../../03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_level_period.sql,S10_PRJ,QUALITY,QUALITY,DWS,SUMMARY,False,QUALITY_GOAL,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_quality_goal_dept_period,../../03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_dept_period.sql,S10_PRJ,QUALITY,QUALITY,DWS,SUMMARY,False,QUALITY_GOAL,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_ads_quality_goal_exception,../../03-modeling/quality/dbt/models/ads/biz_ads_quality_goal_exception.sql,S10_PRJ,QUALITY,QUALITY,ADS,APPLICATION,False,QUALITY_GOAL,QUALITY_MART,QUALITY_GOAL_OVERVIEW,TEST_BASELINE_NOT_APPLIED,package-meta.dts

@@ -1614,18 +1614,18 @@
     },
     {
       "file": "01-planning/quality/asset-map.json",
-      "sha256": "2a4dc17ce8de632f488ccbee92851274a6726e9f8bd7c99c2647839c699742a4",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "8c6e0b8f9b5867abfe53b1c8883e5ffda879bd56a9c59bce2e8542a49692e33f",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "01-planning/quality/index.html",
-      "sha256": "0125b559386581329dcc4540c515ef277481d2b69f952ba430c98ae1b6bf2f0f",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "9bb5596c6e556de52207e0c94909ef147eab9a8678e5b0276cb09a771bc7f889",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "01-planning/quality/model-map.csv",
-      "sha256": "3526bdbd7489d77f2195acae989fd364db6585b82cd1503a1ed272c3372d97c4",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "eb06e5534258a0574eb228c4fd733420977baa48923442cd9cb38cd328687c9b",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "02-ingestion/quality/excel-mapping.json",
@@ -1634,8 +1634,8 @@
     },
     {
       "file": "02-ingestion/quality/index.html",
-      "sha256": "e2fdebf7932804874bc6daee36936027307ffbbf553b3ce8a2aea73f0c2791fe",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "53225a5d5c9a8b8bd5cac514c3ebd6a45d937839bcc208ba0a79bda6489be2c8",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "02-ingestion/quality/ods_quality_nonconforming.csv",
@@ -1654,23 +1654,23 @@
     },
     {
       "file": "03-modeling/quality/dbt/docs/metric-handbook.md",
-      "sha256": "275814b6f874e167040181be3bb864e49dc901b37e3aff0a65df3983c0d72a71",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "d8635b6432eac1e41772f0d114408d02adbe655918547e584b51420ad22eaaf8",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "03-modeling/quality/dbt/docs/metric-registry.json",
-      "sha256": "e91331f5dc139c575f3dc5e2913984810c4cad380bce9219ca142f91f10f60a5",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "44c4977420e32af182b3998efe93b55f3c00e0388cc701828f60c00482108c0a",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "03-modeling/quality/dbt/file-ods-contract.json",
-      "sha256": "0fabf8bb81c860cba03cb8f1b6cfe756f7b90cc171545478b3b7b240056a912a",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "ff4b5b3149ca67c86f5bc9aff32b2785d52be500308affc3cfe6415104446868",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "03-modeling/quality/dbt/index.html",
-      "sha256": "9fda85357353c7ced351ea8560ea07113ccc3b88812cfd924f17c75496b1b77d",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "86d948617c0197b5f4199e2c296e2be108962ebb4cf75c24f6d70097f123359f",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "03-modeling/quality/dbt/macros/dts_latest_snapshot.sql",
@@ -1759,8 +1759,8 @@
     },
     {
       "file": "03-modeling/quality/dbt/ods-tables.json",
-      "sha256": "c6e55463b7a018a0ba8b24fb05c7f90ddeefcd2f80cc8743298e4e9699c21340",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "eefbf11348c9807ed4fa5dddc1cf0d688b485637523a7201503af73927783948",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "03-modeling/quality/dbt/package-build-evidence.json",
@@ -1769,8 +1769,8 @@
     },
     {
       "file": "03-modeling/quality/dbt/package-contract.yml",
-      "sha256": "bf7e87940a654880ad840e1de6f40fd0b64ac8a7118d3151a6c724f9ca8c59c8",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "ac3f1b06f6a03f05eeb273013a2771949ab9d2ce841328e8742fc964b84f321e",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "03-modeling/quality/dbt/tests/test_quality_ncr_data_checks.sql",
@@ -1784,18 +1784,18 @@
     },
     {
       "file": "03-modeling/quality/index.html",
-      "sha256": "6d7b37242eeb91a3626d82d6d53704389aaaa365e08fa8c6c13b4e6cf7900c78",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "614e21ce4e008bdbb809384451eab67e17122495099386382e1016f78bce1dcf",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "04-quality/quality/domain-profile.html",
-      "sha256": "16be8dd24b839acb1c62b0cbea2fa52e1779f9dd56136de6a50611189bcbbd6a",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "11d618367113f200242e7246df147a2687fe286a55fb8506e1cdbb0742c1441f",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "05-applications/quality/current/SHA256SUMS",
-      "sha256": "6c928bc15d174b9f1990e6b1c9826ce2b4ccdc24c7eec084b2366e9ccaceaf10",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "e1aeeaf121e80a7293b7239dcc108b2a5a4e14dbc68bae2874e1711e04a53aa4",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "05-applications/quality/current/s10-quality-ncr-board.json",
@@ -1804,8 +1804,8 @@
     },
     {
       "file": "05-applications/quality/index.html",
-      "sha256": "b920fdf7c0367467e42fbef072211c6425ae54815264eed5271d6d6869b998b8",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "f49b3a260d2bc3b0328af9d14222f216225d129bb62c8c04ba433578f69afc4e",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "06-delivery/acceptance/quality/screen-verification.json",
@@ -1814,8 +1814,8 @@
     },
     {
       "file": "06-delivery/packages/quality/README.md",
-      "sha256": "8fa9dd133f5ce6a4b0654322c3a5c6b851566375c9f274c9c55ed908e28e05e7",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "8f758c84db0c5f83a40add91797a643cc3083dfab2da92233c505a0307cc0c68",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -1844,8 +1844,8 @@
     },
     {
       "file": "departments/quality/index.html",
-      "sha256": "3b349153b3268a2c99f9e0004293b0f77b489ffe534518f30579974d757a4573",
-      "origin": "v2.2.4 quality domain addition"
+      "sha256": "eec4eb239bd246163df74292a7ef737d8fbdfd0e4c7851a665255b39af47da6e",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
@@ -1916,6 +1916,11 @@
       "file": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r4.json",
       "sha256": "49c9af06172403d0866cd27483696a149533e84bbdc1b327111f7f28d419d13e",
       "origin": "quality ARM64 r4 formal build"
+    },
+    {
+      "file": "06-delivery/acceptance/quality/quality-goal-verification.json",
+      "sha256": "02a9169d7869ff85a8cc61aa525a3d4bb8b105baf9f43964d629ef7510d1d2ea",
+      "origin": "v2.2.4 quality-goal governance sources and local validation"
     }
   ],
   "equipmentRiskScreen": {
@@ -1981,5 +1986,15 @@
         "sha256": "dea64b5d62b1909bbe66085a531215650318723baf3460d9b1d195d3dedfbab2"
       }
     ]
+  },
+  "qualityGoalSourceVerification": {
+    "scope": "v2.2.4 质量目标与原不合格品模型本机联测",
+    "status": "LOCAL_VERIFIED",
+    "evidence": "06-delivery/acceptance/quality/quality-goal-verification.json",
+    "formalArm64Package": "NOT_BUILT",
+    "currentFormalPackageScope": "modelPackages.quality 仍指向不合格品 r4 正式交付",
+    "sourceDirectory": "03-modeling/quality/dbt",
+    "screen": "05-applications/quality/current/s10-quality-goal-board.json",
+    "input": "02-ingestion/quality/ods_quality_goal.xlsx"
   }
 }

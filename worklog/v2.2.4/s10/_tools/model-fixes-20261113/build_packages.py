@@ -26,7 +26,7 @@ DOMAINS = {
     "eqp": "20261113-r3",
     "patent": "20261113-r5",
     "research-contract": "20261113-r3",
-    "quality": "20261126-r4",
+    "quality": "20261130-r5",
 }
 
 def run(args, **kwargs):
@@ -46,6 +46,55 @@ def export_date_helper(projects, domains, output, sql):
             (output / "initialize-date-helper.sql").write_text(
                 "-- Execute once as the existing function owner before rebuilding models.\n" + definition + "\n")
             return
+
+def verify_quality_ods(name, definition, post_sql, created, sql, pg, evidence, output):
+    if created:
+        table = rf'"public"\."{name}"'
+        comment_sql = re.compile(
+            rf"""COMMENT ON (?:TABLE {table}|COLUMN {table}\."[a-z_][a-z0-9_]*") IS '(?:[^']|'')*'"""
+        )
+        comments = [statement for statement in post_sql if comment_sql.fullmatch(statement)]
+        if len(comments) != len(definition["columns"]) + 1:
+            raise AssertionError(f"Incomplete ODS comment contract for {name}")
+        sql("BEGIN;\n" + ";\n".join(comments) + ";\nCOMMIT;")
+    ods_structure = json.loads(sql(f"""
+        SELECT json_build_object(
+            'idType', max(format_type(a.atttypid, a.atttypmod)) FILTER (WHERE a.attname = 'id'),
+            'idNotNull', bool_and(a.attnotnull) FILTER (WHERE a.attname = 'id'),
+            'idIdentity', max(a.attidentity::text) FILTER (WHERE a.attname = 'id'),
+            'idSequenceAttached', pg_get_serial_sequence('public.{name}', 'id') IS NOT NULL,
+            'idPrimaryKey', EXISTS (
+                SELECT 1 FROM pg_constraint p JOIN pg_attribute key_column ON key_column.attrelid = p.conrelid
+                WHERE p.conrelid = c.oid AND p.contype = 'p' AND key_column.attname = 'id'
+                  AND p.conkey = ARRAY[key_column.attnum]
+            ),
+            'businessTextColumns', count(*) FILTER (
+                WHERE a.attname <> 'id' AND NOT starts_with(a.attname, '_dts_') AND a.atttypid = 'text'::regtype
+            ),
+            'totalColumns', count(*),
+            'tableCommentChinese', coalesce(obj_description(c.oid, 'pg_class'), '') COLLATE "C" ~ '[一-鿿]',
+            'columnCommentsChinese', count(*) FILTER (
+                WHERE col_description(c.oid, a.attnum) COLLATE "C" ~ '[一-鿿]'
+            )
+        )
+        FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+        WHERE c.oid = 'public.{name}'::regclass
+          AND a.attnum > 0 AND NOT a.attisdropped
+        GROUP BY c.oid;
+    """).strip())
+    structure_file = "quality-ods-structure.json" if name == "ods_quality_nonconforming" else f"{name}-structure.json"
+    save(evidence / structure_file, ods_structure)
+    if ods_structure != {"idType": "bigint", "idNotNull": True, "idIdentity": "d",
+                         "idSequenceAttached": True, "idPrimaryKey": True,
+                         "businessTextColumns": len(definition["businessColumns"]), "totalColumns": len(definition["columns"]),
+                         "tableCommentChinese": True, "columnCommentsChinese": len(definition["columns"])}:
+        raise AssertionError("Quality ODS identity, structure or Chinese comments differ from the contract")
+    ddl = output / ("initialize-" + name.replace("_", "-") + ".sql")
+    ddl.write_text(subprocess.check_output([
+        "docker", "exec", pg, "pg_dump", "--schema-only", "--no-owner", "--no-privileges",
+        "--table=public." + name, "-U", "postgres", "-d", "biadmin",
+    ], text=True), encoding="utf-8")
+    return {"file": ddl.name, "sha256": sha(ddl)}
 
 def main():
     sys.dont_write_bytecode = True
@@ -146,7 +195,7 @@ def main():
         print(domain, label, "PASS", flush=True)
     loaded = set()
     packages = {}
-    quality_ods_sql = output / "initialize-ods-quality-nonconforming.sql"
+    quality_ddl = {}
     try:
         deadline = time.monotonic() + 60
         while subprocess.run(["docker", "exec", pg, "pg_isready", "-U", "postgres", "-d", "biadmin"],
@@ -156,58 +205,22 @@ def main():
             time.sleep(1)
         for domain, revision in domains.items():
             project = projects / domain
-            first_quality_build = domain == "quality" and sql(
-                "SELECT to_regclass('public.ods_quality_nonconforming') IS NULL;"
-            ).strip() == "t"
-            dbt(project, domain, "ods", "run", "--select", "path:models/ods")
+            quality_tables = {}
+            new_quality_table = {}
             if domain == "quality":
-                if first_quality_build:
-                    contract = json.loads((project / "file-ods-contract.json").read_text())
-                    post_sql = contract["landingSql"]["ods_quality_nonconforming"]["postSql"]
-                    table = r'"public"\."ods_quality_nonconforming"'
-                    comment_sql = re.compile(
-                        rf"""COMMENT ON (?:TABLE {table}|COLUMN {table}\."[a-z_][a-z0-9_]*") IS '(?:[^']|'')*'"""
-                    )
-                    comments = [statement for statement in post_sql if comment_sql.fullmatch(statement)]
-                    if len(comments) != 38:
-                        raise AssertionError("Quality ODS comment contract requires one table comment and 37 column comments")
-                    sql("BEGIN;\n" + ";\n".join(comments) + ";\nCOMMIT;")
-                ods_structure = json.loads(sql("""
-                    SELECT json_build_object(
-                        'idType', max(format_type(a.atttypid, a.atttypmod)) FILTER (WHERE a.attname = 'id'),
-                        'idNotNull', bool_and(a.attnotnull) FILTER (WHERE a.attname = 'id'),
-                        'idIdentity', max(a.attidentity::text) FILTER (WHERE a.attname = 'id'),
-                        'idSequenceAttached', pg_get_serial_sequence('public.ods_quality_nonconforming', 'id') IS NOT NULL,
-                        'idPrimaryKey', EXISTS (
-                            SELECT 1 FROM pg_constraint p JOIN pg_attribute key_column ON key_column.attrelid = p.conrelid
-                            WHERE p.conrelid = c.oid AND p.contype = 'p' AND key_column.attname = 'id'
-                              AND p.conkey = ARRAY[key_column.attnum]
-                        ),
-                        'businessTextColumns', count(*) FILTER (
-                            WHERE a.attname <> 'id' AND NOT starts_with(a.attname, '_dts_') AND a.atttypid = 'text'::regtype
-                        ),
-                        'totalColumns', count(*),
-                        'tableCommentChinese', coalesce(obj_description(c.oid, 'pg_class'), '') COLLATE "C" ~ '[一-鿿]',
-                        'columnCommentsChinese', count(*) FILTER (
-                            WHERE col_description(c.oid, a.attnum) COLLATE "C" ~ '[一-鿿]'
-                        )
-                    )
-                    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
-                    WHERE c.oid = 'public.ods_quality_nonconforming'::regclass
-                      AND a.attnum > 0 AND NOT a.attisdropped
-                    GROUP BY c.oid;
-                """).strip())
-                save(evidence / "quality-ods-structure.json", ods_structure)
-                if ods_structure != {"idType": "bigint", "idNotNull": True, "idIdentity": "d",
-                                     "idSequenceAttached": True, "idPrimaryKey": True,
-                                     "businessTextColumns": 26, "totalColumns": 37,
-                                     "tableCommentChinese": True, "columnCommentsChinese": 37}:
-                    raise AssertionError("Quality ODS identity, structure or Chinese comments differ from the contract")
-                if first_quality_build:
-                    quality_ods_sql.write_text(subprocess.check_output([
-                        "docker", "exec", pg, "pg_dump", "--schema-only", "--no-owner", "--no-privileges",
-                        "--table=public.ods_quality_nonconforming", "-U", "postgres", "-d", "biadmin",
-                    ], text=True), encoding="utf-8")
+                contract = json.loads((project / "file-ods-contract.json").read_text())
+                for definition in json.loads((project / "ods-tables.json").read_text())["tables"]:
+                    name = definition["name"]
+                    if not re.fullmatch(r"ods_quality_[a-z0-9_]+", name):
+                        raise ValueError(f"Invalid quality ODS name: {name}")
+                    quality_tables[name] = definition
+                    new_quality_table[name] = sql(f"SELECT to_regclass('public.{name}') IS NULL;").strip() == "t"
+            dbt(project, domain, "ods", "run", "--select", "path:models/ods")
+            for name, definition in quality_tables.items():
+                quality_ddl[name] = verify_quality_ods(
+                    name, definition, contract["landingSql"][name]["postSql"],
+                    new_quality_table[name], sql, pg, evidence, output,
+                )
             ods = [p.stem for p in sorted((project / "models/ods").glob("*.sql"))]
             current_ods = [name for name in ods if name not in loaded]
             rounds = []
@@ -217,22 +230,23 @@ def main():
                     fixture = subprocess.check_output(["git", "-C", str(REPO), "show", commit + ":" + path.relative_to(REPO).as_posix()])
                     with io.StringIO(fixture.decode("utf-8-sig"), newline="") as source:
                         reader = csv.DictReader(source); columns = list(reader.fieldnames)
-                        if domain == "quality" and (len(columns) != 26 or "id" in columns or any(c.startswith("_dts_") for c in columns)):
-                            raise AssertionError("Quality ODS fixture must contain only the 26 business fields")
+                        if domain == "quality" and columns != quality_tables[name]["businessColumns"]:
+                            raise AssertionError(f"CSV header differs from the business columns in {name}")
                         tech = ["_dts_source_system", "_dts_source_file", "_dts_source_sheet", "_dts_task_id",
                                 "_dts_execution_id", "_dts_batch_id", "_dts_import_time", "_dts_row_number"]
                         payload = io.StringIO(); writer = csv.writer(payload, lineterminator="\n")
-                        for row_no, row in enumerate(reader, 1):
+                        for row_no, row in enumerate(reader, 2 if domain == "quality" else 1):
                             writer.writerow([row.get(c, "") for c in columns] +
                                 [name, name + ".csv", "fixture", name + "-task", "complete-" + str(round_no),
                                  "batch-" + str(round_no), "2026-11-13 " + str(12 + round_no) + ":00:00", row_no])
                     sql("COPY " + name + "(" + ",".join('"' + c + '"' for c in columns + tech) +
                         ") FROM STDIN WITH (FORMAT csv);\n" + payload.getvalue() + "\\.\n")
-                if domain == "quality" and sql(f"""
-                    SELECT count(*) > 0 AND count(*) = count(DISTINCT id)
-                    FROM public.ods_quality_nonconforming WHERE _dts_execution_id = 'complete-{round_no}';
-                """).strip() != "t":
-                    raise AssertionError(f"Quality ODS round {round_no} did not generate a unique ID for each input row")
+                for name in quality_tables:
+                    if sql(f"""
+                        SELECT count(*) > 0 AND count(*) = count(DISTINCT id)
+                        FROM public.{name} WHERE _dts_execution_id = 'complete-{round_no}';
+                    """).strip() != "t":
+                        raise AssertionError(f"{name} round {round_no} did not generate a unique ID for each input row")
                 dbt(project, domain, "build-" + str(round_no), "build")
                 results = json.loads((project / "target/run_results.json").read_text())
                 save(evidence / (domain + "-build-" + str(round_no) + ".json"), results)
@@ -326,14 +340,14 @@ def main():
                 "fullReloadBusinessDataUnchanged": True,
                 "comparisonExcludes": ["ODS append history", "*_id", "_dts_*", "id", "import_time", "imported_at", "source_imported_at", "etl_time", "patent_key"]}
             if domain == "quality":
-                packages[domain]["odsInitialization"] = {"file": quality_ods_sql.name, "sha256": sha(quality_ods_sql)}
+                packages[domain]["odsInitialization"] = quality_ddl["ods_quality_nonconforming"]
+                packages[domain]["odsInitializations"] = quality_ddl
             save(output / "delivery-manifest.json", {"sourceCommit": commit, "architecture": "linux/arm64",
                  "dbtImage": image, "dbtImageId": image_info["Id"], "platformGuardJarSha256": sha(args.platform_jar),
                  "sqlPolicyModels": len(policy_files), "modelPackages": packages})
         export_date_helper(projects, domains, output, sql)
         artifacts = sorted(output.glob("*.zip"))
-        if quality_ods_sql.is_file():
-            artifacts.append(quality_ods_sql)
+        artifacts.extend(output / record["file"] for record in quality_ddl.values())
         (output / "SHA256SUMS").write_text("".join(sha(p) + "  " + p.name + "\n" for p in artifacts))
     finally:
         run(["docker", "rm", "-f", pg], stdout=subprocess.DEVNULL)
