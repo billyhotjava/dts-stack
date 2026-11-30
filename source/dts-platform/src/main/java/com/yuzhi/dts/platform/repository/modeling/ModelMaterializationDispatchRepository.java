@@ -742,40 +742,6 @@ public class ModelMaterializationDispatchRepository {
         Instant lastModifiedAt
     ) {}
 
-    /**
-     * The STG nodes that travel with the candidate's models (imported with each model's implementation, not models of
-     * their own). A normal build reaches them through its "+" ancestor selection; a structure build selects only its
-     * own tables, so it names these nodes too, or a model that reads its STG view finds no relation.
-     */
-    public List<String> technicalNodes(String tenantId, UUID candidateId) {
-        return jdbcTemplate
-            .queryForList(
-                """
-                select distinct split_part(a.dbt_unique_id, '.', 3) as node
-                  from modeling_model_release_candidate_entry e
-                  join modeling_dbt_artifact a
-                    on a.model_spec_id = e.model_spec_id
-                   and a.revision = e.revision
-                   and a.model_checksum = e.checksum
-                   and a.implementation_revision = e.implementation_revision
-                   and a.ownership = e.implementation_mode
-                 where e.tenant_id = ?
-                   and e.candidate_id = ?
-                   and a.node_kind = 'STG'
-                   and a.status = 'IMPORTED'
-                   and a.artifact_type in ('SQL', 'STG_SQL')
-                   and lower(a.path) like 'models/%.sql'
-                 order by 1
-                """,
-                String.class,
-                tenantId,
-                candidateId
-            )
-            .stream()
-            .filter(node -> node != null && node.matches("[A-Za-z_][A-Za-z0-9_]*"))
-            .toList();
-    }
-
     public record RuntimeSpecRecord(
         UUID dispatchId,
         String tenantId,

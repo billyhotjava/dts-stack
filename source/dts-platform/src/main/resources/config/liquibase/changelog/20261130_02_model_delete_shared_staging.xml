@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261130-02-model-delete-shared-staging" author="dts" dbms="postgresql">
+  <comment>modeling_delete_models refuses to delete the only holder of imported STG/ephemeral SQL that a remaining model still compiles in.</comment>
+  <sqlFile path="config/liquibase/sql/20261130_model_delete_v3.sql" splitStatements="false" relativeToChangelogFile="false"/>
+  <rollback><sqlFile path="config/liquibase/sql/20261121_model_delete_v2.sql" splitStatements="false" relativeToChangelogFile="false"/></rollback>
+ </changeSet>
+</databaseChangeLog>

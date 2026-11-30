@@ -40,10 +40,17 @@ class ModelDeletionPostgresTest {
         try (var fixture = getClass().getResourceAsStream("/modeling/model-delete-schema.sql")) {
             jdbc.execute(new String(fixture.readAllBytes(), StandardCharsets.UTF_8));
         }
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-             var migration = new Liquibase("config/liquibase/changelog/20261117_03_model_delete.xml", new ClassLoaderResourceAccessor(),
-                 DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
-            migration.update(new Contexts(), new LabelExpression());
+        // The shared STG check reads which model stores each technical file and what each model reads.
+        jdbc.execute("alter table modeling_dbt_artifact add column plan_id uuid, add column project_key text, add column dbt_unique_id text,"
+            + " add column artifact_type text, add column node_kind text, add column status text, add column revision int, add column content text");
+        // Every released version of the deletion function, in master changelog order.
+        for (String changelog : java.util.List.of("20261117_03_model_delete.xml", "20261121_01_model_delete_cleanup_product_members.xml",
+                "20261130_02_model_delete_shared_staging.xml")) {
+            try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+                 var migration = new Liquibase("config/liquibase/changelog/" + changelog, new ClassLoaderResourceAccessor(),
+                     DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
+                migration.update(new Contexts(), new LabelExpression());
+            }
         }
         jdbc.update("insert into modeling_warehouse_plan values (?, 'tenant')",plan);
         for (UUID id : java.util.List.of(model, kept)) {
@@ -284,6 +291,55 @@ class ModelDeletionPostgresTest {
         assertThatThrownBy(() -> service.previewAll("tenant",java.util.List.of(model)))
             .isInstanceOfSatisfying(ModelSpecException.class,error -> assertThat(error.code()).isEqualTo("MODEL_SPEC_DELETE_REFERENCED"));
         assertThat(count("modeling_model_spec")).isEqualTo(2);
+    }
+
+    private void artifact(UUID owner, String node, String type, String kind, int revision, String content) {
+        jdbc.update("insert into modeling_dbt_artifact(tenant_id,model_spec_id,plan_id,project_key,dbt_unique_id,artifact_type,node_kind,status,revision,content)"
+            + " values ('tenant',?,?,'quality',?,?,?,?,?,?)", owner, plan, node, type, kind,
+            "MODEL".equals(kind) ? "COMPILED" : "IMPORTED", revision, content);
+    }
+
+    @Test void theOnlyHolderOfSharedStagingIsKeptWhileAnotherModelStillCompilesItIn() {
+        // The import stored stg_goal on model; kept's current revision reads it through the import closure.
+        jdbc.update("update modeling_model_spec set name='dim_goal_standard' where id=?",kept);
+        artifact(model,"model.quality.stg_goal","SQL","STG",1,"select 1");
+        artifact(model,"model.quality.stg_goal","DEPENDENCY","STG",1,"[\"model.quality.ods_goal\"]");
+        artifact(kept,"model.quality.dim_goal_standard","DEPENDENCY","MODEL",1,"[\"model.quality.stg_goal\"]");
+        var service=new ModelDeletionService(jdbc,new com.fasterxml.jackson.databind.ObjectMapper());
+
+        assertThatThrownBy(() -> service.preview("tenant",model))
+            .isInstanceOfSatisfying(ModelSpecException.class,error -> {
+                assertThat(error.code()).isEqualTo("MODEL_SPEC_DELETE_REFERENCED");
+                assertThat(error.getMessage()).contains("stg_goal ← dim_goal_standard");
+            });
+        assertThatThrownBy(() -> delete(model)).hasStackTraceContaining("MODEL_SPEC_DELETE_REFERENCED: stg_goal ← dim_goal_standard");
+        assertThat(count("modeling_model_spec")).isEqualTo(2);
+        assertThat(delete(model,kept)).contains("\"modelCount\": 2");
+    }
+
+    @Test void sharedStagingReachedThroughAnotherStagingNodeAlsoKeepsItsHolder() {
+        jdbc.update("update modeling_model_spec set name='dim_goal_standard' where id=?",kept);
+        artifact(model,"model.quality.stg_base","SQL","EPHEMERAL",1,"select 1");
+        artifact(kept,"model.quality.stg_goal","SQL","STG",1,"select 1");
+        artifact(kept,"model.quality.stg_goal","DEPENDENCY","STG",1,"[\"model.quality.stg_base\"]");
+        artifact(kept,"model.quality.dim_goal_standard","DEPENDENCY","MODEL",1,"[\"model.quality.stg_goal\"]");
+
+        assertThatThrownBy(() -> delete(model)).hasStackTraceContaining("stg_base ← dim_goal_standard");
+    }
+
+    @Test void staleRevisionsPlatformMacroCopiesAndNodesAnotherModelStillHoldsDoNotBlockDeletion() {
+        artifact(model,"model.quality.stg_goal","SQL","STG",1,"select 1");
+        artifact(model,"model.quality.stg_other","SQL","STG",1,"select 1");
+        // A platform macro copy stored with the import: the platform supplies its own, so it never blocks.
+        artifact(model,"macro.quality.materialization_dts_schema_only_postgres","SQL","STG",1,"{% materialization %}");
+        artifact(kept,"model.quality.ods_goal","DEPENDENCY","MODEL",1,"[\"macro.quality.materialization_dts_schema_only_postgres\"]");
+        // A superseded revision of kept used stg_goal; its current revision holds stg_other itself.
+        artifact(kept,"model.quality.dim_goal_standard","DEPENDENCY","MODEL",0,"[\"model.quality.stg_goal\"]");
+        artifact(kept,"model.quality.stg_other","SQL","STG",1,"select 1");
+        artifact(kept,"model.quality.dim_goal_standard","DEPENDENCY","MODEL",1,"[\"model.quality.stg_other\"]");
+
+        assertThat(delete(model)).contains("\"modelCount\": 1");
+        assertThat(jdbc.queryForObject("select id from modeling_model_spec",UUID.class)).isEqualTo(kept);
     }
 
 }

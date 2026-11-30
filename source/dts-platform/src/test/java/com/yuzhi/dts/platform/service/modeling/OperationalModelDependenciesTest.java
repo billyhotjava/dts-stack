@@ -87,6 +87,43 @@ class OperationalModelDependenciesTest {
             .isInstanceOf(PlanExecutionException.class).hasMessageContaining("物理计算结果");
     }
 
+    @Test
+    void bindingUpstreamWithoutADataResultIsNamedForTheOperator() {
+        var binding = UUID.randomUUID();
+        when(snapshots.findBindingDependencyRelations("tenant-a", binding, List.of(MODEL))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.forBinding("tenant-a", PLAN, binding, List.of(PIN)))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
+                assertThat(failure.kind()).isEqualTo(PlanExecutionException.Kind.CONFLICT);
+                assertThat(failure.getMessage()).contains("parent").contains("包含它的任务");
+            });
+    }
+
+    @Test
+    void bindingUpstreamWithOnlyAStructureBuildIsNamedForTheOperator() {
+        var binding = UUID.randomUUID();
+        when(snapshots.findBindingDependencyRelations("tenant-a", binding, List.of(MODEL))).thenReturn(List.of(
+            new Relation(PIN, "postgres-primary", "postgres", "warehouse", "dwd", "parent", false, GROUP, java.time.Instant.now())));
+
+        assertThatThrownBy(() -> service.forBinding("tenant-a", PLAN, binding, List.of(PIN)))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
+                assertThat(failure.getMessage()).contains("上游模型 parent ").contains("只建了表").contains("加入本任务");
+            });
+    }
+
+    @Test
+    void bindingUpstreamWithAnotherVersionNamesTheModel() {
+        var binding = UUID.randomUUID();
+        var newer = new Pin(MODEL, 3, "c".repeat(64), 4, "d".repeat(64), PIN.dbtUniqueId());
+        when(snapshots.findBindingDependencyRelations("tenant-a", binding, List.of(MODEL))).thenReturn(List.of(
+            new Relation(newer, "postgres-primary", "postgres", "warehouse", "dwd", "parent", true, GROUP, java.time.Instant.now())));
+
+        assertThatThrownBy(() -> service.forBinding("tenant-a", PLAN, binding, List.of(PIN)))
+            .isInstanceOf(PlanExecutionException.class).hasMessageContaining("上游模型 parent ").hasMessageContaining("固定的版本不一致");
+    }
+
     @ParameterizedTest
     @MethodSource("changedPins")
     void latestPhysicalResultMustMatchAllSixPins(Pin changed) {

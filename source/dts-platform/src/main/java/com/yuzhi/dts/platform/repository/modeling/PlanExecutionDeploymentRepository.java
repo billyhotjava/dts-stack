@@ -514,12 +514,7 @@ public class PlanExecutionDeploymentRepository {
             }
             grouped.put(ref.modelSpecId(), rows);
         }
-        return grouped.values().stream().map(group -> {
-            DeploymentArtifact first = group.getFirst();
-            return new CandidateArtifactEntry(first.modelId(), first.modelRevision(), first.modelChecksum(),
-                first.implementationRevision(), first.implementationChecksum(), first.dbtUniqueId(),
-                group.stream().map(DeploymentArtifact::artifact).toList());
-        }).toList();
+        return deploymentArtifacts(tenant, plan, grouped);
     }
 
     /** Reads only the released implementation revisions selected for this deployment. */
@@ -578,12 +573,18 @@ public class PlanExecutionDeploymentRepository {
             throw new PlanExecutionException("MODEL_DEPLOYMENT_ARTIFACTS_INCOMPLETE",
                 "所选发布版本的加工产物不完整，请重新编译后部署", Kind.CONFLICT);
         }
-        return grouped.values().stream().map(group -> {
+        return deploymentArtifacts(candidate.tenantId(), candidate.planId(), grouped);
+    }
+
+    private List<CandidateArtifactEntry> deploymentArtifacts(String tenant, UUID plan, Map<UUID, List<DeploymentArtifact>> grouped) {
+        var entries = grouped.values().stream().map(group -> {
             DeploymentArtifact first = group.getFirst();
             return new CandidateArtifactEntry(first.modelId(), first.modelRevision(), first.modelChecksum(),
                 first.implementationRevision(), first.implementationChecksum(), first.dbtUniqueId(),
                 group.stream().map(DeploymentArtifact::artifact).toList());
         }).toList();
+        return ImportedDbtTechnicalDependencies.attach(jdbc, tenant, plan, entries,
+            message -> new PlanExecutionException("MODEL_DEPLOYMENT_ARTIFACTS_INCOMPLETE", message, Kind.CONFLICT));
     }
 
     private record DeploymentArtifact(UUID modelId, int modelRevision, String modelChecksum,

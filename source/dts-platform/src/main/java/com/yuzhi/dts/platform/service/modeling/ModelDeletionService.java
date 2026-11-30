@@ -42,8 +42,11 @@ public class ModelDeletionService {
             String message=failure.getMostSpecificCause().getMessage();
             for (String code : java.util.List.of("MODEL_SPEC_DELETE_REFERENCED","MODEL_SPEC_DELETE_RUNNING","MODEL_SPEC_DELETE_SCOPE_CHANGED")) {
                 if (message != null && message.contains(code)) {
+                    String sharedStaging=sharedStaging(message);
                     String text=switch(code) {
-                        case "MODEL_SPEC_DELETE_REFERENCED" -> "模型仍被其他模型引用，请先解除依赖后再删除。";
+                        case "MODEL_SPEC_DELETE_REFERENCED" -> sharedStaging == null
+                            ? "模型仍被其他模型引用，请先解除依赖后再删除。"
+                            : "模型保存的共用 STG 仍被其他模型使用（" + sharedStaging + "），请把这些模型一起删除，或先删除它们。";
                         case "MODEL_SPEC_DELETE_RUNNING" -> "相关任务正在运行或等待派发，请先停止或等待结束后再删除。";
                         default -> "删除范围已变化，请刷新后重试。";
                     };
@@ -59,6 +62,15 @@ public class ModelDeletionService {
         } catch (JsonProcessingException failure) {
             throw new IllegalStateException("Model deletion preview is invalid",failure);
         }
+    }
+
+    /** "STG ← model" pairs the deletion function names when a remaining model still compiles in a shared STG. */
+    public static String sharedStaging(String message) {
+        String marker="MODEL_SPEC_DELETE_REFERENCED: ";
+        int start=message.indexOf(marker);
+        if (start < 0) return null;
+        String pairs=message.substring(start+marker.length()).lines().findFirst().orElse("").strip();
+        return pairs.isEmpty() ? null : pairs;
     }
 
 }

@@ -111,8 +111,10 @@ public class ModelRunPlanRepository {
             entries.add(new CandidateArtifactEntry(root.modelSpecId(),root.modelRevision(),root.modelChecksum(),
                 root.implementationRevision(),root.implementationChecksum(),root.dbtUniqueId(),List.copyOf(artifacts.values())));
         }
+        var resolved = ImportedDbtTechnicalDependencies.attach(jdbc, tenant, plan, List.copyOf(entries),
+            ModelRunPlanRepository::conflict);
         return new Scope(plan,binding,header.bindingVersion(),header.environment(),header.targetKey(),header.scopeChecksum(),
-            header.deploymentChecksum(),header.bundleChecksum(),List.copyOf(entries),List.copyOf(roots));
+            header.deploymentChecksum(),header.bundleChecksum(),resolved,List.copyOf(roots));
     }
 
     public record RecomputeEvidence(String environment, String targetKey, List<RecomputeModel> models) {}

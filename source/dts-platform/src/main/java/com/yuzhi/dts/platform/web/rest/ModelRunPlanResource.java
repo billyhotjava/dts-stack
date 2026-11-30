@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.View;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService.CreationStage;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
+import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftCorrelation;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import jakarta.servlet.http.HttpServletRequest;
@@ -72,6 +73,14 @@ public class ModelRunPlanResource {
             return ResponseEntity.unprocessableEntity().cacheControl(CacheControl.noStore()).body(new ApiResponse<>(
                 ResultStatus.ERROR.getCode(), unavailable.getMessage(), code,
                 Map.of("stage", stage.get().name(), "correlationId", correlationId, "targetErrorCode", unavailable.code())));
+        } catch (PlanExecutionException rejected) {
+            int status = switch (rejected.kind()) {
+                case INVALID -> 400; case FORBIDDEN -> 403; case NOT_FOUND -> 404; case CONFLICT -> 409; case UNAVAILABLE -> 503;
+            };
+            logCreationFailure(correlationId, planId, bindingId, stage.get(), status, rejected.code(), rejected);
+            return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(new ApiResponse<>(
+                ResultStatus.ERROR.getCode(), rejected.getMessage(), rejected.code(),
+                Map.of("stage", stage.get().name(), "correlationId", correlationId)));
         } catch (RuntimeException unexpected) {
             String code = "MODEL_RUN_PLAN_INTERNAL_ERROR";
             logCreationFailure(correlationId, planId, bindingId, stage.get(), 500, code, unexpected);

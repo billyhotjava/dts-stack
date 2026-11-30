@@ -16,12 +16,13 @@
 <h2 id="ncr">不合格品管控</h2>
 <p>质量域（<code>quality</code>）承接研究所不合格品审理台账，归属数据域 <code>QUALITY</code>（质量管理域）、业务过程 <code>QUALITY_NCR</code>（<code>quality_ncr</code>，不合格品审理管控）、数据集市 <code>QUALITY_MART</code>（质量管理集市）与主题域 <code>QUALITY_NCR_OVERVIEW</code>（不合格品质量分析主题）。与项目管理包内的项目级质量问题（<code>QUALITY_ISSUE</code> / <code>QUALITY_MEASURE</code>）并行维护、互不冲突。</p>
 <ul>
-<li><a href="../../06-delivery/packages/quality/README.md">模型交付和 ODS 首次接入</a>。先登记 ODS 模板，再按标准单文件流程对齐模板自动建表（或核对已有湖表）并开启自动增加主键接入台账。质量模型工程包含 10 个 SQL 节点、9 个可导入模型、1 个 STG 技术节点及 55 项数据测试。</li>
+<li><a href="../../06-delivery/packages/quality/README.md">模型交付和 ODS 首次接入</a>。先登记 ODS 模板，再按标准单文件流程对齐模板自动建表（或核对已有湖表）并开启自动增加主键接入台账。不合格品主题在 r4 基线包含 10 个 SQL 节点、9 个可导入模型、1 个 STG 技术节点及 55 项数据测试。</li>
 <li><a href="../../02-ingestion/quality/index.html">接入测试数据</a>：48 条基准记录、26 项业务字段（resp_unit 为责任单位即部门，dept_contact 为科室联系人），完整覆盖检验类别（过程检验、入所检验、最终检验）、产品特性分类（一般件、重要件）、闭环状态与 3 位小数经济损失（万元）。</li>
 <li><a href="../../05-applications/quality/current/s10-quality-ncr-board.json">大屏 JSON</a>：42 个标准组件、14 条 SQL 查询，完整覆盖 9 项业务展示要求。</li>
 <li><a href="asset-map.json">asset-map.json</a> 与 <a href="model-map.csv">model-map.csv</a> 记录完整规划映射。</li>
 </ul>
 <h2 id="goals">质量目标执行</h2>
+<p><a href="../../06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip">质量域 r5 正式包</a>包含本主题的 7 个 SQL 节点。<a href="../../06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json">查看构建记录</a>。</p>
 <p>研究所按年度向责任部门分解质量目标，每项责任事项有独立的检查频次和上报状态。一个目标可以由多个部门承担，同一目标也可以分别列入所级和部门级。规划采用质量管理域 <code>QUALITY</code>、质量目标检查与考核过程 <code>QUALITY_GOAL</code> 和质量管理集市 <code>QUALITY_MART</code>，在 <code>QUALITY_GOAL_OVERVIEW</code> 主题内分析执行情况。</p>
 <h3>主题资产与数据流向</h3>
 <p>质量目标台账 → 当前年度有效批次 → 考核标准、期间考核明细 → 层级与部门执行汇总 → 质量目标执行看板。管理人员可从总体完成情况打开二级执行明细，核对部门、目标门槛、主要内容、期间和上报状态。</p>

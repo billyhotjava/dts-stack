@@ -147,13 +147,29 @@ public class OperationalModelDependencies {
     }
 
     private List<Relation> checkedRelations(Map<UUID,Pin> pins,List<Relation> rows) {
+        // A structure build alone, a failed run or a fenced result leaves the upstream without data, like no result at all.
+        var withoutData=new LinkedHashMap<>(pins);
+        rows.stream().filter(row -> row.available() && (row.dataRunGroupId()!=null || row.confirmedTable()!=null) && row.observedAt()!=null)
+            .forEach(row -> withoutData.remove(row.pin().modelSpecId()));
+        if(!withoutData.isEmpty()) {
+            String names=withoutData.values().stream().map(OperationalModelDependencies::name).sorted()
+                .collect(java.util.stream.Collectors.joining("、"));
+            throw unavailable("上游模型 "+names+" 在当前环境还没有可用的数据结果（只建了表、数据运行未成功或数据已失效），"
+                + "请先完成它的数据运行：本任务里的模型请勾选后一起运行，不在本任务里的请先运行包含它的任务，或把它加入本任务并重新部署");
+        }
         if(rows.size()!=pins.size()) throw unavailable("外部上游尚无当前环境的可用数据结果");
         for(var row:rows) {
             var pin=pins.remove(row.pin().modelSpecId());
-            if(!row.pin().equals(pin) || !row.available() || (row.dataRunGroupId()==null && row.confirmedTable()==null) || row.observedAt()==null
-                || !properties.getExecutionTargetKey().equals(row.executionTargetKey())
-                || !properties.getAdapter().equalsIgnoreCase(row.adapter())) throw unavailable("外部上游版本、数据结果或运行目标已变化");
+            if(!row.pin().equals(pin)) throw unavailable("上游模型 "+name(row.pin())+" 的最新数据结果与任务固定的版本不一致，"
+                + "请先运行上游的固定版本，或重新部署任务");
+            if(!properties.getExecutionTargetKey().equals(row.executionTargetKey()) || !properties.getAdapter().equalsIgnoreCase(row.adapter())) {
+                throw unavailable("上游模型 "+name(pin)+" 的数据结果不在当前运行目标上");
+            }
         }
         return List.copyOf(rows);
+    }
+
+    private static String name(Pin pin) {
+        return pin.dbtUniqueId()==null ? pin.modelSpecId().toString() : pin.dbtUniqueId().substring(pin.dbtUniqueId().lastIndexOf('.')+1);
     }
 }

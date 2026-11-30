@@ -1266,6 +1266,7 @@ public class ModelMaterializationBuildRepository
         List<CandidateBuildRow> rows = jdbcTemplate.query(
             """
             select pr.id as pipeline_run_id,
+                   c.plan_id,
                    pr.model_spec_id, pr.model_revision, pr.model_checksum,
                    pr.implementation_revision, pr.implementation_checksum,
                    pr.release_candidate_id, pr.release_candidate_version,
@@ -1296,6 +1297,7 @@ public class ModelMaterializationBuildRepository
             (row, rowNumber) ->
                 new CandidateBuildRow(
                     row.getObject("pipeline_run_id", UUID.class),
+                    row.getObject("plan_id", UUID.class),
                     row.getObject("model_spec_id", UUID.class),
                     row.getInt("model_revision"),
                     row.getString("model_checksum"),
@@ -1329,6 +1331,7 @@ public class ModelMaterializationBuildRepository
         boolean sameGroup = rows
             .stream()
             .allMatch(row ->
+                Objects.equals(first.planId(), row.planId()) &&
                 first.candidateId().equals(row.candidateId()) &&
                 first.candidateVersion() == row.candidateVersion() &&
                 first.pipelineRunGroupId().equals(
@@ -1380,6 +1383,12 @@ public class ModelMaterializationBuildRepository
                 Map.of("pipelineRunGroupId", pipelineRunGroupId)
             );
         }
+        List<CandidateBuildEntry> resolvedEntries = attachSharedTechnicalDependencies(
+            tenantId.trim(),
+            first.planId(),
+            pipelineRunGroupId,
+            entries
+        );
         return new CandidateBuildScope(
             tenantId.trim(),
             first.candidateId(),
@@ -1387,7 +1396,7 @@ public class ModelMaterializationBuildRepository
             first.pipelineRunGroupId(),
             first.executionTargetKey(),
             first.groupArtifactChecksum(),
-            entries,
+            resolvedEntries,
             CandidateOrigin.valueOf(first.candidateOrigin())
         );
     }
@@ -2802,8 +2811,84 @@ public class ModelMaterializationBuildRepository
         String activeClaimKey
     ) {}
 
+    private List<CandidateBuildEntry> attachSharedTechnicalDependencies(
+        String tenantId,
+        UUID planId,
+        UUID pipelineRunGroupId,
+        List<CandidateBuildEntry> entries
+    ) {
+        if (entries.isEmpty() || planId == null) return entries;
+        var candidateEntries = entries.stream().map(entry ->
+            new com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry(
+                entry.modelSpecId(),
+                entry.modelRevision(),
+                entry.modelChecksum(),
+                entry.implementationRevision(),
+                entry.implementationChecksum(),
+                entry.dbtUniqueId(),
+                entry.artifacts().stream().map(artifact ->
+                    new com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact(
+                        artifact.path(),
+                        artifact.contentChecksum(),
+                        artifact.content(),
+                        artifact.nodeKind(),
+                        artifact.materialization(),
+                        artifact.executionSettings()
+                    )
+                ).toList()
+            )
+        ).toList();
+        var resolved = ImportedDbtTechnicalDependencies.attach(
+            jdbcTemplate,
+            tenantId,
+            planId,
+            candidateEntries,
+            message -> failure(
+                "MATERIALIZATION_ARTIFACT_MISSING",
+                message,
+                Kind.CONFLICT,
+                Map.of("pipelineRunGroupId", pipelineRunGroupId)
+            )
+        );
+        if (resolved == candidateEntries) return entries;
+        List<CandidateBuildEntry> updated = new ArrayList<>(entries.size());
+        for (int index = 0; index < entries.size(); index++) {
+            CandidateBuildEntry entry = entries.get(index);
+            var attached = resolved.get(index);
+            if (attached == candidateEntries.get(index)) {
+                updated.add(entry);
+                continue;
+            }
+            List<BuildArtifact> artifacts = attached.artifacts().stream().map(artifact ->
+                new BuildArtifact(
+                    artifact.path(),
+                    artifact.contentChecksum(),
+                    artifact.content(),
+                    artifact.nodeKind(),
+                    artifact.materialization(),
+                    artifact.executionSettings()
+                )
+            ).toList();
+            updated.add(new CandidateBuildEntry(
+                entry.pipelineRunId(),
+                entry.modelSpecId(),
+                entry.modelRevision(),
+                entry.modelChecksum(),
+                entry.implementationRevision(),
+                entry.implementationChecksum(),
+                entry.implementationMode(),
+                entry.dbtUniqueId(),
+                entry.targetIdentifier(),
+                artifacts,
+                entry.expectedColumns()
+            ));
+        }
+        return List.copyOf(updated);
+    }
+
     private record CandidateBuildRow(
         UUID pipelineRunId,
+        UUID planId,
         UUID modelSpecId,
         int modelRevision,
         String modelChecksum,
