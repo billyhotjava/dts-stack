@@ -87,6 +87,19 @@ class OperationalModelDependenciesTest {
             .isInstanceOf(PlanExecutionException.class).hasMessageContaining("物理计算结果");
     }
 
+    @Test
+    void bindingUpstreamWithoutADataResultIsNamedForTheOperator() {
+        var binding = UUID.randomUUID();
+        when(snapshots.findBindingDependencyRelations("tenant-a", binding, List.of(MODEL))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.forBinding("tenant-a", PLAN, binding, List.of(PIN)))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
+                assertThat(failure.kind()).isEqualTo(PlanExecutionException.Kind.CONFLICT);
+                assertThat(failure.getMessage()).contains("parent").contains("数据运行");
+            });
+    }
+
     @ParameterizedTest
     @MethodSource("changedPins")
     void latestPhysicalResultMustMatchAllSixPins(Pin changed) {

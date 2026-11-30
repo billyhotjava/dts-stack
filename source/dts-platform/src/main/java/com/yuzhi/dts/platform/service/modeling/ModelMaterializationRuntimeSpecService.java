@@ -13,7 +13,6 @@ import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService.LeaseVie
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -192,14 +191,9 @@ public class ModelMaterializationRuntimeSpecService {
                     "该建表任务使用旧运行项目，请从模型重新发起建表");
             }
         }
-        // A structure build creates exactly the selected tables and the STG nodes they bring: upstream tables keep
-        // their data. Resolved before a profile lease is issued, so an incomplete import closure leaves nothing held.
-        String selector;
-        try {
-            selector = withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId()));
-        } catch (ModelReleaseCandidateException unavailable) {
-            throw recorded(runtime, unavailable.code(), unavailable.getMessage());
-        }
+        // A structure build creates exactly the selected tables: upstream tables keep their data. The project writes
+        // the STG SQL the models use as ephemeral nodes compiled into each model, so no STG node is selected.
+        String selector = runtime.selector().trim();
         ModelExecutionBudget budget = properties.executionBudget();
         LeaseView lease;
         boolean issuedNow = runtime.profileLeaseId() == null;
@@ -279,13 +273,6 @@ public class ModelMaterializationRuntimeSpecService {
             throw failure;
         }
         return view;
-    }
-
-    static String withTechnicalNodes(String selector, List<String> technicalNodes) {
-        java.util.LinkedHashSet<String> nodes = new java.util.LinkedHashSet<>();
-        java.util.Arrays.stream(selector.trim().split("[,\\s]+")).filter(value -> !value.isBlank()).forEach(nodes::add);
-        if (technicalNodes != null) nodes.addAll(technicalNodes);
-        return String.join(" ", nodes);
     }
 
     private void auditRuntimeSpecConsumed(

@@ -400,9 +400,6 @@ class ImportedDbtTechnicalDependenciesPostgresTest {
                 .contains(path(DIM), path(STG), path(BASE), "macros/quality_one.sql")
                 .doesNotContain("macros/parse_numeric_safe.sql")
         );
-        // The run-empty selection must build the attached STG view too; the ephemeral input is inlined.
-        assertThat(new ModelMaterializationDispatchRepository(jdbc).technicalNodes("tenant", candidateId))
-            .containsExactly(STG);
         var structureArtifacts = scope.entries().stream().map(e -> new CandidateArtifactEntry(
             e.modelSpecId(), e.modelRevision(), e.modelChecksum(), e.implementationRevision(),
             e.implementationChecksum(), e.dbtUniqueId(),
@@ -411,7 +408,9 @@ class ImportedDbtTechnicalDependenciesPostgresTest {
             )).toList()
         )).toList();
         var structureProject = projects.prepareCandidate(structureArtifacts, CandidateOrigin.STRUCTURE_BUILD);
-        assertThat(Path.of(structureProject.projectDir()).resolve(path(STG))).isRegularFile();
+        // The shared STG is compiled into the consumer: its last config makes it ephemeral, so no view is built.
+        assertThat(Files.readString(Path.of(structureProject.projectDir()).resolve(path(STG))).strip())
+            .endsWith("{{ config(materialized='ephemeral', dts_build_purpose='STRUCTURE_BUILD') }}");
         assertThat(Path.of(structureProject.projectDir()).resolve(path(BASE))).isRegularFile();
         assertThat(Path.of(structureProject.projectDir()).resolve("macros/quality_one.sql")).isRegularFile();
     }

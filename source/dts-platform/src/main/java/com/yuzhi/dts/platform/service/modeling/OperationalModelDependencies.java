@@ -147,6 +147,13 @@ public class OperationalModelDependencies {
     }
 
     private List<Relation> checkedRelations(Map<UUID,Pin> pins,List<Relation> rows) {
+        var missing=new LinkedHashMap<>(pins);
+        rows.forEach(row -> missing.remove(row.pin().modelSpecId()));
+        if(!missing.isEmpty()) {
+            String names=missing.values().stream().map(pin -> pin.dbtUniqueId()==null ? pin.modelSpecId().toString()
+                : pin.dbtUniqueId().substring(pin.dbtUniqueId().lastIndexOf('.')+1)).sorted().collect(java.util.stream.Collectors.joining("、"));
+            throw unavailable("上游模型 "+names+" 在当前环境还没有可用的数据结果，请先完成它的数据运行，或把它加入本次运行");
+        }
         if(rows.size()!=pins.size()) throw unavailable("外部上游尚无当前环境的可用数据结果");
         for(var row:rows) {
             var pin=pins.remove(row.pin().modelSpecId());

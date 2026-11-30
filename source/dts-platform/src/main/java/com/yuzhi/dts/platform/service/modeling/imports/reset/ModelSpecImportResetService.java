@@ -192,7 +192,10 @@ public class ModelSpecImportResetService {
             } catch (org.springframework.dao.DataAccessException failure) {
                 String detail=failure.getMostSpecificCause().getMessage();
                 if (detail!=null && detail.contains("MODEL_SPEC_DELETE_REFERENCED")) {
-                    blockers.add(new Blocker("MODEL_IMPORT_RESET_EXTERNAL_REFERENCE",null,null,"范围外的模型仍引用待删除的模型，请先解除引用。"));
+                    String sharedStaging=com.yuzhi.dts.platform.service.modeling.ModelDeletionService.sharedStaging(detail);
+                    blockers.add(new Blocker("MODEL_IMPORT_RESET_EXTERNAL_REFERENCE",null,null,sharedStaging == null
+                        ? "范围外的模型仍引用待删除的模型，请先解除引用。"
+                        : "范围外的模型仍使用待删除模型保存的共用 STG（" + sharedStaging + "），请把这些模型一起重置。"));
                 } else if (detail!=null && detail.contains("MODEL_SPEC_DELETE_RUNNING")) {
                     blockers.add(new Blocker("MODEL_IMPORT_RESET_RUNNING",null,null,"相关任务正在运行或等待派发，请先停止或等待结束。"));
                 } else throw failure;

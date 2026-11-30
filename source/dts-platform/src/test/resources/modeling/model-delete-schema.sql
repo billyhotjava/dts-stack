@@ -61,6 +61,7 @@ create table query_dataset_version(dataset_id uuid references query_dataset_asse
 create table catalog_asset_semantic_projection(asset_type text,asset_key text);
 create table catalog_asset_projection_event(asset_type text,asset_key text);
 create table catalog_asset_tag(asset_type text,asset_key text);
+create table catalog_data_product_member(asset_type text,asset_key text);
 create table modeling_model_release_candidate_command(tenant_id text,candidate_id uuid references modeling_model_release_candidate);
 create function modeling_reject_materialization_source_pin_mutation() returns trigger language plpgsql as $$ begin raise exception 'APPEND_ONLY'; end; $$;
 create trigger trg_materialization_source_pin_append_only before update or delete on modeling_materialization_source_pin for each row execute function modeling_reject_materialization_source_pin_mutation();

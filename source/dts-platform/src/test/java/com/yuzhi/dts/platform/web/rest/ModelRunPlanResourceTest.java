@@ -14,6 +14,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Request;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanService.CreationStage;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
+import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor;
 import java.sql.SQLException;
@@ -73,6 +74,19 @@ class ModelRunPlanResourceTest {
             .andReturn().getResponse();
 
         assertThat(response.getHeader("X-Correlation-Id")).isNotBlank();
+    }
+
+    @Test
+    void unavailableUpstreamIsAConflictWithItsOwnMessage() throws Exception {
+        failAt(CreationStage.FIX_INPUTS, new PlanExecutionException("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE",
+            "上游模型 biz_dwd_quality_goal_period 在当前环境还没有可用的数据结果", PlanExecutionException.Kind.CONFLICT));
+
+        createPlan()
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE"))
+            .andExpect(jsonPath("$.message").value("上游模型 biz_dwd_quality_goal_period 在当前环境还没有可用的数据结果"))
+            .andExpect(jsonPath("$.data.stage").value("FIX_INPUTS"))
+            .andExpect(jsonPath("$.data.correlationId").isNotEmpty());
     }
 
     @Test
