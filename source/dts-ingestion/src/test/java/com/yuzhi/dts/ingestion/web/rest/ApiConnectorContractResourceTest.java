@@ -259,7 +259,7 @@ class ApiConnectorContractResourceTest {
             .containsEntry("recordPathResolved", false)
             .containsEntry("failureCategory", "CONNECTION_ERROR")
             .containsEntry("errorCode", "API_RUNTIME_NETWORK");
-        assertThat(body.get("advice")).isInstanceOf(String.class);
+        assertThat(body.get("advice")).asString().contains("网络连通性");
     }
 
     @Test
@@ -520,7 +520,10 @@ class ApiConnectorContractResourceTest {
             .getBody();
         assertThat(blockedBody)
             .containsEntry("connected", false)
-            .containsEntry("errorCode", "API_RUNTIME_BLOCKED_URL");
+            .containsEntry("errorCode", "API_RUNTIME_BLOCKED_URL")
+            .containsEntry("message", "API host 解析到未经批准的非公网地址")
+            .containsEntry("failureCategory", "GOVERNANCE_LIMIT")
+            .containsEntry("advice", "请核对 API 的协议、主机和端口。若地址属于私网，请联系管理员确认系统支持该地址类型，并核实目标主机和端口已登记。");
         assertThat(String.valueOf(blockedBody))
             .doesNotContain(secretVal)
             .doesNotContain(sigVal)
