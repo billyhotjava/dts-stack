@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { Form } from "antd";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessPlanReviewStep } from "./AccessPlanReviewStep";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { ApiAccessStep } from "./ApiAccessStep";
@@ -78,6 +80,33 @@ describe("access plan steps", () => {
 		expect(html).toContain("目标表名预览");
 		expect(html).not.toContain("secret-host");
 		expect(html).not.toContain("root");
+	});
+
+	it("renders previously saved tables immediately in edit mode even before source discovery completes", () => {
+		const html = renderInForm(
+			(form) => (
+				<DatabaseAccessStep
+					form={form}
+					dataSources={[source]}
+					discoveredTables={[]}
+					discovering={false}
+					discoverError=""
+					onDiscover={vi.fn()}
+					onDiscoveryInputChange={vi.fn()}
+				/>
+			),
+			{
+				tableSelectionMode: "manual",
+				selectedTables: ["rs_cloud_flower.a_afforest_account", "rs_cloud_flower.a_back_green"],
+				syncPrefix: "ods_prs_",
+			},
+		);
+
+		expect(html).toContain("已选 2 张源表");
+		expect(html).toContain("rs_cloud_flower.a_afforest_account");
+		expect(html).toContain("rs_cloud_flower.a_back_green");
+		expect(html).toContain("ods_prs_a_afforest_account");
+		expect(html).not.toContain("尚未发现源表");
 	});
 
 	it("renders typed API paging controls and editable target table without a raw JSON editor", () => {
@@ -392,5 +421,98 @@ describe("source-specific incremental controls", () => {
 		} finally {
 			watch.mockRestore();
 		}
+	});
+});
+
+describe("DatabaseAccessStep interactive edit selection preservation", () => {
+	let container: HTMLDivElement;
+	let root: Root;
+
+	beforeAll(() => {
+		if (!window.matchMedia) {
+			Object.defineProperty(window, "matchMedia", {
+				writable: true,
+				value: (query: string) => ({
+					matches: false,
+					media: query,
+					onchange: null,
+					addListener: () => {},
+					removeListener: () => {},
+					addEventListener: () => {},
+					removeEventListener: () => {},
+					dispatchEvent: () => false,
+				}),
+			});
+		}
+	});
+
+	beforeEach(() => {
+		(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+		container = document.createElement("div");
+		document.body.appendChild(container);
+		root = createRoot(container);
+	});
+
+	afterEach(async () => {
+		await act(async () => root.unmount());
+		container.remove();
+		document.body.innerHTML = "";
+	});
+
+	it("preserves previously selected tables outside a filtered discovery list when toggling a visible row", async () => {
+		let formRef!: ReturnType<typeof Form.useForm<AccessPlanFormValues>>[0];
+		const onDiscoveryInputChange = vi.fn();
+
+		function Harness() {
+			const [form] = Form.useForm<AccessPlanFormValues>();
+			formRef = form;
+			return (
+				<MemoryRouter>
+					<Form
+						form={form}
+						initialValues={{
+							tableSelectionMode: "manual",
+							readerTablePattern: "a_back%",
+							selectedTables: [
+								"rs_cloud_flower.a_afforest_account",
+								"rs_cloud_flower.a_back_green",
+								"rs_cloud_flower.a_budget",
+							],
+						}}
+					>
+						<DatabaseAccessStep
+							form={form}
+							dataSources={[source]}
+							discoveredTables={[{ schema: "rs_cloud_flower", name: "a_back_green", type: "TABLE" }]}
+							discovering={false}
+							discoverError=""
+							onDiscover={vi.fn()}
+							onDiscoveryInputChange={onDiscoveryInputChange}
+						/>
+					</Form>
+				</MemoryRouter>
+			);
+		}
+
+		await act(async () => {
+			root.render(<Harness />);
+		});
+
+		expect(container.textContent).toContain("已选 3 张源表");
+		expect(container.textContent).toContain("当前筛选结果外另有 2 张已选表已保留");
+
+		const rowCheckbox = container.querySelector('tbody input[type="checkbox"]') as HTMLInputElement | null;
+		expect(rowCheckbox).not.toBeNull();
+		expect(rowCheckbox?.checked).toBe(true);
+
+		await act(async () => {
+			rowCheckbox?.click();
+		});
+
+		expect(formRef.getFieldValue("selectedTables")).toEqual([
+			"rs_cloud_flower.a_afforest_account",
+			"rs_cloud_flower.a_budget",
+		]);
+		expect(container.textContent).toContain("已选 2 张源表");
 	});
 });

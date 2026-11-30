@@ -52,7 +52,7 @@ public final class ExecutionFailureClassifier {
         }
         if (containsAny(text, "并发已达上限", "不在允许执行窗口内", "任务仍在运行中",
             "resource_admission_busy", "resource_active_limit", "resource_queue_capacity", "shared_target_conflict", "execution_window_closed",
-            "ingestion_executor_required",
+            "ingestion_executor_required", "ingestion_job_target_limit_exceeded", "resource_target_limit",
             "resource_legacy_run_unresolved", "task_concurrency_limit", "source_concurrency_limit", "project_concurrency_limit",
             "governance rejected", "concurrency limit reached", "execution window")) {
             return CATEGORY_GOVERNANCE_LIMIT;

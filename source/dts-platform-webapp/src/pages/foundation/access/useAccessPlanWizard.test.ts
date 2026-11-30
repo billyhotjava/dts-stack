@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Form } from "antd";
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { IngestionTaskDTO } from "@/api/ingestion";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 
@@ -42,10 +45,12 @@ import {
 	loadAccessPlanBootstrap,
 	loadAccessPlanEdit,
 	loadAccessPlanInitialization,
+	reconcileSelectedTables,
 	resolveUserClassificationRank,
 	safeAccessPlanErrorMessage,
 	saveAccessPlan,
 	TargetInspectionBlockedError,
+	useAccessPlanWizard,
 } from "./useAccessPlanWizard";
 
 const values: AccessPlanFormValues = {
@@ -659,5 +664,131 @@ describe("access save diagnostics (S10DC-218/219)", () => {
 		expect(message).toContain("任务草稿 31 已保存，但尚未生效");
 		expect(message).toContain("目标表 public.dwd_orders 属于模型产出表，不能作为接入落地目标");
 		expect(onTaskSaved).toHaveBeenCalledWith(31);
+	});
+});
+
+describe("reconcileSelectedTables and edit-mode table selection history", () => {
+	let container: HTMLDivElement;
+	let root: Root;
+
+	beforeEach(() => {
+		(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+		container = document.createElement("div");
+		document.body.appendChild(container);
+		root = createRoot(container);
+	});
+
+	afterEach(async () => {
+		await act(async () => root.unmount());
+		container.remove();
+		document.body.innerHTML = "";
+	});
+
+	it("canonicalizes matching discovered keys and preserves selections outside filtered discovery", () => {
+		const reconciled = reconcileSelectedTables(
+			["CRM.CUSTOMER", "orders", "crm.archived_outside_filter"],
+			[
+				{ schema: "crm", name: "customer", type: "TABLE" },
+				{ schema: "crm", name: "orders", type: "TABLE" },
+				{ schema: "crm", name: "invoices", type: "TABLE" },
+			],
+		);
+		expect(reconciled).toEqual(["crm.customer", "crm.orders", "crm.archived_outside_filter"]);
+	});
+
+	it("restores and preserves previously selected tables across edit auto-discovery, filtering, and re-discovery, while clearing on source switch", async () => {
+		const existingTask: IngestionTaskDTO = {
+			id: 1,
+			name: "src_prs_mysql_all",
+			sourceType: "mysqlreader",
+			sourceDataSourceId: "source-1",
+			sourceConfig: {
+				table: ["rs_cloud_flower.a_afforest_account", "rs_cloud_flower.a_back_green"],
+			},
+			destinationType: "postgresqlwriter",
+			destinationConfig: { targetDataSourceId: "target-1" },
+			tableMapping: [
+				{ source: "rs_cloud_flower.a_afforest_account", target: "ods_prs_a_afforest_account" },
+				{ source: "rs_cloud_flower.a_back_green", target: "ods_prs_a_back_green" },
+			],
+			syncMode: "full_refresh",
+		};
+		mocks.getTask.mockResolvedValue(existingTask);
+		mocks.discoverTables.mockResolvedValue([
+			{ schema: "rs_cloud_flower", name: "a_afforest_account", type: "TABLE" },
+			{ schema: "rs_cloud_flower", name: "a_back_green", type: "TABLE" },
+			{ schema: "rs_cloud_flower", name: "a_budget", type: "TABLE" },
+		]);
+
+		let latestWizard!: ReturnType<typeof useAccessPlanWizard>;
+		let formRef!: ReturnType<typeof Form.useForm<AccessPlanFormValues>>[0];
+
+		function Harness() {
+			const [form] = Form.useForm<AccessPlanFormValues>();
+			formRef = form;
+			latestWizard = useAccessPlanWizard({ kind: "database", editId: 1, form });
+			if (latestWizard.loading) {
+				return createElement("div", null, "loading");
+			}
+			return createElement(
+				Form,
+				{ form, initialValues: { tableSelectionMode: "all", selectedTables: [] } },
+				createElement("div"),
+			);
+		}
+
+		await act(async () => {
+			root.render(createElement(Harness));
+		});
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+
+		expect(latestWizard.loading).toBe(false);
+		expect(mocks.discoverTables).toHaveBeenCalledTimes(1);
+		expect(latestWizard.discoveredTables).toHaveLength(3);
+		expect(formRef.getFieldValue("tableSelectionMode")).toBe("manual");
+		expect(formRef.getFieldValue("selectedTables")).toEqual([
+			"rs_cloud_flower.a_afforest_account",
+			"rs_cloud_flower.a_back_green",
+		]);
+
+		// Filtering and clicking "发现源表" again on the same source preserves existing selections.
+		mocks.discoverTables.mockResolvedValueOnce([{ schema: "rs_cloud_flower", name: "a_back_green", type: "TABLE" }]);
+		await act(async () => {
+			formRef.setFieldValue("readerTablePattern", "a_back%");
+			latestWizard.resetDatabaseDiscovery({ clearSelection: false });
+		});
+		expect(formRef.getFieldValue("selectedTables")).toEqual([
+			"rs_cloud_flower.a_afforest_account",
+			"rs_cloud_flower.a_back_green",
+		]);
+
+		await act(async () => {
+			await latestWizard.discoverTables();
+		});
+		expect(latestWizard.discoveredTables).toHaveLength(1);
+		expect(formRef.getFieldValue("selectedTables")).toEqual([
+			"rs_cloud_flower.a_afforest_account",
+			"rs_cloud_flower.a_back_green",
+		]);
+
+		// A failed discovery refresh on the same source does not wipe saved selections.
+		mocks.discoverTables.mockRejectedValueOnce(new Error("数据库连接失败，请检查地址、端口、网络及数据库服务状态"));
+		await act(async () => {
+			await expect(latestWizard.discoverTables()).rejects.toThrow();
+		});
+		expect(formRef.getFieldValue("selectedTables")).toEqual([
+			"rs_cloud_flower.a_afforest_account",
+			"rs_cloud_flower.a_back_green",
+		]);
+
+		// Switching to a different database connection clears stale selections.
+		await act(async () => {
+			formRef.setFieldValue("sourceDataSourceId", "source-2");
+			latestWizard.resetDatabaseDiscovery({ clearSelection: true });
+		});
+		expect(formRef.getFieldValue("selectedTables")).toEqual([]);
 	});
 });

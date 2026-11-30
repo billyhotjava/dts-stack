@@ -1239,6 +1239,10 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		: [];
 	const hasMapping = Array.isArray(task.tableMapping) && task.tableMapping.length > 0;
 	const mappingTables = hasMapping ? extractMappingTables(task.tableMapping) : [];
+	const readerTablesFromConfig = extractReaderTables(sourceConfig).filter((table) => table !== "*");
+	const restoredSelectedTables =
+		mappingTables.length > 0 ? mappingTables : !isFileReader && !isApiReader ? readerTablesFromConfig : [];
+	const hasExplicitTables = restoredSelectedTables.length > 0;
 	const fileAutoId = typeof sourceConfig._autoId === "boolean" ? sourceConfig._autoId : true;
 	const columnPrefix = normalizeText(destinationConfig._columnPrefix);
 	const columnSuffix = normalizeText(destinationConfig._columnSuffix);
@@ -1251,7 +1255,7 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		incrementalColumn: normalizeText(syncConfig.incrementalColumn) || undefined,
 		incrementalType: normalizeText(syncConfig.incrementalType) || "datetime",
 		initialWatermark: normalizeText(syncConfig.initialWatermark) || undefined,
-		tableSelectionMode: hasMapping ? "manual" : "all",
+		tableSelectionMode: hasExplicitTables ? "manual" : "all",
 		airflowEnabled: task.airflowEnabled ?? true,
 		runNow: false,
 		name: task.name,
@@ -1294,11 +1298,13 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		apiCursorJson: apiResource.cursor ? JSON.stringify(apiResource.cursor, null, 2) : undefined,
 		fileAutoId: fileAutoId,
 		fileTableName: isFileReader && writerTables.length ? writerTables[0] : undefined,
-		selectedTables: mappingTables.length ? mappingTables.join("\n") : undefined,
+		selectedTables: restoredSelectedTables.length ? restoredSelectedTables.join("\n") : undefined,
 		readerTables:
-			mappingTables.length && !extractReaderTables(sourceConfig).length
+			mappingTables.length && !readerTablesFromConfig.length
 				? mappingTables.join("\n")
-				: undefined,
+				: readerTablesFromConfig.length
+					? readerTablesFromConfig.join("\n")
+					: undefined,
 		syncPrefix,
 		writerType: writerType || undefined,
 		writerJdbcUrls: writerJdbcUrls.length ? writerJdbcUrls.join("\n") : undefined,

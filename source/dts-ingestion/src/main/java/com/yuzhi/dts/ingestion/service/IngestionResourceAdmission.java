@@ -481,7 +481,7 @@ public class IngestionResourceAdmission {
         }
         // Tasks with no resolved target table do not lock the entire target datasource;
         // task/source/project concurrency limits still govern them.
-        if (tables.size() > 256) throw new IllegalArgumentException("RESOURCE_TARGET_LIMIT：单任务目标表超过256个");
+        if (tables.size() > 1_000) throw new IllegalArgumentException("RESOURCE_TARGET_LIMIT：单任务目标表超过1000个");
         boolean exclusive = true; // All executions on the same physical table are mutually exclusive under F2/S14/T02.
         int taskLimit = governance.path("maxConcurrentRuns").asInt(1);
         if ("bounded_replay".equals(task.path("syncConfig").path("incrementalPolicy").path("strategy").asText())) taskLimit = 1;

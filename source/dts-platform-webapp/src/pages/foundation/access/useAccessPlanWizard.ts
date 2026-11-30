@@ -5,6 +5,7 @@ import {
 	type IngestionTaskDTO,
 	ingestionTaskAPI,
 	type ManagedFileUploadResult,
+	type TableInfo,
 } from "@/api/ingestion";
 import { createIngestionTask } from "@/api/platformApi";
 import dataSourcesService, { type DataSourceSelectionItem } from "@/api/services/dataSourcesService";
@@ -337,6 +338,65 @@ const databaseDiscoveryFingerprint = (values: Partial<AccessPlanFormValues>) =>
 		normalizeText(values.readerTablePattern),
 	]);
 
+export const formatDiscoveredTableKey = (table: Pick<TableInfo, "schema" | "name">) => {
+	const schema = normalizeText(table.schema);
+	const name = normalizeText(table.name);
+	return schema ? `${schema}.${name}` : name;
+};
+
+export const reconcileSelectedTables = (previousSelected: unknown, discoveredTables: TableInfo[]): string[] => {
+	const previous = (Array.isArray(previousSelected) ? previousSelected : [])
+		.map((item) => normalizeText(typeof item === "string" ? item : String(item ?? "")))
+		.filter(Boolean);
+	if (!previous.length) return [];
+	if (!discoveredTables.length) return previous;
+
+	const exactByLower = new Map<string, string>();
+	const byBaseNameLower = new Map<string, string[]>();
+	for (const table of discoveredTables) {
+		const key = formatDiscoveredTableKey(table);
+		if (!key) continue;
+		const keyLower = key.toLowerCase();
+		if (!exactByLower.has(keyLower)) exactByLower.set(keyLower, key);
+		const base = normalizeText(table.name).toLowerCase();
+		if (base) {
+			const existing = byBaseNameLower.get(base) || [];
+			if (!existing.includes(key)) existing.push(key);
+			byBaseNameLower.set(base, existing);
+		}
+	}
+
+	const reconciled: string[] = [];
+	const seen = new Set<string>();
+	const pushUnique = (value: string) => {
+		const dedupKey = value.toLowerCase();
+		if (seen.has(dedupKey)) return;
+		seen.add(dedupKey);
+		reconciled.push(value);
+	};
+
+	for (const saved of previous) {
+		const savedLower = saved.toLowerCase();
+		const exactMatch = exactByLower.get(savedLower);
+		if (exactMatch) {
+			pushUnique(exactMatch);
+			continue;
+		}
+		if (!saved.includes(".")) {
+			const baseMatches = byBaseNameLower.get(savedLower);
+			if (baseMatches && baseMatches.length === 1) {
+				pushUnique(baseMatches[0]);
+				continue;
+			}
+		}
+		pushUnique(saved);
+	}
+	return reconciled;
+};
+
+const isSameSelection = (left: string[], right: string[]) =>
+	left.length === right.length && left.every((value, index) => value === right[index]);
+
 const apiPreviewFingerprint = (values: Partial<AccessPlanFormValues>) =>
 	JSON.stringify([
 		normalizeText(values.sourceDataSourceId),
@@ -434,6 +494,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 	const userInfo = useUserInfo() as ({ username?: string; login?: string } & Record<string, unknown>) | null;
 	const contextKey = `${kind}:${editId ?? "create"}`;
 	const discoveryRequestIdRef = useRef(0);
+	const discoveredSourceIdRef = useRef("");
 	const apiPreviewRequestIdRef = useRef(0);
 	const fileUploadRequestIdRef = useRef(0);
 	// The browser-side File of the current upload, kept so a worksheet switch can re-parse it.
@@ -442,6 +503,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 
 	useEffect(() => {
 		savedTaskIdRef.current = undefined;
+		discoveredSourceIdRef.current = "";
 		uploadedFileRef.current = null;
 		let active = true;
 		discoveryRequestIdRef.current += 1;
@@ -453,11 +515,18 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			.then((result) => {
 				if (!active) return;
 				const targetDataSourceId = result.edit?.values.targetDataSourceId || result.bootstrap.defaultTargetDataSourceId;
+				const editSourceDataSourceId = normalizeText(result.edit?.values.sourceDataSourceId);
 				if (result.edit) {
+					discoveredSourceIdRef.current = editSourceDataSourceId;
 					form.setFieldsValue({ ...result.edit.values, targetDataSourceId });
 				} else if (!form.getFieldValue("targetDataSourceId") && targetDataSourceId) {
 					form.setFieldValue("targetDataSourceId", targetDataSourceId);
 				}
+				const shouldAutoDiscover = kind === "database" && Boolean(result.edit) && Boolean(editSourceDataSourceId);
+				const editFingerprint =
+					kind === "database" && result.edit?.values.tableSelectionMode === "manual"
+						? databaseDiscoveryFingerprint(result.edit.values)
+						: null;
 				setState((previous) => ({
 					...previous,
 					...result.bootstrap,
@@ -467,11 +536,50 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 					loadedContextKey: contextKey,
 					existingTask: result.edit?.task || null,
 					fileUploadResult: result.edit?.fileUploadResult || null,
-					discoveryFingerprint:
-						kind === "database" && result.edit?.values.tableSelectionMode === "manual"
-							? databaseDiscoveryFingerprint(result.edit.values)
-							: null,
+					discoveringTables: shouldAutoDiscover,
+					discoveryFingerprint: editFingerprint,
 				}));
+				if (shouldAutoDiscover && result.edit) {
+					const requestId = ++discoveryRequestIdRef.current;
+					const fingerprint = databaseDiscoveryFingerprint(result.edit.values);
+					void ingestionTaskAPI
+						.discoverTables({
+							source: { dataSourceId: editSourceDataSourceId },
+							filter: {
+								schema: normalizeText(result.edit.values.readerSchema) || undefined,
+								tablePattern: normalizeText(result.edit.values.readerTablePattern) || undefined,
+								limit: 0,
+								includeColumns: false,
+							},
+						})
+						.then((tables) => {
+							if (!active || discoveryRequestIdRef.current !== requestId) return;
+							if (databaseDiscoveryFingerprint(form.getFieldsValue(true)) !== fingerprint) return;
+							const nextTables = Array.isArray(tables) ? tables : [];
+							discoveredSourceIdRef.current = editSourceDataSourceId;
+							const currentSelected = Array.isArray(form.getFieldValue("selectedTables"))
+								? (form.getFieldValue("selectedTables") as string[])
+								: [];
+							const reconciled = reconcileSelectedTables(currentSelected, nextTables);
+							if (!isSameSelection(currentSelected, reconciled)) {
+								form.setFieldValue("selectedTables", reconciled);
+							}
+							setState((previous) => ({
+								...previous,
+								discoveringTables: false,
+								discoveredTables: nextTables,
+								discoveryFingerprint: fingerprint,
+							}));
+						})
+						.catch((error: unknown) => {
+							if (!active || discoveryRequestIdRef.current !== requestId) return;
+							setState((previous) => ({
+								...previous,
+								discoveringTables: false,
+								discoverError: safeAccessPlanErrorMessage(error, "源表发现失败"),
+							}));
+						});
+				}
 			})
 			.catch((error: unknown) => {
 				if (!active) return;
@@ -502,13 +610,17 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		if (!sourceDataSourceId) throw new Error("请先选择数据库连接");
 		const requestId = ++discoveryRequestIdRef.current;
 		const fingerprint = databaseDiscoveryFingerprint(requestValues);
-		form.setFieldValue("selectedTables", []);
+		const sameSource = !discoveredSourceIdRef.current || discoveredSourceIdRef.current === sourceDataSourceId;
+		if (!sameSource) {
+			discoveredSourceIdRef.current = "";
+			form.setFieldValue("selectedTables", []);
+		}
 		setState((previous) => ({
 			...previous,
 			discoveringTables: true,
 			discoverError: "",
 			discoveredTables: [],
-			discoveryFingerprint: null,
+			discoveryFingerprint: previous.discoveryFingerprint === fingerprint ? previous.discoveryFingerprint : null,
 		}));
 		try {
 			const tables = await ingestionTaskAPI.discoverTables({
@@ -526,13 +638,24 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			) {
 				throw new Error("数据库连接或筛选条件已变更，请重新发现源表");
 			}
+			const nextTables = Array.isArray(tables) ? tables : [];
+			discoveredSourceIdRef.current = sourceDataSourceId;
+			if (sameSource) {
+				const currentSelected = Array.isArray(form.getFieldValue("selectedTables"))
+					? (form.getFieldValue("selectedTables") as string[])
+					: [];
+				const reconciled = reconcileSelectedTables(currentSelected, nextTables);
+				if (!isSameSelection(currentSelected, reconciled)) {
+					form.setFieldValue("selectedTables", reconciled);
+				}
+			}
 			setState((previous) => ({
 				...previous,
 				discoveringTables: false,
-				discoveredTables: Array.isArray(tables) ? tables : [],
+				discoveredTables: nextTables,
 				discoveryFingerprint: fingerprint,
 			}));
-			return tables;
+			return nextTables;
 		} catch (error: unknown) {
 			if (discoveryRequestIdRef.current === requestId) {
 				setState((previous) => ({
@@ -545,17 +668,24 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		}
 	}, [form]);
 
-	const resetDatabaseDiscovery = useCallback(() => {
-		discoveryRequestIdRef.current += 1;
-		form.setFieldValue("selectedTables", []);
-		setState((previous) => ({
-			...previous,
-			discoveredTables: [],
-			discoveryFingerprint: null,
-			discoveringTables: false,
-			discoverError: "",
-		}));
-	}, [form]);
+	const resetDatabaseDiscovery = useCallback(
+		(options?: { clearSelection?: boolean }) => {
+			const clearSelection = options?.clearSelection !== false;
+			discoveryRequestIdRef.current += 1;
+			if (clearSelection) {
+				discoveredSourceIdRef.current = "";
+				form.setFieldValue("selectedTables", []);
+			}
+			setState((previous) => ({
+				...previous,
+				discoveredTables: [],
+				discoveryFingerprint: null,
+				discoveringTables: false,
+				discoverError: "",
+			}));
+		},
+		[form],
+	);
 
 	const previewApi = useCallback(async () => {
 		const values = form.getFieldsValue(true);

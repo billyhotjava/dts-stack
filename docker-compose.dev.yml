@@ -209,7 +209,7 @@ services:
     environment:
       POSTGRES_HOST: /var/run/postgresql
     ports: !override
-      - "127.0.0.1:5432:5432"
+      - "${DTS_DEV_PG_BIND_IP:-127.0.0.1}:5432:5432"
   dts-airflow-webserver:
     ports: !override
       - "127.0.0.1:${AIRFLOW_WEBSERVER_PORT:-18090}:8080"

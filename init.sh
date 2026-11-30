@@ -1693,6 +1693,9 @@ if [[ -n "${MODE}" ]]; then ensure_env DEPLOY_MODE "${MODE}"; fi
 if [[ -n "${LOCAL_COMPOSE_FILE}" && -n "${DTS_DEV_TLS_BIND_IP:-}" ]]; then
   ensure_env DTS_DEV_TLS_BIND_IP "${DTS_DEV_TLS_BIND_IP}"
 fi
+if [[ -n "${LOCAL_COMPOSE_FILE}" && -n "${DTS_DEV_PG_BIND_IP:-}" ]]; then
+  ensure_env DTS_DEV_PG_BIND_IP "${DTS_DEV_PG_BIND_IP}"
+fi
 
 # 证书
 if [[ "${MODE}" == "app" ]]; then

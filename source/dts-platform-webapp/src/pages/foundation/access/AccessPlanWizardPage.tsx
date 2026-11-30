@@ -59,7 +59,7 @@ export default function AccessPlanWizardPage() {
 	const [form] = Form.useForm<AccessPlanFormValues>();
 	const submitLockRef = useRef(false);
 	const wizard = useAccessPlanWizard({ kind, editId, form });
-	const watchedValues = Form.useWatch([], form);
+	const watchedValues = Form.useWatch([], { form, preserve: true });
 	const values = { ...initialValues, ...form.getFieldsValue(true), ...(watchedValues || {}) } as AccessPlanFormValues;
 	const sourceName = wizard.sourceDataSources.find((item) => item.id === values.sourceDataSourceId)?.name;
 	const targetName = wizard.targetDataSources.find((item) => item.id === values.targetDataSourceId)?.name;

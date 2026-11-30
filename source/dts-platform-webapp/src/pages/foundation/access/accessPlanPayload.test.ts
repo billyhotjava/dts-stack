@@ -526,6 +526,45 @@ describe("toAccessPlanFormValues", () => {
 
 		expect(values).toMatchObject({ fileLandingMode: "create_new", fileLoadMode: "append" });
 	});
+
+	it("restores previously selected database tables from tableMapping and sourceConfig fallback", () => {
+		const fromMapping = toAccessPlanFormValues({
+			id: 1,
+			name: "src_prs_mysql_all",
+			sourceType: "mysqlreader",
+			sourceDataSourceId: "11111111-1111-1111-1111-111111111111",
+			sourceConfig: {
+				table: ["rs_cloud_flower.a_afforest_account", "rs_cloud_flower.a_back_green"],
+			},
+			destinationConfig: { targetDataSourceId: "22222222-2222-2222-2222-222222222222" },
+			tableMapping: [
+				{ source: "rs_cloud_flower.a_afforest_account", target: "ods_prs_a_afforest_account" },
+				{ source: "rs_cloud_flower.a_back_green", target: "ods_prs_a_back_green" },
+			],
+			syncMode: "full_refresh",
+		});
+		expect(fromMapping).toMatchObject({
+			tableSelectionMode: "manual",
+			selectedTables: ["rs_cloud_flower.a_afforest_account", "rs_cloud_flower.a_back_green"],
+			syncPrefix: "ods_prs_",
+		});
+
+		const fromSourceConfigOnly = toAccessPlanFormValues({
+			id: 2,
+			name: "src_prs_draft",
+			sourceType: "mysqlreader",
+			sourceDataSourceId: "11111111-1111-1111-1111-111111111111",
+			sourceConfig: {
+				table: ["rs_cloud_flower.a_afforest_account", "rs_cloud_flower.a_budget"],
+			},
+			destinationConfig: { targetDataSourceId: "22222222-2222-2222-2222-222222222222" },
+			syncMode: "full_refresh",
+		});
+		expect(fromSourceConfigOnly).toMatchObject({
+			tableSelectionMode: "manual",
+			selectedTables: ["rs_cloud_flower.a_afforest_account", "rs_cloud_flower.a_budget"],
+		});
+	});
 });
 
 describe("buildManagedApiConnectionTestRequest", () => {

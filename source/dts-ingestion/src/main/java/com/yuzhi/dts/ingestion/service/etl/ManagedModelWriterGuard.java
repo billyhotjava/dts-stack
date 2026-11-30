@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import java.sql.Connection;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
@@ -13,9 +15,13 @@ import org.springframework.stereotype.Component;
 /** Checks the actual final JDBC writer even when legacy file tasks skip automatic provisioning. */
 @Component
 public class ManagedModelWriterGuard {
+    /** Aligned with IngestionTaskDesignService.MAX_TABLE_MAPPINGS and IngestionTaskResource (1000). */
+    public static final int MAX_TARGETS_PER_JOB = 1_000;
     private static final ObjectMapper JSON = new ObjectMapper();
     private final JdbcMetadataService metadata;
     private final ModelTargetGuard targets;
+
+    private record ConnectionKey(String url, String username, String password) {}
 
     public ManagedModelWriterGuard(JdbcMetadataService metadata, ModelTargetGuard targets) {
         this.metadata = metadata;
@@ -29,9 +35,11 @@ public class ManagedModelWriterGuard {
     public void requireAllowed(IngestionTask task, Map<String, Object> job, IngestionExecution execution) {
         if (task == null) throw new IllegalStateException("MODEL_INGESTION_TASK_REQUIRED");
         if (!(job.get("job") instanceof Map<?, ?> body)
-            || !(body.get("content") instanceof List<?> contents)
-            || contents.size() > 100) {
+            || !(body.get("content") instanceof List<?> contents)) {
             throw new IllegalStateException("MODEL_INGESTION_JOB_INVALID");
+        }
+        if (contents.size() > MAX_TARGETS_PER_JOB) {
+            throw targetLimitExceeded(contents.size());
         }
         boolean boundModel = ModelTargetGuard.isBound(task);
         boolean stagedFile = execution != null && !boundModel
@@ -41,50 +49,65 @@ public class ManagedModelWriterGuard {
         boolean stagedSingle = (execution != null && AtomicModelRefreshPlan.required(task)) || stagedFile;
         if (stagedSingle && contents.size() != 1) throw new IllegalStateException("MODEL_REFRESH_SINGLE_TARGET_REQUIRED");
 
-        for (Object item : contents) {
-            if (!(item instanceof Map<?, ?> content)
-                || !(content.get("writer") instanceof Map<?, ?> writer)
-                || !(writer.get("parameter") instanceof Map<?, ?> p)) {
-                throw new IllegalStateException("MODEL_INGESTION_JOB_INVALID");
-            }
-            String name = String.valueOf(writer.get("name")).toLowerCase(java.util.Locale.ROOT);
-            if ((stagedSingle || stagedSharedDb) && !"postgresqlwriter".equals(name)) {
-                throw new IllegalStateException("MODEL_REFRESH_POSTGRES_REQUIRED");
-            }
-            if (!name.contains("postgres") && !name.contains("rdbms")) continue;
-            List<String> tables = new ArrayList<>();
-            String url = text(p.get("jdbcUrl"));
-            Object connections = p.get("connection");
-            if (connections instanceof List<?> list) {
-                if (list.size() != 1 || !(list.getFirst() instanceof Map<?, ?> c)) {
-                    throw new IllegalStateException("MODEL_INGESTION_CONNECTION_AMBIGUOUS");
+        int totalTables = 0;
+        Map<ConnectionKey, Connection> openConnections = new LinkedHashMap<>();
+        Map<ConnectionKey, List<ModelTargetGuard.TargetRef>> unboundTargetsByConnection = new LinkedHashMap<>();
+        try {
+            for (Object item : contents) {
+                if (!(item instanceof Map<?, ?> content)
+                    || !(content.get("writer") instanceof Map<?, ?> writer)
+                    || !(writer.get("parameter") instanceof Map<?, ?> p)) {
+                    throw new IllegalStateException("MODEL_INGESTION_JOB_INVALID");
                 }
-                Object raw = c.get("jdbcUrl");
-                url = raw instanceof List<?> urls && urls.size() == 1 ? text(urls.getFirst()) : text(raw);
-                tableNames(c.get("table"), tables);
-            }
-            if (tables.isEmpty()) tableNames(p.get("table"), tables);
-            if (url == null || url.isBlank()) {
-                throw new IllegalStateException("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED：缺少实际写入连接");
-            }
-            if (!url.startsWith("jdbc:postgresql:")) {
-                if (name.contains("postgres")) {
-                    throw new IllegalStateException("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED：写入器与目标引擎不匹配");
+                String name = String.valueOf(writer.get("name")).toLowerCase(java.util.Locale.ROOT);
+                if ((stagedSingle || stagedSharedDb) && !"postgresqlwriter".equals(name)) {
+                    throw new IllegalStateException("MODEL_REFRESH_POSTGRES_REQUIRED");
                 }
-                continue;
-            }
-            if (tables.isEmpty() || tables.size() > 100) {
-                throw new IllegalStateException("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
-            }
-            var info = new JdbcMetadataService.JdbcConnectionInfo(
-                url,
-                text(p.get("username")),
-                text(p.get("password")),
-                "org.postgresql.Driver",
-                null,
-                Map.of()
-            );
-            try (var connection = metadata.openConnection(info)) {
+                if (!name.contains("postgres") && !name.contains("rdbms")) continue;
+                List<String> tables = new ArrayList<>();
+                String url = text(p.get("jdbcUrl"));
+                Object connections = p.get("connection");
+                if (connections instanceof List<?> list) {
+                    if (list.size() != 1 || !(list.getFirst() instanceof Map<?, ?> c)) {
+                        throw new IllegalStateException("MODEL_INGESTION_CONNECTION_AMBIGUOUS");
+                    }
+                    Object raw = c.get("jdbcUrl");
+                    url = raw instanceof List<?> urls && urls.size() == 1 ? text(urls.getFirst()) : text(raw);
+                    tableNames(c.get("table"), tables);
+                }
+                if (tables.isEmpty()) tableNames(p.get("table"), tables);
+                if (url == null || url.isBlank()) {
+                    throw new IllegalStateException("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED：缺少实际写入连接");
+                }
+                if (!url.startsWith("jdbc:postgresql:")) {
+                    if (name.contains("postgres")) {
+                        throw new IllegalStateException("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED：写入器与目标引擎不匹配");
+                    }
+                    continue;
+                }
+                if (tables.isEmpty()) {
+                    throw new IllegalStateException("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
+                }
+                totalTables += tables.size();
+                if (tables.size() > MAX_TARGETS_PER_JOB || totalTables > MAX_TARGETS_PER_JOB) {
+                    throw targetLimitExceeded(Math.max(tables.size(), totalTables));
+                }
+                String username = text(p.get("username"));
+                String password = text(p.get("password"));
+                var info = new JdbcMetadataService.JdbcConnectionInfo(
+                    url,
+                    username,
+                    password,
+                    "org.postgresql.Driver",
+                    null,
+                    Map.of()
+                );
+                var connKey = new ConnectionKey(url, username, password);
+                Connection connection = openConnections.get(connKey);
+                if (connection == null) {
+                    connection = metadata.openConnection(info);
+                    openConnections.put(connKey, connection);
+                }
                 for (String table : tables) {
                     var actual = PostgresWriterIdentity.parse(table, connection.getSchema());
                     String schema = actual.schema();
@@ -131,27 +154,56 @@ public class ManagedModelWriterGuard {
                         );
                         if (!stagedSingle) BoundTargetJobMetadata.strip(job);
                     } else {
-                        // Unbound tasks: reject only system/internal and MODEL_DERIVED tables; unreachable platform does not block.
-                        targets.requireUnboundAllowed(task, connection, schema, identifier);
+                        unboundTargetsByConnection
+                            .computeIfAbsent(connKey, ignored -> new ArrayList<>())
+                            .add(new ModelTargetGuard.TargetRef(schema, identifier));
                     }
                 }
-            } catch (IllegalStateException rejection) {
-                String msg = rejection.getMessage();
-                if (msg != null
-                    && (msg.startsWith("MODEL_INGESTION_")
-                        || msg.startsWith("MODEL_REFRESH_")
-                        || msg.startsWith("INGESTION_TARGET_FORBIDDEN_"))) {
-                    throw rejection;
+            }
+            for (var entry : unboundTargetsByConnection.entrySet()) {
+                Connection connection = openConnections.get(entry.getKey());
+                List<ModelTargetGuard.TargetRef> refs = entry.getValue();
+                if (refs.size() == 1) {
+                    // Preserve single-target path for unbound tasks; unreachable platform does not block.
+                    ModelTargetGuard.TargetRef single = refs.getFirst();
+                    targets.requireUnboundAllowed(task, connection, single.schema(), single.table());
+                } else if (refs.size() > 1) {
+                    targets.requireUnboundAllowedBatch(task, connection, refs);
                 }
-                throw new IllegalStateException(
-                    "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法核实目标保护，请核对服务与数仓连接", rejection
-                );
-            } catch (Exception failure) {
-                throw new IllegalStateException(
-                    "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法核实目标保护，请核对服务与数仓连接", failure
-                );
+            }
+        } catch (IllegalStateException rejection) {
+            String msg = rejection.getMessage();
+            if (msg != null
+                && (msg.startsWith("MODEL_INGESTION_")
+                    || msg.startsWith("MODEL_REFRESH_")
+                    || msg.startsWith("INGESTION_TARGET_FORBIDDEN_")
+                    || msg.startsWith("INGESTION_JOB_TARGET_LIMIT_"))) {
+                throw rejection;
+            }
+            throw new IllegalStateException(
+                "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法核实目标保护，请核对服务与数仓连接", rejection
+            );
+        } catch (Exception failure) {
+            throw new IllegalStateException(
+                "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法核实目标保护，请核对服务与数仓连接", failure
+            );
+        } finally {
+            for (Connection connection : openConnections.values()) {
+                if (connection != null) {
+                    try {
+                        connection.close();
+                    } catch (Exception ignored) {
+                        // Ignore cleanup error after validation completes or fails
+                    }
+                }
             }
         }
+    }
+
+    private static IllegalStateException targetLimitExceeded(int count) {
+        return new IllegalStateException(
+            "INGESTION_JOB_TARGET_LIMIT_EXCEEDED：单任务目标表数量(" + count + ")超过上限(" + MAX_TARGETS_PER_JOB + ")，请分批配置任务"
+        );
     }
 
     private List<JdbcMetadataService.ColumnMeta> writerColumns(

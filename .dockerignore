@@ -1,6 +1,7 @@
 .git
 .local
 .worktrees
+.claude
 .gitignore
 .idea
 .vscode

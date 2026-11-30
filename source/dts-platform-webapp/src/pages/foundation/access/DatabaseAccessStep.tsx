@@ -1,6 +1,6 @@
 import { Alert, Button, Empty, Form, Input, Radio, Select, Space, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { TableInfo } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
@@ -17,10 +17,23 @@ type Props = {
 	discovering: boolean;
 	discoverError: string;
 	onDiscover: () => void;
-	onDiscoveryInputChange: () => void;
+	onDiscoveryInputChange: (options?: { clearSelection?: boolean }) => void;
 };
 
 const tableKey = (table: TableInfo) => (table.schema ? `${table.schema}.${table.name}` : table.name);
+
+const parseSavedTableInfo = (entry: string): TableInfo => {
+	const trimmed = entry.trim();
+	const dotIndex = trimmed.indexOf(".");
+	if (dotIndex > 0 && dotIndex < trimmed.length - 1) {
+		return {
+			schema: trimmed.slice(0, dotIndex),
+			name: trimmed.slice(dotIndex + 1),
+			type: "TABLE",
+		};
+	}
+	return { name: trimmed, type: "TABLE" };
+};
 
 export function DatabaseAccessStep({
 	form,
@@ -33,10 +46,63 @@ export function DatabaseAccessStep({
 	onDiscoveryInputChange,
 }: Props) {
 	const navigate = useNavigate();
-	const selectionMode = Form.useWatch("tableSelectionMode", form) || "all";
-	const selectedTables = Form.useWatch("selectedTables", { form, preserve: true }) || [];
-	const syncPrefix = Form.useWatch("syncPrefix", form) || "";
+	const watchedSelectionMode = Form.useWatch("tableSelectionMode", { form, preserve: true });
+	const selectionMode = watchedSelectionMode ?? form.getFieldValue("tableSelectionMode") ?? "all";
+	const watchedSelectedTables = Form.useWatch("selectedTables", { form, preserve: true });
+	const selectedTables = watchedSelectedTables ?? form.getFieldValue("selectedTables") ?? [];
+	const watchedReaderSchema = Form.useWatch("readerSchema", { form, preserve: true });
+	const readerSchema = watchedReaderSchema ?? form.getFieldValue("readerSchema") ?? "";
+	const watchedReaderTablePattern = Form.useWatch("readerTablePattern", { form, preserve: true });
+	const readerTablePattern = watchedReaderTablePattern ?? form.getFieldValue("readerTablePattern") ?? "";
+	const watchedSyncPrefix = Form.useWatch("syncPrefix", { form, preserve: true });
+	const syncPrefix = watchedSyncPrefix ?? form.getFieldValue("syncPrefix") ?? "";
 	const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+	const [showSelectedOnly, setShowSelectedOnly] = useState(false);
+	const hasFilter = Boolean(String(readerSchema).trim() || String(readerTablePattern).trim());
+
+	const { tableRows, savedOnlyKeys, hiddenSelectedCount } = useMemo(() => {
+		const discoveredByKey = new Map<string, TableInfo>();
+		for (const table of discoveredTables) {
+			discoveredByKey.set(tableKey(table), table);
+		}
+		const missingSelected =
+			selectionMode === "manual" ? selectedTables.filter((key) => !discoveredByKey.has(key)) : [];
+		const savedOnly = new Set(missingSelected);
+		if (selectionMode === "manual" && showSelectedOnly && selectedTables.length > 0) {
+			return {
+				tableRows: selectedTables.map((key) => discoveredByKey.get(key) || parseSavedTableInfo(key)),
+				savedOnlyKeys: savedOnly,
+				hiddenSelectedCount: 0,
+			};
+		}
+		if (discoveredTables.length > 0) {
+			if (!hasFilter && missingSelected.length > 0) {
+				return {
+					tableRows: [...missingSelected.map(parseSavedTableInfo), ...discoveredTables],
+					savedOnlyKeys: savedOnly,
+					hiddenSelectedCount: 0,
+				};
+			}
+			return {
+				tableRows: discoveredTables,
+				savedOnlyKeys: savedOnly,
+				hiddenSelectedCount: missingSelected.length,
+			};
+		}
+		if (selectionMode === "manual" && selectedTables.length > 0) {
+			return {
+				tableRows: selectedTables.map(parseSavedTableInfo),
+				savedOnlyKeys: savedOnly,
+				hiddenSelectedCount: 0,
+			};
+		}
+		return {
+			tableRows: [],
+			savedOnlyKeys: savedOnly,
+			hiddenSelectedCount: 0,
+		};
+	}, [discoveredTables, hasFilter, selectedTables, selectionMode, showSelectedOnly]);
+
 	const previewSourceTables =
 		selectionMode === "manual" ? selectedTables : discoveredTables.map((table) => tableKey(table));
 	const previewTargetTables = applyPrefixToTables(previewSourceTables, syncPrefix);
@@ -62,7 +128,7 @@ export function DatabaseAccessStep({
 							showSearch
 							optionFilterProp="label"
 							placeholder="选择已验证连接"
-							onChange={onDiscoveryInputChange}
+							onChange={() => onDiscoveryInputChange({ clearSelection: true })}
 							options={dataSources.map((item) => ({ label: `${item.name} · ${item.type}`, value: item.id }))}
 						/>
 					</Form.Item>
@@ -84,10 +150,16 @@ export function DatabaseAccessStep({
 					<Input placeholder="例如：CRM" />
 				</Form.Item>
 				<Form.Item name="readerSchema" label="Schema">
-					<Input placeholder="可选，例如：crm" onChange={onDiscoveryInputChange} />
+					<Input
+						placeholder="可选，例如：crm"
+						onChange={() => onDiscoveryInputChange({ clearSelection: false })}
+					/>
 				</Form.Item>
 				<Form.Item name="readerTablePattern" label="表名筛选">
-					<Input placeholder="可选，例如：customer%" onChange={onDiscoveryInputChange} />
+					<Input
+						placeholder="可选，例如：customer%"
+						onChange={() => onDiscoveryInputChange({ clearSelection: false })}
+					/>
 				</Form.Item>
 			</div>
 			<div>
@@ -96,6 +168,7 @@ export function DatabaseAccessStep({
 					ghost
 					loading={discovering}
 					onClick={() => {
+						setShowSelectedOnly(false);
 						setPagination((previous) => ({ ...previous, current: 1 }));
 						onDiscover();
 					}}
@@ -105,17 +178,67 @@ export function DatabaseAccessStep({
 			</div>
 			{discoverError ? <Alert type="warning" showIcon message={discoverError} /> : null}
 			<Form.Item name="tableSelectionMode" label="资源范围">
-				<Radio.Group>
+				<Radio.Group
+					onChange={(event) => {
+						if (event.target.value !== "manual") setShowSelectedOnly(false);
+					}}
+				>
 					<Radio.Button value="all">全部表</Radio.Button>
 					<Radio.Button value="manual">手动选择</Radio.Button>
 				</Radio.Group>
 			</Form.Item>
-			{discoveredTables.length ? (
+			{selectionMode === "manual" && selectedTables.length > 0 ? (
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<Space wrap size={[8, 4]}>
+						<Tag color="blue">已选 {selectedTables.length} 张源表</Tag>
+						{discoveredTables.length === 0 ? (
+							<Typography.Text type="secondary">
+								{discovering
+									? "已保留上次选择的源表，正在从源库加载完整表列表…"
+									: "当前展示任务已保存的源表；点击“发现源表”可从源库刷新完整表列表并保留已选记录。"}
+							</Typography.Text>
+						) : hasFilter && hiddenSelectedCount > 0 && !showSelectedOnly ? (
+							<Typography.Text type="secondary">
+								当前筛选结果外另有 {hiddenSelectedCount} 张已选表已保留
+							</Typography.Text>
+						) : null}
+					</Space>
+					<Space wrap size={12}>
+						{discoveredTables.length > 0 ? (
+							<Button
+								type="link"
+								size="small"
+								className="h-auto p-0"
+								onClick={() => {
+									setShowSelectedOnly((previous) => !previous);
+									setPagination((previous) => ({ ...previous, current: 1 }));
+								}}
+							>
+								{showSelectedOnly ? "查看全部发现表" : `仅看已选（${selectedTables.length}）`}
+							</Button>
+						) : null}
+						<Button
+							type="link"
+							size="small"
+							danger
+							className="h-auto p-0"
+							onClick={() => {
+								setShowSelectedOnly(false);
+								form.setFieldValue("selectedTables", []);
+							}}
+						>
+							清空已选
+						</Button>
+					</Space>
+				</div>
+			) : null}
+			{tableRows.length ? (
 				<CompactTable
 					className={styles.sourceTable}
 					size="small"
+					loading={discovering}
 					rowKey={tableKey}
-					dataSource={discoveredTables}
+					dataSource={tableRows}
 					pagination={{
 						...pagination,
 						onChange: (current, pageSize) =>
@@ -125,6 +248,7 @@ export function DatabaseAccessStep({
 						selectionMode === "manual"
 							? {
 									selectedRowKeys: selectedTables,
+									preserveSelectedRowKeys: true,
 									onChange: (keys) => form.setFieldValue("selectedTables", keys.map(String)),
 								}
 							: undefined
@@ -142,12 +266,21 @@ export function DatabaseAccessStep({
 							dataIndex: "name",
 							key: "name",
 							sorter: (a, b) => compareCell(a.name, b.name),
-							render: (_value, row) => (
-								<Space wrap>
-									<span style={{ overflowWrap: "anywhere" }}>{tableKey(row)}</span>
-									<Tag>{row.type || "TABLE"}</Tag>
-								</Space>
-							),
+							render: (_value, row) => {
+								const key = tableKey(row);
+								const isSavedOnly = savedOnlyKeys.has(key);
+								return (
+									<Space wrap>
+										<span style={{ overflowWrap: "anywhere" }}>{key}</span>
+										<Tag>{row.type || "TABLE"}</Tag>
+										{isSavedOnly ? (
+											<Tag color={discoveredTables.length > 0 ? "orange" : "blue"}>
+												{discoveredTables.length > 0 ? "已保存（未在当前发现结果中）" : "已保存"}
+											</Tag>
+										) : null}
+									</Space>
+								);
+							},
 						},
 						{
 							title: "目标表名预览",

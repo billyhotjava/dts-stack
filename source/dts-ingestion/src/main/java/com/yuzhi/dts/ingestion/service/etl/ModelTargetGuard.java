@@ -40,6 +40,8 @@ public class ModelTargetGuard {
         boolean platformReachable
     ) {}
 
+    public record TargetRef(String schema, String table) {}
+
     public static boolean isBound(IngestionTask task) {
         return task != null
             && task.getDestinationConfig() != null
@@ -99,6 +101,61 @@ public class ModelTargetGuard {
 
     public void requireUnboundAllowed(IngestionTask task, Connection connection, String schema, String table) throws Exception {
         checkUnboundTarget(task, connection, schema, table);
+    }
+
+    /**
+     * Batch-validates multiple unbound PostgreSQL targets using one policy lookup per batch
+     * instead of N sequential HTTP calls to dts-platform.
+     */
+    public void requireUnboundAllowedBatch(IngestionTask task, Connection connection, List<TargetRef> targetRefs) throws Exception {
+        if (targetRefs == null || targetRefs.isEmpty()) {
+            return;
+        }
+        List<TargetRef> normalized = new java.util.ArrayList<>(targetRefs.size());
+        Set<String> seen = new HashSet<>();
+        for (TargetRef ref : targetRefs) {
+            String effectiveSchema = IngestionTargetResolver.normalizeIdentifier(
+                ref == null ? null : ref.schema(),
+                IngestionTargetResolver.DEFAULT_SCHEMA
+            );
+            String normalizedTable = IngestionTargetResolver.normalizeIdentifier(
+                ref == null ? null : ref.table(),
+                ref == null ? null : ref.table()
+            );
+            if (!StringUtils.hasText(normalizedTable)) {
+                throw failure("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
+            }
+            IngestionTargetResolver.requireNotSystemOrInternal(effectiveSchema, normalizedTable);
+            if (seen.add(effectiveSchema + "." + normalizedTable)) {
+                normalized.add(new TargetRef(effectiveSchema, normalizedTable));
+            }
+        }
+        if (isBound(task) || platform == null || normalized.isEmpty()) {
+            return;
+        }
+        String database = connection == null ? null : connection.getCatalog();
+        if (!StringUtils.hasText(database)) {
+            database = "default";
+        }
+        UUID dataSourceId = extractDataSourceUuid(task);
+        List<PlatformInfraClient.TargetPolicyQuery> queries = new java.util.ArrayList<>(normalized.size());
+        for (TargetRef ref : normalized) {
+            queries.add(new PlatformInfraClient.TargetPolicyQuery(database, ref.schema(), ref.table()));
+        }
+        PlatformInfraClient.TargetStructurePolicyResult result = platform.inspectTargetStructurePolicy(
+            dataSourceId,
+            queries,
+            task == null ? null : task.getId()
+        );
+        if (result == null || !result.platformReachable()) {
+            return;
+        }
+        for (TargetRef ref : normalized) {
+            PlatformInfraClient.TargetStructurePolicyItem item = result.find(ref.schema(), ref.table());
+            if (item != null && item.isModelDerived()) {
+                throw new IllegalStateException(IngestionTargetResolver.forbiddenDerivedReason(ref.schema(), ref.table()));
+            }
+        }
     }
 
     private static UUID extractDataSourceUuid(IngestionTask task) {

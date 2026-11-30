@@ -112,4 +112,12 @@ class ExecutionFailureClassifierTest {
         }
     }
 
+    @Test
+    void targetCountLimitErrorsAreGovernanceLimitsNotModelTargetErrors() {
+        assertThat(ExecutionFailureClassifier.classify("INGESTION_JOB_TARGET_LIMIT_EXCEEDED：单任务目标表数量(1001)超过上限(1000)，请分批配置任务"))
+            .isEqualTo(ExecutionFailureClassifier.CATEGORY_GOVERNANCE_LIMIT);
+        assertThat(ExecutionFailureClassifier.classify("RESOURCE_TARGET_LIMIT：单任务目标表超过1000个"))
+            .isEqualTo(ExecutionFailureClassifier.CATEGORY_GOVERNANCE_LIMIT);
+    }
+
 }

@@ -77,8 +77,30 @@ class ManagedModelWriterGuardTest {
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual;drop",false)))
             .hasMessageContaining("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
         verifyNoInteractions(targets);
-        assertThatThrownBy(()->guard.requireAllowed(task,Map.of("job",Map.of("content",Collections.nCopies(101,Map.of())))))
+        assertThatThrownBy(()->guard.requireAllowed(task,Map.of("job",Map.of("content","not-a-list"))))
             .hasMessageContaining("MODEL_INGESTION_JOB_INVALID");
+        assertThatThrownBy(()->guard.requireAllowed(task,Map.of("job",Map.of("content",Collections.nCopies(ManagedModelWriterGuard.MAX_TARGETS_PER_JOB + 1,Map.of())))))
+            .hasMessageContaining("INGESTION_JOB_TARGET_LIMIT_EXCEEDED")
+            .hasMessageContaining(String.valueOf(ManagedModelWriterGuard.MAX_TARGETS_PER_JOB));
+    }
+
+    @Test void allowsMoreThan100UnboundTablesReusingOneConnectionAndBatchedPolicyCheck() throws Exception {
+        List<Map<String, Object>> contents = new ArrayList<>();
+        for (int i = 1; i <= 162; i++) {
+            var p = new LinkedHashMap<String, Object>();
+            p.put("connection", List.of(Map.of("jdbcUrl", List.of("jdbc:postgresql://database:5432/warehouse"), "table", List.of("public.ods_prs_t_" + i))));
+            p.put("username", "test");
+            p.put("password", "synthetic");
+            var writer = new LinkedHashMap<String, Object>();
+            writer.put("name", "postgresqlwriter");
+            writer.put("parameter", p);
+            contents.add(Map.of("writer", writer));
+        }
+        guard.requireAllowed(task, new LinkedHashMap<>(Map.of("job", Map.of("content", contents))));
+        verify(metadata, times(1)).openConnection(any());
+        verify(connection, times(1)).close();
+        verify(targets, times(1)).requireUnboundAllowedBatch(eq(task), eq(connection), argThat(list -> list.size() == 162));
+        verify(targets, never()).requireUnboundAllowed(any(), any(), anyString(), anyString());
     }
     @Test void platformFailureIsNotTreatedAsAnUnmanagedTarget() throws Exception {
         doThrow(new IllegalStateException("PLATFORM_TIMEOUT")).when(targets).requireUnboundAllowed(any(),any(),anyString(),anyString());

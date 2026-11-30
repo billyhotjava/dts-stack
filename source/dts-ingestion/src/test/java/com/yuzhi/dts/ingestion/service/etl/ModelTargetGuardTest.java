@@ -146,6 +146,53 @@ class ModelTargetGuardTest {
         assertThat(policy.structureMutationAllowed()).isFalse();
     }
 
+    @Test
+    void unboundBatchChecksMultipleTargetsInOnePlatformCallAndRejectsForbiddenTables() throws Exception {
+        var platform = mock(PlatformInfraClient.class);
+        var task = new IngestionTask();
+        task.setId(9L);
+        task.setDestinationConfig(new ObjectMapper().readTree("{\"targetDataSourceId\":\"" + SOURCE_ID + "\"}"));
+        var c = postgres("warehouse");
+
+        when(platform.inspectTargetStructurePolicy(eq(SOURCE_ID), anyList(), eq(9L))).thenReturn(
+            new PlatformInfraClient.TargetStructurePolicyResult(
+                true,
+                Map.of(
+                    "public.ods_a", new PlatformInfraClient.TargetStructurePolicyItem("warehouse", "public", "ods_a", "INGESTION_ALLOWED", true, true, List.of()),
+                    "public.ods_b", new PlatformInfraClient.TargetStructurePolicyItem("warehouse", "public", "ods_b", "INGESTION_ALLOWED", true, true, List.of())
+                )
+            )
+        );
+        new ModelTargetGuard(platform).requireUnboundAllowedBatch(
+            task,
+            c,
+            List.of(new ModelTargetGuard.TargetRef("public", "ods_a"), new ModelTargetGuard.TargetRef("public", "ods_b"))
+        );
+        verify(platform, times(1)).inspectTargetStructurePolicy(eq(SOURCE_ID), argThat(q -> q.size() == 2), eq(9L));
+
+        when(platform.inspectTargetStructurePolicy(eq(SOURCE_ID), anyList(), eq(9L))).thenReturn(
+            new PlatformInfraClient.TargetStructurePolicyResult(
+                true,
+                Map.of("dwd.dwd_orders", new PlatformInfraClient.TargetStructurePolicyItem("warehouse", "dwd", "dwd_orders", "MODEL_DERIVED", false, false, List.of()))
+            )
+        );
+        assertThatThrownBy(() -> new ModelTargetGuard(platform).requireUnboundAllowedBatch(
+            task,
+            c,
+            List.of(new ModelTargetGuard.TargetRef("public", "ods_a"), new ModelTargetGuard.TargetRef("dwd", "dwd_orders"))
+        ))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("INGESTION_TARGET_FORBIDDEN_DERIVED");
+
+        assertThatThrownBy(() -> new ModelTargetGuard(platform).requireUnboundAllowedBatch(
+            task,
+            c,
+            List.of(new ModelTargetGuard.TargetRef("pg_catalog", "pg_tables"))
+        ))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("INGESTION_TARGET_FORBIDDEN_SYSTEM");
+    }
+
     private static Connection postgres(String catalog) throws Exception {
         var c = mock(Connection.class);
         when(c.getCatalog()).thenReturn(catalog);
