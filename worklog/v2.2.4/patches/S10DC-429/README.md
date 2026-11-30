@@ -46,6 +46,19 @@
   - `ods_budget_v2` 不再被平台宏副本误拦。
 - 新规则在 84.99 数据上的只读演算：`biz_dwd_eqp_device` 列出 `stg_eqp__project_info`、`stg_eqp__snapshot_scope` 的 3 个使用方；`biz_dwd_quality_goal_period` 列出 `stg_quality__goal ← dim_quality_goal_standard`；`biz_dwd_quality_issue_v2` 列出 `dim_boolean_alias` 的 4 个使用方。
 
+## 补充：运行计划报"外部上游版本、数据结果或运行目标已变化"（12-01）
+
+84.99 质量部 · 部门公共层 · 任务 r1（`a695b9a4`，11 个模型）创建运行计划返回 409 `MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE`。
+
+- 任务部署包 `.dts-generated-dependencies.json` 固定的外部上游只有 `biz_dwd_quality_goal_period`（DWD，同一建模计划，r1）。版本与库里一致。
+- 它在 dev 只有一条 11-30 17:48 的结构构建记录（`STRUCTURE_BUILD`，空表），没有任何数据运行；也不在任何运行任务里（同计划的两个任务 `a695b9a4`、`b2d54c8f` 都不含它）。所以判为"没有可用数据结果"。
+- 旧代码只在完全没有记录时点名模型，有记录但不可用时报笼统的"版本、数据结果或运行目标已变化"。`b8558f786` 改为：不可用与无记录同样点名并说明"只建了表、数据运行未成功或数据已失效"；版本不一致、运行目标不同也点名上游模型。
+- 处理办法：它不在本任务里，运行计划对话框无法勾选它。编辑任务把 `biz_dwd_quality_goal_period` 加入任务并重新部署；或另建包含它的任务先跑一次数据，再运行部门公共层任务。提示语同时说明两种情况："本任务里的模型请勾选后一起运行，不在本任务里的请先运行包含它的任务，或把它加入本任务并重新部署"（只勾选部分模型时，未勾选的任务内上游也走这条检查）。
+- 本机测试：`OperationalModelDependenciesTest` 25、`ModelRunPlanResourceTest` 5、`PlanOperationalRunServiceTest` 12、`ModelRecomputeUpstreamEvidenceTest` 4 全部通过。`OperationalModelDependenciesPostgresIT` 6 项在一次性 postgres:17.6 上报 `modeling_execution_binding_scope_archive` 不存在，是测试建表脚本落后于查询的既有问题，本次未改该 SQL 和测试。
+- ARM64 构建：84.99 干净工作区快进到 `53465094ce163716ebc70fdd346e663733df5403`，`DTS_BUILD_EXPECTED_SHA` 同值，`--image dts-platform --legacy --no-save`，35 项交付契约测试通过，清单 `builds/legacy-dist/build-manifest-20261201074034.conf`，新镜像 `sha256:9301f35af8c2ad3a2eb325f2d62ae64cbb987726894bec902830a7ffdc13de85`。回滚镜像 `dts-platform:rollback-20261201-4b40c1d7e`（即上一节的 `bed6ac8be31f`）。未生成交付包。
+- 容器部署：`2026-11-30T23:43:51Z` 定向重建 `dts-platform`，镜像 `9301f35af8c2`，`healthy`，重启 0 次，`/management/health` 为 `UP`，`bi.test.yuzhicloud.com` 返回 200；运行中 jar 的 `OperationalModelDependencies` 已含新提示、不含旧的笼统提示。启动日志另有两条 `deployment_platform_macros_refresh_failed`（任务 `c81412ca`、`f748a937` 的部署包目录不存在），与本次改动无关。
+- 页面复核未执行：需登录后对任务 `a695b9a4` 再点一次"生成运行计划"，应提示"上游模型 biz_dwd_quality_goal_period 在当前环境还没有可用的数据结果（只建了表……）"。
+
 ## 页面验收
 
 未执行，需登录 84.99：
