@@ -861,11 +861,20 @@ class ApiHttpEngineTest {
 
         response.set("{\"success\":false,\"code\":1000000000,\"message\":\"private-reply\",\"data\":{\"rows\":[],\"total\":0}}");
         assertThatThrownBy(() -> engine.execute(plan)).isInstanceOf(ApiHttpException.class)
-            .hasMessageNotContaining("private-reply").extracting("code").isEqualTo("API_RUNTIME_BUSINESS_ERROR");
+            .hasMessage("API 返回业务失败，成功标识与配置不符，success 为布尔值 false，code=1000000000")
+            .extracting("code").isEqualTo("API_RUNTIME_BUSINESS_ERROR");
 
         response.set("{\"success\":\"true\",\"code\":1000000000,\"data\":{\"rows\":[],\"total\":0}}");
         assertThatThrownBy(() -> engine.execute(plan)).isInstanceOf(ApiHttpException.class)
+            .hasMessage("API 返回业务失败，成功标识与配置不符，success 为字符串 \"true\"，code=1000000000")
             .extracting("code").isEqualTo("API_RUNTIME_BUSINESS_ERROR");
+
+        for (String privateCode : List.of("private-reply", "1234567890123")) {
+            response.set("{\"success\":true,\"code\":\"" + privateCode + "\"}");
+            assertThatThrownBy(() -> engine.execute(plan)).isInstanceOf(ApiHttpException.class)
+                .hasMessage("API 返回业务失败，业务状态码与配置不符，success 为布尔值 true")
+                .extracting("code").isEqualTo("API_RUNTIME_BUSINESS_ERROR");
+        }
 
         for (String badData : List.of(
             "{\"rows\":{\"id\":1},\"total\":1}", "{\"rows\":[]}", "{\"rows\":[],\"total\":0.1}",

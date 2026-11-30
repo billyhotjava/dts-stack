@@ -81,6 +81,7 @@ public class ApiHttpEngine {
     private static final Pattern SECRET_QUERY_VALUE = Pattern.compile("\\{\\{(?:secrets|secretRefs)\\.([A-Za-z0-9_.-]+)}}");
     private static final Pattern ENCODED_QUERY_VALUE = Pattern.compile("(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+");
     private static final Pattern OPM_SIGNATURE = Pattern.compile("[0-9a-fA-F]{64}");
+    private static final Pattern DECIMAL_BUSINESS_CODE = Pattern.compile("[0-9]{1,12}");
     private static final List<String> SUPPORTED_AUTH_PROVIDERS = List.of(
         "none",
         "apiKey",
@@ -688,8 +689,33 @@ public class ApiHttpEngine {
             ? actual.isBoolean() && actual.booleanValue() == flag
             : (actual.isTextual() || actual.isNumber()) && actual.asText().equals(String.valueOf(expected));
         if (!matches) {
-            throw new ApiHttpException("API_RUNTIME_BUSINESS_ERROR", "API 返回业务失败", status, attempts);
+            String check = "successPath".equals(pathKey) ? "成功标识" : "业务状态码";
+            throw new ApiHttpException("API_RUNTIME_BUSINESS_ERROR", businessFailureMessage(root, policy, check), status, attempts);
         }
+    }
+
+    private static String businessFailureMessage(JsonNode root, Map<String, Object> policy, String check) {
+        String message = "API 返回业务失败，" + check + "与配置不符";
+        if (!isTopLevelField(policy.get("successPath"), "success") || !isTopLevelField(policy.get("codePath"), "code")) {
+            return message;
+        }
+        // Only report bounded status values from this envelope. Other response fields can contain credentials or business data.
+        JsonNode success = JsonPathLite.read(root, "success");
+        if (success.isBoolean()) {
+            message += "，success 为布尔值 " + success.booleanValue();
+        } else if (success.isTextual() && ("true".equals(success.textValue()) || "false".equals(success.textValue()))) {
+            message += "，success 为字符串 \"" + success.textValue() + "\"";
+        }
+        JsonNode code = JsonPathLite.read(root, "code");
+        if ((code.isTextual() || code.isIntegralNumber()) && DECIMAL_BUSINESS_CODE.matcher(code.asText()).matches()) {
+            message += "，code=" + code.asText();
+        }
+        return message;
+    }
+
+    private static boolean isTopLevelField(Object path, String field) {
+        String value = java.util.Objects.toString(path, "").trim();
+        return field.equals(value) || ("$." + field).equals(value) || ("." + field).equals(value);
     }
 
     private record CheckedResponse(List<JsonNode> records, Long declaredTotal) {}
