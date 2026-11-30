@@ -42,6 +42,8 @@ import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.unit.DataSize;
 
@@ -164,6 +166,32 @@ class ApiHttpEngineTest {
             .containsExactly(privateIp);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"10.18.24.7", "[fd7a:115c:a1e0::7]", "100.83.24.7"})
+    void privateTargetsAreOptionalForSameOriginManagedConnections(String host) throws Exception {
+        URI endpoint = URI.create("http://" + host + ":8081");
+        InetAddress address = InetAddress.getByName(host);
+        ApiProperties properties = new ApiProperties();
+        ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, name -> new InetAddress[] {address}, false);
+        Map<String, Object> source = Map.of(
+            "sourceDataSourceId", "erp-test", "baseUrl", endpoint.toString(), "requestPolicy", Map.of("allowHttp", true)
+        );
+        assertThat(engine.resolveTarget(endpoint, source).addresses()).containsExactly(address);
+
+        assertThatThrownBy(() -> engine.resolveTarget(endpoint, Map.of("baseUrl", endpoint.toString(), "requestPolicy", Map.of("allowHttp", true))))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+        assertThatThrownBy(() -> engine.resolveTarget(endpoint, Map.of("sourceDataSourceId", "erp-test", "baseUrl", endpoint.toString())))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+        assertThatThrownBy(() -> engine.resolveTarget(URI.create("http://" + host + ":8082"), source))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+
+        properties.setPrivateTargets(List.of(host + ":8081"));
+        assertThat(engine.resolveTarget(endpoint, source).addresses()).containsExactly(address);
+        properties.setPrivateTargets(List.of(host + ":8082"));
+        assertThatThrownBy(() -> engine.resolveTarget(endpoint, source))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+    }
+
     @Test
     void privateTargetsRejectAnyUnsafeDnsAnswerEvenForAnApprovedEndpoint() throws Exception {
         ApiProperties properties = new ApiProperties();
@@ -171,11 +199,18 @@ class ApiHttpEngineTest {
         String base = "https://erp.example.test:8443";
         InetAddress privateIp = InetAddress.getByName("10.18.24.7");
 
-        for (String unsafe : List.of("127.0.0.1", "169.254.1.2", "239.0.0.1", "100.64.0.1", "93.184.216.34")) {
+        for (String unsafe : List.of(
+            "127.0.0.1", "169.254.1.2", "239.0.0.1", "93.184.216.34",
+            "100.100.0.1", "100.100.100.100", "100.100.100.200", "100.115.93.1",
+            "fd00:ec2::254", "fd7a:115c:a1e0::53"
+        )) {
             var unsafeIp = InetAddress.getByName(unsafe);
-            ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, host -> new InetAddress[] {privateIp, unsafeIp}, false);
-            assertThatThrownBy(() -> engine.resolveTarget(URI.create(base), Map.of("baseUrl", base)))
-                .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+            for (ApiProperties policy : List.of(properties, new ApiProperties())) {
+                ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, policy, host -> new InetAddress[] {privateIp, unsafeIp}, false);
+                assertThatThrownBy(() -> engine.resolveTarget(URI.create(base), Map.of("baseUrl", base, "sourceDataSourceId", "erp-test")))
+                    .as("Unsafe DNS answer %s", unsafe)
+                    .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
+            }
         }
 
         var publicIp = InetAddress.getByName("93.184.216.34");
@@ -1356,8 +1391,9 @@ class ApiHttpEngineTest {
         assertThat(results.get(0).bodyText()).contains("updatedAfter=2025-12-31T23%3A55%3A00Z");
     }
 
-    @Test
-    void privateTargetsEnforcedAcrossBusinessTokenAndPrivateHttpsPaths() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void privateTargetsEnforcedAcrossBusinessTokenAndPrivateHttpsPaths(boolean configurePrivateTargets) throws Exception {
         InetAddress privateIp = discoverLocalPrivateIpv4();
         server = HttpServer.create(new InetSocketAddress(privateIp, 0), 0);
         server.createContext("/login", exchange -> write(exchange, 200, "{\"data\":{\"token\":\"priv-tok\"}}"));
@@ -1365,14 +1401,24 @@ class ApiHttpEngineTest {
             String token = exchange.getRequestHeaders().getFirst("access_token");
             write(exchange, "priv-tok".equals(token) ? 200 : 401, "{\"data\":{\"items\":[{\"id\":1}]}}");
         });
+        String publicHost = "93.184.216.34";
+        server.createContext("/redirect", exchange -> {
+            exchange.getResponseHeaders().add("Location", "https://" + publicHost + "/orders");
+            write(exchange, 302, "");
+        });
         serverExecutor = Executors.newCachedThreadPool();
         server.setExecutor(serverExecutor);
         server.start();
         int port = server.getAddress().getPort();
 
         ApiProperties properties = new ApiProperties();
-        properties.setPrivateTargets(List.of("erp.internal.test:" + port, "erp.internal.test:8443"));
-        ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, host -> new InetAddress[] { privateIp }, false);
+        if (configurePrivateTargets) {
+            properties.setPrivateTargets(List.of("erp.internal.test:" + port, "erp.internal.test:8443"));
+        }
+        ApiHttpEngine engine = new ApiHttpEngine(duration -> {}, properties, host -> {
+            assertThat(host).as("private connection must reject the public redirect before dialing").isNotEqualTo(publicHost);
+            return new InetAddress[] { privateIp };
+        }, false);
 
         Map<String, Object> auth = Map.of(
             "provider", "jwtLogin",
@@ -1395,6 +1441,16 @@ class ApiHttpEngineTest {
             List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of("engine", "api-http")
         );
         assertThat(engine.execute(approved).getFirst().records()).hasSize(1);
+
+        ExecutionPlan crossOriginRedirect = planWithBaseUrl(
+            "http://erp.internal.test:" + port,
+            Map.of("allowHttp", true, "followRedirects", true, "allowedHosts", List.of("erp.internal.test", publicHost)),
+            Map.of("maxRetries", 0),
+            Map.of("sourceDataSourceId", "priv-redirect"),
+            Map.of("path", "/redirect")
+        );
+        assertThatThrownBy(() -> engine.execute(crossOriginRedirect))
+            .isInstanceOf(ApiHttpException.class).extracting("code").isEqualTo("API_RUNTIME_BLOCKED_URL");
 
         // Cross-origin login URL referencing managed secret is rejected even when another host shares the same private IP
         ExecutionPlan crossOriginLogin = new ExecutionPlan(

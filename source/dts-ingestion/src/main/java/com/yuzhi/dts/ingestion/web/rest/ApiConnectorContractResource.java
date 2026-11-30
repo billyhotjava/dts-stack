@@ -495,7 +495,7 @@ public class ApiConnectorContractResource {
         }
         response.put("failureCategory", category);
         response.put("advice", "API_RUNTIME_BLOCKED_URL".equals(code)
-            ? "请核对 API 的协议、主机和端口。若地址属于私网，请联系管理员确认系统支持该地址类型，并核实目标主机和端口已登记。"
+            ? "请核对 API 的协议、主机和端口。访问内网时请使用托管连接的同源地址。若现场设置了目标名单，请核实主机和端口已登记。"
             : ExecutionFailureClassifier.advice(category));
         return response;
     }

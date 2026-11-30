@@ -152,14 +152,14 @@
       <li><strong>代理与重放确认：</strong>若用友前置 nginx 代理，确认开启 <code>underscores_in_headers on</code>；仅当用友确认只读查询可安全重放且固定 <code>Idempotency-Key</code> 不会跨周期或跨查询复用旧响应时，才添加 <code>Idempotency-Key: dts-readonly-query</code>。</li>
     </ol>
 
-    <h2>第一步：运维在部署配置放行内网 ERP 地址</h2>
-    <p>DTS 采集引擎默认拒绝所有私网（RFC1918 / IPv6 ULA）地址。放行必须由运维通过正式交付包和部署目录配置完成，<strong>严禁直接修改运行中的容器或通过页面绕过</strong>。</p>
-    <p>在部署目录 Compose 环境变量配置中，为 <code>dts-ingestion</code> 增加目标白名单：</p>
+    <h2>第一步：确认采集服务可访问 ERP</h2>
+    <p>现场网络规则控制内网访问时，可省略 <code>DTS_INGESTION_API_PRIVATE_TARGETS</code> 或将其留空。采集服务使用托管连接的基础地址访问内网 ERP，支持 RFC1918 IPv4、IPv6 ULA 及 Tailscale 使用的共享 IPv4 地址（<code>100.64.0.0/10</code>）。</p>
+    <p>需要进一步限定目的地时，可在部署配置中为 <code>dts-ingestion</code> 设置以下名单。填入任何一项后，每个内网服务都须以精确的主机和端口列入名单。</p>
     <pre><code># 精确 主机:端口 或 IP:端口（IPv6 使用 [地址]:端口），多项用英文逗号分隔
 DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443</code></pre>
     <ul>
       <li>不接受网段（如 <code>10.20.30.0/24:8443</code>）、通配符（如 <code>*.example.local:8443</code>）或缺少端口的配置；非法条目会导致服务启动校验失败。</li>
-      <li>运行时强制要求与托管连接「基础地址」同源，且 DNS 解析结果全部为私网单播地址（环回、链路本地、组播地址始终拒绝）。</li>
+      <li>内网请求须与托管连接的基础地址同源，主机的所有 DNS 结果都须属于支持的内网地址。混合公私网解析、环回、链路本地、Tailscale 保留服务地址及已知云元数据地址均会被拦截。</li>
       <li>私网 HTTPS 强制验证服务端证书（<code>verifyTls=true</code>）；私网明文 HTTP 必须在托管连接中显式开启「允许明文 HTTP」。</li>
     </ul>
 
@@ -211,7 +211,7 @@ java tools/yonbip-opm/OpmCredential.java \
         <tr>
           <td>基础地址</td>
           <td><code>https://&lt;用友主机&gt;:&lt;端口&gt;</code></td>
-          <td>必须与 <code>DTS_INGESTION_API_PRIVATE_TARGETS</code> 精确同源；仅 HTTP 时开启「允许明文 HTTP」并附审批记录</td>
+          <td>填写采集服务能访问的 ERP 地址。若配置了名单，主机和端口须与名单项一致。仅支持 HTTP 时开启「允许明文 HTTP」并附审批记录。</td>
         </tr>
         <tr>
           <td>登录地址</td>
@@ -365,7 +365,7 @@ java tools/yonbip-opm/OpmCredential.java \
         </tr>
         <tr>
           <td><code>API_RUNTIME_BLOCKED_URL</code></td>
-          <td>未列入 <code>DTS_INGESTION_API_PRIVATE_TARGETS</code>、端口/主机不完全一致、跨源、私网未启用 <code>allowHttp</code> 或 DNS 解析出环回/混合地址。</td>
+          <td>核对请求与连接基础地址是否同源、内网明文 HTTP 是否启用 <code>allowHttp</code>，以及 DNS 是否返回特殊地址或混合公私网地址。若启用了名单，再核对精确的主机和端口。</td>
         </tr>
         <tr>
           <td><code>API_RUNTIME_TLS</code></td>

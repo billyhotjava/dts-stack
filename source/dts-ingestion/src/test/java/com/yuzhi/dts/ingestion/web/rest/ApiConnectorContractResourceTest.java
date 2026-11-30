@@ -523,7 +523,7 @@ class ApiConnectorContractResourceTest {
             .containsEntry("errorCode", "API_RUNTIME_BLOCKED_URL")
             .containsEntry("message", "API host 解析到未经批准的非公网地址")
             .containsEntry("failureCategory", "GOVERNANCE_LIMIT")
-            .containsEntry("advice", "请核对 API 的协议、主机和端口。若地址属于私网，请联系管理员确认系统支持该地址类型，并核实目标主机和端口已登记。");
+            .containsEntry("advice", "请核对 API 的协议、主机和端口。访问内网时请使用托管连接的同源地址。若现场设置了目标名单，请核实主机和端口已登记。");
         assertThat(String.valueOf(blockedBody))
             .doesNotContain(secretVal)
             .doesNotContain(sigVal)

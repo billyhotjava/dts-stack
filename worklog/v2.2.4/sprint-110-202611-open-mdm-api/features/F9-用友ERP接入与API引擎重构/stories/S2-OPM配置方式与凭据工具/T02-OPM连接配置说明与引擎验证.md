@@ -11,9 +11,9 @@
 
 配置要点摘要如下：
 
-**第一步：运维放行地址**
+**第一步：确认采集服务可访问 ERP**
 
-在部署目录 Compose 的 `dts-ingestion` 环境变量中加入：
+现场网络已控制内网访问时，省略以下变量或将其留空。如需限定可访问的内网服务，按下例在部署配置中设置精确名单。
 
 ```
 DTS_INGESTION_API_PRIVATE_TARGETS=erp-test.example.local:8443

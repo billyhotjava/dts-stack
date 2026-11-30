@@ -61,11 +61,19 @@ import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.util.unit.DataSize;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
 public class ApiHttpEngine {
+
+    private static final String PINNED_PRIVATE_ORIGIN = "pinnedPrivateOrigin";
+    // Tailscale infrastructure (including Quad100) and the EC2 IPv6 metadata endpoint.
+    private static final List<IpAddressMatcher> RESERVED_INTERNAL_TARGETS = List.of(
+        "100.100.0.0/24", "100.100.100.0/24", "100.115.92.0/23", "100.101.102.103",
+        "fd7a:115c:a1e0::53", "fd00:ec2::254"
+    ).stream().map(IpAddressMatcher::new).toList();
 
     private static final Duration DEFAULT_JWT_TOKEN_TTL = Duration.ofMinutes(30);
     private static final Duration JWT_REFRESH_SKEW = Duration.ofSeconds(60);
@@ -850,6 +858,11 @@ public class ApiHttpEngine {
         validateUri(uri, requestPolicy);
         ResolvedTarget target = resolveTarget(uri, sourceConfig);
         requireVerifiedPrivateTls(uri, target, tlsPolicy);
+        // This map belongs to one execution. Bind its login, redirects and subsequent pages
+        // to the same origin and DNS snapshot as the private business request.
+        if (!allowNonGlobalTargetsForTests && isPrivateUnicast(target.addresses()[0])) {
+            sourceConfig.put(PINNED_PRIVATE_ORIGIN, target);
+        }
         AuthenticatedRequest prepared = buildRequest(uri, method, sourceConfig, resource, requestPolicy);
         try (CloseableHttpClient client = buildClient(requestPolicy, tlsPolicy, sourceConfig, target)) {
             return client.execute(prepared.request(), response -> {
@@ -1700,6 +1713,12 @@ public class ApiHttpEngine {
         if (!StringUtils.hasText(host)) {
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 无效", null, 0);
         }
+        if (sourceConfig.get(PINNED_PRIVATE_ORIGIN) instanceof ResolvedTarget pinned) {
+            if (!sameOrigin(firstText(sourceConfig, "baseUrl"), uri)) {
+                throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "私网请求必须与托管连接的基础地址同源", null, 0);
+            }
+            return pinned;
+        }
         final InetAddress[] addresses;
         try {
             addresses = hostAddressResolver.resolve(host);
@@ -1710,10 +1729,12 @@ public class ApiHttpEngine {
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host DNS 未返回地址", null, 0);
         }
         if (!allowNonGlobalTargetsForTests) {
-            if (uri != null && isApprovedPrivateTarget(uri)) {
-                if (!sameOrigin(firstText(sourceConfig, "baseUrl"), uri)
-                    || !Arrays.stream(addresses).allMatch(this::isPrivateUnicast)) {
-                    throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "已登记的私网目标必须与连接同源且只解析到私网地址", null, 0);
+            boolean allPrivate = Arrays.stream(addresses).allMatch(this::isPrivateUnicast);
+            boolean managedPrivate = allPrivate && apiProperties.getPrivateTargets().isEmpty()
+                && StringUtils.hasText(firstText(sourceConfig, "sourceDataSourceId"));
+            if (uri != null && (isApprovedPrivateTarget(uri) || managedPrivate)) {
+                if (!allPrivate || !sameOrigin(firstText(sourceConfig, "baseUrl"), uri)) {
+                    throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "私网目标必须与连接同源且只解析到可用内网地址", null, 0);
                 }
                 if ("http".equalsIgnoreCase(uri.getScheme())
                     && !bool(safeMap(sourceConfig.get("requestPolicy")).get("allowHttp"), false)) {
@@ -1733,8 +1754,16 @@ public class ApiHttpEngine {
 
     private boolean isPrivateUnicast(InetAddress address) {
         byte[] bytes = address.getAddress();
-        return (bytes.length == 4 && address.isSiteLocalAddress())
-            || (bytes.length == 16 && (bytes[0] & 0xfe) == 0xfc);
+        if (bytes.length == 4 && address.isSiteLocalAddress()) {
+            return true;
+        }
+        boolean sharedIpv4 = bytes.length == 4 && bytes[0] == 100 && (bytes[1] & 0xc0) == 0x40;
+        boolean uniqueLocalIpv6 = bytes.length == 16 && (bytes[0] & 0xfe) == 0xfc;
+        if (!sharedIpv4 && !uniqueLocalIpv6) {
+            return false;
+        }
+        String ip = address.getHostAddress();
+        return RESERVED_INTERNAL_TARGETS.stream().noneMatch(reserved -> reserved.matches(ip));
     }
 
     private List<String> allowedHosts(Object raw) {
@@ -1821,7 +1850,7 @@ public class ApiHttpEngine {
         if (bytes.length == 16) {
             int first = Byte.toUnsignedInt(bytes[0]);
             int second = Byte.toUnsignedInt(bytes[1]);
-            // Unique-local addresses require an explicit private target grant.
+            // Unique-local addresses follow the private target policy.
             if ((first & 0xfe) == 0xfc) {
                 return false;
             }
