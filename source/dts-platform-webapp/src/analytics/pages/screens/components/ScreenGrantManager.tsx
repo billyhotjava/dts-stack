@@ -294,7 +294,6 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 	);
 
 	const effectiveExtraDeptCodes = useMemo(() => {
-		if (addPerm !== 'READ') return [] as string[];
 		if (grantScopeMode === 'ALL_DEPTS') {
 			if (dataScopeChoice === 'ALL') {
 				return [ALL_DEPTS_GRANT_TOKEN];
@@ -311,7 +310,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			return grantSelfDeptChecked ? [operatorDeptCode] : [];
 		}
 		return [] as string[];
-	}, [addPerm, canManageScreenAcl, dataScopeChoice, grantScopeMode, grantSelfDeptChecked, operatorDeptCode, selectedExtraDepts]);
+	}, [canManageScreenAcl, dataScopeChoice, grantScopeMode, grantSelfDeptChecked, operatorDeptCode, selectedExtraDepts]);
 
 	const effectiveExtraDeptLabels = useMemo(
 		() =>
@@ -323,7 +322,6 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 	);
 
 	const customScopeMissingDepts =
-		addPerm === 'READ' &&
 		grantScopeMode === 'ALL_DEPTS' &&
 		dataScopeChoice === 'CUSTOM' &&
 		selectedExtraDepts.length === 0;
@@ -506,15 +504,14 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 		setError(null);
 		try {
 			const permission = toBackendPermission(addPerm);
+			// 查看者和管理者都按“此屏可看数据”的选择授出部门；未选部门时合并保留原有部门。
 			const extraPayload =
-				addPerm !== 'READ'
-					? { extraDeptCodes: [] as string[], mergeExtraDepts: false }
-					: grantScopeMode === 'ALL_DEPTS'
-						? { extraDeptCodes: effectiveExtraDeptCodes, mergeExtraDepts: false }
-						: {
-								...(effectiveExtraDeptCodes.length > 0 ? { extraDeptCodes: effectiveExtraDeptCodes } : {}),
-								mergeExtraDepts: true,
-							};
+				grantScopeMode === 'ALL_DEPTS'
+					? { extraDeptCodes: effectiveExtraDeptCodes, mergeExtraDepts: false }
+					: {
+							...(effectiveExtraDeptCodes.length > 0 ? { extraDeptCodes: effectiveExtraDeptCodes } : {}),
+							mergeExtraDepts: true,
+						};
 			for (const granteeId of selectedIds) {
 				await analyticsApi.addScreenGrant(screenId, {
 					granteeType,
@@ -651,7 +648,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			Boolean(operatorDeptCode) &&
 			!specificExtraCodes.includes(operatorDeptCode);
 		const canManageAllDeptsOnRow =
-			row.perm !== 'OWNER' && row.perm !== 'MANAGE' && row.id != null && grantScopeMode === 'ALL_DEPTS';
+			row.perm !== 'OWNER' && row.id != null && grantScopeMode === 'ALL_DEPTS';
 		const canAppendAnyDept = canManageAllDeptsOnRow && selectableDeptOptions.length > 0;
 
 		return (
@@ -927,10 +924,10 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 					{/* Step 2: Clear separation — Data scope on this screen */}
 					{addPerm === 'MANAGE' && (
 						<div className="mb-3 px-3 py-2 rounded-lg border border-border-default bg-surface-secondary/40 text-xs text-text-secondary">
-							「管理者」用于协作编辑大屏内容；查看数据时按其自身角色或所属部门生效。
+							「管理者」可协作编辑大屏内容；此屏可看数据按下方设置，未额外授权时按其自身角色或所属部门生效。
 						</div>
 					)}
-					{addPerm === 'READ' && grantScopeMode === 'ALL_DEPTS' && (
+					{grantScopeMode === 'ALL_DEPTS' && (
 						<div className="mb-3 p-2.5 rounded-lg border border-border-default bg-surface-secondary/50 space-y-2">
 							<div className="flex items-center gap-4 flex-wrap">
 								<span className="text-sm font-medium text-text-primary whitespace-nowrap">此屏可看数据</span>
@@ -983,12 +980,14 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 							)}
 							{dataScopeChoice === 'ALL' && (
 								<div className="text-xs text-text-secondary">
-									包含当前及以后新增的所有部门数据，仅对当前大屏生效；被授权人仍是查看者，不能向他人转授权。
+									{addPerm === 'MANAGE'
+									? '包含当前及以后新增的所有部门数据，仅对当前大屏生效；管理者不能向他人授出其他部门数据。'
+									: '包含当前及以后新增的所有部门数据，仅对当前大屏生效；被授权人仍是查看者，不能向他人转授权。'}
 								</div>
 							)}
 						</div>
 					)}
-					{addPerm === 'READ' && grantScopeMode === 'SELF_DEPT' && operatorDeptCode && (
+					{grantScopeMode === 'SELF_DEPT' && operatorDeptCode && (
 						<div className="mb-3 p-2.5 rounded-lg border border-brand/25 bg-brand/5 flex items-center justify-between gap-2 flex-wrap">
 							<div className="flex items-center gap-3 flex-wrap">
 								<span className="text-sm font-medium text-text-primary whitespace-nowrap">此屏可看数据</span>
@@ -1010,9 +1009,9 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 							</span>
 						</div>
 					)}
-					{addPerm === 'READ' && grantScopeMode === 'SCREEN_ONLY' && (
+					{grantScopeMode === 'SCREEN_ONLY' && (
 						<div className="mb-3 px-3 py-2 rounded-lg border border-border-default bg-surface-secondary/40 text-xs text-text-secondary">
-							此操作仅共享大屏查看权；被授权人打开大屏时仅可查看各自所属部门的数据。
+							此操作仅共享大屏{addPerm === 'MANAGE' ? '管理权' : '查看权'}；被授权人打开大屏时仅可查看各自所属部门的数据（已有的额外部门保留）。
 						</div>
 					)}
 
@@ -1115,9 +1114,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 							所选 <strong>{selectedIds.size}</strong> {granteeType === 'USER' ? '人' : '个角色'} —{' '}
 							<strong>大屏权限：</strong>
 							{PERM_LABELS[addPerm]} ｜ <strong>此屏可看数据：</strong>
-							{addPerm === 'MANAGE' ? (
-								<span>按本人角色或所属部门</span>
-							) : effectiveExtraDeptCodes.some((c) => isAllDeptsGrantToken(c)) ? (
+							{effectiveExtraDeptCodes.some((c) => isAllDeptsGrantToken(c)) ? (
 								<strong className="text-brand">全所部门（仅此屏生效）</strong>
 							) : effectiveExtraDeptLabels.length > 0 ? (
 								<span>

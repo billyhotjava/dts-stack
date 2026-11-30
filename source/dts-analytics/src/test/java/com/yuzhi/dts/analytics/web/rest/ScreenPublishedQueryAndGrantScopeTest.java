@@ -820,4 +820,145 @@ class ScreenPublishedQueryAndGrantScopeTest {
         assertThat(selfDeptShareResp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(ownershipService.resolveScreenDataScope(screen10, targetViewer, test1Ctx, true).scope()).isEqualTo("ALL");
     }
+
+    @Test
+    void managerGrantCarriesDataScopeAndKeepsDeptsWhenUpgradedFromViewer() throws Exception {
+        AnalyticsUser instAdmin = new AnalyticsUser();
+        instAdmin.setId(9L);
+        instAdmin.setPlatformUsername("xiezm");
+        instAdmin.setActive(true);
+        instAdmin.setSuperuser(false);
+
+        AnalyticsUser plainOwner = new AnalyticsUser();
+        plainOwner.setId(31L);
+        plainOwner.setPlatformUsername("owner_plain");
+        plainOwner.setActive(true);
+        plainOwner.setSuperuser(false);
+
+        AnalyticsUser target = new AnalyticsUser();
+        target.setId(23L);
+        target.setPlatformUsername("test1");
+        target.setActive(true);
+        target.setSuperuser(false);
+
+        AnalyticsScreen screen10 = new AnalyticsScreen();
+        screen10.setId(10L);
+        screen10.setCreatorId(9L);
+        screen10.setArchived(false);
+
+        AnalyticsScreenVersion published10 = new AnalyticsScreenVersion();
+        published10.setScreenId(10L);
+        published10.setVersionNo(1);
+        published10.setCurrentPublished(true);
+
+        AnalyticsSessionService sessionService = mock(AnalyticsSessionService.class);
+        AnalyticsScreenRepository screenRepo = mock(AnalyticsScreenRepository.class);
+        AnalyticsScreenAccessRepository accessRepo = mock(AnalyticsScreenAccessRepository.class);
+        AnalyticsScreenVersionRepository versionRepo = mock(AnalyticsScreenVersionRepository.class);
+        ScreenPermissionService permService = mock(ScreenPermissionService.class);
+
+        Map<String, AnalyticsScreenAccess> store = new LinkedHashMap<>();
+        when(accessRepo.findByScreenIdAndGranteeTypeAndGranteeId(any(), any(), any())).thenAnswer(inv ->
+            Optional.ofNullable(store.get(inv.getArgument(0) + ":" + inv.getArgument(1) + ":" + inv.getArgument(2))));
+        when(accessRepo.findByScreenId(any())).thenAnswer(inv -> {
+            Long sid = inv.getArgument(0);
+            return store.values().stream().filter(a -> sid.equals(a.getScreenId())).toList();
+        });
+        when(accessRepo.save(any())).thenAnswer(inv -> {
+            AnalyticsScreenAccess row = inv.getArgument(0);
+            if (row.getId() == null) {
+                row.setId((long) (store.size() + 100));
+            }
+            store.put(row.getScreenId() + ":" + row.getGranteeType() + ":" + row.getGranteeId(), row);
+            return row;
+        });
+        when(screenRepo.findById(10L)).thenReturn(Optional.of(screen10));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(10L)).thenReturn(Optional.of(published10));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.all());
+
+        ScreenOwnershipService ownershipService = new ScreenOwnershipService(accessRepo);
+        ScreenResource resource = new ScreenResource(
+                sessionService,
+                screenRepo,
+                accessRepo,
+                versionRepo,
+                mock(AnalyticsUserRepository.class),
+                permService,
+                ownershipService,
+                mock(ScreenAuditService.class),
+                mock(ScreenEditLockService.class),
+                mock(ScreenWarmupService.class),
+                mock(ScreenAiGenerationService.class),
+                mock(ScreenComplianceService.class),
+                mock(ScreenServerRenderExportService.class),
+                mock(ScreenSpecValidator.class),
+                mock(PublicLinkService.class),
+                mock(AnalyticsConsumerClassificationService.class),
+                mock(ScreenImportService.class),
+                objectMapper);
+
+        when(sessionService.resolveUser(any())).thenReturn(Optional.of(instAdmin));
+        MockHttpServletRequest adminReq = new MockHttpServletRequest("PUT", "/api/screens/10/grants");
+        adminReq.addHeader("X-DTS-User", "xiezm");
+        adminReq.addHeader("X-DTS-Dept-Code", "1204");
+        adminReq.addHeader("X-DTS-Roles", "ROLE_OP_ADMIN");
+        PlatformContext test1Ctx = new PlatformContext("2201", "SECRET", "ROLE_EMPLOYEE");
+
+        // 1. 所级管理员授“管理者 + 指定部门”：管理者也带额外可看部门。
+        ResponseEntity<?> managerCustom = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"MANAGER","extraDeptCodes":["1202"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(managerCustom.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(store.get("10:USER:test1").getPermission()).isEqualTo("MANAGER");
+        assertThat(ownershipService.resolveScreenDataScope(screen10, target, test1Ctx, true).deptCodes())
+                .containsExactly("2201", "1202");
+
+        // 2. 管理者那一行点“全所部门”（查看者 + 合并）：仍是管理者，可看全所。
+        ResponseEntity<?> appendAll = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["__ALL_DEPTS__"],"mergeExtraDepts":true}
+                    """),
+                adminReq);
+        assertThat(appendAll.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(store.get("10:USER:test1").getPermission()).isEqualTo("MANAGER");
+        assertThat(ownershipService.resolveScreenDataScope(screen10, target, test1Ctx, true).scope()).isEqualTo("ALL");
+
+        // 3. 先是“查看者 + 全所部门”，再由无所级角色的创建者升为管理者：原有全所部门保留。
+        resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"VIEWER","extraDeptCodes":["__ALL_DEPTS__"],"mergeExtraDepts":false}
+                    """),
+                adminReq);
+        assertThat(store.get("10:USER:test1").getPermission()).isEqualTo("VIEWER");
+        screen10.setCreatorId(31L);
+        when(sessionService.resolveUser(any())).thenReturn(Optional.of(plainOwner));
+        MockHttpServletRequest ownerReq = new MockHttpServletRequest("PUT", "/api/screens/10/grants");
+        ownerReq.addHeader("X-DTS-User", "owner_plain");
+        ownerReq.addHeader("X-DTS-Dept-Code", "2201");
+        ownerReq.addHeader("X-DTS-Roles", "ROLE_EMPLOYEE");
+
+        ResponseEntity<?> upgrade = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"MANAGER","mergeExtraDepts":true}
+                    """),
+                ownerReq);
+        assertThat(upgrade.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(store.get("10:USER:test1").getPermission()).isEqualTo("MANAGER");
+        assertThat(ownershipService.resolveScreenDataScope(screen10, target, test1Ctx, true).scope()).isEqualTo("ALL");
+
+        // 4. 无所级角色的创建者仍不能给管理者授其他部门。
+        ResponseEntity<?> crossDept = resource.addGrant(
+                10L,
+                objectMapper.readTree("""
+                    {"granteeType":"USER","granteeId":"test1","permission":"MANAGER","extraDeptCodes":["1202"],"mergeExtraDepts":true}
+                    """),
+                ownerReq);
+        assertThat(crossDept.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 }

@@ -363,6 +363,61 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 		}
 	});
 
+	it("lets a manager grant carry the chosen data scope", async () => {
+		addScreenGrant.mockReset().mockResolvedValue({ id: 102 });
+		await act(async () => {
+			root.render(
+				<ScreenGrantManager
+					screenId={10}
+					isOwner={true}
+					capabilities={{
+						canManageGrants: true,
+						canManageScreenAcl: true,
+						canEditClassification: true,
+						grantScopeMode: "ALL_DEPTS",
+						allowedDeptCodes: ["*"],
+						operatorDeptCode: "1204",
+					}}
+				/>,
+			);
+		});
+		await act(async () => {
+			await new Promise((r) => setTimeout(r, 300));
+		});
+
+		// 新增授权区的“大屏权限”下拉（已有授权表上方的筛选下拉带 aria-label）。
+		const permSelect = Array.from(container.querySelectorAll("select")).find(
+			(el) => !el.getAttribute("aria-label") && Array.from(el.options).some((o) => o.value === "MANAGE"),
+		);
+		if (!permSelect) throw new Error("permission select not found");
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(permSelect, "MANAGE");
+			permSelect.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		const radios = document.body.querySelectorAll<HTMLInputElement>('input[type="radio"][name*="data-scope"]');
+		expect(radios[0].checked).toBe(true);
+		expect(radios[0].parentElement?.textContent).toContain("全所部门");
+
+		const candidateRow = Array.from(container.querySelectorAll("tr")).find((tr) => tr.textContent?.includes("test1") && tr.querySelector('input[type="checkbox"]'));
+		if (!candidateRow) throw new Error("candidate row not found");
+		await act(async () => {
+			candidateRow.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		});
+		const confirmBtn = Array.from(container.querySelectorAll("button")).find((btn) => btn.textContent?.includes("授权 1 人"));
+		if (!confirmBtn) throw new Error("confirm button not found");
+		await act(async () => {
+			confirmBtn.click();
+		});
+
+		expect(addScreenGrant).toHaveBeenCalledWith(10, {
+			granteeType: "USER",
+			granteeId: "test1",
+			permission: "MANAGER",
+			extraDeptCodes: [ALL_DEPTS_GRANT_TOKEN],
+			mergeExtraDepts: false,
+		});
+	});
+
 	it("sends explicit empty extraDeptCodes with mergeExtraDepts=false when re-selecting self-dept in single and batch modals", async () => {
 		addScreenGrant.mockReset().mockResolvedValue({ id: 101 });
 		batchAddScreenGrants.mockReset().mockResolvedValue({ appliedCount: 1, skippedCount: 0, screenCount: 1, results: [] });

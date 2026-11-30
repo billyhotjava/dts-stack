@@ -576,9 +576,8 @@ public class AssetPermissionService {
             } else {
                 grant.setExtraDeptCodesList(mergedDepts);
             }
-        } else if (!"READ".equals(permission)) {
-            grant.setExtraDeptCodesList(List.of());
         } else if (command.extraDeptCodes() != null) {
+            // 查看者和管理者都可带额外可看部门；未提交部门时保留原有部门（如查看者升为管理者）。
             grant.setExtraDeptCodesList(incomingExtraDepts);
         }
 

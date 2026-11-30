@@ -88,6 +88,32 @@ class ScreenScopeAndExtraDeptGrantTest {
     }
 
     @Test
+    void managerGrantKeepsViewerDeptsOnUpgradeAndAcceptsItsOwnDepts() {
+        when(directoryGateway.fetchOrgTree(true)).thenReturn(List.of(orgNode(2601L, null, "光电研究室"), orgNode(2L, "D02", "财务部")));
+        AssetGrant existing = new AssetGrant();
+        existing.setId(43L);
+        existing.setAssetType("SCREEN");
+        existing.setAssetId("71");
+        existing.setGranteeType("USER");
+        existing.setGranteeId("zhangsan");
+        existing.setPermission("READ");
+        existing.setExtraDeptCodesList(List.of("D02"));
+        when(grantRepository.findByAssetTypeAndAssetId("SCREEN", "71")).thenReturn(List.of(existing));
+        when(grantRepository.save(any(AssetGrant.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AssetGrant upgraded = service.upsertGrant(new GrantCommand(
+            "SCREEN", "71", "USER", "zhangsan", "MANAGE", false, null, null, "analytics_screen_permission:MANAGER", "owner01", null, false
+        ));
+        assertThat(upgraded.getPermission()).isEqualTo("MANAGE");
+        assertThat(upgraded.getExtraDeptCodesList()).containsExactly("D02");
+
+        AssetGrant reassigned = service.upsertGrant(new GrantCommand(
+            "SCREEN", "71", "USER", "zhangsan", "MANAGE", false, null, null, "analytics_screen_permission:MANAGER", "leader01", List.of("2601"), false
+        ));
+        assertThat(reassigned.getExtraDeptCodesList()).containsExactly("2601");
+    }
+
+    @Test
     void upsertGrantRejectsUnknownDeptCodeWhenOrgDirectoryPresent() {
         when(directoryGateway.fetchOrgTree(true)).thenReturn(List.of(orgNode(1L, "D01", "规划部")));
 
@@ -527,7 +553,7 @@ class ScreenScopeAndExtraDeptGrantTest {
     }
 
     @Test
-    void upsertGrantWithSetSemanticsOverwritesPriorAllDeptsAndEditClearsExtraDepts() {
+    void upsertGrantWithSetSemanticsOverwritesPriorAllDeptsAndEditKeepsExtraDepts() {
         when(directoryGateway.fetchOrgTree(true)).thenReturn(List.of(
             orgNode(1202L, null, "财务部"), orgNode(1203L, null, "研发部")));
         AssetGrant existing = new AssetGrant();
@@ -594,7 +620,7 @@ class ScreenScopeAndExtraDeptGrantTest {
         ));
         assertThat(selfOnly.getExtraDeptCodesList()).isEmpty();
 
-        // 4. Upgrading grant to EDIT (MANAGER) clears extraDeptCodes even if extraDeptCodes is null
+        // 4. Upgrading to EDIT (MANAGER) without extraDeptCodes keeps the departments the viewer already had
         existing.setExtraDeptCodesList(List.of(AssetPermissionService.ALL_DEPTS_GRANT_TOKEN));
         AssetGrant upgraded = service.upsertGrant(new GrantCommand(
             "SCREEN",
@@ -610,7 +636,7 @@ class ScreenScopeAndExtraDeptGrantTest {
             null,
             false
         ));
-        assertThat(upgraded.getExtraDeptCodesList()).isEmpty();
+        assertThat(upgraded.getExtraDeptCodesList()).containsExactly(AssetPermissionService.ALL_DEPTS_GRANT_TOKEN);
     }
 
     private static AdminDirectoryGateway.OrgNode orgNode(Long id, String code, String name) {

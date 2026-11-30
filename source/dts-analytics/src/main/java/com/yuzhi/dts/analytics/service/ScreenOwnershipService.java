@@ -278,8 +278,6 @@ public class ScreenOwnershipService {
             } else {
                 record.setExtraDeptCodesList(merged);
             }
-        } else if (!"VIEWER".equals(analyticsPermission)) {
-            record.setExtraDeptCodesList(List.of());
         } else if (extraDeptCodes != null) {
             record.setExtraDeptCodesList(extraDeptCodes);
         }

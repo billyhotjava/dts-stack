@@ -1635,7 +1635,6 @@ public class ScreenResource {
         ResponseEntity<?> deptPolicyError = validateExtraDeptGrantPolicy(
                 capabilities,
                 perms,
-                resolvedPermission,
                 extraDeptCodes);
         if (deptPolicyError != null) {
             return deptPolicyError;
@@ -1643,10 +1642,7 @@ public class ScreenResource {
 
         boolean effectiveMergeExtraDepts;
         List<String> effectiveExtraDeptCodes;
-        if (!"VIEWER".equals(resolvedPermission)) {
-            effectiveMergeExtraDepts = false;
-            effectiveExtraDeptCodes = List.of();
-        } else if ("ALL_DEPTS".equals(capabilities.grantScopeMode())) {
+        if ("ALL_DEPTS".equals(capabilities.grantScopeMode())) {
             effectiveMergeExtraDepts = requestedMergeExtraDepts;
             effectiveExtraDeptCodes = hasExtraDeptsField ? extraDeptCodes : List.of();
         } else {
@@ -1741,7 +1737,7 @@ public class ScreenResource {
             if (!caps.canManageGrants()) {
                 return ResponseEntity.status(403).body(Map.of("error", "no permission to manage grants on screen " + sid));
             }
-            ResponseEntity<?> deptError = validateExtraDeptGrantPolicy(caps, perms, resolvedPermission, extraDeptCodes);
+            ResponseEntity<?> deptError = validateExtraDeptGrantPolicy(caps, perms, extraDeptCodes);
             if (deptError != null) {
                 return deptError;
             }
@@ -3806,12 +3802,9 @@ public class ScreenResource {
     private static ResponseEntity<?> validateExtraDeptGrantPolicy(
             GrantCapabilities capabilities,
             ScreenPermissionService.PermissionSnapshot perms,
-            String resolvedPermission,
             List<String> extraDeptCodes) {
+        // 查看者和管理者都可带额外可看部门；能选哪些部门仍由授权人的角色决定。
         boolean hasExtraDepts = extraDeptCodes != null && !extraDeptCodes.isEmpty();
-        if (hasExtraDepts && !"VIEWER".equals(resolvedPermission)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "extraDeptCodes is only supported on VIEWER grants"));
-        }
         String mode = capabilities.grantScopeMode();
         if ("ALL_DEPTS".equals(mode)) {
             return null;
