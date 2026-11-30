@@ -13,6 +13,7 @@
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1>质量管理看板</h1>
 <h2 id="quality-goal">质量目标执行看板</h2>
+<p>该看板依赖的质量目标明细、期间汇总与目标标准已收入 <a href="../../06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip">质量域 r5 正式包</a>。现场导入及真实页面验收另行记录。</p>
 <p><a href="current/s10-quality-goal-board.json">下载可导入的大屏 JSON</a> · <a href="quality-goal-preview.html">打开截图示例看板</a> · <a href="current/SHA256SUMS">核对文件校验和</a></p>
 <p>从大屏列表导入 JSON，选择业务域、密级和已构建质量模型的 PostgreSQL 数据库。该文件包含“目标执行总览”和“执行明细”两页，数据库占位符为 <code>{{DATABASE_ID}}</code>。</p>
 <ul><li>总览按所级、部门级列出台账去重目标数、应检与已检项次、已完成项次、检查完成率和目标完成率。部门列表展示各单位的部门级目标与完成率排名，同率并列。未完成事项按四个季度和独立全年分别展示。</li>

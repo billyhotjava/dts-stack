@@ -201,21 +201,21 @@
       "platformOfflineCheck": "06-delivery/packages/research-contract/research-contract-platform-offline-check-20261113-r3.json"
     },
     "quality": {
-      "package": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
-      "sha256": "942c75a7d17793d1d656f5aa263fd632aeae8b14fa932e22d59bcd10a15e23df",
-      "sourceCommit": "8a440dd5277d7c852a40f94e1b58cf4d9ace578f",
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30",
+      "sourceCommit": "756fc327bfb0aa6cbdc17241e48c18de2f20d1ca",
       "currentSourceDirectory": "03-modeling/quality/dbt",
-      "sourceFiles": 28,
-      "sourceSnapshot": "Verified committed inputs and expanded model SHA256 values from source-provenance.json in r4",
+      "sourceFiles": 43,
+      "sourceSnapshot": "r5 committed inputs and expanded SQL verified against source-provenance.json",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
-      "models": 10,
-      "canonicalModels": 9,
-      "technicalModels": 1,
-      "odsModels": 1,
+      "models": 17,
+      "canonicalModels": 15,
+      "technicalModels": 2,
+      "odsModels": 2,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
+      "buildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
       "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
@@ -227,18 +227,28 @@
       "renamedBusinessMacros": {},
       "dbtPackageDependencies": [],
       "buildResults": {
-        "success": 11,
-        "pass": 55
+        "success": 18,
+        "pass": 64
       },
       "fullReloadBusinessDataUnchanged": true,
       "architecture": "linux/arm64",
-      "platformOfflineCheck": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r4.json",
-      "sizeBytes": 134957,
-      "tests": 55,
-      "platformGuardJarSha256": "e64dfec2a99a4b67ad6925f7794112c58c1c92bfcb4bc5d47485210c57e77f30",
+      "platformOfflineCheck": "06-delivery/packages/quality/quality-platform-offline-check-20261130-r5.json",
+      "sizeBytes": 174057,
+      "tests": 64,
+      "platformGuardJarSha256": "ed5008413ea35f13996c6000c822c000a002eb8de694ce828f00946e6fcfccdd",
       "odsInitialization": {
-        "file": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
-        "sha256": "f86cdf6cd34c6a070ef6e1a10f1498a180f1e461bf08c95718a0961467c1ca5e"
+        "file": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+        "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2"
+      },
+      "odsInitializations": {
+        "ods_quality_nonconforming": {
+          "file": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+          "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2"
+        },
+        "ods_quality_goal": {
+          "file": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql",
+          "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d"
+        }
       }
     }
   },
@@ -1619,8 +1629,8 @@
     },
     {
       "file": "01-planning/quality/index.html",
-      "sha256": "9bb5596c6e556de52207e0c94909ef147eab9a8678e5b0276cb09a771bc7f889",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "b7385bf18327992e4a8fa9287bfba1918416470b94bf0be0833425322f5e899d",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "01-planning/quality/model-map.csv",
@@ -1634,8 +1644,8 @@
     },
     {
       "file": "02-ingestion/quality/index.html",
-      "sha256": "53225a5d5c9a8b8bd5cac514c3ebd6a45d937839bcc208ba0a79bda6489be2c8",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "8283dce683f16462505c259d0705755a8840c9e14134421df9609a88527f3ce0",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "02-ingestion/quality/ods_quality_nonconforming.csv",
@@ -1784,13 +1794,13 @@
     },
     {
       "file": "03-modeling/quality/index.html",
-      "sha256": "614e21ce4e008bdbb809384451eab67e17122495099386382e1016f78bce1dcf",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "534d655c451e3b9a70e37359f2b552965103eb4422e81f54a5dd30a9a0484dbc",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "04-quality/quality/domain-profile.html",
-      "sha256": "11d618367113f200242e7246df147a2687fe286a55fb8506e1cdbb0742c1441f",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "cd5bb15096a33cb4677c2ae13779616b82bf8b2d266dec740e82065d94802490",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "05-applications/quality/current/SHA256SUMS",
@@ -1804,8 +1814,8 @@
     },
     {
       "file": "05-applications/quality/index.html",
-      "sha256": "f49b3a260d2bc3b0328af9d14222f216225d129bb62c8c04ba433578f69afc4e",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "828ecc57e5a630dfc48c9a5942cac7db7aeed8a7f8b2129ad9c7776cde36b0a0",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "06-delivery/acceptance/quality/screen-verification.json",
@@ -1814,8 +1824,8 @@
     },
     {
       "file": "06-delivery/packages/quality/README.md",
-      "sha256": "8f758c84db0c5f83a40add91797a643cc3083dfab2da92233c505a0307cc0c68",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "93c8e5ab8dbad78fa9559ffc52967f341c42870cdaa1bc6c59f26f718cc28d32",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -1844,8 +1854,8 @@
     },
     {
       "file": "departments/quality/index.html",
-      "sha256": "eec4eb239bd246163df74292a7ef737d8fbdfd0e4c7851a665255b39af47da6e",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "43af1fa5ca734bfc15ac6f878998fe14c4d1168360e72b6146d377ad79116dfd",
+      "origin": "quality r5 formal package references"
     },
     {
       "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
@@ -1864,8 +1874,8 @@
     },
     {
       "file": "06-delivery/packages/quality/SHA256SUMS",
-      "sha256": "656df5ae0e817cc736122423898aa71e53ec1f5d716fed4014f9a8da8a4d2b5f",
-      "origin": "quality ARM64 r4 formal build"
+      "sha256": "a5fbcb08b1b52d760b3ba181262b7ea26ae406ab3b2128ef97a98301f409d0a6",
+      "origin": "quality ARM64 r5 formal build"
     },
     {
       "file": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
@@ -1921,6 +1931,36 @@
       "file": "06-delivery/acceptance/quality/quality-goal-verification.json",
       "sha256": "02a9169d7869ff85a8cc61aa525a3d4bb8b105baf9f43964d629ef7510d1d2ea",
       "origin": "v2.2.4 quality-goal governance sources and local validation"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30",
+      "origin": "quality ARM64 r5 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+      "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2",
+      "origin": "quality ARM64 r5 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql",
+      "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d",
+      "origin": "quality ARM64 r5 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-platform-offline-check-20261130-r5.json",
+      "sha256": "e4ae694d3a354672c9af0986f576b61f1b249955b112b31ff6bd723023a193f8",
+      "origin": "quality ARM64 r5 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
+      "sha256": "81d8ad91e89b4008ae14e000ea08c0c6306a7588d0953deb5bc1420d001456a4",
+      "origin": "quality ARM64 r5 formal build"
+    },
+    {
+      "file": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip.sha256",
+      "sha256": "4ed64820f038fb1cad338e1e31fe5e309610f7c5d2c462bae35abbe07ce099df",
+      "origin": "quality ARM64 r5 formal build"
     }
   ],
   "equipmentRiskScreen": {
@@ -1991,10 +2031,13 @@
     "scope": "v2.2.4 质量目标与原不合格品模型本机联测",
     "status": "LOCAL_VERIFIED",
     "evidence": "06-delivery/acceptance/quality/quality-goal-verification.json",
-    "formalArm64Package": "NOT_BUILT",
-    "currentFormalPackageScope": "modelPackages.quality 仍指向不合格品 r4 正式交付",
+    "formalArm64Package": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+    "currentFormalPackageScope": "r5 同包交付质量目标执行与不合格品管控两个主题",
     "sourceDirectory": "03-modeling/quality/dbt",
     "screen": "05-applications/quality/current/s10-quality-goal-board.json",
-    "input": "02-ingestion/quality/ods_quality_goal.xlsx"
+    "input": "02-ingestion/quality/ods_quality_goal.xlsx",
+    "formalArm64Sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30",
+    "formalArm64SourceCommit": "756fc327bfb0aa6cbdc17241e48c18de2f20d1ca",
+    "formalArm64BuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json"
   }
 }

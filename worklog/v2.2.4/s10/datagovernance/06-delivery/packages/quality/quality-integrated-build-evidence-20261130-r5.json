@@ -1,0 +1,262 @@
+{
+  "file": "quality-dbt-model-20261130-r5-integrated.zip",
+  "sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30",
+  "sourceCommit": "756fc327bfb0aa6cbdc17241e48c18de2f20d1ca",
+  "architecture": "linux/arm64",
+  "domain": "quality",
+  "dbtProject": "quality_ncr_analytics",
+  "dbtVersion": "1.10.22",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+  "postgresImage": "postgres:17.6",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "modelArtifactsGeneratedAt": "2026-11-30T09:25:03.223629Z",
+  "databaseIsolation": "disposable network-none PostgreSQL tmpfs",
+  "images": [
+    {
+      "tag": "dts-platform:1.0.0",
+      "id": "sha256:9cc290d5185d5f313c786212a9f779f64d0fef5680c68e909c6fa7c701d1429f",
+      "arch": "arm64",
+      "revision": "64ec05f9335837c563f69634f72aabc059942aa9"
+    },
+    {
+      "tag": "dts-dbt:1.10.0",
+      "id": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+      "arch": "arm64",
+      "revision": "db7f07f4a201bc7e06a27baaceec05e94e8e360f"
+    },
+    {
+      "tag": "postgres:17.6",
+      "id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "arch": "arm64",
+      "revision": null
+    },
+    {
+      "tag": "maven:3.9.9-eclipse-temurin-21",
+      "id": "sha256:fb6d3f2d70fd6cb67d3feb0f48c18c1cf61a690ed6cdccee535e35cbaf3bdc67",
+      "arch": "arm64",
+      "revision": null
+    }
+  ],
+  "sourceFilesVerifiedAgainstGit": 43,
+  "expandedModelFilesVerified": 17,
+  "externalSources": 0,
+  "sqlPolicyModelsPassed": 17,
+  "buildResultsByRound": [
+    {
+      "success": 18,
+      "pass": 64
+    },
+    {
+      "success": 18,
+      "pass": 64
+    }
+  ],
+  "fixtureRowsPerBatch": {
+    "ods_quality_nonconforming": 48,
+    "ods_quality_goal": 15
+  },
+  "fixtureBatchIdChecks": "PASS",
+  "fullReloadBusinessDataUnchanged": true,
+  "downstreamComparison": {
+    "first": {
+      "biz_dws_quality_goal_level_period": {
+        "rows": 12,
+        "hash": "547d139debeb60ed7cd81c40770f0388"
+      },
+      "biz_dws_quality_goal_dept_period": {
+        "rows": 42,
+        "hash": "72d8cdedb9f4ef0bd9e9ddd25e307d94"
+      },
+      "biz_dws_quality_ncr_by_project": {
+        "rows": 8,
+        "hash": "c5923cecc8fd71488f1a7c6bbd6fc99a"
+      },
+      "biz_dws_quality_ncr_by_unit": {
+        "rows": 7,
+        "hash": "d7ee6a0b8e3c62a3dc74bc299f35f18c"
+      },
+      "biz_dws_quality_ncr_by_unit_inspection": {
+        "rows": 21,
+        "hash": "db0cf40e99565cbf89f374fdb75cb75e"
+      },
+      "stg_quality__goal": {
+        "rows": 15,
+        "hash": "07547e9d9aead0e417c87c7a8682f070"
+      },
+      "stg_quality__nonconforming": {
+        "rows": 48,
+        "hash": "8e882b63748e1ef92d5962ad5173bed9"
+      },
+      "biz_dwd_quality_nonconforming": {
+        "rows": 48,
+        "hash": "bbbbee212c246961bf44e23c681f9d83"
+      },
+      "biz_dwd_quality_goal_period": {
+        "rows": 75,
+        "hash": "d276e4d0e42428ad7968ecaa0b1967e0"
+      },
+      "biz_ads_quality_goal_exception": {
+        "rows": 21,
+        "hash": "3a61c3e66fe8aaf536da8f672cd57c50"
+      },
+      "biz_ads_quality_ncr_board": {
+        "rows": 48,
+        "hash": "5e2e0a721819789a3fdfd65b1535e236"
+      },
+      "dim_quality_closure_status": {
+        "rows": 3,
+        "hash": "f9e4b0abf192c59cf82af49457f31481"
+      },
+      "dim_quality_inspection_type": {
+        "rows": 3,
+        "hash": "641247f137560c96d084dde18ab2e89d"
+      },
+      "dim_quality_goal_standard": {
+        "rows": 12,
+        "hash": "9d415cefe6ebca396ce44ff4f54e43b4"
+      },
+      "dim_quality_characteristic_class": {
+        "rows": 3,
+        "hash": "9025e022b4849f3db812953d00065e04"
+      }
+    },
+    "second": {
+      "biz_dws_quality_goal_level_period": {
+        "rows": 12,
+        "hash": "547d139debeb60ed7cd81c40770f0388"
+      },
+      "biz_dws_quality_goal_dept_period": {
+        "rows": 42,
+        "hash": "72d8cdedb9f4ef0bd9e9ddd25e307d94"
+      },
+      "biz_dws_quality_ncr_by_project": {
+        "rows": 8,
+        "hash": "c5923cecc8fd71488f1a7c6bbd6fc99a"
+      },
+      "biz_dws_quality_ncr_by_unit": {
+        "rows": 7,
+        "hash": "d7ee6a0b8e3c62a3dc74bc299f35f18c"
+      },
+      "biz_dws_quality_ncr_by_unit_inspection": {
+        "rows": 21,
+        "hash": "db0cf40e99565cbf89f374fdb75cb75e"
+      },
+      "stg_quality__goal": {
+        "rows": 15,
+        "hash": "07547e9d9aead0e417c87c7a8682f070"
+      },
+      "stg_quality__nonconforming": {
+        "rows": 48,
+        "hash": "8e882b63748e1ef92d5962ad5173bed9"
+      },
+      "biz_dwd_quality_nonconforming": {
+        "rows": 48,
+        "hash": "bbbbee212c246961bf44e23c681f9d83"
+      },
+      "biz_dwd_quality_goal_period": {
+        "rows": 75,
+        "hash": "d276e4d0e42428ad7968ecaa0b1967e0"
+      },
+      "biz_ads_quality_goal_exception": {
+        "rows": 21,
+        "hash": "3a61c3e66fe8aaf536da8f672cd57c50"
+      },
+      "biz_ads_quality_ncr_board": {
+        "rows": 48,
+        "hash": "5e2e0a721819789a3fdfd65b1535e236"
+      },
+      "dim_quality_closure_status": {
+        "rows": 3,
+        "hash": "f9e4b0abf192c59cf82af49457f31481"
+      },
+      "dim_quality_inspection_type": {
+        "rows": 3,
+        "hash": "641247f137560c96d084dde18ab2e89d"
+      },
+      "dim_quality_goal_standard": {
+        "rows": 12,
+        "hash": "9d415cefe6ebca396ce44ff4f54e43b4"
+      },
+      "dim_quality_characteristic_class": {
+        "rows": 3,
+        "hash": "9025e022b4849f3db812953d00065e04"
+      }
+    }
+  },
+  "odsStructures": {
+    "ods_quality_nonconforming": {
+      "idType": "bigint",
+      "idNotNull": true,
+      "idIdentity": "d",
+      "idSequenceAttached": true,
+      "idPrimaryKey": true,
+      "businessTextColumns": 26,
+      "totalColumns": 37,
+      "tableCommentChinese": true,
+      "columnCommentsChinese": 37
+    },
+    "ods_quality_goal": {
+      "idType": "bigint",
+      "idNotNull": true,
+      "idIdentity": "d",
+      "idSequenceAttached": true,
+      "idPrimaryKey": true,
+      "businessTextColumns": 11,
+      "totalColumns": 22,
+      "tableCommentChinese": true,
+      "columnCommentsChinese": 22
+    }
+  },
+  "odsInitializations": {
+    "ods_quality_nonconforming": {
+      "file": "initialize-ods-quality-nonconforming-20261130-r5.sql",
+      "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2",
+      "buildFile": "initialize-ods-quality-nonconforming.sql"
+    },
+    "ods_quality_goal": {
+      "file": "initialize-ods-quality-goal-20261130-r5.sql",
+      "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d",
+      "buildFile": "initialize-ods-quality-goal.sql"
+    }
+  },
+  "odsInitialization": {
+    "file": "initialize-ods-quality-nonconforming-20261130-r5.sql",
+    "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2",
+    "buildFile": "initialize-ods-quality-nonconforming.sql"
+  },
+  "platformGuard": {
+    "image": "dts-platform:1.0.0",
+    "imageId": "sha256:9cc290d5185d5f313c786212a9f779f64d0fef5680c68e909c6fa7c701d1429f",
+    "imageSourceCommit": "64ec05f9335837c563f69634f72aabc059942aa9",
+    "jarSha256": "ed5008413ea35f13996c6000c822c000a002eb8de694ce828f00946e6fcfccdd",
+    "offlineReport": "quality-platform-offline-check-20261130-r5.json",
+    "errors": 0,
+    "warnings": 0
+  },
+  "deployment": "NOT_EXECUTED",
+  "customerImportPublishAndUiAcceptance": "NOT_EXECUTED",
+  "models": 17,
+  "canonicalModels": 15,
+  "technicalModels": 2,
+  "odsModels": 2,
+  "tests": 64,
+  "independentRestore": {
+    "ods_quality_nonconforming": {
+      "restoredEmptyRows": 0,
+      "columns": 37,
+      "columnsWithComments": 37,
+      "identityType": "d",
+      "generatedId": true,
+      "initializationSqlSha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2"
+    },
+    "ods_quality_goal": {
+      "restoredEmptyRows": 0,
+      "columns": 22,
+      "columnsWithComments": 22,
+      "identityType": "d",
+      "generatedId": true,
+      "initializationSqlSha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d"
+    }
+  }
+}

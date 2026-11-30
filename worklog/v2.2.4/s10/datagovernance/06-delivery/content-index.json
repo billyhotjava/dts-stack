@@ -397,15 +397,20 @@
           ]
         }
       ],
-      "package": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
       "odsTables": [
         "ods_quality_nonconforming",
         "ods_quality_goal"
       ],
-      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
-      "odsInitialization": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
+      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "odsInitialization": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
       "sourceVerification": "06-delivery/acceptance/quality/quality-goal-verification.json",
-      "formalPackageScope": "不合格品主题（r4）"
+      "formalPackageScope": "不合格品管控、质量目标执行（r5）",
+      "odsInitializations": {
+        "ods_quality_nonconforming": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+        "ods_quality_goal": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql"
+      },
+      "formalBuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json"
     }
   },
   "files": [
@@ -472,7 +477,7 @@
     {
       "path": "01-planning/index.html",
       "kind": "support",
-      "sha256": "0f3f4aba002ed2f624e4d62850aff238632731f155dbdd09f08dc1fe379d1619"
+      "sha256": "ca0c737ec98c518dc781f83df9db3526676ada2cd8aadbebc49163331c7c3d3f"
     },
     {
       "path": "01-planning/overview.html",
@@ -517,7 +522,7 @@
     {
       "path": "01-planning/quality/index.html",
       "kind": "support",
-      "sha256": "9bb5596c6e556de52207e0c94909ef147eab9a8678e5b0276cb09a771bc7f889"
+      "sha256": "b7385bf18327992e4a8fa9287bfba1918416470b94bf0be0833425322f5e899d"
     },
     {
       "path": "01-planning/quality/model-map.csv",
@@ -857,7 +862,7 @@
     {
       "path": "02-ingestion/quality/index.html",
       "kind": "data",
-      "sha256": "53225a5d5c9a8b8bd5cac514c3ebd6a45d937839bcc208ba0a79bda6489be2c8"
+      "sha256": "8283dce683f16462505c259d0705755a8840c9e14134421df9609a88527f3ce0"
     },
     {
       "path": "02-ingestion/quality/ods_quality_nonconforming.csv",
@@ -1512,7 +1517,7 @@
     {
       "path": "03-modeling/index.html",
       "kind": "source",
-      "sha256": "2ca745c7dde86d0a150e811b0ffb8928ceef78137b0f1fb7215062b1608bcf7c"
+      "sha256": "f5e29b5924baed6557119b87039a49e65a7253aa47b70038b7a6f561af69f3a3"
     },
     {
       "path": "03-modeling/patent/dbt/dbt_project.yml",
@@ -2252,7 +2257,7 @@
     {
       "path": "03-modeling/quality/index.html",
       "kind": "model",
-      "sha256": "614e21ce4e008bdbb809384451eab67e17122495099386382e1016f78bce1dcf"
+      "sha256": "534d655c451e3b9a70e37359f2b552965103eb4422e81f54a5dd30a9a0484dbc"
     },
     {
       "path": "03-modeling/research-contract/dbt/README.md",
@@ -2352,7 +2357,7 @@
     {
       "path": "04-quality/quality/domain-profile.html",
       "kind": "support",
-      "sha256": "11d618367113f200242e7246df147a2687fe286a55fb8506e1cdbb0742c1441f"
+      "sha256": "cd5bb15096a33cb4677c2ae13779616b82bf8b2d266dec740e82065d94802490"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -2527,7 +2532,7 @@
     {
       "path": "05-applications/quality/index.html",
       "kind": "support",
-      "sha256": "f49b3a260d2bc3b0328af9d14222f216225d129bb62c8c04ba433578f69afc4e"
+      "sha256": "828ecc57e5a630dfc48c9a5942cac7db7aeed8a7f8b2129ad9c7776cde36b0a0"
     },
     {
       "path": "06-delivery/acceptance/content-verification.json",
@@ -2597,12 +2602,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "4bbaf9dd2c28ad31518952a3364ed33227136c050a013ce9788b917bb2db6767"
+      "sha256": "aa08bf2c89801a6e0af38435c56e54d1787214bd7f9de8b0fdf2f664780dbd8e"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "f0b23f681e7d11695ae16a6e087f011c0ab98e1295a09cb9e6a33241e5be2525"
+      "sha256": "08bf21d02f2e33184339a77ab5f2c665b2f80aee66ca691e6b8b49e278bf4531"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2792,7 +2797,7 @@
     {
       "path": "06-delivery/packages/quality/README.md",
       "kind": "support",
-      "sha256": "8f758c84db0c5f83a40add91797a643cc3083dfab2da92233c505a0307cc0c68"
+      "sha256": "93c8e5ab8dbad78fa9559ffc52967f341c42870cdaa1bc6c59f26f718cc28d32"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -2917,17 +2922,17 @@
     {
       "path": "departments/quality/index.html",
       "kind": "support",
-      "sha256": "eec4eb239bd246163df74292a7ef737d8fbdfd0e4c7851a665255b39af47da6e"
+      "sha256": "43af1fa5ca734bfc15ac6f878998fe14c4d1168360e72b6146d377ad79116dfd"
     },
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "3fec95971e8b76114507f1b1e39466441952af6435801cd134b050a6eb73e586"
+      "sha256": "0b7c26b87293f46841ed1b6c7f0be8c0f12a8c2a8fd4f5d70efaa49d64eecaa8"
     },
     {
       "path": "index.html",
       "kind": "support",
-      "sha256": "b35bc276e5ff934ac4b362ea199f040a14d1bd8e155065e664b78dc72bf2b48d"
+      "sha256": "ef7f8ee346adea0b9072b4c0840f7ef8011836867f10cdb129f233984f7e4f4c"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
@@ -2947,7 +2952,7 @@
     {
       "path": "06-delivery/packages/quality/SHA256SUMS",
       "kind": "support",
-      "sha256": "656df5ae0e817cc736122423898aa71e53ec1f5d716fed4014f9a8da8a4d2b5f"
+      "sha256": "a5fbcb08b1b52d760b3ba181262b7ea26ae406ab3b2128ef97a98301f409d0a6"
     },
     {
       "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
@@ -3103,6 +3108,36 @@
       "path": "06-delivery/acceptance/quality/quality-goal-verification.json",
       "kind": "support",
       "sha256": "02a9169d7869ff85a8cc61aa525a3d4bb8b105baf9f43964d629ef7510d1d2ea"
+    },
+    {
+      "path": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql",
+      "kind": "support",
+      "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d"
+    },
+    {
+      "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+      "kind": "support",
+      "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "kind": "package",
+      "sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "4ed64820f038fb1cad338e1e31fe5e309610f7c5d2c462bae35abbe07ce099df"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
+      "kind": "support",
+      "sha256": "81d8ad91e89b4008ae14e000ea08c0c6306a7588d0953deb5bc1420d001456a4"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261130-r5.json",
+      "kind": "support",
+      "sha256": "e4ae694d3a354672c9af0986f576b61f1b249955b112b31ff6bd723023a193f8"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"
