@@ -217,6 +217,29 @@ export default defineConfig(({ mode }) => {
 			apply: "serve",
 			configureServer(server: any) {
 				server.middlewares.use((req: any, res: any, next: any) => {
+					const rawUrl = String(req.url || "");
+					let decodedUrl = rawUrl;
+					for (let i = 0; i < 3; i += 1) {
+						try {
+							const nextUrl = decodeURIComponent(decodedUrl);
+							if (nextUrl === decodedUrl) break;
+							decodedUrl = nextUrl;
+						} catch {
+							break;
+						}
+					}
+					const inspectedUrl = `${rawUrl} ${decodedUrl}`.replace(/\\/g, "/");
+					if (
+						/__vite-browser-external|__vite-optional-peer-dep/i.test(inspectedUrl) ||
+						/(?:^|\/)\.\.(?:\/|$)/.test(inspectedUrl) ||
+						/(?:^|\/)\.(?:env(?:\.[\w-]+)?|git|ssh|aws|npmrc)(?:$|[/?#])/i.test(inspectedUrl)
+					) {
+						res.statusCode = 403;
+						res.setHeader("Content-Type", "text/plain; charset=utf-8");
+						res.setHeader("Cache-Control", "no-store");
+						res.end("Forbidden");
+						return;
+					}
 					if (req.url === "/runtime-config.js") {
 						let js = "(function(w){w.__RUNTIME_CONFIG__=w.__RUNTIME_CONFIG__||{};";
 						if (koalList.length > 0) {
@@ -260,8 +283,40 @@ export default defineConfig(({ mode }) => {
 		};
 	})();
 
+	const allowedDevHosts = Array.from(
+		new Set(
+			[
+				"localhost",
+				"127.0.0.1",
+				"dts-platform-webapp",
+				...String(env.VITE_ALLOWED_HOSTS || "")
+					.split(",")
+					.map((item) => item.trim())
+					.filter(Boolean),
+				...String(env.HOST_PLATFORM_UI || "")
+					.split(",")
+					.map((item) => item.trim())
+					.filter(Boolean),
+				...String(env.ALLOWED_EXTERNAL_REDIRECT_HOSTS || "")
+					.split(",")
+					.map((item) => item.trim())
+					.filter(Boolean),
+				(() => {
+					const rawBase = String(env.PLATFORM_PUBLIC_BASE_URL || "").trim();
+					if (!rawBase) return "";
+					try {
+						return new URL(rawBase).hostname;
+					} catch {
+						return "";
+					}
+				})(),
+			].filter(Boolean),
+		),
+	);
+
 	return {
 		base,
+		cacheDir: runningInContainer ? "/tmp/vite-cache" : undefined,
 		envPrefix: ["VITE_", "WEBAPP_"],
 		plugins: [
 			// Redirect `import "sonner"` → dedup wrapper everywhere except
@@ -312,9 +367,8 @@ export default defineConfig(({ mode }) => {
 			open: true,
 			host: true,
 			port: 3001,
-			// Accept requests from other containers (admin dev proxy) by host header
-			// like 'dts-platform-webapp'.
-			allowedHosts: true,
+			// Restrict allowed Host headers to configured dev/proxy hosts instead of wildcard true.
+			allowedHosts: allowedDevHosts,
 			// Restrict file serving to this project only
 			fs: { strict: true, allow: [rootDir] },
 			// Ignore sibling workspace mounts to avoid cross-project file watching

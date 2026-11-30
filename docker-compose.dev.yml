@@ -7,7 +7,12 @@ x-vite: &vite
     - sh
     - -ec
     - |
-      corepack pnpm install --store-dir /pnpm-store --frozen-lockfile --ignore-scripts
+      if [ -w . ] && { [ -w node_modules ] || [ ! -e node_modules ]; }; then
+        corepack pnpm install --store-dir /pnpm-store --frozen-lockfile --ignore-scripts
+      elif [ ! -d node_modules ]; then
+        echo "[dev-vite] node_modules missing under read-only /workspace-src; install dependencies on host or set DTS_DEV_WEBAPP_MOUNT_MODE=rw" >&2
+        exit 1
+      fi
       exec corepack pnpm exec vite --host 0.0.0.0 --port 3001 --strictPort
   healthcheck:
     test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3001/@vite/client"]
@@ -122,6 +127,7 @@ services:
     <<: *vite
     environment:
       <<: *vite-env
+      HOST_ADMIN_UI: ${HOST_ADMIN_UI:-}
       VITE_API_PROXY_TARGET: http://dts-admin:8081
       VITE_HIDE_PASSWORD_LOGIN: ${ADMIN_VITE_HIDE_PASSWORD_LOGIN:-}
       WEBAPP_PASSWORD_LOGIN_ENABLED: ${ADMIN_WEBAPP_PASSWORD_LOGIN_ENABLED:-}
@@ -129,14 +135,17 @@ services:
     labels:
       traefik.http.services.dts-admin-ui.loadbalancer.server.port: "3001"
     volumes:
-      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src
-      - ./pnpm-store/admin:/pnpm-store
+      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src:${DTS_DEV_WEBAPP_MOUNT_MODE:-ro}
+      - ./pnpm-store/admin:/pnpm-store:${DTS_DEV_WEBAPP_MOUNT_MODE:-ro}
+    tmpfs:
+      - /workspace-src/dts-admin-webapp/node_modules/.vite-temp:uid=1000,gid=1000,size=16m
   dts-platform-webapp:
     working_dir: /workspace-src/dts-platform-webapp
     <<: *vite
     environment:
       <<: *vite-env
       ALLOWED_EXTERNAL_REDIRECT_HOSTS: ${HOST_PLATFORM_UI},${HOST_META},${HOST_FLOW}
+      HOST_PLATFORM_UI: ${HOST_PLATFORM_UI:-}
       PLATFORM_PUBLIC_BASE_URL: https://${HOST_PLATFORM_UI}
       VITE_ADMIN_API_BASE_URL: /admin/api
       VITE_ADMIN_PROXY_TARGET: http://dts-admin:8081
@@ -151,8 +160,10 @@ services:
     labels:
       traefik.http.services.dts-platform-ui.loadbalancer.server.port: "3001"
     volumes:
-      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src
-      - ./pnpm-store/platform:/pnpm-store
+      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src:${DTS_DEV_WEBAPP_MOUNT_MODE:-ro}
+      - ./pnpm-store/platform:/pnpm-store:${DTS_DEV_WEBAPP_MOUNT_MODE:-ro}
+    tmpfs:
+      - /workspace-src/dts-platform-webapp/node_modules/.vite-temp:uid=1000,gid=1000,size=16m
   dts-admin:
     <<: *backend-hot
     environment:

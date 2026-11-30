@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import { defineConfig, loadEnv } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve as resolvePath } from "node:path";
 import legacy from "@vitejs/plugin-legacy";
@@ -21,6 +22,7 @@ export default defineConfig(({ mode }) => {
 	const isProduction = mode === "production";
 	const analyzeFlag = String(env.ANALYZE ?? "").trim().toLowerCase();
 	const analyzeEnabled = isProduction && analyzeFlag !== "" && analyzeFlag !== "0" && analyzeFlag !== "false";
+	const runningInContainer = existsSync("/.dockerenv");
 	const legacyFlagRaw =
 		env.LEGACY_BROWSER_BUILD ??
 		rawEnv.LEGACY_BROWSER_BUILD ??
@@ -65,6 +67,29 @@ export default defineConfig(({ mode }) => {
             apply: "serve",
             configureServer(server: any) {
                 server.middlewares.use((req: any, res: any, next: any) => {
+                    const rawUrl = String(req.url || "");
+                    let decodedUrl = rawUrl;
+                    for (let i = 0; i < 3; i += 1) {
+                        try {
+                            const nextUrl = decodeURIComponent(decodedUrl);
+                            if (nextUrl === decodedUrl) break;
+                            decodedUrl = nextUrl;
+                        } catch {
+                            break;
+                        }
+                    }
+                    const inspectedUrl = `${rawUrl} ${decodedUrl}`.replace(/\\/g, "/");
+                    if (
+                        /__vite-browser-external|__vite-optional-peer-dep/i.test(inspectedUrl) ||
+                        /(?:^|\/)\.\.(?:\/|$)/.test(inspectedUrl) ||
+                        /(?:^|\/)\.(?:env(?:\.[\w-]+)?|git|ssh|aws|npmrc)(?:$|[/?#])/i.test(inspectedUrl)
+                    ) {
+                        res.statusCode = 403;
+                        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+                        res.setHeader("Cache-Control", "no-store");
+                        res.end("Forbidden");
+                        return;
+                    }
                     if (req.url === "/runtime-config.js") {
                         let js = "(function(w){w.__RUNTIME_CONFIG__=w.__RUNTIME_CONFIG__||{};";
                         if (koalList.length > 0) {
@@ -93,8 +118,27 @@ export default defineConfig(({ mode }) => {
         };
     })();
 
+    const allowedDevHosts = Array.from(
+        new Set(
+            [
+                "localhost",
+                "127.0.0.1",
+                "dts-admin-webapp",
+                ...String((env as any).VITE_ALLOWED_HOSTS || "")
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                ...String((env as any).HOST_ADMIN_UI || "")
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+            ].filter(Boolean),
+        ),
+    );
+
     return {
         base,
+        cacheDir: runningInContainer ? "/tmp/vite-cache" : undefined,
         envPrefix: ["VITE_", "WEBAPP_"],
         plugins: [
             // Redirect `import "sonner"` → dedup wrapper everywhere except
@@ -145,8 +189,8 @@ export default defineConfig(({ mode }) => {
 			open: true,
 			host: true,
 			port: 3001,
-			// Accept requests from reverse proxy with custom Host header (e.g. https://biadmin.<base-domain>)
-			allowedHosts: true,
+			// Restrict allowed Host headers to configured dev/proxy hosts instead of wildcard true.
+			allowedHosts: allowedDevHosts,
 			// Decouple from other workspaces; do not traverse outside project root
 			fs: { strict: true, allow: [rootDir] },
 			// Ignore any sibling mounts like /workspace/dts-platform-webapp/**
