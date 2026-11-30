@@ -96,7 +96,7 @@ class OperationalModelDependenciesTest {
             .isInstanceOfSatisfying(PlanExecutionException.class, failure -> {
                 assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
                 assertThat(failure.kind()).isEqualTo(PlanExecutionException.Kind.CONFLICT);
-                assertThat(failure.getMessage()).contains("parent").contains("数据运行");
+                assertThat(failure.getMessage()).contains("parent").contains("包含它的任务");
             });
     }
 
@@ -109,7 +109,7 @@ class OperationalModelDependenciesTest {
         assertThatThrownBy(() -> service.forBinding("tenant-a", PLAN, binding, List.of(PIN)))
             .isInstanceOfSatisfying(PlanExecutionException.class, failure -> {
                 assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
-                assertThat(failure.getMessage()).contains("上游模型 parent ").contains("只建了表").contains("数据运行");
+                assertThat(failure.getMessage()).contains("上游模型 parent ").contains("只建了表").contains("加入本任务");
             });
     }
 

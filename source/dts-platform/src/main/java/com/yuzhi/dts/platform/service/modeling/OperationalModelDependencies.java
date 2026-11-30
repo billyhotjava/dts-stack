@@ -155,7 +155,7 @@ public class OperationalModelDependencies {
             String names=withoutData.values().stream().map(OperationalModelDependencies::name).sorted()
                 .collect(java.util.stream.Collectors.joining("、"));
             throw unavailable("上游模型 "+names+" 在当前环境还没有可用的数据结果（只建了表、数据运行未成功或数据已失效），"
-                + "请先完成它的数据运行，或把它加入本次运行");
+                + "请先完成它的数据运行：本任务里的模型请勾选后一起运行，不在本任务里的请先运行包含它的任务，或把它加入本任务并重新部署");
         }
         if(rows.size()!=pins.size()) throw unavailable("外部上游尚无当前环境的可用数据结果");
         for(var row:rows) {
