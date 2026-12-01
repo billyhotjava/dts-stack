@@ -11,6 +11,18 @@ create table modeling_plan_execution_binding_entry (
  id uuid primary key, tenant_id text, binding_id uuid, model_spec_id uuid, model_revision int,
  dbt_unique_id text, target_identifier text
 );
+create table modeling_plan_execution_binding_view (
+ tenant_id text, binding_id uuid, model_spec_id uuid, model_revision int, model_checksum text,
+ implementation_revision int, implementation_checksum text, target_identifier text
+);
+create view modeling_execution_binding_member as
+ select tenant_id,binding_id,model_spec_id,'WRITE'::text as member_role,id as entry_id,model_revision,null::text as model_checksum,
+        null::int as implementation_revision,null::text as implementation_checksum,dbt_unique_id,target_identifier
+ from modeling_plan_execution_binding_entry
+ union all
+ select tenant_id,binding_id,model_spec_id,'VIEW'::text,null::uuid,model_revision,model_checksum,
+        implementation_revision,implementation_checksum,null::text,target_identifier
+ from modeling_plan_execution_binding_view;
 create table modeling_execution_binding_entry_snapshot (
  entry_id uuid, tenant_id text, binding_id uuid, model_spec_id uuid, model_revision int, model_checksum text,
  implementation_id uuid, implementation_revision int, implementation_checksum text, ownership text,

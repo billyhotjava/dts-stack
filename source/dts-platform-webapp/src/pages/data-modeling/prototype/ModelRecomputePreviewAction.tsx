@@ -117,7 +117,13 @@ function TaskRecomputePreview({
 	const rows: PreviewRow[] = [
 		...preview.models,
 		...(preview.taskViews ?? []).map(view => ({
-			...view, status: "VIEW" as const, reason: "由数据库按视图定义提供查询结果", lastSucceededAt: null,
+			...view,
+			status: "VIEW" as const,
+			readyForRun: !view.requiresDeployment,
+			reason: view.requiresDeployment
+				? "任务中的视图版本与当前构建不一致，请更新任务部署"
+				: "数据库视图展示当前数据，加工任务按本次选定的输入计算",
+			lastSucceededAt: null,
 		})),
 	];
 	const inTask = new Set(rows.map(({ modelSpecId }) => modelSpecId));
@@ -161,13 +167,16 @@ function TaskRecomputePreview({
 					action={
 						<ModelTaskSyncAction
 							planId={planId}
-							modelIds={outsideTask.map(({ id }) => id)}
+							models={models}
 							environment={preview.environment}
 							zIndex={zIndex}
 							onSynced={onTaskSynced}
 						/>
 					}
 				/>
+			) : null}
+			{models.length > 0 && models.every(model => preview.taskViews?.some(view => view.modelSpecId === model.id)) ? (
+				<p>所选模型均为视图。要重算使用这些视图的数据，请选择相应的下游写入表。</p>
 			) : null}
 			{blockedSelection.length > 0 ? (
 				<Alert
@@ -356,7 +365,7 @@ function ModelRecomputePreviewDialog({
 						<Space wrap>
 							<ModelTaskSyncAction
 								planId={planId}
-								modelIds={models.map(({ id }) => id)}
+								models={models}
 								environment={environment}
 								zIndex={zIndex}
 								onSynced={taskSynced}
@@ -381,7 +390,7 @@ function ModelRecomputePreviewDialog({
 							{bindings.map((binding) => (
 								<option key={binding.id} value={binding.id}>
 									{ENVIRONMENT_LABELS[binding.environment] || binding.environment} · 任务 r{binding.jobRevision} ·{" "}
-									{binding.modelCount} 个写入目标 · 编号尾号 {binding.id.slice(-8)}
+									{binding.modelCount} 个模型 · 编号尾号 {binding.id.slice(-8)}
 								</option>
 							))}
 						</select>
@@ -440,32 +449,32 @@ export function ModelRecomputePreviewAction({
 	);
 }
 
-/** Why the build dialog cannot offer a data run yet; empty when the selected tables are built and current. */
+/** Why the build dialog cannot offer a data run yet; empty when the selected task members are built and current. */
 export function buildRunBlocker(
 	models: ModelSpecView[],
 	selectedIds: string[],
 	environment: string,
 	progress: ReleaseProgress | null,
-): { reason: string; calculable: ModelSpecView[] } {
+): { reason: string; taskModels: ModelSpecView[] } {
 	const selected = new Set(selectedIds);
-	const calculable = models.filter(
+	const taskModels = models.filter(
 		(model) =>
 			selected.has(model.id) &&
-			model.modelType !== "SOURCE" &&
+			!(model.modelType === "SOURCE" && model.layer === "ODS") &&
 			model.generationStrategy?.type !== "SCHEMA_ONLY" &&
-			["table", "incremental"].includes(model.materialization?.toLowerCase() ?? ""),
+			["table", "incremental", "view"].includes(model.materialization?.toLowerCase() ?? ""),
 	);
 	if (!progress?.environment || progress.environment !== environment.trim())
-		return { reason: "请先读取该环境的构建进度", calculable };
+		return { reason: "请先读取该环境的构建进度", taskModels };
 	if (progress.models.some((item) => selected.has(item.modelSpecId) && item.structure === "BUILDING"))
-		return { reason: "表结构正在创建，完成后可运行", calculable };
-	if (!calculable.length) return { reason: "所选模型不需要计算数据（视图、只建结构或源表）", calculable };
+		return { reason: "表结构正在创建，完成后可运行", taskModels };
+	if (!taskModels.length) return { reason: "所选模型没有可加入加工任务的写入表或业务视图", taskModels };
 	const statuses = new Map(progress.models.map((item) => [item.modelSpecId, item]));
-	if (calculable.some((model) => statuses.get(model.id)?.structure !== "READY"))
-		return { reason: "表结构还没在该环境建好，请先创建表结构", calculable };
-	if (calculable.some((model) => statuses.get(model.id)?.revision !== model.revision))
-		return { reason: "模型已有新版本，请先重新创建表结构", calculable };
-	return { reason: "", calculable };
+	if (taskModels.some((model) => statuses.get(model.id)?.structure !== "READY"))
+		return { reason: "表结构还没在该环境建好，请先创建表结构", taskModels };
+	if (taskModels.some((model) => statuses.get(model.id)?.revision !== model.revision))
+		return { reason: "模型已有新版本，请先重新创建表结构", taskModels };
+	return { reason: "", taskModels };
 }
 
 export function BuildRecomputePreviewAction({
@@ -483,7 +492,7 @@ export function BuildRecomputePreviewAction({
 	progress: ReleaseProgress | null;
 	disabled: boolean;
 }) {
-	const { reason, calculable } = buildRunBlocker(models, selectedIds, environment, progress);
+	const { reason, taskModels } = buildRunBlocker(models, selectedIds, environment, progress);
 	if (reason) {
 		return (
 			<Button disabled title={reason}>
@@ -491,5 +500,5 @@ export function BuildRecomputePreviewAction({
 			</Button>
 		);
 	}
-	return <ModelRecomputePreviewAction models={calculable} initialBindingId={initialBindingId} environment={progress!.environment} disabled={disabled} />;
+	return <ModelRecomputePreviewAction models={taskModels} initialBindingId={initialBindingId} environment={progress!.environment} disabled={disabled} />;
 }

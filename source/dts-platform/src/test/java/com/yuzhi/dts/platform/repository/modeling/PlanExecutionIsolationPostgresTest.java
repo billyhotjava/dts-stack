@@ -100,8 +100,9 @@ class PlanExecutionIsolationPostgresTest {
             create table modeling_model_definition_event (id uuid,tenant_id text,model_spec_id uuid,
                 model_revision int,model_checksum text,action text);
             create table modeling_model_release_candidate_entry (id uuid primary key, tenant_id text, candidate_id uuid,
-                model_spec_id uuid, revision int, checksum text, implementation_revision int,
-                implementation_checksum text, target_identifier text, status text, dbt_unique_id text);
+                model_spec_id uuid, revision int, checksum text, implementation_id uuid, implementation_revision int,
+                implementation_checksum text, target_identifier text, status text, dbt_unique_id text,
+                dependency_snapshot_checksum text);
             alter table modeling_model_release_candidate add column origin text, add column adapter text;
             alter table modeling_model_spec add column import_reset_id uuid, add column model_type text, add column layer text;
             alter table modeling_model_implementation add column materialization text, add column input_mode text,
@@ -114,8 +115,8 @@ class PlanExecutionIsolationPostgresTest {
                 observation_attempt int, created_date timestamptz, release_candidate_id uuid, pipeline_run_group_id uuid,
                 release_candidate_version int, dbt_invocation_id uuid, scoped_bundle_checksum text, run_purpose text,
                 model_spec_id uuid, model_revision int, model_checksum text, implementation_revision int,
-                implementation_checksum text, identifier text, adapter text, verified boolean, relation_exists boolean,
-                metadata_checksum text);
+                implementation_checksum text, identifier text, adapter text, actual_type text, verified boolean, relation_exists boolean,
+                metadata_checksum text, observed_at timestamptz);
             create table modeling_ods_generation_fence (tenant_id text, model_spec_id uuid, execution_target_key text,
                 suspended boolean, invalidated_before timestamptz);
             alter table modeling_plan_execution_binding_entry add column structure_candidate_id uuid;

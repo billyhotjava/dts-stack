@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
@@ -69,6 +70,7 @@ class ModelRunPlanOdsInputTest {
         var service = new ModelRunPlanService(plans, access, duties, mock(ModelSpecSourceValidationPort.class),
             facts, estimator, new ModelMaterializationProperties(), json);
         ReflectionTestUtils.setField(service, "scopedProjects", projects);
+        ReflectionTestUtils.setField(service, "deployments", mock(PlanExecutionDeploymentRepository.class));
 
         var options = service.options(tenant, actor, plan, binding);
         assertThat(options.sources()).singleElement().satisfies(option ->
@@ -129,6 +131,141 @@ class ModelRunPlanOdsInputTest {
     }
 
     @Test
+    void partialPlanReadsAViewsSourceAndOnlyRequiresAReceiptForTheExternalTable() throws Exception {
+        var hash = "e".repeat(64);
+        UUID plan = UUID.randomUUID(), binding = UUID.randomUUID(), source = UUID.randomUUID();
+        var writer = entry("summary","table","select * from {{ ref('detail') }} join {{ ref('history') }} using (id)",hash);
+        var unrelated = entry("unrelated","table","select 1 as id",hash);
+        var detail = entry("detail","view","select * from {{ source('public', 'events') }}",hash);
+        var viewPin = new OperationalModelDependencies.Pin(detail.modelSpecId(),1,hash,1,hash,detail.dbtUniqueId());
+        var tablePin = new OperationalModelDependencies.Pin(UUID.randomUUID(),1,hash,1,hash,"model.quality.history");
+        var declared = new ObjectMapper().writeValueAsString(List.of(viewPin, tablePin).stream()
+            .map(pin -> Map.of("modelSpecId",pin.modelSpecId(),"revision",pin.modelRevision(),"checksum",pin.modelChecksum(),
+                "implementationRevision",pin.implementationRevision(),"implementationChecksum",pin.implementationChecksum(),
+                "dbtUniqueId",pin.dbtUniqueId())).toList());
+        var physical = new FrozenDbtView.Inputs("PHYSICAL_ASSET","[{\"sourceBindingId\":\""+source+"\",\"resolvedVersion\":\"v1\"}]","[]");
+        FrozenDbtView.write(project,List.of(FrozenDbtView.from(viewPin,List.of(writer.modelSpecId()),detail,physical)));
+        var root = new com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot(
+            "tenant",plan,writer.modelSpecId(),1,hash,"UPSTREAM_MODEL",declared,"[]",1,hash,writer.dbtUniqueId());
+        var scope = new Scope(plan,binding,1,"dev","postgres-primary",hash,hash,hash,List.of(writer,unrelated),List.of(root));
+        var service = new ModelRunPlanService(mock(ModelRunPlanRepository.class),mock(ModelSpecPlanWriteAccessPort.class),
+            mock(ReleaseDutyResolver.class),mock(ModelSpecSourceValidationPort.class),mock(ModelRunInputFactsClient.class),
+            mock(ModelRunPlanEstimator.class),new ModelMaterializationProperties(),new ObjectMapper());
+        ReflectionTestUtils.setField(service,"viewAccess",mock(ModelingSourceScopeGuard.class));
+        var full = service.withInputViews("tenant",scope,project);
+        var selected = ModelRunSelection.resolve(full,List.of(writer.modelSpecId()),false,Set.of());
+        List<OperationalModelDependencies.Pin> upstreams = ReflectionTestUtils.invokeMethod(service,"subsetUpstreams",full,selected,project);
+        Map<UUID,String> required = ReflectionTestUtils.invokeMethod(service,"requiredSources",selected.scope(),Map.of());
+        assertThat(upstreams).containsExactly(tablePin);
+        assertThat(required).containsExactlyEntriesOf(Map.of(source,"v1"));
+        assertThat(ModelRunSelection.resolve(full,List.of(unrelated.modelSpecId()),false,Set.of()).scope().inputs()).isEmpty();
+    }
+
+    @Test
+    void onlyRejectsNewPlansThatConsumeTheChangedView() throws Exception {
+        var checksum = "e".repeat(64);
+        UUID binding = UUID.randomUUID();
+        UUID plan = UUID.randomUUID();
+        var writer = entry("summary", "table", "select * from {{ ref('detail') }}", checksum);
+        var child = entry("board", "table", "select * from {{ ref('summary') }}", checksum);
+        var grandchild = entry("annual", "table", "select * from {{ ref('board') }}", checksum);
+        var independent = entry("unrelated", "table", "select 1 as amount", checksum);
+        var view = entry("detail", "view", "select 2 as amount", checksum);
+        var member = new PlanningViewMember(view.modelSpecId(), "detail", "detail", 1, checksum, 1, checksum, "artifact");
+        var leaf = new PlanningViewMember(UUID.randomUUID(), "leaf", "leaf", 1, checksum, 1, checksum, "leaf-sql");
+        var input = new OperationalModelDependencies.Pin(view.modelSpecId(), 1, checksum, 1, checksum, view.dbtUniqueId());
+        FrozenDbtView.write(project, List.of(FrozenDbtView.from(input, List.of(writer.modelSpecId()), view)));
+
+        var projects = mock(DbtScopedProjectService.class);
+        when(projects.verifyCandidateProject(checksum)).thenReturn(project);
+        var plans = mock(ModelRunPlanRepository.class);
+        when(plans.scope("t", plan, binding)).thenReturn(new Scope(plan, binding, 1, "dev", "postgres-primary",
+            checksum, checksum, checksum, List.of(writer, child, grandchild, independent), List.of()));
+        var deployments = mock(PlanExecutionDeploymentRepository.class);
+        when(deployments.bindingViews("t", binding)).thenReturn(List.of(member, leaf));
+        var verified = new PlanExecutionDeploymentRepository.StructureBuildBinding(UUID.randomUUID(), UUID.randomUUID(), view.modelSpecId(),
+            1, checksum, UUID.randomUUID(), 1, checksum, view.dbtUniqueId(), "detail", "artifact", "deps");
+        when(deployments.loadVerifiedViewScope("t", plan, "dev", "postgres-primary")).thenReturn(List.of(verified));
+        var access = mock(ModelSpecPlanWriteAccessPort.class);
+        var duties = mock(ReleaseDutyResolver.class);
+        when(access.canMaintain("t", plan, "operator")).thenReturn(true);
+        when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
+        var service = new ModelRunPlanService(plans, access, duties, mock(ModelSpecSourceValidationPort.class),
+            mock(ModelRunInputFactsClient.class), mock(ModelRunPlanEstimator.class), new ModelMaterializationProperties(),
+            new ObjectMapper().findAndRegisterModules());
+        ReflectionTestUtils.setField(service, "scopedProjects", projects);
+        ReflectionTestUtils.setField(service, "deployments", deployments);
+        ReflectionTestUtils.setField(service, "viewAccess", mock(ModelingSourceScopeGuard.class));
+        ReflectionTestUtils.setField(service, "upstreamData", mock(ModelUpstreamDataPlanner.class));
+
+        var options = service.options("t", "operator", plan, binding, List.of(writer.modelSpecId()), false);
+        assertThat(options.taskModelCount()).isEqualTo(6);
+        assertThat(options.taskViews()).extracting(ModelRunPlanService.ModelOption::modelSpecId).containsExactly(view.modelSpecId(), leaf.modelSpecId());
+        assertThat(options.inputViewIds()).containsExactly(view.modelSpecId());
+
+        assertThat(service.options("t", "operator", plan, binding, List.of(grandchild.modelSpecId()), false).inputViewIds()).isEmpty();
+        var downstream = service.options("t", "operator", plan, binding, List.of(writer.modelSpecId()), true);
+        assertThat(downstream.models()).extracting(ModelRunPlanService.ModelOption::modelSpecId)
+            .containsExactly(writer.modelSpecId(), child.modelSpecId(), grandchild.modelSpecId());
+        assertThat(downstream.inputViewIds()).containsExactly(view.modelSpecId());
+
+        var upgraded = new PlanExecutionDeploymentRepository.StructureBuildBinding(UUID.randomUUID(), UUID.randomUUID(), view.modelSpecId(),
+            2, "new-model", verified.implementationId(), 2, "new-impl", view.dbtUniqueId(), "detail", "new-sql", "deps");
+        when(deployments.loadVerifiedViewScope("t", plan, "dev", "postgres-primary")).thenReturn(List.of(upgraded));
+        var all = new Request(1, Mode.INITIALIZE, List.of(), null, new Budget(100, 100, BigDecimal.TEN, 30, 1));
+        assertThatThrownBy(() -> service.create("t", "operator", plan, binding, "all", all))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("detail");
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding, List.of(writer.modelSpecId()), false))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("detail");
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding, List.of(grandchild.modelSpecId()), false))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("上游表依赖已变更的视图");
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding, List.of(writer.modelSpecId()), true))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("detail");
+        assertThat(service.options("t", "operator", plan, binding, List.of(independent.modelSpecId()), false).inputViewIds()).isEmpty();
+
+        // The plan was admitted before the rebuild. A new submission revalidates; a consumed plan keeps its pins.
+        var now = Instant.now();
+        var unsigned = new View(UUID.randomUUID(), plan, binding, 1, "dev", "postgres-primary", null, checksum, checksum, checksum, null,
+            all, List.of(), List.of(), List.of(), now, now.plusSeconds(300), null);
+        var json = new ObjectMapper().findAndRegisterModules();
+        com.fasterxml.jackson.databind.node.ObjectNode document = json.valueToTree(unsigned);
+        document.remove(List.of("checksum", "consumedRunGroupId"));
+        String digest = com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum.compute(document);
+        document.put("checksum", digest);
+        when(plans.find("t", plan, unsigned.id())).thenReturn(Optional.of(json.treeToValue(document, View.class)));
+        assertThatThrownBy(() -> service.requireCurrent("t", "operator", plan, unsigned.id(), digest))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("detail");
+        UUID group = UUID.randomUUID();
+        document.put("consumedRunGroupId", group.toString());
+        when(plans.find("t", plan, unsigned.id())).thenReturn(Optional.of(json.treeToValue(document, View.class)));
+        assertThat(service.requireCurrent("t", "operator", plan, unsigned.id(), digest).consumedRunGroupId()).isEqualTo(group);
+
+        var switched = new PlanExecutionDeploymentRepository.StructureBuildBinding(UUID.randomUUID(), UUID.randomUUID(), independent.modelSpecId(),
+            2, "new", UUID.randomUUID(), 2, "new", independent.dbtUniqueId(), "unrelated", "new", "deps");
+        when(deployments.loadVerifiedViewScope("t", plan, "dev", "postgres-primary")).thenReturn(List.of(switched, verified));
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding, List.of(independent.modelSpecId()), false))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("写入表已构建为视图");
+        // The latest physical build was a view, but the draft was changed back to table without a new build.
+        when(deployments.loadVerifiedViewScope("t", plan, "dev", "postgres-primary")).thenReturn(List.of(verified));
+        when(deployments.structureWriterIds("t", binding)).thenReturn(Set.of(writer.modelSpecId()));
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("summary").hasMessageContaining("已核验的表结构");
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding, List.of(grandchild.modelSpecId()), false))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("summary").hasMessageContaining("已核验的表结构");
+        assertThat(service.options("t", "operator", plan, binding, List.of(independent.modelSpecId()), false).inputViewIds()).isEmpty();
+        when(projects.verifyCandidateProject(checksum)).thenThrow(new DbtScopedProjectService.ScopedProjectException(
+            "MATERIALIZATION_BUNDLE_MISSING", "missing"));
+        assertThatThrownBy(() -> service.options("t", "operator", plan, binding))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("重新同步或部署")
+            .hasCauseInstanceOf(DbtScopedProjectService.ScopedProjectException.class);
+    }
+
+    private static CandidateArtifactEntry entry(String selector, String materialization, String sql, String checksum) {
+        var file = new CandidateArtifact("models/" + selector + ".sql", ModelRunPlanSqlCompiler.sha256(sql), sql, "MODEL", materialization);
+        return new CandidateArtifactEntry(UUID.randomUUID(), 1, checksum, 1, checksum, "model.quality." + selector, List.of(file));
+    }
+
+    @Test
     void reportsIncrementalSupportFromDeployedMaterializationAndQueryShape() throws Exception {
         String tenant = "default";
         String actor = "operator";
@@ -154,6 +291,7 @@ class ModelRunPlanOdsInputTest {
         var service = new ModelRunPlanService(plans, access, duties, mock(ModelSpecSourceValidationPort.class),
             facts, estimator, new ModelMaterializationProperties(), json);
         ReflectionTestUtils.setField(service, "scopedProjects", projects);
+        ReflectionTestUtils.setField(service, "deployments", mock(PlanExecutionDeploymentRepository.class));
 
         String tableSql = "{{ config(materialized='table') }}\nselect id from {{ ref('" + ref + "') }}";
         var tableEntry = new CandidateArtifactEntry(model, 1, checksum, 1, checksum, "model.finance.budget_table",

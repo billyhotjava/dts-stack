@@ -10,6 +10,7 @@ import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentReposit
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.PinnedArtifactRef;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.PlanningBinding;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.PublicationOrigin;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildBinding;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildPublication;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
@@ -22,10 +23,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,60 +67,72 @@ public class ModelScheduleAutoFollowService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int followVerifiedRunGroup(UUID runGroupId, String actorId, Instant now) {
         if (runGroupId == null) return 0;
-        List<VerifiedBuildNode> verified = loadVerifiedNodesForGroup(runGroupId);
-        if (verified.isEmpty()) return 0;
-        VerifiedBuildNode first = verified.getFirst();
-        String tenant = first.tenantId();
-        UUID planId = first.planId();
-        String environment = first.environment();
-        String target = first.executionTargetKey();
-        String effectiveActor = actorId == null || actorId.isBlank() ? first.actorId() : actorId;
+        var built = jdbc.query("""
+            select pr.release_candidate_entry_id, c.tenant_id, c.plan_id, c.environment, c.execution_target_key,
+                   coalesce(c.last_modified_by,c.created_by) actor_id
+              from modeling_pipeline_run pr join modeling_model_release_candidate c
+                on c.tenant_id=pr.tenant_id and c.id=pr.release_candidate_id
+             where pr.pipeline_run_group_id=? and pr.run_purpose='RELEASE_BUILD'
+               and pr.status in ('DBT_SUCCEEDED','BUILT','PUBLISHED')
+            """, (row, n) -> new BuildEvent(row.getObject(1, UUID.class), row.getString(2), row.getObject(3, UUID.class),
+                row.getString(4), row.getString(5), row.getString(6)), runGroupId);
+        if (built.isEmpty()) return 0;
+        var event = built.getFirst();
+        String tenant = event.tenant();
+        UUID planId = event.planId();
+        String environment = event.environment();
+        String target = event.target();
+        String effectiveActor = actorId == null || actorId.isBlank() ? event.actor() : actorId;
         if (effectiveActor == null || effectiveActor.isBlank()) effectiveActor = "system:structure-build";
 
         candidates.lockPlanForCandidate(tenant, planId);
-
-        Map<UUID, VerifiedBuildNode> byModel = new LinkedHashMap<>();
-        for (VerifiedBuildNode node : verified) {
-            byModel.put(node.modelSpecId(), node);
-        }
-
-        List<BindingHeader> bindings = loadMatchingBindingsForUpdate(
-            tenant, planId, environment, target, List.copyOf(byModel.keySet()));
+        var entryIds = built.stream().map(BuildEvent::entryId).collect(Collectors.toSet());
+        var writes = deployments.loadVerifiedStructureScope(tenant, planId, environment, target).stream()
+            .filter(row -> entryIds.contains(row.entryId())).collect(Collectors.toMap(StructureBuildBinding::modelSpecId, row -> row));
+        var views = deployments.loadVerifiedViewScope(tenant, planId, environment, target);
+        var changedIds = Stream.concat(writes.keySet().stream(), views.stream().filter(row -> entryIds.contains(row.entryId()))
+            .map(StructureBuildBinding::modelSpecId)).toList();
+        var bindings = loadMatchingBindingsForUpdate(tenant, planId, environment, target, changedIds);
         int switchedCount = 0;
         for (BindingHeader binding : bindings) {
-            try {
-                if (switchBinding(binding, byModel, effectiveActor, now)) {
-                    switchedCount++;
-                }
-            } catch (RuntimeException failure) {
-                LOG.warn("event=model_schedule_auto_follow_failed binding={} runGroup={} reason={}",
-                    binding.id(), runGroupId, failure.getMessage(), failure);
-            }
+            if (switchBinding(binding, writes, views, effectiveActor, now)) switchedCount++;
         }
         return switchedCount;
     }
 
-    private List<PlanningViewMember> currentViews(BindingHeader binding, List<PlanningViewMember> listed) {
-        if (listed.isEmpty()) return listed;
-        return PlanningViewMember.current(listed, deployments.loadVerifiedViewScope(binding.tenantId(), binding.planId(),
-            binding.environment(), binding.executionTargetKey()));
-    }
-
     private boolean switchBinding(
         BindingHeader binding,
-        Map<UUID, VerifiedBuildNode> verifiedByModel,
+        Map<UUID, StructureBuildBinding> verifiedByModel,
+        List<StructureBuildBinding> verifiedViews,
         String actor,
         Instant now
     ) {
         List<SnapshotRow> currentRows = loadBindingSnapshotRows(binding.tenantId(), binding.planId(), binding.id());
         if (currentRows.isEmpty()) return false;
 
+        var listedViews = deployments.bindingViews(binding.tenantId(), binding.id());
+        var nextViews = PlanningViewMember.current(listedViews, verifiedViews);
+        var writeIds = currentRows.stream().map(SnapshotRow::modelSpecId).collect(Collectors.toSet());
+        if (nextViews.size() != listedViews.size() || verifiedViews.stream().anyMatch(view -> writeIds.contains(view.modelSpecId()))) {
+            markViewConflict(binding, "任务中的表或视图已改变物化类型，或缺少已核验的视图结构，请重新同步或部署该任务");
+            return false;
+        }
+        for (int index = 0; index < listedViews.size(); index++) {
+            var current = listedViews.get(index);
+            var next = nextViews.get(index);
+            if (next.modelRevision() < current.modelRevision() || next.implementationRevision() < current.implementationRevision()) {
+                markViewConflict(binding, "视图 " + current.name() + " 的已核验版本早于当前任务，请核对构建后重新同步或部署");
+                return false;
+            }
+        }
+        boolean viewsChanged = !nextViews.equals(listedViews);
+
         List<DeploymentEntry> updatedEntries = new ArrayList<>(currentRows.size());
         List<PinnedArtifactRef> pins = new ArrayList<>(currentRows.size());
         List<SwitchDelta> deltas = new ArrayList<>();
 
         for (SnapshotRow current : currentRows) {
-            VerifiedBuildNode next = verifiedByModel.get(current.modelSpecId());
+            StructureBuildBinding next = verifiedByModel.get(current.modelSpecId());
             boolean changed = next != null && next.modelRevision() >= current.modelRevision()
                 && next.implementationRevision() >= current.implementationRevision() && (
                     current.modelRevision() != next.modelRevision()
@@ -177,12 +194,18 @@ public class ModelScheduleAutoFollowService {
             }
         }
 
-        if (deltas.isEmpty()) return false;
+        if (deltas.isEmpty() && !viewsChanged) return false;
         if (runPreparing(binding)) {
             LOG.info("event=model_schedule_auto_follow_deferred_run_preparing binding={}", binding.id());
             return false;
         }
 
+        long uniqueOutputs = Stream.concat(updatedEntries.stream().map(DeploymentEntry::targetIdentifier),
+            nextViews.stream().map(PlanningViewMember::targetIdentifier)).distinct().count();
+        if (uniqueOutputs != updatedEntries.size() + nextViews.size()) {
+            markViewConflict(binding, "任务中的表和视图存在重名产出，请核对构建后重新同步或部署");
+            return false;
+        }
         updatedEntries.sort(Comparator.comparing(DeploymentEntry::modelSpecId));
         var artifacts = deployments.artifactsForPins(binding.tenantId(), binding.planId(), pins);
         Map<UUID, UUID> candidateIds = new LinkedHashMap<>();
@@ -195,7 +218,11 @@ public class ModelScheduleAutoFollowService {
         try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
             project = generatedDependencies.prepareDeployment(binding.tenantId(), binding.planId(), binding.environment(),
                 binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects,
-                currentViews(binding, scopedProjects.planningViews(binding.dependencyBundleChecksum())));
+                nextViews);
+        } catch (PlanExecutionException conflict) {
+            if (!"MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(conflict.code())) throw conflict;
+            markViewConflict(binding, conflict.getMessage());
+            return false;
         }
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(
@@ -206,7 +233,7 @@ public class ModelScheduleAutoFollowService {
         archiveCurrentScope(binding, currentRows, now);
 
         for (SwitchDelta delta : deltas) {
-            VerifiedBuildNode next = delta.next();
+            StructureBuildBinding next = delta.next();
             jdbc.update("""
                 update modeling_plan_execution_binding_entry
                    set published_release_id = null,
@@ -263,12 +290,15 @@ public class ModelScheduleAutoFollowService {
             );
         }
 
+        if (viewsChanged) deployments.replaceBindingViews(binding.tenantId(), binding.id(), nextViews);
         jdbc.update("""
             update modeling_plan_execution_binding
                set dependency_bundle_checksum = ?,
                    desired_scope_checksum = ?,
                    last_modified_by = ?,
-                   last_modified_date = ?
+                   last_modified_date = ?,
+                   last_error_message = case when last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE' then null else last_error_message end,
+                   last_error_code = nullif(last_error_code, 'MODEL_PLAN_VIEW_DEPENDENCY_STALE')
              where tenant_id = ? and id = ?
             """,
             project.bundleChecksum(),
@@ -280,6 +310,15 @@ public class ModelScheduleAutoFollowService {
         );
         advanceCompatiblePolicy(binding, currentRows, newScopeChecksum, project.bundleChecksum());
         return true;
+    }
+
+    private void markViewConflict(BindingHeader binding, String reason) {
+        jdbc.update("""
+            update modeling_plan_execution_binding
+               set last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE', last_error_message=left(?,2048)
+             where tenant_id=? and id=? and (last_error_code is null or last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE')
+            """, reason, binding.tenantId(), binding.id());
+        LOG.warn("event=model_schedule_view_scope_requires_deployment binding={} reason={}", binding.id(), reason);
     }
 
     /** The caller authorized all members and holds the plan lock. A consumed run keeps the previous scope. */
@@ -313,7 +352,9 @@ public class ModelScheduleAutoFollowService {
         if (changed) {
             List<SnapshotRow> previous = loadBindingSnapshotRows(binding.tenantId(), binding.planId(), binding.id());
             var selected = entries.stream().collect(java.util.stream.Collectors.toMap(DeploymentEntry::modelSpecId, entry -> entry));
-            if (previous.size() != expected.modelIds().size() || previous.stream().anyMatch(row -> {
+            var previousIds = Stream.concat(previous.stream().map(SnapshotRow::modelSpecId),
+                deployments.bindingViews(target.tenantId(), binding.id()).stream().map(PlanningViewMember::modelSpecId)).collect(Collectors.toSet());
+            if (!previousIds.equals(Set.copyOf(expected.modelIds())) || previous.stream().anyMatch(row -> {
                 var next = selected.get(row.modelSpecId());
                 if (next == null) return !expected.planningDefault();
                 return row.modelRevision() > next.modelRevision()
@@ -337,7 +378,9 @@ public class ModelScheduleAutoFollowService {
         jdbc.update("""
             update modeling_plan_execution_binding
                set planning_default=true, version=version+1, dependency_bundle_checksum=?, desired_scope_checksum=?,
-                   last_modified_by=?, last_modified_date=?
+                   last_modified_by=?, last_modified_date=?,
+                   last_error_message=case when last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE' then null else last_error_message end,
+                   last_error_code=nullif(last_error_code,'MODEL_PLAN_VIEW_DEPENDENCY_STALE')
              where tenant_id=? and id=?
             """, bundle, scope, actor, Timestamp.from(now), binding.tenantId(), binding.id());
         return new Deployment(binding.id(), expected.jobRevision(), scope, false);
@@ -485,6 +528,9 @@ public class ModelScheduleAutoFollowService {
             binding.tenantId(),
             binding.id()
         );
+        // Keep a pending legacy membership import attached to the refreshed copy of the same project.
+        jdbc.update("update modeling_binding_view_import set bundle_checksum=? where binding_id=? and bundle_checksum=?",
+            bundle, binding.id(), binding.dependencyBundleChecksum());
         LOG.info("event=deployment_platform_macros_refreshed binding={} fromBundle={} toBundle={}",
             binding.id(), binding.dependencyBundleChecksum(), bundle);
         return true;
@@ -550,68 +596,6 @@ public class ModelScheduleAutoFollowService {
         }
     }
 
-    private List<VerifiedBuildNode> loadVerifiedNodesForGroup(UUID runGroupId) {
-        return jdbc.query("""
-            select c.tenant_id, c.plan_id, c.environment, c.execution_target_key,
-                   c.id as candidate_id, coalesce(c.last_modified_by, c.created_by) as actor_id,
-                   e.model_spec_id, e.revision as model_revision, e.checksum as model_checksum,
-                   implementation.id as implementation_id,
-                   e.implementation_revision, e.implementation_checksum,
-                   e.dbt_unique_id, e.target_identifier,
-                   sql_art.content_checksum as artifact_checksum,
-                   e.dependency_snapshot_checksum
-              from modeling_pipeline_run pr
-              join modeling_model_release_candidate c
-                on c.tenant_id = pr.tenant_id and c.id = pr.release_candidate_id
-              join modeling_model_release_candidate_entry e
-                on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.id = pr.release_candidate_entry_id
-              join modeling_model_spec s
-                on s.tenant_id = e.tenant_id and s.id = e.model_spec_id and s.plan_id = c.plan_id
-               and s.contract_version = 2 and s.import_reset_id is null
-               and not (s.model_type = 'SOURCE' and s.layer = 'ODS')
-              join modeling_model_implementation implementation
-                on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
-               and implementation.model_spec_id = e.model_spec_id
-              join lateral (
-                  select o.* from modeling_physical_relation_observation o
-                   where o.tenant_id = pr.tenant_id and o.pipeline_run_id = pr.id
-                   order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
-              ) obs on obs.verified = true and obs.relation_exists = true
-              join lateral (
-                  select a.content_checksum
-                    from modeling_dbt_artifact a
-                   where a.model_spec_id = e.model_spec_id and a.plan_id = c.plan_id
-                     and a.revision = e.revision and a.model_checksum = e.checksum
-                     and a.implementation_revision = e.implementation_revision
-                     and a.dbt_unique_id = e.dbt_unique_id
-                     and a.artifact_type = 'SQL' and a.status = 'COMPILED'
-                   order by a.id desc limit 1
-              ) sql_art on true
-             where pr.pipeline_run_group_id = ?
-               and pr.run_purpose = 'RELEASE_BUILD'
-               and pr.status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
-               and e.dependency_snapshot_checksum is not null
-             order by e.model_spec_id
-            """, (row, n) -> new VerifiedBuildNode(
-                row.getString("tenant_id"),
-                row.getObject("plan_id", UUID.class),
-                row.getString("environment"),
-                row.getString("execution_target_key"),
-                row.getObject("candidate_id", UUID.class),
-                row.getString("actor_id"),
-                row.getObject("model_spec_id", UUID.class),
-                row.getInt("model_revision"),
-                row.getString("model_checksum"),
-                row.getObject("implementation_id", UUID.class),
-                row.getInt("implementation_revision"),
-                row.getString("implementation_checksum"),
-                row.getString("dbt_unique_id"),
-                row.getString("target_identifier"),
-                row.getString("artifact_checksum"),
-                row.getString("dependency_snapshot_checksum")
-            ), runGroupId);
-    }
-
     private List<BindingHeader> loadMatchingBindingsForUpdate(
         String tenant,
         UUID planId,
@@ -620,22 +604,19 @@ public class ModelScheduleAutoFollowService {
         List<UUID> modelIds
     ) {
         if (modelIds.isEmpty()) return List.of();
-        String placeholders = String.join(",", java.util.Collections.nCopies(modelIds.size(), "?"));
-        List<Object> args = new ArrayList<>(List.of(tenant, planId, environment, executionTargetKey));
-        args.addAll(modelIds);
         return jdbc.query("""
             select b.id, b.tenant_id, b.plan_id, b.environment, b.execution_target_key,
                    b.version, b.desired_scope_checksum, b.dependency_bundle_checksum
               from modeling_plan_execution_binding b
              where b.tenant_id = ? and b.plan_id = ? and b.environment = ? and b.execution_target_key = ?
+               and not exists (select 1 from modeling_binding_view_import i where i.binding_id=b.id)
                and exists (
-                   select 1 from modeling_plan_execution_binding_entry e
-                    where e.tenant_id = b.tenant_id and e.binding_id = b.id
-                      and e.model_spec_id in (%s)
+                   select 1 from modeling_execution_binding_member m
+                    where m.tenant_id=b.tenant_id and m.binding_id=b.id and m.model_spec_id=any(?::uuid[])
                )
              order by b.id
              for update
-            """.formatted(placeholders), (row, n) -> new BindingHeader(
+            """, (row, n) -> new BindingHeader(
                 row.getObject("id", UUID.class),
                 row.getString("tenant_id"),
                 row.getObject("plan_id", UUID.class),
@@ -644,7 +625,8 @@ public class ModelScheduleAutoFollowService {
                 row.getInt("version"),
                 row.getString("desired_scope_checksum"),
                 row.getString("dependency_bundle_checksum")
-            ), args.toArray());
+            ), tenant, planId, environment, executionTargetKey,
+                new SqlArrayValue("uuid", modelIds.toArray()));
     }
 
     private List<SnapshotRow> loadBindingSnapshotRows(String tenant, UUID planId, UUID bindingId) {
@@ -685,24 +667,7 @@ public class ModelScheduleAutoFollowService {
             ), tenant, planId, bindingId);
     }
 
-    private record VerifiedBuildNode(
-        String tenantId,
-        UUID planId,
-        String environment,
-        String executionTargetKey,
-        UUID candidateId,
-        String actorId,
-        UUID modelSpecId,
-        int modelRevision,
-        String modelChecksum,
-        UUID implementationId,
-        int implementationRevision,
-        String implementationChecksum,
-        String dbtUniqueId,
-        String targetIdentifier,
-        String artifactChecksum,
-        String dependencySnapshotChecksum
-    ) {}
+    private record BuildEvent(UUID entryId, String tenant, UUID planId, String environment, String target, String actor) {}
 
     private record BindingHeader(
         UUID id,
@@ -753,6 +718,6 @@ public class ModelScheduleAutoFollowService {
         int toModelRevision,
         int fromImplementationRevision,
         int toImplementationRevision,
-        VerifiedBuildNode next
+        StructureBuildBinding next
     ) {}
 }

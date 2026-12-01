@@ -135,6 +135,19 @@ class ModelModuleFactsPostgresTest {
         assertThat(facts.retainedJobs("t",plan,"prod","warehouse",List.of(model)).get(model)).hasSize(1);
     }
 
+    @Test void viewIsVisibleInTheTaskAndDeploymentGraphAtItsPinnedRevision() {
+        jdbc.update("insert into modeling_plan_execution_binding_view values ('t',?,?,2,?,3,?,'payments')",
+            binding,model,modelHash,implementationHash);
+        assertThat(facts.jobs("t",scope,null,10).content()).singleElement().satisfies(job -> {
+            assertThat(job.bindingId()).isEqualTo(binding);
+            assertThat(job.referenceStatus()).isEqualTo(ReferenceStatus.KNOWN);
+        });
+        assertThat(new ModelVersionGraphRepository(jdbc).deployment("t",binding)).singleElement().satisfies(node -> {
+            assertThat(node.modelId()).isEqualTo(model);
+            assertThat(node.implementationRevision()).isEqualTo(3);
+        });
+    }
+
     @Test void wrongTenantOrEnvironmentCannotReadThisCommitAndUnrelatedCursorsAreRejected() {
         assertThat(facts.lastCommittedRun("other",scope)).isEmpty();
         var other=new Scope(scope.model(),"test","warehouse",null);

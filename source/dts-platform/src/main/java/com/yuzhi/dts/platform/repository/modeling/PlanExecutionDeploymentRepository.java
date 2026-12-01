@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Can
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies;
+import com.yuzhi.dts.platform.service.modeling.PlanningViewMember;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -30,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Operations owns deployment scopes, independent activation state, and automatic build-follow transitions. */
 @Repository
 public class PlanExecutionDeploymentRepository {
-    private static final String VERIFIED_STRUCTURE_QUERY = """
+    private static final String VERIFIED_STRUCTURE_FROM = """
               from modeling_model_release_candidate c
               join modeling_model_release_candidate_entry e
                 on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.status = c.status
@@ -42,7 +43,7 @@ public class PlanExecutionDeploymentRepository {
               join modeling_model_implementation implementation
                 on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
                and implementation.model_spec_id = e.model_spec_id
-               and %s
+               and implementation.id=e.implementation_id
                and (
                    implementation.input_mode = 'GENERATED'
                    and (
@@ -53,11 +54,14 @@ public class PlanExecutionDeploymentRepository {
                        )
                    )
                ) is not true
+              left join modeling_model_implementation_revision pinned
+                on pinned.tenant_id=e.tenant_id and pinned.implementation_id=e.implementation_id
+               and pinned.revision=e.implementation_revision and pinned.content_checksum=e.implementation_checksum
               join lateral (%s) latest on true
               join modeling_pipeline_run pr
                 on pr.tenant_id = c.tenant_id and pr.id = latest.pipeline_run_id
               join lateral (%s) o on true
-              join lateral (
+              left join lateral (
                   select a.content_checksum
                     from modeling_dbt_artifact a
                    where a.model_spec_id = e.model_spec_id and a.plan_id = c.plan_id
@@ -67,27 +71,42 @@ public class PlanExecutionDeploymentRepository {
                      and a.artifact_type = 'SQL' and a.status = 'COMPILED'
                    order by a.id desc limit 1
               ) sql_art on true
-            """;
-    private static String verifiedStructureFrom(String materialization, String observationType) {
-        return VERIFIED_STRUCTURE_QUERY.formatted(materialization, CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
-            CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted(observationType));
-    }
-    private static final String VERIFIED_STRUCTURE_FROM = verifiedStructureFrom("lower(implementation.materialization) in ('table', 'incremental')", "");
-    private static final String VERIFIED_VIEW_FROM = verifiedStructureFrom("""
-        lower(implementation.materialization) = 'view' and implementation.id=e.implementation_id
-        and exists (select 1 from modeling_model_implementation_revision v
-            where v.tenant_id=e.tenant_id and v.implementation_id=e.implementation_id
-              and v.revision=e.implementation_revision and v.content_checksum=e.implementation_checksum
-              and lower(v.materialization)='view')
-        """, "and observation.actual_type='VIEW'");
-    private static final String VERIFIED_PARTIAL_STRUCTURE = """
-        header.status = 'STRUCTURE_FAILED' and header.origin = 'STRUCTURE_BUILD' and exists (
-            select 1
+            """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+                CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted(""));
+    private static final String WRITE_BUILD = """
+        build.actual_type='TABLE' and build.materialization in ('table','incremental')
+        and build.pinned_materialization in ('table','incremental')
+        """;
+    private static final String VIEW_BUILD = """
+        build.actual_type='VIEW' and build.materialization='view' and build.pinned_materialization='view'
+        """;
+
+    // Choose the latest *physical* build across both roles first. Filtering by role before DISTINCT
+    // would revive an obsolete table when a view's draft is changed back to table without rebuilding it.
+    private static String latestVerifiedBuilds(String scope) {
+        return """
+            select distinct on (e.model_spec_id)
+                   e.id as entry_id, c.id as candidate_id, e.model_spec_id,
+                   e.revision as model_revision, e.checksum as model_checksum,
+                   implementation.id as implementation_id, e.implementation_revision, e.implementation_checksum,
+                   e.dbt_unique_id, e.target_identifier, sql_art.content_checksum as artifact_checksum,
+                   e.dependency_snapshot_checksum, lower(implementation.materialization) as materialization,
+                   lower(pinned.materialization) as pinned_materialization, o.actual_type
             %s
-            where c.tenant_id = header.tenant_id and c.id = header.id
-              and e.model_spec_id = any (?::uuid[])
+             where %s and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
+             order by e.model_spec_id, o.observed_at desc nulls last, o.created_date desc, pr.created_date desc, pr.id desc
+            """.formatted(VERIFIED_STRUCTURE_FROM,scope);
+    }
+
+    private static final String VERIFIED_PARTIAL_STRUCTURE = """
+        header.status='STRUCTURE_FAILED' and header.origin='STRUCTURE_BUILD' and exists (
+            select 1 from (%s) build where build.candidate_id=header.id and build.artifact_checksum is not null
+              and ((%s) or (%s))
         )
-        """.formatted(VERIFIED_STRUCTURE_FROM);
+        """.formatted(latestVerifiedBuilds("""
+            c.tenant_id=header.tenant_id and c.plan_id=header.plan_id and c.environment=header.environment
+            and c.execution_target_key=header.execution_target_key and e.model_spec_id=any(?::uuid[])
+            """),WRITE_BUILD,VIEW_BUILD);
 
     private final JdbcTemplate jdbc;
 
@@ -138,11 +157,11 @@ public class PlanExecutionDeploymentRepository {
         String environment,
         String executionTargetKey
     ) {
-        return verifiedBuilds(tenant, plan, environment, executionTargetKey, VERIFIED_STRUCTURE_FROM);
+        return verifiedBuilds(tenant, plan, environment, executionTargetKey, WRITE_BUILD);
     }
 
     public List<StructureBuildBinding> loadVerifiedViewScope(String tenant, UUID plan, String environment, String target) {
-        return verifiedBuilds(tenant, plan, environment, target, VERIFIED_VIEW_FROM);
+        return verifiedBuilds(tenant, plan, environment, target, VIEW_BUILD);
     }
 
     /** Of the given models, those still in the plan: not deleted, archived, retired to a template or reset by an import. */
@@ -156,23 +175,10 @@ public class PlanExecutionDeploymentRepository {
     }
 
     private List<StructureBuildBinding> verifiedBuilds(String tenant, UUID plan, String environment, String executionTargetKey,
-        String from) {
-        return jdbc.query("""
-            select distinct on (e.model_spec_id)
-                   e.id as entry_id, c.id as candidate_id, e.model_spec_id,
-                   e.revision as model_revision, e.checksum as model_checksum,
-                   implementation.id as implementation_id,
-                   e.implementation_revision, e.implementation_checksum,
-                   e.dbt_unique_id, e.target_identifier,
-                   sql_art.content_checksum as artifact_checksum,
-                   e.dependency_snapshot_checksum
-            %s
-             where c.tenant_id = ? and c.plan_id = ? and c.environment = ? and c.execution_target_key = ?
-               and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
-             order by e.model_spec_id, pr.created_date desc, o.created_date desc, pr.id desc
-            """.formatted(
-                from
-            ), (row, n) -> new StructureBuildBinding(
+        String role) {
+        String latest = latestVerifiedBuilds("c.tenant_id=? and c.plan_id=? and c.environment=? and c.execution_target_key=?");
+        return jdbc.query("select * from (" + latest + ") build where build.artifact_checksum is not null and "
+            + role + " order by build.model_spec_id", (row, n) -> new StructureBuildBinding(
                 row.getObject("entry_id", UUID.class),
                 row.getObject("candidate_id", UUID.class),
                 row.getObject("model_spec_id", UUID.class),
@@ -201,15 +207,98 @@ public class PlanExecutionDeploymentRepository {
                 row.getString("dag_id"), row.getString("deployment_status"), row.getBoolean("running")), tenant, plan);
     }
 
+    public java.util.Set<UUID> structureWriterIds(String tenant, UUID bindingId) {
+        return java.util.Set.copyOf(jdbc.queryForList("""
+            select model_spec_id from modeling_plan_execution_binding_entry
+             where tenant_id=? and binding_id=? and structure_candidate_id is not null
+            """, UUID.class,tenant,bindingId));
+    }
+
+    public List<PlanningViewMember> bindingViews(String tenant, UUID bindingId) {
+        return jdbc.query("""
+            select model_spec_id,name,target_identifier,model_revision,model_checksum,
+                   implementation_revision,implementation_checksum,artifact_checksum
+              from modeling_plan_execution_binding_view
+             where tenant_id=? and binding_id=? order by model_spec_id
+            """, (row,n) -> new PlanningViewMember(row.getObject(1, UUID.class), row.getString(2), row.getString(3),
+                row.getInt(4), row.getString(5), row.getInt(6), row.getString(7), row.getString(8)), tenant, bindingId);
+    }
+
+    @Transactional
+    public void replaceBindingViews(String tenant, UUID bindingId, List<PlanningViewMember> views) {
+        jdbc.update("delete from modeling_plan_execution_binding_view where tenant_id=? and binding_id=?", tenant, bindingId);
+        for (var view : views) {
+            int inserted = jdbc.update("""
+                insert into modeling_plan_execution_binding_view(tenant_id,binding_id,model_spec_id,name,target_identifier,
+                    model_revision,model_checksum,implementation_revision,implementation_checksum,artifact_checksum)
+                select b.tenant_id,b.id,s.id,?,?,?,?,?,?,?
+                  from modeling_plan_execution_binding b
+                  join modeling_model_spec s on s.tenant_id=b.tenant_id and s.plan_id=b.plan_id and s.id=?
+                 where b.tenant_id=? and b.id=? and not exists (select 1 from modeling_plan_execution_binding_entry e
+                    where e.binding_id=b.id and e.model_spec_id=s.id)
+                """, view.name(), view.targetIdentifier(), view.modelRevision(), view.modelChecksum(), view.implementationRevision(),
+                view.implementationChecksum(), view.artifactChecksum(), view.modelSpecId(), tenant, bindingId);
+            if (inserted != 1) throw new PlanExecutionException("MODEL_PLAN_DEPLOY_CONFLICT",
+                "视图成员不在当前规划或已是写入目标，请刷新任务范围", Kind.CONFLICT);
+        }
+        jdbc.update("""
+            delete from modeling_binding_view_import i using modeling_plan_execution_binding b
+             where b.tenant_id=? and b.id=? and i.binding_id=b.id
+            """, tenant, bindingId);
+    }
+
+    public record PendingViewImport(String tenant, UUID planId, UUID bindingId, String bundleChecksum) {}
+
+    /** Historical release facts identify the view revision even if its draft now has a different materialization. */
+    public List<PlanningViewMember> publishedViewMembers(String tenant, UUID plan,List<UUID> releaseIds) {
+        return jdbc.query("""
+            select s.id,s.name,event.details_json ->> 'targetIdentifier',event.model_revision,event.model_checksum,
+                   r.revision,r.content_checksum,event.details_json ->> 'artifactChecksum'
+              from modeling_model_lifecycle_event event
+              join modeling_model_spec s on s.tenant_id=event.tenant_id and s.id=event.model_spec_id
+              join modeling_model_implementation i on i.tenant_id=s.tenant_id and i.model_spec_id=s.id and i.plan_id=s.plan_id
+              join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id and r.implementation_id=i.id
+               and r.revision::text=event.details_json ->> 'implementationRevision'
+               and r.content_checksum=event.details_json ->> 'implementationChecksum'
+             where s.tenant_id=? and s.plan_id=? and event.id=any(?::uuid[]) and event.status='PUBLISHED'
+               and event.event_type='RELEASE' and lower(r.materialization)='view' order by s.id
+            """, (row,n) -> new PlanningViewMember(row.getObject(1,UUID.class),row.getString(2),row.getString(3),
+                row.getInt(4),row.getString(5),row.getInt(6),row.getString(7),row.getString(8)),tenant,plan,
+            new SqlArrayValue("uuid",releaseIds.toArray()));
+    }
+
+    public List<PendingViewImport> pendingViewImports() {
+        return jdbc.query("""
+            select b.tenant_id,b.plan_id,b.id,i.bundle_checksum from modeling_binding_view_import i
+              join modeling_plan_execution_binding b on b.id=i.binding_id and i.bundle_checksum=b.dependency_bundle_checksum
+             order by b.id
+            """, (row,n) -> new PendingViewImport(row.getString(1),row.getObject(2,UUID.class),
+                row.getObject(3,UUID.class),row.getString(4)));
+    }
+
+    @Transactional
+    public void importBindingViews(PendingViewImport item, List<PlanningViewMember> manifest) {
+        var pending = jdbc.queryForList("""
+            select b.id from modeling_plan_execution_binding b join modeling_binding_view_import i on i.binding_id=b.id
+             where b.tenant_id=? and b.plan_id=? and b.id=? and b.dependency_bundle_checksum=? and i.bundle_checksum=?
+             for update of b,i
+            """, UUID.class,item.tenant(),item.planId(),item.bindingId(),item.bundleChecksum(),item.bundleChecksum());
+        if (pending.isEmpty()) return;
+        var live = liveModels(item.tenant(), item.planId(), manifest.stream().map(PlanningViewMember::modelSpecId).toList());
+        replaceBindingViews(item.tenant(), item.bindingId(), manifest.stream().filter(view -> live.contains(view.modelSpecId())).toList());
+    }
+
     public List<PlanningBinding> planningBindings(DeploymentTarget target) {
         return jdbc.query("""
             select b.id, b.version, b.job_revision, b.desired_scope_checksum, b.dependency_bundle_checksum, b.planning_default,
                    b.deployment_status='ACTIVE' and b.desired_deployment_checksum=b.deployed_checksum
                    and b.dependency_bundle_checksum is not null and e.model_count>0
-                   and e.model_count=s.snapshot_count as adoptable, e.model_ids
+                   and e.model_count=s.snapshot_count as adoptable,
+                   array(select m.model_spec_id from modeling_execution_binding_member m
+                       where m.tenant_id=b.tenant_id and m.binding_id=b.id order by m.model_spec_id) as model_ids
               from modeling_plan_execution_binding b
               cross join lateral (
-                select count(*) as model_count, array_agg(e.model_spec_id order by e.model_spec_id) as model_ids
+                select count(*) as model_count
                   from modeling_plan_execution_binding_entry e where e.tenant_id=b.tenant_id and e.binding_id=b.id
               ) e
               cross join lateral (
@@ -297,11 +386,19 @@ public class PlanExecutionDeploymentRepository {
     @Transactional
     public Deployment createSnapshot(CandidateView candidate, List<PublishedModelBinding> selected,
         UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
+        return createSnapshot(candidate, selected, selected.stream().map(PublishedModelBinding::releaseId).toList(),
+            deploymentId, actor, now, dependencyBundleChecksum);
+    }
+
+    @Transactional
+    public Deployment createSnapshot(CandidateView candidate, List<PublishedModelBinding> selected, List<UUID> requestedReleaseIds,
+        UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
         List<DeploymentEntry> entries = selected.stream().map(entry -> new DeploymentEntry(
             entry.modelSpecId(), entry.modelRevision(), entry.dbtUniqueId(), entry.targetIdentifier(),
             entry.artifactChecksum(), entry.dependencySnapshotChecksum(), new LegacyPublication(entry.releaseId()))).toList();
         return createSnapshot(new DeploymentTarget(candidate.tenantId(), candidate.planId(), candidate.environment(),
-            candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum, null);
+            candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum,
+            digest(requestedReleaseIds.stream().map(UUID::toString).sorted().toList()));
     }
 
     @Transactional
@@ -503,9 +600,10 @@ public class PlanExecutionDeploymentRepository {
                 and i.model_spec_id=e.model_spec_id
             join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id and r.implementation_id=i.id
                 and r.revision=e.implementation_revision and r.content_checksum=e.implementation_checksum
-                and r.input_mode='GENERATED' and r.ownership='DBT_MANAGED' and r.materialization='view'
-                and r.inputs_json->0->>'generatorType'='DBT'
-                and (r.inputs_json->0->'config'->>'buildMode') is distinct from 'SCHEMA_ONLY'
+                and r.ownership in ('DBT_MANAGED','DESIGNER_GENERATED') and lower(r.materialization)='view'
+                and (r.input_mode in ('PHYSICAL_ASSET','UPSTREAM_MODEL') or (r.input_mode='GENERATED'
+                    and r.inputs_json->0->>'generatorType'='DBT'
+                    and (r.inputs_json->0->'config'->>'buildMode') is distinct from 'SCHEMA_ONLY'))
             join lateral (%s) latest on true
             join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
             join lateral (%s) observation on true
@@ -517,6 +615,7 @@ public class PlanExecutionDeploymentRepository {
                         and source.model_checksum=e.checksum and source.implementation_revision=e.implementation_revision
                         and source.ownership=r.ownership and source.node_kind='SOURCE' and source.artifact_type='SCHEMA'
                         and source.status in ('COMPILED','IMPORTED')
+                        and position('models/_dts_import_sources/' in lower(source.path)) <> 1
                 )
             order by e.model_spec_id, observation.observed_at desc, c.id
             """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
@@ -703,16 +802,20 @@ public class PlanExecutionDeploymentRepository {
             """,(row,n) -> new FixedScopeEntry(row.getObject("model_spec_id",UUID.class),row.getString("model_name"),
                 row.getInt("model_revision"),row.getString("model_checksum"),row.getObject("implementation_id",UUID.class),
                 row.getInt("implementation_revision"),row.getString("implementation_checksum"),row.getString("dbt_unique_id"),
-                row.getString("target_identifier"),row.getString("publication_kind"),row.getObject("publication_id",UUID.class)),
+                row.getString("target_identifier"),row.getString("publication_kind"),row.getObject("publication_id",UUID.class),false),
             tenant,plan,bindingId);
         if (rows.size()!=expected) throw new PlanExecutionException("MODEL_PLAN_BINDING_SCOPE_INCOMPLETE",
             "固定任务范围的版本引用不完整，请核对部署记录",Kind.CONFLICT);
+        for (var member : bindingViews(tenant,bindingId)) {
+            rows.add(new FixedScopeEntry(member.modelSpecId(),member.name(),member.modelRevision(),member.modelChecksum(),null,
+                member.implementationRevision(),member.implementationChecksum(),null,member.targetIdentifier(),"VIEW",null,true));
+        }
         return List.copyOf(rows);
     }
 
     public record FixedScopeEntry(UUID modelSpecId,String modelName,int modelRevision,String modelChecksum,
         UUID implementationId,int implementationRevision,String implementationChecksum,String dbtUniqueId,
-        String targetIdentifier,String publicationKind,UUID publicationId) {}
+        String targetIdentifier,String publicationKind,UUID publicationId,boolean view) {}
 
     @Transactional
     public boolean enable(String tenant, Binding binding, String actor) {

@@ -16,6 +16,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -29,7 +31,9 @@ public class ModelRecomputePreviewService {
 
     public record Item(UUID modelSpecId, String name, Status status, String reason, Instant lastSucceededAt, boolean readyForRun) {}
 
-    public record Preview(UUID bindingId, String environment, String executionTargetKey, List<Item> models, List<ModelRunPlanService.ModelOption> taskViews) {}
+    public record ViewItem(UUID modelSpecId, String name, boolean requiresDeployment) {}
+
+    public record Preview(UUID bindingId, String environment, String executionTargetKey, List<Item> models, List<ViewItem> taskViews) {}
 
     private final ModelRunPlanRepository plans;
     private final PlanExecutionDeploymentRepository deployments;
@@ -66,10 +70,26 @@ public class ModelRecomputePreviewService {
 
         var builds = deployments.loadVerifiedStructureScope(tenant, plan, evidence.environment(), evidence.targetKey())
             .stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, Function.identity()));
+        var structureWriters = deployments.structureWriterIds(tenant, binding);
+        var members = deployments.bindingViews(tenant, binding);
+        if (!members.isEmpty()) access.requireOperation(tenant, members.stream().map(PlanningViewMember::modelSpecId).toList(), actor);
+        var verifiedViews = deployments.loadVerifiedViewScope(tenant, plan, evidence.environment(), evidence.targetKey())
+            .stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, Function.identity()));
+        var taskViews = members.stream().map(member -> new ViewItem(member.modelSpecId(), member.name(),
+            !TaskViewDependencies.matches(member, verifiedViews.get(member.modelSpecId())))).toList();
+        var staleMembers = taskViews.stream().filter(ViewItem::requiresDeployment).map(ViewItem::modelSpecId).collect(Collectors.toSet());
+        var frozen = viewInputs(evidence.bundleChecksum());
+        var previousBundles = new LinkedHashMap<String, Optional<TaskViewDependencies>>();
         Map<UUID, Item> decided = new LinkedHashMap<>();
         Map<UUID, View> histories = new LinkedHashMap<>();
         for (var model : evidence.models()) {
-            var item = compareBuildAndRun(model, builds.get(model.modelSpecId()));
+            var item = verifiedViews.containsKey(model.modelSpecId())
+                ? item(model, Status.RECOMPUTE_NEEDED, "任务中的写入表已构建为视图，请先同步或重新部署加工任务", false)
+                : compareBuildAndRun(model, builds.get(model.modelSpecId()), structureWriters.contains(model.modelSpecId()));
+            if (item == null || item.readyForRun()) {
+                var viewChange = compareViewInputs(model, frozen, verifiedViews, staleMembers, previousBundles, evidence.bundleChecksum());
+                if (viewChange != null) item = viewChange;
+            }
             if (item == null) histories.put(model.modelSpecId(), model.lastPlan());
             else decided.put(model.modelSpecId(), item);
         }
@@ -89,20 +109,48 @@ public class ModelRecomputePreviewService {
                 : compareReads(model, dependencies, comparisons.byModel().get(model.modelSpecId()), external));
         }
         includeAffectedDownstream(evidence.models(), decided, trace);
-        var listed = projects.planningViews(evidence.bundleChecksum());
-        var views = listed.isEmpty() ? listed : PlanningViewMember.existing(listed,
-            deployments.liveModels(tenant, plan, listed.stream().map(PlanningViewMember::modelSpecId).toList()));
-        if (!views.isEmpty()) access.requireOperation(tenant, views.stream().map(PlanningViewMember::modelSpecId).toList(), actor);
         return new Preview(binding, evidence.environment(), evidence.targetKey(), evidence.models().stream()
-            .map(model -> decided.get(model.modelSpecId())).toList(),
-            views.stream().map(view -> new ModelRunPlanService.ModelOption(view.modelSpecId(), view.name())).toList());
+            .map(model -> decided.get(model.modelSpecId())).toList(), taskViews);
     }
 
-    private static Item compareBuildAndRun(RecomputeModel model, StructureBuildBinding build) {
+    private Optional<TaskViewDependencies> viewInputs(String checksum) {
+        if (checksum == null) return Optional.empty();
+        try {
+            return Optional.of(new TaskViewDependencies(FrozenDbtView.read(projects.verifyCandidateProject(checksum))));
+        } catch (DbtScopedProjectService.ScopedProjectException | ModelSpecException unavailable) {
+            // The preview can still list the database scope and tell the operator to repair the deployment.
+            return Optional.empty();
+        }
+    }
+
+    private Item compareViewInputs(RecomputeModel model, Optional<TaskViewDependencies> frozen,
+        Map<UUID, StructureBuildBinding> verified, Set<UUID> staleMembers,
+        Map<String, Optional<TaskViewDependencies>> history, String checksum) {
+        if (frozen.isEmpty()) {
+            return item(model, Status.NEEDS_EVIDENCE, "任务的固定依赖包不可用，请重新同步或部署加工任务", false);
+        }
+        var writer = List.of(model.modelSpecId());
+        var pins = frozen.orElseThrow().inputs(writer);
+        if (pins.stream().anyMatch(pin -> staleMembers.contains(pin.modelSpecId())
+            || !TaskViewDependencies.matches(pin, verified.get(pin.modelSpecId())))) {
+            return item(model, Status.RECOMPUTE_NEEDED, "依赖视图的已核验版本与任务固定版本不同，请先核对下游引用并同步或重新部署加工任务", false);
+        }
+        if (model.lastPlan() != null && model.lastVersionMatches() && !model.lastScopeMatches()
+            && !Objects.equals(checksum, model.lastPlan().bundleChecksum())) {
+            var previous = history.computeIfAbsent(model.lastPlan().bundleChecksum(), this::viewInputs);
+            if (previous.isPresent() && !previous.orElseThrow().inputs(writer).equals(pins)) {
+                return item(model, Status.RECOMPUTE_NEEDED, "本次依赖的视图与上次成功计算使用的版本不同");
+            }
+        }
+        return null;
+    }
+
+    private static Item compareBuildAndRun(RecomputeModel model, StructureBuildBinding build, boolean fromStructure) {
         if (model.implementationRevision() < 1) {
             return item(model, Status.NEEDS_EVIDENCE, "该模型缺少任务固定版本，请在调度计划核对部署记录", false);
         }
         if (build == null) {
+            if (fromStructure) return item(model, Status.RECOMPUTE_NEEDED, "该写入目标缺少当前已核验的表结构，请重新构建并同步加工任务", false);
             return item(model, Status.NEEDS_EVIDENCE, "未找到该运行环境下的已核验构建记录");
         }
         if (build.modelRevision() != model.modelRevision() || !Objects.equals(build.modelChecksum(), model.modelChecksum())

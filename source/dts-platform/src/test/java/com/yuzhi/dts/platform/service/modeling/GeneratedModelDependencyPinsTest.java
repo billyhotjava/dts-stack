@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.config.DbtProperties;
 import com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.service.etl.DbtConfigService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
@@ -71,6 +72,29 @@ class GeneratedModelDependencyPinsTest {
             .isInstanceOf(PlanExecutionException.class).hasMessageContaining("缺少唯一的历史构建版本");
         assertThatThrownBy(() -> freeze(resolver(new EvidenceJdbc(root, List.of()))))
             .isInstanceOf(PlanExecutionException.class).hasMessageContaining("缺少唯一的历史构建版本");
+    }
+
+    @Test
+    void refusesToDeployAViewRevisionTheConsumerHasNotPinned() throws Exception {
+        var resolver = resolver(new EvidenceJdbc(root("[]", "dependsOn"), List.of(evidence(expected))));
+        var view = new PlanningViewMember(parent, "budget", "budget", 2, DEPENDENCY_HASH, 3, DEPENDENCY_HASH, MODEL_HASH);
+        assertThatThrownBy(() -> resolver.prepareDeployment("default", plan, "dev", "postgres-primary",
+            List.of(entry()), Map.of(child, candidate), mock(PlanExecutionDeploymentRepository.class),
+            mock(DbtScopedProjectService.class), List.of(view)))
+            .isInstanceOfSatisfying(PlanExecutionException.class, error ->
+                assertThat(error.code()).isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE"))
+            .hasMessageContaining("budget_by_dept").hasMessageContaining("视图 budget");
+    }
+
+    @Test
+    void reportsAnUnresolvedTaskViewBeforeDeployingAnUnusableExternalDependency() throws Exception {
+        var resolver = resolver(new EvidenceJdbc(root("[]", "dependsOn"), List.of(evidence(expected))));
+        var view = new PlanningViewMember(parent, "budget", "budget", expected.modelRevision(), expected.modelChecksum(),
+            expected.implementationRevision(), expected.implementationChecksum(), MODEL_HASH);
+        assertThatThrownBy(() -> resolver.prepareDeployment("default", plan, "dev", "postgres-primary",
+            List.of(entry()), Map.of(child, candidate), mock(PlanExecutionDeploymentRepository.class),
+            mock(DbtScopedProjectService.class), List.of(view)))
+            .isInstanceOf(PlanExecutionException.class).hasMessageContaining("任务视图 budget 被下游用作外部数据结果");
     }
 
     @Test

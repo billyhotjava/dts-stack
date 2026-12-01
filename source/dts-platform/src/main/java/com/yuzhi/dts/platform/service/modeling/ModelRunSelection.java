@@ -63,10 +63,32 @@ final class ModelRunSelection {
         retainedOds.retainAll(odsRefs);
         var entries = projectOdsBridges(projected, retainedOds);
         var ids = entries.stream().map(CandidateArtifactEntry::modelSpecId).toList();
-        var inputs = full.inputs().stream().filter(input -> ids.contains(input.modelSpecId())).toList();
+        var viewFiles = entries.stream().flatMap(entry -> entry.artifacts().stream()).map(CandidateArtifact::path)
+            .filter(path -> path.startsWith(FrozenDbtView.DIRECTORY)).collect(java.util.stream.Collectors.toSet());
+        var inputs = full.inputs().stream().filter(input -> ids.contains(input.modelSpecId()) ||
+            (!viewFiles.isEmpty() && viewFiles.contains(FrozenDbtView.path(input.dbtUniqueId())))).toList();
         var scope = new Scope(full.planId(), full.bindingId(), full.bindingVersion(), full.environment(), full.targetKey(),
             full.scopeChecksum(), full.deploymentChecksum(), full.bundleChecksum(), entries, inputs);
         return new Selection(scope, ids, Set.copyOf(reads), Set.copyOf(managed), Set.copyOf(odsRefs));
+    }
+
+    /** In-task writes reached through unselected, receipted tables. Inspect only these upstreams' SQL. */
+    static Set<UUID> upstreamWriters(Scope full, Selection selection) {
+        var names = new HashMap<String, UUID>();
+        for (var entry : full.entries()) names.put(selector(entry), entry.modelSpecId());
+        var pending = new java.util.ArrayDeque<String>();
+        for (String ref : selection.references()) if (names.containsKey(ref)) pending.add(ref);
+        if (pending.isEmpty()) return Set.of();
+
+        var graph = new ReadGraph(full.entries(), selection.odsRefs());
+        var found = new LinkedHashSet<UUID>();
+        while (!pending.isEmpty()) {
+            String ref = pending.removeFirst();
+            UUID writer = names.get(ref);
+            if (selection.modelIds().contains(writer) || !found.add(writer)) continue;
+            for (String parent : graph.reads(ref).references()) if (names.containsKey(parent)) pending.add(parent);
+        }
+        return found;
     }
 
     static List<CandidateArtifactEntry> projectArtifacts(List<CandidateArtifactEntry> entries, Set<String> referencedNodes) {

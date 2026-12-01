@@ -56,7 +56,7 @@ class PlanExecutionDeploymentServiceTest {
         when(deployments.artifacts(candidate, List.of(entry))).thenReturn(List.of());
         when(projects.prepareDeployment(List.of(), List.of())).thenReturn(new DbtScopedProjectService.ScopedCandidateProject(
             "/frozen/project", "a", "f".repeat(64), List.of()));
-        when(deployments.createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64))))
+        when(deployments.createSnapshot(eq(candidate), eq(List.of(entry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64))))
             .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
     }
     DeployRequest request() { return new DeployRequest(id, 9, List.of(release), deploymentId); }
@@ -121,10 +121,61 @@ class PlanExecutionDeploymentServiceTest {
             .thenReturn(new PlanExecutionDeploymentRepository.Deployment(newId, 1, "s", false));
         service.syncPlanningDefault("t", "a", plan, new PlanExecutionDeploymentService.PlanningDefaultSync(
             "prod", "target", null, null, preview.previewChecksum(), deploymentId));
+        verify(deployments).replaceBindingViews(eq("t"),eq(newId),argThat(members -> members.size() == 2));
         verify(dependencyPins).prepareDeployment(eq("t"), eq(plan), eq("prod"), eq("target"), anyList(),
             argThat(fixed -> fixed.size() == 11), eq(deployments), eq(projects),
             argThat(fixed -> fixed.size() == 2 && fixed.stream().map(PlanningViewMember::targetIdentifier)
                 .collect(java.util.stream.Collectors.toSet()).equals(Set.of("biz_dwd_quality_goal_period", "biz_ads_quality_goal_exception"))));
+    }
+
+    @Test
+    void explicitStructureDeploymentWritesSelectedTableAndStoresSelectedLeafViewSeparately() {
+        when(candidate.status()).thenReturn(DeliveryStatus.STRUCTURE_READY);
+        UUID viewId = UUID.randomUUID(), viewEntry = UUID.randomUUID();
+        var output = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 1, "a".repeat(64),
+            UUID.randomUUID(), 1, "b".repeat(64), "model.dts.output", "output", "c".repeat(64), "d".repeat(64));
+        var leaf = new PlanExecutionDeploymentRepository.StructureBuildBinding(viewEntry, id, viewId, 2, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.leaf", "leaf", "c".repeat(64), "d".repeat(64));
+        var member = new PlanningViewMember(viewId, "叶子视图", "leaf", 2, leaf.modelChecksum(), 2, leaf.implementationChecksum(),leaf.artifactChecksum());
+        var leafSpec = mock(ModelSpecContract.ModelSpecView.class);
+        when(leafSpec.id()).thenReturn(viewId);
+        when(leafSpec.name()).thenReturn("叶子视图");
+        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel,leafSpec));
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(output));
+        when(deployments.loadVerifiedViewScope("t", plan, "prod", "target")).thenReturn(List.of(leaf));
+        var selection = List.of(release,viewEntry);
+        when(deployments.createStructureSnapshot(eq(candidate),eq(List.of(output)),eq(selection),eq(deploymentId),eq("a"),any(),anyString()))
+            .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId,1,"x",false));
+        service.deploy("t","a",plan,new DeployRequest(id,9,selection,deploymentId));
+        verify(deployments).replaceBindingViews("t", deploymentId, List.of(member));
+        verify(dependencyPins).prepareDeployment("t",plan,"prod","target",List.of(),Map.of(model,id),deployments,projects,List.of(member));
+        assertThatThrownBy(() -> service.deploy("t","a",plan,new DeployRequest(id,9,List.of(viewEntry),UUID.randomUUID())))
+            .isInstanceOfSatisfying(PlanExecutionException.class, ex -> assertThat(ex.code()).isEqualTo("MODEL_PLAN_DEPLOY_SELECTION_REQUIRED"));
+    }
+
+    @Test
+    void publishedViewIsPinnedAndIncludedInTheReplayKeyButNeverDeployedAsAWrite() {
+        UUID viewId = UUID.randomUUID(), viewRelease = UUID.randomUUID();
+        var viewSpec = mock(ModelSpecContract.ModelSpecView.class);
+        when(viewSpec.id()).thenReturn(viewId);
+        when(viewSpec.name()).thenReturn("质量目标");
+        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel,viewSpec));
+        var view = new PlanningViewMember(viewId,"质量目标","goal_period",1,"c".repeat(64),2,"d".repeat(64),"e".repeat(64));
+        var viewBuild = new PlanExecutionDeploymentRepository.StructureBuildBinding(UUID.randomUUID(),id,viewId,1,view.modelChecksum(),
+            UUID.randomUUID(),2,view.implementationChecksum(),"model.dts.goal_period","goal_period",view.artifactChecksum(),"a".repeat(64));
+        var published = new PublishedModelBinding(viewId,viewRelease,1,"model.dts.goal_period","goal_period",view.artifactChecksum(),"a".repeat(64));
+        var selected = List.of(release,viewRelease);
+        when(publications.loadPublishedScope(candidate)).thenReturn(List.of(entry,published));
+        when(deployments.publishedViewMembers("t",plan,selected)).thenReturn(List.of(view));
+        when(deployments.loadVerifiedViewScope("t",plan,"prod","target")).thenReturn(List.of(viewBuild));
+        when(deployments.createSnapshot(eq(candidate),eq(List.of(entry)),eq(selected),eq(deploymentId),eq("a"),any(),anyString()))
+            .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId,1,"x",false));
+        var request = new DeployRequest(id,9,selected,deploymentId);
+        service.deploy("t","a",plan,request);
+        verify(deployments).replaceBindingViews("t",deploymentId,List.of(view));
+        verify(deployments).artifacts(candidate,List.of(entry));
+        when(deployments.loadVerifiedViewScope("t",plan,"prod","target")).thenReturn(List.of());
+        assertThatThrownBy(() -> service.deploy("t","a",plan,request)).isInstanceOf(PlanExecutionException.class);
     }
 
     @Test
@@ -223,18 +274,18 @@ class PlanExecutionDeploymentServiceTest {
     @Test void deploymentRequiresAnExplicitFrozenSelection() {
         service.deploy("t", "a", plan, request());
         verify(access).requireOperation("t", List.of(model), "a");
-        verify(deployments).createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
+        verify(deployments).createSnapshot(eq(candidate), eq(List.of(entry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
         verify(projects).retainDeploymentProject("f".repeat(64));
         verifyNoInteractions(airflow);
     }
     @Test void changedReleaseScopeCannotSilentlyDeploy() {
         assertThatThrownBy(() -> service.deploy("t", "a", plan, new DeployRequest(id, 9, List.of(UUID.randomUUID()), deploymentId)))
             .isInstanceOf(PlanExecutionException.class);
-        verify(deployments, never()).createSnapshot(any(CandidateView.class), anyList(), any(), anyString(), any(), anyString());
+        verify(deployments, never()).createSnapshot(any(CandidateView.class), anyList(), anyList(), any(), anyString(), any(), anyString());
     }
     @Test void newPausedDeploymentDoesNotReplaceAnExistingActiveTask() {
         service.deploy("t", "a", plan, request());
-        verify(deployments).createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
+        verify(deployments).createSnapshot(eq(candidate), eq(List.of(entry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
         verify(deployments, never()).bindings(anyString(), any(), anyBoolean());
         verifyNoInteractions(airflow);
     }
@@ -289,7 +340,7 @@ class PlanExecutionDeploymentServiceTest {
         org.assertj.core.api.Assertions.assertThat(deployed.bindingId()).isEqualTo(deploymentId);
         verify(deployments, times(2)).loadVerifiedStructureScope("t", plan, "prod", "target");
         verify(publications, never()).loadPublishedScope(candidate);
-        verify(dependencyPins).prepareDeployment("t", plan, "prod", "target", List.of(), Map.of(model, id), deployments, projects);
+        verify(dependencyPins).prepareDeployment("t", plan, "prod", "target", List.of(), Map.of(model, id), deployments, projects, List.of());
         verify(deployments).createStructureSnapshot(eq(candidate), eq(List.of(structureEntry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
     }
 

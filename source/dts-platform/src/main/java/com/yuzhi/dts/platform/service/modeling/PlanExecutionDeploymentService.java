@@ -21,12 +21,12 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,8 +65,10 @@ public class PlanExecutionDeploymentService {
             var candidate = candidates.find(tenant, id).orElseThrow();
             List<PublicationEntry> entries;
             if (candidate.status().structureOutcome()) {
-                entries = deployments.loadVerifiedStructureScope(tenant, plan, candidate.environment(), candidate.executionTargetKey())
-                    .stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
+                entries = Stream.concat(
+                    deployments.loadVerifiedStructureScope(tenant, plan, candidate.environment(), candidate.executionTargetKey()).stream(),
+                    deployments.loadVerifiedViewScope(tenant, plan, candidate.environment(), candidate.executionTargetKey()).stream())
+                    .filter(entry -> modelNames.containsKey(entry.modelSpecId()))
                     .map(entry -> new PublicationEntry(entry.entryId(), entry.modelSpecId(), entry.modelRevision(),
                         modelNames.get(entry.modelSpecId()))).toList();
             } else {
@@ -135,6 +137,7 @@ public class PlanExecutionDeploymentService {
         } else {
             result = scheduleScopes.syncPlanningScope(target, binding, entries, project.bundleChecksum(), actor, now);
         }
+        deployments.replaceBindingViews(tenant, result.bindingId(), scope.views());
         deployments.recordPlanningSync(target, request.deploymentId(), actor, requestChecksum, result);
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         return result;
@@ -148,10 +151,12 @@ public class PlanExecutionDeploymentService {
         var verifiedViews = deployments.loadVerifiedViewScope(target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
         var views = verifiedViews.stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
             .sorted(Comparator.comparing(StructureBuildBinding::modelSpecId))
-            .map(entry -> new PlanningViewMember(entry.modelSpecId(), modelNames.get(entry.modelSpecId()), entry.targetIdentifier(),
-                entry.modelRevision(), entry.modelChecksum(), entry.implementationRevision(), entry.implementationChecksum(), entry.artifactChecksum()))
+            .map(entry -> viewMember(entry, modelNames.get(entry.modelSpecId())))
             .toList();
-        var selectedModels = entries.stream().map(StructureBuildBinding::modelSpecId).collect(Collectors.toSet());
+        var writeIds = entries.stream().map(StructureBuildBinding::modelSpecId).collect(Collectors.toSet());
+        var viewIds = views.stream().map(PlanningViewMember::modelSpecId).collect(Collectors.toSet());
+        var selectedModels = new HashSet<>(writeIds);
+        selectedModels.addAll(viewIds);
         var bindings = deployments.planningBindings(target);
         var current = bindings.stream().filter(PlanningBinding::planningDefault).findFirst().orElse(null);
         var eligible = bindings.stream().filter(binding -> current == null
@@ -163,27 +168,30 @@ public class PlanExecutionDeploymentService {
         var currentInfo = current == null
             ? Map.<UUID, PlanExecutionDeploymentRepository.BindingModelInfo>of()
             : deployments.bindingModelDescriptors(target.tenantId(), target.planId(), current.id());
-        var previousViews = current == null || current.bundleChecksum() == null ? List.<PlanningViewMember>of()
-            : scopedProjects.planningViews(current.bundleChecksum());
+        var previousViews = current == null ? Map.<UUID,PlanningViewMember>of()
+            : deployments.bindingViews(target.tenantId(), current.id()).stream()
+                .collect(Collectors.toMap(PlanningViewMember::modelSpecId, member -> member));
         var models = new ArrayList<>(entries.stream().map(entry -> {
             var prior = currentInfo.get(entry.modelSpecId());
             String previousTarget = prior != null && !Objects.equals(prior.targetIdentifier(), entry.targetIdentifier())
                 ? prior.targetIdentifier() : null;
             return new PlanningDefaultModel(entry.modelSpecId(), modelNames.get(entry.modelSpecId()),
                 entry.modelRevision(), entry.implementationRevision(), entry.targetIdentifier(),
-                currentModels.contains(entry.modelSpecId()), previousTarget, false);
+                currentModels.contains(entry.modelSpecId()) && !previousViews.containsKey(entry.modelSpecId()), previousTarget, false);
         }).toList());
         for (var view : views) {
+            var prior = previousViews.get(view.modelSpecId());
+            String previousTarget = prior != null && !prior.targetIdentifier().equals(view.targetIdentifier()) ? prior.targetIdentifier() : null;
             models.add(new PlanningDefaultModel(view.modelSpecId(), view.name(), view.modelRevision(), view.implementationRevision(),
-                view.targetIdentifier(), previousViews.contains(view), null, true));
+                view.targetIdentifier(), prior != null, previousTarget, true));
         }
         var allIds = models.stream().map(PlanningDefaultModel::modelSpecId).collect(Collectors.toSet());
-        var removedModels = new ArrayList<>(currentModels.stream().filter(modelId -> !allIds.contains(modelId)).map(modelId -> {
+        var removedModels = new ArrayList<>(currentModels.stream().filter(modelId -> !previousViews.containsKey(modelId) && !writeIds.contains(modelId)).map(modelId -> {
             var prior = currentInfo.get(modelId);
             return new PlanningDefaultRemovedModel(modelId, prior == null ? modelId.toString() : prior.name(),
                 prior == null ? "" : Objects.toString(prior.targetIdentifier(), ""));
         }).toList());
-        previousViews.stream().filter(view -> !allIds.contains(view.modelSpecId()))
+        previousViews.values().stream().sorted(Comparator.comparing(PlanningViewMember::modelSpecId)).filter(view -> !viewIds.contains(view.modelSpecId()))
             .forEach(view -> removedModels.add(new PlanningDefaultRemovedModel(view.modelSpecId(), view.name(), view.targetIdentifier())));
         boolean operatorAllowed = canOperate(target.tenantId(), actor, target.planId());
         boolean allVisible = entries.size() == verified.size() && views.size() == verifiedViews.size();
@@ -228,6 +236,16 @@ public class PlanExecutionDeploymentService {
         return new PlanningScope(preview, eligible, entries, views);
     }
 
+    private static PlanningViewMember viewMember(StructureBuildBinding entry, String name) {
+        return new PlanningViewMember(entry.modelSpecId(), name, entry.targetIdentifier(), entry.modelRevision(), entry.modelChecksum(),
+            entry.implementationRevision(), entry.implementationChecksum(), entry.artifactChecksum());
+    }
+
+    private static void requireWriteTarget(List<?> writes) {
+        if (writes.isEmpty()) throw new PlanExecutionException("MODEL_PLAN_DEPLOY_SELECTION_REQUIRED",
+            "加工任务至少需要一个已构建的写入目标表", Kind.INVALID);
+    }
+
     private static boolean verifiedPin(StructureBuildBinding entry) {
         return entry.modelRevision() > 0 && entry.implementationRevision() > 0 && entry.implementationId() != null
             && checksum(entry.modelChecksum()) && checksum(entry.implementationChecksum())
@@ -252,7 +270,7 @@ public class PlanExecutionDeploymentService {
         return new PlanExecutionException("MODEL_PLANNING_SYNC_CHANGED", "默认任务或可用模型范围已变化，请刷新预览后确认", Kind.CONFLICT);
     }
 
-    @Transactional(readOnly=true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public List<PlanExecutionDeploymentRepository.FixedScopeEntry> fixedScope(String tenant, String actor, UUID plan, UUID bindingId) {
         health.requireReadAccess(tenant, actor, plan);
         var scope = deployments.fixedScope(tenant, plan, bindingId);
@@ -309,9 +327,19 @@ public class PlanExecutionDeploymentService {
         access.requireOperation(tenant, selected.stream().map(PublishedModelBinding::modelSpecId).toList(), actor);
         var modelNames = readableCalculableModels(tenant, plan);
         if (selected.stream().anyMatch(entry -> !modelNames.containsKey(entry.modelSpecId()))) throw conflict();
-        var artifacts = deployments.artifacts(candidate, selected);
-        var project = dependencyPins.prepareDeployment(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, Map.of(), deployments, scopedProjects);
-        var result = deployments.createSnapshot(candidate, selected, request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
+        var views = deployments.publishedViewMembers(tenant, plan, request.releaseIds());
+        var verifiedViews = deployments.loadVerifiedViewScope(tenant, plan, candidate.environment(), candidate.executionTargetKey()).stream()
+            .collect(Collectors.toMap(StructureBuildBinding::modelSpecId, entry -> viewMember(entry, modelNames.get(entry.modelSpecId()))));
+        if (views.stream().anyMatch(view -> !view.equals(verifiedViews.get(view.modelSpecId())))) throw conflict();
+        var viewIds = views.stream().map(PlanningViewMember::modelSpecId).collect(Collectors.toSet());
+        var writes = selected.stream().filter(entry -> !viewIds.contains(entry.modelSpecId())).toList();
+        requireWriteTarget(writes);
+        if (writes.stream().anyMatch(write -> verifiedViews.containsKey(write.modelSpecId()))) throw conflict();
+        var artifacts = deployments.artifacts(candidate, writes);
+        var project = dependencyPins.prepareDeployment(tenant, plan, candidate.environment(), candidate.executionTargetKey(),
+            artifacts, Map.of(), deployments, scopedProjects, views);
+        var result = deployments.createSnapshot(candidate, writes, request.releaseIds(), request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
+        deployments.replaceBindingViews(tenant, result.bindingId(), views);
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         return result;
     }
@@ -323,17 +351,14 @@ public class PlanExecutionDeploymentService {
         ModelReleaseCandidateContract.CandidateView candidate,
         DeployRequest request
     ) {
-        Map<UUID, StructureBuildBinding> byEntryId = new LinkedHashMap<>();
-        for (StructureBuildBinding item : deployments.loadVerifiedStructureScope(
-            tenant, plan, candidate.environment(), candidate.executionTargetKey())) {
-            byEntryId.put(item.entryId(), item);
-        }
         var selectedIds = new HashSet<>(request.releaseIds());
-        List<StructureBuildBinding> selected = selectedIds.stream()
-            .map(byEntryId::get)
-            .filter(java.util.Objects::nonNull)
-            .toList();
+        var writes = deployments.loadVerifiedStructureScope(tenant, plan, candidate.environment(), candidate.executionTargetKey())
+            .stream().filter(entry -> selectedIds.contains(entry.entryId())).toList();
+        var viewBuilds = deployments.loadVerifiedViewScope(tenant, plan, candidate.environment(), candidate.executionTargetKey())
+            .stream().filter(entry -> selectedIds.contains(entry.entryId())).toList();
+        var selected = Stream.concat(writes.stream(), viewBuilds.stream()).toList();
         if (selected.size() != selectedIds.size()) throw conflict();
+        requireWriteTarget(writes);
         if (selected.stream().anyMatch(entry -> entry.modelRevision() < 1
             || entry.implementationRevision() < 1
             || entry.dbtUniqueId() == null || !entry.dbtUniqueId().matches("^model\\.[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$")
@@ -348,15 +373,21 @@ public class PlanExecutionDeploymentService {
                 "所选模型包含重复产出表，请调整执行范围", Kind.CONFLICT);
         }
         access.requireOperation(tenant, selected.stream().map(StructureBuildBinding::modelSpecId).toList(), actor);
-        List<PinnedArtifactRef> pins = selected.stream().map(entry -> new PinnedArtifactRef(
+        var modelNames = readableCalculableModels(tenant, plan);
+        if (viewBuilds.stream().anyMatch(view -> !modelNames.containsKey(view.modelSpecId()))) throw conflict();
+        var views = viewBuilds.stream().sorted(Comparator.comparing(StructureBuildBinding::modelSpecId))
+            .map(entry -> viewMember(entry, modelNames.get(entry.modelSpecId()))).toList();
+        List<PinnedArtifactRef> pins = writes.stream().map(entry -> new PinnedArtifactRef(
             entry.modelSpecId(), entry.modelRevision(), entry.modelChecksum(),
             entry.implementationRevision(), entry.implementationChecksum(), entry.dbtUniqueId()
         )).toList();
         var artifacts = deployments.artifactsForPins(tenant, plan, pins);
-        var sourceCandidates = selected.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
-        var project = dependencyPins.prepareDeployment(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, sourceCandidates, deployments, scopedProjects);
+        var sourceCandidates = writes.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
+        var project = dependencyPins.prepareDeployment(tenant, plan, candidate.environment(), candidate.executionTargetKey(),
+            artifacts, sourceCandidates, deployments, scopedProjects, views);
         var result = deployments.createStructureSnapshot(
-            candidate, selected, request.releaseIds(), request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
+            candidate, writes, request.releaseIds(), request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
+        deployments.replaceBindingViews(tenant, result.bindingId(), views);
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         return result;
     }

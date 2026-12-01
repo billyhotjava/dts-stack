@@ -368,16 +368,16 @@ public class PlanOperationalRunService {
                 throw failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", "运行实例与已确认的模型范围不一致", Kind.CONFLICT);
             }
         }
-        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId(),
-            plan.upstreams().stream().map(ModelRunPlanContract.UpstreamInput::pin).toList());
-        var pinnedSources = inputSnapshot.sources();
-        var aliases = selection.isEmpty() ? null : runPlans.aliases(opened.tenantId(), opened.planId(), plan);
         String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
         if (!plan.bundleChecksum().equals(dependencyBundleChecksum)) {
             throw failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", "调度实例与已确认计划的依赖包不一致", Kind.CONFLICT);
         }
-        var captured = runPlans.withInputViews(opened.tenantId(), opened.planId(), scope.entries(),
-            scopedProjects.verifyCandidateProject(dependencyBundleChecksum));
+        var viewInputs = runPlans.resolveInputViews(opened.tenantId(), opened.planId(), scope.entries(), dependencyBundleChecksum);
+        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId(),
+            plan.upstreams().stream().map(ModelRunPlanContract.UpstreamInput::pin).toList(), viewInputs.snapshots());
+        var pinnedSources = inputSnapshot.sources();
+        var aliases = selection.isEmpty() ? null : runPlans.aliases(opened.tenantId(), opened.planId(), plan);
+        var captured = viewInputs.entries();
         var entries = aliases == null ? captured : ModelRunSelection.projectArtifacts(captured, aliases.odsRefs().keySet());
         var baseEntries=ModelRunSchemaArtifacts.forDataRun(entries,
             plan.request().mode()!=ModelRunPlanContract.Mode.TRIAL);

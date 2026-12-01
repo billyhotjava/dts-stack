@@ -321,6 +321,7 @@ export function ModelRunPlanDialog({
 		}
 	};
 	const sources = options?.sources ?? [];
+	const inputViewIds = new Set(options?.inputViewIds ?? []);
 	const incrementalSupported = options?.incrementalSupported !== false;
 	const incrementalDisabledReason = options?.incrementalDisabledReason?.trim() || "当前所选模型仅支持全量重算。";
 	const modeOptions = MODES.map((option) =>
@@ -417,7 +418,7 @@ export function ModelRunPlanDialog({
 						<details>
 							<summary>
 								{options.taskViews?.length
-									? `任务共 ${options.taskModelCount} 个模型 · 本次写入 ${options.models.length} 张表 · 视图 ${options.taskViews.length} 个`
+									? `任务共 ${options.taskModelCount} 个模型 · 本次写入 ${options.models.length} 张表 · 任务视图 ${options.taskViews.length} 个`
 									: `本次运行模型（${options.models.length}）`}
 								{selection?.includeDownstream ? " · 含任务内下游" : ""}
 							</summary>
@@ -426,9 +427,14 @@ export function ModelRunPlanDialog({
 									<li key={modelSpecId}>{name}</li>
 								))}
 								{options.taskViews?.map(({ modelSpecId, name }) => (
-									<li key={modelSpecId}>{name}（任务视图）</li>
+									<li key={modelSpecId}>
+										{name}（{options.inputViewIds ? (inputViewIds.has(modelSpecId) ? "本次输入视图" : "本次未使用的任务视图") : "任务视图"}）
+									</li>
 								))}
 							</ul>
+							{inputViewIds.size > 0 && !useTableSnapshot && sources.some(source => selectedBatch(source)) ? (
+								<p>汇总数据按所选批次重算，直接查询数仓中的业务视图时看到的是来源当前的数据。</p>
+							) : null}
 						</details>
 					) : null}
 					<Space wrap>

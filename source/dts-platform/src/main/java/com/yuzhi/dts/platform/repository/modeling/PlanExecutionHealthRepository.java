@@ -49,7 +49,7 @@ public class PlanExecutionHealthRepository {
                        or b.run_policy ->> 'environment' is distinct from b.environment
                        or b.run_policy ->> 'targetKey' is distinct from b.execution_target_key
                    )) as scheduled_policy_needs_confirmation,
-                   count(e.id) as entry_count,
+                   count(e.model_spec_id) as entry_count,
                    latest.group_id, latest.airflow_run_id,
                    latest.trigger_type, latest.run_status,
                    latest.run_error_code, latest.created_at,
@@ -62,7 +62,7 @@ public class PlanExecutionHealthRepository {
             """ + PlanExecutionDeploymentRepository.OUTPUT_ACTIVATION_BLOCKED + """
                    as output_activation_blocked
               from modeling_plan_execution_binding b
-              left join modeling_plan_execution_binding_entry e
+              left join modeling_execution_binding_member e
                 on e.tenant_id = b.tenant_id
                and e.binding_id = b.id
               left join lateral (

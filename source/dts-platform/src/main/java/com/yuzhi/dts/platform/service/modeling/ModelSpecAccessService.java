@@ -29,7 +29,7 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
     public void requireBindingOperation(String tenant, UUID planId, UUID bindingId, String actor) {
         var ids = jdbc.query("""
             select e.model_spec_id from modeling_plan_execution_binding b
-            join modeling_plan_execution_binding_entry e on e.binding_id = b.id and e.tenant_id = b.tenant_id
+            join modeling_execution_binding_member e on e.binding_id = b.id and e.tenant_id = b.tenant_id
             where b.tenant_id = ? and b.plan_id = ? and b.id = ? order by e.model_spec_id
             """, (rs, n) -> rs.getObject(1, UUID.class), tenant, planId, bindingId);
         if (ids.isEmpty()) throw missing();

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261201-01-execution-binding-views" author="dts" dbms="postgresql">
+  <sql><![CDATA[
+   CREATE TABLE modeling_plan_execution_binding_view (
+    tenant_id varchar(128) NOT NULL,
+    binding_id uuid NOT NULL REFERENCES modeling_plan_execution_binding(id) ON DELETE CASCADE,
+    model_spec_id uuid NOT NULL REFERENCES modeling_model_spec(id),
+    name text NOT NULL,
+    target_identifier text NOT NULL,
+    model_revision integer NOT NULL CHECK (model_revision > 0),
+    model_checksum varchar(64) NOT NULL,
+    implementation_revision integer NOT NULL CHECK (implementation_revision > 0),
+    implementation_checksum varchar(64) NOT NULL,
+    artifact_checksum varchar(64) NOT NULL,
+    PRIMARY KEY (binding_id, model_spec_id)
+   );
+   CREATE INDEX ix_binding_view_model ON modeling_plan_execution_binding_view(tenant_id, model_spec_id);
+   CREATE VIEW modeling_execution_binding_member AS
+    SELECT tenant_id, binding_id, model_spec_id, 'WRITE'::text AS member_role,
+        id AS entry_id, model_revision, model_checksum, implementation_revision, implementation_checksum,
+        dbt_unique_id, target_identifier FROM modeling_plan_execution_binding_entry
+    UNION ALL
+    SELECT tenant_id, binding_id, model_spec_id, 'VIEW'::text, NULL::uuid,
+        model_revision, model_checksum, implementation_revision, implementation_checksum, NULL::varchar,
+        target_identifier FROM modeling_plan_execution_binding_view;
+   CREATE TABLE modeling_binding_view_import (
+    binding_id uuid PRIMARY KEY REFERENCES modeling_plan_execution_binding(id) ON DELETE CASCADE,
+    bundle_checksum varchar(64) NOT NULL
+   );
+  ]]></sql>
+  <rollback><sql>
+   DROP TABLE modeling_binding_view_import;
+   DROP VIEW modeling_execution_binding_member;
+   DROP TABLE modeling_plan_execution_binding_view;
+  </sql></rollback>
+ </changeSet>
+ <changeSet id="20261201-02-queue-existing-binding-views" author="dts" dbms="postgresql">
+  <sql>INSERT INTO modeling_binding_view_import(binding_id,bundle_checksum)
+   SELECT id, dependency_bundle_checksum FROM modeling_plan_execution_binding WHERE dependency_bundle_checksum IS NOT NULL</sql>
+  <rollback><sql>DELETE FROM modeling_binding_view_import</sql></rollback>
+ </changeSet>
+ <changeSet id="20261201-03-delete-binding-view-members" author="dts" dbms="postgresql">
+  <sqlFile path="config/liquibase/sql/20261201_model_delete_v4.sql" splitStatements="false" relativeToChangelogFile="false"/>
+  <rollback><sqlFile path="config/liquibase/sql/20261130_model_delete_v3.sql" splitStatements="false" relativeToChangelogFile="false"/></rollback>
+ </changeSet>
+</databaseChangeLog>

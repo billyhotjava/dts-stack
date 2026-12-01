@@ -39,7 +39,7 @@ public class ModelModuleFactsRepository {
                     on c.tenant_id=p.tenant_id and c.id=p.release_candidate_id
                  where p.tenant_id=? and p.model_spec_id=? and p.run_purpose='RELEASE_BUILD'
                 union
-                select b.environment, b.execution_target_key from modeling_plan_execution_binding_entry e
+                select b.environment, b.execution_target_key from modeling_execution_binding_member e
                   join modeling_plan_execution_binding b on b.tenant_id=e.tenant_id and b.id=e.binding_id
                  where e.tenant_id=? and e.model_spec_id=?
             ) available where environment is not null and execution_target_key is not null
@@ -76,7 +76,7 @@ public class ModelModuleFactsRepository {
         var rows=jdbc.query("""
             select e.model_spec_id,b.id,b.version,b.job_revision,b.desired_scope_checksum,b.desired_deployment_checksum,
                    b.deployed_checksum,b.deployment_status,b.airflow_paused
-              from modeling_plan_execution_binding_entry e join modeling_plan_execution_binding b
+              from modeling_execution_binding_member e join modeling_plan_execution_binding b
                 on b.tenant_id=e.tenant_id and b.id=e.binding_id
              where e.tenant_id=? and b.plan_id=? and b.environment=? and b.execution_target_key=?
                and e.model_spec_id in (%s) order by e.model_spec_id,b.id limit 1001
@@ -240,12 +240,13 @@ public class ModelModuleFactsRepository {
         List<Job> rows = jdbc.query("""
             select b.id, b.version, b.job_revision, b.deployment_status, b.desired_deployment_checksum,
                    b.deployed_checksum, b.airflow_paused, b.last_modified_date,
-                   e.model_spec_id, e.model_revision, s.model_checksum, s.implementation_revision,
-                   s.implementation_checksum, s.ownership, s.implementation_id
-              from modeling_plan_execution_binding_entry e
+                   e.model_spec_id, e.model_revision, case when e.member_role='VIEW' then e.model_checksum else s.model_checksum end as model_checksum,
+                   case when e.member_role='VIEW' then e.implementation_revision else s.implementation_revision end as implementation_revision,
+                   case when e.member_role='VIEW' then e.implementation_checksum else s.implementation_checksum end as implementation_checksum, s.ownership, s.implementation_id
+              from modeling_execution_binding_member e
               join modeling_plan_execution_binding b on b.tenant_id=e.tenant_id and b.id=e.binding_id
-              left join modeling_execution_binding_entry_snapshot s on s.tenant_id=e.tenant_id and s.entry_id=e.id
-             where e.tenant_id=? and e.model_spec_id=? and e.model_revision=? and (s.model_checksum=? or s.model_checksum is null)
+              left join modeling_execution_binding_entry_snapshot s on s.tenant_id=e.tenant_id and s.entry_id=e.entry_id
+             where e.tenant_id=? and e.model_spec_id=? and e.model_revision=? and (case when e.member_role='VIEW' then e.model_checksum else s.model_checksum end=? or case when e.member_role='VIEW' then e.model_checksum else s.model_checksum end is null)
                and b.environment=? and b.execution_target_key=?
             """ + cursor + " order by b.id desc limit ?", (row, n) -> new Job(row.getObject("id", UUID.class), row.getInt("version"), row.getInt("job_revision"),
                 model(row), implementation(row), row.getString("deployment_status"), row.getString("desired_deployment_checksum"),

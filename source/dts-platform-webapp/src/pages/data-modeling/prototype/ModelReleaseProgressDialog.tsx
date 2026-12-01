@@ -465,11 +465,11 @@ export function ModelReleaseProgressDialog({
 					{!runReady.reason ? (
 						<div className="dmx-build-banner dmx-build-banner--notice dmx-build-next-step">
 							<span>
-								表结构已建好。要产出数据，下一步：先把模型加入加工任务（已加入的可跳过），部署完成后点「重算预览」配置运行。
+								表结构已建好。请同步默认加工任务的模型范围，再在部署完成后打开该任务的「重算预览」。
 							</span>
 							<ModelTaskSyncAction
 								planId={planId}
-								modelIds={runReady.calculable.map(({ id }) => id)}
+								models={runReady.taskModels}
 								environment={progress!.environment}
 								zIndex={BUILD_DIALOG_CHILD_Z_INDEX}
 								onSynced={(result) => {

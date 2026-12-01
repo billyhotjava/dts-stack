@@ -3,15 +3,16 @@ import api from "@/api/apiClient";
 export type FixedTaskScopeEntry = {
 	modelSpecId: string;
 	modelName: string;
+	view?: boolean;
 	modelRevision: number;
 	modelChecksum: string;
-	implementationId: string;
+	implementationId: string | null;
 	implementationRevision: number;
 	implementationChecksum: string;
-	dbtUniqueId: string;
+	dbtUniqueId: string | null;
 	targetIdentifier: string;
-	publicationKind: "LEGACY_RELEASE" | "DEFINITION_PUBLICATION" | "STRUCTURE_BUILD";
-	publicationId: string;
+	publicationKind: "LEGACY_RELEASE" | "DEFINITION_PUBLICATION" | "STRUCTURE_BUILD" | "VIEW";
+	publicationId: string | null;
 };
 
 export const getFixedTaskScope = (planId: string, bindingId: string) =>

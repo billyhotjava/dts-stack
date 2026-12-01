@@ -8,6 +8,7 @@ import {
 	syncPlanningDefault,
 } from "@/api/planExecutionDefaultApi";
 import type { PlanExecutionDeployment } from "@/api/modelSpecApi";
+import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
 
@@ -15,6 +16,7 @@ export function PlanningDefaultSyncDialog({
 	planId,
 	planName,
 	target,
+	requiredModels,
 	zIndex,
 	onClose,
 	onSynced,
@@ -22,6 +24,7 @@ export function PlanningDefaultSyncDialog({
 	planId: string;
 	planName: string;
 	target: PlanningDefaultTarget;
+	requiredModels?: Pick<ModelSpecView, "id" | "name">[];
 	zIndex?: number;
 	onClose: () => void;
 	onSynced: (result: PlanExecutionDeployment) => void;
@@ -59,10 +62,14 @@ export function PlanningDefaultSyncDialog({
 	const existingDefault = preview?.eligibleExistingBindings.find((binding) => binding.defaultBinding);
 	const bindingId = preview?.bindingId ?? chosen?.bindingId;
 	const bindingVersion = preview?.bindingVersion ?? chosen?.bindingVersion;
-	const removedModels = preview?.removedModels ?? [];
+	const previousRoles = new Set(preview?.removedModels?.map(item => item.modelSpecId));
+	const changedRoles = (preview?.models ?? []).filter(item => previousRoles.has(item.modelSpecId));
+	const memberIds = new Set(preview?.models.map(item => item.modelSpecId));
+	const missingModels = requiredModels?.filter(model => !memberIds.has(model.id)) ?? [];
+	const removedModels = (preview?.removedModels ?? []).filter(item => !memberIds.has(item.modelSpecId));
 	const renamedModels = (preview?.models ?? []).filter((item) => Boolean(item.previousTargetIdentifier));
-	const needsScopeChangeConfirmation = removedModels.length > 0 || renamedModels.length > 0;
-	const canSync = Boolean(preview?.canSync && preview.models.length && (!bindingId || bindingVersion != null));
+	const needsScopeChangeConfirmation = removedModels.length > 0 || renamedModels.length > 0 || changedRoles.length > 0;
+	const canSync = Boolean(preview?.canSync && preview.models.length && !missingModels.length && (!bindingId || bindingVersion != null));
 	const confirmDisabled = loading || !canSync || (needsScopeChangeConfirmation && !changeConfirmed);
 	const reload = () => {
 		deploymentId.current = undefined;
@@ -140,7 +147,7 @@ export function PlanningDefaultSyncDialog({
 									<option value="">新建默认加工任务</option>
 									{preview.eligibleExistingBindings.map((binding) => (
 										<option key={binding.bindingId} value={binding.bindingId}>
-											使用任务 r{binding.jobRevision} · {binding.modelCount} 个写入目标 · 编号尾号{" "}
+											使用任务 r{binding.jobRevision} · {binding.modelCount} 个模型 · 编号尾号{" "}
 											{binding.bindingId.slice(-8)}
 										</option>
 									))}
@@ -164,11 +171,19 @@ export function PlanningDefaultSyncDialog({
 											.join("、")}
 									/>
 								) : null}
+								{changedRoles.length > 0 ? (
+									<Alert
+										type="warning"
+										showIcon
+										message="以下模型在任务中的角色将变更"
+										description={changedRoles.map(item => item.name + (item.view ? "（写入表 → 业务视图）" : "（业务视图 → 写入表）")).join("、")}
+									/>
+								) : null}
 								{renamedModels.length > 0 ? (
 									<Alert
 										type="warning"
 										showIcon
-										message={`以下 ${renamedModels.length} 个模型的物理产出表名已变更`}
+										message={`以下 ${renamedModels.length} 个模型的产出对象名称已变更`}
 										description={renamedModels
 											.map((item) => `${item.name}（${item.previousTargetIdentifier} → ${item.targetIdentifier}）`)
 											.join("、")}
@@ -180,10 +195,17 @@ export function PlanningDefaultSyncDialog({
 										checked={changeConfirmed}
 										onChange={(event) => setChangeConfirmed(event.target.checked)}
 									>
-										确认按以上范围和产出表变更同步默认加工任务（已启动的实例仍按原范围执行）
+										确认按以上范围和产出对象变更同步默认加工任务（已启动的实例仍按原范围执行）
 									</Checkbox>
 								) : null}
 							</>
+						) : missingModels.length ? (
+							<Alert
+								type="warning"
+								showIcon
+								message="当前同步范围缺少所选模型，请核对构建环境与执行目标后重新读取范围。"
+								description={missingModels.map(model => model.name).join("、")}
+							/>
 						) : preview.models.length || preview.blockerReason ? (
 							<Alert
 								type="warning"
@@ -220,7 +242,7 @@ export function PlanningDefaultSyncDialog({
 								{
 									title: "默认任务范围",
 									render: (_, item) =>
-										item.previousTargetIdentifier ? "产出表变更" : item.inCurrentScope ? "已在范围" : "本次纳入",
+										item.previousTargetIdentifier ? "产出对象变更" : item.inCurrentScope ? "已在范围" : "本次纳入",
 									width: 130,
 								},
 							]}

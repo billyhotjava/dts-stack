@@ -9,7 +9,8 @@ const columns: ColumnsType<FixedTaskScopeEntry> = [
 	{ title: "模型", dataIndex: "modelName", key: "model", ellipsis: true },
 	{ title: "定义修订", key: "definition", width: 100, render: (_, row) => `V${row.modelRevision}` },
 	{ title: "加工修订", key: "implementation", width: 100, render: (_, row) => `V${row.implementationRevision}` },
-	{ title: "产出表", dataIndex: "targetIdentifier", key: "target", ellipsis: true },
+	{ title: "任务角色", key: "role", width: 90, render: (_, row) => row.view ? "业务视图" : "写入表" },
+	{ title: "产出对象", dataIndex: "targetIdentifier", key: "target", ellipsis: true },
 	{
 		title: "版本来源",
 		key: "checksum",
@@ -18,13 +19,13 @@ const columns: ColumnsType<FixedTaskScopeEntry> = [
 			<Tooltip
 				title={
 					<>
-						<div>构建/发布记录：{row.publicationId}</div>
+						{row.publicationId && <div>构建/发布记录：{row.publicationId}</div>}
 						<div>定义：{row.modelChecksum}</div>
 						<div>加工：{row.implementationChecksum}</div>
 					</>
 				}
 			>
-				<span>{row.publicationKind === "STRUCTURE_BUILD" ? "跟随最新构建" : "固定引用"}</span>
+				<span>{row.view ? "已核验视图版本" : row.publicationKind === "STRUCTURE_BUILD" ? "跟随最新构建" : "固定引用"}</span>
 			</Tooltip>
 		),
 	},
@@ -76,7 +77,7 @@ export function PlanExecutionScopeDetails({
 					dataSource={rows}
 					rowKey="modelSpecId"
 					pagination={false}
-					scroll={{ x: 760, y: 280 }}
+					scroll={{ x: 850, y: 280 }}
 					locale={{ emptyText: "此任务暂无可核对的模型范围" }}
 				/>
 			)}

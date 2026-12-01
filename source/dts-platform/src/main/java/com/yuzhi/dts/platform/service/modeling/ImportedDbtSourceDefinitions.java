@@ -158,7 +158,7 @@ public final class ImportedDbtSourceDefinitions {
         return yaml.toString();
     }
 
-    private static Definition parse(String content) {
+    static Definition parse(String content) {
         Matcher matcher = STORED.matcher(content == null ? "" : content);
         if (!matcher.matches()) throw conflict("Imported dbt source definition is not platform generated");
         return new Definition(matcher.group(1), matcher.group(2), UUID.fromString(matcher.group(3)));

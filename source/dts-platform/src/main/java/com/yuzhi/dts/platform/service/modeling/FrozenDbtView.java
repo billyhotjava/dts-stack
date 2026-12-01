@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin;
@@ -18,22 +19,37 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Business views read by the deployed outputs. The bundle digest also covers the pin and consumer list. */
-public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifact> files) {
+public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifact> files, Inputs inputs) {
     public static final String DIRECTORY = "models/.dts-input-views/";
     private static final String MANIFEST = ".dts-input-views.json";
     private static final ObjectMapper JSON = new ObjectMapper();
 
+    public record Inputs(String mode, String inputsJson, String sourceRefsJson) {}
+
+    public FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifact> files) {
+        this(pin, consumers, files, null);
+    }
+
     static FrozenDbtView from(Pin pin, Collection<UUID> consumers, CandidateArtifactEntry view) {
+        return from(pin, consumers, view, null);
+    }
+
+    static FrozenDbtView from(Pin pin, Collection<UUID> consumers, CandidateArtifactEntry view, Inputs inputs) {
         String selector = ModelRunSelection.selector(pin.dbtUniqueId());
         var files = new ArrayList<CandidateArtifact>();
         boolean found = false;
         for (var file : view.artifacts()) {
-            if (!file.path().endsWith(".sql") || file.path().startsWith("tests/")) continue;
+            boolean source = ImportedDbtSourceDefinitions.isImportedSource(file.path());
+            if (!source && (!file.path().endsWith(".sql") || file.path().startsWith("tests/"))) continue;
             if (!file.contentChecksum().equals(ModelRunPlanSqlCompiler.sha256(file.content()))) {
                 throw invalid("固定视图加工文件校验失败：" + file.path());
             }
-            if ("MODEL".equals(file.nodeKind()) && file.path().endsWith("/" + selector + ".sql")) {
-                if (found || !"view".equals(file.materialization())) throw invalid("固定视图的节点声明冲突：" + selector);
+            if (source) {
+                var definition = ImportedDbtSourceDefinitions.parse(file.content());
+                if (!file.path().equals(ImportedDbtSourceDefinitions.path(definition))) throw invalid("固定视图的来源声明路径不匹配");
+                files.add(file);
+            } else if ("MODEL".equals(file.nodeKind()) && file.path().endsWith("/" + selector + ".sql")) {
+                if (found || !"view".equalsIgnoreCase(file.materialization())) throw invalid("固定视图的节点声明冲突：" + selector);
                 found = true;
                 String sql = "{{ config(materialized='ephemeral') }}\n" + ModelingSqlReadSetGuard.withoutConfig(file.content());
                 files.add(new CandidateArtifact(path(pin.dbtUniqueId()), ModelRunPlanSqlCompiler.sha256(sql), sql,
@@ -43,7 +59,7 @@ public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifac
             }
         }
         if (!found) throw invalid("缺少固定视图的加工文件：" + selector);
-        return new FrozenDbtView(pin, consumers.stream().sorted().toList(), List.copyOf(files));
+        return new FrozenDbtView(pin, consumers.stream().sorted().toList(), List.copyOf(files), inputs);
     }
 
     public static String path(String uniqueId) {
@@ -52,7 +68,7 @@ public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifac
 
     private record FileRef(String path, String checksum, String nodeKind, String materialization,
         Map<String, Object> settings, String storedPath, int length) {}
-    private record ViewRef(Pin pin, List<UUID> consumers, List<FileRef> files) {}
+    private record ViewRef(Pin pin, List<UUID> consumers, List<FileRef> files, Inputs inputs) {}
 
     public static void write(Path project, List<FrozenDbtView> views) throws IOException {
         if (views.isEmpty()) return;
@@ -79,7 +95,7 @@ public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifac
                 }
                 files.add(ref);
             }
-            manifest.add(new ViewRef(view.pin(), view.consumers(), files));
+            manifest.add(new ViewRef(view.pin(), view.consumers(), files, view.inputs()));
         }
         JSON.writeValue(project.resolve(MANIFEST).toFile(), manifest);
     }
@@ -107,7 +123,7 @@ public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifac
                     }
                     artifacts.add(artifact);
                 }
-                views.add(new FrozenDbtView(view.pin(), view.consumers(), List.copyOf(artifacts)));
+                views.add(new FrozenDbtView(view.pin(), view.consumers(), List.copyOf(artifacts), view.inputs()));
             }
             return List.copyOf(views);
         } catch (IOException failure) {
@@ -115,6 +131,16 @@ public record FrozenDbtView(Pin pin, List<UUID> consumers, List<CandidateArtifac
             error.initCause(failure);
             throw error;
         }
+    }
+
+    static List<InputSnapshot> inputSnapshots(String tenant, UUID plan, List<CandidateArtifactEntry> entries, List<FrozenDbtView> views) {
+        var used = new TaskViewDependencies(views).inputs(entries.stream().map(CandidateArtifactEntry::modelSpecId).toList());
+        return views.stream().filter(view -> view.inputs() != null && used.contains(view.pin())).map(view -> {
+            var pin = view.pin();
+            var inputs = view.inputs();
+            return new InputSnapshot(tenant, plan, pin.modelSpecId(), pin.modelRevision(), pin.modelChecksum(), inputs.mode(),
+                inputs.inputsJson(), inputs.sourceRefsJson(), pin.implementationRevision(), pin.implementationChecksum(), pin.dbtUniqueId());
+        }).toList();
     }
 
     public static List<CandidateArtifactEntry> attach(List<CandidateArtifactEntry> roots, List<FrozenDbtView> views) {

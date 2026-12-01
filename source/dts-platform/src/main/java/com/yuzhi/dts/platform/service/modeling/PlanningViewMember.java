@@ -19,14 +19,6 @@ public record PlanningViewMember(UUID modelSpecId, String name, String targetIde
     }
 
     /**
-     * The listed views whose model still exists. No output reads a deleted view (deleting a model that others read is
-     * refused), so the task simply stops listing it instead of failing its run plan and recompute pages.
-     */
-    static List<PlanningViewMember> existing(List<PlanningViewMember> views, java.util.Set<UUID> liveModels) {
-        return views.stream().filter(view -> liveModels.contains(view.modelSpecId())).toList();
-    }
-
-    /**
      * When a task follows new builds it keeps listing the views it listed, at their current verified build. A view that
      * was deleted or lost its verified build drops out; adding newly built views is left to syncing the default task.
      */

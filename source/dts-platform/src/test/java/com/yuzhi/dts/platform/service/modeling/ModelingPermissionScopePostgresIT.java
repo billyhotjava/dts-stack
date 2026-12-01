@@ -10,6 +10,8 @@ import com.yuzhi.dts.platform.security.modeling.ModelingIdentityException;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
@@ -34,6 +36,7 @@ class ModelingPermissionScopePostgresIT {
     private ModelSpecAccessService access;
     private ModelingIdentityService identities;
     private TransactionTemplate transaction;
+    private final DbtScopedProjectService projects = mock(DbtScopedProjectService.class);
     private final Map<String, ModelingUser> directory = new ConcurrentHashMap<>();
     private final UUID planA = UUID.randomUUID(), planB = UUID.randomUUID(), domain = UUID.randomUUID();
     private final UUID shared = UUID.randomUUID(), ads = UUID.randomUUID(), foreign = UUID.randomUUID();
@@ -48,12 +51,18 @@ class ModelingPermissionScopePostgresIT {
             create table portal_sessions(id uuid primary key);
             create table modeling_warehouse_plan(id uuid primary key, tenant_id varchar(128), owner_department_id varchar(128), lifecycle_status varchar(32), idempotency_key text);
             create table modeling_model_spec(id uuid primary key, tenant_id varchar(128), plan_id uuid references modeling_warehouse_plan(id), domain_id uuid, model_type varchar(32), status varchar(32), unique(tenant_id,id));
-            create table modeling_operational_run_dispatch(id uuid primary key,tenant_id text,binding_id uuid,binding_version integer,scope_checksum text,trigger_type text);
+            create table modeling_operational_run_dispatch(id uuid primary key,tenant_id text,binding_id uuid,binding_version integer,scope_checksum text,trigger_type text,execution_target_key text default 'pg');
             create table modeling_model_release_candidate_command(tenant_id text,candidate_id uuid,candidate_version integer,to_status text,actor_id text);
             create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,model_spec_id uuid);
             create table permission_audit(action text, outcome text);
-            create table modeling_plan_execution_binding(id uuid primary key, tenant_id varchar(128), plan_id uuid, version integer, desired_scope_checksum text, deployment_status text, deployed_checksum text, desired_deployment_checksum text);
+            create table modeling_plan_execution_binding(id uuid primary key, tenant_id varchar(128), plan_id uuid, version integer, desired_scope_checksum text, deployment_status text, deployed_checksum text, desired_deployment_checksum text, execution_target_key text default 'pg');
+            create table modeling_execution_binding_scope_archive(tenant_id text,binding_id uuid,scope_checksum text,dependency_bundle_checksum text);
+            create table modeling_execution_binding_entry_archive(tenant_id text,binding_id uuid,scope_checksum text,plan_id uuid,model_spec_id uuid);
             create table modeling_plan_execution_binding_entry(id uuid primary key,tenant_id varchar(128),binding_id uuid,model_spec_id uuid);
+            create table modeling_plan_execution_binding_view(tenant_id text,binding_id uuid,model_spec_id uuid);
+            create view modeling_execution_binding_member as
+              select tenant_id,binding_id,model_spec_id from modeling_plan_execution_binding_entry
+              union all select tenant_id,binding_id,model_spec_id from modeling_plan_execution_binding_view;
             """);
         try (var connection=ds.getConnection()) {
             var database=DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
@@ -182,6 +191,12 @@ class ModelingPermissionScopePostgresIT {
         var manual = new com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.OpenedRun(group,"tenant",planA,binding,1,"MANUAL","dag","run","scope","bundle","QUEUED",false);
         var execution = execution();
         try(var scope = execution.operational(manual)) { assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("editor"); }
+        jdbc.update("insert into modeling_plan_execution_binding_view values ('tenant',?,?)",binding,ads);
+        assertThatThrownBy(()->execution.operational(manual)).isInstanceOf(ModelingIdentityException.class);
+        as("owner",()->access.grant("tenant",ads,grant("USER","editor")));
+        try (var scope=execution.operational(manual)) {
+            assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("editor");
+        }
         assertThatThrownBy(()->execution.system(manual)).isInstanceOf(ModelingIdentityException.class);
         directory.put("editor",user("editor","dept-b",AuthoritiesConstants.DEPT_DATA_OWNER));
         assertThatThrownBy(()->execution.operational(manual)).isInstanceOfSatisfying(ModelingIdentityException.class, ex -> assertThat(ex.code()).isEqualTo("MODEL_EXECUTION_AUTHORIZATION_REVOKED"));
@@ -192,11 +207,37 @@ class ModelingPermissionScopePostgresIT {
             assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional()).isEmpty();
         }
         assertThat(ModelingSystemExecution.permits("tenant",planA)).isFalse();
-        jdbc.update("update modeling_plan_execution_binding set version=2 where id=?",binding);
+        jdbc.update("update modeling_plan_execution_binding set version=2, desired_scope_checksum='new-scope' where id=?",binding);
         assertThatThrownBy(()->execution.system(cron)).isInstanceOf(ModelingIdentityException.class);
     }
+    @Test void queuedManualRunUsesItsArchivedMembersAndTheirCurrentGrants(@org.junit.jupiter.api.io.TempDir Path oldProject) throws Exception {
+        UUID binding = UUID.randomUUID(), group = UUID.randomUUID(), newView = UUID.randomUUID(), oldWriter = UUID.randomUUID();
+        insert(newView,planA,"APPLICATION","owner");
+        insert(oldWriter,planA,"APPLICATION","owner");
+        jdbc.update("insert into modeling_plan_execution_binding values (?,'tenant',?,2,'new-scope','ACTIVE','deployment','deployment')",binding,planA);
+        jdbc.update("insert into modeling_plan_execution_binding_entry values (?,'tenant',?,?)",UUID.randomUUID(),binding,shared);
+        jdbc.update("insert into modeling_plan_execution_binding_view values ('tenant',?,?)",binding,newView);
+        jdbc.update("insert into modeling_execution_binding_scope_archive values ('tenant',?,'old-scope','old-bundle')",binding);
+        jdbc.update("insert into modeling_execution_binding_entry_archive values ('tenant',?,'old-scope',?,?)",binding,planA,oldWriter);
+        jdbc.update("insert into modeling_operational_run_dispatch(id,tenant_id,binding_id,binding_version,scope_checksum,trigger_type,initiator_id) values (?,'tenant',?,1,'old-scope','MANUAL','editor')",group,binding);
+        PlanningViewMember.write(oldProject,List.of(new PlanningViewMember(ads,"old view","old_view",1,"model",1,"implementation","artifact")));
+        when(projects.verifyCandidateProject("old-bundle")).thenReturn(oldProject);
+        var manual = new com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.OpenedRun(
+            group,"tenant",planA,binding,1,"MANUAL","dag","run","old-scope",null,"QUEUED",false);
+        var execution = execution();
+        var viewGrant = as("owner",()->access.grant("tenant",ads,grant("USER","editor"))).grant();
+        assertThatThrownBy(()->execution.operational(manual)).isInstanceOfSatisfying(ModelingIdentityException.class,
+            ex -> assertThat(ex.code()).isEqualTo("MODEL_EXECUTION_AUTHORIZATION_REVOKED"));
+        as("owner",()->access.grant("tenant",oldWriter,grant("USER","editor")));
+        try (var identity = execution.operational(manual)) {
+            assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("editor");
+        }
+        as("owner",()->{ access.revoke("tenant",ads,viewGrant.id()); return null; });
+        assertThatThrownBy(()->execution.operational(manual)).isInstanceOfSatisfying(ModelingIdentityException.class,
+            ex -> assertThat(ex.code()).isEqualTo("MODEL_EXECUTION_AUTHORIZATION_REVOKED"));
+    }
     private ModelingExecutionAuthorization execution() {
-        return new ModelingExecutionAuthorization(jdbc, identities, new ModelSpecPlanWriteAccessAdapter(access), context.getBean(ModelingPermissionAudit.class));
+        return new ModelingExecutionAuthorization(jdbc, identities, new ModelSpecPlanWriteAccessAdapter(access), context.getBean(ModelingPermissionAudit.class), projects);
     }
     private ModelSpecAccessService.GrantCommand grant(String type,String id) {return new ModelSpecAccessService.GrantCommand(type,id,"EDITOR");}
     private <T> T as(String actor,Supplier<T> work) {return identities.asCurrentUser(actor,work);}

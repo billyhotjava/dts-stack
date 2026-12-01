@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { ModelRecomputePreview, ModelRunSelection } from "@/api/modelRunPlanApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelRecomputePreviewAction } from "./ModelRecomputePreviewAction";
+import { ModelTaskSyncAction } from "./ModelTaskSyncAction";
 
 const api = vi.hoisted(() => ({
 	workspace: vi.fn(),
@@ -154,7 +155,7 @@ it("includes fixed views in the task list and keeps them out of the write target
 		...preview,
 		models: Array.from({ length: 11 }, (_, i) => ({ ...preview.models[0], modelSpecId: `output-${i}` })),
 		taskViews: [
-			{ modelSpecId: "view-1", name: "biz_dwd_quality_goal_period" },
+			{ modelSpecId: "view-1", name: "biz_dwd_quality_goal_period", requiresDeployment: true },
 			{ modelSpecId: "view-2", name: "biz_ads_quality_goal_exception" },
 		],
 	});
@@ -165,6 +166,7 @@ it("includes fixed views in the task list and keeps them out of the write target
 	await act(async () => document.body.querySelector<HTMLElement>(".ant-pagination-item-2")!.click());
 	expect(document.body.textContent).toContain("biz_dwd_quality_goal_period");
 	expect(document.body.textContent).toContain("biz_ads_quality_goal_exception");
+	expect(document.body.textContent).toContain("任务中的视图版本与当前构建不一致");
 });
 
 it("previews the selected task only and exposes states and the existing schedule link", async () => {
@@ -323,6 +325,31 @@ it("opens the same confirmation for selected models or the entire task's pending
 	});
 });
 
+it.each([false, true])("requires one target with all 13 selected models (complete target available: %s)", async (hasCompleteTarget) => {
+	const tables = Array.from({ length: 11 }, (_, i) => ({ id: `table-${i}`, name: `表${i}` }));
+	const views = ["biz_dwd_quality_goal_period", "biz_ads_quality_goal_exception"].map(name => ({ id: name, name }));
+	const publication = (executionTargetKey: string, rows: { id: string }[]) => ({
+		executionTargetKey, environment: "dev", canDeploy: true, entries: rows.map(({ id }) => ({ modelSpecId: id })),
+	});
+	api.publications.mockResolvedValue([
+		publication("primary", tables), publication("secondary", views),
+		...(hasCompleteTarget ? [publication("primary", views)] : []),
+	]);
+	api.defaultPreview.mockResolvedValue({ models: [], eligibleExistingBindings: [] });
+	await act(async () => root.render(
+		<ModelTaskSyncAction planId="plan" models={[...tables, ...views]} environment="dev" onSynced={() => {}} />,
+	));
+	const button = container.querySelector("button")!;
+	expect(button.disabled).toBe(!hasCompleteTarget);
+	await act(async () => button.click());
+	if (hasCompleteTarget) {
+		expect(api.defaultPreview).toHaveBeenCalledExactlyOnceWith("plan", { environment: "dev", executionTargetKey: "primary" });
+	} else {
+		expect(container.textContent).toContain("primary 缺少 biz_dwd_quality_goal_period、biz_ads_quality_goal_exception");
+		expect(api.defaultPreview).not.toHaveBeenCalled();
+	}
+});
+
 it("adds built models to the default task from the empty state and then waits for deployment", async () => {
 	api.workspace
 		.mockResolvedValueOnce({ bindings: [] })
@@ -336,7 +363,7 @@ it("adds built models to the default task from the empty state and then waits fo
 			models: [],
 			releaseIds: [],
 			canDeploy: true,
-			entries: [{ releaseId: "entry-1", modelSpecId: "chosen", modelRevision: 1, name: "本次选中模型" }],
+			entries: selected.map(({ id, name }) => ({ releaseId: `entry-${id}`, modelSpecId: id, modelRevision: 1, name })),
 		},
 	]);
 	api.defaultPreview.mockResolvedValue({
@@ -345,16 +372,14 @@ it("adds built models to the default task from the empty state and then waits fo
 		bindingId: null,
 		bindingVersion: null,
 		scopeChecksum: null,
-		models: [
-			{
-				modelSpecId: "chosen",
-				name: "本次选中模型",
-				modelRevision: 1,
-				implementationRevision: 1,
-				targetIdentifier: "dwd.chosen",
-				inCurrentScope: false,
-			},
-		],
+		models: selected.map(({ id, name }) => ({
+			modelSpecId: id,
+			name,
+			modelRevision: 1,
+			implementationRevision: 1,
+			targetIdentifier: `dwd.${id}`,
+			inCurrentScope: false,
+		})),
 		eligibleExistingBindings: [],
 		previewChecksum: "preview-checksum",
 		canSync: true,

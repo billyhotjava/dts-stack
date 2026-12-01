@@ -319,14 +319,30 @@ it("shows all thirteen task members while submitting only the selected table out
 		{ modelSpecId: "view-1", name: "biz_dwd_quality_goal_period" },
 		{ modelSpecId: "view-2", name: "biz_ads_quality_goal_exception" },
 	];
-	api.options.mockResolvedValue({ ...options, models: effectiveModels, taskModelCount: 13, taskViews });
+	api.options.mockResolvedValue({
+		...options, models: effectiveModels, taskModelCount: 13, taskViews, inputViewIds: ["view-1"],
+		sources: [{ ...budgetSource, batches: [newestBatch] }],
+	});
 	api.create.mockResolvedValueOnce(plan({ selectedModelSpecIds: ["model-2", "model-1"] }));
 	await mount({ selection: selected });
-	expect(document.body.textContent).toContain("任务共 13 个模型 · 本次写入 2 张表 · 视图 2 个");
-	expect(document.body.textContent).toContain("biz_ads_quality_goal_exception（任务视图）");
+	expect(document.body.textContent).toContain("任务共 13 个模型 · 本次写入 2 张表 · 任务视图 2 个");
+	expect(document.body.textContent).toContain("biz_dwd_quality_goal_period（本次输入视图）");
+	expect(document.body.textContent).toContain("biz_ads_quality_goal_exception（本次未使用的任务视图）");
+	expect(document.body.textContent).toContain("汇总数据按所选批次重算，直接查询数仓中的业务视图时看到的是来源当前的数据");
 	await act(async () => checkbox()?.click());
 	await act(async () => button("提交全量重算").click());
 	expect(api.create.mock.calls[0][3]).toMatchObject(selected);
+});
+
+it("omits the batch explanation when the selected outputs do not read the task view", async () => {
+	api.options.mockResolvedValue({
+		...options, models: effectiveModels, taskModelCount: 3,
+		taskViews: [{ modelSpecId: "unused", name: "独立视图" }], inputViewIds: [],
+		sources: [{ ...budgetSource, batches: [newestBatch] }],
+	});
+	await mount({ selection: selected });
+	expect(document.body.textContent).toContain("独立视图（本次未使用的任务视图）");
+	expect(document.body.textContent).not.toContain("汇总数据按所选批次重算");
 });
 
 it("refuses to submit a plan when the server freezes a different model range", async () => {
@@ -349,7 +365,11 @@ it("blocks submission when an included downstream model needs a task version upd
 });
 
 it("loads and submits verified physical table snapshots for multi-writer or batchless ODS sources", async () => {
-	api.options.mockResolvedValue({ ...options, sources: [{ ...budgetSource, batches: [] }] });
+	api.options.mockResolvedValue({
+		...options, models: effectiveModels, taskModelCount: 3,
+		taskViews: [{ modelSpecId: "view-1", name: "明细视图" }], inputViewIds: ["view-1"],
+		sources: [{ ...budgetSource, batches: [] }],
+	});
 	api.snapshot.mockResolvedValue({
 		sourceBindingId: budgetSource.sourceBindingId,
 		resolvedVersion: budgetSource.resolvedVersion,
@@ -370,6 +390,8 @@ it("loads and submits verified physical table snapshots for multi-writer or batc
 	expect(button("提交全量重算").disabled).toBe(true);
 	const tableRadio = document.body.querySelector<HTMLInputElement>('input[type="radio"][value="table_snapshot"]');
 	await act(async () => tableRadio?.click());
+	expect(document.body.textContent).toContain("明细视图（本次输入视图）");
+	expect(document.body.textContent).not.toContain("汇总数据按所选批次重算");
 	expect(api.snapshot).toHaveBeenCalledExactlyOnceWith(
 		"warehouse-plan",
 		"job-1",

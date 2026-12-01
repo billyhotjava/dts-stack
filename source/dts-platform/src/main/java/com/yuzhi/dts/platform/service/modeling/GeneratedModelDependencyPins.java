@@ -49,11 +49,11 @@ public class GeneratedModelDependencyPins {
 
     public List<Pin> freeze(String tenant, UUID plan, String environment, String targetKey, List<CandidateArtifactEntry> roots,
         Map<UUID, UUID> candidateIds) {
-        return freeze(tenant, plan, environment, targetKey, roots, candidateIds, new LinkedHashMap<>(), new LinkedHashSet<>(), Set.of());
+        return freeze(tenant, plan, environment, targetKey, roots, candidateIds, new LinkedHashMap<>(), new LinkedHashMap<>(), Set.of());
     }
 
     private List<Pin> freeze(String tenant, UUID plan, String environment, String targetKey, List<CandidateArtifactEntry> roots,
-        Map<UUID, UUID> candidateIds, Map<UUID, Set<UUID>> consumers, Set<UUID> physicalInputs, Set<UUID> expandedViews) {
+        Map<UUID, UUID> candidateIds, Map<UUID, Set<UUID>> consumers, Map<UUID, FrozenDbtView.Inputs> viewInputs, Set<UUID> expandedViews) {
         Map<UUID, CandidateArtifactEntry> selected = new LinkedHashMap<>();
         roots.forEach(root -> selected.put(root.modelSpecId(), root));
         if (selected.isEmpty()) return List.of();
@@ -79,8 +79,17 @@ public class GeneratedModelDependencyPins {
         }
         List<Declared> declared = new ArrayList<>();
         for (FrozenRoot input : inputs) {
+            if (expandedViews.contains(input.modelSpecId())) {
+                var sourceRefs = input.definition().get("sourceRefs");
+                viewInputs.put(input.modelSpecId(), new FrozenDbtView.Inputs(input.mode(), input.inputs().toString(),
+                    sourceRefs == null || sourceRefs.isNull() ? null : sourceRefs.toString()));
+            }
             if ("UPSTREAM_MODEL".equals(input.mode())) {
-                for (var row : input.inputs()) physicalInputs.add(reference(row).modelSpecId());
+                for (var row : input.inputs()) {
+                    var ref = reference(row);
+                    var pin = inputPin(ref, row);
+                    declared.add(new Declared(input.modelSpecId(), ref, pin, true));
+                }
             }
             if (!"GENERATED".equals(input.mode())) continue;
             var owner = selected.get(input.modelSpecId());
@@ -89,7 +98,7 @@ public class GeneratedModelDependencyPins {
             addRefs(references, input.definition().path("dependsOn"));
             addRefs(references, input.definition().path("dimensionRefs"));
             references.addAll(generated.keySet());
-            for (var ref : references) declared.add(new Declared(owner.modelSpecId(), ref, generated.get(ref)));
+            for (var ref : references) declared.add(new Declared(owner.modelSpecId(), ref, generated.get(ref), false));
         }
         if (declared.isEmpty()) return List.of();
         var retired = odsTemplates.findRetiredModelTables(tenant, declared.stream().map(d -> d.ref().modelSpecId()).distinct().toList());
@@ -97,7 +106,7 @@ public class GeneratedModelDependencyPins {
         List<Declared> legacy = new ArrayList<>();
         for (Declared dependency : declared) {
             var ref = dependency.ref();
-            if (retired.containsKey(ref)) continue;
+            if (!dependency.explicit() && retired.containsKey(ref)) continue;
             consumers.computeIfAbsent(ref.modelSpecId(), ignored -> new LinkedHashSet<>()).add(dependency.owner());
             var inside = selected.get(ref.modelSpecId());
             if (inside != null) {
@@ -143,18 +152,31 @@ public class GeneratedModelDependencyPins {
         var origins = new LinkedHashMap<>(candidates);
         var definitions = new LinkedHashMap<Pin, CandidateArtifactEntry>();
         Set<UUID> expandedViews = new LinkedHashSet<>();
-        Set<UUID> physicalInputs = new LinkedHashSet<>();
+        Map<UUID, FrozenDbtView.Inputs> viewInputs = new LinkedHashMap<>();
         Map<UUID, Set<UUID>> consumers = new LinkedHashMap<>();
+        var taskViews = members.stream().collect(java.util.stream.Collectors.toMap(PlanningViewMember::modelSpecId, view -> view));
         List<Pin> pins;
         while (true) {
             consumers.clear();
-            pins = freeze(tenant, plan, environment, target, scope, origins, consumers, physicalInputs, expandedViews);
-            var eligible = pins.stream().filter(pin -> !physicalInputs.contains(pin.modelSpecId())).toList();
-            if (eligible.isEmpty()) break;
-            var verified = deployments.verifiedInputViews(tenant, plan, environment, target, encode(eligible));
+            pins = freeze(tenant, plan, environment, target, scope, origins, consumers, viewInputs, expandedViews);
+            for (var pin : pins) {
+                var member = taskViews.get(pin.modelSpecId());
+                if (member == null) continue;
+                if (pin.modelRevision() != member.modelRevision() || !pin.modelChecksum().equals(member.modelChecksum())
+                    || pin.implementationRevision() != member.implementationRevision()
+                    || !pin.implementationChecksum().equals(member.implementationChecksum())) {
+                    var readers = scope.stream().filter(entry -> consumers.getOrDefault(pin.modelSpecId(), Set.of()).contains(entry.modelSpecId()))
+                        .map(entry -> ModelRunSelection.selector(entry.dbtUniqueId())).sorted().toList();
+                    throw new PlanExecutionException("MODEL_PLAN_VIEW_DEPENDENCY_STALE",
+                        "下游模型 " + String.join("、", readers) + " 引用的视图 " + member.name()
+                            + " 版本与本次任务范围不一致，请更新下游加工配置并重新构建后再部署", PlanExecutionException.Kind.CONFLICT);
+                }
+            }
+            if (pins.isEmpty()) break;
+            var verified = deployments.verifiedInputViews(tenant, plan, environment, target, encode(pins));
             if (verified.isEmpty()) break;
             if (definitions.size() + verified.size() > 100) throw invalid("一次任务最多展开100个上游视图");
-            var selected = eligible.stream().filter(verified::containsKey).toList();
+            var selected = pins.stream().filter(verified::containsKey).toList();
             var refs = selected.stream().map(pin -> new PlanExecutionDeploymentRepository.PinnedArtifactRef(pin.modelSpecId(),
                 pin.modelRevision(), pin.modelChecksum(), pin.implementationRevision(), pin.implementationChecksum(), pin.dbtUniqueId())).toList();
             var entries = deployments.artifactsForPins(tenant, plan, refs);
@@ -169,9 +191,16 @@ public class GeneratedModelDependencyPins {
                 origins.put(pin.modelSpecId(), verified.get(pin));
             }
         }
+        var externalInputs = pins.stream().map(Pin::modelSpecId).collect(java.util.stream.Collectors.toSet());
+        for (var member : members) {
+            if (externalInputs.contains(member.modelSpecId())) {
+                throw invalid("任务视图 " + member.name() + " 被下游用作外部数据结果，当前加工配置无法固定其输入。"
+                    + "请核对下游的来源和加工配置，重新构建后再部署");
+            }
+        }
         if (definitions.isEmpty() && members.isEmpty()) return projects.prepareDeployment(outputs, pins);
         var views = definitions.entrySet().stream().map(item -> FrozenDbtView.from(item.getKey(),
-            consumers.get(item.getKey().modelSpecId()), item.getValue())).toList();
+            consumers.get(item.getKey().modelSpecId()), item.getValue(), viewInputs.get(item.getKey().modelSpecId()))).toList();
         return members.isEmpty() ? projects.prepareDeployment(outputs, pins, views) : projects.prepareDeployment(outputs, pins, views, members);
     }
 
@@ -249,9 +278,7 @@ public class GeneratedModelDependencyPins {
                 || !snapshot.path("modelInputs").isArray()) throw invalid("加工版本的依赖定义与固定模型不一致");
             for (var row : snapshot.path("modelInputs")) {
                 var ref = reference(row);
-                var value = new Pin(ref.modelSpecId(), ref.revision(), row.path("checksum").asText(),
-                    row.path("implementationRevision").asInt(), row.path("implementationChecksum").asText(), row.path("dbtUniqueId").asText());
-                validate(value);
+                var value = inputPin(ref, row);
                 var old = result.putIfAbsent(ref, value);
                 if (old != null && !old.equals(value)) throw invalid("外部上游包含冲突的固定版本");
             }
@@ -276,6 +303,13 @@ public class GeneratedModelDependencyPins {
     private static Pin pin(CandidateArtifactEntry entry) {
         return new Pin(entry.modelSpecId(), entry.modelRevision(), entry.modelChecksum(), entry.implementationRevision(),
             entry.implementationChecksum(), entry.dbtUniqueId());
+    }
+
+    private static Pin inputPin(ModelRevisionRef ref, JsonNode row) {
+        var pin = new Pin(ref.modelSpecId(), ref.revision(), row.path("checksum").asText(), row.path("implementationRevision").asInt(),
+            row.path("implementationChecksum").asText(), row.path("dbtUniqueId").asText());
+        validate(pin);
+        return pin;
     }
 
     private static void addPin(Map<UUID, Pin> target, Pin pin) {
@@ -357,6 +391,6 @@ public class GeneratedModelDependencyPins {
     private record Root(UUID modelSpecId, int modelRevision, String modelChecksum, int implementationRevision,
         String implementationChecksum, UUID candidateId) {}
     private record FrozenRoot(UUID modelSpecId, String mode, JsonNode inputs, JsonNode definition) {}
-    private record Declared(UUID owner, ModelRevisionRef ref, Pin pin) {}
+    private record Declared(UUID owner, ModelRevisionRef ref, Pin pin, boolean explicit) {}
     private record Evidence(UUID owner, Pin pin) {}
 }

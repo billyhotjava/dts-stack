@@ -200,7 +200,7 @@ it.each([false, true])("offers the next data step after the selected table finis
 	await clickBuild();
 	await clickBuild();
 	expect(button("重算预览")?.disabled).toBe(false);
-	expect(host.textContent).toContain("表结构已建好。要产出数据，下一步");
+	expect(host.textContent).toContain("表结构已建好。请同步默认加工任务");
 	expect(api.publications).toHaveBeenCalledWith("plan-1");
 	expect(button("加入加工任务")?.disabled).toBe(false);
 });
@@ -208,9 +208,8 @@ it.each([false, true])("offers the next data step after the selected table finis
 it.each([
 	["revision", "模型已有新版本，请先重新创建表结构"],
 	["target", "请先读取该环境的构建进度"],
-	["view", "所选模型不需要计算数据（视图、只建结构或源表）"],
 ])("keeps build preview visible but disabled without current calculable evidence (%s)", async (variant, reason) => {
-	const candidate = { ...model, modelType: "FACT", layer: "DWD", materialization: variant === "view" ? "view" : "table" } satisfies ModelSpecView;
+	const candidate = { ...model, modelType: "FACT", layer: "DWD", materialization: "table" } satisfies ModelSpecView;
 	const value = progress();
 	value.models[0].structure = "READY";
 	if (variant === "revision") value.models[0].revision--;
@@ -223,6 +222,22 @@ it.each([
 	expect(host.textContent).not.toContain("表结构已建好");
 	expect(api.publications).not.toHaveBeenCalled();
 });
+it.each(["READY", "FAILED"] as const)("checks a selected business view before opening its task scope (%s)", async (structure) => {
+	const table = { ...model, modelType: "FACT", layer: "DWS", materialization: "table" } satisfies ModelSpecView;
+	const view = { ...table, id: "view-1", name: "业务视图", materialization: "view" } satisfies ModelSpecView;
+	const value = progress();
+	value.models[0].structure = "READY";
+	value.models.push({ ...value.models[0], modelSpecId: view.id, modelName: view.name, structure });
+	api.progress.mockResolvedValue(value);
+	api.publications.mockResolvedValue([{ environment: "dev", executionTargetKey: "pg", canDeploy: true,
+		entries: [{ modelSpecId: view.id }] }]);
+	const models = structure === "READY" ? [view] : [table, view];
+	await act(async () => root.render(<ModelPublishDialog models={models} canMaintain onClose={() => {}} />));
+	const buttons = [...host.querySelectorAll("button")];
+	expect(buttons.find(item => item.textContent === "重算预览")?.disabled).toBe(structure !== "READY");
+	expect(buttons.some(item => item.textContent === "加入加工任务" && !item.disabled)).toBe(structure === "READY");
+});
+
 it("enables structure repair when inspection finds an existing view needs its definition refreshed", async () => {
 	const value = progress();
 	value.primary.action = "NONE";

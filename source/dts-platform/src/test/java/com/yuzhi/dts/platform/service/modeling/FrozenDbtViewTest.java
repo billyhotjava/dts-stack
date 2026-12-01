@@ -53,14 +53,9 @@ class FrozenDbtViewTest {
         var old = projects.prepareDeployment(roots, List.of(), List.of(view));
         var project = projects.prepareDeployment(roots, List.of(), List.of(view), members);
         assertThat(project.bundleChecksum()).isNotEqualTo(old.bundleChecksum());
-        assertThat(projects.planningViews(old.bundleChecksum())).isEmpty();
-        assertThat(projects.planningViews(project.bundleChecksum())).containsExactlyElementsOf(members);
-        // A task whose bundle directory is gone lists no views, so syncing it can still write a new bundle.
-        assertThat(projects.planningViews("0".repeat(64))).isEmpty();
-        assertThat(projects.planningViews(null)).isEmpty();
-        assertThatThrownBy(() -> projects.planningViews("not-a-checksum"))
-            .isInstanceOf(DbtScopedProjectService.ScopedProjectException.class);
+        assertThat(PlanningViewMember.read(projects.verifyCandidateProject(old.bundleChecksum()))).isEmpty();
         Path deployed = projects.verifyCandidateProject(project.bundleChecksum());
+        assertThat(PlanningViewMember.read(deployed)).containsExactlyElementsOf(members);
         assertThat(GeneratedModelDependencyPins.readDeployment(deployed)).isEmpty();
         var saved = FrozenDbtView.read(deployed);
         assertThat(saved).containsExactly(view);
@@ -133,7 +128,6 @@ class FrozenDbtViewTest {
 
         assertThat(PlanningViewMember.current(listed, verified)).containsExactly(
             new PlanningViewMember(kept, "goal_period", "goal_period_v2", 2, "1".repeat(64), 3, "2".repeat(64), "3".repeat(64)));
-        assertThat(PlanningViewMember.existing(listed, Set.of(kept))).containsExactly(listed.getFirst());
     }
 
     private static com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildBinding build(

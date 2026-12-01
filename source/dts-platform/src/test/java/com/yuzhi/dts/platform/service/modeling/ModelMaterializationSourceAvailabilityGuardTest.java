@@ -194,6 +194,24 @@ class ModelMaterializationSourceAvailabilityGuardTest {
     }
 
     @Test
+    void aFrozenUpstreamViewCarriesItsSourceThroughDispatchWithoutADataReceipt() {
+        var view = physical(MODEL);
+        var root = operationalChild(MODEL, view.implementationChecksum());
+        when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root));
+        when(sourceValidation.isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1")).thenReturn(true);
+        when(sourceValidation.resolveCurrentBindingForExecutionCompiler("tenant-a", PLAN, SOURCE, "source-version-1"))
+            .thenReturn(Optional.of(new SourceRef(SourceKind.TABLE, "public.sales", Layer.ODS, SourceRole.PRIMARY,
+                null, null, null, 0, SOURCE, "source-version-1")));
+        var result = guard.pinnedOperationalInputs(DISPATCH, List.of(), List.of(view));
+        assertThat(result.sources()).singleElement().satisfies(source -> assertThat(source.sourceBindingId()).isEqualTo(SOURCE));
+        assertThat(result.dependencies()).isEmpty();
+        when(sourceValidation.isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1")).thenReturn(false);
+        assertThatThrownBy(() -> guard.pinnedOperationalInputs(DISPATCH, List.of(), List.of(view)))
+            .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("fenced or stale");
+        org.mockito.Mockito.verifyNoInteractions(dependencies);
+    }
+
+    @Test
     void fencedPhysicalSourceFailsClosed() {
         when(snapshots.findCandidateInputs("tenant-a", CANDIDATE, 4)).thenReturn(List.of(physical(MODEL)));
 

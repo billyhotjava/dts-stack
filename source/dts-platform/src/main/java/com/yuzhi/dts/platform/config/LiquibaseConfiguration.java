@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.config;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import javax.sql.DataSource;
 import liquibase.integration.spring.SpringLiquibase;
@@ -30,9 +31,15 @@ public class LiquibaseConfiguration {
     }
 
     private final Environment env;
+    private volatile CompletableFuture<Void> migration = CompletableFuture.completedFuture(null);
 
     public LiquibaseConfiguration(Environment env) {
         this.env = env;
+    }
+
+    /** Startup consumers of migrated tables wait for the same work scheduled by JHipster in dev. */
+    public void awaitMigration() {
+        migration.join();
     }
 
     @Bean
@@ -53,7 +60,7 @@ public class LiquibaseConfiguration {
         if (Boolean.TRUE.equals(applicationProperties.getLiquibase().getAsyncStart())) {
             liquibase = SpringLiquibaseUtil.createAsyncSpringLiquibase(
                 this.env,
-                executor,
+                task -> migration = CompletableFuture.runAsync(task, executor),
                 unwrappedLiquibaseDataSource,
                 liquibaseProperties,
                 unwrappedDataSource,

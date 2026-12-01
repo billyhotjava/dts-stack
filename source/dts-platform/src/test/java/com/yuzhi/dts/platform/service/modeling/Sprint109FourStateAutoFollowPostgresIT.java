@@ -9,10 +9,13 @@ import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
 import com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.etl.DbtTargetConnectionFactory;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldRole;
@@ -135,6 +138,8 @@ class Sprint109FourStateAutoFollowPostgresIT {
         migration.setChangeLog("classpath:config/liquibase/changelog/20261123_01_model_planning_default.xml");
         migration.setTestRollbackOnUpdate(true);
         migration.afterPropertiesSet();
+        migration.setChangeLog("classpath:config/liquibase/changelog/20261201_01_execution_binding_views.xml");
+        migration.afterPropertiesSet();
 
         UUID planId = UUID.randomUUID();
         UUID modelId = UUID.randomUUID();
@@ -198,6 +203,20 @@ class Sprint109FourStateAutoFollowPostgresIT {
             assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).containsOnlyKeys(pin);
             assertThat(deployments.verifiedInputViews("t", planId, "prod", "postgres-primary", requested)).isEmpty();
             assertViewAndTableInputs(jdbc, deployments, planId, pin);
+            jdbc.update("""
+                update modeling_model_implementation_revision set ownership='DESIGNER_GENERATED',
+                    input_mode='PHYSICAL_ASSET', materialization='VIEW' where implementation_id=?
+                """, implId);
+            var declaration = UUID.randomUUID();
+            jdbc.update("""
+                insert into modeling_dbt_artifact(id,plan_id,model_spec_id,revision,model_checksum,implementation_revision,
+                    ownership,node_kind,artifact_type,status,path) values (?,?,?,1,?,1,'DESIGNER_GENERATED','SOURCE','SCHEMA',
+                    'IMPORTED','models/_dts_import_sources/logical__goals.yml')
+                """, declaration,planId,modelId,csumR1);
+            assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).containsOnlyKeys(pin);
+            jdbc.update("update modeling_dbt_artifact set path='models/vendor_sources.yml' where id=?", declaration);
+            assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).isEmpty();
+            assertThat(deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary")).isEmpty();
             jdbc.update("update modeling_model_implementation set materialization='view' where id=?", implId);
             assertThat(deployments.loadVerifiedViewScope("t", planId, "dev", "postgres-primary"))
                 .extracting(PlanExecutionDeploymentRepository.StructureBuildBinding::modelSpecId).containsExactly(modelId);
@@ -302,6 +321,21 @@ class Sprint109FourStateAutoFollowPostgresIT {
                 'biadmin', 'public', 'dwd_fund', 'TABLE', '[]'::jsonb, ?, now(), 1, now(), true, true, 1, ?, ?, 'RELEASE_BUILD')
             """, UUID.randomUUID(), candidateR2, groupR2, runR2, modelId, csumR2, implCsumR2, csumR2, invR2, artCsumR2);
 
+        tx.executeWithoutResult(status -> {
+            // V1 table -> V2 view -> table draft. An unbuilt draft must not resurrect the V1 TABLE observation.
+            jdbc.update("update modeling_model_implementation_revision set materialization='view' where implementation_id=? and revision=2",implId);
+            jdbc.update("update modeling_physical_relation_observation set actual_type='VIEW' where pipeline_run_id=?",runR2);
+            assertThat(deployments.loadVerifiedStructureScope("t",planId,"dev","postgres-primary")).isEmpty();
+            jdbc.update("update modeling_model_implementation set materialization='view' where id=?",implId);
+            assertThat(deployments.loadVerifiedViewScope("t",planId,"dev","postgres-primary"))
+                .extracting(PlanExecutionDeploymentRepository.StructureBuildBinding::entryId).containsExactly(entryR2);
+            // V1 view -> V2 table -> view draft. The newest physical object is a table.
+            jdbc.update("update modeling_model_implementation_revision set materialization=case revision when 1 then 'view' else 'table' end where implementation_id=?",implId);
+            jdbc.update("update modeling_physical_relation_observation set actual_type=case when pipeline_run_id=? then 'VIEW' else 'TABLE' end where model_spec_id=?",runR1,modelId);
+            assertThat(deployments.loadVerifiedViewScope("t",planId,"dev","postgres-primary")).isEmpty();
+            status.setRollbackOnly();
+        });
+
         var scopedProjects = mock(DbtScopedProjectService.class);
         var prepared = mock(DbtScopedProjectService.ScopedCandidateProject.class);
         when(prepared.bundleChecksum()).thenReturn(bundleR2);
@@ -311,10 +345,29 @@ class Sprint109FourStateAutoFollowPostgresIT {
             org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects), eq(List.of()))).thenReturn(prepared);
         var autoFollow = new ModelScheduleAutoFollowService(
             jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects, dependencies);
+        tx.executeWithoutResult(status -> {
+            assertQualityTaskScope(jdbc, deployments, autoFollow);
+            status.setRollbackOnly();
+        });
 
         int preparing = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
         assertThat(preparing).isZero();
         jdbc.update("insert into modeling_run_plan values ('t', ?, ?)", bindingId, opGroupR1);
+        jdbc.execute("""
+            create function reject_binding_switch() returns trigger language plpgsql as $$
+            begin raise exception 'test binding write failure'; end $$;
+            create trigger reject_switch before update of dependency_bundle_checksum on modeling_plan_execution_binding
+                for each row execute function reject_binding_switch();
+            """);
+        assertThatThrownBy(() -> tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now())))
+            .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(jdbc.queryForObject("select model_revision from modeling_plan_execution_binding_entry where binding_id=?",
+            Integer.class, bindingId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from modeling_execution_binding_switch_log where binding_id=?",
+            Integer.class, bindingId)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from modeling_execution_binding_scope_archive where binding_id=?",
+            Integer.class, bindingId)).isZero();
+        jdbc.execute("drop trigger reject_switch on modeling_plan_execution_binding");
         int switched = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
         assertThat(switched).isEqualTo(1);
 
@@ -428,6 +481,55 @@ class Sprint109FourStateAutoFollowPostgresIT {
             """, UUID.randomUUID(), candidateR2, groupR2, addedRun, addedModel, addedChecksum, addedImplChecksum, addedChecksum,
             addedInvocation, artCsumR2);
 
+        // A view-only build can switch the existing binding while an admitted run still owns the old bundle.
+        tx.executeWithoutResult(status -> {
+            var oldView = new PlanningViewMember(addedModel, "dws_fund", "dws_fund", 1, addedChecksum,
+                1, "b".repeat(64), "e".repeat(64));
+            var updatedView = new PlanningViewMember(addedModel, "dws_fund", "dws_fund", 1, addedChecksum,
+                2, addedImplChecksum, addedSqlChecksum);
+            deployments.replaceBindingViews("t", bindingId, List.of(oldView));
+            UUID viewOnlyGroup = UUID.randomUUID();
+            jdbc.update("insert into modeling_materialization_dispatch values (?, 't', ?, 'COMPLETED', 1, now(), 1, ?)",
+                viewOnlyGroup, candidateR2, artCsumR2);
+            jdbc.update("update modeling_model_implementation set materialization='view',implementation_revision=2 where id=?", addedImpl);
+            jdbc.update("update modeling_model_implementation_revision set materialization='view',revision=2 where implementation_id=?", addedImpl);
+            jdbc.update("update modeling_dbt_artifact set implementation_revision=2 where model_spec_id=?", addedModel);
+            jdbc.update("update modeling_model_release_candidate_entry set implementation_revision=2 where id=?", addedEntry);
+            jdbc.update("update modeling_pipeline_run set pipeline_run_group_id=?,implementation_revision=2 where id=?", viewOnlyGroup, addedRun);
+            jdbc.update("update modeling_physical_relation_observation set pipeline_run_group_id=?,implementation_revision=2,actual_type='VIEW' where pipeline_run_id=?",
+                viewOnlyGroup, addedRun);
+
+            var nextProject = mock(DbtScopedProjectService.ScopedCandidateProject.class);
+            String viewBundle = "f".repeat(64);
+            when(nextProject.bundleChecksum()).thenReturn(viewBundle);
+            when(dependencies.prepareDeployment(eq("t"), eq(planId), eq("dev"), eq("postgres-primary"), anyList(),
+                org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects), eq(List.of(updatedView))))
+                .thenThrow(new PlanExecutionException("MODEL_PLAN_VIEW_DEPENDENCY_STALE", "下游仍引用旧视图", PlanExecutionException.Kind.CONFLICT))
+                .thenReturn(nextProject);
+            assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isZero();
+            assertThat(deployments.bindingViews("t", bindingId)).containsExactly(oldView);
+            assertThat(jdbc.queryForObject("select last_error_code from modeling_plan_execution_binding where id=?", String.class, bindingId))
+                .isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE");
+            assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isEqualTo(1);
+            assertThat(deployments.bindingViews("t", bindingId)).containsExactly(updatedView);
+            assertThat(jdbc.queryForObject("select dependency_bundle_checksum from modeling_plan_execution_binding where id=?",
+                String.class, bindingId)).isEqualTo(viewBundle);
+            assertThat(jdbc.queryForObject("select last_error_code from modeling_plan_execution_binding where id=?", String.class, bindingId)).isNull();
+            assertThat(deployments.planningBindings(target).getFirst().modelIds()).containsExactlyInAnyOrder(modelId, addedModel);
+            assertThat(operationalRuns.deploymentBundleChecksum(opGroupR2)).isEqualTo(bundleR2);
+            assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isZero();
+
+            jdbc.update("update modeling_model_implementation set materialization='view' where id=?", implId);
+            jdbc.update("update modeling_model_implementation_revision set materialization='view' where implementation_id=? and revision=2", implId);
+            jdbc.update("update modeling_physical_relation_observation set actual_type='VIEW' where pipeline_run_id=?", runR2);
+            assertThat(autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now())).isZero();
+            assertThat(jdbc.queryForObject("select last_error_code from modeling_plan_execution_binding where id=?", String.class, bindingId))
+                .isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE");
+            assertThat(jdbc.queryForObject("select dependency_bundle_checksum from modeling_plan_execution_binding where id=?",
+                String.class, bindingId)).isEqualTo(viewBundle);
+            status.setRollbackOnly();
+        });
+
         int autoEnrolled = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
         assertThat(autoEnrolled).isZero();
         assertThat(deployments.planningBindings(target).getFirst().modelIds()).containsExactly(modelId);
@@ -480,6 +582,92 @@ class Sprint109FourStateAutoFollowPostgresIT {
             String.class, bindingId)).isEqualTo(upgradedScope);
     }
 
+    private static void assertQualityTaskScope(JdbcTemplate jdbc, PlanExecutionDeploymentRepository deployments,
+        ModelScheduleAutoFollowService follow) {
+        UUID plan = UUID.randomUUID(), candidate = UUID.randomUUID(), group = UUID.randomUUID(), binding = UUID.randomUUID();
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "dev", "postgres-primary");
+        String bundle = "6".repeat(64);
+        jdbc.update("insert into modeling_warehouse_plan values (?, 't', 'quality_plan')", plan);
+        jdbc.update("""
+            insert into modeling_model_release_candidate (id,tenant_id,plan_id,environment,execution_target_key,status,origin,adapter)
+            values (?, 't', ?, 'dev','postgres-primary','STRUCTURE_READY','STRUCTURE_BUILD','postgres')
+            """, candidate, plan);
+        jdbc.update("insert into modeling_materialization_dispatch values (?, 't', ?, 'COMPLETED', 1, now(), 1, ?)", group, candidate, bundle);
+        jdbc.execute("""
+            create temp table quality_models on commit drop as
+            select gen_random_uuid() model_id,gen_random_uuid() impl_id,gen_random_uuid() entry_id,
+                   gen_random_uuid() run_id,gen_random_uuid() invocation,name,kind,
+                   'model.dts.'||name node,'models/'||name||'.sql' path,
+                   case when name like 'biz_dws_quality_goal_%' then
+                       'select * from {{ ref(''biz_dwd_quality_goal_period'') }}' else 'select 1 as id' end model_sql
+              from (values ('biz_dws_quality_goal_dept_period','table'),('biz_dws_quality_goal_level_period','table'),
+                   ('biz_dwd_quality_nonconforming','table'),('biz_dws_quality_ncr_by_unit','table'),
+                   ('biz_dws_quality_ncr_by_project','table'),('biz_dws_quality_ncr_by_unit_inspection','table'),
+                   ('dim_quality_characteristic_class','table'),('dim_quality_inspection_type','table'),
+                   ('dim_quality_goal_standard','table'),('dim_quality_closure_status','table'),('biz_ads_quality_ncr_board','table'),
+                   ('biz_dwd_quality_goal_period','view'),('biz_ads_quality_goal_exception','view')) models(name,kind)
+            """);
+        jdbc.update("""
+            insert into modeling_model_spec select model_id,'t',?,2,'DRAFT',1,repeat('1',64),name,'TRANSFORM','DWD',null from quality_models
+            """, plan);
+        jdbc.update("""
+            insert into modeling_model_spec_revision select 't',model_id,1,repeat('1',64),2,jsonb_build_object('name',name,'fields','[]'::jsonb) from quality_models
+            """);
+        jdbc.update("""
+            insert into modeling_model_implementation select impl_id,'t',?,model_id,'ACTIVE',1,repeat('1',64),1,repeat('a',64),
+                'DESIGNER_GENERATED',node,kind,'SQL','[]','[]','{}','[]' from quality_models
+            """, plan);
+        jdbc.update("""
+            insert into modeling_model_implementation_revision select 't',impl_id,1,repeat('a',64),'DESIGNER_GENERATED',
+                kind,'SQL','[]','[]','{}','[]' from quality_models
+            """);
+        jdbc.update("""
+            insert into modeling_dbt_artifact select gen_random_uuid(),?,model_id,1,repeat('1',64),1,'DESIGNER_GENERATED',
+                node,path,path,encode(sha256(convert_to(model_sql,'UTF8')),'hex'),model_sql,'MODEL',kind,'SQL','COMPILED' from quality_models
+            """, plan);
+        jdbc.update("""
+            insert into modeling_model_release_candidate_entry (id,tenant_id,candidate_id,plan_id,model_spec_id,revision,checksum,
+                implementation_id,implementation_mode,status,implementation_revision,implementation_checksum,dbt_unique_id,
+                target_identifier,artifact_bundle_checksum,dependency_snapshot_checksum)
+            select entry_id,'t',?,?,model_id,1,repeat('1',64),impl_id,'DESIGNER_GENERATED','STRUCTURE_READY',
+                1,repeat('a',64),node,name,?,repeat('c',64) from quality_models
+            """, candidate, plan, bundle);
+        jdbc.update("""
+            insert into modeling_pipeline_run (id,tenant_id,pipeline_run_group_id,release_candidate_id,release_candidate_entry_id,
+                run_purpose,status,model_revision,model_checksum,implementation_revision,implementation_checksum,target,dbt_invocation_id,
+                model_spec_id,release_candidate_version,scoped_bundle_checksum,attempt,created_date)
+            select run_id,'t',?,?,entry_id,'RELEASE_BUILD','BUILT',1,repeat('1',64),1,repeat('a',64),name,invocation,model_id,1,?,1,now() from quality_models
+            """, group, candidate, bundle);
+        jdbc.update("""
+            insert into modeling_physical_relation_observation select gen_random_uuid(),'t',?,?,run_id,model_id,1,repeat('1',64),
+                1,repeat('a',64),'postgres','biadmin','public',name,upper(kind),'[]'::jsonb,repeat('b',64),now(),1,now(),
+                true,true,1,invocation,?,'RELEASE_BUILD' from quality_models
+            """, candidate, group, bundle);
+
+        var writes = deployments.loadVerifiedStructureScope("t",plan,"dev","postgres-primary").stream()
+            .map(PlanExecutionDeploymentRepository::structureEntry).toList();
+        var views = deployments.loadVerifiedViewScope("t",plan,"dev","postgres-primary").stream().map(v ->
+            new PlanningViewMember(v.modelSpecId(),v.targetIdentifier(),v.targetIdentifier(),v.modelRevision(),
+                v.modelChecksum(),v.implementationRevision(),v.implementationChecksum(),v.artifactChecksum())).toList();
+        assertThat(writes).hasSize(11);
+        assertThat(views).extracting(PlanningViewMember::name).containsExactlyInAnyOrder("biz_dwd_quality_goal_period","biz_ads_quality_goal_exception");
+        deployments.createSnapshot(target, writes, binding, "alice", Instant.now(), bundle, null);
+        deployments.replaceBindingViews("t",binding,views);
+        deployments.markPlanningDefault(target,binding);
+        jdbc.update("update modeling_plan_execution_binding set deployment_status='ACTIVE',deployed_checksum=desired_deployment_checksum where id=?",binding);
+        var saved = deployments.planningBindings(target).getFirst();
+        assertThat(saved.modelIds()).hasSize(13);
+        assertThat(deployments.fixedScope("t",plan,binding)).hasSize(13).filteredOn(PlanExecutionDeploymentRepository.FixedScopeEntry::view).hasSize(2);
+        follow.syncPlanningScope(target,saved,writes,"7".repeat(64),"alice",Instant.now());
+        var scope = new ModelRunPlanRepository(jdbc,new com.fasterxml.jackson.databind.ObjectMapper()).scope("t",plan,binding);
+        assertThat(scope.entries()).hasSize(11);
+        var two = writes.stream().filter(entry -> entry.targetIdentifier().startsWith("biz_dws_quality_goal_"))
+            .map(PlanExecutionDeploymentRepository.DeploymentEntry::modelSpecId).toList();
+        var selected = ModelRunSelection.resolve(scope,two,false,Set.of());
+        assertThat(selected.scope().entries()).hasSize(2);
+        assertThat(selected.references()).contains("biz_dwd_quality_goal_period");
+    }
+
     private static void assertViewAndTableInputs(JdbcTemplate jdbc, PlanExecutionDeploymentRepository deployments,
         UUID plan, OperationalModelDependencies.Pin view) {
         var output = UUID.randomUUID();
@@ -514,8 +702,74 @@ class Sprint109FourStateAutoFollowPostgresIT {
         var resolver = new GeneratedModelDependencyPins(jdbc,
             mock(com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository.class), mock(ModelingSourceScopeGuard.class));
         resolver.prepareDeployment("t", plan, "dev", "postgres-primary", List.of(out), Map.of(), repository, projects);
-        org.mockito.Mockito.verify(projects).prepareDeployment(List.of(out), List.of(table),
-            List.of(FrozenDbtView.from(view, List.of(output), viewEntry)));
+        org.mockito.ArgumentCaptor<List<FrozenDbtView>> capturedViews = org.mockito.ArgumentCaptor.captor();
+        org.mockito.Mockito.verify(projects).prepareDeployment(eq(List.of(out)), eq(List.of(table)), capturedViews.capture());
+        var expected = FrozenDbtView.from(view, List.of(output), viewEntry);
+        assertThat(capturedViews.getValue()).singleElement().satisfies(frozen -> {
+            assertThat(frozen.pin()).isEqualTo(expected.pin());
+            assertThat(frozen.consumers()).isEqualTo(expected.consumers());
+            assertThat(frozen.files()).isEqualTo(expected.files());
+            assertThat(frozen.inputs().mode()).isEqualTo("GENERATED");
+        });
+        jdbc.update("""
+            update modeling_model_implementation_revision set input_mode='UPSTREAM_MODEL', inputs_json=?::jsonb
+            where implementation_id=? and revision=1
+            """, json.valueToTree(deps).toString(), outputImpl);
+        var explicitProjects = mock(DbtScopedProjectService.class);
+        resolver.prepareDeployment("t", plan, "dev", "postgres-primary", List.of(out), Map.of(), repository, explicitProjects);
+        org.mockito.Mockito.verify(explicitProjects).prepareDeployment(List.of(out), List.of(table), capturedViews.getValue());
+    }
+
+    @Test
+    void frozenViewReadsOnlyItsChosenSourceBindingTaskAndBatch(@org.junit.jupiter.api.io.TempDir java.nio.file.Path project) throws Exception {
+        String schema = "source_view_" + UUID.randomUUID().toString().replace("-", "");
+        var jdbc = schemaJdbc(schema);
+        jdbc.execute("create table physical_goals(amount int, _dts_task_id int, _dts_batch_id text)");
+        jdbc.execute("insert into physical_goals values (42,7,'batch-11'),(71,7,'batch-10'),(80,8,'batch-11')");
+        UUID binding = UUID.randomUUID();
+        var source = new ImportedDbtSourceDefinitions.Definition("logical", "goals", binding);
+        var definition = testArtifact(ImportedDbtSourceDefinitions.path(source),
+            ImportedDbtSourceDefinitions.storedContent(source), "SOURCE", "source");
+        var summary = new CandidateArtifactEntry(UUID.randomUUID(),1,"a".repeat(64),1,"b".repeat(64),"model.quality.summary",
+            List.of(testArtifact("models/summary.sql", "select amount from {{ ref('detail') }}", "MODEL", "table"),
+                testArtifact("models/summary.yml", """
+                    version: 2
+                    models:
+                      - name: summary
+                        columns:
+                          - name: amount
+                            data_type: integer
+                    """, "MODEL", "table")));
+        var detail = new CandidateArtifactEntry(UUID.randomUUID(),1,"a".repeat(64),1,"c".repeat(64),"model.quality.detail",
+            List.of(testArtifact("models/detail.sql", "select amount from {{ source('logical','goals') }}", "MODEL", "VIEW"), definition));
+        var pin = new OperationalModelDependencies.Pin(detail.modelSpecId(),1,detail.modelChecksum(),1,
+            detail.implementationChecksum(),detail.dbtUniqueId());
+        var frozen = FrozenDbtView.from(pin, List.of(summary.modelSpecId()), detail);
+        FrozenDbtView.write(project, List.of(frozen));
+        var entries = FrozenDbtView.attach(List.of(summary), FrozenDbtView.read(project));
+        var fact = new ModelRunPlanContract.InputFact(binding,"v1",7,11,"batch-11",1,schema,"physical_goals",
+            UUID.randomUUID().toString(), null, Instant.EPOCH);
+        var request = new ModelRunPlanContract.Request(1, ModelRunPlanContract.Mode.INITIALIZE,
+            List.of(new ModelRunPlanContract.SourceBatch(binding,"v1",7,"batch-11",11,null)),null,
+            new ModelRunPlanContract.Budget(100,100,java.math.BigDecimal.valueOf(10000),30,1));
+        var queries = ModelRunPlanSqlCompiler.compile(entries,List.of(fact),request);
+        assertThat(jdbc.queryForList(queries.getFirst().sql(), Integer.class)).containsExactly(42);
+        assertThatThrownBy(() -> ModelRunPlanSqlCompiler.compile(entries,List.of(),request)).hasMessageContaining("输入批次");
+
+        var plan = new ModelRunPlanContract.View(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),1,"dev","postgres-primary",
+            null,"scope","deployment","bundle","f".repeat(64),request,List.of(fact),List.of(),List.of(),Instant.EPOCH,
+            Instant.EPOCH.plusSeconds(60),null);
+        var files = ModelRunPlanArtifacts.attach(entries,plan,Map.of(),new com.fasterxml.jackson.databind.ObjectMapper()
+            .findAndRegisterModules(),"t",UUID.randomUUID()).getFirst().artifacts();
+        String input = ModelRunPlanArtifacts.inputName(fact);
+        assertThat(files).filteredOn(file -> file.path().equals(FrozenDbtView.path(pin.dbtUniqueId()))).singleElement()
+            .satisfies(file -> assertThat(file.content()).contains("ref('" + input + "')").doesNotContain("source(", "physical_goals"));
+        assertThat(files).filteredOn(file -> file.path().equals("models/_dts_run_plan/" + input + ".sql")).singleElement()
+            .satisfies(file -> assertThat(file.content()).contains("source('__dts_plan_inputs','" + input + "')"));
+    }
+
+    private static CandidateArtifact testArtifact(String path, String content, String kind, String materialization) {
+        return new CandidateArtifact(path, ModelRunPlanSqlCompiler.sha256(content), content, kind, materialization);
     }
 
     @Test

@@ -61,13 +61,14 @@ afterEach(async () => {
 	container.remove();
 });
 
-async function mount() {
+async function mount(requiredModels?: { id: string; name: string }[]) {
 	await act(async () =>
 		root.render(
 			<PlanningDefaultSyncDialog
 				planId="plan"
 				planName="财务规划"
 				target={target}
+				requiredModels={requiredModels}
 				onClose={() => {}}
 				onSynced={onSynced}
 			/>,
@@ -76,6 +77,23 @@ async function mount() {
 }
 const button = (name: string) =>
 	Array.from(document.body.querySelectorAll("button")).find((item) => item.textContent?.replace(/\s/g, "") === name)!;
+
+it("blocks confirmation when rereading a 13-model selection loses both views", async () => {
+	const tables = Array.from({ length: 11 }, (_, i) => ({ ...preview.models[0], modelSpecId: `table-${i}` }));
+	const views = ["biz_dwd_quality_goal_period", "biz_ads_quality_goal_exception"].map(name => ({
+		...preview.models[0], modelSpecId: name, name, view: true,
+	}));
+	const models = [...tables, ...views];
+	api.preview.mockResolvedValueOnce({ ...preview, models }).mockResolvedValueOnce({ ...preview, models: tables });
+	await mount(models.map(({ modelSpecId, name }) => ({ id: modelSpecId, name })));
+	expect(button("确认同步").disabled).toBe(false);
+	await act(async () => button("重新读取范围").click());
+	expect(document.body.textContent).toContain("当前同步范围缺少所选模型");
+	expect(document.body.textContent).toContain("biz_dwd_quality_goal_period、biz_ads_quality_goal_exception");
+	expect(button("确认同步").disabled).toBe(true);
+	await act(async () => button("确认同步").click());
+	expect(api.sync).not.toHaveBeenCalled();
+});
 
 it("previews the exact target and explicitly adopts an existing task at its observed version", async () => {
 	await mount();
@@ -129,6 +147,19 @@ it("requires explicit confirmation when syncing removes models or renames physic
 	expect(button("确认同步").disabled).toBe(false);
 	await act(async () => button("确认同步").click());
 	expect(api.sync).toHaveBeenCalledTimes(1);
+});
+
+it("asks for confirmation when an existing write target becomes a task view", async () => {
+	const member = { ...preview.models[0], view: true };
+	api.preview.mockResolvedValue({
+		...preview, bindingId: "current", bindingVersion: 7, models: [member],
+		removedModels: [{ modelSpecId: member.modelSpecId, name: member.name, targetIdentifier: member.targetIdentifier }],
+	});
+	await mount();
+	expect(document.body.textContent).toContain("写入表 → 业务视图");
+	expect(button("确认同步").disabled).toBe(true);
+	await act(async () => document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+	expect(button("确认同步").disabled).toBe(false);
 });
 
 it("shows server blockerReason when default task cannot be synced", async () => {

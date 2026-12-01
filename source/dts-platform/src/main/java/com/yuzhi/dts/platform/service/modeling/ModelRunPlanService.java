@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
@@ -101,11 +102,11 @@ public class ModelRunPlanService {
         if (storedScope.bindingVersion()!=proposed.bindingVersion()) throw changed("任务版本已变化，请重新生成运行计划");
         var deployment = verifiedDeployment(storedScope.bundleChecksum());
         var views = FrozenDbtView.read(deployment);
-        Scope full = withInputViews(storedScope, views);
+        Scope full = withInputViews(tenant, storedScope, views);
         var knownOds = deployedOdsInputs(tenant, plan, deployment);
         var selection = selectModels(full, proposed.selectedModelSpecIds(), proposed.includeDownstream(), knownOds);
         requireViewAccess(tenant, plan, selection.scope().entries(), views);
-        requireCurrentSelection(tenant, plan, full, selection);
+        requireCurrentSelection(tenant, plan, full, selection, views, deployments.bindingViews(tenant, binding));
         Scope scope = selection.scope();
         Request request = selection.modelIds().isEmpty() ? proposed : proposed.freezeModelSelection(selection.modelIds());
         var codeOwned = new java.util.HashSet<UUID>();
@@ -273,7 +274,9 @@ public class ModelRunPlanService {
             || !scope.environment().equals(policy.environment()) || !scope.targetKey().equals(policy.targetKey())) {
             throw changed("任务依赖版本或运行目标已变化，请重新确认定时配置");
         }
-        var required=requiredSources(scope, deployedOdsInputs(run.tenantId(), run.planId(), scope.bundleChecksum()));
+        var deployment = verifiedDeployment(scope.bundleChecksum());
+        scope = withInputViews(run.tenantId(), scope, FrozenDbtView.read(deployment));
+        var required=requiredSources(scope, deployedOdsInputs(run.tenantId(), run.planId(), deployment));
         var taskIds = new java.util.HashSet<Long>();
         for (var source : policy.sources()) {
             if (!required.containsKey(source.sourceBindingId())) throw changed("定时配置中的来源已不在任务范围内");
@@ -306,10 +309,10 @@ public class ModelRunPlanService {
         List<ModelOption> models,
         boolean incrementalSupported,
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String incrementalDisabledReason, List<ModelOption> taskViews, int taskModelCount
+        String incrementalDisabledReason, List<ModelOption> taskViews, int taskModelCount, List<UUID> inputViewIds
     ) {
         public Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits, List<ModelOption> models) {
-            this(bindingVersion, sources, executorLimits, models, true, null, List.of(), models.size());
+            this(bindingVersion, sources, executorLimits, models, true, null, List.of(), models.size(), List.of());
         }
     }
 
@@ -332,15 +335,14 @@ public class ModelRunPlanService {
         var full = plans.scope(tenant, plan, binding);
         var deployment = verifiedDeployment(full.bundleChecksum());
         var views = FrozenDbtView.read(deployment);
-        full = withInputViews(full, views);
+        full = withInputViews(tenant, full, views);
         var knownOds = deployedOdsInputs(tenant, plan, deployment);
         var selection = selectModels(full, ModelRunPlanContract.validateModelSelection(selected, includeDownstream), includeDownstream, knownOds);
         requireViewAccess(tenant, plan, selection.scope().entries(), views);
-        requireCurrentSelection(tenant, plan, full, selection);
+        var members = deployments.bindingViews(tenant, binding);
+        var inputViews = requireCurrentSelection(tenant, plan, full, selection, views, members);
         var options = options(tenant, plan, binding, selection.scope(), selection.modelIds(), selectedOdsInputs(knownOds, selection));
-        var listedViews = PlanningViewMember.read(deployment);
-        var taskViews = listedViews.isEmpty() ? List.<ModelOption>of() : PlanningViewMember.existing(listedViews,
-                deployments.liveModels(tenant, plan, listedViews.stream().map(PlanningViewMember::modelSpecId).toList())).stream()
+        var taskViews = members.stream()
             .map(view -> new ModelOption(view.modelSpecId(), view.name())).toList();
         if (!taskViews.isEmpty()) viewAccess.requireModels(tenant, plan, taskViews.stream().map(ModelOption::modelSpecId).toList());
         var sources = options.sources();
@@ -359,7 +361,7 @@ public class ModelRunPlanService {
                 .toList();
         }
         return new Options(options.bindingVersion(), sources, options.executorLimits(), options.models(), options.incrementalSupported(),
-            options.incrementalDisabledReason(), taskViews, full.entries().size() + taskViews.size());
+            options.incrementalDisabledReason(), taskViews, full.entries().size() + taskViews.size(), inputViews);
     }
 
     private Options options(String tenant, UUID plan, UUID binding, Scope scope, List<UUID> selectedModelIds, Map<UUID, OdsInput> odsInputs) {
@@ -371,7 +373,7 @@ public class ModelRunPlanService {
         var models = scope.entries().stream().map(entry -> new ModelOption(entry.modelSpecId(), ModelRunSelection.selector(entry))).toList();
         String incrementalDisabledReason = incrementalDisabledReason(tenant, plan, binding, scope, selectedModelIds);
         return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget(), models,
-            incrementalDisabledReason == null, incrementalDisabledReason, List.of(), models.size());
+            incrementalDisabledReason == null, incrementalDisabledReason, List.of(), models.size(), List.of());
     }
 
     private String incrementalDisabledReason(String tenant, UUID plan, UUID binding, Scope scope, List<UUID> selectedModelIds) {
@@ -477,14 +479,12 @@ public class ModelRunPlanService {
         requireScope(value, full);
         var deployment = verifiedDeployment(value.bundleChecksum());
         var views = FrozenDbtView.read(deployment);
-        full = withInputViews(full, views);
-        if (!value.request().selectedModelSpecIds().isEmpty()) {
-            var selection = selectModels(full, value.request().selectedModelSpecIds(), false,
-                deployedOdsInputs(tenant, plan, deployment));
-            requireViewAccess(tenant, plan, selection.scope().entries(), views);
-            requireCurrentSelection(tenant, plan, full, selection);
-        } else {
-            requireViewAccess(tenant, plan, full.entries(), views);
+        full = withInputViews(tenant, full, views);
+        var selection = selectModels(full, value.request().selectedModelSpecIds(), false,
+            value.request().selectedModelSpecIds().isEmpty() ? Map.of() : deployedOdsInputs(tenant, plan, deployment));
+        requireViewAccess(tenant, plan, selection.scope().entries(), views);
+        if (value.consumedRunGroupId() == null) {
+            requireCurrentSelection(tenant, plan, full, selection, views, deployments.bindingViews(tenant, value.bindingId()));
         }
         upstreamData.requireCurrent(tenant,plan,value.bindingId(),value.environment(),value.targetKey(),value.upstreams());
         var currentOdsInputs = value.request().sources().stream()
@@ -513,22 +513,56 @@ public class ModelRunPlanService {
         return ModelRunSelection.resolve(full, models, includeDownstream, odsRefs);
     }
 
-    private void requireCurrentSelection(String tenant, UUID plan, Scope full, ModelRunSelection.Selection selection) {
-        if (selection.modelIds().isEmpty()) return;
-        var fixed = new java.util.HashMap<UUID, DbtScopedProjectService.CandidateArtifactEntry>();
-        for (var entry : full.entries()) {
-            if (selection.modelIds().contains(entry.modelSpecId()) || selection.references().contains(ModelRunSelection.selector(entry))) {
-                fixed.put(entry.modelSpecId(), entry);
-            }
+    private List<UUID> requireCurrentSelection(String tenant, UUID plan, Scope full, ModelRunSelection.Selection selection,
+        List<FrozenDbtView> views, List<PlanningViewMember> members) {
+        var writers = selection.scope().entries().stream().map(DbtScopedProjectService.CandidateArtifactEntry::modelSpecId)
+            .collect(java.util.stream.Collectors.toSet());
+        var structureWriters = deployments.structureWriterIds(tenant, full.bindingId());
+        var dependencies = new TaskViewDependencies(views);
+        var inputs = dependencies.inputs(writers);
+        var verifiedViews = deployments.loadVerifiedViewScope(tenant, plan, full.environment(), full.targetKey()).stream()
+            .collect(java.util.stream.Collectors.toMap(PlanExecutionDeploymentRepository.StructureBuildBinding::modelSpecId,
+                java.util.function.Function.identity()));
+        var changedWriters = full.entries().stream().map(DbtScopedProjectService.CandidateArtifactEntry::modelSpecId)
+            .filter(verifiedViews::containsKey).toList();
+        var upstreams = selection.modelIds().isEmpty() || (views.isEmpty() && changedWriters.isEmpty() && structureWriters.isEmpty())
+            ? Set.<UUID>of() : ModelRunSelection.upstreamWriters(full, selection);
+        if (changedWriters.stream().anyMatch(id -> writers.contains(id) || upstreams.contains(id))) {
+            throw changed("任务中的写入表已构建为视图，请先同步或重新部署加工任务");
         }
-        for (var build : deployments.loadVerifiedStructureScope(tenant, plan, full.environment(), full.targetKey())) {
-            var entry = fixed.get(build.modelSpecId());
-            if (entry != null && (entry.modelRevision() != build.modelRevision() || !entry.modelChecksum().equals(build.modelChecksum())
+        var staleMembers = members.stream().filter(member -> !TaskViewDependencies.matches(member, verifiedViews.get(member.modelSpecId())))
+            .map(PlanningViewMember::modelSpecId).collect(java.util.stream.Collectors.toSet());
+        java.util.function.Predicate<OperationalModelDependencies.Pin> stale = pin -> staleMembers.contains(pin.modelSpecId())
+            || !TaskViewDependencies.matches(pin, verifiedViews.get(pin.modelSpecId()));
+        for (var pin : inputs) {
+            if (stale.test(pin)) throw changed("本次依赖的视图「" + ModelRunSelection.selector(pin.dbtUniqueId())
+                + "」与当前已核验版本不一致，请先核对下游引用并同步或重新部署加工任务");
+        }
+        if (dependencies.inputs(upstreams).stream().anyMatch(stale)) {
+            throw changed("所选模型读取的上游表依赖已变更的视图，请更新加工任务并重算受影响的上游表");
+        }
+        var inputIds = inputs.stream().map(OperationalModelDependencies.Pin::modelSpecId).sorted().toList();
+        if (selection.modelIds().isEmpty() && structureWriters.isEmpty()) return inputIds;
+        var tables = deployments.loadVerifiedStructureScope(tenant, plan, full.environment(), full.targetKey()).stream()
+            .collect(java.util.stream.Collectors.toMap(PlanExecutionDeploymentRepository.StructureBuildBinding::modelSpecId,
+                java.util.function.Function.identity()));
+        for (var entry : full.entries()) {
+            UUID id = entry.modelSpecId();
+            boolean fromStructure = structureWriters.contains(id) && (writers.contains(id) || upstreams.contains(id));
+            boolean selectedOrRead = !selection.modelIds().isEmpty()
+                && (writers.contains(id) || selection.references().contains(ModelRunSelection.selector(entry)));
+            if (!fromStructure && !selectedOrRead) continue;
+            var build = tables.get(id);
+            if (fromStructure && build == null) {
+                throw changed("写入目标「" + ModelRunSelection.selector(entry) + "」缺少当前已核验的表结构，请重新构建并同步加工任务");
+            }
+            if (build != null && (entry.modelRevision() != build.modelRevision() || !entry.modelChecksum().equals(build.modelChecksum())
                 || entry.implementationRevision() != build.implementationRevision()
                 || !entry.implementationChecksum().equals(build.implementationChecksum()))) {
                 throw changed("所选范围含有更新的已核验模型，请先在调度计划同步加工任务");
             }
         }
+        return inputIds;
     }
 
     private static Map<UUID, OdsInput> selectedOdsInputs(Map<UUID, OdsInput> all, ModelRunSelection.Selection selection) {
@@ -542,24 +576,28 @@ public class ModelRunPlanService {
 
     Scope withInputViews(String tenant, Scope scope, java.nio.file.Path project) {
         var views = FrozenDbtView.read(project);
-        var expanded = withInputViews(scope, views);
+        var expanded = withInputViews(tenant, scope, views);
         requireViewAccess(tenant, scope.planId(), expanded.entries(), views);
         return expanded;
     }
 
-    private static Scope withInputViews(Scope scope, List<FrozenDbtView> views) {
+    private static Scope withInputViews(String tenant, Scope scope, List<FrozenDbtView> views) {
         if (views.isEmpty()) return scope;
         var entries = FrozenDbtView.attach(scope.entries(), views);
+        var inputs = new java.util.ArrayList<>(scope.inputs());
+        inputs.addAll(FrozenDbtView.inputSnapshots(tenant, scope.planId(), scope.entries(), views));
         return new Scope(scope.planId(), scope.bindingId(), scope.bindingVersion(), scope.environment(), scope.targetKey(),
-            scope.scopeChecksum(), scope.deploymentChecksum(), scope.bundleChecksum(), entries, scope.inputs());
+            scope.scopeChecksum(), scope.deploymentChecksum(), scope.bundleChecksum(), entries, List.copyOf(inputs));
     }
 
-    List<DbtScopedProjectService.CandidateArtifactEntry> withInputViews(String tenant, UUID plan,
-        List<DbtScopedProjectService.CandidateArtifactEntry> entries, java.nio.file.Path project) {
-        var views = FrozenDbtView.read(project);
+    record RunViewInputs(List<DbtScopedProjectService.CandidateArtifactEntry> entries, List<InputSnapshot> snapshots) {}
+
+    RunViewInputs resolveInputViews(String tenant, UUID plan, List<DbtScopedProjectService.CandidateArtifactEntry> entries,
+        String bundleChecksum) {
+        var views = FrozenDbtView.read(scopedProjects.verifyCandidateProject(bundleChecksum));
         var expanded = FrozenDbtView.attach(entries, views);
         requireViewAccess(tenant, plan, expanded, views);
-        return expanded;
+        return new RunViewInputs(expanded, FrozenDbtView.inputSnapshots(tenant, plan, entries, views));
     }
 
     private void requireViewAccess(String tenant, UUID plan, List<DbtScopedProjectService.CandidateArtifactEntry> entries,
@@ -575,7 +613,14 @@ public class ModelRunPlanService {
         if (checksum == null || !checksum.matches("[0-9a-f]{64}")) {
             throw changed("任务尚未固定依赖包，请重新部署已发布版本");
         }
-        return scopedProjects.verifyCandidateProject(checksum);
+        try {
+            return scopedProjects.verifyCandidateProject(checksum);
+        } catch (DbtScopedProjectService.ScopedProjectException failure) {
+            if (!Set.of("MATERIALIZATION_BUNDLE_MISSING", "MATERIALIZATION_BUNDLE_CONFLICT").contains(failure.code())) throw failure;
+            var unavailable = changed("任务固定依赖包缺失或校验失败，请重新同步或部署加工任务");
+            unavailable.initCause(failure);
+            throw unavailable;
+        }
     }
 
     Map<UUID, OdsInput> deployedOdsInputs(String tenant, UUID plan, String checksum) {
@@ -626,21 +671,27 @@ public class ModelRunPlanService {
 
     private Map<UUID,String> requiredSources(Scope scope, Map<UUID, OdsInput> odsInputs) {
         Map<UUID,String> required=new LinkedHashMap<>();
+        var imported = ImportedDbtSourceDefinitions.storedDefinitions(scope.entries()).stream()
+            .map(ImportedDbtSourceDefinitions.Definition::sourceBindingId).collect(java.util.stream.Collectors.toSet());
         for (var root : scope.inputs()) {
             var inputs=read(root.inputsJson());
             if (!inputs.isArray()) throw changed("固定实现缺少输入快照");
+            if ("GENERATED".equals(root.inputMode()) && !imported.isEmpty() && root.sourceRefsJson() != null) {
+                var refs = read(root.sourceRefsJson());
+                if (!refs.isArray()) throw changed("固定模型缺少来源版本");
+                for (var ref : refs) {
+                    if (imported.contains(UUID.fromString(ref.path("sourceBindingId").asText()))) addRequiredSource(required, ref);
+                }
+            }
             for (var input : inputs) {
                 if ("PHYSICAL_ASSET".equals(root.inputMode())) {
-                    var id=UUID.fromString(input.path("sourceBindingId").asText());
-                    String version=input.path("resolvedVersion").textValue();
-                    if (version==null || version.isBlank()) throw changed("固定来源版本缺失");
-                    var old=required.putIfAbsent(id,version);
-                    if (old!=null && !old.equals(version)) throw changed("任务包含冲突的来源版本");
+                    addRequiredSource(required, input);
                 } else if ("UPSTREAM_MODEL".equals(root.inputMode())) {
                     UUID id=UUID.fromString(input.path("modelSpecId").asText());
                     var parent=scope.inputs().stream().filter(p -> p.modelSpecId().equals(id)).findFirst().orElse(null);
                     if(parent==null) continue;
-                    if (parent.modelRevision()!=input.path("revision").asInt() || !parent.modelChecksum().equals(input.path("checksum").asText())
+                    if (!parent.dbtUniqueId().equals(input.path("dbtUniqueId").asText())
+                        || parent.modelRevision()!=input.path("revision").asInt() || !parent.modelChecksum().equals(input.path("checksum").asText())
                         || parent.implementationRevision()!=input.path("implementationRevision").asInt()
                         || !parent.implementationChecksum().equals(input.path("implementationChecksum").asText())) {
                         throw changed("内部上游版本与任务快照不匹配");
@@ -652,6 +703,13 @@ public class ModelRunPlanService {
             if (required.putIfAbsent(id, ods.version()) != null) throw changed("任务包含冲突的来源标识");
         });
         return required;
+    }
+    private static void addRequiredSource(Map<UUID,String> required, com.fasterxml.jackson.databind.JsonNode input) {
+        var id=UUID.fromString(input.path("sourceBindingId").asText());
+        String version=input.path("resolvedVersion").textValue();
+        if (version==null || version.isBlank()) throw changed("固定来源版本缺失");
+        var old=required.putIfAbsent(id,version);
+        if (old!=null && !old.equals(version)) throw changed("任务包含冲突的来源版本");
     }
     private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope, java.nio.file.Path deployment) {
         return requiredUpstreams(scope, GeneratedModelDependencyPins.readDeployment(deployment));

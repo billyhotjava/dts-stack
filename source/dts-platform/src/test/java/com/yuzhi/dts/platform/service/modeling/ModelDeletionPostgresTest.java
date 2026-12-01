@@ -2,10 +2,22 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.platform.config.ApplicationProperties;
+import com.yuzhi.dts.platform.config.LiquibaseConfiguration;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import java.sql.DriverManager;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.sql.DataSource;
 import liquibase.Contexts;
 import liquibase.LabelExpression;
 import liquibase.Liquibase;
@@ -14,7 +26,13 @@ import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.autoconfigure.liquibase.LiquibaseProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -43,9 +61,15 @@ class ModelDeletionPostgresTest {
         // The shared STG check reads which model stores each technical file and what each model reads.
         jdbc.execute("alter table modeling_dbt_artifact add column plan_id uuid, add column project_key text, add column dbt_unique_id text,"
             + " add column artifact_type text, add column node_kind text, add column status text, add column revision int, add column content text");
+        jdbc.execute("""
+            alter table modeling_plan_execution_binding add column dependency_bundle_checksum varchar(64), add column plan_id uuid;
+            alter table modeling_plan_execution_binding_entry add column id uuid, add column model_revision int,
+                add column model_checksum text, add column implementation_revision int, add column implementation_checksum text,
+                add column dbt_unique_id text, add column target_identifier text;
+            """);
         // Every released version of the deletion function, in master changelog order.
         for (String changelog : java.util.List.of("20261117_03_model_delete.xml", "20261121_01_model_delete_cleanup_product_members.xml",
-                "20261130_02_model_delete_shared_staging.xml")) {
+                "20261130_02_model_delete_shared_staging.xml", "20261201_01_execution_binding_views.xml")) {
             try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
                  var migration = new Liquibase("config/liquibase/changelog/" + changelog, new ClassLoaderResourceAccessor(),
                      DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
@@ -65,6 +89,81 @@ class ModelDeletionPostgresTest {
     }
 
     private int count(String table) { return jdbc.queryForObject("select count(*) from " + table,Integer.class); }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"dev", "prod", "no-liquibase"})
+    void missingHistoricalBundleCanBeResyncedAfterLiquibaseStartup(String profile) throws Exception {
+        String checksum = "f".repeat(64);
+        jdbc.update("""
+            insert into modeling_plan_execution_binding(id,tenant_id,plan_id,dag_id,dependency_bundle_checksum)
+            values (?,'tenant',?,'existing_quality_task',?)
+            """, binding,plan,checksum);
+        jdbc.update("insert into modeling_binding_view_import values (?,?)", binding,checksum);
+        var env = new MockEnvironment();
+        env.setActiveProfiles(profile);
+        var migrations = new LiquibaseConfiguration(env);
+        var properties = new LiquibaseProperties();
+        properties.setEnabled(false); // This schema has already been migrated.
+        var sources = new StaticListableBeanFactory();
+        sources.addBean("dataSource", jdbc.getDataSource());
+        var scheduled = new AtomicReference<Runnable>();
+        migrations.liquibase(scheduled::set, properties, new StaticListableBeanFactory().getBeanProvider(DataSource.class),
+            sources.getBeanProvider(DataSource.class), new ApplicationProperties(), new DataSourceProperties()).afterPropertiesSet();
+
+        var projects = mock(DbtScopedProjectService.class);
+        when(projects.hasWorkspace()).thenReturn(true);
+        when(projects.verifyCandidateProject(checksum)).thenThrow(new DbtScopedProjectService.ScopedProjectException(
+            "MATERIALIZATION_BUNDLE_MISSING", "package directory missing"));
+        var deployments = new PlanExecutionDeploymentRepository(jdbc);
+        var importer = new LegacyBindingViewImporter(deployments, projects, migrations);
+        var started = CompletableFuture.runAsync(() -> importer.run(null));
+        if (profile.equals("dev")) {
+            assertThat(scheduled.get()).isNotNull();
+            try {
+                assertThatThrownBy(() -> started.get(150, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            } finally {
+                scheduled.get().run();
+            }
+        } else {
+            assertThat(scheduled.get()).isNull();
+        }
+        started.get(5, TimeUnit.SECONDS);
+        org.mockito.Mockito.verify(projects).verifyCandidateProject(checksum);
+        assertThat(deployments.pendingViewImports()).hasSize(1);
+        var view = new PlanningViewMember(model,"质量目标","goal_period",1,"a".repeat(64),1,"b".repeat(64),"c".repeat(64));
+        transaction.executeWithoutResult(status -> deployments.replaceBindingViews("tenant",binding,List.of(view)));
+        assertThat(deployments.pendingViewImports()).isEmpty();
+        assertThat(deployments.bindingViews("tenant",binding)).containsExactly(view);
+    }
+
+    @Test
+    void importsOnlyTheBoundManifestAndIncludesItsLeafViewInDeletionPreviewAndRunProtection() {
+        var deployments = new com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository(jdbc);
+        var checksum = "f".repeat(64);
+        jdbc.update("""
+            insert into modeling_plan_execution_binding(id,tenant_id,plan_id,dag_id,dependency_bundle_checksum)
+            values (?,'tenant',?,'existing_quality_task',?)
+            """, binding,plan,checksum);
+        jdbc.update("insert into modeling_plan_execution_binding_entry(tenant_id,binding_id,model_spec_id) values ('tenant',?,?)",binding,kept);
+        jdbc.update("insert into modeling_binding_view_import values (?,?)",binding,checksum);
+        var oldView = new PlanningViewMember(model, "质量目标", "goal_period", 2,"a".repeat(64),3,"b".repeat(64),"c".repeat(64));
+        var pending = deployments.pendingViewImports().getFirst();
+        transaction.executeWithoutResult(status -> deployments.importBindingViews(pending,List.of(oldView)));
+        assertThat(deployments.bindingViews("tenant",binding)).containsExactly(oldView);
+        assertThat(deployments.bindingViews("other",binding)).isEmpty();
+        assertThat(deployments.pendingViewImports()).isEmpty();
+        // A second process holding the pre-sync import request cannot erase the new binding members.
+        transaction.executeWithoutResult(status -> deployments.importBindingViews(pending,List.of()));
+        assertThat(deployments.bindingViews("tenant",binding)).containsExactly(oldView);
+        assertThat(jdbc.queryForObject("select modeling_delete_models('tenant',array[?]::uuid[],false)::text",String.class,model))
+            .contains("\"taskCount\": 1");
+        jdbc.update("insert into modeling_operational_run_dispatch values ('tenant',?,null,'SUBMITTED')",binding);
+        assertThatThrownBy(() -> delete(model)).hasMessageContaining("MODEL_SPEC_DELETE_RUNNING");
+        jdbc.update("update modeling_operational_run_dispatch set status='COMPLETED'");
+        assertThat(delete(model)).contains("\"taskCount\": 1");
+        assertThat(deployments.bindingViews("tenant",binding)).isEmpty();
+        assertThat(jdbc.queryForObject("select id from modeling_model_spec",UUID.class)).isEqualTo(kept);
+    }
 
     @Test
     void deletesPublishedHistorySharedTasksAndCircularRevisionsButKeepsOtherModelAndPhysicalTable() {

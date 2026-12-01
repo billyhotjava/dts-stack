@@ -37,6 +37,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ModelRecomputePreviewServiceTest {
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path project;
     private final UUID plan = UUID.randomUUID();
     private final UUID binding = UUID.randomUUID();
     private final ModelRunPlanRepository plans = mock(ModelRunPlanRepository.class);
@@ -169,6 +170,85 @@ class ModelRecomputePreviewServiceTest {
         verifyNoInteractions(inputs, upstreams);
     }
 
+    @Test
+    void reportsViewDriftOnlyForItsConsumersAndComparesThePriorRunAfterSynchronization() throws Exception {
+        var oldRun = run(Mode.INITIALIZE);
+        var writer = model("dept_summary", oldRun, true, false);
+        var independent = model("inspection", oldRun, true, false);
+        var board = model("annual_summary", oldRun, true, false);
+        var writers = List.of(writer, independent, board);
+        scope(writers, writers.stream().map(row -> build(row, 1)).toList());
+        when(reads.resolve(eq("tenant"), eq(plan), eq(binding), anyMap())).thenReturn(
+            new ModelRecomputeModelReads.Evidence(Map.of(), Map.of(board.modelSpecId(), Set.of(writer.modelSpecId()))));
+
+        UUID goal = UUID.randomUUID();
+        UUID detail = UUID.randomUUID();
+        var member = new PlanningViewMember(goal, "goal", "goal", 1, "goal1", 1, "i1", "sql1");
+        var build = new StructureBuildBinding(UUID.randomUUID(), UUID.randomUUID(), goal, 2, "goal2",
+            UUID.randomUUID(), 2, "i2", "model.project.goal", "goal", "sql2", "deps");
+        var detailBuild = new StructureBuildBinding(UUID.randomUUID(), UUID.randomUUID(), detail, 1, "detail",
+            UUID.randomUUID(), 1, "d1", "model.project.detail", "detail", "detail-sql", "deps");
+        when(deployments.bindingViews("tenant", binding)).thenReturn(List.of(member));
+        when(deployments.loadVerifiedViewScope("tenant", plan, "dev", "postgres-primary")).thenReturn(List.of(build, detailBuild));
+        var intermediate = new FrozenDbtView(new OperationalModelDependencies.Pin(detail, 1, "detail", 1, "d1", "model.project.detail"),
+            List.of(writer.modelSpecId()), List.of());
+        var previous = new FrozenDbtView(new OperationalModelDependencies.Pin(goal, 1, "goal1", 1, "i1", "model.project.goal"),
+            List.of(detail), List.of());
+        FrozenDbtView.write(project, List.of(intermediate, previous));
+        var stale = service.preview("tenant", "operator", plan, binding);
+        assertThat(stale.taskViews()).singleElement().satisfies(view -> assertThat(view.requiresDeployment()).isTrue());
+        assertThat(stale.models().getFirst().status()).isEqualTo(Status.RECOMPUTE_NEEDED);
+        assertThat(stale.models().getFirst().readyForRun()).isFalse();
+        assertThat(stale.models().get(1).status()).isEqualTo(Status.NEEDS_EVIDENCE);
+        assertThat(stale.models().get(1).readyForRun()).isTrue();
+        assertThat(stale.models().get(2).status()).isEqualTo(Status.RECOMPUTE_NEEDED);
+        assertThat(stale.models().get(2).readyForRun()).isFalse();
+
+        var history = java.nio.file.Files.createDirectory(project.resolve("previous"));
+        FrozenDbtView.write(history, List.of(intermediate, previous));
+        when(projects.verifyCandidateProject("bundle")).thenReturn(history);
+        when(deployments.bindingViews("tenant", binding)).thenReturn(List.of(
+            new PlanningViewMember(goal, "goal", "goal", 2, "goal2", 2, "i2", "sql2")));
+        var current = new FrozenDbtView(new OperationalModelDependencies.Pin(goal, 2, "goal2", 2, "i2", "model.project.goal"),
+            List.of(detail), List.of());
+        FrozenDbtView.write(project, List.of(intermediate, current));
+        var synced = service.preview("tenant", "operator", plan, binding);
+        assertThat(synced.taskViews()).singleElement().satisfies(view -> assertThat(view.requiresDeployment()).isFalse());
+        assertThat(synced.models().getFirst().status()).isEqualTo(Status.RECOMPUTE_NEEDED);
+        assertThat(synced.models().getFirst().readyForRun()).isTrue();
+        assertThat(synced.models().get(1).status()).isEqualTo(Status.NEEDS_EVIDENCE);
+        assertThat(synced.models().get(2).status()).isEqualTo(Status.RECOMPUTE_NEEDED);
+        assertThat(synced.models().get(2).readyForRun()).isTrue();
+    }
+
+    @Test
+    void listsTheDatabaseScopeAndRequestsRedeploymentWhenTheFixedBundleIsMissing() {
+        var table = model("inspection", null, false, false);
+        scope(List.of(table), List.of(build(table, 1)));
+        var member = new PlanningViewMember(UUID.randomUUID(), "detail", "detail", 1, "model", 1, "impl", "sql");
+        when(deployments.bindingViews("tenant", binding)).thenReturn(List.of(member));
+        when(projects.verifyCandidateProject("new-bundle")).thenThrow(new com.yuzhi.dts.platform.service.etl.DbtScopedProjectService
+            .ScopedProjectException("MATERIALIZATION_BUNDLE_MISSING", "missing"));
+        var preview = service.preview("tenant", "operator", plan, binding);
+        assertThat(preview.taskViews()).extracting(ModelRecomputePreviewService.ViewItem::modelSpecId).containsExactly(member.modelSpecId());
+        assertThat(preview.models()).singleElement().satisfies(row -> {
+            assertThat(row.status()).isEqualTo(Status.NEEDS_EVIDENCE);
+            assertThat(row.readyForRun()).isFalse();
+            assertThat(row.reason()).contains("固定依赖包");
+        });
+    }
+
+    @Test
+    void requiresTableEvidenceForStructureBoundWritesButPreservesLegacyPublishedWrites() {
+        var structure = model("former_view", null, false, false);
+        var legacy = model("legacy", null, false, false);
+        scope(List.of(structure, legacy), List.of());
+        when(deployments.structureWriterIds("tenant", binding)).thenReturn(Set.of(structure.modelSpecId()));
+        var preview = service.preview("tenant", "operator", plan, binding);
+        assertThat(preview.models()).extracting(Item::readyForRun).containsExactly(false, true);
+        assertThat(preview.models()).extracting(Item::status).containsExactly(Status.RECOMPUTE_NEEDED, Status.NEEDS_EVIDENCE);
+    }
+
     private static CandidateArtifactEntry artifact(RecomputeModel model, String sql) {
         return new CandidateArtifactEntry(model.modelSpecId(), model.modelRevision(), model.modelChecksum(), model.implementationRevision(),
             model.implementationChecksum(), "model.project." + model.name(), List.of(new CandidateArtifact(
@@ -176,6 +256,8 @@ class ModelRecomputePreviewServiceTest {
     }
 
     private void scope(List<RecomputeModel> models, List<StructureBuildBinding> builds) {
+        when(projects.verifyCandidateProject("new-bundle")).thenReturn(project);
+        when(projects.verifyCandidateProject("bundle")).thenReturn(project);
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(access.canMaintain("tenant", plan, "operator")).thenReturn(true);
         when(plans.recomputeEvidence("tenant", plan, binding)).thenReturn(new RecomputeEvidence("dev", "postgres-primary", "new-bundle", models));

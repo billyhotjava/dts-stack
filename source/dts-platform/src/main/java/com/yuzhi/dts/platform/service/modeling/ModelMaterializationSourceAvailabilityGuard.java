@@ -98,17 +98,26 @@ public class ModelMaterializationSourceAvailabilityGuard {
 
     @Transactional(readOnly = true)
     public OperationalInputs pinnedOperationalInputs(UUID groupId) {
-        return readOperationalInputs(groupId, null);
+        return readOperationalInputs(groupId, null, List.of());
     }
 
     /** Omitted managed models in a partial run are read through the approved data receipts. */
     @Transactional(readOnly = true)
     public OperationalInputs pinnedOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams) {
-        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams));
+        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams), List.of());
     }
 
-    private OperationalInputs readOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams) {
-        List<InputSnapshot> roots = snapshots.findOperationalInputs(groupId);
+    @Transactional(readOnly = true)
+    public OperationalInputs pinnedOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams,
+        List<InputSnapshot> viewInputs) {
+        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams), viewInputs);
+    }
+
+    private OperationalInputs readOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams,
+        List<InputSnapshot> viewInputs) {
+        var roots = new java.util.ArrayList<>(snapshots.findOperationalInputs(groupId));
+        if (roots.isEmpty()) throw unavailable(groupId, null, "Materialization input snapshot is missing");
+        roots.addAll(viewInputs);
         Map<ModelPin, InputSnapshot> external = new java.util.LinkedHashMap<>();
         List<PinnedSourceDefinition> sources = requireCurrent(roots, groupId, false, external)
             .stream()

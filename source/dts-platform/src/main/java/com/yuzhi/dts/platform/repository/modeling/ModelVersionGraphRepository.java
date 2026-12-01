@@ -60,11 +60,13 @@ public class ModelVersionGraphRepository {
     }
     public List<Row> deployment(String tenant,UUID binding) {
         return jdbc.query("""
-            select e.model_spec_id,e.model_revision,s.model_checksum,s.implementation_revision,s.implementation_checksum,
+            select e.model_spec_id,e.model_revision,case when e.member_role='VIEW' then e.model_checksum else s.model_checksum end as model_checksum,
+                   case when e.member_role='VIEW' then e.implementation_revision else s.implementation_revision end as implementation_revision,
+                   case when e.member_role='VIEW' then e.implementation_checksum else s.implementation_checksum end as implementation_checksum,
                    s.input_mode,s.inputs_json::text,e.dbt_unique_id,e.target_identifier,b.deployment_status as node_status,
                    null::uuid as invocation_id,b.dependency_bundle_checksum as bundle_checksum,false as metadata_verified,b.last_modified_date as observed_at
-              from modeling_plan_execution_binding_entry e join modeling_plan_execution_binding b on b.tenant_id=e.tenant_id and b.id=e.binding_id
-              left join modeling_execution_binding_entry_snapshot s on s.tenant_id=e.tenant_id and s.entry_id=e.id
+              from modeling_execution_binding_member e join modeling_plan_execution_binding b on b.tenant_id=e.tenant_id and b.id=e.binding_id
+              left join modeling_execution_binding_entry_snapshot s on s.tenant_id=e.tenant_id and s.entry_id=e.entry_id
              where e.tenant_id=? and e.binding_id=? order by e.model_spec_id limit 501
             """,this::row,tenant,binding);
     }
