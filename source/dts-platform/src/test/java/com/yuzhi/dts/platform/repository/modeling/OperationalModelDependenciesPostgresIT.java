@@ -59,7 +59,13 @@ class OperationalModelDependenciesPostgresIT {
                 pipeline_run_group_id uuid,release_candidate_id uuid,run_purpose text,model_spec_id uuid,
                 model_revision int,model_checksum text,implementation_revision int,implementation_checksum text,
                 verified boolean,relation_exists boolean,adapter text,database_name text,schema_name text,
-                identifier text,observed_at timestamptz,created_date timestamptz);
+                identifier text,observed_at timestamptz,created_date timestamptz,data_source_id uuid,object_id bigint,
+                actual_type text);
+            create table modeling_execution_binding_scope_archive(tenant_id text,binding_id uuid,scope_checksum text);
+            create table modeling_ods_target(id uuid,tenant_id text,model_spec_id uuid,data_source_id uuid,
+                execution_target_key text,database_name text,schema_name text,identifier text,object_id bigint,
+                data_state text,confirmed_at timestamptz,physical_version uuid,schema_fingerprint text);
+            create table modeling_ods_rebuild(target_id uuid,state text);
             create table modeling_ods_generation_fence(tenant_id text,model_spec_id uuid,
                 execution_target_key text,suspended boolean,invalidated_before timestamptz);
             """);
@@ -119,6 +125,16 @@ class OperationalModelDependenciesPostgresIT {
         receipt(false, "prod", "postgres-primary", 2, true, "BATCH_WORKBENCH");
         receipt(false, "prod", "postgres-primary", 2, true, "STRUCTURE_BUILD");
         assertThat(read()).singleElement().satisfies(row -> assertThat(row.available()).isFalse());
+    }
+
+    @Test
+    void aStructureBuiltViewIsReportedAsAView() {
+        receipt(false, "prod", "postgres-primary", 2, true, "STRUCTURE_BUILD");
+        jdbc.update("update modeling_physical_relation_observation set actual_type='VIEW'");
+        assertThat(read()).singleElement().satisfies(row -> {
+            assertThat(row.available()).isFalse();
+            assertThat(row.actualType()).isEqualTo("VIEW");
+        });
     }
 
     @Test

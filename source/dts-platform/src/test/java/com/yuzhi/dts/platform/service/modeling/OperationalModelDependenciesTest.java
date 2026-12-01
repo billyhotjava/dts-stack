@@ -114,6 +114,21 @@ class OperationalModelDependenciesTest {
     }
 
     @Test
+    void bindingUpstreamViewAsksToRedeployTheTask() {
+        var binding = UUID.randomUUID();
+        when(snapshots.findBindingDependencyRelations("tenant-a", binding, List.of(MODEL))).thenReturn(List.of(
+            new Relation(PIN, "postgres-primary", "postgres", "warehouse", "dwd", "parent", false, GROUP, java.time.Instant.now(),
+                null, "VIEW")));
+
+        assertThatThrownBy(() -> service.forBinding("tenant-a", PLAN, binding, List.of(PIN)))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
+                assertThat(failure.getMessage()).contains("上游模型 parent 是视图").contains("重新同步默认加工任务")
+                    .doesNotContain("数据运行");
+            });
+    }
+
+    @Test
     void bindingUpstreamWithAnotherVersionNamesTheModel() {
         var binding = UUID.randomUUID();
         var newer = new Pin(MODEL, 3, "c".repeat(64), 4, "d".repeat(64), PIN.dbtUniqueId());

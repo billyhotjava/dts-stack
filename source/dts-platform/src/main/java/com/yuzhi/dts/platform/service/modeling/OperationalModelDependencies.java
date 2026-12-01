@@ -114,7 +114,11 @@ public class OperationalModelDependencies {
         int implementationRevision, String implementationChecksum, String dbtUniqueId) {}
     public record Relation(Pin pin, String executionTargetKey, String adapter,
         String databaseName, String schemaName, String identifier, boolean available,UUID dataRunGroupId,java.time.Instant observedAt,
-        ModelRunPlanContract.ConfirmedTable confirmedTable) {
+        ModelRunPlanContract.ConfirmedTable confirmedTable, String actualType) {
+        public Relation(Pin pin,String target,String adapter,String database,String schema,String identifier,boolean available,
+                UUID group,java.time.Instant observedAt,ModelRunPlanContract.ConfirmedTable confirmedTable) {
+            this(pin,target,adapter,database,schema,identifier,available,group,observedAt,confirmedTable,null);
+        }
         public Relation(Pin pin,String target,String adapter,String database,String schema,String identifier,boolean available,
                 UUID group,java.time.Instant observedAt) {
             this(pin,target,adapter,database,schema,identifier,available,group,observedAt,null);
@@ -151,6 +155,14 @@ public class OperationalModelDependencies {
         var withoutData=new LinkedHashMap<>(pins);
         rows.stream().filter(row -> row.available() && (row.dataRunGroupId()!=null || row.confirmedTable()!=null) && row.observedAt()!=null)
             .forEach(row -> withoutData.remove(row.pin().modelSpecId()));
+        // A view never gets a data result. The task bundle lacks its definition: deployed before views were packed,
+        // or before the view was built and verified in this environment.
+        var views=rows.stream().filter(row -> withoutData.containsKey(row.pin().modelSpecId()) && "VIEW".equalsIgnoreCase(row.actualType()))
+            .map(row -> name(withoutData.get(row.pin().modelSpecId()))).sorted().toList();
+        if(!views.isEmpty()) {
+            throw unavailable("上游模型 "+String.join("、",views)+" 是视图，本任务的依赖包里没有它的定义（任务部署较早，或部署时视图还没在当前环境建好）。"
+                + "请确认视图已建好，再重新同步默认加工任务或重新部署本任务");
+        }
         if(!withoutData.isEmpty()) {
             String names=withoutData.values().stream().map(OperationalModelDependencies::name).sorted()
                 .collect(java.util.stream.Collectors.joining("、"));

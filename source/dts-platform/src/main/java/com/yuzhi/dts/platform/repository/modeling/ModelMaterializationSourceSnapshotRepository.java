@@ -192,7 +192,7 @@ public class ModelMaterializationSourceSnapshotRepository {
                 select o.model_spec_id, o.model_revision, o.model_checksum,
                        o.implementation_revision, o.implementation_checksum,
                        coalesce(ce.dbt_unique_id, be.dbt_unique_id) as dbt_unique_id,
-                       runtime.execution_target_key, o.adapter, o.database_name, o.schema_name, o.identifier,
+                       runtime.execution_target_key, o.adapter, o.database_name, o.schema_name, o.identifier, o.actual_type,
                        case when confirmed.id is null then o.pipeline_run_group_id end as data_run_group_id,
                        coalesce(confirmed.confirmed_at,o.observed_at) as data_observed_at,confirmed.physical_version,
                        confirmed.schema_fingerprint,confirmed.object_id as confirmed_oid,
@@ -260,7 +260,7 @@ public class ModelMaterializationSourceSnapshotRepository {
             row.getObject("data_run_group_id",UUID.class),java.util.Optional.ofNullable(row.getTimestamp("data_observed_at"))
                 .map(java.sql.Timestamp::toInstant).orElse(null),row.getObject("physical_version")==null ? null :
                 new com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.ConfirmedTable(row.getObject("physical_version",UUID.class),
-                    row.getLong("confirmed_oid"),row.getString("schema_fingerprint"),null)), arguments.toArray());
+                    row.getLong("confirmed_oid"),row.getString("schema_fingerprint"),null),row.getString("actual_type")), arguments.toArray());
     }
 
     /** Resolves a published upstream receipt at all six pins, even after its editor head has advanced. */
