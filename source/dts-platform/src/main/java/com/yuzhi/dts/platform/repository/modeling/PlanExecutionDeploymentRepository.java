@@ -6,6 +6,7 @@ import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtif
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
+import com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -453,6 +454,52 @@ public class PlanExecutionDeploymentRepository {
         String implementationChecksum,
         String dbtUniqueId
     ) {}
+
+
+    /** Only an observed dbt view at the exact requested revision may supply SQL to another output. */
+    public Map<OperationalModelDependencies.Pin, UUID> verifiedInputViews(String tenant, UUID plan,
+        String environment, String target, String requestedPins) {
+        var matches = new LinkedHashMap<OperationalModelDependencies.Pin, UUID>();
+        jdbc.query("""
+            select distinct on (e.model_spec_id) e.model_spec_id, e.revision, e.checksum,
+                e.implementation_revision, e.implementation_checksum, e.dbt_unique_id, c.id as candidate_id
+            from jsonb_to_recordset(?::jsonb) p("modelSpecId" uuid, "modelRevision" int, "modelChecksum" text,
+                "implementationRevision" int, "implementationChecksum" text, "dbtUniqueId" text)
+            join modeling_model_release_candidate_entry e on e.model_spec_id=p."modelSpecId"
+                and (e.revision,e.checksum,e.implementation_revision,e.implementation_checksum,e.dbt_unique_id)
+                  =(p."modelRevision",p."modelChecksum",p."implementationRevision",p."implementationChecksum",p."dbtUniqueId")
+            join modeling_model_release_candidate c on c.tenant_id=e.tenant_id and c.id=e.candidate_id and c.status=e.status
+            join modeling_model_spec spec on spec.tenant_id=c.tenant_id and spec.plan_id=c.plan_id and spec.id=e.model_spec_id
+                and spec.contract_version=2 and spec.import_reset_id is null and spec.status not in ('ARCHIVED','RETIRED_TO_TEMPLATE')
+            join modeling_model_implementation i on i.tenant_id=c.tenant_id and i.plan_id=c.plan_id and i.id=e.implementation_id
+                and i.model_spec_id=e.model_spec_id
+            join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id and r.implementation_id=i.id
+                and r.revision=e.implementation_revision and r.content_checksum=e.implementation_checksum
+                and r.input_mode='GENERATED' and r.ownership='DBT_MANAGED' and r.materialization='view'
+                and r.inputs_json->0->>'generatorType'='DBT'
+                and (r.inputs_json->0->'config'->>'buildMode') is distinct from 'SCHEMA_ONLY'
+            join lateral (%s) latest on true
+            join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
+            join lateral (%s) observation on true
+            where c.tenant_id=? and c.plan_id=? and c.environment=? and c.execution_target_key=?
+                and ((c.origin='STRUCTURE_BUILD' and c.status in ('STRUCTURE_READY','STRUCTURE_FAILED')) or c.status='PUBLISHED')
+                and not exists (
+                    select 1 from modeling_dbt_artifact source
+                    where source.plan_id=c.plan_id and source.model_spec_id=e.model_spec_id and source.revision=e.revision
+                        and source.model_checksum=e.checksum and source.implementation_revision=e.implementation_revision
+                        and source.ownership=r.ownership and source.node_kind='SOURCE' and source.artifact_type='SCHEMA'
+                        and source.status in ('COMPILED','IMPORTED')
+                )
+            order by e.model_spec_id, observation.observed_at desc, c.id
+            """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+                CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("and observation.actual_type='VIEW'")),
+            row -> {
+                var pin = new OperationalModelDependencies.Pin(row.getObject(1, UUID.class), row.getInt(2), row.getString(3),
+                    row.getInt(4), row.getString(5), row.getString(6));
+                matches.put(pin, row.getObject(7, UUID.class));
+            }, requestedPins, tenant, plan, environment, target);
+        return matches;
+    }
 
     /** Reads compiled dbt artifacts for exact (modelRevision, modelChecksum, implementationRevision, implementationChecksum) pins. */
     public List<CandidateArtifactEntry> artifactsForPins(String tenant, UUID plan, List<PinnedArtifactRef> selected) {

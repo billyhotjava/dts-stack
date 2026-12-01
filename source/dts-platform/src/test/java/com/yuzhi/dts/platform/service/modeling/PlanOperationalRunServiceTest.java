@@ -434,6 +434,7 @@ class PlanOperationalRunServiceTest {
         var documents=mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class);
         when(documents.findByGroup(GROUP_ID)).thenReturn(Optional.of(plan));
         var planner=mock(ModelRunPlanService.class);
+        when(planner.withInputViews(eq("tenant-a"), eq(PLAN_ID), any(), any())).thenAnswer(call -> call.getArgument(2));
         when(planner.get("tenant-a","operator-a",PLAN_ID,plan.id())).thenReturn(plan);
         when(planner.createScheduled(any())).thenReturn(plan);
         when(planner.aliases("tenant-a", PLAN_ID, plan))

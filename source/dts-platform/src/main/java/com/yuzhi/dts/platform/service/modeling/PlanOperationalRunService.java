@@ -372,7 +372,13 @@ public class PlanOperationalRunService {
             plan.upstreams().stream().map(ModelRunPlanContract.UpstreamInput::pin).toList());
         var pinnedSources = inputSnapshot.sources();
         var aliases = selection.isEmpty() ? null : runPlans.aliases(opened.tenantId(), opened.planId(), plan);
-        var entries = aliases == null ? scope.entries() : ModelRunSelection.projectArtifacts(scope.entries(), aliases.odsRefs().keySet());
+        String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
+        if (!plan.bundleChecksum().equals(dependencyBundleChecksum)) {
+            throw failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", "调度实例与已确认计划的依赖包不一致", Kind.CONFLICT);
+        }
+        var captured = runPlans.withInputViews(opened.tenantId(), opened.planId(), scope.entries(),
+            scopedProjects.verifyCandidateProject(dependencyBundleChecksum));
+        var entries = aliases == null ? captured : ModelRunSelection.projectArtifacts(captured, aliases.odsRefs().keySet());
         var baseEntries=ModelRunSchemaArtifacts.forDataRun(entries,
             plan.request().mode()!=ModelRunPlanContract.Mode.TRIAL);
         ModelingSqlReadSetGuard.requireArtifacts(baseEntries, pinnedSources);
@@ -424,7 +430,6 @@ public class PlanOperationalRunService {
                 restored.token()
             );
         }
-        String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
         if (aliases == null) aliases=runPlans.aliases(opened.tenantId(),opened.planId(),plan);
         var dependencies = new ArrayList<>(inputSnapshot.dependencies());
         dependencies.addAll(managedOdsBridges(baseEntries, aliases.odsRefs()));

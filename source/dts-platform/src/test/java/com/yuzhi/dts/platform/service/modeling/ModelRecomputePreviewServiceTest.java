@@ -155,6 +155,8 @@ class ModelRecomputePreviewServiceTest {
             "deployment", "new-bundle", List.of(artifact(upstream, "select 1 as amount"),
                 artifact(child, "select amount from {{ ref('budget') }}"), artifact(unrelated, "select 2 as amount")), List.of()));
         var runPlans = mock(ModelRunPlanService.class);
+        when(runPlans.withInputViews(eq("tenant"), org.mockito.ArgumentMatchers.any(Scope.class),
+            org.mockito.ArgumentMatchers.any())).thenAnswer(call -> call.getArgument(1));
         when(runPlans.deployedOdsInputs("tenant", plan, "new-bundle")).thenReturn(Map.of());
         var fixedService = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs,
             new ModelRecomputeModelReads(plans, runPlans), upstreams);

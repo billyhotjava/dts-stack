@@ -185,12 +185,11 @@ public class ModelScheduleAutoFollowService {
                 candidateIds.put(entry.modelSpecId(), publication.id());
             }
         }
-        List<OperationalModelDependencies.Pin> generatedPins;
+        DbtScopedProjectService.ScopedCandidateProject project;
         try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
-            generatedPins = generatedDependencies.freeze(binding.tenantId(), binding.planId(), binding.environment(),
-                binding.executionTargetKey(), artifacts, candidateIds);
+            project = generatedDependencies.prepareDeployment(binding.tenantId(), binding.planId(), binding.environment(),
+                binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects);
         }
-        var project = scopedProjects.prepareDeployment(artifacts, generatedPins);
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(
             project.bundleChecksum(), updatedEntries);

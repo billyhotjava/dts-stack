@@ -37,6 +37,8 @@ class PlanExecutionDeploymentServiceTest {
     final ModelSpecContract.ModelSpecView visibleModel = mock(ModelSpecContract.ModelSpecView.class);
     final PublishedModelBinding entry = new PublishedModelBinding(model, release, 2, "model.dts.a", "a", "a".repeat(64), "b".repeat(64), UUID.randomUUID());
     @BeforeEach void setup() {
+        when(dependencyPins.prepareDeployment(anyString(), any(), anyString(), anyString(), anyList(), anyMap(),
+            eq(deployments), eq(projects))).thenAnswer(call -> projects.prepareDeployment(call.getArgument(4), List.of()));
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(access.canMaintain("t", plan, "a")).thenReturn(true);
         when(candidates.find("t", id)).thenReturn(Optional.of(candidate));
@@ -249,7 +251,7 @@ class PlanExecutionDeploymentServiceTest {
         org.assertj.core.api.Assertions.assertThat(deployed.bindingId()).isEqualTo(deploymentId);
         verify(deployments, times(2)).loadVerifiedStructureScope("t", plan, "prod", "target");
         verify(publications, never()).loadPublishedScope(candidate);
-        verify(dependencyPins).freeze("t", plan, "prod", "target", List.of(), Map.of(model, id));
+        verify(dependencyPins).prepareDeployment("t", plan, "prod", "target", List.of(), Map.of(model, id), deployments, projects);
         verify(deployments).createStructureSnapshot(eq(candidate), eq(List.of(structureEntry)), eq(List.of(release)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
     }
 

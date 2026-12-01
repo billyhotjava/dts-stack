@@ -189,6 +189,19 @@ class Sprint109FourStateAutoFollowPostgresIT {
             """, UUID.randomUUID(), candidateR1, groupR1, runR1, modelId, csumR1, implCsumR1, csumR1, invR1, artCsumR1);
 
         var deployments = new PlanExecutionDeploymentRepository(jdbc);
+        var pin = new OperationalModelDependencies.Pin(modelId, 1, csumR1, 1, implCsumR1, "model.dts.dwd_fund");
+        String requested = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(List.of(pin));
+        tx.executeWithoutResult(status -> {
+            assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).isEmpty();
+            jdbc.update("update modeling_model_implementation_revision set ownership='DBT_MANAGED', input_mode='GENERATED', materialization='view', inputs_json=jsonb_build_array(jsonb_build_object('generatorType','DBT')) where implementation_id=?", implId);
+            jdbc.update("update modeling_physical_relation_observation set actual_type='VIEW' where pipeline_run_id=?", runR1);
+            assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).containsOnlyKeys(pin);
+            assertThat(deployments.verifiedInputViews("t", planId, "prod", "postgres-primary", requested)).isEmpty();
+            assertViewAndTableInputs(jdbc, deployments, planId, pin);
+            jdbc.update("update modeling_physical_relation_observation set verified=false where pipeline_run_id=?", runR1);
+            assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).isEmpty();
+            status.setRollbackOnly();
+        });
         // Directly deploy STRUCTURE_READY R1 without any legacy PUBLISHED event
         assertThat(deployments.publishedTargets("t", planId, Set.of(modelId))).containsExactly(candidateR1);
         tx.executeWithoutResult(status -> {
@@ -285,8 +298,11 @@ class Sprint109FourStateAutoFollowPostgresIT {
         var prepared = mock(DbtScopedProjectService.ScopedCandidateProject.class);
         when(prepared.bundleChecksum()).thenReturn(bundleR2);
         when(scopedProjects.prepareDeployment(anyList(), anyList())).thenReturn(prepared);
+        var dependencies = mock(GeneratedModelDependencyPins.class);
+        when(dependencies.prepareDeployment(eq("t"), eq(planId), eq("dev"), eq("postgres-primary"), anyList(),
+            org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects))).thenReturn(prepared);
         var autoFollow = new ModelScheduleAutoFollowService(
-            jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects, mock(GeneratedModelDependencyPins.class));
+            jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects, dependencies);
 
         int preparing = tx.execute(s -> autoFollow.followVerifiedRunGroup(groupR2, "bob", Instant.now()));
         assertThat(preparing).isZero();
@@ -454,6 +470,44 @@ class Sprint109FourStateAutoFollowPostgresIT {
         tx.executeWithoutResult(s -> macroRefresher.refreshAfterStartup());
         assertThat(jdbc.queryForObject("select desired_scope_checksum from modeling_plan_execution_binding where id=?",
             String.class, bindingId)).isEqualTo(upgradedScope);
+    }
+
+    private static void assertViewAndTableInputs(JdbcTemplate jdbc, PlanExecutionDeploymentRepository deployments,
+        UUID plan, OperationalModelDependencies.Pin view) {
+        var output = UUID.randomUUID();
+        var outputImpl = UUID.randomUUID();
+        var table = new OperationalModelDependencies.Pin(UUID.randomUUID(), 1, "c".repeat(64), 1, "d".repeat(64), "model.dts.fact_table");
+        var deps = List.of(view, table).stream().map(pin -> Map.of("modelSpecId", pin.modelSpecId(), "revision", pin.modelRevision(),
+            "checksum", pin.modelChecksum(), "implementationRevision", pin.implementationRevision(),
+            "implementationChecksum", pin.implementationChecksum(), "dbtUniqueId", pin.dbtUniqueId())).toList();
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var snapshot = Map.of("modelSpecId", output, "modelRevision", 1, "modelChecksum", view.modelChecksum(),
+            "dependencyChecksum", table.modelChecksum(), "modelInputs", deps);
+        String inputs = json.valueToTree(List.of(Map.of("generatorType", "DBT", "config",
+            Map.of("dependencyChecksum", table.modelChecksum(), "dependencySnapshot", snapshot)))).toString();
+        jdbc.update("insert into modeling_model_spec_revision values ('t', ?, 1, ?, 2, '{}'::jsonb)", output, view.modelChecksum());
+        jdbc.update("insert into modeling_model_implementation (id, tenant_id, plan_id, model_spec_id) values (?, 't', ?, ?)",
+            outputImpl, plan, output);
+        jdbc.update("""
+            insert into modeling_model_implementation_revision (tenant_id, implementation_id, revision, content_checksum, input_mode, inputs_json)
+            values ('t', ?, 1, ?, 'GENERATED', ?::jsonb)
+            """, outputImpl, view.implementationChecksum(), inputs);
+        var viewFile = new DbtScopedProjectService.CandidateArtifact("models/dwd_fund.sql",
+            ModelRunPlanSqlCompiler.sha256("select 42 as amount"), "select 42 as amount", "MODEL", "view");
+        var viewEntry = new DbtScopedProjectService.CandidateArtifactEntry(view.modelSpecId(), 1, view.modelChecksum(),
+            1, view.implementationChecksum(), view.dbtUniqueId(), List.of(viewFile));
+        var out = new DbtScopedProjectService.CandidateArtifactEntry(output, 1, view.modelChecksum(), 1,
+            view.implementationChecksum(), "model.dts.summary", List.of());
+        var repository = org.mockito.Mockito.spy(deployments);
+        var ref = new PlanExecutionDeploymentRepository.PinnedArtifactRef(view.modelSpecId(), view.modelRevision(), view.modelChecksum(),
+            view.implementationRevision(), view.implementationChecksum(), view.dbtUniqueId());
+        org.mockito.Mockito.doReturn(List.of(viewEntry)).when(repository).artifactsForPins("t", plan, List.of(ref));
+        var projects = mock(DbtScopedProjectService.class);
+        var resolver = new GeneratedModelDependencyPins(jdbc,
+            mock(com.yuzhi.dts.platform.repository.modeling.OdsTemplateRepository.class), mock(ModelingSourceScopeGuard.class));
+        resolver.prepareDeployment("t", plan, "dev", "postgres-primary", List.of(out), Map.of(), repository, projects);
+        org.mockito.Mockito.verify(projects).prepareDeployment(List.of(out), List.of(table),
+            List.of(FrozenDbtView.from(view, List.of(output), viewEntry)));
     }
 
     @Test

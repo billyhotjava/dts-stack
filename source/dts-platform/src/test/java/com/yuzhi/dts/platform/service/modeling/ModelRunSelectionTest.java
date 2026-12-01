@@ -70,6 +70,7 @@ class ModelRunSelectionTest {
         var plans = mock(ModelRunPlanRepository.class);
         var runPlans = mock(ModelRunPlanService.class);
         when(plans.scope("tenant", scope.planId(), scope.bindingId())).thenReturn(scope);
+        when(runPlans.withInputViews("tenant", scope, null)).thenReturn(scope);
         UUID left = UUID.randomUUID();
         UUID right = UUID.randomUUID();
         when(runPlans.deployedOdsInputs("tenant", scope.planId(), "bundle")).thenReturn(Map.of(

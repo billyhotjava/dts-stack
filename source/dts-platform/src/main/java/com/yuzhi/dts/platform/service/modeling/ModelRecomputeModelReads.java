@@ -41,7 +41,8 @@ class ModelRecomputeModelReads {
     }
 
     private Evidence resolveFixed(String tenant, UUID plan, UUID binding, Map<UUID, View> histories) {
-        var scope = plans.scope(tenant, plan, binding);
+        var stored = plans.scope(tenant, plan, binding);
+        var scope = runPlans.withInputViews(tenant, stored, runPlans.verifiedDeployment(stored.bundleChecksum()));
         Map<String, UUID> nodes = new LinkedHashMap<>();
         for (var entry : scope.entries()) nodes.put(ModelRunSelection.selector(entry), entry.modelSpecId());
         var ods = new LinkedHashMap<String, UUID>();

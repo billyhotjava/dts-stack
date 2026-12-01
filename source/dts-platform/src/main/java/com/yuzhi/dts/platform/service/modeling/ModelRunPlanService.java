@@ -59,6 +59,8 @@ public class ModelRunPlanService {
     @Autowired
     private ModelUpstreamDataPlanner upstreamData;
     @Autowired
+    private ModelingSourceScopeGuard viewAccess;
+    @Autowired
     private DbtScopedProjectService scopedProjects;
     @Autowired
     private PlanExecutionDeploymentRepository deployments;
@@ -92,14 +94,17 @@ public class ModelRunPlanService {
         ModelChangeImpactPolicy.requireSupported(proposed);
         UUID id=UUID.nameUUIDFromBytes(("model-run-plan:"+tenant+":"+actor+":"+plan+":"+binding+":"+key).getBytes(StandardCharsets.UTF_8));
         reportStage.accept(CreationStage.CHECK_DEPLOYMENT);
-        Scope full=plans.scope(tenant,plan,binding);
-        if (full.bundleChecksum()==null || !full.bundleChecksum().matches("[0-9a-f]{64}")) {
+        Scope storedScope=plans.scope(tenant,plan,binding);
+        if (storedScope.bundleChecksum()==null || !storedScope.bundleChecksum().matches("[0-9a-f]{64}")) {
             throw changed("任务尚未固定依赖包，请重新部署已发布版本");
         }
-        if (full.bindingVersion()!=proposed.bindingVersion()) throw changed("任务版本已变化，请重新生成运行计划");
-        var deployment = verifiedDeployment(full.bundleChecksum());
+        if (storedScope.bindingVersion()!=proposed.bindingVersion()) throw changed("任务版本已变化，请重新生成运行计划");
+        var deployment = verifiedDeployment(storedScope.bundleChecksum());
+        var views = FrozenDbtView.read(deployment);
+        Scope full = withInputViews(storedScope, views);
         var knownOds = deployedOdsInputs(tenant, plan, deployment);
         var selection = selectModels(full, proposed.selectedModelSpecIds(), proposed.includeDownstream(), knownOds);
+        requireViewAccess(tenant, plan, selection.scope().entries(), views);
         requireCurrentSelection(tenant, plan, full, selection);
         Scope scope = selection.scope();
         Request request = selection.modelIds().isEmpty() ? proposed : proposed.freezeModelSelection(selection.modelIds());
@@ -325,8 +330,12 @@ public class ModelRunPlanService {
         boolean includeDownstream, boolean loadBatches) {
         requireOperator(tenant, actor, plan, binding);
         var full = plans.scope(tenant, plan, binding);
-        var knownOds = deployedOdsInputs(tenant, plan, full.bundleChecksum());
+        var deployment = verifiedDeployment(full.bundleChecksum());
+        var views = FrozenDbtView.read(deployment);
+        full = withInputViews(full, views);
+        var knownOds = deployedOdsInputs(tenant, plan, deployment);
         var selection = selectModels(full, ModelRunPlanContract.validateModelSelection(selected, includeDownstream), includeDownstream, knownOds);
+        requireViewAccess(tenant, plan, selection.scope().entries(), views);
         requireCurrentSelection(tenant, plan, full, selection);
         var options = options(tenant, plan, binding, selection.scope(), selection.modelIds(), selectedOdsInputs(knownOds, selection));
         if (!loadBatches || options.sources().isEmpty()) return options;
@@ -457,10 +466,16 @@ public class ModelRunPlanService {
         if (value.consumedRunGroupId()==null && !clock.instant().isBefore(value.expiresAt())) throw changed("运行计划已过期，请重新计划");
         var full = plans.scope(tenant, plan, value.bindingId());
         requireScope(value, full);
+        var deployment = verifiedDeployment(value.bundleChecksum());
+        var views = FrozenDbtView.read(deployment);
+        full = withInputViews(full, views);
         if (!value.request().selectedModelSpecIds().isEmpty()) {
             var selection = selectModels(full, value.request().selectedModelSpecIds(), false,
-                deployedOdsInputs(tenant, plan, value.bundleChecksum()));
+                deployedOdsInputs(tenant, plan, deployment));
+            requireViewAccess(tenant, plan, selection.scope().entries(), views);
             requireCurrentSelection(tenant, plan, full, selection);
+        } else {
+            requireViewAccess(tenant, plan, full.entries(), views);
         }
         upstreamData.requireCurrent(tenant,plan,value.bindingId(),value.environment(),value.targetKey(),value.upstreams());
         var currentOdsInputs = value.request().sources().stream()
@@ -516,7 +531,38 @@ public class ModelRunPlanService {
         return result;
     }
 
-    private java.nio.file.Path verifiedDeployment(String checksum) {
+    Scope withInputViews(String tenant, Scope scope, java.nio.file.Path project) {
+        var views = FrozenDbtView.read(project);
+        var expanded = withInputViews(scope, views);
+        requireViewAccess(tenant, scope.planId(), expanded.entries(), views);
+        return expanded;
+    }
+
+    private static Scope withInputViews(Scope scope, List<FrozenDbtView> views) {
+        if (views.isEmpty()) return scope;
+        var entries = FrozenDbtView.attach(scope.entries(), views);
+        return new Scope(scope.planId(), scope.bindingId(), scope.bindingVersion(), scope.environment(), scope.targetKey(),
+            scope.scopeChecksum(), scope.deploymentChecksum(), scope.bundleChecksum(), entries, scope.inputs());
+    }
+
+    List<DbtScopedProjectService.CandidateArtifactEntry> withInputViews(String tenant, UUID plan,
+        List<DbtScopedProjectService.CandidateArtifactEntry> entries, java.nio.file.Path project) {
+        var views = FrozenDbtView.read(project);
+        var expanded = FrozenDbtView.attach(entries, views);
+        requireViewAccess(tenant, plan, expanded, views);
+        return expanded;
+    }
+
+    private void requireViewAccess(String tenant, UUID plan, List<DbtScopedProjectService.CandidateArtifactEntry> entries,
+        List<FrozenDbtView> views) {
+        if (views.isEmpty()) return;
+        var paths = entries.stream().flatMap(entry -> entry.artifacts().stream()).map(DbtScopedProjectService.CandidateArtifact::path)
+            .collect(java.util.stream.Collectors.toSet());
+        viewAccess.requireModels(tenant, plan, views.stream().map(FrozenDbtView::pin)
+            .filter(pin -> paths.contains(FrozenDbtView.path(pin.dbtUniqueId()))).map(OperationalModelDependencies.Pin::modelSpecId).toList());
+    }
+
+    java.nio.file.Path verifiedDeployment(String checksum) {
         if (checksum == null || !checksum.matches("[0-9a-f]{64}")) {
             throw changed("任务尚未固定依赖包，请重新部署已发布版本");
         }

@@ -125,8 +125,7 @@ public class PlanExecutionDeploymentService {
             entry.modelChecksum(), entry.implementationRevision(), entry.implementationChecksum(), entry.dbtUniqueId())).toList();
         var artifacts = deployments.artifactsForPins(tenant, plan, pins);
         var sourceCandidates = selected.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
-        var upstreamPins = dependencyPins.freeze(tenant, plan, target.environment(), target.executionTargetKey(), artifacts, sourceCandidates);
-        var project = scopedProjects.prepareDeployment(artifacts, upstreamPins);
+        var project = dependencyPins.prepareDeployment(tenant, plan, target.environment(), target.executionTargetKey(), artifacts, sourceCandidates, deployments, scopedProjects);
         var entries = selected.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList();
         Instant now = Instant.now();
         Deployment result;
@@ -288,8 +287,7 @@ public class PlanExecutionDeploymentService {
         var modelNames = readableCalculableModels(tenant, plan);
         if (selected.stream().anyMatch(entry -> !modelNames.containsKey(entry.modelSpecId()))) throw conflict();
         var artifacts = deployments.artifacts(candidate, selected);
-        var upstreamPins = dependencyPins.freeze(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, Map.of());
-        var project = scopedProjects.prepareDeployment(artifacts, upstreamPins);
+        var project = dependencyPins.prepareDeployment(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, Map.of(), deployments, scopedProjects);
         var result = deployments.createSnapshot(candidate, selected, request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         return result;
@@ -333,8 +331,7 @@ public class PlanExecutionDeploymentService {
         )).toList();
         var artifacts = deployments.artifactsForPins(tenant, plan, pins);
         var sourceCandidates = selected.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
-        var upstreamPins = dependencyPins.freeze(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, sourceCandidates);
-        var project = scopedProjects.prepareDeployment(artifacts, upstreamPins);
+        var project = dependencyPins.prepareDeployment(tenant, plan, candidate.environment(), candidate.executionTargetKey(), artifacts, sourceCandidates, deployments, scopedProjects);
         var result = deployments.createStructureSnapshot(
             candidate, selected, request.releaseIds(), request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
