@@ -12,15 +12,15 @@
 <div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>质量管理</span><span>/</span><span>质量管理看板</span></div>
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1>质量管理看板</h1>
-<h2 id="quality-goal">质量目标执行看板</h2>
-<p>该看板依赖的质量目标明细、期间汇总与目标标准已收入 <a href="../../06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip">质量域 r5 正式包</a>。现场导入及真实页面验收另行记录。</p>
-<p><a href="current/s10-quality-goal-board-v2.json">下载新版大屏 JSON（不合格品管控看板样式）</a> · <a href="current/s10-quality-goal-board.json">下载原版 JSON</a> · <a href="quality-goal-preview.html">打开原版数据示例</a> · <a href="current/SHA256SUMS">核对文件校验和</a></p>
-<p>从大屏列表导入 JSON，选择业务域、密级和已构建质量模型的 PostgreSQL 数据库。新版包含“目标执行总览”和“责任事项明细”两页，数据库占位符为 <code>{{DATABASE_ID}}</code>。</p>
-<ul><li>总览按所级、部门级列出台账去重目标数、应检与已检项次、已完成项次、检查完成率和目标完成率。部门列表展示各单位的部门级目标与完成率排名，同率并列。未完成事项按四个季度和独立全年分别展示。</li>
-<li>支持年度、期间、层级、部门筛选。年度留空使用最近台账年度，期间默认第一季度。“四季累计”汇总第一至第四季度的检查项次，全年读取原表全年列。去重统计保留同名目标的不同责任事项。</li>
-<li>选定某个季度或全年，在所选范围确实共用同一经批准的截止日时，填入统一截止日和该次快照的业务观察日。观察日晚于截止日时，未检查和待检查事项归为逾期。日期缺失或选择四季累计时，开放事项归入待核定逾期。当前快照用于判断当时的状态。</li>
-<li>点击层级、部门排名或异常分类的任一行，进入二级看板并继承筛选。明细显示指标名称、目标要求、主要内容、原表状态、目标原文与来源行。每组最多 100 条，可通过“明细页组”逐组查看；使用运行时返回按钮可恢复总览的筛选。</li></ul>
-<p>离线示例使用截图中的 15 条责任事项，可切换季度、全年、层级和查看异常明细。截图未提供统计年度与截止日，示例中逾期保持待核定。</p>
+<h2 id="quality-goal">质量目标执行总览与明细</h2>
+<p><a href="current/s10-quality-goal-overview-v3.json" download>下载质量目标执行总览 JSON</a> · <a href="current/s10-quality-goal-detail-v3.json" download>下载质量目标执行明细 JSON</a> · <a href="current/SHA256SUMS">核对文件校验和</a></p>
+<p>在支持按屏名跨屏跳转的前端版本中，从大屏列表分别导入这两个文件。选择同一业务域和已加工<a href="../../06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip">质量域 r5 模型包</a>的 PostgreSQL 数据源，为查看人员开通两张屏的访问权限。导入时保留“质量目标执行总览”和“质量目标执行明细”两个名称，供上下钻定位。</p>
+<ul><li>打开总览，依次按目标类型、责任部门和统计年度筛选。年度默认“全部”，也可选择台账中的某个年度。所级和部门级各有三张卡片，分别显示目标总数、检查完成率和目标完成率。</li>
+<li>目标总数按年度、目标类型、目标名称去重。同一标准由多个部门承担，在该类型总数中只算一次。检查完成率为（已完成＋未完成）÷有效检查总项次，目标完成率为已完成÷有效检查总项次。四个季度和独立全年栏中的已完成、未完成、未检查、待检查均计入有效项次。</li>
+<li>总览左列展示所级目标，右列展示部门级目标。上排双柱共用次数轴，蓝柱显示有效检查总项次，绿柱显示已完成项次。下排折线显示各部门的完成率，按从高到低排列，同率并列。例如，检验中心的部门级目标在上排显示 5 次检查、1 次完成，在下排显示完成率 20%。两张排名图响应目标类型和统计年度筛选，始终比较权限范围内的全部部门。导入文件的图注提到绿柱括号内的完成率；当前版本请在下排排名图读取百分比。</li>
+<li>点击任一指标卡，下钻到该卡对应目标类型的明细，并继承责任部门和统计年度。明细分季度性、全年两组，每组列出逾期未检查和未完成目标。季度检查在该季度最后一天到期，全年检查在 12 月 31 日到期。查看当天已过到期日且状态仍为未检查或待检查的项次列为逾期；未完成按原表状态单独列示。</li>
+<li>使用“明细页组”查看后续记录，每组每张表最多 100 条。使用明细中的返回入口上钻至总览，恢复下钻前的三个筛选条件。</li></ul>
+<p><a href="../../06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json">查看双屏验证记录</a>。历史资料保留<a href="current/s10-quality-goal-board-v2.json">不合格品管控看板样式的双页版（v2）</a>、<a href="current/s10-quality-goal-board.json">原版 JSON</a>和<a href="quality-goal-preview.html">原版离线数据示例</a>，可用于核对旧版的统计期间和手工截止日口径。</p>
 <h2 id="ncr">质量不合格品管控看板</h2>
 <p>导入文件：<a href="current/s10-quality-ncr-board.json">current/s10-quality-ncr-board.json</a>，校验和：<a href="current/SHA256SUMS">current/SHA256SUMS</a>。浅色 <code>glacier</code> 主题、<code>1920x1080</code> 画布、S10DC-216 字号规范（指标值 30px、坐标轴 17px、表格 16px），共 <strong>42 个标准组件、14 条 SQL 查询</strong>，数据库占位符统一为 <code>{{DATABASE_ID}}</code>。</p>
 <h2>完整覆盖 9 项业务信息</h2>

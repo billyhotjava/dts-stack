@@ -224,6 +224,28 @@ test('combo-chart: maps rows using same axis chart logic as bar/line', () => {
     assert.deepStrictEqual(series[0].data, [65, 72]);
 });
 
+test('combo-chart: keeps each bound measure on its declared axis and leaves missing rates empty', () => {
+    const result = mapCardDataToConfig('combo-chart', {
+        cols: [
+            { name: 'department', display_name: '责任部门', base_type: 'type/Text' },
+            { name: 'total', display_name: '目标数', base_type: 'type/Integer' },
+            { name: 'rate', display_name: '完成率', base_type: 'type/Decimal' },
+        ],
+        rows: [['生产部', 2, '50.0'], ['市场部', 1, 0], ['研发部', 0, null]],
+    }, {
+        xAxisField: 'department',
+        series: [
+            { field: 'total', name: '目标数（个）', type: 'bar', yAxisIndex: 0 },
+            { field: 'rate', name: '完成率（%）', type: 'bar', yAxisIndex: 1 },
+        ],
+    });
+
+    assert.deepEqual(result.series, [
+        { name: '目标数（个）', type: 'bar', yAxisIndex: 0, data: [2, 1, 0] },
+        { name: '完成率（%）', type: 'bar', yAxisIndex: 1, data: [50, 0, null] },
+    ]);
+});
+
 test('number-card: keeps manual value when valueSourceMode is manual', () => {
     const cardData = {
         cols: [

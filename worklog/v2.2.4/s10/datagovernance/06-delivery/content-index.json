@@ -389,8 +389,16 @@
           "status": "current"
         },
         {
+          "path": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+          "status": "current"
+        },
+        {
           "path": "05-applications/quality/current/s10-quality-goal-board-v2.json",
-          "status": "current",
+          "status": "historical",
           "pages": [
             "overview",
             "detail"
@@ -398,7 +406,7 @@
         },
         {
           "path": "05-applications/quality/current/s10-quality-goal-board.json",
-          "status": "local-verified",
+          "status": "historical",
           "pages": [
             "overview",
             "detail"
@@ -418,7 +426,8 @@
         "ods_quality_nonconforming": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
         "ods_quality_goal": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql"
       },
-      "formalBuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json"
+      "formalBuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
+      "screenVerification": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json"
     }
   },
   "files": [
@@ -525,12 +534,12 @@
     {
       "path": "01-planning/quality/asset-map.json",
       "kind": "support",
-      "sha256": "8c6e0b8f9b5867abfe53b1c8883e5ffda879bd56a9c59bce2e8542a49692e33f"
+      "sha256": "d8ca85ff5444e911587d70e189b5eec04c64182db569a4e8d6aae9c8bbee6fd8"
     },
     {
       "path": "01-planning/quality/index.html",
       "kind": "support",
-      "sha256": "b7385bf18327992e4a8fa9287bfba1918416470b94bf0be0833425322f5e899d"
+      "sha256": "47fd8527a1d9cff16cfeb023b04c019432758b0d225473d181569d43d85be8da"
     },
     {
       "path": "01-planning/quality/model-map.csv",
@@ -2365,7 +2374,7 @@
     {
       "path": "04-quality/quality/domain-profile.html",
       "kind": "support",
-      "sha256": "cd5bb15096a33cb4677c2ae13779616b82bf8b2d266dec740e82065d94802490"
+      "sha256": "0544e1c0be2525ab8e474ca35cfcc1d6073098691300fafb01854af82f249666"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -2435,7 +2444,7 @@
     {
       "path": "05-applications/index.html",
       "kind": "support",
-      "sha256": "3e260a6bbda9e182ae4169ecd040223248fbf731fb12c4ab61f25e9b208bc466"
+      "sha256": "54509952227b59dec2e1f2e3664878a2c0983f2fbcfc5b555464d37a25442673"
     },
     {
       "path": "05-applications/patent/current/SHA256SUMS",
@@ -2530,7 +2539,7 @@
     {
       "path": "05-applications/quality/current/SHA256SUMS",
       "kind": "support",
-      "sha256": "727d08b50fb3e03bee314a8d79e0e0489c08a58327f6742e3f4e911544b3685d"
+      "sha256": "f67a8a2a899a71a0b10881959b7629456173565f9dc389259e4737cb24a7d6e2"
     },
     {
       "path": "05-applications/quality/current/s10-quality-ncr-board.json",
@@ -2540,7 +2549,7 @@
     {
       "path": "05-applications/quality/index.html",
       "kind": "support",
-      "sha256": "311e90d4e46a11b617dcb0dfef195679d4fd3cff59c3589d52089099c4b902ff"
+      "sha256": "8ed172e3a8837d68f59bfee8790d7e595ac27052de60b10a9f8f63f6250dd2b5"
     },
     {
       "path": "06-delivery/acceptance/content-verification.json",
@@ -2610,12 +2619,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "ee11a3aff1f9258603678715f169e2afe6350be00322bb1036e2f55f1386b4b8"
+      "sha256": "da19de8b33e90fe60855a9e5fe15df79da9f5ad269c455bb4742c9908009a21b"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "08bf21d02f2e33184339a77ab5f2c665b2f80aee66ca691e6b8b49e278bf4531"
+      "sha256": "47a41ed545046198bcbf56a0ff0fa39b95c70af5ec7572e33a80a36a6b5feebf"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2805,7 +2814,7 @@
     {
       "path": "06-delivery/packages/quality/README.md",
       "kind": "support",
-      "sha256": "93c8e5ab8dbad78fa9559ffc52967f341c42870cdaa1bc6c59f26f718cc28d32"
+      "sha256": "1ad89817486e5f762234b8926bdff49a08d4fd21dc9691e7087ba9e962d6670d"
     },
     {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
@@ -2930,12 +2939,12 @@
     {
       "path": "departments/quality/index.html",
       "kind": "support",
-      "sha256": "b39d72660ab6d24d58874fe7ac60252ed7b13683ad14942e7619ee966ac1b24a"
+      "sha256": "1aa33acc1d95293f9b4d80cd066d4c4cfc477c2a19d2a3df1f8ce31abedc121f"
     },
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "0b7c26b87293f46841ed1b6c7f0be8c0f12a8c2a8fd4f5d70efaa49d64eecaa8"
+      "sha256": "76584830baef1455edaab58ff4809889bd71eb1b28546a96757ec833ef9c992b"
     },
     {
       "path": "index.html",
@@ -3108,6 +3117,16 @@
       "sha256": "30d72e0c74d0e47513ca16e18f5d666d96c5518a037b3692d6c01b0a6cc1e059"
     },
     {
+      "path": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+      "kind": "screen",
+      "sha256": "ab27656c381bd6fd084aa363b9ce0d4c273174101df95369ee6ad8710a5452d8"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+      "kind": "screen",
+      "sha256": "959d5f92dae30e48e434aef54bc8710e952011cdcae13ffb4e89c7698e9190a3"
+    },
+    {
       "path": "05-applications/quality/current/s10-quality-goal-board.json",
       "kind": "screen",
       "sha256": "ebffff574cf856fe39b5766a179fc730a50b2bc37226c8029780cb3845303d17"
@@ -3151,6 +3170,11 @@
       "path": "06-delivery/packages/quality/quality-platform-offline-check-20261130-r5.json",
       "kind": "support",
       "sha256": "e4ae694d3a354672c9af0986f576b61f1b249955b112b31ff6bd723023a193f8"
+    },
+    {
+      "path": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json",
+      "kind": "support",
+      "sha256": "37269967e83a00a1d6cb5e5eecba5fd9d4d4efe1b9c8419759163042b4211bc0"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"

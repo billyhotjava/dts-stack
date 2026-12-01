@@ -16,7 +16,7 @@ import {
     resolveActionTemplateText,
     shouldRunDefaultDrill,
 } from './shared/actionUtils';
-import type { RuntimeEventKind } from '../ScreenRuntimeContext';
+import { useScreenRuntime, type RuntimeEventKind, type ScreenRuntimeMeta } from '../ScreenRuntimeContext';
 import { resolveRouteForOpen } from '../../../helpers/resolveAnalyticsUrl';
 
 // ---------------------------------------------------------------------------
@@ -30,18 +30,15 @@ let screenRefCache: { expiresAt: number; items: ScreenListItem[] } | null = null
 interface ParsedScreenRef {
     /** Database id, when the legacy ref carries an `id=` segment. */
     screenId: string | null;
-    /** Legacy display name (only used as a hint, never as the primary key). */
+    /** Exact display name for a portable reference without an environment-specific id. */
     screenName: string;
     fallbackUrl: string | null;
+    variablesQuery?: string;
 }
 
 /**
- * Parse a legacy `screen-ref:{name}|{fallback}|id={id}` URL.
- *
- * Object linking should be by stable id, not by name. New data written by
- * the dropdown is a plain `/bi/screens/{id}/preview` URL and bypasses this
- * parser entirely. This function exists only as a read-only compatibility
- * layer for old user data and v2 instance template JSON.
+ * Portable screen JSON can link by name and pass declared preview variables as ?var_key=value.
+ * Older templates may include a pipe-separated fallback URL and a saved screen id.
  */
 export function parseScreenReferenceUrl(targetUrl: string): ParsedScreenRef | null {
     if (!targetUrl.startsWith(SCREEN_REF_PREFIX)) {
@@ -49,6 +46,19 @@ export function parseScreenReferenceUrl(targetUrl: string): ParsedScreenRef | nu
     }
     const raw = targetUrl.slice(SCREEN_REF_PREFIX.length);
     const segments = raw.split('|');
+    const queryStart = segments.length === 1 ? raw.indexOf('?var_') : -1;
+    if (queryStart >= 0) {
+        const variables = new URLSearchParams();
+        new URLSearchParams(raw.slice(queryStart + 1)).forEach((value, key) => {
+            if (key.startsWith('var_')) variables.set(key, value);
+        });
+        return {
+            screenId: null,
+            screenName: decodeURIComponent(raw.slice(0, queryStart)).trim(),
+            fallbackUrl: null,
+            variablesQuery: variables.toString(),
+        };
+    }
     const screenName = decodeURIComponent(segments[0] || '').trim();
     const fallbackRaw = decodeURIComponent(segments[1] || '').trim();
     const fallbackUrl = fallbackRaw || null;
@@ -74,7 +84,7 @@ async function getCachedScreenList(): Promise<ScreenListItem[]> {
     return items;
 }
 
-export async function resolveScreenReferenceUrl(targetUrl: string): Promise<string> {
+export async function resolveScreenReferenceUrl(targetUrl: string, sourceScreenId?: number): Promise<string> {
     const parsed = parseScreenReferenceUrl(targetUrl);
     if (!parsed) {
         // Not a screen-ref: URL — pass through. Canonical id-based jump URLs
@@ -92,22 +102,27 @@ export async function resolveScreenReferenceUrl(targetUrl: string): Promise<stri
         if (parsed.screenId) {
             const byId = items.find((item) => String(item.id) === parsed.screenId);
             if (byId?.id != null) {
-                return resolveRouteForOpen(`/bi/screens/${encodeURIComponent(String(byId.id))}/preview`);
+                return `/bi/screens/${encodeURIComponent(String(byId.id))}/preview`;
             }
             // id no longer exists in this environment (screen deleted, or ref
             // came from a different db) → fall through to fallback.
         }
 
-        // Legacy: exact name lookup. Only used for old data without an id
-        // segment. New writes never reach this branch. Kept narrow on purpose:
-        // exact match only, no fuzzy/normalized matching, because matching
-        // objects by user-editable names is fundamentally unreliable.
+        // Imported targets receive a different database id in each environment.
+        // Resolve only a visible screen with the exact referenced name.
         if (!parsed.screenId && parsed.screenName) {
-            const exact = items
+            let candidates = items;
+            if (parsed.variablesQuery !== undefined && sourceScreenId !== undefined) {
+                const source = items.find((item) => String(item.id) === String(sourceScreenId));
+                if (!source) return '';
+                candidates = items.filter((item) => (item.domainId ?? null) === (source.domainId ?? null));
+            }
+            const exact = candidates
                 .filter((item) => String(item.name || '').trim() === parsed.screenName)
                 .sort((a, b) => new Date(String(b.updatedAt || 0)).getTime() - new Date(String(a.updatedAt || 0)).getTime())[0];
             if (exact?.id != null) {
-                return resolveRouteForOpen(`/bi/screens/${encodeURIComponent(String(exact.id))}/preview`);
+                const query = parsed.variablesQuery ? `?${parsed.variablesQuery}` : '';
+                return `/bi/screens/${encodeURIComponent(String(exact.id))}/preview${query}`;
             }
         }
     } catch (error) {
@@ -122,6 +137,7 @@ export async function resolveScreenReferenceUrl(targetUrl: string): Promise<stri
 
 interface ScreenRuntime {
     values: Record<string, string>;
+    runtimeMeta?: ScreenRuntimeMeta;
     setVariable: (key: string, value: string, source?: string) => void;
     trackEvent: (event: { kind: RuntimeEventKind; key: string; value: string; source: string; meta?: string }) => void;
     openPanel: (title: string, body: string, source?: string) => void;
@@ -196,7 +212,7 @@ export function useComponentInteractions(
     ), [component.actions, mode]);
 
     const navigateToResolvedUrl = useCallback(async (targetUrl: string, openMode: 'self' | 'new-tab', source: string) => {
-        const resolved = await resolveScreenReferenceUrl(targetUrl);
+        const resolved = await resolveScreenReferenceUrl(targetUrl, runtime.runtimeMeta?.screenId);
         if (!resolved) {
             runtime.trackEvent({
                 kind: 'jump',
@@ -447,6 +463,7 @@ export function useResolvableJumpStatus(component: ScreenComponent, mode: string
     hasResolvableJump: boolean;
     isResolving: boolean;
 } {
+    const sourceScreenId = useScreenRuntime().runtimeMeta?.screenId;
     const [status, setStatus] = useState<{ hasResolvableJump: boolean; isResolving: boolean }>({
         hasResolvableJump: true,
         isResolving: true,
@@ -494,7 +511,7 @@ export function useResolvableJumpStatus(component: ScreenComponent, mode: string
         let cancelled = false;
         (async () => {
             for (const tmpl of candidates) {
-                const resolved = await resolveScreenReferenceUrl(tmpl).catch(() => '');
+                const resolved = await resolveScreenReferenceUrl(tmpl, sourceScreenId).catch(() => '');
                 if (cancelled) return;
                 if (resolved) {
                     setStatus({ hasResolvableJump: true, isResolving: false });
@@ -504,7 +521,7 @@ export function useResolvableJumpStatus(component: ScreenComponent, mode: string
             setStatus({ hasResolvableJump: false, isResolving: false });
         })();
         return () => { cancelled = true; };
-    }, [component.actions, component.interaction, mode]);
+    }, [component.actions, component.interaction, mode, sourceScreenId]);
     return status;
 }
 

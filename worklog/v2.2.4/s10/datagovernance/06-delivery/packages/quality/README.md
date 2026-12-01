@@ -2,9 +2,9 @@
 
 ## 质量目标执行
 
-[质量目标接入样本与字段映射](../../../02-ingestion/quality/index.html#goals)包含 15 条截图重建责任事项和 10 个需求指标。第一张工作表接入 ODS，K 列业务年度 2025 为示例。使用 [质量域 dbt 源码](../../../03-modeling/quality/dbt/index.html) 构建新增的 7 个 SQL 节点，配套[质量目标执行大屏](../../../05-applications/quality/current/s10-quality-goal-board.json)含总览和明细。
+[质量目标接入样本与字段映射](../../../02-ingestion/quality/index.html#goals)包含 15 条截图重建责任事项和 10 个需求指标。第一张工作表接入 ODS，K 列业务年度 2025 为示例。使用 [质量域 dbt 源码](../../../03-modeling/quality/dbt/index.html) 构建新增的 7 个 SQL 节点，在大屏列表分别导入两张单页大屏，保留屏名以便六项指标下钻与返回。两张屏使用同一质量域 PostgreSQL 数据源。[质量目标执行总览](../../../05-applications/quality/current/s10-quality-goal-overview-v3.json) · [质量目标执行明细](../../../05-applications/quality/current/s10-quality-goal-detail-v3.json) · [导入与使用说明](../../../05-applications/quality/index.html#quality-goal)
 
-[本地验证记录](../../acceptance/quality/quality-goal-verification.json)记录实际验证范围。质量目标与不合格品已纳入 r5 鲲鹏集成构建。部署、现场导入和真实页面验收待执行。
+[质量目标执行双屏验证记录](../../acceptance/quality/quality-goal-dual-screen-verification.json)记录本次总览与明细验证范围。[r5 样本对账与原版大屏验证](../../acceptance/quality/quality-goal-verification.json)保留原版验证口径。质量目标与不合格品已纳入 r5 鲲鹏集成构建。部署、现场导入和真实页面验收待执行。
 
 ## r5 正式构建产物（当前交付）
 

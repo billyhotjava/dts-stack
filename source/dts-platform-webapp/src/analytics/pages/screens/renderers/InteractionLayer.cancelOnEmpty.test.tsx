@@ -8,12 +8,12 @@ vi.mock('../../../api/analyticsApi', () => ({
 }));
 
 vi.mock('../../../helpers/resolveAnalyticsUrl', () => ({
-    resolveRouteForOpen: (route: string) => route,
+    resolveRouteForOpen: vi.fn((route: string) => '/#' + route),
 }));
 
 describe('resolveScreenReferenceUrl - sentinel behavior', () => {
     let analyticsApi: { listScreens: ReturnType<typeof vi.fn> };
-    let resolveScreenReferenceUrl: (targetUrl: string) => Promise<string>;
+    let resolveScreenReferenceUrl: typeof import('./InteractionLayer').resolveScreenReferenceUrl;
 
     beforeEach(async () => {
         vi.resetModules();
@@ -46,10 +46,43 @@ describe('resolveScreenReferenceUrl - sentinel behavior', () => {
         expect(result).toContain('preview');
     });
 
+    it('passes portable screen filters to the imported screen and resolves the hash route once', async () => {
+        const { buildActionRuntimeParams, normalizeRuntimeJumpUrl } = await import('./shared/actionUtils');
+        const { resolveInteractionUrlTemplate } = await import('./shared/chartUtils');
+        const { resolveRouteForOpen } = await import('../../../helpers/resolveAnalyticsUrl');
+        analyticsApi.listScreens.mockResolvedValue([{ id: 73, name: '质量目标执行明细' }]);
+        const name = '检验 & 研发 + 100% | #一科';
+        const template = 'screen-ref:质量目标执行明细?var_level=所级&var_department={{runtime.department}}&var_year={{runtime.year}}';
+        const expanded = resolveInteractionUrlTemplate(template, buildActionRuntimeParams({ department: name, year: '' }, {}))!;
+        const path = await resolveScreenReferenceUrl(expanded);
+        const href = normalizeRuntimeJumpUrl(path, { resolveAppRoute: resolveRouteForOpen });
+        const [target, query] = href.split('?');
+        expect(target).toBe('/#/bi/screens/73/preview');
+        expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ var_level: '所级', var_department: name, var_year: '' });
+        expect(resolveRouteForOpen).toHaveBeenCalledTimes(1);
+    });
+
     it('returns empty string when listScreens fails and no fallback', async () => {
         analyticsApi.listScreens.mockRejectedValue(new Error('network'));
         const result = await resolveScreenReferenceUrl('screen-ref:Target|');
         expect(result).toBe('');
+    });
+
+    it('keeps portable references in the source domain when multiple domains import the same screens', async () => {
+        analyticsApi.listScreens.mockResolvedValue([
+            { id: 10, name: '总览', domainId: 'A' },
+            { id: 11, name: '明细', domainId: 'A', updatedAt: '2026-01-01' },
+            { id: 21, name: '明细', domainId: 'B', updatedAt: '2026-11-30' },
+            { id: 30, name: '总览', domainId: 'C' },
+            { id: 40, name: '总览', domainId: null },
+            { id: 41, name: '明细', updatedAt: '2026-02-01' },
+        ]);
+        const link = 'screen-ref:明细?var_year=2025';
+        expect(await resolveScreenReferenceUrl(link, 10)).toBe('/bi/screens/11/preview?var_year=2025');
+        expect(await resolveScreenReferenceUrl(link, 30)).toBe('');
+        expect(await resolveScreenReferenceUrl(link, 40)).toBe('/bi/screens/41/preview?var_year=2025');
+        expect(await resolveScreenReferenceUrl(link, 99)).toBe('');
+        expect(await resolveScreenReferenceUrl('screen-ref:明细|', 10)).toBe('/bi/screens/21/preview');
     });
 
     it('returns input as-is for non screen-ref URL', async () => {

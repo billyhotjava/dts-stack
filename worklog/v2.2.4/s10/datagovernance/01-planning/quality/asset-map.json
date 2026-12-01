@@ -345,12 +345,23 @@
       "status": "PENDING_PAGE_ACCEPTANCE"
     },
     {
-      "name": "质量目标执行看板",
-      "file": "05-applications/quality/current/s10-quality-goal-board.json",
+      "name": "质量目标执行总览",
+      "file": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+      "modelNames": [
+        "biz_dwd_quality_goal_period"
+      ],
+      "dataDomainCodes": [
+        "QUALITY"
+      ],
+      "dataMartCode": "QUALITY_MART",
+      "status": "PENDING_PAGE_ACCEPTANCE"
+    },
+    {
+      "name": "质量目标执行明细",
+      "file": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
       "modelNames": [
         "biz_dwd_quality_goal_period",
-        "dim_quality_goal_standard",
-        "biz_dws_quality_goal_dept_period"
+        "biz_ads_quality_goal_exception"
       ],
       "dataDomainCodes": [
         "QUALITY"

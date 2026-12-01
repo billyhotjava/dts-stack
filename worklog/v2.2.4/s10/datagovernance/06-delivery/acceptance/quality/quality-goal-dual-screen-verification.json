@@ -1,0 +1,160 @@
+{
+  "status": "LOCAL_VERIFIED",
+  "version": "v2.2.4",
+  "verificationDate": "2026-12-01",
+  "baseCommit": "ee2db832b2f74740629d480cbcfa0fec030eb487",
+  "screens": [
+    {
+      "name": "质量目标执行总览",
+      "path": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+      "sha256": "ab27656c381bd6fd084aa363b9ce0d4c273174101df95369ee6ad8710a5452d8",
+      "components": 46,
+      "sqlBindings": 12,
+      "pages": 0
+    },
+    {
+      "name": "质量目标执行明细",
+      "path": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+      "sha256": "959d5f92dae30e48e434aef54bc8710e952011cdcae13ffb4e89c7698e9190a3",
+      "components": 26,
+      "sqlBindings": 7,
+      "pages": 0
+    }
+  ],
+  "inputSha256": {
+    "02-ingestion/quality/ods_quality_goal.csv": "65b6fc595989645c049795693a482c9d1386d57ab66d6b1c13bf5fe536931332",
+    "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30"
+  },
+  "acceptanceCriteria": {
+    "filters": [
+      "目标类型",
+      "责任部门",
+      "统计年度"
+    ],
+    "years": "默认全部，可选台账年度。目标总数按年度、目标类型和目标名称去重。",
+    "inspectionCount": "每条责任事项在四个季度和独立全年栏中，每个有效状态算一次检查。有效状态为已完成、未完成、未检查、待检查，空白与 NAN 排除。",
+    "rates": "检查完成率＝（已完成＋未完成）÷检查总次数。目标完成率＝已完成÷检查总次数。",
+    "unitCharts": "两行均为所级在左、部门级在右。上排双柱共用次数轴，蓝柱和绿柱分别展示检查总项次和已完成项次。下排排名展示各部门的完成率，分母为零的部门不参与排名。",
+    "rankings": "所级和部门级各按未舍入的完成率降序排列，同率并列。两条折线响应目标类型和年度，独立于责任部门筛选。",
+    "overdue": "查看当天取 PostgreSQL CURRENT_DATE。当天晚于对应年度的自然季度末或 12 月 31 日，且原表状态仍为未检查或待检查才计入逾期。未完成按原表状态单列。"
+  },
+  "importValidation": {
+    "entryPoint": "readScreenImportFile → buildScreenPayload",
+    "checked": [
+      "组件和变量往返一致",
+      "筛选顺序及默认值",
+      "SQL 参数绑定",
+      "跨屏跳转目标",
+      "画布内组件边界",
+      "两行均为左所级、右部门级",
+      "总次数与已完成次数绑定独立数值系列。"
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  "databaseValidation": {
+    "engine": "PostgreSQL 17.6",
+    "sampleYear": 2025,
+    "sampleResponsibilityRows": 15,
+    "distinctSqlQueries": 17,
+    "queryExecutionsChecked": 24,
+    "sampleKpis": {
+      "institute-count": 4,
+      "institute-check": 84.6,
+      "institute-rate": 61.5,
+      "department-count": 8,
+      "department-check": 75.9,
+      "department-rate": 44.8
+    },
+    "sampleDetailRows": {
+      "q-overdue": 8,
+      "fy-overdue": 1,
+      "q-failed": 12,
+      "fy-failed": 0
+    },
+    "coverage": [
+      "各层级查询与 2025 年样例 CSV 逐部门比对，覆盖全部年度、指定年度、无结果、目标类型、责任部门和组合筛选。",
+      "隔离库另设零有效检查项次样例，核对两柱的数值及 SQL 返回的标签文本。"
+    ],
+    "queryScope": "本轮执行所级、部门级两条柱图查询，各核验 11 组筛选，另各核验 1 次零分母。 sampleBars 与 zeroDenominator 的 label 记录 SQL 返回值。实际呈现见 browserValidation。",
+    "sampleBars": [
+      {
+        "goalType": "部门级",
+        "department": "采购部",
+        "total": 6,
+        "completed": 6,
+        "label": "6 次（100%）"
+      },
+      {
+        "goalType": "部门级",
+        "department": "检验中心",
+        "total": 5,
+        "completed": 1,
+        "label": "1 次（20%）"
+      },
+      {
+        "goalType": "部门级",
+        "department": "设备部",
+        "total": 4,
+        "completed": 0,
+        "label": "0 次（0%）"
+      }
+    ],
+    "zeroDenominator": {
+      "total": 0,
+      "completed": 0,
+      "label": "0 次（—）"
+    }
+  },
+  "browserValidation": {
+    "engine": "Google Chrome 158.0.8127.36",
+    "harness": "本机 ScreenPreviewPage、HashRouter 和 ECharts。屏幕列表、草稿读取和查询 HTTP 由本机测试接口提供，查询执行于隔离 PostgreSQL。",
+    "viewports": [
+      "1920x1080",
+      "1366x768",
+      "765x430"
+    ],
+    "drillDownAndReturnPairs": 6,
+    "checked": [
+      "同一标签页进入明细，并带入指标对应类型、部门和年度",
+      "上钻恢复原目标类型、部门与年度",
+      "排名降序，切换责任部门后排名保持一致",
+      "四张表显示预期行数，可滚动到末行",
+      "两行背景、标题、说明、图表按所级在左、部门级在右对齐。",
+      "两柱共用次数轴，柱内显示检查总次数和已完成次数。",
+      "检验中心对应的两个柱值及悬浮提示分别为 5 和 1，部门级排名图显示完成率 20%。",
+      "季度与全年逾期表、明细页组的请求携带 cache.skip，排名和未完成表沿用常规缓存。",
+      "两个业务域均有同名总览和明细，且另一域的大屏更新时间较晚时，六次下钻和六次返回均留在来源业务域。仅另一域存在同名明细时，点击后停留在本域总览。",
+      "2035 年零有效检查项次样例中，两个类型的柱图系列值均为 0。"
+    ],
+    "pageErrors": 0,
+    "queryFailures": 0,
+    "displayNote": "按业务方要求保留导入文件原文。总览图注中的“绿柱括号内为完成率”与现行渲染有差异，百分比在下排排名图中显示。"
+  },
+  "frontendRegression": {
+    "mapperNodeTestsPassed": 13,
+    "componentLabelTestsPassed": 4,
+    "vitestFiles": 8,
+    "vitestPassed": 52,
+    "productionBuild": "本机 npm run build 通过 TypeScript 检查和 Vite 生产构建，编译目标为 Chrome 95。"
+  },
+  "verificationScope": "本机数据、导入契约及浏览器交互验证。Chrome 95 实机、ARM64 正式交付与远程整栈验收尚未执行。",
+  "previousRegression": {
+    "overviewSha256": "e93cc5125a2ac34e0734f850366591a63986e035529a58c8e07eaf63bee692f8",
+    "database": {
+      "queryExecutionsChecked": 349,
+      "coverage": [
+        "Year defaults to total; same standard in different years counts each year, duplicates within year count once",
+        "Units aggregate eligible check statuses; rank ignores department and honors type and year, no rank on 0 denominator",
+        "All natural quarter ends, annual 12/31, leap day, future year: strictly after cutoff, only PENDING or UNCHECKED, NULL/NAN/REVIEW excluded",
+        "236 quarterly failed rows paged 100 + 100 + 36; rows compared with independent CSV across filters"
+      ]
+    },
+    "frontend": {
+      "vitestFiles": 7,
+      "vitestPassed": 47,
+      "nodeTestsPassed": 13,
+      "productionBuild": "通过本机 DTS 前端生产构建，TypeScript 类型检查及 Vite 的 Chrome 95 编译目标均通过。"
+    }
+  }
+}

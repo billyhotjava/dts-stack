@@ -228,7 +228,7 @@ export function mapCardDataToConfig(
         }
 
         case 'combo-chart':
-            return mapAxisChart(rows, cols, config);
+            return mapAxisChart(rows, cols, config, true);
 
         case 'scatter-chart': {
             const xF = config?.xField as string | undefined;
@@ -272,9 +272,10 @@ function mapAxisChart(
     rows: unknown[][],
     cols: CardData['cols'],
     config?: Record<string, unknown>,
+    isComboChart = false,
 ): Record<string, unknown> {
     const xField = config?.xAxisField as string | undefined;
-    const cfgSeries = config?.series as Array<{ field?: string; name?: string }> | undefined;
+    const cfgSeries = config?.series as Array<{ field?: string; name?: string; type?: 'bar' | 'line'; yAxisIndex?: number }> | undefined;
 
     // Resolve x-axis column index
     // A single-column result (e.g. `select 1` / `select count(*)`) has no category column: draw that column
@@ -300,9 +301,8 @@ function mapAxisChart(
                 const colIdx = cols.findIndex((c) => c.name === s.field);
                 return {
                     name: s.name || s.field!,
-                    data: colIdx >= 0
-                        ? rows.map((row) => toNumber(row[colIdx]))
-                        : rows.map(() => 0),
+                    ...(isComboChart ? { type: s.type ?? 'bar', yAxisIndex: s.yAxisIndex ?? 0 } : {}),
+                    data: rows.map((row) => isComboChart && row[colIdx] == null ? null : toNumber(row[colIdx])),
                 };
             });
         return { xAxisData, series };

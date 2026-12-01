@@ -1624,12 +1624,12 @@
     },
     {
       "file": "01-planning/quality/asset-map.json",
-      "sha256": "8c6e0b8f9b5867abfe53b1c8883e5ffda879bd56a9c59bce2e8542a49692e33f",
+      "sha256": "d8ca85ff5444e911587d70e189b5eec04c64182db569a4e8d6aae9c8bbee6fd8",
       "origin": "v2.2.4 quality-goal governance sources and local validation"
     },
     {
       "file": "01-planning/quality/index.html",
-      "sha256": "b7385bf18327992e4a8fa9287bfba1918416470b94bf0be0833425322f5e899d",
+      "sha256": "47fd8527a1d9cff16cfeb023b04c019432758b0d225473d181569d43d85be8da",
       "origin": "quality r5 formal package references"
     },
     {
@@ -1799,12 +1799,12 @@
     },
     {
       "file": "04-quality/quality/domain-profile.html",
-      "sha256": "cd5bb15096a33cb4677c2ae13779616b82bf8b2d266dec740e82065d94802490",
+      "sha256": "0544e1c0be2525ab8e474ca35cfcc1d6073098691300fafb01854af82f249666",
       "origin": "quality r5 formal package references"
     },
     {
       "file": "05-applications/quality/current/SHA256SUMS",
-      "sha256": "727d08b50fb3e03bee314a8d79e0e0489c08a58327f6742e3f4e911544b3685d",
+      "sha256": "f67a8a2a899a71a0b10881959b7629456173565f9dc389259e4737cb24a7d6e2",
       "origin": "v2.2.4 quality goal screen v2"
     },
     {
@@ -1813,13 +1813,23 @@
       "origin": "v2.2.4 quality goal screen v2"
     },
     {
+      "file": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+      "sha256": "ab27656c381bd6fd084aa363b9ce0d4c273174101df95369ee6ad8710a5452d8",
+      "origin": "v2.2.4 quality goal dual-screen delivery"
+    },
+    {
+      "file": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+      "sha256": "959d5f92dae30e48e434aef54bc8710e952011cdcae13ffb4e89c7698e9190a3",
+      "origin": "v2.2.4 quality goal dual-screen delivery"
+    },
+    {
       "file": "05-applications/quality/current/s10-quality-ncr-board.json",
       "sha256": "3338b3acccb2394e5053cb97ee3abb1f42d57156bfa514231ab208562fc834dc",
       "origin": "v2.2.4 quality domain addition"
     },
     {
       "file": "05-applications/quality/index.html",
-      "sha256": "311e90d4e46a11b617dcb0dfef195679d4fd3cff59c3589d52089099c4b902ff",
+      "sha256": "8ed172e3a8837d68f59bfee8790d7e595ac27052de60b10a9f8f63f6250dd2b5",
       "origin": "v2.2.4 quality goal screen v2"
     },
     {
@@ -1829,7 +1839,7 @@
     },
     {
       "file": "06-delivery/packages/quality/README.md",
-      "sha256": "93c8e5ab8dbad78fa9559ffc52967f341c42870cdaa1bc6c59f26f718cc28d32",
+      "sha256": "1ad89817486e5f762234b8926bdff49a08d4fd21dc9691e7087ba9e962d6670d",
       "origin": "quality r5 formal package references"
     },
     {
@@ -1859,7 +1869,7 @@
     },
     {
       "file": "departments/quality/index.html",
-      "sha256": "b39d72660ab6d24d58874fe7ac60252ed7b13683ad14942e7619ee966ac1b24a",
+      "sha256": "1aa33acc1d95293f9b4d80cd066d4c4cfc477c2a19d2a3df1f8ce31abedc121f",
       "origin": "v2.2.4 quality goal screen v2"
     },
     {
@@ -1966,6 +1976,11 @@
       "file": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip.sha256",
       "sha256": "4ed64820f038fb1cad338e1e31fe5e309610f7c5d2c462bae35abbe07ce099df",
       "origin": "quality ARM64 r5 formal build"
+    },
+    {
+      "file": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json",
+      "sha256": "37269967e83a00a1d6cb5e5eecba5fd9d4d4efe1b9c8419759163042b4211bc0",
+      "origin": "v2.2.4 quality goal dual-screen local validation"
     }
   ],
   "equipmentRiskScreen": {
@@ -2044,5 +2059,11 @@
     "formalArm64Sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30",
     "formalArm64SourceCommit": "756fc327bfb0aa6cbdc17241e48c18de2f20d1ca",
     "formalArm64BuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json"
+  },
+  "qualityGoalScreens": {
+    "overview": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+    "detail": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+    "modelPackage": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+    "verification": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json"
   }
 }

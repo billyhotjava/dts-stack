@@ -161,6 +161,10 @@ function previewStateMessageColor(isDark: boolean): string {
 
 export default function ScreenPreviewPage() {
 	const { id } = useParams<{ id: string }>();
+	return <ScreenPreview key={id} id={id} />;
+}
+
+function ScreenPreview({ id }: { id?: string }) {
 	const navigate = useNavigate();
 	const location = useLocation();
 	// A copied link opened in a new tab has no previous page ('default' key); go to the list instead.
