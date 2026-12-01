@@ -338,7 +338,9 @@ public class ModelRunPlanService {
         requireViewAccess(tenant, plan, selection.scope().entries(), views);
         requireCurrentSelection(tenant, plan, full, selection);
         var options = options(tenant, plan, binding, selection.scope(), selection.modelIds(), selectedOdsInputs(knownOds, selection));
-        var taskViews = PlanningViewMember.read(deployment).stream()
+        var listedViews = PlanningViewMember.read(deployment);
+        var taskViews = listedViews.isEmpty() ? List.<ModelOption>of() : PlanningViewMember.existing(listedViews,
+                deployments.liveModels(tenant, plan, listedViews.stream().map(PlanningViewMember::modelSpecId).toList())).stream()
             .map(view -> new ModelOption(view.modelSpecId(), view.name())).toList();
         if (!taskViews.isEmpty()) viewAccess.requireModels(tenant, plan, taskViews.stream().map(ModelOption::modelSpecId).toList());
         var sources = options.sources();

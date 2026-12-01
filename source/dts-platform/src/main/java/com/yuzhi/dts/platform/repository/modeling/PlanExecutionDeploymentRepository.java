@@ -145,6 +145,16 @@ public class PlanExecutionDeploymentRepository {
         return verifiedBuilds(tenant, plan, environment, target, VERIFIED_VIEW_FROM);
     }
 
+    /** Of the given models, those still in the plan: not deleted, archived, retired to a template or reset by an import. */
+    public java.util.Set<UUID> liveModels(String tenant, UUID plan, Collection<UUID> modelIds) {
+        if (modelIds.isEmpty()) return java.util.Set.of();
+        return java.util.Set.copyOf(jdbc.queryForList("""
+            select s.id from modeling_model_spec s
+             where s.tenant_id = ? and s.plan_id = ? and s.id = any(?)
+               and s.import_reset_id is null and coalesce(s.status, '') not in ('ARCHIVED', 'RETIRED_TO_TEMPLATE')
+            """, UUID.class, tenant, plan, new SqlArrayValue("uuid", modelIds.toArray())));
+    }
+
     private List<StructureBuildBinding> verifiedBuilds(String tenant, UUID plan, String environment, String executionTargetKey,
         String from) {
         return jdbc.query("""

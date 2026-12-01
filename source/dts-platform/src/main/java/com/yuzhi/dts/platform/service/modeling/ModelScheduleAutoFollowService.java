@@ -95,6 +95,12 @@ public class ModelScheduleAutoFollowService {
         return switchedCount;
     }
 
+    private List<PlanningViewMember> currentViews(BindingHeader binding, List<PlanningViewMember> listed) {
+        if (listed.isEmpty()) return listed;
+        return PlanningViewMember.current(listed, deployments.loadVerifiedViewScope(binding.tenantId(), binding.planId(),
+            binding.environment(), binding.executionTargetKey()));
+    }
+
     private boolean switchBinding(
         BindingHeader binding,
         Map<UUID, VerifiedBuildNode> verifiedByModel,
@@ -189,7 +195,7 @@ public class ModelScheduleAutoFollowService {
         try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
             project = generatedDependencies.prepareDeployment(binding.tenantId(), binding.planId(), binding.environment(),
                 binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects,
-                scopedProjects.planningViews(binding.dependencyBundleChecksum()));
+                currentViews(binding, scopedProjects.planningViews(binding.dependencyBundleChecksum())));
         }
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(

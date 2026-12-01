@@ -400,14 +400,23 @@ public class DbtScopedProjectService {
     }
 
     /**
+     * Views a deployed bundle lists for its task. A bundle directory that no longer exists lists none, so syncing or
+     * auto-following the task can still write a new bundle; a bundle that exists but fails verification still fails.
+     */
+    public List<PlanningViewMember> planningViews(String bundleChecksum) {
+        if (bundleChecksum == null) return List.of();
+        if (SHA_256.matcher(bundleChecksum).matches()) {
+            Path project = resolveWorkspaceDir().resolve(SCOPED_ROOT_DIR).normalize().resolve("candidate-" + bundleChecksum);
+            if (Files.notExists(project, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        }
+        return PlanningViewMember.read(verifyCandidateProject(bundleChecksum));
+    }
+
+    /**
      * Resolves a deterministic candidate project for artifact synchronization and verifies that
      * dbt did not mutate any immutable input. Runtime-owned target/log output is deliberately
      * excluded from the original bundle digest.
      */
-    public List<PlanningViewMember> planningViews(String bundleChecksum) {
-        return PlanningViewMember.read(verifyCandidateProject(bundleChecksum));
-    }
-
     public Path verifyCandidateProject(String bundleChecksum) {
         if (bundleChecksum == null || !SHA_256.matcher(bundleChecksum).matches()) {
             throw new ScopedProjectException("MATERIALIZATION_BUNDLE_INVALID", "Invalid candidate bundle checksum");

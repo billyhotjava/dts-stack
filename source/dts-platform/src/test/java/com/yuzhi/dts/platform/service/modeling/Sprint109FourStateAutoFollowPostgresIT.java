@@ -205,6 +205,9 @@ class Sprint109FourStateAutoFollowPostgresIT {
             jdbc.update("update modeling_physical_relation_observation set verified=false where pipeline_run_id=?", runR1);
             assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).isEmpty();
             assertThat(deployments.loadVerifiedViewScope("t", planId, "dev", "postgres-primary")).isEmpty();
+            assertThat(deployments.liveModels("t", planId, List.of(modelId, UUID.randomUUID()))).containsExactly(modelId);
+            jdbc.update("update modeling_model_spec set status='ARCHIVED' where id=?", modelId);
+            assertThat(deployments.liveModels("t", planId, List.of(modelId))).isEmpty();
             status.setRollbackOnly();
         });
         // Directly deploy STRUCTURE_READY R1 without any legacy PUBLISHED event

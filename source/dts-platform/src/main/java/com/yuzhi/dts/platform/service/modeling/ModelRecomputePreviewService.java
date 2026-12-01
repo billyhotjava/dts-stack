@@ -89,7 +89,9 @@ public class ModelRecomputePreviewService {
                 : compareReads(model, dependencies, comparisons.byModel().get(model.modelSpecId()), external));
         }
         includeAffectedDownstream(evidence.models(), decided, trace);
-        var views = evidence.bundleChecksum() == null ? List.<PlanningViewMember>of() : projects.planningViews(evidence.bundleChecksum());
+        var listed = projects.planningViews(evidence.bundleChecksum());
+        var views = listed.isEmpty() ? listed : PlanningViewMember.existing(listed,
+            deployments.liveModels(tenant, plan, listed.stream().map(PlanningViewMember::modelSpecId).toList()));
         if (!views.isEmpty()) access.requireOperation(tenant, views.stream().map(PlanningViewMember::modelSpecId).toList(), actor);
         return new Preview(binding, evidence.environment(), evidence.targetKey(), evidence.models().stream()
             .map(model -> decided.get(model.modelSpecId())).toList(),

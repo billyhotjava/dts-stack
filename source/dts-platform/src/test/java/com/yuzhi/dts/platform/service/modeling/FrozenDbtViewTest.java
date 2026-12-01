@@ -55,6 +55,11 @@ class FrozenDbtViewTest {
         assertThat(project.bundleChecksum()).isNotEqualTo(old.bundleChecksum());
         assertThat(projects.planningViews(old.bundleChecksum())).isEmpty();
         assertThat(projects.planningViews(project.bundleChecksum())).containsExactlyElementsOf(members);
+        // A task whose bundle directory is gone lists no views, so syncing it can still write a new bundle.
+        assertThat(projects.planningViews("0".repeat(64))).isEmpty();
+        assertThat(projects.planningViews(null)).isEmpty();
+        assertThatThrownBy(() -> projects.planningViews("not-a-checksum"))
+            .isInstanceOf(DbtScopedProjectService.ScopedProjectException.class);
         Path deployed = projects.verifyCandidateProject(project.bundleChecksum());
         assertThat(GeneratedModelDependencyPins.readDeployment(deployed)).isEmpty();
         var saved = FrozenDbtView.read(deployed);
@@ -116,6 +121,26 @@ class FrozenDbtViewTest {
         var views = List.of(new FrozenDbtView(pin(a), List.of(root.modelSpecId(), b.modelSpecId()), List.of()),
             new FrozenDbtView(pin(b), List.of(a.modelSpecId()), List.of()));
         assertThatThrownBy(() -> FrozenDbtView.attach(List.of(root), views)).isInstanceOf(ModelSpecException.class).hasMessageContaining("循环");
+    }
+
+    @Test
+    void followingANewBuildKeepsListedViewsAtTheirCurrentBuildAndDropsDeletedOnes() {
+        UUID kept = UUID.randomUUID(), deleted = UUID.randomUUID(), unlisted = UUID.randomUUID();
+        var listed = List.of(
+            new PlanningViewMember(kept, "goal_period", "goal_period", 1, "a".repeat(64), 1, "b".repeat(64), "c".repeat(64)),
+            new PlanningViewMember(deleted, "exception", "exception", 1, "d".repeat(64), 1, "e".repeat(64), "f".repeat(64)));
+        var verified = List.of(build(kept, 2, "goal_period_v2"), build(unlisted, 1, "new_view"));
+
+        assertThat(PlanningViewMember.current(listed, verified)).containsExactly(
+            new PlanningViewMember(kept, "goal_period", "goal_period_v2", 2, "1".repeat(64), 3, "2".repeat(64), "3".repeat(64)));
+        assertThat(PlanningViewMember.existing(listed, Set.of(kept))).containsExactly(listed.getFirst());
+    }
+
+    private static com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildBinding build(
+        UUID model, int revision, String target) {
+        return new com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.StructureBuildBinding(
+            UUID.randomUUID(), UUID.randomUUID(), model, revision, "1".repeat(64), UUID.randomUUID(), 3, "2".repeat(64),
+            "model.quality." + target, target, "3".repeat(64), "4".repeat(64));
     }
 
     private static CandidateArtifact file(String path, String sql, String kind, String materialization) {
