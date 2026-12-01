@@ -140,7 +140,7 @@ export function PlanningDefaultSyncDialog({
 									<option value="">新建默认加工任务</option>
 									{preview.eligibleExistingBindings.map((binding) => (
 										<option key={binding.bindingId} value={binding.bindingId}>
-											使用任务 r{binding.jobRevision} · {binding.modelCount} 个模型 · 编号尾号{" "}
+											使用任务 r{binding.jobRevision} · {binding.modelCount} 个写入目标 · 编号尾号{" "}
 											{binding.bindingId.slice(-8)}
 										</option>
 									))}
@@ -158,7 +158,7 @@ export function PlanningDefaultSyncDialog({
 									<Alert
 										type="warning"
 										showIcon
-										message={`以下 ${removedModels.length} 个模型不再属于可同步物理表范围，本次同步将从默认任务移除`}
+										message={`以下 ${removedModels.length} 个模型已移出可同步模型范围，本次同步将从默认任务移除`}
 										description={removedModels
 											.map((item) => (item.targetIdentifier ? `${item.name}（${item.targetIdentifier}）` : item.name))
 											.join("、")}
@@ -204,13 +204,14 @@ export function PlanningDefaultSyncDialog({
 							locale={{ emptyText: "当前环境与执行目标暂无可同步模型" }}
 							columns={[
 								{ title: "模型", dataIndex: "name" },
+								{ title: "类型", width: 72, render: (_, item) => item.view ? "视图" : "表" },
 								{
 									title: "设计 / 加工版本",
 									render: (_, item) => `V${item.modelRevision} / V${item.implementationRevision}`,
 									width: 145,
 								},
 								{
-									title: "产出表",
+									title: "产出对象",
 									render: (_, item) =>
 										item.previousTargetIdentifier
 											? `${item.previousTargetIdentifier} → ${item.targetIdentifier}`

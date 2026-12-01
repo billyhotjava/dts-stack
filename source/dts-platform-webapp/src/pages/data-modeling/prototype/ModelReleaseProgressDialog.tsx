@@ -143,6 +143,7 @@ export function ModelReleaseProgressDialog({
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState("");
 	const [notice, setNotice] = useState("");
+	const [syncedTask, setSyncedTask] = useState<{ environment: string; bindingId: string }>();
 	const [pollTick, setPollTick] = useState(0);
 	const epoch = useRef(0);
 	const intent = useRef<string | null>(null);
@@ -387,6 +388,7 @@ export function ModelReleaseProgressDialog({
 				{busy ? "处理中" : scopeIds || canBuildScope ? "创建表结构" : progress?.primary.label || "创建表结构"}
 			</Button>
 			<BuildRecomputePreviewAction
+				initialBindingId={syncedTask?.environment === environment ? syncedTask.bindingId : undefined}
 				models={selection}
 				selectedIds={runnableIds}
 				environment={environment}
@@ -470,11 +472,12 @@ export function ModelReleaseProgressDialog({
 								modelIds={runReady.calculable.map(({ id }) => id)}
 								environment={progress!.environment}
 								zIndex={BUILD_DIALOG_CHILD_Z_INDEX}
-								onSynced={(result) =>
+								onSynced={(result) => {
+									setSyncedTask({ environment, bindingId: result.bindingId });
 									setNotice(
-										`已加入默认加工任务 r${result.jobRevision}，正在部署。部署完成后点「重算预览」配置运行。`,
-									)
-								}
+										`已加入默认加工任务 r${result.jobRevision}（尾号 ${result.bindingId.slice(-8)}），正在部署。部署完成后点「重算预览」配置运行。`,
+									);
+								}}
 							/>
 						</div>
 					) : null}

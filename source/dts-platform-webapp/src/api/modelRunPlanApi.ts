@@ -36,6 +36,8 @@ export type ModelRunOptions = {
 	sources: { sourceBindingId: string; resolvedVersion: string; reference: string; batches?: ModelRunInput[] }[];
 	executorLimits: { timeoutSeconds: number; threads: number };
 	models: { modelSpecId: string; name: string }[];
+	taskModelCount?: number;
+	taskViews?: { modelSpecId: string; name: string }[];
 	incrementalSupported?: boolean;
 	incrementalDisabledReason?: string | null;
 };
@@ -102,6 +104,7 @@ export type ModelRecomputePreview = {
 	environment: string;
 	executionTargetKey: string;
 	models: ModelRecomputePreviewRow[];
+	taskViews?: { modelSpecId: string; name: string }[];
 };
 
 export const getModelRecomputePreview = (plan: string, binding: string) =>

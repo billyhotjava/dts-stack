@@ -120,12 +120,12 @@ public class PlanExecutionDeploymentService {
             throw planningChanged();
         }
         var selected = scope.entries();
-        access.requireOperation(tenant, selected.stream().map(StructureBuildBinding::modelSpecId).toList(), actor);
+        access.requireOperation(tenant, scope.preview().models().stream().map(PlanningDefaultModel::modelSpecId).toList(), actor);
         var pins = selected.stream().map(entry -> new PinnedArtifactRef(entry.modelSpecId(), entry.modelRevision(),
             entry.modelChecksum(), entry.implementationRevision(), entry.implementationChecksum(), entry.dbtUniqueId())).toList();
         var artifacts = deployments.artifactsForPins(tenant, plan, pins);
         var sourceCandidates = selected.stream().collect(Collectors.toMap(StructureBuildBinding::modelSpecId, StructureBuildBinding::candidateId));
-        var project = dependencyPins.prepareDeployment(tenant, plan, target.environment(), target.executionTargetKey(), artifacts, sourceCandidates, deployments, scopedProjects);
+        var project = dependencyPins.prepareDeployment(tenant, plan, target.environment(), target.executionTargetKey(), artifacts, sourceCandidates, deployments, scopedProjects, scope.views());
         var entries = selected.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList();
         Instant now = Instant.now();
         Deployment result;
@@ -145,6 +145,12 @@ public class PlanExecutionDeploymentService {
         var verified = deployments.loadVerifiedStructureScope(target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
         var entries = verified.stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
             .sorted(Comparator.comparing(StructureBuildBinding::modelSpecId)).toList();
+        var verifiedViews = deployments.loadVerifiedViewScope(target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
+        var views = verifiedViews.stream().filter(entry -> modelNames.containsKey(entry.modelSpecId()))
+            .sorted(Comparator.comparing(StructureBuildBinding::modelSpecId))
+            .map(entry -> new PlanningViewMember(entry.modelSpecId(), modelNames.get(entry.modelSpecId()), entry.targetIdentifier(),
+                entry.modelRevision(), entry.modelChecksum(), entry.implementationRevision(), entry.implementationChecksum(), entry.artifactChecksum()))
+            .toList();
         var selectedModels = entries.stream().map(StructureBuildBinding::modelSpecId).collect(Collectors.toSet());
         var bindings = deployments.planningBindings(target);
         var current = bindings.stream().filter(PlanningBinding::planningDefault).findFirst().orElse(null);
@@ -157,30 +163,42 @@ public class PlanExecutionDeploymentService {
         var currentInfo = current == null
             ? Map.<UUID, PlanExecutionDeploymentRepository.BindingModelInfo>of()
             : deployments.bindingModelDescriptors(target.tenantId(), target.planId(), current.id());
-        var models = entries.stream().map(entry -> {
+        var previousViews = current == null || current.bundleChecksum() == null ? List.<PlanningViewMember>of()
+            : scopedProjects.planningViews(current.bundleChecksum());
+        var models = new ArrayList<>(entries.stream().map(entry -> {
             var prior = currentInfo.get(entry.modelSpecId());
             String previousTarget = prior != null && !Objects.equals(prior.targetIdentifier(), entry.targetIdentifier())
                 ? prior.targetIdentifier() : null;
             return new PlanningDefaultModel(entry.modelSpecId(), modelNames.get(entry.modelSpecId()),
                 entry.modelRevision(), entry.implementationRevision(), entry.targetIdentifier(),
-                currentModels.contains(entry.modelSpecId()), previousTarget);
-        }).toList();
-        var removedModels = currentModels.stream().filter(modelId -> !selectedModels.contains(modelId)).map(modelId -> {
+                currentModels.contains(entry.modelSpecId()), previousTarget, false);
+        }).toList());
+        for (var view : views) {
+            models.add(new PlanningDefaultModel(view.modelSpecId(), view.name(), view.modelRevision(), view.implementationRevision(),
+                view.targetIdentifier(), previousViews.contains(view), null, true));
+        }
+        var allIds = models.stream().map(PlanningDefaultModel::modelSpecId).collect(Collectors.toSet());
+        var removedModels = new ArrayList<>(currentModels.stream().filter(modelId -> !allIds.contains(modelId)).map(modelId -> {
             var prior = currentInfo.get(modelId);
             return new PlanningDefaultRemovedModel(modelId, prior == null ? modelId.toString() : prior.name(),
                 prior == null ? "" : Objects.toString(prior.targetIdentifier(), ""));
-        }).toList();
+        }).toList());
+        previousViews.stream().filter(view -> !allIds.contains(view.modelSpecId()))
+            .forEach(view -> removedModels.add(new PlanningDefaultRemovedModel(view.modelSpecId(), view.name(), view.targetIdentifier())));
         boolean operatorAllowed = canOperate(target.tenantId(), actor, target.planId());
-        boolean allVisible = entries.size() == verified.size();
-        boolean withinLimit = entries.size() <= 100;
-        boolean pinsValid = entries.stream().allMatch(PlanExecutionDeploymentService::verifiedPin);
-        boolean uniqueOutputs = entries.stream().map(StructureBuildBinding::targetIdentifier).distinct().count() == entries.size();
+        boolean allVisible = entries.size() == verified.size() && views.size() == verifiedViews.size();
+        boolean withinLimit = models.size() <= 100;
+        boolean pinsValid = entries.stream().allMatch(PlanExecutionDeploymentService::verifiedPin)
+            && verifiedViews.stream().allMatch(PlanExecutionDeploymentService::verifiedPin);
+        boolean uniqueOutputs = models.stream().map(PlanningDefaultModel::targetIdentifier).distinct().count() == models.size()
+            && allIds.size() == models.size();
         boolean validScope = !entries.isEmpty() && allVisible && withinLimit && pinsValid && uniqueOutputs;
         boolean canSync = operatorAllowed && validScope && (current == null || !eligible.isEmpty());
         String blockerReason = null;
         if (!canSync) {
             if (!operatorAllowed) blockerReason = "需要运行维护权限及当前空间操作权限";
-            else if (entries.isEmpty()) blockerReason = "当前环境与执行目标暂无可同步的已构建模型";
+            else if (entries.isEmpty()) blockerReason = views.isEmpty() ? "当前环境与执行目标暂无可同步的已构建模型"
+                : "当前范围只有视图，加工任务还需要一个已构建的写入目标表";
             else if (!allVisible) blockerReason = "当前空间存在超出你可见范围的已构建模型，无法同步全局默认任务";
             else if (!withinLimit) blockerReason = "默认任务最多包含 100 个模型，请在调度计划分开部署所需范围";
             else if (!pinsValid) blockerReason = "部分已构建模型缺少完整的版本或产物引用，请重新构建后重试";
@@ -192,6 +210,11 @@ public class PlanExecutionDeploymentService {
         if (validScope) {
             fingerprint.add(PlanExecutionDeploymentRepository.computeScopeChecksum("planning-default-preview",
                 entries.stream().map(PlanExecutionDeploymentRepository::structureEntry).toList()));
+            for (var view : views) {
+                fingerprint.addAll(List.of("view", view.modelSpecId().toString(), view.name(), view.targetIdentifier(),
+                    Integer.toString(view.modelRevision()), view.modelChecksum(), Integer.toString(view.implementationRevision()),
+                    view.implementationChecksum(), view.artifactChecksum()));
+            }
         }
         for (var removed : removedModels) {
             fingerprint.addAll(List.of("removed", removed.modelSpecId().toString(), removed.targetIdentifier()));
@@ -202,7 +225,7 @@ public class PlanExecutionDeploymentService {
         var preview = new PlanningDefaultPreview(target.environment(), target.executionTargetKey(), current == null ? null : current.id(),
             current == null ? null : current.version(), current == null ? null : current.scopeChecksum(), models, listed, canSync,
             PlanExecutionDeploymentRepository.digest(fingerprint), removedModels, blockerReason);
-        return new PlanningScope(preview, eligible, entries);
+        return new PlanningScope(preview, eligible, entries, views);
     }
 
     private static boolean verifiedPin(StructureBuildBinding entry) {
@@ -405,12 +428,12 @@ public class PlanExecutionDeploymentService {
         }
     }
     public record PlanningDefaultModel(UUID modelSpecId, String name, int modelRevision, int implementationRevision,
-        String targetIdentifier, boolean inCurrentScope, String previousTargetIdentifier) {
+        String targetIdentifier, boolean inCurrentScope, String previousTargetIdentifier, boolean view) {
         public PlanningDefaultModel(UUID modelSpecId, String name, int modelRevision, int implementationRevision,
             String targetIdentifier, boolean inCurrentScope) {
-            this(modelSpecId, name, modelRevision, implementationRevision, targetIdentifier, inCurrentScope, null);
+            this(modelSpecId, name, modelRevision, implementationRevision, targetIdentifier, inCurrentScope, null, false);
         }
     }
     public record ExistingPlanningBinding(UUID bindingId, int bindingVersion, int jobRevision, int modelCount, boolean defaultBinding) {}
-    private record PlanningScope(PlanningDefaultPreview preview, List<PlanningBinding> eligible, List<StructureBuildBinding> entries) {}
+    private record PlanningScope(PlanningDefaultPreview preview, List<PlanningBinding> eligible, List<StructureBuildBinding> entries, List<PlanningViewMember> views) {}
 }

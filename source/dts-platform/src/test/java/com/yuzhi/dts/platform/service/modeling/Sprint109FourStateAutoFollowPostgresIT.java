@@ -198,8 +198,13 @@ class Sprint109FourStateAutoFollowPostgresIT {
             assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).containsOnlyKeys(pin);
             assertThat(deployments.verifiedInputViews("t", planId, "prod", "postgres-primary", requested)).isEmpty();
             assertViewAndTableInputs(jdbc, deployments, planId, pin);
+            jdbc.update("update modeling_model_implementation set materialization='view' where id=?", implId);
+            assertThat(deployments.loadVerifiedViewScope("t", planId, "dev", "postgres-primary"))
+                .extracting(PlanExecutionDeploymentRepository.StructureBuildBinding::modelSpecId).containsExactly(modelId);
+            assertThat(deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary")).isEmpty();
             jdbc.update("update modeling_physical_relation_observation set verified=false where pipeline_run_id=?", runR1);
             assertThat(deployments.verifiedInputViews("t", planId, "dev", "postgres-primary", requested)).isEmpty();
+            assertThat(deployments.loadVerifiedViewScope("t", planId, "dev", "postgres-primary")).isEmpty();
             status.setRollbackOnly();
         });
         // Directly deploy STRUCTURE_READY R1 without any legacy PUBLISHED event
@@ -300,7 +305,7 @@ class Sprint109FourStateAutoFollowPostgresIT {
         when(scopedProjects.prepareDeployment(anyList(), anyList())).thenReturn(prepared);
         var dependencies = mock(GeneratedModelDependencyPins.class);
         when(dependencies.prepareDeployment(eq("t"), eq(planId), eq("dev"), eq("postgres-primary"), anyList(),
-            org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects))).thenReturn(prepared);
+            org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects), eq(List.of()))).thenReturn(prepared);
         var autoFollow = new ModelScheduleAutoFollowService(
             jdbc, new ModelReleaseCandidateRepository(jdbc), deployments, scopedProjects, dependencies);
 

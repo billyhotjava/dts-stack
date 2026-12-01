@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Operations owns deployment scopes, independent activation state, and automatic build-follow transitions. */
 @Repository
 public class PlanExecutionDeploymentRepository {
-    private static final String VERIFIED_STRUCTURE_FROM = """
+    private static final String VERIFIED_STRUCTURE_QUERY = """
               from modeling_model_release_candidate c
               join modeling_model_release_candidate_entry e
                 on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.status = c.status
@@ -42,7 +42,7 @@ public class PlanExecutionDeploymentRepository {
               join modeling_model_implementation implementation
                 on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
                and implementation.model_spec_id = e.model_spec_id
-               and lower(coalesce(implementation.materialization, '')) in ('table', 'incremental')
+               and %s
                and (
                    implementation.input_mode = 'GENERATED'
                    and (
@@ -67,10 +67,19 @@ public class PlanExecutionDeploymentRepository {
                      and a.artifact_type = 'SQL' and a.status = 'COMPILED'
                    order by a.id desc limit 1
               ) sql_art on true
-            """.formatted(
-        CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
-        CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted("")
-    );
+            """;
+    private static String verifiedStructureFrom(String materialization, String observationType) {
+        return VERIFIED_STRUCTURE_QUERY.formatted(materialization, CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+            CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted(observationType));
+    }
+    private static final String VERIFIED_STRUCTURE_FROM = verifiedStructureFrom("lower(implementation.materialization) in ('table', 'incremental')", "");
+    private static final String VERIFIED_VIEW_FROM = verifiedStructureFrom("""
+        lower(implementation.materialization) = 'view' and implementation.id=e.implementation_id
+        and exists (select 1 from modeling_model_implementation_revision v
+            where v.tenant_id=e.tenant_id and v.implementation_id=e.implementation_id
+              and v.revision=e.implementation_revision and v.content_checksum=e.implementation_checksum
+              and lower(v.materialization)='view')
+        """, "and observation.actual_type='VIEW'");
     private static final String VERIFIED_PARTIAL_STRUCTURE = """
         header.status = 'STRUCTURE_FAILED' and header.origin = 'STRUCTURE_BUILD' and exists (
             select 1
@@ -129,6 +138,15 @@ public class PlanExecutionDeploymentRepository {
         String environment,
         String executionTargetKey
     ) {
+        return verifiedBuilds(tenant, plan, environment, executionTargetKey, VERIFIED_STRUCTURE_FROM);
+    }
+
+    public List<StructureBuildBinding> loadVerifiedViewScope(String tenant, UUID plan, String environment, String target) {
+        return verifiedBuilds(tenant, plan, environment, target, VERIFIED_VIEW_FROM);
+    }
+
+    private List<StructureBuildBinding> verifiedBuilds(String tenant, UUID plan, String environment, String executionTargetKey,
+        String from) {
         return jdbc.query("""
             select distinct on (e.model_spec_id)
                    e.id as entry_id, c.id as candidate_id, e.model_spec_id,
@@ -143,7 +161,7 @@ public class PlanExecutionDeploymentRepository {
                and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
              order by e.model_spec_id, pr.created_date desc, o.created_date desc, pr.id desc
             """.formatted(
-                VERIFIED_STRUCTURE_FROM
+                from
             ), (row, n) -> new StructureBuildBinding(
                 row.getObject("entry_id", UUID.class),
                 row.getObject("candidate_id", UUID.class),
@@ -175,7 +193,7 @@ public class PlanExecutionDeploymentRepository {
 
     public List<PlanningBinding> planningBindings(DeploymentTarget target) {
         return jdbc.query("""
-            select b.id, b.version, b.job_revision, b.desired_scope_checksum, b.planning_default,
+            select b.id, b.version, b.job_revision, b.desired_scope_checksum, b.dependency_bundle_checksum, b.planning_default,
                    b.deployment_status='ACTIVE' and b.desired_deployment_checksum=b.deployed_checksum
                    and b.dependency_bundle_checksum is not null and e.model_count>0
                    and e.model_count=s.snapshot_count as adoptable, e.model_ids
@@ -196,7 +214,7 @@ public class PlanExecutionDeploymentRepository {
                 List<UUID> modelIds = ids == null ? List.of() : List.of((UUID[]) ids.getArray());
                 return new PlanningBinding(row.getObject("id", UUID.class), row.getInt("version"),
                     row.getInt("job_revision"), row.getString("desired_scope_checksum"), row.getBoolean("planning_default"),
-                    row.getBoolean("adoptable"), modelIds);
+                    row.getBoolean("adoptable"), modelIds, row.getString("dependency_bundle_checksum"));
             }, target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
     }
 
@@ -721,6 +739,11 @@ public class PlanExecutionDeploymentRepository {
     public record Deployment(UUID bindingId, int jobRevision, String scopeChecksum, boolean replayed) {}
     public record BindingModelInfo(UUID modelSpecId, String name, String targetIdentifier) {}
     public record PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
-        boolean adoptable, List<UUID> modelIds) {}
+        boolean adoptable, List<UUID> modelIds, String bundleChecksum) {
+        public PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
+            boolean adoptable, List<UUID> modelIds) {
+            this(id, version, jobRevision, scopeChecksum, planningDefault, adoptable, modelIds, null);
+        }
+    }
     public record Binding(UUID id, int version, String environment, String target, String dagId, String status, boolean running) {}
 }

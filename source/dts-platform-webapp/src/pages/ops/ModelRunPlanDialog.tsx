@@ -416,11 +416,17 @@ export function ModelRunPlanDialog({
 					{options?.models?.length ? (
 						<details>
 							<summary>
-								本次运行模型（{options.models.length}）{selection?.includeDownstream ? " · 含任务内下游" : ""}
+								{options.taskViews?.length
+									? `任务共 ${options.taskModelCount} 个模型 · 本次写入 ${options.models.length} 张表 · 视图 ${options.taskViews.length} 个`
+									: `本次运行模型（${options.models.length}）`}
+								{selection?.includeDownstream ? " · 含任务内下游" : ""}
 							</summary>
 							<ul>
 								{options.models.map(({ modelSpecId, name }) => (
 									<li key={modelSpecId}>{name}</li>
+								))}
+								{options.taskViews?.map(({ modelSpecId, name }) => (
+									<li key={modelSpecId}>{name}（任务视图）</li>
 								))}
 							</ul>
 						</details>

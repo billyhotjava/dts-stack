@@ -46,7 +46,8 @@ class ModelRecomputePreviewServiceTest {
     private final ModelRecomputeInputEvidence inputs = mock(ModelRecomputeInputEvidence.class);
     private final ModelRecomputeModelReads reads = mock(ModelRecomputeModelReads.class);
     private final ModelRecomputeUpstreamEvidence upstreams = mock(ModelRecomputeUpstreamEvidence.class);
-    private final ModelRecomputePreviewService service = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs, reads, upstreams);
+    private final com.yuzhi.dts.platform.service.etl.DbtScopedProjectService projects = mock(com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.class);
+    private final ModelRecomputePreviewService service = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs, reads, upstreams, projects);
 
     @Test
     void identifiesChangedVerifiedBuildAndHistoricalRunVersionWithoutReadingInputs() {
@@ -159,7 +160,7 @@ class ModelRecomputePreviewServiceTest {
             org.mockito.ArgumentMatchers.any())).thenAnswer(call -> call.getArgument(1));
         when(runPlans.deployedOdsInputs("tenant", plan, "new-bundle")).thenReturn(Map.of());
         var fixedService = new ModelRecomputePreviewService(plans, deployments, access, duties, inputs,
-            new ModelRecomputeModelReads(plans, runPlans), upstreams);
+            new ModelRecomputeModelReads(plans, runPlans), upstreams, projects);
 
         var preview = fixedService.preview("tenant", "operator", plan, binding);
         assertThat(preview.models()).extracting(Item::status).containsExactly(
@@ -177,7 +178,7 @@ class ModelRecomputePreviewServiceTest {
     private void scope(List<RecomputeModel> models, List<StructureBuildBinding> builds) {
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(access.canMaintain("tenant", plan, "operator")).thenReturn(true);
-        when(plans.recomputeEvidence("tenant", plan, binding)).thenReturn(new RecomputeEvidence("dev", "postgres-primary", models));
+        when(plans.recomputeEvidence("tenant", plan, binding)).thenReturn(new RecomputeEvidence("dev", "postgres-primary", "new-bundle", models));
         when(deployments.loadVerifiedStructureScope("tenant", plan, "dev", "postgres-primary")).thenReturn(builds);
         when(reads.resolve(eq("tenant"), eq(plan), eq(binding), anyMap()))
             .thenReturn(new ModelRecomputeModelReads.Evidence(Map.of(), Map.of()));

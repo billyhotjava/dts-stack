@@ -133,6 +133,12 @@ public class GeneratedModelDependencyPins {
         String target, List<CandidateArtifactEntry> outputs, Map<UUID, UUID> candidates,
         PlanExecutionDeploymentRepository deployments, DbtScopedProjectService projects) {
 
+        return prepareDeployment(tenant, plan, environment, target, outputs, candidates, deployments, projects, List.of());
+    }
+
+    public DbtScopedProjectService.ScopedCandidateProject prepareDeployment(String tenant, UUID plan, String environment,
+        String target, List<CandidateArtifactEntry> outputs, Map<UUID, UUID> candidates,
+        PlanExecutionDeploymentRepository deployments, DbtScopedProjectService projects, List<PlanningViewMember> members) {
         var scope = new ArrayList<>(outputs);
         var origins = new LinkedHashMap<>(candidates);
         var definitions = new LinkedHashMap<Pin, CandidateArtifactEntry>();
@@ -163,10 +169,10 @@ public class GeneratedModelDependencyPins {
                 origins.put(pin.modelSpecId(), verified.get(pin));
             }
         }
-        if (definitions.isEmpty()) return projects.prepareDeployment(outputs, pins);
+        if (definitions.isEmpty() && members.isEmpty()) return projects.prepareDeployment(outputs, pins);
         var views = definitions.entrySet().stream().map(item -> FrozenDbtView.from(item.getKey(),
             consumers.get(item.getKey().modelSpecId()), item.getValue())).toList();
-        return projects.prepareDeployment(outputs, pins, views);
+        return members.isEmpty() ? projects.prepareDeployment(outputs, pins, views) : projects.prepareDeployment(outputs, pins, views, members);
     }
 
     private List<Evidence> legacyEvidence(String request, String tenant, UUID plan, String environment, String targetKey) {

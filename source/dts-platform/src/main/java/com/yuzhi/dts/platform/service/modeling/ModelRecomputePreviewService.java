@@ -10,6 +10,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelRecomputeInputEvidence.Previ
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Mode;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.UpstreamInput;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.View;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +29,7 @@ public class ModelRecomputePreviewService {
 
     public record Item(UUID modelSpecId, String name, Status status, String reason, Instant lastSucceededAt, boolean readyForRun) {}
 
-    public record Preview(UUID bindingId, String environment, String executionTargetKey, List<Item> models) {}
+    public record Preview(UUID bindingId, String environment, String executionTargetKey, List<Item> models, List<ModelRunPlanService.ModelOption> taskViews) {}
 
     private final ModelRunPlanRepository plans;
     private final PlanExecutionDeploymentRepository deployments;
@@ -38,9 +39,12 @@ public class ModelRecomputePreviewService {
     private final ModelRecomputeModelReads reads;
     private final ModelRecomputeUpstreamEvidence upstreams;
 
+    private final DbtScopedProjectService projects;
+
     public ModelRecomputePreviewService(ModelRunPlanRepository plans, PlanExecutionDeploymentRepository deployments,
         ModelSpecPlanWriteAccessPort access, ReleaseDutyResolver duties, ModelRecomputeInputEvidence inputs,
-        ModelRecomputeModelReads reads, ModelRecomputeUpstreamEvidence upstreams) {
+        ModelRecomputeModelReads reads, ModelRecomputeUpstreamEvidence upstreams, DbtScopedProjectService projects) {
+        this.projects = projects;
         this.plans = plans;
         this.deployments = deployments;
         this.access = access;
@@ -85,9 +89,11 @@ public class ModelRecomputePreviewService {
                 : compareReads(model, dependencies, comparisons.byModel().get(model.modelSpecId()), external));
         }
         includeAffectedDownstream(evidence.models(), decided, trace);
+        var views = evidence.bundleChecksum() == null ? List.<PlanningViewMember>of() : projects.planningViews(evidence.bundleChecksum());
+        if (!views.isEmpty()) access.requireOperation(tenant, views.stream().map(PlanningViewMember::modelSpecId).toList(), actor);
         return new Preview(binding, evidence.environment(), evidence.targetKey(), evidence.models().stream()
-            .map(model -> decided.get(model.modelSpecId()))
-            .toList());
+            .map(model -> decided.get(model.modelSpecId())).toList(),
+            views.stream().map(view -> new ModelRunPlanService.ModelOption(view.modelSpecId(), view.name())).toList());
     }
 
     private static Item compareBuildAndRun(RecomputeModel model, StructureBuildBinding build) {

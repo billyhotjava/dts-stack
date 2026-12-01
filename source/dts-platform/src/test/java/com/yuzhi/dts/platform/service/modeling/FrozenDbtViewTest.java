@@ -47,7 +47,14 @@ class FrozenDbtViewTest {
             OdsPhysicalReferenceBridge.renderArtifact("ods", "ods_goal"));
         var view = FrozenDbtView.from(pin(detail), List.of(first.modelSpecId()), detail);
         var roots = List.of(first, second);
-        var project = projects.prepareDeployment(roots, List.of(), List.of(view));
+        var members = List.of(new PlanningViewMember(detail.modelSpecId(), "detail", "detail", 1,
+            detail.modelChecksum(), 1, detail.implementationChecksum(), "f".repeat(64)),
+            new PlanningViewMember(UUID.randomUUID(), "exception", "exception", 1, "a".repeat(64), 1, "b".repeat(64), "c".repeat(64)));
+        var old = projects.prepareDeployment(roots, List.of(), List.of(view));
+        var project = projects.prepareDeployment(roots, List.of(), List.of(view), members);
+        assertThat(project.bundleChecksum()).isNotEqualTo(old.bundleChecksum());
+        assertThat(projects.planningViews(old.bundleChecksum())).isEmpty();
+        assertThat(projects.planningViews(project.bundleChecksum())).containsExactlyElementsOf(members);
         Path deployed = projects.verifyCandidateProject(project.bundleChecksum());
         assertThat(GeneratedModelDependencyPins.readDeployment(deployed)).isEmpty();
         var saved = FrozenDbtView.read(deployed);

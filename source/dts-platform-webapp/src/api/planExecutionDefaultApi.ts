@@ -10,6 +10,7 @@ export type PlanningDefaultModel = {
 	implementationRevision: number;
 	targetIdentifier: string;
 	inCurrentScope: boolean;
+	view?: boolean;
 	previousTargetIdentifier?: string | null;
 };
 

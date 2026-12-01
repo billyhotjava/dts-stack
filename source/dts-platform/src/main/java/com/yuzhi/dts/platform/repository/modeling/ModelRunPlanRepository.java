@@ -117,7 +117,7 @@ public class ModelRunPlanRepository {
             header.deploymentChecksum(),header.bundleChecksum(),resolved,List.copyOf(roots));
     }
 
-    public record RecomputeEvidence(String environment, String targetKey, List<RecomputeModel> models) {}
+    public record RecomputeEvidence(String environment, String targetKey, String bundleChecksum, List<RecomputeModel> models) {}
 
     public record RecomputeModel(UUID modelSpecId, String name, int modelRevision, String modelChecksum,
         int implementationRevision, String implementationChecksum, Instant lastSucceededAt, View lastPlan,
@@ -127,7 +127,7 @@ public class ModelRunPlanRepository {
     @Transactional(readOnly = true)
     public RecomputeEvidence recomputeEvidence(String tenant, UUID plan, UUID binding) {
         return jdbc.query("""
-            select b.environment, b.execution_target_key, e.model_spec_id,
+            select b.environment, b.execution_target_key, b.dependency_bundle_checksum, e.model_spec_id,
                    coalesce(model.name, e.target_identifier) as model_name, current_pin.model_revision,
                    current_pin.model_checksum, current_pin.implementation_revision, current_pin.implementation_checksum,
                    case when rp.id is not null then coalesce(last_write.finished_date, last_write.last_modified_date) end as succeeded_at,
@@ -203,6 +203,7 @@ public class ModelRunPlanRepository {
             """, rows -> {
                 if (!rows.next()) throw new ModelSpecException("MODEL_RUN_RECOMPUTE_SCOPE_NOT_FOUND", "未找到已部署的加工任务",
                     ModelSpecException.Kind.NOT_FOUND);
+                String bundleChecksum = rows.getString("dependency_bundle_checksum");
                 String environment = rows.getString("environment");
                 String targetKey = rows.getString("execution_target_key");
                 List<RecomputeModel> models = new ArrayList<>();
@@ -227,7 +228,7 @@ public class ModelRunPlanRepository {
                         lastPlan != null && rows.getBoolean("version_matches"), lastPlan != null && rows.getBoolean("scope_matches")));
                 } while (rows.next());
                 if (models.isEmpty() || models.size() > 100) throw conflict("单个运行计划必须包含1至100个模型");
-                return new RecomputeEvidence(environment, targetKey, List.copyOf(models));
+                return new RecomputeEvidence(environment, targetKey, bundleChecksum, List.copyOf(models));
             }, tenant, plan, binding);
     }
 

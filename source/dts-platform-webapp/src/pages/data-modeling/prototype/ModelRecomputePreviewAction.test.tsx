@@ -148,6 +148,25 @@ async function chooseTask(bindingId: string) {
 	});
 }
 
+it("includes fixed views in the task list and keeps them out of the write targets", async () => {
+	api.workspace.mockResolvedValue({ bindings: tasks });
+	api.preview.mockResolvedValue({
+		...preview,
+		models: Array.from({ length: 11 }, (_, i) => ({ ...preview.models[0], modelSpecId: `output-${i}` })),
+		taskViews: [
+			{ modelSpecId: "view-1", name: "biz_dwd_quality_goal_period" },
+			{ modelSpecId: "view-2", name: "biz_ads_quality_goal_exception" },
+		],
+	});
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+	await chooseTask("binding-2");
+	expect(document.body.textContent).toContain("任务范围共 13 个模型");
+	await act(async () => document.body.querySelector<HTMLElement>(".ant-pagination-item-2")!.click());
+	expect(document.body.textContent).toContain("biz_dwd_quality_goal_period");
+	expect(document.body.textContent).toContain("biz_ads_quality_goal_exception");
+});
+
 it("previews the selected task only and exposes states and the existing schedule link", async () => {
 	api.workspace.mockResolvedValue({ bindings: tasks });
 	api.preview.mockResolvedValue(preview);

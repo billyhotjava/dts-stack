@@ -188,7 +188,8 @@ public class ModelScheduleAutoFollowService {
         DbtScopedProjectService.ScopedCandidateProject project;
         try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
             project = generatedDependencies.prepareDeployment(binding.tenantId(), binding.planId(), binding.environment(),
-                binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects);
+                binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects,
+                scopedProjects.planningViews(binding.dependencyBundleChecksum()));
         }
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(

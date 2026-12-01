@@ -306,10 +306,10 @@ public class ModelRunPlanService {
         List<ModelOption> models,
         boolean incrementalSupported,
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String incrementalDisabledReason
+        String incrementalDisabledReason, List<ModelOption> taskViews, int taskModelCount
     ) {
         public Options(int bindingVersion, List<SourceOption> sources, ModelExecutionBudget executorLimits, List<ModelOption> models) {
-            this(bindingVersion, sources, executorLimits, models, true, null);
+            this(bindingVersion, sources, executorLimits, models, true, null, List.of(), models.size());
         }
     }
 
@@ -338,19 +338,26 @@ public class ModelRunPlanService {
         requireViewAccess(tenant, plan, selection.scope().entries(), views);
         requireCurrentSelection(tenant, plan, full, selection);
         var options = options(tenant, plan, binding, selection.scope(), selection.modelIds(), selectedOdsInputs(knownOds, selection));
-        if (!loadBatches || options.sources().isEmpty()) return options;
-        if (!properties.getExecutionTargetKey().equals(full.targetKey()) || !"postgres".equalsIgnoreCase(properties.getAdapter())) {
-            throw changed("任务目标与当前预算执行器不一致");
+        var taskViews = PlanningViewMember.read(deployment).stream()
+            .map(view -> new ModelOption(view.modelSpecId(), view.name())).toList();
+        if (!taskViews.isEmpty()) viewAccess.requireModels(tenant, plan, taskViews.stream().map(ModelOption::modelSpecId).toList());
+        var sources = options.sources();
+        if (loadBatches && !sources.isEmpty()) {
+            if (!properties.getExecutionTargetKey().equals(full.targetKey()) || !"postgres".equalsIgnoreCase(properties.getAdapter())) {
+                throw changed("任务目标与当前预算执行器不一致");
+            }
+            UUID dataSourceId = targetSources.targetDataSourceId().orElseThrow(() -> changed("当前执行目标未配置数据源"));
+            var batchSources = sources.stream()
+                .map(source -> new ModelRunInputFactsClient.BatchSource(source.sourceBindingId(), source.resolvedVersion(), source.reference()))
+                .toList();
+            var batches = facts.committedBatches(dataSourceId, full.environment(), batchSources);
+            sources = sources.stream()
+                .map(source -> new SourceOption(source.sourceBindingId(), source.resolvedVersion(), source.reference(),
+                    batches.getOrDefault(source.sourceBindingId(), List.of())))
+                .toList();
         }
-        UUID dataSourceId = targetSources.targetDataSourceId().orElseThrow(() -> changed("当前执行目标未配置数据源"));
-        var batchSources = options.sources().stream()
-            .map(source -> new ModelRunInputFactsClient.BatchSource(source.sourceBindingId(), source.resolvedVersion(), source.reference()))
-            .toList();
-        var batches = facts.committedBatches(dataSourceId, full.environment(), batchSources);
-        return new Options(options.bindingVersion(), options.sources().stream()
-            .map(source -> new SourceOption(source.sourceBindingId(), source.resolvedVersion(), source.reference(),
-                batches.getOrDefault(source.sourceBindingId(), List.of())))
-            .toList(), options.executorLimits(), options.models(), options.incrementalSupported(), options.incrementalDisabledReason());
+        return new Options(options.bindingVersion(), sources, options.executorLimits(), options.models(), options.incrementalSupported(),
+            options.incrementalDisabledReason(), taskViews, full.entries().size() + taskViews.size());
     }
 
     private Options options(String tenant, UUID plan, UUID binding, Scope scope, List<UUID> selectedModelIds, Map<UUID, OdsInput> odsInputs) {
@@ -362,7 +369,7 @@ public class ModelRunPlanService {
         var models = scope.entries().stream().map(entry -> new ModelOption(entry.modelSpecId(), ModelRunSelection.selector(entry))).toList();
         String incrementalDisabledReason = incrementalDisabledReason(tenant, plan, binding, scope, selectedModelIds);
         return new Options(scope.bindingVersion(), List.copyOf(options), properties.executionBudget(), models,
-            incrementalDisabledReason == null, incrementalDisabledReason);
+            incrementalDisabledReason == null, incrementalDisabledReason, List.of(), models.size());
     }
 
     private String incrementalDisabledReason(String tenant, UUID plan, UUID binding, Scope scope, List<UUID> selectedModelIds) {

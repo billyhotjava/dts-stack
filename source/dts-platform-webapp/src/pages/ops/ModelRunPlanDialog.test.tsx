@@ -314,6 +314,21 @@ it("previews and submits exactly the approved model range without enabling perio
 	expect(api.policy).not.toHaveBeenCalled();
 });
 
+it("shows all thirteen task members while submitting only the selected table outputs", async () => {
+	const taskViews = [
+		{ modelSpecId: "view-1", name: "biz_dwd_quality_goal_period" },
+		{ modelSpecId: "view-2", name: "biz_ads_quality_goal_exception" },
+	];
+	api.options.mockResolvedValue({ ...options, models: effectiveModels, taskModelCount: 13, taskViews });
+	api.create.mockResolvedValueOnce(plan({ selectedModelSpecIds: ["model-2", "model-1"] }));
+	await mount({ selection: selected });
+	expect(document.body.textContent).toContain("任务共 13 个模型 · 本次写入 2 张表 · 视图 2 个");
+	expect(document.body.textContent).toContain("biz_ads_quality_goal_exception（任务视图）");
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
+	expect(api.create.mock.calls[0][3]).toMatchObject(selected);
+});
+
 it("refuses to submit a plan when the server freezes a different model range", async () => {
 	api.options.mockResolvedValue({ ...options, models: effectiveModels });
 	api.create.mockResolvedValueOnce(plan({ selectedModelSpecIds: ["model-1", "other-model"] }));

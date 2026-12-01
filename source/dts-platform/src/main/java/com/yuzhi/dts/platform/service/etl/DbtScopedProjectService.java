@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.DbtProperties;
 import com.yuzhi.dts.platform.service.modeling.FrozenDbtView;
+import com.yuzhi.dts.platform.service.modeling.PlanningViewMember;
 import com.yuzhi.dts.platform.service.modeling.ManagedDbtDependencyProxy;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import java.io.IOException;
@@ -136,13 +137,19 @@ public class DbtScopedProjectService {
 
     public ScopedCandidateProject prepareDeployment(List<CandidateArtifactEntry> entries,
         List<com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin> upstreams, List<FrozenDbtView> views) {
-        if (upstreams.isEmpty() && views.isEmpty()) return prepareDeployment(entries);
+        return prepareDeployment(entries, upstreams, views, List.of());
+    }
+
+    public ScopedCandidateProject prepareDeployment(List<CandidateArtifactEntry> entries,
+        List<com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin> upstreams, List<FrozenDbtView> views,
+        List<PlanningViewMember> members) {
+        if (upstreams.isEmpty() && views.isEmpty() && members.isEmpty()) return prepareDeployment(entries);
         entries = FrozenDbtView.attach(entries, views);
         var placeholders = com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.deploymentPlaceholders(upstreams);
         var scope = com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.attachDeploymentPlaceholders(entries, placeholders);
         Set<String> captured = placeholders.stream().map(CandidateArtifact::path).collect(java.util.stream.Collectors.toSet());
         for (var view : views) captured.add(FrozenDbtView.path(view.pin().dbtUniqueId()));
-        return prepareCandidate(scope, CandidateOrigin.BATCH_WORKBENCH, null, true, Set.of(), captured, upstreams, views);
+        return prepareCandidate(scope, CandidateOrigin.BATCH_WORKBENCH, null, true, Set.of(), captured, upstreams, views, members);
     }
 
     private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
@@ -167,12 +174,12 @@ public class DbtScopedProjectService {
 
     private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
         String dependencyBundleChecksum, boolean deferManagedDependencies,Set<String> plannedSqlPaths) {
-        return prepareCandidate(entries, origin, dependencyBundleChecksum, deferManagedDependencies, plannedSqlPaths, Set.of(), List.of(), List.of());
+        return prepareCandidate(entries, origin, dependencyBundleChecksum, deferManagedDependencies, plannedSqlPaths, Set.of(), List.of(), List.of(), List.of());
     }
 
     private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
         String dependencyBundleChecksum, boolean deferManagedDependencies, Set<String> plannedSqlPaths, Set<String> deploymentProxyPaths,
-        List<com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin> deploymentUpstreams, List<FrozenDbtView> views) {
+        List<com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin> deploymentUpstreams, List<FrozenDbtView> views, List<PlanningViewMember> members) {
         java.util.Objects.requireNonNull(origin, "candidate origin is required");
         Path workspaceDir = resolveWorkspaceDir();
         Path dependencyDir = dependencyBundleChecksum == null
@@ -198,6 +205,7 @@ public class DbtScopedProjectService {
             writeCandidateArtifacts(temporary, overlay, origin);
             com.yuzhi.dts.platform.service.modeling.GeneratedModelDependencyPins.writeDeployment(temporary, deploymentUpstreams);
             FrozenDbtView.write(temporary, views);
+            PlanningViewMember.write(temporary, members);
             if (origin == CandidateOrigin.STRUCTURE_BUILD) writeStructureProof(temporary);
             BundleDigest digest = digestDirectory(temporary);
             Path stableProject = scopedRoot.resolve("candidate-" + digest.checksum());
@@ -396,6 +404,10 @@ public class DbtScopedProjectService {
      * dbt did not mutate any immutable input. Runtime-owned target/log output is deliberately
      * excluded from the original bundle digest.
      */
+    public List<PlanningViewMember> planningViews(String bundleChecksum) {
+        return PlanningViewMember.read(verifyCandidateProject(bundleChecksum));
+    }
+
     public Path verifyCandidateProject(String bundleChecksum) {
         if (bundleChecksum == null || !SHA_256.matcher(bundleChecksum).matches()) {
             throw new ScopedProjectException("MATERIALIZATION_BUNDLE_INVALID", "Invalid candidate bundle checksum");

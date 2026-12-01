@@ -25,19 +25,21 @@ import { type ModelingRequestFailure, normalizeModelingRequestFailure } from "./
 
 const ENVIRONMENT_LABELS: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
 const BUILD_PREVIEW_Z_INDEX = 1101; // The structure-build dialog backdrop uses 1100.
+type PreviewRow = Omit<ModelRecomputePreviewRow, "status"> & { status: ModelRecomputePreviewRow["status"] | "VIEW" };
 const RESULT_LABELS = {
+	VIEW: { label: "视图", tone: "neutral" },
 	RECOMPUTE_NEEDED: { label: "需要重算", tone: "warning" },
 	INPUTS_MATCH: { label: "与上次成功运行输入一致", tone: "success" },
 	NEEDS_EVIDENCE: { label: "待核对运行记录", tone: "neutral" },
 	DEPLOYMENT_REQUIRED: { label: "需核对部署", tone: "warning" },
-} satisfies Record<ModelRecomputePreviewRow["status"] | "DEPLOYMENT_REQUIRED", { label: string; tone: string }>;
+} satisfies Record<PreviewRow["status"] | "DEPLOYMENT_REQUIRED", { label: string; tone: string }>;
 
 type RecomputeRunChoice = { selection: ModelRunSelection; unavailableModelIds: string[] };
 
 const taskSyncedNotice = (result: PlanExecutionDeployment) =>
 	`已加入默认加工任务 r${result.jobRevision}，正在部署。部署完成后刷新即可配置运行。`;
 
-const COLUMNS: CompactColumns<ModelRecomputePreviewRow> = [
+const COLUMNS: CompactColumns<PreviewRow> = [
 	{ title: "模型", dataIndex: "name", width: 180 },
 	{
 		title: "重算判断",
@@ -45,7 +47,7 @@ const COLUMNS: CompactColumns<ModelRecomputePreviewRow> = [
 		width: 195,
 		filters: Object.entries(RESULT_LABELS).map(([value, { label }]) => ({ text: label, value })),
 		onFilter: (value, row) => (row.readyForRun === false ? "DEPLOYMENT_REQUIRED" : row.status) === value,
-		render: (status: ModelRecomputePreviewRow["status"], row) => {
+		render: (status: PreviewRow["status"], row) => {
 			const { label, tone } = RESULT_LABELS[row.readyForRun === false ? "DEPLOYMENT_REQUIRED" : status];
 			return <Status tone={tone}>{label}</Status>;
 		},
@@ -112,7 +114,13 @@ function TaskRecomputePreview({
 		);
 	}
 	if (!preview) return <RequestState kind="loading" title="正在读取重算预览" />;
-	const inTask = new Set(preview.models.map(({ modelSpecId }) => modelSpecId));
+	const rows: PreviewRow[] = [
+		...preview.models,
+		...(preview.taskViews ?? []).map(view => ({
+			...view, status: "VIEW" as const, reason: "由数据库按视图定义提供查询结果", lastSucceededAt: null,
+		})),
+	];
+	const inTask = new Set(rows.map(({ modelSpecId }) => modelSpecId));
 	const outsideTask = models.filter(({ id }) => !inTask.has(id));
 	const selected = new Set(models.map(({ id }) => id));
 	const blocked = preview.models.filter(({ readyForRun }) => readyForRun === false);
@@ -139,6 +147,11 @@ function TaskRecomputePreview({
 			<p>
 				{ENVIRONMENT_LABELS[preview.environment] || preview.environment} · {preview.executionTargetKey}
 			</p>
+			{preview.taskViews?.length ? (
+				<p>
+					任务范围共 {inTask.size} 个模型 · 写入表 {preview.models.length} 张 · 视图 {preview.taskViews.length} 个
+				</p>
+			) : null}
 			{outsideTask.length > 0 ? (
 				<Alert
 					type="warning"
@@ -187,10 +200,10 @@ function TaskRecomputePreview({
 			{runBlocker ? <p>{runBlocker}</p> : null}
 			<CompactTable
 				columns={COLUMNS}
-				dataSource={preview.models}
+				dataSource={rows}
 				rowKey="modelSpecId"
 				scroll={{ x: 780 }}
-				pagination={preview.models.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
+				pagination={rows.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
 				locale={{ emptyText: "该任务没有可预览的模型" }}
 			/>
 		</Space>
@@ -201,16 +214,18 @@ function ModelRecomputePreviewDialog({
 	planId,
 	models,
 	environment,
+	initialBindingId,
 	onClose,
 }: {
 	planId: string;
 	models: ModelSpecView[];
 	environment?: string;
+	initialBindingId?: string;
 	onClose: () => void;
 }) {
 	const [bindings, setBindings] = useState<PlanExecutionBinding[]>();
 	const [syncingCount, setSyncingCount] = useState(0);
-	const [bindingId, setBindingId] = useState("");
+	const [bindingId, setBindingId] = useState(initialBindingId ?? "");
 	const [failure, setFailure] = useState<ModelingRequestFailure>();
 	const [attempt, setAttempt] = useState(0);
 	const [runSelection, setRunSelection] = useState<RecomputeRunChoice>();
@@ -223,7 +238,7 @@ function ModelRecomputePreviewDialog({
 	};
 	const taskSynced = (result: PlanExecutionDeployment) => {
 		setSyncNotice(taskSyncedNotice(result));
-		setBindingId("");
+		setBindingId(result.bindingId);
 		reloadBindings();
 	};
 	useEffect(() => {
@@ -366,7 +381,7 @@ function ModelRecomputePreviewDialog({
 							{bindings.map((binding) => (
 								<option key={binding.id} value={binding.id}>
 									{ENVIRONMENT_LABELS[binding.environment] || binding.environment} · 任务 r{binding.jobRevision} ·{" "}
-									{binding.modelCount} 个模型 · 编号尾号 {binding.id.slice(-8)}
+									{binding.modelCount} 个写入目标 · 编号尾号 {binding.id.slice(-8)}
 								</option>
 							))}
 						</select>
@@ -393,8 +408,10 @@ export function ModelRecomputePreviewAction({
 	models,
 	disabled,
 	environment,
+	initialBindingId,
 }: {
 	models: ModelSpecView[];
+	initialBindingId?: string;
 	disabled: boolean;
 	environment?: string;
 }) {
@@ -418,7 +435,7 @@ export function ModelRecomputePreviewAction({
 			>
 				重算预览
 			</Button>
-			{selection ? <ModelRecomputePreviewDialog {...selection} onClose={() => setSelection(undefined)} /> : null}
+			{selection ? <ModelRecomputePreviewDialog {...selection} initialBindingId={initialBindingId} onClose={() => setSelection(undefined)} /> : null}
 		</>
 	);
 }
@@ -452,6 +469,7 @@ export function buildRunBlocker(
 }
 
 export function BuildRecomputePreviewAction({
+	initialBindingId,
 	models,
 	selectedIds,
 	environment,
@@ -460,6 +478,7 @@ export function BuildRecomputePreviewAction({
 }: {
 	models: ModelSpecView[];
 	selectedIds: string[];
+	initialBindingId?: string;
 	environment: string;
 	progress: ReleaseProgress | null;
 	disabled: boolean;
@@ -472,5 +491,5 @@ export function BuildRecomputePreviewAction({
 			</Button>
 		);
 	}
-	return <ModelRecomputePreviewAction models={calculable} environment={progress!.environment} disabled={disabled} />;
+	return <ModelRecomputePreviewAction models={calculable} initialBindingId={initialBindingId} environment={progress!.environment} disabled={disabled} />;
 }

@@ -141,3 +141,18 @@ it("shows server blockerReason when default task cannot be synced", async () => 
 	expect(document.body.textContent).toContain("当前默认加工任务正在部署更新或待修复");
 	expect(button("确认同步").disabled).toBe(true);
 });
+
+it("lists the two business views alongside the eleven tables on the second page", async () => {
+	const names = [...Array.from({ length: 11 }, (_, i) => `output_${i}`), "biz_dwd_quality_goal_period", "biz_ads_quality_goal_exception"];
+	api.preview.mockResolvedValue({ ...preview, models: names.map((name, i) => ({
+		...preview.models[0], name, modelSpecId: name, targetIdentifier: name, view: i >= 11,
+	})) });
+	await mount();
+	expect(document.body.textContent).toMatch(/共\s*13\s*条/);
+	const next = document.body.querySelector<HTMLElement>(".ant-pagination-item-2")!;
+	await act(async () => next.click());
+	for (const name of names.slice(11)) {
+		const row = Array.from(document.body.querySelectorAll("tr")).find(item => item.textContent?.includes(name));
+		expect(row?.textContent).toContain("视图");
+	}
+});

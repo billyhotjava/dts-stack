@@ -39,6 +39,8 @@ class PlanExecutionDeploymentServiceTest {
     @BeforeEach void setup() {
         when(dependencyPins.prepareDeployment(anyString(), any(), anyString(), anyString(), anyList(), anyMap(),
             eq(deployments), eq(projects))).thenAnswer(call -> projects.prepareDeployment(call.getArgument(4), List.of()));
+        when(dependencyPins.prepareDeployment(anyString(), any(), anyString(), anyString(), anyList(), anyMap(),
+            eq(deployments), eq(projects), anyList())).thenAnswer(call -> projects.prepareDeployment(call.getArgument(4), List.of()));
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(access.canMaintain("t", plan, "a")).thenReturn(true);
         when(candidates.find("t", id)).thenReturn(Optional.of(candidate));
@@ -87,6 +89,42 @@ class PlanExecutionDeploymentServiceTest {
         verify(access).requireOperation("t", List.of(model), "a");
         verify(deployments).recordPlanningSync(eq(target), eq(deploymentId), eq("a"), anyString(), eq(deployed));
         verifyNoInteractions(airflow);
+    }
+
+    @Test
+    void defaultPreviewAndSyncIncludeElevenTablesAndTwoVerifiedViews() {
+        var tables = new ArrayList<PlanExecutionDeploymentRepository.StructureBuildBinding>();
+        var views = new ArrayList<PlanExecutionDeploymentRepository.StructureBuildBinding>();
+        var visible = new ArrayList<ModelSpecContract.ModelSpecView>();
+        for (int i = 0; i < 13; i++) {
+            var spec = mock(ModelSpecContract.ModelSpecView.class);
+            UUID specId = UUID.randomUUID();
+            String name = i == 11 ? "biz_dwd_quality_goal_period" : i == 12 ? "biz_ads_quality_goal_exception" : "output_" + i;
+            when(spec.id()).thenReturn(specId);
+            when(spec.name()).thenReturn(name);
+            visible.add(spec);
+            (i < 11 ? tables : views).add(new PlanExecutionDeploymentRepository.StructureBuildBinding(
+                UUID.randomUUID(), id, specId, 1, "a".repeat(64), UUID.randomUUID(), 1, "b".repeat(64), "model.quality." + name,
+                name, "c".repeat(64), "d".repeat(64)));
+        }
+        when(models.list("t", plan, null, null, null)).thenReturn(visible);
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(tables);
+        when(deployments.loadVerifiedViewScope("t", plan, "prod", "target")).thenReturn(views);
+        var preview = service.planningDefault("t", "a", plan, "prod", "target");
+        assertThat(preview.canSync()).isTrue();
+        assertThat(preview.models()).hasSize(13).filteredOn(PlanExecutionDeploymentService.PlanningDefaultModel::view)
+            .extracting(PlanExecutionDeploymentService.PlanningDefaultModel::name)
+            .containsExactlyInAnyOrder("biz_dwd_quality_goal_period", "biz_ads_quality_goal_exception");
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
+        UUID newId = UUID.randomUUID();
+        when(deployments.createSnapshot(eq(target), anyList(), any(), eq("a"), any(), anyString(), isNull()))
+            .thenReturn(new PlanExecutionDeploymentRepository.Deployment(newId, 1, "s", false));
+        service.syncPlanningDefault("t", "a", plan, new PlanExecutionDeploymentService.PlanningDefaultSync(
+            "prod", "target", null, null, preview.previewChecksum(), deploymentId));
+        verify(dependencyPins).prepareDeployment(eq("t"), eq(plan), eq("prod"), eq("target"), anyList(),
+            argThat(fixed -> fixed.size() == 11), eq(deployments), eq(projects),
+            argThat(fixed -> fixed.size() == 2 && fixed.stream().map(PlanningViewMember::targetIdentifier)
+                .collect(java.util.stream.Collectors.toSet()).equals(Set.of("biz_dwd_quality_goal_period", "biz_ads_quality_goal_exception"))));
     }
 
     @Test
