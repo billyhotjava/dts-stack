@@ -27,7 +27,7 @@
     },
     "05-applications/eqp/current/gpmc-eqp-risk-20261026.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-risk-06patch-20261026.json",
-      "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb",
+      "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7",
       "schemaVersion": 1,
       "base": {
         "branch": "06patch",
@@ -36,13 +36,14 @@
         "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0"
       },
       "patch": {
-        "branch": "v2.2.3",
-        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "branch": "v2.2.4",
+        "sourceBaseCommit": "4a5af10754d8de2406c9863722fb23a106b3e945",
         "issues": [
           "S10DC-210",
-          "S10DC-216"
+          "S10DC-216",
+          "S10DC-427"
         ],
-        "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb"
+        "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7"
       }
     },
     "05-applications/finance/current/s10-fin-budget-execution.json": {

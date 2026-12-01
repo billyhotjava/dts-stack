@@ -569,13 +569,13 @@
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
-      "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb",
-      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7",
+      "origin": "v2.2.4 S10DC-427 source patch on the recorded 06patch base",
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json.sha256",
-      "sha256": "6d3e88c9ccac32ed177c4e2867d3d572af24171eb64166f70b6ed33b8f55aab6",
+      "sha256": "9c319558f37312a7ec42118db7ba455feaa823dca250fa2b664cda6987341d0b",
       "origin": "delivery-checksum"
     },
     {
@@ -1985,10 +1985,10 @@
   ],
   "equipmentRiskScreen": {
     "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
-    "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb",
+    "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7",
     "databaseBinding": "{{DATABASE_ID}}",
-    "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
-    "note": "S10DC-210 v2.2.3 source patch; import the updated screen to apply it to a saved instance.",
+    "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
+    "note": "S10DC-427 calculates live risk status using the data source date. Use the updated screen runtime for cache bypass and import and publish this content to apply it to a saved instance.",
     "provenance": "06-delivery/provenance/screens-from-06patch.json"
   },
   "modelFixes20261113": {

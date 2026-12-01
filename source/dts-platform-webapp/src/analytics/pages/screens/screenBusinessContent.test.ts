@@ -7,22 +7,24 @@ interface BusinessComponent {
 	id: string;
 	name: string;
 	config: Record<string, unknown>;
-	dataSource?: { sqlConfig?: { query: string; parameterBindings: Array<{ name: string; variableKey: string }> } };
+	dataSource?: {
+		sqlConfig?: { query: string; skipCache?: boolean; parameterBindings: Array<{ name: string; variableKey: string }> };
+	};
 }
 interface BusinessScreen {
 	components: BusinessComponent[];
 	globalVariables: Array<{ key: string; label: string }>;
 }
 
-const contentRoot = new URL("../../../../../../worklog/v2.2.3/s10/datagovernance/05-applications/", import.meta.url);
+const worklogRoot = new URL("../../../../../../worklog/", import.meta.url);
 const screenPaths = {
-	risk: "eqp/current/gpmc-eqp-risk-20261026.json",
-	budget: "finance/current/s10-fin-budget-execution.json",
-	personal: "finance/current/s10-fin-personal-balance.json",
-	research: "finance/current/s10-fin-research-fund.json",
+	risk: "v2.2.4/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
+	budget: "v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-budget-execution.json",
+	personal: "v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-personal-balance.json",
+	research: "v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-research-fund.json",
 };
 const loadBusinessScreen = (path: string): BusinessScreen =>
-	JSON.parse(readFileSync(new URL(path, contentRoot), "utf8"));
+	JSON.parse(readFileSync(new URL(path, worklogRoot), "utf8"));
 const findBusinessComponent = (screen: BusinessScreen, id: string): BusinessComponent => {
 	const result = screen.components.find((component) => component.id === id);
 	if (!result) throw new Error(`Missing business component: ${id}`);
@@ -62,6 +64,23 @@ it("aggregates both monthly risk events from the device-filterable fact without 
 	expect(query).toMatch(/UNION ALL/i);
 	expect(query).toContain("status_code = 'OVERDUE'");
 	expect(query).not.toContain("doneGroup");
+});
+
+it("queries the warehouse day without result caching for every date-sensitive equipment risk component", () => {
+	const screen = loadBusinessScreen(screenPaths.risk);
+	const dateSensitive = screen.components.filter((component) => component.dataSource?.sqlConfig?.skipCache === true);
+	expect(dateSensitive.map((component) => component.id)).toEqual([
+		"risk-kpi-overdue",
+		"risk-kpi-due",
+		"risk-category-bar",
+		"risk-level-bar",
+		"risk-dept-bar",
+		"risk-detail-table",
+		"risk-trend-bar",
+	]);
+	for (const component of dateSensitive) {
+		expect(businessQuery(component)).toMatch(/\bCURRENT_DATE\b/i);
+	}
 });
 
 it("shows procurement and book cost instead of execution rate only in the finance budget detail", () => {

@@ -506,7 +506,7 @@
           "formula": "Σ（基准日 > 管控完成时间 且 无实际完成时间）",
           "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-          "frequency": "随入湖批次刷新（当日基准）",
+          "frequency": "查询时按数据源当天日期计算",
           "thresholds": null
         }
       },
@@ -514,7 +514,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND b.status_code = 'OVERDUE'",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN b.actual_finish_date IS NOT NULL OR b.control_finish_date IS NULL THEN b.status_code\n    WHEN b.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN b.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND live.status_code = 'OVERDUE'",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -534,7 +534,8 @@
               "name": "doneGroup",
               "variableKey": "doneGroup"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -571,7 +572,7 @@
           "formula": "Σ（基准日 ≤ 管控完成时间 ≤ 基准日 + 30 天 且 无实际完成时间）",
           "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-          "frequency": "随入湖批次刷新（当日基准）",
+          "frequency": "查询时按数据源当天日期计算",
           "thresholds": null
         }
       },
@@ -579,7 +580,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND b.status_code = 'DUE_SOON'",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN b.actual_finish_date IS NOT NULL OR b.control_finish_date IS NULL THEN b.status_code\n    WHEN b.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN b.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND live.status_code = 'DUE_SOON'",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -599,7 +600,8 @@
               "name": "doneGroup",
               "variableKey": "doneGroup"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -767,14 +769,14 @@
           "definition": "各风险分类的风险数，按完成状态分段",
           "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-          "frequency": "随入湖批次刷新（当日基准）"
+          "frequency": "查询时按数据源当天日期计算"
         }
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.risk_category AS \"分类\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.risk_category IS NOT NULL [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_category ORDER BY CASE b.risk_category WHEN '技术' THEN 1 WHEN '进度' THEN 2 WHEN '成本' THEN 3 WHEN '设计' THEN 4 WHEN '质量' THEN 5 ELSE 6 END",
+          "query": "SELECT b.risk_category AS \"分类\", sum(CASE WHEN live.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN live.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN live.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN b.actual_finish_date IS NOT NULL OR b.control_finish_date IS NULL THEN b.status_code\n    WHEN b.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN b.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE b.risk_category IS NOT NULL [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_category ORDER BY CASE b.risk_category WHEN '技术' THEN 1 WHEN '进度' THEN 2 WHEN '成本' THEN 3 WHEN '设计' THEN 4 WHEN '质量' THEN 5 ELSE 6 END",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -794,7 +796,8 @@
               "name": "doneGroup",
               "variableKey": "doneGroup"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -897,14 +900,14 @@
           "definition": "高、中、低各级别的风险数，按完成状态分段",
           "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-          "frequency": "随入湖批次刷新（当日基准）"
+          "frequency": "查询时按数据源当天日期计算"
         }
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.risk_level AS \"级别\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.risk_level IS NOT NULL [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_level ORDER BY CASE b.risk_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END",
+          "query": "SELECT b.risk_level AS \"级别\", sum(CASE WHEN live.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN live.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN live.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN b.actual_finish_date IS NOT NULL OR b.control_finish_date IS NULL THEN b.status_code\n    WHEN b.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN b.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE b.risk_level IS NOT NULL [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_level ORDER BY CASE b.risk_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -924,7 +927,8 @@
               "name": "doneGroup",
               "variableKey": "doneGroup"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -1022,14 +1026,14 @@
           "definition": "各牵头部门未完成的风险数，未完成多的排在前面",
           "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-          "frequency": "随入湖批次刷新（当日基准）"
+          "frequency": "查询时按数据源当天日期计算"
         }
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.lead_dept AS \"牵头部门\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.lead_dept IS NOT NULL AND NOT b.is_completed [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.lead_dept ORDER BY count(*), b.lead_dept DESC",
+          "query": "SELECT b.lead_dept AS \"牵头部门\", sum(CASE WHEN live.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN live.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN live.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\" FROM public.biz_ads_eqp_risk_board b\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN b.actual_finish_date IS NOT NULL OR b.control_finish_date IS NULL THEN b.status_code\n    WHEN b.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN b.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE b.lead_dept IS NOT NULL AND NOT b.is_completed [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.lead_dept ORDER BY count(*), b.lead_dept DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1049,7 +1053,8 @@
               "name": "doneGroup",
               "variableKey": "doneGroup"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -1216,14 +1221,14 @@
             "displayName": "完成情况",
             "definition": "按期完成 / 逾期完成 / 已完成（无管控时间）/ 逾期未完成 / 临期未完成（30 天内到期）/ 未到期 / 未定管控时间，以当日为基准",
             "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-            "frequency": "随入湖批次刷新（当日基准）"
+            "frequency": "查询时按数据源当天日期计算"
           },
           "逾期天数": {
             "displayName": "逾期天数",
             "definition": "逾期未完成的风险：基准日 − 管控完成时间；其他状态不显示",
             "unit": "天",
             "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-            "frequency": "随入湖批次刷新（当日基准）"
+            "frequency": "查询时按数据源当天日期计算"
           }
         }
       },
@@ -1231,7 +1236,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.risk_name AS \"风险名称\", b.device_name AS \"设备\", b.risk_category AS \"分类\", b.risk_level AS \"级别\", to_char(b.control_finish_date, 'YYYY-MM-DD') AS \"管控完成\", to_char(b.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成\", b.status_label AS \"完成情况\", CASE WHEN b.is_overdue_open THEN b.overdue_days END AS \"逾期天数\", b.lead_dept AS \"牵头部门\", b.resp_person AS \"责任人\" FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] ORDER BY b.attention_order",
+          "query": "SELECT b.risk_name AS \"风险名称\", b.device_name AS \"设备\", b.risk_category AS \"分类\", b.risk_level AS \"级别\", to_char(b.control_finish_date, 'YYYY-MM-DD') AS \"管控完成\", to_char(b.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成\",\n       CASE live.status_code\n         WHEN 'OVERDUE' THEN '逾期未完成'\n         WHEN 'DUE_SOON' THEN '临期未完成'\n         WHEN 'PENDING' THEN '未到期'\n         ELSE b.status_label\n       END AS \"完成情况\",\n       CASE WHEN live.status_code = 'OVERDUE' THEN CURRENT_DATE - b.control_finish_date END AS \"逾期天数\", b.lead_dept AS \"牵头部门\", b.resp_person AS \"责任人\" FROM public.biz_ads_eqp_risk_board b\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN b.actual_finish_date IS NOT NULL OR b.control_finish_date IS NULL THEN b.status_code\n    WHEN b.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN b.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]]\nORDER BY CASE live.status_code\n           WHEN 'OVERDUE' THEN 7\n           WHEN 'DUE_SOON' THEN 6\n           WHEN 'PENDING' THEN 4\n           ELSE b.status_rank\n         END DESC,\n         b.risk_level_rank DESC,\n         CASE WHEN live.status_code = 'OVERDUE' THEN b.control_finish_date END,\n         b.attention_order",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1251,7 +1256,8 @@
               "name": "doneGroup",
               "variableKey": "doneGroup"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -1349,14 +1355,14 @@
           "definition": "管控到期按管控完成时间所在月计数，实际完成按实际完成时间所在月计数，逾期未完成记在管控完成时间所在月",
           "scope": "受项目编码、牵头部门、风险级别筛选控制，不受完成情况筛选影响",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
-          "frequency": "随入湖批次刷新（当日基准）"
+          "frequency": "查询时按数据源当天日期计算"
         }
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH filtered AS (SELECT m.control_month, m.actual_month, m.status_code FROM public.biz_dwd_eqp_risk m WHERE 1=1 [[AND m.device_no = {{rootDeviceNo}}]] [[AND m.lead_dept = {{leadDept}}]] [[AND m.risk_level = {{riskLevel}}]]), events AS (SELECT control_month AS stat_month, 1 AS due_cnt, 0 AS done_cnt, CASE WHEN status_code = 'OVERDUE' THEN 1 ELSE 0 END AS overdue_open_cnt FROM filtered WHERE control_month IS NOT NULL UNION ALL SELECT actual_month AS stat_month, 0 AS due_cnt, 1 AS done_cnt, 0 AS overdue_open_cnt FROM filtered WHERE actual_month IS NOT NULL) SELECT stat_month AS \"月份\", sum(due_cnt) AS \"管控到期\", sum(done_cnt) AS \"实际完成\", sum(overdue_open_cnt) AS \"逾期未完成\" FROM events GROUP BY stat_month ORDER BY stat_month",
+          "query": "WITH filtered AS (SELECT m.control_month, m.actual_month, live.status_code FROM public.biz_dwd_eqp_risk m\nCROSS JOIN LATERAL (\n  SELECT CASE\n    WHEN m.actual_finish_date IS NOT NULL OR m.control_finish_date IS NULL THEN m.status_code\n    WHEN m.control_finish_date < CURRENT_DATE THEN 'OVERDUE'\n    WHEN m.control_finish_date <= CURRENT_DATE + 30 THEN 'DUE_SOON'\n    ELSE 'PENDING'\n  END AS status_code\n) live\nWHERE 1=1 [[AND m.device_no = {{rootDeviceNo}}]] [[AND m.lead_dept = {{leadDept}}]] [[AND m.risk_level = {{riskLevel}}]]), events AS (SELECT control_month AS stat_month, 1 AS due_cnt, 0 AS done_cnt, CASE WHEN status_code = 'OVERDUE' THEN 1 ELSE 0 END AS overdue_open_cnt FROM filtered WHERE control_month IS NOT NULL UNION ALL SELECT actual_month AS stat_month, 0 AS due_cnt, 1 AS done_cnt, 0 AS overdue_open_cnt FROM filtered WHERE actual_month IS NOT NULL) SELECT stat_month AS \"月份\", sum(due_cnt) AS \"管控到期\", sum(done_cnt) AS \"实际完成\", sum(overdue_open_cnt) AS \"逾期未完成\" FROM events GROUP BY stat_month ORDER BY stat_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1372,7 +1378,8 @@
               "name": "riskLevel",
               "variableKey": "riskLevel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }

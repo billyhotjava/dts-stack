@@ -2379,12 +2379,12 @@
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
       "kind": "screen",
-      "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb"
+      "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json.sha256",
       "kind": "screen",
-      "sha256": "6d3e88c9ccac32ed177c4e2867d3d572af24171eb64166f70b6ed33b8f55aab6"
+      "sha256": "9c319558f37312a7ec42118db7ba455feaa823dca250fa2b664cda6987341d0b"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
@@ -2619,7 +2619,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "da19de8b33e90fe60855a9e5fe15df79da9f5ad269c455bb4742c9908009a21b"
+      "sha256": "397ea66a4c727456e505de13adcb91f7e77c5b8b9a9d414cd35280d4ce99ba05"
     },
     {
       "path": "06-delivery/index.html",
@@ -2904,7 +2904,7 @@
     {
       "path": "06-delivery/provenance/screens-from-06patch.json",
       "kind": "support",
-      "sha256": "32a1148a7277ed7604817591177590400bcb584895be986fb1afeeb0e7c40aee"
+      "sha256": "b18ae11bc2c2e774d66608f0ad1a0db7b5602e38f1b7bc2e4042fca30ec18d08"
     },
     {
       "path": "_assets/site.css",
