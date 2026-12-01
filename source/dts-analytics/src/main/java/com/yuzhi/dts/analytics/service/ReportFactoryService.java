@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,7 @@ public class ReportFactoryService {
     private final AnalyticsScreenRepository screenRepository;
     private final AnalyticsScreenVersionRepository screenVersionRepository;
     private final ObjectMapper objectMapper;
+    private final ReportWordRenderer reportWordRenderer;
 
     public ReportFactoryService(
             AnalyticsReportTemplateRepository reportTemplateRepository,
@@ -41,12 +43,32 @@ public class ReportFactoryService {
             AnalyticsScreenRepository screenRepository,
             AnalyticsScreenVersionRepository screenVersionRepository,
             ObjectMapper objectMapper) {
+        this(
+                reportTemplateRepository,
+                reportRunRepository,
+                exploreSessionRepository,
+                screenRepository,
+                screenVersionRepository,
+                objectMapper,
+                new ReportWordRenderer());
+    }
+
+    @Autowired
+    public ReportFactoryService(
+            AnalyticsReportTemplateRepository reportTemplateRepository,
+            AnalyticsReportRunRepository reportRunRepository,
+            AnalyticsExploreSessionRepository exploreSessionRepository,
+            AnalyticsScreenRepository screenRepository,
+            AnalyticsScreenVersionRepository screenVersionRepository,
+            ObjectMapper objectMapper,
+            ReportWordRenderer reportWordRenderer) {
         this.reportTemplateRepository = reportTemplateRepository;
         this.reportRunRepository = reportRunRepository;
         this.exploreSessionRepository = exploreSessionRepository;
         this.screenRepository = screenRepository;
         this.screenVersionRepository = screenVersionRepository;
         this.objectMapper = objectMapper;
+        this.reportWordRenderer = reportWordRenderer;
     }
 
     @Transactional(readOnly = true)
@@ -141,8 +163,11 @@ public class ReportFactoryService {
             outputFormat = "html";
         }
         outputFormat = outputFormat.toLowerCase(Locale.ROOT);
-        if (!"html".equals(outputFormat) && !"markdown".equals(outputFormat)) {
-            throw new IllegalArgumentException("outputFormat must be html/markdown");
+        if ("word".equals(outputFormat)) {
+            outputFormat = "docx";
+        }
+        if (!"html".equals(outputFormat) && !"markdown".equals(outputFormat) && !"docx".equals(outputFormat)) {
+            throw new IllegalArgumentException("outputFormat must be html/markdown/docx");
         }
 
         AnalyticsReportTemplate template = null;
@@ -185,6 +210,15 @@ public class ReportFactoryService {
             safeFormat = "html";
         }
         safeFormat = safeFormat.toLowerCase(Locale.ROOT);
+        if ("docx".equals(safeFormat) || "word".equals(safeFormat)) {
+            String title = trimToNull(parseJson(run.getSummaryJson()).path("title").asText(null));
+            if (title == null) {
+                title = "报告 #" + runId;
+            }
+            String markdown = trimToNull(run.getContentMarkdown());
+            String content = markdown != null ? markdown : stripHtml(run.getContentHtml());
+            return reportWordRenderer.renderMarkdown(title, content);
+        }
         if ("markdown".equals(safeFormat)) {
             return safeText(run.getContentMarkdown()).getBytes(StandardCharsets.UTF_8);
         }
@@ -435,6 +469,23 @@ public class ReportFactoryService {
         return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;");
+    }
+
+    private String stripHtml(String html) {
+        if (html == null || html.isBlank()) {
+            return "";
+        }
+        return html
+                .replaceAll("(?i)<br\\s*/?>", "\n")
+                .replaceAll("(?i)</(p|div|h[1-6]|li|tr)>", "\n")
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&amp;", "&")
+                .trim();
     }
 
     private String safeText(String value) {

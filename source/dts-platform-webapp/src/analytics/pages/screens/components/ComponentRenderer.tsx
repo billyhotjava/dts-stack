@@ -127,8 +127,11 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         interactionMappings,
         interactionJump,
         componentActions: rawComponentActions,
+        hoverActions: rawHoverActions = [],
         navigateToResolvedUrl,
         executeComponentActions: rawExecuteComponentActions,
+        executeHoverActions: rawExecuteHoverActions,
+        clearHoverHighlight,
         echartsClickHandler: rawEchartsClickHandler,
         filterVariableTimersRef,
     } = useComponentInteractions(component, mode, runtime, drillState, drillRuntimeEnabled, drillActive, cardLoading);
@@ -140,10 +143,28 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         && !hasNonJumpInteractivity(component);
 
     const componentActions = isFullyDisabled ? [] : rawComponentActions;
+    const hoverActions = isFullyDisabled ? [] : rawHoverActions;
     const echartsClickHandler = isFullyDisabled ? undefined : rawEchartsClickHandler;
     const executeComponentActions = isFullyDisabled
         ? (() => { /* no-op when disabled */ })
         : rawExecuteComponentActions;
+    const executeHoverActions = isFullyDisabled
+        ? (() => { /* no-op when disabled */ })
+        : (rawExecuteHoverActions ?? (() => {}));
+
+    const activeHighlight = useMemo(() => {
+        if (mode !== 'preview') return null;
+        const item = runtime?.highlightedItem;
+        if (!item || !item.value) return null;
+        if (
+            Array.isArray(item.targetComponentIds)
+            && item.targetComponentIds.length > 0
+            && !item.targetComponentIds.includes(component.id)
+        ) {
+            return null;
+        }
+        return item;
+    }, [component.id, mode, runtime?.highlightedItem]);
 
     // Persist _sourceColumns to saved config so PropertyPanel can read them
     const onConfigMetaRef = useRef(onConfigMeta);
@@ -1113,6 +1134,9 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     notMerge
                     lazyUpdate={false}
                     onEvents={onEvents}
+                    highlightTarget={activeHighlight
+                        ? { value: activeHighlight.value, seriesName: activeHighlight.seriesName, mode: activeHighlight.mode }
+                        : null}
                 />
             );
             const showTitleHandle = titleDragEnabled && !!titleDragHandleStyle;
@@ -1403,6 +1427,10 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     drillLoading: cardLoading,
                     componentActions: componentActions as any,
                     executeComponentActions,
+                    hoverActions: hoverActions as any,
+                    executeHoverActions,
+                    clearHoverHighlight,
+                    highlightedValue: activeHighlight?.value ?? null,
                     renderUnavailableState,
                     onConfigMeta: persistConfigMeta,
                 });
@@ -1624,6 +1652,10 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         runtime,
         runtimePlugin,
         persistConfigMeta,
+        activeHighlight,
+        hoverActions,
+        executeHoverActions,
+        clearHoverHighlight,
     ]);
 
     const basicClickPayload = {
@@ -1653,13 +1685,15 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         });
     };
     const supportsRuntimeActionWrapper = mode === 'preview'
-        && (componentActions.length > 0 || (drillActive && drillState.canDrillDown))
+        && (componentActions.length > 0 || hoverActions.length > 0 || (drillActive && drillState.canDrillDown))
         && ['shape', 'title', 'number-card', 'stat-card', 'markdown-text'].includes(type);
     const wrappedContent = supportsRuntimeActionWrapper ? (
         <div
             role="button"
             tabIndex={0}
             onClick={runBasicInteraction}
+            onMouseEnter={hoverActions.length > 0 ? () => executeHoverActions(basicClickPayload) : undefined}
+            onMouseLeave={hoverActions.length > 0 ? () => clearHoverHighlight?.() : undefined}
             onKeyDown={(event) => {
                 if (event.key !== 'Enter' && event.key !== ' ') {
                     return;

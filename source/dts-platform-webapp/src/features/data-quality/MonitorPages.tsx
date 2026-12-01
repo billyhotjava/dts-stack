@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Select, Space, Switch } from "antd";
+import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Select, Space, Switch, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -9,6 +9,7 @@ import {
 	deleteQualityTask,
 	getQualityWorkflow,
 	listQualityRules,
+	listQualityRuns,
 	listQualityTasks,
 	listQualityWorkflows,
 	retryQualityWorkflow,
@@ -37,6 +38,7 @@ import {
 	displayName,
 	isExecutableQualityRule,
 	type QualityRule,
+	type QualityRun,
 	type QualityTask,
 	type QualityWorkflowRun,
 	toList,
@@ -62,20 +64,23 @@ export function MonitorListPage() {
 	const [tasks, setTasks] = useState<QualityTask[]>([]);
 	const [rules, setRules] = useState<QualityRule[]>([]);
 	const [workflows, setWorkflows] = useState<QualityWorkflowRun[]>([]);
+	const [runs, setRuns] = useState<QualityRun[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [actingId, setActingId] = useState("");
 
 	const load = useCallback(async (silent = false) => {
 		if (!silent) setLoading(true);
 		try {
-			const [taskResponse, ruleResponse, workflowResponse] = await Promise.all([
+			const [taskResponse, ruleResponse, workflowResponse, runResponse] = await Promise.all([
 				listQualityTasks(),
 				listQualityRules(),
 				listQualityWorkflows({ limit: 200 }),
+				listQualityRuns({ limit: 200 }).catch(() => []),
 			]);
 			setTasks(toList<QualityTask>(taskResponse));
 			setRules(toList<QualityRule>(ruleResponse));
 			setWorkflows(toList<QualityWorkflowRun>(workflowResponse));
+			setRuns(toList<QualityRun>(runResponse));
 		} catch (error) {
 			if (!silent) toast.error(error instanceof Error ? error.message : "运行策略加载失败");
 		} finally {
@@ -103,6 +108,16 @@ export function MonitorListPage() {
 		}
 		return result;
 	}, [workflows]);
+	const latestAlertByJob = useMemo(() => {
+		const map = new Map<string, QualityRun>();
+		for (const run of runs) {
+			if (run.jobId && String(run.alertStatus || "").toUpperCase() === "ALERTED" && !map.has(run.jobId)) {
+				map.set(run.jobId, run);
+			}
+		}
+		return map;
+	}, [runs]);
+	const ruleById = useMemo(() => new Map(rules.map((item) => [item.id, item])), [rules]);
 
 	const act = async (task: QualityTask, action: "toggle" | "trigger" | "delete") => {
 		setActingId(task.id);
@@ -175,6 +190,30 @@ export function MonitorListPage() {
 			render: (_, row) => {
 				const workflow = latestWorkflowByTask.get(row.id);
 				return workflow ? <QualityStatus status={workflow.status} /> : "尚未验证";
+			},
+		},
+		{
+			title: "告警状态",
+			key: "alertStatus",
+			width: 160,
+			render: (_, row) => {
+				const workflow = latestWorkflowByTask.get(row.id);
+				const alertedRun =
+					workflow?.ruleRuns?.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED") ||
+					(workflow?.id ? latestAlertByJob.get(workflow.id) : undefined);
+				if (alertedRun) {
+					return (
+						<Space size={4} wrap>
+							<Tag color="warning">已告警</Tag>
+							{alertedRun.alertOwnerLogin ? <span className="text-xs">{alertedRun.alertOwnerLogin}</span> : null}
+						</Space>
+					);
+				}
+				const linkedRule = row.ruleId ? ruleById.get(row.ruleId) : undefined;
+				if (linkedRule?.alertEnabled !== false && linkedRule?.alertOwnerLogin) {
+					return <span className="text-xs text-slate-500">负责人：{linkedRule.alertOwnerLogin}</span>;
+				}
+				return <Tag>无</Tag>;
 			},
 		},
 		{
@@ -582,6 +621,10 @@ export function MonitorDetailPage() {
 	const visibleWorkflows = loadedTaskIsCurrent ? workflows : [];
 	const detailLoading = loading || settledTaskRequestId.current !== taskId;
 	const ruleNames = useMemo(() => new Map(rules.map((item) => [item.id, item.name || item.id])), [rules]);
+	const linkedRule = useMemo(
+		() => (visibleTask?.ruleId ? rules.find((item) => item.id === visibleTask.ruleId) : undefined),
+		[rules, visibleTask?.ruleId],
+	);
 	if (!detailLoading && !visibleTask) return <QualityEmpty description="未找到该运行策略。" />;
 	const datasetName = datasets.find((item) => item.id === visibleTask?.datasetId)?.name || visibleTask?.datasetId;
 
@@ -627,6 +670,16 @@ export function MonitorDetailPage() {
 						<QualityStatus status={Boolean(visibleTask?.enabled)} />
 					</Descriptions.Item>
 					<Descriptions.Item label="最近触发">{formatTime(visibleTask?.lastTriggeredAt)}</Descriptions.Item>
+					{linkedRule ? (
+						<Descriptions.Item label="失败告警">
+							<Space size={4}>
+								<Tag color={linkedRule.alertEnabled !== false ? "gold" : "default"}>
+									{linkedRule.alertEnabled !== false ? "已开启" : "已关闭"}
+								</Tag>
+								{linkedRule.alertOwnerLogin ? <span>负责人：{linkedRule.alertOwnerLogin}</span> : null}
+							</Space>
+						</Descriptions.Item>
+					) : null}
 				</Descriptions>
 			</Card>
 			<Card title="验证记录">
@@ -646,6 +699,22 @@ export function MonitorDetailPage() {
 							title: "规则进度",
 							width: 120,
 							render: (_, row) => `${row.completedRunCount || 0}/${row.expectedRunCount || 0}`,
+						},
+						{
+							title: "告警状态",
+							key: "alertStatus",
+							width: 150,
+							render: (_, row) => {
+								const alerted = row.ruleRuns?.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED");
+								return alerted ? (
+									<Space size={4} wrap>
+										<Tag color="warning">已告警</Tag>
+										{alerted.alertOwnerLogin ? <span className="text-xs">{alerted.alertOwnerLogin}</span> : null}
+									</Space>
+								) : (
+									<Tag>无</Tag>
+								);
+							},
 						},
 						{ title: "开始时间", dataIndex: "startedAt", width: 180, render: formatTime },
 						{ title: "完成时间", dataIndex: "finishedAt", width: 180, render: formatTime },

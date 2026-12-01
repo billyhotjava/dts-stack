@@ -561,6 +561,7 @@ export default function ScreenExportPage() {
 			definitions={screen?.globalVariables ?? []}
 			runtimeMeta={runtimeMeta}
 			onDrillViewChange={setRuntimePageId}
+			onPageSwitch={setRuntimePageId}
 		>
 			<div
 				className="min-h-screen p-6 box-border"

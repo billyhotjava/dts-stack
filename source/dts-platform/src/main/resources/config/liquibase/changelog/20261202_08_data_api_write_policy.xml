@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-08-data-api-write-policy" author="v2.2.5">
+        <sql splitStatements="false"><![CDATA[
+            alter table svc_api add column if not exists allow_write boolean not null default false;
+            alter table svc_api add column if not exists write_primary_key varchar(128);
+            alter table svc_api add column if not exists writable_columns_json text;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

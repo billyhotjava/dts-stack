@@ -45,12 +45,18 @@ export interface ComponentInteractionMapping {
 	fallbackValue?: string;
 }
 
+export type ScreenActionTrigger = "click" | "hover" | "timer";
+
+export type VisibilityActionMode = "show" | "hide" | "toggle";
+
 export interface ComponentInteractionConfig {
 	enabled: boolean;
 	mappings: ComponentInteractionMapping[];
+	trigger?: ScreenActionTrigger;
 	jumpEnabled?: boolean;
 	jumpUrlTemplate?: string;
 	jumpOpenMode?: "self" | "new-tab";
+	timerIntervalSeconds?: number;
 }
 
 export type ScreenActionType =
@@ -59,12 +65,20 @@ export type ScreenActionType =
 	| "drill-up"
 	| "drill-view"
 	| "jump-url"
+	| "open-url"
 	| "open-panel"
-	| "emit-intent";
+	| "emit-intent"
+	| "highlight"
+	| "select"
+	| "toggle-visibility"
+	| "switch-page"
+	| "trigger-refresh";
 
 export interface ScreenComponentAction {
 	id?: string;
 	type: ScreenActionType;
+	/** Trigger event for this action (defaults to 'click' when omitted). */
+	trigger?: ScreenActionTrigger;
 	label?: string;
 	mappings?: ComponentInteractionMapping[];
 	jumpUrlTemplate?: string;
@@ -77,6 +91,73 @@ export interface ScreenComponentAction {
 	drillViewId?: string;
 	/** drill-view: breadcrumb label */
 	drillViewLabel?: string;
+	/** highlight / select / toggle-visibility / trigger-refresh: target component IDs */
+	targetComponentIds?: string[];
+	/** highlight / select: source path to extract highlighted value (default 'name') */
+	highlightSourcePath?: string;
+	/** toggle-visibility: show / hide / toggle (default 'toggle') */
+	visibilityMode?: VisibilityActionMode;
+	/** switch-page: target screen page ID */
+	targetPageId?: string;
+	/** timer trigger: polling interval in seconds (minimum 5s enforced at runtime) */
+	intervalSeconds?: number;
+}
+
+export type DataTransformFilterOp =
+	| "equals"
+	| "notEquals"
+	| "contains"
+	| "gt"
+	| "lt"
+	| "gte"
+	| "lte";
+
+export type DataTransformComputeOp = "add" | "sub" | "mul" | "div";
+
+export interface DataTransformFieldMappingItem {
+	source: string;
+	target: string;
+}
+
+export type DataTransformStep =
+	| {
+			id?: string;
+			kind: "fieldMap";
+			mappings: DataTransformFieldMappingItem[];
+			pickOnly?: boolean;
+	  }
+	| {
+			id?: string;
+			kind: "filter";
+			field: string;
+			operator: DataTransformFilterOp;
+			value: string;
+	  }
+	| {
+			id?: string;
+			kind: "sort";
+			field: string;
+			order: "asc" | "desc";
+	  }
+	| {
+			id?: string;
+			kind: "limit";
+			count: number;
+	  }
+	| {
+			id?: string;
+			kind: "compute";
+			leftField: string;
+			operator: DataTransformComputeOp;
+			rightMode?: "field" | "constant";
+			rightField?: string;
+			rightConstant?: number;
+			outputField: string;
+	  };
+
+export interface DataTransformConfig {
+	enabled: boolean;
+	steps: DataTransformStep[];
 }
 
 export interface DrillLevel {
@@ -306,6 +387,8 @@ export interface DataSourceConfig {
 		metricVersion?: string; // 指标版本/口径版本
 		parameterBindings?: CardParameterBinding[]; // 参数绑定（变量/静态值）
 	};
+	/** Safe declarative data transform pipeline applied before mapping data into the component (Sprint113 S9/T03). */
+	dataTransform?: DataTransformConfig;
 }
 
 export interface CardData {

@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,9 @@ public class OpsRunSyncScheduler {
     private final AirflowProperties airflowProperties;
     private final ExternalRunLogService externalRunLogService;
     private final AtomicBoolean running = new AtomicBoolean(false);
+
+    @Autowired(required = false)
+    private OpsAlertRuleService alertRuleService;
 
     /** Placeholder ("preparing-*") ingestion runs older than this are converged away (S10DC-175). */
     @Value("${dts.ops.ingestion-placeholder-timeout-minutes:30}")
@@ -55,6 +59,9 @@ public class OpsRunSyncScheduler {
             syncIngestionRuns();
             expireIngestionPlaceholders();
             syncAirflowRuns();
+            if (alertRuleService != null) {
+                alertRuleService.evaluateAllRules();
+            }
         } catch (Exception ex) {
             LOG.warn("[ops] sync runs failed: {}", ex.getMessage());
         } finally {

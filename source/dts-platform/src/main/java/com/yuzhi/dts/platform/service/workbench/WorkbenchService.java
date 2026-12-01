@@ -8,7 +8,10 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetAccessRequestRepo
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogSchemaDriftEventRepository;
 import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -17,8 +20,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -27,11 +34,16 @@ import org.springframework.util.StringUtils;
 @Transactional(readOnly = true)
 public class WorkbenchService {
 
+    private static final Logger log = LoggerFactory.getLogger(WorkbenchService.class);
+
     private final CatalogDatasetRepository datasetRepository;
     private final CatalogSchemaDriftEventRepository driftRepository;
     private final GovQualityRunRepository qualityRunRepository;
     private final DatasetDataAccessApprovalService accessApprovalService;
     private final CatalogDatasetAccessRequestRepository accessRequestRepository;
+
+    @Autowired(required = false)
+    private JdbcTemplate jdbcTemplate;
 
     public WorkbenchService(
         CatalogDatasetRepository datasetRepository,
@@ -112,7 +124,213 @@ public class WorkbenchService {
             if (items.size() >= 80) break;
         }
 
+        if (jdbcTemplate != null) {
+            appendStatePullTodos(items, activeDept);
+        }
+
         return items;
+    }
+
+    private void appendStatePullTodos(List<Map<String, Object>> items, String activeDept) {
+        String currentUser = SecurityUtils.getCurrentUserLogin().orElse("");
+        boolean isMaintainer =
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.CATALOG_MAINTAINERS) ||
+            SecurityUtils.isOpAdminAccount();
+
+        if (isMaintainer) {
+            // 1. Standard attachment approvals
+            safePull(() -> {
+                List<Map<String, Object>> rows = jdbcTemplate.query(
+                    """
+                    select id, standard_id, original_file_name, approval_status, submitted_by, coalesce(last_modified_date, created_date) as ts
+                      from data_standard_attachment
+                     where upper(coalesce(approval_status, '')) like 'PENDING_%'
+                     order by coalesce(last_modified_date, created_date) desc nulls last
+                     limit 20
+                    """,
+                    (rs, n) -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("type", "STANDARD_ATTACHMENT_APPROVAL");
+                        row.put("id", String.valueOf(rs.getObject("id")));
+                        row.put("standardId", String.valueOf(rs.getObject("standard_id")));
+                        row.put("title", "标准附件审批：" + nonNull(rs.getString("original_file_name"), "附件"));
+                        row.put("status", rs.getString("approval_status"));
+                        row.put("requester", rs.getString("submitted_by"));
+                        row.put("createdAt", toInstant(rs.getTimestamp("ts")));
+                        row.put("route", "/modeling/standards");
+                        return row;
+                    }
+                );
+                items.addAll(rows);
+            });
+
+            // 2. Metadata staging approvals
+            safePull(() -> {
+                List<Map<String, Object>> rows = jdbcTemplate.query(
+                    """
+                    select id, batch_no, asset_name, action_type, status, submitted_by, submitted_at
+                      from catalog_metadata_staging
+                     where upper(coalesce(status, '')) = 'PENDING'
+                     order by submitted_at desc nulls last
+                     limit 20
+                    """,
+                    (rs, n) -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("type", "METADATA_APPROVAL");
+                        row.put("id", String.valueOf(rs.getObject("id")));
+                        row.put("title", "元数据审批：" + nonNull(rs.getString("asset_name"), rs.getString("batch_no")));
+                        row.put("status", rs.getString("status"));
+                        row.put("actionType", rs.getString("action_type"));
+                        row.put("requester", rs.getString("submitted_by"));
+                        row.put("createdAt", toInstant(rs.getTimestamp("submitted_at")));
+                        row.put("route", "/catalog/metadata");
+                        return row;
+                    }
+                );
+                items.addAll(rows);
+            });
+
+            // 3. Lifecycle requests
+            safePull(() -> {
+                List<Map<String, Object>> rows = jdbcTemplate.query(
+                    """
+                    select r.id, r.dataset_id, coalesce(d.name, cast(r.dataset_id as varchar)) as dataset_name,
+                           r.request_type, r.status, r.created_by, r.created_date
+                      from catalog_lifecycle_request r
+                      left join catalog_dataset d on d.id = r.dataset_id
+                     where upper(coalesce(r.status, '')) = 'PENDING'
+                     order by r.created_date desc nulls last
+                     limit 20
+                    """,
+                    (rs, n) -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("type", "LIFECYCLE_APPROVAL");
+                        row.put("id", String.valueOf(rs.getObject("id")));
+                        row.put("datasetId", rs.getObject("dataset_id"));
+                        row.put("title", "生命周期审批：" + nonNull(rs.getString("dataset_name"), "数据资产") + " (" + nonNull(rs.getString("request_type"), "") + ")");
+                        row.put("status", rs.getString("status"));
+                        row.put("requester", rs.getString("created_by"));
+                        row.put("createdAt", toInstant(rs.getTimestamp("created_date")));
+                        row.put("route", "/catalog/assets");
+                        return row;
+                    }
+                );
+                items.addAll(rows);
+            });
+
+            // 4. Requirement feedback pending handling
+            safePull(() -> {
+                List<Map<String, Object>> rows = jdbcTemplate.query(
+                    """
+                    select id, title, category, status, submitter_login, updated_at
+                      from workbench_requirement_feedback
+                     where upper(coalesce(status, '')) in ('SUBMITTED', 'IN_PROGRESS')
+                     order by updated_at desc nulls last
+                     limit 20
+                    """,
+                    (rs, n) -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("type", "REQUIREMENT_FEEDBACK");
+                        row.put("id", String.valueOf(rs.getObject("id")));
+                        row.put("title", "需求反馈：" + nonNull(rs.getString("title"), "需求"));
+                        row.put("status", rs.getString("status"));
+                        row.put("category", rs.getString("category"));
+                        row.put("requester", rs.getString("submitter_login"));
+                        row.put("createdAt", toInstant(rs.getTimestamp("updated_at")));
+                        row.put("route", "/dashboard/workbench");
+                        return row;
+                    }
+                );
+                items.addAll(rows);
+            });
+        }
+
+        // 5. Open data filling tasks for current user / dept
+        safePull(() -> {
+            List<Map<String, Object>> rows = jdbcTemplate.query(
+                """
+                select id, title, period_key, status, assignee_login, assignee_dept, created_at
+                  from fill_task
+                 where upper(coalesce(status, '')) = 'OPEN'
+                 order by created_at desc nulls last
+                 limit 20
+                """,
+                (rs, n) -> {
+                    String al = rs.getString("assignee_login");
+                    String ad = rs.getString("assignee_dept");
+                    boolean match =
+                        (!StringUtils.hasText(al) && !StringUtils.hasText(ad)) ||
+                        (StringUtils.hasText(al) && al.equalsIgnoreCase(currentUser)) ||
+                        (StringUtils.hasText(ad) && StringUtils.hasText(activeDept) && ad.equalsIgnoreCase(activeDept));
+                    if (!match) return null;
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("type", "FILL_TASK");
+                    row.put("id", String.valueOf(rs.getObject("id")));
+                    row.put("title", "数据填报：" + nonNull(rs.getString("title"), "填报任务"));
+                    row.put("status", rs.getString("status"));
+                    row.put("periodKey", rs.getString("period_key"));
+                    row.put("createdAt", toInstant(rs.getTimestamp("created_at")));
+                    row.put("route", "/foundation/data-sources/filling");
+                    return row;
+                }
+            );
+            for (Map<String, Object> r : rows) {
+                if (r != null) items.add(r);
+            }
+        });
+
+        // 6. External system todos (OA/etc.)
+        safePull(() -> {
+            List<Map<String, Object>> rows = jdbcTemplate.query(
+                """
+                select id, source_system, external_task_id, title, assignee_login, assignee_dept, status, external_url, due_at, updated_at
+                  from workbench_external_todo
+                 where upper(coalesce(status, '')) = 'OPEN'
+                 order by updated_at desc nulls last
+                 limit 30
+                """,
+                (rs, n) -> {
+                    String al = rs.getString("assignee_login");
+                    String ad = rs.getString("assignee_dept");
+                    boolean match =
+                        isMaintainer ||
+                        (StringUtils.hasText(al) && al.equalsIgnoreCase(currentUser)) ||
+                        (StringUtils.hasText(ad) && StringUtils.hasText(activeDept) && ad.equalsIgnoreCase(activeDept));
+                    if (!match) return null;
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("type", "EXTERNAL_TODO");
+                    row.put("id", String.valueOf(rs.getObject("id")));
+                    row.put("sourceSystem", rs.getString("source_system"));
+                    row.put("externalTaskId", rs.getString("external_task_id"));
+                    row.put("title", "[" + nonNull(rs.getString("source_system"), "外部系统") + "] " + nonNull(rs.getString("title"), "外部待办"));
+                    row.put("status", rs.getString("status"));
+                    row.put("externalUrl", rs.getString("external_url"));
+                    row.put("dueAt", toInstant(rs.getTimestamp("due_at")));
+                    row.put("createdAt", toInstant(rs.getTimestamp("updated_at")));
+                    return row;
+                }
+            );
+            for (Map<String, Object> r : rows) {
+                if (r != null) items.add(r);
+            }
+        });
+    }
+
+    private void safePull(Runnable runnable) {
+        try {
+            runnable.run();
+        } catch (Exception ex) {
+            log.debug("Workbench state-pull skipped: {}", ex.getMessage());
+        }
+    }
+
+    private static Instant toInstant(Timestamp ts) {
+        return ts != null ? ts.toInstant() : null;
+    }
+
+    private static String nonNull(String primary, String fallback) {
+        if (StringUtils.hasText(primary)) return primary.trim();
+        return fallback != null ? fallback : "";
     }
 
     private String buildDriftTitle(CatalogSchemaDriftEvent event) {

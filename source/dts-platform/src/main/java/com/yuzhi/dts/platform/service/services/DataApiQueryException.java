@@ -8,6 +8,7 @@ public class DataApiQueryException extends RuntimeException {
     public static final String NOT_FOUND = "API_NOT_FOUND";
     public static final String NOT_READY = "API_NOT_READY";
     public static final String LEVEL_NOT_ALLOWED = "LEVEL_NOT_ALLOWED";
+    public static final String WRITE_NOT_ALLOWED = "WRITE_NOT_ALLOWED";
     public static final String BAD_REQUEST = "BAD_REQUEST";
 
     private final int status;
@@ -29,6 +30,10 @@ public class DataApiQueryException extends RuntimeException {
 
     public static DataApiQueryException levelNotAllowed() {
         return new DataApiQueryException(403, LEVEL_NOT_ALLOWED, "接口密级高于应用允许的最高密级");
+    }
+
+    public static DataApiQueryException writeNotAllowed(String message) {
+        return new DataApiQueryException(403, WRITE_NOT_ALLOWED, message);
     }
 
     public static DataApiQueryException badRequest(String message) {

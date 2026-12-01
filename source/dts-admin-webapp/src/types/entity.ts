@@ -136,6 +136,11 @@ export interface AuditLog {
 	approvalSummary?: unknown;
 	clientIp?: string;
 	clientAgent?: string;
+	targetIp?: string;
+	affectedFeature?: string;
+	errorMessage?: string;
+	httpStatus?: number;
+	durationMs?: number;
 	httpMethod?: string;
 	requestUri?: string;
 	metadata?: Record<string, unknown>;

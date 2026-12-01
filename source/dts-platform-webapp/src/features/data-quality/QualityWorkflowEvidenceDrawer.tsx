@@ -1,4 +1,4 @@
-import { Alert, Button, Descriptions, Drawer, Popconfirm, Space } from "antd";
+import { Alert, Button, Descriptions, Drawer, Popconfirm, Space, Tag } from "antd";
 import { useNavigate } from "react-router";
 import { actionColumn, CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
@@ -114,6 +114,20 @@ export function QualityWorkflowEvidenceDrawer({
 								dataIndex: "status",
 								width: 110,
 								render: (value: unknown) => <QualityStatus status={String(value || "")} />,
+							},
+							{
+								title: "告警",
+								key: "alertStatus",
+								width: 150,
+								render: (_value: unknown, row: QualityRun) =>
+									String(row.alertStatus || "").toUpperCase() === "ALERTED" ? (
+										<Space size={4} wrap>
+											<Tag color="warning">已告警</Tag>
+											{row.alertOwnerLogin ? <span className="text-xs">{row.alertOwnerLogin}</span> : null}
+										</Space>
+									) : (
+										<Tag>无</Tag>
+									),
 							},
 							{ title: "开始时间", dataIndex: "startedAt", width: 180, render: formatTime },
 							actionColumn<QualityRun>(

@@ -96,6 +96,12 @@ public class GovQualityRun extends AbstractAuditingEntity<UUID> implements Seria
     @Column(name = "metrics_json", columnDefinition = "jsonb")
     private String metricsJson;
 
+    @Column(name = "alert_status", length = 32)
+    private String alertStatus;
+
+    @Column(name = "alert_owner_login", length = 64)
+    private String alertOwnerLogin;
+
     @Override
     public UUID getId() {
         return id;
@@ -271,5 +277,21 @@ public class GovQualityRun extends AbstractAuditingEntity<UUID> implements Seria
 
     public void setMetricsJson(String metricsJson) {
         this.metricsJson = metricsJson;
+    }
+
+    public String getAlertStatus() {
+        return alertStatus;
+    }
+
+    public void setAlertStatus(String alertStatus) {
+        this.alertStatus = alertStatus;
+    }
+
+    public String getAlertOwnerLogin() {
+        return alertOwnerLogin;
+    }
+
+    public void setAlertOwnerLogin(String alertOwnerLogin) {
+        this.alertOwnerLogin = alertOwnerLogin;
     }
 }

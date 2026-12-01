@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-01-standard-attachment-approval" author="v2.2.5">
+        <addColumn tableName="data_standard_attachment">
+            <column name="approval_status" type="varchar(32)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="supersedes_attachment_id" type="uuid"/>
+            <column name="change_reason" type="varchar(512)"/>
+            <column name="submitted_by" type="varchar(64)"/>
+            <column name="submitted_at" type="timestamp"/>
+            <column name="approved_by" type="varchar(64)"/>
+            <column name="approved_at" type="timestamp"/>
+            <column name="approval_comment" type="varchar(512)"/>
+        </addColumn>
+        <createIndex indexName="idx_data_standard_attachment_approval" tableName="data_standard_attachment">
+            <column name="approval_status"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

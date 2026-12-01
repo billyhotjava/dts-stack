@@ -10,5 +10,8 @@ import { resolveComponentVariableVisibility } from './shared/chartUtils';
  */
 export function RuntimeVisibilityGate({ component, children }: { component: ScreenComponent; children: ReactNode }) {
     const runtime = useScreenRuntime();
+    if (runtime.hiddenComponentIds?.[component.id] === true) {
+        return null;
+    }
     return resolveComponentVariableVisibility(component.config, runtime.values) ? <>{children}</> : null;
 }

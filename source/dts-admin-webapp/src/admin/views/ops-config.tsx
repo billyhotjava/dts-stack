@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { adminApi } from "@/admin/api/adminApi";
+import { KeycloakUserService } from "@/api/services/keycloakService";
 import type { OpsConfigItem } from "@/admin/types";
 import { Card, CardContent } from "@/ui/card";
 import { Button } from "antd";
@@ -70,6 +71,12 @@ export default function OpsConfigView() {
 	const { data, isLoading, refetch } = useQuery({
 		queryKey: ["admin", "ops-configs"],
 		queryFn: adminApi.getOpsConfigs,
+	});
+
+	const { data: realmSecurityPolicy } = useQuery<Record<string, any>>({
+		queryKey: ["admin", "keycloak-realm-security-policy"],
+		queryFn: () => KeycloakUserService.getRealmSecurityPolicy().catch(() => ({} as Record<string, any>)),
+		enabled: activeTab === "SECURITY",
 	});
 
 	const categories: OpsConfigCategory[] = data?.categories || [];
@@ -194,6 +201,43 @@ export default function OpsConfigView() {
 				{categories.map((cat) => (
 					<TabsContent key={cat.key} value={cat.key} className="mt-6">
 						<div className="grid gap-4">
+							{cat.key === "SECURITY" && (
+								<Card>
+									<CardContent className="py-4">
+										<div className="flex items-center justify-between mb-3">
+											<div className="flex items-center gap-2">
+												<Shield className="h-4 w-4 text-primary" />
+												<h3 className="font-semibold">身份认证口令与登录失败保护策略（Keycloak Realm）</h3>
+											</div>
+											<Badge variant={realmSecurityPolicy?.bruteForceProtected ? "default" : "secondary"}>
+												{realmSecurityPolicy?.bruteForceProtected ? "防爆破已启用" : "待确认"}
+											</Badge>
+										</div>
+										<div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+											<div className="rounded border p-3">
+												<div className="text-xs text-muted-foreground">口令复杂度策略</div>
+												<div className="mt-1 font-mono text-xs break-all">
+													{realmSecurityPolicy?.passwordPolicy || "未读取到策略（请检查 Keycloak 连通性）"}
+												</div>
+											</div>
+											<div className="rounded border p-3">
+												<div className="text-xs text-muted-foreground">最大连续失败次数</div>
+												<div className="mt-1 font-semibold">
+													{realmSecurityPolicy?.failureFactor ?? "--"} 次
+												</div>
+											</div>
+											<div className="rounded border p-3">
+												<div className="text-xs text-muted-foreground">锁定等待时长</div>
+												<div className="mt-1 font-semibold">
+													{realmSecurityPolicy?.waitIncrementSeconds
+														? `${Math.round(Number(realmSecurityPolicy.waitIncrementSeconds) / 60)} 分钟`
+														: "--"}
+												</div>
+											</div>
+										</div>
+									</CardContent>
+								</Card>
+							)}
 							{buildGroups(cat.items).map((group) => {
 								const restartCount = group.items.filter((item) => item.restartRequired).length;
 								const sensitiveCount = group.items.filter((item) => item.sensitive).length;

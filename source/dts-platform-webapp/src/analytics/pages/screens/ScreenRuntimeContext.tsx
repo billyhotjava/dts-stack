@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ScreenViewerScope } from '../../api/analyticsApi';
-import type { ScreenGlobalVariable } from './types';
+import type { ScreenGlobalVariable, VisibilityActionMode } from './types';
 import { useDrillView, type DrillViewState } from './hooks/useDrillView';
 import './ScreenRuntimeShell.css';
 
@@ -60,7 +60,31 @@ export function formatViewerScopeBadgeText(viewerScope?: ScreenViewerScope | nul
     return '数据范围：无权限';
 }
 
-export type RuntimeEventKind = 'variable' | 'filter' | 'interaction' | 'drill-down' | 'drill-up' | 'jump' | 'action' | 'panel' | 'intent';
+export type RuntimeEventKind =
+    | 'variable'
+    | 'filter'
+    | 'interaction'
+    | 'drill-down'
+    | 'drill-up'
+    | 'jump'
+    | 'action'
+    | 'panel'
+    | 'intent'
+    | 'highlight'
+    | 'visibility'
+    | 'switch-page'
+    | 'refresh'
+    | 'timer';
+
+export interface RuntimeHighlightState {
+    sourceComponentId: string;
+    /** Optional target filter; empty/undefined applies to all components on the canvas. */
+    targetComponentIds?: string[];
+    value: string;
+    seriesName?: string;
+    mode: 'highlight' | 'select';
+    at: number;
+}
 
 export interface RuntimeActionPanelState {
     open: boolean;
@@ -102,8 +126,20 @@ interface ScreenRuntimeContextValue {
     panel: RuntimeActionPanelState;
     runtimeMeta?: ScreenRuntimeMeta;
     drillView: DrillViewState;
+    /** Currently highlighted or selected item from a component interaction (Sprint113 S9/T02). */
+    highlightedItem: RuntimeHighlightState | null;
+    /** Runtime visibility overrides triggered by toggle-visibility actions (true = hidden). */
+    hiddenComponentIds: Record<string, boolean>;
+    /** Active screen page ID updated by switch-page actions. */
+    activePageId: string | null;
+    /** Per-component refresh counters incremented by trigger-refresh actions. */
+    refreshTicks: Record<string, number>;
     getEvents: () => RuntimeVariableEvent[];
     setVariable: (key: string, value: string, source?: string) => void;
+    setHighlight: (next: Omit<RuntimeHighlightState, 'at'> | null) => void;
+    setComponentVisibility: (componentIds: string[], mode: VisibilityActionMode, source?: string) => void;
+    switchPage: (pageId: string, source?: string) => void;
+    triggerRefresh: (componentIds: string[], source?: string) => void;
     openPanel: (title: string, body: string, source?: string) => void;
     closePanel: () => void;
     trackEvent: (event: Omit<RuntimeVariableEvent, 'id' | 'at'>) => void;
@@ -131,8 +167,16 @@ const emptyValue: ScreenRuntimeContextValue = {
     panel: emptyPanel,
     runtimeMeta: undefined,
     drillView: emptyDrillView,
+    highlightedItem: null,
+    hiddenComponentIds: {},
+    activePageId: null,
+    refreshTicks: {},
     getEvents: () => [],
     setVariable: () => {},
+    setHighlight: () => {},
+    setComponentVisibility: () => {},
+    switchPage: () => {},
+    triggerRefresh: () => {},
     openPanel: () => {},
     closePanel: () => {},
     trackEvent: () => {},
@@ -174,21 +218,29 @@ export function ScreenRuntimeProvider({
     definitions,
     runtimeMeta,
     onDrillViewChange,
+    onPageSwitch,
     children,
 }: {
     definitions?: ScreenGlobalVariable[];
     runtimeMeta?: ScreenRuntimeMeta;
     onDrillViewChange?: (viewId: string | null) => void;
+    onPageSwitch?: (pageId: string) => void;
     children: ReactNode;
 }) {
     const normalizedDefinitions = useMemo(() => normalizeDefinitions(definitions), [definitions]);
     const [values, setValues] = useState<Record<string, string>>({});
     const [events, setEvents] = useState<RuntimeVariableEvent[]>([]);
+    const [highlightedItem, setHighlightedItem] = useState<RuntimeHighlightState | null>(null);
+    const [hiddenComponentIds, setHiddenComponentIds] = useState<Record<string, boolean>>({});
+    const [activePageId, setActivePageId] = useState<string | null>(null);
+    const [refreshTicks, setRefreshTicks] = useState<Record<string, number>>({});
     const rawDrillView = useDrillView();
     const drillValueSnapshotsRef = useRef<Record<string, string>[]>([]);
     const onDrillViewChangeRef = useRef(onDrillViewChange);
+    const onPageSwitchRef = useRef(onPageSwitch);
     const hasEnteredDrillViewRef = useRef(false);
     onDrillViewChangeRef.current = onDrillViewChange;
+    onPageSwitchRef.current = onPageSwitch;
     const [panel, setPanel] = useState<RuntimeActionPanelState>(emptyPanel);
 
     // Phase 1.5: use ref for events so context consumers don't re-render on every event
@@ -264,6 +316,10 @@ export function ScreenRuntimeProvider({
         panel,
         runtimeMeta,
         drillView,
+        highlightedItem,
+        hiddenComponentIds,
+        activePageId,
+        refreshTicks,
         getEvents: () => eventsRef.current,
         trackEvent: (event) => {
             const safeKey = (event.key || '').trim() || '__event__';
@@ -306,6 +362,88 @@ export function ScreenRuntimeProvider({
                 return [next, ...prev].slice(0, 100);
             });
         },
+        setHighlight: (next) => {
+            if (!next || !String(next.value ?? '').trim()) {
+                setHighlightedItem(null);
+                return;
+            }
+            setHighlightedItem({
+                ...next,
+                value: String(next.value).trim(),
+                at: Date.now(),
+            });
+        },
+        setComponentVisibility: (componentIds: string[], mode: VisibilityActionMode, source?: string) => {
+            const cleanIds = componentIds.map((id) => String(id || '').trim()).filter(Boolean);
+            if (cleanIds.length === 0) return;
+            setHiddenComponentIds((prev) => {
+                const next = { ...prev };
+                for (const id of cleanIds) {
+                    if (mode === 'show') {
+                        next[id] = false;
+                    } else if (mode === 'hide') {
+                        next[id] = true;
+                    } else {
+                        next[id] = !prev[id];
+                    }
+                }
+                return next;
+            });
+            setEvents((prev) => {
+                const next: RuntimeVariableEvent = {
+                    id: prev.length > 0 ? prev[0].id + 1 : 1,
+                    at: new Date().toISOString(),
+                    kind: 'visibility',
+                    key: mode,
+                    value: cleanIds.join(','),
+                    source: source?.trim() || undefined,
+                };
+                return [next, ...prev].slice(0, 100);
+            });
+        },
+        switchPage: (pageId: string, source?: string) => {
+            const cleanId = String(pageId || '').trim();
+            if (!cleanId) return;
+            setActivePageId(cleanId);
+            if (onPageSwitchRef.current) {
+                onPageSwitchRef.current(cleanId);
+            } else {
+                onDrillViewChangeRef.current?.(cleanId);
+            }
+            setEvents((prev) => {
+                const next: RuntimeVariableEvent = {
+                    id: prev.length > 0 ? prev[0].id + 1 : 1,
+                    at: new Date().toISOString(),
+                    kind: 'switch-page',
+                    key: 'activePageId',
+                    value: cleanId,
+                    source: source?.trim() || undefined,
+                };
+                return [next, ...prev].slice(0, 100);
+            });
+        },
+        triggerRefresh: (componentIds: string[], source?: string) => {
+            const cleanIds = componentIds.map((id) => String(id || '').trim()).filter(Boolean);
+            const targets = cleanIds.length > 0 ? cleanIds : ['*'];
+            setRefreshTicks((prev) => {
+                const next = { ...prev };
+                for (const id of targets) {
+                    next[id] = (prev[id] ?? 0) + 1;
+                }
+                return next;
+            });
+            setEvents((prev) => {
+                const next: RuntimeVariableEvent = {
+                    id: prev.length > 0 ? prev[0].id + 1 : 1,
+                    at: new Date().toISOString(),
+                    kind: 'refresh',
+                    key: 'trigger-refresh',
+                    value: targets.join(','),
+                    source: source?.trim() || undefined,
+                };
+                return [next, ...prev].slice(0, 100);
+            });
+        },
         openPanel: (title: string, body: string, source?: string) => {
             setPanel({
                 open: true,
@@ -317,7 +455,17 @@ export function ScreenRuntimeProvider({
         closePanel: () => {
             setPanel(emptyPanel);
         },
-    }), [drillView, normalizedDefinitions, panel, runtimeMeta, values]); // events removed from deps
+    }), [
+        activePageId,
+        drillView,
+        hiddenComponentIds,
+        highlightedItem,
+        normalizedDefinitions,
+        panel,
+        refreshTicks,
+        runtimeMeta,
+        values,
+    ]); // events removed from deps
 
     return (
         <ScreenRuntimeContext.Provider value={contextValue}>

@@ -80,6 +80,32 @@ public class AuditEntryViewMapper {
         map.put("requestUri", view.requestUri());
         map.put("httpMethod", view.httpMethod());
 
+        String targetIp = StringUtils.firstNonBlank(
+            view.targetIp(),
+            extractFromMapLike(view.metadata(), "targetIp", "target_ip", "serverIp", "localAddr"),
+            extractFromMapLike(view.extraAttributes(), "targetIp", "target_ip")
+        );
+        String operationContent = mapOperationContent(view);
+        String affectedFeature = StringUtils.firstNonBlank(
+            view.affectedFeature(),
+            extractFromMapLike(view.metadata(), "affectedFeature", "affected_feature"),
+            extractFromMapLike(view.extraAttributes(), "affectedFeature", "affected_feature"),
+            buildAffectedFeatureFallback(moduleLabel, operationContent)
+        );
+        String errorMessage = resolveErrorMessage(view);
+        Integer httpStatus = view.httpStatus() != null
+            ? view.httpStatus()
+            : extractIntegerFromMapLike(view.metadata(), "httpStatus", "http_status", "statusCode");
+        Long durationMs = view.durationMs() != null
+            ? view.durationMs()
+            : extractLongFromMapLike(view.metadata(), "durationMs", "duration_ms", "elapsedMs");
+
+        map.put("targetIp", targetIp);
+        map.put("affectedFeature", affectedFeature);
+        map.put("errorMessage", errorMessage);
+        map.put("httpStatus", httpStatus);
+        map.put("durationMs", durationMs);
+
         map.put("changeRequestRef", view.changeRequestRef());
 
         String sourceTable = StringUtils.firstNonBlank(
@@ -361,6 +387,55 @@ public class AuditEntryViewMapper {
 
     private String safeTrim(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private String buildAffectedFeatureFallback(String moduleLabel, String operationContent) {
+        String mod = safeTrim(moduleLabel);
+        String op = safeTrim(operationContent);
+        if (StringUtils.isNotBlank(mod) && StringUtils.isNotBlank(op)) {
+            return mod.equalsIgnoreCase(op) ? mod : mod + " / " + op;
+        }
+        return StringUtils.firstNonBlank(mod, op);
+    }
+
+    private String resolveErrorMessage(AuditEntryView view) {
+        if (StringUtils.isNotBlank(view.errorMessage())) {
+            return view.errorMessage().trim();
+        }
+        String normalizedResult = StringUtils.trimToEmpty(view.result()).toUpperCase(Locale.ROOT);
+        if (normalizedResult.isEmpty() || "SUCCESS".equals(normalizedResult)) {
+            return null;
+        }
+        return StringUtils.firstNonBlank(
+            extractFromMapLike(view.metadata(), "errorMessage", "error_message", "failureReason", "reason", "error", "errorCode"),
+            extractFromMapLike(view.extraAttributes(), "errorMessage", "error_message", "failureReason", "reason", "error"),
+            extractFromMapLike(view.details(), "errorMessage", "error_message", "failureReason", "reason", "error"),
+            safeTrim(view.summary())
+        );
+    }
+
+    private Integer extractIntegerFromMapLike(Object source, String... keys) {
+        String text = extractFromMapLike(source, keys);
+        if (StringUtils.isBlank(text)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private Long extractLongFromMapLike(Object source, String... keys) {
+        String text = extractFromMapLike(source, keys);
+        if (StringUtils.isBlank(text)) {
+            return null;
+        }
+        try {
+            return Long.valueOf(text);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private String toJson(Object value) {

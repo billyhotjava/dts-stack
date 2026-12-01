@@ -39,6 +39,7 @@ management:
         include:
           - health
           - info
+          - metrics
 
 # This release has one deployment-wide audit owner. The durable outbox keeps
 # tenant_id for ownership and replay isolation, but it is not externally selectable.
@@ -48,6 +49,8 @@ auditing:
 dts:
   ingestion:
     enabled: true
+    realtime:
+      poll-ms: ${DTS_INGESTION_REALTIME_POLL_MS:5000}
     # Pairwise credentials are necessary but not sufficient: code-owned service/method/path policy also applies.
     trusted-service-tokens:
       dts-admin: ${DTS_ADMIN_TO_INGESTION_TOKEN:}

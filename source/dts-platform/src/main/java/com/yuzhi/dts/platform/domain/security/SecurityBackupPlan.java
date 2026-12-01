@@ -46,6 +46,21 @@ public class SecurityBackupPlan extends AbstractAuditingEntity<UUID> implements 
     @Column(name = "notes", length = 2048)
     private String notes;
 
+    @Column(name = "backup_type", length = 32)
+    private String backupType = "FULL";
+
+    @Column(name = "scope_type", length = 32)
+    private String scopeType = "FULL_DB";
+
+    @Column(name = "cron_expression", length = 128)
+    private String cronExpression;
+
+    @Column(name = "storage_path", length = 512)
+    private String storagePath;
+
+    @Column(name = "last_triggered_at")
+    private Instant lastTriggeredAt;
+
     @Override
     public UUID getId() {
         return id;
@@ -125,6 +140,46 @@ public class SecurityBackupPlan extends AbstractAuditingEntity<UUID> implements 
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public String getBackupType() {
+        return backupType;
+    }
+
+    public void setBackupType(String backupType) {
+        this.backupType = backupType;
+    }
+
+    public String getScopeType() {
+        return scopeType;
+    }
+
+    public void setScopeType(String scopeType) {
+        this.scopeType = scopeType;
+    }
+
+    public String getCronExpression() {
+        return cronExpression;
+    }
+
+    public void setCronExpression(String cronExpression) {
+        this.cronExpression = cronExpression;
+    }
+
+    public String getStoragePath() {
+        return storagePath;
+    }
+
+    public void setStoragePath(String storagePath) {
+        this.storagePath = storagePath;
+    }
+
+    public Instant getLastTriggeredAt() {
+        return lastTriggeredAt;
+    }
+
+    public void setLastTriggeredAt(Instant lastTriggeredAt) {
+        this.lastTriggeredAt = lastTriggeredAt;
     }
 }
 

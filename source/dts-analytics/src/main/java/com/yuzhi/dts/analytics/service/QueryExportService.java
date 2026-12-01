@@ -20,13 +20,13 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
  * Service for exporting query results to various formats.
  *
- * <p>Supports CSV, Excel (XLSX), and JSON export formats with streaming
- * for large result sets.
+ * <p>Supports CSV, Excel (XLSX), JSON, and Word (DOCX) export formats.
  */
 @Service
 public class QueryExportService {
@@ -36,9 +36,16 @@ public class QueryExportService {
     private static final int EXCEL_ROW_ACCESS_WINDOW_SIZE = 100;
 
     private final ObjectMapper objectMapper;
+    private final ReportWordRenderer reportWordRenderer;
 
     public QueryExportService(ObjectMapper objectMapper) {
+        this(objectMapper, new ReportWordRenderer());
+    }
+
+    @Autowired
+    public QueryExportService(ObjectMapper objectMapper, ReportWordRenderer reportWordRenderer) {
         this.objectMapper = objectMapper;
+        this.reportWordRenderer = reportWordRenderer;
     }
 
     /**
@@ -179,6 +186,26 @@ public class QueryExportService {
     }
 
     /**
+     * Export query result to Word format (DOCX).
+     *
+     * @param result the query result
+     * @param output the output stream
+     * @param options export options
+     * @throws IOException if writing fails
+     */
+    public void exportToDocx(DatasetQueryService.DatasetResult result, OutputStream output, ExportOptions options)
+            throws IOException {
+        String title = options != null && options.sheetName() != null && !options.sheetName().isBlank()
+                ? options.sheetName()
+                : "Query Results";
+        List<String> columns = (options == null || options.includeHeader())
+                ? extractColumnNames(result.cols())
+                : List.of();
+        byte[] bytes = reportWordRenderer.renderTable(title, columns, result.rows());
+        output.write(bytes);
+    }
+
+    /**
      * Get the content type for the export format.
      *
      * @param format the export format
@@ -189,6 +216,7 @@ public class QueryExportService {
             case CSV -> "text/csv; charset=utf-8";
             case EXCEL -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             case JSON -> "application/json; charset=utf-8";
+            case DOCX -> ReportWordRenderer.DOCX_CONTENT_TYPE;
         };
     }
 
@@ -203,6 +231,7 @@ public class QueryExportService {
             case CSV -> ".csv";
             case EXCEL -> ".xlsx";
             case JSON -> ".json";
+            case DOCX -> ".docx";
         };
     }
 
@@ -303,7 +332,8 @@ public class QueryExportService {
     public enum ExportFormat {
         CSV,
         EXCEL,
-        JSON
+        JSON,
+        DOCX
     }
 
     /**
@@ -338,6 +368,10 @@ public class QueryExportService {
 
         public static ExportOptions forJson() {
             return new ExportOptions(false, false, null, null, JsonRowFormat.OBJECT);
+        }
+
+        public static ExportOptions forDocx() {
+            return new ExportOptions(true, false, null, "Query Results", null);
         }
 
         public ExportOptions withHeader(boolean includeHeader) {

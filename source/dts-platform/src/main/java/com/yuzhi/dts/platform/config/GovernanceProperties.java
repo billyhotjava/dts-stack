@@ -8,8 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "dts.platform.governance")
 public class GovernanceProperties {
 
-    /** Direct operations within the existing permission scope; governance quality remains advisory. */
-    private boolean relaxed = true;
+    /** Strict approval enforcement by default (PG-033); may be relaxed explicitly via env in non-prod. */
+    private boolean relaxed = false;
 
     public boolean isRelaxed() {
         return relaxed;

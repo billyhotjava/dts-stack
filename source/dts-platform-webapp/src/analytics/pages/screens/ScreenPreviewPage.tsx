@@ -282,6 +282,11 @@ function ScreenPreview({ id }: { id?: string }) {
 		const targetIndex = viewId === null ? 0 : pages.findIndex((page) => page.id === viewId);
 		if (targetIndex >= 0) carousel.goToPage(targetIndex);
 	}, [carousel.goToPage, screen?.pages]);
+	const handlePageSwitch = useCallback((pageId: string) => {
+		const pages = screen?.pages ?? [];
+		const targetIndex = pages.findIndex((page) => page.id === pageId || page.name === pageId);
+		if (targetIndex >= 0) carousel.goToPage(targetIndex);
+	}, [carousel.goToPage, screen?.pages]);
 
 	const visibleSortedComponents = useMemo(
 		() => {
@@ -552,6 +557,7 @@ function ScreenPreview({ id }: { id?: string }) {
 			definitions={runtimeDefinitions}
 			runtimeMeta={runtimeMeta}
 			onDrillViewChange={handleDrillViewChange}
+			onPageSwitch={handlePageSwitch}
 		>
 		<SharedStoreProvider>
 		<div

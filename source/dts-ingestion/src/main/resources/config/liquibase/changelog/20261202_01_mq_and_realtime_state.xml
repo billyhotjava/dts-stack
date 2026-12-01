@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261202_01_ingestion_mq_checkpoint" author="ingestion">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ingestion_mq_checkpoint"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ingestion_mq_checkpoint">
+            <column name="id" type="bigserial">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="task_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="topic" type="varchar(256)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="partition_id" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="committed_offset" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_error_summary" type="varchar(1000)"/>
+            <column name="updated_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint
+            tableName="ingestion_mq_checkpoint"
+            columnNames="task_id, topic, partition_id"
+            constraintName="uk_ingestion_mq_checkpoint_ttp"/>
+
+        <createIndex tableName="ingestion_mq_checkpoint" indexName="idx_ing_mq_checkpoint_task">
+            <column name="task_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261202_01_ingestion_realtime_state" author="ingestion">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ingestion_realtime_state"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ingestion_realtime_state">
+            <column name="id" type="bigserial">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="task_id" type="bigint">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_ingestion_realtime_state_task"/>
+            </column>
+            <column name="mode" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(32)" defaultValue="STOPPED">
+                <constraints nullable="false"/>
+            </column>
+            <column name="interval_seconds" type="integer" defaultValueNumeric="10">
+                <constraints nullable="false"/>
+            </column>
+            <column name="checkpoint_value" type="varchar(512)"/>
+            <column name="processed_rows" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_sync_at" type="timestamp"/>
+            <column name="last_error" type="varchar(2000)"/>
+            <column name="config_json" type="jsonb"/>
+            <column name="updated_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex tableName="ingestion_realtime_state" indexName="idx_ing_realtime_state_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

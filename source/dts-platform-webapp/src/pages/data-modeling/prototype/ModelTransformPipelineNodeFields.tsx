@@ -463,6 +463,258 @@ export function ModelTransformPipelineNodeFields({
 				<small>行号需要稳定排序字段；排名保留业务排序的并列含义，不额外用稳定字段拆开并列。</small>
 			</div>
 		);
+	if (node.kind === "SORT") {
+		const limitVal = typeof config.limit === "number" ? String(config.limit) : "";
+		return (
+			<div>
+				{order}
+				<label>
+					结果行数上限（LIMIT，留空表示不限制）
+					<input
+						type="number"
+						min={1}
+						max={1000000}
+						placeholder="留空不限制"
+						value={limitVal}
+						onChange={(e) => {
+							const raw = e.target.value.trim();
+							if (!raw) {
+								const nextConfig = { ...config };
+								delete nextConfig.limit;
+								onChange({ ...node, config: nextConfig });
+								return;
+							}
+							const parsed = Number(raw);
+							if (Number.isFinite(parsed) && parsed >= 1) {
+								patch({ limit: Math.min(1000000, Math.trunc(parsed)) });
+							}
+						}}
+					/>
+				</label>
+				<small>按指定字段和空值顺序排序，可选限制输出前 N 行。</small>
+			</div>
+		);
+	}
+	if (node.kind === "SPLIT") {
+		const mode = string(config.mode) === "BRANCH_SPLIT" ? "BRANCH_SPLIT" : "COLUMN_SPLIT";
+		const inputNames = names();
+		const switchMode = (nextMode: string) => {
+			if (nextMode === "BRANCH_SPLIT") {
+				onChange({
+					...node,
+					config: {
+						mode: "BRANCH_SPLIT",
+						branches: [
+							{
+								key: "branch_1",
+								filters: [{ field: inputNames[0] || "", operator: "EQ", valueType: "STRING", value: "" }],
+							},
+						],
+						selectedBranch: "branch_1",
+					},
+				});
+			} else {
+				onChange({
+					...node,
+					config: {
+						mode: "COLUMN_SPLIT",
+						sourceField: inputNames[0] || "",
+						delimiter: ",",
+						targets: ["part_1", "part_2"],
+						keepSource: true,
+					},
+				});
+			}
+		};
+
+		if (mode === "BRANCH_SPLIT") {
+			const branches = rows("branches");
+			const branchKeys = branches.map((b) => string(b.key)).filter(Boolean);
+			const selectedBranch = string(config.selectedBranch) || branchKeys[0] || "";
+			const updateBranches = (nextBranches: PipelineRow[]) => {
+				const nextKeys = nextBranches.map((b) => string(b.key)).filter(Boolean);
+				const nextSelected =
+					selectedBranch === "ELSE" || nextKeys.includes(selectedBranch) ? selectedBranch : nextKeys[0] || "";
+				patch({ branches: nextBranches, selectedBranch: nextSelected });
+			};
+			return (
+				<div>
+					<label>
+						拆分模式
+						<select value={mode} onChange={(e) => switchMode(e.target.value)}>
+							<option value="COLUMN_SPLIT">列拆分（按分隔符拆为多列）</option>
+							<option value="BRANCH_SPLIT">条件分支拆分（按条件分流）</option>
+						</select>
+					</label>
+					<label>
+						当前输出分支
+						<select
+							value={selectedBranch}
+							onChange={(e) => patch({ selectedBranch: e.target.value })}
+						>
+							{branchKeys.map((bk) => (
+								<option key={bk} value={bk}>
+									{bk}
+								</option>
+							))}
+							<option value="ELSE">ELSE（其余未命中行）</option>
+						</select>
+					</label>
+					{branches.map((branch, branchIdx) => {
+						const branchFilters = Array.isArray(branch.filters) ? (branch.filters as PipelineRow[]) : [];
+						return (
+							<div key={rowKey(branch)} className="my-2 rounded border border-slate-200 p-2">
+								<div className="mb-2 flex items-center gap-2">
+									<label>
+										分支标识
+										<input
+											aria-label={`分支 ${branchIdx + 1} 标识`}
+											value={string(branch.key)}
+											onChange={(e) => {
+												const nextKey = e.target.value;
+												const updated = withRowKey(branch, { ...branch, key: nextKey });
+												updateBranches(branches.map((b, i) => (i === branchIdx ? updated : b)));
+											}}
+										/>
+									</label>
+									{branches.length > 1 ? (
+										<Button onClick={() => updateBranches(branches.filter((_, i) => i !== branchIdx))}>
+											删除分支
+										</Button>
+									) : null}
+								</div>
+								<Rows
+									label="分支过滤条件"
+									value={branchFilters}
+									columns={[
+										{ key: "field", label: "字段", options: inputNames },
+										{
+											key: "operator",
+											label: "条件",
+											options: [
+												"EQ",
+												"NE",
+												"GT",
+												"GTE",
+												"LT",
+												"LTE",
+												"IN",
+												"NOT_IN",
+												"IS_NULL",
+												"IS_NOT_NULL",
+												"BETWEEN",
+											],
+										},
+										{
+											key: "valueType",
+											label: "值类型",
+											options: ["STRING", "NUMBER", "BOOLEAN", "DATE", "TIMESTAMP"],
+										},
+										{ key: "value", label: "值（列表用逗号分隔）" },
+									]}
+									add={() => ({ field: inputNames[0] || "", operator: "EQ", valueType: "STRING", value: "" })}
+									onChange={(nextFilters) => {
+										const updated = withRowKey(branch, { ...branch, filters: nextFilters });
+										updateBranches(branches.map((b, i) => (i === branchIdx ? updated : b)));
+									}}
+								/>
+							</div>
+						);
+					})}
+					<Button
+						disabled={branches.length >= 8}
+						onClick={() => {
+							const nextKey = `branch_${branches.length + 1}`;
+							updateBranches([
+								...branches,
+								{
+									key: nextKey,
+									filters: [{ field: inputNames[0] || "", operator: "EQ", valueType: "STRING", value: "" }],
+								},
+							]);
+						}}
+					>
+						添加分支
+					</Button>
+					<small>按分支过滤条件分流输出，选择 ELSE 可输出所有分支均未命中的剩余行。</small>
+				</div>
+			);
+		}
+
+		const targets = pipelineStrings(node, "targets");
+		const keepSource = config.keepSource !== false;
+		return (
+			<div>
+				<label>
+					拆分模式
+					<select value={mode} onChange={(e) => switchMode(e.target.value)}>
+						<option value="COLUMN_SPLIT">列拆分（按分隔符拆为多列）</option>
+						<option value="BRANCH_SPLIT">条件分支拆分（按条件分流）</option>
+					</select>
+				</label>
+				<label>
+					源拆分字段
+					<select value={string(config.sourceField)} onChange={(e) => patch({ sourceField: e.target.value })}>
+						<option value="">请选择</option>
+						{string(config.sourceField) && !inputNames.includes(string(config.sourceField)) ? (
+							<option value={string(config.sourceField)}>{string(config.sourceField)}（待核对）</option>
+						) : null}
+						{inputNames.map((n) => (
+							<option key={n} value={n}>
+								{n}
+							</option>
+						))}
+					</select>
+				</label>
+				<label>
+					分隔符
+					<input
+						maxLength={16}
+						value={string(config.delimiter)}
+						placeholder="例如 , 或 |"
+						onChange={(e) => patch({ delimiter: e.target.value })}
+					/>
+				</label>
+				<label>
+					<input
+						type="checkbox"
+						checked={keepSource}
+						onChange={(e) => patch({ keepSource: e.target.checked })}
+					/>
+					保留原拆分字段
+				</label>
+				<div>
+					<strong>拆分输出列（最多 16 列）</strong>
+					<div className="space-y-1">
+						{targets.map((targetName, idx) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: positional split_part index determines output segment order.
+							<div key={idx} className="flex items-center gap-2">
+								<span>第 {idx + 1} 段</span>
+								<input
+									aria-label={`拆分输出列 ${idx + 1}`}
+									value={targetName}
+									placeholder={`part_${idx + 1}`}
+									onChange={(e) =>
+										patch({ targets: targets.map((v, i) => (i === idx ? e.target.value : v)) })
+									}
+								/>
+								{targets.length > 1 ? (
+									<Button onClick={() => patch({ targets: targets.filter((_, i) => i !== idx) })}>删除列</Button>
+								) : null}
+							</div>
+						))}
+					</div>
+					<Button
+						disabled={targets.length >= 16}
+						onClick={() => patch({ targets: [...targets, `part_${targets.length + 1}`] })}
+					>
+						添加输出列
+					</Button>
+				</div>
+				<small>按分隔符将源字段拆分为多个文本列（PostgreSQL split_part），空片段转为 NULL。</small>
+			</div>
+		);
+	}
 	if (node.kind === "TARGET")
 		return (
 			<div>

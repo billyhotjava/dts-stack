@@ -44,6 +44,8 @@ public class SecurityConfiguration {
                                 "/auth/oidc/**",
                                 "/actuator/health",
                                 "/actuator/info",
+                                "/actuator/metrics",
+                                "/actuator/metrics/**",
                                 "/app/**",
                                 "/webjars/**")
                         .permitAll()

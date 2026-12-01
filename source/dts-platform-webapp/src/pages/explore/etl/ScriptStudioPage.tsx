@@ -1,4 +1,19 @@
-import { Badge, Button, Card, Input, Modal, Segmented, Select, Space, Tabs, Tag, Tooltip, message } from "antd";
+import {
+	Badge,
+	Button,
+	Card,
+	Input,
+	InputNumber,
+	Modal,
+	Segmented,
+	Select,
+	Space,
+	Table,
+	Tabs,
+	Tag,
+	Tooltip,
+	message,
+} from "antd";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,11 +43,36 @@ type CreateFormState = {
 	content: string;
 };
 
+const DEFAULT_CONTENT_BY_TYPE: Record<ScriptType, string> = {
+	SQL: "-- 输入只读查询 SQL（最多返回 100 行预览）\nSELECT 1 AS ok;\n",
+	PYTHON: "# 输入 Python 脚本内容\nprint('hello from dts script studio')\n",
+	SHELL: "#!/usr/bin/env bash\necho 'hello from dts script studio'\n",
+	SPARK: "# 输入脚本内容\n",
+};
+
 const initialCreateForm: CreateFormState = {
 	name: "",
 	description: "",
-	scriptType: "PYTHON",
-	content: "# 输入脚本内容\n",
+	scriptType: "SQL",
+	content: DEFAULT_CONTENT_BY_TYPE.SQL,
+};
+
+const parseOutputPreviewRows = (raw?: string | null): Record<string, unknown>[] => {
+	if (!raw || !raw.trim()) return [];
+	try {
+		const parsed = JSON.parse(raw);
+		if (Array.isArray(parsed)) {
+			return parsed.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object");
+		}
+		if (parsed && typeof parsed === "object" && Array.isArray((parsed as { rows?: unknown[] }).rows)) {
+			return (parsed as { rows: unknown[] }).rows.filter(
+				(item): item is Record<string, unknown> => Boolean(item) && typeof item === "object",
+			);
+		}
+	} catch {
+		return [];
+	}
+	return [];
 };
 
 const formatDuration = (value?: number | null) => {
@@ -77,6 +117,7 @@ export default function ScriptStudioPage() {
 	const [createModalOpen, setCreateModalOpen] = useState(false);
 	const [createForm, setCreateForm] = useState<CreateFormState>(initialCreateForm);
 	const [versionNote, setVersionNote] = useState("");
+	const [timeoutSeconds, setTimeoutSeconds] = useState<number>(60);
 	const [runLogOpen, setRunLogOpen] = useState(false);
 	const [activeRun, setActiveRun] = useState<ScriptRun | null>(null);
 	const pollTimerRef = useRef<number | null>(null);
@@ -263,7 +304,11 @@ export default function ScriptStudioPage() {
 		setRunning(true);
 		try {
 			const latestVersionNo = versions.length > 0 ? versions[0].versionNo : undefined;
-			const run = await runScript(selectedId, latestVersionNo ? { versionNo: latestVersionNo } : {});
+			const resolvedTimeout = Math.max(5, Math.min(300, Number(timeoutSeconds) || 60));
+			const run = await runScript(selectedId, {
+				...(latestVersionNo ? { versionNo: latestVersionNo } : {}),
+				timeoutSeconds: resolvedTimeout,
+			});
 			message.success(`已触发运行，executionId=${run.executionId}`);
 			setRuns((prev) => [run, ...prev]);
 			startRunPolling(run.id, selectedId);
@@ -334,19 +379,34 @@ export default function ScriptStudioPage() {
 	];
 
 	const runColumns: ColumnsType<ScriptRun> = [
-		{ title: "执行ID", dataIndex: "executionId", key: "executionId", width: 220 },
+		{ title: "执行ID", dataIndex: "executionId", key: "executionId", width: 200 },
+		{
+			title: "引擎",
+			dataIndex: "engineType",
+			key: "engineType",
+			width: 96,
+			render: (v?: string | null) => (v ? <Tag>{v}</Tag> : "-"),
+		},
 		{
 			title: "状态",
 			dataIndex: "status",
 			key: "status",
-			width: 120,
+			width: 110,
 			render: (value) => <Tag color={statusColor(value)}>{value}</Tag>,
+		},
+		{
+			title: "退出码",
+			dataIndex: "exitCode",
+			key: "exitCode",
+			width: 84,
+			render: (v?: number | null) =>
+				typeof v === "number" ? <Tag color={v === 0 ? "green" : "red"}>{v}</Tag> : "-",
 		},
 		{
 			title: "版本",
 			dataIndex: "versionNo",
 			key: "versionNo",
-			width: 100,
+			width: 80,
 			render: (v) => `v${v}`,
 		},
 		{
@@ -358,26 +418,49 @@ export default function ScriptStudioPage() {
 				return ta - tb;
 			},
 			key: "createdDate",
-			width: 200,
+			width: 190,
 			render: (v) => formatTime(v),
 		},
 		{
 			title: "耗时",
 			dataIndex: "durationMs",
 			key: "durationMs",
-			width: 100,
+			width: 96,
 			render: (v) => formatDuration(v),
 		},
 		actionColumn<ScriptRun>((row) => [{ key: "log", label: "查看日志", onClick: () => void openRunLog(row) }], {
-			width: 120,
+			width: 110,
 			fixed: false,
 		}),
 	];
 
+	const activeRunPreviewRows = useMemo(
+		() => parseOutputPreviewRows(activeRun?.outputPreviewJson),
+		[activeRun?.outputPreviewJson],
+	);
+
+	const activeRunPreviewColumns = useMemo<ColumnsType<Record<string, unknown>>>(() => {
+		if (!activeRunPreviewRows.length) return [];
+		const colSet = new Set<string>();
+		for (const row of activeRunPreviewRows.slice(0, 20)) {
+			Object.keys(row).forEach((k) => colSet.add(k));
+		}
+		return Array.from(colSet).map((key) => ({
+			title: key,
+			dataIndex: key,
+			key,
+			ellipsis: true,
+			render: (val: unknown) => {
+				if (val === null || val === undefined) return "";
+				return typeof val === "object" ? JSON.stringify(val) : String(val);
+			},
+		}));
+	}, [activeRunPreviewRows]);
+
 	return (
 		<div className="space-y-5">
 			<PageHeader
-				title="数据开发中心 · 脚本开发（Python/Spark）"
+				title="数据开发中心 · 脚本开发（SQL / Python / Shell）"
 				actions={
 					<Space>
 						<Button onClick={() => void loadScripts()}>刷新</Button>
@@ -421,7 +504,9 @@ export default function ScriptStudioPage() {
 										<Segmented
 											options={[
 												{ label: "全部", value: "ALL" },
+												{ label: "SQL", value: "SQL" },
 												{ label: "Python", value: "PYTHON" },
+												{ label: "Shell", value: "SHELL" },
 												{ label: "Spark", value: "SPARK" },
 											]}
 											value={activeType}
@@ -448,13 +533,24 @@ export default function ScriptStudioPage() {
 								<Card
 									title="脚本预览"
 									extra={
-										<Space>
+										<Space wrap>
 											<Input
 												placeholder="版本说明（可选）"
 												value={versionNote}
 												onChange={(e) => setVersionNote(e.target.value)}
-												style={{ width: 220 }}
+												style={{ width: 200 }}
 											/>
+											<Space size={4}>
+												<span className="text-xs text-text-secondary">超时(秒)</span>
+												<InputNumber
+													size="small"
+													min={5}
+													max={300}
+													value={timeoutSeconds}
+													onChange={(v) => setTimeoutSeconds(Number(v) || 60)}
+													style={{ width: 76 }}
+												/>
+											</Space>
 											<Button
 												size="small"
 												onClick={() => void handleSaveVersion()}
@@ -558,10 +654,20 @@ export default function ScriptStudioPage() {
 							<div className="mb-1 text-sm">脚本类型</div>
 							<Select
 								value={createForm.scriptType}
-								onChange={(value) => setCreateForm((prev) => ({ ...prev, scriptType: value }))}
+								onChange={(value: ScriptType) =>
+									setCreateForm((prev) => {
+										const isDefault = Object.values(DEFAULT_CONTENT_BY_TYPE).includes(prev.content);
+										return {
+											...prev,
+											scriptType: value,
+											content: isDefault ? DEFAULT_CONTENT_BY_TYPE[value] : prev.content,
+										};
+									})
+								}
 								options={[
-									{ label: "Python", value: "PYTHON" },
-									{ label: "Spark", value: "SPARK" },
+									{ label: "SQL（受控只读查询）", value: "SQL" },
+									{ label: "Python (python3)", value: "PYTHON" },
+									{ label: "Shell (bash)", value: "SHELL" },
 								]}
 								style={{ width: "100%" }}
 							/>
@@ -595,16 +701,36 @@ export default function ScriptStudioPage() {
 			>
 				{activeRun ? (
 					<div className="space-y-3">
-						<div className="flex items-center gap-2 text-sm">
+						<div className="flex flex-wrap items-center gap-2 text-sm">
 							<Tag color={statusColor(activeRun.status)}>{activeRun.status}</Tag>
+							{activeRun.engineType ? <Tag color="blue">引擎: {activeRun.engineType}</Tag> : null}
+							{typeof activeRun.exitCode === "number" ? (
+								<Tag color={activeRun.exitCode === 0 ? "green" : "red"}>退出码: {activeRun.exitCode}</Tag>
+							) : null}
 							<span>版本: v{activeRun.versionNo}</span>
 							<span>耗时: {formatDuration(activeRun.durationMs)}</span>
+							{activeRun.timeoutSeconds ? <span>超时阈值: {activeRun.timeoutSeconds}s</span> : null}
 							{activeRun.failureType ? <Tag color="red">{activeRun.failureType}</Tag> : null}
 						</div>
 						{activeRun.errorMessage ? (
 							<div className="rounded border border-red-300 bg-red-50 p-2 text-red-600">{activeRun.errorMessage}</div>
 						) : null}
-						<pre className="max-h-[460px] overflow-auto rounded bg-slate-950 p-3 text-xs leading-5 text-slate-100">
+						{activeRunPreviewRows.length > 0 ? (
+							<div className="space-y-1">
+								<div className="text-xs font-medium text-text-secondary">
+									SQL 结果预览（共 {activeRunPreviewRows.length} 行）
+								</div>
+								<Table<Record<string, unknown>>
+									rowKey={(_, idx) => String(idx)}
+									size="small"
+									columns={activeRunPreviewColumns}
+									dataSource={activeRunPreviewRows}
+									pagination={{ pageSize: 10 }}
+									scroll={{ x: Math.max(600, activeRunPreviewColumns.length * 140), y: 240 }}
+								/>
+							</div>
+						) : null}
+						<pre className="max-h-[420px] overflow-auto rounded bg-slate-950 p-3 text-xs leading-5 text-slate-100">
 							{activeRun.logText || "暂无日志"}
 						</pre>
 					</div>

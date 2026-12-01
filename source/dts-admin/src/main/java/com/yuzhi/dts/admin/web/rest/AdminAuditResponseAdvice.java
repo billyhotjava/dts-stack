@@ -25,6 +25,9 @@ public class AdminAuditResponseAdvice implements ResponseBodyAdvice<Object> {
         if (body instanceof ApiResponse<?> api && !"SUCCESS".equals(String.valueOf(api.getStatus()))
             && request instanceof ServletServerHttpRequest servlet) {
             servlet.getServletRequest().setAttribute(AdminAuditRequestState.BUSINESS_FAILURE, true);
+            if (api.getMessage() != null && !api.getMessage().isBlank()) {
+                servlet.getServletRequest().setAttribute(AdminAuditRequestState.BUSINESS_FAILURE_MESSAGE, api.getMessage().trim());
+            }
         }
         return body;
     }

@@ -587,6 +587,7 @@ public class QualityRunService {
             run.setFinishedAt(Instant.now());
             run.setDurationMs(java.time.Duration.between(start, run.getFinishedAt()).toMillis());
             run.setMetricsJson(execution.outcome().json());
+            applyRunAlertState(run);
             persistMetrics(run, results);
             runRepository.save(run);
             if (aggregate == StatementExecutionResult.Status.FAILED) {
@@ -622,6 +623,7 @@ public class QualityRunService {
             run.setErrorCategory(resolveErrorCategory(ex.getMessage()));
             if (run.getMetricsJson() == null) run.setMetricsJson(QualityExecutionOutcome.unknown(run.getErrorCategory()).json());
             run.setDurationMs(java.time.Duration.between(start, run.getFinishedAt()).toMillis());
+            applyRunAlertState(run);
             runRepository.save(run);
             Map<String, Object> payload = buildRunAuditPayload(run, "运行质量规则：" + resolveRunRuleName(run));
             payload.put("status", run.getStatus());
@@ -629,6 +631,23 @@ public class QualityRunService {
             payload.put("errorCategory", StringUtils.defaultIfBlank(run.getErrorCategory(), "EXECUTION_FAILED"));
             auditRunCompletion(run, AuditStage.FAIL, payload);
             // Execution-only failures never create data-quality business issues.
+        }
+    }
+
+    private void applyRunAlertState(GovQualityRun run) {
+        if (run == null) return;
+        String status = run.getStatus();
+        boolean isAlertStatus = "FAILED".equalsIgnoreCase(status) || "WARNING".equalsIgnoreCase(status);
+        GovRule rule = run.getRule();
+        if (isAlertStatus && (rule == null || !Boolean.FALSE.equals(rule.getAlertEnabled()))) {
+            run.setAlertStatus("ALERTED");
+            if (rule != null) {
+                String owner = StringUtils.trimToNull(rule.getAlertOwnerLogin());
+                if (owner == null) owner = StringUtils.trimToNull(rule.getOwner());
+                run.setAlertOwnerLogin(owner);
+            }
+        } else {
+            run.setAlertStatus("NONE");
         }
     }
 

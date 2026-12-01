@@ -28,6 +28,11 @@ public class QualityRuleDto {
     private String lastModifiedBy;
     private List<QualityRuleBindingDto> bindings;
     private QualityRuleVersionDto latestVersion;
+    private UUID sourceStandardId;
+    private String sourceStandardVersion;
+    private Boolean autoSyncStandard;
+    private Boolean alertEnabled;
+    private String alertOwnerLogin;
 
     public UUID getId() {
         return id;
@@ -204,4 +209,15 @@ public class QualityRuleDto {
     public void setLatestVersion(QualityRuleVersionDto latestVersion) {
         this.latestVersion = latestVersion;
     }
+
+    public UUID getSourceStandardId() { return sourceStandardId; }
+    public void setSourceStandardId(UUID sourceStandardId) { this.sourceStandardId = sourceStandardId; }
+    public String getSourceStandardVersion() { return sourceStandardVersion; }
+    public void setSourceStandardVersion(String sourceStandardVersion) { this.sourceStandardVersion = sourceStandardVersion; }
+    public Boolean getAutoSyncStandard() { return autoSyncStandard; }
+    public void setAutoSyncStandard(Boolean autoSyncStandard) { this.autoSyncStandard = autoSyncStandard; }
+    public Boolean getAlertEnabled() { return alertEnabled; }
+    public void setAlertEnabled(Boolean alertEnabled) { this.alertEnabled = alertEnabled; }
+    public String getAlertOwnerLogin() { return alertOwnerLogin; }
+    public void setAlertOwnerLogin(String alertOwnerLogin) { this.alertOwnerLogin = alertOwnerLogin; }
 }

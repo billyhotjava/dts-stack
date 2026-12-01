@@ -60,6 +60,8 @@ public class CatalogDatasetResource {
     private final AccessChecker accessChecker;
     @org.springframework.beans.factory.annotation.Autowired
     private com.yuzhi.dts.platform.service.catalog.CatalogClassificationEditService classificationEdits;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService metadataStagingApprovalService;
 
     public CatalogDatasetResource(
         CatalogDatasetRepository datasetRepo,
@@ -690,6 +692,27 @@ public class CatalogDatasetResource {
         CatalogDataset dataset = datasetRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在"));
         helper.ensureDatasetEditPermission(dataset);
         requireAction(dataset, AssetAction.UPDATE);
+        if (metadataStagingApprovalService != null && metadataStagingApprovalService.isApprovalRequired()) {
+            String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+            var batch = metadataStagingApprovalService.stage(
+                "CATALOG",
+                id.toString(),
+                id,
+                helper.displayName(dataset),
+                "PUBLISH",
+                Map.of("action", "PUBLISH", "beforeEnabled", Boolean.TRUE.equals(dataset.getEnabled()), "afterEnabled", Boolean.TRUE),
+                Map.of("enabled", Boolean.TRUE),
+                actor
+            );
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("id", id.toString());
+            result.put("enabled", Boolean.TRUE.equals(dataset.getEnabled()));
+            result.put("pendingApproval", Boolean.TRUE);
+            result.put("approvalId", batch.getId().toString());
+            result.put("batchNo", batch.getBatchNo());
+            result.put("status", batch.getStatus());
+            return ApiResponses.ok(result);
+        }
         Map<String, Object> before = helper.datasetSnapshot(dataset);
         dataset.setEnabled(Boolean.TRUE);
         CatalogDataset saved = datasetRepo.save(dataset);
@@ -710,6 +733,27 @@ public class CatalogDatasetResource {
         CatalogDataset dataset = datasetRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在"));
         helper.ensureDatasetEditPermission(dataset);
         requireAction(dataset, AssetAction.UPDATE);
+        if (metadataStagingApprovalService != null && metadataStagingApprovalService.isApprovalRequired()) {
+            String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+            var batch = metadataStagingApprovalService.stage(
+                "CATALOG",
+                id.toString(),
+                id,
+                helper.displayName(dataset),
+                "OFFLINE",
+                Map.of("action", "OFFLINE", "beforeEnabled", Boolean.TRUE.equals(dataset.getEnabled()), "afterEnabled", Boolean.FALSE),
+                Map.of("enabled", Boolean.FALSE),
+                actor
+            );
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("id", id.toString());
+            result.put("enabled", Boolean.TRUE.equals(dataset.getEnabled()));
+            result.put("pendingApproval", Boolean.TRUE);
+            result.put("approvalId", batch.getId().toString());
+            result.put("batchNo", batch.getBatchNo());
+            result.put("status", batch.getStatus());
+            return ApiResponses.ok(result);
+        }
         Map<String, Object> before = helper.datasetSnapshot(dataset);
         dataset.setEnabled(Boolean.FALSE);
         CatalogDataset saved = datasetRepo.save(dataset);

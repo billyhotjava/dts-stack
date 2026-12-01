@@ -63,6 +63,14 @@ public class ExternalAppRepository {
         return jdbc.queryForList("select api_code from ds_app_api_grant where app_id = ? order by api_code", String.class, appId);
     }
 
+    public List<String> findWriteGrants(UUID appId) {
+        return jdbc.queryForList(
+            "select api_code from ds_app_api_grant where app_id = ? and allow_write = true order by api_code",
+            String.class,
+            appId
+        );
+    }
+
     public long count(String keyword, String status) {
         List<Object> args = new ArrayList<>();
         String where = where(keyword, status, args);
@@ -191,6 +199,18 @@ public class ExternalAppRepository {
         List<Object[]> args = apiCodes.stream().map(code -> new Object[] { appId, code }).toList();
         if (!args.isEmpty()) {
             jdbc.batchUpdate("insert into ds_app_api_grant (app_id, api_code) values (?, ?)", args);
+        }
+    }
+
+    public void replaceGrants(UUID appId, Collection<String> apiCodes, Collection<String> writeApiCodes) {
+        jdbc.update("delete from ds_app_api_grant where app_id = ?", appId);
+        java.util.Set<String> writable = writeApiCodes == null ? java.util.Set.of() : java.util.Set.copyOf(writeApiCodes);
+        List<Object[]> args = apiCodes
+            .stream()
+            .map(code -> new Object[] { appId, code, writable.contains(code) })
+            .toList();
+        if (!args.isEmpty()) {
+            jdbc.batchUpdate("insert into ds_app_api_grant (app_id, api_code, allow_write) values (?, ?, ?)", args);
         }
     }
 

@@ -2328,11 +2328,56 @@ export const analyticsApi = {
 		fetchJson<ReportRunItem[]>("/bi/api/report-factory/runs?limit=" + encodeURIComponent(String(limit))),
 	getReportRun: (id: string | number) =>
 		fetchJson<ReportRunItem>("/bi/api/report-factory/runs/" + encodeURIComponent(String(id))),
-	getReportRunExportUrl: (id: string | number, format: "html" | "markdown" = "html") =>
+	getReportRunExportUrl: (id: string | number, format: "html" | "markdown" | "docx" = "html") =>
 		"/bi/api/report-factory/runs/" +
 		encodeURIComponent(String(id)) +
 		"/export?format=" +
 		encodeURIComponent(String(format)),
+	exportReportRun: async (
+		id: string | number,
+		format: "html" | "markdown" | "docx" = "docx",
+	): Promise<{ blob: Blob; filename: string }> => {
+		const url =
+			"/bi/api/report-factory/runs/" +
+			encodeURIComponent(String(id)) +
+			"/export?format=" +
+			encodeURIComponent(String(format));
+		const accept =
+			format === "docx"
+				? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+				: format === "markdown"
+					? "text/plain"
+					: "text/html";
+		const response = await fetchWithPlatformAuth(url, {
+			method: "GET",
+			headers: { accept },
+		});
+		if (!response.ok) {
+			const raw = await response.text().catch(() => "");
+			throw new HttpError(
+				response.status,
+				raw || `报告导出失败（HTTP ${response.status}）`,
+				raw,
+				response.headers.get("x-request-id") ?? undefined,
+			);
+		}
+		const contentDisposition = response.headers.get("content-disposition");
+		const ext = format === "docx" ? "docx" : format === "markdown" ? "md" : "html";
+		const fallback = `report-run-${id}.${ext}`;
+		let filename = fallback;
+		const encoded = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+		if (encoded) {
+			try {
+				filename = decodeURIComponent(encoded);
+			} catch {
+				filename = fallback;
+			}
+		} else {
+			const plain = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1];
+			if (plain) filename = plain;
+		}
+		return { blob: await response.blob(), filename };
+	},
 	listMetricLens: () => fetchJson<MetricLensSummary[]>("/bi/api/metric-lens"),
 	getMetricLens: (metricId: string | number) =>
 		fetchJson<MetricLensDetail>("/bi/api/metric-lens/" + encodeURIComponent(String(metricId))),

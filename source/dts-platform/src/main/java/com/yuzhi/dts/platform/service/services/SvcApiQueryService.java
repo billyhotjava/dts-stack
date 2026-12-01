@@ -23,6 +23,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -44,6 +46,9 @@ public class SvcApiQueryService {
     private final CatalogMaskingService maskingService;
     private final SvcApiMetricService metricService;
     private final ObjectMapper objectMapper;
+
+    @Autowired(required = false)
+    private JdbcTemplate jdbcTemplate;
 
     public record QueryResult(UUID apiId, Map<String, Object> payload, int maskedColumns) {}
 
@@ -109,6 +114,160 @@ public class SvcApiQueryService {
         payload.put("maskedColumns", maskedSum);
         payload.put("results", results);
         return payload;
+    }
+
+    @Transactional
+    public Map<String, Object> write(String apiCode, Map<String, Object> body, DataApiCaller caller) {
+        SvcApi api = apiRepository
+            .findFirstByCodeIgnoreCase(apiCode)
+            .filter(SvcApiQueryService::isPublished)
+            .orElseThrow(DataApiQueryException::notFound);
+        if (!Boolean.TRUE.equals(api.getAllowWrite())) {
+            throw DataApiQueryException.writeNotAllowed("该数据接口未开启写入权限");
+        }
+        requireLevelWithin(api, caller);
+        if (api.getDatasetId() == null) {
+            throw DataApiQueryException.notReady("接口未绑定数据集");
+        }
+        CatalogDataset dataset = datasetRepository
+            .findById(api.getDatasetId())
+            .orElseThrow(() -> DataApiQueryException.notReady("接口绑定的数据集不存在"));
+        if (jdbcTemplate == null) {
+            throw DataApiQueryException.notReady("写入执行器未初始化");
+        }
+
+        Set<String> writableCols = parseWritableColumns(api.getWritableColumnsJson());
+        if (writableCols.isEmpty()) {
+            throw DataApiQueryException.notReady("接口未配置可写入字段白名单");
+        }
+        String pk = trimToNull(api.getWritePrimaryKey());
+        if (pk != null) {
+            ensureSafeIdentifier(pk);
+        }
+
+        Map<String, Object> req = body != null ? body : Map.of();
+        String mode = req.get("mode") != null ? String.valueOf(req.get("mode")).trim().toUpperCase(Locale.ROOT) : "INSERT";
+        if (!"INSERT".equals(mode) && !"UPDATE".equals(mode)) {
+            throw DataApiQueryException.badRequest("mode 仅支持 INSERT 或 UPDATE");
+        }
+        if ("UPDATE".equals(mode) && pk == null) {
+            throw DataApiQueryException.notReady("UPDATE 写入须配置 writePrimaryKey 主键列");
+        }
+
+        List<Map<String, Object>> rows = extractWriteRows(req);
+        if (rows.isEmpty()) {
+            throw DataApiQueryException.badRequest("写入数据 row / rows 不能为空");
+        }
+        if (rows.size() > 200) {
+            throw DataApiQueryException.badRequest("单次写入最多 200 行");
+        }
+
+        String tableRef = qualifyDatasetTable(dataset);
+        int affectedTotal = 0;
+        for (Map<String, Object> row : rows) {
+            if (row == null || row.isEmpty()) {
+                throw DataApiQueryException.badRequest("写入行不能为空对象");
+            }
+            if ("INSERT".equals(mode)) {
+                List<String> cols = new ArrayList<>();
+                List<Object> params = new ArrayList<>();
+                for (Map.Entry<String, Object> e : row.entrySet()) {
+                    String col = trimToNull(e.getKey());
+                    if (col == null || !writableCols.contains(col)) {
+                        throw DataApiQueryException.badRequest("字段不在可写白名单内：" + e.getKey());
+                    }
+                    ensureSafeIdentifier(col);
+                    cols.add(datasetSqlBuilder.quoteColumn(dataset, col));
+                    params.add(e.getValue());
+                }
+                if (cols.isEmpty()) {
+                    throw DataApiQueryException.badRequest("没有可写入的有效字段");
+                }
+                String placeholders = String.join(", ", java.util.Collections.nCopies(cols.size(), "?"));
+                String sql = "INSERT INTO " + tableRef + " (" + String.join(", ", cols) + ") VALUES (" + placeholders + ")";
+                affectedTotal += jdbcTemplate.update(sql, params.toArray());
+            } else {
+                Object pkValue = row.get(pk);
+                if (pkValue == null || String.valueOf(pkValue).isBlank()) {
+                    throw DataApiQueryException.badRequest("UPDATE 写入必须提供主键字段：" + pk);
+                }
+                List<String> sets = new ArrayList<>();
+                List<Object> params = new ArrayList<>();
+                for (Map.Entry<String, Object> e : row.entrySet()) {
+                    String col = trimToNull(e.getKey());
+                    if (col == null) continue;
+                    if (col.equals(pk)) continue;
+                    if (!writableCols.contains(col)) {
+                        throw DataApiQueryException.badRequest("字段不在可写白名单内：" + col);
+                    }
+                    ensureSafeIdentifier(col);
+                    sets.add(datasetSqlBuilder.quoteColumn(dataset, col) + " = ?");
+                    params.add(e.getValue());
+                }
+                if (sets.isEmpty()) {
+                    throw DataApiQueryException.badRequest("UPDATE 至少需要一个非主键可写字段");
+                }
+                params.add(pkValue);
+                String sql = "UPDATE " + tableRef + " SET " + String.join(", ", sets) +
+                    " WHERE " + datasetSqlBuilder.quoteColumn(dataset, pk) + " = ?";
+                affectedTotal += jdbcTemplate.update(sql, params.toArray());
+            }
+        }
+
+        metricService.recordCall(api.getId(), 0, false);
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("code", api.getCode());
+        resp.put("mode", mode);
+        resp.put("affectedRows", affectedTotal);
+        return resp;
+    }
+
+    private Set<String> parseWritableColumns(String json) {
+        if (!StringUtils.hasText(json)) {
+            return Set.of();
+        }
+        try {
+            JsonNode node = objectMapper.readTree(json);
+            if (!node.isArray()) return Set.of();
+            Set<String> cols = new LinkedHashSet<>();
+            for (JsonNode item : node) {
+                String c = item.asText(null);
+                if (StringUtils.hasText(c)) {
+                    cols.add(c.trim());
+                }
+            }
+            return cols;
+        } catch (Exception ex) {
+            return Set.of();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> extractWriteRows(Map<String, Object> req) {
+        Object rowsObj = req.get("rows");
+        if (rowsObj instanceof List<?> list) {
+            List<Map<String, Object>> out = new ArrayList<>();
+            for (Object item : list) {
+                if (!(item instanceof Map<?, ?> m)) {
+                    throw DataApiQueryException.badRequest("rows 中每条记录必须是对象");
+                }
+                Map<String, Object> copy = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> e : m.entrySet()) {
+                    if (e.getKey() != null) copy.put(String.valueOf(e.getKey()), e.getValue());
+                }
+                out.add(copy);
+            }
+            return out;
+        }
+        Object rowObj = req.get("row");
+        if (rowObj instanceof Map<?, ?> m) {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if (e.getKey() != null) copy.put(String.valueOf(e.getKey()), e.getValue());
+            }
+            return List.of(copy);
+        }
+        return List.of();
     }
 
     private QueryResult execute(SvcApi api, Map<String, Object> request, DataApiCaller caller, int limitCap) {

@@ -37,6 +37,9 @@ interface FilterState {
 	actor?: string;
 	resource?: string;
 	clientIp?: string;
+	targetIp?: string;
+	affectedFeature?: string;
+	result?: string;
 	action?: string;
 }
 
@@ -515,9 +518,20 @@ export default function AuditCenterView() {
 			},
 			{ title: "操作人编码", dataIndex: "actor", key: "actor", width: 140 },
 		{
-			title: "IP地址",
+			title: "源IP",
 			dataIndex: "clientIp",
 			key: "clientIp",
+			width: 130,
+			render: (v?: string) => {
+				if (!v) return "-";
+				const trimmed = v.trim();
+				return trimmed ? trimmed : "-";
+			},
+		},
+		{
+			title: "目标IP",
+			dataIndex: "targetIp",
+			key: "targetIp",
 			width: 130,
 			render: (v?: string) => {
 				if (!v) return "-";
@@ -538,6 +552,13 @@ export default function AuditCenterView() {
 				key: "module",
 				width: 120,
 				render: (_: string, r) => translateModuleLabel(r.moduleKey, r.module),
+			},
+			{
+				title: "受影响的功能",
+				dataIndex: "affectedFeature",
+				key: "affectedFeature",
+				width: 190,
+				render: (_: string, r) => resolveAffectedFeature(r),
 			},
 			{
 				title: "操作内容",
@@ -563,6 +584,17 @@ export default function AuditCenterView() {
 					const isFail = raw === "FAILED" || raw === "FAILURE";
 					const label = r.resultText || (raw === "SUCCESS" ? "成功" : isFail ? "失败" : r.result || "-");
 					return <Badge variant={isFail ? "destructive" : "secondary"}>{label}</Badge>;
+				},
+			},
+			{
+				title: "异常原因",
+				dataIndex: "errorMessage",
+				key: "errorMessage",
+				width: 200,
+				render: (_: string, r) => {
+					const reason = resolveErrorMessage(r);
+					if (!reason) return "-";
+					return <span className="text-xs text-destructive">{reason}</span>;
 				},
 			},
 			{
@@ -664,10 +696,32 @@ export default function AuditCenterView() {
 								onChange={(value) => setFilters((prev) => ({ ...prev, resource: value || undefined }))}
 							/>
 							<InputField
-								label="IP 地址"
+								label="源 IP"
 								placeholder="例如 10.10."
 								value={filters.clientIp ?? ""}
 								onChange={(value) => setFilters((prev) => ({ ...prev, clientIp: value || undefined }))}
+							/>
+							<InputField
+								label="目标 IP"
+								placeholder="例如 127.0.0.1"
+								value={filters.targetIp ?? ""}
+								onChange={(value) => setFilters((prev) => ({ ...prev, targetIp: value || undefined }))}
+							/>
+							<InputField
+								label="受影响功能"
+								placeholder="如 系统管理 / 用户管理"
+								value={filters.affectedFeature ?? ""}
+								onChange={(value) => setFilters((prev) => ({ ...prev, affectedFeature: value || undefined }))}
+							/>
+							<SelectField
+								label="操作结果"
+								value={filters.result || ""}
+								onChange={(value) => setFilters((prev) => ({ ...prev, result: value || undefined }))}
+								options={[
+									{ value: "", label: "全部结果" },
+									{ value: "SUCCESS", label: "成功" },
+									{ value: "FAILED", label: "失败" },
+								]}
 							/>
 							<InputField
 								label="操作关键词"
@@ -765,6 +819,15 @@ function buildQuery(filters: FilterState): Record<string, string> {
 	if (filters.clientIp) {
 		params.clientIp = filters.clientIp;
 	}
+	if (filters.targetIp) {
+		params.targetIp = filters.targetIp;
+	}
+	if (filters.affectedFeature) {
+		params.affectedFeature = filters.affectedFeature;
+	}
+	if (filters.result) {
+		params.result = filters.result;
+	}
 	if (filters.action) {
 		params.action = filters.action;
 	}
@@ -814,14 +877,101 @@ const DETAIL_KEYS_TO_SKIP = new Set([
 	"menu_changes",
 ]);
 
+function resolveAffectedFeature(record: AuditLog, detail?: AuditLogDetail | null): string {
+	const explicit = (detail?.affectedFeature ?? record.affectedFeature)?.trim();
+	if (explicit) {
+		return explicit;
+	}
+	const moduleLabel = translateModuleLabel(record.moduleKey, record.module);
+	const opLabel = (record.operationContent || record.summary || record.action || "").trim();
+	if (moduleLabel && moduleLabel !== "-" && opLabel) {
+		return moduleLabel === opLabel ? moduleLabel : `${moduleLabel} / ${opLabel}`;
+	}
+	return opLabel || moduleLabel || "-";
+}
+
+function resolveErrorMessage(record: AuditLog, detail?: AuditLogDetail | null): string | undefined {
+	const explicit = (detail?.errorMessage ?? record.errorMessage)?.trim();
+	if (explicit) {
+		return explicit;
+	}
+	const raw = (record.result || "").toUpperCase();
+	if (raw && raw !== "SUCCESS") {
+		const meta = asRecord(detail?.metadata) ?? asRecord(record.metadata);
+		if (meta) {
+			for (const key of ["errorMessage", "error_message", "failureReason", "reason", "error", "errorCode"]) {
+				const candidate = meta[key];
+				if (typeof candidate === "string" && candidate.trim()) {
+					return candidate.trim();
+				}
+			}
+		}
+		if (record.summary?.trim()) {
+			return record.summary.trim();
+		}
+	}
+	return undefined;
+}
+
+function renderProtocolSummary(record: AuditLog, detail?: AuditLogDetail | null): ReactNode {
+	const sourceIp = (detail?.clientIp ?? record.clientIp)?.trim() || "-";
+	const targetIp = (detail?.targetIp ?? record.targetIp)?.trim() || "-";
+	const operation = (record.operationContent || record.summary || record.action || "-").trim() || "-";
+	const affectedFeature = resolveAffectedFeature(record, detail);
+	const errorMessage = resolveErrorMessage(record, detail);
+	const httpStatus = detail?.httpStatus ?? record.httpStatus;
+	const durationMs = detail?.durationMs ?? record.durationMs;
+
+	return (
+		<div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-3">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<Text variant="body3" className="font-medium text-foreground">
+					审计日志六要素
+				</Text>
+				<div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+					{httpStatus != null ? <span>HTTP {httpStatus}</span> : null}
+					{durationMs != null ? <span>耗时 {durationMs} ms</span> : null}
+				</div>
+			</div>
+			<div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+				<div>
+					<span className="text-muted-foreground">时间：</span>
+					<span className="font-mono text-foreground">{formatDateTime(record.occurredAt)}</span>
+				</div>
+				<div>
+					<span className="text-muted-foreground">源IP：</span>
+					<span className="font-mono text-foreground">{sourceIp}</span>
+				</div>
+				<div>
+					<span className="text-muted-foreground">目标IP：</span>
+					<span className="font-mono text-foreground">{targetIp}</span>
+				</div>
+				<div>
+					<span className="text-muted-foreground">操作：</span>
+					<span className="text-foreground">{operation}</span>
+				</div>
+				<div>
+					<span className="text-muted-foreground">受影响的功能：</span>
+					<span className="text-foreground">{affectedFeature}</span>
+				</div>
+				<div>
+					<span className="text-muted-foreground">异常原因：</span>
+					<span className={errorMessage ? "text-destructive" : "text-foreground"}>{errorMessage || "无"}</span>
+				</div>
+			</div>
+		</div>
+	);
+}
+
 function renderAuditDetail(record: AuditLog, detail?: AuditLogDetail | null): ReactNode {
+	const protocolSummary = renderProtocolSummary(record, detail);
 	const parsed = parseAuditDetail({
 		details: detail?.details,
 		metadata: detail?.metadata,
 		extraAttributes: detail?.extraAttributes,
 	});
 	if (!parsed) {
-		return <div className="text-xs text-muted-foreground">无详情</div>;
+		return <div className="space-y-3 text-xs leading-5">{protocolSummary}</div>;
 	}
 	const baseSnapshot = convertSnapshotData(parsed.snapshot);
 	const baseSummary: ChangeSummaryEntry[] = parsed.summaryRows.map((row, idx) => ({
@@ -875,6 +1025,7 @@ function renderAuditDetail(record: AuditLog, detail?: AuditLogDetail | null): Re
 
 	return (
 		<div className="space-y-3 text-xs leading-5">
+			{protocolSummary}
 			{showDiffViewer ? (
 				<div className="space-y-2">
 					<Text variant="body3" className="text-muted-foreground">

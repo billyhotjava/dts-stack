@@ -27,6 +27,11 @@ import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
 import { FileScopeFields } from "./FileScopeFields";
 import { FileSourceRowLookup } from "./FileSourceRowLookup";
 import { OdsTemplateBindingPicker } from "./ModelTargetBindingPicker";
+import {
+	LOG_PARSE_TEMPLATE_OPTIONS,
+	type LogParseTemplate,
+	parseUploadedFileWithLog,
+} from "./multiSourceIngestionApi";
 import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./shared/fileTargetSchemaMapping";
 import { alignFileColumnsToOdsTemplate, odsTemplateSchemaColumns } from "./shared/odsTemplateColumns";
 
@@ -75,10 +80,18 @@ type Props = {
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_EXCEL_SIZE = 20 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = new Set([".csv", ".xlsx", ".xls", ".json", ".jsonl", ".ndjson", ".log", ".txt"]);
+const LOG_EXTENSIONS = new Set([".log", ".txt"]);
 const ALLOWED_FILE_TYPES = new Set([
 	"text/csv",
 	"application/csv",
 	"text/plain",
+	"application/json",
+	"text/json",
+	"application/x-ndjson",
+	"application/ndjson",
+	"text/x-log",
+	"text/log",
 	"application/vnd.ms-excel",
 	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	"application/wps-office.xlsx",
@@ -88,12 +101,29 @@ const ALLOWED_FILE_TYPES = new Set([
 
 export const validateOfflineFile = (file: File) => {
 	const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
-	if (extension !== ".csv" && extension !== ".xlsx" && extension !== ".xls") return "仅支持 CSV、XLS 和 XLSX 文件";
+	if (!extension || !ALLOWED_EXTENSIONS.has(extension)) {
+		return "仅支持 CSV、XLS、XLSX、JSON、JSONL、NDJSON、LOG 和 TXT 文件";
+	}
 	if (file.size <= 0) return "不能上传空文件";
-	const limit = extension === ".csv" ? MAX_FILE_SIZE : MAX_EXCEL_SIZE;
-	if (file.size > limit) return extension === ".csv" ? "CSV 文件不能超过 50MB" : "Excel 文件不能超过 20MB";
+	const isExcel = extension === ".xls" || extension === ".xlsx";
+	const limit = isExcel ? MAX_EXCEL_SIZE : MAX_FILE_SIZE;
+	if (file.size > limit) return isExcel ? "Excel 文件不能超过 20MB" : "文本/JSON/日志文件不能超过 50MB";
 	if (file.type && !ALLOWED_FILE_TYPES.has(file.type.toLowerCase())) return "文件 MIME 类型与允许格式不匹配";
 	return null;
+};
+
+const isLogTextFile = (file: ManagedFileUploadResult | null) => {
+	if (!file) return false;
+	const ext = file.originalName?.toLowerCase().match(/\.[^.]+$/)?.[0];
+	if (ext && LOG_EXTENSIONS.has(ext)) return true;
+	const ft = String(file.fileType || "").trim().toLowerCase();
+	return ft === "log" || ft === "text" || ft === "txt";
+};
+
+type ExtendedFileUploadResult = ManagedFileUploadResult & {
+	parseErrorSummary?: string | null;
+	malformedLines?: number[];
+	logTemplate?: string | null;
 };
 
 const formatSheetOption = (sheet: { name: string; rowCount?: number }) =>
@@ -157,6 +187,75 @@ export function FileAccessStep({
 	const latestSelection = useRef(0);
 	const appliedSelection = useRef(0);
 	const [referenceSelection, setReferenceSelection] = useState(0);
+	const [logTemplate, setLogTemplate] = useState<LogParseTemplate>("AUTO");
+	const [logRegex, setLogRegex] = useState("");
+	const [reparsingLog, setReparsingLog] = useState(false);
+	const [logParseMeta, setLogParseMeta] = useState<{
+		fileId: string;
+		parseErrorSummary?: string | null;
+		malformedLines?: number[];
+		logTemplate?: string | null;
+	} | null>(null);
+
+	const extendedFile = fileUploadResult as ExtendedFileUploadResult | null;
+	const activeParseErrorSummary =
+		(logParseMeta && fileUploadResult && logParseMeta.fileId === fileUploadResult.fileId
+			? logParseMeta.parseErrorSummary
+			: undefined) ?? extendedFile?.parseErrorSummary;
+	const activeMalformedLines =
+		(logParseMeta && fileUploadResult && logParseMeta.fileId === fileUploadResult.fileId
+			? logParseMeta.malformedLines
+			: undefined) ?? extendedFile?.malformedLines;
+
+	useEffect(() => {
+		if (!extendedFile?.fileId) return;
+		if (extendedFile.logTemplate) {
+			setLogTemplate(extendedFile.logTemplate as LogParseTemplate);
+		}
+	}, [extendedFile?.fileId, extendedFile?.logTemplate]);
+
+	const handleReparseLog = async () => {
+		if (!fileUploadResult?.fileId) return;
+		if (logTemplate === "CUSTOM_REGEX" && !logRegex.trim()) {
+			message.warning("请输入自定义日志正则表达式");
+			return;
+		}
+		setReparsingLog(true);
+		try {
+			const parsed = await parseUploadedFileWithLog({
+				fileId: fileUploadResult.fileId,
+				originalName: fileUploadResult.originalName,
+				previewLimit: 20,
+				logTemplate,
+				logRegex: logTemplate === "CUSTOM_REGEX" ? logRegex.trim() : undefined,
+			});
+			setLogParseMeta({
+				fileId: fileUploadResult.fileId,
+				parseErrorSummary: parsed.parseErrorSummary,
+				malformedLines: parsed.malformedLines,
+				logTemplate: parsed.logTemplate,
+			});
+			onFileUploadResultChange({
+				...fileUploadResult,
+				fileType: parsed.fileType || fileUploadResult.fileType,
+				columns: Array.isArray(parsed.columns) ? parsed.columns : fileUploadResult.columns,
+				rowCount: typeof parsed.rowCount === "number" ? parsed.rowCount : fileUploadResult.rowCount,
+				errorCount: typeof parsed.errorCount === "number" ? parsed.errorCount : fileUploadResult.errorCount,
+				preview: Array.isArray(parsed.preview) ? parsed.preview : fileUploadResult.preview,
+				...(parsed.parseErrorSummary !== undefined ? { parseErrorSummary: parsed.parseErrorSummary } : {}),
+				...(parsed.malformedLines !== undefined ? { malformedLines: parsed.malformedLines } : {}),
+				...(parsed.logTemplate !== undefined ? { logTemplate: parsed.logTemplate } : {}),
+			} as ManagedFileUploadResult);
+			message.success("日志解析模板已应用");
+		} catch (cause) {
+			const msg =
+				(cause as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+				(cause instanceof Error ? cause.message : "日志重新解析失败");
+			message.error(msg);
+		} finally {
+			setReparsingLog(false);
+		}
+	};
 
 	const templateKey = templateRef ? `${templateRef.templateId}:${templateRef.revision}` : "";
 	const hasSelectedTemplate = Boolean(
@@ -625,7 +724,7 @@ export function FileAccessStep({
 				<SecureUpload
 					secretModule
 					userClassificationRank={userClassificationRank}
-					accept=".xlsx,.xls,.csv"
+					accept=".xlsx,.xls,.csv,.json,.jsonl,.ndjson,.log,.txt"
 					showUploadList={false}
 					disabled={uploading || userClassificationRank === undefined}
 					beforeUpload={(file) => {
@@ -647,7 +746,9 @@ export function FileAccessStep({
 						选择并上传文件
 					</Button>
 				</SecureUpload>
-				<Typography.Text type="secondary">支持 CSV（最大 50MB）、XLS/XLSX（最大 20MB）</Typography.Text>
+				<Typography.Text type="secondary">
+					支持 CSV / JSON / JSONL / NDJSON / LOG / TXT（最大 50MB）、XLS / XLSX（最大 20MB）
+				</Typography.Text>
 				<Typography.Text type="secondary">
 					Excel 公式只读取文件中已保存的计算结果，不重新计算。请先在 Excel
 					中计算并保存；结果缺失或出错时需修正后重新上传。
@@ -664,6 +765,54 @@ export function FileAccessStep({
 						</Space>
 					}
 					description={describeParsedFile(fileUploadResult)}
+				/>
+			) : null}
+			{fileUploadResult && isLogTextFile(fileUploadResult) ? (
+				<div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3">
+					<Typography.Text strong>日志解析模板</Typography.Text>
+					<div className="flex flex-wrap items-center gap-3">
+						<Select
+							aria-label="日志解析模板"
+							value={logTemplate}
+							onChange={(value: LogParseTemplate) => setLogTemplate(value)}
+							options={LOG_PARSE_TEMPLATE_OPTIONS}
+							style={{ minWidth: 240 }}
+							disabled={uploading || reparsingLog}
+						/>
+						{logTemplate === "CUSTOM_REGEX" ? (
+							<Input
+								aria-label="自定义正则表达式"
+								placeholder="例如：^(?<ts>\\S+)\\s+(?<level>\\w+)\\s+(?<msg>.*)$"
+								value={logRegex}
+								onChange={(event) => setLogRegex(event.target.value)}
+								style={{ flex: 1, minWidth: 280 }}
+								disabled={uploading || reparsingLog}
+							/>
+						) : null}
+						<Button loading={reparsingLog} disabled={uploading} onClick={() => void handleReparseLog()}>
+							应用模板并重新解析
+						</Button>
+					</div>
+				</div>
+			) : null}
+			{fileUploadResult &&
+			(activeParseErrorSummary || (Array.isArray(activeMalformedLines) && activeMalformedLines.length > 0)) ? (
+				<Alert
+					type="warning"
+					showIcon
+					message="部分行解析存在异常"
+					description={
+						<div className="space-y-1">
+							{activeParseErrorSummary ? <div>{activeParseErrorSummary}</div> : null}
+							{Array.isArray(activeMalformedLines) && activeMalformedLines.length > 0 ? (
+								<div>
+									异常行号（前 {Math.min(activeMalformedLines.length, 20)} 条）：
+									{activeMalformedLines.slice(0, 20).join("、")}
+									{activeMalformedLines.length > 20 ? ` 等共 ${activeMalformedLines.length} 行` : ""}
+								</div>
+							) : null}
+						</div>
+					}
 				/>
 			) : null}
 			{fileUploadResult && Array.isArray(fileUploadResult.sheets) && fileUploadResult.sheets.length > 1 ? (

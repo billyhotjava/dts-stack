@@ -1,10 +1,12 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.config.DataStandardProperties;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardAttachment;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentContent;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentDto;
 import jakarta.persistence.EntityNotFoundException;
@@ -13,12 +15,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,6 +35,9 @@ public class DataStandardAttachmentService {
     private final DataStandardAttachmentRepository attachmentRepository;
     private final DataStandardProperties properties;
     private final DataStandardSecurity security;
+
+    @Autowired(required = false)
+    private GovernanceProperties governanceProperties;
 
     public DataStandardAttachmentService(
         DataStandardRepository standardRepository,
@@ -45,6 +52,17 @@ public class DataStandardAttachmentService {
     }
 
     public DataStandardAttachmentDto upload(UUID standardId, MultipartFile file, String version, String activeDeptHeader) {
+        return upload(standardId, file, version, activeDeptHeader, null, null);
+    }
+
+    public DataStandardAttachmentDto upload(
+        UUID standardId,
+        MultipartFile file,
+        String version,
+        String activeDeptHeader,
+        UUID replaceAttachmentId,
+        String changeReason
+    ) {
         DataStandard standard = loadStandard(standardId);
         security.ensureWritable(standard, activeDeptHeader);
         String extension = validateFile(file);
@@ -55,6 +73,9 @@ public class DataStandardAttachmentService {
         byte[] cipher = DataStandardCrypto.encrypt(bytes, secretKey, iv);
 
         String strategy = String.valueOf(properties.getAttachment().getStorageStrategy());
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+
         DataStandardAttachment attachment = new DataStandardAttachment();
         attachment.setStandard(standard);
         attachment.setVersion(StringUtils.hasText(version) ? version : standard.getCurrentVersion());
@@ -64,19 +85,116 @@ public class DataStandardAttachmentService {
         attachment.setSha256(DataStandardCrypto.sha256(bytes));
         attachment.setKeyVersion(properties.getKeyVersion());
         attachment.setIv(iv);
+        attachment.setSupersedesAttachmentId(replaceAttachmentId);
+        attachment.setChangeReason(StringUtils.hasText(changeReason) ? changeReason.trim() : null);
+        attachment.setSubmittedBy(actor);
+        attachment.setSubmittedAt(Instant.now());
+        if (relaxed) {
+            attachment.setApprovalStatus("ACTIVE");
+            attachment.setApprovedBy(actor);
+            attachment.setApprovedAt(Instant.now());
+        } else {
+            attachment.setApprovalStatus(replaceAttachmentId != null ? "PENDING_REPLACE" : "PENDING_CREATE");
+        }
 
         if ("filesystem".equalsIgnoreCase(strategy)) {
-            // Persist metadata first to obtain attachment id
             attachment.setCipherBlob(null);
             attachment = attachmentRepository.save(attachment);
             writeEncryptedToFilesystem(standard.getId(), attachment.getId(), cipher);
             return DataStandardMapper.toDto(attachment);
         } else {
-            // Default to database storage
             attachment.setCipherBlob(cipher);
             attachmentRepository.save(attachment);
             return DataStandardMapper.toDto(attachment);
         }
+    }
+
+    public DataStandardAttachmentDto requestDelete(UUID standardId, UUID attachmentId, String changeReason, String activeDeptHeader) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureWritable(standard, activeDeptHeader);
+        DataStandardAttachment attachment = attachmentRepository
+            .findByIdAndStandard(attachmentId, standard)
+            .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
+        boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+        if (relaxed) {
+            performPhysicalDelete(standardId, attachment);
+            attachment.setApprovalStatus("ARCHIVED");
+            return DataStandardMapper.toDto(attachment);
+        }
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        attachment.setApprovalStatus("PENDING_DELETE");
+        attachment.setChangeReason(StringUtils.hasText(changeReason) ? changeReason.trim() : "申请删除附件");
+        attachment.setSubmittedBy(actor);
+        attachment.setSubmittedAt(Instant.now());
+        attachmentRepository.save(attachment);
+        return DataStandardMapper.toDto(attachment);
+    }
+
+    public DataStandardAttachmentDto approve(UUID standardId, UUID attachmentId, String comment, String activeDeptHeader) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureWritable(standard, activeDeptHeader);
+        DataStandardAttachment attachment = attachmentRepository
+            .findByIdAndStandard(attachmentId, standard)
+            .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
+        String status = attachment.getApprovalStatus();
+        if (status == null || !status.startsWith("PENDING_")) {
+            throw new IllegalStateException("该附件当前不是待审批状态：" + status);
+        }
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+        if (!relaxed && StringUtils.hasText(attachment.getSubmittedBy()) && attachment.getSubmittedBy().equalsIgnoreCase(actor)) {
+            throw new IllegalStateException("严格审批模式下，提交人不能审批本人提交的附件维护申请");
+        }
+        attachment.setApprovedBy(actor);
+        attachment.setApprovedAt(Instant.now());
+        attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批通过");
+
+        if ("PENDING_DELETE".equals(status)) {
+            DataStandardAttachmentDto snapshot = DataStandardMapper.toDto(attachment);
+            snapshot.setApprovalStatus("ARCHIVED");
+            performPhysicalDelete(standardId, attachment);
+            return snapshot;
+        }
+        if ("PENDING_REPLACE".equals(status) && attachment.getSupersedesAttachmentId() != null) {
+            attachmentRepository.findByIdAndStandard(attachment.getSupersedesAttachmentId(), standard).ifPresent(oldAtt -> {
+                oldAtt.setApprovalStatus("ARCHIVED");
+                attachmentRepository.save(oldAtt);
+            });
+        }
+        attachment.setApprovalStatus("ACTIVE");
+        attachmentRepository.save(attachment);
+        return DataStandardMapper.toDto(attachment);
+    }
+
+    public DataStandardAttachmentDto reject(UUID standardId, UUID attachmentId, String comment, String activeDeptHeader) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureWritable(standard, activeDeptHeader);
+        DataStandardAttachment attachment = attachmentRepository
+            .findByIdAndStandard(attachmentId, standard)
+            .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
+        String status = attachment.getApprovalStatus();
+        if (status == null || !status.startsWith("PENDING_")) {
+            throw new IllegalStateException("该附件当前不是待审批状态：" + status);
+        }
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        attachment.setApprovedBy(actor);
+        attachment.setApprovedAt(Instant.now());
+        attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批驳回");
+        if ("PENDING_DELETE".equals(status)) {
+            attachment.setApprovalStatus("ACTIVE");
+        } else {
+            attachment.setApprovalStatus("REJECTED");
+        }
+        attachmentRepository.save(attachment);
+        return DataStandardMapper.toDto(attachment);
+    }
+
+    public List<DataStandardAttachmentDto> listPendingApprovals() {
+        return attachmentRepository
+            .findByApprovalStatusStartingWithOrderBySubmittedAtDesc("PENDING_")
+            .stream()
+            .map(DataStandardMapper::toDto)
+            .toList();
     }
 
     public List<DataStandardAttachmentDto> list(UUID standardId, String activeDeptHeader) {
@@ -117,13 +235,12 @@ public class DataStandardAttachmentService {
     }
 
     public void delete(UUID standardId, UUID attachmentId, String activeDeptHeader) {
-        DataStandard standard = loadStandard(standardId);
-        security.ensureWritable(standard, activeDeptHeader);
-        DataStandardAttachment attachment = attachmentRepository
-            .findByIdAndStandard(attachmentId, standard)
-            .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
+        requestDelete(standardId, attachmentId, "删除附件申请", activeDeptHeader);
+    }
+
+    private void performPhysicalDelete(UUID standardId, DataStandardAttachment attachment) {
+        UUID attachmentId = attachment.getId();
         attachmentRepository.delete(attachment);
-        // Best-effort delete filesystem blob if strategy is filesystem
         try {
             String strategy = String.valueOf(properties.getAttachment().getStorageStrategy());
             if ("filesystem".equalsIgnoreCase(strategy)) {

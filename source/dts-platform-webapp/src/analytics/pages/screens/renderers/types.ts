@@ -11,6 +11,7 @@ export type ReactEChartsComponent = ComponentType<{
     onEvents?: Record<string, (params: Record<string, unknown>) => void>;
     notMerge?: boolean;
     lazyUpdate?: boolean;
+    highlightTarget?: { value: string; seriesName?: string; mode: 'highlight' | 'select' } | null;
 }>;
 
 export interface ComponentRendererProps {

@@ -43,6 +43,8 @@ public class FileUploadService {
     private final AddaxProperties properties;
     private final com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService settingsService;
     private final CsvParseService csvParseService;
+    private final JsonParseService jsonParseService;
+    private final LogParseService logParseService;
     private final com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService crypto;
 
     public FileUploadService(
@@ -51,10 +53,24 @@ public class FileUploadService {
         CsvParseService csvParseService,
         com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService crypto
     ) {
+        this(properties, settingsService, csvParseService, crypto, new JsonParseService(), new LogParseService());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public FileUploadService(
+        AddaxProperties properties,
+        com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService settingsService,
+        CsvParseService csvParseService,
+        com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService crypto,
+        JsonParseService jsonParseService,
+        LogParseService logParseService
+    ) {
         this.properties = properties;
         this.settingsService = settingsService;
         this.csvParseService = csvParseService;
         this.crypto = crypto;
+        this.jsonParseService = jsonParseService == null ? new JsonParseService() : jsonParseService;
+        this.logParseService = logParseService == null ? new LogParseService() : logParseService;
     }
 
     public record FileUploadResult(
@@ -77,8 +93,58 @@ public class FileUploadService {
         List<List<String>> preview,
         String delimiter,
         /** S10DC-173: readable default target table derived from the file name, e.g. 项目1014.xlsx -> project_1014. */
-        String suggestedTableName
+        String suggestedTableName,
+        String parseErrorSummary,
+        List<Integer> malformedLines,
+        String logTemplate
     ) {
+        public FileUploadResult(
+            String hostPath,
+            String containerPath,
+            String fileType,
+            List<FileColumn> columns,
+            String originalName,
+            String fileId,
+            String batchCode,
+            String sheetName,
+            Integer sheetIndex,
+            List<SheetMetadata> sheets,
+            String keyVersion,
+            boolean encrypted,
+            String fileHash,
+            Long fileSize,
+            Integer rowCount,
+            Integer errorCount,
+            List<List<String>> preview,
+            String delimiter,
+            String suggestedTableName
+        ) {
+            this(
+                hostPath,
+                containerPath,
+                fileType,
+                columns,
+                originalName,
+                fileId,
+                batchCode,
+                sheetName,
+                sheetIndex,
+                sheets,
+                keyVersion,
+                encrypted,
+                fileHash,
+                fileSize,
+                rowCount,
+                errorCount,
+                preview,
+                delimiter,
+                suggestedTableName,
+                null,
+                List.of(),
+                null
+            );
+        }
+
         public FileUploadResult(
             String hostPath,
             String containerPath,
@@ -118,7 +184,10 @@ public class FileUploadService {
                 errorCount,
                 preview,
                 delimiter,
-                SqlFieldNameResolver.suggestTableName(originalName)
+                SqlFieldNameResolver.suggestTableName(originalName),
+                null,
+                List.of(),
+                null
             );
         }
     }
@@ -148,9 +217,65 @@ public class FileUploadService {
         String fileHash,
         Long fileSize,
         String keyVersion,
-        String containerPath
+        String containerPath,
+        String parseErrorSummary,
+        List<Integer> malformedLines,
+        String logTemplate
     ) {
+        public ParsedUploadPayload(
+            String fileId,
+            String hostPath,
+            String fileType,
+            byte[] plain,
+            List<FileColumn> columns,
+            List<SheetMetadata> sheets,
+            String sheetName,
+            Integer sheetIndex,
+            Integer rowCount,
+            Integer errorCount,
+            List<List<String>> preview,
+            String delimiter,
+            String fileHash,
+            Long fileSize,
+            String keyVersion,
+            String containerPath
+        ) {
+            this(
+                fileId,
+                hostPath,
+                fileType,
+                plain,
+                columns,
+                sheets,
+                sheetName,
+                sheetIndex,
+                rowCount,
+                errorCount,
+                preview,
+                delimiter,
+                fileHash,
+                fileSize,
+                keyVersion,
+                containerPath,
+                null,
+                List.of(),
+                null
+            );
+        }
     }
+
+    public record ParsedFileRows(
+        String fileId,
+        String originalName,
+        String fileType,
+        String fileHash,
+        List<com.yuzhi.dts.ingestion.service.dto.ColumnInfo> columns,
+        List<List<String>> rows,
+        int errorCount,
+        String parseErrorSummary,
+        List<Integer> malformedLines,
+        String logTemplate
+    ) {}
 
     public record ManagedUpload(
         String fileId,
@@ -165,7 +290,7 @@ public class FileUploadService {
     }
 
     public FileUploadResult handleUpload(MultipartFile file, String uploadTraceId) {
-        return handleUploadInternal(file, null, null, null, false, uploadTraceId);
+        return handleUploadInternal(file, null, null, null, null, null, false, uploadTraceId);
     }
 
     public FileUploadResult handleUploadAndParse(MultipartFile file, Integer previewLimit, Integer sheetIndex, String sheetName) {
@@ -179,20 +304,45 @@ public class FileUploadService {
         String sheetName,
         String uploadTraceId
     ) {
-        return handleUploadInternal(file, previewLimit, sheetIndex, sheetName, true, uploadTraceId);
+        return handleUploadInternal(file, previewLimit, sheetIndex, sheetName, null, null, true, uploadTraceId);
+    }
+
+    public FileUploadResult handleUploadAndParse(
+        MultipartFile file,
+        Integer previewLimit,
+        Integer sheetIndex,
+        String sheetName,
+        String logTemplate,
+        String logRegex,
+        String uploadTraceId
+    ) {
+        return handleUploadInternal(file, previewLimit, sheetIndex, sheetName, logTemplate, logRegex, true, uploadTraceId);
     }
 
     public FileUploadResult parseById(String fileId, Integer previewLimit, Integer sheetIndex, String sheetName, String originalName) {
+        return parseById(fileId, previewLimit, sheetIndex, sheetName, originalName, null, null);
+    }
+
+    public FileUploadResult parseById(
+        String fileId,
+        Integer previewLimit,
+        Integer sheetIndex,
+        String sheetName,
+        String originalName,
+        String logTemplate,
+        String logRegex
+    ) {
         LOG.info(
-            "Ingestion uploaded file parse-by-id start: fileId={}, previewLimit={}, sheetIndex={}, sheetName={}, originalName={}",
+            "Ingestion uploaded file parse-by-id start: fileId={}, previewLimit={}, sheetIndex={}, sheetName={}, originalName={}, logTemplate={}",
             fileId,
             previewLimit,
             sheetIndex,
             sheetName,
-            originalName
+            originalName,
+            logTemplate
         );
         try {
-            ParsedUploadPayload parsed = parseExistingUpload(fileId, previewLimit, sheetIndex, sheetName);
+            ParsedUploadPayload parsed = parseExistingUpload(fileId, previewLimit, sheetIndex, sheetName, logTemplate, logRegex);
             String resolvedOriginalName = resolveOriginalNameFromStoredFile(fileId, parsed.hostPath())
                 .orElse(sanitizeOrDefault(originalName, parsed.fileId()));
             FileUploadResult result = buildResult(
@@ -213,7 +363,10 @@ public class FileUploadService {
                 parsed.rowCount(),
                 parsed.errorCount(),
                 parsed.preview(),
-                parsed.delimiter()
+                parsed.delimiter(),
+                parsed.parseErrorSummary(),
+                parsed.malformedLines(),
+                parsed.logTemplate()
             );
             LOG.info(
                 "Ingestion uploaded file parse-by-id completed: fileId={}, fileType={}, columns={}, rows={}, errors={}, sheetIndex={}, sheetName={}, hostPath={}",
@@ -231,6 +384,156 @@ public class FileUploadService {
             LOG.info("Ingestion uploaded file parse-by-id failed: fileId={}, error={}", fileId, ex.getMessage(), ex);
             throw ex;
         }
+    }
+
+    public java.util.List<java.util.Map<String, Object>> listLogTemplates() {
+        return logParseService.listTemplates();
+    }
+
+    /**
+     * Decrypts a previously uploaded managed file and returns all parsed columns and rows
+     * for direct managed ODS landing (supporting JSON, NDJSON, Log, CSV, and Excel).
+     */
+    public ParsedFileRows parseAllRowsById(
+        String fileId,
+        Integer sheetIndex,
+        String sheetName,
+        String logTemplate,
+        String logRegex
+    ) {
+        try (var operation = FileParsingLimits.operation()) {
+            if (!StringUtils.hasText(fileId)) {
+                throw new IllegalArgumentException("fileId 不能为空");
+            }
+            Path hostPath = resolveUploadedPath(fileId);
+            String fileType = detectFileTypeFromPath(hostPath);
+            if (fileType == null) {
+                throw new IllegalArgumentException("暂不支持的文件类型");
+            }
+            byte[] plain = readPlainBytes(hostPath);
+            FileParsingLimits.size(plain.length, fileType);
+            String originalName = resolveOriginalNameFromStoredFile(fileId, hostPath.toString()).orElse(fileId);
+            String fileHash = sha256(plain);
+
+            if ("json".equals(fileType)) {
+                try {
+                    var output = jsonParseService.parseDetailed(new ByteArrayInputStream(plain));
+                    var pr = output.parseResult();
+                    return new ParsedFileRows(
+                        fileId,
+                        originalName,
+                        fileType,
+                        fileHash,
+                        pr.columns(),
+                        pr.rows(),
+                        output.malformedCount(),
+                        output.errorSummary(),
+                        output.malformedLineNumbers(),
+                        null
+                    );
+                } catch (IllegalArgumentException ex) {
+                    throw ex;
+                } catch (Exception ex) {
+                    throw new IllegalArgumentException("解析 JSON 文件失败: " + ex.getMessage(), ex);
+                }
+            }
+
+            if ("log".equals(fileType)) {
+                try {
+                    var output = logParseService.parseDetailed(new ByteArrayInputStream(plain), logTemplate, logRegex);
+                    var pr = output.parseResult();
+                    return new ParsedFileRows(
+                        fileId,
+                        originalName,
+                        fileType,
+                        fileHash,
+                        pr.columns(),
+                        pr.rows(),
+                        output.unmatchedCount(),
+                        output.errorSummary(),
+                        output.unmatchedLineNumbers(),
+                        output.resolvedTemplate()
+                    );
+                } catch (IllegalArgumentException ex) {
+                    throw ex;
+                } catch (Exception ex) {
+                    throw new IllegalArgumentException("解析日志文件失败: " + ex.getMessage(), ex);
+                }
+            }
+
+            if ("csv".equals(fileType)) {
+                try {
+                    var pr = csvParseService.parse(new ByteArrayInputStream(plain));
+                    return new ParsedFileRows(
+                        fileId,
+                        originalName,
+                        fileType,
+                        fileHash,
+                        pr.columns(),
+                        pr.rows(),
+                        0,
+                        null,
+                        List.of(),
+                        null
+                    );
+                } catch (IllegalArgumentException ex) {
+                    throw ex;
+                } catch (Exception ex) {
+                    throw new IllegalArgumentException("解析 CSV 文件失败: " + ex.getMessage(), ex);
+                }
+            }
+
+            if ("excel".equals(fileType)) {
+                try (Workbook workbook = FileParsingLimits.workbook(plain)) {
+                    List<SheetMetadata> sheets = listExcelSheets(workbook);
+                    int idx = resolveRequestedExcelSheetIndex(sheets, sheetIndex, sheetName);
+                    String resolvedSheetName = resolveRequestedSheetNameFromMetadata(sheets, idx);
+                    ParsedUploadPayload parsed = parseExcelPreview(
+                        workbook,
+                        plain,
+                        fileId,
+                        idx,
+                        resolvedSheetName,
+                        FileParsingLimits.MAX_ROWS,
+                        sheets
+                    );
+                    List<com.yuzhi.dts.ingestion.service.dto.ColumnInfo> colInfos = parsed.columns().stream()
+                        .map(c -> new com.yuzhi.dts.ingestion.service.dto.ColumnInfo(
+                            c.name(),
+                            c.type() == null ? "STRING" : c.type().toUpperCase(Locale.ROOT),
+                            100,
+                            c.label()
+                        ))
+                        .toList();
+                    return new ParsedFileRows(
+                        fileId,
+                        originalName,
+                        fileType,
+                        fileHash,
+                        colInfos,
+                        parsed.preview(),
+                        0,
+                        null,
+                        List.of(),
+                        null
+                    );
+                } catch (java.io.IOException ex) {
+                    throw new IllegalArgumentException("解析 Excel 文件失败: " + ex.getMessage(), ex);
+                }
+            }
+
+            throw new IllegalArgumentException("暂不支持的文件类型: " + fileType);
+        }
+    }
+
+    public List<FileColumn> parseHeadersForUploadedBytes(
+        String fileType,
+        byte[] plain,
+        String sheetSelector,
+        String logTemplate,
+        String logRegex
+    ) {
+        return parseHeadersForUpload(plain, fileType, sheetSelector, logTemplate, logRegex);
     }
 
     private Optional<String> resolveOriginalNameFromStoredFile(String fileId, String containerPath) {
@@ -351,6 +654,8 @@ public class FileUploadService {
         Integer previewLimit,
         Integer requestedSheetIndex,
         String requestedSheetName,
+        String logTemplate,
+        String logRegex,
         boolean includeParsed,
         String uploadTraceId
     ) {
@@ -405,7 +710,7 @@ public class FileUploadService {
                 originalName,
                 extension
             );
-            throw new IllegalArgumentException("不支持的文件类型: " + extension + "，仅支持 .xlsx, .xls, .csv");
+            throw new IllegalArgumentException("不支持的文件类型: " + extension + "，仅支持 .xlsx, .xls, .csv, .json, .jsonl, .ndjson, .log, .txt");
         }
         LOG.info(
             "Ingestion file upload classified: traceId={}, fileId={}, originalName={}, extension={}, fileType={}, encryptionReady={}, keyVersionPresent={}",
@@ -500,6 +805,9 @@ public class FileUploadService {
             List<FileColumn> columns;
             List<List<String>> preview = null;
             String delimiter = null;
+            String parseErrorSummary = null;
+            List<Integer> malformedLines = List.of();
+            String resolvedLogTemplate = null;
 
             if (includeParsed) {
                 int normalizedPreviewLimit = normalizePreviewLimit(previewLimit);
@@ -518,6 +826,8 @@ public class FileUploadService {
                     fileType,
                     requestedSheetIndex,
                     requestedSheetName,
+                    logTemplate,
+                    logRegex,
                     normalizedPreviewLimit
                 );
                 columns = parsed.columns();
@@ -528,6 +838,9 @@ public class FileUploadService {
                 errorCount = parsed.errorCount();
                 preview = parsed.preview();
                 delimiter = parsed.delimiter();
+                parseErrorSummary = parsed.parseErrorSummary();
+                malformedLines = parsed.malformedLines();
+                resolvedLogTemplate = parsed.logTemplate();
                 LOG.info(
                     "Ingestion file upload parse completed: traceId={}, fileId={}, fileType={}, columns={}, rows={}, errors={}, sheetIndex={}, sheetName={}, sheets={}, previewRows={}",
                     traceId,
@@ -551,13 +864,13 @@ public class FileUploadService {
                     requestedSheetName
                 );
                 if ("excel".equals(fileType)) {
-                    var parsed = parseUploadedPayload(plain, fileId, fileType, requestedSheetIndex, requestedSheetName, 0);
+                    var parsed = parseUploadedPayload(plain, fileId, fileType, requestedSheetIndex, requestedSheetName, null, null, 0);
                     sheetIndex = parsed.sheetIndex();
                     sheetName = parsed.sheetName();
                     sheets = parsed.sheets();
                     columns = parsed.columns();
                 } else {
-                    columns = parseHeadersForUpload(plain, fileType, null);
+                    columns = parseHeadersForUpload(plain, fileType, null, logTemplate, logRegex);
                 }
                 rowCount = 0;
                 errorCount = 0;
@@ -596,7 +909,10 @@ public class FileUploadService {
                 rowCount,
                 errorCount,
                 preview,
-                delimiter
+                delimiter,
+                parseErrorSummary,
+                malformedLines,
+                resolvedLogTemplate
             );
         } catch (RuntimeException ex) {
             LOG.info(
@@ -619,7 +935,9 @@ public class FileUploadService {
         String fileId,
         Integer previewLimit,
         Integer requestedSheetIndex,
-        String requestedSheetName
+        String requestedSheetName,
+        String logTemplate,
+        String logRegex
     ) {
         try (var operation = FileParsingLimits.operation()) {
         if (!StringUtils.hasText(fileId)) {
@@ -635,6 +953,8 @@ public class FileUploadService {
             fileType,
             requestedSheetIndex,
             requestedSheetName,
+            logTemplate,
+            logRegex,
             normalizedPreviewLimit
         );
         String keyVersion = parseStoredKeyVersion(hostPath);
@@ -654,7 +974,10 @@ public class FileUploadService {
             sha256(plain),
             (long) plain.length,
             keyVersion,
-            ADDAX_CONTAINER_DIR + "/" + UPLOADS_SUBDIR + "/" + hostPath.getFileName()
+            ADDAX_CONTAINER_DIR + "/" + UPLOADS_SUBDIR + "/" + hostPath.getFileName(),
+            parsed.parseErrorSummary(),
+            parsed.malformedLines(),
+            parsed.logTemplate()
         );
         }
     }
@@ -665,6 +988,8 @@ public class FileUploadService {
         String fileType,
         Integer requestedSheetIndex,
         String requestedSheetName,
+        String logTemplate,
+        String logRegex,
         int previewLimit
     ) {
         FileParsingLimits.size(plain.length, fileType);
@@ -708,16 +1033,110 @@ public class FileUploadService {
             }
         }
 
+        if ("json".equals(fileType)) {
+            try {
+                var output = jsonParseService.parseDetailed(new ByteArrayInputStream(plain));
+                var parseResult = output.parseResult();
+                List<FileColumn> columns = toFileColumns(parseResult.columns());
+                int rowCount = parseResult.totalRows();
+                List<List<String>> preview = parseResult.rows().stream().limit(previewLimit).toList();
+                return new ParsedUploadPayload(
+                    fileId,
+                    "",
+                    fileType,
+                    plain,
+                    columns,
+                    List.of(),
+                    null,
+                    null,
+                    rowCount,
+                    output.malformedCount(),
+                    preview,
+                    null,
+                    sha256(plain),
+                    (long) plain.length,
+                    crypto.currentKeyVersion(),
+                    "",
+                    output.errorSummary(),
+                    output.malformedLineNumbers(),
+                    null
+                );
+            } catch (IllegalArgumentException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                throw new IllegalArgumentException("解析 JSON 文件失败: " + ex.getMessage(), ex);
+            }
+        }
+
+        if ("log".equals(fileType)) {
+            try {
+                var output = logParseService.parseDetailed(new ByteArrayInputStream(plain), logTemplate, logRegex);
+                var parseResult = output.parseResult();
+                List<FileColumn> columns = toFileColumns(parseResult.columns());
+                int rowCount = parseResult.totalRows();
+                List<List<String>> preview = parseResult.rows().stream().limit(previewLimit).toList();
+                return new ParsedUploadPayload(
+                    fileId,
+                    "",
+                    fileType,
+                    plain,
+                    columns,
+                    List.of(),
+                    null,
+                    null,
+                    rowCount,
+                    output.unmatchedCount(),
+                    preview,
+                    null,
+                    sha256(plain),
+                    (long) plain.length,
+                    crypto.currentKeyVersion(),
+                    "",
+                    output.errorSummary(),
+                    output.unmatchedLineNumbers(),
+                    output.resolvedTemplate()
+                );
+            } catch (IllegalArgumentException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                throw new IllegalArgumentException("解析日志文件失败: " + ex.getMessage(), ex);
+            }
+        }
+
         throw new IllegalArgumentException("暂不支持的文件类型: " + fileType);
     }
 
-    private List<FileColumn> parseHeadersForUpload(byte[] plain, String fileType, String sheetSelector) {
+    private List<FileColumn> parseHeadersForUpload(
+        byte[] plain,
+        String fileType,
+        String sheetSelector,
+        String logTemplate,
+        String logRegex
+    ) {
         FileParsingLimits.size(plain.length, fileType);
         if ("excel".equals(fileType)) {
             try {
                 return parseExcelHeaders(plain, sheetSelector);
             } catch (java.io.IOException failure) {
                 throw new IllegalArgumentException("Excel 表头无法读取", failure);
+            }
+        }
+        if ("json".equals(fileType)) {
+            try (InputStream is = new ByteArrayInputStream(plain)) {
+                return jsonParseService.parseHeaders(is);
+            } catch (IllegalArgumentException ex) {
+                throw ex;
+            } catch (java.io.IOException ex) {
+                throw new IllegalArgumentException("JSON 字段无法读取，请检查 UTF-8 编码", ex);
+            }
+        }
+        if ("log".equals(fileType)) {
+            try (InputStream is = new ByteArrayInputStream(plain)) {
+                return logParseService.parseHeaders(is, logTemplate, logRegex);
+            } catch (IllegalArgumentException ex) {
+                throw ex;
+            } catch (java.io.IOException ex) {
+                throw new IllegalArgumentException("日志字段无法读取，请检查 UTF-8 编码", ex);
             }
         }
         return parseCsvHeaders(plain);
@@ -889,7 +1308,10 @@ public class FileUploadService {
         Integer rowCount,
         Integer errorCount,
         List<List<String>> preview,
-        String delimiter
+        String delimiter,
+        String parseErrorSummary,
+        List<Integer> malformedLines,
+        String logTemplate
     ) {
         LOG.info(
             "Uploaded encrypted file: {} -> {} ({} columns detected)",
@@ -915,7 +1337,11 @@ public class FileUploadService {
             rowCount,
             errorCount,
             preview,
-            delimiter
+            delimiter,
+            SqlFieldNameResolver.suggestTableName(originalName),
+            parseErrorSummary,
+            malformedLines == null ? List.of() : List.copyOf(malformedLines),
+            logTemplate
         );
     }
 
@@ -1123,6 +1549,8 @@ public class FileUploadService {
         return switch (extension.toLowerCase(Locale.ROOT)) {
             case "xlsx", "xls" -> "excel";
             case "csv" -> "csv";
+            case "json", "jsonl", "ndjson" -> "json";
+            case "log", "txt" -> "log";
             default -> null;
         };
     }

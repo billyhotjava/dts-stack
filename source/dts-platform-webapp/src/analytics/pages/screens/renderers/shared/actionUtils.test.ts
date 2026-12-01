@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import {
     buildTableRowActionParams,
     buildActionRuntimeParams,
+    normalizeActionTrigger,
     normalizeScreenActionType,
     normalizeRuntimeJumpUrl,
+    normalizeTargetComponentIds,
+    normalizeTimerIntervalSeconds,
+    normalizeVisibilityActionMode,
     resolvePreferredDrillValue,
     resolveActionMappingValues,
     resolveActionTemplateText,
@@ -16,7 +20,27 @@ test('normalizeScreenActionType keeps known action values', () => {
     assert.equal(normalizeScreenActionType('open-panel'), 'open-panel');
     assert.equal(normalizeScreenActionType('drill-view'), 'drill-view');
     assert.equal(normalizeScreenActionType(' emit-intent '), 'emit-intent');
+    assert.equal(normalizeScreenActionType('highlight'), 'highlight');
+    assert.equal(normalizeScreenActionType('select'), 'select');
+    assert.equal(normalizeScreenActionType('toggle-visibility'), 'toggle-visibility');
+    assert.equal(normalizeScreenActionType('switch-page'), 'switch-page');
+    assert.equal(normalizeScreenActionType('trigger-refresh'), 'trigger-refresh');
+    assert.equal(normalizeScreenActionType('open-url'), 'open-url');
     assert.equal(normalizeScreenActionType('unknown-action'), null);
+});
+
+test('normalizeActionTrigger, visibility mode, target ids, and timer interval floor (Sprint113 S9/T02-T03)', () => {
+    assert.equal(normalizeActionTrigger(undefined), 'click');
+    assert.equal(normalizeActionTrigger('hover'), 'hover');
+    assert.equal(normalizeActionTrigger('TIMER'), 'timer');
+    assert.equal(normalizeVisibilityActionMode('show'), 'show');
+    assert.equal(normalizeVisibilityActionMode('hide'), 'hide');
+    assert.equal(normalizeVisibilityActionMode('other'), 'toggle');
+    assert.equal(normalizeTimerIntervalSeconds(2), 5);
+    assert.equal(normalizeTimerIntervalSeconds(15), 15);
+    assert.equal(normalizeTimerIntervalSeconds(undefined, 20), 20);
+    assert.deepEqual(normalizeTargetComponentIds(['a', ' b ', 'a', '']), ['a', 'b']);
+    assert.deepEqual(normalizeTargetComponentIds('c1, c2 , c1'), ['c1', 'c2']);
 });
 
 test('resolveActionMappingValues maps click params into runtime variable payload', () => {

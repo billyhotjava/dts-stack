@@ -57,6 +57,8 @@ export type ExternalAppDetail = {
 	updatedBy?: string | null;
 	updatedAt?: string;
 	grants: string[];
+	/** Subset of granted DATA APIs that also have controlled write access (Sprint113 S8/T04). */
+	writeGrants?: string[];
 	cidrs: string[];
 	tokens: ExternalAppToken[];
 	apiCatalog: Record<string, string>;
@@ -67,14 +69,18 @@ export type ExternalAppDetail = {
 	dataCatalogAvailable?: boolean;
 };
 
-/** A grantable API: master data (MDM) or a published data API (DATA, with its level). */
+export type ApiOptionGroup = "MDM" | "METADATA" | "DICT" | "DATA";
+
+/** A grantable API: master data (MDM), built-in metadata (METADATA), data dictionary (DICT), or a published data API (DATA). */
 export type ApiOption = {
 	code: string;
 	name: string;
-	group: "MDM" | "DATA";
+	group: ApiOptionGroup;
 	level?: string | null;
 	/** False for a granted data API that is no longer published. */
 	available: boolean;
+	/** True when the underlying data API supports controlled write operations (Sprint113 S8/T04). */
+	allowWrite?: boolean;
 };
 
 export type IssuedToken = { id: string; token: string; tokenHint: string; expiresAt?: string | null };
@@ -213,8 +219,10 @@ export const externalAppsApi = {
 		call<ExternalAppDetail>((http) =>
 			http.post(`/apps/${encodeURIComponent(id)}/tokens/${encodeURIComponent(tokenId)}/revoke`),
 		),
-	replaceGrants: (id: string, apiCodes: string[]) =>
-		call<ExternalAppDetail>((http) => http.put(`/apps/${encodeURIComponent(id)}/grants`, { apiCodes })),
+	replaceGrants: (id: string, apiCodes: string[], writeApiCodes: string[] = []) =>
+		call<ExternalAppDetail>((http) =>
+			http.put(`/apps/${encodeURIComponent(id)}/grants`, { apiCodes, writeApiCodes }),
+		),
 	grantProduct: (id: string, productId: string, expiresAt?: string) =>
 		call<ExternalAppDetail>((http) =>
 			http.put(`/apps/${encodeURIComponent(id)}/product-grants/${encodeURIComponent(productId)}`, { expiresAt }),

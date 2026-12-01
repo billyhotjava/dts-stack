@@ -26,6 +26,7 @@ import {
 } from "./accessWorkspaceAdapter";
 import { executionStatusPresentation, isExecutionInProgress } from "./shared/executionState";
 import { BatchTemplateImportModal } from "./BatchTemplateImportModal";
+import { KafkaMqAccessModal } from "./KafkaMqAccessModal";
 
 const { Text } = Typography;
 
@@ -119,6 +120,7 @@ export default function AccessWorkspace() {
 	const loadRequestIdRef = useRef(0);
 	const [deletingKey, setDeletingKey] = useState<string>();
 	const [batchModalOpen, setBatchModalOpen] = useState(false);
+	const [mqModalOpen, setMqModalOpen] = useState(false);
 
 	const load = useCallback(async () => {
 		const requestId = ++loadRequestIdRef.current;
@@ -361,6 +363,9 @@ export default function AccessWorkspace() {
 	const createAction = (
 		<Space wrap>
 			<Button onClick={() => navigate("/foundation/connections")}>连接管理</Button>
+			{kind === "overview" ? (
+				<Button onClick={() => setMqModalOpen(true)}>Kafka MQ 接入</Button>
+			) : null}
 			{kind === "overview" || kind === "file" ? (
 				<Button onClick={() => setBatchModalOpen(true)}>按模板批量接入</Button>
 			) : null}
@@ -445,6 +450,7 @@ export default function AccessWorkspace() {
 				onClose={() => setBatchModalOpen(false)}
 				onCreated={() => void load()}
 			/>
+			<KafkaMqAccessModal open={mqModalOpen} onClose={() => setMqModalOpen(false)} />
 		</div>
 	);
 }

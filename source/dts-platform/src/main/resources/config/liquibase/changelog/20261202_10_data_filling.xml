@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-10-data-filling" author="v2.2.5">
+        <sql splitStatements="false"><![CDATA[
+            create table fill_form (
+                id uuid primary key,
+                code varchar(64) not null unique,
+                name varchar(128) not null,
+                description varchar(512),
+                target_schema varchar(64) not null default 'ods',
+                target_table varchar(128) not null,
+                fields_json text not null,
+                status varchar(32) not null default 'DRAFT',
+                owner_dept varchar(64),
+                created_by varchar(64),
+                created_at timestamp not null default current_timestamp,
+                updated_at timestamp not null default current_timestamp
+            );
+
+            create table fill_task (
+                id uuid primary key,
+                form_id uuid not null references fill_form(id) on delete cascade,
+                title varchar(256) not null,
+                period_key varchar(64),
+                assignee_login varchar(64),
+                assignee_dept varchar(64),
+                due_at timestamp,
+                status varchar(32) not null default 'OPEN',
+                created_by varchar(64),
+                created_at timestamp not null default current_timestamp,
+                updated_at timestamp not null default current_timestamp
+            );
+            create index idx_fill_task_status on fill_task(status, created_at desc);
+
+            create table fill_submission (
+                id uuid primary key,
+                task_id uuid not null references fill_task(id) on delete cascade,
+                form_id uuid not null references fill_form(id) on delete cascade,
+                submitter_login varchar(64) not null,
+                submitter_dept varchar(64),
+                status varchar(32) not null default 'DRAFT',
+                row_count integer not null default 0,
+                rows_json text not null,
+                review_comment varchar(512),
+                reviewed_by varchar(64),
+                reviewed_at timestamp,
+                submitted_at timestamp,
+                created_at timestamp not null default current_timestamp,
+                updated_at timestamp not null default current_timestamp
+            );
+            create index idx_fill_submission_task on fill_submission(task_id, status);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

@@ -14,6 +14,8 @@ import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiOption;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiUsage;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiUsageView;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppUpdateRequest;
+import com.yuzhi.dts.dataservice.access.ManagementDtos.GrantItem;
+import com.yuzhi.dts.dataservice.access.ManagementDtos.GrantsRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.IssuedToken;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.PageResult;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.StatsView;
@@ -112,6 +114,7 @@ public class ExternalAppService {
         Instant now = clock.instant();
         List<TokenView> tokens = repository.findTokens(id).stream().map(token -> toTokenView(token, now)).toList();
         List<String> grants = repository.findGrants(id);
+        List<String> writeGrants = repository.findWriteGrants(id);
         Map<String, CatalogEntry> catalog = dataCatalogOrNull();
         List<ApiOption> options = apiOptions(catalog, grants);
         Map<String, String> labels = new LinkedHashMap<>();
@@ -138,7 +141,10 @@ public class ExternalAppService {
             tokens,
             labels,
             options,
-            catalog != null, productOptions, repository.productGrants(id)
+            catalog != null,
+            productOptions,
+            repository.productGrants(id),
+            writeGrants == null ? List.of() : writeGrants
         );
     }
 
@@ -270,9 +276,35 @@ public class ExternalAppService {
         return detail(id);
     }
 
+    public AppDetail replaceGrants(UUID id, GrantsRequest request, Operator operator) {
+        if (request == null) {
+            return replaceGrants(id, null, null, operator);
+        }
+        if (request.items() != null) {
+            List<String> apiCodes = new ArrayList<>();
+            List<String> writeApiCodes = new ArrayList<>();
+            for (GrantItem item : request.items()) {
+                if (item == null) {
+                    continue;
+                }
+                apiCodes.add(item.apiCode());
+                if (item.allowWrite()) {
+                    writeApiCodes.add(item.apiCode());
+                }
+            }
+            return replaceGrants(id, apiCodes, writeApiCodes, operator);
+        }
+        return replaceGrants(id, request.apiCodes(), request.writeApiCodes(), operator);
+    }
+
     public AppDetail replaceGrants(UUID id, List<String> apiCodes, Operator operator) {
+        return replaceGrants(id, apiCodes, null, operator);
+    }
+
+    public AppDetail replaceGrants(UUID id, List<String> apiCodes, List<String> writeApiCodes, Operator operator) {
         ExternalApp app = requireApp(id);
         List<String> before = repository.findGrants(id);
+        List<String> writeBefore = repository.findWriteGrants(id);
         Set<String> wanted = new LinkedHashSet<>();
         List<String> addedData = new ArrayList<>();
         for (String raw : apiCodes == null ? List.<String>of() : apiCodes) {
@@ -284,15 +316,36 @@ public class ExternalAppService {
                 addedData.add(code);
             }
         }
+        Set<String> wantedWrite = new LinkedHashSet<>();
+        for (String raw : writeApiCodes == null ? List.<String>of() : writeApiCodes) {
+            String code = raw == null ? "" : raw.trim();
+            if (!ApiCodes.isData(code) || !wanted.contains(code)) {
+                throw ManagementException.badRequest("WRITE_GRANT_INVALID", "仅支持为已授权的数据 API 开启写入权限：" + bounded(code, 64));
+            }
+            wantedWrite.add(code);
+        }
         requireGrantableDataApis(app, addedData);
-        tx.executeWithoutResult(s -> repository.replaceGrants(id, wanted));
+        tx.executeWithoutResult(s -> {
+            if (wantedWrite.isEmpty()) {
+                repository.replaceGrants(id, wanted);
+            } else {
+                repository.replaceGrants(id, wanted, wantedWrite);
+            }
+        });
         accessCache.invalidateAll();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("before", before);
+        details.put("after", List.copyOf(wanted));
+        if ((writeBefore != null && !writeBefore.isEmpty()) || !wantedWrite.isEmpty()) {
+            details.put("writeBefore", writeBefore == null ? List.of() : writeBefore);
+            details.put("writeAfter", List.copyOf(wantedWrite));
+        }
         audit(
             AuditActions.DATASERVICE_GRANT_CHANGE,
             operator,
             app,
             "变更 " + app.appName() + " 的接口授权",
-            Map.of("before", before, "after", List.copyOf(wanted))
+            details
         );
         return detail(id);
     }
@@ -435,9 +488,20 @@ public class ExternalAppService {
     private static List<ApiOption> apiOptions(Map<String, CatalogEntry> catalog, List<String> grants) {
         List<ApiOption> options = new ArrayList<>();
         ApiCodes.mdmLabels().forEach((code, label) -> options.add(new ApiOption(code, label, "MDM", null, true)));
+        ApiCodes.metadataLabels().forEach((code, label) -> options.add(new ApiOption(code, label, "METADATA", null, true)));
+        ApiCodes.dictLabels().forEach((code, label) -> options.add(new ApiOption(code, label, "DICT", null, true)));
         if (catalog != null) {
             catalog.forEach((code, entry) ->
-                options.add(new ApiOption(code, entry.name(), "DATA", entry.classification(), true))
+                options.add(
+                    new ApiOption(
+                        code,
+                        entry.name(),
+                        "DATA",
+                        entry.classification(),
+                        true,
+                        Boolean.TRUE.equals(entry.allowWrite())
+                    )
+                )
             );
         }
         for (String granted : grants) {

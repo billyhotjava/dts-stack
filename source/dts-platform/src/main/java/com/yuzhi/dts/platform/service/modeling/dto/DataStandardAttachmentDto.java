@@ -14,6 +14,15 @@ public class DataStandardAttachmentDto {
     private String version;
     private Instant createdDate;
     private String createdBy;
+    private UUID standardId;
+    private String approvalStatus;
+    private UUID supersedesAttachmentId;
+    private String changeReason;
+    private String submittedBy;
+    private Instant submittedAt;
+    private String approvedBy;
+    private Instant approvedAt;
+    private String approvalComment;
 
     public UUID getId() {
         return id;
@@ -85,6 +94,78 @@ public class DataStandardAttachmentDto {
 
     public void setCreatedBy(String createdBy) {
         this.createdBy = createdBy;
+    }
+
+    public UUID getStandardId() {
+        return standardId;
+    }
+
+    public void setStandardId(UUID standardId) {
+        this.standardId = standardId;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public UUID getSupersedesAttachmentId() {
+        return supersedesAttachmentId;
+    }
+
+    public void setSupersedesAttachmentId(UUID supersedesAttachmentId) {
+        this.supersedesAttachmentId = supersedesAttachmentId;
+    }
+
+    public String getChangeReason() {
+        return changeReason;
+    }
+
+    public void setChangeReason(String changeReason) {
+        this.changeReason = changeReason;
+    }
+
+    public String getSubmittedBy() {
+        return submittedBy;
+    }
+
+    public void setSubmittedBy(String submittedBy) {
+        this.submittedBy = submittedBy;
+    }
+
+    public Instant getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(Instant submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public String getApprovedBy() {
+        return approvedBy;
+    }
+
+    public void setApprovedBy(String approvedBy) {
+        this.approvedBy = approvedBy;
+    }
+
+    public Instant getApprovedAt() {
+        return approvedAt;
+    }
+
+    public void setApprovedAt(Instant approvedAt) {
+        this.approvedAt = approvedAt;
+    }
+
+    public String getApprovalComment() {
+        return approvalComment;
+    }
+
+    public void setApprovalComment(String approvalComment) {
+        this.approvalComment = approvalComment;
     }
 }
 

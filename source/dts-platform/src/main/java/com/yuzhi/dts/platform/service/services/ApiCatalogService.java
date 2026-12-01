@@ -55,7 +55,19 @@ public class ApiCatalogService {
     /** Same shape as the dataservice data-API code, limited to 64 characters. */
     static final Pattern API_CODE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$");
 
-    public record PublishedApi(String code, String name, String classification, String description, UUID productId, String productCode) {}
+    public record PublishedApi(
+        String code,
+        String name,
+        String classification,
+        String description,
+        UUID productId,
+        String productCode,
+        boolean allowWrite
+    ) {
+        public PublishedApi(String code, String name, String classification, String description, UUID productId, String productCode) {
+            this(code, name, classification, description, productId, productCode, false);
+        }
+    }
 
     private final SvcApiRepository apiRepository;
     private final SvcApiMetricHourlyRepository metricRepository;
@@ -131,7 +143,15 @@ public class ApiCatalogService {
             .stream()
             .filter(api -> "PUBLISHED".equalsIgnoreCase(StringUtils.trimAllWhitespace(api.getStatus())))
             .sorted(Comparator.comparing(SvcApi::getCode, String.CASE_INSENSITIVE_ORDER))
-            .map(api -> new PublishedApi(api.getCode(), api.getName(), levelCode(api.getClassification()), api.getDescription(), api.getProductId(), api.getProductCode()))
+            .map(api -> new PublishedApi(
+                api.getCode(),
+                api.getName(),
+                levelCode(api.getClassification()),
+                api.getDescription(),
+                api.getProductId(),
+                api.getProductCode(),
+                Boolean.TRUE.equals(api.getAllowWrite())
+            ))
             .toList();
     }
 
@@ -317,6 +337,21 @@ public class ApiCatalogService {
             api.setResponseSchemaJson(serializeNullable(datasetColumns(api.getDatasetId())));
         }
 
+        if (request.allowWrite() != null) {
+            api.setAllowWrite(request.allowWrite());
+        }
+        if (request.writePrimaryKey() != null) {
+            api.setWritePrimaryKey(StringUtils.hasText(request.writePrimaryKey()) ? request.writePrimaryKey().trim() : null);
+        }
+        if (request.writableColumns() != null) {
+            List<String> cleanCols = request.writableColumns().stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .distinct()
+                .toList();
+            api.setWritableColumnsJson(serializeNullable(cleanCols));
+        }
+
         if (!StringUtils.hasText(api.getCreatedBy())) {
             api.setCreatedBy(username);
         }
@@ -463,8 +498,33 @@ public class ApiCatalogService {
             new ApiAuditStatsDto(calls, masked, denies),
             api.getLatestVersion(),
             api.getLastPublishedAt(),
-            api.getDescription()
+            api.getDescription(),
+            Boolean.TRUE.equals(api.getAllowWrite()),
+            api.getWritePrimaryKey(),
+            parseStringList(api.getWritableColumnsJson())
         );
+    }
+
+    private List<String> parseStringList(String json) {
+        if (!StringUtils.hasText(json)) {
+            return List.of();
+        }
+        try {
+            JsonNode node = objectMapper.readTree(json);
+            if (!node.isArray()) {
+                return List.of();
+            }
+            List<String> list = new ArrayList<>();
+            for (JsonNode item : node) {
+                String value = item.asText(null);
+                if (StringUtils.hasText(value)) {
+                    list.add(value.trim());
+                }
+            }
+            return list;
+        } catch (JsonProcessingException e) {
+            return List.of();
+        }
     }
 
     private List<ApiFieldDto> parseFields(String json) {

@@ -1580,7 +1580,12 @@ public class IngestionTaskResource {
             return false;
         }
         String lower = sourceType.toLowerCase(java.util.Locale.ROOT);
-        return "excel".equals(lower) || "csv".equals(lower) || "excelreader".equals(lower) || "txtfilereader".equals(lower);
+        return "excel".equals(lower)
+            || "csv".equals(lower)
+            || "json".equals(lower)
+            || "log".equals(lower)
+            || "excelreader".equals(lower)
+            || "txtfilereader".equals(lower);
     }
 
     private String resolveFileReaderType(String sourceType) {
@@ -1591,6 +1596,8 @@ public class IngestionTaskResource {
         return switch (lower) {
             case "excel", "excelreader" -> "excelreader";
             case "csv", "txtfilereader" -> "txtfilereader";
+            case "json" -> "json";
+            case "log" -> "log";
             default -> null;
         };
     }
@@ -1917,8 +1924,8 @@ public class IngestionTaskResource {
             return "file";
         }
         String normalized = normalize(sourceType);
-        if ("airbyte".equalsIgnoreCase(normalized)) {
-            return "airbyte";
+        if (com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(normalized)) {
+            return com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE;
         }
         if (ApiConnectorTypes.isApiSourceType(normalized)) {
             return ApiConnectorTypes.CONNECTOR_TYPE;

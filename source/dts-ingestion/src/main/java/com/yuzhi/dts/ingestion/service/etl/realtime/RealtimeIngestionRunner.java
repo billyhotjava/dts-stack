@@ -1,0 +1,876 @@
+package com.yuzhi.dts.ingestion.service.etl.realtime;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.ingestion.domain.IngestionRealtimeState;
+import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import com.yuzhi.dts.ingestion.repository.IngestionRealtimeStateRepository;
+import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
+import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
+import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
+import com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter;
+import com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService;
+import com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector;
+import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Lightweight deployable realtime micro-batch runner managing RUNNING tasks in
+ * {@code ingestion_realtime_state}. Supports {@code KAFKA_STREAM} and {@code DB_MICRO_BATCH}
+ * without requiring Debezium, Flink, or Airbyte runtimes.
+ */
+@Service
+public class RealtimeIngestionRunner {
+
+    private static final Logger LOG = LoggerFactory.getLogger(RealtimeIngestionRunner.class);
+
+    public static final String MODE_KAFKA_STREAM = "KAFKA_STREAM";
+    public static final String MODE_DB_MICRO_BATCH = "DB_MICRO_BATCH";
+    public static final String STATUS_RUNNING = "RUNNING";
+    public static final String STATUS_STOPPED = "STOPPED";
+    public static final String STATUS_ERROR = "ERROR";
+    public static final String STATUS_IDLE = "IDLE";
+
+    private static final int DEFAULT_INTERVAL_SECONDS = 10;
+    private static final int MIN_INTERVAL_SECONDS = 2;
+    private static final int MAX_INTERVAL_SECONDS = 3600;
+    private static final int DEFAULT_BATCH_SIZE = 500;
+    private static final int MAX_BATCH_SIZE = 10_000;
+    private static final int SOURCE_QUERY_TIMEOUT_SECONDS = 15;
+
+    private static final Pattern SAFE_COLUMN = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
+    private static final Pattern SAFE_TABLE = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}(\\.[A-Za-z_][A-Za-z0-9_]{0,62})?$");
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+
+    private final IngestionRealtimeStateRepository stateRepository;
+    private final IngestionTaskRepository taskRepository;
+    private final KafkaIngestionService kafkaIngestionService;
+    private final IngestionSourceResolver sourceResolver;
+    private final JdbcMetadataService jdbcMetadataService;
+    private final ManagedOdsTableWriter odsTableWriter;
+    private final ObjectMapper objectMapper;
+
+    private final AtomicBoolean pollActive = new AtomicBoolean(false);
+    private final Set<Long> inFlightTaskIds = ConcurrentHashMap.newKeySet();
+
+    @Autowired
+    public RealtimeIngestionRunner(
+        IngestionRealtimeStateRepository stateRepository,
+        IngestionTaskRepository taskRepository,
+        KafkaIngestionService kafkaIngestionService,
+        IngestionSourceResolver sourceResolver,
+        JdbcMetadataService jdbcMetadataService,
+        ManagedOdsTableWriter odsTableWriter,
+        ObjectMapper objectMapper
+    ) {
+        this.stateRepository = stateRepository;
+        this.taskRepository = taskRepository;
+        this.kafkaIngestionService = kafkaIngestionService;
+        this.sourceResolver = sourceResolver;
+        this.jdbcMetadataService = jdbcMetadataService;
+        this.odsTableWriter = odsTableWriter;
+        this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
+    }
+
+    public record RealtimeStartRequest(
+        String mode,
+        Integer intervalSeconds,
+        String initialCheckpoint,
+        Map<String, Object> config
+    ) {}
+
+    public record RealtimeTaskStateDTO(
+        Long id,
+        Long taskId,
+        String taskName,
+        String mode,
+        String status,
+        Integer intervalSeconds,
+        String checkpointValue,
+        Long processedRows,
+        Instant lastSyncAt,
+        String lastError,
+        Map<String, Object> config,
+        Instant updatedAt
+    ) {}
+
+    @Scheduled(fixedDelayString = "${dts.ingestion.realtime.poll-ms:5000}")
+    public void pollRunningTasks() {
+        if (!pollActive.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            List<IngestionRealtimeState> runningTasks = stateRepository.findByStatusIgnoreCaseOrderByTaskIdAsc(STATUS_RUNNING);
+            if (runningTasks.isEmpty()) {
+                return;
+            }
+            Instant now = Instant.now();
+            for (IngestionRealtimeState state : runningTasks) {
+                Long taskId = state.getTaskId();
+                if (taskId == null) {
+                    continue;
+                }
+                int intervalSec = clampInterval(state.getIntervalSeconds());
+                if (state.getLastSyncAt() != null
+                    && Duration.between(state.getLastSyncAt(), now).getSeconds() < intervalSec) {
+                    continue;
+                }
+                runTaskGuarded(state);
+            }
+        } catch (Exception ex) {
+            LOG.warn("Realtime micro-batch poll loop error: {}", sanitizeError(ex.getMessage()));
+        } finally {
+            pollActive.set(false);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<RealtimeTaskStateDTO> listTasks() {
+        return stateRepository.findAllByOrderByTaskIdAsc()
+            .stream()
+            .map(this::toDto)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public RealtimeTaskStateDTO getTaskStatus(Long taskId) {
+        if (taskId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 不能为空");
+        }
+        Optional<IngestionRealtimeState> existing = stateRepository.findByTaskId(taskId);
+        if (existing.isPresent()) {
+            return toDto(existing.get());
+        }
+        IngestionTask task = taskRepository.findById(taskId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "实时任务不存在: " + taskId));
+        String inferredMode = KafkaSourceConnector.isKafkaSourceType(task.getSourceType())
+            ? MODE_KAFKA_STREAM
+            : MODE_DB_MICRO_BATCH;
+        return new RealtimeTaskStateDTO(
+            null,
+            taskId,
+            task.getName(),
+            inferredMode,
+            STATUS_IDLE,
+            DEFAULT_INTERVAL_SECONDS,
+            null,
+            0L,
+            null,
+            null,
+            Map.of(),
+            task.getLastModifiedDate()
+        );
+    }
+
+    @Transactional
+    public RealtimeTaskStateDTO startTask(Long taskId, RealtimeStartRequest request) {
+        if (taskId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 不能为空");
+        }
+        Optional<IngestionTask> taskOpt = taskRepository.findById(taskId);
+        IngestionRealtimeState state = stateRepository.findByTaskId(taskId).orElseGet(() -> {
+            IngestionRealtimeState created = new IngestionRealtimeState();
+            created.setTaskId(taskId);
+            created.setProcessedRows(0L);
+            return created;
+        });
+
+        String resolvedMode = resolveMode(request == null ? null : request.mode(), state.getMode(), taskOpt.orElse(null));
+        int interval = clampInterval(
+            request != null && request.intervalSeconds() != null
+                ? request.intervalSeconds()
+                : state.getIntervalSeconds()
+        );
+
+        Map<String, Object> mergedConfig = new LinkedHashMap<>(jsonNodeToMap(state.getConfigJson()));
+        if (request != null && request.config() != null && !request.config().isEmpty()) {
+            mergedConfig.putAll(request.config());
+        }
+        validateConfigForStart(resolvedMode, mergedConfig, taskOpt.orElse(null));
+
+        state.setMode(resolvedMode);
+        state.setStatus(STATUS_RUNNING);
+        state.setIntervalSeconds(interval);
+        if (request != null && request.initialCheckpoint() != null) {
+            state.setCheckpointValue(StringUtils.hasText(request.initialCheckpoint()) ? request.initialCheckpoint().trim() : null);
+        }
+        state.setLastError(null);
+        state.setConfigJson(objectMapper.valueToTree(mergedConfig));
+        IngestionRealtimeState saved = stateRepository.save(state);
+        LOG.info("Realtime task started: taskId={} mode={} intervalSeconds={}", taskId, resolvedMode, interval);
+        return toDto(saved);
+    }
+
+    @Transactional
+    public RealtimeTaskStateDTO stopTask(Long taskId) {
+        if (taskId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 不能为空");
+        }
+        IngestionRealtimeState state = stateRepository.findByTaskId(taskId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "实时任务状态不存在: " + taskId));
+        state.setStatus(STATUS_STOPPED);
+        IngestionRealtimeState saved = stateRepository.save(state);
+        LOG.info("Realtime task stopped: taskId={}", taskId);
+        return toDto(saved);
+    }
+
+    public RealtimeTaskStateDTO triggerOnce(Long taskId) {
+        if (taskId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 不能为空");
+        }
+        IngestionRealtimeState state = stateRepository.findByTaskId(taskId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "实时任务状态不存在: " + taskId));
+        runTaskGuarded(state);
+        IngestionRealtimeState refreshed = stateRepository.findByTaskId(taskId).orElse(state);
+        return toDto(refreshed);
+    }
+
+    private void runTaskGuarded(IngestionRealtimeState snapshot) {
+        Long taskId = snapshot.getTaskId();
+        if (!inFlightTaskIds.add(taskId)) {
+            return;
+        }
+        try {
+            if (MODE_KAFKA_STREAM.equalsIgnoreCase(snapshot.getMode())) {
+                executeKafkaMicroBatch(snapshot);
+            } else if (MODE_DB_MICRO_BATCH.equalsIgnoreCase(snapshot.getMode())) {
+                executeDbMicroBatch(snapshot);
+            } else {
+                persistFailure(taskId, "不支持的实时同步模式: " + snapshot.getMode(), true);
+            }
+        } catch (IllegalArgumentException ex) {
+            LOG.warn("Realtime task configuration error taskId={}: {}", taskId, sanitizeError(ex.getMessage()));
+            persistFailure(taskId, sanitizeError(ex.getMessage()), true);
+        } catch (Exception ex) {
+            LOG.warn("Realtime task batch error taskId={}: {}", taskId, sanitizeError(ex.getMessage()));
+            persistFailure(taskId, sanitizeError(ex.getMessage()), false);
+        } finally {
+            inFlightTaskIds.remove(taskId);
+        }
+    }
+
+    private void executeKafkaMicroBatch(IngestionRealtimeState state) {
+        Long taskId = state.getTaskId();
+        IngestionTask task = taskRepository.findById(taskId).orElse(null);
+        Map<String, Object> cfg = effectiveConfig(state, task);
+
+        UUID sourceDataSourceId = parseUuid(firstText(cfg, "sourceDataSourceId"));
+        if (sourceDataSourceId == null && task != null) {
+            sourceDataSourceId = task.getSourceDataSourceId();
+        }
+        String bootstrapServers = firstText(cfg, "bootstrapServers", "bootstrap_servers", "brokers");
+        String topic = firstText(cfg, "topic", "topicName");
+        String consumerGroup = firstText(cfg, "consumerGroup", "groupId");
+        String securityProtocol = firstText(cfg, "securityProtocol");
+        String saslMechanism = firstText(cfg, "saslMechanism");
+        String saslUsername = firstText(cfg, "saslUsername");
+        String saslPassword = firstText(cfg, "saslPassword");
+        String autoOffsetReset = firstText(cfg, "autoOffsetReset");
+        String targetTable = resolveTargetTable(cfg, task);
+        UUID targetDataSourceId = resolveTargetDataSourceId(cfg, task);
+        Integer maxBatchSize = parsePositiveInt(cfg.get("maxBatchSize"), parsePositiveInt(cfg.get("batchSize"), DEFAULT_BATCH_SIZE));
+        Integer pollTimeoutMs = parsePositiveInt(cfg.get("pollTimeoutMs"), 3000);
+        String dataFormat = firstText(cfg, "dataFormat", "format");
+
+        KafkaIngestionService.KafkaPullRequest pullReq = new KafkaIngestionService.KafkaPullRequest(
+            taskId,
+            new KafkaIngestionService.KafkaConnectionConfig(
+                sourceDataSourceId,
+                bootstrapServers,
+                topic,
+                consumerGroup,
+                securityProtocol,
+                saslMechanism,
+                saslUsername,
+                saslPassword,
+                autoOffsetReset,
+                pollTimeoutMs
+            ),
+            targetTable,
+            targetDataSourceId,
+            maxBatchSize,
+            pollTimeoutMs,
+            dataFormat
+        );
+
+        KafkaIngestionService.KafkaPullResult result = kafkaIngestionService.pullBatch(pullReq);
+        if (!result.success()) {
+            boolean fatal = "KAFKA_CONFIG_INVALID".equals(result.errorCode());
+            persistFailure(taskId, result.errorSummary(), fatal);
+            return;
+        }
+        String checkpointSummary = formatOffsetCheckpoint(result.committedOffsets());
+        persistSuccess(taskId, checkpointSummary, result.writtenRows(), result.errorSummary());
+    }
+
+    private void executeDbMicroBatch(IngestionRealtimeState state) throws Exception {
+        Long taskId = state.getTaskId();
+        IngestionTask task = taskRepository.findById(taskId).orElse(null);
+        Map<String, Object> cfg = effectiveConfig(state, task);
+
+        UUID sourceDataSourceId = parseUuid(firstText(cfg, "sourceDataSourceId"));
+        if (sourceDataSourceId == null && task != null) {
+            sourceDataSourceId = task.getSourceDataSourceId();
+        }
+        String sourceTable = resolveSourceTable(cfg, task);
+        String incrementalColumn = resolveIncrementalColumn(cfg, task);
+        String incrementalTypeHint = firstText(cfg, "incrementalColumnType", "checkpointType");
+        String primaryKeyColumn = firstText(cfg, "primaryKeyColumn", "primaryKey", "pkColumn");
+        String targetTable = resolveTargetTable(cfg, task);
+        UUID targetDataSourceId = resolveTargetDataSourceId(cfg, task);
+        int batchSize = clampBatchSize(parsePositiveInt(cfg.get("batchSize"), DEFAULT_BATCH_SIZE));
+
+        if (!StringUtils.hasText(sourceTable) || !SAFE_TABLE.matcher(sourceTable).matches()) {
+            throw new IllegalArgumentException("DB_MICRO_BATCH 源表名无效: " + sourceTable);
+        }
+        if (!StringUtils.hasText(incrementalColumn) || !SAFE_COLUMN.matcher(incrementalColumn).matches()) {
+            throw new IllegalArgumentException("DB_MICRO_BATCH 增量字段名无效: " + incrementalColumn);
+        }
+        if (StringUtils.hasText(primaryKeyColumn) && !SAFE_COLUMN.matcher(primaryKeyColumn).matches()) {
+            throw new IllegalArgumentException("DB_MICRO_BATCH 主键字段名无效: " + primaryKeyColumn);
+        }
+        odsTableWriter.parseAndValidateTarget(targetTable);
+
+        JdbcMetadataService.JdbcConnectionInfo sourceInfo = resolveSourceJdbcInfo(sourceDataSourceId, cfg);
+        String currentCheckpoint = state.getCheckpointValue();
+
+        List<ManagedOdsTableWriter.ColumnDef> targetCols = new ArrayList<>();
+        List<List<Object>> rows = new ArrayList<>();
+        String maxCheckpoint = currentCheckpoint;
+        int incColIndex = -1;
+        int incJdbcType = Types.VARCHAR;
+
+        try (Connection sourceConn = jdbcMetadataService.openConnection(sourceInfo)) {
+            try {
+                sourceConn.setReadOnly(true);
+            } catch (Exception ignored) {
+                // Some JDBC drivers ignore readOnly hint.
+            }
+
+            boolean hasCheckpoint = StringUtils.hasText(currentCheckpoint);
+            Integer detectedJdbcType = hasCheckpoint
+                ? resolveColumnJdbcType(sourceInfo, sourceTable, incrementalColumn)
+                : null;
+
+            String quotedSource = quoteQualifiedTable(sourceTable);
+            String quotedInc = quoteIdent(incrementalColumn);
+            String sql = hasCheckpoint
+                ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " > ? ORDER BY " + quotedInc + " ASC"
+                : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
+
+            try (PreparedStatement ps = sourceConn.prepareStatement(sql)) {
+                ps.setQueryTimeout(SOURCE_QUERY_TIMEOUT_SECONDS);
+                ps.setMaxRows(batchSize);
+                if (hasCheckpoint) {
+                    bindCheckpointParameter(ps, 1, currentCheckpoint.trim(), incrementalTypeHint, detectedJdbcType);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    ResultSetMetaData meta = rs.getMetaData();
+                    int colCount = meta.getColumnCount();
+                    Set<String> used = new LinkedHashSet<>(Set.of("_dts_import_time", "_dts_task_id"));
+                    List<String> sanitizedNames = new ArrayList<>(colCount);
+                    for (int i = 1; i <= colCount; i++) {
+                        String colLabel = meta.getColumnLabel(i);
+                        if (!StringUtils.hasText(colLabel)) {
+                            colLabel = meta.getColumnName(i);
+                        }
+                        String safeCol = odsTableWriter.sanitizeColumnName(colLabel, i - 1, used);
+                        sanitizedNames.add(safeCol);
+                        int jdbcType = meta.getColumnType(i);
+                        targetCols.add(new ManagedOdsTableWriter.ColumnDef(safeCol, mapJdbcTypeToPg(jdbcType)));
+                        if (colLabel.equalsIgnoreCase(incrementalColumn) || safeCol.equalsIgnoreCase(incrementalColumn)) {
+                            incColIndex = i;
+                            incJdbcType = jdbcType;
+                        }
+                    }
+                    targetCols.add(new ManagedOdsTableWriter.ColumnDef("_dts_import_time", "TIMESTAMPTZ"));
+                    targetCols.add(new ManagedOdsTableWriter.ColumnDef("_dts_task_id", "VARCHAR(64)"));
+
+                    Instant now = Instant.now();
+                    while (rs.next()) {
+                        List<Object> row = new ArrayList<>(colCount + 2);
+                        for (int i = 1; i <= colCount; i++) {
+                            Object val = rs.getObject(i);
+                            row.add(normalizeCellValue(val));
+                        }
+                        if (incColIndex > 0) {
+                            Object cpVal = rs.getObject(incColIndex);
+                            String formatted = formatCheckpointValue(cpVal, incJdbcType);
+                            if (StringUtils.hasText(formatted)) {
+                                maxCheckpoint = formatted;
+                            }
+                        }
+                        row.add(now);
+                        row.add(String.valueOf(taskId));
+                        rows.add(row);
+                    }
+                }
+            }
+        }
+
+        if (rows.isEmpty()) {
+            persistSuccess(taskId, currentCheckpoint, 0L, null);
+            return;
+        }
+
+        List<String> conflictCols = StringUtils.hasText(primaryKeyColumn)
+            ? List.of(primaryKeyColumn.trim().toLowerCase(Locale.ROOT))
+            : List.of();
+        ManagedOdsTableWriter.ConflictMode conflictMode = conflictCols.isEmpty()
+            ? ManagedOdsTableWriter.ConflictMode.NONE
+            : ManagedOdsTableWriter.ConflictMode.DO_UPDATE;
+
+        long written = odsTableWriter.writeRows(
+            targetDataSourceId,
+            targetTable,
+            targetCols,
+            rows,
+            false,
+            conflictCols,
+            conflictMode
+        );
+        persistSuccess(taskId, maxCheckpoint, written, null);
+    }
+
+    @Transactional
+    protected void persistSuccess(Long taskId, String checkpointValue, long writtenRows, String warning) {
+        stateRepository.findByTaskId(taskId).ifPresent(entity -> {
+            if (StringUtils.hasText(checkpointValue)) {
+                entity.setCheckpointValue(truncate(checkpointValue, 500));
+            }
+            long existingRows = entity.getProcessedRows() == null ? 0L : entity.getProcessedRows();
+            entity.setProcessedRows(existingRows + Math.max(0L, writtenRows));
+            entity.setLastSyncAt(Instant.now());
+            entity.setLastError(truncate(warning, 1900));
+            stateRepository.save(entity);
+        });
+    }
+
+    @Transactional
+    protected void persistFailure(Long taskId, String errorMessage, boolean markErrorStatus) {
+        stateRepository.findByTaskId(taskId).ifPresent(entity -> {
+            entity.setLastSyncAt(Instant.now());
+            entity.setLastError(truncate(sanitizeError(errorMessage), 1900));
+            if (markErrorStatus && STATUS_RUNNING.equalsIgnoreCase(entity.getStatus())) {
+                entity.setStatus(STATUS_ERROR);
+            }
+            stateRepository.save(entity);
+        });
+    }
+
+    private void validateConfigForStart(String mode, Map<String, Object> config, IngestionTask task) {
+        Map<String, Object> effective = mergeWithTask(config, task);
+        String targetTable = resolveTargetTable(effective, task);
+        if (!StringUtils.hasText(targetTable)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "启动实时任务必须配置目标 ODS 表 targetTable");
+        }
+        try {
+            odsTableWriter.parseAndValidateTarget(targetTable);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+
+        if (MODE_KAFKA_STREAM.equals(mode)) {
+            String brokers = firstText(effective, "bootstrapServers", "bootstrap_servers", "brokers");
+            UUID sourceDsId = parseUuid(firstText(effective, "sourceDataSourceId"));
+            if (sourceDsId == null && task != null) {
+                sourceDsId = task.getSourceDataSourceId();
+            }
+            String topic = firstText(effective, "topic", "topicName");
+            if (!StringUtils.hasText(brokers) && sourceDsId == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "KAFKA_STREAM 模式必须配置 bootstrapServers 或 sourceDataSourceId");
+            }
+            if (!StringUtils.hasText(topic)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "KAFKA_STREAM 模式必须配置 topic");
+            }
+        } else if (MODE_DB_MICRO_BATCH.equals(mode)) {
+            UUID sourceDsId = parseUuid(firstText(effective, "sourceDataSourceId"));
+            if (sourceDsId == null && task != null) {
+                sourceDsId = task.getSourceDataSourceId();
+            }
+            String sourceJdbcUrl = firstText(effective, "sourceJdbcUrl", "jdbcUrl");
+            if (sourceDsId == null && !StringUtils.hasText(sourceJdbcUrl)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式必须配置 sourceDataSourceId");
+            }
+            String sourceTable = resolveSourceTable(effective, task);
+            if (!StringUtils.hasText(sourceTable) || !SAFE_TABLE.matcher(sourceTable).matches()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式必须配置合法的 sourceTable");
+            }
+            String incCol = resolveIncrementalColumn(effective, task);
+            if (!StringUtils.hasText(incCol) || !SAFE_COLUMN.matcher(incCol).matches()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式必须配置合法的 incrementalColumn");
+            }
+        }
+    }
+
+    private String resolveMode(String requestedMode, String existingMode, IngestionTask task) {
+        String candidate = StringUtils.hasText(requestedMode) ? requestedMode : existingMode;
+        if (!StringUtils.hasText(candidate) && task != null) {
+            candidate = KafkaSourceConnector.isKafkaSourceType(task.getSourceType())
+                ? MODE_KAFKA_STREAM
+                : MODE_DB_MICRO_BATCH;
+        }
+        if (!StringUtils.hasText(candidate)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "必须指定实时同步模式 mode（KAFKA_STREAM 或 DB_MICRO_BATCH）"
+            );
+        }
+        String normalized = candidate.trim().toUpperCase(Locale.ROOT).replace('-', '_');
+        return switch (normalized) {
+            case "KAFKA_STREAM", "KAFKA", "MQ" -> MODE_KAFKA_STREAM;
+            case "DB_MICRO_BATCH", "JDBC_MICRO_BATCH", "MICRO_BATCH", "JDBC" -> MODE_DB_MICRO_BATCH;
+            default -> throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "不支持的实时同步模式: " + candidate + "，可选值: KAFKA_STREAM, DB_MICRO_BATCH"
+            );
+        };
+    }
+
+    private Map<String, Object> effectiveConfig(IngestionRealtimeState state, IngestionTask task) {
+        return mergeWithTask(jsonNodeToMap(state.getConfigJson()), task);
+    }
+
+    private Map<String, Object> mergeWithTask(Map<String, Object> stateConfig, IngestionTask task) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (task != null) {
+            merged.putAll(jsonNodeToMap(task.getSourceConfig()));
+            merged.putAll(jsonNodeToMap(task.getSyncConfig()));
+        }
+        if (stateConfig != null) {
+            merged.putAll(stateConfig);
+        }
+        return merged;
+    }
+
+    private JdbcMetadataService.JdbcConnectionInfo resolveSourceJdbcInfo(UUID sourceDataSourceId, Map<String, Object> cfg) {
+        if (sourceDataSourceId != null) {
+            return sourceResolver.resolveJdbcInfo(sourceDataSourceId);
+        }
+        String jdbcUrl = firstText(cfg, "sourceJdbcUrl", "jdbcUrl");
+        if (!StringUtils.hasText(jdbcUrl)) {
+            throw new IllegalArgumentException("DB_MICRO_BATCH 缺少源数据源配置");
+        }
+        return new JdbcMetadataService.JdbcConnectionInfo(
+            jdbcUrl,
+            firstText(cfg, "sourceUsername", "username"),
+            firstText(cfg, "sourcePassword", "password"),
+            firstText(cfg, "driverClass", "driver"),
+            firstText(cfg, "driverVersion"),
+            Map.of()
+        );
+    }
+
+    private Integer resolveColumnJdbcType(
+        JdbcMetadataService.JdbcConnectionInfo sourceInfo,
+        String sourceTable,
+        String columnName
+    ) {
+        try {
+            for (JdbcMetadataService.ColumnMeta col : jdbcMetadataService.getTableColumns(sourceInfo, sourceTable)) {
+                if (col.name() != null && col.name().equalsIgnoreCase(columnName)) {
+                    return col.jdbcType();
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall back to type hint / heuristic parsing.
+        }
+        return null;
+    }
+
+    private void bindCheckpointParameter(
+        PreparedStatement ps,
+        int index,
+        String value,
+        String typeHint,
+        Integer jdbcType
+    ) throws Exception {
+        String hint = typeHint == null ? "" : typeHint.trim().toUpperCase(Locale.ROOT);
+        if ("TIMESTAMP".equals(hint) || "DATETIME".equals(hint)
+            || (jdbcType != null && (jdbcType == Types.TIMESTAMP || jdbcType == Types.TIMESTAMP_WITH_TIMEZONE))) {
+            ps.setTimestamp(index, parseTimestamp(value));
+            return;
+        }
+        if ("DATE".equals(hint) || (jdbcType != null && jdbcType == Types.DATE)) {
+            ps.setDate(index, Date.valueOf(LocalDate.parse(value.length() >= 10 ? value.substring(0, 10) : value)));
+            return;
+        }
+        if ("NUMERIC".equals(hint) || "LONG".equals(hint) || "BIGINT".equals(hint) || "INTEGER".equals(hint)
+            || (jdbcType != null && (jdbcType == Types.BIGINT || jdbcType == Types.INTEGER || jdbcType == Types.SMALLINT))) {
+            try {
+                ps.setLong(index, Long.parseLong(value));
+                return;
+            } catch (NumberFormatException ignored) {
+                ps.setBigDecimal(index, new BigDecimal(value));
+                return;
+            }
+        }
+        if (jdbcType != null && (jdbcType == Types.NUMERIC || jdbcType == Types.DECIMAL || jdbcType == Types.DOUBLE || jdbcType == Types.FLOAT)) {
+            ps.setBigDecimal(index, new BigDecimal(value));
+            return;
+        }
+        // Heuristic fallback when JDBC metadata did not report type
+        if (value.matches("^-?\\d+$")) {
+            ps.setLong(index, Long.parseLong(value));
+        } else if (value.matches("^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}.*$")) {
+            ps.setTimestamp(index, parseTimestamp(value));
+        } else {
+            ps.setString(index, value);
+        }
+    }
+
+    private Timestamp parseTimestamp(String value) {
+        try {
+            return Timestamp.from(Instant.parse(value));
+        } catch (Exception ignored) {
+            return Timestamp.valueOf(value.replace('T', ' ').replace("Z", ""));
+        }
+    }
+
+    private String formatCheckpointValue(Object val, int jdbcType) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Timestamp ts) {
+            return ts.toInstant().toString();
+        }
+        if (val instanceof Instant instant) {
+            return instant.toString();
+        }
+        if (val instanceof Date date) {
+            return date.toLocalDate().toString();
+        }
+        return String.valueOf(val);
+    }
+
+    private Object normalizeCellValue(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Timestamp || val instanceof Instant || val instanceof Integer || val instanceof Long
+            || val instanceof Double || val instanceof BigDecimal || val instanceof Boolean || val instanceof String) {
+            return val;
+        }
+        return String.valueOf(val);
+    }
+
+    private String mapJdbcTypeToPg(int jdbcType) {
+        return switch (jdbcType) {
+            case Types.BIGINT -> "BIGINT";
+            case Types.INTEGER, Types.SMALLINT, Types.TINYINT -> "INTEGER";
+            case Types.DOUBLE, Types.FLOAT, Types.REAL -> "DOUBLE PRECISION";
+            case Types.NUMERIC, Types.DECIMAL -> "NUMERIC";
+            case Types.BOOLEAN, Types.BIT -> "BOOLEAN";
+            case Types.DATE -> "DATE";
+            case Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE -> "TIMESTAMPTZ";
+            default -> "TEXT";
+        };
+    }
+
+    private String formatOffsetCheckpoint(Map<Integer, Long> offsets) {
+        if (offsets == null || offsets.isEmpty()) {
+            return null;
+        }
+        return offsets.entrySet().stream()
+            .sorted(Map.Entry.comparingByKey())
+            .map(e -> "p" + e.getKey() + ":" + e.getValue())
+            .collect(Collectors.joining(","));
+    }
+
+    private String resolveSourceTable(Map<String, Object> cfg, IngestionTask task) {
+        String direct = firstText(cfg, "sourceTable", "table");
+        if (StringUtils.hasText(direct)) {
+            return direct;
+        }
+        if (task != null && task.getTableMapping() != null && task.getTableMapping().isArray() && !task.getTableMapping().isEmpty()) {
+            String src = task.getTableMapping().get(0).path("source").asText(null);
+            if (StringUtils.hasText(src)) {
+                return src.trim();
+            }
+        }
+        return null;
+    }
+
+    private String resolveTargetTable(Map<String, Object> cfg, IngestionTask task) {
+        String direct = firstText(cfg, "targetTable", "odsTable");
+        if (StringUtils.hasText(direct)) {
+            return direct;
+        }
+        if (task != null && task.getTableMapping() != null && task.getTableMapping().isArray() && !task.getTableMapping().isEmpty()) {
+            String tgt = task.getTableMapping().get(0).path("target").asText(null);
+            if (StringUtils.hasText(tgt)) {
+                return tgt.trim();
+            }
+        }
+        if (task != null && task.getDestinationConfig() != null) {
+            String table = task.getDestinationConfig().path("table").asText(null);
+            if (StringUtils.hasText(table)) {
+                return table.trim();
+            }
+        }
+        return null;
+    }
+
+    private UUID resolveTargetDataSourceId(Map<String, Object> cfg, IngestionTask task) {
+        UUID direct = parseUuid(firstText(cfg, "targetDataSourceId", "destinationDataSourceId"));
+        if (direct != null) {
+            return direct;
+        }
+        if (task != null && task.getDestinationConfig() != null) {
+            for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) {
+                UUID parsed = parseUuid(task.getDestinationConfig().path(key).asText(null));
+                if (parsed != null) {
+                    return parsed;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String resolveIncrementalColumn(Map<String, Object> cfg, IngestionTask task) {
+        String direct = firstText(cfg, "incrementalColumn", "cursorColumn", "watermarkColumn");
+        if (StringUtils.hasText(direct)) {
+            return direct;
+        }
+        if (task != null && task.getSyncConfig() != null) {
+            String fromTask = task.getSyncConfig().path("incrementalColumn").asText(null);
+            if (StringUtils.hasText(fromTask)) {
+                return fromTask.trim();
+            }
+        }
+        return null;
+    }
+
+    private RealtimeTaskStateDTO toDto(IngestionRealtimeState entity) {
+        String taskName = entity.getTaskId() == null
+            ? null
+            : taskRepository.findById(entity.getTaskId()).map(IngestionTask::getName).orElse(null);
+        return new RealtimeTaskStateDTO(
+            entity.getId(),
+            entity.getTaskId(),
+            taskName,
+            entity.getMode(),
+            entity.getStatus(),
+            entity.getIntervalSeconds(),
+            entity.getCheckpointValue(),
+            entity.getProcessedRows(),
+            entity.getLastSyncAt(),
+            entity.getLastError(),
+            jsonNodeToMap(entity.getConfigJson()),
+            entity.getUpdatedAt()
+        );
+    }
+
+    private Map<String, Object> jsonNodeToMap(JsonNode node) {
+        if (node == null || node.isNull() || !node.isObject()) {
+            return Map.of();
+        }
+        return objectMapper.convertValue(node, MAP_TYPE);
+    }
+
+    private String quoteQualifiedTable(String table) {
+        int dot = table.indexOf('.');
+        if (dot > 0) {
+            return quoteIdent(table.substring(0, dot)) + "." + quoteIdent(table.substring(dot + 1));
+        }
+        return quoteIdent(table);
+    }
+
+    private String quoteIdent(String ident) {
+        return "\"" + ident.replace("\"", "\"\"") + "\"";
+    }
+
+    private int clampInterval(Integer value) {
+        if (value == null) {
+            return DEFAULT_INTERVAL_SECONDS;
+        }
+        return Math.max(MIN_INTERVAL_SECONDS, Math.min(MAX_INTERVAL_SECONDS, value));
+    }
+
+    private int clampBatchSize(int value) {
+        return Math.max(1, Math.min(MAX_BATCH_SIZE, value));
+    }
+
+    private int parsePositiveInt(Object val, int fallback) {
+        if (val == null) {
+            return fallback;
+        }
+        try {
+            int parsed = val instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(val).trim());
+            return parsed > 0 ? parsed : fallback;
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
+    }
+
+    private UUID parseUuid(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private String firstText(Map<String, Object> map, String... keys) {
+        if (map == null || keys == null) {
+            return null;
+        }
+        for (String key : keys) {
+            Object val = map.get(key);
+            if (val != null && StringUtils.hasText(String.valueOf(val))) {
+                return String.valueOf(val).trim();
+            }
+        }
+        return null;
+    }
+
+    private String sanitizeError(String msg) {
+        if (!StringUtils.hasText(msg)) {
+            return "实时微批执行失败";
+        }
+        return IngestionSensitiveConfigSupport.sanitizeText(msg);
+    }
+
+    private String truncate(String val, int maxLen) {
+        if (val == null || val.length() <= maxLen) {
+            return val;
+        }
+        return val.substring(0, maxLen);
+    }
+}

@@ -87,6 +87,12 @@ export function hasEChartsMap(mapName: string): boolean {
 	}
 }
 
+export interface EChartsHighlightTarget {
+	value: string;
+	seriesName?: string;
+	mode: "highlight" | "select";
+}
+
 export interface EChartsRuntimeProps {
 	style?: CSSProperties;
 	option: unknown;
@@ -98,6 +104,8 @@ export interface EChartsRuntimeProps {
 	 */
 	notMerge?: boolean;
 	lazyUpdate?: boolean;
+	/** Optional highlight/select target propagated from ScreenRuntimeContext (Sprint113 S9/T02). */
+	highlightTarget?: EChartsHighlightTarget | null;
 }
 
 export default function EChartsRuntime(props: EChartsRuntimeProps) {
@@ -129,6 +137,25 @@ export default function EChartsRuntime(props: EChartsRuntimeProps) {
 			observer.disconnect();
 		};
 	}, []);
+
+	useEffect(() => {
+		const instance = chartRef.current?.getEchartsInstance?.() as
+			| { dispatchAction?: (payload: Record<string, unknown>) => void }
+			| undefined;
+		if (!instance || typeof instance.dispatchAction !== "function") return;
+		try {
+			instance.dispatchAction({ type: "downplay" });
+			if (props.highlightTarget?.value) {
+				instance.dispatchAction({
+					type: "highlight",
+					name: props.highlightTarget.value,
+					...(props.highlightTarget.seriesName ? { seriesName: props.highlightTarget.seriesName } : {}),
+				});
+			}
+		} catch {
+			// Ignore charts that do not support highlight actions
+		}
+	}, [props.highlightTarget?.mode, props.highlightTarget?.seriesName, props.highlightTarget?.value, props.option]);
 
 	const style: CSSProperties = { width: "100%", height: "100%", ...props.style };
 

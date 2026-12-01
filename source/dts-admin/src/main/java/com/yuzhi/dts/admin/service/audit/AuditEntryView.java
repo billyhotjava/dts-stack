@@ -39,8 +39,71 @@ public record AuditEntryView(
     Map<String, Object> extraAttributes,
     List<AuditEntryTargetView> targets,
     Map<String, Object> details,
-    String resourceType
+    String resourceType,
+    String targetIp,
+    String affectedFeature,
+    String errorMessage,
+    Integer httpStatus,
+    Long durationMs
 ) {
+    public AuditEntryView(
+        Long id,
+        Instant occurredAt,
+        String sourceSystem,
+        String moduleKey,
+        String moduleName,
+        String buttonCode,
+        String operationCode,
+        String operationName,
+        AuditOperationKind operationKind,
+        String result,
+        String summary,
+        String actorId,
+        String actorName,
+        List<String> actorRoles,
+        String changeRequestRef,
+        String clientIp,
+        String clientAgent,
+        String requestUri,
+        String httpMethod,
+        Map<String, Object> metadata,
+        Map<String, Object> extraAttributes,
+        List<AuditEntryTargetView> targets,
+        Map<String, Object> details,
+        String resourceType
+    ) {
+        this(
+            id,
+            occurredAt,
+            sourceSystem,
+            moduleKey,
+            moduleName,
+            buttonCode,
+            operationCode,
+            operationName,
+            operationKind,
+            result,
+            summary,
+            actorId,
+            actorName,
+            actorRoles,
+            changeRequestRef,
+            clientIp,
+            clientAgent,
+            requestUri,
+            httpMethod,
+            metadata,
+            extraAttributes,
+            targets,
+            details,
+            resourceType,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+    }
     private static final Set<String> CANONICAL_RESOURCE_TYPES = Set.of(
         "USER",
         "ROLE",
@@ -134,7 +197,12 @@ public record AuditEntryView(
             extraAttributes,
             targets,
             details,
-            resourceType
+            resourceType,
+            safeTrim(entry.getTargetIp()),
+            safeTrim(entry.getAffectedFeature()),
+            safeTrim(entry.getErrorMessage()),
+            entry.getHttpStatus(),
+            entry.getDurationMs()
         );
     }
 

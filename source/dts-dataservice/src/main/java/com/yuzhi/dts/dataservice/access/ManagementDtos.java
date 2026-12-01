@@ -40,7 +40,13 @@ public final class ManagementDtos {
     }
     public record ProductGrantRequest(Instant expiresAt) {}
 
-    public record GrantsRequest(List<String> apiCodes) {}
+    public record GrantItem(String apiCode, boolean allowWrite) {}
+
+    public record GrantsRequest(List<String> apiCodes, List<String> writeApiCodes, List<GrantItem> items) {
+        public GrantsRequest(List<String> apiCodes) {
+            this(apiCodes, null, null);
+        }
+    }
 
     public record IpsRequest(List<String> cidrs) {}
 
@@ -94,14 +100,21 @@ public final class ManagementDtos {
         Map<String, String> apiCatalog,
         List<ApiOption> apiOptions,
         boolean dataCatalogAvailable,
-        Map<UUID, String> productOptions, List<ProductGrant> productGrants
+        Map<UUID, String> productOptions,
+        List<ProductGrant> productGrants,
+        List<String> writeGrants
     ) {}
 
     /**
-     * One grantable API. {@code group} is MDM or DATA; {@code level} is the data API's level (null = none);
-     * {@code available} is false for a granted data API that is no longer published.
+     * One grantable API. {@code group} is MDM, METADATA, DICT or DATA; {@code level} is the data API's level
+     * (null = none); {@code available} is false for a granted data API that is no longer published;
+     * {@code allowWrite} indicates whether the underlying data API supports controlled write operations.
      */
-    public record ApiOption(String code, String name, String group, String level, boolean available) {}
+    public record ApiOption(String code, String name, String group, String level, boolean available, boolean allowWrite) {
+        public ApiOption(String code, String name, String group, String level, boolean available) {
+            this(code, name, group, level, available, false);
+        }
+    }
 
     /** The token plaintext appears only in this response (D6). */
     public record IssuedToken(UUID id, String token, String tokenHint, Instant expiresAt) {}

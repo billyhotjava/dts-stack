@@ -76,13 +76,14 @@ public class AuditV2Service {
             (catalogAction != null && catalogAction.allowEmptyTargets()) ||
             (metadata != null && metadata.allowEmptyTargets());
 
+        AuditResultStatus effectiveResult = Optional.ofNullable(request.result()).orElse(AuditResultStatus.SUCCESS);
         AuditRecorder.AuditBuilder builder = recorder
             .start(request.actorId())
             .sourceSystem(sourceSystem)
             .module(moduleKey)
             .actorName(request.actorName())
             .actorRoles(request.actorRoles())
-            .result(Optional.ofNullable(request.result()).orElse(AuditResultStatus.SUCCESS))
+            .result(effectiveResult)
             .changeRequestRef(request.changeRequestRef())
             .buttonCode(request.buttonCode());
 
@@ -125,6 +126,18 @@ public class AuditV2Service {
         }
 
         builder.client(request.clientIp(), request.clientAgent()).request(request.requestUri(), request.httpMethod());
+
+        String targetIp = resolveTargetIp(request);
+        String affectedFeature = resolveAffectedFeature(request, moduleName, moduleKey, operationName, operationCode);
+        String errorMessage = resolveErrorMessage(request, effectiveResult, summary);
+        Integer httpStatus = resolveHttpStatus(request);
+        Long durationMs = resolveDurationMs(request);
+        builder
+            .targetIp(targetIp)
+            .affectedFeature(affectedFeature)
+            .errorMessage(errorMessage)
+            .httpStatus(httpStatus)
+            .durationMs(durationMs);
 
         request.metadata().forEach(builder::metadata);
         if (catalogAction != null && StringUtils.hasText(catalogAction.resourceType())) {
@@ -171,6 +184,203 @@ public class AuditV2Service {
             return catalogOperationName.trim();
         }
         return firstNonBlank(requestSummary, catalogOperationName, metadata != null ? metadata.operationName() : null);
+    }
+
+    private String resolveTargetIp(AuditActionRequest request) {
+        return firstNonBlank(
+            request.targetIp(),
+            asString(request.metadata().get("targetIp")),
+            asString(request.metadata().get("target_ip")),
+            asString(request.metadata().get("serverIp")),
+            asString(request.metadata().get("localAddr")),
+            asString(request.attributes().get("targetIp")),
+            asString(request.attributes().get("target_ip")),
+            resolveCurrentRequestLocalAddr(),
+            "127.0.0.1"
+        );
+    }
+
+    private String resolveCurrentRequestLocalAddr() {
+        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
+            String localAddr = servlet.getRequest().getLocalAddr();
+            if (StringUtils.hasText(localAddr)) {
+                return localAddr.trim();
+            }
+        }
+        return null;
+    }
+
+    private String resolveAffectedFeature(
+        AuditActionRequest request,
+        String moduleName,
+        String moduleKey,
+        String operationName,
+        String operationCode
+    ) {
+        String explicit = firstNonBlank(
+            request.affectedFeature(),
+            asString(request.metadata().get("affectedFeature")),
+            asString(request.metadata().get("affected_feature")),
+            asString(request.attributes().get("affectedFeature")),
+            asString(request.attributes().get("affected_feature"))
+        );
+        if (StringUtils.hasText(explicit)) {
+            return explicit;
+        }
+        String moduleLabel = firstNonBlank(moduleName, moduleKey);
+        String operationLabel = firstNonBlank(operationName, operationCode);
+        if (StringUtils.hasText(moduleLabel) && StringUtils.hasText(operationLabel)) {
+            return moduleLabel.equalsIgnoreCase(operationLabel) ? moduleLabel : moduleLabel + " / " + operationLabel;
+        }
+        return firstNonBlank(moduleLabel, operationLabel);
+    }
+
+    private String resolveErrorMessage(AuditActionRequest request, AuditResultStatus effectiveResult, String summary) {
+        if (StringUtils.hasText(request.errorMessage())) {
+            return request.errorMessage().trim();
+        }
+        if (effectiveResult == AuditResultStatus.SUCCESS) {
+            return null;
+        }
+        String fromContext = firstNonBlank(
+            asString(request.metadata().get("errorMessage")),
+            asString(request.metadata().get("error_message")),
+            asString(request.metadata().get("failureReason")),
+            asString(request.metadata().get("reason")),
+            asString(request.metadata().get("error")),
+            asString(request.metadata().get("errorCode")),
+            asString(request.attributes().get("errorMessage")),
+            asString(request.attributes().get("error_message")),
+            asString(request.attributes().get("failureReason")),
+            asString(request.attributes().get("reason")),
+            asString(request.attributes().get("error")),
+            extractErrorFromDetails(request.details())
+        );
+        if (StringUtils.hasText(fromContext)) {
+            return fromContext;
+        }
+        return firstNonBlank(summary, "操作" + effectiveResult.displayName());
+    }
+
+    private String extractErrorFromDetails(List<AuditActionRequest.AuditDetail> details) {
+        if (details == null || details.isEmpty()) {
+            return null;
+        }
+        for (AuditActionRequest.AuditDetail detail : details) {
+            if (detail == null || !StringUtils.hasText(detail.key()) || detail.value() == null) {
+                continue;
+            }
+            String key = detail.key().trim();
+            if (
+                "errorMessage".equals(key) ||
+                "error_message".equals(key) ||
+                "failureReason".equals(key) ||
+                "reason".equals(key) ||
+                "error".equals(key)
+            ) {
+                String value = asString(detail.value());
+                if (StringUtils.hasText(value)) {
+                    return value;
+                }
+            }
+            if (detail.value() instanceof Map<?, ?> map) {
+                String nested = firstNonBlank(
+                    asString(map.get("errorMessage")),
+                    asString(map.get("error_message")),
+                    asString(map.get("failureReason")),
+                    asString(map.get("reason")),
+                    asString(map.get("error")),
+                    asString(map.get("errorCode"))
+                );
+                if (StringUtils.hasText(nested)) {
+                    return nested;
+                }
+            }
+        }
+        return null;
+    }
+
+    private Integer resolveHttpStatus(AuditActionRequest request) {
+        if (request.httpStatus() != null) {
+            return request.httpStatus();
+        }
+        return firstPositiveInt(
+            request.metadata().get("httpStatus"),
+            request.metadata().get("http_status"),
+            request.metadata().get("statusCode"),
+            request.attributes().get("httpStatus"),
+            request.attributes().get("http_status")
+        );
+    }
+
+    private Long resolveDurationMs(AuditActionRequest request) {
+        if (request.durationMs() != null) {
+            return request.durationMs();
+        }
+        return firstNonNegativeLong(
+            request.metadata().get("durationMs"),
+            request.metadata().get("duration_ms"),
+            request.metadata().get("elapsedMs"),
+            request.attributes().get("durationMs"),
+            request.attributes().get("duration_ms")
+        );
+    }
+
+    private Integer firstPositiveInt(Object... candidates) {
+        if (candidates == null) {
+            return null;
+        }
+        for (Object candidate : candidates) {
+            if (candidate == null) {
+                continue;
+            }
+            if (candidate instanceof Number num) {
+                int val = num.intValue();
+                if (val > 0) {
+                    return val;
+                }
+            } else if (candidate instanceof CharSequence text) {
+                String trimmed = text.toString().trim();
+                if (!trimmed.isEmpty()) {
+                    try {
+                        int val = Integer.parseInt(trimmed);
+                        if (val > 0) {
+                            return val;
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        return null;
+    }
+
+    private Long firstNonNegativeLong(Object... candidates) {
+        if (candidates == null) {
+            return null;
+        }
+        for (Object candidate : candidates) {
+            if (candidate == null) {
+                continue;
+            }
+            if (candidate instanceof Number num) {
+                long val = num.longValue();
+                if (val >= 0L) {
+                    return val;
+                }
+            } else if (candidate instanceof CharSequence text) {
+                String trimmed = text.toString().trim();
+                if (!trimmed.isEmpty()) {
+                    try {
+                        long val = Long.parseLong(trimmed);
+                        if (val >= 0L) {
+                            return val;
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        return null;
     }
 
     private boolean isRawActionToken(String value, String... references) {

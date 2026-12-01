@@ -20,12 +20,14 @@ import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway.AnalysisQueryResult;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQuerySpec;
 import com.yuzhi.dts.analytics.service.publication.AnalysisPublicationService;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -93,6 +95,21 @@ class AnalysisResourceExportTest {
         assertThat(xlsx.getStatus()).isEqualTo(200);
         assertThat(xlsx.getContentType()).contains("spreadsheetml.sheet");
         assertThat(xlsx.getContentAsByteArray()).startsWith(new byte[] { 'P', 'K' });
+
+        MockHttpServletResponse docx = new MockHttpServletResponse();
+        resource.exportDocx(42L, request, docx);
+        assertThat(docx.getStatus()).isEqualTo(200);
+        assertThat(docx.getContentType()).contains("wordprocessingml.document");
+        assertThat(docx.getHeader("Content-Disposition")).contains("analysis-42.docx", "filename*=UTF-8''");
+        assertThat(docx.getHeader("X-DTS-Classification")).isEqualTo("DATA_INTERNAL");
+        assertThat(docx.getHeader("X-DTS-Classification-Snapshot")).isEqualTo("snapshot-1");
+        assertThat(docx.getContentAsByteArray()).startsWith(new byte[] { 'P', 'K' });
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx.getContentAsByteArray()))) {
+            assertThat(doc.getParagraphs().get(0).getText()).isEqualTo("部门分析");
+            assertThat(doc.getTables()).hasSize(1);
+            assertThat(doc.getTables().get(0).getRow(0).getCell(0).getText()).isEqualTo("部门");
+            assertThat(doc.getTables().get(0).getRow(1).getCell(0).getText()).isEqualTo("研发");
+        }
     }
 
     @Test

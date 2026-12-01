@@ -248,6 +248,11 @@ export type PreservedQualityRuleMetadata = {
 	executor?: string;
 	template?: boolean;
 	enabled?: boolean;
+	sourceStandardId?: string;
+	sourceStandardVersion?: string;
+	autoSyncStandard?: boolean;
+	alertEnabled?: boolean;
+	alertOwnerLogin?: string;
 };
 
 export const buildQualityRulePayload = (draft: QualityRuleDraft, existing: PreservedQualityRuleMetadata = {}) => {

@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.ClassificationFactView;
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.GovernanceIssueView;
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.LifecycleMetrics;
+import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.PendingLifecycleRequestView;
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.SubjectRequest;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponses;
@@ -66,5 +67,14 @@ public class CatalogGovernanceWorkbenchResource {
         @RequestParam(defaultValue = "100") int limit
     ) {
         return ApiResponses.ok(workbenchService.governanceIssues(limit));
+    }
+
+    @GetMapping("/lifecycle-requests/pending")
+    @PreAuthorize(MAINTAIN)
+    public ApiResponse<List<PendingLifecycleRequestView>> pendingLifecycleRequests(
+        @RequestParam(required = false) String ownerDept,
+        @RequestParam(defaultValue = "50") int limit
+    ) {
+        return ApiResponses.ok(workbenchService.pendingLifecycleRequests(ownerDept, limit));
     }
 }

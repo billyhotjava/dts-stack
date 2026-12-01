@@ -5,7 +5,7 @@ import {
 	SafetyCertificateOutlined,
 	TeamOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tag } from "antd";
+import { Alert, App, Badge, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tag } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -33,6 +33,12 @@ import {
 	MATCH_OPTIONS,
 	MetricTile,
 } from "./assets/assetPageShared";
+import {
+	listPendingMetadataApprovals,
+	MetadataChangeApprovalDrawer,
+	offlineCatalogDataset,
+	publishCatalogDataset,
+} from "./MetadataChangeApprovalDrawer";
 
 type MetadataAssetRow = {
 	id: string;
@@ -125,6 +131,25 @@ export default function MetadataManagementPage() {
 	const [classificationAsset, setClassificationAsset] = useState<MetadataAssetRow | null>(null);
 	const [classificationValue, setClassificationValue] = useState<string>();
 	const [classificationSaving, setClassificationSaving] = useState(false);
+	const [approvalDrawerOpen, setApprovalDrawerOpen] = useState(false);
+	const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
+
+	const loadPendingApprovals = useCallback(async () => {
+		if (!canManage) {
+			setPendingApprovalCount(0);
+			return;
+		}
+		try {
+			const list = await listPendingMetadataApprovals(100, true);
+			setPendingApprovalCount(Array.isArray(list) ? list.length : 0);
+		} catch {
+			// Ignore silent badge refresh failures (e.g. non-maintainer or test mocks)
+		}
+	}, [canManage]);
+
+	useEffect(() => {
+		void loadPendingApprovals();
+	}, [loadPendingApprovals]);
 
 	const assetQuery = useCallback(
 		(page = 1, size = LEDGER_PAGE_SIZE) => ({
@@ -183,6 +208,29 @@ export default function MetadataManagementPage() {
 			return loadAssets(page, size);
 		},
 		[cancelScheduledLoad, loadAssets],
+	);
+
+	const handleDatasetPublishToggle = useCallback(
+		async (row: MetadataAssetRow, action: "publish" | "offline") => {
+			const targetId = row.legacyDatasetId || row.id;
+			if (!targetId) return;
+			try {
+				const res =
+					action === "publish" ? await publishCatalogDataset(targetId) : await offlineCatalogDataset(targetId);
+				if (res?.pendingApproval) {
+					toast.info(
+						`变更已进入待审批队列（批次号：${res.batchNo || res.approvalId || "PENDING"}），审批通过后生效`,
+					);
+					void loadPendingApprovals();
+				} else {
+					toast.success(action === "publish" ? "资产已发布" : "资产已下线");
+					void loadAssetsImmediately(pageState.page, pageState.size);
+				}
+			} catch (error: any) {
+				toast.error(error?.message || (action === "publish" ? "发布失败" : "下线失败"));
+			}
+		},
+		[loadAssetsImmediately, loadPendingApprovals, pageState.page, pageState.size, toast],
 	);
 
 	useEffect(() => {
@@ -373,6 +421,17 @@ export default function MetadataManagementPage() {
 													`/security/dataset-access-approval?action=new&assetId=${encodeURIComponent(row.id)}&assetType=dataset`,
 												),
 										},
+										{
+											key: "publish",
+											label: "发布资产",
+											onClick: () => void handleDatasetPublishToggle(row, "publish"),
+										},
+										{
+											key: "offline",
+											label: "下线资产",
+											danger: true,
+											onClick: () => void handleDatasetPublishToggle(row, "offline"),
+										},
 									],
 								}}
 							>
@@ -389,7 +448,18 @@ export default function MetadataManagementPage() {
 		<div className="space-y-4">
 			<PageHeader
 				title="元数据管理"
-				actions={canManage ? <Button onClick={() => router.push("/catalog/metadata")}>数据源结构采集</Button> : null}
+				actions={
+					canManage ? (
+						<Space wrap>
+							<Badge count={pendingApprovalCount} size="small" overflowCount={99}>
+								<Button onClick={() => setApprovalDrawerOpen(true)}>
+									待审批变更{pendingApprovalCount > 0 ? ` (${pendingApprovalCount})` : ""}
+								</Button>
+							</Badge>
+							<Button onClick={() => router.push("/catalog/metadata")}>数据源结构采集</Button>
+						</Space>
+					) : null
+				}
 			/>
 			<div className="flex items-center gap-2 text-xs text-slate-500">
 				<span>
@@ -531,6 +601,14 @@ export default function MetadataManagementPage() {
 					/>
 				</Space>
 			</Modal>
+			<MetadataChangeApprovalDrawer
+				open={approvalDrawerOpen}
+				onClose={() => setApprovalDrawerOpen(false)}
+				onChanged={() => {
+					void loadPendingApprovals();
+					void loadAssetsImmediately(pageState.page, pageState.size);
+				}}
+			/>
 		</div>
 	);
 }

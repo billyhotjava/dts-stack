@@ -106,6 +106,24 @@ export class KeycloakUserService {
 		});
 	}
 
+	static getRealmSecurityPolicy(): Promise<Record<string, any>> {
+		return apiClient.get<Record<string, any>>({
+			url: "/keycloak/realm/security-policy",
+		});
+	}
+
+	static getUserLockStatus(userId: string): Promise<{ disabled?: boolean; numFailures?: number }> {
+		return apiClient.get<{ disabled?: boolean; numFailures?: number }>({
+			url: `${KeycloakUserService.BASE_URL}/${userId}/lock-status`,
+		});
+	}
+
+	static unlockUser(userId: string): Promise<Record<string, any>> {
+		return apiClient.post<Record<string, any>>({
+			url: `${KeycloakUserService.BASE_URL}/${userId}/unlock`,
+		});
+	}
+
 	/**
 	 * 获取用户的角色
 	 */

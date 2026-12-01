@@ -1,6 +1,6 @@
 import api from "@/api/apiClient";
 
-export type ScriptType = "PYTHON" | "SPARK";
+export type ScriptType = "SQL" | "PYTHON" | "SHELL" | "SPARK";
 export type ScriptStatus = "DRAFT" | "READY" | "DISABLED";
 export type ScriptRunStatus = "PENDING" | "RUNNING" | "SUCCESS" | "FAILED" | "CANCELED";
 
@@ -44,6 +44,10 @@ export type ScriptRun = {
 	durationMs?: number | null;
 	triggeredBy?: string | null;
 	createdDate?: string | null;
+	exitCode?: number | null;
+	outputPreviewJson?: string | null;
+	timeoutSeconds?: number | null;
+	engineType?: string | null;
 };
 
 export type ScriptCreateRequest = {
@@ -86,7 +90,7 @@ export const saveScriptVersion = (scriptId: string, payload: ScriptSaveVersionRe
 export const listScriptRuns = (scriptId: string) =>
 	api.get<ScriptRun[]>({ url: `/development/scripts/${scriptId}/runs` });
 
-export const runScript = (scriptId: string, payload?: { versionNo?: number }) =>
+export const runScript = (scriptId: string, payload?: { versionNo?: number; timeoutSeconds?: number }) =>
 	api.post<ScriptRun>({ url: `/development/scripts/${scriptId}/run`, data: payload ?? {} });
 
 export const getScriptRun = (runId: string) =>

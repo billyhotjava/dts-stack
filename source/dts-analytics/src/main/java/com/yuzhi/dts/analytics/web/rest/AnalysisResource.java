@@ -212,6 +212,15 @@ public class AnalysisResource {
         exportAnalysis(id, request, response, QueryExportService.ExportFormat.EXCEL);
     }
 
+    @PostMapping(path = "/{id}/query/docx")
+    public void exportDocx(
+        @PathVariable long id,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) throws IOException {
+        exportAnalysis(id, request, response, QueryExportService.ExportFormat.DOCX);
+    }
+
     private void exportAnalysis(
         long id,
         HttpServletRequest request,
@@ -268,13 +277,18 @@ public class AnalysisResource {
         response.setHeader("X-DTS-Classification", exportSeal.effectiveLevel());
         response.setHeader("X-DTS-Classification-Snapshot", exportSeal.snapshotId());
 
-        QueryExportService.ExportOptions options = format == QueryExportService.ExportFormat.CSV
-            ? QueryExportService.ExportOptions.forCsv()
-            : QueryExportService.ExportOptions.forExcel().withSheetName(sheetName(baseName));
-        if (format == QueryExportService.ExportFormat.CSV) {
-            queryExportService.exportToCsv(result, response.getOutputStream(), options);
-        } else {
-            queryExportService.exportToExcel(result, response.getOutputStream(), options);
+        String docTitle = analysis.name() != null && !analysis.name().isBlank() ? analysis.name() : baseName;
+        QueryExportService.ExportOptions options = switch (format) {
+            case CSV -> QueryExportService.ExportOptions.forCsv();
+            case EXCEL -> QueryExportService.ExportOptions.forExcel().withSheetName(sheetName(baseName));
+            case DOCX -> QueryExportService.ExportOptions.forDocx().withSheetName(docTitle);
+            case JSON -> QueryExportService.ExportOptions.forJson();
+        };
+        switch (format) {
+            case CSV -> queryExportService.exportToCsv(result, response.getOutputStream(), options);
+            case EXCEL -> queryExportService.exportToExcel(result, response.getOutputStream(), options);
+            case DOCX -> queryExportService.exportToDocx(result, response.getOutputStream(), options);
+            case JSON -> queryExportService.exportToJson(result, response.getOutputStream(), options);
         }
     }
 

@@ -114,6 +114,14 @@
           "externalLink": "/foundation/data-sources/files"
         },
         {
+          "key": "dataFilling",
+          "path": "data-filling",
+          "icon": "solar:clipboard-list-bold-duotone",
+          "titleKey": "sys.nav.portal.resourceDataFilling",
+          "title": "数据填报",
+          "externalLink": "/foundation/data-sources/filling"
+        },
+        {
           "key": "accessDefaults",
           "path": "access-defaults",
           "icon": "solar:settings-minimalistic-bold-duotone",

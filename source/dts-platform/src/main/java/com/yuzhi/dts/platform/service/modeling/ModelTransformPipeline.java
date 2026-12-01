@@ -19,7 +19,7 @@ public final class ModelTransformPipeline {
     private static final Pattern ID = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
     private static final Set<String> LEGACY_KEYS = Set.of("casts", "fieldExpressions", "filters", "joins",
         "groupBy", "aggregations", "deduplication", "deduplicateBy", "dedupBy");
-    enum Kind { SOURCE, BASELINE, MAP, FILTER, DEDUP, JOIN, AGGREGATE, UNION, WINDOW, TARGET }
+    enum Kind { SOURCE, BASELINE, MAP, FILTER, DEDUP, JOIN, AGGREGATE, UNION, WINDOW, SORT, SPLIT, TARGET }
     record Field(String name, String dataType) {}
     record Node(String id, Kind kind, List<String> inputs, Map<String, Object> config) {}
     record Plan(List<Node> nodes, String output, Map<String, List<Field>> fields) {
@@ -104,7 +104,7 @@ public final class ModelTransformPipeline {
             String id = identifier(value.get("id"), "id");
             if (id.length() > 48) throw error("STEP_ID_LENGTH", id);
             String kindName = text(value.get("kind"), id + ".kind");
-            if (!Set.of("SOURCE", "BASELINE", "MAP", "FILTER", "DEDUP", "JOIN", "AGGREGATE", "UNION", "WINDOW", "TARGET").contains(kindName)) {
+            if (!Set.of("SOURCE", "BASELINE", "MAP", "FILTER", "DEDUP", "JOIN", "AGGREGATE", "UNION", "WINDOW", "SORT", "SPLIT", "TARGET").contains(kindName)) {
                 throw error("KIND_UNSUPPORTED", id);
             }
             Kind kind = Kind.valueOf(kindName);
@@ -366,11 +366,70 @@ public final class ModelTransformPipeline {
                 }
                 yield result;
             }
+            case SORT -> {
+                if (!Set.of("orderBy", "limit").containsAll(config.keySet()) || !config.containsKey("orderBy")) {
+                    throw error("SORT_CONFIGURATION", path);
+                }
+                order(config.get("orderBy"), known, path);
+                if (config.get("limit") != null) {
+                    integer(config.get("limit"), 1, 1_000_000, path + ".limit");
+                }
+                yield input;
+            }
+            case SPLIT -> split(config, input, known, path);
             case TARGET -> {
                 object(config, Set.of("fields"), path);
                 yield names(config.get("fields"), 1, path).stream().map(n -> new Field(n, requireField(known, n, path))).toList();
             }
         };
+    }
+
+    private static List<Field> split(Map<String, Object> config, List<Field> input, Map<String, String> known, String path) {
+        String mode = config.get("mode") instanceof String m ? m : "COLUMN_SPLIT";
+        if ("COLUMN_SPLIT".equals(mode)) {
+            String sourceField = identifier(config.get("sourceField"), path + ".sourceField");
+            requireField(known, sourceField, path);
+            String delimiter = text(config.get("delimiter"), path + ".delimiter");
+            if (delimiter.length() > 16) throw error("SPLIT_DELIMITER", path);
+            List<String> targets = names(config.get("targets"), 1, path + ".targets");
+            if (targets.size() > 16) throw error("SPLIT_TARGETS", path);
+            boolean keepSource = !Boolean.FALSE.equals(config.get("keepSource"));
+            List<Field> result = new ArrayList<>();
+            for (Field f : input) {
+                if (keepSource || !f.name().equals(sourceField)) result.add(f);
+            }
+            for (String t : targets) {
+                result.add(new Field(t, "text"));
+            }
+            return result;
+        }
+        if ("BRANCH_SPLIT".equals(mode)) {
+            List<?> branches = list(config.get("branches"), 1, 8, path + ".branches");
+            Set<String> keys = new LinkedHashSet<>();
+            for (Object item : branches) {
+                var branch = object(item, Set.of("key", "filters"), path + ".branches");
+                String key = identifier(branch.get("key"), path + ".branches.key");
+                if (!keys.add(key)) throw error("SPLIT_DUPLICATE_BRANCH", path + "." + key);
+                ModelImplementationSettingsContract.validate(Map.of("filters", branch.get("filters")));
+                for (Object fItem : list(branch.get("filters"), 1, 16, path + "." + key)) {
+                    Map<?, ?> filter = (Map<?, ?>) fItem;
+                    String fname = identifier(filter.get("field"), path);
+                    requireField(known, fname, path);
+                    ModelImplementationSqlRenderer.renderFilter(
+                        "input",
+                        (String) filter.get("operator"),
+                        (String) filter.get("valueType"),
+                        filter.get("value")
+                    );
+                }
+            }
+            String selected = config.get("selectedBranch") instanceof String s ? s.trim() : keys.iterator().next();
+            if (!"ELSE".equals(selected) && !keys.contains(selected)) {
+                throw error("SPLIT_SELECTED_BRANCH", path);
+            }
+            return input;
+        }
+        throw error("SPLIT_MODE", path);
     }
 
     private static List<Field> join(Node node, Map<String, List<Field>> available) {

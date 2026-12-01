@@ -125,7 +125,53 @@ describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 		const save = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "保存授权");
 		act(() => save?.click());
 		await flush();
-		expect(replaceGrants).toHaveBeenCalledWith("app-1", ["mdm.users", "data.retired", "data.contract_summary"]);
+		expect(replaceGrants).toHaveBeenCalledWith("app-1", ["mdm.users", "data.retired", "data.contract_summary"], []);
+	});
+
+	it("displays METADATA and DICT groups and submits writeApiCodes for allowWrite DATA APIs", async () => {
+		const appWithBuiltins: ExternalAppDetail = {
+			...APP,
+			grants: ["mdm.users", "data.contract_summary"],
+			writeGrants: [],
+			apiOptions: [
+				{ code: "mdm.users", name: "用户", group: "MDM", available: true },
+				{ code: "metadata.assets", name: "元数据资产列表", group: "METADATA", available: true },
+				{ code: "metadata.columns", name: "元数据字段明细", group: "METADATA", available: true },
+				{ code: "dict.codes", name: "数据字典码表列表", group: "DICT", available: true },
+				{ code: "dict.items", name: "数据字典码值明细", group: "DICT", available: true },
+				{
+					code: "data.contract_summary",
+					name: "合同汇总",
+					group: "DATA",
+					level: "INTERNAL",
+					available: true,
+					allowWrite: true,
+				},
+			],
+		};
+		replaceGrants.mockResolvedValue(appWithBuiltins);
+		await openGrants(appWithBuiltins);
+
+		expect(document.body.textContent).toContain("元数据服务");
+		expect(document.body.textContent).toContain("数据字典服务");
+		act(() => checkbox("metadata.assets")?.click());
+		act(() => checkbox("dict.codes")?.click());
+		const writeCheckbox = document.querySelector(
+			'input[data-testid="write-grant-data.contract_summary"], [data-testid="write-grant-data.contract_summary"] input[type="checkbox"]',
+		) as HTMLInputElement | null;
+		expect(writeCheckbox).toBeTruthy();
+		expect(writeCheckbox?.disabled).toBe(false);
+		act(() => writeCheckbox?.click());
+		await flush();
+
+		const save = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "保存授权");
+		act(() => save?.click());
+		await flush();
+		expect(replaceGrants).toHaveBeenCalledWith(
+			"app-1",
+			expect.arrayContaining(["mdm.users", "data.contract_summary", "metadata.assets", "dict.codes"]),
+			["data.contract_summary"],
+		);
 	});
 
 	it("explains how to populate a reachable but empty product catalog", async () => {

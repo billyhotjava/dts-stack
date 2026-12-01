@@ -1178,7 +1178,8 @@ public class TargetTableProvisioner {
         String sourceType = task == null ? null : normalizeText(task.getSourceType());
         if (StringUtils.hasText(sourceType)) {
             String lower = sourceType.toLowerCase(Locale.ROOT);
-            if ("excel".equals(lower) || "csv".equals(lower) || "excelreader".equals(lower) || "txtfilereader".equals(lower) || "file".equals(lower)) {
+            if ("excel".equals(lower) || "csv".equals(lower) || "json".equals(lower) || "log".equals(lower)
+                || "excelreader".equals(lower) || "txtfilereader".equals(lower) || "file".equals(lower)) {
                 return true;
             }
         }

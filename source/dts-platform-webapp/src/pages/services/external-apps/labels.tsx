@@ -3,6 +3,10 @@ import { Tag } from "antd";
 export const API_LABELS: Record<string, string> = {
 	"mdm.depts": "部门主数据",
 	"mdm.users": "人员主数据",
+	"metadata.assets": "元数据资产列表",
+	"metadata.columns": "元数据字段明细",
+	"dict.codes": "数据字典码表列表",
+	"dict.items": "数据字典码值明细",
 };
 
 /** Data API grants are {@code data.<code>}; their names come from the platform catalog (Sprint110 F6). */

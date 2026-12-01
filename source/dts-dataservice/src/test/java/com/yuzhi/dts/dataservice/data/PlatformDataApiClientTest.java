@@ -100,6 +100,49 @@ class PlatformDataApiClientTest {
         assertThat(client.catalog()).containsExactly(new PlatformDataApiClient.CatalogEntry("salary", "工资", "SECRET", null, null, null));
     }
 
+    @Test
+    void metadataDictAndWriteForwardExpectedInternalUrlsAndHeaders() {
+        server
+            .expect(requestTo("http://dts-platform:8081/api/internal/metadata/v1/assets?keyword=hr&domain=org&dept=d1&maxLevel=INTERNAL&page=0&size=20"))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(header("X-DTS-Service", "dts-dataservice"))
+            .andExpect(header("X-DTS-Service-Token", "test-only-pairwise"))
+            .andExpect(header("X-DTS-App-Code", "oa"))
+            .andExpect(header("X-DTS-App-Max-Level", "INTERNAL"))
+            .andRespond(withSuccess("{\"items\":[{\"id\":\"a1\"}],\"total\":1}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo("http://dts-platform:8081/api/internal/metadata/v1/assets/a1/columns?maxLevel=INTERNAL"))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(header("X-DTS-App-Code", "oa"))
+            .andRespond(withSuccess("{\"assetId\":\"a1\",\"items\":[{\"name\":\"col1\"}]}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo("http://dts-platform:8081/api/internal/dict/v1/codes"))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(header("X-DTS-App-Code", "oa"))
+            .andRespond(withSuccess("{\"items\":[{\"code\":\"gender\"}]}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo("http://dts-platform:8081/api/internal/dict/v1/codes/gender/items?includeDisabled=true"))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(header("X-DTS-App-Code", "oa"))
+            .andRespond(withSuccess("{\"code\":\"gender\",\"items\":[{\"value\":\"1\"}]}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo(BASE + "contract.summary/write"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(header("X-DTS-App-Code", "oa"))
+            .andExpect(header("X-DTS-App-Max-Level", "INTERNAL"))
+            .andExpect(content().json("{\"mode\":\"INSERT\",\"row\":{\"id\":1}}"))
+            .andRespond(withSuccess("{\"code\":\"contract.summary\",\"affectedRows\":1}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.metadataAssets("hr", "org", "d1", "INTERNAL", 0, 20, "oa").payload()).containsEntry("total", 1);
+        assertThat(client.metadataColumns("a1", "INTERNAL", "oa").payload()).containsEntry("assetId", "a1");
+        assertThat(client.dictCodes(null, "oa").payload()).containsKey("items");
+        assertThat(client.dictItems("gender", true, "oa").payload()).containsEntry("code", "gender");
+        assertThat(
+            client.write("contract.summary", "oa", "INTERNAL", "{\"mode\":\"INSERT\",\"row\":{\"id\":1}}".getBytes(StandardCharsets.UTF_8)).payload()
+        ).containsEntry("affectedRows", 1);
+        server.verify();
+    }
+
     private static void assertUnavailable(Runnable call, String code) {
         assertThatThrownBy(call::run)
             .isInstanceOf(PlatformDataApiClient.PlatformUnavailable.class)

@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.development;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.development.DevScriptAsset;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.domain.development.DevScriptRun;
@@ -9,6 +10,7 @@ import com.yuzhi.dts.platform.repository.development.DevScriptAssetRepository;
 import com.yuzhi.dts.platform.repository.development.DevScriptRunRepository;
 import com.yuzhi.dts.platform.repository.development.DevScriptVersionRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.governance.PgStatementExecutor;
 import com.yuzhi.dts.platform.service.modeling.DataStandardSecurity;
 import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import com.yuzhi.dts.platform.service.development.dto.ScriptAssetResponse;
@@ -18,6 +20,11 @@ import com.yuzhi.dts.platform.service.development.dto.ScriptRunResponse;
 import com.yuzhi.dts.platform.service.development.dto.ScriptSaveVersionRequest;
 import com.yuzhi.dts.platform.service.development.dto.ScriptUpdateRequest;
 import com.yuzhi.dts.platform.service.development.dto.ScriptVersionResponse;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.Principal;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,6 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,12 +44,22 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ScriptStudioService {
 
+    private static final int DEFAULT_TIMEOUT_SECONDS = 60;
+    private static final int MAX_TIMEOUT_SECONDS = 300;
+    private static final int MAX_OUTPUT_BYTES = 64 * 1024;
+
     private final DevScriptAssetRepository assetRepository;
     private final DevScriptVersionRepository versionRepository;
     private final DevScriptRunRepository runRepository;
     private final AuditService auditService;
     private final OrganizationVisibilityService organizationVisibilityService;
     private final DataStandardSecurity security;
+
+    @Autowired(required = false)
+    private PgStatementExecutor pgStatementExecutor;
+
+    @Autowired(required = false)
+    private ObjectMapper objectMapper;
 
     public ScriptStudioService(
         DevScriptAssetRepository assetRepository,
@@ -184,12 +203,16 @@ public class ScriptStudioService {
         DevScriptAsset asset = requireWritableAsset(scriptId, activeDeptHeader);
         DevScriptVersion version = resolveVersion(scriptId, request != null ? request.versionNo() : null);
 
+        int timeoutSeconds = resolveTimeoutSeconds(request != null ? request.timeoutSeconds() : null);
+
         DevScriptRun run = new DevScriptRun();
         run.setAsset(asset);
         run.setVersionNo(version.getVersionNo());
         run.setExecutionId("script_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
         run.setStatus("PENDING");
         run.setTriggeredBy(resolvePrincipal(principal));
+        run.setTimeoutSeconds(timeoutSeconds);
+        run.setEngineType(asset.getScriptType());
         run.setLogText("任务已提交，等待执行器调度...");
         run = runRepository.save(run);
 
@@ -199,18 +222,24 @@ public class ScriptStudioService {
             run.getId().toString(),
             "触发脚本运行",
             principal,
-            Map.of("scriptId", scriptId.toString(), "executionId", run.getExecutionId(), "versionNo", run.getVersionNo())
+            Map.of(
+                "scriptId", scriptId.toString(),
+                "executionId", run.getExecutionId(),
+                "versionNo", run.getVersionNo(),
+                "engineType", asset.getScriptType(),
+                "timeoutSeconds", timeoutSeconds
+            )
         );
 
         UUID runId = run.getId();
         String scriptContent = version.getContent();
         String scriptType = asset.getScriptType();
-        CompletableFuture.runAsync(() -> executeRun(runId, scriptType, scriptContent));
+        CompletableFuture.runAsync(() -> executeRun(runId, scriptType, scriptContent, timeoutSeconds));
 
         return toRunResponse(run);
     }
 
-    private void executeRun(UUID runId, String scriptType, String content) {
+    private void executeRun(UUID runId, String scriptType, String content, int timeoutSeconds) {
         DevScriptRun run = runRepository.findById(runId).orElse(null);
         if (run == null) {
             return;
@@ -220,31 +249,33 @@ public class ScriptStudioService {
         run.setStatus("RUNNING");
         run.setFailureType(null);
         run.setErrorMessage(null);
+        run.setExitCode(null);
+        run.setOutputPreviewJson(null);
         StringBuilder logs = new StringBuilder();
-        logs.append("[").append(started).append("] ").append("启动脚本运行\n");
-        logs.append("executionId=").append(run.getExecutionId()).append(", type=").append(scriptType).append(", version=").append(run.getVersionNo()).append("\n");
+        logs.append("[").append(started).append("] 启动真实脚本执行\n");
+        logs
+            .append("executionId=").append(run.getExecutionId())
+            .append(", type=").append(scriptType)
+            .append(", version=").append(run.getVersionNo())
+            .append(", timeoutSeconds=").append(timeoutSeconds)
+            .append("\n");
         run.setLogText(logs.toString());
         runRepository.save(run);
 
         try {
-            Thread.sleep(300L);
             if (!StringUtils.hasText(content)) {
                 throw new ScriptExecutionException("VALIDATION_ERROR", "脚本内容为空，无法执行");
             }
-            logs.append("加载脚本内容完成，长度=").append(content.length()).append("\n");
-            Thread.sleep(350L);
-
-            String lowered = content.toLowerCase();
-            if (lowered.contains("raise ") || lowered.contains("throw ") || lowered.contains("system.exit")) {
-                throw new ScriptExecutionException("RUNTIME_ERROR", "检测到异常关键字，执行器已终止脚本");
+            String normalizedType = scriptType == null ? "SQL" : scriptType.trim().toUpperCase();
+            if ("SQL".equals(normalizedType)) {
+                executeSql(run, content, logs);
+            } else if ("PYTHON".equals(normalizedType)) {
+                executeSubprocess(run, List.of("python3"), ".py", content, timeoutSeconds, logs);
+            } else if ("SHELL".equals(normalizedType)) {
+                executeSubprocess(run, List.of("bash"), ".sh", content, timeoutSeconds, logs);
+            } else {
+                throw new ScriptExecutionException("ENGINE_UNAVAILABLE", "当前环境未配置 " + normalizedType + " 执行引擎，请使用 SQL / PYTHON / SHELL");
             }
-
-            logs.append("执行步骤 1/2：语法预检查通过\n");
-            logs.append("执行步骤 2/2：模拟运行完成\n");
-            logs.append("结果：SUCCESS\n");
-            run.setStatus("SUCCESS");
-            run.setFailureType(null);
-            run.setErrorMessage(null);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             run.setStatus("CANCELED");
@@ -268,6 +299,111 @@ public class ScriptStudioService {
         run.setDurationMs(Duration.between(started, finished).toMillis());
         run.setLogText(logs.toString());
         runRepository.save(run);
+    }
+
+    private void executeSql(DevScriptRun run, String sql, StringBuilder logs) {
+        if (pgStatementExecutor == null) {
+            throw new ScriptExecutionException("ENGINE_UNAVAILABLE", "SQL 执行器未初始化");
+        }
+        String trimmed = sql.trim();
+        if (trimmed.endsWith(";")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1).trim();
+        }
+        logs.append("引擎：PostgreSQL 受控只读查询执行器（最多返回 100 行预览）\n");
+        List<Map<String, Object>> rows;
+        try {
+            rows = pgStatementExecutor.executeQualityCheck(trimmed, 100);
+        } catch (IllegalArgumentException ex) {
+            throw new ScriptExecutionException("VALIDATION_ERROR", ex.getMessage());
+        }
+        run.setExitCode(0);
+        run.setStatus("SUCCESS");
+        run.setOutputPreviewJson(serializePreview(rows));
+        logs.append("查询执行成功，返回行数=").append(rows.size()).append("\n");
+        logs.append("结果：SUCCESS (exitCode=0)\n");
+    }
+
+    private void executeSubprocess(
+        DevScriptRun run,
+        List<String> interpreter,
+        String suffix,
+        String content,
+        int timeoutSeconds,
+        StringBuilder logs
+    ) throws Exception {
+        Path tempFile = Files.createTempFile("dts-script-", suffix);
+        try {
+            Files.writeString(tempFile, content, StandardCharsets.UTF_8);
+            java.util.ArrayList<String> command = new java.util.ArrayList<>(interpreter);
+            command.add(tempFile.toAbsolutePath().toString());
+
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.redirectErrorStream(true);
+            pb.directory(tempFile.getParent().toFile());
+            Process process = pb.start();
+
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            CompletableFuture<Void> reader = CompletableFuture.runAsync(() -> {
+                try (InputStream in = process.getInputStream()) {
+                    byte[] chunk = new byte[4096];
+                    int n;
+                    while ((n = in.read(chunk)) != -1) {
+                        if (buffer.size() < MAX_OUTPUT_BYTES) {
+                            int allowed = Math.min(n, MAX_OUTPUT_BYTES - buffer.size());
+                            buffer.write(chunk, 0, allowed);
+                        }
+                    }
+                } catch (Exception ignored) {}
+            });
+
+            boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+            if (!finished) {
+                process.destroyForcibly();
+                reader.completeOnTimeout(null, 2, TimeUnit.SECONDS).join();
+                String partial = buffer.toString(StandardCharsets.UTF_8);
+                if (!partial.isEmpty()) {
+                    logs.append("--- 输出（超时前截断） ---\n").append(partial).append("\n");
+                }
+                run.setExitCode(-1);
+                throw new ScriptExecutionException("TIMEOUT", "脚本执行超过超时阈值 (" + timeoutSeconds + "s) 已强制终止");
+            }
+
+            reader.get(5, TimeUnit.SECONDS);
+            int exitCode = process.exitValue();
+            String output = buffer.toString(StandardCharsets.UTF_8);
+            run.setExitCode(exitCode);
+            if (!output.isEmpty()) {
+                logs.append("--- 标准输出 / 错误输出 ---\n").append(output);
+                if (!output.endsWith("\n")) {
+                    logs.append("\n");
+                }
+            }
+            if (exitCode == 0) {
+                run.setStatus("SUCCESS");
+                logs.append("结果：SUCCESS (exitCode=0)\n");
+            } else {
+                throw new ScriptExecutionException("RUNTIME_ERROR", "进程以非零退出码结束 (exitCode=" + exitCode + ")");
+            }
+        } finally {
+            try {
+                Files.deleteIfExists(tempFile);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private String serializePreview(List<Map<String, Object>> rows) {
+        if (rows == null) return "[]";
+        try {
+            ObjectMapper mapper = objectMapper != null ? objectMapper : new ObjectMapper();
+            return mapper.writeValueAsString(rows);
+        } catch (Exception ex) {
+            return "[]";
+        }
+    }
+
+    private int resolveTimeoutSeconds(Integer requested) {
+        if (requested == null || requested <= 0) return DEFAULT_TIMEOUT_SECONDS;
+        return Math.max(5, Math.min(requested, MAX_TIMEOUT_SECONDS));
     }
 
     private DevScriptAsset requireAsset(UUID scriptId) {
@@ -353,13 +489,17 @@ public class ScriptStudioService {
             run.getFinishedAt(),
             run.getDurationMs(),
             run.getTriggeredBy(),
-            run.getCreatedDate()
+            run.getCreatedDate(),
+            run.getExitCode(),
+            run.getOutputPreviewJson(),
+            run.getTimeoutSeconds(),
+            run.getEngineType()
         );
     }
 
     private String normalizeScriptType(String value) {
         String normalized = StringUtils.hasText(value) ? value.trim().toUpperCase() : "PYTHON";
-        if ("PYTHON".equals(normalized) || "SPARK".equals(normalized)) {
+        if ("SQL".equals(normalized) || "PYTHON".equals(normalized) || "SHELL".equals(normalized) || "SPARK".equals(normalized)) {
             return normalized;
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "不支持的脚本类型: " + value);

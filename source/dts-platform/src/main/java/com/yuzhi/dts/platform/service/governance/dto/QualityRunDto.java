@@ -33,6 +33,8 @@ public class QualityRunDto {
     private List<QualityMetricDto> metrics;
     private Instant createdDate;
     private String createdBy;
+    private String alertStatus;
+    private String alertOwnerLogin;
 
     public UUID getId() {
         return id;
@@ -225,4 +227,9 @@ public class QualityRunDto {
     public void setCreatedBy(String createdBy) {
         this.createdBy = createdBy;
     }
+
+    public String getAlertStatus() { return alertStatus; }
+    public void setAlertStatus(String alertStatus) { this.alertStatus = alertStatus; }
+    public String getAlertOwnerLogin() { return alertOwnerLogin; }
+    public void setAlertOwnerLogin(String alertOwnerLogin) { this.alertOwnerLogin = alertOwnerLogin; }
 }

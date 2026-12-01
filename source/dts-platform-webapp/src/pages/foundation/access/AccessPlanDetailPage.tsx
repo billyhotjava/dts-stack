@@ -29,6 +29,7 @@ import {
 } from "./accessSingleFlight";
 import { accessTargetMappings, extractOdsTemplateRef, isModelBoundAccess } from "./accessTargetSummary";
 import { OdsTemplateAlignmentBanner, type OdsTemplateAlignmentOutcome } from "./OdsTemplateAlignmentBanner";
+import { RealtimeSyncControlPanel } from "./RealtimeSyncControlPanel";
 import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
@@ -631,6 +632,8 @@ export default function AccessPlanDetailPage() {
 					locale={{ emptyText: "任务未记录表级映射" }}
 				/>
 			</section>
+
+			<RealtimeSyncControlPanel taskId={taskId} disabled={taskDeleted} />
 		</div>
 	);
 

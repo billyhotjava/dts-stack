@@ -68,6 +68,16 @@ public class DataApiInternalResource {
         return queryService.batchQuery(code.trim(), body, caller(appCode, maxLevel));
     }
 
+    @PostMapping("/{code}/write")
+    public Map<String, Object> write(
+        @PathVariable("code") String code,
+        @RequestHeader(APP_CODE_HEADER) String appCode,
+        @RequestHeader(value = APP_MAX_LEVEL_HEADER, required = false) String maxLevel,
+        @RequestBody(required = false) Map<String, Object> body
+    ) {
+        return queryService.write(code.trim(), body != null ? body : Map.of(), caller(appCode, maxLevel));
+    }
+
     @ExceptionHandler(DataApiQueryException.class)
     ResponseEntity<Map<String, String>> rejected(DataApiQueryException ex) {
         return ResponseEntity.status(ex.status()).body(Map.of("code", ex.code(), "message", ex.getMessage()));

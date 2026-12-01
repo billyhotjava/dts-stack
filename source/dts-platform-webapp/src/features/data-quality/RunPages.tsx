@@ -83,6 +83,15 @@ export function RunListPage() {
 		[rules],
 	);
 	const datasetNames = useMemo(() => new Map(datasets.map((item) => [item.id, item.name])), [datasets]);
+	const alertedRunByJob = useMemo(() => {
+		const map = new Map<string, QualityRun>();
+		for (const run of runs) {
+			if (run.jobId && String(run.alertStatus || "").toUpperCase() === "ALERTED" && !map.has(run.jobId)) {
+				map.set(run.jobId, run);
+			}
+		}
+		return map;
+	}, [runs]);
 	const filteredRuns = useMemo(() => {
 		const query = keyword.trim().toLowerCase();
 		return runs
@@ -227,6 +236,20 @@ export function RunListPage() {
 			render: (_value, run) =>
 				getQualityRunCounts(run).hasStatistics ? getQualityRunCounts(run).failed.toLocaleString() : "暂无统计",
 		},
+		{
+			title: "告警状态",
+			key: "alertStatus",
+			width: 160,
+			render: (_value, run) =>
+				String(run.alertStatus || "").toUpperCase() === "ALERTED" ? (
+					<Space size={4} wrap>
+						<Tag color="warning">已告警</Tag>
+						{run.alertOwnerLogin ? <span className="text-xs">{run.alertOwnerLogin}</span> : null}
+					</Space>
+				) : (
+					<Tag>无</Tag>
+				),
+		},
 	];
 	const workflowColumns: ColumnsType<QualityWorkflowRun> = [
 		{ title: "触发方式", dataIndex: "triggerType", width: 150, render: workflowTriggerLabel },
@@ -242,6 +265,24 @@ export function RunListPage() {
 			title: "规则进度",
 			width: 120,
 			render: (_, row) => `${row.completedRunCount || 0}/${row.expectedRunCount || 0}`,
+		},
+		{
+			title: "告警状态",
+			key: "alertStatus",
+			width: 160,
+			render: (_, row) => {
+				const alerted =
+					row.ruleRuns?.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED") ||
+					alertedRunByJob.get(row.id);
+				return alerted ? (
+					<Space size={4} wrap>
+						<Tag color="warning">已告警</Tag>
+						{alerted.alertOwnerLogin ? <span className="text-xs">{alerted.alertOwnerLogin}</span> : null}
+					</Space>
+				) : (
+					<Tag>无</Tag>
+				);
+			},
 		},
 		{ title: "开始时间", dataIndex: "startedAt", width: 180, render: formatTime },
 		{ title: "完成时间", dataIndex: "finishedAt", width: 180, render: formatTime },
@@ -460,6 +501,18 @@ export function RunDetailPage() {
 					description={run.message || qualityLabel(run.errorCategory, "请检查失败样本与执行 SQL。")}
 				/>
 			) : null}
+			{String(run?.alertStatus || "").toUpperCase() === "ALERTED" ? (
+				<Alert
+					showIcon
+					type="warning"
+					message="已触发质量告警"
+					description={
+						run?.alertOwnerLogin
+							? `告警已通知负责人：${run.alertOwnerLogin}，请及时核查并处理。`
+							: "该次质量检测已触发告警，请及时核查并处理。"
+					}
+				/>
+			) : null}
 			{run?.outcome ? <Card title="检测结论">
                 <p>业务结论：{run.outcome.qualityOutcome === "PASSED" ? "检查通过" : run.outcome.qualityOutcome === "VIOLATION" ? "发现违规数据" : "暂无有效结论"}</p>
                 <p>执行状态：{run.outcome.executionOutcome === "OK" ? "正常完成" : "执行未完成"}</p>
@@ -495,6 +548,14 @@ export function RunDetailPage() {
 					<Descriptions.Item label="完成时间">{formatTime(run?.finishedAt)}</Descriptions.Item>
 					<Descriptions.Item label="耗时">{run?.durationMs == null ? "-" : `${run.durationMs} 毫秒`}</Descriptions.Item>
 					<Descriptions.Item label="错误分类">{displayName(run?.errorCategory)}</Descriptions.Item>
+					<Descriptions.Item label="告警状态">
+						{String(run?.alertStatus || "").toUpperCase() === "ALERTED" ? (
+							<Tag color="warning">已告警</Tag>
+						) : (
+							<Tag>无</Tag>
+						)}
+					</Descriptions.Item>
+					<Descriptions.Item label="告警负责人">{displayName(run?.alertOwnerLogin)}</Descriptions.Item>
 				</Descriptions>
 			</Card>
 			{run?.executedSql ? (

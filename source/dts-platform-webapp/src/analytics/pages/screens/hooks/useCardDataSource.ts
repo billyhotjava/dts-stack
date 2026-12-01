@@ -399,12 +399,14 @@ export function useCardDataSource(
     overrideCardId?: number,
     queryParameters?: Array<{ name: string; value: string }>,
     queryContext?: Record<string, unknown>,
+    refreshTick = 0,
 ): CardDataSourceResult {
     const [data, setData] = useState<CardData | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const requestSeqRef = useRef(0);
+    const lastRefreshTickRef = useRef(refreshTick);
 
     const sourceType = resolveSourceType(dataSource);
     const baseCardId = sourceType === 'card'
@@ -757,6 +759,21 @@ export function useCardDataSource(
             }
         };
     }, [dataSource, fetchData, refreshInterval, sourceType, tabVisible]);
+
+    // Imperative refresh triggered by runtime `trigger-refresh` action or timer polling.
+    useEffect(() => {
+        if (refreshTick === lastRefreshTickRef.current) {
+            return;
+        }
+        lastRefreshTickRef.current = refreshTick;
+        if (refreshTick <= 0 || !tabVisible || sourceType === 'static') {
+            return;
+        }
+        if (cacheKey) {
+            cacheStore.delete(cacheKey);
+        }
+        void fetchData();
+    }, [cacheKey, fetchData, refreshTick, sourceType, tabVisible]);
 
     return { data, loading, error };
 }

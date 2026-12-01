@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useMemo } from 'react';
-import type { CardData, ScreenComponent, FieldMapping } from '../types';
+import type { CardData, DataTransformConfig, ScreenComponent, FieldMapping } from '../types';
 import { DRILLABLE_TYPES } from '../types';
 import { useCardDataSource } from '../hooks/useCardDataSource';
 import { useDrillDown } from '../hooks/useDrillDown';
@@ -13,6 +13,7 @@ import { useSharedStore } from '../hooks/useSharedStore';
 import { resolveNumberCardDataState } from "./numberCardDataState";
 import { mapCardDataToConfig } from '../hooks/cardDataMapper';
 import { applyFieldMapping } from '../hooks/fieldMappingTransform';
+import { applyDataTransform } from '../hooks/dataTransformPipeline';
 import {
     normalizeParameterBindings, resolveDataSourceType,
     resolveComponentVariableVisibility,
@@ -22,6 +23,8 @@ import type { ScreenRuntimeMeta } from '../ScreenRuntimeContext';
 type ScreenRuntime = {
     values: Record<string, string>;
     runtimeMeta?: ScreenRuntimeMeta;
+    hiddenComponentIds?: Record<string, boolean>;
+    refreshTicks?: Record<string, number>;
 };
 
 export interface UseComponentDataResult {
@@ -115,15 +118,25 @@ export function useComponentData(
         globalVariables: runtime.values,
         ...(runtime.runtimeMeta ? { runtimeMeta: runtime.runtimeMeta } : {}),
     }), [component.id, drillDepth, mode, runtime.runtimeMeta, runtime.values, type]);
+    const hiddenByRuntimeAction = mode === 'preview' && runtime.hiddenComponentIds?.[component.id] === true;
     const visibleByVariableRule = mode !== 'preview'
-        || resolveComponentVariableVisibility(config, runtime.values);
+        || (!hiddenByRuntimeAction && resolveComponentVariableVisibility(config, runtime.values));
+
+    const componentRefreshTick = (runtime.refreshTicks?.[component.id] ?? 0) + (runtime.refreshTicks?.['*'] ?? 0);
 
     // Existing source hook is the unified SQL/API/Card/Dataset/Metric adapter.
-    const { data: cardData, loading: cardLoading, error: cardError } = useCardDataSource(
+    const { data: rawCardData, loading: cardLoading, error: cardError } = useCardDataSource(
         visibleByVariableRule ? effectiveDataSource : undefined,
         undefined,
         mergedQueryParameters.length > 0 ? mergedQueryParameters : undefined,
         queryContext,
+        componentRefreshTick,
+    );
+
+    const dataTransform = (config._dataTransform as DataTransformConfig | undefined) ?? effectiveDataSource?.dataTransform;
+    const cardData = useMemo(
+        () => (rawCardData && dataTransform?.enabled ? applyDataTransform(rawCardData, dataTransform) : rawCardData),
+        [dataTransform, rawCardData],
     );
 
     // Write component exports to shared store after data loads
@@ -161,10 +174,13 @@ export function useComponentData(
             const header = config.header as string[];
             const data = config.data as string[][];
             if (header.length > 0) {
-                resolvedCardData = {
+                const inlineCardData: CardData = {
                     cols: header.map((h) => ({ name: String(h), display_name: String(h), base_type: 'type/Text' })),
                     rows: data,
                 };
+                resolvedCardData = dataTransform?.enabled
+                    ? applyDataTransform(inlineCardData, dataTransform)
+                    : inlineCardData;
             }
         }
         if (!resolvedCardData) return config;
@@ -181,7 +197,7 @@ export function useComponentData(
         }
         const mapped = mapCardDataToConfig(type, resolvedCardData, config);
         return { ...config, ...mapped };
-    }, [config, cardData, cardLoading, cardError, dataSourceType, type]);
+    }, [config, cardData, cardLoading, cardError, dataSourceType, dataTransform, type]);
 
     return {
         cardData,

@@ -1,6 +1,7 @@
 import {
 	Alert,
 	Button,
+	Checkbox,
 	Col,
 	DatePicker,
 	Descriptions,
@@ -86,7 +87,7 @@ export function ExternalAppDetailDrawer({ appId, onClose, onChanged }: Props) {
 		<Drawer
 			open={appId != null}
 			onClose={onClose}
-			width={760}
+			width={820}
 			destroyOnClose
 			title={detail ? `${detail.appName}（${detail.appCode}）` : "外部应用详情"}
 			extra={detail ? statusTag(detail.status) : null}
@@ -344,31 +345,58 @@ function SectionTitle({ title, extra }: { title: string; extra?: ReactNode }) {
 	);
 }
 
+function inferApiOptionGroup(code: string): ApiOption["group"] {
+	if (code.startsWith("metadata.")) return "METADATA";
+	if (code.startsWith("dict.")) return "DICT";
+	if (code.startsWith("data.")) return "DATA";
+	return "MDM";
+}
+
 function GrantsTab({ detail, onSaved }: TabProps) {
 	const [selected, setSelected] = useState<string[]>(detail.grants);
+	const [writeSelected, setWriteSelected] = useState<string[]>(detail.writeGrants ?? []);
 	const [saving, setSaving] = useState(false);
 	const [product, setProduct] = useState<string>();
 	const [expiry, setExpiry] = useState<Dayjs | null>(null);
 	useEffect(() => setSelected(detail.grants), [detail.grants]);
+	useEffect(() => setWriteSelected(detail.writeGrants ?? []), [detail.writeGrants]);
 
 	const options: ApiOption[] = detail.apiOptions?.length
 		? detail.apiOptions
-		: Object.entries(detail.apiCatalog ?? {}).map(([code, name]) => ({ code, name, group: "MDM", available: true }));
+		: Object.entries(detail.apiCatalog ?? {}).map(([code, name]) => ({
+				code,
+				name,
+				group: inferApiOptionGroup(code),
+				available: true,
+			}));
 	const mdm = options.filter((option) => option.group === "MDM");
+	const metadata = options.filter((option) => option.group === "METADATA");
+	const dict = options.filter((option) => option.group === "DICT");
 	const data = options.filter((option) => option.group === "DATA");
 	const products = Object.entries(detail.productOptions ?? {}).map(([value, label]) => ({ value, label }));
 	const catalogAvailable = detail.dataCatalogAvailable === true;
 	const canChooseProduct = catalogAvailable && products.length > 0;
+	const selectedSet = new Set(selected);
+	const effectiveWriteCodes = writeSelected.filter((code) => selectedSet.has(code));
 
 	const save = async () => {
 		setSaving(true);
 		try {
-			onSaved(await externalAppsApi.replaceGrants(detail.id, selected), "接口授权已保存");
+			onSaved(await externalAppsApi.replaceGrants(detail.id, selected, effectiveWriteCodes), "接口授权已保存");
 		} catch (e) {
 			toast.error((e as ExternalAppsApiError).message);
 		} finally {
 			setSaving(false);
 		}
+	};
+
+	const toggleWrite = (code: string, checked: boolean) => {
+		setWriteSelected((current) => {
+			if (checked) {
+				return current.includes(code) ? current : [...current, code];
+			}
+			return current.filter((item) => item !== code);
+		});
 	};
 
 	const changeGrant = async (id: string, revoke = false) => {
@@ -402,12 +430,17 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 			selectedRowKeys: selected,
 			preserveSelectedRowKeys: true,
 			getCheckboxProps: (option) => ({ disabled: !selectable(option) }),
-			// Each table only changes its own rows; grants from the other table (or no longer listed) are kept.
-			onChange: (keys) =>
+			// Each table only changes its own rows; grants from the other tables (or no longer listed) are kept.
+			onChange: (keys) => {
+				const nextGroupKeys = new Set(keys.map(String).filter((code) => codes.has(code)));
 				setSelected((current) => [
 					...current.filter((code) => !codes.has(code)),
-					...keys.map(String).filter((code) => codes.has(code)),
-				]),
+					...Array.from(nextGroupKeys),
+				]);
+				setWriteSelected((current) =>
+					current.filter((code) => !codes.has(code) || nextGroupKeys.has(code)),
+				);
+			},
 		};
 	};
 
@@ -427,19 +460,53 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 		return tags.length ? <Space size={4}>{tags}</Space> : <Text type="secondary">可授权</Text>;
 	};
 
-	const apiColumns = (withLevel: boolean): ColumnsType<ApiOption> => [
-		{ title: "接口名称", dataIndex: "name", width: 200 },
+	const apiColumns = (withLevel: boolean, withWrite = false): ColumnsType<ApiOption> => [
+		{ title: "接口名称", dataIndex: "name", width: 180 },
 		{ title: "编码", dataIndex: "code", render: (v: string) => <Text type="secondary">{v}</Text> },
 		...(withLevel
-			? [{ title: "密级", dataIndex: "level", width: 90, render: (v: string | null) => <Tag>{levelLabel(v)}</Tag> }]
+			? [{ title: "密级", dataIndex: "level", width: 84, render: (v: string | null) => <Tag>{levelLabel(v)}</Tag> }]
 			: []),
 		{
 			title: "状态",
 			key: "state",
-			width: 170,
+			width: 150,
 			sorter: false,
 			render: (_: unknown, option: ApiOption) => stateTags(option),
 		},
+		...(withWrite
+			? [
+					{
+						title: "写入权限",
+						key: "allowWrite",
+						width: 120,
+						sorter: false,
+						render: (_: unknown, option: ApiOption) => {
+							const isSelected = selectedSet.has(option.code);
+							const isWriteChecked = isSelected && writeSelected.includes(option.code);
+							const wasWriteGranted = (detail.writeGrants ?? []).includes(option.code);
+							if (!option.allowWrite && !wasWriteGranted) {
+								return <Text type="secondary">仅只读</Text>;
+							}
+							const canToggleWrite =
+								isSelected &&
+								(wasWriteGranted ||
+									(option.available &&
+										!levelAbove(option.level, detail.maxLevel) &&
+										detail.dataCatalogAvailable !== false));
+							return (
+								<Checkbox
+									data-testid={`write-grant-${option.code}`}
+									checked={isWriteChecked}
+									disabled={!canToggleWrite}
+									onChange={(event) => toggleWrite(option.code, event.target.checked)}
+								>
+									允许写入
+								</Checkbox>
+							);
+						},
+					},
+				]
+			: []),
 	];
 
 	const productColumns: ColumnsType<ProductGrant> = [
@@ -484,6 +551,28 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 				/>
 			</section>
 			<section>
+				<SectionTitle title="元数据服务" />
+				<CompactTable<ApiOption>
+					rowKey="code"
+					columns={apiColumns(false)}
+					dataSource={metadata}
+					rowSelection={selection(metadata)}
+					pagination={false}
+					locale={{ emptyText: "没有可授权的元数据服务接口" }}
+				/>
+			</section>
+			<section>
+				<SectionTitle title="数据字典服务" />
+				<CompactTable<ApiOption>
+					rowKey="code"
+					columns={apiColumns(false)}
+					dataSource={dict}
+					rowSelection={selection(dict)}
+					pagination={false}
+					locale={{ emptyText: "没有可授权的数据字典服务接口" }}
+				/>
+			</section>
+			<section>
 				<SectionTitle title="数据 API" />
 				{detail.dataCatalogAvailable === false ? (
 					<Alert
@@ -495,7 +584,7 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 				) : null}
 				<CompactTable<ApiOption>
 					rowKey="code"
-					columns={apiColumns(true)}
+					columns={apiColumns(true, true)}
 					dataSource={data}
 					rowSelection={selection(data)}
 					locale={{ emptyText: catalogAvailable ? "没有已发布的数据 API" : "暂无数据" }}
@@ -505,7 +594,11 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 				<Button type="primary" loading={saving} onClick={() => void save()}>
 					保存授权
 				</Button>
-				<Text type="secondary">已选 {selected.length} 个接口；勾选或取消后需保存才生效。</Text>
+				<Text type="secondary">
+					已选 {selected.length} 个接口
+					{effectiveWriteCodes.length > 0 ? `（含 ${effectiveWriteCodes.length} 个写入授权）` : ""}
+					；勾选或取消后需保存才生效。
+				</Text>
 			</div>
 			<section>
 				<SectionTitle title="数据产品" />

@@ -1454,6 +1454,70 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
             throw toRuntime("移除用户 Client 角色失败", response);
         }
     }
+
+    @Override
+    public Map<String, Object> getRealmSecurityPolicy(String accessToken) {
+        URI realmUri = resolveRealmBaseEndpoint();
+        try {
+            ResponseEntity<String> response = exchange(realmUri, HttpMethod.GET, accessToken, null);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                return Map.of();
+            }
+            Map<String, Object> body = objectMapper.readValue(response.getBody(), MAP_TYPE);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("realm", body.get("realm"));
+            out.put("passwordPolicy", body.get("passwordPolicy"));
+            out.put("bruteForceProtected", Boolean.TRUE.equals(body.get("bruteForceProtected")));
+            out.put("permanentLockout", Boolean.TRUE.equals(body.get("permanentLockout")));
+            out.put("failureFactor", body.get("failureFactor"));
+            out.put("waitIncrementSeconds", body.get("waitIncrementSeconds"));
+            out.put("maxFailureWaitSeconds", body.get("maxFailureWaitSeconds"));
+            return out;
+        } catch (Exception ex) {
+            LOG.warn("Failed to read Keycloak realm security policy: {}", ex.getMessage());
+            return Map.of();
+        }
+    }
+
+    @Override
+    public Map<String, Object> getUserLockStatus(String userId, String accessToken) {
+        if (!StringUtils.hasText(userId)) {
+            return Map.of("disabled", false, "numFailures", 0);
+        }
+        URI uri = URI.create(resolveRealmBaseEndpoint() + "/attack-detection/brute-force/users/" + userId.trim());
+        try {
+            ResponseEntity<String> response = exchange(uri, HttpMethod.GET, accessToken, null);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                return Map.of("disabled", false, "numFailures", 0);
+            }
+            return objectMapper.readValue(response.getBody(), MAP_TYPE);
+        } catch (Exception ex) {
+            LOG.warn("Failed to read Keycloak brute-force status for {}: {}", userId, ex.getMessage());
+            return Map.of("disabled", false, "numFailures", 0);
+        }
+    }
+
+    @Override
+    public void unlockUser(String userId, String accessToken) {
+        if (!StringUtils.hasText(userId)) {
+            return;
+        }
+        URI uri = URI.create(resolveRealmBaseEndpoint() + "/attack-detection/brute-force/users/" + userId.trim());
+        ResponseEntity<String> response = exchange(uri, HttpMethod.DELETE, accessToken, null);
+        int status = response.getStatusCode().value();
+        if (status != 200 && status != 204) {
+            throw toRuntime("解锁 Keycloak 账号失败", response);
+        }
+    }
+
+    private URI resolveRealmBaseEndpoint() {
+        String s = usersEndpoint.toString();
+        if (s.endsWith("/users")) {
+            return URI.create(s.substring(0, s.length() - "/users".length()));
+        }
+        return usersEndpoint;
+    }
+
     private static URI resolveUsersEndpoint(String issuerUri) {
         URI issuer = URI.create(issuerUri);
         String path = issuer.getPath();

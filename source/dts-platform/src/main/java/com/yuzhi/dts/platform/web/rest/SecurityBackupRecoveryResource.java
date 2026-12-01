@@ -4,6 +4,7 @@ import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.domain.security.SecurityBackupPlan;
 import com.yuzhi.dts.platform.domain.security.SecurityBackupRun;
 import com.yuzhi.dts.platform.domain.security.SecurityDisasterRecoveryDrill;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.security.backup.SecurityBackupService;
 import java.util.LinkedHashMap;
@@ -121,6 +122,24 @@ public class SecurityBackupRecoveryResource {
             payload.put("result", run.getResult());
             payload.put("artifactUri", run.getArtifactUri());
             auditService.auditAction("SECURITY_BACKUP_RUN_RECORD", AuditStage.SUCCESS, run.getId().toString(), payload);
+            return ApiResponses.ok(run);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
+    @PostMapping("/plans/{id}/trigger")
+    @PreAuthorize(INSTITUTE_PRIVILEGED_EXPRESSION)
+    public ApiResponse<SecurityBackupRun> triggerPlan(@PathVariable UUID id) {
+        try {
+            String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+            SecurityBackupRun run = backupService.triggerPlan(id, actor);
+            auditService.auditAction(
+                "SECURITY_BACKUP_PLAN_TRIGGER",
+                AuditStage.SUCCESS,
+                id.toString(),
+                Map.of("summary", "手动触发备份计划", "runId", run.getId().toString(), "result", run.getResult())
+            );
             return ApiResponses.ok(run);
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());

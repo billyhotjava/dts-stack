@@ -12,4 +12,5 @@ import org.springframework.stereotype.Repository;
 public interface DataStandardAttachmentRepository extends JpaRepository<DataStandardAttachment, UUID> {
     List<DataStandardAttachment> findByStandardOrderByCreatedDateDesc(DataStandard standard);
     Optional<DataStandardAttachment> findByIdAndStandard(UUID id, DataStandard standard);
+    List<DataStandardAttachment> findByApprovalStatusStartingWithOrderBySubmittedAtDesc(String prefix);
 }

@@ -331,4 +331,14 @@
     <include file="config/liquibase/changelog/20261130_02_model_delete_shared_staging.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201_01_execution_binding_views.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201_02_pending_binding_view_scope.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_01_standard_attachment_approval.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_02_metadata_staging_approval.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_03_workbench_requirement_and_notification.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_04_script_studio_real_exec.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_05_sensitive_scan_and_masking_job.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_06_security_backup_schedule.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_07_quality_standard_sync_and_alert.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_08_data_api_write_policy.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_09_ops_custom_alerts.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_10_data_filling.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

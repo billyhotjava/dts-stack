@@ -141,4 +141,17 @@ public interface KeycloakAdminClient {
 
     /** Remove client roles from a user for the given clientId. */
     void removeClientRolesFromUser(String userId, String clientId, java.util.List<String> roleNames, String accessToken);
+
+    /** Read realm password policy and brute-force lockout configuration (PG-061 / PG-062). */
+    default Map<String, Object> getRealmSecurityPolicy(String accessToken) {
+        return Map.of();
+    }
+
+    /** Read brute-force attack-detection status for a single user. */
+    default Map<String, Object> getUserLockStatus(String userId, String accessToken) {
+        return Map.of("disabled", false, "numFailures", 0);
+    }
+
+    /** Clear brute-force lockout state for a single user. */
+    default void unlockUser(String userId, String accessToken) {}
 }

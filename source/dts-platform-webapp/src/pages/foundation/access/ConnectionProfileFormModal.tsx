@@ -60,6 +60,10 @@ import {
 	resolveApiAuthCatalog,
 	stringifyJson,
 } from "../dataSources/helpers";
+import {
+	type MqTestResult,
+	testKafkaConnection,
+} from "./multiSourceIngestionApi";
 import YonbipOpmCredentialModal from "./YonbipOpmCredentialModal";
 
 type UploadRequestOption = Parameters<NonNullable<import("antd").UploadProps["customRequest"]>>[0];
@@ -150,6 +154,8 @@ export default function ConnectionProfileFormModal({
 	const [apiTestResult, setApiTestResult] = useState<ApiConnectionTestResultDTO | null>(null);
 	const [draftTesting, setDraftTesting] = useState(false);
 	const [draftTestResult, setDraftTestResult] = useState<ConnectionTestResult | null>(null);
+	const [kafkaTesting, setKafkaTesting] = useState(false);
+	const [kafkaTestResult, setKafkaTestResult] = useState<MqTestResult | null>(null);
 	const [deptOptions, setDeptOptions] = useState<{ label: string; value: string }[]>([]);
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 	const [opmModalOpen, setOpmModalOpen] = useState(false);
@@ -248,6 +254,7 @@ export default function ConnectionProfileFormModal({
 		setExcelParseResult(null);
 		setApiTestResult(null);
 		setDraftTestResult(null);
+		setKafkaTestResult(null);
 		setAdvancedOpen(false);
 		setOpmModalOpen(false);
 		setPendingOpmResult(null);
@@ -260,6 +267,7 @@ export default function ConnectionProfileFormModal({
 		}
 		const props = editing.props || {};
 		const apiSource = isApiSourceType(editing.type);
+		const isKafka = String(editing.type || "").trim().toLowerCase() === "kafka";
 		const existingApiRequestPolicy = apiSource ? readApiConfigPart(props, "requestPolicy") : undefined;
 		const extraApiRequestPolicy = (() => {
 			if (!existingApiRequestPolicy) return undefined;
@@ -289,6 +297,13 @@ export default function ConnectionProfileFormModal({
 			apiAllowHttp: apiSource ? existingApiRequestPolicy?.allowHttp === true : false,
 			apiRateLimitJson: apiSource ? stringifyJson(readApiConfigPart(props, "rateLimit")) : "",
 			apiTlsJson: apiSource ? stringifyJson(readApiConfigPart(props, "tls")) : "",
+			kafkaBootstrapServers: isKafka ? props.bootstrapServers || props.bootstrap_servers || editing.jdbcUrl : undefined,
+			kafkaTopic: isKafka ? props.topic || props.topicName : undefined,
+			kafkaConsumerGroup: isKafka ? props.consumerGroup || props.groupId : undefined,
+			kafkaSecurityProtocol: isKafka ? props.securityProtocol || "PLAINTEXT" : "PLAINTEXT",
+			kafkaSaslMechanism: isKafka ? props.saslMechanism || "PLAIN" : "PLAIN",
+			kafkaSaslUsername: isKafka ? props.saslUsername || editing.username : undefined,
+			kafkaSaslPassword: undefined,
 			classification: props.classification,
 		});
 	}, [open, editing, form, initialConnectorKey]);
@@ -313,9 +328,11 @@ export default function ConnectionProfileFormModal({
 	const apiRateLimitJsonValue = Form.useWatch("apiRateLimitJson", form);
 	const apiTlsJsonValue = Form.useWatch("apiTlsJson", form);
 	const propsJsonValue = Form.useWatch("propsJson", form);
+	const kafkaSecurityProtocolValue = Form.useWatch("kafkaSecurityProtocol", form);
 
 	const apiSource = isApiSourceType(typeValue);
-	const jdbcRequired = !apiSource && isJdbcType(typeValue, jdbcValue);
+	const kafkaSource = String(typeValue || "").trim().toLowerCase() === "kafka";
+	const jdbcRequired = !apiSource && !kafkaSource && isJdbcType(typeValue, jdbcValue);
 	const fileSource = isFileSource(typeValue);
 
 	const advancedConfiguredCount = useMemo(() => {
@@ -683,6 +700,35 @@ export default function ConnectionProfileFormModal({
 		}
 	};
 
+	const handleKafkaConnectionTest = async () => {
+		try {
+			const values = await form.validateFields(["kafkaBootstrapServers"]);
+			setKafkaTesting(true);
+			setKafkaTestResult(null);
+			const result = await testKafkaConnection({
+				sourceDataSourceId: editing?.id,
+				bootstrapServers: String(values.kafkaBootstrapServers || "").trim() || undefined,
+				topic: String(form.getFieldValue("kafkaTopic") || "").trim() || undefined,
+				securityProtocol: String(form.getFieldValue("kafkaSecurityProtocol") || "PLAINTEXT").trim(),
+				saslMechanism: String(form.getFieldValue("kafkaSaslMechanism") || "").trim() || undefined,
+				saslUsername: String(form.getFieldValue("kafkaSaslUsername") || "").trim() || undefined,
+				saslPassword: String(form.getFieldValue("kafkaSaslPassword") || "") || undefined,
+			});
+			setKafkaTestResult(result);
+			if (result?.connected) {
+				message.success("Kafka Broker 连接成功");
+			} else {
+				message.warning(result?.message || "Kafka 连接失败");
+			}
+		} catch (error: any) {
+			if (error?.errorFields) return;
+			const msg = error?.response?.data?.message || error?.message || "Kafka 连接测试失败";
+			setKafkaTestResult({ connected: false, message: msg });
+		} finally {
+			setKafkaTesting(false);
+		}
+	};
+
 	const handleSave = async () => {
 		if (connectorDriverBlocked) {
 			message.error(selectedConnector?.driver?.message || "连接器驱动未就绪，请联系管理员补充驱动");
@@ -692,7 +738,8 @@ export default function ConnectionProfileFormModal({
 			const values = await form.validateFields();
 			setSaving(true);
 			const apiSourceFlag = isApiSourceType(values.type);
-			const jdbc = !apiSourceFlag && isJdbcType(values.type, values.jdbcUrl);
+			const kafkaSourceFlag = String(values.type || "").trim().toLowerCase() === "kafka";
+			const jdbc = !apiSourceFlag && !kafkaSourceFlag && isJdbcType(values.type, values.jdbcUrl);
 			let props = values.propsJson ? parseJson(values.propsJson) : undefined;
 			const selectedApiDescriptor = apiAuthProviders.find(
 				(item) => String(item.id).toLowerCase() === String(values.apiAuthProvider || "none").toLowerCase(),
@@ -703,6 +750,18 @@ export default function ConnectionProfileFormModal({
 			}
 			if (apiSourceFlag) {
 				props = buildApiProps(values, asRecord(props), selectedApiDescriptor);
+			} else if (kafkaSourceFlag) {
+				props = {
+					...(asRecord(props) || {}),
+					bootstrapServers: String(values.kafkaBootstrapServers || "").trim(),
+					...(values.kafkaTopic?.trim() ? { topic: String(values.kafkaTopic).trim() } : {}),
+					...(values.kafkaConsumerGroup?.trim() ? { consumerGroup: String(values.kafkaConsumerGroup).trim() } : {}),
+					securityProtocol: String(values.kafkaSecurityProtocol || "PLAINTEXT").trim(),
+					...(values.kafkaSaslMechanism?.trim() ? { saslMechanism: String(values.kafkaSaslMechanism).trim() } : {}),
+					...(values.kafkaSaslUsername?.trim() ? { saslUsername: String(values.kafkaSaslUsername).trim() } : {}),
+					connectorType: "kafka",
+					sourceCategory: "stream",
+				};
 			} else if (values.readerType) {
 				props = { ...(props || {}), readerType: values.readerType };
 			}
@@ -717,16 +776,30 @@ export default function ConnectionProfileFormModal({
 			if (resolvedDriverClass) props = { ...(props || {}), driverClass: resolvedDriverClass };
 			if (resolvedDriverVersion) props = { ...(props || {}), driverVersion: resolvedDriverVersion };
 			const apiSecrets = apiSourceFlag ? buildApiSecrets(values, selectedApiDescriptor) : undefined;
+			const kafkaSecrets =
+				kafkaSourceFlag && values.kafkaSaslPassword
+					? { saslPassword: String(values.kafkaSaslPassword), password: String(values.kafkaSaslPassword) }
+					: undefined;
 			const payload: DataSourceUpsertPayload = {
 				name: String(values.name).trim(),
 				type: String(values.type).trim(),
 				connectorKey: normalizeConnectorKey(values.connectorKey) || inferConnectorKey(values.type, props),
 				jdbcUrl: jdbc ? String(values.jdbcUrl || "").trim() || undefined : undefined,
-				username: jdbc ? String(values.username || "").trim() || undefined : undefined,
+				username: jdbc
+					? String(values.username || "").trim() || undefined
+					: kafkaSourceFlag
+						? String(values.kafkaSaslUsername || "").trim() || undefined
+						: undefined,
 				description: String(values.description || "").trim() || undefined,
 				ownerDept: String(values.ownerDept || "").trim() || undefined,
 				props: props && Object.keys(props).length ? props : undefined,
-				secrets: apiSourceFlag ? apiSecrets : values.password ? { password: values.password } : undefined,
+				secrets: apiSourceFlag
+					? apiSecrets
+					: kafkaSourceFlag
+						? kafkaSecrets
+						: values.password
+							? { password: values.password }
+							: undefined,
 			};
 			if (editing) {
 				const impact = await dataSourcesService.updateWithImpact(editing.id, payload);
@@ -924,6 +997,15 @@ export default function ConnectionProfileFormModal({
 								title={!editing?.id ? "请先保存为托管连接后再测试" : undefined}
 							>
 								{editing?.id ? "测试已保存连接" : "请先保存为托管连接"}
+							</Button>
+						) : null}
+						{kafkaSource ? (
+							<Button
+								onClick={() => void handleKafkaConnectionTest()}
+								loading={kafkaTesting}
+								disabled={saving}
+							>
+								测试 Kafka 连接
 							</Button>
 						) : null}
 						{originNode}
@@ -1180,7 +1262,86 @@ export default function ConnectionProfileFormModal({
 								</Form.Item>
 							</>
 						) : null}
-						{!apiSource && (
+						{kafkaSource && (
+							<>
+								<div className="grid gap-x-4 md:grid-cols-12">
+									<Form.Item
+										name="kafkaBootstrapServers"
+										label="Bootstrap Servers"
+										className="md:col-span-7"
+										rules={[{ required: true, message: "请输入 Kafka Bootstrap Servers" }]}
+									>
+										<Input placeholder="例如：127.0.0.1:9092 或 host1:9092,host2:9092" autoComplete="off" />
+									</Form.Item>
+									<Form.Item
+										name="kafkaSecurityProtocol"
+										label="安全协议"
+										className="md:col-span-5"
+										initialValue="PLAINTEXT"
+									>
+										<Select
+											options={[
+												{ label: "PLAINTEXT", value: "PLAINTEXT" },
+												{ label: "SASL_PLAINTEXT", value: "SASL_PLAINTEXT" },
+												{ label: "SASL_SSL", value: "SASL_SSL" },
+												{ label: "SSL", value: "SSL" },
+											]}
+										/>
+									</Form.Item>
+								</div>
+								<div className="grid gap-x-4 md:grid-cols-2">
+									<Form.Item name="kafkaTopic" label="默认 Topic">
+										<Input placeholder="例如：ods-events" autoComplete="off" />
+									</Form.Item>
+									<Form.Item name="kafkaConsumerGroup" label="Consumer Group">
+										<Input placeholder="例如：dts-ingestion-group" autoComplete="off" />
+									</Form.Item>
+								</div>
+								{String(kafkaSecurityProtocolValue || "").includes("SASL") ? (
+									<div className="grid gap-x-4 md:grid-cols-3">
+										<Form.Item name="kafkaSaslMechanism" label="SASL 机制" initialValue="PLAIN">
+											<Select
+												options={[
+													{ label: "PLAIN", value: "PLAIN" },
+													{ label: "SCRAM-SHA-256", value: "SCRAM-SHA-256" },
+													{ label: "SCRAM-SHA-512", value: "SCRAM-SHA-512" },
+												]}
+											/>
+										</Form.Item>
+										<Form.Item name="kafkaSaslUsername" label="SASL 用户名">
+											<Input placeholder="SASL 账号" autoComplete="off" />
+										</Form.Item>
+										<Form.Item
+											name="kafkaSaslPassword"
+											label={editing ? "SASL 密码（留空保持不变）" : "SASL 密码"}
+										>
+											<Input.Password placeholder="******" autoComplete="new-password" />
+										</Form.Item>
+									</div>
+								) : null}
+								{kafkaTestResult ? (
+									<Alert
+										className="mb-3"
+										showIcon
+										type={kafkaTestResult.connected ? "success" : "error"}
+										message={kafkaTestResult.connected ? "Kafka 连接成功" : "Kafka 连接失败"}
+										description={
+											<div className="text-xs">
+												{kafkaTestResult.message ? <div>{kafkaTestResult.message}</div> : null}
+												{[
+													kafkaTestResult.partitionCount != null ? `分区数 ${kafkaTestResult.partitionCount}` : null,
+													kafkaTestResult.topics?.length ? `发现 Topic ${kafkaTestResult.topics.length} 个` : null,
+													kafkaTestResult.elapsedMs != null ? `耗时 ${kafkaTestResult.elapsedMs} ms` : null,
+												]
+													.filter(Boolean)
+													.join(" · ")}
+											</div>
+										}
+									/>
+								) : null}
+							</>
+						)}
+						{!apiSource && !kafkaSource && (
 							<>
 								<Form.Item
 									name="jdbcUrl"
@@ -1228,7 +1389,7 @@ export default function ConnectionProfileFormModal({
 								) : null}
 							</>
 						)}
-						{!jdbcRequired && !apiSource && (
+						{!jdbcRequired && !apiSource && !kafkaSource && (
 							<div className={fileSource ? "grid gap-x-4 md:grid-cols-2" : undefined}>
 								<Form.Item
 									name="readerType"

@@ -86,6 +86,7 @@ const PATH_COMPONENT_OVERRIDES: Record<string, string> = {
 	"/foundation/connectors": "/pages/foundation/ConnectorRegistryPage",
 	"/foundation/connections": "/pages/foundation/access/ConnectionProfilesPage",
 	"/foundation/data-sources": "/pages/foundation/access/AccessWorkspacePage",
+	"/foundation/data-sources/filling": "/pages/foundation/access/DataFillingPage",
 	"/foundation/jdbc-drivers": "/pages/foundation/JdbcDriversPage",
 	"/foundation/standard-package": "/pages/foundation/StandardPackagePage",
 	"/workbench/todo": "/pages/workbench/WorkflowCenterPage",

@@ -116,6 +116,7 @@
 				"resourceDatabaseAccess": "Database access",
 				"resourceApiAccess": "API access",
 				"resourceFileAccess": "Offline file access",
+				"resourceDataFilling": "Data filling",
 				"resourceAccessDefaults": "Default policies",
 				"resourceRuntime": "Connectors and runtime",
 				"resourceConnections": "Connection profiles",

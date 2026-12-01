@@ -38,7 +38,12 @@ public record AuditActionRequest(
     boolean allowSystemActor,
     boolean allowEmptyTargets,
     ChangeSnapshot changeSnapshot,
-    String changeResourceType
+    String changeResourceType,
+    String targetIp,
+    String affectedFeature,
+    String errorMessage,
+    Integer httpStatus,
+    Long durationMs
 ) {
     public AuditActionRequest {
         Objects.requireNonNull(actorId, "actorId");
@@ -53,6 +58,72 @@ public record AuditActionRequest(
         } else {
             changeResourceType = null;
         }
+        targetIp = StringUtils.hasText(targetIp) ? targetIp.trim() : null;
+        affectedFeature = StringUtils.hasText(affectedFeature) ? affectedFeature.trim() : null;
+        errorMessage = StringUtils.hasText(errorMessage) ? errorMessage.trim() : null;
+    }
+
+    public AuditActionRequest(
+        Instant occurredAt,
+        String sourceSystem,
+        String actorId,
+        String actorName,
+        List<String> actorRoles,
+        String buttonCode,
+        String moduleKeyOverride,
+        String moduleNameOverride,
+        String operationCodeOverride,
+        String operationNameOverride,
+        AuditOperationKind operationKindOverride,
+        AuditResultStatus result,
+        String summary,
+        String changeRequestRef,
+        String clientIp,
+        String clientAgent,
+        String requestUri,
+        String httpMethod,
+        Map<String, Object> metadata,
+        Map<String, Object> attributes,
+        List<AuditTarget> targets,
+        List<AuditDetail> details,
+        boolean allowSystemActor,
+        boolean allowEmptyTargets,
+        ChangeSnapshot changeSnapshot,
+        String changeResourceType
+    ) {
+        this(
+            occurredAt,
+            sourceSystem,
+            actorId,
+            actorName,
+            actorRoles,
+            buttonCode,
+            moduleKeyOverride,
+            moduleNameOverride,
+            operationCodeOverride,
+            operationNameOverride,
+            operationKindOverride,
+            result,
+            summary,
+            changeRequestRef,
+            clientIp,
+            clientAgent,
+            requestUri,
+            httpMethod,
+            metadata,
+            attributes,
+            targets,
+            details,
+            allowSystemActor,
+            allowEmptyTargets,
+            changeSnapshot,
+            changeResourceType,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
     }
 
     public static Builder builder(String actorId, String buttonCode) {
@@ -91,6 +162,11 @@ public record AuditActionRequest(
         private boolean allowEmptyTargets;
         private ChangeSnapshot changeSnapshot;
         private String changeResourceType;
+        private String targetIp;
+        private String affectedFeature;
+        private String errorMessage;
+        private Integer httpStatus;
+        private Long durationMs;
 
         private Builder(String actorId, String buttonCode) {
             if (!StringUtils.hasText(actorId)) {
@@ -238,6 +314,41 @@ public record AuditActionRequest(
             return this;
         }
 
+        public Builder targetIp(String targetIp) {
+            if (StringUtils.hasText(targetIp)) {
+                this.targetIp = targetIp.trim();
+            }
+            return this;
+        }
+
+        public Builder affectedFeature(String affectedFeature) {
+            if (StringUtils.hasText(affectedFeature)) {
+                this.affectedFeature = affectedFeature.trim();
+            }
+            return this;
+        }
+
+        public Builder errorMessage(String errorMessage) {
+            if (StringUtils.hasText(errorMessage)) {
+                this.errorMessage = errorMessage.trim();
+            }
+            return this;
+        }
+
+        public Builder httpStatus(Integer httpStatus) {
+            if (httpStatus != null) {
+                this.httpStatus = httpStatus;
+            }
+            return this;
+        }
+
+        public Builder durationMs(Long durationMs) {
+            if (durationMs != null) {
+                this.durationMs = durationMs;
+            }
+            return this;
+        }
+
         public AuditActionRequest build() {
             return new AuditActionRequest(
                 occurredAt,
@@ -265,7 +376,12 @@ public record AuditActionRequest(
                 allowSystemActor,
                 allowEmptyTargets,
                 changeSnapshot,
-                changeResourceType
+                changeResourceType,
+                targetIp,
+                affectedFeature,
+                errorMessage,
+                httpStatus,
+                durationMs
             );
         }
     }

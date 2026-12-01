@@ -1729,7 +1729,7 @@
     },
     {
       "file": "03-modeling/quality/dbt/models/dim/dim_quality_inspection_type.sql",
-      "sha256": "58caf0caca6f885b73bb76d24ea05ace511e0879e5e8878fe96d8fc7f3d6f6fa",
+      "sha256": "36f8ca05222bc5376513d89d992344ccf1baa536a99e60c6b1b7ea751422b4af",
       "origin": "v2.2.4 quality domain addition"
     },
     {
@@ -1759,7 +1759,7 @@
     },
     {
       "file": "03-modeling/quality/dbt/models/schema.yml",
-      "sha256": "d896079897ee2257ea1449bd7cc09e699452146b33ae8868e333cccf03823192",
+      "sha256": "a0e43a9e99c3e5a432117b484bf340552f7b441a27e4286e784d68047b3c77bb",
       "origin": "v2.2.4 quality domain addition"
     },
     {

@@ -221,8 +221,45 @@ class ExternalAppServiceTest {
         assertThat(detail.dataCatalogAvailable()).isTrue();
         assertThat(detail.apiOptions())
             .extracting(o -> o.code() + "|" + o.group() + "|" + o.available())
-            .containsExactly("mdm.depts|MDM|true", "mdm.users|MDM|true", "data.contract_summary|DATA|true", "data.retired|DATA|false");
+            .containsExactly(
+                "mdm.depts|MDM|true",
+                "mdm.users|MDM|true",
+                "metadata.assets|METADATA|true",
+                "metadata.columns|METADATA|true",
+                "dict.codes|DICT|true",
+                "dict.items|DICT|true",
+                "data.contract_summary|DATA|true",
+                "data.retired|DATA|false"
+            );
         assertThat(detail.apiCatalog()).containsEntry("data.contract_summary", "合同汇总");
+    }
+
+    @Test
+    void builtinMetadataDictAndWriteGrantsAreValidated() {
+        when(platform.catalog()).thenReturn(
+            List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null, null, null, true))
+        );
+
+        service.replaceGrants(
+            appId,
+            List.of(ApiCodes.METADATA_ASSETS, ApiCodes.DICT_CODES, "data.contract_summary"),
+            List.of("data.contract_summary"),
+            OP
+        );
+        verify(repository).replaceGrants(
+            eq(appId),
+            eq(new java.util.LinkedHashSet<>(List.of(ApiCodes.METADATA_ASSETS, ApiCodes.DICT_CODES, "data.contract_summary"))),
+            eq(new java.util.LinkedHashSet<>(List.of("data.contract_summary")))
+        );
+
+        assertCode(
+            () -> service.replaceGrants(appId, List.of(ApiCodes.METADATA_ASSETS), List.of(ApiCodes.METADATA_ASSETS), OP),
+            "WRITE_GRANT_INVALID"
+        );
+        assertCode(
+            () -> service.replaceGrants(appId, List.of(ApiCodes.MDM_USERS), List.of("data.contract_summary"), OP),
+            "WRITE_GRANT_INVALID"
+        );
     }
 
     private ExternalApp app(String status) {

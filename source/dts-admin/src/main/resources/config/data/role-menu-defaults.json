@@ -36,6 +36,12 @@
     "requiredRoles": []
   },
   {
+    "code": "sys.nav.portal.resourceDataFilling",
+    "title": "数据填报",
+    "route": "/foundation/data-sources/filling",
+    "requiredRoles": []
+  },
+  {
     "code": "sys.nav.portal.resourceAccessDefaults",
     "title": "默认策略",
     "route": "/foundation/data-sources/defaults",

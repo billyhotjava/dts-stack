@@ -59,6 +59,9 @@ final class DataStandardMapper {
     static DataStandardAttachmentDto toDto(DataStandardAttachment entity) {
         DataStandardAttachmentDto dto = new DataStandardAttachmentDto();
         dto.setId(entity.getId());
+        if (entity.getStandard() != null) {
+            dto.setStandardId(entity.getStandard().getId());
+        }
         dto.setFileName(entity.getFileName());
         dto.setContentType(entity.getContentType());
         dto.setFileSize(entity.getFileSize());
@@ -67,6 +70,14 @@ final class DataStandardMapper {
         dto.setVersion(entity.getVersion());
         dto.setCreatedDate(entity.getCreatedDate());
         dto.setCreatedBy(entity.getCreatedBy());
+        dto.setApprovalStatus(entity.getApprovalStatus());
+        dto.setSupersedesAttachmentId(entity.getSupersedesAttachmentId());
+        dto.setChangeReason(entity.getChangeReason());
+        dto.setSubmittedBy(entity.getSubmittedBy());
+        dto.setSubmittedAt(entity.getSubmittedAt());
+        dto.setApprovedBy(entity.getApprovedBy());
+        dto.setApprovedAt(entity.getApprovedAt());
+        dto.setApprovalComment(entity.getApprovalComment());
         return dto;
     }
 

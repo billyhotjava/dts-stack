@@ -94,7 +94,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         try {
             String token = TokenCodec.fromAuthorizationHeader(request.getHeader(HttpHeaders.AUTHORIZATION));
             access = token == null ? null : accessCache.resolve(TokenCodec.sha256Hex(token)).orElse(null);
-            denied = decide(access, clientIp, apiCode);
+            denied = decide(access, clientIp, route);
         } catch (DataAccessException ex) {
             log.error("event=open_api_access_lookup_failed cause={}", ex.getClass().getSimpleName());
             JsonResponses.write(response, objectMapper, OpenApiError.SERVICE_UNAVAILABLE);
@@ -116,15 +116,19 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         audit(request, route, access, denied, clientIp, status, success, started);
     }
 
-    private OpenApiError decide(AppAccess access, String clientIp, String apiCode) {
+    private OpenApiError decide(AppAccess access, String clientIp, ApiCodes.Route route) {
         if (access == null || !access.usableAt(clock.instant())) {
             return OpenApiError.TOKEN_INVALID;
         }
         if (!access.allowsIp(clientIp)) {
             return OpenApiError.IP_NOT_ALLOWED;
         }
+        String apiCode = route.apiCode();
         if (!access.grants().contains(apiCode) && !accessCache.allowsProduct(access, apiCode, clock.instant())) {
             return OpenApiError.API_NOT_AUTHORIZED;
+        }
+        if (route.write() && !access.allowsWrite(apiCode)) {
+            return OpenApiError.FORBIDDEN;
         }
         if (!rateLimiter.tryAcquire(access.appId(), access.token().qpsLimit())) {
             return OpenApiError.RATE_LIMITED;
@@ -146,6 +150,9 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         String apiCode = route.apiCode();
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("apiCode", apiCode);
+        if (route.write()) {
+            details.put("operation", "write");
+        }
         details.put("httpStatus", status);
         details.put("durationMs", (System.nanoTime() - started) / 1_000_000L);
         if (denied != null) {
@@ -169,7 +176,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         String summary = (knownApp ? access.token().appName() : "未识别的调用方") + " 调用 " + apiCode + (success ? "" : "（失败）");
         auditWriter.record(
             new AuditEvent(
-                route.data() ? AuditActions.OPEN_DATA_QUERY : AuditActions.OPEN_MDM_QUERY,
+                route.mdm() ? AuditActions.OPEN_MDM_QUERY : AuditActions.OPEN_DATA_QUERY,
                 AuditActions.OPEN_API_ACTOR,
                 knownApp ? "外部应用：" + access.token().appName() : "外部应用",
                 null,

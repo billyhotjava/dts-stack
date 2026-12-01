@@ -196,6 +196,35 @@ class OpenApiAccessFilterTest {
         assertThat(events.getAllValues()).allSatisfy(e -> assertThat(e.action()).isEqualTo(AuditActions.OPEN_DATA_QUERY));
     }
 
+    @Test
+    void metadataAndDictRoutesEnforceGrantsAndGetMethod() throws Exception {
+        allow(access(false, NOW.plusSeconds(60), "ACTIVE", null, Set.of(ApiCodes.METADATA_ASSETS, ApiCodes.DICT_ITEMS)));
+        for (String path : List.of("/openapi/metadata/v1/assets", "/openapi/dict/v1/codes/gender/items")) {
+            MockFilterChain chain = new MockFilterChain();
+            filter.doFilter(get(path, "Bearer " + TOKEN, "10.1.2.3"), new MockHttpServletResponse(), chain);
+            assertThat(chain.getRequest()).isNotNull();
+        }
+        assertError(run(get("/openapi/metadata/v1/assets/asset-1/columns", "Bearer " + TOKEN, "10.1.2.3")), 403, "API_NOT_AUTHORIZED");
+        assertError(run(get("/openapi/dict/v1/codes", "Bearer " + TOKEN, "10.1.2.3")), 403, "API_NOT_AUTHORIZED");
+        assertError(run(get("/openapi/metadata/v1/assets/bad%20id/columns", "Bearer " + TOKEN, "10.1.2.3")), 404, "NOT_FOUND");
+    }
+
+    @Test
+    void dataWriteRouteRequiresExplicitWriteGrant() throws Exception {
+        allow(access(false, NOW.plusSeconds(60), "ACTIVE", null, Set.of("data.contract.summary")));
+        MockHttpServletRequest writeReq = get("/openapi/data/v1/contract.summary/write", "Bearer " + TOKEN, "10.1.2.3");
+        writeReq.setMethod("POST");
+        assertError(run(writeReq), 403, "FORBIDDEN");
+
+        TokenAccess token = new TokenAccess(UUID.randomUUID(), APP_ID, "oa", "办公系统", "ACTIVE", null, null, NOW.plusSeconds(60), false);
+        allow(new AppAccess(token, List.of(Cidr.parse("10.1.2.0/24")), Set.of("data.contract.summary"), List.of(), Set.of("data.contract.summary")));
+        MockHttpServletRequest allowedWrite = get("/openapi/data/v1/contract.summary/write", "Bearer " + TOKEN, "10.1.2.3");
+        allowedWrite.setMethod("POST");
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(allowedWrite, new MockHttpServletResponse(), chain);
+        assertThat(chain.getRequest()).isNotNull();
+    }
+
     private void allow(AppAccess access) {
         when(cache.resolve(TokenCodec.sha256Hex(TOKEN))).thenReturn(Optional.of(access));
     }

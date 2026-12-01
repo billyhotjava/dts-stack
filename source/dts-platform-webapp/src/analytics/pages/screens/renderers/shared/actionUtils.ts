@@ -1,4 +1,9 @@
-import type { ComponentInteractionMapping, ScreenActionType } from '../../types';
+import type {
+    ComponentInteractionMapping,
+    ScreenActionTrigger,
+    ScreenActionType,
+    VisibilityActionMode,
+} from '../../types';
 import { resolveInteractionMappedValue, resolveInteractionValue } from './chartUtils';
 
 const SCREEN_ACTION_TYPES = new Set<ScreenActionType>([
@@ -7,8 +12,14 @@ const SCREEN_ACTION_TYPES = new Set<ScreenActionType>([
     'drill-up',
     'drill-view',
     'jump-url',
+    'open-url',
     'open-panel',
     'emit-intent',
+    'highlight',
+    'select',
+    'toggle-visibility',
+    'switch-page',
+    'trigger-refresh',
 ]);
 
 export function normalizeScreenActionType(raw: unknown): ScreenActionType | null {
@@ -17,6 +28,49 @@ export function normalizeScreenActionType(raw: unknown): ScreenActionType | null
         return null;
     }
     return value as ScreenActionType;
+}
+
+export function normalizeActionTrigger(raw: unknown): ScreenActionTrigger {
+    const value = String(raw ?? '').trim().toLowerCase();
+    if (value === 'hover' || value === 'timer') {
+        return value;
+    }
+    return 'click';
+}
+
+export function normalizeVisibilityActionMode(raw: unknown): VisibilityActionMode {
+    const value = String(raw ?? '').trim().toLowerCase();
+    if (value === 'show' || value === 'hide') {
+        return value;
+    }
+    return 'toggle';
+}
+
+export const MIN_TIMER_INTERVAL_SECONDS = 5;
+
+export function normalizeTimerIntervalSeconds(raw: unknown, fallback = 30): number {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) {
+        return Math.max(MIN_TIMER_INTERVAL_SECONDS, Math.floor(fallback));
+    }
+    return Math.max(MIN_TIMER_INTERVAL_SECONDS, Math.floor(num));
+}
+
+export function normalizeTargetComponentIds(raw: unknown): string[] {
+    const items = Array.isArray(raw)
+        ? raw
+        : typeof raw === 'string'
+            ? raw.split(',')
+            : [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of items) {
+        const id = String(item ?? '').trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+    }
+    return out;
 }
 
 export function resolveActionMappingValues(

@@ -104,6 +104,78 @@ public class CatalogGovernanceWorkbenchService {
                  where data_volume is not null
                  order by dataset_id, occurred_at desc, id desc
             ),
+            dataset_subject as (
+                select d.id,
+                       d.owner_dept,
+                       coalesce(d.classification, 'INTERNAL')::varchar as effective_level,
+                       (
+                           'source:' || coalesce(d.source_id::text, 'unknown')
+                           || '/schema:' || regexp_replace(
+                               regexp_replace(
+                                   regexp_replace(
+                                       lower(trim(coalesce(nullif(trim(d.hive_database), ''), 'default'))),
+                                       '[^a-z0-9_.:-]+', '_', 'g'
+                                   ), '_+', '_', 'g'
+                               ), '^_+|_+$', '', 'g'
+                           )
+                           || '/table:' || regexp_replace(
+                               regexp_replace(
+                                   regexp_replace(
+                                       lower(trim(coalesce(nullif(trim(d.hive_table), ''), d.name))),
+                                       '[^a-z0-9_.:-]+', '_', 'g'
+                                   ), '_+', '_', 'g'
+                               ), '^_+|_+$', '', 'g'
+                           )
+                       ) as subject_key
+                  from catalog_dataset d
+            ),
+            shared_candidates as (
+                select ds.id as dataset_id,
+                       coalesce(b.effective_level, ds.effective_level)::varchar as effective_level,
+                       ds.owner_dept
+                  from catalog_classification_access_binding b
+                  left join catalog_classification_snapshot s on s.id = b.snapshot_id
+                  left join catalog_classification_dependency dep
+                         on dep.consumer_type = b.consumer_type
+                        and dep.consumer_key = b.consumer_key
+                        and dep.upstream_subject_type = 'ASSET'
+                  join dataset_subject ds
+                    on (s.origin_ref = 'catalog-dataset:' || ds.id::text)
+                    or (s.subject_type = 'ASSET' and s.subject_key = ds.subject_key)
+                    or (dep.upstream_subject_key = ds.subject_key)
+                    or (b.consumer_key = 'dataset:' || ds.id::text)
+                 where b.status = 'ACTIVE'
+                union
+                select ds.id as dataset_id,
+                       ds.effective_level,
+                       ds.owner_dept
+                  from catalog_dataset_grant g
+                  join dataset_subject ds on ds.id = g.dataset_id
+                 where g.valid_to is null or g.valid_to > current_timestamp
+            ),
+            shared_datasets as (
+                select distinct on (sc.dataset_id)
+                       sc.dataset_id,
+                       sc.effective_level,
+                       sc.owner_dept,
+                       v.data_volume
+                  from shared_candidates sc
+                  left join latest_volume v on v.dataset_id = sc.dataset_id
+                 order by sc.dataset_id
+            ),
+            destroyed_datasets as (
+                select distinct on (p.dataset_id)
+                       p.dataset_id,
+                       coalesce(a.effective_level, d.classification, 'INTERNAL')::varchar as effective_level,
+                       d.owner_dept,
+                       v.data_volume
+                  from catalog_destruction_proof p
+                  join catalog_lifecycle_control_action a on a.id = p.action_id
+                  join catalog_dataset d on d.id = p.dataset_id
+                  left join latest_volume v on v.dataset_id = d.id
+                 where p.result_status = 'SUCCEEDED'
+                 order by p.dataset_id, p.executed_at desc, p.id desc
+            ),
             buckets as (
                 select 'IN_USE'::varchar as lifecycle_bucket,
                        coalesce(d.classification, 'INTERNAL')::varchar as effective_level,
@@ -113,9 +185,8 @@ public class CatalogGovernanceWorkbenchService {
                  where d.enabled=true
                    and coalesce(d.lifecycle_status, 'ACTIVE') not in ('ARCHIVED','TRASHED','DESTROYED')
                 union all
-                select 'SHARED', b.effective_level, null, null
-                  from catalog_classification_access_binding b
-                 where b.status='ACTIVE'
+                select 'SHARED', sd.effective_level, sd.owner_dept, sd.data_volume
+                  from shared_datasets sd
                 union all
                 select 'ARCHIVED', coalesce(d.classification, 'INTERNAL'), d.owner_dept, v.data_volume
                   from catalog_dataset d
@@ -128,12 +199,8 @@ public class CatalogGovernanceWorkbenchService {
                   left join latest_volume v on v.dataset_id=d.id
                  where t.status in ('TRASHED','DESTRUCTION_CANDIDATE','RESTORE_REQUESTED')
                 union all
-                select 'DESTROYED', a.effective_level, d.owner_dept, v.data_volume
-                  from catalog_destruction_proof p
-                  join catalog_lifecycle_control_action a on a.id=p.action_id
-                  join catalog_dataset d on d.id=p.dataset_id
-                  left join latest_volume v on v.dataset_id=d.id
-                 where p.result_status='SUCCESS'
+                select 'DESTROYED', dd.effective_level, dd.owner_dept, dd.data_volume
+                  from destroyed_datasets dd
             )
             select lifecycle_bucket, effective_level, count(*) as asset_count,
                    sum(data_volume) filter (where data_volume is not null) as known_data_volume,
@@ -240,6 +307,48 @@ public class CatalogGovernanceWorkbenchService {
                     rs.getObject("model_spec_id", UUID.class)
                 )
             ),
+            safeLimit
+        );
+    }
+
+    public List<PendingLifecycleRequestView> pendingLifecycleRequests(String ownerDept, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        String normalizedDept = trim(ownerDept);
+        return jdbcTemplate.query(
+            """
+            select r.id,
+                   r.dataset_id,
+                   coalesce(d.name, cast(r.dataset_id as varchar)) as dataset_name,
+                   coalesce(r.owner_dept, d.owner_dept) as owner_dept,
+                   r.request_type,
+                   r.status,
+                   r.previous_lifecycle_status,
+                   r.requested_lifecycle_status,
+                   r.notes,
+                   r.created_by,
+                   r.created_date
+              from catalog_lifecycle_request r
+              left join catalog_dataset d on d.id = r.dataset_id
+             where upper(coalesce(r.status, '')) = 'PENDING'
+               and (? is null or coalesce(r.owner_dept, d.owner_dept) = ?)
+             order by r.created_date desc nulls last
+             limit ?
+            """,
+            (rs, rowNum) -> new PendingLifecycleRequestView(
+                rs.getObject("id", UUID.class),
+                rs.getObject("dataset_id", UUID.class),
+                rs.getString("dataset_name"),
+                rs.getString("owner_dept"),
+                rs.getString("request_type"),
+                rs.getString("status"),
+                rs.getString("previous_lifecycle_status"),
+                rs.getString("requested_lifecycle_status"),
+                rs.getString("notes"),
+                rs.getString("created_by"),
+                instant(rs, "created_date")
+            ),
+            normalizedDept,
+            normalizedDept,
             safeLimit
         );
     }
@@ -434,5 +543,19 @@ public class CatalogGovernanceWorkbenchService {
         String responsibleOwner,
         String responsibleDept,
         String repairRoute
+    ) {}
+
+    public record PendingLifecycleRequestView(
+        UUID id,
+        UUID datasetId,
+        String datasetName,
+        String ownerDept,
+        String requestType,
+        String status,
+        String previousLifecycleStatus,
+        String requestedLifecycleStatus,
+        String notes,
+        String createdBy,
+        Instant createdAt
     ) {}
 }

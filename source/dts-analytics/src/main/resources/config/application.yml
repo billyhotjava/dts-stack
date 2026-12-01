@@ -28,6 +28,12 @@ server:
     mime-types: application/json,application/xml,text/html,text/xml,text/plain,text/css,application/javascript,text/javascript
     min-response-size: 1024
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
 application:
   service:
     name: dts-analytics

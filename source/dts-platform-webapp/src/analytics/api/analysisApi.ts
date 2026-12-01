@@ -282,13 +282,21 @@ function exportFilename(contentDisposition: string | null, fallback: string): st
 	return contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1] ?? fallback;
 }
 
+export type AnalysisExportFormat = "csv" | "xlsx" | "docx";
+
+const ANALYSIS_EXPORT_ACCEPT: Record<AnalysisExportFormat, string> = {
+	csv: "text/csv",
+	xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
 export async function exportAnalysis(
 	id: string | number,
-	format: "csv" | "xlsx",
+	format: AnalysisExportFormat,
 ): Promise<{ blob: Blob; filename: string }> {
 	const response = await fetchWithPlatformAuth(
 		`${ANALYSIS_API}/${encodeURIComponent(String(id))}/query/${format}`,
-		{ method: "POST", headers: { accept: format === "csv" ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } },
+		{ method: "POST", headers: { accept: ANALYSIS_EXPORT_ACCEPT[format] } },
 	);
 	if (!response.ok) {
 		const raw = await response.text();

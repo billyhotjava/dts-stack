@@ -54,6 +54,7 @@ public class AuditEntryActionRecorder {
         if (request != null) {
             builder.client(clientIp(request), request.getHeader("User-Agent"));
             builder.request(request.getRequestURI(), request.getMethod());
+            builder.targetIp(request.getLocalAddr());
         } else {
             builder.request(export ? "/api/audit-entries/export" : "/api/audit-entries", "GET");
         }
@@ -108,6 +109,8 @@ public class AuditEntryActionRecorder {
         putIfHasText(filters, "targetTable", criteria.targetTable());
         putIfHasText(filters, "targetId", criteria.targetId());
         putIfHasText(filters, "clientIp", criteria.clientIp());
+        putIfHasText(filters, "targetIp", criteria.targetIp());
+        putIfHasText(filters, "affectedFeature", criteria.affectedFeature());
         putIfHasText(filters, "keyword", criteria.keyword());
         putIfHasText(filters, "changeRequestRef", criteria.changeRequestRef());
         if (criteria.hasChangeRequest() != null) {

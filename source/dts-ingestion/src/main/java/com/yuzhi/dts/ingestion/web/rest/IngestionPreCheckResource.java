@@ -7,6 +7,8 @@ import com.yuzhi.dts.ingestion.service.dto.ColumnInfo;
 import com.yuzhi.dts.ingestion.service.dto.ParseResult;
 import com.yuzhi.dts.ingestion.service.etl.CsvParseService;
 import com.yuzhi.dts.ingestion.service.etl.ExcelParseService;
+import com.yuzhi.dts.ingestion.service.etl.JsonParseService;
+import com.yuzhi.dts.ingestion.service.etl.LogParseService;
 import com.yuzhi.dts.ingestion.service.etl.StagingTableService;
 import com.yuzhi.dts.ingestion.service.etl.FileUploadService;
 import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
@@ -56,6 +58,8 @@ public class IngestionPreCheckResource {
     private final StagingTableService stagingTableService;
     private final PlatformInfraClient platformInfraClient;
     private final FileUploadService fileUploadService;
+    private JsonParseService jsonParseService;
+    private LogParseService logParseService;
     private com.yuzhi.dts.ingestion.service.IngestionAccessContractService accessContractService;
 
     public IngestionPreCheckResource(
@@ -77,6 +81,16 @@ public class IngestionPreCheckResource {
     @Autowired
     void setAccessContractService(com.yuzhi.dts.ingestion.service.IngestionAccessContractService accessContractService) {
         this.accessContractService = accessContractService;
+    }
+
+    @Autowired(required = false)
+    void setJsonParseService(JsonParseService jsonParseService) {
+        this.jsonParseService = jsonParseService;
+    }
+
+    @Autowired(required = false)
+    void setLogParseService(LogParseService logParseService) {
+        this.logParseService = logParseService;
     }
 
     // ----- DTOs for request / response -----
@@ -134,7 +148,8 @@ public class IngestionPreCheckResource {
             ParseResult parseResult;
             byte[] plain = fileUploadService.readPlainBytes(path);
             String sheetSelector = resolveSourceSheetSelector(task.getSourceConfig());
-            if (!isCsvTask(task, path)) {
+            String detectedType = resolveTaskFileType(task, path);
+            if ("excel".equals(detectedType)) {
                 if (StringUtils.hasText(sheetSelector)) {
                     excelParseService.validateFormulaCells(plain, sheetSelector);
                 } else {
@@ -142,9 +157,19 @@ public class IngestionPreCheckResource {
                 }
             }
             try (InputStream is = new ByteArrayInputStream(plain)) {
-                parseResult = isCsvTask(task, path)
-                    ? csvParseService.parse(is)
-                    : excelParseService.parse(is, sheetSelector);
+                if ("json".equals(detectedType)) {
+                    JsonParseService parser = jsonParseService != null ? jsonParseService : new JsonParseService();
+                    parseResult = parser.parse(is);
+                } else if ("log".equals(detectedType)) {
+                    LogParseService parser = logParseService != null ? logParseService : new LogParseService();
+                    String logTemplate = resolveSourceConfigText(task.getSourceConfig(), "_logTemplate", "logTemplate");
+                    String logRegex = resolveSourceConfigText(task.getSourceConfig(), "_logRegex", "logRegex");
+                    parseResult = parser.parse(is, logTemplate, logRegex);
+                } else if ("csv".equals(detectedType)) {
+                    parseResult = csvParseService.parse(is);
+                } else {
+                    parseResult = excelParseService.parse(is, sheetSelector);
+                }
             }
 
             if (task.getStagingTableName() != null && !task.getStagingTableName().isBlank()) {
@@ -412,6 +437,65 @@ public class IngestionPreCheckResource {
             return;
         }
         taskRepository.save(context.workingTask());
+    }
+
+    private String resolveTaskFileType(IngestionTask task, Path path) {
+        if (task.getSourceConfig() != null) {
+            for (String key : List.of("_fileType", "fileType")) {
+                String val = task.getSourceConfig().path(key).asText(null);
+                String mapped = mapStructuredFileType(val);
+                if (mapped != null) {
+                    return mapped;
+                }
+            }
+        }
+        if (task.getSourceType() != null) {
+            String mapped = mapStructuredFileType(task.getSourceType());
+            if ("json".equals(mapped) || "log".equals(mapped) || "csv".equals(mapped)) {
+                return mapped;
+            }
+        }
+        String fileName = path.getFileName() == null ? "" : stripEncryptionSuffix(path.getFileName().toString().toLowerCase(java.util.Locale.ROOT));
+        if (fileName.endsWith(".json") || fileName.endsWith(".jsonl") || fileName.endsWith(".ndjson")) {
+            return "json";
+        }
+        if (fileName.endsWith(".log") || fileName.endsWith(".txt")) {
+            return "log";
+        }
+        return isCsvTask(task, path) ? "csv" : "excel";
+    }
+
+    private String mapStructuredFileType(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String normalized = stripEncryptionSuffix(value.trim()).toLowerCase(java.util.Locale.ROOT);
+        if ("json".equals(normalized) || "jsonl".equals(normalized) || "ndjson".equals(normalized) || "jsonreader".equals(normalized)) {
+            return "json";
+        }
+        if ("log".equals(normalized) || "logreader".equals(normalized)) {
+            return "log";
+        }
+        if (isCsvLikeFileType(normalized)) {
+            return "csv";
+        }
+        if ("excel".equals(normalized) || "xlsx".equals(normalized) || "xls".equals(normalized) || "excelreader".equals(normalized)) {
+            return "excel";
+        }
+        return null;
+    }
+
+    private String resolveSourceConfigText(JsonNode sourceConfig, String... keys) {
+        if (sourceConfig == null || keys == null) {
+            return null;
+        }
+        for (String key : keys) {
+            String val = sourceConfig.path(key).asText(null);
+            if (StringUtils.hasText(val)) {
+                return val.trim();
+            }
+        }
+        return null;
     }
 
     private boolean isCsvTask(IngestionTask task, Path path) {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import NotificationBell from "@/components/NotificationBell";
 import HelpCenter from "@/features/help-center/HelpCenter";
 import { useSettings } from "@/store/settingStore";
 import { cn } from "@/utils";
@@ -35,6 +36,7 @@ export default function Header({ leftSlot }: HeaderProps) {
 
 				<div className="flex items-center gap-2">
 					<SearchBar />
+					<NotificationBell />
 					<HelpCenter />
 					<AccountDropdown />
 				</div>

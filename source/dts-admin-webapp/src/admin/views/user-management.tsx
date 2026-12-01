@@ -1,9 +1,10 @@
-import { Button, Select, Table } from "antd";
+import { Button, Popconfirm, Select, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { KeycloakUser } from "#/keycloak";
 import { adminApi } from "@/admin/api/adminApi";
+import { KeycloakUserService } from "@/api/services/keycloakService";
 import { Icon } from "@/components/icon";
 import { Badge } from "@/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
@@ -153,6 +154,60 @@ export default function UserManagementView() {
     mode: "create" | "edit";
     target?: KeycloakUser;
   }>({ open: false, mode: "create" });
+  const [lockStatusMap, setLockStatusMap] = useState<
+    Record<string, { disabled?: boolean; numFailures?: number; loading?: boolean }>
+  >({});
+  const [unlockingUserId, setUnlockingUserId] = useState<string | null>(null);
+
+  const fetchUserLockStatus = useCallback(async (userId: string) => {
+    if (!userId) return;
+    setLockStatusMap((prev) => ({
+      ...prev,
+      [userId]: { ...prev[userId], loading: true },
+    }));
+    try {
+      const status = await KeycloakUserService.getUserLockStatus(userId);
+      setLockStatusMap((prev) => ({
+        ...prev,
+        [userId]: {
+          disabled: Boolean(status?.disabled),
+          numFailures: typeof status?.numFailures === "number" ? status.numFailures : 0,
+          loading: false,
+        },
+      }));
+    } catch {
+      setLockStatusMap((prev) => ({
+        ...prev,
+        [userId]: { ...prev[userId], loading: false },
+      }));
+    }
+  }, []);
+
+  const handleUnlockUser = useCallback(
+    async (record: UserSnapshotRow) => {
+      const userId = record.keycloakId?.trim();
+      if (!userId) {
+        toast.warning("该用户缺少 Keycloak 账号标识，无法解锁");
+        return;
+      }
+      const displayName = record.personCode || record.username || userId;
+      setUnlockingUserId(userId);
+      try {
+        await KeycloakUserService.unlockUser(userId);
+        setLockStatusMap((prev) => ({
+          ...prev,
+          [userId]: { disabled: false, numFailures: 0, loading: false },
+        }));
+        toast.success(`账号 ${displayName} 已解锁`);
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      } catch {
+        toast.error(`解锁账号 ${displayName} 失败`);
+      } finally {
+        setUnlockingUserId(null);
+      }
+    },
+    [queryClient],
+  );
 
   const usersQueryKey = [
     "admin",
@@ -311,6 +366,7 @@ export default function UserManagementView() {
         record.deptName ||
         (Array.isArray(record.groupPaths) && record.groupPaths.length ? leafOfGroupPath(record.groupPaths[0]) : "");
       const securityLevel = toPersonnelLevelZh(record.personSecurityLevel);
+      const lockInfo = record.keycloakId ? lockStatusMap[record.keycloakId] : undefined;
 
       return (
         <div className="grid gap-4 border-t border-muted pt-4 text-sm md:grid-cols-3">
@@ -362,6 +418,22 @@ export default function UserManagementView() {
                 <span className="text-muted-foreground">院级状态：</span>
                 <span className={record.mdmEnabled === 0 ? "text-red-600" : "text-emerald-600"}>{record.mdmEnabled === 0 ? "禁用" : "可用"}</span>
               </div>
+              <div>
+                <span className="text-muted-foreground">登录锁定状态：</span>
+                {lockInfo?.loading ? (
+                  <span className="text-muted-foreground">查询中...</span>
+                ) : lockInfo?.disabled ? (
+                  <span className="text-red-600">
+                    已锁定{typeof lockInfo.numFailures === "number" ? `（连续失败 ${lockInfo.numFailures} 次）` : ""}
+                  </span>
+                ) : lockInfo ? (
+                  <span className={(lockInfo.numFailures ?? 0) > 0 ? "text-amber-600" : "text-emerald-600"}>
+                    {(lockInfo.numFailures ?? 0) > 0 ? `未锁定（失败 ${lockInfo.numFailures} 次）` : "正常（未锁定）"}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">-</span>
+                )}
+              </div>
             </div>
           </div>
           <div className="space-y-2">
@@ -388,7 +460,7 @@ export default function UserManagementView() {
         </div>
       );
     },
-    [getRoleChips],
+    [getRoleChips, lockStatusMap],
   );
 
   const columns: ColumnsType<UserSnapshotRow> = useMemo(
@@ -484,31 +556,53 @@ export default function UserManagementView() {
       {
         title: "操作",
         key: "actions",
-        width: 180,
+        width: 250,
         fixed: "right" as const,
         align: "right" as const,
         onCell: () => ({ style: { verticalAlign: "middle" } }),
-        render: (_, record) => (
-          <div className="flex items-center gap-2 justify-end">
-            <Button size="small" type="default" onClick={() => setModalState({ open: true, mode: "edit", target: toKeycloakUser(record) })}>
-              编辑
-            </Button>
-            <Button
-              size="small"
-              type="text"
-              onClick={() => {
-                const id = record.keycloakId || record.username;
-                if (!id) return;
-                push(`/admin/users/${id}`);
-              }}
-            >
-              详情
-            </Button>
-          </div>
-        ),
+        render: (_, record) => {
+          const kcId = record.keycloakId?.trim();
+          const lockInfo = kcId ? lockStatusMap[kcId] : undefined;
+          return (
+            <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+              <Button size="small" type="default" onClick={() => setModalState({ open: true, mode: "edit", target: toKeycloakUser(record) })}>
+                编辑
+              </Button>
+              <Popconfirm
+                title={`确认解锁账号「${record.personCode || record.username || ""}」？`}
+                description="将清除连续登录失败计数并解除临时锁定状态"
+                okText="确认解锁"
+                cancelText="取消"
+                disabled={!kcId}
+                onConfirm={() => void handleUnlockUser(record)}
+              >
+                <Button
+                  size="small"
+                  type="default"
+                  danger={Boolean(lockInfo?.disabled)}
+                  disabled={!kcId}
+                  loading={Boolean(kcId && unlockingUserId === kcId)}
+                >
+                  解锁账号
+                </Button>
+              </Popconfirm>
+              <Button
+                size="small"
+                type="text"
+                onClick={() => {
+                  const id = record.keycloakId || record.username;
+                  if (!id) return;
+                  push(`/admin/users/${id}`);
+                }}
+              >
+                详情
+              </Button>
+            </div>
+          );
+        },
       },
     ],
-    [getRoleChips, push, renderRolePreview],
+    [getRoleChips, handleUnlockUser, lockStatusMap, push, renderRolePreview, unlockingUserId],
   );
 
   const advancedFilterSummary = [
@@ -714,12 +808,17 @@ export default function UserManagementView() {
               className="user-management-table text-sm"
               rowClassName={() => "text-sm"}
               tableLayout="fixed"
-              scroll={{ x: 1280 }}
+              scroll={{ x: 1360 }}
               expandable={{
                 expandedRowRender,
                 expandRowByClick: true,
                 columnWidth: 48,
                 fixed: false,
+                onExpand: (expanded, record) => {
+                  if (expanded && record.keycloakId) {
+                    void fetchUserLockStatus(record.keycloakId);
+                  }
+                },
               }}
             />
           </CardContent>

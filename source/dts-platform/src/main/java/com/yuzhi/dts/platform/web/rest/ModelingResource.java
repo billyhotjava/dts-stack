@@ -406,14 +406,17 @@ public class ModelingResource {
         @PathVariable UUID id,
         @RequestPart("file") MultipartFile file,
         @RequestParam(required = false) String version,
+        @RequestParam(required = false) UUID replaceAttachmentId,
+        @RequestParam(required = false) String changeReason,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
         try {
-            DataStandardAttachmentDto dto = attachments.upload(id, file, version, activeDept);
+            DataStandardAttachmentDto dto = attachments.upload(id, file, version, activeDept, replaceAttachmentId, changeReason);
             Map<String, Object> detail = new java.util.LinkedHashMap<>();
             detail.put("targetId", dto.getId().toString());
             detail.put("targetName", dto.getFileName());
             detail.put("standardId", id.toString());
+            detail.put("approvalStatus", dto.getApprovalStatus());
             detail.put("summary", "上传数据标准附件：" + dto.getFileName());
             detail.put("operationType", "UPLOAD");
             audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, dto.getId().toString(), detail);
@@ -426,6 +429,54 @@ public class ModelingResource {
             audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.FAIL, id.toString(), detail);
             throw e;
         }
+    }
+
+    @GetMapping("/standards/attachments/pending")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<List<DataStandardAttachmentDto>> listPendingAttachments() {
+        return ApiResponses.ok(attachments.listPendingApprovals());
+    }
+
+    @PostMapping("/standards/{id}/attachments/{attachmentId}/delete-request")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<DataStandardAttachmentDto> requestDeleteAttachment(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestBody(required = false) Map<String, Object> body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        String reason = body != null && body.get("reason") != null ? String.valueOf(body.get("reason")) : null;
+        DataStandardAttachmentDto dto = attachments.requestDelete(id, attachmentId, reason, activeDept);
+        audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, attachmentId.toString(), Map.of("summary", "申请删除标准附件：" + dto.getFileName()));
+        return ApiResponses.ok(dto);
+    }
+
+    @PostMapping("/standards/{id}/attachments/{attachmentId}/approve")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<DataStandardAttachmentDto> approveAttachment(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestBody(required = false) Map<String, Object> body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        String comment = body != null && body.get("comment") != null ? String.valueOf(body.get("comment")) : null;
+        DataStandardAttachmentDto dto = attachments.approve(id, attachmentId, comment, activeDept);
+        audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, attachmentId.toString(), Map.of("summary", "审批通过标准附件：" + dto.getFileName()));
+        return ApiResponses.ok(dto);
+    }
+
+    @PostMapping("/standards/{id}/attachments/{attachmentId}/reject")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<DataStandardAttachmentDto> rejectAttachment(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestBody(required = false) Map<String, Object> body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        String comment = body != null && body.get("comment") != null ? String.valueOf(body.get("comment")) : null;
+        DataStandardAttachmentDto dto = attachments.reject(id, attachmentId, comment, activeDept);
+        audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, attachmentId.toString(), Map.of("summary", "审批驳回标准附件：" + dto.getFileName()));
+        return ApiResponses.ok(dto);
     }
 
     @GetMapping("/standards/{id}/attachments/{attachmentId}/download")

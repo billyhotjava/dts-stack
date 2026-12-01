@@ -26,6 +26,8 @@ const labels: Record<string, string> = {
 	AGGREGATE: "分组聚合",
 	UNION: "合并",
 	WINDOW: "窗口计算",
+	SORT: "排序",
+	SPLIT: "拆分",
 	TARGET: "输出",
 };
 type Props = {
@@ -161,6 +163,20 @@ export function ModelTransformPipelineEditor({
 					tieBreakers: [],
 					frame: "RUNNING_ROWS",
 					columns: [{ name: "row_number", function: "ROW_NUMBER", sourceField: "" }],
+				};
+				break;
+			case "SORT":
+				config = {
+					orderBy: [{ field: fields[0]?.name || "", direction: "ASC", nulls: "LAST" }],
+				};
+				break;
+			case "SPLIT":
+				config = {
+					mode: "COLUMN_SPLIT",
+					sourceField: fields[0]?.name || "",
+					delimiter: ",",
+					targets: ["part_1", "part_2"],
+					keepSource: true,
 				};
 				break;
 			default:

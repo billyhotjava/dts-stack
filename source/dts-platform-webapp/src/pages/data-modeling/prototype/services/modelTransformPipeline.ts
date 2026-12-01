@@ -16,6 +16,8 @@ export const PIPELINE_KINDS = [
 	"AGGREGATE",
 	"UNION",
 	"WINDOW",
+	"SORT",
+	"SPLIT",
 	"TARGET",
 ] as const;
 export type PipelineNode = { id: string; kind: string; inputs: string[]; config: Record<string, unknown> };
@@ -245,6 +247,19 @@ export function pipelineFields(pipeline: TransformPipeline, id: string, active =
 		for (let i = 0; i < node.inputs.length; i++)
 			for (const f of input(i)) if (!fields.has(f.name)) fields.set(f.name, f);
 		return [...fields.values()];
+	}
+	if (node.kind === "SPLIT") {
+		const mode = typeof node.config.mode === "string" ? node.config.mode : "COLUMN_SPLIT";
+		if (mode === "COLUMN_SPLIT") {
+			const sourceField = typeof node.config.sourceField === "string" ? node.config.sourceField : "";
+			const keepSource = node.config.keepSource !== false;
+			const targets = pipelineStrings(node, "targets");
+			return [
+				...input().filter((f) => keepSource || f.name !== sourceField),
+				...targets.filter(Boolean).map((name) => ({ name, dataType: "STRING" })),
+			];
+		}
+		return input();
 	}
 	if (node.kind === "TARGET")
 		return pipelineStrings(node, "fields").map(

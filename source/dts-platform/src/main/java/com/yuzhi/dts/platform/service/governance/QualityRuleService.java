@@ -537,6 +537,21 @@ public class QualityRuleService {
         if (request.getEnabled() != null) {
             rule.setEnabled(request.getEnabled());
         }
+        if (request.getSourceStandardId() != null) {
+            rule.setSourceStandardId(request.getSourceStandardId());
+        }
+        if (request.getSourceStandardVersion() != null) {
+            rule.setSourceStandardVersion(trimToNull(request.getSourceStandardVersion()));
+        }
+        if (request.getAutoSyncStandard() != null) {
+            rule.setAutoSyncStandard(request.getAutoSyncStandard());
+        }
+        if (request.getAlertEnabled() != null) {
+            rule.setAlertEnabled(request.getAlertEnabled());
+        }
+        if (request.getAlertOwnerLogin() != null) {
+            rule.setAlertOwnerLogin(trimToNull(request.getAlertOwnerLogin()));
+        }
     }
 
     private String resolveExecutor(QualityRuleUpsertRequest request) {

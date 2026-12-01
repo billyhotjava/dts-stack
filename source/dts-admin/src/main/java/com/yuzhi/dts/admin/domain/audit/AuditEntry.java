@@ -98,6 +98,21 @@ public class AuditEntry implements Serializable {
     @Column(name = "http_method", length = 16)
     private String httpMethod;
 
+    @Column(name = "target_ip", length = 64)
+    private String targetIp;
+
+    @Column(name = "affected_feature", length = 255)
+    private String affectedFeature;
+
+    @Column(name = "error_message", columnDefinition = "text")
+    private String errorMessage;
+
+    @Column(name = "http_status")
+    private Integer httpStatus;
+
+    @Column(name = "duration_ms")
+    private Long durationMs;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata")
     private Map<String, Object> metadata = new LinkedHashMap<>();
@@ -300,6 +315,46 @@ public class AuditEntry implements Serializable {
 
     public void setHttpMethod(String httpMethod) {
         this.httpMethod = httpMethod;
+    }
+
+    public String getTargetIp() {
+        return targetIp;
+    }
+
+    public void setTargetIp(String targetIp) {
+        this.targetIp = targetIp;
+    }
+
+    public String getAffectedFeature() {
+        return affectedFeature;
+    }
+
+    public void setAffectedFeature(String affectedFeature) {
+        this.affectedFeature = affectedFeature;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public Integer getHttpStatus() {
+        return httpStatus;
+    }
+
+    public void setHttpStatus(Integer httpStatus) {
+        this.httpStatus = httpStatus;
+    }
+
+    public Long getDurationMs() {
+        return durationMs;
+    }
+
+    public void setDurationMs(Long durationMs) {
+        this.durationMs = durationMs;
     }
 
     public Map<String, Object> getMetadata() {

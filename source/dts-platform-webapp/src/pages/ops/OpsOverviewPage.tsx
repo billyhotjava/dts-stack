@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import type { EChartsOption } from "echarts";
 import {
@@ -8,13 +8,16 @@ import {
 	Col,
 	Empty,
 	InputNumber,
+	Progress,
 	Row,
 	Select,
 	Space,
 	Statistic,
 	Tabs,
 	Tag,
+	Typography,
 } from "antd";
+import apiClient from "@/api/apiClient";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import { Chart } from "@/components/chart/chart";
@@ -35,6 +38,168 @@ import {
 	type IngestionGovernanceOverviewDTO,
 	type IngestionExecutionObservabilityDTO,
 } from "@/api/ingestion";
+
+type OpsJvmMetrics = {
+	heapUsedMb?: number;
+	heapMaxMb?: number;
+	heapUsagePct?: number;
+	liveThreads?: number;
+	availableProcessors?: number;
+	systemLoadAverage?: number;
+	cpuUsagePct?: number;
+	uptimeSeconds?: number;
+};
+
+type OpsConnectionPoolMetrics = {
+	activeConnections?: number;
+	idleConnections?: number;
+	totalConnections?: number;
+	threadsAwaitingConnection?: number;
+	maximumPoolSize?: number;
+};
+
+type OpsDatabaseMetrics = {
+	databaseSizeMb?: number | null;
+	activeSessions?: number;
+	status?: string;
+	message?: string;
+};
+
+type OpsPeerServiceMetric = {
+	service: string;
+	status?: string;
+	heapUsagePct?: number | null;
+	cpuUsagePct?: number | null;
+	threads?: number | null;
+};
+
+type OpsResourceSummary = {
+	collectedAt?: string;
+	jvm?: OpsJvmMetrics;
+	connectionPool?: OpsConnectionPoolMetrics;
+	database?: OpsDatabaseMetrics;
+	services?: OpsPeerServiceMetric[];
+};
+
+type OpsPerformancePoint = {
+	timestamp?: string;
+	heapUsagePct?: number;
+	cpuUsagePct?: number;
+	liveThreads?: number;
+	activeDbConnections?: number;
+};
+
+type OpsPerformanceTrends = {
+	generatedAt?: string;
+	points?: OpsPerformancePoint[];
+	latest?: OpsPerformancePoint;
+};
+
+function formatUptime(seconds?: number): string {
+	if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "--";
+	const total = Math.floor(seconds);
+	const days = Math.floor(total / 86400);
+	const hours = Math.floor((total % 86400) / 3600);
+	const mins = Math.floor((total % 3600) / 60);
+	if (days > 0) return `${days}天 ${hours}小时`;
+	if (hours > 0) return `${hours}小时 ${mins}分`;
+	return `${mins}分钟`;
+}
+
+function serviceStatusTag(status?: string) {
+	const upper = String(status || "").toUpperCase();
+	if (upper === "UP") return <Tag color="success">正常 (UP)</Tag>;
+	if (upper === "UNREACHABLE") return <Tag color="error">不可达</Tag>;
+	if (upper === "UNCONFIGURED") return <Tag>未配置</Tag>;
+	return <Tag>{status || "-"}</Tag>;
+}
+
+const peerServiceColumns: ColumnsType<OpsPeerServiceMetric> = [
+	{ title: "微服务", dataIndex: "service", width: 180, render: (v) => <Typography.Text strong>{v}</Typography.Text> },
+	{ title: "健康状态", dataIndex: "status", width: 130, render: (v) => serviceStatusTag(v) },
+	{
+		title: "堆内存占用",
+		dataIndex: "heapUsagePct",
+		width: 220,
+		render: (v: number | null | undefined) =>
+			v == null ? (
+				"-"
+			) : (
+				<Progress
+					percent={Math.min(100, Math.max(0, Number(v)))}
+					size="small"
+					status={v >= 85 ? "exception" : "normal"}
+					format={() => `${Number(v).toFixed(1)}%`}
+				/>
+			),
+	},
+	{
+		title: "CPU 使用率",
+		dataIndex: "cpuUsagePct",
+		width: 200,
+		render: (v: number | null | undefined) =>
+			v == null ? (
+				"-"
+			) : (
+				<Progress
+					percent={Math.min(100, Math.max(0, Number(v)))}
+					size="small"
+					status={v >= 85 ? "exception" : "normal"}
+					format={() => `${Number(v).toFixed(1)}%`}
+				/>
+			),
+	},
+	{ title: "活跃线程数", dataIndex: "threads", width: 120, align: "right", render: (v) => (v == null ? "-" : v) },
+];
+
+const perfPointColumns: ColumnsType<OpsPerformancePoint> = [
+	{
+		title: "采样时间",
+		dataIndex: "timestamp",
+		width: 170,
+		render: (v) => (v ? dayjs(v).format("MM-DD HH:mm:ss") : "-"),
+	},
+	{
+		title: "堆内存 (%)",
+		dataIndex: "heapUsagePct",
+		width: 200,
+		render: (v: number | undefined) =>
+			v == null ? (
+				"-"
+			) : (
+				<Progress
+					percent={Math.min(100, Math.max(0, Number(v)))}
+					size="small"
+					status={v >= 85 ? "exception" : "normal"}
+					format={() => `${Number(v).toFixed(1)}%`}
+				/>
+			),
+	},
+	{
+		title: "CPU (%)",
+		dataIndex: "cpuUsagePct",
+		width: 200,
+		render: (v: number | undefined) =>
+			v == null ? (
+				"-"
+			) : (
+				<Progress
+					percent={Math.min(100, Math.max(0, Number(v)))}
+					size="small"
+					status={v >= 85 ? "exception" : "normal"}
+					format={() => `${Number(v).toFixed(1)}%`}
+				/>
+			),
+	},
+	{ title: "活跃线程", dataIndex: "liveThreads", width: 110, align: "right", render: (v) => (v == null ? "-" : v) },
+	{
+		title: "活跃数据库连接",
+		dataIndex: "activeDbConnections",
+		width: 130,
+		align: "right",
+		render: (v) => (v == null ? "-" : v),
+	},
+];
 
 // ─── Dev-center table columns ────────────────────────────────────────
 const alertColumns: ColumnsType<OpsAlert> = [
@@ -128,6 +293,31 @@ export default function OpsOverviewPage() {
 	const [runningDags, setRunningDags] = useState<ExternalRun[]>([]);
 	const [failedDags, setFailedDags] = useState<ExternalRun[]>([]);
 	const [dagCardsLoading, setDagCardsLoading] = useState(false);
+
+	// ── Resource & performance monitoring state ──
+	const [resourceMetrics, setResourceMetrics] = useState<OpsResourceSummary | null>(null);
+	const [performanceMetrics, setPerformanceMetrics] = useState<OpsPerformanceTrends | null>(null);
+	const [resourcesLoading, setResourcesLoading] = useState(false);
+
+	const loadResourceMetrics = useCallback(async () => {
+		setResourcesLoading(true);
+		try {
+			const [resData, perfData] = await Promise.all([
+				apiClient.get<OpsResourceSummary>({ url: "/ops/metrics/resources" }),
+				apiClient.get<OpsPerformanceTrends>({ url: "/ops/metrics/performance" }),
+			]);
+			setResourceMetrics(resData || null);
+			setPerformanceMetrics(perfData || null);
+		} catch {
+			// handled by global interceptor
+		} finally {
+			setResourcesLoading(false);
+		}
+	}, []);
+
+	useEffect(() => {
+		void loadResourceMetrics();
+	}, [loadResourceMetrics]);
 
 	// ── Dev-center data loading ──
 	const loadData = async () => {
@@ -694,6 +884,197 @@ export default function OpsOverviewPage() {
 		</div>
 	);
 
+	const perfPoints = performanceMetrics?.points ?? [];
+	const recentPerfPoints = useMemo(() => [...perfPoints].reverse().slice(0, 20), [perfPoints]);
+
+	const perfChartOption = useMemo<EChartsOption>(
+		() => ({
+			color: ["#1677ff", "#fa8c16"],
+			tooltip: { trigger: "axis" },
+			legend: { top: 0, left: 0 },
+			grid: { top: 36, right: 16, bottom: 24, left: 16, containLabel: true },
+			xAxis: {
+				type: "category",
+				data: perfPoints.map((pt) => (pt.timestamp ? dayjs(pt.timestamp).format("HH:mm:ss") : "-")),
+				axisLine: { show: false },
+				axisTick: { show: false },
+			},
+			yAxis: { type: "value", min: 0, max: 100, axisLabel: { formatter: "{value}%" }, splitLine: { lineStyle: { type: "dashed" } } },
+			series: [
+				{ name: "JVM 堆内存 (%)", type: "line", smooth: true, data: perfPoints.map((pt) => pt.heapUsagePct ?? 0) },
+				{ name: "CPU 使用率 (%)", type: "line", smooth: true, data: perfPoints.map((pt) => pt.cpuUsagePct ?? 0) },
+			],
+		}),
+		[perfPoints],
+	);
+
+	// ── Tab: 资源与性能监控 ──
+	const jvm = resourceMetrics?.jvm;
+	const connPool = resourceMetrics?.connectionPool;
+	const dbStats = resourceMetrics?.database;
+	const peerServices = resourceMetrics?.services ?? [];
+
+	const resourcesTab = (
+		<div className="space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<Typography.Text type="secondary">
+					{resourceMetrics?.collectedAt
+						? `最近采集时间：${dayjs(resourceMetrics.collectedAt).format("YYYY-MM-DD HH:mm:ss")}`
+						: "等待采集系统资源指标"}
+				</Typography.Text>
+				<Button loading={resourcesLoading} onClick={() => void loadResourceMetrics()}>
+					刷新监控
+				</Button>
+			</div>
+
+			<Row gutter={[16, 16]}>
+				<Col xs={24} sm={12} lg={6}>
+					<Card className="rounded-xl shadow-sm" loading={resourcesLoading && !jvm}>
+						<Statistic
+							title="JVM 堆内存使用率"
+							value={jvm?.heapUsagePct ?? "--"}
+							suffix={jvm?.heapUsagePct != null ? "%" : undefined}
+						/>
+						{jvm?.heapUsagePct != null ? (
+							<Progress
+								percent={Math.min(100, Math.max(0, jvm.heapUsagePct))}
+								size="small"
+								showInfo={false}
+								status={jvm.heapUsagePct >= 85 ? "exception" : "normal"}
+								style={{ marginTop: 8 }}
+							/>
+						) : null}
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							{jvm?.heapUsedMb != null && jvm?.heapMaxMb != null ? `${jvm.heapUsedMb} MB / ${jvm.heapMaxMb} MB` : "-"}
+						</Typography.Text>
+					</Card>
+				</Col>
+				<Col xs={24} sm={12} lg={6}>
+					<Card className="rounded-xl shadow-sm" loading={resourcesLoading && !jvm}>
+						<Statistic
+							title="CPU 使用率"
+							value={jvm?.cpuUsagePct ?? "--"}
+							suffix={jvm?.cpuUsagePct != null ? "%" : undefined}
+						/>
+						{jvm?.cpuUsagePct != null ? (
+							<Progress
+								percent={Math.min(100, Math.max(0, jvm.cpuUsagePct))}
+								size="small"
+								showInfo={false}
+								status={jvm.cpuUsagePct >= 85 ? "exception" : "normal"}
+								style={{ marginTop: 8 }}
+							/>
+						) : null}
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							{jvm?.availableProcessors != null ? `${jvm.availableProcessors} 核` : "-"}
+							{jvm?.systemLoadAverage != null && jvm.systemLoadAverage >= 0
+								? ` · 系统负载 ${jvm.systemLoadAverage.toFixed(2)}`
+								: ""}
+						</Typography.Text>
+					</Card>
+				</Col>
+				<Col xs={24} sm={12} lg={6}>
+					<Card className="rounded-xl shadow-sm" loading={resourcesLoading && !jvm}>
+						<Statistic title="JVM 活跃线程" value={jvm?.liveThreads ?? "--"} />
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							dts-platform 核心进程
+						</Typography.Text>
+					</Card>
+				</Col>
+				<Col xs={24} sm={12} lg={6}>
+					<Card className="rounded-xl shadow-sm" loading={resourcesLoading && !jvm}>
+						<Statistic title="服务运行时长" value={formatUptime(jvm?.uptimeSeconds)} />
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							自最近一次启动累计
+						</Typography.Text>
+					</Card>
+				</Col>
+			</Row>
+
+			<Row gutter={[16, 16]}>
+				<Col xs={24} lg={12}>
+					<Card size="small" title="Hikari 数据库连接池" loading={resourcesLoading && !connPool}>
+						<Row gutter={[16, 16]}>
+							<Col xs={12} sm={6}>
+								<Statistic title="活跃连接" value={connPool?.activeConnections ?? "--"} />
+							</Col>
+							<Col xs={12} sm={6}>
+								<Statistic title="空闲连接" value={connPool?.idleConnections ?? "--"} />
+							</Col>
+							<Col xs={12} sm={6}>
+								<Statistic title="总连接数" value={connPool?.totalConnections ?? "--"} />
+							</Col>
+							<Col xs={12} sm={6}>
+								<Statistic title="最大连接池" value={connPool?.maximumPoolSize ?? "--"} />
+							</Col>
+						</Row>
+					</Card>
+				</Col>
+				<Col xs={24} lg={12}>
+					<Card
+						size="small"
+						title="PostgreSQL 数据库状态"
+						loading={resourcesLoading && !dbStats}
+						extra={serviceStatusTag(dbStats?.status)}
+					>
+						<Row gutter={[16, 16]}>
+							<Col xs={12}>
+								<Statistic
+									title="数据库容量"
+									value={dbStats?.databaseSizeMb ?? "--"}
+									suffix={dbStats?.databaseSizeMb != null ? "MB" : undefined}
+								/>
+							</Col>
+							<Col xs={12}>
+								<Statistic title="当前活跃会话" value={dbStats?.activeSessions ?? "--"} />
+							</Col>
+						</Row>
+					</Card>
+				</Col>
+			</Row>
+
+			<Card size="small" title="平台微服务健康与资源状态">
+				<CompactTable<OpsPeerServiceMetric>
+					size="small"
+					pagination={false}
+					rowKey="service"
+					columns={peerServiceColumns}
+					dataSource={peerServices}
+					loading={resourcesLoading}
+					locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无微服务指标" /> }}
+				/>
+			</Card>
+
+			<Card
+				size="small"
+				title="近期性能趋势（堆内存 / CPU）"
+				extra={
+					performanceMetrics?.generatedAt ? (
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							共 {perfPoints.length} 个采样点
+						</Typography.Text>
+					) : null
+				}
+			>
+				{perfPoints.length > 0 ? (
+					<Space direction="vertical" size={16} style={{ width: "100%" }}>
+						<Chart option={perfChartOption} height={260} />
+						<CompactTable<OpsPerformancePoint>
+							size="small"
+							pagination={false}
+							rowKey={(row, idx) => `${row.timestamp || "pt"}-${idx}`}
+							columns={perfPointColumns}
+							dataSource={recentPerfPoints}
+							loading={resourcesLoading}
+						/>
+					</Space>
+				) : (
+					<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无性能采样数据" />
+				)}
+			</Card>
+		</div>
+	);
+
 	return (
 		<div className="mx-auto w-full max-w-none space-y-6 px-6 py-6">
 			<PageHeader
@@ -713,6 +1094,7 @@ export default function OpsOverviewPage() {
 				items={[
 					{ key: "devCenter", label: "任务运行概览", children: devCenterTab },
 					{ key: "ingestion", label: "入湖可观测性", children: ingestionTab },
+					{ key: "resources", label: "资源与性能监控", children: resourcesTab },
 				]}
 			/>
 		</div>

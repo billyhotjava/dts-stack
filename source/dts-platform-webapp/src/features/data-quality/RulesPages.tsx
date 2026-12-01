@@ -1,4 +1,4 @@
-import { Button, Card, Descriptions, Input, Space, Switch, Tag } from "antd";
+import { Alert, Badge, Button, Card, Descriptions, Form, Input, Modal, Select, Space, Switch, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -17,6 +17,14 @@ import { actionColumn, CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
 import { ManagePermissionHint, QualityEmpty, QualityPageHeading, QualityStatus } from "./QualityShared";
 import { qualityPath } from "./qualityRoutes";
+import {
+	type DataStandardOption,
+	generateQualityRuleFromStandard,
+	listDataStandardOptions,
+	listQualityStandardDrift,
+	type StandardDriftItem,
+	syncQualityRuleStandards,
+} from "./qualityStandardSyncApi";
 import {
 	displayName,
 	isExecutableQualityRule,
@@ -50,26 +58,104 @@ export function RuleListPage() {
 	const canManage = useQualityMaintainerAccess();
 	const { datasets, message: datasetMessage } = useDefaultLakeDatasets();
 	const [rules, setRules] = useState<QualityRule[]>([]);
+	const [driftItems, setDriftItems] = useState<StandardDriftItem[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [keyword, setKeyword] = useState(linkedKeyword);
 	const [actingId, setActingId] = useState("");
+	const [fromStdModalOpen, setFromStdModalOpen] = useState(false);
+	const [standards, setStandards] = useState<DataStandardOption[]>([]);
+	const [standardsLoading, setStandardsLoading] = useState(false);
+	const [generatingFromStd, setGeneratingFromStd] = useState(false);
+	const [stdForm] = Form.useForm();
+	const [driftModalOpen, setDriftModalOpen] = useState(false);
+	const [syncingStandards, setSyncingStandards] = useState(false);
 
 	const load = useCallback(async () => {
 		setLoading(true);
 		try {
-			setRules(toList<QualityRule>(await listQualityRules()));
+			const [ruleResp, driftResp] = await Promise.all([
+				listQualityRules(),
+				canManage ? listQualityStandardDrift(true).catch(() => []) : Promise.resolve([]),
+			]);
+			setRules(toList<QualityRule>(ruleResp));
+			setDriftItems(Array.isArray(driftResp) ? driftResp : []);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "质量规则加载失败");
 		} finally {
 			setLoading(false);
 		}
-	}, []);
+	}, [canManage]);
 
 	useEffect(() => {
 		void load();
 	}, [load]);
 
 	useEffect(() => setKeyword(linkedKeyword), [linkedKeyword]);
+
+	const driftByRuleId = useMemo(
+		() => new Map(driftItems.map((item) => [String(item.ruleId), item])),
+		[driftItems],
+	);
+	const driftedCount = useMemo(() => driftItems.filter((item) => item.drifted).length, [driftItems]);
+
+	const openFromStandardModal = async () => {
+		stdForm.resetFields();
+		stdForm.setFieldsValue({
+			datasetId: linkedDatasetId || undefined,
+			autoSyncStandard: true,
+			alertEnabled: true,
+			alertOwnerLogin: "",
+		});
+		setFromStdModalOpen(true);
+		setStandardsLoading(true);
+		try {
+			const list = await listDataStandardOptions();
+			setStandards(list);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "数据标准列表加载失败");
+			setStandards([]);
+		} finally {
+			setStandardsLoading(false);
+		}
+	};
+
+	const submitFromStandard = async () => {
+		try {
+			const values = await stdForm.validateFields();
+			setGeneratingFromStd(true);
+			const created = await generateQualityRuleFromStandard({
+				standardId: String(values.standardId),
+				datasetId: String(values.datasetId),
+				columnName: String(values.columnName || "").trim(),
+				autoSyncStandard: values.autoSyncStandard !== false,
+				alertEnabled: values.alertEnabled !== false,
+				alertOwnerLogin: values.alertOwnerLogin ? String(values.alertOwnerLogin).trim() : undefined,
+			});
+			toast.success(`已由数据标准生成质量规则：${created?.name || created?.code || "成功"}`);
+			setFromStdModalOpen(false);
+			await load();
+		} catch (error: any) {
+			if (error?.errorFields) return;
+			toast.error(error instanceof Error ? error.message : "从数据标准生成规则失败");
+		} finally {
+			setGeneratingFromStd(false);
+		}
+	};
+
+	const handleSyncStandards = async (params?: { ruleId?: string; force?: boolean }) => {
+		setSyncingStandards(true);
+		try {
+			const summary = await syncQualityRuleStandards(params);
+			toast.success(
+				`标准同步完成：检查 ${summary?.checked ?? 0} 条，漂移 ${summary?.drifted ?? 0} 条，已更新 ${summary?.updated ?? 0} 条`,
+			);
+			await load();
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "同步标准变更失败");
+		} finally {
+			setSyncingStandards(false);
+		}
+	};
 
 	const datasetNames = useMemo(() => new Map(datasets.map((item) => [item.id, item.name])), [datasets]);
 	const filtered = useMemo(() => {
@@ -148,14 +234,38 @@ export function RuleListPage() {
 			render: (value) => datasetNames.get(String(value)) || displayName(value),
 		},
 		{
-			title: "版本",
-			width: 110,
-			render: (_, row) => (
-				<Space size={4}>
-					<Tag color="blue">v{row.latestVersion?.version || "-"}</Tag>
-					<QualityStatus status={row.latestVersion?.status} />
-				</Space>
-			),
+			title: "版本 / 标准",
+			width: 190,
+			render: (_, row) => {
+				const drift = driftByRuleId.get(String(row.id));
+				const stdVer = row.sourceStandardVersion || drift?.syncedVersion;
+				return (
+					<Space size={4} wrap>
+						<Tag color="blue">v{row.latestVersion?.version || "-"}</Tag>
+						<QualityStatus status={row.latestVersion?.status} />
+						{row.sourceStandardId || stdVer ? (
+							drift?.drifted ? (
+								<Tag color="orange">
+									标准 {stdVer || "-"} → {drift.latestStandardVersion || "新版"}
+								</Tag>
+							) : (
+								<Tag color="cyan">标准 {stdVer || "已关联"}</Tag>
+							)
+						) : null}
+					</Space>
+				);
+			},
+		},
+		{
+			title: "告警",
+			key: "alert",
+			width: 140,
+			render: (_, row) =>
+				row.alertEnabled !== false ? (
+					<Tag color="gold">{row.alertOwnerLogin ? `告警 · ${row.alertOwnerLogin}` : "已开启"}</Tag>
+				) : (
+					<Tag>关闭</Tag>
+				),
 		},
 		{
 			title: "启用",
@@ -216,6 +326,18 @@ export function RuleListPage() {
 					<Button key="reload" onClick={() => void load()}>
 						刷新
 					</Button>,
+					<Badge key="sync-standards" count={driftedCount} size="small" overflowCount={99}>
+						<Button disabled={!canManage} onClick={() => setDriftModalOpen(true)}>
+							同步标准变更
+						</Button>
+					</Badge>,
+					<Button
+						key="from-standard"
+						disabled={!canManage || Boolean(datasetMessage)}
+						onClick={() => void openFromStandardModal()}
+					>
+						从数据标准生成规则
+					</Button>,
 					<Button
 						key="new"
 						type="primary"
@@ -242,6 +364,170 @@ export function RuleListPage() {
 				loading={loading}
 				pagination={{ pageSize: 10 }}
 			/>
+			<Modal
+				open={fromStdModalOpen}
+				title="从数据标准生成质量规则"
+				okText="生成规则"
+				cancelText="取消"
+				confirmLoading={generatingFromStd}
+				onOk={() => void submitFromStandard()}
+				onCancel={() => {
+					if (!generatingFromStd) setFromStdModalOpen(false);
+				}}
+				width={560}
+				destroyOnClose
+			>
+				<Form form={stdForm} layout="vertical">
+					<Form.Item
+						name="standardId"
+						label="数据标准"
+						rules={[{ required: true, message: "请选择数据标准" }]}
+					>
+						<Select
+							showSearch
+							optionFilterProp="label"
+							loading={standardsLoading}
+							placeholder="选择数据标准"
+							options={standards.map((std) => ({
+								value: std.id,
+								label: `[${std.code}] ${std.name}${std.currentVersion ? ` (${std.currentVersion})` : ""}`,
+							}))}
+						/>
+					</Form.Item>
+					<Form.Item
+						name="datasetId"
+						label="目标数据资产"
+						rules={[{ required: true, message: "请选择目标数据资产" }]}
+					>
+						<Select
+							showSearch
+							optionFilterProp="label"
+							placeholder="选择数据资产"
+							options={datasets.map((item) => ({
+								value: item.id,
+								label: `${item.name}${item.schemaName ? ` · ${item.schemaName}` : ""}`,
+							}))}
+						/>
+					</Form.Item>
+					<Form.Item
+						name="columnName"
+						label="检测字段列名"
+						rules={[
+							{ required: true, message: "请输入字段列名" },
+							{
+								pattern: /^[A-Za-z_][A-Za-z0-9_]*$/,
+								message: "列名需以字母或下划线开头，仅包含字母、数字和下划线",
+							},
+						]}
+					>
+						<Input placeholder="例如：customer_code" />
+					</Form.Item>
+					<Space size={24} wrap>
+						<Form.Item name="autoSyncStandard" label="自动同步标准变更" valuePropName="checked">
+							<Switch />
+						</Form.Item>
+						<Form.Item name="alertEnabled" label="启用失败告警" valuePropName="checked">
+							<Switch />
+						</Form.Item>
+					</Space>
+					<Form.Item name="alertOwnerLogin" label="告警负责人登录名（可选）">
+						<Input placeholder="留空默认取规则负责人" />
+					</Form.Item>
+				</Form>
+			</Modal>
+			<Modal
+				open={driftModalOpen}
+				title="数据标准联动漂移检查与同步"
+				onCancel={() => {
+					if (!syncingStandards) setDriftModalOpen(false);
+				}}
+				width={860}
+				footer={
+					<Space wrap>
+						<Button onClick={() => setDriftModalOpen(false)}>关闭</Button>
+						<Button
+							loading={syncingStandards}
+							disabled={driftItems.length === 0}
+							onClick={() => void handleSyncStandards({ force: true })}
+						>
+							强制同步全部关联规则
+						</Button>
+						<Button
+							type="primary"
+							loading={syncingStandards}
+							disabled={driftedCount === 0}
+							onClick={() => void handleSyncStandards({ force: false })}
+						>
+							同步漂移规则（{driftedCount}）
+						</Button>
+					</Space>
+				}
+			>
+				<Space direction="vertical" size={12} style={{ width: "100%" }}>
+					<Alert
+						type={driftedCount > 0 ? "warning" : "info"}
+						showIcon
+						message={
+							driftedCount > 0
+								? `检测到 ${driftedCount} 条规则与数据标准最新版本存在版本漂移，可一键同步更新规则 SQL。`
+								: `当前共关联 ${driftItems.length} 条标准派生规则，均已与最新数据标准版本保持同步。`
+						}
+					/>
+					<CompactTable<StandardDriftItem>
+						rowKey="ruleId"
+						size="small"
+						dataSource={driftItems}
+						pagination={{ pageSize: 8 }}
+						columns={[
+							{ title: "规则名称", dataIndex: "ruleName", ellipsis: true },
+							{
+								title: "关联标准",
+								key: "standard",
+								width: 180,
+								render: (_, row) =>
+									row.sourceStandardCode
+										? `[${row.sourceStandardCode}] ${row.sourceStandardName || ""}`
+										: row.sourceStandardName || "-",
+							},
+							{ title: "已同步版本", dataIndex: "syncedVersion", width: 100, render: (v) => <Tag>{v || "-"}</Tag> },
+							{
+								title: "最新标准版本",
+								dataIndex: "latestStandardVersion",
+								width: 110,
+								render: (v) => <Tag color="blue">{v || "-"}</Tag>,
+							},
+							{
+								title: "漂移状态",
+								dataIndex: "drifted",
+								width: 95,
+								render: (drifted?: boolean) =>
+									drifted ? <Tag color="orange">存在漂移</Tag> : <Tag color="green">已同步</Tag>,
+							},
+							{
+								title: "自动同步",
+								dataIndex: "autoSyncStandard",
+								width: 90,
+								render: (v?: boolean) => <Tag color={v ? "cyan" : "default"}>{v ? "开启" : "关闭"}</Tag>,
+							},
+							{
+								title: "操作",
+								key: "sync",
+								width: 90,
+								render: (_, row) => (
+									<Button
+										size="small"
+										type={row.drifted ? "primary" : "default"}
+										loading={syncingStandards}
+										onClick={() => void handleSyncStandards({ ruleId: row.ruleId, force: true })}
+									>
+										同步
+									</Button>
+								),
+							},
+						]}
+					/>
+				</Space>
+			</Modal>
 		</div>
 	);
 }
@@ -374,6 +660,22 @@ export function RuleDetailPage() {
 							<QualityStatus status={rule?.latestVersion?.status} />
 						</Space>
 					</Descriptions.Item>
+					{rule?.sourceStandardId || rule?.sourceStandardVersion ? (
+						<Descriptions.Item label="关联数据标准">
+							<Space size={4}>
+								<Tag color="cyan">{rule?.sourceStandardVersion || "已关联"}</Tag>
+								<Tag>{rule?.autoSyncStandard ? "自动同步" : "手动同步"}</Tag>
+							</Space>
+						</Descriptions.Item>
+					) : null}
+					<Descriptions.Item label="失败告警">
+						<Space size={4}>
+							<Tag color={rule?.alertEnabled !== false ? "gold" : "default"}>
+								{rule?.alertEnabled !== false ? "已开启" : "已关闭"}
+							</Tag>
+							{rule?.alertOwnerLogin ? <span>负责人：{rule.alertOwnerLogin}</span> : null}
+						</Space>
+					</Descriptions.Item>
 				</Descriptions>
 			</Card>
 			<Card title="规则定义">
@@ -416,6 +718,20 @@ export function RuleDetailPage() {
 									: `${value}%`,
 						},
 						{ title: "失败行数", dataIndex: "failingRows", width: 120 },
+						{
+							title: "告警状态",
+							key: "alertStatus",
+							width: 150,
+							render: (_, row) =>
+								String(row.alertStatus || "").toUpperCase() === "ALERTED" ? (
+									<Space size={4}>
+										<Tag color="warning">已告警</Tag>
+										{row.alertOwnerLogin ? <span>{row.alertOwnerLogin}</span> : null}
+									</Space>
+								) : (
+									<Tag>无</Tag>
+								),
+						},
 					]}
 				/>
 			</Card>

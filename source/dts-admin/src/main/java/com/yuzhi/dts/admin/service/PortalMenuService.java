@@ -87,6 +87,7 @@ public class PortalMenuService {
         Map.entry("resource.databaseAccess", "/pages/foundation/access/AccessWorkspacePage"),
         Map.entry("resource.apiAccess", "/pages/foundation/access/AccessWorkspacePage"),
         Map.entry("resource.fileAccess", "/pages/foundation/access/AccessWorkspacePage"),
+        Map.entry("resource.dataFilling", "/pages/foundation/access/DataFillingPage"),
         Map.entry("resource.accessDefaults", "/pages/foundation/access/AccessDefaultsPage"),
         Map.entry("resource.runtime.connectors", "/pages/foundation/ConnectorRegistryPage"),
         Map.entry("resource.runtime.jdbcDrivers", "/pages/foundation/JdbcDriversPage"),

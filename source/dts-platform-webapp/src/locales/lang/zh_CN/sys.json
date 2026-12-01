@@ -121,6 +121,7 @@
 				"resourceDatabaseAccess": "数据库接入",
 				"resourceApiAccess": "API 接入",
 				"resourceFileAccess": "离线文件接入",
+				"resourceDataFilling": "数据填报",
 				"resourceAccessDefaults": "默认策略",
 				"resourceRuntime": "连接器与运行时",
 				"resourceConnections": "连接管理",

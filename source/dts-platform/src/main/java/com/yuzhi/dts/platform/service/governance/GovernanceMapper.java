@@ -60,6 +60,11 @@ final class GovernanceMapper {
         dto.setTemplate(Boolean.TRUE.equals(entity.getTemplate()));
         dto.setEnabled(Boolean.TRUE.equals(entity.getEnabled()));
         dto.setDatasetId(entity.getDatasetId());
+        dto.setSourceStandardId(entity.getSourceStandardId());
+        dto.setSourceStandardVersion(entity.getSourceStandardVersion());
+        dto.setAutoSyncStandard(Boolean.TRUE.equals(entity.getAutoSyncStandard()));
+        dto.setAlertEnabled(entity.getAlertEnabled() == null || Boolean.TRUE.equals(entity.getAlertEnabled()));
+        dto.setAlertOwnerLogin(entity.getAlertOwnerLogin());
         dto.setLatestVersionId(Optional.ofNullable(entity.getLatestVersion()).map(GovRuleVersion::getId).orElse(null));
         dto.setCreatedDate(entity.getCreatedDate());
         dto.setCreatedBy(entity.getCreatedBy());
@@ -146,6 +151,8 @@ final class GovernanceMapper {
         dto.setMetricsJson(entity.getMetricsJson());
         dto.setCreatedDate(entity.getCreatedDate());
         dto.setCreatedBy(entity.getCreatedBy());
+        dto.setAlertStatus(entity.getAlertStatus());
+        dto.setAlertOwnerLogin(entity.getAlertOwnerLogin());
         dto.setMetrics(metrics == null ? Collections.emptyList() : metrics.stream().map(GovernanceMapper::toDto).collect(Collectors.toList()));
         return dto;
     }

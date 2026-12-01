@@ -9,6 +9,7 @@ import com.yuzhi.dts.ingestion.repository.IngestionConnectorCapabilityRepository
 import com.yuzhi.dts.ingestion.service.dto.IngestionConnectorCapabilityDTO;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiSourceContracts;
+import com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -30,6 +31,8 @@ public class ConnectorCapabilityService {
         "full_refresh",
         "INCREMENTAL",
         "incremental",
+        "REALTIME",
+        "realtime",
         "CDC",
         "cdc",
         "BACKFILL",
@@ -60,17 +63,21 @@ public class ConnectorCapabilityService {
     public void ensureDefaults() {
         seedConnector(
             "addax",
-            List.of("FULL", "INCREMENTAL"),
+            List.of("FULL", "INCREMENTAL", "REALTIME"),
             "6.3.0",
             Map.of(
                 "contractVersion",
-                "1.0.0",
+                "1.1.0",
                 "supportsFile",
                 true,
                 "supportsJdbc",
                 true,
                 "supportsCdc",
                 false,
+                "supportsRealtime",
+                true,
+                "realtimeEngine",
+                "db_micro_batch",
                 "fallbackSyncMode",
                 "full_refresh",
                 "syncModes",
@@ -79,54 +86,66 @@ public class ConnectorCapabilityService {
                     Map.of("enabled", true, "label", "全量同步"),
                     "incremental",
                     Map.of("enabled", true, "label", "增量同步", "requires", List.of("incrementalColumn")),
+                    "realtime",
+                    Map.of("enabled", true, "label", "实时微批同步(JDBC)", "requires", List.of("incrementalColumn")),
                     "cdc",
-                    Map.of("enabled", false, "label", "实时同步(CDC)"),
+                    Map.of("enabled", false, "label", "日志CDC(未启用)"),
                     "backfill",
                     Map.of("enabled", false, "label", "历史回灌")
                 )
             )
         );
         seedConnector(
-            "airbyte",
-            List.of("FULL", "INCREMENTAL", "CDC", "BACKFILL"),
-            "future",
+            KafkaSourceConnector.CONNECTOR_TYPE,
+            List.of("REALTIME", "INCREMENTAL"),
+            KafkaSourceConnector.CONTRACT_VERSION,
             Map.of(
                 "contractVersion",
-                "1.0.0",
+                KafkaSourceConnector.CONTRACT_VERSION,
                 "supportsFile",
                 false,
                 "supportsJdbc",
+                false,
+                "supportsMq",
                 true,
                 "supportsCdc",
+                false,
+                "supportsRealtime",
                 true,
+                "realtimeEngine",
+                "kafka_stream",
                 "fallbackSyncMode",
-                "full_refresh",
+                "realtime",
                 "syncModes",
                 Map.of(
-                    "full_refresh",
-                    Map.of("enabled", true, "label", "全量同步"),
+                    "realtime",
+                    Map.of("enabled", true, "label", "Kafka 实时微批流同步", "requires", List.of("bootstrapServers", "topic")),
                     "incremental",
-                    Map.of("enabled", true, "label", "增量同步", "requires", List.of("incrementalColumn")),
+                    Map.of("enabled", true, "label", "按 Offset 增量拉取", "requires", List.of("bootstrapServers", "topic")),
+                    "full_refresh",
+                    Map.of("enabled", false, "label", "全量同步"),
                     "cdc",
-                    Map.of("enabled", true, "label", "实时同步(CDC)"),
-                    "backfill",
-                    Map.of("enabled", true, "label", "历史回灌")
+                    Map.of("enabled", false, "label", "日志CDC(未启用)")
                 )
             )
         );
         seedConnector(
             "file",
             List.of("FULL"),
-            "n/a",
+            "1.1.0",
             Map.of(
                 "contractVersion",
-                "1.0.0",
+                "1.1.0",
                 "supportsFile",
                 true,
                 "supportsJdbc",
                 false,
                 "supportsCdc",
                 false,
+                "supportsRealtime",
+                false,
+                "supportedExtensions",
+                List.of("xlsx", "xls", "csv", "json", "jsonl", "ndjson", "log", "txt"),
                 "fallbackSyncMode",
                 "full_refresh",
                 "syncModes",
@@ -135,8 +154,8 @@ public class ConnectorCapabilityService {
                     Map.of("enabled", true, "label", "全量同步"),
                     "incremental",
                     Map.of("enabled", false, "label", "增量同步"),
-                    "cdc",
-                    Map.of("enabled", false, "label", "实时同步(CDC)"),
+                    "realtime",
+                    Map.of("enabled", false, "label", "实时同步"),
                     "backfill",
                     Map.of("enabled", false, "label", "历史回灌")
                 )
@@ -148,6 +167,12 @@ public class ConnectorCapabilityService {
             "contract-1",
             apiConnectorConstraints()
         );
+        repository.findByConnectorTypeIgnoreCase("airbyte").ifPresent(legacy -> {
+            if (Boolean.TRUE.equals(legacy.getEnabled())) {
+                legacy.setEnabled(Boolean.FALSE);
+                repository.save(legacy);
+            }
+        });
     }
 
     @Transactional(readOnly = true)
@@ -201,7 +226,8 @@ public class ConnectorCapabilityService {
         return switch (value) {
             case "full", "full_refresh", "fullrefresh" -> "full_refresh";
             case "incremental", "incr", "delta" -> "incremental";
-            case "cdc", "realtime", "real_time" -> "cdc";
+            case "realtime", "real_time", "micro_batch", "streaming" -> "realtime";
+            case "cdc" -> "cdc";
             case "backfill", "history_backfill", "historical_backfill" -> "backfill";
             default -> value;
         };
@@ -334,6 +360,9 @@ public class ConnectorCapabilityService {
             return "addax";
         }
         String normalized = connectorType.trim().toLowerCase(Locale.ROOT);
+        if (KafkaSourceConnector.isKafkaSourceType(normalized)) {
+            return KafkaSourceConnector.CONNECTOR_TYPE;
+        }
         String apiType = ApiConnectorTypes.normalizeConnectorType(normalized);
         return StringUtils.hasText(apiType) ? apiType : normalized;
     }
@@ -387,13 +416,13 @@ public class ConnectorCapabilityService {
         if ("file".equals(normalized)) {
             return List.of("full_refresh");
         }
-        if ("airbyte".equals(normalized)) {
-            return List.of("full_refresh", "incremental", "cdc", "backfill");
+        if (KafkaSourceConnector.CONNECTOR_TYPE.equals(normalized)) {
+            return List.of("realtime", "incremental");
         }
         if (ApiConnectorTypes.CONNECTOR_TYPE.equals(normalized)) {
             return List.of("full_refresh", "incremental");
         }
-        return List.of("full_refresh", "incremental");
+        return List.of("full_refresh", "incremental", "realtime");
     }
 
     private String readString(Map<String, Object> map, String key) {

@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.services.dto;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -18,6 +19,26 @@ public record ApiServiceUpsertRequest(
     Object requestSchema,
     Object responseSchema,
     String tags,
-    String description
-) {}
-
+    String description,
+    Boolean allowWrite,
+    String writePrimaryKey,
+    List<String> writableColumns
+) {
+    public ApiServiceUpsertRequest(
+        String code,
+        String name,
+        UUID datasetId,
+        String method,
+        String path,
+        String classification,
+        Integer qpsLimit,
+        Integer dailyLimit,
+        Object policy,
+        Object requestSchema,
+        Object responseSchema,
+        String tags,
+        String description
+    ) {
+        this(code, name, datasetId, method, path, classification, qpsLimit, dailyLimit, policy, requestSchema, responseSchema, tags, description, null, null, null);
+    }
+}

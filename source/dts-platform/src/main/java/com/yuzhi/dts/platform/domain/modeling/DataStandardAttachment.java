@@ -52,6 +52,30 @@ public class DataStandardAttachment extends AbstractAuditingEntity<UUID> impleme
     @Column(name = "cipher_blob", columnDefinition = "bytea")
     private byte[] cipherBlob;
 
+    @Column(name = "approval_status", length = 32, nullable = false)
+    private String approvalStatus = "ACTIVE";
+
+    @Column(name = "supersedes_attachment_id", columnDefinition = "uuid")
+    private UUID supersedesAttachmentId;
+
+    @Column(name = "change_reason", length = 512)
+    private String changeReason;
+
+    @Column(name = "submitted_by", length = 64)
+    private String submittedBy;
+
+    @Column(name = "submitted_at")
+    private java.time.Instant submittedAt;
+
+    @Column(name = "approved_by", length = 64)
+    private String approvedBy;
+
+    @Column(name = "approved_at")
+    private java.time.Instant approvedAt;
+
+    @Column(name = "approval_comment", length = 512)
+    private String approvalComment;
+
     public UUID getId() {
         return id;
     }
@@ -130,5 +154,69 @@ public class DataStandardAttachment extends AbstractAuditingEntity<UUID> impleme
 
     public void setCipherBlob(byte[] cipherBlob) {
         this.cipherBlob = cipherBlob;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public UUID getSupersedesAttachmentId() {
+        return supersedesAttachmentId;
+    }
+
+    public void setSupersedesAttachmentId(UUID supersedesAttachmentId) {
+        this.supersedesAttachmentId = supersedesAttachmentId;
+    }
+
+    public String getChangeReason() {
+        return changeReason;
+    }
+
+    public void setChangeReason(String changeReason) {
+        this.changeReason = changeReason;
+    }
+
+    public String getSubmittedBy() {
+        return submittedBy;
+    }
+
+    public void setSubmittedBy(String submittedBy) {
+        this.submittedBy = submittedBy;
+    }
+
+    public java.time.Instant getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(java.time.Instant submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public String getApprovedBy() {
+        return approvedBy;
+    }
+
+    public void setApprovedBy(String approvedBy) {
+        this.approvedBy = approvedBy;
+    }
+
+    public java.time.Instant getApprovedAt() {
+        return approvedAt;
+    }
+
+    public void setApprovedAt(java.time.Instant approvedAt) {
+        this.approvedAt = approvedAt;
+    }
+
+    public String getApprovalComment() {
+        return approvalComment;
+    }
+
+    public void setApprovalComment(String approvalComment) {
+        this.approvalComment = approvalComment;
     }
 }

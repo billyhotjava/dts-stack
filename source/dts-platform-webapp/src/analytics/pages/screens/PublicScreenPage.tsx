@@ -185,6 +185,11 @@ export default function PublicScreenPage() {
 		const targetIndex = viewId === null ? 0 : pages.findIndex((page) => page.id === viewId);
 		if (targetIndex >= 0) carousel.goToPage(targetIndex);
 	}, [carousel.goToPage, screen?.pages]);
+	const handlePageSwitch = useCallback((pageId: string) => {
+		const pages = screen?.pages ?? [];
+		const targetIndex = pages.findIndex((page) => page.id === pageId || page.name === pageId);
+		if (targetIndex >= 0) carousel.goToPage(targetIndex);
+	}, [carousel.goToPage, screen?.pages]);
 
 	const visibleSortedComponents = useMemo(
 		() => {
@@ -475,6 +480,7 @@ export default function PublicScreenPage() {
 			definitions={effectiveGlobalVars}
 			runtimeMeta={publicRuntimeMeta}
 			onDrillViewChange={handleDrillViewChange}
+			onPageSwitch={handlePageSwitch}
 		>
 			<div
 				className={`fixed inset-0 overflow-hidden box-border ${isEmbedMode ? 'p-0' : 'p-0'}`}

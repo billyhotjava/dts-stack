@@ -83,7 +83,7 @@ public class ExternalAppResource {
 
     @PutMapping(path = "/{id}/grants", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiEnvelope<AppDetail> grants(@PathVariable("id") UUID id, @RequestBody GrantsRequest body, HttpServletRequest request) {
-        return ApiEnvelope.ok(service.replaceGrants(id, body == null ? null : body.apiCodes(), operator(request)));
+        return ApiEnvelope.ok(service.replaceGrants(id, body, operator(request)));
     }
 
     @PutMapping(path = "/{id}/ips", consumes = MediaType.APPLICATION_JSON_VALUE)

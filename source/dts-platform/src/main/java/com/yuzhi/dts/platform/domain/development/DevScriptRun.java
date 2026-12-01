@@ -56,6 +56,18 @@ public class DevScriptRun extends AbstractAuditingEntity<UUID> implements Serial
     @Column(name = "log_text", columnDefinition = "text")
     private String logText;
 
+    @Column(name = "exit_code")
+    private Integer exitCode;
+
+    @Column(name = "output_preview_json", columnDefinition = "text")
+    private String outputPreviewJson;
+
+    @Column(name = "timeout_seconds")
+    private Integer timeoutSeconds;
+
+    @Column(name = "engine_type", length = 32)
+    private String engineType;
+
     @Override
     public UUID getId() {
         return id;
@@ -151,5 +163,37 @@ public class DevScriptRun extends AbstractAuditingEntity<UUID> implements Serial
 
     public void setLogText(String logText) {
         this.logText = logText;
+    }
+
+    public Integer getExitCode() {
+        return exitCode;
+    }
+
+    public void setExitCode(Integer exitCode) {
+        this.exitCode = exitCode;
+    }
+
+    public String getOutputPreviewJson() {
+        return outputPreviewJson;
+    }
+
+    public void setOutputPreviewJson(String outputPreviewJson) {
+        this.outputPreviewJson = outputPreviewJson;
+    }
+
+    public Integer getTimeoutSeconds() {
+        return timeoutSeconds;
+    }
+
+    public void setTimeoutSeconds(Integer timeoutSeconds) {
+        this.timeoutSeconds = timeoutSeconds;
+    }
+
+    public String getEngineType() {
+        return engineType;
+    }
+
+    public void setEngineType(String engineType) {
+        this.engineType = engineType;
     }
 }

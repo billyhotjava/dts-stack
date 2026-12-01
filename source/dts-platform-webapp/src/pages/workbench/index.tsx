@@ -8,6 +8,7 @@ import workbenchService, {
 } from "@/api/services/workbenchService";
 import { GLOBAL_CONFIG } from "@/global-config";
 import { useUserInfo } from "@/store/userStore";
+import RequirementFeedbackPanel from "./components/RequirementFeedbackPanel";
 import WorkbenchCustomizeDrawer from "./components/WorkbenchCustomizeDrawer";
 import DataManagementWorkbenchPage from "./DataManagementWorkbenchPage";
 import { LeaderOverviewPage } from "./LeaderOverviewPage";
@@ -281,6 +282,8 @@ export default function WorkbenchPage() {
 					</Empty>
 				</div>
 			)}
+
+			<RequirementFeedbackPanel />
 
 			<WorkbenchCustomizeDrawer
 				open={drawerOpen}

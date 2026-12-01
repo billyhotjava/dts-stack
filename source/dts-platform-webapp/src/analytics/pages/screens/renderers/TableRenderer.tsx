@@ -55,6 +55,10 @@ export interface TableRendererProps {
     drillLoading: boolean;
     componentActions: Array<Record<string, unknown>>;
     executeComponentActions: (params: Record<string, unknown>) => void;
+    hoverActions?: Array<Record<string, unknown>>;
+    executeHoverActions?: (params: Record<string, unknown>) => void;
+    clearHoverHighlight?: () => void;
+    highlightedValue?: string | null;
     renderUnavailableState: (title: string, detail?: string) => ReactNode;
     onConfigMeta?: (meta: Record<string, unknown>) => void;
 }
@@ -79,6 +83,10 @@ export function renderTable(props: TableRendererProps): ReactNode {
         drillLoading,
         componentActions,
         executeComponentActions,
+        hoverActions = [],
+        executeHoverActions,
+        clearHoverHighlight,
+        highlightedValue,
         onConfigMeta,
     } = props;
 
@@ -527,17 +535,30 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                     row,
                                     columnMeta,
                                 );
+                                const isRowHighlighted = Boolean(
+                                    highlightedValue
+                                    && row.some((cell) => String(cell ?? '').trim() === highlightedValue),
+                                );
+                                const canRunHoverActions = mode === 'preview' && hoverActions.length > 0 && Boolean(executeHoverActions);
                                 return (
                                 <tr
                                     key={rowIndex}
                                     className="screen-table-row"
+                                    data-highlighted={isRowHighlighted ? 'true' : undefined}
                                     style={{
-                                        background: rowIndex % 2 === 0 ? oddRowBackground : evenRowBackground,
+                                        background: isRowHighlighted
+                                            ? 'rgba(59, 130, 246, 0.28)'
+                                            : (rowIndex % 2 === 0 ? oddRowBackground : evenRowBackground),
+                                        boxShadow: isRowHighlighted ? 'inset 3px 0 0 #3b82f6' : undefined,
                                         cursor: canRunTableActions || canRunTableDefaultDrill ? 'pointer' : 'default',
                                         // CSS 变量 — hover 时由 .screen-table-row:hover > td 规则消费
                                         ['--screen-table-row-hover' as string]: rowHoverBackground,
                                     } as CSSProperties}
                                     title={rowFullText}
+                                    onMouseEnter={canRunHoverActions
+                                        ? () => executeHoverActions?.(buildTableRowActionParams(displayHeader, row))
+                                        : undefined}
+                                    onMouseLeave={canRunHoverActions ? () => clearHoverHighlight?.() : undefined}
                                     onClick={() => {
                                         const params = buildTableRowActionParams(displayHeader, row);
                                         if (canRunTableActions) {
@@ -567,8 +588,12 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                         );
                                         const frozenLeft = frozenColumnOffsets[colIndex];
                                         const isColumnFrozen = typeof frozenLeft === 'number';
-                                        const rowBackground = rowIndex % 2 === 0 ? oddRowBackground : evenRowBackground;
-                                        const cellBackground = conditional.background || rowConditional.background || rowBackground;
+                                        const rowBackground = isRowHighlighted
+                                            ? 'rgba(59, 130, 246, 0.28)'
+                                            : (rowIndex % 2 === 0 ? oddRowBackground : evenRowBackground);
+                                        const cellBackground = isRowHighlighted
+                                            ? 'rgba(59, 130, 246, 0.28)'
+                                            : (conditional.background || rowConditional.background || rowBackground);
                                         // 单元格原生 title — 容器窄时被截断的列可悬浮看完整值
                                         const cellText = row[colIndex] == null ? '' : String(row[colIndex]);
                                         return (

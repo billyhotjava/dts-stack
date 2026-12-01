@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-02-metadata-staging-approval" author="v2.2.5">
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_metadata_staging (
+                id uuid primary key,
+                batch_no varchar(64) not null unique,
+                source_type varchar(32) not null,
+                source_id varchar(128),
+                dataset_id uuid,
+                asset_name varchar(256),
+                action_type varchar(32) not null,
+                status varchar(32) not null default 'PENDING',
+                diff_summary_json text,
+                payload_json text,
+                submitted_by varchar(64) not null,
+                submitted_at timestamp not null default current_timestamp,
+                approved_by varchar(64),
+                approved_at timestamp,
+                approval_comment varchar(512)
+            );
+            create index idx_catalog_metadata_staging_status
+                on catalog_metadata_staging(status, submitted_at desc);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

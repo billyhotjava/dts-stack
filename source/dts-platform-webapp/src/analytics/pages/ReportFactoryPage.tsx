@@ -76,6 +76,7 @@ export default function ReportFactoryPage() {
 	const [distributionJson, setDistributionJson] = useState("{}");
 
 	const [saving, setSaving] = useState(false);
+	const [exportingRunId, setExportingRunId] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<unknown>(null);
 	const [actionMessage, setActionMessage] = useState("");
 
@@ -196,6 +197,30 @@ export default function ReportFactoryPage() {
 		}
 	};
 
+	const exportRunWord = async (runId: string | number | undefined) => {
+		const id = toIdString(runId);
+		if (!id || exportingRunId) return;
+		setExportingRunId(id);
+		setActionError(null);
+		setActionMessage("");
+		try {
+			const exported = await analyticsApi.exportReportRun(id, "docx");
+			const url = URL.createObjectURL(exported.blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = exported.filename;
+			document.body.appendChild(anchor);
+			anchor.click();
+			anchor.remove();
+			window.setTimeout(() => URL.revokeObjectURL(url), 0);
+			setActionMessage(`已导出 Word 文档：${exported.filename}`);
+		} catch (e) {
+			setActionError(e);
+		} finally {
+			setExportingRunId(null);
+		}
+	};
+
 	const templateOptions = templates.state === "loaded"
 		? [{ value: "", label: "默认模板(内置)" }, ...templates.value.map((item) => ({
 			value: toIdString(item.id),
@@ -211,6 +236,7 @@ export default function ReportFactoryPage() {
 	const formatOptions = [
 		{ value: "html", label: "HTML" },
 		{ value: "markdown", label: "Markdown" },
+		{ value: "docx", label: "Word (.docx)" },
 	];
 
 	return (
@@ -406,7 +432,7 @@ export default function ReportFactoryPage() {
 												<td>{`${row.sourceType || "-"}:${row.sourceId || "-"}`}</td>
 												<td>{row.status || "-"}</td>
 												<td>
-													<div style={{ display: "flex", gap: "var(--spacing-xs)", flexWrap: "wrap" }}>
+													<div style={{ display: "flex", gap: "var(--spacing-xs)", flexWrap: "wrap", alignItems: "center" }}>
 														<Button type="text" onClick={() => void openRunDetail(row.id)}>
 															详情
 														</Button>
@@ -426,6 +452,14 @@ export default function ReportFactoryPage() {
 														>
 															MD
 														</a>
+														<Button
+															type="link"
+															size="small"
+															loading={exportingRunId === id}
+															onClick={() => void exportRunWord(row.id)}
+														>
+															导出 Word (.docx)
+														</Button>
 													</div>
 												</td>
 											</tr>
@@ -436,7 +470,20 @@ export default function ReportFactoryPage() {
 						)}
 				</Card>
 
-				<Card title="任务详情">
+				<Card
+					title="任务详情"
+					extra={
+						selectedRun?.state === "loaded" ? (
+							<Button
+								size="small"
+								loading={exportingRunId === toIdString(selectedRun.value.id)}
+								onClick={() => void exportRunWord(selectedRun.value.id)}
+							>
+								导出 Word (.docx)
+							</Button>
+						) : null
+					}
+				>
 						{selectedRun == null && <div className="text-secondary">点击左侧“详情”查看任务信息。</div>}
 						{selectedRun?.state === "loading" && (
 							<div className="loading-container" style={{ padding: "var(--spacing-lg)" }}>

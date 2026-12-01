@@ -617,6 +617,19 @@ public class CardResource {
         exportCard(cardId, body, request, response, QueryExportService.ExportFormat.JSON);
     }
 
+    /**
+     * Export card query results to Word (DOCX) format.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @PostMapping(path = "/{cardId}/query/docx")
+    public void exportDocx(
+            @PathVariable("cardId") long cardId,
+            @RequestBody(required = false) JsonNode body,
+            HttpServletRequest request,
+            HttpServletResponse response) throws Exception {
+        exportCard(cardId, body, request, response, QueryExportService.ExportFormat.DOCX);
+    }
+
     private void exportCard(
             long cardId,
             JsonNode body,
@@ -702,12 +715,14 @@ public class CardResource {
                 case CSV -> QueryExportService.ExportOptions.forCsv();
                 case EXCEL -> QueryExportService.ExportOptions.forExcel().withSheetName(card.getName());
                 case JSON -> QueryExportService.ExportOptions.forJson();
+                case DOCX -> QueryExportService.ExportOptions.forDocx().withSheetName(card.getName());
             };
 
             switch (format) {
                 case CSV -> queryExportService.exportToCsv(result, response.getOutputStream(), options);
                 case EXCEL -> queryExportService.exportToExcel(result, response.getOutputStream(), options);
                 case JSON -> queryExportService.exportToJson(result, response.getOutputStream(), options);
+                case DOCX -> queryExportService.exportToDocx(result, response.getOutputStream(), options);
             }
         } catch (IllegalArgumentException e) {
             response.setStatus(400);

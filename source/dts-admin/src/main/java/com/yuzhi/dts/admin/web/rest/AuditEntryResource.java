@@ -104,6 +104,8 @@ public class AuditEntryResource {
         @RequestParam(value = "resourceType", required = false) String targetTable,
         @RequestParam(value = "resource", required = false) String targetId,
         @RequestParam(value = "clientIp", required = false) String clientIp,
+        @RequestParam(value = "targetIp", required = false) String targetIp,
+        @RequestParam(value = "affectedFeature", required = false) String affectedFeature,
         @RequestParam(value = "keyword", required = false) String keyword,
         @RequestParam(value = "from", required = false) String from,
         @RequestParam(value = "to", required = false) String to,
@@ -120,7 +122,9 @@ public class AuditEntryResource {
             actor, module, operationType, actionCode, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, fromDate, toDate,
             scope.allowedActors(), scope.excludedActors(), false,
-            changeRequestRef, hasChangeRequest, scope.humanOnly() ? "HUMAN" : (request != null ? request.getParameter("actorType") : null)
+            changeRequestRef, hasChangeRequest,
+            scope.humanOnly() ? "HUMAN" : (request != null ? request.getParameter("actorType") : null),
+            targetIp, affectedFeature
         );
         Page<AuditEntryView> resultPage = auditQueryService.search(criteria, pageable);
         List<AuditEntryView> views = resultPage.getContent();
@@ -178,6 +182,8 @@ public class AuditEntryResource {
         @RequestParam(value = "resourceType", required = false) String targetTable,
         @RequestParam(value = "resource", required = false) String targetId,
         @RequestParam(value = "clientIp", required = false) String clientIp,
+        @RequestParam(value = "targetIp", required = false) String targetIp,
+        @RequestParam(value = "affectedFeature", required = false) String affectedFeature,
         @RequestParam(value = "keyword", required = false) String keyword,
         @RequestParam(value = "from", required = false) String from,
         @RequestParam(value = "to", required = false) String to,
@@ -194,7 +200,9 @@ public class AuditEntryResource {
             actor, module, operationType, actionCode, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, fromDate, toDate,
             scope.allowedActors(), scope.excludedActors(), true,
-            changeRequestRef, hasChangeRequest, scope.humanOnly() ? "HUMAN" : (request != null ? request.getParameter("actorType") : null)
+            changeRequestRef, hasChangeRequest,
+            scope.humanOnly() ? "HUMAN" : (request != null ? request.getParameter("actorType") : null),
+            targetIp, affectedFeature
         );
         Page<AuditEntryView> exportPage = auditQueryService.search(criteria, Pageable.unpaged());
         List<AuditEntryView> views = exportPage.getContent();
@@ -207,7 +215,7 @@ public class AuditEntryResource {
         }
         StringBuilder sb = new StringBuilder();
         sb.append(
-            "id,occurred_at,source_system,module,action,actor,result,result_text,summary,target_table,target_id,operation_type,operation_content,client_ip,client_agent,actor_name,actor_type\n"
+            "id,occurred_at,source_system,module,action,actor,result,result_text,summary,target_table,target_id,operation_type,operation_content,client_ip,client_agent,actor_name,actor_type,target_ip,affected_feature,error_message,http_status,duration_ms\n"
         );
         for (Map<String, Object> record : records) {
             sb
@@ -227,7 +235,12 @@ public class AuditEntryResource {
                 .append(escapeCsv(record.get("clientIp"))).append(',')
                 .append(escapeCsv(record.get("clientAgent"))).append(',')
                 .append(escapeCsv(record.get("actorName"))).append(',')
-                .append(escapeCsv(record.get("actorType")))
+                .append(escapeCsv(record.get("actorType"))).append(',')
+                .append(escapeCsv(record.get("targetIp"))).append(',')
+                .append(escapeCsv(record.get("affectedFeature"))).append(',')
+                .append(escapeCsv(record.get("errorMessage"))).append(',')
+                .append(escapeCsv(record.get("httpStatus"))).append(',')
+                .append(escapeCsv(record.get("durationMs")))
                 .append('\n');
         }
         actionRecorder.record(ButtonCodes.AUDIT_LOG_EXPORT, criteria, Pageable.unpaged(), exportPage.getTotalElements(), records.size(), request);

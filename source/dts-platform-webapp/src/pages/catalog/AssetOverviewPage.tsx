@@ -7,6 +7,7 @@ import { DomainScopeNav, type DomainScopeNode } from "@/components/catalog/Domai
 import { useRouter } from "@/routes/hooks";
 import { AssetDomainBars } from "./assets/AssetDomainBars";
 import { AssetGovernanceDonut } from "./assets/AssetGovernanceDonut";
+import { AssetLifecycleMetricsSection } from "./assets/AssetLifecycleMetricsSection";
 import { buildDomainScopeNodes, MetricTile, UNASSIGNED_DOMAIN_KEY } from "./assets/assetPageShared";
 
 // Sprint-88：资产概览 = 一屏统计仪表盘（KPI 四卡 + 治理状态环形 + 业务归属数据域条形）。
@@ -273,6 +274,7 @@ export default function AssetOverviewPage() {
 							dataTestId="domain-bars-card"
 						/>
 					</div>
+					<AssetLifecycleMetricsSection />
 				</div>
 			</Layout.Content>
 		</Layout>

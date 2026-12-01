@@ -10,6 +10,7 @@ const AccessWorkspacePage = lazy(() => import("@/pages/foundation/access/AccessW
 const AccessPlanWizardPage = lazy(() => import("@/pages/foundation/access/AccessPlanWizardPage"));
 const AccessPlanDetailPage = lazy(() => import("@/pages/foundation/access/AccessPlanDetailPage"));
 const AccessDefaultsPage = lazy(() => import("@/pages/foundation/access/AccessDefaultsPage"));
+const DataFillingPage = lazy(() => import("@/pages/foundation/access/DataFillingPage"));
 const LegacyDataIntegrationRedirect = lazy(() => import("@/pages/foundation/access/LegacyDataIntegrationRedirect"));
 const LegacyOrchestrationRedirect = lazy(() => import("@/pages/foundation/access/LegacyOrchestrationRedirect"));
 const LegacyConnectionProfileRedirect = lazy(() => import("@/pages/foundation/access/LegacyConnectionProfileRedirect"));
@@ -203,6 +204,14 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		element: (
 			<S>
 				<AccessWorkspacePage />
+			</S>
+		),
+	},
+	{
+		path: "foundation/data-sources/filling",
+		element: (
+			<S>
+				<DataFillingPage />
 			</S>
 		),
 	},

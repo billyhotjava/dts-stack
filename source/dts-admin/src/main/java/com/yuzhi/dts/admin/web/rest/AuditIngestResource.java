@@ -151,6 +151,11 @@ public class AuditIngestResource {
                 .changeRequestRef(payload.changeRequestRef())
                 .client(payload.clientIp(), payload.clientAgent())
                 .request(payload.requestUri(), payload.httpMethod())
+                .targetIp(payload.targetIp())
+                .affectedFeature(payload.affectedFeature())
+                .errorMessage(payload.errorMessage())
+                .httpStatus(payload.httpStatus())
+                .durationMs(payload.durationMs())
                 .metadata("sourceSystem", payload.sourceSystem())
                 .metadata("moduleKeyRaw", payload.moduleKeyRaw());
 
@@ -295,6 +300,11 @@ public class AuditIngestResource {
         String httpMethod,
         String clientIp,
         String clientAgent,
+        String targetIp,
+        String affectedFeature,
+        String errorMessage,
+        Integer httpStatus,
+        Long durationMs,
         String sourceSystem,
         Instant occurredAt,
         Map<String, Object> metadata,
@@ -382,6 +392,32 @@ public class AuditIngestResource {
             );
             String clientIp = resolveClientIp(sanitizedBody, request, isContainerAddress);
             String clientAgent = resolveClientAgent(sanitizedBody, request);
+            String targetIp = firstNonBlank(
+                text(sanitizedBody.get("targetIp")),
+                text(sanitizedBody.get("target_ip")),
+                text(sanitizedBody.get("serverIp")),
+                request != null ? request.getLocalAddr() : null
+            );
+            String affectedFeature = firstNonBlank(
+                text(sanitizedBody.get("affectedFeature")),
+                text(sanitizedBody.get("affected_feature"))
+            );
+            String errorMessage = firstNonBlank(
+                text(sanitizedBody.get("errorMessage")),
+                text(sanitizedBody.get("error_message")),
+                text(sanitizedBody.get("failureReason")),
+                text(sanitizedBody.get("error"))
+            );
+            Integer httpStatus = parseInteger(
+                sanitizedBody.get("httpStatus"),
+                sanitizedBody.get("http_status"),
+                sanitizedBody.get("statusCode")
+            );
+            Long durationMs = parseLong(
+                sanitizedBody.get("durationMs"),
+                sanitizedBody.get("duration_ms"),
+                sanitizedBody.get("elapsedMs")
+            );
 
             Instant occurredAt = parseInstant(text(sanitizedBody.get("occurredAt")));
 
@@ -411,6 +447,11 @@ public class AuditIngestResource {
                 httpMethod,
                 clientIp,
                 clientAgent,
+                targetIp,
+                affectedFeature,
+                errorMessage,
+                httpStatus,
+                durationMs,
                 sourceSystem,
                 occurredAt,
                 metadata,
@@ -910,6 +951,62 @@ public class AuditIngestResource {
         private static String text(Object value, String fallback) {
             String converted = text(value);
             return StringUtils.isNotBlank(converted) ? converted.trim() : fallback;
+        }
+
+        private static Integer parseInteger(Object... candidates) {
+            if (candidates == null) {
+                return null;
+            }
+            for (Object candidate : candidates) {
+                if (candidate == null) {
+                    continue;
+                }
+                if (candidate instanceof Number num) {
+                    int val = num.intValue();
+                    if (val > 0) {
+                        return val;
+                    }
+                } else {
+                    String s = candidate.toString().trim();
+                    if (!s.isEmpty()) {
+                        try {
+                            int val = Integer.parseInt(s);
+                            if (val > 0) {
+                                return val;
+                            }
+                        } catch (NumberFormatException ignored) {}
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static Long parseLong(Object... candidates) {
+            if (candidates == null) {
+                return null;
+            }
+            for (Object candidate : candidates) {
+                if (candidate == null) {
+                    continue;
+                }
+                if (candidate instanceof Number num) {
+                    long val = num.longValue();
+                    if (val >= 0L) {
+                        return val;
+                    }
+                } else {
+                    String s = candidate.toString().trim();
+                    if (!s.isEmpty()) {
+                        try {
+                            long val = Long.parseLong(s);
+                            if (val >= 0L) {
+                                return val;
+                            }
+                        } catch (NumberFormatException ignored) {}
+                    }
+                }
+            }
+            return null;
         }
     }
 }

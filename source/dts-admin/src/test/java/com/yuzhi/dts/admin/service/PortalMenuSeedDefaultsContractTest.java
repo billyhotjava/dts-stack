@@ -263,17 +263,18 @@ class PortalMenuSeedDefaultsContractTest {
 
         List<Map<String, Object>> children = listOfMaps(resourceRoot.get("children"));
         assertEquals(
-            List.of("accessOverview", "databaseAccess", "apiAccess", "fileAccess", "accessDefaults", "runtime"),
+            List.of("accessOverview", "databaseAccess", "apiAccess", "fileAccess", "dataFilling", "accessDefaults", "runtime"),
             children.stream().map(node -> String.valueOf(node.get("key"))).toList()
         );
         assertEquals("/foundation/data-sources", children.get(0).get("externalLink"));
         assertEquals("/foundation/data-sources/database", children.get(1).get("externalLink"));
         assertEquals("/foundation/data-sources/api", children.get(2).get("externalLink"));
         assertEquals("/foundation/data-sources/files", children.get(3).get("externalLink"));
-        assertEquals("/foundation/data-sources/defaults", children.get(4).get("externalLink"));
+        assertEquals("/foundation/data-sources/filling", children.get(4).get("externalLink"));
+        assertEquals("/foundation/data-sources/defaults", children.get(5).get("externalLink"));
         assertEquals(
             List.of("connections", "connectors", "jdbcDrivers"),
-            listOfMaps(children.get(5).get("children")).stream().map(node -> String.valueOf(node.get("key"))).toList()
+            listOfMaps(children.get(6).get("children")).stream().map(node -> String.valueOf(node.get("key"))).toList()
         );
 
         String resourceJson = objectMapper.writeValueAsString(resourceRoot);
@@ -293,6 +294,7 @@ class PortalMenuSeedDefaultsContractTest {
         assertEquals("/foundation/data-sources/database", routesByCode.get("sys.nav.portal.resourceDatabaseAccess"));
         assertEquals("/foundation/data-sources/api", routesByCode.get("sys.nav.portal.resourceApiAccess"));
         assertEquals("/foundation/data-sources/files", routesByCode.get("sys.nav.portal.resourceFileAccess"));
+        assertEquals("/foundation/data-sources/filling", routesByCode.get("sys.nav.portal.resourceDataFilling"));
         assertEquals("/foundation/data-sources/defaults", routesByCode.get("sys.nav.portal.resourceAccessDefaults"));
         assertFalse(routesByCode.containsKey("sys.nav.portal.resourceIngestion"));
         assertFalse(routesByCode.containsKey("sys.nav.portal.resourceChanges"));

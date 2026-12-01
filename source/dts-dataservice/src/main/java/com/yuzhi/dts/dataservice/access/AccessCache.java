@@ -83,7 +83,8 @@ public class AccessCache {
             .filter(java.util.Objects::nonNull)
             .toList();
         Set<String> grants = Set.copyOf(repository.findGrants(token.appId()));
-        return new AppAccess(token, cidrs, grants, repository.productGrants(token.appId()));
+        Set<String> writeGrants = Set.copyOf(repository.findWriteGrants(token.appId()));
+        return new AppAccess(token, cidrs, grants, repository.productGrants(token.appId()), writeGrants);
     }
 
     public boolean allowsProduct(AppAccess access, String code, Instant now) {
@@ -116,7 +117,17 @@ public class AccessCache {
     private record Entry(AppAccess access, Instant loadedAt) {}
 
     /** Everything the open API needs to decide on one request. */
-    public record AppAccess(TokenAccess token, List<Cidr> cidrs, Set<String> grants, List<ManagementDtos.ProductGrant> products) {
+    public record AppAccess(
+        TokenAccess token,
+        List<Cidr> cidrs,
+        Set<String> grants,
+        List<ManagementDtos.ProductGrant> products,
+        Set<String> writeGrants
+    ) {
+        public AppAccess(TokenAccess token, List<Cidr> cidrs, Set<String> grants, List<ManagementDtos.ProductGrant> products) {
+            this(token, cidrs, grants, products, Set.of());
+        }
+
         public UUID appId() {
             return token.appId();
         }
@@ -132,6 +143,10 @@ public class AccessCache {
 
         public boolean allowsIp(String ip) {
             return cidrs.stream().anyMatch(cidr -> cidr.matches(ip));
+        }
+
+        public boolean allowsWrite(String apiCode) {
+            return writeGrants != null && writeGrants.contains(apiCode);
         }
     }
 }

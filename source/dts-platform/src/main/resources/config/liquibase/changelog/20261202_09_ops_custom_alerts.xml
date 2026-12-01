@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-09-ops-custom-alerts" author="v2.2.5">
+        <sql splitStatements="false"><![CDATA[
+            create table ops_alert_rule (
+                id uuid primary key,
+                name varchar(128) not null,
+                metric_type varchar(64) not null,
+                target_filter varchar(128),
+                operator varchar(16) not null default 'GT',
+                threshold_value double precision not null,
+                window_minutes integer not null default 60,
+                severity varchar(32) not null default 'WARNING',
+                enabled boolean not null default true,
+                owner_login varchar(64),
+                created_by varchar(64),
+                created_at timestamp not null default current_timestamp,
+                updated_at timestamp not null default current_timestamp
+            );
+
+            create table ops_alert_event (
+                id uuid primary key,
+                rule_id uuid,
+                rule_name varchar(128),
+                metric_type varchar(64) not null,
+                severity varchar(32) not null default 'WARNING',
+                status varchar(32) not null default 'OPEN',
+                title varchar(256) not null,
+                message text,
+                observed_value double precision,
+                threshold_value double precision,
+                occurred_at timestamp not null default current_timestamp,
+                acked_by varchar(64),
+                acked_at timestamp,
+                resolved_by varchar(64),
+                resolved_at timestamp,
+                resolve_note varchar(512)
+            );
+            create index idx_ops_alert_event_status on ops_alert_event(status, occurred_at desc);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,799 @@
+package com.yuzhi.dts.platform.service.filling;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.domain.filling.FillForm;
+import com.yuzhi.dts.platform.domain.filling.FillSubmission;
+import com.yuzhi.dts.platform.domain.filling.FillTask;
+import com.yuzhi.dts.platform.repository.filling.FillFormRepository;
+import com.yuzhi.dts.platform.repository.filling.FillSubmissionRepository;
+import com.yuzhi.dts.platform.repository.filling.FillTaskRepository;
+import com.yuzhi.dts.platform.service.audit.AuditService;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Lightweight Data Filling service (v2.2.5 S3/T01-T05):
+ * Form design -> Task dispatch -> Online filling & validation -> Review & ODS landing -> Summary & Excel import/export.
+ * Pure local state management — zero cross-module push coupling.
+ */
+@Service
+@Transactional
+public class DataFillingService {
+
+    private static final Logger log = LoggerFactory.getLogger(DataFillingService.class);
+    private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+    private static final int MAX_ROWS_PER_SUBMISSION = 2000;
+
+    public record FieldSpec(
+        String name,
+        String label,
+        String type,
+        boolean required,
+        List<String> options,
+        String defaultValue
+    ) {}
+
+    private final FillFormRepository formRepo;
+    private final FillTaskRepository taskRepo;
+    private final FillSubmissionRepository submissionRepo;
+    private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper;
+    private final AuditService auditService;
+
+    public DataFillingService(
+        FillFormRepository formRepo,
+        FillTaskRepository taskRepo,
+        FillSubmissionRepository submissionRepo,
+        JdbcTemplate jdbcTemplate,
+        ObjectMapper objectMapper,
+        AuditService auditService
+    ) {
+        this.formRepo = formRepo;
+        this.taskRepo = taskRepo;
+        this.submissionRepo = submissionRepo;
+        this.jdbcTemplate = jdbcTemplate;
+        this.objectMapper = objectMapper;
+        this.auditService = auditService;
+    }
+
+    // ==================== S3/T01: Form Design ====================
+
+    @Transactional(readOnly = true)
+    public List<FillForm> listForms(String status, String keyword) {
+        String normStatus = trimToNull(status);
+        String kw = trimToNull(keyword);
+        return formRepo
+            .findAllByOrderByUpdatedAtDesc()
+            .stream()
+            .filter(f -> normStatus == null || normStatus.equalsIgnoreCase(f.getStatus()))
+            .filter(f -> {
+                if (kw == null) return true;
+                String l = kw.toLowerCase(Locale.ROOT);
+                return (f.getName() != null && f.getName().toLowerCase(Locale.ROOT).contains(l)) ||
+                    (f.getCode() != null && f.getCode().toLowerCase(Locale.ROOT).contains(l)) ||
+                    (f.getTargetTable() != null && f.getTargetTable().toLowerCase(Locale.ROOT).contains(l));
+            })
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public FillForm getForm(UUID id) {
+        return formRepo
+            .findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报表单不存在"));
+    }
+
+    public FillForm createForm(Map<String, Object> body, String actor, String dept) {
+        String code = requiredText(body, "code").toUpperCase(Locale.ROOT);
+        if (formRepo.findByCodeIgnoreCase(code).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "表单编码已存在：" + code);
+        }
+        String name = requiredText(body, "name");
+        String targetSchema = StringUtils.hasText(text(body.get("targetSchema")))
+            ? validateIdent(text(body.get("targetSchema")), "targetSchema")
+            : "ods";
+        String targetTable = validateIdent(requiredText(body, "targetTable"), "targetTable");
+        List<FieldSpec> fields = parseAndValidateFields(body.get("fields"));
+
+        FillForm form = new FillForm();
+        form.setId(UUID.randomUUID());
+        form.setCode(code);
+        form.setName(name);
+        form.setDescription(trimToNull(text(body.get("description"))));
+        form.setTargetSchema(targetSchema);
+        form.setTargetTable(targetTable);
+        form.setFieldsJson(toJson(fields));
+        form.setStatus("DRAFT");
+        form.setOwnerDept(trimToNull(text(body.get("ownerDept"))) != null ? trimToNull(text(body.get("ownerDept"))) : dept);
+        form.setCreatedBy(actor);
+        FillForm saved = formRepo.save(form);
+        auditService.auditAction("FILLING_FORM_CREATE", AuditStage.SUCCESS, saved.getId().toString(), Map.of("code", code, "name", name));
+        return saved;
+    }
+
+    public FillForm updateForm(UUID id, Map<String, Object> body) {
+        FillForm form = getForm(id);
+        if (body.get("name") != null && StringUtils.hasText(text(body.get("name")))) {
+            form.setName(text(body.get("name")).trim());
+        }
+        if (body.get("description") != null) {
+            form.setDescription(trimToNull(text(body.get("description"))));
+        }
+        if (body.get("targetSchema") != null && StringUtils.hasText(text(body.get("targetSchema")))) {
+            form.setTargetSchema(validateIdent(text(body.get("targetSchema")), "targetSchema"));
+        }
+        if (body.get("targetTable") != null && StringUtils.hasText(text(body.get("targetTable")))) {
+            form.setTargetTable(validateIdent(text(body.get("targetTable")), "targetTable"));
+        }
+        if (body.get("fields") != null) {
+            List<FieldSpec> fields = parseAndValidateFields(body.get("fields"));
+            form.setFieldsJson(toJson(fields));
+        }
+        form.setUpdatedAt(Instant.now());
+        return formRepo.save(form);
+    }
+
+    public FillForm publishForm(UUID id, String actor) {
+        FillForm form = getForm(id);
+        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        if (fields.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "发布前请至少配置一个填报字段");
+        }
+        ensureTargetTable(form, fields);
+        form.setStatus("PUBLISHED");
+        form.setUpdatedAt(Instant.now());
+        FillForm saved = formRepo.save(form);
+        auditService.auditAction(
+            "FILLING_FORM_PUBLISH",
+            AuditStage.SUCCESS,
+            saved.getId().toString(),
+            Map.of("code", saved.getCode(), "targetTable", saved.getTargetSchema() + "." + saved.getTargetTable(), "actor", actor)
+        );
+        return saved;
+    }
+
+    public void deleteForm(UUID id) {
+        formRepo.deleteById(id);
+    }
+
+    // ==================== S3/T02: Task Dispatch ====================
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listTasks(UUID formId, String status) {
+        List<FillTask> tasks = formId != null
+            ? taskRepo.findByFormIdOrderByCreatedAtDesc(formId)
+            : taskRepo.findAllByOrderByCreatedAtDesc();
+        String normStatus = trimToNull(status);
+        Map<UUID, FillForm> formsById = new LinkedHashMap<>();
+        formRepo.findAll().forEach(f -> formsById.put(f.getId(), f));
+
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (FillTask t : tasks) {
+            if (normStatus != null && !normStatus.equalsIgnoreCase(t.getStatus())) continue;
+            out.add(toTaskView(t, formsById.get(t.getFormId()), null));
+        }
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listMyTasks(String userLogin, String userDept) {
+        Map<UUID, FillForm> formsById = new LinkedHashMap<>();
+        formRepo.findAll().forEach(f -> formsById.put(f.getId(), f));
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (FillTask t : taskRepo.findAllByOrderByCreatedAtDesc()) {
+            boolean match =
+                (!StringUtils.hasText(t.getAssigneeLogin()) && !StringUtils.hasText(t.getAssigneeDept())) ||
+                (StringUtils.hasText(t.getAssigneeLogin()) && t.getAssigneeLogin().equalsIgnoreCase(userLogin)) ||
+                (StringUtils.hasText(t.getAssigneeDept()) && StringUtils.hasText(userDept) && t.getAssigneeDept().equalsIgnoreCase(userDept));
+            if (!match) continue;
+            FillSubmission latest = submissionRepo
+                .findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(t.getId(), userLogin)
+                .orElse(null);
+            out.add(toTaskView(t, formsById.get(t.getFormId()), latest));
+        }
+        return out;
+    }
+
+    public FillTask createTask(Map<String, Object> body, String actor) {
+        UUID formId = UUID.fromString(requiredText(body, "formId"));
+        FillForm form = getForm(formId);
+        if (!"PUBLISHED".equalsIgnoreCase(form.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请先发布填报表单后再下发任务");
+        }
+        String title = requiredText(body, "title");
+        FillTask task = new FillTask();
+        task.setId(UUID.randomUUID());
+        task.setFormId(formId);
+        task.setTitle(title);
+        task.setPeriodKey(trimToNull(text(body.get("periodKey"))));
+        task.setAssigneeLogin(trimToNull(text(body.get("assigneeLogin"))));
+        task.setAssigneeDept(trimToNull(text(body.get("assigneeDept"))));
+        String dueStr = trimToNull(text(body.get("dueAt")));
+        if (dueStr != null) {
+            try {
+                task.setDueAt(Instant.parse(dueStr));
+            } catch (Exception ignored) {}
+        }
+        task.setStatus("OPEN");
+        task.setCreatedBy(actor);
+        FillTask saved = taskRepo.save(task);
+        auditService.auditAction("FILLING_TASK_CREATE", AuditStage.SUCCESS, saved.getId().toString(), Map.of("title", title, "formId", formId.toString()));
+        return saved;
+    }
+
+    public FillTask closeTask(UUID id) {
+        FillTask task = taskRepo
+            .findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报任务不存在"));
+        task.setStatus("CLOSED");
+        task.setUpdatedAt(Instant.now());
+        return taskRepo.save(task);
+    }
+
+    // ==================== S3/T03: Online Filling, Validation & Review ====================
+
+    public Map<String, Object> saveOrSubmitRows(
+        UUID taskId,
+        List<Map<String, Object>> rows,
+        boolean submit,
+        String actor,
+        String dept
+    ) {
+        FillTask task = taskRepo
+            .findById(taskId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报任务不存在"));
+        if (!"OPEN".equalsIgnoreCase(task.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该填报任务已关闭");
+        }
+        FillForm form = getForm(task.getFormId());
+        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        List<Map<String, Object>> safeRows = rows != null ? rows : List.of();
+        if (safeRows.size() > MAX_ROWS_PER_SUBMISSION) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单次填报最多支持 " + MAX_ROWS_PER_SUBMISSION + " 行");
+        }
+
+        List<Map<String, Object>> errors = validateRows(fields, safeRows);
+        if (submit) {
+            if (safeRows.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "提交前请至少填报 1 行数据");
+            }
+            if (!errors.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据校验未通过：" + errors.get(0).get("message"));
+            }
+        }
+
+        FillSubmission sub = submissionRepo
+            .findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(taskId, actor)
+            .filter(existing -> "DRAFT".equalsIgnoreCase(existing.getStatus()) || "REJECTED".equalsIgnoreCase(existing.getStatus()))
+            .orElseGet(() -> {
+                FillSubmission created = new FillSubmission();
+                created.setId(UUID.randomUUID());
+                created.setTaskId(taskId);
+                created.setFormId(form.getId());
+                created.setSubmitterLogin(actor);
+                created.setSubmitterDept(dept);
+                return created;
+            });
+
+        sub.setRowCount(safeRows.size());
+        sub.setRowsJson(toJson(safeRows));
+        sub.setStatus(submit ? "SUBMITTED" : "DRAFT");
+        if (submit) {
+            sub.setSubmittedAt(Instant.now());
+        }
+        sub.setUpdatedAt(Instant.now());
+        FillSubmission saved = submissionRepo.save(sub);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("submission", saved);
+        result.put("validationErrors", errors);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<FillSubmission> listSubmissions(UUID taskId, UUID formId, String status) {
+        List<FillSubmission> base;
+        if (taskId != null) {
+            base = submissionRepo.findByTaskIdOrderByUpdatedAtDesc(taskId);
+        } else if (formId != null) {
+            base = submissionRepo.findByFormIdOrderByUpdatedAtDesc(formId);
+        } else {
+            base = submissionRepo.findAllByOrderByUpdatedAtDesc();
+        }
+        String normStatus = trimToNull(status);
+        return base.stream().filter(s -> normStatus == null || normStatus.equalsIgnoreCase(s.getStatus())).toList();
+    }
+
+    public FillSubmission reviewSubmission(UUID submissionId, boolean approved, String comment, String reviewer) {
+        FillSubmission sub = submissionRepo
+            .findById(submissionId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报记录不存在"));
+        if (!"SUBMITTED".equalsIgnoreCase(sub.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "仅已提交状态的记录可审核，当前状态：" + sub.getStatus());
+        }
+        sub.setReviewedBy(reviewer);
+        sub.setReviewedAt(Instant.now());
+        sub.setReviewComment(trimToNull(comment));
+
+        if (approved) {
+            FillForm form = getForm(sub.getFormId());
+            FillTask task = taskRepo.findById(sub.getTaskId()).orElse(null);
+            List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+            List<Map<String, Object>> rows = parseRowsJson(sub.getRowsJson());
+            landApprovedRowsToTargetTable(form, task, sub, fields, rows);
+            sub.setStatus("APPROVED");
+        } else {
+            sub.setStatus("REJECTED");
+        }
+        sub.setUpdatedAt(Instant.now());
+        FillSubmission saved = submissionRepo.save(sub);
+        auditService.auditAction(
+            approved ? "FILLING_SUBMISSION_APPROVE" : "FILLING_SUBMISSION_REJECT",
+            AuditStage.SUCCESS,
+            saved.getId().toString(),
+            Map.of("status", saved.getStatus(), "reviewer", reviewer, "rowCount", saved.getRowCount())
+        );
+        return saved;
+    }
+
+    // ==================== S3/T04: Summary & Query ====================
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> summary(UUID formId, UUID taskId) {
+        List<FillTask> tasks = formId != null ? taskRepo.findByFormIdOrderByCreatedAtDesc(formId) : taskRepo.findAllByOrderByCreatedAtDesc();
+        List<FillSubmission> subs = listSubmissions(taskId, formId, null);
+        long draftCount = subs.stream().filter(s -> "DRAFT".equalsIgnoreCase(s.getStatus())).count();
+        long submittedCount = subs.stream().filter(s -> "SUBMITTED".equalsIgnoreCase(s.getStatus())).count();
+        long approvedCount = subs.stream().filter(s -> "APPROVED".equalsIgnoreCase(s.getStatus())).count();
+        long rejectedCount = subs.stream().filter(s -> "REJECTED".equalsIgnoreCase(s.getStatus())).count();
+        long approvedRows = subs
+            .stream()
+            .filter(s -> "APPROVED".equalsIgnoreCase(s.getStatus()))
+            .mapToLong(s -> s.getRowCount() != null ? s.getRowCount() : 0)
+            .sum();
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("totalTasks", tasks.size());
+        resp.put("openTasks", tasks.stream().filter(t -> "OPEN".equalsIgnoreCase(t.getStatus())).count());
+        resp.put("totalSubmissions", subs.size());
+        resp.put("draftCount", draftCount);
+        resp.put("submittedCount", submittedCount);
+        resp.put("approvedCount", approvedCount);
+        resp.put("rejectedCount", rejectedCount);
+        resp.put("approvedRows", approvedRows);
+        return resp;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> queryRecords(UUID formId, String periodKey, String submitter, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        List<FillSubmission> subs = listSubmissions(null, formId, null);
+        Map<UUID, FillTask> tasksById = new LinkedHashMap<>();
+        taskRepo.findAll().forEach(t -> tasksById.put(t.getId(), t));
+
+        String normPeriod = trimToNull(periodKey);
+        String normSub = trimToNull(submitter);
+        List<Map<String, Object>> flatRows = new ArrayList<>();
+
+        for (FillSubmission sub : subs) {
+            if ("DRAFT".equalsIgnoreCase(sub.getStatus())) continue;
+            FillTask task = tasksById.get(sub.getTaskId());
+            if (normPeriod != null && (task == null || !normPeriod.equalsIgnoreCase(task.getPeriodKey()))) continue;
+            if (normSub != null && !normSub.equalsIgnoreCase(sub.getSubmitterLogin())) continue;
+            for (Map<String, Object> r : parseRowsJson(sub.getRowsJson())) {
+                Map<String, Object> enriched = new LinkedHashMap<>(r);
+                enriched.put("_submissionId", sub.getId().toString());
+                enriched.put("_status", sub.getStatus());
+                enriched.put("_submitter", sub.getSubmitterLogin());
+                enriched.put("_periodKey", task != null ? task.getPeriodKey() : null);
+                enriched.put("_submittedAt", sub.getSubmittedAt());
+                flatRows.add(enriched);
+                if (flatRows.size() >= safeLimit) return flatRows;
+            }
+        }
+        return flatRows;
+    }
+
+    // ==================== S3/T05: Excel Template / Import / Export ====================
+
+    @Transactional(readOnly = true)
+    public byte[] exportTemplateXlsx(UUID formId) {
+        FillForm form = getForm(formId);
+        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("填报模板");
+            Row header = sheet.createRow(0);
+            Row hint = sheet.createRow(1);
+            for (int i = 0; i < fields.size(); i++) {
+                FieldSpec f = fields.get(i);
+                header.createCell(i).setCellValue(StringUtils.hasText(f.label()) ? f.label() : f.name());
+                String hintText = f.name() + " (" + f.type() + (f.required() ? ", 必填" : "") + ")";
+                hint.createCell(i).setCellValue(hintText);
+                sheet.setColumnWidth(i, 22 * 256);
+            }
+            wb.write(out);
+            return out.toByteArray();
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "生成模板失败：" + ex.getMessage());
+        }
+    }
+
+    public Map<String, Object> importExcel(UUID taskId, InputStream in, String actor, String dept) {
+        FillTask task = taskRepo
+            .findById(taskId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报任务不存在"));
+        FillForm form = getForm(task.getFormId());
+        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+
+        Map<String, FieldSpec> byHeader = new LinkedHashMap<>();
+        for (FieldSpec f : fields) {
+            byHeader.put(f.name().toLowerCase(Locale.ROOT), f);
+            if (StringUtils.hasText(f.label())) {
+                byHeader.put(f.label().trim().toLowerCase(Locale.ROOT), f);
+            }
+        }
+
+        List<Map<String, Object>> parsedRows = new ArrayList<>();
+        DataFormatter formatter = new DataFormatter();
+        try (XSSFWorkbook wb = new XSSFWorkbook(in)) {
+            Sheet sheet = wb.getNumberOfSheets() > 0 ? wb.getSheetAt(0) : null;
+            if (sheet == null || sheet.getPhysicalNumberOfRows() < 1) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Excel 文件为空");
+            }
+            Row headerRow = sheet.getRow(0);
+            Map<Integer, FieldSpec> colIndexMap = new LinkedHashMap<>();
+            for (Cell cell : headerRow) {
+                String h = formatter.formatCellValue(cell).trim().toLowerCase(Locale.ROOT);
+                FieldSpec spec = byHeader.get(h);
+                if (spec != null) {
+                    colIndexMap.put(cell.getColumnIndex(), spec);
+                }
+            }
+            if (colIndexMap.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "未在表头中匹配到任何表单字段，请使用系统导出的模板");
+            }
+
+            int lastRow = Math.min(sheet.getLastRowNum(), MAX_ROWS_PER_SUBMISSION + 2);
+            for (int r = 1; r <= lastRow; r++) {
+                Row row = sheet.getRow(r);
+                if (row == null) continue;
+                // Skip template hint row if row 1 looks like "<fieldName> (<TYPE>...)"
+                if (r == 1 && isTemplateHintRow(row, colIndexMap, formatter)) {
+                    continue;
+                }
+                Map<String, Object> map = new LinkedHashMap<>();
+                boolean hasAnyValue = false;
+                for (Map.Entry<Integer, FieldSpec> e : colIndexMap.entrySet()) {
+                    Cell c = row.getCell(e.getKey());
+                    String val = c != null ? formatter.formatCellValue(c).trim() : "";
+                    if (!val.isEmpty()) hasAnyValue = true;
+                    map.put(e.getValue().name(), val.isEmpty() ? null : val);
+                }
+                if (hasAnyValue) {
+                    parsedRows.add(map);
+                }
+            }
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "解析 Excel 失败：" + ex.getMessage());
+        }
+
+        List<Map<String, Object>> errors = validateRows(fields, parsedRows);
+        Map<String, Object> saved = saveOrSubmitRows(taskId, parsedRows, false, actor, dept);
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("importedCount", parsedRows.size());
+        resp.put("errorCount", errors.size());
+        resp.put("errors", errors);
+        resp.put("rows", parsedRows);
+        resp.put("submission", saved.get("submission"));
+        return resp;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportRecordsXlsx(UUID formId, String periodKey) {
+        FillForm form = getForm(formId);
+        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        List<Map<String, Object>> records = queryRecords(formId, periodKey, null, 2000);
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("填报汇总");
+            Row header = sheet.createRow(0);
+            int colIdx = 0;
+            for (FieldSpec f : fields) {
+                header.createCell(colIdx++).setCellValue(StringUtils.hasText(f.label()) ? f.label() : f.name());
+            }
+            header.createCell(colIdx++).setCellValue("期次");
+            header.createCell(colIdx++).setCellValue("填报人");
+            header.createCell(colIdx).setCellValue("审核状态");
+
+            for (int i = 0; i < records.size(); i++) {
+                Row row = sheet.createRow(i + 1);
+                Map<String, Object> rec = records.get(i);
+                int c = 0;
+                for (FieldSpec f : fields) {
+                    Object v = rec.get(f.name());
+                    row.createCell(c++).setCellValue(v != null ? String.valueOf(v) : "");
+                }
+                row.createCell(c++).setCellValue(rec.get("_periodKey") != null ? String.valueOf(rec.get("_periodKey")) : "");
+                row.createCell(c++).setCellValue(rec.get("_submitter") != null ? String.valueOf(rec.get("_submitter")) : "");
+                row.createCell(c).setCellValue(rec.get("_status") != null ? String.valueOf(rec.get("_status")) : "");
+            }
+            wb.write(out);
+            return out.toByteArray();
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "导出汇总 Excel 失败：" + ex.getMessage());
+        }
+    }
+
+    // ==================== Internal helpers ====================
+
+    private void ensureTargetTable(FillForm form, List<FieldSpec> fields) {
+        String schema = validateIdent(form.getTargetSchema(), "targetSchema");
+        String table = validateIdent(form.getTargetTable(), "targetTable");
+        String qualified = "\"" + schema + "\".\"" + table + "\"";
+        try {
+            jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS \"" + schema + "\"");
+            StringBuilder ddl = new StringBuilder();
+            ddl.append("CREATE TABLE IF NOT EXISTS ").append(qualified).append(" (");
+            ddl.append("\"_fill_id\" uuid primary key, ");
+            ddl.append("\"_task_id\" uuid, ");
+            ddl.append("\"_submission_id\" uuid, ");
+            ddl.append("\"_period_key\" varchar(64), ");
+            ddl.append("\"_submitter\" varchar(64), ");
+            ddl.append("\"_submitted_at\" timestamp");
+            for (FieldSpec f : fields) {
+                ddl.append(", \"").append(validateIdent(f.name(), "field.name")).append("\" ").append(pgColumnType(f.type()));
+            }
+            ddl.append(")");
+            jdbcTemplate.execute(ddl.toString());
+
+            for (FieldSpec f : fields) {
+                jdbcTemplate.execute(
+                    "ALTER TABLE " + qualified + " ADD COLUMN IF NOT EXISTS \"" + validateIdent(f.name(), "field.name") + "\" " + pgColumnType(f.type())
+                );
+            }
+        } catch (Exception ex) {
+            log.warn("Ensure filling target table {} warning: {}", qualified, ex.getMessage());
+        }
+    }
+
+    private void landApprovedRowsToTargetTable(
+        FillForm form,
+        FillTask task,
+        FillSubmission sub,
+        List<FieldSpec> fields,
+        List<Map<String, Object>> rows
+    ) {
+        ensureTargetTable(form, fields);
+        String schema = validateIdent(form.getTargetSchema(), "targetSchema");
+        String table = validateIdent(form.getTargetTable(), "targetTable");
+        String qualified = "\"" + schema + "\".\"" + table + "\"";
+
+        jdbcTemplate.update("DELETE FROM " + qualified + " WHERE \"_submission_id\" = ?", sub.getId());
+        if (rows.isEmpty()) return;
+
+        List<String> colNames = new ArrayList<>(List.of("_fill_id", "_task_id", "_submission_id", "_period_key", "_submitter", "_submitted_at"));
+        for (FieldSpec f : fields) {
+            colNames.add(validateIdent(f.name(), "field.name"));
+        }
+        String colSql = String.join(", ", colNames.stream().map(c -> "\"" + c + "\"").toList());
+        String placeholders = String.join(", ", java.util.Collections.nCopies(colNames.size(), "?"));
+        String insertSql = "INSERT INTO " + qualified + " (" + colSql + ") VALUES (" + placeholders + ")";
+
+        Timestamp submittedTs = Timestamp.from(sub.getSubmittedAt() != null ? sub.getSubmittedAt() : Instant.now());
+        String period = task != null ? task.getPeriodKey() : null;
+
+        for (Map<String, Object> row : rows) {
+            List<Object> params = new ArrayList<>();
+            params.add(UUID.randomUUID());
+            params.add(sub.getTaskId());
+            params.add(sub.getId());
+            params.add(period);
+            params.add(sub.getSubmitterLogin());
+            params.add(submittedTs);
+            for (FieldSpec f : fields) {
+                params.add(coerceValue(row.get(f.name()), f.type()));
+            }
+            jdbcTemplate.update(insertSql, params.toArray());
+        }
+    }
+
+    private List<Map<String, Object>> validateRows(List<FieldSpec> fields, List<Map<String, Object>> rows) {
+        List<Map<String, Object>> errors = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            Map<String, Object> row = rows.get(i);
+            int rowNo = i + 1;
+            for (FieldSpec f : fields) {
+                Object raw = row != null ? row.get(f.name()) : null;
+                String str = raw != null ? String.valueOf(raw).trim() : "";
+                if (f.required() && str.isEmpty()) {
+                    errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + f.label() + "」不能为空"));
+                    continue;
+                }
+                if (str.isEmpty()) continue;
+                if ("NUMBER".equalsIgnoreCase(f.type())) {
+                    try {
+                        Double.parseDouble(str);
+                    } catch (NumberFormatException ex) {
+                        errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + f.label() + "」必须为数值"));
+                    }
+                } else if ("ENUM".equalsIgnoreCase(f.type()) && f.options() != null && !f.options().isEmpty()) {
+                    if (!f.options().contains(str)) {
+                        errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + f.label() + "」不在枚举允许值内：" + str));
+                    }
+                }
+            }
+        }
+        return errors;
+    }
+
+    private boolean isTemplateHintRow(Row row, Map<Integer, FieldSpec> colMap, DataFormatter fmt) {
+        int matched = 0;
+        for (Map.Entry<Integer, FieldSpec> e : colMap.entrySet()) {
+            Cell c = row.getCell(e.getKey());
+            String val = c != null ? fmt.formatCellValue(c).trim() : "";
+            if (val.startsWith(e.getValue().name() + " (")) {
+                matched++;
+            }
+        }
+        return matched > 0 && matched == colMap.size();
+    }
+
+    private Map<String, Object> toTaskView(FillTask task, FillForm form, FillSubmission latestSub) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", task.getId());
+        m.put("formId", task.getFormId());
+        m.put("formCode", form != null ? form.getCode() : null);
+        m.put("formName", form != null ? form.getName() : null);
+        m.put("fields", form != null ? parseFieldsJson(form.getFieldsJson()) : List.of());
+        m.put("title", task.getTitle());
+        m.put("periodKey", task.getPeriodKey());
+        m.put("assigneeLogin", task.getAssigneeLogin());
+        m.put("assigneeDept", task.getAssigneeDept());
+        m.put("dueAt", task.getDueAt());
+        m.put("status", task.getStatus());
+        m.put("createdBy", task.getCreatedBy());
+        m.put("createdAt", task.getCreatedAt());
+        if (latestSub != null) {
+            m.put("mySubmissionId", latestSub.getId());
+            m.put("mySubmissionStatus", latestSub.getStatus());
+            m.put("myRowCount", latestSub.getRowCount());
+            m.put("myReviewComment", latestSub.getReviewComment());
+            m.put("myRows", parseRowsJson(latestSub.getRowsJson()));
+        }
+        return m;
+    }
+
+    private List<FieldSpec> parseAndValidateFields(Object rawFields) {
+        if (!(rawFields instanceof List<?> list) || list.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fields 不能为空");
+        }
+        List<FieldSpec> out = new ArrayList<>();
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> m)) continue;
+            String name = validateIdent(text(m.get("name")), "field.name");
+            String label = StringUtils.hasText(text(m.get("label"))) ? text(m.get("label")).trim() : name;
+            String type = normalizeFieldType(text(m.get("type")));
+            boolean required = Boolean.TRUE.equals(m.get("required"));
+            List<String> options = m.get("options") instanceof List<?> opts
+                ? opts.stream().filter(o -> o != null && !String.valueOf(o).isBlank()).map(o -> String.valueOf(o).trim()).toList()
+                : List.of();
+            String defVal = trimToNull(text(m.get("defaultValue")));
+            out.add(new FieldSpec(name, label, type, required, options, defVal));
+        }
+        if (out.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请至少配置一个有效字段");
+        }
+        return out;
+    }
+
+    private List<FieldSpec> parseFieldsJson(String json) {
+        if (!StringUtils.hasText(json)) return List.of();
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<FieldSpec>>() {});
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    private List<Map<String, Object>> parseRowsJson(String json) {
+        if (!StringUtils.hasText(json)) return List.of();
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<Map<String, Object>>>() {});
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    private String toJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "JSON 序列化失败");
+        }
+    }
+
+    private static String pgColumnType(String type) {
+        return switch (type == null ? "STRING" : type.toUpperCase(Locale.ROOT)) {
+            case "NUMBER" -> "double precision";
+            case "BOOLEAN" -> "boolean";
+            default -> "text";
+        };
+    }
+
+    private static Object coerceValue(Object raw, String type) {
+        if (raw == null) return null;
+        String s = String.valueOf(raw).trim();
+        if (s.isEmpty()) return null;
+        if ("NUMBER".equalsIgnoreCase(type)) {
+            try {
+                return Double.parseDouble(s);
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+        if ("BOOLEAN".equalsIgnoreCase(type)) {
+            return Boolean.parseBoolean(s) || "1".equals(s) || "是".equals(s);
+        }
+        return s;
+    }
+
+    private static String normalizeFieldType(String raw) {
+        if (!StringUtils.hasText(raw)) return "STRING";
+        String u = raw.trim().toUpperCase(Locale.ROOT);
+        return switch (u) {
+            case "STRING", "NUMBER", "DATE", "BOOLEAN", "ENUM" -> u;
+            default -> "STRING";
+        };
+    }
+
+    private static String validateIdent(String raw, String field) {
+        if (!StringUtils.hasText(raw) || !SAFE_IDENT.matcher(raw.trim()).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " 仅允许字母/下划线开头的字母数字下划线组合：" + raw);
+        }
+        return raw.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String requiredText(Map<String, Object> body, String key) {
+        String v = body != null ? text(body.get(key)) : null;
+        if (!StringUtils.hasText(v)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, key + " 不能为空");
+        }
+        return v.trim();
+    }
+
+    private static String text(Object raw) {
+        return raw == null ? null : String.valueOf(raw);
+    }
+
+    private static String trimToNull(String v) {
+        if (!StringUtils.hasText(v)) return null;
+        String t = v.trim();
+        return t.isEmpty() ? null : t;
+    }
+}

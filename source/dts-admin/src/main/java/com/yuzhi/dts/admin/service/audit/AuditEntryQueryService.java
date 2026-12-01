@@ -228,10 +228,18 @@ public class AuditEntryQueryService {
                 Predicate inSummary = cb.like(cb.lower(root.get("summary")), pattern, '\\');
                 Predicate inOperation = cb.like(cb.lower(root.get("operationName")), pattern, '\\');
                 Predicate inRequest = cb.like(cb.lower(root.get("requestUri")), pattern, '\\');
-                predicates.add(cb.or(inSummary, inOperation, inRequest));
+                Predicate inFeature = cb.like(cb.lower(root.get("affectedFeature")), pattern, '\\');
+                Predicate inError = cb.like(cb.lower(root.get("errorMessage")), pattern, '\\');
+                predicates.add(cb.or(inSummary, inOperation, inRequest, inFeature, inError));
             }
             if (hasText(criteria.clientIp())) {
                 predicates.add(cb.like(ipAsText(root.get("clientIp"), cb), likePattern(criteria.clientIp()), '\\'));
+            }
+            if (hasText(criteria.targetIp())) {
+                predicates.add(cb.like(cb.lower(root.get("targetIp")), likePattern(criteria.targetIp()), '\\'));
+            }
+            if (hasText(criteria.affectedFeature())) {
+                predicates.add(cb.like(cb.lower(root.get("affectedFeature")), likePattern(criteria.affectedFeature()), '\\'));
             }
             if (hasText(criteria.targetTable()) || hasText(criteria.targetId())) {
                 Join<AuditEntry, AuditEntryTarget> targetJoin = root.join("targets", JoinType.LEFT);

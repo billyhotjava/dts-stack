@@ -164,20 +164,27 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 );
         }
         if ("dts-dataservice".equals(service)) {
-            return isGet(method, path, DATA_API_PREFIX + "catalog") || isDataApiQuery(method, path);
+            return isGet(method, path, DATA_API_PREFIX + "catalog")
+                || isDataApiQuery(method, path)
+                || isInternalMetadataQuery(method, path)
+                || isInternalDictQuery(method, path)
+                || isPut(method, path, "/api/internal/workbench/external-todos")
+                || isGet(method, path, "/api/internal/workbench/external-todos");
         }
         if ("dts-admin".equals(service)) {
             return isPost(method, path, "/api/internal/asset-permission/sessions/revoke-user")
                 || isGet(method, path, "/api/internal/modeling/ods-template-migrations/preview")
                 || isPost(method, path, "/api/internal/modeling/ods-template-migrations/execute")
-                || isGet(method, path, "/api/internal/modeling/ods-template-migrations/verify");
+                || isGet(method, path, "/api/internal/modeling/ods-template-migrations/verify")
+                || isInternalBackupCallback(method, path)
+                || isPut(method, path, "/api/internal/workbench/external-todos");
         }
         return false;
     }
 
     private static final String DATA_API_PREFIX = "/api/internal/data-api/v1/";
 
-    /** {@code POST /api/internal/data-api/v1/<code>/query|batch} (Sprint110 F6 T01). */
+    /** {@code POST /api/internal/data-api/v1/<code>/query|batch|write}. */
     private boolean isDataApiQuery(String method, String path) {
         if (!HttpMethod.POST.matches(method) || path == null || !path.startsWith(DATA_API_PREFIX)) {
             return false;
@@ -188,7 +195,37 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
             return false;
         }
         String action = remainder.substring(slash + 1);
-        return "query".equals(action) || "batch".equals(action);
+        return "query".equals(action) || "batch".equals(action) || "write".equals(action);
+    }
+
+    private boolean isInternalMetadataQuery(String method, String path) {
+        if (!HttpMethod.GET.matches(method) || path == null) {
+            return false;
+        }
+        if ("/api/internal/metadata/v1/assets".equals(path)) {
+            return true;
+        }
+        return path.matches("/api/internal/metadata/v1/assets/" + UUID_PATH_SEGMENT + "/columns");
+    }
+
+    private boolean isInternalDictQuery(String method, String path) {
+        if (!HttpMethod.GET.matches(method) || path == null) {
+            return false;
+        }
+        if ("/api/internal/dict/v1/codes".equals(path)) {
+            return true;
+        }
+        if (!path.startsWith("/api/internal/dict/v1/codes/") || !path.endsWith("/items")) {
+            return false;
+        }
+        String middle = path.substring("/api/internal/dict/v1/codes/".length(), path.length() - "/items".length());
+        return !middle.isEmpty() && !middle.contains("/");
+    }
+
+    private boolean isInternalBackupCallback(String method, String path) {
+        return HttpMethod.POST.matches(method)
+            && path != null
+            && path.matches("/api/internal/security/backups/plans/" + UUID_PATH_SEGMENT + "/runs");
     }
 
     private boolean isAirflowProfileLease(String method, String path) {

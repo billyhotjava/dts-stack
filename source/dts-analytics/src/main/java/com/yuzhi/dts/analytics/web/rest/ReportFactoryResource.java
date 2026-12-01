@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.ReportFactoryService;
+import com.yuzhi.dts.analytics.service.ReportWordRenderer;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/report-factory")
 public class ReportFactoryResource {
+
+    private static final MediaType DOCX_MEDIA_TYPE = MediaType.parseMediaType(ReportWordRenderer.DOCX_CONTENT_TYPE);
 
     private final AnalyticsSessionService sessionService;
     private final ReportFactoryService reportFactoryService;
@@ -116,9 +120,19 @@ public class ReportFactoryResource {
             return ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthenticated".getBytes());
         }
         byte[] bytes = reportFactoryService.exportRun(id, format, user.get().getId(), user.get().isSuperuser());
-        String safeFormat = format == null ? "html" : format.trim().toLowerCase();
-        MediaType contentType = "markdown".equals(safeFormat) ? MediaType.TEXT_PLAIN : MediaType.TEXT_HTML;
-        String extension = "markdown".equals(safeFormat) ? "md" : "html";
+        String safeFormat = format == null ? "html" : format.trim().toLowerCase(Locale.ROOT);
+        MediaType contentType;
+        String extension;
+        if ("docx".equals(safeFormat) || "word".equals(safeFormat)) {
+            contentType = DOCX_MEDIA_TYPE;
+            extension = "docx";
+        } else if ("markdown".equals(safeFormat)) {
+            contentType = MediaType.TEXT_PLAIN;
+            extension = "md";
+        } else {
+            contentType = MediaType.TEXT_HTML;
+            extension = "html";
+        }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(contentType);
         headers.setContentDisposition(ContentDisposition.attachment()

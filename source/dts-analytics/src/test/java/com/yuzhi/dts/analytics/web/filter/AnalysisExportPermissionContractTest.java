@@ -8,7 +8,7 @@ class AnalysisExportPermissionContractTest {
 
     @Test
     void analysisDownloadsResolveToTheCardAssetAndExportAction() {
-        for (String format : new String[] { "csv", "xlsx" }) {
+        for (String format : new String[] { "csv", "xlsx", "docx" }) {
             String path = "/api/analysis/42/query/" + format;
             PlatformPermissionFilter.AssetRef asset = PlatformPermissionFilter.resolveAsset(path);
 

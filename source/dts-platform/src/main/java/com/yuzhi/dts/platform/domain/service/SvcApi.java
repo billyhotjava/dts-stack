@@ -87,7 +87,23 @@ public class SvcApi extends AbstractAuditingEntity<UUID> implements Serializable
 
     @Column(name = "product_code")
     private String productCode;
+
+    @Column(name = "allow_write", nullable = false)
+    private Boolean allowWrite = Boolean.FALSE;
+
+    @Column(name = "write_primary_key", length = 128)
+    private String writePrimaryKey;
+
+    @Column(name = "writable_columns_json", columnDefinition = "text")
+    private String writableColumnsJson;
+
     public String getProductCode() { return productCode; }
+    public Boolean getAllowWrite() { return allowWrite; }
+    public void setAllowWrite(Boolean allowWrite) { this.allowWrite = allowWrite != null ? allowWrite : Boolean.FALSE; }
+    public String getWritePrimaryKey() { return writePrimaryKey; }
+    public void setWritePrimaryKey(String writePrimaryKey) { this.writePrimaryKey = writePrimaryKey; }
+    public String getWritableColumnsJson() { return writableColumnsJson; }
+    public void setWritableColumnsJson(String writableColumnsJson) { this.writableColumnsJson = writableColumnsJson; }
 
     public UUID getProductId() { return productId; }
     public String getMemberAssetKey() { return memberAssetKey; }

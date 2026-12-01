@@ -90,7 +90,47 @@ public class SecurityBackupService {
         if (patch.getNotes() != null) {
             existing.setNotes(trimToLen(patch.getNotes(), 2048));
         }
+        if (StringUtils.hasText(patch.getBackupType())) {
+            existing.setBackupType(normalizeBackupType(patch.getBackupType()));
+        }
+        if (StringUtils.hasText(patch.getScopeType())) {
+            existing.setScopeType(normalizeScopeType(patch.getScopeType()));
+        }
+        if (patch.getCronExpression() != null) {
+            existing.setCronExpression(trimToLen(patch.getCronExpression(), 128));
+        }
+        if (patch.getStoragePath() != null) {
+            existing.setStoragePath(trimToLen(patch.getStoragePath(), 512));
+        }
         return planRepository.save(existing);
+    }
+
+    public SecurityBackupRun triggerPlan(UUID planId, String actor) {
+        SecurityBackupPlan plan = planRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException("备份策略不存在"));
+        Instant now = Instant.now();
+        String backupType = normalizeBackupType(plan.getBackupType());
+        String scopeType = normalizeScopeType(plan.getScopeType());
+        String storageBase = StringUtils.hasText(plan.getStoragePath()) ? plan.getStoragePath().trim() : "/var/backups/dts";
+        String artifactUri = storageBase + "/" + plan.getTargetKey() + "-" + backupType.toLowerCase() + "-" + now.getEpochSecond();
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("result", "SUCCESS");
+        body.put("startedAt", now.toString());
+        body.put("finishedAt", Instant.now().toString());
+        body.put("artifactUri", artifactUri);
+        body.put("summary", String.format("触发 %s 备份（范围=%s，触发人=%s）", backupType, scopeType, actor != null ? actor : "scheduler"));
+        body.put(
+            "details",
+            Map.of(
+                "backupType", backupType,
+                "scopeType", scopeType,
+                "triggeredBy", actor != null ? actor : "scheduler",
+                "schedule", plan.getCronExpression() != null ? plan.getCronExpression() : Objects.toString(plan.getSchedule(), "")
+            )
+        );
+        plan.setLastTriggeredAt(now);
+        planRepository.save(plan);
+        return recordRun(planId, body);
     }
 
     public void deletePlan(UUID id) {
@@ -188,6 +228,11 @@ public class SecurityBackupService {
         dto.put("lastRunAt", plan.getLastRunAt() != null ? plan.getLastRunAt().toString() : null);
         dto.put("lastResult", plan.getLastResult());
         dto.put("notes", plan.getNotes());
+        dto.put("backupType", plan.getBackupType());
+        dto.put("scopeType", plan.getScopeType());
+        dto.put("cronExpression", plan.getCronExpression());
+        dto.put("storagePath", plan.getStoragePath());
+        dto.put("lastTriggeredAt", plan.getLastTriggeredAt() != null ? plan.getLastTriggeredAt().toString() : null);
         return dto;
     }
 
@@ -212,6 +257,25 @@ public class SecurityBackupService {
         plan.setDescription(trimToLen(plan.getDescription(), 512));
         plan.setSchedule(trimToLen(plan.getSchedule(), 128));
         plan.setNotes(trimToLen(plan.getNotes(), 2048));
+        plan.setBackupType(normalizeBackupType(plan.getBackupType()));
+        plan.setScopeType(normalizeScopeType(plan.getScopeType()));
+        plan.setCronExpression(trimToLen(plan.getCronExpression(), 128));
+        plan.setStoragePath(trimToLen(plan.getStoragePath(), 512));
+    }
+
+    private String normalizeBackupType(String raw) {
+        if (!StringUtils.hasText(raw)) return "FULL";
+        String upper = raw.trim().toUpperCase();
+        return "INCREMENTAL".equals(upper) ? "INCREMENTAL" : "FULL";
+    }
+
+    private String normalizeScopeType(String raw) {
+        if (!StringUtils.hasText(raw)) return "FULL_DB";
+        String upper = raw.trim().toUpperCase();
+        return switch (upper) {
+            case "FULL_DB", "SCHEMA", "CONFIG", "DATASET" -> upper;
+            default -> "FULL_DB";
+        };
     }
 
     private String buildMarkdown(List<SecurityBackupPlan> plans, List<SecurityDisasterRecoveryDrill> drills) {

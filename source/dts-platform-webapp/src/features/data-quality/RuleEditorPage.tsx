@@ -32,6 +32,8 @@ type RuleForm = {
 	frequencyCron?: string;
 	enabled: boolean;
 	publishNow: boolean;
+	alertEnabled?: boolean;
+	alertOwnerLogin?: string;
 	sql?: string;
 	templateParams?: string;
 };
@@ -123,6 +125,8 @@ export function RuleEditorPage() {
 				severity: "MEDIUM",
 				enabled: true,
 				publishNow: true,
+				alertEnabled: true,
+				alertOwnerLogin: "",
 				datasetId: linkedDatasetId,
 				templateParams: "{}",
 			});
@@ -176,6 +180,8 @@ export function RuleEditorPage() {
 					frequencyCron: rule.frequencyCron,
 					enabled: rule.enabled !== false,
 					publishNow: true,
+					alertEnabled: rule.alertEnabled !== false,
+					alertOwnerLogin: rule.alertOwnerLogin || "",
 					sql,
 				});
 			})
@@ -346,6 +352,8 @@ export function RuleEditorPage() {
 					template: operationRule?.template ?? false,
 					enabled: values.enabled,
 					publishNow: values.publishNow,
+					alertEnabled: values.alertEnabled !== false,
+					alertOwnerLogin: values.alertOwnerLogin?.trim() || undefined,
 					definition: { sql: renderedSql },
 					},
 					operationRule,
@@ -493,7 +501,7 @@ export function RuleEditorPage() {
 						</Form.Item>
 					)}
 					<QualitySqlPreflight datasetId={draftDatasetId} sql={currentTemplate ? previewSql : draftSql} disabled={!canManage || saving || loading} />
-					<Space size={24}>
+					<Space size={24} wrap>
 						<Form.Item name="enabled" label="启用规则" valuePropName="checked">
 							<Switch />
 						</Form.Item>
@@ -504,6 +512,12 @@ export function RuleEditorPage() {
 									{ label: "仅草稿", value: false },
 								]}
 							/>
+						</Form.Item>
+						<Form.Item name="alertEnabled" label="启用失败告警" valuePropName="checked">
+							<Switch />
+						</Form.Item>
+						<Form.Item name="alertOwnerLogin" label="告警负责人登录名" style={{ width: 220 }}>
+							<Input placeholder="可选，默认取规则负责人" />
 						</Form.Item>
 					</Space>
 					<Space>

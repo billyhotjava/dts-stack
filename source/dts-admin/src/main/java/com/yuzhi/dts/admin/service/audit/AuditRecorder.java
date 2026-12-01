@@ -86,6 +86,11 @@ public class AuditRecorder {
         entry.setClientAgent(clamp(audit.clientAgent(), 256, "clientAgent"));
         entry.setRequestUri(clamp(audit.requestUri(), 512, "requestUri"));
         entry.setHttpMethod(clamp(audit.httpMethod(), 16, "httpMethod"));
+        entry.setTargetIp(clamp(audit.targetIp(), 64, "targetIp"));
+        entry.setAffectedFeature(clamp(audit.affectedFeature(), 255, "affectedFeature"));
+        entry.setErrorMessage(audit.errorMessage());
+        entry.setHttpStatus(audit.httpStatus());
+        entry.setDurationMs(audit.durationMs());
         entry.setMetadata(audit.metadata());
         entry.setExtraAttributes(audit.extraAttributes());
         entry.setClientIp(audit.clientIp());
@@ -327,6 +332,11 @@ public class AuditRecorder {
         private String clientAgent;
         private String requestUri;
         private String httpMethod;
+        private String targetIp;
+        private String affectedFeature;
+        private String errorMessage;
+        private Integer httpStatus;
+        private Long durationMs;
         private final Map<String, Object> metadata = new LinkedHashMap<>();
         private final Map<String, Object> extraAttributes = new LinkedHashMap<>();
         private final List<TargetRecord> targets = new ArrayList<>();
@@ -416,6 +426,31 @@ public class AuditRecorder {
         public AuditBuilder request(String uri, String method) {
             this.requestUri = StringUtils.hasText(uri) ? uri.trim() : null;
             this.httpMethod = StringUtils.hasText(method) ? method.trim().toUpperCase(Locale.ROOT) : null;
+            return this;
+        }
+
+        public AuditBuilder targetIp(String targetIp) {
+            this.targetIp = StringUtils.hasText(targetIp) ? targetIp.trim() : null;
+            return this;
+        }
+
+        public AuditBuilder affectedFeature(String affectedFeature) {
+            this.affectedFeature = StringUtils.hasText(affectedFeature) ? affectedFeature.trim() : null;
+            return this;
+        }
+
+        public AuditBuilder errorMessage(String errorMessage) {
+            this.errorMessage = StringUtils.hasText(errorMessage) ? errorMessage.trim() : null;
+            return this;
+        }
+
+        public AuditBuilder httpStatus(Integer httpStatus) {
+            this.httpStatus = httpStatus;
+            return this;
+        }
+
+        public AuditBuilder durationMs(Long durationMs) {
+            this.durationMs = durationMs;
             return this;
         }
 
@@ -522,6 +557,11 @@ public class AuditRecorder {
                 clientAgent,
                 requestUri,
                 httpMethod,
+                targetIp,
+                affectedFeature,
+                errorMessage,
+                httpStatus,
+                durationMs,
                 Map.copyOf(metadata),
                 Map.copyOf(extraAttributes),
                 List.copyOf(targets),
@@ -553,6 +593,11 @@ public class AuditRecorder {
         String clientAgent,
         String requestUri,
         String httpMethod,
+        String targetIp,
+        String affectedFeature,
+        String errorMessage,
+        Integer httpStatus,
+        Long durationMs,
         Map<String, Object> metadata,
         Map<String, Object> extraAttributes,
         List<TargetRecord> targets,

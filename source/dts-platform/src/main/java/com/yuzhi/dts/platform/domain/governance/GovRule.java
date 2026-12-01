@@ -74,6 +74,21 @@ public class GovRule extends AbstractAuditingEntity<UUID> implements Serializabl
     @Column(name = "enabled")
     private Boolean enabled = Boolean.TRUE;
 
+    @Column(name = "source_standard_id", columnDefinition = "uuid")
+    private UUID sourceStandardId;
+
+    @Column(name = "source_standard_version", length = 64)
+    private String sourceStandardVersion;
+
+    @Column(name = "auto_sync_standard")
+    private Boolean autoSyncStandard = Boolean.FALSE;
+
+    @Column(name = "alert_enabled")
+    private Boolean alertEnabled = Boolean.TRUE;
+
+    @Column(name = "alert_owner_login", length = 64)
+    private String alertOwnerLogin;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "latest_version_id")
     @JsonIgnoreProperties(value = { "rule", "bindings" }, allowSetters = true)
@@ -234,5 +249,45 @@ public class GovRule extends AbstractAuditingEntity<UUID> implements Serializabl
 
     public void setVersions(Set<GovRuleVersion> versions) {
         this.versions = versions;
+    }
+
+    public UUID getSourceStandardId() {
+        return sourceStandardId;
+    }
+
+    public void setSourceStandardId(UUID sourceStandardId) {
+        this.sourceStandardId = sourceStandardId;
+    }
+
+    public String getSourceStandardVersion() {
+        return sourceStandardVersion;
+    }
+
+    public void setSourceStandardVersion(String sourceStandardVersion) {
+        this.sourceStandardVersion = sourceStandardVersion;
+    }
+
+    public Boolean getAutoSyncStandard() {
+        return autoSyncStandard;
+    }
+
+    public void setAutoSyncStandard(Boolean autoSyncStandard) {
+        this.autoSyncStandard = autoSyncStandard;
+    }
+
+    public Boolean getAlertEnabled() {
+        return alertEnabled;
+    }
+
+    public void setAlertEnabled(Boolean alertEnabled) {
+        this.alertEnabled = alertEnabled;
+    }
+
+    public String getAlertOwnerLogin() {
+        return alertOwnerLogin;
+    }
+
+    public void setAlertOwnerLogin(String alertOwnerLogin) {
+        this.alertOwnerLogin = alertOwnerLogin;
     }
 }

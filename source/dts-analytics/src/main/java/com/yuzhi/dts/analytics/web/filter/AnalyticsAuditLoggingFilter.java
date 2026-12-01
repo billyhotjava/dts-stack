@@ -179,7 +179,8 @@ public class AnalyticsAuditLoggingFilter extends OncePerRequestFilter {
     private String deriveAction(String method, String uri) {
         String friendly = friendlyName(canonicalSegment(uri));
         String lowerUri = uri == null ? "" : uri.toLowerCase(Locale.ROOT);
-        if (lowerUri.contains("export") || lowerUri.contains("download") || lowerUri.endsWith("/csv") || lowerUri.endsWith("/xlsx")) {
+        if (lowerUri.contains("export") || lowerUri.contains("download")
+                || lowerUri.endsWith("/csv") || lowerUri.endsWith("/xlsx") || lowerUri.endsWith("/docx")) {
             return "导出" + friendly;
         }
         if (containsAny(lowerUri, "/import", "/upload")) {
@@ -315,7 +316,8 @@ public class AnalyticsAuditLoggingFilter extends OncePerRequestFilter {
 
     private String deriveOperationType(String method, String uri) {
         String lowerUri = uri == null ? "" : uri.toLowerCase(Locale.ROOT);
-        if (lowerUri.contains("export") || lowerUri.contains("download") || lowerUri.endsWith("/csv") || lowerUri.endsWith("/xlsx")) {
+        if (lowerUri.contains("export") || lowerUri.contains("download")
+                || lowerUri.endsWith("/csv") || lowerUri.endsWith("/xlsx") || lowerUri.endsWith("/docx")) {
             return "EXPORT";
         }
         if (containsAny(lowerUri, "/import", "/upload")) {

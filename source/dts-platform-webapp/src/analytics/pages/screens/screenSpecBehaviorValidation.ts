@@ -6,9 +6,17 @@ const COMPONENT_ACTION_TYPES = new Set([
 	"drill-up",
 	"drill-view",
 	"jump-url",
+	"open-url",
 	"open-panel",
 	"emit-intent",
+	"highlight",
+	"select",
+	"toggle-visibility",
+	"switch-page",
+	"trigger-refresh",
 ]);
+const ACTION_TRIGGERS = new Set(["click", "hover", "timer"]);
+const VISIBILITY_ACTION_MODES = new Set(["show", "hide", "toggle"]);
 const JUMP_OPEN_MODES = new Set(["self", "new-tab"]);
 
 function asTrimmedString(value: unknown): string | undefined {
@@ -217,6 +225,18 @@ function validateActions(input: unknown, path: string, errors: string[], hasExec
 		if (!actionType || !COMPONENT_ACTION_TYPES.has(actionType)) {
 			errors.push(`${actionPath}.type 非法: ${String(actionRow.type ?? "")}`);
 		}
+		if (actionRow.trigger !== undefined && actionRow.trigger !== null) {
+			const trigger = String(actionRow.trigger).trim().toLowerCase();
+			if (!ACTION_TRIGGERS.has(trigger)) {
+				errors.push(`${actionPath}.trigger 非法: ${trigger}`);
+			}
+			if (trigger === "timer" && actionRow.intervalSeconds !== undefined && actionRow.intervalSeconds !== null) {
+				const interval = Number(actionRow.intervalSeconds);
+				if (!Number.isFinite(interval) || interval < 5) {
+					errors.push(`${actionPath}.intervalSeconds 不能小于 5 秒`);
+				}
+			}
+		}
 		if ((actionType === "drill-down" || actionType === "drill-up") && !hasExecutableDrillChain) {
 			errors.push(`${actionPath} 必须关联启用有效下钻链路`);
 		}
@@ -224,7 +244,7 @@ function validateActions(input: unknown, path: string, errors: string[], hasExec
 		if (mappings !== undefined && mappings !== null) {
 			validateInteractionMappings(mappings, `${actionPath}.mappings`, errors);
 		}
-		if (actionType === "jump-url") {
+		if (actionType === "jump-url" || actionType === "open-url") {
 			if (!asTrimmedString(actionRow.jumpUrlTemplate)) {
 				errors.push(`${actionPath}.jumpUrlTemplate 不能为空`);
 			}
@@ -234,6 +254,15 @@ function validateActions(input: unknown, path: string, errors: string[], hasExec
 			if (!JUMP_OPEN_MODES.has(openMode)) {
 				errors.push(`${actionPath}.jumpOpenMode 非法: ${openMode}`);
 			}
+		}
+		if (actionType === "toggle-visibility" && actionRow.visibilityMode !== undefined && actionRow.visibilityMode !== null) {
+			const visMode = String(actionRow.visibilityMode).trim().toLowerCase();
+			if (!VISIBILITY_ACTION_MODES.has(visMode)) {
+				errors.push(`${actionPath}.visibilityMode 非法: ${visMode}`);
+			}
+		}
+		if (actionType === "switch-page" && !asTrimmedString(actionRow.targetPageId ?? actionRow.drillViewId)) {
+			errors.push(`${actionPath}.targetPageId 不能为空`);
 		}
 		if (actionType === "open-panel" && !asTrimmedString(actionRow.panelTitle)) {
 			errors.push(`${actionPath}.panelTitle 不能为空`);

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-06-security-backup-schedule" author="v2.2.5">
+        <sql splitStatements="false"><![CDATA[
+            alter table security_backup_plan add column if not exists backup_type varchar(32) default 'FULL';
+            alter table security_backup_plan add column if not exists scope_type varchar(32) default 'FULL_DB';
+            alter table security_backup_plan add column if not exists cron_expression varchar(128);
+            alter table security_backup_plan add column if not exists storage_path varchar(512);
+            alter table security_backup_plan add column if not exists last_triggered_at timestamp;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

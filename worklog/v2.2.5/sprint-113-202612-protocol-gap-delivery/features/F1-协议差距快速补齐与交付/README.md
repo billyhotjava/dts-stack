@@ -3,7 +3,7 @@
 - **稳定标识**：`DTS-V225-PROTOCOL-GAP-DELIVERY`（消化迁移自 `v2.2.4/sprint-109/F1` `DTS-PROTOCOL-UI-REVIEW`）
 - **Sprint / 版本**：Sprint 113 / `v2.2.5`
 - **建立日期**：2026-12-02
-- **状态**：**IN_PROGRESS（三大原则与 D-01～D-06 已确认，按 Wave 0→3 推进编码，Feature 完成后统一测试）**
+- **状态**：**STAGE1_VERIFIED（S0–S11 39 项编码任务与阶段一本机编译/单测/Chrome 95 构建已全部通过；S12 实施/外部联调项待推进；阶段二/三/四待执行）**
 - **核心依据**：
   - 技术协议原件：[docs/req/dts.pdf](../../../../../docs/req/dts.pdf)（18 页扫描件，125 条原文条款）
   - 真实 GAP 对账：[worklog/v2.2.5/req/protocol-gap-review-20261110.xlsx](../../../req/protocol-gap-review-20261110.xlsx)（2026-12-01 对齐版，29 条真实 GAP + 144 项 Jira 跟踪）
@@ -56,19 +56,19 @@
 
 | Story | 对应真实 GAP 条款 | 编码波次 | 可验证业务结果（极简 + 解耦口径） | Task 数 | 状态 |
 |---|---|---|---|---:|---|
-| [S0 P0 止血修复与安全门禁回收](stories/S0-P0止血修复与安全门禁回收/README.md) | `2.3.2.4-5`、`2.3.2.10-1`、`PG-089` | Wave 0 | 修复销毁/共享统计缺陷；收回 `relaxed`/`quality-bypass`；落地 Keycloak 口令与防爆破；刷新清单哈希 | 5 | DRAFT |
-| [S1 规划标准与文件维护审批](stories/S1-规划标准与文件维护审批/README.md) | `2.3.2.1-2`（GAP-08） | Wave 1 | 制度文件表新增极简审批态，上传/替换/删除审批通过才生效或删除，原生效文件不受影响 | 1 | DRAFT |
-| [S2 多源接入与实时采集补齐](stories/S2-多源接入与实时采集补齐/README.md) | `2.3.2.2-1`、`2.3.2.2-2`（GAP-09、10） | Wave 2 / 3 | 补齐 JSON、日志、Kafka MQ 及轻量位点可恢复实时微批采集直落受管 ODS | 4 | DRAFT |
-| [S3 数据填报全链路闭环](stories/S3-数据填报全链路闭环/README.md) | `2.3.2.2-4`（GAP-11 ★未实现） | Wave 3 | 极简 3 表闭环：表单字段定义、任务下发、在线填报入 ODS、汇总统计查询、EasyExcel 模板导入导出 | 5 | DRAFT |
-| [S4 图形加工补齐与脚本真实执行](stories/S4-图形加工补齐与脚本真实执行/README.md) | `2.3.2.2-6`（GAP-12） | Wave 1 / 2 | 图形管道补齐 `SORT` 与 `SPLIT`（不破单 `TARGET`）；脚本替换模拟为 SQL/Python/Shell 真实执行 | 3 | DRAFT |
-| [S5 元数据审批发布与生命周期监控](stories/S5-元数据审批发布与生命周期监控/README.md) | `2.3.2.4-4`、`2.3.2.4-5`（GAP-13、14） | Wave 1 | 单张暂存批次表实现采集先暂存→审批→发布生效；资产概览页补全局生命周期统计卡 | 2 | DRAFT |
-| [S6 敏感识别脱敏与定时增量备份](stories/S6-敏感识别脱敏与定时增量备份/README.md) | `2.3.2.5-2`、`2.3.2.5-3`（GAP-15、16） | Wave 2 | 敏感规则库与抽样扫描监控、批量静态脱敏任务、备份计划定时联动与 PG17 增量备份脚本 | 4 | DRAFT |
-| [S7 标准联动质量规则与预警通知](stories/S7-标准联动质量规则与预警通知/README.md) | `2.3.2.6-1`、`2.3.2.6-2`（GAP-17、18） | Wave 2 | 按标准一键生成质量规则、质量侧拉取标准版本号自动同步；失败更新自身预警状态供工作台/铃铛读取 | 2 | DRAFT |
-| [S8 开放数据服务扩展与CSV交换](stories/S8-开放数据服务扩展与CSV交换/README.md) | `2.3.2.7-2`（GAP-19） | Wave 1 / 2 | 在 `dts-dataservice` 补齐 CSV 交换、元数据查询、数据字典查询及白名单受控单表更新接口 | 4 | DRAFT |
-| [S9 可视化交互扩展与Word报表](stories/S9-可视化交互扩展与Word报表/README.md) | `2.3.2.8-3`、`2.3.2.8-6`（GAP-20、21） | Wave 1 / 3 | 基于内置 `poi-ooxml` 补齐 Word（`.docx`）导出；大屏补齐高亮/选中、显隐、切页、触发器、无 `eval` 转换器、定时器 | 3 | DRAFT |
-| [S10 系统自定义告警监控与日志要素](stories/S10-系统自定义告警监控与日志要素/README.md) | `2.3.2.9-1`（GAP-22） | Wave 2 | 读源状态评估的自定义告警规则与处置、运行概览新增资源/性能监控 Tab、审计日志补齐协议六要素 | 3 | DRAFT |
-| [S11 门户需求收集报表通知与待办集成](stories/S11-门户需求收集报表通知与待办集成/README.md) | `2.1.1-2`（GAP-02） | Wave 1 / 3 | 用户需求反馈单表闭环、纯读状态站内通知中心与顶栏铃铛（新增报表通知）、全量读态待办聚合与外部待办表 | 3 | DRAFT |
-| [S12 实施缺口非功能口径与外部事项承接](stories/S12-实施缺口非功能口径与外部事项承接/README.md) | 其余 12 条实施/联调/非功能 GAP + 原 S12 49 项 | 并行线 | 承接采购域指标/大屏、外部系统联调、信创运行库/集群口径决策、14 份正式文档与外部材料归档 | 4 | DRAFT |
+| [S0 P0 止血修复与安全门禁回收](stories/S0-P0止血修复与安全门禁回收/README.md) | `2.3.2.4-5`、`2.3.2.10-1`、`PG-089` | Wave 0 | 修复销毁/共享统计缺陷；收回 `relaxed`/`quality-bypass`；落地 Keycloak 口令与防爆破；刷新清单哈希 | 5 | STAGE1_DONE |
+| [S1 规划标准与文件维护审批](stories/S1-规划标准与文件维护审批/README.md) | `2.3.2.1-2`（GAP-08） | Wave 1 | 制度文件表新增极简审批态，上传/替换/删除审批通过才生效或删除，原生效文件不受影响 | 1 | STAGE1_DONE |
+| [S2 多源接入与实时采集补齐](stories/S2-多源接入与实时采集补齐/README.md) | `2.3.2.2-1`、`2.3.2.2-2`（GAP-09、10） | Wave 2 / 3 | 补齐 JSON、日志、Kafka MQ 及轻量位点可恢复实时微批采集直落受管 ODS | 4 | STAGE1_DONE |
+| [S3 数据填报全链路闭环](stories/S3-数据填报全链路闭环/README.md) | `2.3.2.2-4`（GAP-11 ★未实现） | Wave 3 | 极简 3 表闭环：表单字段定义、任务下发、在线填报入 ODS、汇总统计查询、EasyExcel/POI 模板导入导出 | 5 | STAGE1_DONE |
+| [S4 图形加工补齐与脚本真实执行](stories/S4-图形加工补齐与脚本真实执行/README.md) | `2.3.2.2-6`（GAP-12） | Wave 1 / 2 | 图形管道补齐 `SORT` 与 `SPLIT`（不破单 `TARGET`）；脚本替换模拟为 SQL/Python/Shell 真实执行 | 3 | STAGE1_DONE |
+| [S5 元数据审批发布与生命周期监控](stories/S5-元数据审批发布与生命周期监控/README.md) | `2.3.2.4-4`、`2.3.2.4-5`（GAP-13、14） | Wave 1 | 单张暂存批次表实现采集先暂存→审批→发布生效；资产概览页补全局生命周期统计卡 | 2 | STAGE1_DONE |
+| [S6 敏感识别脱敏与定时增量备份](stories/S6-敏感识别脱敏与定时增量备份/README.md) | `2.3.2.5-2`、`2.3.2.5-3`（GAP-15、16） | Wave 2 | 敏感规则库与抽样扫描监控、批量静态脱敏任务、备份计划定时联动与 PG17 增量备份脚本 | 4 | STAGE1_DONE |
+| [S7 标准联动质量规则与预警通知](stories/S7-标准联动质量规则与预警通知/README.md) | `2.3.2.6-1`、`2.3.2.6-2`（GAP-17、18） | Wave 2 | 按标准一键生成质量规则、质量侧拉取标准版本号自动同步；失败更新自身预警状态供工作台/铃铛读取 | 2 | STAGE1_DONE |
+| [S8 开放数据服务扩展与CSV交换](stories/S8-开放数据服务扩展与CSV交换/README.md) | `2.3.2.7-2`（GAP-19） | Wave 1 / 2 | 在 `dts-dataservice` 补齐 CSV 交换、元数据查询、数据字典查询及白名单受控单表更新接口 | 4 | STAGE1_DONE |
+| [S9 可视化交互扩展与Word报表](stories/S9-可视化交互扩展与Word报表/README.md) | `2.3.2.8-3`、`2.3.2.8-6`（GAP-20、21） | Wave 1 / 3 | 基于内置 `poi-ooxml` 补齐 Word（`.docx`）导出；大屏补齐高亮/选中、显隐、切页、触发器、无 `eval` 转换器、定时器 | 3 | STAGE1_DONE |
+| [S10 系统自定义告警监控与日志要素](stories/S10-系统自定义告警监控与日志要素/README.md) | `2.3.2.9-1`（GAP-22） | Wave 2 | 读源状态评估的自定义告警规则与处置、运行概览新增资源/性能监控 Tab、审计日志补齐协议六要素 | 3 | STAGE1_DONE |
+| [S11 门户需求收集报表通知与待办集成](stories/S11-门户需求收集报表通知与待办集成/README.md) | `2.1.1-2`（GAP-02） | Wave 1 / 3 | 用户需求反馈单表闭环、纯读状态站内通知中心与顶栏铃铛（新增报表通知）、全量读态待办聚合与外部待办表 | 3 | STAGE1_DONE |
+| [S12 实施缺口非功能口径与外部事项承接](stories/S12-实施缺口非功能口径与外部事项承接/README.md) | 其余 12 条实施/联调/非功能 GAP + 原 S12 49 项 | 并行线 | 承接采购域指标/大屏、外部系统联调、信创运行库/集群口径决策、14 份正式文档与外部材料归档 | 4 | PENDING |
 
 > **统计核对**：共 **13 Story、43 Task**（`S0–S11` 编码实现 Task **39 个**，`S12` 治理承接 Task **4 个**；全量 144 项 `PG-001～PG-144` / `S10DC-247～S10DC-390` 均映射在 `assets/protocol-gap-task-matrix.csv`）。
 
@@ -84,3 +84,20 @@
 - **阶段二（ARM64 正式构建与交付包）**：在 `116.204.84.99` 从干净 `v2.2.5` 按 `imgversion.conf` 构建并核对校验和。
 - **阶段三（容器部署）**：经用户确认后，在 `84.99` / `25.38` 通过正式升级入口部署与健康检查。
 - **阶段四（真实页面与业务验收）**：在真实部署环境按协议条款与 144 项 Jira 条件逐项留证。
+
+---
+
+## 5. 阶段一（本机源码/测试）统一验证记录（2026-12-02）
+
+| 验证模块 | 执行命令 | 结果 | 说明 |
+|---|---|---|---|
+| **Shell / 交付清单** | `bash -n bin/dts-backup bin/lib/dts-keycloak-realm.sh bin/verify-delivery-manifest.sh services/dts-pg/init/20-enable-incremental-backup.sh && bash bin/verify-delivery-manifest.sh` | **PASS** | `checked=344 mismatches=0` |
+| **`dts-platform`** | `mvn -f source/dts-platform/pom.xml -B test-compile` + 新增与关联单测 + `QueryDatasetVersionJsonbPostgresIT`（PG 17.6 实库） | **PASS** | 1,833 主源码编译通过；单测 56/56 通过；PG 17.6 全量 `master.xml` Liquibase（含 `20261202_01`～`20261202_10`）与完整 Spring Context 启动通过（1/1） |
+| **`dts-dataservice`** | `mvn -f source/dts-dataservice/pom.xml -B test` | **PASS** | 全量 85/85 通过（含 CSV/XML、元数据/字典公开接口、受控写入与隔离约束测试） |
+| **`dts-analytics`** | `mvn -f source/dts-analytics/pom.xml -B test -Dtest=ReportWordRendererTest,AnalysisResourceExportTest,AnalysisExportPermissionContractTest,AnalysisExportSourceContractTest` | **PASS** | Word（`.docx`）渲染、权限与导出测试 8/8 通过（全量套件中 5 例基线既有失败与本轮改动无关） |
+| **`dts-ingestion`** | `TESTCONTAINERS_RYUK_DISABLED=true mvn -f source/dts-ingestion/pom.xml -B test -Dtest="IngestionPreCheckResourceTest,FileUpload*Test,ConnectorCapability*Test,IngestionTask*Test"` | **PASS** | 241/241 通过（含 PG 17.6 实库 `20261202_01_mq_and_realtime_state.xml` Liquibase 迁移与 `.csv.enc` 回归修复） |
+| **`dts-admin`** | `TESTCONTAINERS_RYUK_DISABLED=true mvn -f source/dts-admin/pom.xml -B test -Dtest='PortalMenuSeedDefaultsContractTest,*Audit*,*Keycloak*'` + `PlatformAuditObservedCatalogPostgresTest` | **PASS** | 224/224 全通过（含 `portal-menu-seed.json` 菜单契约 25/25、PG 17.6 审计六要素 Liquibase 迁移） |
+| **`dts-platform-webapp`** | `pnpm exec tsc --noEmit` + 7 组关联 Vitest + 5 组源码契约测试 + `LEGACY_BROWSER_BUILD=1 pnpm build` | **PASS** | `tsc` 0 错误；Vitest 33/33 通过；源码契约 37/37 通过；Chrome 95 兼容生产构建通过（2m 24s） |
+| **`dts-admin-webapp`** | `pnpm exec tsc --noEmit` + `LEGACY_BROWSER_BUILD=1 pnpm build` | **PASS** | `tsc` 0 错误；Chrome 95 兼容生产构建通过（28.25s） |
+
+> 注：本机独立克隆工作区 `/opt/prod/s10/v2.2.5` 未初始化 `.gitnexus/` 索引目录，已通过人工全量符号/调用方检索与跨模块单测、实库迁移及生产构建完成回归核对；阶段二（ARM64 正式构建/交付包）、阶段三（容器部署）、阶段四（真实页面验收）**尚未执行**，待确认后按正式流程推进。

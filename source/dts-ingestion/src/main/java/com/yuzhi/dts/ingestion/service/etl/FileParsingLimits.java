@@ -156,8 +156,15 @@ final class FileParsingLimits {
     static void size(long bytes, String type) {
         long limit = "excel".equals(type) ? EXCEL_BYTES : CSV_BYTES;
         if (bytes <= 0) throw new IllegalArgumentException("上传文件不能为空");
-        if (bytes > limit) throw new IllegalArgumentException(
-            ("excel".equals(type) ? "Excel" : "CSV") + " 文件过大，最大支持 " + (limit / 1024 / 1024) + "MB");
+        if (bytes > limit) {
+            String label = switch (type == null ? "" : type) {
+                case "excel" -> "Excel";
+                case "json" -> "JSON";
+                case "log" -> "日志";
+                default -> "CSV";
+            };
+            throw new IllegalArgumentException(label + " 文件过大，最大支持 " + (limit / 1024 / 1024) + "MB");
+        }
     }
 
     static InputStream bounded(InputStream source, long limit, String type) {

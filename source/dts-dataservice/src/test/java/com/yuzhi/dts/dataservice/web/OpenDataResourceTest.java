@@ -101,7 +101,93 @@ class OpenDataResourceTest {
         mvc.perform(call("/openapi/data/v1/c", "[]")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PARAM_INVALID"));
         mvc.perform(call("/openapi/data/v1/c/batch", "{}")).andExpect(status().isBadRequest());
         mvc.perform(call("/openapi/data/v1/c", "not json")).andExpect(status().isBadRequest());
+        mvc.perform(call("/openapi/data/v1/c?format=yaml", "{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PARAM_INVALID"));
         verify(platform, never()).query(any(), anyBoolean(), any(), any(), any());
+    }
+
+    @Test
+    void csvAndXmlFormatsWorkViaAcceptAndQueryParamOnSingleAndBatch() throws Exception {
+        java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("name", "甲,乙");
+        row.put("note", "引号\"换行\n测试");
+        row.put("empty", null);
+        when(platform.query(eq("contract.summary"), eq(false), eq("oa"), eq("INTERNAL"), any())).thenReturn(
+            new QueryOutcome(Map.of("code", "contract.summary", "headers", List.of("name", "note", "empty"), "rows", List.of(row)), null)
+        );
+
+        byte[] csvBytes = mvc
+            .perform(call("/openapi/data/v1/contract.summary?format=csv", "{}"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("text/csv;charset=UTF-8"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Disposition", "inline; filename=\"contract.summary.csv\""))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+        org.assertj.core.api.Assertions.assertThat(csvBytes).startsWith((byte) 0xEF, (byte) 0xBB, (byte) 0xBF);
+        String csv = new String(csvBytes, java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(csv).contains("\"甲,乙\",\"引号\"\"换行\n测试\",");
+
+        when(platform.query(eq("contract.summary"), eq(true), eq("oa"), eq("INTERNAL"), any())).thenReturn(
+            new QueryOutcome(
+                Map.of(
+                    "count",
+                    1,
+                    "results",
+                    List.of(Map.of("index", 0, "data", Map.of("code", "contract.summary", "name", "合同", "rows", List.of(Map.of("k", "a&b")))))
+                ),
+                null
+            )
+        );
+        mvc
+            .perform(call("/openapi/data/v1/contract.summary/batch", "[]").accept(MediaType.APPLICATION_XML))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("<result index=\"0\">")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("<col name=\"k\">a&amp;b</col>")));
+        mvc
+            .perform(call("/openapi/data/v1/contract.summary/batch", "[]").accept("text/csv"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("text/csv;charset=UTF-8"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("_batchIndex,k\r\n0,a&b\r\n")));
+    }
+
+    @Test
+    void writeRequiresAllowWriteGrantAndValidPayload() throws Exception {
+        mvc
+            .perform(call("/openapi/data/v1/contract.summary/write", "{\"mode\":\"INSERT\",\"row\":{\"id\":1}}"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        verify(platform, never()).write(any(), any(), any(), any());
+
+        AppAccess writable = new AppAccess(
+            access.token(),
+            access.cidrs(),
+            access.grants(),
+            access.products(),
+            Set.of("data.contract.summary")
+        );
+        mvc
+            .perform(
+                post("/openapi/data/v1/contract.summary/write")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"mode\":\"INSERT\"}")
+                    .requestAttr(OpenApiAccessFilter.ACCESS_ATTRIBUTE, writable)
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+
+        when(platform.write(eq("contract.summary"), eq("oa"), eq("INTERNAL"), any())).thenReturn(
+            new QueryOutcome(Map.of("code", "contract.summary", "mode", "INSERT", "affectedRows", 1), null)
+        );
+        mvc
+            .perform(
+                post("/openapi/data/v1/contract.summary/write")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"mode\":\"INSERT\",\"row\":{\"id\":1,\"name\":\"测试\"}}")
+                    .requestAttr(OpenApiAccessFilter.ACCESS_ATTRIBUTE, writable)
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(200))
+            .andExpect(jsonPath("$.data.affectedRows").value(1));
     }
 
     private void expectError(Rejection rejection, int status, String code) throws Exception {

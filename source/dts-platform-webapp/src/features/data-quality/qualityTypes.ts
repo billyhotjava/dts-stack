@@ -31,6 +31,11 @@ export type QualityRule = {
 	definition?: unknown;
 	bindings?: Array<{ id?: string; ruleVersionId?: string; datasetId?: string }>;
 	latestVersion?: { id?: string; ruleId?: string; version?: number; status?: string; definition?: string };
+	sourceStandardId?: string;
+	sourceStandardVersion?: string;
+	autoSyncStandard?: boolean;
+	alertEnabled?: boolean;
+	alertOwnerLogin?: string;
 };
 
 export type QualityTemplate = {
@@ -84,6 +89,8 @@ export type QualityRun = {
 	failingRows?: number;
 	metrics?: Array<Record<string, unknown>>;
 	failingRowsSample?: Array<Record<string, unknown>>;
+	alertStatus?: string;
+	alertOwnerLogin?: string;
 };
 
 export type QualityWorkflowRun = {

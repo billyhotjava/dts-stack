@@ -182,8 +182,65 @@ final class ModelTransformPipelineSqlRenderer {
                 }
                 yield "select " + String.join(", ", values) + traceColumn(trace,"i")+"\nfrom " + windowInput + " i";
             }
+            case SORT -> {
+                String order = ordering(config, false);
+                Object lim = config.get("limit");
+                String limitClause = lim instanceof Number n ? "\nlimit " + n.intValue() : "";
+                yield "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace, "i")
+                    + "\nfrom " + input + " i\norder by " + order + limitClause;
+            }
+            case SPLIT -> {
+                String mode = config.get("mode") instanceof String m ? m : "COLUMN_SPLIT";
+                if ("COLUMN_SPLIT".equals(mode)) {
+                    String src = (String) config.get("sourceField");
+                    String delim = String.valueOf(config.get("delimiter")).replace("'", "''");
+                    @SuppressWarnings("unchecked") List<String> targets = (List<String>) config.get("targets");
+                    boolean keepSource = !Boolean.FALSE.equals(config.get("keepSource"));
+                    List<String> cols = new ArrayList<>();
+                    for (var f : plan.fields().get(node.inputs().getFirst())) {
+                        if (keepSource || !f.name().equals(src)) {
+                            cols.add("i." + quote(f.name()) + " as " + quote(f.name()));
+                        }
+                    }
+                    for (int idx = 0; idx < targets.size(); idx++) {
+                        cols.add("nullif(split_part(cast(i." + quote(src) + " as text), '" + delim + "', " + (idx + 1) + "), '') as " + quote(targets.get(idx)));
+                    }
+                    yield "select " + String.join(", ", cols) + traceColumn(trace, "i") + "\nfrom " + input + " i";
+                }
+                List<Map<String, Object>> branches = rows(config, "branches");
+                String selected = config.get("selectedBranch") instanceof String s && !s.isBlank()
+                    ? s.trim()
+                    : String.valueOf(branches.getFirst().get("key"));
+                String whereClause;
+                if ("ELSE".equals(selected)) {
+                    List<String> allBranchConds = new ArrayList<>();
+                    for (var b : branches) {
+                        allBranchConds.add("(" + renderFilters(rows(b, "filters")) + ")");
+                    }
+                    whereClause = "not (" + String.join(" or ", allBranchConds) + ")";
+                } else {
+                    Map<String, Object> targetBranch = branches.stream()
+                        .filter(b -> selected.equals(b.get("key")))
+                        .findFirst()
+                        .orElseThrow();
+                    whereClause = renderFilters(rows(targetBranch, "filters"));
+                }
+                yield "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace, "i")
+                    + "\nfrom " + input + " i\nwhere " + whereClause;
+            }
             case TARGET -> "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace,"i")+"\nfrom " + input + " i";
         };
+    }
+
+    private static String renderFilters(List<Map<String, Object>> filters) {
+        return filters.stream().map(filter ->
+            ModelImplementationSqlRenderer.renderFilter(
+                "i." + quote((String) filter.get("field")),
+                (String) filter.get("operator"),
+                (String) filter.get("valueType"),
+                filter.get("value")
+            )
+        ).collect(Collectors.joining(" and "));
     }
 
     private static String traceColumn(boolean trace,String alias) { return trace?", "+alias+"."+quote(TRACE_COLUMN):""; }

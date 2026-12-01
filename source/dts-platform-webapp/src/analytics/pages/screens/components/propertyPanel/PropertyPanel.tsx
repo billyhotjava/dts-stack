@@ -26,6 +26,7 @@ import { renderComponentAppearanceConfig } from './ComponentAppearanceSection';
 import { renderPositionSizeConfig } from './PositionSizeSection';
 import { renderComponentConfigSection } from './ComponentConfigSection';
 import { renderFieldMappingConfig } from './FieldMappingSection';
+import { renderDataTransformConfig } from './DataTransformConfigSection';
 import { DataBindingWorkflowSection } from './DataBindingWorkflowSection';
 import { renderExplainConfig } from './ExplainConfigSection';
 import { ChartAnnotationConfig } from './ChartAnnotationConfig';
@@ -447,7 +448,10 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
         ? renderInteractionConfig(selectedComponent, config.globalVariables ?? [], updateComponent, { embedded: true })
         : null;
     const actionContent = shouldRenderSection('actions', '动作', '面板', '意图', '跳转')
-        ? renderActionConfig(selectedComponent, updateComponent, config.pages ?? [], { embedded: true })
+        ? renderActionConfig(selectedComponent, updateComponent, config.pages ?? [], {
+            embedded: true,
+            components: config.components,
+        })
         : null;
 
     const isStyleTab = activeTab === 'style';
@@ -546,6 +550,14 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
 
                 {/* Field Mapping */}
                 {isDataTab && shouldRenderSection('data-source', '字段映射', 'field', 'mapping') && renderFieldMappingConfig({
+                    selectedComponent,
+                    handleConfigChange,
+                    isSectionCollapsed,
+                    toggleSection,
+                })}
+
+                {/* Safe Declarative Data Transform Pipeline (Sprint113 S9/T03) */}
+                {isDataTab && shouldRenderSection('data-transform', '数据转换', 'transform', '过滤', '排序') && renderDataTransformConfig({
                     selectedComponent,
                     handleConfigChange,
                     isSectionCollapsed,

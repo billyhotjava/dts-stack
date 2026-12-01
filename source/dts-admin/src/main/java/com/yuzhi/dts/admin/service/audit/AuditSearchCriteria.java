@@ -34,7 +34,9 @@ public record AuditSearchCriteria(
      * (i.e. direct/un-approved actions — useful for spotting un-gated high-risk operations).
      */
     Boolean hasChangeRequest,
-    String actorType
+    String actorType,
+    String targetIp,
+    String affectedFeature
 ) {
     public AuditSearchCriteria {
         actorType = AuditActorIdentity.normalizeFilter(actorType);
@@ -66,7 +68,7 @@ public record AuditSearchCriteria(
     ) {
         this(actor, module, operationKind, action, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, from, to, allowedActors, excludedActors, export,
-            null, null);
+            null, null, null, null, null);
     }
 
     public AuditSearchCriteria(
@@ -75,7 +77,17 @@ public record AuditSearchCriteria(
         Set<String> allowedActors, Set<String> excludedActors, boolean export, String changeRequestRef, Boolean hasChangeRequest
     ) {
         this(actor, module, operationKind, action, operationGroup, sourceSystem, result, targetTable, targetId, clientIp,
-            keyword, from, to, allowedActors, excludedActors, export, changeRequestRef, hasChangeRequest, null);
+            keyword, from, to, allowedActors, excludedActors, export, changeRequestRef, hasChangeRequest, null, null, null);
+    }
+
+    public AuditSearchCriteria(
+        String actor, String module, String operationKind, String action, String operationGroup, String sourceSystem,
+        String result, String targetTable, String targetId, String clientIp, String keyword, Instant from, Instant to,
+        Set<String> allowedActors, Set<String> excludedActors, boolean export, String changeRequestRef, Boolean hasChangeRequest,
+        String actorType
+    ) {
+        this(actor, module, operationKind, action, operationGroup, sourceSystem, result, targetTable, targetId, clientIp,
+            keyword, from, to, allowedActors, excludedActors, export, changeRequestRef, hasChangeRequest, actorType, null, null);
     }
 
     private static Set<String> sanitize(Set<String> values) {

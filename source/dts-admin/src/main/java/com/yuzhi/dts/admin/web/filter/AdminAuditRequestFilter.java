@@ -47,6 +47,7 @@ public class AdminAuditRequestFilter extends OncePerRequestFilter {
         }
         List<String> roles = List.copyOf(SecurityUtils.getCurrentUserAuthorities());
         var route = AdminAuditRouteCatalog.resolve(request.getMethod(), request.getRequestURI()).orElseThrow();
+        long startNanos = System.nanoTime();
         boolean threw = false;
         try {
             chain.doFilter(request, response);
@@ -54,16 +55,17 @@ public class AdminAuditRequestFilter extends OncePerRequestFilter {
             threw = true;
             throw failure;
         } finally {
+            long durationMs = Math.max(0L, (System.nanoTime() - startNanos) / 1_000_000L);
             boolean failed = threw || response.getStatus() >= 400 || Boolean.TRUE.equals(request.getAttribute(AdminAuditRequestState.BUSINESS_FAILURE));
             AuditResultStatus result = failed ? AuditResultStatus.FAILED : AuditResultStatus.SUCCESS;
             if (!result.code().equals(request.getAttribute(AdminAuditRequestState.RECORDED_RESULT))) {
-                record(request, response, actor, roles, route, result, threw);
+                record(request, response, actor, roles, route, result, threw, durationMs);
             }
         }
     }
 
     private void record(HttpServletRequest request, HttpServletResponse response, String actor, List<String> roles,
-        AdminAuditRouteCatalog.Match route, AuditResultStatus result, boolean threw) {
+        AdminAuditRouteCatalog.Match route, AuditResultStatus result, boolean threw, long durationMs) {
         try {
             int status = threw && response.getStatus() < 400 ? 500 : response.getStatus();
             var builder = AuditActionRequest.builder(actor, route.code()).actorRoles(roles)
@@ -72,7 +74,12 @@ public class AdminAuditRequestFilter extends OncePerRequestFilter {
                 .result(result).metadata("resourceType", route.table()).metadata("httpStatus", status)
                 .metadata("capture", "admin-request-fallback")
                 .client(IpAddressUtils.resolveClientIp(request::getHeader, request.getRemoteAddr()), request.getHeader("User-Agent"))
-                .request(request.getRequestURI(), request.getMethod()).allowEmptyTargets();
+                .request(request.getRequestURI(), request.getMethod())
+                .targetIp(request.getLocalAddr())
+                .affectedFeature("系统管理 / " + route.name())
+                .httpStatus(status)
+                .durationMs(durationMs)
+                .allowEmptyTargets();
             if (route.target() != null) builder.target(route.table(), route.target(), route.target());
             Map<String, Object> query = new LinkedHashMap<>();
             request.getParameterMap().forEach((key, values) -> {
@@ -82,7 +89,15 @@ public class AdminAuditRequestFilter extends OncePerRequestFilter {
                 }
             });
             if (!query.isEmpty()) builder.metadata("query", query);
-            if (result == AuditResultStatus.FAILED) builder.metadata("errorCode", Boolean.TRUE.equals(request.getAttribute(AdminAuditRequestState.BUSINESS_FAILURE)) ? "BUSINESS_REJECTED" : "HTTP_" + status);
+            if (result == AuditResultStatus.FAILED) {
+                boolean businessFailure = Boolean.TRUE.equals(request.getAttribute(AdminAuditRequestState.BUSINESS_FAILURE));
+                builder.metadata("errorCode", businessFailure ? "BUSINESS_REJECTED" : "HTTP_" + status);
+                Object rawFailureMessage = request.getAttribute(AdminAuditRequestState.BUSINESS_FAILURE_MESSAGE);
+                String errorMessage = businessFailure && rawFailureMessage instanceof String msg && !msg.isBlank()
+                    ? msg.trim()
+                    : (businessFailure ? "业务校验未通过 (BUSINESS_REJECTED)" : "请求处理失败 (HTTP " + status + ")");
+                builder.errorMessage(errorMessage);
+            }
             audit.record(builder.build());
             metrics.counter("dts.admin.audit.fallback", "result", result.code()).increment();
         } catch (RuntimeException failure) {

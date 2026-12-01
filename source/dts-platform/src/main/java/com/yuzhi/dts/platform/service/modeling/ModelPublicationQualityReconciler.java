@@ -26,7 +26,7 @@ public class ModelPublicationQualityReconciler {
     );
     private static final int BATCH_SIZE = 20;
 
-    @org.springframework.beans.factory.annotation.Value("${dts.modeling.publication.quality-bypass:true}")
+    @org.springframework.beans.factory.annotation.Value("${dts.modeling.publication.quality-bypass:false}")
     private boolean qualityBypass;
 
     private final ModelPublicationQualityEvidenceRepository evidence;

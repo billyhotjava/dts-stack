@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -22,7 +23,9 @@ public class ApiExceptionHandler {
     @ExceptionHandler(OpenApiException.class)
     ResponseEntity<ApiEnvelope<Void>> openApi(OpenApiException ex, HttpServletRequest request) {
         request.setAttribute(com.yuzhi.dts.dataservice.access.OpenApiAccessFilter.ERROR_ATTRIBUTE, ex.error().name());
-        return ResponseEntity.status(ex.error().httpStatus()).body(ex.error().envelope());
+        return ResponseEntity.status(ex.error().httpStatus())
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ex.error().envelope());
     }
 
     @ExceptionHandler(ManagementException.class)

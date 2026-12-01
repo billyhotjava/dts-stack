@@ -10,26 +10,49 @@ vi.mock("@/api/platformApi", () => ({
 	listMaskingRules: api.list,
 	createMaskingRule: api.create,
 }));
-vi.mock("antd", () => ({
-	Card: ({ children }: any) => <div>{children}</div>,
-	Space: ({ children }: any) => <div>{children}</div>,
-	Alert: ({ message }: any) => <p>{message}</p>,
-	Button: ({ children, disabled, onClick }: any) => (
-		<button disabled={disabled} onClick={onClick}>
-			{children}
-		</button>
-	),
-	Select: ({ onChange, options, disabled }: any) => (
-		<select disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-			<option value="">选择数据集</option>
-			{options.map((item: any) => (
-				<option key={item.value} value={item.value}>
-					{item.label}
-				</option>
-			))}
-		</select>
-	),
+vi.mock("@/api/securityExtendedApi", () => ({
+	getSensitiveMonitor: vi.fn().mockResolvedValue(null),
+	listSensitiveFindings: vi.fn().mockResolvedValue([]),
+	listSensitiveRules: vi.fn().mockResolvedValue([]),
+	createSensitiveRule: vi.fn(),
+	updateSensitiveRule: vi.fn(),
+	deleteSensitiveRule: vi.fn(),
+	scanDatasetSensitive: vi.fn(),
+	confirmSensitiveFinding: vi.fn(),
+	ignoreSensitiveFinding: vi.fn(),
 }));
+vi.mock("antd", () => {
+	const FormStub: any = ({ children }: any) => <form>{children}</form>;
+	FormStub.Item = ({ children }: any) => <div>{children}</div>;
+	FormStub.useForm = () => [{ resetFields: vi.fn(), setFieldsValue: vi.fn(), validateFields: vi.fn() }];
+	return {
+		Card: ({ children }: any) => <div>{children}</div>,
+		Space: ({ children }: any) => <div>{children}</div>,
+		Alert: ({ message }: any) => <p>{message}</p>,
+		Divider: () => <hr />,
+		Tag: ({ children }: any) => <span>{children}</span>,
+		Switch: () => <input type="checkbox" />,
+		Input: (props: any) => <input {...props} />,
+		Modal: ({ open, children }: any) => (open ? <div>{children}</div> : null),
+		Popconfirm: ({ children }: any) => <span>{children}</span>,
+		Form: FormStub,
+		Button: ({ children, disabled, onClick }: any) => (
+			<button disabled={disabled} onClick={onClick}>
+				{children}
+			</button>
+		),
+		Select: ({ onChange, options, disabled }: any) => (
+			<select disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+				<option value="">选择数据集</option>
+				{(options || []).map((item: any) => (
+					<option key={item.value} value={item.value}>
+						{item.label}
+					</option>
+				))}
+			</select>
+		),
+	};
+});
 vi.mock("@/components/table", () => ({
 	CompactTable: ({ dataSource, rowSelection }: any) => (
 		<div>

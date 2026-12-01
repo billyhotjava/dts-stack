@@ -1,20 +1,33 @@
 #!/usr/bin/env bash
 # =============================================================================
-# dts-backup — DTS PostgreSQL 逻辑备份与恢复演练（Sprint-78 F3）
+# dts-backup — DTS PostgreSQL 全量/增量备份与恢复演练（Sprint-78 F3 / Sprint-113 S6/T04）
 #
 # Usage:
-#   bin/dts-backup [--dir DIR] [--retention-days N] [--dry-run]
+#   bin/dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N]
+#                  [--dry-run] [--callback-url URL] [--callback-token TOKEN]
 #   bin/dts-backup --restore-check <TS|latest> [--dbs db1,db2,...] [--dir DIR]
 #   bin/dts-backup --list [--dir DIR]
 #
-# Contracts (see worklog/v2.2.3/sprint-78-202607-*/features/F3-*):
+# Contracts:
 #   - Databases are auto-discovered from .env PG_DB_* keys (never hardcoded).
-#   - Artifacts: <dir>/<YYYYMMDD-HHMMSS>/<db>.dump (pg_dump -Fc) + manifest.txt
+#   - Default --mode is full (fully backward compatible with existing invocations).
+#   - Full backup artifacts:
+#       <dir>/<YYYYMMDD-HHMMSS>/<db>.dump (pg_dump -Fc)
+#       <dir>/<YYYYMMDD-HHMMSS>/physical/ (PG 17 pg_basebackup --checkpoint=fast --manifest-checksums=SHA256)
+#       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + config-manifest.txt
+#       <dir>/<YYYYMMDD-HHMMSS>/manifest.txt + SHA256SUMS + backup-manifest.json
+#   - Incremental backup artifacts:
+#       <dir>/<YYYYMMDD-HHMMSS>/physical/ (PG 17 pg_basebackup --incremental=<prev_manifest>)
+#       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + config-manifest.txt
+#       <dir>/<YYYYMMDD-HHMMSS>/manifest.txt + SHA256SUMS + backup-manifest.json (links parent_dir)
+#       (Safely falls back to full when no valid parent backup_manifest exists or summarize_wal != on.)
 #   - Permissions: dir 700, files 600; no passwords on command line or in logs.
-#   - Exit code 0 = all databases succeeded; non-zero if any failed.
-#   - Retention only deletes directories matching the <ts> naming shape.
-#   - --restore-check restores into isolated <db>_restore_check databases and
-#     always drops them afterwards.
+#   - Exit code 0 = backup/restore-check succeeded; non-zero if any step failed.
+#   - Retention only deletes <ts>-shaped directories and protects any parent
+#     backup still referenced by an active incremental backup chain.
+#   - --restore-check verifies logical dumps (full) into isolated <db>_restore_check
+#     databases (always dropped afterwards), physical basebackup via pg_verifybackup,
+#     and incremental chains via pg_combinebackup into an isolated temporary directory.
 # =============================================================================
 set -euo pipefail
 
@@ -26,40 +39,87 @@ source "${SCRIPT_DIR}/lib/dts-common.sh"
 ENV_FILE="${DTS_BACKUP_ENV_FILE:-${ROOT_DIR}/.env}"
 BACKUP_DIR="${DTS_BACKUP_DIR:-${ROOT_DIR}/backups/postgres}"
 RETENTION_DAYS=14
-MODE="backup"
+ACTION="backup"
+BACKUP_MODE="full"
 RESTORE_TS=""
 RESTORE_DBS=""
 DRY_RUN=0
+CALLBACK_URL="${DTS_BACKUP_CALLBACK_URL:-}"
+CALLBACK_TOKEN="${DTS_BACKUP_CALLBACK_TOKEN:-}"
+
+CONTAINER_TMP_DIRS=()
+HOST_TMP_DIRS=()
+
+cleanup() {
+  local d
+  if [[ ${#HOST_TMP_DIRS[@]} -gt 0 ]]; then
+    for d in "${HOST_TMP_DIRS[@]}"; do
+      [[ -n "${d}" && -d "${d}" ]] && rm -rf -- "${d}" 2>/dev/null || true
+    done
+  fi
+  if [[ ${#CONTAINER_TMP_DIRS[@]} -gt 0 && -n "${PG_CONTAINER:-}" ]]; then
+    for d in "${CONTAINER_TMP_DIRS[@]}"; do
+      [[ -n "${d}" ]] && docker exec "${PG_CONTAINER}" rm -rf -- "${d}" 2>/dev/null || true
+    done
+  fi
+}
+trap cleanup EXIT
 
 usage() {
   cat <<'EOF'
 Usage:
-  dts-backup [--dir DIR] [--retention-days N] [--dry-run]
+  dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N] [--dry-run]
+             [--callback-url URL] [--callback-token TOKEN]
   dts-backup --restore-check <TS|latest> [--dbs db1,db2,...] [--dir DIR]
   dts-backup --list [--dir DIR]
 
 Options:
-  --dir DIR            Backup root (default: backups/postgres under repo root)
-  --retention-days N   Delete <ts> backup directories older than N days (default: 14)
-  --dry-run            Report retention cleanup without deleting
-  --restore-check TS   Restore drill from backup TS (or "latest") into <db>_restore_check
-  --dbs a,b,c          Limit restore-check to these databases
-  --list               List existing backups
+  --mode MODE            Backup mode: full (default) or incremental (PG 17)
+  --dir DIR              Backup root (default: backups/postgres under repo root)
+  --retention-days N     Delete <ts> backup directories older than N days (default: 14)
+  --dry-run              Report retention cleanup without deleting
+  --callback-url URL     Optional HTTP callback URL to POST backup completion JSON
+  --callback-token TOK   Optional Bearer token for callback URL
+  --restore-check TS     Restore drill from backup TS (or "latest")
+  --dbs a,b,c            Limit logical restore-check to these databases
+  --list                 List existing backups
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --dir) BACKUP_DIR="$2"; shift 2 ;;
-    --retention-days) RETENTION_DAYS="$2"; shift 2 ;;
+    --mode)
+      [[ $# -ge 2 ]] || die "--mode requires a value (full|incremental)"
+      BACKUP_MODE="$2"; shift 2 ;;
+    --dir)
+      [[ $# -ge 2 ]] || die "--dir requires a path"
+      BACKUP_DIR="$2"; shift 2 ;;
+    --retention-days)
+      [[ $# -ge 2 ]] || die "--retention-days requires a number"
+      RETENTION_DAYS="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
-    --restore-check) MODE="restore-check"; RESTORE_TS="$2"; shift 2 ;;
-    --dbs) RESTORE_DBS="$2"; shift 2 ;;
-    --list) MODE="list"; shift ;;
+    --callback-url)
+      [[ $# -ge 2 ]] || die "--callback-url requires a URL"
+      CALLBACK_URL="$2"; shift 2 ;;
+    --callback-token)
+      [[ $# -ge 2 ]] || die "--callback-token requires a token"
+      CALLBACK_TOKEN="$2"; shift 2 ;;
+    --restore-check)
+      [[ $# -ge 2 ]] || die "--restore-check requires <TS|latest>"
+      ACTION="restore-check"; RESTORE_TS="$2"; shift 2 ;;
+    --dbs)
+      [[ $# -ge 2 ]] || die "--dbs requires a comma-separated list"
+      RESTORE_DBS="$2"; shift 2 ;;
+    --list) ACTION="list"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument: $1 (see --help)" ;;
   esac
 done
+
+case "${BACKUP_MODE}" in
+  full|incremental) ;;
+  *) die "invalid --mode '${BACKUP_MODE}' (expected: full or incremental)" ;;
+esac
 
 # ---------------------------------------------------------------------------
 # Environment discovery
@@ -95,10 +155,17 @@ psql_admin() {
   docker exec -i "${PG_CONTAINER}" psql -U postgres -qc "$1" >/dev/null
 }
 
+read_manifest_field() {
+  local manifest_file="$1"
+  local field="$2"
+  [[ -f "${manifest_file}" ]] || return 0
+  json_extract "${manifest_file}" "${field}" 2>/dev/null || true
+}
+
 # ---------------------------------------------------------------------------
 # list mode
 # ---------------------------------------------------------------------------
-if [[ "${MODE}" == "list" ]]; then
+if [[ "${ACTION}" == "list" ]]; then
   [[ -d "${BACKUP_DIR}" ]] || { info "no backup directory at ${BACKUP_DIR}"; exit 0; }
   find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
     -regex '.*/[0-9]{8}-[0-9]{6}' | sort
@@ -109,75 +176,445 @@ require_pg
 umask 077
 
 # ---------------------------------------------------------------------------
+# Helpers: PG 17 physical backup, app config snapshot, manifest, callback
+# ---------------------------------------------------------------------------
+find_latest_parent_backup() {
+  local dir status
+  [[ -d "${BACKUP_DIR}" ]] || return 1
+  while IFS= read -r dir; do
+    [[ -s "${dir}/physical/backup_manifest" ]] || continue
+    if [[ -f "${dir}/backup-manifest.json" ]]; then
+      status="$(read_manifest_field "${dir}/backup-manifest.json" "status")"
+      [[ -z "${status}" || "${status}" == "SUCCESS" ]] || continue
+    fi
+    echo "${dir}"
+    return 0
+  done < <(find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
+             -regex '.*/[0-9]{8}-[0-9]{6}' | sort -r)
+  return 1
+}
+
+run_physical_basebackup() {
+  local mode="$1"
+  local dest_phys="$2"
+  local parent_manifest="${3:-}"
+  local err_file="$4"
+  local run_ts="${5:-$(date +%Y%m%d-%H%M%S)}"
+  local pg_tmp="/tmp/dts-pg-basebackup-${run_ts}-$$"
+  local pg_data="${pg_tmp}/data"
+  local pg_parent="${pg_tmp}/parent_backup_manifest"
+
+  CONTAINER_TMP_DIRS+=("${pg_tmp}")
+  docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+  docker exec "${PG_CONTAINER}" mkdir -p "${pg_tmp}"
+  docker exec "${PG_CONTAINER}" chmod 700 "${pg_tmp}"
+
+  local rc=0
+  if [[ "${mode}" == "incremental" ]]; then
+    [[ -s "${parent_manifest}" ]] || {
+      echo "parent backup_manifest missing: ${parent_manifest}" > "${err_file}"
+      return 1
+    }
+    docker exec -i "${PG_CONTAINER}" sh -c "cat > '${pg_parent}'" < "${parent_manifest}"
+    docker exec -i "${PG_CONTAINER}" pg_basebackup -U postgres -Fp -X stream \
+      --checkpoint=fast --manifest-checksums=SHA256 \
+      --incremental="${pg_parent}" \
+      -D "${pg_data}" > /dev/null 2>"${err_file}" || rc=$?
+  else
+    docker exec -i "${PG_CONTAINER}" pg_basebackup -U postgres -Fp -X stream \
+      --checkpoint=fast --manifest-checksums=SHA256 \
+      -D "${pg_data}" > /dev/null 2>"${err_file}" || rc=$?
+  fi
+
+  if [[ "${rc}" -ne 0 ]]; then
+    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+    return "${rc}"
+  fi
+
+  install -d -m 700 "${dest_phys}"
+  if ! docker exec "${PG_CONTAINER}" tar -C "${pg_data}" -cf - . | tar -C "${dest_phys}" -xf - 2>>"${err_file}"; then
+    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+    return 1
+  fi
+  docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+
+  if [[ ! -s "${dest_phys}/backup_manifest" ]]; then
+    echo "pg_basebackup did not produce backup_manifest" >> "${err_file}"
+    return 1
+  fi
+  return 0
+}
+
+snapshot_app_config() {
+  local wip_dir="$1"
+  local rel_items=()
+  local f rel
+
+  if [[ -f "${ROOT_DIR}/imgversion.conf" ]]; then
+    rel_items+=("imgversion.conf")
+  fi
+  while IFS= read -r f; do
+    [[ -f "${f}" ]] || continue
+    rel="$(basename "${f}")"
+    rel_items+=("${rel}")
+  done < <(find "${ROOT_DIR}" -maxdepth 1 -type f -name 'docker-compose*.yml' | sort)
+  if [[ -d "${ROOT_DIR}/services/dts-pg/conf" ]]; then
+    rel_items+=("services/dts-pg/conf")
+  fi
+  if [[ -d "${ROOT_DIR}/services/dts-pg/init" ]]; then
+    rel_items+=("services/dts-pg/init")
+  fi
+
+  {
+    echo "# dts-backup app-config manifest"
+    echo "root=${ROOT_DIR}"
+    echo "captured_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    if [[ ${#rel_items[@]} -gt 0 ]]; then
+      (
+        cd "${ROOT_DIR}"
+        find "${rel_items[@]}" -type f | sort | while IFS= read -r rf; do
+          sha256sum "${rf}"
+        done
+      )
+    fi
+  } > "${wip_dir}/config-manifest.txt"
+
+  if [[ ${#rel_items[@]} -gt 0 ]]; then
+    tar -C "${ROOT_DIR}" -czf "${wip_dir}/app-config.tar.gz" "${rel_items[@]}"
+  fi
+}
+
+compute_backup_checksums() {
+  local wip_dir="$1"
+  local targets=()
+  local f
+
+  [[ -f "${wip_dir}/manifest.txt" ]] && targets+=("manifest.txt")
+  [[ -f "${wip_dir}/config-manifest.txt" ]] && targets+=("config-manifest.txt")
+  [[ -f "${wip_dir}/app-config.tar.gz" ]] && targets+=("app-config.tar.gz")
+  [[ -f "${wip_dir}/physical/backup_manifest" ]] && targets+=("physical/backup_manifest")
+  while IFS= read -r f; do
+    [[ -f "${f}" ]] && targets+=("$(basename "${f}")")
+  done < <(find "${wip_dir}" -maxdepth 1 -type f -name '*.dump' | sort)
+
+  if [[ ${#targets[@]} -gt 0 ]]; then
+    (cd "${wip_dir}" && sha256sum "${targets[@]}" > SHA256SUMS)
+    sha256sum "${wip_dir}/SHA256SUMS" | awk '{print $1}'
+  else
+    printf '' | sha256sum | awk '{print $1}'
+  fi
+}
+
+write_backup_manifest_json() {
+  local out_file="$1"
+  local eff_mode="$2"
+  local ts_val="$3"
+  local created_at="$4"
+  local parent_base="$5"
+  local chain_root="$6"
+  local pg_ver="$7"
+  local checksum="$8"
+  local status_val="$9"
+  local fail_count="${10}"
+  local phys_ok="${11}"
+
+  local backup_type="FULL"
+  [[ "${eff_mode}" == "incremental" ]] && backup_type="INCREMENTAL"
+
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${out_file}" "${eff_mode}" "${backup_type}" "${ts_val}" "${created_at}" \
+      "${parent_base}" "${chain_root}" "${pg_ver}" "${PG_CONTAINER}" "${checksum}" \
+      "${status_val}" "${fail_count}" "${phys_ok}" <<'PY'
+import json, os, sys
+
+(
+    out_file, mode, backup_type, ts_val, created_at,
+    parent_base, chain_root, pg_ver, container, checksum,
+    status_val, fail_count, phys_ok
+) = sys.argv[1:14]
+
+doc = {
+    "schema_version": 1,
+    "mode": mode,
+    "backup_type": backup_type,
+    "timestamp": ts_val,
+    "created_at": created_at,
+    "parent_dir": parent_base if parent_base else None,
+    "chain_root": chain_root if chain_root else ts_val,
+    "pg_version": pg_ver,
+    "container": container,
+    "physical_backup": phys_ok == "1",
+    "physical_dir": "physical" if phys_ok == "1" else None,
+    "physical_manifest": "physical/backup_manifest" if phys_ok == "1" else None,
+    "app_config_archive": "app-config.tar.gz" if os.path.exists(os.path.join(os.path.dirname(out_file), "app-config.tar.gz")) else None,
+    "config_manifest": "config-manifest.txt" if os.path.exists(os.path.join(os.path.dirname(out_file), "config-manifest.txt")) else None,
+    "checksum_file": "SHA256SUMS",
+    "checksum_sha256": checksum,
+    "status": status_val,
+    "failures": int(fail_count),
+}
+with open(out_file, "w", encoding="utf-8") as fh:
+    json.dump(doc, fh, ensure_ascii=False, indent=2)
+    fh.write("\n")
+PY
+  else
+    local parent_json="null"
+    [[ -n "${parent_base}" ]] && parent_json="\"${parent_base}\""
+    local phys_bool="false"
+    [[ "${phys_ok}" == "1" ]] && phys_bool="true"
+    cat > "${out_file}" <<EOF
+{
+  "schema_version": 1,
+  "mode": "${eff_mode}",
+  "backup_type": "${backup_type}",
+  "timestamp": "${ts_val}",
+  "created_at": "${created_at}",
+  "parent_dir": ${parent_json},
+  "chain_root": "${chain_root:-${ts_val}}",
+  "pg_version": "${pg_ver}",
+  "container": "${PG_CONTAINER}",
+  "physical_backup": ${phys_bool},
+  "checksum_file": "SHA256SUMS",
+  "checksum_sha256": "${checksum}",
+  "status": "${status_val}",
+  "failures": ${fail_count}
+}
+EOF
+  fi
+}
+
+send_callback() {
+  local status_val="$1"
+  local eff_mode="$2"
+  local artifact_uri="$3"
+  local checksum="$4"
+  local summary="$5"
+  local started_at="$6"
+  local finished_at="$7"
+  local parent_base="$8"
+  local ts_val="$9"
+  local fail_count="${10}"
+
+  [[ -n "${CALLBACK_URL}" ]] || return 0
+
+  local backup_type="FULL"
+  [[ "${eff_mode}" == "incremental" ]] && backup_type="INCREMENTAL"
+  local result_val="SUCCESS"
+  [[ "${status_val}" != "SUCCEEDED" ]] && result_val="FAIL"
+
+  local payload
+  if command -v python3 >/dev/null 2>&1; then
+    payload="$(python3 - "${status_val}" "${result_val}" "${backup_type}" "${artifact_uri}" \
+      "${checksum}" "${summary}" "${started_at}" "${finished_at}" "${eff_mode}" "${parent_base}" \
+      "${ts_val}" "${fail_count}" <<'PY'
+import json, os, sys
+(
+    status_val, result_val, backup_type, artifact_uri,
+    checksum, summary, started_at, finished_at, eff_mode,
+    parent_base, ts_val, fail_count
+) = sys.argv[1:13]
+print(json.dumps({
+    "status": status_val,
+    "result": result_val,
+    "backupType": backup_type,
+    "artifactUri": artifact_uri,
+    "checksumSha256": checksum,
+    "summary": summary,
+    "startedAt": started_at,
+    "finishedAt": finished_at,
+    "details": {
+        "mode": eff_mode,
+        "parentDir": parent_base if parent_base else None,
+        "timestamp": ts_val,
+        "failures": int(fail_count),
+    },
+}, ensure_ascii=False))
+PY
+)"
+  else
+    payload="{\"status\":\"${status_val}\",\"result\":\"${result_val}\",\"backupType\":\"${backup_type}\",\"artifactUri\":\"${artifact_uri}\",\"checksumSha256\":\"${checksum}\",\"summary\":\"${summary}\",\"startedAt\":\"${started_at}\",\"finishedAt\":\"${finished_at}\"}"
+  fi
+
+  local curl_args=(-fsS --max-time 15 -X POST -H "Content-Type: application/json" -d "${payload}")
+  local cb_rc=0
+  if [[ -n "${CALLBACK_TOKEN}" ]]; then
+    printf 'header = "Authorization: Bearer %s"\n' "${CALLBACK_TOKEN}" \
+      | curl "${curl_args[@]}" -K - "${CALLBACK_URL}" >/dev/null 2>&1 || cb_rc=$?
+  else
+    curl "${curl_args[@]}" "${CALLBACK_URL}" >/dev/null 2>&1 || cb_rc=$?
+  fi
+
+  if [[ "${cb_rc}" -eq 0 ]]; then
+    info "callback delivered to ${CALLBACK_URL} (status=${status_val}, type=${backup_type})"
+  else
+    warn "callback POST to ${CALLBACK_URL} failed (curl exit=${cb_rc})"
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 # backup mode
 # ---------------------------------------------------------------------------
 run_backup() {
   local dbs ts wip dest db start_ts end_ts dur status out size_bytes
-  mapfile -t dbs < <(discover_databases)
-  [[ ${#dbs[@]} -gt 0 ]] || die "no PG_DB_* databases discovered in ${ENV_FILE}"
-  info "discovered ${#dbs[@]} database(s): ${dbs[*]}"
+  local started_at finished_at effective_mode parent_dir parent_base chain_root pg_version
+  started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  effective_mode="${BACKUP_MODE}"
+  parent_dir=""
+  parent_base=""
+  chain_root=""
 
   install -d -m 700 "${BACKUP_DIR}"
   exec 9>"${BACKUP_DIR}/.lock"
   flock -n 9 || die "another dts-backup instance is running (lock: ${BACKUP_DIR}/.lock)"
 
-  # Disk precheck: require free space > 120% of current total DB size.
-  local db_list est_bytes free_kb need_kb
-  db_list="$(printf '%s,' "${dbs[@]}")"; db_list="{${db_list%,}}"
-  est_bytes="$(psql_query postgres "SELECT coalesce(sum(pg_database_size(datname)),0) FROM pg_database WHERE datname = ANY('${db_list}'::text[])")"
-  free_kb="$(df -P -k "${BACKUP_DIR}" | awk 'NR==2 {print $4}')"
-  need_kb=$(( est_bytes / 1024 * 12 / 10 + 102400 ))
-  if [[ "${free_kb}" -lt "${need_kb}" ]]; then
-    die "insufficient disk space in ${BACKUP_DIR}: free=${free_kb}KB need~${need_kb}KB (120% of ${est_bytes}B)"
+  if [[ "${effective_mode}" == "incremental" ]]; then
+    local summarize_wal
+    summarize_wal="$(psql_query postgres 'SHOW summarize_wal' 2>/dev/null | tr -d '[:space:]' || echo "off")"
+    if [[ "${summarize_wal}" != "on" ]]; then
+      warn "PostgreSQL summarize_wal='${summarize_wal}' (requires 'on' for PG 17 incremental backup; see services/dts-pg/conf/pg17-incremental-backup.conf); falling back to full backup"
+      effective_mode="full"
+    else
+      if parent_dir="$(find_latest_parent_backup)"; then
+        parent_base="$(basename "${parent_dir}")"
+        chain_root="$(read_manifest_field "${parent_dir}/backup-manifest.json" "chain_root")"
+        [[ -n "${chain_root}" ]] || chain_root="${parent_base}"
+        info "incremental mode: using parent backup ${parent_base} (chain_root=${chain_root})"
+      else
+        warn "no valid parent physical backup_manifest found under ${BACKUP_DIR}; falling back to full backup"
+        effective_mode="full"
+      fi
+    fi
+  fi
+
+  dbs=()
+  if [[ "${effective_mode}" == "full" ]]; then
+    mapfile -t dbs < <(discover_databases)
+    [[ ${#dbs[@]} -gt 0 ]] || die "no PG_DB_* databases discovered in ${ENV_FILE}"
+    info "discovered ${#dbs[@]} database(s): ${dbs[*]}"
+
+    # Disk precheck: require free space > 120% of current total DB size.
+    local db_list est_bytes free_kb need_kb
+    db_list="$(printf '%s,' "${dbs[@]}")"; db_list="{${db_list%,}}"
+    est_bytes="$(psql_query postgres "SELECT coalesce(sum(pg_database_size(datname)),0) FROM pg_database WHERE datname = ANY('${db_list}'::text[])")"
+    free_kb="$(df -P -k "${BACKUP_DIR}" | awk 'NR==2 {print $4}')"
+    need_kb=$(( est_bytes / 1024 * 12 / 10 + 102400 ))
+    if [[ "${free_kb}" -lt "${need_kb}" ]]; then
+      die "insufficient disk space in ${BACKUP_DIR}: free=${free_kb}KB need~${need_kb}KB (120% of ${est_bytes}B)"
+    fi
   fi
 
   ts="$(date +%Y%m%d-%H%M%S)"
+  [[ -n "${chain_root}" ]] || chain_root="${ts}"
   wip="${BACKUP_DIR}/.wip-${ts}"
   dest="${BACKUP_DIR}/${ts}"
   install -d -m 700 "${wip}"
 
   local failures=0
   local manifest_lines=()
-  for db in "${dbs[@]}"; do
-    start_ts="$(date +%s)"
-    status="SUCCESS"
-    out="${wip}/${db}.dump"
-    if docker exec -i "${PG_CONTAINER}" pg_dump -U postgres -d "${db}" -Fc > "${out}" 2>"${wip}/${db}.err"; then
-      if [[ ! -s "${out}" ]]; then
-        status="FAILED"
-        echo "pg_dump produced empty file" >> "${wip}/${db}.err"
-      fi
-    else
-      status="FAILED"
-    fi
-    end_ts="$(date +%s)"; dur=$(( end_ts - start_ts ))
-    if [[ "${status}" == "FAILED" ]]; then
-      failures=$(( failures + 1 ))
-      size_bytes=0
-      warn "backup FAILED for ${db}: $(tail -n 2 "${wip}/${db}.err" | tr '\n' ' ')"
-      rm -f "${out}"
-    else
-      size_bytes="$(stat -c %s "${out}")"
-      info "backup ${db}: ${size_bytes} bytes in ${dur}s"
-    fi
-    manifest_lines+=("${db}|${db}.dump|${size_bytes}|${status}|${dur}s")
-    rm -f "${wip}/${db}.err"
-  done
 
+  # 1) Logical pg_dump -Fc (full mode preserves full backward compatibility)
+  if [[ "${effective_mode}" == "full" ]]; then
+    for db in "${dbs[@]}"; do
+      start_ts="$(date +%s)"
+      status="SUCCESS"
+      out="${wip}/${db}.dump"
+      if docker exec -i "${PG_CONTAINER}" pg_dump -U postgres -d "${db}" -Fc > "${out}" 2>"${wip}/${db}.err"; then
+        if [[ ! -s "${out}" ]]; then
+          status="FAILED"
+          echo "pg_dump produced empty file" >> "${wip}/${db}.err"
+        fi
+      else
+        status="FAILED"
+      fi
+      end_ts="$(date +%s)"; dur=$(( end_ts - start_ts ))
+      if [[ "${status}" == "FAILED" ]]; then
+        failures=$(( failures + 1 ))
+        size_bytes=0
+        warn "backup FAILED for ${db}: $(tail -n 2 "${wip}/${db}.err" | tr '\n' ' ')"
+        rm -f "${out}"
+      else
+        size_bytes="$(stat -c %s "${out}")"
+        info "backup ${db}: ${size_bytes} bytes in ${dur}s"
+      fi
+      manifest_lines+=("${db}|${db}.dump|${size_bytes}|${status}|${dur}s")
+      rm -f "${wip}/${db}.err"
+    done
+  fi
+
+  # 2) PG 17 physical basebackup (full or incremental)
+  local phys_ok=0 phys_status="SUCCESS" phys_start phys_end phys_dur phys_bytes=0
+  phys_start="$(date +%s)"
+  local parent_manifest_path=""
+  [[ -n "${parent_dir}" ]] && parent_manifest_path="${parent_dir}/physical/backup_manifest"
+  if run_physical_basebackup "${effective_mode}" "${wip}/physical" "${parent_manifest_path}" "${wip}/physical.err" "${ts}"; then
+    phys_ok=1
+    phys_bytes="$(du -sb "${wip}/physical" | awk '{print $1}')"
+    phys_end="$(date +%s)"; phys_dur=$(( phys_end - phys_start ))
+    info "physical ${effective_mode} backup: ${phys_bytes} bytes in ${phys_dur}s"
+  else
+    phys_status="FAILED"
+    failures=$(( failures + 1 ))
+    phys_end="$(date +%s)"; phys_dur=$(( phys_end - phys_start ))
+    warn "physical ${effective_mode} backup FAILED: $(tail -n 3 "${wip}/physical.err" 2>/dev/null | tr '\n' ' ')"
+    rm -rf -- "${wip}/physical"
+  fi
+  rm -f "${wip}/physical.err"
+
+  # 3) Application config snapshot (imgversion.conf, docker-compose*.yml, config manifest)
+  snapshot_app_config "${wip}" || {
+    warn "app config snapshot reported warnings"
+  }
+
+  pg_version="$(psql_query postgres 'SHOW server_version')"
   {
     echo "# dts-backup manifest"
     echo "timestamp=${ts}"
+    echo "mode=${effective_mode}"
+    echo "parent_dir=${parent_base}"
+    echo "chain_root=${chain_root}"
     echo "date=$(date -Is)"
-    echo "pg_version=$(psql_query postgres 'SHOW server_version')"
+    echo "pg_version=${pg_version}"
     echo "container=${PG_CONTAINER}"
-    echo "format=pg_dump custom (-Fc)"
+    echo "format=pg_dump custom (-Fc) + pg_basebackup (PG17)"
+    echo "physical_status=${phys_status}"
+    echo "physical_bytes=${phys_bytes}"
+    echo "physical_duration=${phys_dur}s"
     echo "# db|file|bytes|status|duration"
-    printf '%s\n' "${manifest_lines[@]}"
+    if [[ ${#manifest_lines[@]} -gt 0 ]]; then
+      printf '%s\n' "${manifest_lines[@]}"
+    fi
   } > "${wip}/manifest.txt"
 
-  chmod 600 "${wip}"/* 2>/dev/null || true
+  local checksum_sha256 overall_status cb_status
+  checksum_sha256="$(compute_backup_checksums "${wip}")"
+  finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if [[ ${failures} -eq 0 ]]; then
+    overall_status="SUCCESS"
+    cb_status="SUCCEEDED"
+  else
+    overall_status="FAILED"
+    cb_status="FAILED"
+  fi
+
+  write_backup_manifest_json "${wip}/backup-manifest.json" \
+    "${effective_mode}" "${ts}" "${finished_at}" "${parent_base}" "${chain_root}" \
+    "${pg_version}" "${checksum_sha256}" "${overall_status}" "${failures}" "${phys_ok}"
+
+  find "${wip}" -type d -exec chmod 700 {} +
+  find "${wip}" -type f -exec chmod 600 {} +
   mv "${wip}" "${dest}"
-  info "backup directory: ${dest} (failures=${failures})"
+  info "backup directory: ${dest} (mode=${effective_mode}, failures=${failures}, sha256=${checksum_sha256:0:16}...)"
+
+  local summary
+  if [[ "${effective_mode}" == "incremental" ]]; then
+    summary="PG17 incremental backup (parent=${parent_base}, physical=${phys_bytes}B, failures=${failures})"
+  else
+    summary="PG17 full backup (dbs=${#dbs[@]}, physical=${phys_bytes}B, failures=${failures})"
+  fi
+
+  send_callback "${cb_status}" "${effective_mode}" "${dest}" "${checksum_sha256}" \
+    "${summary}" "${started_at}" "${finished_at}" "${parent_base}" "${ts}" "${failures}"
 
   run_retention || warn "retention cleanup reported errors (backup itself unaffected)"
 
@@ -185,15 +622,56 @@ run_backup() {
 }
 
 # ---------------------------------------------------------------------------
-# retention cleanup (only <ts>-shaped directories are eligible)
+# retention cleanup (protects any parent backup referenced by active incremental chains)
 # ---------------------------------------------------------------------------
 run_retention() {
-  local cutoff_epoch dir base epoch removed=0
+  local cutoff_epoch dir base epoch parent cur removed=0
   cutoff_epoch="$(date -d "-${RETENTION_DAYS} days" +%s)"
+
+  local all_dirs=()
   while IFS= read -r dir; do
+    all_dirs+=("${dir}")
+  done < <(find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
+             -regex '.*/[0-9]{8}-[0-9]{6}' | sort)
+
+  if [[ ${#all_dirs[@]} -eq 0 ]]; then
+    info "retention: nothing to delete (keep ${RETENTION_DAYS} days)"
+    return 0
+  fi
+
+  declare -A parent_of=()
+  declare -A kept=()
+  declare -A protected=()
+
+  for dir in "${all_dirs[@]}"; do
+    base="$(basename "${dir}")"
+    parent="$(read_manifest_field "${dir}/backup-manifest.json" "parent_dir")"
+    if [[ -n "${parent}" && "${parent}" != "null" ]]; then
+      parent_of["${base}"]="${parent}"
+    fi
+    epoch="$(date -d "${base:0:8} ${base:9:2}:${base:11:2}:${base:13:2}" +%s 2>/dev/null || echo 0)"
+    if [[ "${epoch}" -eq 0 || "${epoch}" -ge "${cutoff_epoch}" ]]; then
+      kept["${base}"]=1
+    fi
+  done
+
+  # Mark every ancestor of any retained backup as protected so incremental chains stay intact.
+  for base in "${!kept[@]}"; do
+    cur="${parent_of[${base}]:-}"
+    while [[ -n "${cur}" && -z "${protected[${cur}]:-}" ]]; do
+      protected["${cur}"]=1
+      cur="${parent_of[${cur}]:-}"
+    done
+  done
+
+  for dir in "${all_dirs[@]}"; do
     base="$(basename "${dir}")"
     epoch="$(date -d "${base:0:8} ${base:9:2}:${base:11:2}:${base:13:2}" +%s 2>/dev/null || echo 0)"
     [[ "${epoch}" -gt 0 && "${epoch}" -lt "${cutoff_epoch}" ]] || continue
+    if [[ -n "${protected[${base}]:-}" ]]; then
+      info "retention: preserving ${dir} (referenced by active incremental backup chain)"
+      continue
+    fi
     if [[ "${DRY_RUN}" -eq 1 ]]; then
       info "[dry-run] would delete ${dir}"
     else
@@ -201,9 +679,149 @@ run_retention() {
       info "retention: deleted ${dir} (older than ${RETENTION_DAYS} days)"
     fi
     removed=$(( removed + 1 ))
-  done < <(find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
-             -regex '.*/[0-9]{8}-[0-9]{6}' | sort)
+  done
+
   [[ "${removed}" -eq 0 ]] && info "retention: nothing to delete (keep ${RETENTION_DAYS} days)"
+  return 0
+}
+
+# ---------------------------------------------------------------------------
+# restore-check helpers (PG 17 physical verify & pg_combinebackup chain drill)
+# ---------------------------------------------------------------------------
+verify_physical_full_backup() {
+  local phys_dir="$1"
+  [[ -s "${phys_dir}/backup_manifest" ]] || die "physical backup_manifest missing in ${phys_dir}"
+
+  if command -v pg_verifybackup >/dev/null 2>&1; then
+    pg_verifybackup "${phys_dir}" >/dev/null || return 1
+    return 0
+  fi
+
+  local pg_tmp="/tmp/dts-pg-verify-$$"
+  CONTAINER_TMP_DIRS+=("${pg_tmp}")
+  docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+  docker exec "${PG_CONTAINER}" mkdir -p "${pg_tmp}/base"
+  docker exec "${PG_CONTAINER}" chmod 700 "${pg_tmp}"
+  tar -C "${phys_dir}" -cf - . | docker exec -i "${PG_CONTAINER}" tar -C "${pg_tmp}/base" -xf -
+  local rc=0
+  docker exec "${PG_CONTAINER}" pg_verifybackup "${pg_tmp}/base" >/dev/null 2>&1 || rc=$?
+  docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+  return "${rc}"
+}
+
+verify_incremental_chain() {
+  local target_dir="$1"
+  local rev_chain=()
+  local cur_dir="${target_dir}"
+  local cur_base cur_mode parent_base
+  declare -A seen=()
+
+  while true; do
+    cur_base="$(basename "${cur_dir}")"
+    [[ -z "${seen[${cur_base}]:-}" ]] || die "cycle detected in incremental backup chain at ${cur_base}"
+    seen["${cur_base}"]=1
+    [[ -d "${cur_dir}" ]] || die "missing backup directory in incremental chain: ${cur_dir}"
+    [[ -s "${cur_dir}/physical/backup_manifest" ]] || die "missing physical/backup_manifest in ${cur_dir}"
+    rev_chain+=("${cur_dir}")
+
+    cur_mode="$(read_manifest_field "${cur_dir}/backup-manifest.json" "mode")"
+    parent_base="$(read_manifest_field "${cur_dir}/backup-manifest.json" "parent_dir")"
+    if [[ "${cur_mode}" == "full" || -z "${parent_base}" || "${parent_base}" == "null" ]]; then
+      break
+    fi
+    cur_dir="${BACKUP_DIR}/${parent_base}"
+  done
+
+  # Reverse to [full, inc1, ..., target]
+  local chain=()
+  local idx
+  for (( idx=${#rev_chain[@]}-1; idx>=0; idx-- )); do
+    chain+=("${rev_chain[${idx}]}")
+  done
+  [[ ${#chain[@]} -ge 2 ]] || die "incremental chain requires at least full + incremental backup"
+
+  local root_mode
+  root_mode="$(read_manifest_field "${chain[0]}/backup-manifest.json" "mode")"
+  if [[ -n "${root_mode}" && "${root_mode}" != "full" ]]; then
+    die "incremental chain root $(basename "${chain[0]}") is not a full backup (mode=${root_mode})"
+  fi
+
+  info "restore-check incremental chain (${#chain[@]} links): $(printf '%s -> ' "${chain[@]##*/}" | sed 's/ -> $//')"
+
+  local start_ts end_ts dur rc=0
+  start_ts="$(date +%s)"
+
+  if command -v pg_combinebackup >/dev/null 2>&1; then
+    local host_tmp
+    host_tmp="$(mktemp -d "${TMPDIR:-/tmp}/dts-restore-check-XXXXXX")"
+    HOST_TMP_DIRS+=("${host_tmp}")
+    chmod 700 "${host_tmp}"
+
+    local phys_args=()
+    local link
+    for link in "${chain[@]}"; do
+      phys_args+=("${link}/physical")
+    done
+
+    local out_log="${host_tmp}/combine.log"
+    if ! pg_combinebackup "${phys_args[@]}" -o "${host_tmp}/combined" >"${out_log}" 2>&1; then
+      warn "pg_combinebackup failed: $(tail -n 3 "${out_log}" | tr '\n' ' ')"
+      rm -rf -- "${host_tmp}"
+      return 1
+    fi
+    if [[ ! -f "${host_tmp}/combined/PG_VERSION" || ! -s "${host_tmp}/combined/backup_manifest" ]]; then
+      warn "pg_combinebackup output missing PG_VERSION or backup_manifest"
+      rm -rf -- "${host_tmp}"
+      return 1
+    fi
+    if command -v pg_verifybackup >/dev/null 2>&1; then
+      if ! pg_verifybackup "${host_tmp}/combined" >>"${out_log}" 2>&1; then
+        warn "pg_verifybackup failed on combined backup: $(tail -n 3 "${out_log}" | tr '\n' ' ')"
+        rm -rf -- "${host_tmp}"
+        return 1
+      fi
+    fi
+    rm -rf -- "${host_tmp}"
+  else
+    local pg_tmp="/tmp/dts-pg-combine-$$"
+    CONTAINER_TMP_DIRS+=("${pg_tmp}")
+    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+    docker exec "${PG_CONTAINER}" mkdir -p "${pg_tmp}"
+    docker exec "${PG_CONTAINER}" chmod 700 "${pg_tmp}"
+
+    local container_steps=()
+    local step_idx=0 link step_dir
+    for link in "${chain[@]}"; do
+      step_dir="${pg_tmp}/step-${step_idx}"
+      docker exec "${PG_CONTAINER}" mkdir -p "${step_dir}"
+      tar -C "${link}/physical" -cf - . | docker exec -i "${PG_CONTAINER}" tar -C "${step_dir}" -xf -
+      container_steps+=("${step_dir}")
+      step_idx=$(( step_idx + 1 ))
+    done
+
+    local cb_out
+    cb_out="$(docker exec "${PG_CONTAINER}" pg_combinebackup "${container_steps[@]}" -o "${pg_tmp}/combined" 2>&1)" || rc=$?
+    if [[ "${rc}" -ne 0 ]]; then
+      warn "pg_combinebackup failed (rc=${rc}): $(echo "${cb_out}" | tail -n 3 | tr '\n' ' ')"
+      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+      return 1
+    fi
+    if ! docker exec "${PG_CONTAINER}" test -f "${pg_tmp}/combined/PG_VERSION" \
+      || ! docker exec "${PG_CONTAINER}" test -s "${pg_tmp}/combined/backup_manifest"; then
+      warn "pg_combinebackup output missing PG_VERSION or backup_manifest"
+      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+      return 1
+    fi
+    cb_out="$(docker exec "${PG_CONTAINER}" pg_verifybackup "${pg_tmp}/combined" 2>&1)" || rc=$?
+    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+    if [[ "${rc}" -ne 0 ]]; then
+      warn "pg_verifybackup failed on combined backup (rc=${rc}): $(echo "${cb_out}" | tail -n 3 | tr '\n' ' ')"
+      return 1
+    fi
+  fi
+
+  end_ts="$(date +%s)"; dur=$(( end_ts - start_ts ))
+  info "restore-check incremental chain (${#chain[@]} links, pg_combinebackup + pg_verifybackup): PASS (${dur}s)"
   return 0
 }
 
@@ -222,18 +840,40 @@ run_restore_check() {
   fi
   info "restore-check from ${ts_dir}"
 
+  if [[ -f "${ts_dir}/SHA256SUMS" ]]; then
+    if (cd "${ts_dir}" && sha256sum -c SHA256SUMS >/dev/null 2>&1); then
+      info "restore-check SHA256SUMS: PASS"
+    else
+      die "restore-check SHA256SUMS verification FAILED in ${ts_dir}"
+    fi
+  fi
+
+  local backup_mode
+  backup_mode="$(read_manifest_field "${ts_dir}/backup-manifest.json" "mode")"
+  [[ -n "${backup_mode}" ]] || backup_mode="full"
+
+  if [[ "${backup_mode}" == "incremental" ]]; then
+    verify_incremental_chain "${ts_dir}" || die "restore-check failed for incremental backup ${ts_dir}"
+    info "restore-check: all PASS"
+    return 0
+  fi
+
+  local failures=0
   local dbs=()
   if [[ -n "${RESTORE_DBS}" ]]; then
     IFS=',' read -r -a dbs <<< "${RESTORE_DBS}"
-  else
+  elif [[ -f "${ts_dir}/manifest.txt" ]]; then
     while IFS='|' read -r db file bytes status dur; do
       [[ "${db}" =~ ^# ]] && continue
-      [[ "${status}" == "SUCCESS" ]] && dbs+=("${db}")
+      [[ "${status:-}" == "SUCCESS" ]] && dbs+=("${db}")
     done < "${ts_dir}/manifest.txt"
   fi
-  [[ ${#dbs[@]} -gt 0 ]] || die "no databases selected for restore-check"
 
-  local failures=0 db check_db start_ts end_ts dur
+  if [[ ${#dbs[@]} -eq 0 && ! -s "${ts_dir}/physical/backup_manifest" ]]; then
+    die "no databases or physical backup selected for restore-check"
+  fi
+
+  local db check_db start_ts end_ts dur
   for db in "${dbs[@]}"; do
     [[ -f "${ts_dir}/${db}.dump" ]] || { warn "restore-check ${db}: dump file missing, skipped"; failures=$((failures+1)); continue; }
     check_db="${db}_restore_check"
@@ -273,11 +913,22 @@ run_restore_check() {
     fi
   done
 
+  if [[ -s "${ts_dir}/physical/backup_manifest" ]]; then
+    start_ts="$(date +%s)"
+    if verify_physical_full_backup "${ts_dir}/physical"; then
+      end_ts="$(date +%s)"; dur=$(( end_ts - start_ts ))
+      info "restore-check physical basebackup (pg_verifybackup): PASS (${dur}s)"
+    else
+      warn "restore-check physical basebackup (pg_verifybackup): FAIL"
+      failures=$(( failures + 1 ))
+    fi
+  fi
+
   [[ ${failures} -eq 0 ]] || die "restore-check completed with ${failures} failure(s)"
   info "restore-check: all PASS"
 }
 
-case "${MODE}" in
+case "${ACTION}" in
   backup) run_backup ;;
   restore-check) run_restore_check ;;
 esac

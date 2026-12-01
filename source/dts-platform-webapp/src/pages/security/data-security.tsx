@@ -24,6 +24,8 @@ import {
 	upsertDatasetSecurityMapping,
 } from "@/api/platformApi";
 import { AssetActionMatrixPanel } from "./AssetActionMatrixPanel";
+import { BackupRecoveryTabPanel } from "./BackupRecoveryTabPanel";
+import { BatchMaskingJobsPanel } from "./BatchMaskingJobsPanel";
 import { SensitiveFieldDetectionPanel } from "./SensitiveFieldDetectionPanel";
 
 const { Text } = Typography;
@@ -33,7 +35,11 @@ const SECURITY_LINKAGE_EVENT = "catalog-security-linkage-updated";
 const MASKING_FUNCTIONS = [
 	{ label: "HASH", value: "HASH" },
 	{ label: "PARTIAL", value: "PARTIAL" },
+	{ label: "PHONE_MASK", value: "PHONE_MASK" },
+	{ label: "ID_CARD_MASK", value: "ID_CARD_MASK" },
+	{ label: "EMAIL_MASK", value: "EMAIL_MASK" },
 	{ label: "NULL", value: "NULL" },
+	{ label: "NULLIFY", value: "NULLIFY" },
 	{ label: "REDACT", value: "REDACT" },
 ];
 
@@ -80,7 +86,9 @@ export default function Page() {
 	const [classificationRows, setClassificationRows] = useState<ClassificationRow[]>([]);
 	const [classificationDirty, setClassificationDirty] = useState(false);
 	const [maskingRules, setMaskingRules] = useState<MaskingRule[]>([]);
-	const [datasets, setDatasets] = useState<{ id: string; name: string }[]>([]);
+	const [datasets, setDatasets] = useState<{ id: string; name: string; hiveDatabase?: string; hiveTable?: string }[]>(
+		[],
+	);
 	const [loading, setLoading] = useState(false);
 	const [mappingModalOpen, setMappingModalOpen] = useState(false);
 	const [mappingBatchModalOpen, setMappingBatchModalOpen] = useState(false);
@@ -161,7 +169,14 @@ export default function Page() {
 		try {
 			const resp: any = await listDatasets({ page: 0, size: 200 });
 			const list = Array.isArray(resp?.content) ? resp.content : [];
-			setDatasets(list.map((item: any) => ({ id: String(item.id), name: item.name || item.id })));
+			setDatasets(
+				list.map((item: any) => ({
+					id: String(item.id),
+					name: item.name || item.id,
+					hiveDatabase: item.hiveDatabase || item.schemaName || undefined,
+					hiveTable: item.hiveTable || item.tableName || undefined,
+				})),
+			);
 		} catch (error: any) {
 			toast.error(error?.message || "数据集加载失败");
 		}
@@ -579,6 +594,7 @@ export default function Page() {
 										dataSource={maskingRules}
 										loading={loading}
 									/>
+									<BatchMaskingJobsPanel datasets={datasets} />
 								</>
 							),
 						},
@@ -641,6 +657,11 @@ export default function Page() {
 							key: "actionMatrix",
 							label: "操作权限矩阵",
 							children: <AssetActionMatrixPanel datasets={datasets} initialDatasetId={selectedDataset} />,
+						},
+						{
+							key: "backup",
+							label: "备份与恢复",
+							children: <BackupRecoveryTabPanel />,
 						},
 					]}
 				/>

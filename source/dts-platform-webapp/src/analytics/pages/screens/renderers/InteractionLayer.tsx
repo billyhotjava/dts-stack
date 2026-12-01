@@ -8,15 +8,25 @@ import {
 } from './shared/chartUtils';
 import {
     buildActionRuntimeParams,
+    normalizeActionTrigger,
     normalizeRuntimeJumpUrl,
     normalizeScreenActionType,
     normalizeDataPointClickPayload,
+    normalizeTargetComponentIds,
+    normalizeTimerIntervalSeconds,
+    normalizeVisibilityActionMode,
     resolvePreferredDrillValue,
     resolveActionMappingValues,
     resolveActionTemplateText,
     shouldRunDefaultDrill,
 } from './shared/actionUtils';
-import { useScreenRuntime, type RuntimeEventKind, type ScreenRuntimeMeta } from '../ScreenRuntimeContext';
+import {
+    useScreenRuntime,
+    type RuntimeEventKind,
+    type RuntimeHighlightState,
+    type ScreenRuntimeMeta,
+} from '../ScreenRuntimeContext';
+import type { VisibilityActionMode } from '../types';
 import { resolveRouteForOpen } from '../../../helpers/resolveAnalyticsUrl';
 
 // ---------------------------------------------------------------------------
@@ -138,7 +148,15 @@ export async function resolveScreenReferenceUrl(targetUrl: string, sourceScreenI
 interface ScreenRuntime {
     values: Record<string, string>;
     runtimeMeta?: ScreenRuntimeMeta;
+    highlightedItem?: RuntimeHighlightState | null;
+    hiddenComponentIds?: Record<string, boolean>;
+    activePageId?: string | null;
+    refreshTicks?: Record<string, number>;
     setVariable: (key: string, value: string, source?: string) => void;
+    setHighlight?: (next: Omit<RuntimeHighlightState, 'at'> | null) => void;
+    setComponentVisibility?: (componentIds: string[], mode: VisibilityActionMode, source?: string) => void;
+    switchPage?: (pageId: string, source?: string) => void;
+    triggerRefresh?: (componentIds: string[], source?: string) => void;
     trackEvent: (event: { kind: RuntimeEventKind; key: string; value: string; source: string; meta?: string }) => void;
     openPanel: (title: string, body: string, source?: string) => void;
     drillView: {
@@ -211,6 +229,21 @@ export function useComponentInteractions(
             : []
     ), [component.actions, mode]);
 
+    const clickActions = useMemo(
+        () => componentActions.filter((action) => normalizeActionTrigger(action.trigger) === 'click'),
+        [componentActions],
+    );
+
+    const hoverActions = useMemo(
+        () => componentActions.filter((action) => normalizeActionTrigger(action.trigger) === 'hover'),
+        [componentActions],
+    );
+
+    const timerActions = useMemo(
+        () => componentActions.filter((action) => normalizeActionTrigger(action.trigger) === 'timer'),
+        [componentActions],
+    );
+
     const navigateToResolvedUrl = useCallback(async (targetUrl: string, openMode: 'self' | 'new-tab', source: string) => {
         const resolved = await resolveScreenReferenceUrl(targetUrl, runtime.runtimeMeta?.screenId);
         if (!resolved) {
@@ -246,12 +279,12 @@ export function useComponentInteractions(
         window.open(resolvedTargetUrl, '_blank', 'noopener,noreferrer');
     }, [runtime]);
 
-    const executeComponentActions = useCallback((params: Record<string, unknown>) => {
-        if (mode !== 'preview' || componentActions.length === 0) {
+    const runActionList = useCallback((actionsToRun: ScreenComponentAction[], params: Record<string, unknown>) => {
+        if (mode !== 'preview' || actionsToRun.length === 0) {
             return;
         }
         const actionParams = buildActionRuntimeParams(runtime.values, params);
-        for (const action of componentActions) {
+        for (const action of actionsToRun) {
             const actionType = normalizeScreenActionType(action.type);
             if (!actionType) {
                 continue;
@@ -270,6 +303,58 @@ export function useComponentInteractions(
                     source: `action:${component.id}`,
                     meta: action.label || undefined,
                 });
+                continue;
+            }
+            if (actionType === 'highlight' || actionType === 'select') {
+                const sourcePath = String(action.highlightSourcePath || 'name').trim() || 'name';
+                const matchValue = resolveInteractionValue(actionParams, sourcePath)
+                    ?? resolvePreferredDrillValue(actionParams)
+                    ?? '';
+                const seriesName = resolveInteractionValue(actionParams, 'seriesName') || undefined;
+                const targets = normalizeTargetComponentIds(action.targetComponentIds);
+                if (
+                    actionType === 'select'
+                    && runtime.highlightedItem?.mode === 'select'
+                    && runtime.highlightedItem.sourceComponentId === component.id
+                    && runtime.highlightedItem.value === matchValue
+                ) {
+                    runtime.setHighlight?.(null);
+                } else if (matchValue) {
+                    runtime.setHighlight?.({
+                        sourceComponentId: component.id,
+                        targetComponentIds: targets.length > 0 ? targets : undefined,
+                        value: matchValue,
+                        seriesName,
+                        mode: actionType,
+                    });
+                }
+                runtime.trackEvent({
+                    kind: 'highlight',
+                    key: actionType,
+                    value: matchValue,
+                    source: `action:${component.id}`,
+                    meta: targets.length > 0 ? `targets=${targets.join(',')}` : (action.label || undefined),
+                });
+                continue;
+            }
+            if (actionType === 'toggle-visibility') {
+                const targets = normalizeTargetComponentIds(action.targetComponentIds);
+                const visMode = normalizeVisibilityActionMode(action.visibilityMode);
+                if (targets.length > 0) {
+                    runtime.setComponentVisibility?.(targets, visMode, `action:${component.id}`);
+                }
+                continue;
+            }
+            if (actionType === 'switch-page') {
+                const targetPageId = String(action.targetPageId ?? action.drillViewId ?? '').trim();
+                if (targetPageId) {
+                    runtime.switchPage?.(targetPageId, `action:${component.id}`);
+                }
+                continue;
+            }
+            if (actionType === 'trigger-refresh') {
+                const targets = normalizeTargetComponentIds(action.targetComponentIds);
+                runtime.triggerRefresh?.(targets.length > 0 ? targets : [component.id], `action:${component.id}`);
                 continue;
             }
             if (actionType === 'drill-down') {
@@ -318,7 +403,7 @@ export function useComponentInteractions(
                 });
                 continue;
             }
-            if (actionType === 'jump-url') {
+            if (actionType === 'jump-url' || actionType === 'open-url') {
                 const template = String(action.jumpUrlTemplate || '').trim();
                 const targetUrl = resolveInteractionUrlTemplate(template, actionParams);
                 if (!targetUrl) {
@@ -355,7 +440,6 @@ export function useComponentInteractions(
     }, [
         component.id,
         component.name,
-        componentActions,
         drillRuntimeEnabled,
         drillState.breadcrumbs.length,
         drillState.canDrillDown,
@@ -367,24 +451,81 @@ export function useComponentInteractions(
         runtime,
     ]);
 
-    // ECharts click handler for drill-down + variable interaction
+    const executeComponentActions = useCallback(
+        (params: Record<string, unknown>) => {
+            runActionList(clickActions, params);
+        },
+        [clickActions, runActionList],
+    );
+
+    const executeHoverActions = useCallback(
+        (params: Record<string, unknown>) => {
+            runActionList(hoverActions, params);
+        },
+        [hoverActions, runActionList],
+    );
+
+    const clearHoverHighlight = useCallback(() => {
+        if (
+            runtime.highlightedItem?.mode === 'highlight'
+            && runtime.highlightedItem.sourceComponentId === component.id
+        ) {
+            runtime.setHighlight?.(null);
+        }
+    }, [component.id, runtime]);
+
+    // Safe timer trigger execution (Sprint113 S9/T03):
+    // Only runs in runtime/preview mode, enforces >= 5s interval, skips hidden browser tabs,
+    // and strictly cleans up all window.setInterval handles on unmount or dependency change.
+    const runActionListRef = useRef(runActionList);
+    runActionListRef.current = runActionList;
+    useEffect(() => {
+        if (mode !== 'preview' || timerActions.length === 0) {
+            return undefined;
+        }
+        const handles: number[] = [];
+        for (const action of timerActions) {
+            const safeSeconds = normalizeTimerIntervalSeconds(action.intervalSeconds, 30);
+            const handle = window.setInterval(() => {
+                if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+                    return;
+                }
+                runActionListRef.current([action], {
+                    trigger: 'timer',
+                    componentId: component.id,
+                    timestamp: new Date().toISOString(),
+                });
+            }, safeSeconds * 1000);
+            handles.push(handle);
+        }
+        return () => {
+            for (const handle of handles) {
+                window.clearInterval(handle);
+            }
+        };
+    }, [component.id, mode, timerActions]);
+
+    // ECharts click + hover handler for drill-down, variable interaction, and actions
     const echartsClickHandler = useMemo(() => {
-        // Explicit actions own the click pipeline. This keeps charts aligned
+        // Explicit click actions own the click pipeline. This keeps charts aligned
         // with cards and tables and prevents one click from attempting both an
         // implicit drill and an explicit drill-down action.
         const canDrill = shouldRunDefaultDrill({
             drillActive,
             canDrillDown: drillState.canDrillDown,
             loading: drillLoading,
-            actionCount: componentActions.length,
+            actionCount: clickActions.length,
         });
         const canInteract = interactionMappings.length > 0;
         const canJump = !!interactionJump;
-        const canAction = componentActions.length > 0;
-        if (!canDrill && !canInteract && !canJump && !canAction) return undefined;
+        const canClickAction = clickActions.length > 0;
+        const canHoverAction = hoverActions.length > 0;
+        if (!canDrill && !canInteract && !canJump && !canClickAction && !canHoverAction) return undefined;
 
-        return {
-            click: (params: Record<string, unknown>) => {
+        const events: Record<string, (params: Record<string, unknown>) => void> = {};
+
+        if (canDrill || canInteract || canJump || canClickAction) {
+            events.click = (params: Record<string, unknown>) => {
                 const clickPayload = normalizeDataPointClickPayload(params);
                 if (!clickPayload) {
                     return;
@@ -423,12 +564,29 @@ export function useComponentInteractions(
                     }
                 }
 
-                if (canAction) {
+                if (canClickAction) {
                     executeComponentActions(clickPayload);
                 }
-            },
-        };
+            };
+        }
+
+        if (canHoverAction) {
+            events.mouseover = (params: Record<string, unknown>) => {
+                const hoverPayload = normalizeDataPointClickPayload(params);
+                if (!hoverPayload) return;
+                executeHoverActions(hoverPayload);
+            };
+            if (hoverActions.some((action) => normalizeScreenActionType(action.type) === 'highlight')) {
+                events.mouseout = () => {
+                    clearHoverHighlight();
+                };
+            }
+        }
+
+        return events;
     }, [
+        clearHoverHighlight,
+        clickActions.length,
         component.id,
         drillActive,
         drillState.breadcrumbs.length,
@@ -436,9 +594,10 @@ export function useComponentInteractions(
         drillState.handleDrill,
         drillLoading,
         executeComponentActions,
+        executeHoverActions,
+        hoverActions,
         interactionJump,
         interactionMappings,
-        componentActions.length,
         navigateToResolvedUrl,
         runtime,
     ]);
@@ -447,9 +606,13 @@ export function useComponentInteractions(
         scheduleFilterVariableUpdate,
         interactionMappings,
         interactionJump,
-        componentActions,
+        componentActions: clickActions,
+        hoverActions,
+        timerActions,
         navigateToResolvedUrl,
         executeComponentActions,
+        executeHoverActions,
+        clearHoverHighlight,
         echartsClickHandler,
         filterVariableTimersRef,
     };
@@ -487,7 +650,7 @@ export function useResolvableJumpStatus(component: ScreenComponent, mode: string
             candidates.push(raw);
         };
         for (const a of component.actions ?? []) {
-            if (a?.type === 'jump-url') {
+            if (a?.type === 'jump-url' || a?.type === 'open-url') {
                 const tmpl = String(a.jumpUrlTemplate || '').trim();
                 if (tmpl) considerCandidate(tmpl);
             }
@@ -535,7 +698,12 @@ export function hasNonJumpInteractivity(component: ScreenComponent): boolean {
             || t === 'drill-view'
             || t === 'open-panel'
             || t === 'set-variable'
-            || t === 'emit-intent';
+            || t === 'emit-intent'
+            || t === 'highlight'
+            || t === 'select'
+            || t === 'toggle-visibility'
+            || t === 'switch-page'
+            || t === 'trigger-refresh';
     });
     if (hasOtherAction) return true;
     const interaction = component.interaction;

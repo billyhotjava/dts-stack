@@ -25,6 +25,11 @@ public class QualityRuleUpsertRequest {
     private UUID datasetId;
     private Map<String, Object> definition;
     private List<QualityRuleBindingRequest> bindings;
+    private UUID sourceStandardId;
+    private String sourceStandardVersion;
+    private Boolean autoSyncStandard;
+    private Boolean alertEnabled;
+    private String alertOwnerLogin;
 
     public String getCode() {
         return code;
@@ -169,4 +174,15 @@ public class QualityRuleUpsertRequest {
     public void setBindings(List<QualityRuleBindingRequest> bindings) {
         this.bindings = bindings;
     }
+
+    public UUID getSourceStandardId() { return sourceStandardId; }
+    public void setSourceStandardId(UUID sourceStandardId) { this.sourceStandardId = sourceStandardId; }
+    public String getSourceStandardVersion() { return sourceStandardVersion; }
+    public void setSourceStandardVersion(String sourceStandardVersion) { this.sourceStandardVersion = sourceStandardVersion; }
+    public Boolean getAutoSyncStandard() { return autoSyncStandard; }
+    public void setAutoSyncStandard(Boolean autoSyncStandard) { this.autoSyncStandard = autoSyncStandard; }
+    public Boolean getAlertEnabled() { return alertEnabled; }
+    public void setAlertEnabled(Boolean alertEnabled) { this.alertEnabled = alertEnabled; }
+    public String getAlertOwnerLogin() { return alertOwnerLogin; }
+    public void setAlertOwnerLogin(String alertOwnerLogin) { this.alertOwnerLogin = alertOwnerLogin; }
 }

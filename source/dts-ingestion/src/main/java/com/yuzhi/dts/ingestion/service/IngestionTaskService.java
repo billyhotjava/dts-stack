@@ -4043,6 +4043,10 @@ public class IngestionTaskService {
         int actual;
         if (isCsvLikeExtension(fileType)) {
             actual = resolveUploadedFileColumnCount(fileType, plain, resolveSourceSheetSelector(task.getSourceConfig()));
+        } else if ("json".equals(fileType) || "log".equals(fileType)) {
+            String logTemplate = sourceConfigText(task.getSourceConfig(), "_logTemplate", "logTemplate");
+            String logRegex = sourceConfigText(task.getSourceConfig(), "_logRegex", "logRegex");
+            actual = fileUploadService.parseHeadersForUploadedBytes(fileType, plain, null, logTemplate, logRegex).size();
         } else {
             actual = excelParseService.validateForExecution(plain, resolveSourceSheetSelector(task.getSourceConfig()));
         }
@@ -4174,6 +4178,12 @@ public class IngestionTaskService {
         }
         if ("excelreader".equals(normalized)) {
             return "excel";
+        }
+        if ("jsonl".equals(normalized) || "ndjson".equals(normalized) || "jsonreader".equals(normalized)) {
+            return "json";
+        }
+        if ("log".equals(normalized) || "logreader".equals(normalized)) {
+            return "log";
         }
         if (normalized.startsWith(".")) {
             normalized = normalized.substring(1);
@@ -4356,6 +4366,8 @@ public class IngestionTaskService {
         String lower = sourceType.toLowerCase(java.util.Locale.ROOT);
         return "excel".equals(lower)
             || "csv".equals(lower)
+            || "json".equals(lower)
+            || "log".equals(lower)
             || "txt".equals(lower)
             || "excelreader".equals(lower)
             || "txtfilereader".equals(lower);

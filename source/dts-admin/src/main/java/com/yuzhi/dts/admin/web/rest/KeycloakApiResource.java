@@ -3814,6 +3814,33 @@ public class KeycloakApiResource {
         }
     }
 
+    @GetMapping("/keycloak/realm/security-policy")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getRealmSecurityPolicy() {
+        try {
+            Map<String, Object> policy = keycloakAdminClient.getRealmSecurityPolicy(adminAccessToken());
+            return ResponseEntity.ok(ApiResponse.ok(policy));
+        } catch (Exception ex) {
+            LOG.warn("Failed to fetch realm security policy: {}", ex.getMessage());
+            return ResponseEntity.ok(ApiResponse.ok(Map.of()));
+        }
+    }
+
+    @GetMapping("/keycloak/users/{userId}/lock-status")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getUserLockStatus(@PathVariable String userId) {
+        try {
+            Map<String, Object> st = keycloakAdminClient.getUserLockStatus(userId, adminAccessToken());
+            return ResponseEntity.ok(ApiResponse.ok(st));
+        } catch (Exception ex) {
+            return ResponseEntity.ok(ApiResponse.ok(Map.of("disabled", false, "numFailures", 0)));
+        }
+    }
+
+    @PostMapping("/keycloak/users/{userId}/unlock")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> unlockUser(@PathVariable String userId) {
+        keycloakAdminClient.unlockUser(userId, adminAccessToken());
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("userId", userId, "unlocked", true)));
+    }
+
     private static String stripPort(String ip) {
         if (ip == null) return "";
         String s = ip.trim();
