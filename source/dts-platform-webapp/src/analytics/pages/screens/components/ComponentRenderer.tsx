@@ -1019,7 +1019,22 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         const plotCenterY = visualPadding.top + (plotHeight / 2) + chartOffsetY;
         const pieOuterRadius = Math.max(20, Math.min(plotWidth, plotHeight) * 0.36 * chartScale);
         const pieInnerRadius = Math.max(10, pieOuterRadius * 0.58);
-        const radarRadius = Math.max(20, Math.min(plotWidth, plotHeight) * 0.42 * chartScale);
+        const radarAxisNameFontSize = toNumber(c.radarAxisNameFontSize, 12, 10, 32);
+        const radarAxisNameColor = resolveTextColor(
+            typeof c.radarAxisNameColor === 'string' ? c.radarAxisNameColor : undefined,
+            t.radar.axisNameColor,
+        );
+        const radarAxisNameGap = isTinyCanvas ? 6 : (isCompactCanvas ? 8 : 12);
+        const radarSeriesLabelShow = seriesLabelPosition === 'outside' || seriesLabelPosition === 'inside';
+        const radarSeriesLabelPosition: 'top' | 'inside' = seriesLabelPosition === 'inside' ? 'inside' : 'top';
+        const radarLabelVerticalAllowance = Math.ceil(radarAxisNameFontSize * 1.2) + radarAxisNameGap + 4;
+        const radarVerticalHalfSpace = Math.min(
+            plotCenterY - (hasTitle ? 28 : 0) - (legendPosition === 'top' && legendVisible ? visualLegendReserve : 0),
+            height - plotCenterY - (legendPosition === 'bottom' && legendVisible ? visualLegendReserve : 0),
+        );
+        const radarMaxSafeRadius = Math.max(20, radarVerticalHalfSpace - radarLabelVerticalAllowance);
+        const radarBaseRadius = Math.max(20, Math.min(plotWidth, plotHeight) * 0.42 * chartScale);
+        const radarRadius = Math.min(radarBaseRadius, radarMaxSafeRadius);
         const funnelLeft = Math.max(0, visualPadding.left + chartOffsetX);
         const funnelRight = Math.max(0, visualPadding.right - chartOffsetX);
         const funnelTop = Math.max(0, visualPadding.top + chartOffsetY);
@@ -1286,7 +1301,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     axisLineLabelPosition, axisBarLabelPosition, axisBarLabelColor, axisTooltipFormatter,
                     isCompactCanvas, isTinyCanvas, xAxisCategoryCount,
                     plotCenterX, plotCenterY, pieInnerRadius, pieOuterRadius, pieLabelShow, pieLabelPosition,
-                    radarRadius,
+                    radarRadius, radarAxisNameFontSize, radarAxisNameColor, radarAxisNameGap,
+                    radarSeriesLabelShow, radarSeriesLabelPosition,
                     funnelLeft, funnelRight, funnelTop, funnelBottom, funnelLabelShow, funnelLabelPosition,
                     seriesLabelLineLength, seriesLabelLineLength2, seriesLabelMinAngle,
                     echartsClickHandler, componentActions, executeComponentActions,

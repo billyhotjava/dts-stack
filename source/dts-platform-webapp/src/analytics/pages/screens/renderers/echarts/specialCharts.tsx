@@ -20,6 +20,8 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
         axisSeriesLabelShow,
         echartsClickHandler, componentActions, executeComponentActions,
         plotCenterX, plotCenterY, radarRadius,
+        radarAxisNameFontSize, radarAxisNameColor, radarAxisNameGap,
+        radarSeriesLabelShow, radarSeriesLabelPosition,
         mapDrillRegion, setMapDrillRegion, mapReadyVersion, hasMapFn,
         cardData, fontFamily,
     } = props;
@@ -132,8 +134,9 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     indicator: c.indicator as Array<{ name: string; max: number }>,
                     center: [plotCenterX, plotCenterY],
                     radius: radarRadius,
+                    axisNameGap: radarAxisNameGap,
                     ...(c.valueSuffix === "%" ? { axisLabel: { show: true, formatter: "{value}%" } } : {}),
-                    axisName: { color: t.radar.axisNameColor, fontSize: 12 },
+                    axisName: { color: radarAxisNameColor || t.radar.axisNameColor, fontSize: radarAxisNameFontSize },
                     axisLine: { lineStyle: { color: t.radar.splitLineColor } },
                     splitLine: { lineStyle: { color: t.radar.splitLineColor } },
                     // 交错色带替代单色背景，视觉更专业
@@ -147,6 +150,14 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 series: [{
                     type: 'radar',
                     emphasis: { focus: 'self', lineStyle: { width: 3 } },
+                    label: {
+                        show: radarSeriesLabelShow,
+                        position: radarSeriesLabelPosition,
+                        color: t.textPrimary,
+                        fontSize: seriesLabelFontSize,
+                        ...(c.valueSuffix === "%" ? { formatter: '{c}%' } : {}),
+                    },
+                    labelLayout: { hideOverlap: true },
                     data: radarSeries,
                 }],
             }, echartsClickHandler);

@@ -85,11 +85,39 @@ const scatterChartSchema: ComponentConfigSchema = {
     ],
 };
 
+const RADAR_COMMON_FIELDS: ConfigField[] = ECHARTS_COMMON_FIELDS.map((field) => {
+    if (field.key === 'seriesLabelPosition') {
+        return {
+            ...field,
+            label: '数值标签位置',
+            options: [
+                { label: '自动（不显示）', value: 'auto' },
+                { label: '外侧', value: 'outside' },
+                { label: '内侧', value: 'inside' },
+                { label: '隐藏', value: 'none' },
+            ],
+        };
+    }
+    if (field.key === 'seriesLabelFontSize') {
+        return {
+            ...field,
+            label: '数值标签字号',
+            showIf: (config) => {
+                const pos = String(config.seriesLabelPosition ?? 'auto').trim().toLowerCase();
+                return pos === 'outside' || pos === 'inside';
+            },
+        };
+    }
+    return field;
+});
+
 const radarChartSchema: ComponentConfigSchema = {
     type: 'radar-chart',
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
-        ...ECHARTS_COMMON_FIELDS,
+        ...RADAR_COMMON_FIELDS,
+        { key: 'radarAxisNameFontSize', label: '指标字号', type: 'number', group: 'chart', min: 10, max: 32, step: 1, defaultValue: 12 },
+        { key: 'radarAxisNameColor', label: '指标颜色', type: 'color', group: 'chart', themeTokenKey: 'radar.axisNameColor' },
         { key: 'indicator', label: '指标配置', type: 'json', group: 'chart' },
     ],
 };

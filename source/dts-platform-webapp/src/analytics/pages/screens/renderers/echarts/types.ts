@@ -66,6 +66,11 @@ export interface EChartsRendererProps {
 
     // Radar
     radarRadius: number;
+    radarAxisNameFontSize: number;
+    radarAxisNameColor: string;
+    radarAxisNameGap: number;
+    radarSeriesLabelShow: boolean;
+    radarSeriesLabelPosition: 'top' | 'inside';
 
     // Funnel
     funnelLeft: number;
