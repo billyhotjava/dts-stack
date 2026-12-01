@@ -939,7 +939,7 @@ export default function ConnectionProfileFormModal({
 						},
 					}}
 				>
-					<Form layout="vertical" form={form} preserve={false}>
+					<Form layout="vertical" form={form} preserve={false} autoComplete="off">
 						<div className="grid gap-x-4 md:grid-cols-12">
 							<Form.Item
 								name="name"
@@ -947,7 +947,7 @@ export default function ConnectionProfileFormModal({
 								className="md:col-span-4"
 								rules={[{ required: true, message: "请输入名称" }]}
 							>
-								<Input placeholder="例如：ERP 数据库" />
+								<Input placeholder="例如：ERP 数据库" autoComplete="off" />
 							</Form.Item>
 							<Form.Item
 								name="connectorKey"
@@ -1030,7 +1030,7 @@ export default function ConnectionProfileFormModal({
 											},
 										]}
 									>
-										<Input placeholder="https://api.example.com" />
+										<Input placeholder="https://api.example.com" autoComplete="off" />
 									</Form.Item>
 									<Form.Item
 										name="apiAllowHttp"
@@ -1187,7 +1187,7 @@ export default function ConnectionProfileFormModal({
 									label="JDBC URL"
 									rules={[{ required: jdbcRequired, message: "请输入 JDBC URL" }]}
 								>
-									<Input placeholder="jdbc:xxx://host:port/db" />
+									<Input placeholder="jdbc:xxx://host:port/db" autoComplete="off" />
 								</Form.Item>
 								<div className="grid gap-x-4 md:grid-cols-2">
 									<Form.Item
@@ -1195,14 +1195,14 @@ export default function ConnectionProfileFormModal({
 										label="用户名"
 										rules={[{ required: jdbcRequired, message: "请输入用户名" }]}
 									>
-										<Input placeholder="数据库账号" />
+										<Input placeholder="数据库账号" autoComplete="off" />
 									</Form.Item>
 									<Form.Item
 										name="password"
 										label={editing ? "密码（留空保持不变）" : "密码"}
 										rules={[{ required: jdbcRequired && !editing, message: "请输入密码" }]}
 									>
-										<Input.Password placeholder="******" />
+										<Input.Password placeholder="******" autoComplete="new-password" />
 									</Form.Item>
 								</div>
 								{jdbcRequired && draftTestResult ? (

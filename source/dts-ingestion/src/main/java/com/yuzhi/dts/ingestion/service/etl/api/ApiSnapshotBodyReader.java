@@ -67,11 +67,18 @@ final class ApiSnapshotBodyReader {
     Counts read(InputStream input, int responseLimit, long stageLimit, int attempts, RowSink sink) throws Exception {
         var stream = new LimitedInput(input, responseLimit, stageLimit, attempts);
         var envelope = MAPPER.createObjectNode();
+        boolean[] tokenExpiredHint = new boolean[1];
         try (JsonParser parser = MAPPER.createParser(stream)) {
             if (parser.nextToken() != JsonToken.START_OBJECT) throw invalid(attempts);
-            int rows = readObject(parser, "", envelope, sink, attempts);
+            int rows = readObject(parser, "", envelope, sink, attempts, tokenExpiredHint);
             if (parser.nextToken() != null) throw invalid(attempts);
-            Long declared = ApiHttpEngine.validateResponsePolicy(envelope, policy, 200, attempts);
+            Long declared = ApiHttpEngine.validateResponsePolicy(
+                envelope,
+                policy,
+                200,
+                attempts,
+                tokenExpiredHint[0] || ApiHttpEngine.hasTokenExpiredHint(envelope)
+            );
             if (rows < 0) throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 记录字段必须是 JSON 数组", 200, attempts);
             if (declared == null || declared != rows) {
                 throw new ApiHttpException("API_SNAPSHOT_INCOMPLETE", "API 快照实际行数与源端总条数不一致", null, attempts);
@@ -82,7 +89,14 @@ final class ApiSnapshotBodyReader {
         }
     }
 
-    private int readObject(JsonParser parser, String prefix, ObjectNode envelope, RowSink sink, int attempts) throws Exception {
+    private int readObject(
+        JsonParser parser,
+        String prefix,
+        ObjectNode envelope,
+        RowSink sink,
+        int attempts,
+        boolean[] tokenExpiredHint
+    ) throws Exception {
         int rows = -1;
         while (parser.nextToken() == JsonToken.FIELD_NAME) {
             String name = parser.currentName();
@@ -90,6 +104,19 @@ final class ApiSnapshotBodyReader {
             JsonToken value = parser.nextToken();
             // A literal dot in a JSON key cannot match two separate path segments.
             if (name.contains(".") || !fields.contains(path) && !parents.contains(path)) {
+                if (prefix.isEmpty() && !tokenExpiredHint[0]) {
+                    if (value == JsonToken.VALUE_STRING
+                        && ApiHttpEngine.isDiagnosticMessageField(name)
+                        && parser.getTextLength() <= ApiHttpEngine.MAX_DIAGNOSTIC_MESSAGE_LENGTH
+                        && ApiHttpEngine.isTokenExpiredMessage(parser.getText())) {
+                        tokenExpiredHint[0] = true;
+                    } else if ("errorCode".equals(name)
+                        && (value == JsonToken.VALUE_STRING || value == JsonToken.VALUE_NUMBER_INT)
+                        && parser.getTextLength() <= 64
+                        && ApiHttpEngine.isTokenExpiredCode(parser.getText())) {
+                        tokenExpiredHint[0] = true;
+                    }
+                }
                 parser.skipChildren();
                 continue;
             }
@@ -105,7 +132,7 @@ final class ApiSnapshotBodyReader {
                     sink.accept(TREE.readTree(parser), ++rows);
                 }
             } else if (parents.contains(path) && value == JsonToken.START_OBJECT) {
-                int nestedRows = readObject(parser, path + ".", envelope.putObject(name), sink, attempts);
+                int nestedRows = readObject(parser, path + ".", envelope.putObject(name), sink, attempts, tokenExpiredHint);
                 if (nestedRows >= 0) rows = nestedRows;
             } else if (value != null && value.isScalarValue()) {
                 envelope.set(name, TREE.readTree(parser));

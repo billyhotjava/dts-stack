@@ -585,4 +585,56 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		expect(document.body.querySelector<HTMLInputElement>("#type")?.value).toBe("httpreader");
 		expect(document.body.querySelector<HTMLInputElement>("#name")?.value).toBe("核心业务库");
 	});
+
+	it("disables browser credential autofill on JWT login and JDBC credential inputs", async () => {
+		const jwtEditing: InfraDataSource = {
+			id: "ds-jwt-autofill",
+			name: "erp连接器",
+			connectorKey: "http-api",
+			type: "httpreader",
+			props: {
+				readerType: "httpreader",
+				baseUrl: "http://100.79.242.75:8081",
+				authProvider: "jwtLogin",
+				auth: {
+					provider: "jwtLogin",
+					loginUrl: "/nccloud/opm/accesstoken?client_secret={{secrets.password}}",
+					tokenPath: "data.access_token",
+					expiresInPath: "data.expires_in",
+					secretRefs: { password: "password" },
+				},
+			},
+		};
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={jwtEditing} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		expect(document.body.querySelector<HTMLFormElement>("form")?.getAttribute("autocomplete")).toBe("off");
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_username")?.getAttribute("autocomplete")).toBe(
+			"off",
+		);
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthSecrets_password")?.getAttribute("autocomplete")).toBe(
+			"new-password",
+		);
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_loginUrl")?.getAttribute("autocomplete")).toBe(
+			"off",
+		);
+
+		const jdbcEditing: InfraDataSource = {
+			id: "ds-pg-autofill",
+			name: "核心业务库",
+			connectorKey: "postgresql",
+			type: "postgres",
+			jdbcUrl: "jdbc:postgresql://127.0.0.1:5432/erp",
+			username: "erp_ro",
+		};
+		await act(async () => {
+			root.render(<ConnectionProfileFormModal open editing={jdbcEditing} onClose={vi.fn()} onSaved={vi.fn()} />);
+		});
+		await flush();
+
+		expect(document.body.querySelector<HTMLInputElement>("#username")?.getAttribute("autocomplete")).toBe("off");
+		expect(document.body.querySelector<HTMLInputElement>("#password")?.getAttribute("autocomplete")).toBe("new-password");
+	});
 });

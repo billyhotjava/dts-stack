@@ -64,6 +64,24 @@ class ApiSnapshotBodyReaderTest {
             .isInstanceOf(ApiHttpException.class).hasMessage("API 返回业务失败，成功标识与配置不符");
     }
 
+    @Test void tokenExpiredEnvelopeRaisesRetryableAuthFailureWithoutLeakingRawMessage() {
+        var opm = ApiSnapshotBodyReader.forSnapshot(new ApiSnapshotConfig("budget", false, Map.of(
+            "recordPath", "data.datas", "responsePolicy", Map.of(
+                "successPath", "success", "successValue", true, "codePath", "code", "successCode", "1000000000", "totalPath", "data.total"
+            )
+        )));
+        byte[] body = "{\"success\":false,\"code\":\"\",\"message\":\"token失效，请重新获取token\",\"data\":null}"
+            .getBytes(StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> opm.read(new ByteArrayInputStream(body), body.length, body.length, 1, (row, n) -> {}))
+            .isInstanceOf(ApiHttpException.class)
+            .hasMessage("API 访问令牌已失效，请重新获取令牌")
+            .satisfies(ex -> {
+                ApiHttpException apiEx = (ApiHttpException) ex;
+                assertThat(apiEx.getCode()).isEqualTo("API_RUNTIME_AUTH");
+                assertThat(apiEx.isRetryableTokenFailure()).isTrue();
+            });
+    }
+
     @Test void enforcesResponseAndStageByteLimitsOnTheWireIncludingWhitespace() {
         byte[] bytes = ("{\"ok\":true,\"code\":100,\"data\":{\"rows\":[],\"total\":0}}" + " ".repeat(16000)).getBytes(StandardCharsets.UTF_8);
         assertThatThrownBy(() -> reader.read(new ByteArrayInputStream(bytes), bytes.length - 1, bytes.length, 1, (row, n) -> {}))

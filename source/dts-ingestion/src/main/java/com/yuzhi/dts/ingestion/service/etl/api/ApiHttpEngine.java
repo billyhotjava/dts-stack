@@ -77,11 +77,29 @@ public class ApiHttpEngine {
 
     private static final Duration DEFAULT_JWT_TOKEN_TTL = Duration.ofMinutes(30);
     private static final Duration JWT_REFRESH_SKEW = Duration.ofSeconds(60);
+    private static final long MAX_TOKEN_TTL_SECONDS = Duration.ofHours(24).toSeconds();
+    private static final long EPOCH_SECONDS_THRESHOLD = 1_000_000_000L;
+    private static final long EPOCH_MILLIS_THRESHOLD = 1_000_000_000_000L;
+    static final int MAX_DIAGNOSTIC_MESSAGE_LENGTH = 512;
+    private static final List<String> DIAGNOSTIC_MESSAGE_FIELDS = List.of(
+        "message",
+        "msg",
+        "errorMessage",
+        "errMsg",
+        "error_description"
+    );
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final Pattern SECRET_QUERY_VALUE = Pattern.compile("\\{\\{(?:secrets|secretRefs)\\.([A-Za-z0-9_.-]+)}}");
     private static final Pattern ENCODED_QUERY_VALUE = Pattern.compile("(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+");
     private static final Pattern OPM_SIGNATURE = Pattern.compile("[0-9a-fA-F]{64}");
     private static final Pattern DECIMAL_BUSINESS_CODE = Pattern.compile("[0-9]{1,12}");
+    private static final Pattern TOKEN_EXPIRED_MESSAGE = Pattern.compile(
+        "(?i)(?:token|令牌).{0,16}(?:失效|过期|无效|已超时|重新获取|expired|invalid|revoked|unauthorized)"
+            + "|(?:invalid|expired|revoked).{0,16}(?:access[_-]?token|token)"
+    );
+    private static final Pattern TOKEN_EXPIRED_CODE = Pattern.compile(
+        "(?i)^(?:401|TOKEN[_-]?(?:EXPIRED|INVALID)|(?:INVALID|EXPIRED)[_-]?TOKEN)$"
+    );
     private static final List<String> SUPPORTED_AUTH_PROVIDERS = List.of(
         "none",
         "apiKey",
@@ -138,7 +156,11 @@ public class ApiHttpEngine {
         }
     }
 
-    private record PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body) {
+    private record PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body, CachedToken jwt) {
+
+        PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body) {
+            this(statusCode, headers, body, null);
+        }
 
         Optional<String> firstHeader(String name) {
             if (!StringUtils.hasText(name)) {
@@ -376,7 +398,7 @@ public class ApiHttpEngine {
         int attempts = 0;
         int retries = 0;
         int redirects = 0;
-        boolean jwtTokenRefreshedAfter401 = false;
+        boolean jwtTokenRefreshedAfterAuthFailure = false;
         URI requestUri = uri;
         validateUri(requestUri, requestPolicy);
         while (true) {
@@ -388,16 +410,25 @@ public class ApiHttpEngine {
                 semaphore.acquire();
                 try {
                     applyRateLimit(resourceId, rateLimit);
-                    PinnedHttpResponse response = executePinned(
-                        requestUri,
-                        method,
-                        sourceConfig,
-                        resource,
-                        requestPolicy,
-                        tlsPolicy,
-                        positiveBytes(requestPolicy.get("maxResponseBytes"), apiProperties.maxResponseBytesAsInt()),
-                        attempts, resourceId, pageNo, snapshotBody
-                    );
+                    PinnedHttpResponse response;
+                    try {
+                        response = executePinned(
+                            requestUri,
+                            method,
+                            sourceConfig,
+                            resource,
+                            requestPolicy,
+                            tlsPolicy,
+                            positiveBytes(requestPolicy.get("maxResponseBytes"), apiProperties.maxResponseBytesAsInt()),
+                            attempts, resourceId, pageNo, snapshotBody
+                        );
+                    } catch (ApiHttpException ex) {
+                        if (ex.isRetryableTokenFailure() && isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure) {
+                            jwtTokenRefreshedAfterAuthFailure = true;
+                            continue;
+                        }
+                        throw ex;
+                    }
                     byte[] body = response.body();
                     int status = response.statusCode();
                     if (isRedirect(status)) {
@@ -426,7 +457,21 @@ public class ApiHttpEngine {
                         if (snapshotBody != null) {
                             return new ApiHttpResult(resourceId, requestUri, status, response.headers(), null, attempts, pageNo, List.of(), null);
                         }
-                        CheckedResponse checked = checkResponse(body, resource, status, attempts);
+                        CheckedResponse checked;
+                        try {
+                            checked = checkResponse(body, sourceConfig, resource, status, attempts);
+                        } catch (ApiHttpException ex) {
+                            if (ex.isRetryableTokenFailure()) {
+                                if (response.jwt() != null) {
+                                    invalidateJwtToken(sourceConfig, response.jwt());
+                                }
+                                if (isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure) {
+                                    jwtTokenRefreshedAfterAuthFailure = true;
+                                    continue;
+                                }
+                            }
+                            throw ex;
+                        }
                         List<JsonNode> records = checked.records();
                         String cursorValue = cursorTracker.advance(records, cursor);
                         return new ApiHttpResult(
@@ -443,8 +488,8 @@ public class ApiHttpEngine {
                         );
                     }
                     if (status == 401 && isJwtLogin(sourceConfig)) {
-                        if (!jwtTokenRefreshedAfter401) {
-                            jwtTokenRefreshedAfter401 = true;
+                        if (!jwtTokenRefreshedAfterAuthFailure) {
+                            jwtTokenRefreshedAfterAuthFailure = true;
                             continue;
                         }
                     }
@@ -624,17 +669,23 @@ public class ApiHttpEngine {
         return null;
     }
 
-    private List<JsonNode> extractRecords(byte[] body, Map<String, Object> resource) {
-        String recordPath = firstText(resource, "recordPath");
-        if (!StringUtils.hasText(recordPath)) {
-            return List.of();
-        }
-        return JsonPathLite.readRecords(parseBody(body, 1), recordPath);
-    }
-
-    private CheckedResponse checkResponse(byte[] body, Map<String, Object> resource, int status, int attempts) {
+    private CheckedResponse checkResponse(
+        byte[] body,
+        Map<String, Object> sourceConfig,
+        Map<String, Object> resource,
+        int status,
+        int attempts
+    ) {
         if (!resource.containsKey("responsePolicy")) {
-            return new CheckedResponse(extractRecords(body, resource), null);
+            String recordPath = firstText(resource, "recordPath");
+            if (!StringUtils.hasText(recordPath)) {
+                return new CheckedResponse(List.of(), null);
+            }
+            JsonNode root = parseBody(body, attempts);
+            if (isJwtLogin(sourceConfig) && isExplicitFailureEnvelope(root) && hasTokenExpiredHint(root)) {
+                throw ApiHttpException.tokenExpired(status, attempts);
+            }
+            return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), null);
         }
         Map<String, Object> policy = safeMap(resource.get("responsePolicy"));
         if (policy.isEmpty()) {
@@ -649,7 +700,7 @@ public class ApiHttpEngine {
         } catch (IOException ex) {
             throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 响应不是有效的 JSON", status, attempts);
         }
-        Long total = validateResponsePolicy(root, policy, status, attempts);
+        Long total = validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root));
         String recordPath = firstText(resource, "recordPath");
         JsonNode rows = JsonPathLite.read(root, recordPath);
         if (!rows.isArray()) {
@@ -659,8 +710,18 @@ public class ApiHttpEngine {
     }
 
     static Long validateResponsePolicy(JsonNode root, Map<String, Object> policy, int status, int attempts) {
-        checkResponseValue(root, policy, "successPath", "successValue", status, attempts);
-        checkResponseValue(root, policy, "codePath", "successCode", status, attempts);
+        return validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root));
+    }
+
+    static Long validateResponsePolicy(
+        JsonNode root,
+        Map<String, Object> policy,
+        int status,
+        int attempts,
+        boolean tokenExpiredHint
+    ) {
+        checkResponseValue(root, policy, "successPath", "successValue", status, attempts, tokenExpiredHint);
+        checkResponseValue(root, policy, "codePath", "successCode", status, attempts, tokenExpiredHint);
         Long total = null;
         String totalPath = java.util.Objects.toString(policy.get("totalPath"), "").trim();
         if (policy.containsKey("totalPath")) {
@@ -674,7 +735,13 @@ public class ApiHttpEngine {
     }
 
     private static void checkResponseValue(
-        JsonNode root, Map<String, Object> policy, String pathKey, String valueKey, int status, int attempts
+        JsonNode root,
+        Map<String, Object> policy,
+        String pathKey,
+        String valueKey,
+        int status,
+        int attempts,
+        boolean tokenExpiredHint
     ) {
         if (!policy.containsKey(pathKey) && !policy.containsKey(valueKey)) {
             return;
@@ -689,9 +756,54 @@ public class ApiHttpEngine {
             ? actual.isBoolean() && actual.booleanValue() == flag
             : (actual.isTextual() || actual.isNumber()) && actual.asText().equals(String.valueOf(expected));
         if (!matches) {
+            if (tokenExpiredHint) {
+                throw ApiHttpException.tokenExpired(status, attempts);
+            }
             String check = "successPath".equals(pathKey) ? "成功标识" : "业务状态码";
             throw new ApiHttpException("API_RUNTIME_BUSINESS_ERROR", businessFailureMessage(root, policy, check), status, attempts);
         }
+    }
+
+    private static boolean isExplicitFailureEnvelope(JsonNode root) {
+        if (root == null || !root.isObject()) {
+            return false;
+        }
+        JsonNode success = root.path("success");
+        return (success.isBoolean() && !success.booleanValue())
+            || (success.isTextual() && "false".equalsIgnoreCase(success.textValue()));
+    }
+
+    static boolean isDiagnosticMessageField(String fieldName) {
+        return fieldName != null && DIAGNOSTIC_MESSAGE_FIELDS.contains(fieldName);
+    }
+
+    static boolean isTokenExpiredMessage(String text) {
+        return StringUtils.hasText(text)
+            && text.length() <= MAX_DIAGNOSTIC_MESSAGE_LENGTH
+            && TOKEN_EXPIRED_MESSAGE.matcher(text).find();
+    }
+
+    static boolean isTokenExpiredCode(String code) {
+        return StringUtils.hasText(code) && code.length() <= 64 && TOKEN_EXPIRED_CODE.matcher(code.trim()).matches();
+    }
+
+    static boolean hasTokenExpiredHint(JsonNode root) {
+        if (root == null || !root.isObject()) {
+            return false;
+        }
+        for (String field : DIAGNOSTIC_MESSAGE_FIELDS) {
+            JsonNode node = root.path(field);
+            if (node.isTextual() && isTokenExpiredMessage(node.textValue())) {
+                return true;
+            }
+        }
+        for (String codeField : List.of("code", "errorCode")) {
+            JsonNode codeNode = root.path(codeField);
+            if ((codeNode.isTextual() || codeNode.isIntegralNumber()) && isTokenExpiredCode(codeNode.asText())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String businessFailureMessage(JsonNode root, Map<String, Object> policy, String check) {
@@ -899,13 +1011,20 @@ public class ApiHttpEngine {
                 if (snapshotBody != null && response.getCode() >= 200 && response.getCode() < 300) {
                     Map<String, List<String>> headers = responseHeaders(response.getHeaders());
                     var page = new ApiHttpResult(resourceId, uri, response.getCode(), headers, null, attempts, pageNo, List.of(), null);
-                    snapshotBody.read(page, entity == null ? InputStream.nullInputStream() : entity.getContent(), maxResponseBytes);
-                    return new PinnedHttpResponse(page.statusCode(), headers, null);
+                    try {
+                        snapshotBody.read(page, entity == null ? InputStream.nullInputStream() : entity.getContent(), maxResponseBytes);
+                    } catch (ApiHttpException ex) {
+                        if (ex.isRetryableTokenFailure() && prepared.jwt() != null) {
+                            invalidateJwtToken(sourceConfig, prepared.jwt());
+                        }
+                        throw ex;
+                    }
+                    return new PinnedHttpResponse(page.statusCode(), headers, null, prepared.jwt());
                 }
                 byte[] body = entity == null
                     ? new byte[0]
                     : readBody(entity.getContent(), maxResponseBytes, attempts);
-                return new PinnedHttpResponse(response.getCode(), responseHeaders(response.getHeaders()), body);
+                return new PinnedHttpResponse(response.getCode(), responseHeaders(response.getHeaders()), body, prepared.jwt());
             });
         }
     }
@@ -1469,11 +1588,11 @@ public class ApiHttpEngine {
         if (StringUtils.hasText(expiresInPath)) {
             JsonNode expiresIn = jsonAt(json, expiresInPath);
             if (expiresIn.isNumber()) {
-                return now.plusSeconds(Math.max(0L, expiresIn.asLong()));
+                return resolveDeclaredExpiresAt(expiresIn.asLong(), now);
             }
             if (expiresIn.isTextual() && StringUtils.hasText(expiresIn.asText())) {
                 try {
-                    return now.plusSeconds(Math.max(0L, Long.parseLong(expiresIn.asText().trim())));
+                    return resolveDeclaredExpiresAt(Long.parseLong(expiresIn.asText().trim()), now);
                 } catch (NumberFormatException ignored) {
                     // fall through to default TTL
                 }
@@ -1484,6 +1603,23 @@ public class ApiHttpEngine {
             return jwtExpiresAt.get();
         }
         return now.plus(DEFAULT_JWT_TOKEN_TTL);
+    }
+
+    static Instant resolveDeclaredExpiresAt(long rawValue, Instant now) {
+        if (rawValue <= 0L) {
+            return now;
+        }
+        Instant maxExpiresAt = now.plusSeconds(MAX_TOKEN_TTL_SECONDS);
+        if (rawValue >= EPOCH_MILLIS_THRESHOLD) {
+            Instant candidate = Instant.ofEpochMilli(rawValue);
+            return candidate.isAfter(maxExpiresAt) ? maxExpiresAt : candidate;
+        }
+        if (rawValue >= EPOCH_SECONDS_THRESHOLD) {
+            Instant candidate = Instant.ofEpochSecond(rawValue);
+            return candidate.isAfter(maxExpiresAt) ? maxExpiresAt : candidate;
+        }
+        long ttlSeconds = rawValue > MAX_TOKEN_TTL_SECONDS ? rawValue / 1000L : rawValue;
+        return now.plusSeconds(Math.min(MAX_TOKEN_TTL_SECONDS, Math.max(0L, ttlSeconds)));
     }
 
     private Optional<Instant> jwtExpiresAt(String token) {

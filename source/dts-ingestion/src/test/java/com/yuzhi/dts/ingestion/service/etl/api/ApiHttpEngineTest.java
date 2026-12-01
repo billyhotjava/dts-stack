@@ -1738,6 +1738,135 @@ class ApiHttpEngineTest {
         assertThat(bizAttempts).hasValue(6);
     }
 
+    @Test
+    void execute_postWithoutIdempotencyKeyEvictsAndReauthenticatesOnceOnHttp200TokenExpired() throws Exception {
+        AtomicInteger loginAttempts = new AtomicInteger();
+        AtomicInteger bizAttempts = new AtomicInteger();
+        AtomicReference<String> mode = new AtomicReference<>("expireOnce");
+        AtomicReference<String> validToken = new AtomicReference<>("tok-1");
+
+        startServer(exchange -> {
+            if ("/nccloud/opm/accesstoken".equals(exchange.getRequestURI().getPath())) {
+                String tok = "tok-" + loginAttempts.incrementAndGet();
+                validToken.set(tok);
+                write(
+                    exchange,
+                    200,
+                    "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"access_token\":\"" + tok + "\",\"expires_in\":3600}}"
+                );
+                return;
+            }
+            bizAttempts.incrementAndGet();
+            String supplied = exchange.getRequestHeaders().getFirst("access_token");
+            String currentMode = mode.get();
+            if ("alwaysExpired".equals(currentMode)) {
+                write(exchange, 200, "{\"success\":false,\"code\":\"\",\"message\":\"token失效，请重新获取token\"}");
+                return;
+            }
+            if ("expireOnce".equals(currentMode) && "tok-1".equals(supplied)) {
+                write(exchange, 200, "{\"success\":false,\"code\":\"\",\"message\":\"token失效，请重新获取token\"}");
+                return;
+            }
+            if (!validToken.get().equals(supplied)) {
+                write(exchange, 200, "{\"success\":false,\"code\":\"\",\"message\":\"token失效，请重新获取token\"}");
+                return;
+            }
+            write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"total\":1,\"datas\":[{\"id\":1}]}}");
+        });
+
+        ApiHttpEngine engine = engine();
+        Map<String, Object> responsePolicy = Map.of(
+            "successPath", "success",
+            "successValue", true,
+            "codePath", "code",
+            "successCode", "1000000000",
+            "totalPath", "data.total"
+        );
+        ExecutionPlan postPlan = plan(
+            Map.of(),
+            Map.of(),
+            Map.of(
+                "auth", Map.of(
+                    "provider", "jwtLogin",
+                    "loginUrl", "/nccloud/opm/accesstoken?client_secret={{secrets.password}}",
+                    "loginContentType", "application/x-www-form-urlencoded",
+                    "tokenPath", "data.access_token",
+                    "expiresInPath", "data.expires_in",
+                    "tokenPlacement", "header",
+                    "tokenHeaderName", "access_token"
+                ),
+                "secrets", Map.of("password", "ENC%2BSECRET%3D%3D"),
+                "defaultHeaders", Map.of("Content-Type", "application/json;charset=utf-8")
+            ),
+            Map.of(
+                "path", "/nccloud/api/pim/bi/queryData",
+                "method", "POST",
+                "bodyTemplate", "{}",
+                "recordPath", "data.datas",
+                "responsePolicy", responsePolicy
+            )
+        );
+
+        // 1. Buffered preview/execution recovers from HTTP 200 token失效 by evicting stale token and re-logging in once
+        List<ApiHttpEngine.ApiHttpResult> recovered = engine.execute(postPlan);
+        assertThat(recovered).hasSize(1);
+        assertThat(recovered.get(0).attempts()).isEqualTo(2);
+        assertThat(recovered.get(0).records()).hasSize(1);
+        assertThat(loginAttempts).hasValue(2);
+        assertThat(bizAttempts).hasValue(2);
+
+        // 2. Persistent HTTP 200 token失效 retries login at most once and evicts the rejected token
+        mode.set("alwaysExpired");
+        assertThatThrownBy(() -> engine.execute(postPlan))
+            .isInstanceOf(ApiHttpException.class)
+            .hasMessage("API 访问令牌已失效，请重新获取令牌")
+            .satisfies(ex -> assertThat(((ApiHttpException) ex).getCode()).isEqualTo("API_RUNTIME_AUTH"));
+        assertThat(loginAttempts).hasValue(3);
+        assertThat(bizAttempts).hasValue(4);
+
+        // 3. Streaming snapshot path also recovers when cached token expires with HTTP 200 token失效
+        mode.set("ok");
+        List<ApiHttpEngine.ApiHttpResult> warmed = engine.execute(postPlan);
+        assertThat(warmed.get(0).attempts()).isEqualTo(1);
+        assertThat(loginAttempts).hasValue(4);
+        assertThat(bizAttempts).hasValue(5);
+
+        validToken.set("server-evicted-tok-4");
+        ApiSnapshotBodyReader snapshotReader = ApiSnapshotBodyReader.forSnapshot(
+            new ApiSnapshotConfig("budget", false, Map.of("recordPath", "data.datas", "responsePolicy", responsePolicy))
+        );
+        AtomicInteger streamedRows = new AtomicInteger();
+        engine.execute(postPlan, null, Map.of(), page -> {}, (page, body, maxResponseBytes) -> {
+            try {
+                var counts = snapshotReader.read(body, maxResponseBytes, maxResponseBytes, page.attempts(), (row, num) -> streamedRows.incrementAndGet());
+                assertThat(counts.rows()).isEqualTo(1L);
+            } catch (RuntimeException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+        assertThat(streamedRows).hasValue(1);
+        assertThat(loginAttempts).hasValue(5);
+        assertThat(bizAttempts).hasValue(7);
+    }
+
+    @Test
+    void resolveDeclaredExpiresAt_normalizesSecondsMillisAndEpochBounds() {
+        Instant now = Instant.parse("2026-12-01T04:00:00Z");
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(0L, now)).isEqualTo(now);
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(-30L, now)).isEqualTo(now);
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(3600L, now)).isEqualTo(now.plusSeconds(3600L));
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(1_800_000L, now)).isEqualTo(now.plusSeconds(1800L));
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(7_200_000L, now)).isEqualTo(now.plusSeconds(7200L));
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(now.plusSeconds(900L).getEpochSecond(), now))
+            .isEqualTo(now.plusSeconds(900L));
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(now.plusSeconds(900L).toEpochMilli(), now))
+            .isEqualTo(now.plusSeconds(900L));
+        assertThat(ApiHttpEngine.resolveDeclaredExpiresAt(now.plus(Duration.ofDays(30)).getEpochSecond(), now))
+            .isEqualTo(now.plus(Duration.ofHours(24)));
+    }
+
     private static void assertNoSecretLeakage(Throwable thrown, List<ILoggingEvent> logs, List<String> forbiddenTokens) {
         StringBuilder diagnostic = new StringBuilder();
         for (Throwable cur = thrown; cur != null; cur = cur.getCause()) {

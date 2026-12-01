@@ -412,10 +412,10 @@ export const buildApiAuthFieldInput = (field: ApiAuthCatalogField) => {
 		return <Select placeholder={placeholder} options={options} />;
 	}
 	if (field.sensitive && type !== "secretref") {
-		return <Input.Password placeholder={placeholder} />;
+		return <Input.Password placeholder={placeholder} autoComplete="new-password" />;
 	}
 	if (type === "url") {
-		return <Input placeholder="https://example.com/oauth/token" />;
+		return <Input placeholder="https://example.com/oauth/token" autoComplete="off" />;
 	}
-	return <Input placeholder={placeholder} />;
+	return <Input placeholder={placeholder} autoComplete="off" />;
 };
