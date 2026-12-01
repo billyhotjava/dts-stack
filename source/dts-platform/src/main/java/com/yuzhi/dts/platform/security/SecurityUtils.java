@@ -140,38 +140,7 @@ public final class SecurityUtils {
      * Supports both JWT (Keycloak) and opaque-token (portal session) principals.
      */
     public static Optional<String> getCurrentUserDept() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null) {
-            return Optional.empty();
-        }
-        try {
-            if (authentication instanceof JwtAuthenticationToken token) {
-                String dept = token.getToken().getClaimAsString("dept_code");
-                if (hasText(dept)) {
-                    return Optional.of(dept.trim());
-                }
-            }
-            Object principal = authentication.getPrincipal();
-            if (principal instanceof org.springframework.security.oauth2.jwt.Jwt jwt) {
-                String dept = jwt.getClaimAsString("dept_code");
-                if (hasText(dept)) {
-                    return Optional.of(dept.trim());
-                }
-            }
-            if (principal instanceof DefaultOidcUser oidcUser) {
-                Object attr = oidcUser.getAttributes().get("dept_code");
-                if (attr != null && hasText(String.valueOf(attr))) {
-                    return Optional.of(String.valueOf(attr).trim());
-                }
-            }
-            if (principal instanceof org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal opaque) {
-                String dept = opaque.getAttribute("dept_code");
-                if (hasText(dept)) {
-                    return Optional.of(dept.trim());
-                }
-            }
-        } catch (Exception ignored) {}
-        return Optional.empty();
+        return CurrentUserDeptResolver.extractFromCurrentContext();
     }
 
     public static boolean isOpAdminAccount() {

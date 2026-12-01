@@ -33,18 +33,16 @@ public class AuthInfoResource {
             data.put("roles", roles);
             // Attempt to read extra attributes from OAuth2 principal (opaque/jwt) for ABAC context
             try {
+                com.yuzhi.dts.platform.security.CurrentUserDeptResolver
+                    .extractFromAuthentication(auth)
+                    .ifPresent(dept -> data.put("dept_code", dept));
                 if (auth.getPrincipal() instanceof org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal p) {
-                    String deptCode = p.getAttribute("dept_code");
                     String personnelLevel = p.getAttribute("personnel_level");
-                    if (deptCode == null) deptCode = p.getAttribute("deptCode");
                     if (personnelLevel == null) personnelLevel = p.getAttribute("person_security_level");
-                    if (deptCode != null) data.put("dept_code", deptCode);
                     if (personnelLevel != null) data.put("personnel_level", personnelLevel);
                 } else if (auth instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken token) {
-                    Object deptCode = token.getToken().getClaims().get("dept_code");
                     Object personnelLevel = token.getToken().getClaims().get("personnel_level");
                     if (personnelLevel == null) personnelLevel = token.getToken().getClaims().get("person_security_level");
-                    if (deptCode != null) data.put("dept_code", String.valueOf(deptCode));
                     if (personnelLevel != null) data.put("personnel_level", String.valueOf(personnelLevel));
                 }
             } catch (Exception ignored) {}

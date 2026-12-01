@@ -10,6 +10,7 @@ import com.yuzhi.dts.admin.repository.AdminRoleMemberRepository;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
 import com.yuzhi.dts.admin.repository.PersonProfileRepository;
 import com.yuzhi.dts.admin.security.AdminInboundServiceAuthenticator;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
 import com.yuzhi.dts.admin.web.rest.api.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashSet;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -47,6 +49,7 @@ public class ScreenAuthDirectoryResource {
     private final OrganizationRepository organizationRepository;
     private final AdminRoleMemberRepository roleMemberRepository;
     private final AdminRoleAssignmentRepository roleAssignmentRepository;
+    private final DepartmentAuthorityResolver departmentAuthorityResolver;
 
     public ScreenAuthDirectoryResource(
         AdminInboundServiceAuthenticator authenticator,
@@ -56,12 +59,35 @@ public class ScreenAuthDirectoryResource {
         AdminRoleMemberRepository roleMemberRepository,
         AdminRoleAssignmentRepository roleAssignmentRepository
     ) {
+        this(
+            authenticator,
+            userRepository,
+            profileRepository,
+            organizationRepository,
+            roleMemberRepository,
+            roleAssignmentRepository,
+            new DepartmentAuthorityResolver(organizationRepository)
+        );
+    }
+
+    @Autowired
+    public ScreenAuthDirectoryResource(
+        AdminInboundServiceAuthenticator authenticator,
+        AdminKeycloakUserRepository userRepository,
+        PersonProfileRepository profileRepository,
+        OrganizationRepository organizationRepository,
+        AdminRoleMemberRepository roleMemberRepository,
+        AdminRoleAssignmentRepository roleAssignmentRepository,
+        DepartmentAuthorityResolver departmentAuthorityResolver
+    ) {
         this.authenticator = authenticator;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.organizationRepository = organizationRepository;
         this.roleMemberRepository = roleMemberRepository;
         this.roleAssignmentRepository = roleAssignmentRepository;
+        this.departmentAuthorityResolver =
+            departmentAuthorityResolver != null ? departmentAuthorityResolver : new DepartmentAuthorityResolver(organizationRepository);
     }
 
     @GetMapping("/users/auth-snapshot")
@@ -81,13 +107,17 @@ public class ScreenAuthDirectoryResource {
         PersonProfile profile = resolveProfile(user);
         String accountDept = firstNonBlank(user.getDeptCode());
         String rawDept = firstNonBlank(accountDept, profile == null ? null : profile.getDeptCode());
-        OrganizationNode matchedOrgNode = findOrganizationNode(rawDept);
+        DepartmentAuthorityResolver.ResolutionResult deptRes = departmentAuthorityResolver.resolve(rawDept, false);
+        OrganizationNode matchedOrgNode = deptRes.isResolved() ? deptRes.organization() : null;
         OrganizationNode activeOrgNode = matchedOrgNode != null && activeDepartment(matchedOrgNode)
             ? matchedOrgNode
             : null;
 
         String resolvedDeptCode;
-        if (activeOrgNode != null) {
+        if (deptRes.isConflict()) {
+            // P1 fail-closed: ambiguous collision or duplicate dept code MUST NOT map to another org.
+            resolvedDeptCode = null;
+        } else if (activeOrgNode != null) {
             resolvedDeptCode = canonicalOrgCode(activeOrgNode);
         } else if (matchedOrgNode != null) {
             resolvedDeptCode = null;
@@ -96,8 +126,8 @@ public class ScreenAuthDirectoryResource {
         }
         String resolvedDeptName = firstNonBlank(
             activeOrgNode == null ? null : activeOrgNode.getName(),
-            matchedOrgNode == null && accountDept == null && profile != null ? profile.getDeptName() : null,
-            matchedOrgNode != null ? null : user.getDeptName()
+            !deptRes.isConflict() && matchedOrgNode == null && accountDept == null && profile != null ? profile.getDeptName() : null,
+            !deptRes.isConflict() && matchedOrgNode != null ? null : (deptRes.isConflict() ? null : user.getDeptName())
         );
 
         Set<String> mergedRoles = collectRoles(user);

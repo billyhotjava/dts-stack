@@ -12,6 +12,7 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetSecurityMappingRe
 import com.yuzhi.dts.platform.repository.catalog.CatalogMaskingRuleRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogRowFilterRuleRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.service.audit.AuditService;
@@ -64,6 +65,7 @@ public class SecurityPolicyResource {
     private final DatasetSqlBuilder datasetSqlBuilder;
     private final AuditService auditService;
     private final CatalogMaskingService catalogMaskingService;
+    private final CurrentUserDeptResolver currentUserDeptResolver;
 
     public SecurityPolicyResource(
         CatalogDatasetRepository datasetRepository,
@@ -77,6 +79,35 @@ public class SecurityPolicyResource {
         AuditService auditService,
         CatalogMaskingService catalogMaskingService
     ) {
+        this(
+            datasetRepository,
+            datasetSecurityMappingRepository,
+            datasetGrantRepository,
+            rowFilterRuleRepository,
+            maskingRuleRepository,
+            accessChecker,
+            metadataResolver,
+            datasetSqlBuilder,
+            auditService,
+            catalogMaskingService,
+            null
+        );
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SecurityPolicyResource(
+        CatalogDatasetRepository datasetRepository,
+        CatalogDatasetSecurityMappingRepository datasetSecurityMappingRepository,
+        CatalogDatasetGrantRepository datasetGrantRepository,
+        CatalogRowFilterRuleRepository rowFilterRuleRepository,
+        CatalogMaskingRuleRepository maskingRuleRepository,
+        AccessChecker accessChecker,
+        DatasetSecurityMetadataResolver metadataResolver,
+        DatasetSqlBuilder datasetSqlBuilder,
+        AuditService auditService,
+        CatalogMaskingService catalogMaskingService,
+        @org.springframework.lang.Nullable CurrentUserDeptResolver currentUserDeptResolver
+    ) {
         this.datasetRepository = datasetRepository;
         this.datasetSecurityMappingRepository = datasetSecurityMappingRepository;
         this.datasetGrantRepository = datasetGrantRepository;
@@ -87,6 +118,7 @@ public class SecurityPolicyResource {
         this.datasetSqlBuilder = datasetSqlBuilder;
         this.auditService = auditService;
         this.catalogMaskingService = catalogMaskingService;
+        this.currentUserDeptResolver = currentUserDeptResolver;
     }
 
     @GetMapping("/overview")
@@ -521,13 +553,16 @@ public class SecurityPolicyResource {
     }
 
     private String resolveActiveDept(String activeDeptHeader) {
+        if (currentUserDeptResolver != null) {
+            return currentUserDeptResolver.resolveEffectiveActiveDept(activeDeptHeader);
+        }
         if (StringUtils.hasText(activeDeptHeader)) {
             String trimmed = activeDeptHeader.trim();
             if (!trimmed.isEmpty()) {
                 return trimmed;
             }
         }
-        return claim("dept_code");
+        return CurrentUserDeptResolver.extractFromCurrentContext().orElse(null);
     }
 
     private String claim(String name) {

@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -11,8 +12,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
@@ -67,13 +70,26 @@ public class ForwardAuthResource {
         ".txt"
     );
 
+    private final CurrentUserDeptResolver currentUserDeptResolver;
+
     @org.springframework.beans.factory.annotation.Value("${dts.platform.public-base-url:}")
     private String platformPublicBaseUrl = "";
 
-    ForwardAuthResource() {}
+    ForwardAuthResource() {
+        this("", null);
+    }
 
     ForwardAuthResource(String platformPublicBaseUrl) {
-        this.platformPublicBaseUrl = platformPublicBaseUrl;
+        this(platformPublicBaseUrl, null);
+    }
+
+    @Autowired
+    public ForwardAuthResource(
+        @org.springframework.beans.factory.annotation.Value("${dts.platform.public-base-url:}") String platformPublicBaseUrl,
+        @Nullable CurrentUserDeptResolver currentUserDeptResolver
+    ) {
+        this.platformPublicBaseUrl = platformPublicBaseUrl == null ? "" : platformPublicBaseUrl;
+        this.currentUserDeptResolver = currentUserDeptResolver;
     }
 
     @RequestMapping(path = "/forward-auth", method = {RequestMethod.GET, RequestMethod.HEAD})
@@ -118,11 +134,9 @@ public class ForwardAuthResource {
         Map<String, Object> claimsMap = extractClaims(authentication);
         Optional<OAuth2AuthenticatedPrincipal> principalOpt = extractPrincipal(authentication);
 
-        String resolvedDeptCode = optionalString(claimsMap.get("dept_code"))
-            .or(() -> optionalString(claimsMap.get("deptCode")))
-            .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("dept_code"))))
-            .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("deptCode"))))
-            .orElse("");
+        String resolvedDeptCode = currentUserDeptResolver != null
+            ? currentUserDeptResolver.resolveDeptFromAuthentication(authentication).orElse("")
+            : CurrentUserDeptResolver.extractFromAuthentication(authentication).orElse("");
         headers.add("X-DTS-Dept-Code", resolvedDeptCode);
 
         optionalString(claimsMap.get("person_security_level"))

@@ -3,6 +3,7 @@ package com.yuzhi.dts.admin.service.personnel;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
 import com.yuzhi.dts.admin.domain.OrganizationNode;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.dto.personnel.PersonnelPayload;
@@ -10,6 +11,7 @@ import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAuthService;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -18,6 +20,7 @@ import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +40,7 @@ public class KeycloakUserProvisioningService {
     private final KeycloakAuthService keycloakAuthService;
     private final OrganizationRepository organizationRepository;
     private final MdmGatewayProperties mdmGatewayProperties;
+    private final DepartmentAuthorityResolver departmentAuthorityResolver;
     private final String managementClientId;
     private final String managementClientSecret;
 
@@ -45,6 +49,27 @@ public class KeycloakUserProvisioningService {
         KeycloakAuthService keycloakAuthService,
         OrganizationRepository organizationRepository,
         MdmGatewayProperties mdmGatewayProperties,
+        String managementClientId,
+        String managementClientSecret
+    ) {
+        this(
+            keycloakAdminClient,
+            keycloakAuthService,
+            organizationRepository,
+            mdmGatewayProperties,
+            new DepartmentAuthorityResolver(organizationRepository),
+            managementClientId,
+            managementClientSecret
+        );
+    }
+
+    @Autowired
+    public KeycloakUserProvisioningService(
+        KeycloakAdminClient keycloakAdminClient,
+        KeycloakAuthService keycloakAuthService,
+        OrganizationRepository organizationRepository,
+        MdmGatewayProperties mdmGatewayProperties,
+        DepartmentAuthorityResolver departmentAuthorityResolver,
         @Value("${dts.keycloak.admin-client-id:${OAUTH2_ADMIN_CLIENT_ID:}}") String managementClientId,
         @Value("${dts.keycloak.admin-client-secret:${OAUTH2_ADMIN_CLIENT_SECRET:}}") String managementClientSecret
     ) {
@@ -52,27 +77,31 @@ public class KeycloakUserProvisioningService {
         this.keycloakAuthService = keycloakAuthService;
         this.organizationRepository = organizationRepository;
         this.mdmGatewayProperties = mdmGatewayProperties;
+        this.departmentAuthorityResolver =
+            departmentAuthorityResolver != null ? departmentAuthorityResolver : new DepartmentAuthorityResolver(organizationRepository);
         this.managementClientId = managementClientId == null ? "" : managementClientId.trim();
         this.managementClientSecret = managementClientSecret == null ? "" : managementClientSecret.trim();
     }
 
-    /**
-     * 创建或更新 Keycloak 用户，并把用户对齐到 payload 指定的部门组。
-     * {@code keycloakUsername} 由 {@link KeycloakUsernameAllocator} 分配：同一编码稳定，
-     * 只差大小写的编码会拿到不同的用户名，从而各自成为独立账号。
-     * 新建的用户默认禁用，已存在用户的启用状态不做改动。
-     * 返回 keycloakUserId、本次绑定的部门组路径及是否新建。
-     * 调用方负责区分成功/失败（异常抛出）。
-     *
-     * <p>传播模式使用 {@link Propagation#MANDATORY}：本方法会通过 {@code organizationRepository.save(...)}
-     * 把 {@code keycloakGroupId} 回写到 {@code organization_node}，必须运行在调用方（例如
-     * {@code PersonnelImportService.processBatch}）已开启的事务中，和 person_import_record 写入
-     * 处于同一事务。若未来有新的调用方忘记开事务，这里会直接抛
-     * {@link org.springframework.transaction.IllegalTransactionStateException}，暴露问题而不是
-     * 悄悄产生跨事务写入的一致性漏洞。
-     */
     @Transactional(propagation = Propagation.MANDATORY)
     public ProvisionResult provision(PersonnelPayload payload, String keycloakUsername) {
+        return provision(payload, keycloakUsername, true);
+    }
+
+    /**
+     * Provisions or updates non-department attributes when the caller does NOT hold department
+     * maintenance authority (e.g. MDM disabled or unknown status under P2/D36).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ProvisionResult provisionWithoutDepartmentChange(PersonnelPayload payload, String keycloakUsername) {
+        return provision(payload, keycloakUsername, false);
+    }
+
+    /**
+     * 创建或更新 Keycloak 用户，并按部门维护权决定是否对齐部门属性与部门组。
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ProvisionResult provision(PersonnelPayload payload, String keycloakUsername, boolean allowDepartmentWrite) {
         String username = StringUtils.trimToNull(keycloakUsername);
         if (username == null) {
             username = firstNonBlank(payload.account(), payload.personCode());
@@ -84,7 +113,23 @@ public class KeycloakUserProvisioningService {
         if (token == null) {
             throw new PersonnelImportException("Keycloak management token 不可用");
         }
-        Map<String, List<String>> desiredAttrs = KeycloakUserAttributesMapper.toAttributes(payload);
+        Map<String, List<String>> desiredAttrs = new LinkedHashMap<>(KeycloakUserAttributesMapper.toAttributes(payload));
+        OrganizationNode resolvedTargetOrg = null;
+        if (allowDepartmentWrite && StringUtils.isNotBlank(payload.deptCode())) {
+            DepartmentAuthorityResolver.ResolutionResult deptRes = departmentAuthorityResolver.resolve(payload.deptCode(), false);
+            if (deptRes.isConflict()) {
+                throw new PersonnelImportException(deptRes.errorCode() + ": " + deptRes.message());
+            }
+            if (deptRes.isResolved()) {
+                resolvedTargetOrg = deptRes.organization();
+                if (StringUtils.isNotBlank(deptRes.canonicalCode())) {
+                    desiredAttrs.put("dept_code", List.of(deptRes.canonicalCode()));
+                }
+                if (resolvedTargetOrg != null && StringUtils.isNotBlank(resolvedTargetOrg.getName())) {
+                    desiredAttrs.put("dept_name", List.of(resolvedTargetOrg.getName().trim()));
+                }
+            }
+        }
 
         var existingOpt = keycloakAdminClient.findByUsernameStrict(username, token);
         boolean preexisting = existingOpt.isPresent();
@@ -93,13 +138,14 @@ public class KeycloakUserProvisioningService {
         if (existingOpt.isPresent()) {
             KeycloakUserDTO existing = existingOpt.orElseThrow();
             keycloakEnabled = existing.getEnabled();
+            Map<String, List<String>> mergedAttrs = mergeManagedAttributes(existing.getAttributes(), desiredAttrs, allowDepartmentWrite);
             boolean dirty = false;
             if (!StringUtils.equals(existing.getFullName(), payload.fullName())) {
                 existing.setFullName(payload.fullName());
                 dirty = true;
             }
-            if (!attributesEqual(existing.getAttributes(), desiredAttrs)) {
-                existing.setAttributes(desiredAttrs);
+            if (!attributesEqual(existing.getAttributes(), mergedAttrs)) {
+                existing.setAttributes(mergedAttrs);
                 dirty = true;
             }
             if (dirty) {
@@ -131,8 +177,39 @@ public class KeycloakUserProvisioningService {
             }
         }
         assignBaseRoles(keycloakUserId, token);
-        List<String> groupPaths = syncDeptGroup(keycloakUserId, payload, token, preexisting);
+        List<String> groupPaths = allowDepartmentWrite
+            ? syncDeptGroup(keycloakUserId, payload, resolvedTargetOrg, token, preexisting)
+            : null;
         return new ProvisionResult(keycloakUserId, groupPaths, !preexisting, keycloakEnabled);
+    }
+
+    /**
+     * Merges source-managed attributes into existing Keycloak attributes rather than wholesale replacement (F10/S1/T03).
+     * Preserves DTS-managed attributes and only updates department attributes when {@code allowDepartmentWrite} is true.
+     */
+    private Map<String, List<String>> mergeManagedAttributes(
+        Map<String, List<String>> existingAttrs,
+        Map<String, List<String>> desiredAttrs,
+        boolean allowDepartmentWrite
+    ) {
+        Map<String, List<String>> merged = new LinkedHashMap<>();
+        if (existingAttrs != null) {
+            merged.putAll(existingAttrs);
+        }
+        if (desiredAttrs != null) {
+            desiredAttrs.forEach((key, value) -> {
+                if (!allowDepartmentWrite && isDepartmentAttributeKey(key)) {
+                    return;
+                }
+                merged.put(key, value);
+            });
+        }
+        return merged;
+    }
+
+    private static boolean isDepartmentAttributeKey(String key) {
+        return "dept_code".equalsIgnoreCase(key) || "dept_name".equalsIgnoreCase(key) || "dept_path".equalsIgnoreCase(key)
+            || "deptCode".equalsIgnoreCase(key) || "deptName".equalsIgnoreCase(key);
     }
 
     /**
@@ -196,35 +273,45 @@ public class KeycloakUserProvisioningService {
      *                    不可能挂着旧部门组，跳过清理以省掉一次 listUserGroups 远程调用
      * @return 同步后该用户的完整组路径（保留非部门组）；无法确定时返回 {@code null}
      */
-    private List<String> syncDeptGroup(String userId, PersonnelPayload payload, String token, boolean preexisting) {
+    private List<String> syncDeptGroup(
+        String userId,
+        PersonnelPayload payload,
+        OrganizationNode preResolvedOrg,
+        String token,
+        boolean preexisting
+    ) {
         if (userId == null || token == null) {
             return null;
         }
         String deptCode = payload.deptCode();
-        if (StringUtils.isBlank(deptCode)) {
+        if (StringUtils.isBlank(deptCode) && preResolvedOrg == null) {
             return null;
         }
-        Optional<OrganizationNode> targetOpt = organizationRepository.findFirstByDeptCodeIgnoreCase(deptCode);
-        if (targetOpt.isEmpty()) {
-            LOG.warn("dept {} not found in organization_node; user {} dept group unchanged", deptCode, userId);
-            return null;
+        OrganizationNode node = preResolvedOrg;
+        if (node == null) {
+            DepartmentAuthorityResolver.ResolutionResult res = departmentAuthorityResolver.resolve(deptCode, false);
+            if (!res.isResolved() || res.organization() == null) {
+                LOG.warn("dept {} not resolved ({}); user {} dept group unchanged", deptCode, res.status(), userId);
+                return null;
+            }
+            node = res.organization();
         }
-        OrganizationNode node = targetOpt.orElseThrow();
-        String groupPath = buildGroupPath(node);
-        String groupId = node.getKeycloakGroupId();
+        OrganizationNode targetNode = node;
+        String groupPath = buildGroupPath(targetNode);
+        String groupId = targetNode.getKeycloakGroupId();
         if (StringUtils.isBlank(groupId)) {
             if (StringUtils.isBlank(groupPath)) {
-                groupPath = buildGroupPathFromRepository(node);
+                groupPath = buildGroupPathFromRepository(targetNode);
             }
             if (StringUtils.isNotBlank(groupPath)) {
                 String resolvedPath = groupPath;
                 keycloakAdminClient
                     .findGroupByPath(resolvedPath, token)
                     .ifPresent(found -> {
-                        node.setKeycloakGroupId(found.getId());
-                        organizationRepository.save(node);
+                        targetNode.setKeycloakGroupId(found.getId());
+                        organizationRepository.save(targetNode);
                     });
-                groupId = node.getKeycloakGroupId();
+                groupId = targetNode.getKeycloakGroupId();
             }
         }
         if (StringUtils.isBlank(groupId)) {
@@ -232,7 +319,7 @@ public class KeycloakUserProvisioningService {
             return null;
         }
         if (StringUtils.isBlank(groupPath)) {
-            groupPath = buildGroupPathFromRepository(node);
+            groupPath = buildGroupPathFromRepository(targetNode);
         }
         List<KeycloakGroupDTO> remaining = preexisting ? removeStaleDeptGroups(userId, groupId, token) : List.of();
         try {

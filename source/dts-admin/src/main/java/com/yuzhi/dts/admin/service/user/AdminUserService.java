@@ -25,6 +25,8 @@ import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakRoleDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.ChangeRequestService;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
 import com.yuzhi.dts.admin.service.audit.AuditActionRequest;
 import com.yuzhi.dts.admin.service.audit.AuditResultStatus;
 import com.yuzhi.dts.admin.service.audit.AuditV2Service;
@@ -60,6 +62,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -102,6 +105,7 @@ public class AdminUserService {
     private final ObjectMapper objectMapper;
     private final KeycloakAuthService keycloakAuthService;
     private final ChangeSnapshotFormatter changeSnapshotFormatter;
+    private final DepartmentAuthorityResolver departmentAuthorityResolver;
     private final String managementClientId;
     private final String managementClientSecret;
     private final String targetClientId;
@@ -135,6 +139,49 @@ public class AdminUserService {
         ChangeSnapshotFormatter changeSnapshotFormatter,
         ObjectMapper objectMapper,
         KeycloakAuthService keycloakAuthService,
+        String managementClientId,
+        String managementClientSecret,
+        String targetClientId,
+        boolean useClientRoles
+    ) {
+        this(
+            userRepository,
+            approvalRepository,
+            keycloakAdminClient,
+            auditV2Service,
+            changeRequestService,
+            changeRequestRepository,
+            roleAssignRepo,
+            roleMemberRepo,
+            organizationRepository,
+            personProfileRepository,
+            changeSnapshotFormatter,
+            objectMapper,
+            keycloakAuthService,
+            new DepartmentAuthorityResolver(organizationRepository),
+            managementClientId,
+            managementClientSecret,
+            targetClientId,
+            useClientRoles
+        );
+    }
+
+    @Autowired
+    public AdminUserService(
+        AdminKeycloakUserRepository userRepository,
+        AdminApprovalRequestRepository approvalRepository,
+        KeycloakAdminClient keycloakAdminClient,
+        AuditV2Service auditV2Service,
+        ChangeRequestService changeRequestService,
+        ChangeRequestRepository changeRequestRepository,
+        AdminRoleAssignmentRepository roleAssignRepo,
+        AdminRoleMemberRepository roleMemberRepo,
+        OrganizationRepository organizationRepository,
+        PersonProfileRepository personProfileRepository,
+        ChangeSnapshotFormatter changeSnapshotFormatter,
+        ObjectMapper objectMapper,
+        KeycloakAuthService keycloakAuthService,
+        DepartmentAuthorityResolver departmentAuthorityResolver,
         @Value("${dts.keycloak.admin-client-id:${OAUTH2_ADMIN_CLIENT_ID:}}") String managementClientId,
         @Value("${dts.keycloak.admin-client-secret:${OAUTH2_ADMIN_CLIENT_SECRET:}}") String managementClientSecret,
         @Value("${dts.keycloak.target-client-id:${DTS_KEYCLOAK_TARGET_CLIENT_ID:${KC_SYNC_TARGET_CLIENT_ID:dts-system}}}") String targetClientId,
@@ -153,6 +200,8 @@ public class AdminUserService {
         this.changeSnapshotFormatter = changeSnapshotFormatter;
         this.objectMapper = objectMapper;
         this.keycloakAuthService = keycloakAuthService;
+        this.departmentAuthorityResolver =
+            departmentAuthorityResolver != null ? departmentAuthorityResolver : new DepartmentAuthorityResolver(organizationRepository);
         this.managementClientId = managementClientId == null ? "" : managementClientId.trim();
         this.managementClientSecret = managementClientSecret == null ? "" : managementClientSecret;
         this.targetClientId = targetClientId == null ? "dts-system" : targetClientId.trim();
@@ -1408,6 +1457,12 @@ public class AdminUserService {
 
     private Map<String, Object> buildUpdatePayload(UserOperationRequest request, AdminKeycloakUser snapshot) {
         Map<String, Object> payload = basePayload("update", snapshot.getUsername(), request);
+        Object requestedDept = payload.get("requestedDeptCode");
+        if (requestedDept instanceof String dept && StringUtils.isNotBlank(dept)) {
+            if (!StringUtils.equalsIgnoreCase(dept.trim(), StringUtils.trimToEmpty(snapshot.getDeptCode()))) {
+                departmentAuthorityResolver.assertDtsCanEditPersonDepartment(snapshot);
+            }
+        }
         Map<String, Object> target = snapshotPayload(snapshot);
         target.remove("realmRoles");
         payload.remove("realmRoles");
@@ -1451,7 +1506,7 @@ public class AdminUserService {
                 if (department.isPresent()) {
                     OrganizationNode node = department.orElseThrow();
                     requireAssignableDepartment(node, path);
-                    payload.put("requestedDeptCode", departmentCode(node));
+                    payload.put("requestedDeptCode", departmentAuthorityResolver.resolveCanonicalWriteCode(node));
                     attributes.remove("dept_code");
                     attributes.remove("dept_name");
                     break;
@@ -2510,11 +2565,15 @@ public class AdminUserService {
         if (raw == null) {
             return;
         }
-        Optional<OrganizationNode> node = organizationRepository.findFirstByDeptCodeIgnoreCase(raw);
-        if (node.isEmpty() && raw.length() <= 18 && raw.chars().allMatch(Character::isDigit)) {
-            node = organizationRepository.findById(Long.parseLong(raw));
+        DepartmentAuthorityResolver.ResolutionResult resolved = departmentAuthorityResolver.resolve(raw, false);
+        if (resolved.isConflict()) {
+            LOG.warn("Skip mirroring ambiguous department value '{}' for user '{}': {}", raw, entity.getUsername(), resolved.message());
+            return;
         }
-        String code = node.map(OrganizationNode::getDeptCode).map(StringUtils::trimToNull).orElse(raw);
+        Optional<OrganizationNode> node = Optional.ofNullable(resolved.organization());
+        String code = resolved.isResolved() && StringUtils.isNotBlank(resolved.canonicalCode())
+            ? resolved.canonicalCode()
+            : raw;
         String name = node
             .map(OrganizationNode::getName)
             .map(StringUtils::trimToNull)
@@ -2729,7 +2788,7 @@ public class AdminUserService {
 
     private void setDepartmentAttributes(KeycloakUserDTO dto, OrganizationNode node) {
         Map<String, List<String>> attributes = new LinkedHashMap<>(dto.getAttributes());
-        attributes.put("dept_code", List.of(departmentCode(node)));
+        attributes.put("dept_code", List.of(departmentAuthorityResolver.resolveCanonicalWriteCode(node)));
         attributes.put("dept_name", List.of(node.getName()));
         dto.setAttributes(attributes);
     }

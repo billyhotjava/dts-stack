@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.web.rest;
 
 import com.yuzhi.dts.common.net.ClientIpTrace;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.SessionDepartmentValidator;
 import com.yuzhi.dts.platform.security.session.PkiSessionTicketService;
 import com.yuzhi.dts.platform.security.session.PortalSessionCookieService;
 import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
@@ -20,7 +21,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -42,6 +45,7 @@ public class KeycloakAuthResource {
     private final PortalSessionCookieService portalSessionCookieService;
     private final com.yuzhi.dts.platform.service.audit.AuditService audit;
     private final com.yuzhi.dts.platform.service.infra.InceptorDataSourceRegistry inceptorRegistry;
+    private final SessionDepartmentValidator sessionDepartmentValidator;
     private final boolean portalAuditEnabled;
     private final boolean portalRefreshAuditEnabled;
 
@@ -53,6 +57,33 @@ public class KeycloakAuthResource {
         PortalSessionCookieService portalSessionCookieService,
         com.yuzhi.dts.platform.service.audit.AuditService audit,
         com.yuzhi.dts.platform.service.infra.InceptorDataSourceRegistry inceptorRegistry,
+        boolean portalAuditEnabled,
+        boolean portalRefreshAuditEnabled
+    ) {
+        this(
+            sessionRegistry,
+            keycloakAuthService,
+            adminAuthGateway,
+            pkiSessionTicketService,
+            portalSessionCookieService,
+            audit,
+            inceptorRegistry,
+            null,
+            portalAuditEnabled,
+            portalRefreshAuditEnabled
+        );
+    }
+
+    @Autowired
+    public KeycloakAuthResource(
+        PortalSessionRegistry sessionRegistry,
+        KeycloakAuthService keycloakAuthService,
+        AdminAuthGateway adminAuthGateway,
+        PkiSessionTicketService pkiSessionTicketService,
+        PortalSessionCookieService portalSessionCookieService,
+        com.yuzhi.dts.platform.service.audit.AuditService audit,
+        com.yuzhi.dts.platform.service.infra.InceptorDataSourceRegistry inceptorRegistry,
+        @Nullable SessionDepartmentValidator sessionDepartmentValidator,
         @Value("${auditing.portal-auth.enabled:true}") boolean portalAuditEnabled,
         @Value("${auditing.portal-auth.refresh-enabled:false}") boolean portalRefreshAuditEnabled
     ) {
@@ -63,6 +94,7 @@ public class KeycloakAuthResource {
         this.portalSessionCookieService = portalSessionCookieService;
         this.audit = audit;
         this.inceptorRegistry = inceptorRegistry;
+        this.sessionDepartmentValidator = sessionDepartmentValidator;
         this.portalAuditEnabled = portalAuditEnabled;
         this.portalRefreshAuditEnabled = portalRefreshAuditEnabled;
     }
@@ -124,9 +156,35 @@ public class KeycloakAuthResource {
                 permissions.add("iam.manage");
             }
 
-            // Extract optional attributes for ABAC (dept_code/personnel_level)
-            String deptCode = resolveDeptCode(user);
-            String deptName = resolveDeptName(user);
+            // Validate & canonicalize session department strictly AFTER identity authentication succeeds (shared with /pki-session).
+            SessionDepartmentValidator.SessionDeptDecision deptDecision = validateSessionDepartment(username, user);
+            if (!deptDecision.allowed()) {
+                log.warn("[login] denied username={} reason={}", username, deptDecision.errorCode());
+                String auditActor = sanitizeActor(username);
+                if (shouldRecordPortalLoginAudit() && auditActor != null) {
+                    Map<String, Object> failurePayload = authAuditPayload(auditActor);
+                    applyIdentityMetadata(failurePayload, displayName, auditActor);
+                    failurePayload.put("summary", buildSummary("业务端登录失败", displayName, auditActor));
+                    failurePayload.put("operationType", "LOGIN");
+                    failurePayload.put("error", deptDecision.errorCode());
+                    failurePayload.put("message", deptDecision.recoveryHint());
+                    audit.recordAs(
+                        auditActor,
+                        "AUTH LOGIN",
+                        "platform",
+                        "portal_user",
+                        auditActor,
+                        "FAILED",
+                        failurePayload,
+                        Map.of("audience", "platform")
+                    );
+                }
+                return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponses.error(deptDecision.errorCode(), deptDecision.recoveryHint()));
+            }
+            String deptCode = deptDecision.effectiveDeptCode();
+            String deptName = deptDecision.effectiveDeptName();
             String personnelLevel = normalizePersonnelLevel(extractUserAttribute(user, "personnel_level", "person_security_level", "person_level"));
 
             // Issue a portal session (opaque tokens) for platform API access
@@ -607,9 +665,40 @@ public class KeycloakAuthResource {
                 permissions.add("iam.manage");
             }
 
-            // Extract optional attributes for ABAC (dept_code/personnel_level)
-            String deptCode = resolveDeptCode(user);
-            String deptName = resolveDeptName(user);
+            // Validate & canonicalize session department strictly AFTER PKI identity verification succeeds (D45 preserved).
+            SessionDepartmentValidator.SessionDeptDecision deptDecision = validateSessionDepartment(username, user);
+            if (!deptDecision.allowed()) {
+                log.warn("[pki-login] denied username={} reason={}", username, deptDecision.errorCode());
+                if (shouldRecordPortalLoginAudit() && auditActor != null) {
+                    Map<String, Object> failurePayload = authAuditPayload(auditActor);
+                    failurePayload.put("mode", "pki");
+                    applyPkiLoginClientEvidence(failurePayload, pkiLoginClientIp, pkiLoginUserAgent);
+                    applyIdentityMetadata(failurePayload, displayName, auditActor);
+                    failurePayload.put("summary", buildSummary("业务端登录失败", displayName, auditActor));
+                    failurePayload.put("operationType", "LOGIN");
+                    failurePayload.put("error", deptDecision.errorCode());
+                    failurePayload.put("message", deptDecision.recoveryHint());
+                    Map<String, Object> metadata = new LinkedHashMap<>();
+                    metadata.put("audience", "platform");
+                    metadata.put("mode", "pki");
+                    audit.recordAs(
+                        auditActor,
+                        "AUTH LOGIN",
+                        "platform",
+                        "portal_user",
+                        auditActor,
+                        "FAILED",
+                        failurePayload,
+                        metadata
+                    );
+                }
+                return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .header(HttpHeaders.SET_COOKIE, pkiSessionTicketService.clearTicketCookie(request).toString())
+                    .body(ApiResponses.error(deptDecision.errorCode(), deptDecision.recoveryHint()));
+            }
+            String deptCode = deptDecision.effectiveDeptCode();
+            String deptName = deptDecision.effectiveDeptName();
             String personnelLevel = normalizePersonnelLevel(extractUserAttribute(user, "personnel_level", "person_security_level", "person_level"));
 
             // Issue a portal session (opaque tokens) for platform API access (no admin tokens needed for PKI path)
@@ -1161,6 +1250,15 @@ public class KeycloakAuthResource {
             }
         }
         return null;
+    }
+
+    private SessionDepartmentValidator.SessionDeptDecision validateSessionDepartment(String username, Map<String, Object> user) {
+        String claimedDeptCode = resolveDeptCode(user);
+        String claimedDeptName = resolveDeptName(user);
+        if (sessionDepartmentValidator == null) {
+            return SessionDepartmentValidator.SessionDeptDecision.allow(claimedDeptCode, claimedDeptName);
+        }
+        return sessionDepartmentValidator.validateForSession(username, claimedDeptCode, claimedDeptName);
     }
 
     private String resolveDeptCode(Map<String, Object> user) {

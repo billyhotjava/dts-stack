@@ -1,9 +1,12 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.security.SessionDepartmentValidator;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.OrgNode;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.UserSummary;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,15 +21,35 @@ import org.springframework.web.bind.annotation.RestController;
 public class DirectoryResource {
 
     private final AdminDirectoryGateway adminDirectoryGateway;
+    private final SessionDepartmentValidator sessionDepartmentValidator;
 
     public DirectoryResource(AdminDirectoryGateway adminDirectoryGateway) {
+        this(adminDirectoryGateway, null);
+    }
+
+    @Autowired
+    public DirectoryResource(
+        AdminDirectoryGateway adminDirectoryGateway,
+        @Nullable SessionDepartmentValidator sessionDepartmentValidator
+    ) {
         this.adminDirectoryGateway = adminDirectoryGateway;
+        this.sessionDepartmentValidator = sessionDepartmentValidator;
     }
 
     @GetMapping("/orgs")
     public ApiResponse<List<OrgNode>> orgs(@RequestParam(name = "availableOnly", defaultValue = "true") boolean availableOnly) {
         List<OrgNode> tree = adminDirectoryGateway.fetchOrgTree(availableOnly);
         return ApiResponses.ok(tree);
+    }
+
+    @GetMapping("/orgs/validate")
+    public ApiResponse<SessionDepartmentValidator.CodeResolution> validateOrgCode(
+        @RequestParam(name = "deptCode") String deptCode
+    ) {
+        SessionDepartmentValidator validator = sessionDepartmentValidator != null
+            ? sessionDepartmentValidator
+            : new SessionDepartmentValidator(adminDirectoryGateway);
+        return ApiResponses.ok(validator.validateDepartmentCode(deptCode, false));
     }
 
     @GetMapping("/users")

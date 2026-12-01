@@ -432,3 +432,38 @@ export interface PermissionCatalogSection {
 		securityLevel?: string;
 	}[];
 }
+
+export interface DeptCodeUnificationConflict {
+	category: string;
+	severity: "BLOCKING" | "CONVERTIBLE" | "REVIEW" | string;
+	tableName: string;
+	rowPk: string;
+	fieldName: string;
+	currentValue?: string | null;
+	suggestedTarget?: string | null;
+	reason: string;
+}
+
+export interface DeptCodeUnificationSummary {
+	totalOrganizations: number;
+	totalUsers: number;
+	missingOrgDeptCodes: number;
+	invalidOrgDeptCodes: number;
+	duplicateOrgDeptCodes: number;
+	numericIdCollisions: number;
+	convertibleLegacyUserDepts: number;
+	unknownUserDepts: number;
+	disabledUserDepts: number;
+	localUsernameConflicts: number;
+	mdmDisabledDtsEnabledUsers: number;
+	blockingConflicts: number;
+}
+
+export interface DeptCodeUnificationReport {
+	unificationMode: "COMPAT" | "MIGRATING" | "COMPLETE" | string;
+	lastBatchId?: string | null;
+	updatedAt?: string | null;
+	operator?: string | null;
+	summary: DeptCodeUnificationSummary;
+	conflicts: DeptCodeUnificationConflict[];
+}

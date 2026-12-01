@@ -448,9 +448,12 @@ public class MdmGatewayService {
 
     private String statusToLifecycle(Object statusObj) {
         if (statusObj == null) {
-            return "ACTIVE";
+            return null;
         }
         String s = String.valueOf(statusObj).trim();
+        if (s.isEmpty()) {
+            return null;
+        }
         if ("0".equals(s)) {
             return "INACTIVE";
         }

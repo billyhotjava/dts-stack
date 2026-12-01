@@ -529,6 +529,9 @@ public class AdminDirectoryGateway {
         private Boolean isRoot;
         private String groupPath;
         private Boolean disabled;
+        private String status;
+        private String parentCode;
+        private String masterSource;
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -546,6 +549,12 @@ public class AdminDirectoryGateway {
         public void setDisabled(Boolean disabled) { this.disabled = disabled; }
         public String getGroupPath() { return groupPath; }
         public void setGroupPath(String groupPath) { this.groupPath = groupPath; }
+        public String getStatus() { return status; }
+        public void setStatus(String status) { this.status = status; }
+        public String getParentCode() { return parentCode; }
+        public void setParentCode(String parentCode) { this.parentCode = parentCode; }
+        public String getMasterSource() { return masterSource; }
+        public void setMasterSource(String masterSource) { this.masterSource = masterSource; }
     }
 
     public record UserSummary(String id, String username, String displayName, String deptCode, String deptName) {}

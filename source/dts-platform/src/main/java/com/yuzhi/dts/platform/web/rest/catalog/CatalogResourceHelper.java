@@ -8,6 +8,7 @@ import com.yuzhi.dts.platform.repository.catalog.*;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
 import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
@@ -54,6 +55,7 @@ public class CatalogResourceHelper {
     private final InfraDataSourceRepository infraDataSourceRepository;
     private final CatalogFeatureProperties catalogFeatures;
     private final OrganizationVisibilityService organizationVisibilityService;
+    private final CurrentUserDeptResolver currentUserDeptResolver;
 
     public CatalogResourceHelper(
         CatalogDatasetRepository datasetRepo,
@@ -65,6 +67,31 @@ public class CatalogResourceHelper {
         CatalogFeatureProperties catalogFeatures,
         OrganizationVisibilityService organizationVisibilityService
     ) {
+        this(
+            datasetRepo,
+            tableRepo,
+            columnRepo,
+            metadataChangeLogRepo,
+            dataStandardRepository,
+            infraDataSourceRepository,
+            catalogFeatures,
+            organizationVisibilityService,
+            null
+        );
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CatalogResourceHelper(
+        CatalogDatasetRepository datasetRepo,
+        CatalogTableSchemaRepository tableRepo,
+        CatalogColumnSchemaRepository columnRepo,
+        CatalogMetadataChangeLogRepository metadataChangeLogRepo,
+        DataStandardRepository dataStandardRepository,
+        InfraDataSourceRepository infraDataSourceRepository,
+        CatalogFeatureProperties catalogFeatures,
+        OrganizationVisibilityService organizationVisibilityService,
+        @org.springframework.lang.Nullable CurrentUserDeptResolver currentUserDeptResolver
+    ) {
         this.datasetRepo = datasetRepo;
         this.tableRepo = tableRepo;
         this.columnRepo = columnRepo;
@@ -73,6 +100,7 @@ public class CatalogResourceHelper {
         this.infraDataSourceRepository = infraDataSourceRepository;
         this.catalogFeatures = catalogFeatures;
         this.organizationVisibilityService = organizationVisibilityService;
+        this.currentUserDeptResolver = currentUserDeptResolver;
     }
 
     // --- Text utilities ---
@@ -133,7 +161,17 @@ public class CatalogResourceHelper {
 
     // --- JWT claim helpers ---
 
+    public String resolveCurrentUserDept() {
+        if (currentUserDeptResolver != null) {
+            return currentUserDeptResolver.resolveCurrentUserDept().orElse(null);
+        }
+        return CurrentUserDeptResolver.extractFromCurrentContext().orElse(null);
+    }
+
     public String claim(String name) {
+        if ("dept_code".equals(name) || "deptCode".equals(name)) {
+            return resolveCurrentUserDept();
+        }
         try {
             org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
             if (auth instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken token) {

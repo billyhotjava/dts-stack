@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8089}
+  forward-headers-strategy: none
+
+spring:
+  application:
+    name: dts-mdm
+  datasource:
+    # M-1 / M-4: own database only; zero cross-database reads or writes with dts_admin / dts_platform.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://dts-pg:5432/dts_mdm}
+    username: ${SPRING_DATASOURCE_USERNAME:dts_mdm}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DTS_MDM_DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 5000
+  liquibase:
+    change-log: classpath:config/liquibase/master.xml
+    enabled: true
+  jackson:
+    default-property-inclusion: always
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+management:
+  endpoints:
+    web:
+      base-path: /management
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+  endpoint:
+    health:
+      show-details: always
+  health:
+    diskspace:
+      enabled: false
+
+dts:
+  mdm:
+    local-dept-prefix: ${DTS_MDM_LOCAL_DEPT_PREFIX:DTS-}
+    default-change-limit: ${DTS_MDM_DEFAULT_CHANGE_LIMIT:500}
+    max-change-limit: ${DTS_MDM_MAX_CHANGE_LIMIT:2000}
+    service-tokens:
+      dts-dataservice: ${DTS_MDM_TOKEN_DATASERVICE:}
+      dts-admin: ${DTS_MDM_TOKEN_ADMIN:}
+      dts-platform: ${DTS_MDM_TOKEN_PLATFORM:}
+      dts-analytics: ${DTS_MDM_TOKEN_ANALYTICS:}
+      dts-ingestion: ${DTS_MDM_TOKEN_INGESTION:}
+      dts-mdm-cli: ${DTS_MDM_TOKEN_CLI:}

@@ -14,6 +14,8 @@ import com.yuzhi.dts.admin.service.audit.AuditOperationKind;
 import com.yuzhi.dts.admin.service.audit.AuditResultStatus;
 import com.yuzhi.dts.admin.service.audit.AuditV2Service;
 import com.yuzhi.dts.admin.service.audit.ButtonCodes;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
 import com.yuzhi.dts.admin.service.dto.personnel.PersonnelImportResult;
 import com.yuzhi.dts.admin.service.dto.personnel.PersonnelPayload;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
@@ -31,6 +33,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -58,6 +61,7 @@ public class PersonnelImportService {
     private final MdmGatewayProperties mdmGatewayProperties;
     private final PlatformTransactionManager transactionManager;
     private final KeycloakUsernameAllocator usernameAllocator;
+    private final DepartmentAuthorityResolver departmentAuthorityResolver;
 
     public PersonnelImportService(
         PersonImportBatchRepository batchRepository,
@@ -72,6 +76,37 @@ public class PersonnelImportService {
         PlatformTransactionManager transactionManager,
         KeycloakUsernameAllocator usernameAllocator
     ) {
+        this(
+            batchRepository,
+            recordRepository,
+            excelParser,
+            apiClient,
+            auditV2Service,
+            provisioningService,
+            adminKeycloakUserRepository,
+            objectMapper,
+            mdmGatewayProperties,
+            transactionManager,
+            usernameAllocator,
+            null
+        );
+    }
+
+    @Autowired
+    public PersonnelImportService(
+        PersonImportBatchRepository batchRepository,
+        PersonImportRecordRepository recordRepository,
+        PersonnelExcelParser excelParser,
+        PersonnelApiClient apiClient,
+        AuditV2Service auditV2Service,
+        KeycloakUserProvisioningService provisioningService,
+        AdminKeycloakUserRepository adminKeycloakUserRepository,
+        ObjectMapper objectMapper,
+        MdmGatewayProperties mdmGatewayProperties,
+        PlatformTransactionManager transactionManager,
+        KeycloakUsernameAllocator usernameAllocator,
+        DepartmentAuthorityResolver departmentAuthorityResolver
+    ) {
         this.batchRepository = batchRepository;
         this.recordRepository = recordRepository;
         this.excelParser = excelParser;
@@ -83,6 +118,7 @@ public class PersonnelImportService {
         this.mdmGatewayProperties = mdmGatewayProperties;
         this.transactionManager = transactionManager;
         this.usernameAllocator = usernameAllocator;
+        this.departmentAuthorityResolver = departmentAuthorityResolver;
     }
 
     public PersonnelImportResult importFromApi(String reference, boolean dryRun, String cursor) {
@@ -240,9 +276,54 @@ public class PersonnelImportService {
                 return RecordOutcome.oneSkipped();
             }
             String keycloakUsername = usernameAllocator.allocate(payload.personCode(), payload.account());
+            AdminKeycloakUser existingSnapshot = locateExistingSnapshot(payload.personCode(), keycloakUsername);
+            if (
+                existingSnapshot != null &&
+                "LOCAL".equalsIgnoreCase(StringUtils.trimToEmpty(existingSnapshot.getSourceSystem())) &&
+                StringUtils.isBlank(existingSnapshot.getPersonCode()) &&
+                StringUtils.isNotBlank(payload.personCode())
+            ) {
+                throw new PersonnelImportException(
+                    DepartmentCodePolicy.ERR_PERSON_ID_CONFLICT +
+                    ": 账号 [" +
+                    keycloakUsername +
+                    "] 已作为本地账号存在，与 MDM 人员编码 [" +
+                    payload.personCode() +
+                    "] 同名冲突，请人工确认"
+                );
+            }
+
+            Map<String, Object> attributes = payload.attributes() == null ? Map.of() : payload.attributes();
+            DepartmentCodePolicy.MdmStatus mdmStatus = DepartmentCodePolicy.parseMdmStatus(attributes.get("status"), payload.status());
+            DepartmentCodePolicy.MaintenanceAuthorityDecision authority = DepartmentCodePolicy.evaluateMdmDepartmentAuthority(
+                existingSnapshot,
+                mdmStatus
+            );
+            String beforeDeptCode = existingSnapshot == null ? null : existingSnapshot.getDeptCode();
+            String effectiveDeptCode = payload.deptCode();
+            String effectiveDeptName = payload.deptName();
+            PersonnelPayload effectivePayload = payload;
+            if (authority.allowMdmDepartmentWrite() && StringUtils.isNotBlank(payload.deptCode()) && departmentAuthorityResolver != null) {
+                DepartmentAuthorityResolver.ResolutionResult deptRes = departmentAuthorityResolver.resolve(payload.deptCode(), false);
+                if (deptRes.isConflict()) {
+                    throw new PersonnelImportException(deptRes.errorCode() + ": " + deptRes.message());
+                }
+                if (deptRes.isResolved()) {
+                    effectiveDeptCode = deptRes.canonicalCode();
+                    if (deptRes.organization() != null && StringUtils.isNotBlank(deptRes.organization().getName())) {
+                        effectiveDeptName = deptRes.organization().getName().trim();
+                    }
+                    if (!StringUtils.equals(effectiveDeptCode, payload.deptCode()) || !StringUtils.equals(effectiveDeptName, payload.deptName())) {
+                        effectivePayload = copyPayloadWithDepartment(payload, effectiveDeptCode, effectiveDeptName);
+                    }
+                }
+            }
+
             KeycloakUserProvisioningService.ProvisionResult provisioned;
             try {
-                provisioned = provisioningService.provision(payload, keycloakUsername);
+                provisioned = authority.allowMdmDepartmentWrite()
+                    ? provisioningService.provision(effectivePayload, keycloakUsername)
+                    : provisioningService.provisionWithoutDepartmentChange(effectivePayload, keycloakUsername);
             } catch (RuntimeException ex) {
                 // provision 走 @Transactional(MANDATORY)，异常穿过事务代理时当前事务已被标记 rollback-only。
                 // 在这里吞掉只会让外层提交抛 UnexpectedRollbackException，失败明细变成无信息的「事务异常」。
@@ -258,22 +339,45 @@ public class PersonnelImportService {
             }
             String keycloakUserId = provisioned.keycloakUserId();
             record.setKeycloakUserId(keycloakUserId);
-            Map<String, Object> attributes = payload.attributes() == null ? Map.of() : payload.attributes();
             upsertSnapshot(
                 keycloakUserId,
                 keycloakUsername,
                 payload.fullName(),
                 attributes.getOrDefault("securityLevel", attributes.get("person_security_level")),
-                payload.deptCode(),
-                payload.deptName(),
+                authority.allowMdmDepartmentWrite() ? effectiveDeptCode : null,
+                authority.allowMdmDepartmentWrite() ? effectiveDeptName : null,
                 payload.personCode(),
-                provisioned.groupPaths(),
+                authority.allowMdmDepartmentWrite() ? provisioned.groupPaths() : null,
                 // 以 Keycloak 实际启用状态为准：新建账号为禁用；已有账号不随同步改变，但快照要与之一致。
                 provisioned.enabled(),
-                resolveMdmEnabled(payload)
+                authority.nextMdmEnabled(),
+                authority.allowMdmDepartmentWrite()
             );
             record.setStatus(PersonRecordStatus.SUCCESS);
-            record.setMessage("OK");
+            if (authority.pendingVerification()) {
+                record.setMessage("OK (MDM_STATUS_UNKNOWN_PENDING_VERIFICATION)");
+                OPS_LOG.warn(
+                    "[mdm-status-unknown] batch={} personCode={} username={} preservedOwner={} preservedDept={}",
+                    batchId,
+                    payload.personCode(),
+                    keycloakUsername,
+                    authority.effectiveOwner(),
+                    beforeDeptCode
+                );
+            } else {
+                record.setMessage("OK");
+            }
+            if (authority.reclaimedByMdm()) {
+                OPS_LOG.info(
+                    "[person-dept-reclaimed-by-mdm] batch={} personCode={} username={} beforeDept={} afterDept={}",
+                    batchId,
+                    payload.personCode(),
+                    keycloakUsername,
+                    beforeDeptCode,
+                    effectiveDeptCode
+                );
+                recordMdmReclaimAudit(keycloakUsername, payload.personCode(), beforeDeptCode, effectiveDeptCode, batchId);
+            }
             return RecordOutcome.oneSuccess();
         } catch (PersonnelImportException ex) {
             record.setStatus(PersonRecordStatus.FAILED);
@@ -466,7 +570,8 @@ public class PersonnelImportService {
         String personCode,
         List<String> groupPaths,
         Boolean keycloakEnabled,
-        Integer mdmEnabled
+        Integer mdmEnabled,
+        boolean allowDepartmentWrite
     ) {
         if (StringUtils.isBlank(keycloakUserId) || StringUtils.isBlank(username)) {
             return;
@@ -494,49 +599,102 @@ public class PersonnelImportService {
         if (mdmEnabled != null) {
             snapshot.setMdmEnabled(mdmEnabled);
         }
+        if (StringUtils.isBlank(snapshot.getSourceSystem()) && StringUtils.isNotBlank(personCode)) {
+            snapshot.setSourceSystem("MDM");
+        }
         if (StringUtils.isNotBlank(personCode)) {
             snapshot.setPersonCode(personCode.trim());
         }
-        if (StringUtils.isNotBlank(deptCode)) {
-            snapshot.setDeptCode(deptCode.trim());
-        }
-        if (StringUtils.isNotBlank(deptName)) {
-            snapshot.setDeptName(deptName.trim());
-        }
-        if (groupPaths != null) {
-            // 用可变集合，避免 Hibernate 对 jsonb 属性做脏检查时持有不可变 List。
-            List<String> normalized = new java.util.ArrayList<>();
-            for (String path : groupPaths) {
-                String value = normalizeGroupPath(path);
-                if (StringUtils.isNotBlank(value) && normalized.stream().noneMatch(value::equalsIgnoreCase)) {
-                    normalized.add(value);
-                }
+        if (allowDepartmentWrite) {
+            if (StringUtils.isNotBlank(deptCode)) {
+                snapshot.setDeptCode(deptCode.trim());
             }
-            snapshot.setGroupPaths(normalized);
+            if (StringUtils.isNotBlank(deptName)) {
+                snapshot.setDeptName(deptName.trim());
+            }
+            if (groupPaths != null) {
+                // 用可变集合，避免 Hibernate 对 jsonb 属性做脏检查时持有不可变 List。
+                List<String> normalized = new java.util.ArrayList<>();
+                for (String path : groupPaths) {
+                    String value = normalizeGroupPath(path);
+                    if (StringUtils.isNotBlank(value) && normalized.stream().noneMatch(value::equalsIgnoreCase)) {
+                        normalized.add(value);
+                    }
+                }
+                snapshot.setGroupPaths(normalized);
+            }
         }
         snapshot.setLastSyncAt(Instant.now());
         adminKeycloakUserRepository.save(snapshot);
     }
 
-    private int resolveMdmEnabled(PersonnelPayload payload) {
+    private AdminKeycloakUser locateExistingSnapshot(String personCode, String keycloakUsername) {
+        String code = StringUtils.trimToNull(personCode);
+        if (code != null) {
+            Optional<AdminKeycloakUser> byCode = adminKeycloakUserRepository.findFirstByPersonCode(code);
+            if (byCode.isPresent()) {
+                return byCode.orElseThrow();
+            }
+        }
+        if (StringUtils.isNotBlank(keycloakUsername)) {
+            return adminKeycloakUserRepository.findByUsernameIgnoreCase(keycloakUsername.trim()).orElse(null);
+        }
+        return null;
+    }
+
+    private PersonnelPayload copyPayloadWithDepartment(PersonnelPayload src, String deptCode, String deptName) {
+        return new PersonnelPayload(
+            src.personCode(),
+            src.externalId(),
+            src.account(),
+            src.fullName(),
+            src.nationalId(),
+            deptCode,
+            deptName,
+            src.deptPath(),
+            src.title(),
+            src.grade(),
+            src.email(),
+            src.phone(),
+            src.status(),
+            src.activeFrom(),
+            src.activeTo(),
+            src.attributes()
+        );
+    }
+
+    private void recordMdmReclaimAudit(String username, String personCode, String beforeDept, String afterDept, Long batchId) {
+        try {
+            String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("username", username);
+            detail.put("personCode", personCode);
+            detail.put("beforeDept", beforeDept);
+            detail.put("afterDept", afterDept);
+            detail.put("batchId", batchId);
+            auditV2Service.record(
+                AuditActionRequest
+                    .builder(actor, ButtonCodes.MASTERDATA_PERSON_IMPORT_API)
+                    .operationOverride("PERSON_DEPT_RECLAIMED_BY_MDM", "MDM 重新启用并收回人员部门维护权", AuditOperationKind.UPDATE)
+                    .moduleOverride("system-admin", "系统管理")
+                    .summary("MDM 重新启用人员并恢复部门归属: " + username)
+                    .result(AuditResultStatus.SUCCESS)
+                    .detail("reclaim", detail)
+                    .allowEmptyTargets()
+                    .build()
+            );
+        } catch (RuntimeException ex) {
+            LOG.warn("Failed to record PERSON_DEPT_RECLAIMED_BY_MDM audit for {}: {}", username, ex.getMessage());
+        }
+    }
+
+    int resolveMdmEnabled(PersonnelPayload payload) {
         if (payload == null) {
             return 1;
         }
         Object raw = payload.attributes() == null ? null : payload.attributes().get("status");
-        if (raw != null) {
-            String v = String.valueOf(raw).trim();
-            if ("0".equals(v)) {
-                return 0;
-            }
-            if ("1".equals(v)) {
-                return 1;
-            }
-        }
-        String lifecycle = payload.status() == null ? "" : payload.status().trim().toUpperCase(Locale.ROOT);
-        if ("INACTIVE".equals(lifecycle) || "DISABLED".equals(lifecycle)) {
-            return 0;
-        }
-        return 1;
+        DepartmentCodePolicy.MdmStatus status = DepartmentCodePolicy.parseMdmStatus(raw, payload.status());
+        return status == DepartmentCodePolicy.MdmStatus.DISABLED ? 0 : 1;
     }
 
     private String normalizeGroupPath(String path) {

@@ -130,13 +130,16 @@ public class ModelingDirectoryResource {
         var profile = matches.isEmpty() ? null : matches.getFirst();
         String rawDepartment = profile != null && profile.getDeptCode() != null && !profile.getDeptCode().isBlank()
             ? profile.getDeptCode().trim() : attribute(user, "dept_code", "deptCode", "department");
-        // A numeric node ID is a verified directory alias only; no suffix/ancestor matching.
-        OrganizationNode department = nodes.stream().filter(this::activeDepartment)
-            .filter(node -> Objects.equals(code(node), rawDepartment)).findFirst().orElse(null);
-        if (department == null && rawDepartment != null) {
-            department = nodes.stream().filter(this::activeDepartment)
-                .filter(node -> Objects.equals(String.valueOf(node.getId()), rawDepartment)).findFirst().orElse(null);
-        }
+        // Unified P1 resolution: canonical deptCode > unambiguous legacy numeric ID; rejects collisions fail-closed.
+        var deptRes = com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver.resolveInDirectory(
+            rawDepartment,
+            nodes,
+            false,
+            true
+        );
+        OrganizationNode department = deptRes.isResolved() && activeDepartment(deptRes.organization())
+            ? deptRes.organization()
+            : null;
         return new Identity(user.getId(), user.getUsername(),
             profile != null && profile.getFullName() != null && !profile.getFullName().isBlank() ? profile.getFullName() : (user.getFullName() == null ? user.getUsername() : user.getFullName()),
             department == null ? null : code(department), department == null ? null : department.getName(),

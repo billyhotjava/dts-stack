@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { adminApi } from "@/admin/api/adminApi";
 import { KeycloakUserService } from "@/api/services/keycloakService";
-import type { OpsConfigItem } from "@/admin/types";
+import type { DeptCodeUnificationReport, OpsConfigItem } from "@/admin/types";
 import { Card, CardContent } from "@/ui/card";
 import { Button } from "antd";
 import { Input } from "@/ui/input";
@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs";
 import { Badge } from "@/ui/badge";
 import { Label } from "@/ui/label";
 import { toast } from "sonner";
-import { Settings, ToggleLeft, Shield, Database, Plug, RefreshCw, Lock, Pencil, Check, X, RotateCcw } from "lucide-react";
+import { Settings, ToggleLeft, Shield, Database, Plug, RefreshCw, Lock, Pencil, Check, X, RotateCcw, ChevronDown, ChevronRight, FileSearch } from "lucide-react";
 
 interface OpsConfigCategory {
 	key: string;
@@ -67,10 +67,21 @@ function buildGroups(items: OpsConfigItem[]): OpsConfigGroup[] {
 export default function OpsConfigView() {
 	const queryClient = useQueryClient();
 	const [activeTab, setActiveTab] = useState("FEATURE_TOGGLE");
+	const [deptPanelOpen, setDeptPanelOpen] = useState(false);
 
 	const { data, isLoading, refetch } = useQuery({
 		queryKey: ["admin", "ops-configs"],
 		queryFn: adminApi.getOpsConfigs,
+	});
+
+	const {
+		data: deptReport,
+		isFetching: deptReportLoading,
+		refetch: refetchDeptReport,
+	} = useQuery<DeptCodeUnificationReport>({
+		queryKey: ["admin", "dept-code-unification-report"],
+		queryFn: adminApi.getDeptCodeUnificationReport,
+		enabled: deptPanelOpen,
 	});
 
 	const { data: realmSecurityPolicy } = useQuery<Record<string, any>>({
@@ -183,6 +194,141 @@ export default function OpsConfigView() {
 					刷新
 				</Button>
 			</div>
+
+			{/* Dept Code Unification Read-Only Status & Conflict Preview Card (V225-F5 / S3) */}
+			<Card>
+				<CardContent className="py-4">
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div className="flex items-center gap-2">
+							<Button
+								type="text"
+								size="small"
+								onClick={() => setDeptPanelOpen((prev) => !prev)}
+							>
+								{deptPanelOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+							</Button>
+							<FileSearch className="h-4 w-4 text-primary" />
+							<span className="font-semibold">全平台统一部门编码状态（DEPT_CODE_UNIFIED）</span>
+							<Badge
+								variant={
+									deptReport?.unificationMode === "COMPLETE"
+										? "default"
+										: deptReport?.unificationMode === "MIGRATING"
+											? "outline"
+											: "secondary"
+								}
+							>
+								{deptReport?.unificationMode || "点击预览查看"}
+							</Badge>
+							{deptReport?.lastBatchId && (
+								<span className="text-xs text-muted-foreground font-mono">
+									最近批次: {deptReport.lastBatchId}
+								</span>
+							)}
+						</div>
+						<Button
+							type="default"
+							size="small"
+							loading={deptReportLoading}
+							onClick={() => {
+								if (!deptPanelOpen) {
+									setDeptPanelOpen(true);
+								} else {
+									refetchDeptReport();
+								}
+							}}
+						>
+							<FileSearch className="h-4 w-4 mr-1" />
+							预览只读冲突报告
+						</Button>
+					</div>
+
+					{deptPanelOpen && (
+						<div className="mt-4 space-y-3 border-t pt-3">
+							{deptReportLoading && !deptReport && (
+								<div className="text-sm text-muted-foreground">正在只读扫描组织与账号部门编码...</div>
+							)}
+							{deptReport && (
+								<>
+									<div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+										<div className="rounded border p-2">
+											<div className="text-muted-foreground">组织 / 账号总数</div>
+											<div className="mt-1 font-semibold text-sm">
+												{deptReport.summary.totalOrganizations} / {deptReport.summary.totalUsers}
+											</div>
+										</div>
+										<div className="rounded border p-2">
+											<div className="text-muted-foreground">阻断冲突</div>
+											<div className={`mt-1 font-semibold text-sm ${deptReport.summary.blockingConflicts > 0 ? "text-red-600" : "text-green-600"}`}>
+												{deptReport.summary.blockingConflicts}
+											</div>
+										</div>
+										<div className="rounded border p-2">
+											<div className="text-muted-foreground">缺码 / 重复组织</div>
+											<div className="mt-1 font-semibold text-sm">
+												{deptReport.summary.missingOrgDeptCodes} / {deptReport.summary.duplicateOrgDeptCodes}
+											</div>
+										</div>
+										<div className="rounded border p-2">
+											<div className="text-muted-foreground">ID 重号 / 待转旧 ID</div>
+											<div className="mt-1 font-semibold text-sm">
+												{deptReport.summary.numericIdCollisions} / {deptReport.summary.convertibleLegacyUserDepts}
+											</div>
+										</div>
+										<div className="rounded border p-2">
+											<div className="text-muted-foreground">院停用但 DTS 启用</div>
+											<div className="mt-1 font-semibold text-sm">
+												{deptReport.summary.mdmDisabledDtsEnabledUsers}
+											</div>
+										</div>
+									</div>
+
+									{deptReport.conflicts && deptReport.conflicts.length > 0 ? (
+										<div className="max-h-60 overflow-auto rounded border">
+											<table className="w-full text-xs">
+												<thead className="bg-muted text-left">
+													<tr>
+														<th className="p-2">级别</th>
+														<th className="p-2">类别</th>
+														<th className="p-2">表 / 主键</th>
+														<th className="p-2">当前值</th>
+														<th className="p-2">说明</th>
+													</tr>
+												</thead>
+												<tbody>
+													{deptReport.conflicts.slice(0, 50).map((item, idx) => (
+														<tr key={`${item.tableName}-${item.rowPk}-${item.category}-${idx}`} className="border-t">
+															<td className="p-2">
+																<Badge variant={item.severity === "BLOCKING" ? "destructive" : "secondary"}>
+																	{item.severity}
+																</Badge>
+															</td>
+															<td className="p-2 font-mono">{item.category}</td>
+															<td className="p-2 font-mono">
+																{item.tableName}#{item.rowPk}
+															</td>
+															<td className="p-2 font-mono">{item.currentValue || "--"}</td>
+															<td className="p-2">{item.reason}</td>
+														</tr>
+													))}
+												</tbody>
+											</table>
+										</div>
+									) : (
+										<div className="text-sm text-green-700">
+											只读盘点完成：当前未发现部门编码冲突或待转换旧 ID。
+										</div>
+									)}
+									<div className="text-xs text-muted-foreground">
+										只读预览不会修改任何数据；正式迁移、按行回退与切换 COMPLETE 请通过运维脚本{" "}
+										<code className="font-mono">bin/dts-dept-code-unify.sh</code> 在维护窗口执行。
+									</div>
+								</>
+							)}
+						</div>
+					)}
+				</CardContent>
+			</Card>
 
 			{/* Category Tabs */}
 			<Tabs value={activeTab} onValueChange={setActiveTab}>

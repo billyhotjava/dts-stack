@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.web.rest;
 
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
@@ -42,6 +43,7 @@ public class WorkbenchResource {
     private final WorkbenchPreferencesService preferencesService;
     private final AuditService auditService;
     private final WorkbenchAuditRateLimiter auditRateLimiter;
+    private final CurrentUserDeptResolver currentUserDeptResolver;
 
     public WorkbenchResource(
         WorkbenchService workbenchService,
@@ -50,11 +52,24 @@ public class WorkbenchResource {
         AuditService auditService,
         WorkbenchAuditRateLimiter auditRateLimiter
     ) {
+        this(workbenchService, leaderOverviewService, preferencesService, auditService, auditRateLimiter, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public WorkbenchResource(
+        WorkbenchService workbenchService,
+        WorkbenchLeaderOverviewService leaderOverviewService,
+        WorkbenchPreferencesService preferencesService,
+        AuditService auditService,
+        WorkbenchAuditRateLimiter auditRateLimiter,
+        @org.springframework.lang.Nullable CurrentUserDeptResolver currentUserDeptResolver
+    ) {
         this.workbenchService = workbenchService;
         this.leaderOverviewService = leaderOverviewService;
         this.preferencesService = preferencesService;
         this.auditService = auditService;
         this.auditRateLimiter = auditRateLimiter;
+        this.currentUserDeptResolver = currentUserDeptResolver;
     }
 
     @GetMapping("/overview")
@@ -90,7 +105,9 @@ public class WorkbenchResource {
     ) {
         String user = SecurityUtils.getCurrentUserLogin().orElseThrow();
         List<String> roles = SecurityUtils.getCurrentUserAuthorities();
-        String userDept = SecurityUtils.getCurrentUserDept().orElse(null);
+        String userDept = currentUserDeptResolver != null
+            ? currentUserDeptResolver.resolveCurrentUserDept().orElse(null)
+            : SecurityUtils.getCurrentUserDept().orElse(null);
         LeaderOverviewResponse payload = leaderOverviewService.build(
             user,
             roles,
@@ -151,6 +168,9 @@ public class WorkbenchResource {
      * path. Wildcard / oversized values are silently dropped.
      */
     private String resolveEffectiveActiveDept(String requested) {
+        if (currentUserDeptResolver != null) {
+            return currentUserDeptResolver.resolveEffectiveActiveDept(requested);
+        }
         boolean privileged =
             SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES) ||
             SecurityUtils.isOpAdminAccount();

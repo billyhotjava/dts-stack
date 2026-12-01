@@ -39,6 +39,23 @@ public class DataserviceConfiguration {
         return RestClient.builder().baseUrl(base).requestFactory(factory).build();
     }
 
+    /** V225-F6: optional State-Pull client for standalone dts-mdm (never performs startup I/O). */
+    @Bean("mdmRestClient")
+    RestClient mdmRestClient(MdmClientProperties mdmProperties) {
+        HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(mdmProperties.getConnectTimeout())
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .version(HttpClient.Version.HTTP_1_1)
+            .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(mdmProperties.getReadTimeout());
+        RestClient.Builder builder = RestClient.builder().requestFactory(factory);
+        if (mdmProperties.hasBaseUrl()) {
+            builder.baseUrl(mdmProperties.normalizedBaseUrl());
+        }
+        return builder.build();
+    }
+
     /** Sprint110 F6: data API queries forwarded to dts-platform, with connect and read timeouts (E2). */
     @Bean
     RestClient platformRestClient(DataserviceProperties properties) {

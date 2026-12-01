@@ -47,6 +47,13 @@ management:
       enabled: false
 
 dts:
+  mdm:
+    # V225-F6 optional State-Pull switchover: when blank (default), open-MDM export keeps pulling from dts-admin.
+    base-url: ${DTS_MDM_BASE_URL:}
+    service-name: ${DTS_MDM_SERVICE_NAME:}
+    service-token: ${DTS_MDM_SERVICE_TOKEN:}
+    connect-timeout: ${DTS_MDM_CONNECT_TIMEOUT:5s}
+    read-timeout: ${DTS_MDM_READ_TIMEOUT:30s}
   dataservice:
     admin:
       # Pairwise credential shared with dts-admin trusted-services.dts-dataservice (ADR-4).

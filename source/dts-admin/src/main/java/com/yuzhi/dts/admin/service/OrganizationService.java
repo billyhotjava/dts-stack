@@ -4,6 +4,9 @@ import com.yuzhi.dts.admin.domain.OrganizationNode;
 import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodeException;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
@@ -24,7 +27,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,9 +53,42 @@ public class OrganizationService {
     private final String defaultUnassignedDescription;
     private final String defaultUnassignedDataLevel;
     private final MdmGatewayProperties mdmGatewayProperties;
+    private final DepartmentAuthorityResolver departmentAuthorityResolver;
     private final AtomicLong provisioningRetryAfter = new AtomicLong(0L);
     private final AtomicBoolean resyncPending = new AtomicBoolean(false);
 
+    public OrganizationService(
+        OrganizationRepository repository,
+        AdminKeycloakUserRepository adminKeycloakUserRepository,
+        KeycloakAdminClient keycloakAdminClient,
+        KeycloakAuthService keycloakAuthService,
+        String managementClientId,
+        String managementClientSecret,
+        boolean groupProvisioningEnabled,
+        String defaultRootName,
+        String defaultUnassignedName,
+        String defaultUnassignedDescription,
+        String defaultUnassignedDataLevel,
+        MdmGatewayProperties mdmGatewayProperties
+    ) {
+        this(
+            repository,
+            adminKeycloakUserRepository,
+            keycloakAdminClient,
+            keycloakAuthService,
+            managementClientId,
+            managementClientSecret,
+            groupProvisioningEnabled,
+            defaultRootName,
+            defaultUnassignedName,
+            defaultUnassignedDescription,
+            defaultUnassignedDataLevel,
+            mdmGatewayProperties,
+            new DepartmentAuthorityResolver(repository)
+        );
+    }
+
+    @Autowired
     public OrganizationService(
         OrganizationRepository repository,
         AdminKeycloakUserRepository adminKeycloakUserRepository,
@@ -63,7 +101,8 @@ public class OrganizationService {
         @Value("${dts.organization.unassigned-name:}") String defaultUnassignedName,
         @Value("${dts.organization.unassigned-description:}") String defaultUnassignedDescription,
         @Value("${dts.organization.unassigned-data-level:}") String defaultUnassignedDataLevel,
-        MdmGatewayProperties mdmGatewayProperties
+        MdmGatewayProperties mdmGatewayProperties,
+        DepartmentAuthorityResolver departmentAuthorityResolver
     ) {
         this.repository = repository;
         this.adminKeycloakUserRepository = adminKeycloakUserRepository;
@@ -78,6 +117,8 @@ public class OrganizationService {
         this.defaultUnassignedDescription = StringUtils.trimToEmpty(defaultUnassignedDescription);
         this.defaultUnassignedDataLevel = normalizeDataLevel(defaultUnassignedDataLevel);
         this.mdmGatewayProperties = mdmGatewayProperties;
+        this.departmentAuthorityResolver =
+            departmentAuthorityResolver != null ? departmentAuthorityResolver : new DepartmentAuthorityResolver(repository);
     }
 
     public List<OrganizationNode> findTree() {
@@ -103,27 +144,49 @@ public class OrganizationService {
         adminKeycloakUserRepository.lockDirectoryWriter();
         Map<String, MdmOrgRecord> byCode = new LinkedHashMap<>();
         for (MdmOrgRecord r : records) {
-            if (StringUtils.isNotBlank(r.deptCode())) {
-                byCode.putIfAbsent(r.deptCode().toUpperCase(Locale.ROOT), r);
+            String deptCode = StringUtils.trimToNull(r.deptCode());
+            if (deptCode == null) {
+                continue;
             }
+            Optional<String> invalidReason = departmentAuthorityResolver.validateMdmDeptCode(deptCode);
+            if (invalidReason.isPresent()) {
+                LOG.warn(
+                    "Skip invalid MDM organization record deptCode={} name={} reason={}",
+                    deptCode,
+                    r.deptName(),
+                    invalidReason.get()
+                );
+                continue;
+            }
+            byCode.putIfAbsent(deptCode.toUpperCase(Locale.ROOT), r);
         }
         Map<String, OrganizationNode> cache = new LinkedHashMap<>();
         repository.findAll().forEach(node -> {
             if (StringUtils.isNotBlank(node.getDeptCode())) {
-                cache.put(node.getDeptCode().toUpperCase(Locale.ROOT), node);
+                cache.putIfAbsent(node.getDeptCode().trim().toUpperCase(Locale.ROOT), node);
             }
         });
 
         int changed = 0;
         boolean progress = true;
         int guard = byCode.size() + 5;
+        Set<String> processed = new LinkedHashSet<>();
         String rootCodeProp = mdmGatewayProperties != null ? StringUtils.trimToNull(mdmGatewayProperties.getRootCode()) : null;
         String rootCodeUpper = rootCodeProp != null ? rootCodeProp.toUpperCase(Locale.ROOT) : null;
         while (progress && guard-- > 0) {
             progress = false;
             for (MdmOrgRecord r : byCode.values()) {
-                String code = r.deptCode().toUpperCase(Locale.ROOT);
+                String normalizedCode = r.deptCode().trim();
+                String code = normalizedCode.toUpperCase(Locale.ROOT);
+                if (processed.contains(code)) {
+                    continue;
+                }
                 OrganizationNode node = cache.get(code);
+                if (node != null && DepartmentCodePolicy.isLocalCode(node.getDeptCode())) {
+                    LOG.warn("Skip MDM overwrite of local organization deptCode={}", node.getDeptCode());
+                    processed.add(code);
+                    continue;
+                }
                 OrganizationNode parent = null;
                 boolean orphanToRoot = false;
                 String parentCode = StringUtils.trimToNull(r.parentCode());
@@ -151,15 +214,17 @@ public class OrganizationService {
                     }
                 }
                 if (node == null) {
-                    node = repository.findFirstByDeptCodeIgnoreCase(r.deptCode()).orElseGet(OrganizationNode::new);
+                    node = repository.findFirstByDeptCodeIgnoreCase(normalizedCode).orElseGet(OrganizationNode::new);
                 }
-                node.setDeptCode(r.deptCode());
+                node.setDeptCode(normalizedCode);
                 node.setOrgCode(r.orgCode());
                 node.setParentCode(r.parentCode());
                 node.setMdmParentCode(StringUtils.defaultString(r.parentCode()));
                 node.setName(StringUtils.defaultIfBlank(r.deptName(), r.shortName()));
                 node.setShortName(r.shortName());
-                node.setStatus(r.status());
+                if (StringUtils.isNotBlank(r.status()) || node.getId() == null) {
+                    node.setStatus(r.status());
+                }
                 node.setSortOrder(r.sort());
                 node.setMdmType(r.type());
                 node.setDataLevel(determineDataLevel(parent, node.getDataLevel()));
@@ -177,6 +242,7 @@ public class OrganizationService {
                 }
                 OrganizationNode saved = repository.save(node);
                 cache.put(code, saved);
+                processed.add(code);
                 changed++;
                 progress = true;
                 if (isKeycloakSyncEnabled()) {
@@ -199,6 +265,10 @@ public class OrganizationService {
     }
 
     public OrganizationNode create(String name, Long parentId, String description, boolean isRoot) {
+        return create(name, parentId, description, isRoot, null);
+    }
+
+    public OrganizationNode create(String name, Long parentId, String description, boolean isRoot, String requestedDeptCode) {
         adminKeycloakUserRepository.lockDirectoryWriter();
         OrganizationNode parent = null;
         if (isRoot) {
@@ -213,8 +283,11 @@ public class OrganizationService {
             parent = repository.findById(parentId).orElseThrow(() -> new IllegalArgumentException("指定的上级组织不存在: " + parentId));
         }
 
+        String assignedDeptCode = departmentAuthorityResolver.prepareLocalDeptCode(requestedDeptCode, null);
+
         OrganizationNode entity = new OrganizationNode();
         entity.setName(name);
+        entity.setDeptCode(assignedDeptCode);
         entity.setDataLevel(determineDataLevel(parent, null));
         entity.setContact(null);
         entity.setPhone(null);
@@ -223,8 +296,12 @@ public class OrganizationService {
 
         if (!isRoot && parent != null) {
             entity.setParent(parent);
+            if (StringUtils.isNotBlank(parent.getDeptCode())) {
+                entity.setParentCode(parent.getDeptCode().trim());
+            }
         } else {
             entity.setParent(null);
+            entity.setParentCode(null);
         }
 
         OrganizationNode saved = repository.save(entity);
@@ -242,10 +319,35 @@ public class OrganizationService {
     }
 
     public Optional<OrganizationNode> update(Long id, String name, String description, Long parentId, Boolean isRoot) {
+        return update(id, name, description, parentId, isRoot, null);
+    }
+
+    public Optional<OrganizationNode> update(
+        Long id,
+        String name,
+        String description,
+        Long parentId,
+        Boolean isRoot,
+        String requestedDeptCode
+    ) {
         adminKeycloakUserRepository.lockDirectoryWriter();
         return repository
             .findById(id)
             .map(entity -> {
+                String trimmedRequestedCode = DepartmentCodePolicy.normalize(requestedDeptCode);
+                String existingCode = DepartmentCodePolicy.normalize(entity.getDeptCode());
+                if (trimmedRequestedCode != null) {
+                    if (existingCode != null && !existingCode.equalsIgnoreCase(trimmedRequestedCode)) {
+                        throw new DepartmentCodeException(
+                            DepartmentCodePolicy.ERR_DEPT_CODE_IMMUTABLE,
+                            HttpStatus.CONFLICT,
+                            "部门编码创建后不可修改: " + existingCode
+                        );
+                    }
+                    if (existingCode == null) {
+                        entity.setDeptCode(departmentAuthorityResolver.prepareLocalDeptCode(trimmedRequestedCode, id));
+                    }
+                }
                 Long previousParentId = getId(entity.getParent());
                 OrganizationNode newParent = resolveParent(parentId, entity);
                 boolean targetRoot = isRoot != null ? isRoot.booleanValue() : entity.isRoot();
@@ -260,12 +362,16 @@ public class OrganizationService {
                     } else {
                         entity.setParent(null);
                     }
+                    entity.setParentCode(null);
                 } else {
                     if (newParent == null) {
                         throw new IllegalArgumentException("非 ROOT 节点必须指定上级部门");
                     }
                     if (!Objects.equals(getId(entity.getParent()), getId(newParent))) {
                         reassignParent(entity, newParent);
+                    }
+                    if (StringUtils.isNotBlank(newParent.getDeptCode())) {
+                        entity.setParentCode(newParent.getDeptCode().trim());
                     }
                 }
                 entity.setRoot(targetRoot);
@@ -308,7 +414,12 @@ public class OrganizationService {
         OrganizationNode finalRoot = root;
         OrganizationNode node = repository
             .findFirstByParentIdAndName(root.getId(), defaultUnassignedName)
-            .orElseGet(() -> create(defaultUnassignedName, finalRoot.getId(), defaultUnassignedDescription, false));
+            .orElseGet(() -> {
+                String reservedCode = repository.findFirstByDeptCodeIgnoreCase(DepartmentCodePolicy.UNASSIGNED_CODE).isEmpty()
+                    ? DepartmentCodePolicy.UNASSIGNED_CODE
+                    : null;
+                return create(defaultUnassignedName, finalRoot.getId(), defaultUnassignedDescription, false, reservedCode);
+            });
 
         boolean dirty = false;
         if (StringUtils.isNotBlank(defaultUnassignedDataLevel) && !Objects.equals(node.getDataLevel(), defaultUnassignedDataLevel)) {
@@ -721,6 +832,9 @@ public class OrganizationService {
             attributes.put("description", List.of(description));
         } else {
             attributes.put("description", List.of());
+        }
+        if (StringUtils.isNotBlank(node.getDeptCode())) {
+            attributes.put("dept_code", List.of(node.getDeptCode().trim()));
         }
         if (node.getId() != null) {
             attributes.put("dts_org_id", List.of(String.valueOf(node.getId())));

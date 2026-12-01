@@ -42,6 +42,8 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import com.yuzhi.dts.admin.service.OrganizationService;
 import com.yuzhi.dts.admin.service.OrganizationSyncService;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodeException;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
 import com.yuzhi.dts.admin.domain.OrganizationNode;
 import com.yuzhi.dts.admin.repository.ChangeRequestRepository;
 import com.yuzhi.dts.admin.repository.AdminApprovalRequestRepository;
@@ -1312,6 +1314,7 @@ public class AdminApiResource {
         String name = trimToNull(payload.get("name"));
         Long parentId = payload.get("parentId") == null ? null : Long.valueOf(payload.get("parentId").toString());
         String description = trimToNull(payload.get("description"));
+        String requestedDeptCode = trimToNull(payload.get("deptCode"));
         Boolean isRoot = parseBoolean(payload.get("isRoot"));
         boolean rootFlag = Boolean.TRUE.equals(isRoot);
         String actor = SecurityUtils.getCurrentAuditableLogin();
@@ -1320,6 +1323,9 @@ public class AdminApiResource {
         auditDetail.put("name", name);
         if (parentId != null) {
             auditDetail.put("parentId", parentId);
+        }
+        if (StringUtils.hasText(requestedDeptCode)) {
+            auditDetail.put("deptCode", requestedDeptCode);
         }
         if (StringUtils.hasText(description)) {
             auditDetail.put("description", description);
@@ -1347,9 +1353,12 @@ public class AdminApiResource {
             return ResponseEntity.badRequest().body(ApiResponse.error("部门名称不能为空"));
         }
         try {
-            OrganizationNode created = orgService.create(name, parentId, description, rootFlag);
+            OrganizationNode created = orgService.create(name, parentId, description, rootFlag, requestedDeptCode);
             Map<String, Object> detail = new LinkedHashMap<>();
             detail.put("name", created.getName());
+            if (StringUtils.hasText(created.getDeptCode())) {
+                detail.put("deptCode", created.getDeptCode());
+            }
             if (created.getParent() != null) {
                 detail.put("parentId", created.getParent().getId());
             }
@@ -1375,6 +1384,24 @@ public class AdminApiResource {
             );
 
             return ResponseEntity.ok(ApiResponse.ok(buildOrgTree()));
+        } catch (DepartmentCodeException ex) {
+            Map<String, Object> failure = new LinkedHashMap<>(auditDetail);
+            failure.put("error", ex.getMessage());
+            failure.put("errorCode", ex.getErrorCode());
+            recordOrgActionV2(
+                actor,
+                ButtonCodes.ORG_CREATE,
+                AuditResultStatus.FAILED,
+                null,
+                null,
+                failure,
+                request,
+                "/api/admin/orgs",
+                "POST",
+                "新增部门失败：" + ex.getMessage(),
+                true
+            );
+            return ResponseEntity.status(ex.getHttpStatus()).body(ApiResponse.error(ex.getErrorCode() + ": " + ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             Map<String, Object> failure = new LinkedHashMap<>(auditDetail);
             failure.put("error", ex.getMessage());
@@ -1456,9 +1483,28 @@ public class AdminApiResource {
         auditDetail.put("request", requestView);
         String actor = SecurityUtils.getCurrentAuditableLogin();
 
+        String requestedDeptCode = payload.containsKey("deptCode") ? trimToNull(payload.get("deptCode")) : null;
         Optional<OrganizationNode> updated;
         try {
-            updated = orgService.update(id, name, description, parentId, isRoot);
+            updated = orgService.update(id, name, description, parentId, isRoot, requestedDeptCode);
+        } catch (DepartmentCodeException ex) {
+            Map<String, Object> failure = new LinkedHashMap<>(auditDetail);
+            failure.put("error", ex.getMessage());
+            failure.put("errorCode", ex.getErrorCode());
+            recordOrgActionV2(
+                actor,
+                ButtonCodes.ORG_UPDATE,
+                AuditResultStatus.FAILED,
+                id,
+                existing.getName(),
+                failure,
+                request,
+                "/api/admin/orgs/" + id,
+                "PUT",
+                "修改部门失败：" + ex.getMessage(),
+                false
+            );
+            return ResponseEntity.status(ex.getHttpStatus()).body(ApiResponse.error(ex.getErrorCode() + ": " + ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             Map<String, Object> failure = new LinkedHashMap<>(auditDetail);
             failure.put("error", ex.getMessage());
@@ -2509,6 +2555,13 @@ public class AdminApiResource {
         if (StringUtils.hasText(e.getDeptCode())) {
             m.put("deptCode", e.getDeptCode());
         }
+        String parentCode = StringUtils.hasText(e.getParentCode())
+            ? e.getParentCode()
+            : (e.getParent() != null && StringUtils.hasText(e.getParent().getDeptCode()) ? e.getParent().getDeptCode() : null);
+        if (StringUtils.hasText(parentCode)) {
+            m.put("parentCode", parentCode);
+        }
+        m.put("masterSource", DepartmentCodePolicy.resolveOrgMasterSource(e).name());
         m.put("contact", e.getContact());
         m.put("phone", e.getPhone());
         m.put("description", e.getDescription());
@@ -6550,7 +6603,8 @@ public class AdminApiResource {
             String name = Objects.toString(payload.get("name"), null);
             Long parentId = payload.get("parentId") == null ? null : Long.valueOf(payload.get("parentId").toString());
             String description = Objects.toString(payload.get("description"), null);
-            OrganizationNode created = orgService.create(name, parentId, description, Boolean.TRUE.equals(isRoot));
+            String deptCode = payload.get("deptCode") == null ? null : Objects.toString(payload.get("deptCode"), null);
+            OrganizationNode created = orgService.create(name, parentId, description, Boolean.TRUE.equals(isRoot), deptCode);
             cr.setResourceId(String.valueOf(created.getId()));
         } else if ("UPDATE".equalsIgnoreCase(action)) {
             Long id = Long.valueOf(cr.getResourceId());

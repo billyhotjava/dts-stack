@@ -21,6 +21,8 @@ public interface OrganizationRepository extends JpaRepository<OrganizationNode, 
 
     Optional<OrganizationNode> findFirstByDeptCodeIgnoreCase(String deptCode);
 
+    List<OrganizationNode> findAllByDeptCodeIgnoreCase(String deptCode);
+
     /** 按组织编码批量查询（入参需为小写）。 */
     @Query("select o from OrganizationNode o where lower(o.deptCode) in :codes")
     List<OrganizationNode> findByDeptCodeLowerIn(@Param("codes") Collection<String> codes);

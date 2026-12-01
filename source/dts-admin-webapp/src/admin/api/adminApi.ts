@@ -6,6 +6,7 @@ import type {
 	AdminWhoami,
 	ChangeRequest,
 	CreateCustomRolePayload,
+	DeptCodeUnificationReport,
 	OrganizationNode,
 	OrganizationCreatePayload,
 	OrganizationUpdatePayload,
@@ -537,5 +538,11 @@ export const adminApi = {
 		apiClient.put<ChangeRequest>({
 			url: `/admin/ops/feature-toggles/${encodeURIComponent(key)}`,
 			data: { value: enabled },
+		}),
+
+	/** 全平台统一部门编码：只读状态与冲突盘点报告 */
+	getDeptCodeUnificationReport: () =>
+		apiClient.get<DeptCodeUnificationReport>({
+			url: "/admin/dept-code-unification/report",
 		}),
 };

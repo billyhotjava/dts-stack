@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+      V225-F5 / F10 S3:
+      Department code unification state machine & row-level atomic migration/rollback journal.
+    -->
+    <changeSet id="20261202-02-admin-dept-unification-state" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="admin_dept_unification_state"/>
+            </not>
+        </preConditions>
+        <createTable tableName="admin_dept_unification_state">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="unification_mode" type="VARCHAR(32)" defaultValue="COMPAT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_batch_id" type="VARCHAR(64)"/>
+            <column name="operator" type="VARCHAR(128)"/>
+            <column name="notes" type="VARCHAR(1000)"/>
+            <column name="updated_at" type="TIMESTAMPTZ" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <insert tableName="admin_dept_unification_state">
+            <column name="id" valueNumeric="1"/>
+            <column name="unification_mode" value="COMPAT"/>
+            <column name="operator" value="system"/>
+            <column name="notes" value="Initial compatibility mode before dept code unification migration"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261202-02-admin-dept-migration-row-log" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="admin_dept_migration_row_log"/>
+            </not>
+        </preConditions>
+        <createTable tableName="admin_dept_migration_row_log">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="batch_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="table_name" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="row_pk" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="original_values_json" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_values_json" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="detail" type="VARCHAR(1000)"/>
+            <column name="migrated_at" type="TIMESTAMPTZ" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rolled_back_at" type="TIMESTAMPTZ"/>
+        </createTable>
+        <createIndex indexName="idx_dept_mig_row_batch" tableName="admin_dept_migration_row_log">
+            <column name="batch_id"/>
+        </createIndex>
+        <createIndex indexName="idx_dept_mig_row_batch_table_pk" tableName="admin_dept_migration_row_log">
+            <column name="batch_id"/>
+            <column name="table_name"/>
+            <column name="row_pk"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
