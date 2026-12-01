@@ -1,0 +1,1188 @@
+{
+  "schemaVersion": 2,
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "theme": "glacier",
+  "backgroundColor": "#EEF3F9",
+  "id": "s10-quality-goal-detail-v3",
+  "name": "质量目标执行明细",
+  "description": "查看季度性及全年责任事项的逾期未检查目标与未完成目标，可上钻返回总览。",
+  "globalVariables": [
+    {
+      "key": "level",
+      "label": "目标类型",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "department",
+      "label": "责任部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "reportYear",
+      "label": "统计年度",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "metric",
+      "label": "下钻指标",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "originLevel",
+      "label": "总览目标类型",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "originDept",
+      "label": "总览责任部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "originYear",
+      "label": "总览统计年度",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "d-head",
+      "type": "shape",
+      "name": "标题栏",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "d-title",
+      "type": "title",
+      "name": "质量目标执行明细",
+      "x": 46,
+      "y": 24,
+      "width": 665,
+      "height": 46,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "质量目标执行明细",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "d-subtitle",
+      "type": "title",
+      "name": "按季度性和全年检查分别查看逾期未检查及未完成事项",
+      "x": 47,
+      "y": 70,
+      "width": 740,
+      "height": 25,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按季度性和全年检查分别查看逾期未检查及未完成事项",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "d-level",
+      "type": "filter-select",
+      "name": "目标类型",
+      "x": 1004,
+      "y": 25,
+      "width": 218,
+      "height": 68,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "目标类型",
+        "variableKey": "level",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833",
+        "options": [
+          "所级",
+          "部门级"
+        ]
+      }
+    },
+    {
+      "id": "d-department",
+      "type": "filter-select",
+      "name": "责任部门",
+      "x": 1250,
+      "y": 25,
+      "width": 316,
+      "height": 68,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "责任部门",
+        "variableKey": "department",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 1000,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select distinct d.department_name as label, d.department_name as value\nfrom public.biz_dwd_quality_goal_period d where d.department_name is not null\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{dept_name}}]]\norder by 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1000,
+          "parameterBindings": [
+            {
+              "name": "level",
+              "variableKey": "level"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-reportYear",
+      "type": "filter-select",
+      "name": "统计年度",
+      "x": 1594,
+      "y": 25,
+      "width": 274,
+      "height": 68,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "统计年度",
+        "variableKey": "reportYear",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 1000,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select y.report_year::text as label, y.report_year::text as value\nfrom (\n  select distinct d.report_year\n  from public.biz_dwd_quality_goal_period d\n  where d.report_year is not null\n  [[and d.department_name = {{dept_name}}]]\n) y\norder by y.report_year desc",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1000,
+          "parameterBindings": [
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-tools",
+      "type": "shape",
+      "name": "明细导航",
+      "x": 20,
+      "y": 121,
+      "width": 1880,
+      "height": 85,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "d-up-bg",
+      "type": "shape",
+      "name": "返回总览按钮",
+      "x": 39,
+      "y": 142,
+      "width": 148,
+      "height": 41,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EAF2FD",
+        "borderColor": "#CBDDF6",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "上钻返回总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:质量目标执行总览?var_level={{runtime.originLevel}}&var_department={{runtime.originDept}}&var_reportYear={{runtime.originYear}}"
+        }
+      ]
+    },
+    {
+      "id": "d-up",
+      "type": "title",
+      "name": "↑ 返回总览",
+      "x": 40,
+      "y": 142,
+      "width": 145,
+      "height": 41,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "↑ 返回总览",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#255FA8",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "上钻返回总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:质量目标执行总览?var_level={{runtime.originLevel}}&var_department={{runtime.originDept}}&var_reportYear={{runtime.originYear}}"
+        }
+      ]
+    },
+    {
+      "id": "d-from-total",
+      "type": "title",
+      "name": "下钻指标 · 目标总数",
+      "x": 214,
+      "y": 143,
+      "width": 305,
+      "height": 42,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻指标 · 目标总数",
+        "fontSize": 16,
+        "fontWeight": "600",
+        "color": "#35577D",
+        "textAlign": "flex-start",
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "metric",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "目标总数"
+        ]
+      }
+    },
+    {
+      "id": "d-from-check",
+      "type": "title",
+      "name": "下钻指标 · 检查完成率",
+      "x": 214,
+      "y": 143,
+      "width": 305,
+      "height": 42,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻指标 · 检查完成率",
+        "fontSize": 16,
+        "fontWeight": "600",
+        "color": "#35577D",
+        "textAlign": "flex-start",
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "metric",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "检查完成率"
+        ]
+      }
+    },
+    {
+      "id": "d-from-rate",
+      "type": "title",
+      "name": "下钻指标 · 目标完成率",
+      "x": 214,
+      "y": 143,
+      "width": 305,
+      "height": 42,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻指标 · 目标完成率",
+        "fontSize": 16,
+        "fontWeight": "600",
+        "color": "#35577D",
+        "textAlign": "flex-start",
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "metric",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "目标完成率"
+        ]
+      }
+    },
+    {
+      "id": "d-note",
+      "type": "title",
+      "name": "季度末或年末次日起，仍为未检查或待检查即逾期。每张表最多展示 1 万条，可按年度或部门筛选。",
+      "x": 553,
+      "y": 141,
+      "width": 1062,
+      "height": 43,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "季度末或年末次日起，仍为未检查或待检查即逾期。每张表最多展示 1 万条，可按年度或部门筛选。",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#526276",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "q-overdue-panel",
+      "type": "shape",
+      "name": "季度性 · 逾期未检查目标背景",
+      "x": 20,
+      "y": 220,
+      "width": 932,
+      "height": 412,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "q-overdue-title",
+      "type": "title",
+      "name": "季度性 · 逾期未检查目标",
+      "x": 39,
+      "y": 233,
+      "width": 890,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "季度性 · 逾期未检查目标",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "q-overdue",
+      "type": "table",
+      "name": "季度性 · 逾期未检查目标",
+      "x": 34,
+      "y": 277,
+      "width": 904,
+      "height": 341,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": true,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "年度",
+            "alias": "年度",
+            "align": "center",
+            "width": 74,
+            "widthUnit": "px"
+          },
+          {
+            "source": "期间",
+            "alias": "期间",
+            "align": "center",
+            "width": 94,
+            "widthUnit": "px"
+          },
+          {
+            "source": "责任部门",
+            "alias": "责任部门",
+            "align": "left",
+            "width": 112,
+            "widthUnit": "px"
+          },
+          {
+            "source": "指标名称",
+            "alias": "指标名称",
+            "align": "left",
+            "width": 166,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标要求",
+            "alias": "目标要求",
+            "align": "left",
+            "width": 127,
+            "widthUnit": "px"
+          },
+          {
+            "source": "原表状态",
+            "alias": "原表状态",
+            "align": "center",
+            "width": 106,
+            "widthUnit": "px"
+          },
+          {
+            "source": "截止日期",
+            "alias": "截止日期",
+            "align": "left",
+            "width": 118,
+            "widthUnit": "px"
+          },
+          {
+            "source": "逾期天数",
+            "alias": "逾期天数",
+            "align": "left",
+            "width": 104,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标类型",
+            "alias": "目标类型",
+            "align": "center",
+            "width": 90,
+            "widthUnit": "px"
+          },
+          {
+            "source": "主要内容",
+            "alias": "主要内容",
+            "align": "left",
+            "width": 260,
+            "widthUnit": "px"
+          },
+          {
+            "source": "检查频次",
+            "alias": "检查频次",
+            "align": "left",
+            "width": 102,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标原文",
+            "alias": "目标原文",
+            "align": "left",
+            "width": 213,
+            "widthUnit": "px"
+          },
+          {
+            "source": "来源文件",
+            "alias": "来源文件",
+            "align": "left",
+            "width": 190,
+            "widthUnit": "px"
+          },
+          {
+            "source": "工作表",
+            "alias": "工作表",
+            "align": "left",
+            "width": 98,
+            "widthUnit": "px"
+          },
+          {
+            "source": "源行",
+            "alias": "源行",
+            "align": "center",
+            "width": 70,
+            "widthUnit": "px"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with scoped as (\n  select d.* from public.biz_ads_quality_goal_exception d\n  where d.status_code in ('UNCHECKED','PENDING','FAILED')\n  [[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\n), dated as (\n  select d.*, case when d.report_year between 1 and 9999 then case d.period_code\n      when 'Q1' then make_date(d.report_year,3,31)\n      when 'Q2' then make_date(d.report_year,6,30)\n      when 'Q3' then make_date(d.report_year,9,30)\n      when 'Q4' then make_date(d.report_year,12,31)\n      when 'FY' then make_date(d.report_year,12,31) end end as due_date\n  from scoped d\n)\nselect n.report_year as 年度, case n.period_code when 'Q1' then '第一季度' when 'Q2' then '第二季度'\n         when 'Q3' then '第三季度' when 'Q4' then '第四季度' when 'FY' then '全年' end as 期间, n.goal_level as 目标类型,\n       n.department_name as 责任部门, n.indicator_name as 指标名称, case n.parse_type when 'PERCENT_ONLY' then n.requirement_text || '（比较符待确认）'\n         when 'TEXT_REVIEW' then '考核标准待确认'\n         when 'QUALITATIVE' then n.requirement_text || '（定性要求）'\n         else n.requirement_text || case when n.unit_status='REVIEW' then '（单位未注明）' else '' end end as 目标要求,\n       n.goal_content as 主要内容, n.frequency_raw as 检查频次, n.raw_status as 原表状态,\n       n.goal_name_raw as 目标原文, n.source_file as 来源文件, n.source_sheet as 工作表, n.source_row as 源行, n.due_date as 截止日期, (current_date - n.due_date) as 逾期天数\nfrom dated n\nwhere n.period_code in ('Q1','Q2','Q3','Q4') and n.status_code in ('UNCHECKED','PENDING') and current_date > n.due_date\norder by n.report_year desc, n.period_code, n.department_name, n.indicator_name, n.source_file, n.source_sheet, n.source_row, n.ods_id",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10000,
+          "parameterBindings": [
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            },
+            {
+              "name": "level",
+              "variableKey": "level"
+            },
+            {
+              "name": "department",
+              "variableKey": "department"
+            }
+          ],
+          "skipCache": true
+        }
+      }
+    },
+    {
+      "id": "q-failed-panel",
+      "type": "shape",
+      "name": "季度性 · 未完成目标背景",
+      "x": 968,
+      "y": 220,
+      "width": 932,
+      "height": 412,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "q-failed-title",
+      "type": "title",
+      "name": "季度性 · 未完成目标",
+      "x": 987,
+      "y": 233,
+      "width": 890,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "季度性 · 未完成目标",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "q-failed",
+      "type": "table",
+      "name": "季度性 · 未完成目标",
+      "x": 982,
+      "y": 277,
+      "width": 904,
+      "height": 341,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": true,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "年度",
+            "alias": "年度",
+            "align": "center",
+            "width": 74,
+            "widthUnit": "px"
+          },
+          {
+            "source": "期间",
+            "alias": "期间",
+            "align": "center",
+            "width": 94,
+            "widthUnit": "px"
+          },
+          {
+            "source": "责任部门",
+            "alias": "责任部门",
+            "align": "left",
+            "width": 112,
+            "widthUnit": "px"
+          },
+          {
+            "source": "指标名称",
+            "alias": "指标名称",
+            "align": "left",
+            "width": 166,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标要求",
+            "alias": "目标要求",
+            "align": "left",
+            "width": 127,
+            "widthUnit": "px"
+          },
+          {
+            "source": "原表状态",
+            "alias": "原表状态",
+            "align": "center",
+            "width": 106,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标类型",
+            "alias": "目标类型",
+            "align": "center",
+            "width": 90,
+            "widthUnit": "px"
+          },
+          {
+            "source": "主要内容",
+            "alias": "主要内容",
+            "align": "left",
+            "width": 260,
+            "widthUnit": "px"
+          },
+          {
+            "source": "检查频次",
+            "alias": "检查频次",
+            "align": "left",
+            "width": 102,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标原文",
+            "alias": "目标原文",
+            "align": "left",
+            "width": 213,
+            "widthUnit": "px"
+          },
+          {
+            "source": "来源文件",
+            "alias": "来源文件",
+            "align": "left",
+            "width": 190,
+            "widthUnit": "px"
+          },
+          {
+            "source": "工作表",
+            "alias": "工作表",
+            "align": "left",
+            "width": 98,
+            "widthUnit": "px"
+          },
+          {
+            "source": "源行",
+            "alias": "源行",
+            "align": "center",
+            "width": 70,
+            "widthUnit": "px"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with scoped as (\n  select d.* from public.biz_ads_quality_goal_exception d\n  where d.status_code in ('UNCHECKED','PENDING','FAILED')\n  [[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\n)\nselect n.report_year as 年度, case n.period_code when 'Q1' then '第一季度' when 'Q2' then '第二季度'\n         when 'Q3' then '第三季度' when 'Q4' then '第四季度' when 'FY' then '全年' end as 期间, n.goal_level as 目标类型,\n       n.department_name as 责任部门, n.indicator_name as 指标名称, case n.parse_type when 'PERCENT_ONLY' then n.requirement_text || '（比较符待确认）'\n         when 'TEXT_REVIEW' then '考核标准待确认'\n         when 'QUALITATIVE' then n.requirement_text || '（定性要求）'\n         else n.requirement_text || case when n.unit_status='REVIEW' then '（单位未注明）' else '' end end as 目标要求,\n       n.goal_content as 主要内容, n.frequency_raw as 检查频次, n.raw_status as 原表状态,\n       n.goal_name_raw as 目标原文, n.source_file as 来源文件, n.source_sheet as 工作表, n.source_row as 源行\nfrom scoped n\nwhere n.period_code in ('Q1','Q2','Q3','Q4') and n.status_code='FAILED'\norder by n.report_year desc, n.period_code, n.department_name, n.indicator_name, n.source_file, n.source_sheet, n.source_row, n.ods_id",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10000,
+          "parameterBindings": [
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            },
+            {
+              "name": "level",
+              "variableKey": "level"
+            },
+            {
+              "name": "department",
+              "variableKey": "department"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fy-overdue-panel",
+      "type": "shape",
+      "name": "全年 · 逾期未检查目标背景",
+      "x": 20,
+      "y": 650,
+      "width": 932,
+      "height": 412,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fy-overdue-title",
+      "type": "title",
+      "name": "全年 · 逾期未检查目标",
+      "x": 39,
+      "y": 663,
+      "width": 890,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年 · 逾期未检查目标",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fy-overdue",
+      "type": "table",
+      "name": "全年 · 逾期未检查目标",
+      "x": 34,
+      "y": 707,
+      "width": 904,
+      "height": 341,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": true,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "年度",
+            "alias": "年度",
+            "align": "center",
+            "width": 74,
+            "widthUnit": "px"
+          },
+          {
+            "source": "期间",
+            "alias": "期间",
+            "align": "center",
+            "width": 94,
+            "widthUnit": "px"
+          },
+          {
+            "source": "责任部门",
+            "alias": "责任部门",
+            "align": "left",
+            "width": 112,
+            "widthUnit": "px"
+          },
+          {
+            "source": "指标名称",
+            "alias": "指标名称",
+            "align": "left",
+            "width": 166,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标要求",
+            "alias": "目标要求",
+            "align": "left",
+            "width": 127,
+            "widthUnit": "px"
+          },
+          {
+            "source": "原表状态",
+            "alias": "原表状态",
+            "align": "center",
+            "width": 106,
+            "widthUnit": "px"
+          },
+          {
+            "source": "截止日期",
+            "alias": "截止日期",
+            "align": "left",
+            "width": 118,
+            "widthUnit": "px"
+          },
+          {
+            "source": "逾期天数",
+            "alias": "逾期天数",
+            "align": "left",
+            "width": 104,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标类型",
+            "alias": "目标类型",
+            "align": "center",
+            "width": 90,
+            "widthUnit": "px"
+          },
+          {
+            "source": "主要内容",
+            "alias": "主要内容",
+            "align": "left",
+            "width": 260,
+            "widthUnit": "px"
+          },
+          {
+            "source": "检查频次",
+            "alias": "检查频次",
+            "align": "left",
+            "width": 102,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标原文",
+            "alias": "目标原文",
+            "align": "left",
+            "width": 213,
+            "widthUnit": "px"
+          },
+          {
+            "source": "来源文件",
+            "alias": "来源文件",
+            "align": "left",
+            "width": 190,
+            "widthUnit": "px"
+          },
+          {
+            "source": "工作表",
+            "alias": "工作表",
+            "align": "left",
+            "width": 98,
+            "widthUnit": "px"
+          },
+          {
+            "source": "源行",
+            "alias": "源行",
+            "align": "center",
+            "width": 70,
+            "widthUnit": "px"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with scoped as (\n  select d.* from public.biz_ads_quality_goal_exception d\n  where d.status_code in ('UNCHECKED','PENDING','FAILED')\n  [[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\n), dated as (\n  select d.*, case when d.report_year between 1 and 9999 then case d.period_code\n      when 'Q1' then make_date(d.report_year,3,31)\n      when 'Q2' then make_date(d.report_year,6,30)\n      when 'Q3' then make_date(d.report_year,9,30)\n      when 'Q4' then make_date(d.report_year,12,31)\n      when 'FY' then make_date(d.report_year,12,31) end end as due_date\n  from scoped d\n)\nselect n.report_year as 年度, case n.period_code when 'Q1' then '第一季度' when 'Q2' then '第二季度'\n         when 'Q3' then '第三季度' when 'Q4' then '第四季度' when 'FY' then '全年' end as 期间, n.goal_level as 目标类型,\n       n.department_name as 责任部门, n.indicator_name as 指标名称, case n.parse_type when 'PERCENT_ONLY' then n.requirement_text || '（比较符待确认）'\n         when 'TEXT_REVIEW' then '考核标准待确认'\n         when 'QUALITATIVE' then n.requirement_text || '（定性要求）'\n         else n.requirement_text || case when n.unit_status='REVIEW' then '（单位未注明）' else '' end end as 目标要求,\n       n.goal_content as 主要内容, n.frequency_raw as 检查频次, n.raw_status as 原表状态,\n       n.goal_name_raw as 目标原文, n.source_file as 来源文件, n.source_sheet as 工作表, n.source_row as 源行, n.due_date as 截止日期, (current_date - n.due_date) as 逾期天数\nfrom dated n\nwhere n.period_code='FY' and n.status_code in ('UNCHECKED','PENDING') and current_date > n.due_date\norder by n.report_year desc, n.period_code, n.department_name, n.indicator_name, n.source_file, n.source_sheet, n.source_row, n.ods_id",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10000,
+          "parameterBindings": [
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            },
+            {
+              "name": "level",
+              "variableKey": "level"
+            },
+            {
+              "name": "department",
+              "variableKey": "department"
+            }
+          ],
+          "skipCache": true
+        }
+      }
+    },
+    {
+      "id": "fy-failed-panel",
+      "type": "shape",
+      "name": "全年 · 未完成目标背景",
+      "x": 968,
+      "y": 650,
+      "width": 932,
+      "height": 412,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fy-failed-title",
+      "type": "title",
+      "name": "全年 · 未完成目标",
+      "x": 987,
+      "y": 663,
+      "width": 890,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年 · 未完成目标",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fy-failed",
+      "type": "table",
+      "name": "全年 · 未完成目标",
+      "x": 982,
+      "y": 707,
+      "width": 904,
+      "height": 341,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": true,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "年度",
+            "alias": "年度",
+            "align": "center",
+            "width": 74,
+            "widthUnit": "px"
+          },
+          {
+            "source": "期间",
+            "alias": "期间",
+            "align": "center",
+            "width": 94,
+            "widthUnit": "px"
+          },
+          {
+            "source": "责任部门",
+            "alias": "责任部门",
+            "align": "left",
+            "width": 112,
+            "widthUnit": "px"
+          },
+          {
+            "source": "指标名称",
+            "alias": "指标名称",
+            "align": "left",
+            "width": 166,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标要求",
+            "alias": "目标要求",
+            "align": "left",
+            "width": 127,
+            "widthUnit": "px"
+          },
+          {
+            "source": "原表状态",
+            "alias": "原表状态",
+            "align": "center",
+            "width": 106,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标类型",
+            "alias": "目标类型",
+            "align": "center",
+            "width": 90,
+            "widthUnit": "px"
+          },
+          {
+            "source": "主要内容",
+            "alias": "主要内容",
+            "align": "left",
+            "width": 260,
+            "widthUnit": "px"
+          },
+          {
+            "source": "检查频次",
+            "alias": "检查频次",
+            "align": "left",
+            "width": 102,
+            "widthUnit": "px"
+          },
+          {
+            "source": "目标原文",
+            "alias": "目标原文",
+            "align": "left",
+            "width": 213,
+            "widthUnit": "px"
+          },
+          {
+            "source": "来源文件",
+            "alias": "来源文件",
+            "align": "left",
+            "width": 190,
+            "widthUnit": "px"
+          },
+          {
+            "source": "工作表",
+            "alias": "工作表",
+            "align": "left",
+            "width": 98,
+            "widthUnit": "px"
+          },
+          {
+            "source": "源行",
+            "alias": "源行",
+            "align": "center",
+            "width": 70,
+            "widthUnit": "px"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with scoped as (\n  select d.* from public.biz_ads_quality_goal_exception d\n  where d.status_code in ('UNCHECKED','PENDING','FAILED')\n  [[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\n)\nselect n.report_year as 年度, case n.period_code when 'Q1' then '第一季度' when 'Q2' then '第二季度'\n         when 'Q3' then '第三季度' when 'Q4' then '第四季度' when 'FY' then '全年' end as 期间, n.goal_level as 目标类型,\n       n.department_name as 责任部门, n.indicator_name as 指标名称, case n.parse_type when 'PERCENT_ONLY' then n.requirement_text || '（比较符待确认）'\n         when 'TEXT_REVIEW' then '考核标准待确认'\n         when 'QUALITATIVE' then n.requirement_text || '（定性要求）'\n         else n.requirement_text || case when n.unit_status='REVIEW' then '（单位未注明）' else '' end end as 目标要求,\n       n.goal_content as 主要内容, n.frequency_raw as 检查频次, n.raw_status as 原表状态,\n       n.goal_name_raw as 目标原文, n.source_file as 来源文件, n.source_sheet as 工作表, n.source_row as 源行\nfrom scoped n\nwhere n.period_code='FY' and n.status_code='FAILED'\norder by n.report_year desc, n.period_code, n.department_name, n.indicator_name, n.source_file, n.source_sheet, n.source_row, n.ods_id",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10000,
+          "parameterBindings": [
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            },
+            {
+              "name": "level",
+              "variableKey": "level"
+            },
+            {
+              "name": "department",
+              "variableKey": "department"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "pages": []
+}
