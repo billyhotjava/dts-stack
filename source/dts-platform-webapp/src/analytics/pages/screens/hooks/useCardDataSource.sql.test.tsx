@@ -29,8 +29,14 @@ describe("useCardDataSource SQL source (S10DC-179)", () => {
 	let root: Root;
 	let latest: HookResult | null = null;
 
-	function Probe({ dataSource }: { dataSource?: DataSourceConfig }) {
-		latest = useCardDataSource(dataSource);
+	function Probe({
+		dataSource,
+		queryContext,
+	}: {
+		dataSource?: DataSourceConfig;
+		queryContext?: Record<string, unknown>;
+	}) {
+		latest = useCardDataSource(dataSource, undefined, undefined, queryContext);
 		return null;
 	}
 
@@ -66,8 +72,37 @@ describe("useCardDataSource SQL source (S10DC-179)", () => {
 			database: 3,
 			native: { query: "select 1 as one /* ready */" },
 		});
+		expect(runDatasetQuery.mock.calls[0][0]).not.toHaveProperty("cache");
 		expect(latest?.error).toBeNull();
 		expect(latest?.data?.rows).toEqual([[1]]);
+	});
+
+	it.each(["native", "screen-component"])("requeries %s SQL configured to skip cached results", async (type) => {
+		runDatasetQuery
+			.mockResolvedValueOnce({ data: { cols: [{ name: "today" }], rows: [["2026-11-25"]] } })
+			.mockResolvedValueOnce({ data: { cols: [{ name: "today" }], rows: [["2026-11-26"]] } });
+		const dataSource: DataSourceConfig = {
+			type: "sql",
+			sqlConfig: { databaseId: 3, query: "SELECT CURRENT_DATE AS today", skipCache: true },
+		};
+		const queryContext =
+			type === "screen-component"
+				? {
+						source: "screen-component",
+						mode: "preview",
+						componentId: "risk-kpi-overdue",
+						runtimeMeta: { screenId: 8, screenMode: "published" },
+					}
+				: undefined;
+		await act(async () => root.render(<Probe dataSource={dataSource} queryContext={queryContext} />));
+		expect(latest?.data?.rows).toEqual([["2026-11-25"]]);
+
+		await act(async () => root.render(null));
+		await act(async () => root.render(<Probe dataSource={dataSource} queryContext={queryContext} />));
+
+		expect(runDatasetQuery).toHaveBeenCalledTimes(2);
+		expect(runDatasetQuery).toHaveBeenLastCalledWith(expect.objectContaining({ type, cache: { skip: true } }));
+		expect(latest?.data?.rows).toEqual([["2026-11-26"]]);
 	});
 
 	it("treats a missing database or blank SQL as not ready", () => {

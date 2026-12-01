@@ -287,6 +287,7 @@ export interface DataSourceConfig {
 		query: string;
 		queryTimeoutSeconds?: number;
 		maxRows?: number;
+		skipCache?: boolean;
 		parameterBindings?: CardParameterBinding[];
 	};
 	datasetConfig?: {

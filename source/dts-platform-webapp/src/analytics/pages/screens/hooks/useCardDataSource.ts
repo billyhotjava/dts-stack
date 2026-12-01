@@ -420,9 +420,10 @@ export function useCardDataSource(
 
     const paramsKey = useMemo(() => JSON.stringify(queryParameters ?? null), [queryParameters]);
     const contextKey = useMemo(() => JSON.stringify(queryContext ?? null), [queryContext]);
+    const skipSqlCache = sourceType === 'sql' && dataSource?.sqlConfig?.skipCache === true;
     const cacheKey = useMemo(
-        () => getCacheKey(sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext),
-        [sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext],
+        () => skipSqlCache ? null : getCacheKey(sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext),
+        [skipSqlCache, sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext],
     );
     const queryTimeoutMs = useMemo(
         () => resolveQueryTimeoutMs(sourceType, dataSource),
@@ -612,6 +613,7 @@ export function useCardDataSource(
                                 const result = await analyticsApi.runDatasetQuery({
                                     type: 'screen-component',
                                     parameters: mergedParams,
+                                    ...(skipSqlCache ? { cache: { skip: true } } : {}),
                                     ...(Number.isFinite(timeout) && timeout > 0 ? { query_timeout: timeout } : {}),
                                     ...(Number.isFinite(maxRows) && maxRows > 0 ? { constraints: { 'max-results': maxRows } } : {}),
                                     ...(parsedContext ? { queryContext: parsedContext } : {}),
@@ -638,6 +640,7 @@ export function useCardDataSource(
                                 type: 'native',
                                 native: { query },
                                 parameters: mergedParams,
+                                ...(skipSqlCache ? { cache: { skip: true } } : {}),
                                 ...(Number.isFinite(timeout) && timeout > 0 ? { query_timeout: timeout } : {}),
                                 ...(Number.isFinite(maxRows) && maxRows > 0 ? { constraints: { 'max-results': maxRows } } : {}),
                                 ...(parsedContext ? { queryContext: parsedContext } : {}),
@@ -712,7 +715,7 @@ export function useCardDataSource(
                 setLoading(false);
             }
         }
-    }, [cacheKey, cardId, contextKey, dataSource, databaseId, paramsKey, queryTimeoutMs, sourceType]);
+    }, [cacheKey, cardId, contextKey, dataSource, databaseId, paramsKey, queryTimeoutMs, skipSqlCache, sourceType]);
 
     useEffect(() => () => {
         // Invalidate this hook's queued/in-flight requests on unmount.
