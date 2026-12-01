@@ -1804,8 +1804,13 @@
     },
     {
       "file": "05-applications/quality/current/SHA256SUMS",
-      "sha256": "e1aeeaf121e80a7293b7239dcc108b2a5a4e14dbc68bae2874e1711e04a53aa4",
-      "origin": "v2.2.4 quality-goal governance sources and local validation"
+      "sha256": "727d08b50fb3e03bee314a8d79e0e0489c08a58327f6742e3f4e911544b3685d",
+      "origin": "v2.2.4 quality goal screen v2"
+    },
+    {
+      "file": "05-applications/quality/current/s10-quality-goal-board-v2.json",
+      "sha256": "30d72e0c74d0e47513ca16e18f5d666d96c5518a037b3692d6c01b0a6cc1e059",
+      "origin": "v2.2.4 quality goal screen v2"
     },
     {
       "file": "05-applications/quality/current/s10-quality-ncr-board.json",
@@ -1814,8 +1819,8 @@
     },
     {
       "file": "05-applications/quality/index.html",
-      "sha256": "828ecc57e5a630dfc48c9a5942cac7db7aeed8a7f8b2129ad9c7776cde36b0a0",
-      "origin": "quality r5 formal package references"
+      "sha256": "311e90d4e46a11b617dcb0dfef195679d4fd3cff59c3589d52089099c4b902ff",
+      "origin": "v2.2.4 quality goal screen v2"
     },
     {
       "file": "06-delivery/acceptance/quality/screen-verification.json",
@@ -1854,8 +1859,8 @@
     },
     {
       "file": "departments/quality/index.html",
-      "sha256": "43af1fa5ca734bfc15ac6f878998fe14c4d1168360e72b6146d377ad79116dfd",
-      "origin": "quality r5 formal package references"
+      "sha256": "b39d72660ab6d24d58874fe7ac60252ed7b13683ad14942e7619ee966ac1b24a",
+      "origin": "v2.2.4 quality goal screen v2"
     },
     {
       "file": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
