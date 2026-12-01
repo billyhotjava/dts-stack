@@ -217,8 +217,8 @@ const row = () =>
 	Array.from(container.querySelectorAll("tbody tr")).find((row) => row.textContent?.includes("Model-31"))!;
 
 it.each([
-	["构建", "关闭弹窗"],
-	["构建", "底部关闭"],
+	["批量部署结构（1）", "关闭弹窗"],
+	["批量部署结构（1）", "底部关闭"],
 ])("%s / %s preserves page, filters and selection while refreshing current results", async (action, close) => {
 	await render();
 	await change('[aria-label="搜索模型列表"]', "Model");
@@ -226,9 +226,10 @@ it.each([
 	await fourth();
 	await act(async () => (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click());
 	await settle();
-	expect(container.textContent).toContain("生成构建发布单（1）");
+	expect(container.textContent).toContain("批量部署结构（1）");
 	const count = mocks.summaries.mock.calls.length;
-	await click(action, row());
+	await click(action);
+	await click("确认进入结构部署（1）", document.body);
 	expect(container.querySelector('[role="dialog"]')).not.toBeNull();
 	mocks.state = "SUCCEEDED";
 	await click(close);
@@ -236,7 +237,7 @@ it.each([
 	expect(row().textContent).toContain("已就绪");
 	expect((container.querySelector('[aria-label="搜索模型列表"]') as HTMLInputElement).value).toBe("Model");
 	expect((container.querySelector('[aria-label="按数据域筛选"]') as HTMLSelectElement).value).toBe("domain-test");
-	expect(container.textContent).toContain("生成构建发布单（1）");
+	expect(container.textContent).toContain("批量部署结构（1）");
 	expect((row().querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true);
 	expect(mocks.listPage).toHaveBeenLastCalledWith(
 		expect.objectContaining({ page: 3, query: "Model", domainId: "domain-test" }),
@@ -247,7 +248,10 @@ it.each([
 it("returns to the last valid page when refreshed data removes the original page", async () => {
 	await render();
 	await fourth();
-	await click("构建", row());
+	await act(async () => (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click());
+	await settle();
+	await click("批量部署结构（1）");
+	await click("确认进入结构部署（1）", document.body);
 	mocks.total = 21;
 	await click("底部关闭");
 	await settle();

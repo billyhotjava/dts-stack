@@ -249,10 +249,10 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(catalogActions).toContain("数仓物理表和数据保留");
 		expect(catalogList).toContain("全部状态");
 		expect(catalogList).toContain("全部数据域");
-		expect(catalogList).toMatch(/title: "版本号",\s*dataIndex: "revision"/);
+		expect(catalogList).toMatch(/title: "版本与更新",\s*dataIndex: "revision"/);
 		expect(catalogList).not.toContain("planId.slice(0, 8)");
 		expect(catalogList).toContain("MODEL_CURRENT_PROGRESS_LABELS[status]");
-        expect(catalogList).not.toContain("statusLabel(row.status)");
+		expect(catalogList).not.toContain("statusLabel(row.status)");
 		expect(modeling).not.toMatch(/ModelWorkbenchCatalogPanel|WorkbenchCatalogTree|buildWorkbenchCatalogGroups/);
 		expect(catalogList).toMatch(/ModelWorkbenchCreateMenu|新建模型/);
 		expect(catalogList).not.toContain("进入目录编辑器");
@@ -268,8 +268,8 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(createMenu).not.toContain("概念模型");
 		expect(createMenu).toContain("模型类型");
 		expect(createMenu).not.toContain("请选择业务分类");
-		expect(catalogList).toContain("关系图");
-		expect(catalogList).toContain("当前状态");
+		expect(read("./prototype/ModelCompactEditorActions.tsx")).toContain("查看关联");
+		expect(catalogList).toContain("结构与运行");
 		expect(modeling).toMatch(/useCatalogActions/);
 		expect(catalogActions).toMatch(/deleteModelSpec|deleteDimensionDefinition|retireDimensionDefinition/);
 		expect(modeling).toMatch(

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+        V225-F3 (F5/S4/T03): 存量大屏部门绑定规范化迁移批次与可逆版本记录表。
+        每批次每大屏一条记录，记录迁移前/后 analytics_screen_version ID 及草稿时间戳，
+        支持幂等重跑与按版本安全回退（已编辑大屏自动跳过）。
+    -->
+    <changeSet id="0058-screen-dept-binding-migration" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="analytics_screen_dept_migration_record"/>
+            </not>
+        </preConditions>
+        <createTable tableName="analytics_screen_dept_migration_record">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="batch_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="screen_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="previous_version_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="migrated_version_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="previous_screen_updated_at" type="timestamp with time zone"/>
+            <column name="status" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="converted_component_count" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="summary_json" type="text"/>
+            <column name="applied_by" type="bigint"/>
+            <column name="applied_at" type="timestamp with time zone" defaultValueComputed="${now}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rolled_back_by" type="bigint"/>
+            <column name="rolled_back_at" type="timestamp with time zone"/>
+        </createTable>
+
+        <addUniqueConstraint tableName="analytics_screen_dept_migration_record"
+                             columnNames="batch_id, screen_id"
+                             constraintName="uk_screen_dept_mig_batch_screen"/>
+
+        <createIndex tableName="analytics_screen_dept_migration_record"
+                     indexName="idx_screen_dept_mig_batch">
+            <column name="batch_id"/>
+        </createIndex>
+
+        <createIndex tableName="analytics_screen_dept_migration_record"
+                     indexName="idx_screen_dept_mig_screen">
+            <column name="screen_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropTable tableName="analytics_screen_dept_migration_record"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

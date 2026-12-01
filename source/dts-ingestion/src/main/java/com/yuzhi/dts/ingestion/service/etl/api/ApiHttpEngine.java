@@ -342,7 +342,8 @@ public class ApiHttpEngine {
                 rateLimit,
                 cursor,
                 pageNo,
-                snapshotBody
+                snapshotBody,
+                firstPageOnly
             );
             if (snapshotBody != null) return; // The one-page snapshot has already been staged.
             if (firstPageOnly) {
@@ -389,7 +390,8 @@ public class ApiHttpEngine {
         Map<String, Object> rateLimit,
         Map<String, Object> cursor,
         int pageNo,
-        SnapshotBody snapshotBody
+        SnapshotBody snapshotBody,
+        boolean probe
     ) {
         boolean retryAllowed = ApiRequestReplayPolicy.retryAllowed(resource, sourceConfig);
         int maxRetries = retryAllowed
@@ -459,7 +461,7 @@ public class ApiHttpEngine {
                         }
                         CheckedResponse checked;
                         try {
-                            checked = checkResponse(body, sourceConfig, resource, status, attempts);
+                            checked = checkResponse(body, sourceConfig, resource, status, attempts, probe);
                         } catch (ApiHttpException ex) {
                             if (ex.isRetryableTokenFailure()) {
                                 if (response.jwt() != null) {
@@ -674,12 +676,16 @@ public class ApiHttpEngine {
         Map<String, Object> sourceConfig,
         Map<String, Object> resource,
         int status,
-        int attempts
+        int attempts,
+        boolean probe
     ) {
         if (!resource.containsKey("responsePolicy")) {
             String recordPath = firstText(resource, "recordPath");
             if (!StringUtils.hasText(recordPath)) {
-                return new CheckedResponse(List.of(), null);
+                if (probe) {
+                    return new CheckedResponse(List.of(), null);
+                }
+                return extractRecordsWithoutRecordPath(body, sourceConfig, status, attempts);
             }
             JsonNode root = parseBody(body, attempts);
             if (isJwtLogin(sourceConfig) && isExplicitFailureEnvelope(root) && hasTokenExpiredHint(root)) {
@@ -702,11 +708,77 @@ public class ApiHttpEngine {
         }
         Long total = validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root));
         String recordPath = firstText(resource, "recordPath");
+        if (!StringUtils.hasText(recordPath)) {
+            if (root.isArray()) {
+                return new CheckedResponse(JsonPathLite.readRecords(root, "$"), total);
+            }
+            throw new ApiHttpException(
+                "API_RUNTIME_RESPONSE_PARSE",
+                "API 响应为 JSON 对象但未配置记录路径（recordPath），无法提取数据记录；请在资源配置中填写 recordPath（例如 data.datas 或 $.data.items）",
+                status,
+                attempts
+            );
+        }
         JsonNode rows = JsonPathLite.read(root, recordPath);
         if (!rows.isArray()) {
             throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 记录字段必须是 JSON 数组", status, attempts);
         }
         return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), total);
+    }
+
+    private CheckedResponse extractRecordsWithoutRecordPath(
+        byte[] body,
+        Map<String, Object> sourceConfig,
+        int status,
+        int attempts
+    ) {
+        byte firstNonWhitespace = firstNonWhitespaceByte(body);
+        if (firstNonWhitespace != '{' && firstNonWhitespace != '[') {
+            return new CheckedResponse(List.of(), null);
+        }
+        JsonNode root;
+        try {
+            root = OBJECT_MAPPER.reader()
+                .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                .readTree(body);
+        } catch (IOException ex) {
+            return new CheckedResponse(List.of(), null);
+        }
+        if (root == null || root.isMissingNode() || root.isNull()) {
+            return new CheckedResponse(List.of(), null);
+        }
+        if (root.isArray()) {
+            return new CheckedResponse(JsonPathLite.readRecords(root, "$"), null);
+        }
+        if (root.isObject()) {
+            if (isJwtLogin(sourceConfig) && isExplicitFailureEnvelope(root) && hasTokenExpiredHint(root)) {
+                throw ApiHttpException.tokenExpired(status, attempts);
+            }
+            throw new ApiHttpException(
+                "API_RUNTIME_RESPONSE_PARSE",
+                "API 响应为 JSON 对象但未配置记录路径（recordPath），无法提取数据记录；请在资源配置中填写 recordPath（例如 data.datas 或 $.data.items），若需将根对象作为单条记录入库请填写 $",
+                status,
+                attempts
+            );
+        }
+        return new CheckedResponse(List.of(), null);
+    }
+
+    private static byte firstNonWhitespaceByte(byte[] body) {
+        if (body == null) {
+            return 0;
+        }
+        int start = 0;
+        if (body.length >= 3 && (body[0] & 0xFF) == 0xEF && (body[1] & 0xFF) == 0xBB && (body[2] & 0xFF) == 0xBF) {
+            start = 3;
+        }
+        for (int i = start; i < body.length; i++) {
+            byte b = body[i];
+            if (b != ' ' && b != '\t' && b != '\r' && b != '\n') {
+                return b;
+            }
+        }
+        return 0;
     }
 
     static Long validateResponsePolicy(JsonNode root, Map<String, Object> policy, int status, int attempts) {

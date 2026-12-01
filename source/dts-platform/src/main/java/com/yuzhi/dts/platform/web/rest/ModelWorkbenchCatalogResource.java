@@ -40,12 +40,13 @@ public class ModelWorkbenchCatalogResource {
         @RequestParam(required = false) UUID domainId,
         @RequestParam(required = false) String objectType,
         @RequestParam(required = false) Layer layer,
-        @RequestParam(required = false) String status
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String sort
     ) {
         return ApiResponses.ok(
             service.query(
                 serverTenantId,
-                new CatalogQuery(page, size, query, planId, domainId, objectType, layer, status)
+                new CatalogQuery(page, size, query, planId, domainId, objectType, layer, status, sort)
             )
         );
     }

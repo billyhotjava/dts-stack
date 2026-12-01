@@ -70,7 +70,8 @@ export function ModelWorkbenchTabs({
 	const handles = useRef(new Map<string, WorkbenchEditorHandle>());
 	const [closeId, setCloseId] = useState<string | null>(null),
 		[error, setError] = useState(""),
-		[showDirectory, setShowDirectory] = useState(false);
+		[showDirectory, setShowDirectory] = useState(false),
+		[catalogVersion, setCatalogVersion] = useState(0);
 	const contextPromise = useRef<Promise<ModelWorkbenchContext> | null>(null);
 	const loadContext = useCallback((onCatalog?: (catalog: ModelWorkbenchCatalogContext) => void) => {
 		if (!contextPromise.current)
@@ -85,6 +86,7 @@ export function ModelWorkbenchTabs({
 	}, [hasCreationDepartment]);
 	const invalidateContext = useCallback(() => {
 		contextPromise.current = null;
+		setCatalogVersion((version) => version + 1);
 	}, []);
 	const unregister = useCallback((id: string) => {
 		handles.current.delete(id);
@@ -338,6 +340,7 @@ export function ModelWorkbenchTabs({
 							unregister={unregister}
 							loadContext={loadContext}
 							invalidateContext={invalidateContext}
+							catalogVersion={catalogVersion}
 							directory={() => activate("directory")}
 							closeToDirectory={() => remove(t.id, directory)}
 						/>
@@ -377,6 +380,7 @@ function TabPane({
 	unregister,
 	loadContext,
 	invalidateContext,
+	catalogVersion,
 	directory: goDirectory,
 	closeToDirectory,
 }: {
@@ -393,6 +397,7 @@ function TabPane({
 	closeToDirectory: () => void;
 	loadContext: (onCatalog?: (catalog: ModelWorkbenchCatalogContext) => void) => Promise<ModelWorkbenchContext>;
 	invalidateContext: () => void;
+	catalogVersion: number;
 }) {
 	const params = useMemo(() => new URLSearchParams(tab.query), [tab.query]);
 	const creating = params.has("createKind") && !params.has("modelSpecId") && !params.has("dimensionDefinitionId");
@@ -420,7 +425,10 @@ function TabPane({
 		}),
 		[tab.id, update, open, register, unregister, goDirectory, closeToDirectory, loadContext, invalidateContext],
 	);
-	const value = useMemo(() => ({ ...operations, params, active }), [operations, params, active]);
+	const value = useMemo(
+		() => ({ ...operations, params, active, catalogVersion }),
+		[operations, params, active, catalogVersion],
+	);
 	return (
 		<div id={`model-tab-${tab.id}`} role="tabpanel" hidden={!active} style={{ display: active ? undefined : "none" }}>
 			{active && creating && departmentField}

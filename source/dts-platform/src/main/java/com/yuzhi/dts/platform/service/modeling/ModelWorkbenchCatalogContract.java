@@ -2,11 +2,17 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 /** Read-only projection contract for the model workbench table. */
 public final class ModelWorkbenchCatalogContract {
+
+    public static final String SORT_UPDATED_AT_DESC = "updatedAt,desc";
+    public static final String SORT_UPDATED_AT_ASC = "updatedAt,asc";
+    public static final String SORT_NAME_ASC = "name,asc";
+    public static final String SORT_NAME_DESC = "name,desc";
 
     private ModelWorkbenchCatalogContract() {}
 
@@ -25,8 +31,24 @@ public final class ModelWorkbenchCatalogContract {
         String objectType,
         String layer,
         String status,
-        int revision
-    ) {}
+        int revision,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Instant updatedAt
+    ) {
+        public CatalogEntry(
+            EntryKind kind,
+            UUID id,
+            String name,
+            String code,
+            UUID planId,
+            UUID domainId,
+            String objectType,
+            String layer,
+            String status,
+            int revision
+        ) {
+            this(kind, id, name, code, planId, domainId, objectType, layer, status, revision, null);
+        }
+    }
 
     public record CatalogQuery(
         int page,
@@ -36,8 +58,22 @@ public final class ModelWorkbenchCatalogContract {
         UUID domainId,
         String objectType,
         Layer layer,
-        String status
-    ) {}
+        String status,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String sort
+    ) {
+        public CatalogQuery(
+            int page,
+            int size,
+            String query,
+            UUID planId,
+            UUID domainId,
+            String objectType,
+            Layer layer,
+            String status
+        ) {
+            this(page, size, query, planId, domainId, objectType, layer, status, null);
+        }
+    }
 
     public record CatalogPage(
         List<CatalogEntry> content,

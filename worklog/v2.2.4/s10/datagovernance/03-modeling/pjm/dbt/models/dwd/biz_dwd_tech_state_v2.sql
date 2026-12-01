@@ -21,7 +21,8 @@ normalized_lv1 AS (
       WHEN s.review_situation_raw LIKE '%已评审%'   THEN true
       WHEN s.review_situation_raw LIKE '%评审通过%' THEN true
       ELSE false
-    END AS has_review_signal
+    END AS has_review_signal,
+    dm.dept_code AS resp_dept_code
   FROM stg s
   LEFT JOIN {{ ref('dim_change_category_alias') }} cca
     ON cca.alias_raw = upper(s.change_category_raw)
@@ -31,6 +32,9 @@ normalized_lv1 AS (
     ON bap.alias_raw = upper(s.plan_synced_raw)
   LEFT JOIN {{ ref('dim_reform_status_alias') }} rsa
     ON rsa.alias_raw = s.reform_status_raw
+  LEFT JOIN {{ ref('pjm_dept_code_mapping') }} dm
+    ON dm.biz_dept_name = s.dept
+   AND dm.is_active = true
 ),
 normalized_lv2 AS (
   SELECT
@@ -148,7 +152,8 @@ SELECT
   d.state_as_of_date,
   to_char(d.state_as_of_date, 'YYYY-MM') AS state_as_of_month,
 
-  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
+  d.resp_dept_code
 FROM derived d
 LEFT JOIN {{ ref('dim_change_category_v2') }} cc
   ON cc.code = d.change_category

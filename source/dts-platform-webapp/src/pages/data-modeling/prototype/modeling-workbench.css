@@ -867,3 +867,260 @@
 		grid-template-columns: 88px minmax(0, 1fr);
 	}
 }
+
+.dmx-model-list-more-filters {
+	position: relative;
+}
+
+.dmx-model-list-more-filters > summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 34px;
+	padding: 5px 10px;
+	border: 1px solid var(--dmx-border);
+	border-radius: 5px;
+	background: #fff;
+	color: var(--dmx-ink);
+	font-size: 13px;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+.dmx-model-list-more-filters > summary::-webkit-details-marker {
+	display: none;
+}
+
+.dmx-model-list-more-filters__panel {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 20;
+	min-width: 180px;
+	padding: 10px;
+	border: 1px solid #d5dfec;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.dmx-model-list-refresh-btn {
+	min-width: 34px;
+	padding-left: 9px;
+	padding-right: 9px;
+}
+
+.dmx-model-batch-bar {
+	position: sticky;
+	top: 0;
+	z-index: 12;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 14px;
+	margin: 0 20px 12px;
+	padding: 9px 14px;
+	border: 1px solid #bfdbfe;
+	border-radius: 6px;
+	background: #eff6ff;
+	box-shadow: 0 2px 8px rgba(36, 104, 242, 0.08);
+}
+
+.dmx-model-batch-bar__info,
+.dmx-model-batch-bar__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.dmx-model-list-table table {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.dmx-model-list-table .dmx-col-select {
+	width: 44px;
+}
+
+.dmx-model-list-table .dmx-col-model {
+	width: 28%;
+}
+
+.dmx-model-list-table .dmx-col-domain {
+	width: 14%;
+}
+
+.dmx-model-list-table .dmx-col-version {
+	width: 152px;
+}
+
+.dmx-model-list-table .dmx-col-status {
+	width: 24%;
+}
+
+.dmx-model-list-table .ant-table-content {
+	overflow-x: hidden;
+}
+
+.dmx-batch-modal {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.dmx-batch-modal__summary {
+	margin: 0;
+	color: #0f172a;
+	font-size: 14px;
+}
+
+.dmx-batch-modal__notice {
+	padding: 10px 12px;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	background: #f8fafc;
+	color: #334155;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.dmx-batch-modal__notice--danger {
+	border-color: #fecaca;
+	background: #fef2f2;
+	color: #991b1b;
+}
+
+.dmx-batch-modal__warning {
+	margin: 8px 0 0;
+	color: #b45309;
+	font-weight: 500;
+}
+
+.dmx-batch-modal__section h4 {
+	margin: 0 0 6px;
+	color: #334155;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.dmx-batch-modal__items {
+	max-height: 180px;
+	margin: 0;
+	padding: 0;
+	overflow: auto;
+	list-style: none;
+	border: 1px solid #e2e8f0;
+	border-radius: 6px;
+}
+
+.dmx-batch-modal__items li {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 7px 10px;
+	border-bottom: 1px solid #f1f5f9;
+	font-size: 13px;
+}
+
+.dmx-batch-modal__items li:last-child {
+	border-bottom: 0;
+}
+
+.dmx-batch-modal__items li span {
+	color: #64748b;
+	font-size: 12px;
+	text-align: right;
+}
+
+.dmx-batch-modal__items--skipped li span {
+	color: #b45309;
+}
+
+.dmx-batch-modal__list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-height: 280px;
+	overflow: auto;
+}
+
+.dmx-batch-modal__row {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 8px 10px;
+	border: 1px solid #e2e8f0;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.dmx-batch-modal__row-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.dmx-batch-modal__row-detail {
+	color: #475569;
+	font-size: 12.5px;
+}
+
+@media (max-width: 1366px) {
+	.dmx-model-list-toolbar {
+		padding: 12px 14px;
+		gap: 8px;
+	}
+
+	.dmx-model-list-toolbar label {
+		width: 200px;
+	}
+
+	.dmx-model-list-filters select {
+		min-width: 110px;
+		font-size: 13px;
+	}
+
+	.dmx-model-batch-bar {
+		margin: 0 14px 10px;
+	}
+
+	.dmx-model-list-table {
+		margin: 0 14px 16px;
+	}
+}
+
+@media (max-width: 640px) {
+	.dmx-model-list-toolbar {
+		padding: 10px 10px;
+	}
+
+	.dmx-model-list-toolbar label {
+		width: 100%;
+	}
+
+	.dmx-model-batch-bar {
+		margin: 0 10px 10px;
+		padding: 8px 10px;
+	}
+
+	.dmx-model-list-table {
+		margin: 0 10px 12px;
+	}
+
+	.dmx-model-list-table .dmx-col-domain,
+	.dmx-model-list-table .dmx-col-version {
+		display: none;
+	}
+
+	.dmx-model-list-table .dmx-col-model {
+		width: 36%;
+	}
+
+	.dmx-model-list-table .dmx-col-status {
+		width: 32%;
+	}
+}

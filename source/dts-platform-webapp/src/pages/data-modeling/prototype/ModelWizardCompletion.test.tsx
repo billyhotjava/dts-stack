@@ -68,7 +68,7 @@ it("opens design by default and offers exactly three steps", () => {
 
 it.each(["verification", "delivery"])("opens the same build view for %s without granting build permission", (step) => {
 	mount(step);
-	expect(container.querySelector("nav button[aria-current]")?.textContent).toContain("构建");
+	expect(container.querySelector("nav button[aria-current]")?.textContent).toContain("结构与运行");
 	expect(container.querySelector("[data-current-progress]")).not.toBeNull();
 	const operation = [...container.querySelectorAll("button")].find((button) => button.textContent === "构建操作");
 	expect(operation?.disabled).toBe(true);

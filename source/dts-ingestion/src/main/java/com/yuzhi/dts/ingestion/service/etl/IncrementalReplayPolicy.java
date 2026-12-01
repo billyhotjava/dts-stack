@@ -6,8 +6,6 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -59,12 +57,13 @@ public record IncrementalReplayPolicy(List<String> keys, Long seconds, BigDecima
     }
 
     String lower(String value, String type) {
+        return lower(value, type, null);
+    }
+
+    String lower(String value, String type, String sourceTimeZone) {
         if (value == null) return null;
         if (numericRange != null) return IncrementalWatermarkSql.number(value).subtract(numericRange).toPlainString();
-        String iso = value.replace(' ', 'T');
-        return "timestamptz".equals(IncrementalWatermarkSql.type(type))
-            ? OffsetDateTime.parse(iso).minusSeconds(seconds).toString()
-            : LocalDateTime.parse(iso).minusSeconds(seconds).toString();
+        return IncrementalWatermarkSql.shiftSeconds(type, value, sourceTimeZone, -seconds);
     }
 
     void validateSource(Connection connection, String sourceTable) throws SQLException {

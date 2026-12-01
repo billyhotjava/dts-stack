@@ -755,8 +755,8 @@ class ApiHttpEngineTest {
         String body = "{ \"组织\" : \"A\" }\n";
         String signature = "b".repeat(64);
         var source = Map.<String, Object>of("defaultHeaders", Map.of("Signature", "original"));
-        var custom = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", body, "opmBodySignature", signature));
-        var original = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", "{}"));
+        var custom = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", body, "opmBodySignature", signature, "recordPath", "$"));
+        var original = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", "{}", "recordPath", "$"));
         assertThat(engine.execute(custom).getFirst().bodyText()).isEqualTo(body);
         assertThat(engine.execute(original).getFirst().bodyText()).isEqualTo("{}");
         var invalid = plan(Map.of(), Map.of(), source, Map.of("method", "POST", "bodyTemplate", body, "opmBodySignature", "bad"));
@@ -835,13 +835,74 @@ class ApiHttpEngineTest {
             write(exchange, 200, new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
         });
         ApiHttpEngine engine = engine();
-        var structured = plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", Map.of("org", List.of("A"))));
+        var structured = plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", Map.of("org", List.of("A")), "recordPath", "$"));
         assertThat(engine.execute(structured).getFirst().bodyText()).isEqualTo("{\"org\":[\"A\"]}");
         assertThat(contentType.get()).startsWith("application/json");
 
         String signed = " { \"org\": [ \"A\" ] }\n";
-        var raw = plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", signed));
+        var raw = plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", signed, "recordPath", "$"));
         assertThat(engine.execute(raw).getFirst().bodyText()).isEqualTo(signed);
+    }
+
+    @Test
+    void postSerializesMultiFieldMapAndListBodyTemplateAsValidJsonNeverJavaToString() throws Exception {
+        List<String> receivedBodies = new ArrayList<>();
+        List<String> contentTypes = new ArrayList<>();
+        startServer(exchange -> {
+            contentTypes.add(exchange.getRequestHeaders().getFirst("Content-Type"));
+            receivedBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            write(exchange, 200, "[{\"ok\":true}]");
+        });
+        ApiHttpEngine engine = engine();
+        Map<String, Object> multiField = new LinkedHashMap<>();
+        multiField.put("dept", "D01");
+        multiField.put("page", 1);
+
+        engine.execute(plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", multiField, "recordPath", "$")));
+        engine.execute(plan(Map.of(), Map.of(), Map.of("method", "POST", "bodyTemplate", List.of(multiField), "recordPath", "$")));
+
+        assertThat(receivedBodies)
+            .containsExactly("{\"dept\":\"D01\",\"page\":1}", "[{\"dept\":\"D01\",\"page\":1}]")
+            .allSatisfy(body -> assertThat(body).doesNotContain("{dept=D01, page=1}"));
+        assertThat(contentTypes).allSatisfy(ct -> assertThat(ct).startsWith("application/json"));
+    }
+
+    @Test
+    void execute_shouldFailExplicitlyWhenRecordPathIsBlankForJsonObjectResponse() throws Exception {
+        startServer(exchange -> write(exchange, 200, "{\"data\":{\"datas\":[{\"id\":1},{\"id\":2}]}}"));
+        ApiHttpEngine engine = engine();
+
+        assertThatThrownBy(() -> engine.execute(plan(Map.of(), Map.of(), Map.of("path", "/orders"))))
+            .isInstanceOf(ApiHttpException.class)
+            .hasMessageContaining("recordPath")
+            .hasMessageContaining("JSON 对象")
+            .extracting("code")
+            .isEqualTo("API_RUNTIME_RESPONSE_PARSE");
+
+        assertThatThrownBy(() -> engine.execute(plan(Map.of(), Map.of(), Map.of("path", "/orders", "recordPath", "   "))))
+            .isInstanceOf(ApiHttpException.class)
+            .hasMessageContaining("recordPath")
+            .extracting("code")
+            .isEqualTo("API_RUNTIME_RESPONSE_PARSE");
+    }
+
+    @Test
+    void execute_shouldExtractTopLevelJsonArrayWhenRecordPathIsBlankOrRoot() throws Exception {
+        startServer(exchange -> write(exchange, 200, "[{\"id\":1},{\"id\":2}]"));
+        ApiHttpEngine engine = engine();
+
+        List<ApiHttpEngine.ApiHttpResult> blankPathResults = engine.execute(
+            plan(Map.of(), Map.of(), Map.of("path", "/orders"))
+        );
+        assertThat(blankPathResults).hasSize(1);
+        assertThat(blankPathResults.getFirst().records()).hasSize(2);
+        assertThat(blankPathResults.getFirst().records().getFirst().path("id").asInt()).isEqualTo(1);
+
+        List<ApiHttpEngine.ApiHttpResult> rootPathResults = engine.execute(
+            plan(Map.of(), Map.of(), Map.of("path", "/orders", "recordPath", "$"))
+        );
+        assertThat(rootPathResults).hasSize(1);
+        assertThat(rootPathResults.getFirst().records()).hasSize(2);
     }
 
     @Test

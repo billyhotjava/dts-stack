@@ -261,9 +261,10 @@ it("places visual commands and records in one header without duplicating the sav
 	expect(dialog).toHaveBeenCalledWith("versions");
 	expect(menu.open).toBe(false);
 });
-it("exposes relationship graph and delete actions inside the secondary menu", async () => {
+it("exposes relationship graph, release history, logs and delete actions inside the secondary menu", async () => {
 	const onGoToGraph = vi.fn(),
-		onRemoveModel = vi.fn();
+		onRemoveModel = vi.fn(),
+		onDialog = vi.fn();
 	const model = {
 		id: "model",
 		revision: 1,
@@ -276,17 +277,25 @@ it("exposes relationship graph and delete actions inside the secondary menu", as
 		root.render(
 			<ModelWorkbenchHeader enabled heading={<strong>模型名称</strong>} auxiliaryActions={null}>
 				<ModelingWorkbenchEditor
-					{...props({ selectedModel: model, onGoToGraph, onRemoveModel })}
+					{...props({ selectedModel: model, onGoToGraph, onRemoveModel, onDialog })}
 				/>
 			</ModelWorkbenchHeader>,
 		),
 	);
 	const header = container.querySelector('section[aria-label="模型统一操作栏"]')!;
+	// Persisted models display the 5-card strip below the header, avoiding duplicate inline status text.
+	expect(header.querySelector(".dmx-workbench-status-slot")?.textContent).toBe("");
 	const menu = header.querySelector("details")!;
 	await act(async () => menu.querySelector("summary")!.click());
 	await act(async () => button("查看关联").click());
 	expect(onGoToGraph).toHaveBeenCalledOnce();
 	expect(menu.open).toBe(false);
+	await act(async () => menu.querySelector("summary")!.click());
+	await act(async () => button("发布记录").click());
+	expect(onDialog).toHaveBeenCalledWith("releases");
+	await act(async () => menu.querySelector("summary")!.click());
+	await act(async () => button("生命周期日志").click());
+	expect(onDialog).toHaveBeenCalledWith("logs");
 	await act(async () => menu.querySelector("summary")!.click());
 	await act(async () => button("删除").click());
 	expect(onRemoveModel).toHaveBeenCalledOnce();

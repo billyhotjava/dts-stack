@@ -4,11 +4,23 @@ config-version: 2
 profile: dts
 model-paths:
 - models
+seed-paths:
+- seeds
 macro-paths:
 - macros
 clean-targets:
 - target
 - dbt_packages
+seeds:
+  pm_analytics_v3:
+    pjm_dept_code_mapping:
+      +column_types:
+        biz_dept_name: text
+        dept_code: text
+        dept_name: text
+        dept_source: text
+        is_active: boolean
+        remark: text
 models:
   pm_analytics_v3:
     +persist_docs:

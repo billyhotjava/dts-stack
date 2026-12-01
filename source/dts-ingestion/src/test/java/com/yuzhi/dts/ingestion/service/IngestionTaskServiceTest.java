@@ -649,6 +649,68 @@ class IngestionTaskServiceTest {
     }
 
     @Test
+    void rejectsAddingOrMutatingModelTargetOnUpdateWhilePreservingUnchangedLegacyBinding() {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        // 1. Adding modelTarget to an existing unbound task must be rejected
+        Long unboundTaskId = 43L;
+        IngestionTask unbound = createTestTaskEntity();
+        unbound.setId(unboundTaskId);
+        unbound.setSourceDataSourceId(TEST_SOURCE_ID);
+        unbound.setDestinationConfig(mapper.createObjectNode().put("table", "ods_plain"));
+        IngestionTaskDTO addBindingDto = createTestTaskDTO();
+        addBindingDto.setId(unboundTaskId);
+        doAnswer(invocation -> {
+            var dest = mapper.createObjectNode();
+            dest.putObject("modelTarget").put("modelSpecId", "m-new");
+            invocation.<IngestionTask>getArgument(0).setDestinationConfig(dest);
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(addBindingDto));
+        when(taskRepository.findByIdForUpdate(unboundTaskId)).thenReturn(Optional.of(unbound));
+
+        assertThatThrownBy(() -> ingestionTaskService.update(unboundTaskId, addBindingDto))
+            .hasMessageContaining("INGESTION_MODEL_TARGET_DEPRECATED");
+
+        // 2. Changing an existing legacy modelTarget to a different model must be rejected
+        Long legacyTaskId = 44L;
+        IngestionTask legacy = createTestTaskEntity();
+        legacy.setId(legacyTaskId);
+        legacy.setSourceDataSourceId(TEST_SOURCE_ID);
+        var legacyDest = mapper.createObjectNode();
+        legacyDest.putObject("modelTarget").put("modelSpecId", "m-legacy");
+        legacy.setDestinationConfig(legacyDest);
+        IngestionTaskDTO mutateBindingDto = createTestTaskDTO();
+        mutateBindingDto.setId(legacyTaskId);
+        doAnswer(invocation -> {
+            var dest = mapper.createObjectNode();
+            dest.putObject("modelTarget").put("modelSpecId", "m-other");
+            invocation.<IngestionTask>getArgument(0).setDestinationConfig(dest);
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(mutateBindingDto));
+        when(taskRepository.findByIdForUpdate(legacyTaskId)).thenReturn(Optional.of(legacy));
+
+        assertThatThrownBy(() -> ingestionTaskService.update(legacyTaskId, mutateBindingDto))
+            .hasMessageContaining("INGESTION_MODEL_TARGET_DEPRECATED");
+
+        // 3. Keeping an unchanged legacy modelTarget on a non-binding edit remains allowed for transition compatibility
+        IngestionTaskDTO keepLegacyDto = createTestTaskDTO();
+        keepLegacyDto.setId(legacyTaskId);
+        keepLegacyDto.setDescription("updated description only");
+        doAnswer(invocation -> {
+            invocation.<IngestionTask>getArgument(0).setDescription("updated description only");
+            return null;
+        }).when(taskMapper).partialUpdate(any(IngestionTask.class), eq(keepLegacyDto));
+        when(taskRepository.save(any(IngestionTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(keepLegacyDto);
+
+        assertThat(ingestionTaskService.update(legacyTaskId, keepLegacyDto)).isNotNull();
+        verify(taskRepository).save(argThat(task ->
+            task.getDestinationConfig() != null
+                && "m-legacy".equals(task.getDestinationConfig().path("modelTarget").path("modelSpecId").asText())
+        ));
+    }
+
+    @Test
     void shouldUpdateTask() {
         // Given
         Long taskId = 1L;

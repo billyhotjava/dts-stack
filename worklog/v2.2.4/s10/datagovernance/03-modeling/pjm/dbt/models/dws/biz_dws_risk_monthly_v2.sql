@@ -27,8 +27,9 @@ SELECT
   SUM(CASE WHEN d.is_risk_cost      THEN 1 ELSE 0 END)                          AS cat_cost_cnt,
   SUM(CASE WHEN d.is_risk_design    THEN 1 ELSE 0 END)                          AS cat_design_cnt,
   SUM(CASE WHEN d.is_risk_quality   THEN 1 ELSE 0 END)                          AS cat_quality_cnt,
-  SUM(CASE WHEN d.is_risk_other     THEN 1 ELSE 0 END)                          AS cat_other_cnt
+  SUM(CASE WHEN d.is_risk_other     THEN 1 ELSE 0 END)                          AS cat_other_cnt,
+  d.resp_dept_code
 
 FROM {{ ref('biz_dwd_risk_info_v2') }} d
 WHERE d.submit_month IS NOT NULL
-GROUP BY d.submit_year, d.submit_month, d.project_no, d.dept
+GROUP BY d.submit_year, d.submit_month, d.project_no, d.dept, d.resp_dept_code

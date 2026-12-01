@@ -49,6 +49,12 @@ auditing:
 dts:
   ingestion:
     enabled: true
+    retention:
+      days: ${DTS_INGESTION_RETENTION_DAYS:30}
+      enabled: ${DTS_INGESTION_RETENTION_ENABLED:false}
+      cron: ${DTS_INGESTION_RETENTION_CRON:0 30 3 * * *}
+      max-executions-per-run: ${DTS_INGESTION_RETENTION_MAX_EXECUTIONS:100}
+      max-upload-files-per-run: ${DTS_INGESTION_RETENTION_MAX_UPLOAD_FILES:500}
     realtime:
       poll-ms: ${DTS_INGESTION_REALTIME_POLL_MS:5000}
     # Pairwise credentials are necessary but not sufficient: code-owned service/method/path policy also applies.

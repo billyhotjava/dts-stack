@@ -11,7 +11,7 @@ import "./model-wizard.css";
 const STEP_LABELS: Record<ModelWizardStep, string> = {
 	definition: "模型设计",
 	implementation: "加工配置",
-	verification: "构建",
+	verification: "结构与运行",
 };
 
 function WorkbenchTabIcon({ kind }: { kind: ModelDesignSection | "implementation" | "verification" }) {

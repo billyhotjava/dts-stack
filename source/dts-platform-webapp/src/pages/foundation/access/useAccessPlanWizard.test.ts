@@ -123,6 +123,18 @@ describe("safeAccessPlanErrorMessage", () => {
 		expect(
 			safeAccessPlanErrorMessage(new TargetInspectionBlockedError("目标表 public.dwd_orders 属于模型产出表"), "保存失败"),
 		).toBe("目标表 public.dwd_orders 属于模型产出表");
+		const deprecatedModelTargetErr = Object.assign(new Error("Request failed with status code 400"), {
+			response: {
+				status: 400,
+				data: {
+					message:
+						"INGESTION_MODEL_TARGET_DEPRECATED：新建任务不再支持绑定模型表（modelTarget），请直接填写目标表名或改用 ODS 模板（odsTemplateRef）",
+				},
+			},
+		});
+		expect(safeAccessPlanErrorMessage(deprecatedModelTargetErr, "保存失败")).toBe(
+			"新建任务不再支持绑定模型表（modelTarget），请直接填写目标表名或改用 ODS 模板（odsTemplateRef）",
+		);
 	});
 
 	it("shows the model table field mismatch as written", () => {

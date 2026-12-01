@@ -70,9 +70,12 @@ const draftModel = {
 	layer: "DWD",
 	status: "DRAFT",
 	revision: 2,
+	checksum: "chk-draft",
 	compatibilityMode: "CANONICAL",
 	domainId: "domain-1",
 	planId: "plan-1",
+	updatedAt: "2026-11-18T09:30:00Z",
+	implementationPolicy: { physicalName: "dim_date", loadStrategy: "FULL", partitionFields: [] },
 } as ModelSpecView;
 const publishedModel = {
 	...draftModel,
@@ -80,6 +83,9 @@ const publishedModel = {
 	name: "订单明细表",
 	modelType: "FACT",
 	status: "PUBLISHED",
+	checksum: "chk-pub",
+	updatedAt: "2026-11-20T14:15:00Z",
+	implementationPolicy: { physicalName: "dwd_order_detail", loadStrategy: "FULL", partitionFields: [] },
 } as ModelSpecView;
 const emptyDeliveryStatus = {
 	modelRevision: 2,
@@ -350,45 +356,72 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(onCreate).toHaveBeenCalledWith("dimension-table", "");
 
 		expect(container.textContent).toContain("日期维度表");
+		expect(container.textContent).toContain("dim_date");
 		expect(container.textContent).toContain("订单明细表");
+		expect(container.textContent).toContain("dwd_order_detail");
 		expect(container.textContent).toContain("日期");
-		// antd 给“恰好两个汉字”的带边框按钮自动插空格（编辑 → 编 辑），比对前先去掉空白。
+		const headers = Array.from(container.querySelectorAll("th")).map((th) => th.textContent?.trim() || "");
+		expect(headers).toEqual(["", "模型", "数据域", "版本与更新", "结构与运行", "操作"]);
+		// antd 给“恰好两个汉字”的带边框按钮自动插空格（打开 → 打 开），比对前先去掉空白。
 		const label = (button: Element) => (button.textContent ?? "").replace(/\s/g, "");
-		const edits = Array.from(container.querySelectorAll("button")).filter((button) => label(button) === "编辑");
-		const views = Array.from(container.querySelectorAll("button")).filter((button) => label(button) === "查看");
-		expect(edits).toHaveLength(2);
-		expect(views).toHaveLength(0);
+		const opens = Array.from(container.querySelectorAll("tbody tr td:last-child button")).filter(
+			(button) => label(button) === "打开",
+		);
+		expect(opens).toHaveLength(2);
 		expect(onChooseDimension).not.toHaveBeenCalled();
 		const draftModelRow = Array.from(container.querySelectorAll("tr")).find((row) =>
 			row.textContent?.includes("日期维度表"),
 		);
-		const modelEdit = Array.from(draftModelRow?.querySelectorAll("button") || []).find(
-			(button) => label(button) === "编辑",
-		);
-		await act(async () => modelEdit?.click());
+		const draftRowButtons = Array.from(draftModelRow?.querySelectorAll("td:last-child button") || []);
+		expect(draftRowButtons.length).toBeLessThanOrEqual(3);
+		expect(draftRowButtons.map(label)).toEqual(["打开", "版本记录", "删除"]);
+		await act(async () => draftRowButtons[0]?.click());
 		expect(onChooseModel).toHaveBeenCalledWith(draftModel);
 		const publishedModelRow = Array.from(container.querySelectorAll("tr")).find((row) =>
 			row.textContent?.includes("订单明细表"),
 		);
-		const publishedEdit = Array.from(publishedModelRow?.querySelectorAll("button") || []).find(
-			(button) => label(button) === "编辑",
+		const publishedOpen = Array.from(publishedModelRow?.querySelectorAll("td:last-child button") || []).find(
+			(button) => label(button) === "打开",
 		);
-		await act(async () => publishedEdit?.click());
+		await act(async () => publishedOpen?.click());
 		expect(onChooseModel).toHaveBeenCalledWith(publishedModel);
-		expect(Array.from(draftModelRow?.querySelectorAll("button") || []).map(label)).toContain("删除");
 		expect(Array.from(draftModelRow?.querySelectorAll("button") || []).map(label)).not.toContain("归档");
-        expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).toContain("删除");
-        expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).not.toContain("归档");
-        const statusFilter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]');
-        expect(statusFilter?.options[0]?.textContent).toBe("全部状态");
-        expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).toEqual(["全部状态","草稿","构建中","构建完成","构建失败"]);
-        await act(async () => {
-            if (statusFilter) { statusFilter.value="READY"; statusFilter.dispatchEvent(new Event("change",{bubbles:true})); }
-        });
-        expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({status:"READY",page:0}));
-        await act(async () => {
-            if (statusFilter) { statusFilter.value=""; statusFilter.dispatchEvent(new Event("change",{bubbles:true})); }
-        });
+		expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).toContain("删除");
+		expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).not.toContain("归档");
+
+		const sortSelect = container.querySelector<HTMLSelectElement>('select[aria-label="模型排序"]');
+		expect(sortSelect?.value).toBe("updatedAt,desc");
+		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenCalledWith(expect.objectContaining({ sort: "updatedAt,desc" }));
+		await act(async () => {
+			if (sortSelect) {
+				sortSelect.value = "name,asc";
+				sortSelect.dispatchEvent(new Event("change", { bubbles: true }));
+			}
+		});
+		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "name,asc", page: 0 }));
+
+		const statusFilter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]');
+		expect(statusFilter?.options[0]?.textContent).toBe("全部状态");
+		expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).toEqual([
+			"全部状态",
+			"草稿",
+			"构建中",
+			"构建完成",
+			"构建失败",
+		]);
+		await act(async () => {
+			if (statusFilter) {
+				statusFilter.value = "READY";
+				statusFilter.dispatchEvent(new Event("change", { bubbles: true }));
+			}
+		});
+		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({ status: "READY", page: 0 }));
+		await act(async () => {
+			if (statusFilter) {
+				statusFilter.value = "";
+				statusFilter.dispatchEvent(new Event("change", { bubbles: true }));
+			}
+		});
 
 		const search = container.querySelector<HTMLInputElement>('input[aria-label="搜索模型列表"]');
 		await act(async () => {
@@ -401,7 +434,7 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(container.textContent).toContain("订单明细表");
 	});
 
-	it.each(["individual", "page"])("selects models from one plan using %s selection", async (selection) => {
+	it.each(["individual", "page"])("selects models with per-action eligibility and skips cross-plan models in batch deploy (%s)", async (selection) => {
 		const onMaterialize = vi.fn();
 		const otherPlanModel = { ...publishedModel, id: "other-plan-model", name: "其他规划模型", planId: "plan-2" };
 		const originalPage = await apiMocks.listWorkbenchCatalogPage({ page: 0, size: 10 });
@@ -413,6 +446,7 @@ describe("ModelWorkbenchCatalogList", () => {
 					kind: "MODEL_SPEC",
 					id: otherPlanModel.id,
 					name: otherPlanModel.name,
+					code: "dwd_other",
 					planId: otherPlanModel.planId,
 					domainId: otherPlanModel.domainId,
 					objectType: otherPlanModel.modelType,
@@ -453,17 +487,26 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(container.textContent).toContain("构建完成");
 		const dateSelection = container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]');
 		const orderSelection = container.querySelector<HTMLInputElement>('input[aria-label="选择 订单明细表"]');
+		const otherSelection = container.querySelector<HTMLInputElement>('input[aria-label="选择 其他规划模型"]');
 		if (selection === "individual") {
 			await act(async () => dateSelection?.click());
 			await act(async () => orderSelection?.click());
+			await act(async () => otherSelection?.click());
 		} else {
 			await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]')?.click());
 		}
-		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 其他规划模型"]')?.checked).toBe(false);
-		const materialize = Array.from(container.querySelectorAll("button")).find((item) =>
-			item.textContent?.includes("生成构建发布单（2）"),
+		// Per-action selection allows cross-plan selection (all 3 deletable), while deploy skips the cross-plan model.
+		expect(otherSelection?.checked).toBe(true);
+		const deployBtn = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("批量部署结构（2）"),
 		);
-		await act(async () => materialize?.click());
+		expect(deployBtn).toBeDefined();
+		await act(async () => deployBtn?.click());
+		expect(document.body.textContent).toContain("已选 3 个模型，可执行 2 个，跳过 1 个");
+		const confirmDeploy = Array.from(document.body.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("确认进入结构部署（2）"),
+		);
+		await act(async () => confirmDeploy?.click());
 
 		expect(onMaterialize).toHaveBeenCalledWith([draftModel, publishedModel]);
 	});
@@ -576,21 +619,25 @@ describe("ModelWorkbenchCatalogList", () => {
 
 		const selectPage = container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]');
 		await act(async () => selectPage?.click());
-		expect(container.textContent).toContain("生成构建发布单（10）");
+		expect(container.textContent).toContain("批量部署结构（10）");
 		const next = container.querySelector<HTMLElement>(".ant-pagination-next");
 		await act(async () => next?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 		await act(async () => Promise.resolve());
 
 		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, size: 10 }));
 		const last = container.querySelector<HTMLInputElement>('input[aria-label="选择 模型 11"]');
-		expect(Array.from(last?.closest("tr")?.querySelectorAll("td") ?? []).map((cell) => cell.textContent)).toContain(
-			"V3",
-		);
+		expect(
+			Array.from(last?.closest("tr")?.querySelectorAll("td") ?? []).some((cell) => cell.textContent?.includes("V3")),
+		).toBe(true);
 		await act(async () => last?.click());
-		const materialize = Array.from(container.querySelectorAll("button")).find((button) =>
-			button.textContent?.includes("生成构建发布单（11）"),
+		const deployBtn = Array.from(container.querySelectorAll("button")).find((button) =>
+			button.textContent?.includes("批量部署结构（11）"),
 		);
-		await act(async () => materialize?.click());
+		await act(async () => deployBtn?.click());
+		const confirmDeploy = Array.from(document.body.querySelectorAll("button")).find((button) =>
+			button.textContent?.includes("确认进入结构部署（11）"),
+		);
+		await act(async () => confirmDeploy?.click());
 
 		expect(onMaterialize).toHaveBeenCalledWith(models);
 	});
@@ -654,8 +701,8 @@ describe("ModelWorkbenchCatalogList", () => {
 				/>,
 			),
 		);
-		const button = (label: string) =>
-			Array.from(container.querySelectorAll("button")).find((item) => item.textContent?.includes(label));
+		const button = (label: string, scope: ParentNode = container) =>
+			Array.from(scope.querySelectorAll("button")).find((item) => item.textContent?.includes(label));
 		const changeStatus = async (value: string) => {
 			const filter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]')!;
 			await act(async () => {
@@ -664,7 +711,11 @@ describe("ModelWorkbenchCatalogList", () => {
 			});
 		};
 
+		// Select first item on page to reveal batch bar with "全选当前筛选（12）".
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 已构建模型 0"]')?.click());
 		expect(button("全选当前筛选（12）")).toBeDefined();
+		await act(async () => button("取消选择")?.click());
+
 		await changeStatus("NOT_READY");
 		expect(button("全选当前筛选")).toBeUndefined();
 		await act(async () => finishDraftQuery());
@@ -676,10 +727,12 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(button("全选当前筛选")).toBeUndefined();
 
 		await changeStatus("READY");
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 已构建模型 0"]')?.click());
 		const selectAll = button("全选当前筛选（11）");
 		expect(selectAll).toBeDefined();
 		await act(async () => selectAll?.click());
-		await act(async () => button("生成构建发布单（11）")?.click());
+		await act(async () => button("批量部署结构（11）")?.click());
+		await act(async () => button("确认进入结构部署（11）", document.body)?.click());
 		expect(onMaterialize).toHaveBeenCalledWith(readyModels);
 	});
 });
@@ -791,20 +844,18 @@ it("keeps refresh available while editor options are unavailable", async () => {
 	const label = (button: HTMLButtonElement) => button.textContent?.replace(/\s/g, "");
 	expect(buttons.find((button) => label(button) === "新建模型")?.disabled).toBe(true);
 	expect(buttons.find((button) => label(button) === "刷新")?.disabled).toBe(false);
-	expect(buttons.find((button) => label(button) === "编辑")?.disabled).toBe(true);
+	expect(buttons.find((button) => label(button) === "打开")?.disabled).toBe(true);
 });
 
-it.each(["denied", "unavailable"] as const)("disables model edits when object authorization is %s", async (failure) => {
+it.each(["denied", "unavailable"] as const)("disables model write actions when object authorization is %s", async (failure) => {
 	accessState[failure] = true;
 	await renderPerformanceList([draftModel]);
-	const edits = Array.from(container.querySelectorAll("button")).filter(
-		(button) => button.textContent?.replace(/\s/g, "") === "编辑",
-	);
-	expect(edits).toHaveLength(0);
 	const buttons = Array.from(container.querySelectorAll("button"));
-	expect(buttons.some((button) => button.textContent?.replace(/\s/g, "") === "查看")).toBe(true);
+	expect(buttons.some((button) => button.textContent?.replace(/\s/g, "") === "打开")).toBe(true);
+	const checkbox = container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]');
+	expect(checkbox?.disabled).toBe(true);
 	const writes = buttons.filter((button) =>
-		["删除", "归档", "生成构建发布单"].some((label) => button.textContent?.includes(label)),
+		["删除"].some((label) => (button.textContent ?? "").replace(/\s/g, "").includes(label)),
 	);
 	expect(writes.length).toBeGreaterThan(0);
 	expect(writes.every((button) => button.disabled)).toBe(true);
@@ -957,11 +1008,11 @@ describe("ModelWorkbenchCatalogList departments", () => {
 	const row = (name: string) =>
 		Array.from(container.querySelectorAll("tbody tr")).find((item) => item.textContent?.includes(name));
 
-	it("shows the owning department and filters by it when several departments are visible", async () => {
+	it("shows the owning department inside the consolidated domain column and filters by it when several departments are visible", async () => {
 		planDepartmentState.value = twoDepartments();
 		await renderList([draftModel, publishedModel, otherDepartmentModel]);
 
-		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).toContain("所属部门");
+		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).toContain("数据域 / 部门");
 		expect(row("订单明细表")?.textContent).toContain("规划部");
 		expect(row("专利登记表")?.textContent).toContain("信息部");
 		expect(row("DIM_DATE")).toBeUndefined();
@@ -987,26 +1038,42 @@ describe("ModelWorkbenchCatalogList departments", () => {
 		]);
 		await renderList([draftModel, publishedModel]);
 
-		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).not.toContain("所属部门");
+		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).not.toContain("数据域 / 部门");
 		expect(container.querySelector('select[aria-label="按所属部门筛选"]')).toBeNull();
 	});
 
-	it("explains why another department's model cannot join the batch", async () => {
+	it("allows cross-department selection for batch delete while skipping another department in batch deploy", async () => {
 		planDepartmentState.value = twoDepartments();
 		await renderList([draftModel, publishedModel, otherDepartmentModel]);
 
 		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]')?.click());
 		const other = container.querySelector<HTMLInputElement>('input[aria-label="选择 专利登记表"]');
-		expect(other?.disabled).toBe(true);
-		expect(other?.title).toBe("只能批量选择同一部门的模型；已选模型属于“规划部”");
-		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 订单明细表"]')?.disabled).toBe(false);
+		expect(other?.disabled).toBe(false);
+		await act(async () => other?.click());
+
+		const deployBtn = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("批量部署结构（1）"),
+		);
+		const deleteBtn = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("批量删除（2）"),
+		);
+		expect(deployBtn?.title).toContain("信息部");
+		expect(deleteBtn?.disabled).toBe(false);
 	});
 
-	it("never mixes a model without a plan into a planned batch", async () => {
+	it("skips a model without a plan during batch deploy while still allowing batch delete", async () => {
 		await renderList([unplannedModel, draftModel]);
 
 		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 无规划草稿"]')?.click());
-		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]')?.disabled).toBe(true);
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]')?.click());
+		const deployBtn = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("批量部署结构（1）"),
+		);
+		const deleteBtn = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("批量删除（2）"),
+		);
+		expect(deployBtn?.title).toContain("尚未归属建模规划");
+		expect(deleteBtn?.disabled).toBe(false);
 	});
 });
 

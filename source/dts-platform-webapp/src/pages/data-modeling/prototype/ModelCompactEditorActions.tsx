@@ -1,5 +1,4 @@
 import type { ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
-import { hasStaleAuthoringImplementation } from "./modelAuthoringDraftLifecycle";
 import { ModelProgressStatusLine } from "./ModelProgressStatusLine";
 import {
 	ModelWorkbenchDangerActions,
@@ -34,12 +33,22 @@ export function ModelCompactSecondaryActions({
 	onRemoveModel?: () => void;
 }) {
 	const closeMenu = useCloseWorkbenchMenu();
+	const deleteDisabledReason = !persisted
+		? "请先保存模型草稿"
+		: busy
+			? "当前有操作正在处理中"
+			: !canMaintain || readOnly
+				? "当前账号无该模型的删除权限"
+				: !canonical
+					? "历史只读模型暂不支持直接删除"
+					: "永久删除模型（保留数仓物理表与数据）";
 	const deleteButton = (
 		<Button
 			danger
 			className="dmx-more-menu__item dmx-more-menu__item--danger"
 			data-model-menu-close
 			disabled={!persisted || busy || !canMaintain || readOnly || !canonical}
+			title={deleteDisabledReason}
 			onClick={() => {
 				closeMenu?.();
 				onRemoveModel?.();
@@ -94,6 +103,7 @@ export function ModelCompactSecondaryActions({
 						className="dmx-more-menu__item"
 						data-model-menu-close
 						disabled={!persisted || busy}
+						title={!persisted ? "请先保存模型草稿" : "查看上下游模型关联与血缘关系图"}
 						onClick={() => {
 							closeMenu?.();
 							onGoToGraph?.();
@@ -114,11 +124,12 @@ export function ModelCompactSecondaryActions({
 					</Button>
 				</div>
 				<div className="dmx-more-menu__group">
-					<span className="dmx-more-menu__label">历史与同步</span>
+					<span className="dmx-more-menu__label">版本与记录</span>
 					<Button
 						className="dmx-more-menu__item"
 						data-model-menu-close
 						disabled={!persisted || busy}
+						title={!persisted ? "请先保存模型草稿" : "查看设计修订历史与对比恢复"}
 						onClick={() => {
 							closeMenu?.();
 							onDialog("versions");
@@ -140,6 +151,48 @@ export function ModelCompactSecondaryActions({
 						className="dmx-more-menu__item"
 						data-model-menu-close
 						disabled={!persisted || busy}
+						title={!persisted ? "请先保存模型草稿" : "查看模型历史发布与回退记录"}
+						onClick={() => {
+							closeMenu?.();
+							onDialog("releases");
+						}}
+					>
+						<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none">
+							<path
+								d="M3.2 4.2h9.6M3.2 8h9.6M3.2 11.8h6.2"
+								stroke="currentColor"
+								strokeWidth="1.3"
+								strokeLinecap="round"
+							/>
+						</svg>
+						<span>发布记录</span>
+					</Button>
+					<Button
+						className="dmx-more-menu__item"
+						data-model-menu-close
+						disabled={!persisted || busy}
+						title={!persisted ? "请先保存模型草稿" : "查看编译、检测与运行事件日志"}
+						onClick={() => {
+							closeMenu?.();
+							onDialog("logs");
+						}}
+					>
+						<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none">
+							<rect x="2.8" y="2.6" width="10.4" height="10.8" rx="1.6" stroke="currentColor" strokeWidth="1.3" />
+							<path
+								d="M5.2 6h5.6M5.2 8.6h5.6M5.2 11.1h3.4"
+								stroke="currentColor"
+								strokeWidth="1.25"
+								strokeLinecap="round"
+							/>
+						</svg>
+						<span>生命周期日志</span>
+					</Button>
+					<Button
+						className="dmx-more-menu__item"
+						data-model-menu-close
+						disabled={!persisted || busy}
+						title={!persisted ? "请先保存模型草稿" : "重新读取服务端最新模型状态"}
 						onClick={() => {
 							closeMenu?.();
 							onRefresh();
@@ -250,21 +303,21 @@ export function ModelCompactEditorActions({
 					onRefresh={props.onRefresh}
 					onRemoveModel={props.onRemoveModel}
 				/>
-				<ModelWorkbenchStatus>
-					<ModelProgressStatusLine
-						canMaintain={props.canMaintain}
-						dirty={props.dirty}
-						implementationRevision={context?.implementation?.implementationRevision}
-						key={props.selectedModel?.id || "new"}
-						model={props.selectedModel}
-						onOpenRelease={props.onNext}
-						refreshKey={props.materializationRefreshKey}
-						showInlineCheck={false}
-						uncommittedDraft={Boolean(
-							context?.openDraft && context.openDraft.state !== "COMMITTED" && !hasStaleAuthoringImplementation(context),
-						)}
-					/>
-				</ModelWorkbenchStatus>
+				{!persisted ? (
+					<ModelWorkbenchStatus>
+						<ModelProgressStatusLine
+							canMaintain={props.canMaintain}
+							dirty={props.dirty}
+							implementationRevision={context?.implementation?.implementationRevision}
+							key="new"
+							model={null}
+							onOpenRelease={props.onNext}
+							refreshKey={props.materializationRefreshKey}
+							showInlineCheck={false}
+							uncommittedDraft={false}
+						/>
+					</ModelWorkbenchStatus>
+				) : null}
 			</div>
 		</ModelWorkbenchPrimaryActions>
 	);

@@ -16,8 +16,12 @@ derived AS (
     COALESCE(s.budget_amount, 0)                                                  AS budget_amount_f,
     (COALESCE(s.prepaid_amount, 0)
       + COALESCE(s.book_cost_amount, 0)
-      + COALESCE(s.payable_amount, 0))                                            AS executed_amount
+      + COALESCE(s.payable_amount, 0))                                            AS executed_amount,
+    dm.dept_code                                                                  AS resp_dept_code
   FROM stg s
+  LEFT JOIN {{ ref('pjm_dept_code_mapping') }} dm
+    ON dm.biz_dept_name = s.research_lab
+   AND dm.is_active = true
 )
 
 SELECT
@@ -50,5 +54,6 @@ SELECT
 
   cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
   d.snapshot_date,
-  (d.snapshot_date = MAX(d.snapshot_date) OVER (PARTITION BY d.project_no, d.research_lab)) AS is_latest_snapshot
+  (d.snapshot_date = MAX(d.snapshot_date) OVER (PARTITION BY d.project_no, d.research_lab)) AS is_latest_snapshot,
+  d.resp_dept_code
 FROM derived d

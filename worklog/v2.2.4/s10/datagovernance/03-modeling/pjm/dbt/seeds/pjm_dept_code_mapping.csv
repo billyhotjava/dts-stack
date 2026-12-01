@@ -1,0 +1,17 @@
+biz_dept_name,dept_code,dept_name,dept_source,is_active,remark
+总体室,DEPT-ZTS,总体室,MDM,true,PJM标准责任部门精确对照
+控制室,DEPT-KZS,控制室,MDM,true,PJM标准责任部门精确对照
+动力室,DEPT-DLS,动力室,MDM,true,PJM标准责任部门精确对照
+制导室,DEPT-ZDS,制导室,MDM,true,PJM标准责任部门精确对照
+软件室,DEPT-RJS,软件室,MDM,true,PJM标准责任部门精确对照
+结构室,DEPT-JGS,结构室,MDM,true,PJM标准责任部门精确对照
+电源室,DEPT-DYS,电源室,MDM,true,PJM标准责任部门精确对照
+电子室,DEPT-DZS,电子室,MDM,true,PJM标准责任部门精确对照
+测控室,DEPT-CKS,测控室,MDM,true,PJM标准责任部门精确对照
+试验室,DEPT-SYS,试验室,MDM,true,PJM标准责任部门精确对照
+科技部,DEPT-KJB,科技部,MDM,true,主管业务部门精确对照
+质量部,DEPT-ZLB,质量部,MDM,true,主管业务部门精确对照
+规划部,DEPT-GHB,规划部,MDM,true,跨部门授权标准编码
+财务部,DEPT-CWB,财务部,MDM,true,跨部门授权标准编码
+专项攻关组,DTS-LOCAL-SPECIAL,专项攻关组,LOCAL_DTS,true,dts-admin本地自建部门编码(DTS-前缀)
+本地试点室,DTS-LOCAL-PILOT,本地试点室,LOCAL_DTS,true,dts-admin本地自建部门编码(DTS-前缀)

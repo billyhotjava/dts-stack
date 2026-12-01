@@ -26,6 +26,7 @@ export type WorkbenchTabScopeValue = {
 	unregister: () => void;
 	loadContext: (onCatalog?: (context: ModelWorkbenchCatalogContext) => void) => Promise<ModelWorkbenchContext>;
 	invalidateContext: () => void;
+	catalogVersion?: number;
 };
 export const ModelWorkbenchTabScope = createContext<WorkbenchTabScopeValue | null>(null);
 export const useWorkbenchTabScope = () => useContext(ModelWorkbenchTabScope);

@@ -1771,6 +1771,15 @@ models:
   - name: etl_time
     description: 加工时间（上海时区，不带时区类型）
     data_type: timestamp
+  - name: project_code
+    description: 标准项目编号（与 project_no 等价，供跨部门汇总关联）
+    data_type: text
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code，含 DTS- 本地编码）
+    data_type: text
+  - name: dept_mapping_status
+    description: 部门编码映射状态（MAPPED / UNMAPPED / EMPTY）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -1875,6 +1884,9 @@ models:
         delay_days: MEASURE
         is_due: ATTRIBUTE
         etl_time: ATTRIBUTE
+        project_code: ATTRIBUTE
+        resp_dept_code: ATTRIBUTE
+        dept_mapping_status: ATTRIBUTE
 - name: biz_dwd_quality_issue_v2
   description: 质量问题事实表 — 归零状态+分类+计划标志
   columns:
@@ -2096,6 +2108,9 @@ models:
   - name: etl_time
     description: 加工时间（上海时区，不带时区类型）
     data_type: timestamp
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -2179,6 +2194,7 @@ models:
         pending_days: MEASURE
         aging_days: MEASURE
         etl_time: ATTRIBUTE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dwd_tech_state_v2
   description: 技术状态事实表 — 更改类别标准化+签署/整改状态
   columns:
@@ -2411,6 +2427,9 @@ models:
   - name: etl_time
     description: 加工时间（上海时区，不带时区类型）
     data_type: timestamp
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -2505,6 +2524,7 @@ models:
         state_as_of_date: ATTRIBUTE
         state_as_of_month: ATTRIBUTE
         etl_time: ATTRIBUTE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dwd_risk_info_v2
   description: 风险事实表 — 风险台账清洗+等级标准化+释放标志
   columns:
@@ -2743,6 +2763,9 @@ models:
   - name: etl_time
     description: 加工时间（上海时区，不带时区类型）
     data_type: timestamp
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -2835,6 +2858,7 @@ models:
         state_as_of_month: ATTRIBUTE
         pending_days: MEASURE
         etl_time: ATTRIBUTE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dwd_budget_v2
   description: 预算明细保留业务快照历史；同一项目/研究室取最新完整快照汇总，已执行=预付+账面+应付。
   columns:
@@ -2924,6 +2948,9 @@ models:
     - not_null:
         config:
           severity: warn
+  - name: resp_dept_code
+    description: 责任研究室统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -2968,6 +2995,7 @@ models:
         etl_time: ATTRIBUTE
         snapshot_date: TIME
         is_latest_snapshot: ATTRIBUTE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dws_progress_monthly_v2
   description: 进度月度基础计数：周期外完成按单月定义；跨期指标从明细按完整日期范围重算
   columns:
@@ -3077,6 +3105,24 @@ models:
   - name: overdue_incomplete_effective_cnt
     description: 超期未完成EFFECTIVE数量
     data_type: bigint
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code，含 DTS- 本地编码）
+    data_type: text
+  - name: project_code
+    description: 标准项目编号（与 project_no 等价，跨部门合并时按 DISTINCT 去重）
+    data_type: text
+  - name: completed_task_count
+    description: 完成任务数分子（按时完成 + 超期完成 + 周期外完成，供跨部门/全所精确重算）
+    data_type: bigint
+  - name: total_task_count
+    description: 任务总数分母（到期节点 + 周期外完成，供跨部门/全所精确重算）
+    data_type: bigint
+  - name: milestone_completed_count
+    description: 里程碑完成数分子（按时完成 + 超期完成）
+    data_type: bigint
+  - name: milestone_total_count
+    description: 里程碑总数分母
+    data_type: bigint
   config:
     contract:
       enforced: true
@@ -3087,9 +3133,10 @@ models:
       modelType: SUMMARY
       layer: DWS
       grain:
-        statement: 每行代表一个项目在一个计划月份的进度汇总
+        statement: 每行代表一个项目责任部门在一个计划月份的进度汇总
         keys:
         - project_no
+        - resp_dept_code
         - plan_month
       fieldRoles:
         plan_year: MEASURE
@@ -3126,6 +3173,12 @@ models:
         pending_normal_cnt_v2: MEASURE
         overdue_completed_effective_cnt: MEASURE
         overdue_incomplete_effective_cnt: MEASURE
+        resp_dept_code: KEY
+        project_code: ATTRIBUTE
+        completed_task_count: MEASURE
+        total_task_count: MEASURE
+        milestone_completed_count: MEASURE
+        milestone_total_count: MEASURE
 - name: biz_dws_quality_monthly_v2
   description: 质量月度基础计数：按发生月保存，现存指标查询须跨发生月份汇总
   columns:
@@ -3220,6 +3273,9 @@ models:
   - name: total_cat_other
     description: 总CATOTHER
     data_type: bigint
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -3265,6 +3321,7 @@ models:
         total_cat_software: MEASURE
         total_cat_environment: MEASURE
         total_cat_other: MEASURE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dws_tech_state_monthly_v2
   description: 技术状态月度基础计数：按提出月保存；存量包含此前提出的变更
   columns:
@@ -3344,6 +3401,9 @@ models:
   - name: reform_na_iii
     description: 整改NAIII
     data_type: bigint
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -3384,6 +3444,7 @@ models:
         reform_pending_i_ii: MEASURE
         reform_done_i_ii: MEASURE
         reform_na_iii: MEASURE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dws_risk_monthly_v2
   description: 风险月度基础计数：按提出月保存；截至结束时间的存量应跨历史月份查询
   columns:
@@ -3439,6 +3500,9 @@ models:
   - name: cat_other_cnt
     description: CATOTHER数量
     data_type: bigint
+  - name: resp_dept_code
+    description: 责任部门统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -3471,6 +3535,7 @@ models:
         cat_design_cnt: MEASURE
         cat_quality_cnt: MEASURE
         cat_other_cnt: MEASURE
+        resp_dept_code: ATTRIBUTE
 - name: biz_dws_budget_v2
   description: 预算域汇总 — 按 snapshot_date×project×research_lab 聚合三本账金额
   columns:
@@ -3518,6 +3583,9 @@ models:
           severity: warn
     description: 业务快照日期
     data_type: date
+  - name: resp_dept_code
+    description: 责任研究室统一编码（精确对照 dts-admin dept_code）
+    data_type: text
   config:
     contract:
       enforced: true
@@ -3546,6 +3614,7 @@ models:
         overrun_amount: MEASURE
         overrun_item_cnt: MEASURE
         snapshot_date: KEY
+        resp_dept_code: ATTRIBUTE
 - name: biz_ads_progress_kpi_v2
   description: 进度月度指标：保存单月计数与比率；跨期完成率按明细日期重算
   config:

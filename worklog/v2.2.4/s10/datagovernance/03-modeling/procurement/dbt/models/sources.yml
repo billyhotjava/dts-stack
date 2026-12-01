@@ -1,0 +1,166 @@
+version: 2
+
+sources:
+  - name: procurement_ods
+    description: 采购业务域三主题 ODS 原始接入表（支持 ERP 用友 OPM / 线下 Excel 模板 / 平台数据填报多通道入湖，遵循 F2/S14 技术列规范）
+    schema: public
+    tables:
+      - name: ods_proc_purchase_plan
+        description: 全口径采购计划执行 ODS 原始接入表
+        columns:
+          - name: id
+            description: ODS 自增主键 ID
+          - name: plan_code
+            description: 采购计划编号
+          - name: plan_name
+            description: 采购计划名称
+          - name: plan_year
+            description: 计划年度
+          - name: plan_quarter
+            description: 计划季度
+          - name: plan_category
+            description: 采购计划类别
+          - name: procurement_method
+            description: 采购方式
+          - name: project_code
+            description: 关联项目代号
+          - name: resp_dept_code
+            description: 责任部门编码（对齐 MDM 组织编码）
+          - name: resp_dept_name
+            description: 责任部门名称
+          - name: resp_person
+            description: 采购经办人
+          - name: planned_amount_wan
+            description: 计划预算金额（万元）
+          - name: executed_amount_wan
+            description: 已执行金额（万元）
+          - name: plan_status
+            description: 计划执行状态
+          - name: planned_finish_date
+            description: 计划完成日期
+          - name: actual_finish_date
+            description: 实际完成日期
+          - name: is_major_project
+            description: 是否重点项目配套
+          - name: remark
+            description: 备注说明
+          - name: _dts_task_id
+            description: DTS 接入任务编号
+          - name: _dts_batch_id
+            description: DTS 接入批次编号
+          - name: _dts_ingested_at
+            description: DTS 数据入湖时间戳
+          - name: _dts_source_system
+            description: DTS 来源系统标识
+          - name: _dts_source_file
+            description: DTS 来源文件名
+      - name: ods_proc_supplier_perf
+        description: 供应商履约评价 ODS 原始接入表
+        columns:
+          - name: id
+            description: ODS 自增主键 ID
+          - name: eval_record_code
+            description: 评价记录编号
+          - name: eval_year
+            description: 评价年度
+          - name: eval_period
+            description: 评价周期
+          - name: supplier_code
+            description: 供应商统一编码
+          - name: supplier_name
+            description: 供应商名称
+          - name: supplier_category
+            description: 供应品类
+          - name: resp_dept_code
+            description: 归口/评价责任部门编码
+          - name: resp_dept_name
+            description: 归口/评价责任部门名称
+          - name: supplier_contact_phone
+            description: 供应商联系电话（涉敏）
+          - name: total_delivery_orders
+            description: 应交货总订单数
+          - name: on_time_delivery_orders
+            description: 按期交货订单数
+          - name: total_inspected_batches
+            description: 来料送检总批次数
+          - name: quality_pass_batches
+            description: 来料检验合格批次数
+          - name: quality_incident_count
+            description: 质量异常记录数
+          - name: service_score
+            description: 售后服务评分
+          - name: composite_score
+            description: 综合履约评分（0-100）
+          - name: supplier_grade
+            description: 履约等级
+          - name: risk_flag
+            description: 风险标识
+          - name: contract_amount_wan
+            description: 本期合作合同总额（万元）
+          - name: eval_remark
+            description: 评价说明
+          - name: _dts_task_id
+            description: DTS 接入任务编号
+          - name: _dts_batch_id
+            description: DTS 接入批次编号
+          - name: _dts_ingested_at
+            description: DTS 数据入湖时间戳
+          - name: _dts_source_system
+            description: DTS 来源系统标识
+          - name: _dts_source_file
+            description: DTS 来源文件名
+      - name: ods_proc_contract_progress
+        description: 采购合同签订进度 ODS 原始接入表
+        columns:
+          - name: id
+            description: ODS 自增主键 ID
+          - name: contract_req_code
+            description: 合同申请/跟踪单号
+          - name: contract_no
+            description: 正式合同编号
+          - name: contract_name
+            description: 采购合同名称
+          - name: plan_code
+            description: 关联采购计划编号
+          - name: project_code
+            description: 关联项目代号
+          - name: contract_year
+            description: 合同年度
+          - name: contract_type
+            description: 合同类型
+          - name: signing_stage
+            description: 签订阶段
+          - name: supplier_code
+            description: 供应商编码
+          - name: supplier_name
+            description: 供应商名称
+          - name: resp_dept_code
+            description: 责任部门编码
+          - name: resp_dept_name
+            description: 责任部门名称
+          - name: resp_person
+            description: 合同经办人
+          - name: estimated_amount_wan
+            description: 预计合同金额（万元）
+          - name: signed_amount_wan
+            description: 正式签订金额（万元）
+          - name: paid_amount_wan
+            description: 累计已付款金额（万元）
+          - name: submit_date
+            description: 提交评审日期
+          - name: target_sign_date
+            description: 目标签订日期
+          - name: actual_sign_date
+            description: 实际签订日期
+          - name: delay_reason
+            description: 卡点或超期原因
+          - name: _dts_task_id
+            description: DTS 接入任务编号
+          - name: _dts_batch_id
+            description: DTS 接入批次编号
+          - name: _dts_ingested_at
+            description: DTS 数据入湖时间戳
+          - name: _dts_source_system
+            description: DTS 来源系统标识
+          - name: _dts_source_file
+            description: DTS 来源文件名

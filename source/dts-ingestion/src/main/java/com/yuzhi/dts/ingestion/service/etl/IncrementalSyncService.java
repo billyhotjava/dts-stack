@@ -87,8 +87,18 @@ public class IncrementalSyncService {
             var state = stateRepository.findByTaskIdAndSourceTableIgnoreCase(task.getId(), table).orElse(null);
             String checkpoint = state == null ? null : normalize(state.getLastSuccessWatermark());
             String lower = checkpoint == null ? normalize(config.initialWatermark()) : checkpoint;
-            if (replay != null && checkpoint != null) lower = replay.lower(lower, config.type());
-            String lowerWhere = lower == null ? null : config.column() + (replay == null ? " > " : " >= ") + IncrementalWatermarkSql.literal(config.type(), lower, config.sourceTimeZone(), jdbcInfo.jdbcUrl());
+            if (replay != null && checkpoint != null) lower = replay.lower(lower, config.type(), config.sourceTimeZone());
+            String lowerWhere = IncrementalWatermarkSql.buildLowerBoundPredicate(
+                config.column(),
+                config.type(),
+                lower,
+                config.sourceTimeZone(),
+                jdbcInfo.jdbcUrl(),
+                replay != null,
+                null,
+                null,
+                null
+            );
             String queryWhere = combineWhere(baseWhere, lowerWhere);
             String upper = querySourceMaxWatermark(jdbcInfo, table, config.column(), queryWhere, config.type());
             String boundedWhere = upper == null ? "1=0" : combineWhere(lowerWhere,
@@ -264,17 +274,22 @@ public class IncrementalSyncService {
             String before = normalize(state.getLastSuccessWatermark());
             if (StringUtils.hasText(execution.getExecutionId()) &&
                 java.util.Objects.equals(state.getLastRunId(), execution.getExecutionId()) &&
-                java.util.Objects.equals(before, range.upperWatermark())) continue;
+                watermarksEqual(snapshot.type(), before, range.upperWatermark(), snapshot.sourceTimeZone())) continue;
             String after = before;
-            if (java.util.Objects.equals(before, range.checkpointWatermark())) {
-                if (state.getId() == null) {
-                    state.setTaskId(task.getId()); state.setSourceTable(range.sourceTable()); state.setCreatedAt(Instant.now());
+            boolean checkpointMatches = watermarksEqual(snapshot.type(), before, range.checkpointWatermark(), snapshot.sourceTimeZone());
+            if (checkpointMatches) {
+                boolean advancesForward = before == null
+                    || IncrementalWatermarkSql.compareWatermarks(snapshot.type(), range.upperWatermark(), before, snapshot.sourceTimeZone()) > 0;
+                if (advancesForward) {
+                    if (state.getId() == null) {
+                        state.setTaskId(task.getId()); state.setSourceTable(range.sourceTable()); state.setCreatedAt(Instant.now());
+                    }
+                    after = range.upperWatermark();
+                    state.setLastSuccessWatermark(after);
+                    state.setLastRunId(execution.getExecutionId());
+                    state.setUpdatedAt(Instant.now());
+                    stateRepository.save(state);
                 }
-                after = range.upperWatermark();
-                state.setLastSuccessWatermark(after);
-                state.setLastRunId(execution.getExecutionId());
-                state.setUpdatedAt(Instant.now());
-                stateRepository.save(state);
             } else {
                 LOG.warn("[incremental] checkpoint preserved code=INCREMENTAL_CHECKPOINT_CHANGED task={} execution={} table={}",
                     task.getId(), execution.getId(), range.sourceTable());
@@ -283,7 +298,7 @@ public class IncrementalSyncService {
             audit.setTaskId(task.getId()); audit.setExecutionId(execution.getId());
             audit.setExecutionRunId(execution.getExecutionId()); audit.setSourceTable(range.sourceTable());
             audit.setIncrementalColumn(snapshot.column()); audit.setBeforeWatermark(before); audit.setAfterWatermark(after);
-            audit.setAdvanced(!java.util.Objects.equals(before, after)); audit.setCreatedAt(Instant.now());
+            audit.setAdvanced(!watermarksEqual(snapshot.type(), before, after, snapshot.sourceTimeZone())); audit.setCreatedAt(Instant.now());
             auditRepository.save(audit);
         }
     }
@@ -497,7 +512,10 @@ public class IncrementalSyncService {
                 Object value = switch (IncrementalWatermarkSql.type(type)) {
                     case "datetime" -> rs.getObject(1, java.time.LocalDateTime.class);
                     case "date" -> rs.getObject(1, java.time.LocalDate.class);
-                    case "timestamptz" -> rs.getObject(1, java.time.OffsetDateTime.class);
+                    case "timestamptz" -> {
+                        java.time.OffsetDateTime odt = rs.getObject(1, java.time.OffsetDateTime.class);
+                        yield odt == null ? null : odt.toInstant();
+                    }
                     case "number" -> rs.getBigDecimal(1);
                     default -> rs.getString(1);
                 };
@@ -625,6 +643,20 @@ public class IncrementalSyncService {
 
     private boolean isTimeWindowBackfillType(String type) {
         return Set.of("datetime", "date", "timestamptz").contains(IncrementalWatermarkSql.type(type));
+    }
+
+    private boolean watermarksEqual(String type, String left, String right, String sourceTimeZone) {
+        if (left == null && right == null) {
+            return true;
+        }
+        if (left == null || right == null) {
+            return false;
+        }
+        try {
+            return IncrementalWatermarkSql.compareWatermarks(type, left, right, sourceTimeZone) == 0;
+        } catch (RuntimeException ex) {
+            return java.util.Objects.equals(left, right);
+        }
     }
 
     private String normalize(Object value) {

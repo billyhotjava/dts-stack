@@ -61,14 +61,11 @@ final class IncrementalWatermarkSql {
         }
         String db = dialect(jdbcUrl);
         if ("date".equals(type)) {
-            String date = LocalDate.parse(value.trim()).toString();
+            String date = normalizeWatermark("date", value, zone);
             return "mysql".equals(db) || "sqlserver".equals(db) ? "CAST('" + date + "' AS DATE)" : "DATE '" + date + "'";
         }
-        String text = value.trim();
-        if (text.length() > 10 && text.charAt(10) == ' ') text = text.substring(0,10) + "T" + text.substring(11);
-        text = text.replace(" ", "");
-        if (text.matches(".*[+-][0-9]{2}$") && text.length() > 10) text += ":00";
-        boolean offset = text.endsWith("Z") || (text.length() > 10 && text.substring(10).matches(".*[+-][0-9]{2}:[0-9]{2}"));
+        String text = normalizeTimestampText(value);
+        boolean offset = hasExplicitOffset(text);
         LocalDateTime local;
         OffsetDateTime zoned = null;
         if (offset) {
@@ -110,6 +107,153 @@ final class IncrementalWatermarkSql {
             }
             default -> throw new IllegalArgumentException("INCREMENTAL_DIALECT_UNSUPPORTED");
         };
+    }
+
+    /**
+     * Normalizes a watermark value into canonical ISO-8601 form without relying on JVM default time zone.
+     * - timestamptz -> canonical UTC ISO-8601 instant (e.g. 2026-10-01T00:00:00Z)
+     * - datetime -> source-zone local ISO-8601 timestamp (e.g. 2026-10-01T08:00:00 for Asia/Shanghai)
+     * - date -> ISO-8601 local date (e.g. 2026-10-01)
+     */
+    static String normalizeWatermark(String rawType, String value, String zone) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String type = type(rawType);
+        if ("number".equals(type)) {
+            return number(value).toPlainString();
+        }
+        if ("string".equals(type)) {
+            String trimmed = value.trim();
+            if (!trimmed.matches("[A-Za-z0-9_.:\\-+T /]{1,1024}")) {
+                throw new IllegalArgumentException("增量字符串水位包含不支持的字符");
+            }
+            return trimmed;
+        }
+        if ("date".equals(type)) {
+            String text = normalizeTimestampText(value);
+            if (hasExplicitOffset(text)) {
+                return fromInstant("date", OffsetDateTime.parse(text).toInstant(), zone);
+            }
+            return LocalDate.parse(value.trim()).toString();
+        }
+        String text = normalizeTimestampText(value);
+        boolean offset = hasExplicitOffset(text);
+        if ("timestamptz".equals(type)) {
+            if (offset) {
+                return OffsetDateTime.parse(text).toInstant().toString();
+            }
+            LocalDateTime local = text.length() == 10 ? LocalDate.parse(text).atStartOfDay() : LocalDateTime.parse(text);
+            ZoneId sourceZone = requireZone(zone);
+            requireUnambiguous(local, sourceZone);
+            return local.atZone(sourceZone).toInstant().toString();
+        }
+        // datetime (timestamp without time zone)
+        if (offset) {
+            return DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(
+                OffsetDateTime.parse(text).atZoneSameInstant(requireZone(zone)).toLocalDateTime()
+            );
+        }
+        LocalDateTime local = text.length() == 10 ? LocalDate.parse(text).atStartOfDay() : LocalDateTime.parse(text);
+        if (zone != null && !zone.isBlank()) {
+            requireUnambiguous(local, ZoneId.of(zone));
+        }
+        return DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(local);
+    }
+
+    /** Shifts a datetime/timestamptz watermark by deltaSeconds while preserving UTC/source-zone semantics. */
+    static String shiftSeconds(String rawType, String value, String zone, long deltaSeconds) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String type = type(rawType);
+        if ("timestamptz".equals(type)) {
+            Instant instant = Instant.parse(normalizeWatermark("timestamptz", value, zone));
+            return instant.plusSeconds(deltaSeconds).toString();
+        }
+        if ("datetime".equals(type)) {
+            LocalDateTime local = LocalDateTime.parse(normalizeWatermark("datetime", value, zone));
+            return DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(local.plusSeconds(deltaSeconds));
+        }
+        throw new IllegalArgumentException("INCREMENTAL_REPLAY_TYPE_UNSUPPORTED：回看支持数值或日期时间水位");
+    }
+
+    /** Semantically compares two watermarks of the same logical type (e.g. +08:00 vs Z instants, numeric scale). */
+    static int compareWatermarks(String rawType, String left, String right, String zone) {
+        if (left == null && right == null) return 0;
+        if (left == null) return -1;
+        if (right == null) return 1;
+        String type = type(rawType);
+        return switch (type) {
+            case "number" -> number(left).compareTo(number(right));
+            case "date" -> LocalDate.parse(normalizeWatermark("date", left, zone))
+                .compareTo(LocalDate.parse(normalizeWatermark("date", right, zone)));
+            case "timestamptz" -> Instant.parse(normalizeWatermark("timestamptz", left, zone))
+                .compareTo(Instant.parse(normalizeWatermark("timestamptz", right, zone)));
+            case "datetime" -> LocalDateTime.parse(normalizeWatermark("datetime", left, zone))
+                .compareTo(LocalDateTime.parse(normalizeWatermark("datetime", right, zone)));
+            default -> left.trim().compareTo(right.trim());
+        };
+    }
+
+    /**
+     * Builds the lower-bound predicate for incremental reads:
+     * - boundaryInclusive=true (bounded_replay with PK upsert): uses {@code >=} so same-timestamp rows are never skipped.
+     * - boundaryInclusive=false with deterministic tie-breaker: uses {@code (col > W OR (col = W AND tieCol > T))}.
+     * - boundaryInclusive=false without tie-breaker (legacy append_only): uses {@code >}.
+     */
+    static String buildLowerBoundPredicate(
+        String column,
+        String rawType,
+        String lowerWatermark,
+        String zone,
+        String jdbcUrl,
+        boolean boundaryInclusive,
+        String tieBreakerColumn,
+        String tieBreakerType,
+        String lastTieBreakerValue
+    ) {
+        if (lowerWatermark == null || lowerWatermark.isBlank()) {
+            return null;
+        }
+        String watermarkLiteral = literal(rawType, lowerWatermark, zone, jdbcUrl);
+        if (boundaryInclusive) {
+            return column + " >= " + watermarkLiteral;
+        }
+        if (tieBreakerColumn != null && !tieBreakerColumn.isBlank()
+            && lastTieBreakerValue != null && !lastTieBreakerValue.isBlank()) {
+            String tieCol = tieBreakerColumn.trim();
+            if (!tieCol.matches("[A-Za-z_][A-Za-z0-9_]*")) {
+                throw new IllegalArgumentException("INCREMENTAL_TIE_BREAKER_INVALID：增量去重辅键包含非法字符");
+            }
+            String resolvedTieType = (tieBreakerType == null || tieBreakerType.isBlank()) ? "number" : tieBreakerType;
+            String tieLiteral = literal(resolvedTieType, lastTieBreakerValue, zone, jdbcUrl);
+            return "(" + column + " > " + watermarkLiteral
+                + " OR (" + column + " = " + watermarkLiteral + " AND " + tieCol + " > " + tieLiteral + "))";
+        }
+        return column + " > " + watermarkLiteral;
+    }
+
+    private static String normalizeTimestampText(String value) {
+        String text = value.trim();
+        if (text.length() > 10 && text.charAt(10) == ' ') {
+            text = text.substring(0, 10) + "T" + text.substring(11);
+        }
+        text = text.replace(" ", "");
+        if (text.endsWith("z")) {
+            text = text.substring(0, text.length() - 1) + "Z";
+        }
+        if (text.length() > 10 && text.matches(".*[+-][0-9]{2}$")) {
+            text += ":00";
+        } else if (text.length() > 10 && text.matches(".*[+-][0-9]{4}$")) {
+            text = text.substring(0, text.length() - 2) + ":" + text.substring(text.length() - 2);
+        }
+        return text;
+    }
+
+    private static boolean hasExplicitOffset(String normalized) {
+        return normalized.endsWith("Z")
+            || (normalized.length() > 10 && normalized.substring(10).matches(".*[+-][0-9]{2}:[0-9]{2}$"));
     }
 
     static BigDecimal number(String raw) {

@@ -231,4 +231,80 @@ class IncrementalSyncServiceTest {
         assertThat(where.get("orders")).isNull();
     }
 
+    @Test
+    void boundedReplayUsesInclusiveLowerBoundWithSourceTimezoneAndNeverRegressesCheckpoint() throws Exception {
+        task.setSyncConfig(mapper.readTree("""
+            {
+              "incrementalColumn": "updated_at",
+              "incrementalType": "timestamptz",
+              "sourceTimeZone": "Asia/Shanghai",
+              "incrementalPolicy": {
+                "strategy": "bounded_replay",
+                "sourceContractConfirmed": true,
+                "lookbackSeconds": 300,
+                "keyColumns": ["id"]
+              }
+            }
+            """));
+        state.setLastSuccessWatermark("2026-10-01T08:05:00+08:00");
+        var connection = metadata.openConnection(null);
+        var dbMeta = mock(DatabaseMetaData.class);
+        var pkRs = mock(ResultSet.class);
+        when(connection.getMetaData()).thenReturn(dbMeta);
+        when(dbMeta.getURL()).thenReturn("jdbc:postgresql://test/source");
+        when(dbMeta.getPrimaryKeys(any(), any(), any())).thenReturn(pkRs);
+        when(pkRs.next()).thenReturn(true, false);
+        when(pkRs.getString("COLUMN_NAME")).thenReturn("id");
+        var query = connection.createStatement();
+        var maxRs = mock(ResultSet.class);
+        when(query.executeQuery(anyString())).thenReturn(maxRs);
+        when(maxRs.next()).thenReturn(true);
+        // Simulate source MAX inside lookback window returning the exact same instant in UTC (same-timestamp late commit)
+        when(maxRs.getObject(1, java.time.OffsetDateTime.class))
+            .thenReturn(java.time.OffsetDateTime.parse("2026-10-01T00:05:00Z"));
+
+        capture();
+        var overrides = service.buildReaderRuntimeOverrides(task, null, execution);
+        assertThat(overrides.get("_incrementalWriteKeys")).isEqualTo(List.of("id"));
+        @SuppressWarnings("unchecked")
+        var perTableWhere = (Map<String, String>) overrides.get("_perTableWhere");
+        assertThat(perTableWhere.get("orders"))
+            .contains("updated_at >= TIMESTAMPTZ '2026-10-01 00:00:00.000000+00:00'")
+            .contains("updated_at <= TIMESTAMPTZ '2026-10-01 00:05:00.000000+00:00'");
+
+        // Settlement must recognize +08:00 and Z as the same instant and neither overwrite nor regress checkpoint
+        service.updateCheckpointOnSuccess(task, execution);
+        verify(states, never()).save(any());
+        var audit = org.mockito.ArgumentCaptor.forClass(IngestionIncrementalAudit.class);
+        verify(audits).save(audit.capture());
+        assertThat(audit.getValue().getAdvanced()).isFalse();
+        assertThat(audit.getValue().getAfterWatermark()).isEqualTo("2026-10-01T08:05:00+08:00");
+    }
+
+    @Test
+    void lookbackRunWithLowerObservedMaxNeverMovesCheckpointBackwards() {
+        state.setLastSuccessWatermark("2026-10-01T08:10:00+08:00");
+        execution.setIncrementalReadSnapshot(mapper.valueToTree(new IncrementalSyncService.ReadSnapshot(
+            1, task.getId(), task.getSourceDataSourceId(), null, null,
+            "updated_at", "timestamptz", "2026-10-01T00:15:00Z",
+            List.of(new IncrementalSyncService.ReadRange(
+                "orders",
+                "2026-10-01T00:10:00Z",
+                "2026-10-01T00:05:00Z",
+                "2026-10-01T00:08:00Z",
+                "updated_at >= TIMESTAMPTZ '2026-10-01 00:05:00+00:00' AND updated_at <= TIMESTAMPTZ '2026-10-01 00:08:00+00:00'"
+            )),
+            "Asia/Shanghai"
+        )));
+
+        service.updateCheckpointOnSuccess(task, execution);
+
+        assertThat(state.getLastSuccessWatermark()).isEqualTo("2026-10-01T08:10:00+08:00");
+        verify(states, never()).save(any());
+        var audit = org.mockito.ArgumentCaptor.forClass(IngestionIncrementalAudit.class);
+        verify(audits).save(audit.capture());
+        assertThat(audit.getValue().getAdvanced()).isFalse();
+        assertThat(audit.getValue().getAfterWatermark()).isEqualTo("2026-10-01T08:10:00+08:00");
+    }
+
 }

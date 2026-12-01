@@ -1,0 +1,757 @@
+{
+  "schemaVersion": 2,
+  "id": "screen-proc-supplier-performance",
+  "name": "供应商履约评价看板",
+  "description": "V225-F1/S12/T01（PG-101/105）：展示参评供应商总数、按期交货率、来料质量合格率、综合履约均分及履约预警名单；按评价等级与归口部门分布监控。所有查询强制执行服务端部门权限范围 IN ({{deptCodes}}) 并按分子分母重算比率与均分。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "theme": "glacier",
+  "backgroundColor": "#EEF3F9",
+  "globalVariables": [
+    {
+      "key": "evalYear",
+      "label": "评价年度",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "evalPeriod",
+      "label": "评价周期",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterDept",
+      "label": "归口部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "deptCodes",
+      "label": "授权部门范围",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "sp-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "sp-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 46,
+      "y": 24,
+      "width": 660,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "供应商履约评价看板",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sp-header-subtitle",
+      "type": "title",
+      "name": "副标题",
+      "x": 46,
+      "y": 70,
+      "width": 720,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Supplier Fulfillment Evaluation · 交货准时率、来料合格率与供方风险分级管控",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sp-filter-year",
+      "type": "filter-select",
+      "name": "评价年度筛选",
+      "x": 960,
+      "y": 24,
+      "width": 220,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "评价年度",
+        "variableKey": "evalYear",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 50,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.eval_year::text AS label, d.eval_year::text AS value FROM public.ads_proc_supplier_perf_kpi d WHERE d.eval_year IS NOT NULL [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] ORDER BY 1 DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-filter-period",
+      "type": "filter-select",
+      "name": "评价周期筛选",
+      "x": 1200,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "评价周期",
+        "variableKey": "evalPeriod",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 50,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.eval_period AS label, d.eval_period AS value FROM public.ads_proc_supplier_perf_kpi d WHERE d.eval_period IS NOT NULL [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] ORDER BY 1 DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-filter-dept",
+      "type": "filter-select",
+      "name": "归口部门筛选",
+      "x": 1460,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "归口部门",
+        "variableKey": "filterDept",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.resp_dept_name AS label, d.resp_dept_code AS value FROM public.ads_proc_supplier_perf_kpi d WHERE d.resp_dept_code IS NOT NULL [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1712,
+      "y": 60,
+      "width": 170,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 14,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "sp-kpi-delivery-bg",
+      "type": "shape",
+      "name": "按期交货率卡片",
+      "x": 20,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-kpi-delivery",
+      "type": "number-card",
+      "name": "供应商按期交货率",
+      "x": 32,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "供应商按期交货率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "供应商按期交货率",
+          "definition": "SUM(on_time_delivery_orders) ÷ NULLIF(SUM(total_delivery_orders), 0) × 100",
+          "unit": "%",
+          "sourceTable": "public.ads_proc_supplier_perf_kpi",
+          "frequency": "随履约评价周期刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.total_delivery_orders), 0) = 0 THEN 0 ELSE ROUND(SUM(d.on_time_delivery_orders)::numeric / SUM(d.total_delivery_orders) * 100, 2) END AS value FROM public.ads_proc_supplier_perf_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-kpi-quality-bg",
+      "type": "shape",
+      "name": "来料合格率卡片",
+      "x": 495,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-kpi-quality",
+      "type": "number-card",
+      "name": "来料质量合格率",
+      "x": 507,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "来料质量合格率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#2FAE5E",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "来料质量合格率",
+          "definition": "SUM(quality_pass_batches) ÷ NULLIF(SUM(total_inspected_batches), 0) × 100",
+          "unit": "%",
+          "sourceTable": "public.ads_proc_supplier_perf_kpi",
+          "frequency": "随履约评价周期刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.total_inspected_batches), 0) = 0 THEN 0 ELSE ROUND(SUM(d.quality_pass_batches)::numeric / SUM(d.total_inspected_batches) * 100, 2) END AS value FROM public.ads_proc_supplier_perf_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-kpi-score-bg",
+      "type": "shape",
+      "name": "综合履约均分卡片",
+      "x": 970,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-kpi-score",
+      "type": "number-card",
+      "name": "综合履约均分",
+      "x": 982,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "供应商综合履约均分",
+        "value": 0,
+        "suffix": "分",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#E39A2D",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "供应商综合履约均分",
+          "definition": "SUM(composite_score_sum) ÷ NULLIF(SUM(evaluated_supplier_count), 0)",
+          "unit": "分",
+          "sourceTable": "public.ads_proc_supplier_perf_kpi",
+          "frequency": "随履约评价周期刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.evaluated_supplier_count), 0) = 0 THEN 0 ELSE ROUND(SUM(d.composite_score_sum) / SUM(d.evaluated_supplier_count), 2) END AS value FROM public.ads_proc_supplier_perf_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-kpi-risk-bg",
+      "type": "shape",
+      "name": "预警供应商卡片",
+      "x": 1445,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-kpi-risk",
+      "type": "number-card",
+      "name": "履约预警/暂停供应商",
+      "x": 1457,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "履约预警/暂停供应商",
+        "value": 0,
+        "suffix": "家次",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#D94A4A",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "履约预警/暂停供应商",
+          "definition": "SUM(risk_warn_supplier_count)",
+          "unit": "家次",
+          "sourceTable": "public.ads_proc_supplier_perf_kpi",
+          "frequency": "随履约评价周期刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.risk_warn_supplier_count), 0) AS value FROM public.ads_proc_supplier_perf_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-grade-panel",
+      "type": "shape",
+      "name": "供应商等级分布背景",
+      "x": 20,
+      "y": 268,
+      "width": 920,
+      "height": 388,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-grade-title",
+      "type": "title",
+      "name": "供应商等级分布标题",
+      "x": 40,
+      "y": 282,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "供应商履约等级结构分布（家次）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sp-chart-grade",
+      "type": "bar-chart",
+      "name": "供应商履约等级分布",
+      "x": 36,
+      "y": 320,
+      "width": 888,
+      "height": 324,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "xAxisField": "supplier_grade_label",
+        "series": [
+          { "name": "供应商家次", "field": "supplier_count" }
+        ],
+        "seriesColors": ["#3A7BDB"],
+        "legend": { "show": false, "color": "#5A6878" },
+        "axisFontSize": 15,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.supplier_grade_label, COUNT(*) AS supplier_count FROM public.dwd_proc_supplier_fulfillment_detail d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]] GROUP BY d.supplier_grade_code, d.supplier_grade_label ORDER BY d.supplier_grade_code",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 20,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-dept-panel",
+      "type": "shape",
+      "name": "各部门供方履约对比背景",
+      "x": 20,
+      "y": 672,
+      "width": 920,
+      "height": 392,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-dept-title",
+      "type": "title",
+      "name": "各部门供方履约对比标题",
+      "x": 40,
+      "y": 686,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各归口部门供应商按期交货率与质量合格率（%）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sp-chart-dept",
+      "type": "bar-chart",
+      "name": "各归口部门履约率对比",
+      "x": 36,
+      "y": 724,
+      "width": 888,
+      "height": 328,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "xAxisField": "resp_dept_name",
+        "series": [
+          { "name": "按期交货率(%)", "field": "on_time_delivery_rate_pct" },
+          { "name": "来料合格率(%)", "field": "quality_pass_rate_pct" }
+        ],
+        "seriesColors": ["#3A7BDB", "#2FAE5E"],
+        "legend": { "show": true, "color": "#5A6878", "position": "top" },
+        "axisFontSize": 14,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.resp_dept_name, CASE WHEN COALESCE(SUM(d.total_delivery_orders), 0) = 0 THEN 0 ELSE ROUND(SUM(d.on_time_delivery_orders)::numeric / SUM(d.total_delivery_orders) * 100, 2) END AS on_time_delivery_rate_pct, CASE WHEN COALESCE(SUM(d.total_inspected_batches), 0) = 0 THEN 0 ELSE ROUND(SUM(d.quality_pass_batches)::numeric / SUM(d.total_inspected_batches) * 100, 2) END AS quality_pass_rate_pct FROM public.ads_proc_supplier_perf_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]] GROUP BY d.resp_dept_code, d.resp_dept_name ORDER BY on_time_delivery_rate_pct DESC, d.resp_dept_name",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 100,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sp-detail-panel",
+      "type": "shape",
+      "name": "供应商评价明细背景",
+      "x": 956,
+      "y": 268,
+      "width": 944,
+      "height": 796,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sp-detail-title",
+      "type": "title",
+      "name": "供应商评价明细标题",
+      "x": 976,
+      "y": 282,
+      "width": 620,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "供应商履约评价明细（优先展示风险预警与低分供方）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sp-detail-table",
+      "type": "table",
+      "name": "供应商履约评价明细表",
+      "x": 972,
+      "y": 320,
+      "width": 912,
+      "height": 732,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "showHeader": true,
+        "freezeHeader": true,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          { "source": "供应商名称", "alias": "供应商名称", "align": "left", "width": 210 },
+          { "source": "归口部门", "alias": "归口部门", "align": "left", "width": 120 },
+          { "source": "评价周期", "alias": "评价周期", "align": "center", "width": 100 },
+          { "source": "交货率(%)", "alias": "交货率(%)", "align": "right", "width": 96 },
+          { "source": "合格率(%)", "alias": "合格率(%)", "align": "right", "width": 96 },
+          { "source": "综合评分", "alias": "综合评分", "align": "right", "width": 90 },
+          { "source": "等级", "alias": "等级", "align": "center", "width": 96 },
+          { "source": "风险状态", "alias": "风险状态", "align": "center", "width": 90 }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.supplier_name AS \"供应商名称\", d.resp_dept_name AS \"归口部门\", d.eval_period AS \"评价周期\", COALESCE(TO_CHAR(d.on_time_delivery_rate_pct, 'FM990.00'), '-') AS \"交货率(%)\", COALESCE(TO_CHAR(d.quality_pass_rate_pct, 'FM990.00'), '-') AS \"合格率(%)\", TO_CHAR(d.composite_score, 'FM990.00') AS \"综合评分\", d.supplier_grade_label AS \"等级\", d.risk_flag_label AS \"风险状态\" FROM public.dwd_proc_supplier_fulfillment_detail d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.eval_year = CAST({{evalYear}} AS INTEGER) ]] [[ AND d.eval_period = {{evalPeriod}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]] ORDER BY d.is_risk_warn DESC, d.composite_score ASC, d.supplier_name LIMIT 500",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "evalYear", "variableKey": "evalYear" },
+            { "name": "evalPeriod", "variableKey": "evalPeriod" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    }
+  ]
+}

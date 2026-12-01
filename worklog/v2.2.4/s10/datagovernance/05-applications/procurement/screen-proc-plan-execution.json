@@ -1,0 +1,757 @@
+{
+  "schemaVersion": 2,
+  "id": "screen-proc-plan-execution",
+  "name": "全口径采购计划执行看板",
+  "description": "V225-F1/S12/T01（PG-100/105）：展示全口径采购计划总额、已执行金额、金额执行率、按期完成率与逾期计划数；按责任部门和计划类别分析执行进度并提供明细台账。所有查询强制执行服务端部门权限范围 IN ({{deptCodes}}) 并按分子分母重算比率。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "theme": "glacier",
+  "backgroundColor": "#EEF3F9",
+  "globalVariables": [
+    {
+      "key": "planYear",
+      "label": "计划年度",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "planCategory",
+      "label": "采购类别",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterDept",
+      "label": "责任部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "deptCodes",
+      "label": "授权部门范围",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "pp-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "pp-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 46,
+      "y": 24,
+      "width": 660,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全口径采购计划执行看板",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pp-header-subtitle",
+      "type": "title",
+      "name": "副标题",
+      "x": 46,
+      "y": 70,
+      "width": 720,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Procurement Plan Execution · 全口径预算金额（万元）与按期执行进度监控",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pp-filter-year",
+      "type": "filter-select",
+      "name": "计划年度筛选",
+      "x": 960,
+      "y": 24,
+      "width": 220,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "计划年度",
+        "variableKey": "planYear",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 50,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.plan_year::text AS label, d.plan_year::text AS value FROM public.ads_proc_plan_exec_kpi d WHERE d.plan_year IS NOT NULL [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] ORDER BY 1 DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-filter-category",
+      "type": "filter-select",
+      "name": "采购类别筛选",
+      "x": 1200,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "采购类别",
+        "variableKey": "planCategory",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 50,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.plan_category_label AS label, d.plan_category_code AS value FROM public.ads_proc_plan_exec_kpi d WHERE d.plan_category_code IS NOT NULL [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-filter-dept",
+      "type": "filter-select",
+      "name": "责任部门筛选",
+      "x": 1460,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "责任部门",
+        "variableKey": "filterDept",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.resp_dept_name AS label, d.resp_dept_code AS value FROM public.ads_proc_plan_exec_kpi d WHERE d.resp_dept_code IS NOT NULL [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1712,
+      "y": 60,
+      "width": 170,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 14,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pp-kpi-planned-bg",
+      "type": "shape",
+      "name": "计划总额卡片",
+      "x": 20,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-kpi-planned",
+      "type": "number-card",
+      "name": "采购计划预算总额",
+      "x": 32,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "采购计划预算总额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "采购计划预算总额",
+          "definition": "SUM(planned_amount_wan)，剔除已取消采购计划",
+          "unit": "万元",
+          "sourceTable": "public.ads_proc_plan_exec_kpi",
+          "frequency": "随采购计划入湖批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(COALESCE(SUM(d.planned_amount_wan), 0), 2) AS value FROM public.ads_proc_plan_exec_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-kpi-exec-rate-bg",
+      "type": "shape",
+      "name": "金额执行率卡片",
+      "x": 495,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-kpi-exec-rate",
+      "type": "number-card",
+      "name": "计划金额执行率",
+      "x": 507,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "采购计划金额执行率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#2FAE5E",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "采购计划金额执行率",
+          "definition": "SUM(executed_amount_wan) ÷ NULLIF(SUM(planned_amount_wan), 0) × 100",
+          "unit": "%",
+          "sourceTable": "public.ads_proc_plan_exec_kpi",
+          "frequency": "随采购计划入湖批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.planned_amount_wan), 0) = 0 THEN 0 ELSE ROUND(SUM(d.executed_amount_wan) / SUM(d.planned_amount_wan) * 100, 2) END AS value FROM public.ads_proc_plan_exec_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-kpi-ontime-bg",
+      "type": "shape",
+      "name": "按期完成率卡片",
+      "x": 970,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-kpi-ontime",
+      "type": "number-card",
+      "name": "按期完成率",
+      "x": 982,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "采购计划按期完成率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#E39A2D",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "采购计划按期完成率",
+          "definition": "SUM(on_time_completed_count) ÷ NULLIF(SUM(due_plan_count), 0) × 100",
+          "unit": "%",
+          "sourceTable": "public.ads_proc_plan_exec_kpi",
+          "frequency": "随采购计划入湖批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.due_plan_count), 0) = 0 THEN 0 ELSE ROUND(SUM(d.on_time_completed_count)::numeric / SUM(d.due_plan_count) * 100, 2) END AS value FROM public.ads_proc_plan_exec_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-kpi-overdue-bg",
+      "type": "shape",
+      "name": "逾期计划数卡片",
+      "x": 1445,
+      "y": 122,
+      "width": 455,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-kpi-overdue",
+      "type": "number-card",
+      "name": "逾期未完成计划数",
+      "x": 1457,
+      "y": 132,
+      "width": 430,
+      "height": 104,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "逾期未完成计划数",
+        "value": 0,
+        "suffix": "项",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#D94A4A",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "逾期未完成计划数",
+          "definition": "SUM(overdue_plan_count)",
+          "unit": "项",
+          "sourceTable": "public.ads_proc_plan_exec_kpi",
+          "frequency": "随采购计划入湖批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.overdue_plan_count), 0) AS value FROM public.ads_proc_plan_exec_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-dept-panel",
+      "type": "shape",
+      "name": "各部门执行率背景",
+      "x": 20,
+      "y": 268,
+      "width": 920,
+      "height": 388,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-dept-title",
+      "type": "title",
+      "name": "各部门计划执行率标题",
+      "x": 40,
+      "y": 282,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各责任部门采购计划执行率（%）与金额对比",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pp-chart-dept",
+      "type": "bar-chart",
+      "name": "各部门采购计划执行率",
+      "x": 36,
+      "y": 320,
+      "width": 888,
+      "height": 324,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "xAxisField": "resp_dept_name",
+        "series": [
+          { "name": "金额执行率(%)", "field": "amount_exec_rate_pct" },
+          { "name": "按期完成率(%)", "field": "on_time_rate_pct" }
+        ],
+        "seriesColors": ["#3A7BDB", "#2FAE5E"],
+        "legend": { "show": true, "color": "#5A6878", "position": "top" },
+        "axisFontSize": 14,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.resp_dept_name, CASE WHEN COALESCE(SUM(d.planned_amount_wan), 0) = 0 THEN 0 ELSE ROUND(SUM(d.executed_amount_wan) / SUM(d.planned_amount_wan) * 100, 2) END AS amount_exec_rate_pct, CASE WHEN COALESCE(SUM(d.due_plan_count), 0) = 0 THEN 0 ELSE ROUND(SUM(d.on_time_completed_count)::numeric / SUM(d.due_plan_count) * 100, 2) END AS on_time_rate_pct FROM public.ads_proc_plan_exec_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]] GROUP BY d.resp_dept_code, d.resp_dept_name ORDER BY amount_exec_rate_pct DESC, d.resp_dept_name",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 100,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-category-panel",
+      "type": "shape",
+      "name": "按类别执行金额背景",
+      "x": 20,
+      "y": 672,
+      "width": 920,
+      "height": 392,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-category-title",
+      "type": "title",
+      "name": "按类别执行金额标题",
+      "x": 40,
+      "y": 686,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按采购类别预算与执行金额对比（万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pp-chart-category",
+      "type": "bar-chart",
+      "name": "按采购类别金额对比",
+      "x": 36,
+      "y": 724,
+      "width": 888,
+      "height": 328,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "xAxisField": "plan_category_label",
+        "series": [
+          { "name": "计划预算(万元)", "field": "planned_amount_wan" },
+          { "name": "已执行(万元)", "field": "executed_amount_wan" }
+        ],
+        "seriesColors": ["#9AAAC0", "#3A7BDB"],
+        "legend": { "show": true, "color": "#5A6878", "position": "top" },
+        "axisFontSize": 14,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.plan_category_label, ROUND(COALESCE(SUM(d.planned_amount_wan), 0), 2) AS planned_amount_wan, ROUND(COALESCE(SUM(d.executed_amount_wan), 0), 2) AS executed_amount_wan FROM public.ads_proc_plan_exec_kpi d WHERE 1=1 [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]] GROUP BY d.plan_category_code, d.plan_category_label ORDER BY planned_amount_wan DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pp-detail-panel",
+      "type": "shape",
+      "name": "采购计划明细背景",
+      "x": 956,
+      "y": 268,
+      "width": 944,
+      "height": 796,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pp-detail-title",
+      "type": "title",
+      "name": "采购计划明细标题",
+      "x": 976,
+      "y": 282,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "采购计划执行明细（优先展示逾期与重点计划）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pp-detail-table",
+      "type": "table",
+      "name": "采购计划执行明细表",
+      "x": 972,
+      "y": 320,
+      "width": 912,
+      "height": 732,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "showHeader": true,
+        "freezeHeader": true,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          { "source": "计划编号", "alias": "计划编号", "align": "left", "width": 130 },
+          { "source": "计划名称", "alias": "计划名称", "align": "left", "width": 200 },
+          { "source": "类别", "alias": "类别", "align": "left", "width": 110 },
+          { "source": "责任部门", "alias": "责任部门", "align": "left", "width": 120 },
+          { "source": "预算(万)", "alias": "预算(万)", "align": "right", "width": 100 },
+          { "source": "已执行(万)", "alias": "已执行(万)", "align": "right", "width": 100 },
+          { "source": "执行状态", "alias": "执行状态", "align": "center", "width": 100 }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "securityField": "resp_dept_code",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.plan_code AS \"计划编号\", d.plan_name AS \"计划名称\", d.plan_category_label AS \"类别\", d.resp_dept_name AS \"责任部门\", TO_CHAR(d.planned_amount_wan, 'FM999,999,990.00') AS \"预算(万)\", TO_CHAR(d.executed_amount_wan, 'FM999,999,990.00') AS \"已执行(万)\", d.plan_status_label AS \"执行状态\" FROM public.dwd_proc_plan_exec_detail d WHERE d.is_effective_plan [[ AND d.resp_dept_code IN ({{deptCodes}}) ]] [[ AND d.plan_year = CAST({{planYear}} AS INTEGER) ]] [[ AND d.plan_category_code = {{planCategory}} ]] [[ AND d.resp_dept_code = {{filterDept}} ]] ORDER BY d.is_overdue DESC, d.is_major_project DESC, d.planned_amount_wan DESC LIMIT 500",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            { "name": "deptCodes", "variableKey": "deptCodes" },
+            { "name": "planYear", "variableKey": "planYear" },
+            { "name": "planCategory", "variableKey": "planCategory" },
+            { "name": "filterDept", "variableKey": "filterDept" }
+          ]
+        }
+      }
+    }
+  ]
+}

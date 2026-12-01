@@ -39,6 +39,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		tabManaged,
 		tabActive,
 		openRevision,
+		openModelRevision,
 		refreshReferences,
 		selectedModel,
 		selectedAccess,
@@ -245,6 +246,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 						onCloneDimension={(item) => void cloneDimension(item)}
 						onChooseDimension={chooseDimension}
 						onChooseModel={(item) => void chooseModel(item)}
+						onOpenModelRevision={openModelRevision}
 						onCreate={createModel}
 						onGoToGraphDimension={goToDimensionGraph}
 						onGoToGraphModel={goToGraph}

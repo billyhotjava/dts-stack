@@ -610,6 +610,27 @@ export function useModelingWorkbenchController() {
 					new URLSearchParams({ modelSpecId: selectedModel.id, revision: String(revision) }),
 			);
 	};
+	const openModelRevision = (model: ModelSpecView, revision: number) => {
+		if (!Number.isSafeInteger(revision) || revision < 1) return;
+		if (tabScope) tabScope.openModel(model.id, revision);
+		else
+			navigate(
+				dataModelingPath("dimensions", "workbench") +
+					"?" +
+					new URLSearchParams({ modelSpecId: model.id, revision: String(revision) }),
+			);
+	};
+	const lastCatalogVersionRef = useRef(tabScope?.catalogVersion ?? 0);
+	const isDirectoryTab = !requestedModelId && !requestedDimensionId && !searchParams.has("createKind");
+	useEffect(() => {
+		const version = tabScope?.catalogVersion ?? 0;
+		if (!isDirectoryTab || tabScope?.active === false) return;
+		if (version > lastCatalogVersionRef.current) {
+			lastCatalogVersionRef.current = version;
+			void load();
+			setMaterializationRefreshKey((value) => value + 1);
+		}
+	}, [isDirectoryTab, load, tabScope?.active, tabScope?.catalogVersion]);
 	useLayoutEffect(() => {
 		tabScopeRef.current?.register({
 			title: draft?.name || (draft ? "新建" + MODEL_KIND_CONFIG[draft.createKind].label : "模型"),
@@ -628,7 +649,9 @@ export function useModelingWorkbenchController() {
 		historical,
 		tabManaged: Boolean(tabScope),
 		tabActive: tabScope?.active !== false,
-		openRevision, refreshReferences,
+		openRevision,
+		openModelRevision,
+		refreshReferences,
 		selectedModel,
 		selectedAccess,
 		setSharingOpen,

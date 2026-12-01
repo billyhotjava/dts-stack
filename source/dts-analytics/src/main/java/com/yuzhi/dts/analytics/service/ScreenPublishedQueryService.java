@@ -40,6 +40,8 @@ public class ScreenPublishedQueryService {
         "dept_id",
         "deptcode",
         "dept_code",
+        "respdeptcode",
+        "resp_dept_code",
         "dept",
         "deptname",
         "dept_name",
@@ -72,6 +74,7 @@ public class ScreenPublishedQueryService {
 
     private static final Set<String> STRICT_CODE_COLUMNS = Set.of(
         "dept_code",
+        "resp_dept_code",
         "dept_id",
         "department_code",
         "org_code",
@@ -81,6 +84,7 @@ public class ScreenPublishedQueryService {
 
     private static final Set<String> KNOWN_DEPT_COLUMNS = Set.of(
         "dept_code",
+        "resp_dept_code",
         "dept_id",
         "dept",
         "dept_name",
@@ -134,7 +138,7 @@ public class ScreenPublishedQueryService {
     );
 
     private static final Pattern QUALIFIED_DEPT_REF = Pattern.compile(
-        "(?i)\\b([A-Za-z_][A-Za-z0-9_]*)\\.(dept_code|dept_id|dept_name|dept|department_code|department_name|department|lead_dept|resp_unit|owner_dept_code|owner_dept|org_code|org_name|unit_code|unit_name|research_lab)\\b"
+        "(?i)\\b([A-Za-z_][A-Za-z0-9_]*)\\.(dept_code|resp_dept_code|dept_id|dept_name|dept|department_code|department_name|department|lead_dept|resp_unit|owner_dept_code|owner_dept|org_code|org_name|unit_code|unit_name|research_lab)\\b"
     );
 
     private final AnalyticsScreenRepository screenRepository;
@@ -389,8 +393,15 @@ public class ScreenPublishedQueryService {
         Set<String> deptTags = detectDepartmentTags(templateTags, sqlConfig.get("parameterBindings"));
 
         if ("ALL".equalsIgnoreCase(scope.scope())) {
+            String allScopeTemplate = sqlTemplate;
+            for (String deptTag : deptTags) {
+                if (stringifySingleParam(filteredParams.get(deptTag)) == null) {
+                    allScopeTemplate = neutralizeUnselectedDeptPredicateForAllScope(allScopeTemplate, deptTag);
+                    filteredParams.remove(deptTag);
+                }
+            }
             ObjectNode paramsNode = toObjectNode(filteredParams);
-            NativeQueryTemplateService.RenderedQuery rendered = nativeQueryTemplateService.render(sqlTemplate, paramsNode);
+            NativeQueryTemplateService.RenderedQuery rendered = nativeQueryTemplateService.render(allScopeTemplate, paramsNode);
             ObjectNode syntheticDatasetQuery = buildNativeDatasetQuery(databaseId, rendered.sql());
             QueryExecutionFacade.PreparedQuery validated =
                 queryExecutionFacade.prepare(syntheticDatasetQuery, null, null, constraints);
@@ -1079,6 +1090,36 @@ public class ScreenPublishedQueryService {
             "=\\s*\\$\\{\\s*" + quoted + "\\s*\\}",
             "IN (\\${" + tagName + "})"
         );
+    }
+
+    /**
+     * Only invoked for verified {@code scope=ALL} viewers when no department filter was selected.
+     * Neutralizes mandatory (non-optional) {@code col IN ({{deptTag}})} / {@code col = {{deptTag}}}
+     * predicates to {@code 1 = 1} while preserving optional {@code [[...]]} blocks for standard template handling.
+     */
+    static String neutralizeUnselectedDeptPredicateForAllScope(String sqlTemplate, String tagName) {
+        if (sqlTemplate == null || sqlTemplate.isBlank()) {
+            return sqlTemplate;
+        }
+        String quoted = Pattern.quote(tagName);
+        Pattern predicate = Pattern.compile(
+            "(?i)(?:\"?[A-Za-z_][A-Za-z0-9_]*\"?\\.)?\"?[A-Za-z_][A-Za-z0-9_]*\"?\\s*"
+                + "(?:in\\s*\\(\\s*(?:\\{\\{\\s*" + quoted + "\\s*\\}\\}|\\$\\{\\s*" + quoted + "\\s*\\})\\s*\\)"
+                + "|=\\s*(?:\\{\\{\\s*" + quoted + "\\s*\\}\\}|\\$\\{\\s*" + quoted + "\\s*\\}))"
+        );
+        Pattern optionalBlock = Pattern.compile("\\[\\[[\\s\\S]*?\\]\\]");
+        Matcher opt = optionalBlock.matcher(sqlTemplate);
+        StringBuilder out = new StringBuilder(sqlTemplate.length());
+        int cursor = 0;
+        while (opt.find()) {
+            String outside = sqlTemplate.substring(cursor, opt.start());
+            out.append(predicate.matcher(outside).replaceAll("1 = 1"));
+            out.append(sqlTemplate, opt.start(), opt.end());
+            cursor = opt.end();
+        }
+        String tail = sqlTemplate.substring(cursor);
+        out.append(predicate.matcher(tail).replaceAll("1 = 1"));
+        return out.toString();
     }
 
     private Map<String, Object> mergeComponentParameters(

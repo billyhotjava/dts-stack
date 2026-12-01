@@ -136,4 +136,85 @@ class ModelWorkbenchCatalogQueryServiceTest {
         assertThat(result).isEqualTo(new CatalogPage(List.of(), 0, 2, 10, 0));
         verify(repository, never()).page(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
+
+    @Test
+    void sortsEntriesByUpdatedAtDescendingAndAscendingAndByName() {
+        UUID domainId = UUID.randomUUID();
+        when(domainReadAccess.visibleDomainIds()).thenReturn(Set.of(domainId));
+        var older = new ModelWorkbenchCatalogContract.CatalogEntry(
+            ModelWorkbenchCatalogContract.EntryKind.MODEL_SPEC,
+            UUID.randomUUID(),
+            "Alpha模型",
+            "dwd_alpha",
+            null,
+            domainId,
+            "FACT",
+            "DWD",
+            "DRAFT",
+            1,
+            java.time.Instant.parse("2026-11-10T08:00:00Z")
+        );
+        var newer = new ModelWorkbenchCatalogContract.CatalogEntry(
+            ModelWorkbenchCatalogContract.EntryKind.MODEL_SPEC,
+            UUID.randomUUID(),
+            "Beta模型",
+            "dwd_beta",
+            null,
+            domainId,
+            "FACT",
+            "DWD",
+            "PUBLISHED",
+            2,
+            java.time.Instant.parse("2026-11-20T08:00:00Z")
+        );
+        var missingTimestamp = new ModelWorkbenchCatalogContract.CatalogEntry(
+            ModelWorkbenchCatalogContract.EntryKind.MODEL_SPEC,
+            UUID.randomUUID(),
+            "Gamma模型",
+            "dwd_gamma",
+            null,
+            domainId,
+            "FACT",
+            "DWD",
+            "DRAFT",
+            1,
+            null
+        );
+        when(repository.page(eq("default"), eq(Set.of(domainId)), org.mockito.ArgumentMatchers.any()))
+            .thenReturn(new CatalogPage(List.of(older, missingTimestamp, newer), 3, 0, 10, 1));
+
+        CatalogPage desc = service.query(
+            "default",
+            new CatalogQuery(0, 10, null, null, null, null, null, null, "updatedAt,desc")
+        );
+        assertThat(desc.content()).containsExactly(newer, older, missingTimestamp);
+
+        CatalogPage asc = service.query(
+            "default",
+            new CatalogQuery(0, 10, null, null, null, null, null, null, "lastModifiedAt,asc")
+        );
+        assertThat(asc.content()).containsExactly(older, newer, missingTimestamp);
+
+        CatalogPage nameDesc = service.query(
+            "default",
+            new CatalogQuery(0, 10, null, null, null, null, null, null, "name,desc")
+        );
+        assertThat(nameDesc.content()).containsExactly(missingTimestamp, newer, older);
+    }
+
+    @Test
+    void defaultsSqlOrderByToUpdatedAtDescAndRejectsUnsupportedSortValues() {
+        assertThat(ModelWorkbenchCatalogQueryService.orderByClause(null)).contains("updated_at desc nulls last");
+        assertThat(ModelWorkbenchCatalogQueryService.orderByClause("updatedAt,desc")).contains("updated_at desc nulls last");
+        assertThat(ModelWorkbenchCatalogQueryService.orderByClause("updatedAt,asc")).contains("updated_at asc nulls last");
+        assertThat(ModelWorkbenchCatalogQueryService.orderByClause("name,asc")).contains("lower(name) asc");
+        assertThat(ModelWorkbenchCatalogQueryService.orderByClause("name,desc")).contains("lower(name) desc");
+
+        assertThatThrownBy(() ->
+            service.query("default", new CatalogQuery(0, 10, null, null, null, null, null, null, "drop table;"))
+        )
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_WORKBENCH_SORT_INVALID");
+    }
 }

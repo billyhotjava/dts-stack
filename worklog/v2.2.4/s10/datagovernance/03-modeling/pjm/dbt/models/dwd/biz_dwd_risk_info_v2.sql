@@ -17,7 +17,8 @@ normalized AS (
     CASE
       WHEN s.risk_status_raw IS NULL THEN NULL
       ELSE COALESCE(rsa.canonical_code, '未释放')
-    END AS risk_status
+    END AS risk_status,
+    dm.dept_code AS resp_dept_code
   FROM stg s
   LEFT JOIN {{ ref('dim_risk_category_alias') }} rca
     ON rca.alias_raw = s.risk_category_raw
@@ -27,6 +28,9 @@ normalized AS (
     ON ba.alias_raw = upper(s.release_plan_synced_raw)
   LEFT JOIN {{ ref('dim_risk_status_alias') }} rsa
     ON rsa.alias_raw = s.risk_status_raw
+  LEFT JOIN {{ ref('pjm_dept_code_mapping') }} dm
+    ON dm.biz_dept_name = s.dept
+   AND dm.is_active = true
 ),
 derived AS (
   SELECT
@@ -126,7 +130,8 @@ SELECT
     ELSE 0
   END AS pending_days,
 
-  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
+  d.resp_dept_code
 FROM derived d
 LEFT JOIN {{ ref('dim_risk_level_v2') }} rl
   ON rl.code = d.risk_level
