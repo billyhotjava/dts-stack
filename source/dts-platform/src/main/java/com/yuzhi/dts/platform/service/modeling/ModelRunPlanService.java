@@ -680,14 +680,16 @@ public class ModelRunPlanService {
                 var refs = read(root.sourceRefsJson());
                 if (!refs.isArray()) throw changed("固定模型缺少来源版本");
                 for (var ref : refs) {
-                    if (imported.contains(UUID.fromString(ref.path("sourceBindingId").asText()))) addRequiredSource(required, ref);
+                    UUID sourceBindingId = parseUuid(ref.path("sourceBindingId").asText(null));
+                    if (sourceBindingId != null && imported.contains(sourceBindingId)) addRequiredSource(required, ref);
                 }
             }
             for (var input : inputs) {
                 if ("PHYSICAL_ASSET".equals(root.inputMode())) {
                     addRequiredSource(required, input);
                 } else if ("UPSTREAM_MODEL".equals(root.inputMode())) {
-                    UUID id=UUID.fromString(input.path("modelSpecId").asText());
+                    UUID id = parseUuid(input.path("modelSpecId").asText(null));
+                    if (id == null) throw changed("固定上游模型标识缺失或无效");
                     var parent=scope.inputs().stream().filter(p -> p.modelSpecId().equals(id)).findFirst().orElse(null);
                     if(parent==null) continue;
                     if (!parent.dbtUniqueId().equals(input.path("dbtUniqueId").asText())
@@ -705,11 +707,20 @@ public class ModelRunPlanService {
         return required;
     }
     private static void addRequiredSource(Map<UUID,String> required, com.fasterxml.jackson.databind.JsonNode input) {
-        var id=UUID.fromString(input.path("sourceBindingId").asText());
+        var id=parseUuid(input.path("sourceBindingId").asText(null));
+        if (id==null) throw changed("固定来源标识缺失或无效");
         String version=input.path("resolvedVersion").textValue();
         if (version==null || version.isBlank()) throw changed("固定来源版本缺失");
         var old=required.putIfAbsent(id,version);
         if (old!=null && !old.equals(version)) throw changed("任务包含冲突的来源版本");
+    }
+    private static UUID parseUuid(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
     private List<OperationalModelDependencies.Pin> requiredUpstreams(Scope scope, java.nio.file.Path deployment) {
         return requiredUpstreams(scope, GeneratedModelDependencyPins.readDeployment(deployment));
@@ -719,7 +730,8 @@ public class ModelRunPlanService {
         var required=new LinkedHashMap<UUID,OperationalModelDependencies.Pin>();
         generated.forEach(pin -> required.put(pin.modelSpecId(), pin));
         for(var root:scope.inputs()) if("UPSTREAM_MODEL".equals(root.inputMode())) for(var input:read(root.inputsJson())) {
-            UUID id=UUID.fromString(input.path("modelSpecId").asText());
+            UUID id=parseUuid(input.path("modelSpecId").asText(null));
+            if(id==null) throw changed("固定上游模型标识缺失或无效");
             if(scope.inputs().stream().anyMatch(parent -> parent.modelSpecId().equals(id))) continue;
             var pin=new OperationalModelDependencies.Pin(id,input.path("revision").asInt(),input.path("checksum").asText(),
                 input.path("implementationRevision").asInt(),input.path("implementationChecksum").asText(),input.path("dbtUniqueId").asText());

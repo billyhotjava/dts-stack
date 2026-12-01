@@ -516,8 +516,39 @@ class Sprint109FourStateAutoFollowPostgresIT {
                 String.class, bindingId)).isEqualTo(viewBundle);
             assertThat(jdbc.queryForObject("select last_error_code from modeling_plan_execution_binding where id=?", String.class, bindingId)).isNull();
             assertThat(deployments.planningBindings(target).getFirst().modelIds()).containsExactlyInAnyOrder(modelId, addedModel);
+            assertThat(deployments.planningBindings(target).getFirst().writeModelIds()).containsExactly(modelId);
             assertThat(operationalRuns.deploymentBundleChecksum(opGroupR2)).isEqualTo(bundleR2);
             assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isZero();
+
+            // A pre-write prepare failure on one binding must not abort or roll back sibling bindings in the same run group.
+            UUID failingBinding = UUID.fromString("00000000-0000-0000-0000-000000000001");
+            UUID healthyBinding = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+            var currentWrite = deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary").stream()
+                .map(PlanExecutionDeploymentRepository::structureEntry).toList();
+            deployments.createSnapshot(target, currentWrite, failingBinding, "alice", Instant.now(), bundleR2, null);
+            deployments.replaceBindingViews("t", failingBinding, List.of(oldView));
+            deployments.createSnapshot(target, currentWrite, healthyBinding, "alice", Instant.now(), bundleR2, null);
+            deployments.replaceBindingViews("t", healthyBinding, List.of(oldView));
+            when(dependencies.prepareDeployment(eq("t"), eq(planId), eq("dev"), eq("postgres-primary"), anyList(),
+                org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects), eq(List.of(updatedView))))
+                .thenThrow(new PlanExecutionException("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE", "外部上游未就绪", PlanExecutionException.Kind.CONFLICT))
+                .thenReturn(nextProject);
+            assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isEqualTo(1);
+            assertThat(deployments.bindingViews("t", failingBinding)).containsExactly(oldView);
+            assertThat(deployments.bindingViews("t", healthyBinding)).containsExactly(updatedView);
+            assertThat(jdbc.queryForObject("select dependency_bundle_checksum from modeling_plan_execution_binding where id=?",
+                String.class, healthyBinding)).isEqualTo(viewBundle);
+
+            deployments.replaceBindingViews("t", healthyBinding, List.of(oldView));
+            jdbc.update("update modeling_plan_execution_binding set dependency_bundle_checksum=?, desired_scope_checksum=? where id=?",
+                bundleR2, "1".repeat(64), healthyBinding);
+            when(dependencies.prepareDeployment(eq("t"), eq(planId), eq("dev"), eq("postgres-primary"), anyList(),
+                org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects), eq(List.of(updatedView))))
+                .thenThrow(new DbtScopedProjectService.ScopedProjectException("MATERIALIZATION_BUNDLE_MISSING", "missing"))
+                .thenReturn(nextProject);
+            assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isEqualTo(1);
+            assertThat(deployments.bindingViews("t", failingBinding)).containsExactly(oldView);
+            assertThat(deployments.bindingViews("t", healthyBinding)).containsExactly(updatedView);
 
             jdbc.update("update modeling_model_implementation set materialization='view' where id=?", implId);
             jdbc.update("update modeling_model_implementation_revision set materialization='view' where implementation_id=? and revision=2", implId);
@@ -657,6 +688,7 @@ class Sprint109FourStateAutoFollowPostgresIT {
         jdbc.update("update modeling_plan_execution_binding set deployment_status='ACTIVE',deployed_checksum=desired_deployment_checksum where id=?",binding);
         var saved = deployments.planningBindings(target).getFirst();
         assertThat(saved.modelIds()).hasSize(13);
+        assertThat(saved.writeModelIds()).hasSize(11);
         assertThat(deployments.fixedScope("t",plan,binding)).hasSize(13).filteredOn(PlanExecutionDeploymentRepository.FixedScopeEntry::view).hasSize(2);
         follow.syncPlanningScope(target,saved,writes,"7".repeat(64),"alice",Instant.now());
         var scope = new ModelRunPlanRepository(jdbc,new com.fasterxml.jackson.databind.ObjectMapper()).scope("t",plan,binding);

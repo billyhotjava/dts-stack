@@ -30,15 +30,13 @@ public class LegacyBindingViewImporter implements ApplicationRunner {
         if (!projects.hasWorkspace()) return;
         migrations.awaitMigration();
         for (var task : deployments.pendingViewImports()) {
-            List<PlanningViewMember> views;
             try {
-                views = PlanningViewMember.read(projects.verifyCandidateProject(task.bundleChecksum()));
-            } catch (DbtScopedProjectService.ScopedProjectException | IllegalStateException failure) {
-                // Keep this task pending. Explicit resync can replace its damaged bundle while other imports continue.
+                List<PlanningViewMember> views = PlanningViewMember.read(projects.verifyCandidateProject(task.bundleChecksum()));
+                deployments.importBindingViews(task, views);
+            } catch (RuntimeException failure) {
+                // Keep this task pending. Explicit resync can replace its damaged bundle or conflict while other imports continue.
                 LOG.warn("event=binding_view_import_pending binding={} bundle={}", task.bindingId(), task.bundleChecksum(), failure);
-                continue;
             }
-            deployments.importBindingViews(task, views);
         }
     }
 }

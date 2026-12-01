@@ -214,6 +214,36 @@ class PlanExecutionDeploymentServiceTest {
     }
 
     @Test
+    void defaultPreviewExcludesNonDefaultBindingWhenItsWriteTableBecameAView() {
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
+        UUID convertedId = UUID.randomUUID();
+        var convertedSpec = mock(ModelSpecContract.ModelSpecView.class);
+        when(convertedSpec.id()).thenReturn(convertedId);
+        when(convertedSpec.name()).thenReturn("转为视图的旧表");
+        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel, convertedSpec));
+
+        var tableBuild = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 2, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.a", "a", "c".repeat(64), "d".repeat(64));
+        var viewBuild = new PlanExecutionDeploymentRepository.StructureBuildBinding(UUID.randomUUID(), id, convertedId, 2, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.v", "v", "c".repeat(64), "d".repeat(64));
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(tableBuild));
+        when(deployments.loadVerifiedViewScope("t", plan, "prod", "target")).thenReturn(List.of(viewBuild));
+
+        UUID incompatibleId = UUID.randomUUID();
+        UUID compatibleId = UUID.randomUUID();
+        var incompatible = new PlanExecutionDeploymentRepository.PlanningBinding(
+            incompatibleId, 2, 1, "e".repeat(64), false, true, List.of(model, convertedId), List.of(model, convertedId), "f".repeat(64));
+        var compatible = new PlanExecutionDeploymentRepository.PlanningBinding(
+            compatibleId, 3, 1, "e".repeat(64), false, true, List.of(model, convertedId), List.of(model), "f".repeat(64));
+        when(deployments.planningBindings(target)).thenReturn(List.of(incompatible, compatible));
+
+        var preview = service.planningDefault("t", "a", plan, "prod", "target");
+        assertThat(preview.canSync()).isTrue();
+        assertThat(preview.eligibleExistingBindings()).singleElement()
+            .satisfies(item -> assertThat(item.bindingId()).isEqualTo(compatibleId));
+    }
+
+    @Test
     void defaultPreviewExplainsWhySyncIsBlockedWhenDefaultTaskIsDeploying() {
         var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
         var verified = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 2, "a".repeat(64),

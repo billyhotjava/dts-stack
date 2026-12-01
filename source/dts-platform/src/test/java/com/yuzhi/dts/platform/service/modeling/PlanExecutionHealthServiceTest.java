@@ -111,6 +111,36 @@ class PlanExecutionHealthServiceTest {
     }
 
     @Test
+    void surfacesStaleViewDependencyOnActiveBindingWithoutDroppingRunNow() {
+        String dagId = "dts_plan_20000000000000000000000000000002";
+        String schedule = "0 2 * * *";
+        Fixture fixture = fixture(binding("CRON_ENABLED", schedule, "Asia/Shanghai", dagId, null, true,
+            "MODEL_PLAN_VIEW_DEPENDENCY_STALE", "下游仍引用旧视图"));
+        when(fixture.airflow.getDag(dagId)).thenReturn(Optional.of(Map.of(
+            "dag_id", dagId,
+            "schedule_interval", Map.of("__type", "CronExpression", "value", schedule),
+            "timezone", "Asia/Shanghai",
+            "is_paused", false
+        )));
+
+        var binding = fixture.service.workspace("tenant-a", "operator-a", PLAN_ID).bindings().getFirst();
+
+        assertThat(binding.state()).isEqualTo("DEGRADED");
+        assertThat(binding.primaryBlocker().code()).isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE");
+        assertThat(binding.primaryBlocker().message()).isEqualTo("下游仍引用旧视图");
+        assertThat(binding.primaryBlocker().owner()).isEqualTo("RELEASE_OPERATOR");
+        assertThat(binding.allowedActions()).containsExactly("RUN_NOW", "PAUSE");
+
+        Fixture fallbackFixture = fixture(binding("MANUAL_ONLY", null, null, dagId, null, false,
+            "MODEL_PLAN_VIEW_DEPENDENCY_STALE", "   "));
+        when(fallbackFixture.airflow.getDag(dagId)).thenReturn(Optional.of(Map.of("is_paused", false, "timezone", "UTC")));
+        var fallback = fallbackFixture.service.workspace("tenant-a", "operator-a", PLAN_ID).bindings().getFirst();
+        assertThat(fallback.state()).isEqualTo("DEGRADED");
+        assertThat(fallback.primaryBlocker().code()).isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE");
+        assertThat(fallback.primaryBlocker().message()).contains("视图版本已变化");
+    }
+
+    @Test
     void exposesCronDriftAsOneOperatorOwnedRepair() {
         Fixture fixture = fixture(
             binding("CRON_ENABLED", "0 2 * * *", "Asia/Shanghai")
@@ -226,6 +256,14 @@ class PlanExecutionHealthServiceTest {
         String scheduleMode, String schedule, String timezone,
         String dagId, String latestRunStatus, boolean scheduledPolicyNeedsConfirmation
     ) {
+        return binding(scheduleMode, schedule, timezone, dagId, latestRunStatus, scheduledPolicyNeedsConfirmation, null, null);
+    }
+
+    private static BindingHealthRecord binding(
+        String scheduleMode, String schedule, String timezone,
+        String dagId, String latestRunStatus, boolean scheduledPolicyNeedsConfirmation,
+        String deploymentErrorCode, String deploymentErrorMessage
+    ) {
         return new BindingHealthRecord(
             BINDING_ID,
             3,
@@ -243,8 +281,8 @@ class PlanExecutionHealthServiceTest {
             false,
             Instant.parse("2026-07-28T08:00:00Z"),
             null,
-            null,
-            null,
+            deploymentErrorCode,
+            deploymentErrorMessage,
             2,
             null,
             null,

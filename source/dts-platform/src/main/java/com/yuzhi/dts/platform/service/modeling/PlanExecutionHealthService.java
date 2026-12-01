@@ -119,7 +119,8 @@ public class PlanExecutionHealthService {
         if (!dependencyBundleFixed) {
             blocker = new BlockerView("MODEL_DEPLOYMENT_BUNDLE_REQUIRED",
                 "该历史任务尚未固定依赖包，请重新部署已发布版本", "RELEASE_OPERATOR");
-        } else if (executionAvailable && binding.scheduledPolicyNeedsConfirmation()) {
+        } else if (executionAvailable && binding.scheduledPolicyNeedsConfirmation()
+            && !"MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(binding.deploymentErrorCode())) {
             blocker = new BlockerView("MODEL_RUN_POLICY_STALE",
                 "当前任务版本需要重新确认定时运行配置，请在「配置并运行」中保存增量配置", "RELEASE_OPERATOR");
         }
@@ -309,6 +310,14 @@ public class PlanExecutionHealthService {
             return new BlockerView(
                 "MODEL_PLAN_DAG_PAUSED",
                 "运行计划已部署，等待启用",
+                "RELEASE_OPERATOR"
+            );
+        }
+        if ("MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(binding.deploymentErrorCode())) {
+            String message = normalize(binding.deploymentErrorMessage());
+            return new BlockerView(
+                "MODEL_PLAN_VIEW_DEPENDENCY_STALE",
+                message == null ? "任务依赖的视图版本已变化，请核对下游引用并重新同步或部署加工任务" : message,
                 "RELEASE_OPERATOR"
             );
         }

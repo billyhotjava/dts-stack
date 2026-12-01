@@ -295,7 +295,9 @@ public class PlanExecutionDeploymentRepository {
                    and b.dependency_bundle_checksum is not null and e.model_count>0
                    and e.model_count=s.snapshot_count as adoptable,
                    array(select m.model_spec_id from modeling_execution_binding_member m
-                       where m.tenant_id=b.tenant_id and m.binding_id=b.id order by m.model_spec_id) as model_ids
+                       where m.tenant_id=b.tenant_id and m.binding_id=b.id order by m.model_spec_id) as model_ids,
+                   array(select w.model_spec_id from modeling_plan_execution_binding_entry w
+                       where w.tenant_id=b.tenant_id and w.binding_id=b.id order by w.model_spec_id) as write_model_ids
               from modeling_plan_execution_binding b
               cross join lateral (
                 select count(*) as model_count
@@ -311,9 +313,11 @@ public class PlanExecutionDeploymentRepository {
             """, (row, n) -> {
                 var ids = row.getArray("model_ids");
                 List<UUID> modelIds = ids == null ? List.of() : List.of((UUID[]) ids.getArray());
+                var writes = row.getArray("write_model_ids");
+                List<UUID> writeModelIds = writes == null ? List.of() : List.of((UUID[]) writes.getArray());
                 return new PlanningBinding(row.getObject("id", UUID.class), row.getInt("version"),
                     row.getInt("job_revision"), row.getString("desired_scope_checksum"), row.getBoolean("planning_default"),
-                    row.getBoolean("adoptable"), modelIds, row.getString("dependency_bundle_checksum"));
+                    row.getBoolean("adoptable"), modelIds, writeModelIds, row.getString("dependency_bundle_checksum"));
             }, target.tenantId(), target.planId(), target.environment(), target.executionTargetKey());
     }
 
@@ -852,10 +856,15 @@ public class PlanExecutionDeploymentRepository {
     public record Deployment(UUID bindingId, int jobRevision, String scopeChecksum, boolean replayed) {}
     public record BindingModelInfo(UUID modelSpecId, String name, String targetIdentifier) {}
     public record PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
-        boolean adoptable, List<UUID> modelIds, String bundleChecksum) {
+        boolean adoptable, List<UUID> modelIds, List<UUID> writeModelIds, String bundleChecksum) {
+        public PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
+            boolean adoptable, List<UUID> modelIds, String bundleChecksum) {
+            this(id, version, jobRevision, scopeChecksum, planningDefault, adoptable, modelIds, modelIds, bundleChecksum);
+        }
+
         public PlanningBinding(UUID id, int version, int jobRevision, String scopeChecksum, boolean planningDefault,
             boolean adoptable, List<UUID> modelIds) {
-            this(id, version, jobRevision, scopeChecksum, planningDefault, adoptable, modelIds, null);
+            this(id, version, jobRevision, scopeChecksum, planningDefault, adoptable, modelIds, modelIds, null);
         }
     }
     public record Binding(UUID id, int version, String environment, String target, String dagId, String status, boolean running) {}

@@ -413,6 +413,15 @@ function ModelRecomputePreviewDialog({
 	);
 }
 
+const TASK_MATERIALIZATIONS = new Set(["table", "incremental", "view"]);
+
+function isWorkbenchTaskModel(model: ModelSpecView): boolean {
+	if (model.modelType === "SOURCE" && model.layer === "ODS") return false;
+	if (model.generationStrategy?.type === "SCHEMA_ONLY") return false;
+	const materialization = model.materialization?.trim().toLowerCase();
+	return !materialization || TASK_MATERIALIZATIONS.has(materialization);
+}
+
 export function ModelRecomputePreviewAction({
 	models,
 	disabled,
@@ -426,20 +435,24 @@ export function ModelRecomputePreviewAction({
 }) {
 	const [selection, setSelection] = useState<{ planId: string; models: ModelSpecView[]; environment?: string }>();
 	const planId = models[0]?.planId;
+	const taskModels = models.filter(isWorkbenchTaskModel);
+	const onlyOdsSource = models.length > 0 && models.every((model) => model.modelType === "SOURCE" && model.layer === "ODS");
 	const unavailable = !planId
 		? "所选模型尚未归属建模规划"
 		: !models.every((model) => model.planId === planId)
 			? "请只选择同一规划下的模型"
-			: !models.some((model) => model.modelType !== "SOURCE" || model.layer !== "ODS")
+			: onlyOdsSource
 				? "ODS 源表由数据接入维护，不需要在建模中运行"
-				: "";
+				: !taskModels.length
+					? "所选模型没有可加入加工任务的写入表或业务视图"
+					: "";
 	return (
 		<>
 			<Button
 				disabled={disabled || Boolean(unavailable)}
 				title={unavailable || undefined}
 				onClick={() => {
-					if (planId) setSelection({ planId, models, environment });
+					if (planId) setSelection({ planId, models: taskModels, environment });
 				}}
 			>
 				重算预览

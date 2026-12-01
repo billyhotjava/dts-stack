@@ -412,3 +412,66 @@ it("adds built models to the default task from the empty state and then waits fo
 	expect(document.body.textContent).toContain("当前有加工任务正在部署更新");
 	expect(api.workspace).toHaveBeenCalledTimes(2);
 });
+
+it("filters ODS source and schema-only models out of recompute preview outside-task warnings and sync", async () => {
+	const odsSource = { id: "ods-src", planId: "plan", name: "ODS原始表", modelType: "SOURCE", layer: "ODS" } as ModelSpecView;
+	const schemaOnly = {
+		id: "schema-only",
+		planId: "plan",
+		name: "仅建表结构模型",
+		modelType: "FACT",
+		layer: "DWD",
+		generationStrategy: { type: "SCHEMA_ONLY" },
+	} as ModelSpecView;
+	const chosen = selected[0];
+	const outside = selected[1];
+
+	// Only schema-only selection disables the preview button directly.
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<ModelRecomputePreviewAction disabled={false} models={[schemaOnly]} />
+			</MemoryRouter>,
+		),
+	);
+	expect(container.querySelector("button")?.disabled).toBe(true);
+	expect(container.querySelector("button")?.title).toContain("没有可加入加工任务");
+
+	// Selecting an in-task model plus ODS source & schema-only produces no false outside-task alert.
+	api.workspace.mockResolvedValue({ bindings: [tasks[1]] });
+	api.preview.mockResolvedValue(preview);
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<ModelRecomputePreviewAction disabled={false} models={[chosen, odsSource, schemaOnly]} />
+			</MemoryRouter>,
+		),
+	);
+	await act(async () => container.querySelector("button")!.click());
+	expect(document.body.textContent).not.toContain("本次勾选中不在该任务范围的模型");
+
+	// Selecting an outside business model plus ODS source & schema-only keeps 加入加工任务 enabled for the business models only.
+	await act(async () => root.unmount());
+	root = createRoot(container);
+	api.publications.mockResolvedValue([
+		{
+			environment: "test",
+			executionTargetKey: "postgres-primary",
+			canDeploy: true,
+			entries: [chosen, outside].map(({ id, name }) => ({ releaseId: `r-${id}`, modelSpecId: id, modelRevision: 1, name })),
+		},
+	]);
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<ModelRecomputePreviewAction disabled={false} models={[chosen, outside, odsSource, schemaOnly]} />
+			</MemoryRouter>,
+		),
+	);
+	await act(async () => container.querySelector("button")!.click());
+	expect(document.body.textContent).toContain("本次勾选中不在该任务范围的模型（1）");
+	expect(document.body.textContent).not.toContain("ODS原始表");
+	expect(document.body.textContent).not.toContain("仅建表结构模型");
+	const addButton = Array.from(document.querySelectorAll("button")).find((item) => item.textContent === "加入加工任务");
+	expect(addButton?.disabled).toBe(false);
+});

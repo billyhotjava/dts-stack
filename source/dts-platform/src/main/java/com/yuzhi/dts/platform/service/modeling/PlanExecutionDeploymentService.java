@@ -161,6 +161,7 @@ public class PlanExecutionDeploymentService {
         var current = bindings.stream().filter(PlanningBinding::planningDefault).findFirst().orElse(null);
         var eligible = bindings.stream().filter(binding -> current == null
             ? binding.adoptable() && selectedModels.containsAll(binding.modelIds())
+                && writeIds.containsAll(binding.writeModelIds())
             : current.id().equals(binding.id()) && binding.adoptable()).toList();
         var listed = eligible.stream().map(binding -> new ExistingPlanningBinding(binding.id(), binding.version(),
             binding.jobRevision(), binding.modelIds().size(), binding.planningDefault())).toList();

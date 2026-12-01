@@ -334,4 +334,39 @@ class ModelRunPlanOdsInputTest {
         assertThat(batchedOptions.incrementalSupported()).isFalse();
         assertThat(batchedOptions.incrementalDisabledReason()).contains("增量模型及唯一键");
     }
+
+    @Test
+    void requiredSourcesSkipsNonUuidGeneratedSourceRefsAndRejectsInvalidPhysicalSourceId() {
+        var checksum = "c".repeat(64);
+        UUID plan = UUID.randomUUID(), binding = UUID.randomUUID(), importedId = UUID.randomUUID();
+        var importedDef = new ImportedDbtSourceDefinitions.Definition("pm_ods_eqp", "eqp_project_info", importedId);
+        var importedContent = ImportedDbtSourceDefinitions.storedContent(importedDef);
+        var sql = "select * from {{ source('pm_ods_eqp', 'eqp_project_info') }}";
+        var generated = new CandidateArtifactEntry(UUID.randomUUID(), 1, checksum, 1, checksum, "model.quality.gen", List.of(
+            new CandidateArtifact("models/gen.sql", ModelRunPlanSqlCompiler.sha256(sql), sql, "MODEL", "table"),
+            new CandidateArtifact(ImportedDbtSourceDefinitions.path(importedDef),
+                ModelRunPlanSqlCompiler.sha256(importedContent), importedContent, "SOURCE", null)));
+        var sourceRefs = "[{\"sourceBindingId\":\"not-a-uuid\",\"resolvedVersion\":\"v1\"},"
+            + "{\"resolvedVersion\":\"v1\"},"
+            + "{\"sourceBindingId\":\"" + importedId + "\",\"resolvedVersion\":\"v2\"}]";
+        var generatedInput = new com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot(
+            "tenant", plan, generated.modelSpecId(), 1, checksum, "GENERATED", "[]", sourceRefs, 1, checksum, generated.dbtUniqueId());
+        var service = new ModelRunPlanService(mock(ModelRunPlanRepository.class), mock(ModelSpecPlanWriteAccessPort.class),
+            mock(ReleaseDutyResolver.class), mock(ModelSpecSourceValidationPort.class), mock(ModelRunInputFactsClient.class),
+            mock(ModelRunPlanEstimator.class), new ModelMaterializationProperties(), new ObjectMapper());
+
+        var scope = new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum,
+            List.of(generated), List.of(generatedInput));
+        Map<UUID, String> required = ReflectionTestUtils.invokeMethod(service, "requiredSources", scope, Map.of());
+        assertThat(required).containsExactlyEntriesOf(Map.of(importedId, "v2"));
+
+        var badPhysical = new com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot(
+            "tenant", plan, generated.modelSpecId(), 1, checksum, "PHYSICAL_ASSET",
+            "[{\"sourceBindingId\":\"legacy-id\",\"resolvedVersion\":\"v1\"}]", "[]", 1, checksum, generated.dbtUniqueId());
+        var badScope = new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum,
+            List.of(generated), List.of(badPhysical));
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "requiredSources", badScope, Map.of()))
+            .isInstanceOf(ModelSpecException.class)
+            .hasMessageContaining("固定来源标识缺失或无效");
+    }
 }

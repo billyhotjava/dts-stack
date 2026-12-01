@@ -207,7 +207,6 @@ public class ModelScheduleAutoFollowService {
             return false;
         }
         updatedEntries.sort(Comparator.comparing(DeploymentEntry::modelSpecId));
-        var artifacts = deployments.artifactsForPins(binding.tenantId(), binding.planId(), pins);
         Map<UUID, UUID> candidateIds = new LinkedHashMap<>();
         for (var entry : updatedEntries) {
             if (entry.origin() instanceof StructureBuildPublication publication) {
@@ -215,16 +214,25 @@ public class ModelScheduleAutoFollowService {
             }
         }
         DbtScopedProjectService.ScopedCandidateProject project;
-        try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
-            project = generatedDependencies.prepareDeployment(binding.tenantId(), binding.planId(), binding.environment(),
-                binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects,
-                nextViews);
-        } catch (PlanExecutionException conflict) {
-            if (!"MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(conflict.code())) throw conflict;
-            markViewConflict(binding, conflict.getMessage());
+        try {
+            var artifacts = deployments.artifactsForPins(binding.tenantId(), binding.planId(), pins);
+            try (var execution = ModelingSystemExecution.open(binding.tenantId(), binding.planId())) {
+                project = generatedDependencies.prepareDeployment(binding.tenantId(), binding.planId(), binding.environment(),
+                    binding.executionTargetKey(), artifacts, candidateIds, deployments, scopedProjects,
+                    nextViews);
+            }
+            scopedProjects.retainDeploymentProject(project.bundleChecksum());
+        } catch (PlanExecutionException failure) {
+            if ("MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(failure.code())) {
+                markViewConflict(binding, failure.getMessage());
+            } else {
+                LOG.warn("event=model_schedule_auto_follow_skipped binding={} code={}", binding.id(), failure.code(), failure);
+            }
+            return false;
+        } catch (ScopedProjectException | ModelSpecException failure) {
+            LOG.warn("event=model_schedule_auto_follow_skipped binding={} reason={}", binding.id(), failure.getMessage(), failure);
             return false;
         }
-        scopedProjects.retainDeploymentProject(project.bundleChecksum());
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(
             project.bundleChecksum(), updatedEntries);
 
