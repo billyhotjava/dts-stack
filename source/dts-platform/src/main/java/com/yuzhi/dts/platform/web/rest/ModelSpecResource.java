@@ -155,6 +155,16 @@ public class ModelSpecResource {
         return ApiResponses.ok(service.list(serverTenantId, planId, domainId, modelType, layer));
     }
 
+    @GetMapping(params = "includeTaskEligibility=true")
+    public ApiResponse<List<ModelSpecApplicationService.WorkbenchModel>> listWorkbenchModels(
+        @RequestParam(required = false) UUID planId,
+        @RequestParam(required = false) UUID domainId,
+        @RequestParam(required = false) ModelType modelType,
+        @RequestParam(required = false) Layer layer
+    ) {
+        return ApiResponses.ok(service.listWorkbenchModels(serverTenantId, planId, domainId, modelType, layer));
+    }
+
     @PostMapping("/naming/validate")
     public ApiResponse<NamingValidationView> validatePhysicalName(@RequestBody NamingValidationRequest request) {
         List<FieldIssue> issues = ModelSpecContract.validatePhysicalName(

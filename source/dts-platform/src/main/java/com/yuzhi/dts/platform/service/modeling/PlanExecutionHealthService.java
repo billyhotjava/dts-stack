@@ -120,7 +120,8 @@ public class PlanExecutionHealthService {
             blocker = new BlockerView("MODEL_DEPLOYMENT_BUNDLE_REQUIRED",
                 "该历史任务尚未固定依赖包，请重新部署已发布版本", "RELEASE_OPERATOR");
         } else if (executionAvailable && binding.scheduledPolicyNeedsConfirmation()
-            && !"MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(binding.deploymentErrorCode())) {
+            && !"MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(binding.deploymentErrorCode())
+            && !"MODEL_PLAN_AUTO_FOLLOW_FAILED".equals(binding.deploymentErrorCode())) {
             blocker = new BlockerView("MODEL_RUN_POLICY_STALE",
                 "当前任务版本需要重新确认定时运行配置，请在「配置并运行」中保存增量配置", "RELEASE_OPERATOR");
         }
@@ -314,12 +315,23 @@ public class PlanExecutionHealthService {
             );
         }
         if ("MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(binding.deploymentErrorCode())) {
-            String message = normalize(binding.deploymentErrorMessage());
             return new BlockerView(
                 "MODEL_PLAN_VIEW_DEPENDENCY_STALE",
-                message == null ? "任务依赖的视图版本已变化，请核对下游引用并重新同步或部署加工任务" : message,
+                "任务依赖的视图版本已变化，请核对下游引用并重新同步或部署加工任务",
                 "RELEASE_OPERATOR"
             );
+        }
+        if ("MODEL_PLAN_AUTO_FOLLOW_FAILED".equals(binding.deploymentErrorCode())) {
+            // The workspace authorizes the plan. Only show known reasons here: raw diagnostics can name hidden models.
+            String reason = switch (Objects.toString(binding.deploymentErrorMessage(), "")) {
+                case "MODEL_DEPLOYMENT_ARTIFACTS_INCOMPLETE" -> "新版本缺少已核验的加工产物";
+                case "MODEL_DEPLOYMENT_BUNDLE_UNAVAILABLE" -> "新版本的加工文件不可用";
+                case "MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE" -> "新版本依赖的上游数据尚未就绪";
+                case "MODEL_DEPLOYMENT_OUTPUT_CONFLICT" -> "新版本的产出名称与任务中的其他产出重复";
+                default -> "新版本的加工配置或依赖未通过核验";
+            };
+            return new BlockerView("MODEL_PLAN_AUTO_FOLLOW_FAILED",
+                reason + "，任务仍使用上次部署的版本。请核对后重新同步或部署加工任务", "RELEASE_OPERATOR");
         }
         if (
             binding.latestRunStatus() != null &&

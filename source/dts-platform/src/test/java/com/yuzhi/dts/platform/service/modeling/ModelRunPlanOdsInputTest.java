@@ -10,6 +10,10 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationAvailabilityPinRepository;
+import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvailabilityPort;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
@@ -335,38 +339,118 @@ class ModelRunPlanOdsInputTest {
         assertThat(batchedOptions.incrementalDisabledReason()).contains("增量模型及唯一键");
     }
 
-    @Test
-    void requiredSourcesSkipsNonUuidGeneratedSourceRefsAndRejectsInvalidPhysicalSourceId() {
-        var checksum = "c".repeat(64);
-        UUID plan = UUID.randomUUID(), binding = UUID.randomUUID(), importedId = UUID.randomUUID();
-        var importedDef = new ImportedDbtSourceDefinitions.Definition("pm_ods_eqp", "eqp_project_info", importedId);
-        var importedContent = ImportedDbtSourceDefinitions.storedContent(importedDef);
-        var sql = "select * from {{ source('pm_ods_eqp', 'eqp_project_info') }}";
-        var generated = new CandidateArtifactEntry(UUID.randomUUID(), 1, checksum, 1, checksum, "model.quality.gen", List.of(
-            new CandidateArtifact("models/gen.sql", ModelRunPlanSqlCompiler.sha256(sql), sql, "MODEL", "table"),
-            new CandidateArtifact(ImportedDbtSourceDefinitions.path(importedDef),
-                ModelRunPlanSqlCompiler.sha256(importedContent), importedContent, "SOURCE", null)));
-        var sourceRefs = "[{\"sourceBindingId\":\"not-a-uuid\",\"resolvedVersion\":\"v1\"},"
-            + "{\"resolvedVersion\":\"v1\"},"
-            + "{\"sourceBindingId\":\"" + importedId + "\",\"resolvedVersion\":\"v2\"}]";
-        var generatedInput = new com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot(
-            "tenant", plan, generated.modelSpecId(), 1, checksum, "GENERATED", "[]", sourceRefs, 1, checksum, generated.dbtUniqueId());
-        var service = new ModelRunPlanService(mock(ModelRunPlanRepository.class), mock(ModelSpecPlanWriteAccessPort.class),
-            mock(ReleaseDutyResolver.class), mock(ModelSpecSourceValidationPort.class), mock(ModelRunInputFactsClient.class),
+    @org.junit.jupiter.api.Nested
+    class FixedGeneratedSources {
+        private final String hash = "c".repeat(64);
+        private final UUID plan = UUID.randomUUID(), binding = UUID.randomUUID(), group = UUID.randomUUID();
+        private final UUID importedId = UUID.randomUUID(), directId = UUID.randomUUID();
+        private final ModelMaterializationSourceSnapshotRepository snapshots = mock(ModelMaterializationSourceSnapshotRepository.class);
+        private final ModelSpecSourceValidationPort catalog = mock(ModelSpecSourceValidationPort.class);
+        private final ModelRunPlanService planner = new ModelRunPlanService(mock(ModelRunPlanRepository.class),
+            mock(ModelSpecPlanWriteAccessPort.class), mock(ReleaseDutyResolver.class), catalog, mock(ModelRunInputFactsClient.class),
             mock(ModelRunPlanEstimator.class), new ModelMaterializationProperties(), new ObjectMapper());
+        private final ModelMaterializationSourceAvailabilityGuard execution = new ModelMaterializationSourceAvailabilityGuard(
+            snapshots, catalog, mock(CatalogMaterializationSourceAvailabilityPort.class),
+            mock(ModelMaterializationAvailabilityPinRepository.class), new ObjectMapper());
 
-        var scope = new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum,
-            List.of(generated), List.of(generatedInput));
-        Map<UUID, String> required = ReflectionTestUtils.invokeMethod(service, "requiredSources", scope, Map.of());
-        assertThat(required).containsExactlyEntriesOf(Map.of(importedId, "v2"));
+        private final CandidateArtifactEntry direct = entry("detail", "table", "select * from {{ source('public','events') }}", hash);
+        private final String generatedInputs = "[{\"generatorType\":\"SQL\"}]";
 
-        var badPhysical = new com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot(
-            "tenant", plan, generated.modelSpecId(), 1, checksum, "PHYSICAL_ASSET",
-            "[{\"sourceBindingId\":\"legacy-id\",\"resolvedVersion\":\"v1\"}]", "[]", 1, checksum, generated.dbtUniqueId());
-        var badScope = new Scope(plan, binding, 1, "dev", "postgres-primary", checksum, checksum, checksum,
-            List.of(generated), List.of(badPhysical));
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "requiredSources", badScope, Map.of()))
-            .isInstanceOf(ModelSpecException.class)
-            .hasMessageContaining("固定来源标识缺失或无效");
+        @Test
+        void fullAndPartialRunsUseTheSameActualSourcesAsTheirPlans() {
+            var alias = new ImportedDbtSourceDefinitions.Definition("legacy", "labels", importedId);
+            String yaml = ImportedDbtSourceDefinitions.storedContent(alias);
+            var root = entry("labels", "table", "select * from {{ source('legacy','labels') }}", hash);
+            var imported = new CandidateArtifactEntry(root.modelSpecId(), 1, hash, 1, hash, root.dbtUniqueId(), List.of(
+                root.artifacts().getFirst(), new CandidateArtifact(ImportedDbtSourceDefinitions.path(alias),
+                    ModelRunPlanSqlCompiler.sha256(yaml), yaml, "SOURCE", null)));
+            String legacy = "{\"sourceBindingId\":\"invalid\"},{\"resolvedVersion\":\"stale\"},"
+                + "{\"ref\":\"public.orphan\",\"sourceBindingId\":\"" + UUID.randomUUID() + "\",\"resolvedVersion\":\"old\"},";
+            var importedRoot = snapshot(imported, "GENERATED", generatedInputs, "[" + legacy + pin(importedId, "v2") + "]");
+            String unrelatedImport = "{\"ref\":\"public.labels\",\"sourceBindingId\":\"" + importedId + "\",\"resolvedVersion\":\"old\"}";
+            var directRoot = snapshot(direct, "GENERATED", generatedInputs, "[" + legacy + unrelatedImport + "," + pin(directId, "v3") + "]");
+            allow(importedId, "v2", "public.labels");
+            allow(directId, "v3", "public.events");
+            var full = scope(List.of(imported, direct), List.of(importedRoot, directRoot));
+            for (var requested : List.of(List.<UUID>of(), List.of(direct.modelSpecId()))) {
+                var selected = ModelRunSelection.resolve(full, requested, false, Set.of()).scope();
+                var approved = planned(selected);
+                assertThat(approved).isEqualTo(requested.isEmpty() ? Map.of(importedId, "v2", directId, "v3") : Map.of(directId, "v3"));
+                assertThat(dispatched(selected, approved)).containsExactlyInAnyOrderElementsOf(approved.keySet());
+            }
+            var missingImport = scope(List.of(imported), List.of(snapshot(imported, "GENERATED", generatedInputs, "[]")));
+            assertThatThrownBy(() -> planned(missingImport)).isInstanceOf(ModelSpecException.class).hasMessageContaining("导入来源");
+            assertThatThrownBy(() -> dispatched(missingImport, Map.of(importedId, "v2")))
+                .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("导入来源");
+            assertThatThrownBy(() -> dispatched(full, Map.of(importedId, "v2", directId, "v1")))
+                .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("已确认计划");
+            when(catalog.isCurrentBindingForExecution("tenant", plan, directId, "v3")).thenReturn(false);
+            assertThatThrownBy(() -> dispatched(full, Map.of(importedId, "v2", directId, "v3")))
+                .isInstanceOf(ModelReleaseCandidateException.class);
+        }
+
+        @Test
+        void directSqlReadsRequireAValidBindingAndVersionEvenWhenTheReferencesAreMissing() {
+            String named = "{\"ref\":\"public.events\",\"sourceBindingId\":\"" + directId + "\"";
+            for (String refs : List.of("[]", "[{}]", "[{\"sourceBindingId\":\"legacy\"}]", "[{\"ref\":\"public.events\"}]",
+                "[" + named + "}]", "[{\"ref\":\"public.unrelated\",\"sourceBindingId\":\"" + directId + "\",\"resolvedVersion\":\"v1\"}]")) {
+                var fixed = scope(List.of(direct), List.of(snapshot(direct, "GENERATED", generatedInputs, refs)));
+                assertThatThrownBy(() -> planned(fixed)).isInstanceOf(ModelSpecException.class);
+                assertThatThrownBy(() -> dispatched(fixed, Map.of(directId, "v1"))).isInstanceOf(ModelReleaseCandidateException.class);
+            }
+            allow(directId, "v1", "public.events");
+            allow(directId, "v2", "public.events");
+            var conflicting = scope(List.of(direct), List.of(snapshot(direct, "GENERATED", generatedInputs,
+                "[" + pin(directId, "v1") + "," + pin(directId, "v2") + "]")));
+            assertThatThrownBy(() -> planned(conflicting)).isInstanceOf(ModelSpecException.class).hasMessageContaining("冲突");
+            assertThatThrownBy(() -> dispatched(conflicting, Map.of(directId, "v1"))).isInstanceOf(ModelReleaseCandidateException.class)
+                .hasMessageContaining("conflicting");
+            var badPhysical = scope(List.of(direct), List.of(snapshot(direct, "PHYSICAL_ASSET",
+                "[{\"sourceBindingId\":\"legacy\",\"resolvedVersion\":\"v1\"}]", "[]")));
+            assertThatThrownBy(() -> planned(badPhysical)).isInstanceOf(ModelSpecException.class).hasMessageContaining("标识");
+            assertThatThrownBy(() -> dispatched(badPhysical, Map.of())).isInstanceOf(ModelReleaseCandidateException.class);
+        }
+
+        @Test
+        void deployedOdsBridgeNeedsNoCatalogPinFromHistoricalMetadata() {
+            var root = entry("summary", "table", "select * from {{ ref('ods_events') }}", hash);
+            var withBridge = new CandidateArtifactEntry(root.modelSpecId(), 1, hash, 1, hash, root.dbtUniqueId(), List.of(
+                root.artifacts().getFirst(), OdsPhysicalReferenceBridge.renderArtifact("public", "ods_events")));
+            var fixed = scope(List.of(withBridge), List.of(snapshot(withBridge, "GENERATED", generatedInputs,
+                "[{\"sourceBindingId\":\"legacy\"}," + pin(directId, "orphan") + "]")));
+            assertThat(planned(fixed)).isEmpty();
+            assertThat(dispatched(fixed, Map.of())).isEmpty();
+            org.mockito.Mockito.verifyNoInteractions(catalog);
+        }
+
+        private String pin(UUID id, String version) {
+            return "{\"sourceBindingId\":\"" + id + "\",\"resolvedVersion\":\"" + version + "\"}";
+        }
+
+        private void allow(UUID id, String version, String reference) {
+            var source = Optional.of(new ModelSpecContract.SourceRef(ModelSpecContract.SourceKind.TABLE, reference,
+                ModelSpecContract.Layer.ODS, ModelSpecContract.SourceRole.PRIMARY, null, null, null, 0, id, version));
+            when(catalog.resolveCurrentBindingForCompiler("tenant", plan, id, version)).thenReturn(source);
+            when(catalog.isCurrentBindingForExecution("tenant", plan, id, version)).thenReturn(true);
+            when(catalog.resolveCurrentBindingForExecutionCompiler("tenant", plan, id, version)).thenReturn(source);
+        }
+
+        private InputSnapshot snapshot(CandidateArtifactEntry entry, String mode, String inputs, String refs) {
+            return new InputSnapshot("tenant", plan, entry.modelSpecId(), 1, hash, mode, inputs, refs, 1, hash, entry.dbtUniqueId());
+        }
+
+        private Scope scope(List<CandidateArtifactEntry> entries, List<InputSnapshot> inputs) {
+            return new Scope(plan, binding, 1, "dev", "postgres-primary", hash, hash, hash, entries, inputs);
+        }
+
+        private Map<UUID, String> planned(Scope scope) {
+            return ReflectionTestUtils.invokeMethod(planner, "requiredSources", scope, Map.of());
+        }
+
+        private List<UUID> dispatched(Scope scope, Map<UUID, String> approved) {
+            when(snapshots.findOperationalInputs(group)).thenReturn(scope.inputs());
+            return execution.pinnedOperationalInputs(group, List.of(), List.of(), scope.entries(), approved).sources().stream()
+                .map(ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition::sourceBindingId).toList();
+        }
     }
 }

@@ -30,12 +30,20 @@ public class LegacyBindingViewImporter implements ApplicationRunner {
         if (!projects.hasWorkspace()) return;
         migrations.awaitMigration();
         for (var task : deployments.pendingViewImports()) {
+            List<PlanningViewMember> views;
             try {
-                List<PlanningViewMember> views = PlanningViewMember.read(projects.verifyCandidateProject(task.bundleChecksum()));
+                views = PlanningViewMember.read(projects.verifyCandidateProject(task.bundleChecksum()));
+            } catch (DbtScopedProjectService.ScopedProjectException | IllegalStateException failure) {
+                LOG.warn("event=binding_view_manifest_unavailable binding={} bundle={}", task.bindingId(), task.bundleChecksum(), failure);
+                continue;
+            }
+            // Persist the exact deletion/authorization scope even if importing the members subsequently fails.
+            deployments.recordPendingViewModels(task, views);
+            try {
                 deployments.importBindingViews(task, views);
-            } catch (RuntimeException failure) {
-                // Keep this task pending. Explicit resync can replace its damaged bundle or conflict while other imports continue.
-                LOG.warn("event=binding_view_import_pending binding={} bundle={}", task.bindingId(), task.bundleChecksum(), failure);
+            } catch (PlanExecutionException failure) {
+                if (!"MODEL_PLAN_DEPLOY_CONFLICT".equals(failure.code())) throw failure;
+                LOG.warn("event=binding_view_members_conflict binding={} bundle={}", task.bindingId(), task.bundleChecksum(), failure);
             }
         }
     }

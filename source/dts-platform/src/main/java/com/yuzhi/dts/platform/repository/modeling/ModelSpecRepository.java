@@ -20,12 +20,20 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /** PostgreSQL persistence adapter for the canonical ModelSpec ledger. */
 @Repository
 public class ModelSpecRepository {
+    static final String SCHEMA_ONLY_IMPLEMENTATION_SQL = """
+        implementation.input_mode = 'GENERATED' and (
+            implementation.inputs_json -> 0 ->> 'generatorType' = 'SCHEMA_ONLY'
+            or (implementation.inputs_json -> 0 ->> 'generatorType' = 'DBT'
+                and implementation.inputs_json -> 0 -> 'config' ->> 'buildMode' = 'SCHEMA_ONLY')
+        )
+        """;
 
     private static final String CURRENT_COLUMNS = """
         select true as current_head, s.contract_version, s.tenant_id, s.id, s.plan_id, s.domain_id, s.status, s.revision,
@@ -45,6 +53,15 @@ public class ModelSpecRepository {
     public ModelSpecRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+    }
+
+    public Set<UUID> schemaOnlyModelIds(String tenant, List<UUID> modelIds) {
+        if (modelIds.isEmpty()) return Set.of();
+        return Set.copyOf(jdbcTemplate.queryForList("""
+            select implementation.model_spec_id from modeling_model_implementation implementation
+             where implementation.tenant_id = ? and implementation.model_spec_id = any(?) and (%s)
+            """.formatted(SCHEMA_ONLY_IMPLEMENTATION_SQL), UUID.class, tenant,
+            new SqlArrayValue("uuid", modelIds.toArray())));
     }
 
     public Optional<StoredModelSpec> findCurrent(String tenantId, UUID modelSpecId) {

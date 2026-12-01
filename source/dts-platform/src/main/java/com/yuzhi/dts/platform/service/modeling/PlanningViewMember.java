@@ -33,11 +33,22 @@ public record PlanningViewMember(UUID modelSpecId, String name, String targetIde
         }).toList();
     }
 
+    private static boolean invalidChecksum(String value) {
+        return value == null || value.isBlank() || value.length() > 64;
+    }
+
     public static List<PlanningViewMember> read(Path project) {
         Path file = project.resolve(FILE);
         if (Files.notExists(file)) return List.of();
         try {
-            return JSON.readValue(file.toFile(), new TypeReference<List<PlanningViewMember>>() {});
+            var views = JSON.readValue(file.toFile(), new TypeReference<List<PlanningViewMember>>() {});
+            var ids = new java.util.HashSet<UUID>();
+            if (views == null || views.stream().anyMatch(view -> view == null || view.modelSpecId == null || !ids.add(view.modelSpecId)
+                || view.name == null || view.targetIdentifier == null || view.modelRevision < 1 || view.implementationRevision < 1
+                || invalidChecksum(view.modelChecksum) || invalidChecksum(view.implementationChecksum) || invalidChecksum(view.artifactChecksum))) {
+                throw new IllegalStateException("加工任务的视图清单存在无效或重复的成员");
+            }
+            return views;
         } catch (IOException failure) {
             throw new IllegalStateException("无法读取加工任务的视图清单", failure);
         }

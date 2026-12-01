@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261201-04-protect-pending-binding-views" author="dts" dbms="postgresql">
+  <sql><![CDATA[
+    ALTER TABLE modeling_binding_view_import ADD COLUMN model_ids uuid[];
+    CREATE VIEW modeling_pending_binding_view_candidate AS
+        SELECT b.tenant_id, b.id AS binding_id, s.id AS model_spec_id
+          FROM modeling_binding_view_import i
+          JOIN modeling_plan_execution_binding b ON b.id=i.binding_id
+          CROSS JOIN LATERAL unnest(i.model_ids) v(id)
+          JOIN modeling_model_spec s ON s.id=v.id AND s.tenant_id=b.tenant_id AND s.plan_id=b.plan_id
+        UNION
+        SELECT b.tenant_id, b.id, o.model_spec_id
+          FROM modeling_binding_view_import i
+          JOIN modeling_plan_execution_binding b ON b.id=i.binding_id
+          JOIN modeling_model_release_candidate c ON c.tenant_id=b.tenant_id AND c.plan_id=b.plan_id
+             AND c.environment=b.environment AND c.execution_target_key=b.execution_target_key
+          JOIN modeling_physical_relation_observation o ON o.tenant_id=c.tenant_id AND o.release_candidate_id=c.id
+             AND o.actual_type='VIEW' AND o.verified
+         WHERE i.model_ids IS NULL;
+  ]]></sql>
+  <sqlFile path="config/liquibase/sql/20261201_model_delete_v5.sql" splitStatements="false" relativeToChangelogFile="false"/>
+  <rollback>
+   <sqlFile path="config/liquibase/sql/20261201_model_delete_v4.sql" splitStatements="false" relativeToChangelogFile="false"/>
+   <sql>DROP VIEW modeling_pending_binding_view_candidate; ALTER TABLE modeling_binding_view_import DROP COLUMN model_ids;</sql>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -117,7 +118,9 @@ public class PlanExecutionDeploymentService {
         if (request.bindingId() != null) {
             binding = scope.eligible().stream().filter(item -> item.id().equals(request.bindingId())
                 && item.version() == request.expectedBindingVersion()).findFirst().orElseThrow(PlanExecutionDeploymentService::planningChanged);
-            access.requireBindingOperation(tenant, plan, binding.id(), actor);
+            var pending = deployments.pendingResyncMembers(tenant, plan, binding.id());
+            if (pending.isPresent()) access.requireOperation(tenant, pending.orElseThrow(), actor);
+            else access.requireBindingOperation(tenant, plan, binding.id(), actor);
         } else if (scope.preview().bindingId() != null) {
             throw planningChanged();
         }
@@ -155,14 +158,14 @@ public class PlanExecutionDeploymentService {
             .toList();
         var writeIds = entries.stream().map(StructureBuildBinding::modelSpecId).collect(Collectors.toSet());
         var viewIds = views.stream().map(PlanningViewMember::modelSpecId).collect(Collectors.toSet());
-        var selectedModels = new HashSet<>(writeIds);
-        selectedModels.addAll(viewIds);
         var bindings = deployments.planningBindings(target);
         var current = bindings.stream().filter(PlanningBinding::planningDefault).findFirst().orElse(null);
-        var eligible = bindings.stream().filter(binding -> current == null
-            ? binding.adoptable() && selectedModels.containsAll(binding.modelIds())
-                && writeIds.containsAll(binding.writeModelIds())
-            : current.id().equals(binding.id()) && binding.adoptable()).toList();
+        var eligible = bindings.stream().filter(PlanningBinding::adoptable).filter(binding -> {
+            if (current != null) return current.id().equals(binding.id());
+            var oldWrites = Set.copyOf(binding.writeModelIds());
+            return writeIds.containsAll(oldWrites)
+                && binding.modelIds().stream().filter(id -> !oldWrites.contains(id)).allMatch(viewIds::contains);
+        }).toList();
         var listed = eligible.stream().map(binding -> new ExistingPlanningBinding(binding.id(), binding.version(),
             binding.jobRevision(), binding.modelIds().size(), binding.planningDefault())).toList();
         var currentModels = current == null ? List.<UUID>of() : current.modelIds();
@@ -170,7 +173,7 @@ public class PlanExecutionDeploymentService {
             ? Map.<UUID, PlanExecutionDeploymentRepository.BindingModelInfo>of()
             : deployments.bindingModelDescriptors(target.tenantId(), target.planId(), current.id());
         var previousViews = current == null ? Map.<UUID,PlanningViewMember>of()
-            : deployments.bindingViews(target.tenantId(), current.id()).stream()
+            : deployments.storedBindingViews(target.tenantId(), current.id()).stream()
                 .collect(Collectors.toMap(PlanningViewMember::modelSpecId, member -> member));
         var models = new ArrayList<>(entries.stream().map(entry -> {
             var prior = currentInfo.get(entry.modelSpecId());

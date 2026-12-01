@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository.InputSnapshot;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import java.util.HashMap;
@@ -23,6 +25,66 @@ final class ModelRunSelection {
     record Reads(Set<String> references, Set<String> sources) {}
 
     private ModelRunSelection() {}
+
+    /** Only imported bindings and physical sources read by fixed SQL are inputs of a generated model. */
+    static final class GeneratedSources {
+        private final Map<String, UUID> imports = new HashMap<>();
+        private final Set<UUID> importedIds;
+        private final ReadGraph graph;
+        private final Map<String, Set<String>> directByModel = new HashMap<>();
+
+        GeneratedSources(List<CandidateArtifactEntry> entries) {
+            for (var definition : ImportedDbtSourceDefinitions.storedDefinitions(entries)) {
+                UUID previous = imports.putIfAbsent(definition.key(), definition.sourceBindingId());
+                if (previous != null && !previous.equals(definition.sourceBindingId())) {
+                    throw ModelRunPlanContract.invalid("导入来源绑定冲突");
+                }
+            }
+            importedIds = Set.copyOf(imports.values());
+            var odsNodes = new HashSet<String>();
+            for (var entry : entries) for (var artifact : entry.artifacts()) {
+                if (OdsPhysicalReferenceBridge.extractVerifiedPhysicalTarget(artifact.path(), artifact.content()) != null) {
+                    odsNodes.add(artifact.path().substring(OdsPhysicalReferenceBridge.BRIDGE_DIR.length(), artifact.path().length() - 4));
+                }
+            }
+            graph = new ReadGraph(entries, odsNodes);
+        }
+
+        Set<UUID> importedIds() { return importedIds; }
+
+        boolean includes(String model, JsonNode ref, UUID id, java.util.function.Supplier<String> pinnedReference) {
+            if (id != null && importedIds.contains(id) && graph.reads(selector(model)).sources().stream()
+                .anyMatch(name -> id.equals(imports.get(name)))) return true;
+            var name = ref.path("ref").asText("");
+            if (name.isBlank() && id == null) return false;
+            var direct = directReads(model);
+            if (direct.isEmpty()) return false;
+            if (name.isBlank()) {
+                if (ref.path("resolvedVersion").asText("").isBlank()) return false;
+                name = pinnedReference.get();
+            }
+            if (name == null || name.isBlank()) return false;
+            return direct.contains(sourceName(name));
+        }
+
+        Set<String> requiredDirectNames(List<InputSnapshot> inputs) {
+            var names = new HashSet<String>();
+            for (var root : inputs) if ("GENERATED".equals(root.inputMode())) names.addAll(directReads(root.dbtUniqueId()));
+            return names;
+        }
+
+        private Set<String> directReads(String model) {
+            return directByModel.computeIfAbsent(model, key -> {
+                var direct = new HashSet<>(graph.reads(selector(key)).sources());
+                direct.removeAll(imports.keySet());
+                return direct;
+            });
+        }
+
+        static String sourceName(String reference) {
+            return (reference.contains(".") ? reference : "ods." + reference).toLowerCase(Locale.ROOT);
+        }
+    }
 
     static Selection resolve(Scope full, List<UUID> requested, boolean includeDownstream, Set<String> odsRefs) {
         if (requested.isEmpty()) return new Selection(full, List.of(), Set.of(), Set.of(), Set.of());

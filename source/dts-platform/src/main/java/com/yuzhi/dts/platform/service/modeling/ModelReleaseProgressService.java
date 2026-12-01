@@ -47,10 +47,10 @@ public class ModelReleaseProgressService {
     public enum PrimaryAction { NONE, BUILD }
     public record ModelProgress(UUID modelSpecId, String modelName, int revision, StructureState structure,
         DataState data, List<String> waitingFor, UUID candidateId, String note, ModelCurrentProgress progress,
-        boolean historyConfirmationRequired) {
+        boolean historyConfirmationRequired, boolean implementationSchemaOnly) {
         public ModelProgress(UUID modelSpecId, String modelName, int revision, StructureState structure,
             DataState data, List<String> waitingFor, UUID candidateId, String note, ModelCurrentProgress progress) {
-            this(modelSpecId, modelName, revision, structure, data, waitingFor, candidateId, note, progress, false);
+            this(modelSpecId, modelName, revision, structure, data, waitingFor, candidateId, note, progress, false, false);
         }
     }
     public record Primary(PrimaryAction action, String label, String hint, UUID candidateId, Integer candidateVersion) {}
@@ -101,6 +101,7 @@ public class ModelReleaseProgressService {
             rows.add(new ModelProgress(id, model.name(), model.revision(), structure, DataState.NONE, List.of(), null,
                 build == null ? null : build.message(), null));
         }
+        var schemaOnly = models.schemaOnlyModelIds(tenantId, ids);
         var states = currentProgress.current(tenantId, env,
             rows.stream().map(row -> ModelCurrentProgressQueryService.releaseRequest(row, env)).toList());
         var odsStatuses = currentProgress.odsTargetStatuses(tenantId, ids);
@@ -115,7 +116,7 @@ public class ModelReleaseProgressService {
                 && odsStatus != null
                 && "EXISTING_UNVERIFIED".equals(odsStatus.dataState());
             return new ModelProgress(row.modelSpecId(), row.modelName(), row.revision(),
-                effectiveStructure, data(state), List.of(), null, row.note(), state, historyConfirmationRequired);
+                effectiveStructure, data(state), List.of(), null, row.note(), state, historyConfirmationRequired, schemaOnly.contains(row.modelSpecId()));
         }).toList();
         boolean building = currentRows.stream().anyMatch(row -> row.structure() == StructureState.BUILDING);
         boolean required = currentRows.stream().anyMatch(row -> row.structure() != StructureState.READY);

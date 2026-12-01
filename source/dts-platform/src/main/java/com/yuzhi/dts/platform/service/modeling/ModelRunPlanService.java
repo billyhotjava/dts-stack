@@ -671,17 +671,21 @@ public class ModelRunPlanService {
 
     private Map<UUID,String> requiredSources(Scope scope, Map<UUID, OdsInput> odsInputs) {
         Map<UUID,String> required=new LinkedHashMap<>();
-        var imported = ImportedDbtSourceDefinitions.storedDefinitions(scope.entries()).stream()
-            .map(ImportedDbtSourceDefinitions.Definition::sourceBindingId).collect(java.util.stream.Collectors.toSet());
+        var generated = new ModelRunSelection.GeneratedSources(scope.entries());
         for (var root : scope.inputs()) {
             var inputs=read(root.inputsJson());
             if (!inputs.isArray()) throw changed("固定实现缺少输入快照");
-            if ("GENERATED".equals(root.inputMode()) && !imported.isEmpty() && root.sourceRefsJson() != null) {
+            if ("GENERATED".equals(root.inputMode()) && root.sourceRefsJson() != null && !root.sourceRefsJson().isBlank()) {
                 var refs = read(root.sourceRefsJson());
                 if (!refs.isArray()) throw changed("固定模型缺少来源版本");
                 for (var ref : refs) {
                     UUID sourceBindingId = parseUuid(ref.path("sourceBindingId").asText(null));
-                    if (sourceBindingId != null && imported.contains(sourceBindingId)) addRequiredSource(required, ref);
+                    String version = ref.path("resolvedVersion").textValue();
+                    if (generated.includes(root.dbtUniqueId(), ref, sourceBindingId,
+                        () -> sources.resolveCurrentBindingForCompiler(root.tenantId(), root.planId(), sourceBindingId, version)
+                            .map(ModelSpecContract.SourceRef::ref).orElse(null))) {
+                        addRequiredSource(required, ref);
+                    }
                 }
             }
             for (var input : inputs) {
@@ -700,6 +704,16 @@ public class ModelRunPlanService {
                     }
                 } else if (!"GENERATED".equals(root.inputMode())) throw changed("固定实现的来源类型无法识别");
             }
+        }
+        if (!required.keySet().containsAll(generated.importedIds())) throw changed("导入来源缺少固定版本");
+        var direct = generated.requiredDirectNames(scope.inputs());
+        if (!direct.isEmpty()) {
+            var root = scope.inputs().getFirst();
+            for (var pin : required.entrySet()) {
+                String reference = inputReference(root.tenantId(), scope.planId(), Map.of(), pin.getKey(), pin.getValue());
+                direct.remove(ModelRunSelection.GeneratedSources.sourceName(reference));
+            }
+            if (!direct.isEmpty()) throw changed("加工 SQL 的来源缺少可验证的固定版本");
         }
         odsInputs.forEach((id, ods) -> {
             if (required.putIfAbsent(id, ods.version()) != null) throw changed("任务包含冲突的来源标识");

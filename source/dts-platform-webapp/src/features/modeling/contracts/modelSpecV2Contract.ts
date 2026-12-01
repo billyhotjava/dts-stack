@@ -289,6 +289,8 @@ export const hasModelSpecTypeBoundaryMismatch = (
 };
 
 type ModelSpecViewBase = Omit<UpdateModelSpecCommand, "planId" | "domainId" | keyof ModelSpecCollections> & {
+	/** Current implementation, supplied by the workbench list independently of the model definition. */
+	implementationSchemaOnly?: boolean;
 	dimensionDefinitionRef: ModelSpecDimensionDefinitionRef | null;
 	warehouseLayerCode: string;
 	id: string;

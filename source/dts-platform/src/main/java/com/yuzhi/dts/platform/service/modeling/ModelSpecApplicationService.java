@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.PlanState;
@@ -1451,6 +1452,19 @@ public class ModelSpecApplicationService {
             .stream()
             .filter(this::canRead)
             .toList();
+    }
+
+    public record WorkbenchModel(@JsonUnwrapped ModelSpecView model, boolean implementationSchemaOnly) {}
+
+    @Transactional(readOnly = true)
+    public List<WorkbenchModel> listWorkbenchModels(String tenant, UUID planId, UUID domainId, ModelType modelType, Layer layer) {
+        var visible = list(tenant, planId, domainId, modelType, layer);
+        var schemaOnly = schemaOnlyModelIds(tenant, visible.stream().map(ModelSpecView::id).toList());
+        return visible.stream().map(model -> new WorkbenchModel(model, schemaOnly.contains(model.id()))).toList();
+    }
+
+    Set<UUID> schemaOnlyModelIds(String tenant, List<UUID> readableModelIds) {
+        return repository.schemaOnlyModelIds(tenant, readableModelIds);
     }
 
     @Transactional(readOnly = true)

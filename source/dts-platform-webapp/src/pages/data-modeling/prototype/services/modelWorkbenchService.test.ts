@@ -929,7 +929,7 @@ describe("model workbench draft validation", () => {
 		expect(resolveDefaultModelingContextId).toHaveBeenCalledTimes(hasDepartment ? 1 : 0);
 		expect(catalogDomainService.list).toHaveBeenCalledWith({ activeOnly: true });
 		expect(context.warehouseLayers).toEqual([customLayer]);
-		expect(listModelSpecs).toHaveBeenCalledWith();
+		expect(listModelSpecs).toHaveBeenCalledWith({ includeTaskEligibility: true });
 		expect(context.models).toEqual(visibleModels);
 		expect(context.planId).toBe(planId);
 		expect(context.sources).toEqual(planId ? [physicalSource] : []);

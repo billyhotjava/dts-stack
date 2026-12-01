@@ -196,6 +196,8 @@ public class ModelSpecImportResetService {
                     blockers.add(new Blocker("MODEL_IMPORT_RESET_EXTERNAL_REFERENCE",null,null,sharedStaging == null
                         ? "范围外的模型仍引用待删除的模型，请先解除引用。"
                         : "范围外的模型仍使用待删除模型保存的共用 STG（" + sharedStaging + "），请把这些模型一起重置。"));
+                } else if (detail!=null && detail.contains("MODEL_SPEC_DELETE_TASK_SCOPE_PENDING")) {
+                    blockers.add(new Blocker("MODEL_SPEC_DELETE_TASK_SCOPE_PENDING",null,null,"相关历史任务的视图范围待恢复，请先同步或重新部署该任务。"));
                 } else if (detail!=null && detail.contains("MODEL_SPEC_DELETE_RUNNING")) {
                     blockers.add(new Blocker("MODEL_IMPORT_RESET_RUNNING",null,null,"相关任务正在运行或等待派发，请先停止或等待结束。"));
                 } else throw failure;

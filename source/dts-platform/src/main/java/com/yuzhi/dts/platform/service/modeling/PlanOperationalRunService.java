@@ -373,12 +373,14 @@ public class PlanOperationalRunService {
             throw failure("MODEL_OPERATIONAL_RUN_SCOPE_CHANGED", "调度实例与已确认计划的依赖包不一致", Kind.CONFLICT);
         }
         var viewInputs = runPlans.resolveInputViews(opened.tenantId(), opened.planId(), scope.entries(), dependencyBundleChecksum);
-        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId(),
-            plan.upstreams().stream().map(ModelRunPlanContract.UpstreamInput::pin).toList(), viewInputs.snapshots());
-        var pinnedSources = inputSnapshot.sources();
         var aliases = selection.isEmpty() ? null : runPlans.aliases(opened.tenantId(), opened.planId(), plan);
         var captured = viewInputs.entries();
         var entries = aliases == null ? captured : ModelRunSelection.projectArtifacts(captured, aliases.odsRefs().keySet());
+        var approvedSources = plan.inputs().stream().collect(Collectors.toMap(
+            ModelRunPlanContract.InputFact::sourceBindingId, ModelRunPlanContract.InputFact::resolvedVersion));
+        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId(),
+            plan.upstreams().stream().map(ModelRunPlanContract.UpstreamInput::pin).toList(), viewInputs.snapshots(), entries, approvedSources);
+        var pinnedSources = inputSnapshot.sources();
         var baseEntries=ModelRunSchemaArtifacts.forDataRun(entries,
             plan.request().mode()!=ModelRunPlanContract.Mode.TRIAL);
         ModelingSqlReadSetGuard.requireArtifacts(baseEntries, pinnedSources);

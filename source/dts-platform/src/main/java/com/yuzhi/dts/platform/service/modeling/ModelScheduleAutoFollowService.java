@@ -87,15 +87,19 @@ public class ModelScheduleAutoFollowService {
 
         candidates.lockPlanForCandidate(tenant, planId);
         var entryIds = built.stream().map(BuildEvent::entryId).collect(Collectors.toSet());
-        var writes = deployments.loadVerifiedStructureScope(tenant, planId, environment, target).stream()
+        var verifiedWrites = deployments.loadVerifiedStructureScope(tenant, planId, environment, target).stream()
+            .collect(Collectors.toMap(StructureBuildBinding::modelSpecId, row -> row));
+        var writes = verifiedWrites.values().stream()
             .filter(row -> entryIds.contains(row.entryId())).collect(Collectors.toMap(StructureBuildBinding::modelSpecId, row -> row));
         var views = deployments.loadVerifiedViewScope(tenant, planId, environment, target);
         var changedIds = Stream.concat(writes.keySet().stream(), views.stream().filter(row -> entryIds.contains(row.entryId()))
             .map(StructureBuildBinding::modelSpecId)).toList();
         var bindings = loadMatchingBindingsForUpdate(tenant, planId, environment, target, changedIds);
         int switchedCount = 0;
-        for (BindingHeader binding : bindings) {
-            if (switchBinding(binding, writes, views, effectiveActor, now)) switchedCount++;
+        for (var task : bindings) {
+            // After a failed switch, another member's build must also reconcile the previously missed update.
+            if (switchBinding(task.binding(), task.hasFollowError() ? verifiedWrites : writes, views,
+                task.hasFollowError(), effectiveActor, now)) switchedCount++;
         }
         return switchedCount;
     }
@@ -104,6 +108,7 @@ public class ModelScheduleAutoFollowService {
         BindingHeader binding,
         Map<UUID, StructureBuildBinding> verifiedByModel,
         List<StructureBuildBinding> verifiedViews,
+        boolean hasFollowError,
         String actor,
         Instant now
     ) {
@@ -145,6 +150,7 @@ public class ModelScheduleAutoFollowService {
                 if (currentRows.stream().anyMatch(other ->
                     !other.modelSpecId().equals(next.modelSpecId())
                     && other.targetIdentifier().equals(next.targetIdentifier()))) {
+                    recordFollowError(binding, "MODEL_PLAN_AUTO_FOLLOW_FAILED", "MODEL_DEPLOYMENT_OUTPUT_CONFLICT");
                     LOG.warn("event=model_schedule_auto_follow_skipped_target_conflict binding={} target={}",
                         binding.id(), next.targetIdentifier());
                     return false;
@@ -194,7 +200,7 @@ public class ModelScheduleAutoFollowService {
             }
         }
 
-        if (deltas.isEmpty() && !viewsChanged) return false;
+        if (deltas.isEmpty() && !viewsChanged && !hasFollowError) return false;
         if (runPreparing(binding)) {
             LOG.info("event=model_schedule_auto_follow_deferred_run_preparing binding={}", binding.id());
             return false;
@@ -226,17 +232,23 @@ public class ModelScheduleAutoFollowService {
             if ("MODEL_PLAN_VIEW_DEPENDENCY_STALE".equals(failure.code())) {
                 markViewConflict(binding, failure.getMessage());
             } else {
+                recordFollowError(binding, "MODEL_PLAN_AUTO_FOLLOW_FAILED", failure.code());
                 LOG.warn("event=model_schedule_auto_follow_skipped binding={} code={}", binding.id(), failure.code(), failure);
             }
             return false;
         } catch (ScopedProjectException | ModelSpecException failure) {
+            String reason = failure instanceof ScopedProjectException ? "MODEL_DEPLOYMENT_BUNDLE_UNAVAILABLE" : "MODEL_DEPLOYMENT_CONFIGURATION_INVALID";
+            recordFollowError(binding, "MODEL_PLAN_AUTO_FOLLOW_FAILED", reason);
             LOG.warn("event=model_schedule_auto_follow_skipped binding={} reason={}", binding.id(), failure.getMessage(), failure);
             return false;
         }
         String newScopeChecksum = PlanExecutionDeploymentRepository.computeScopeChecksum(
             project.bundleChecksum(), updatedEntries);
 
-        if (newScopeChecksum.equals(binding.desiredScopeChecksum())) return false;
+        if (newScopeChecksum.equals(binding.desiredScopeChecksum())) {
+            clearFollowError(binding);
+            return false;
+        }
 
         archiveCurrentScope(binding, currentRows, now);
 
@@ -304,9 +316,7 @@ public class ModelScheduleAutoFollowService {
                set dependency_bundle_checksum = ?,
                    desired_scope_checksum = ?,
                    last_modified_by = ?,
-                   last_modified_date = ?,
-                   last_error_message = case when last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE' then null else last_error_message end,
-                   last_error_code = nullif(last_error_code, 'MODEL_PLAN_VIEW_DEPENDENCY_STALE')
+                   last_modified_date = ?
              where tenant_id = ? and id = ?
             """,
             project.bundleChecksum(),
@@ -316,17 +326,30 @@ public class ModelScheduleAutoFollowService {
             binding.tenantId(),
             binding.id()
         );
+        clearFollowError(binding);
         advanceCompatiblePolicy(binding, currentRows, newScopeChecksum, project.bundleChecksum());
         return true;
     }
 
     private void markViewConflict(BindingHeader binding, String reason) {
+        recordFollowError(binding, "MODEL_PLAN_VIEW_DEPENDENCY_STALE", reason);
+        LOG.warn("event=model_schedule_view_scope_requires_deployment binding={} reason={}", binding.id(), reason);
+    }
+
+    private void recordFollowError(BindingHeader binding, String code, String reason) {
         jdbc.update("""
             update modeling_plan_execution_binding
-               set last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE', last_error_message=left(?,2048)
-             where tenant_id=? and id=? and (last_error_code is null or last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE')
-            """, reason, binding.tenantId(), binding.id());
-        LOG.warn("event=model_schedule_view_scope_requires_deployment binding={} reason={}", binding.id(), reason);
+               set last_error_code=?, last_error_message=left(?,2048)
+             where tenant_id=? and id=? and (last_error_code is null or last_error_code in
+                   ('MODEL_PLAN_VIEW_DEPENDENCY_STALE','MODEL_PLAN_AUTO_FOLLOW_FAILED'))
+            """, code, reason, binding.tenantId(), binding.id());
+    }
+
+    private void clearFollowError(BindingHeader binding) {
+        jdbc.update("""
+            update modeling_plan_execution_binding set last_error_code=null, last_error_message=null
+             where tenant_id=? and id=? and last_error_code in ('MODEL_PLAN_VIEW_DEPENDENCY_STALE','MODEL_PLAN_AUTO_FOLLOW_FAILED')
+            """, binding.tenantId(), binding.id());
     }
 
     /** The caller authorized all members and holds the plan lock. A consumed run keeps the previous scope. */
@@ -351,7 +374,11 @@ public class ModelScheduleAutoFollowService {
 
         String scope = PlanExecutionDeploymentRepository.computeScopeChecksum(bundle, entries);
         boolean changed = !scope.equals(binding.desiredScopeChecksum());
-        if (!changed && expected.planningDefault()) return new Deployment(binding.id(), expected.jobRevision(), scope, false);
+        if (!changed && expected.planningDefault()) {
+            // Explicit sync has already rebuilt and verified this same scope, including its dependencies.
+            clearFollowError(binding);
+            return new Deployment(binding.id(), expected.jobRevision(), scope, false);
+        }
         if (runPreparing(binding)) {
             throw new PlanExecutionException("MODEL_PLANNING_SYNC_RUN_PREPARING",
                 "该任务正在准备运行，请稍后刷新并同步", PlanExecutionException.Kind.CONFLICT);
@@ -361,7 +388,7 @@ public class ModelScheduleAutoFollowService {
             List<SnapshotRow> previous = loadBindingSnapshotRows(binding.tenantId(), binding.planId(), binding.id());
             var selected = entries.stream().collect(java.util.stream.Collectors.toMap(DeploymentEntry::modelSpecId, entry -> entry));
             var previousIds = Stream.concat(previous.stream().map(SnapshotRow::modelSpecId),
-                deployments.bindingViews(target.tenantId(), binding.id()).stream().map(PlanningViewMember::modelSpecId)).collect(Collectors.toSet());
+                deployments.storedBindingViews(target.tenantId(), binding.id()).stream().map(PlanningViewMember::modelSpecId)).collect(Collectors.toSet());
             if (!previousIds.equals(Set.copyOf(expected.modelIds())) || previous.stream().anyMatch(row -> {
                 var next = selected.get(row.modelSpecId());
                 if (next == null) return !expected.planningDefault();
@@ -386,11 +413,10 @@ public class ModelScheduleAutoFollowService {
         jdbc.update("""
             update modeling_plan_execution_binding
                set planning_default=true, version=version+1, dependency_bundle_checksum=?, desired_scope_checksum=?,
-                   last_modified_by=?, last_modified_date=?,
-                   last_error_message=case when last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE' then null else last_error_message end,
-                   last_error_code=nullif(last_error_code,'MODEL_PLAN_VIEW_DEPENDENCY_STALE')
+                   last_modified_by=?, last_modified_date=?
              where tenant_id=? and id=?
             """, bundle, scope, actor, Timestamp.from(now), binding.tenantId(), binding.id());
+        clearFollowError(binding);
         return new Deployment(binding.id(), expected.jobRevision(), scope, false);
     }
 
@@ -604,7 +630,7 @@ public class ModelScheduleAutoFollowService {
         }
     }
 
-    private List<BindingHeader> loadMatchingBindingsForUpdate(
+    private List<FollowTask> loadMatchingBindingsForUpdate(
         String tenant,
         UUID planId,
         String environment,
@@ -614,7 +640,8 @@ public class ModelScheduleAutoFollowService {
         if (modelIds.isEmpty()) return List.of();
         return jdbc.query("""
             select b.id, b.tenant_id, b.plan_id, b.environment, b.execution_target_key,
-                   b.version, b.desired_scope_checksum, b.dependency_bundle_checksum
+                   b.version, b.desired_scope_checksum, b.dependency_bundle_checksum,
+                   b.last_error_code in ('MODEL_PLAN_VIEW_DEPENDENCY_STALE','MODEL_PLAN_AUTO_FOLLOW_FAILED') as has_follow_error
               from modeling_plan_execution_binding b
              where b.tenant_id = ? and b.plan_id = ? and b.environment = ? and b.execution_target_key = ?
                and not exists (select 1 from modeling_binding_view_import i where i.binding_id=b.id)
@@ -624,7 +651,7 @@ public class ModelScheduleAutoFollowService {
                )
              order by b.id
              for update
-            """, (row, n) -> new BindingHeader(
+            """, (row, n) -> new FollowTask(new BindingHeader(
                 row.getObject("id", UUID.class),
                 row.getString("tenant_id"),
                 row.getObject("plan_id", UUID.class),
@@ -633,7 +660,7 @@ public class ModelScheduleAutoFollowService {
                 row.getInt("version"),
                 row.getString("desired_scope_checksum"),
                 row.getString("dependency_bundle_checksum")
-            ), tenant, planId, environment, executionTargetKey,
+            ), row.getBoolean("has_follow_error")), tenant, planId, environment, executionTargetKey,
                 new SqlArrayValue("uuid", modelIds.toArray()));
     }
 
@@ -689,6 +716,7 @@ public class ModelScheduleAutoFollowService {
     ) {}
 
     private record PlanningScopeHeader(BindingHeader binding, boolean activationRequired) {}
+    private record FollowTask(BindingHeader binding, boolean hasFollowError) {}
 
     private record ScheduleSemantics(UUID modelSpecId, String ownership, String materialization, String inputMode,
         String inputsJson, String fieldMappingsJson, String settingsJson, String sourceRefsJson, String projectKey,

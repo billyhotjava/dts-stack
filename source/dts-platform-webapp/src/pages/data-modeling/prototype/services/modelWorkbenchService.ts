@@ -640,7 +640,7 @@ export async function loadModelWorkbenchContext(
 	const selectedPlan = hasCreationDepartment ? resolveDefaultModelingContextId() : Promise.resolve("");
 	const catalog = Promise.all([
 		catalogDomainService.list({ activeOnly: true }),
-		listModelSpecs(),
+		listModelSpecs({ includeTaskEligibility: true }),
 	]).then(([domains, models]) => {
 		const result = {
 			domains,

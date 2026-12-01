@@ -115,7 +115,7 @@ class PlanExecutionHealthServiceTest {
         String dagId = "dts_plan_20000000000000000000000000000002";
         String schedule = "0 2 * * *";
         Fixture fixture = fixture(binding("CRON_ENABLED", schedule, "Asia/Shanghai", dagId, null, true,
-            "MODEL_PLAN_VIEW_DEPENDENCY_STALE", "下游仍引用旧视图"));
+            "MODEL_PLAN_VIEW_DEPENDENCY_STALE", "下游 hidden_consumer 引用视图 hidden_view"));
         when(fixture.airflow.getDag(dagId)).thenReturn(Optional.of(Map.of(
             "dag_id", dagId,
             "schedule_interval", Map.of("__type", "CronExpression", "value", schedule),
@@ -127,9 +127,12 @@ class PlanExecutionHealthServiceTest {
 
         assertThat(binding.state()).isEqualTo("DEGRADED");
         assertThat(binding.primaryBlocker().code()).isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE");
-        assertThat(binding.primaryBlocker().message()).isEqualTo("下游仍引用旧视图");
+        assertThat(binding.primaryBlocker().message()).contains("视图版本已变化").doesNotContain("hidden_consumer", "hidden_view");
         assertThat(binding.primaryBlocker().owner()).isEqualTo("RELEASE_OPERATOR");
         assertThat(binding.allowedActions()).containsExactly("RUN_NOW", "PAUSE");
+        var observer = fixture.service.workspace("tenant-a", "observer", PLAN_ID).bindings().getFirst();
+        assertThat(observer.allowedActions()).isEmpty();
+        assertThat(observer.primaryBlocker().message()).isEqualTo(binding.primaryBlocker().message());
 
         Fixture fallbackFixture = fixture(binding("MANUAL_ONLY", null, null, dagId, null, false,
             "MODEL_PLAN_VIEW_DEPENDENCY_STALE", "   "));
@@ -138,6 +141,19 @@ class PlanExecutionHealthServiceTest {
         assertThat(fallback.state()).isEqualTo("DEGRADED");
         assertThat(fallback.primaryBlocker().code()).isEqualTo("MODEL_PLAN_VIEW_DEPENDENCY_STALE");
         assertThat(fallback.primaryBlocker().message()).contains("视图版本已变化");
+    }
+
+    @Test
+    void exposesTheFailedFollowReasonWhileTheDeployedVersionRemainsAvailable() {
+        String dagId = "dts_plan_20000000000000000000000000000002";
+        Fixture fixture = fixture(binding("MANUAL_ONLY", null, null, dagId, null, true,
+            "MODEL_PLAN_AUTO_FOLLOW_FAILED", "MODEL_DEPLOYMENT_BUNDLE_UNAVAILABLE"));
+        when(fixture.airflow.getDag(dagId)).thenReturn(Optional.of(Map.of("is_paused", false, "timezone", "UTC")));
+        var binding = fixture.service.workspace("tenant-a", "operator-a", PLAN_ID).bindings().getFirst();
+        assertThat(binding.state()).isEqualTo("DEGRADED");
+        assertThat(binding.primaryBlocker().code()).isEqualTo("MODEL_PLAN_AUTO_FOLLOW_FAILED");
+        assertThat(binding.primaryBlocker().message()).contains("加工文件不可用", "上次部署的版本");
+        assertThat(binding.allowedActions()).contains("RUN_NOW");
     }
 
     @Test

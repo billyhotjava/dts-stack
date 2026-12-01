@@ -32,6 +32,15 @@ class ModelReleaseProgressServiceTest {
         assertThat(result.primary().action()).isEqualTo(PrimaryAction.NONE);
         verify(candidates).canMaintainForRead("tenant","actor",plan); verifyNoMoreInteractions(candidates);
     }
+    @Test void progressReturnsCurrentSchemaOnlyImplementationForBuildActions() {
+        var spec = mock(ModelSpecView.class);
+        when(spec.planId()).thenReturn(plan);
+        when(models.get("tenant", model)).thenReturn(spec);
+        when(models.schemaOnlyModelIds("tenant", List.of(model))).thenReturn(java.util.Set.of(model));
+        var result = service.progress("tenant", "actor", plan, "dev", List.of(model));
+        assertThat(result.models()).singleElement().satisfies(row -> assertThat(row.implementationSchemaOnly()).isTrue());
+    }
+
     @Test void buildDelegatesOnlyToTheStructureCommandAndReusesTheIntentIdentity() {
         var receipt=new StructureBuildResult(null,List.of(),false,0);
         when(structures.start(eq("tenant"),eq("actor"),eq(plan),anyString(),any())).thenReturn(receipt);

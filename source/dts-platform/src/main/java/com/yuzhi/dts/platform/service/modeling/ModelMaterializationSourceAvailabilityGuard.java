@@ -13,6 +13,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvaila
 import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvailabilityPort.ExpectedSource;
 import com.yuzhi.dts.platform.service.catalog.CatalogMaterializationSourceAvailabilityPort.SourceDescriptor;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceKind;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceRef;
@@ -98,28 +99,34 @@ public class ModelMaterializationSourceAvailabilityGuard {
 
     @Transactional(readOnly = true)
     public OperationalInputs pinnedOperationalInputs(UUID groupId) {
-        return readOperationalInputs(groupId, null, List.of());
+        return readOperationalInputs(groupId, null, List.of(), null);
     }
 
     /** Omitted managed models in a partial run are read through the approved data receipts. */
     @Transactional(readOnly = true)
     public OperationalInputs pinnedOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams) {
-        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams), List.of());
+        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams), List.of(), null);
     }
 
     @Transactional(readOnly = true)
     public OperationalInputs pinnedOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams,
-        List<InputSnapshot> viewInputs) {
-        return readOperationalInputs(groupId, List.copyOf(approvedUpstreams), viewInputs);
+        List<InputSnapshot> viewInputs, List<CandidateArtifactEntry> entries, Map<UUID, String> approvedSources) {
+        var fixed = readOperationalInputs(groupId, List.copyOf(approvedUpstreams), viewInputs, new ModelRunSelection.GeneratedSources(entries));
+        for (var source : fixed.sources()) {
+            if (!source.resolvedVersion().equals(approvedSources.get(source.sourceBindingId()))) {
+                throw unavailable(groupId, null, "实例来源与已确认计划的固定版本不一致");
+            }
+        }
+        return fixed;
     }
 
     private OperationalInputs readOperationalInputs(UUID groupId, List<OperationalModelDependencies.Pin> approvedUpstreams,
-        List<InputSnapshot> viewInputs) {
+        List<InputSnapshot> viewInputs, ModelRunSelection.GeneratedSources generated) {
         var roots = new java.util.ArrayList<>(snapshots.findOperationalInputs(groupId));
         if (roots.isEmpty()) throw unavailable(groupId, null, "Materialization input snapshot is missing");
         roots.addAll(viewInputs);
         Map<ModelPin, InputSnapshot> external = new java.util.LinkedHashMap<>();
-        List<PinnedSourceDefinition> sources = requireCurrent(roots, groupId, false, external)
+        List<PinnedSourceDefinition> sources = requireCurrent(roots, groupId, false, external, generated)
             .stream()
             .map(request -> pinnedSource(request, groupId))
             .filter(java.util.Objects::nonNull)
@@ -127,6 +134,16 @@ public class ModelMaterializationSourceAvailabilityGuard {
                 .thenComparing(PinnedSourceDefinition::tableName)
                 .thenComparing(definition -> definition.sourceBindingId().toString()))
             .toList();
+        if (generated != null) {
+            var missingImports = new HashSet<>(generated.importedIds());
+            var direct = generated.requiredDirectNames(roots);
+            for (var source : sources) {
+                missingImports.remove(source.sourceBindingId());
+                direct.remove(ModelRunSelection.GeneratedSources.sourceName(source.sourceName() + "." + source.tableName()));
+            }
+            if (!missingImports.isEmpty()) throw unavailable(groupId, null, "导入来源缺少固定版本");
+            if (!direct.isEmpty()) throw unavailable(groupId, null, "加工 SQL 的来源缺少可验证的固定版本");
+        }
         var required = external.keySet().stream().map(pin -> new OperationalModelDependencies.Pin(pin.modelSpecId(), pin.revision(),
             pin.checksum(), pin.implementationRevision(), pin.implementationChecksum(), pin.dbtUniqueId())).toList();
         if (approvedUpstreams != null && !approvedUpstreams.containsAll(required)) {
@@ -289,11 +306,11 @@ public class ModelMaterializationSourceAvailabilityGuard {
     private List<PhysicalSourceRequest> requireCurrent(
         List<InputSnapshot> roots, UUID boundaryId, boolean allowPublishedHead
     ) {
-        return requireCurrent(roots, boundaryId, allowPublishedHead, null);
+        return requireCurrent(roots, boundaryId, allowPublishedHead, null, null);
     }
 
     private List<PhysicalSourceRequest> requireCurrent(List<InputSnapshot> roots, UUID boundaryId,
-        boolean allowPublishedHead, Map<ModelPin, InputSnapshot> external) {
+        boolean allowPublishedHead, Map<ModelPin, InputSnapshot> external, ModelRunSelection.GeneratedSources generated) {
         if (roots == null || roots.isEmpty()) {
             throw unavailable(boundaryId, null, "Materialization input snapshot is missing");
         }
@@ -314,7 +331,8 @@ public class ModelMaterializationSourceAvailabilityGuard {
                     snapshot,
                     inputs,
                     boundaryId,
-                    physicalSources
+                    physicalSources,
+                    null
                 );
                 case "UPSTREAM_MODEL" -> enqueueUpstreamInputs(
                     snapshot,
@@ -325,11 +343,11 @@ public class ModelMaterializationSourceAvailabilityGuard {
                     allowPublishedHead,
                     external
                 );
-                case "GENERATED" -> validateGeneratedSources(
-                    snapshot,
-                    boundaryId,
-                    physicalSources
-                );
+                case "GENERATED" -> {
+                    if (inputs.size() != 1 || !ModelSchemaOnlySupport.GENERATOR.equals(inputs.get(0).path("generatorType").asText())) {
+                        validatePhysicalInputs(snapshot, parseSourceRefs(snapshot, boundaryId), boundaryId, physicalSources, generated);
+                    }
+                }
                 default -> throw unavailable(boundaryId, snapshot.modelSpecId(), "Implementation input mode is invalid");
             }
         }
@@ -340,11 +358,15 @@ public class ModelMaterializationSourceAvailabilityGuard {
         InputSnapshot snapshot,
         JsonNode inputs,
         UUID boundaryId,
-        Map<UUID, PhysicalSourceRequest> physicalSources
+        Map<UUID, PhysicalSourceRequest> physicalSources,
+        ModelRunSelection.GeneratedSources generated
     ) {
         for (JsonNode input : inputs) {
             UUID sourceBindingId = uuid(input.path("sourceBindingId").asText(null));
-            String resolvedVersion = input.path("resolvedVersion").asText(null);
+            String resolvedVersion = input.path("resolvedVersion").textValue();
+            if (generated != null && !generated.includes(snapshot.dbtUniqueId(), input, sourceBindingId,
+                () -> sourceValidation.resolveCurrentBindingForExecutionCompiler(snapshot.tenantId(), snapshot.planId(), sourceBindingId, resolvedVersion)
+                    .map(SourceRef::ref).orElse(null))) continue;
             if (
                 sourceBindingId == null ||
                 resolvedVersion == null ||
@@ -369,19 +391,6 @@ public class ModelMaterializationSourceAvailabilityGuard {
             if (previous != null && !sameSourceGeneration(previous, request)) {
                 throw unavailable(boundaryId, snapshot.modelSpecId(), "A source binding has conflicting generation pins");
             }
-        }
-    }
-
-    private void validateGeneratedSources(
-        InputSnapshot snapshot,
-        UUID boundaryId,
-        Map<UUID, PhysicalSourceRequest> physicalSources
-    ) {
-        JsonNode inputs = parseInputs(snapshot, boundaryId);
-        if (inputs.size() == 1 && ModelSchemaOnlySupport.GENERATOR.equals(inputs.get(0).path("generatorType").asText())) return;
-        JsonNode sourceRefs = parseSourceRefs(snapshot, boundaryId);
-        if (!sourceRefs.isEmpty()) {
-            validatePhysicalInputs(snapshot, sourceRefs, boundaryId, physicalSources);
         }
     }
 
@@ -542,7 +551,7 @@ public class ModelMaterializationSourceAvailabilityGuard {
 
     private UUID uuid(String value) {
         try {
-            return value == null ? null : UUID.fromString(value);
+            return value == null ? null : UUID.fromString(value.trim());
         } catch (IllegalArgumentException exception) {
             return null;
         }

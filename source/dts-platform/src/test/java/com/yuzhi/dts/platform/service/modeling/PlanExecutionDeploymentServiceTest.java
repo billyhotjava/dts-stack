@@ -207,6 +207,12 @@ class PlanExecutionDeploymentServiceTest {
         });
 
         var request = new PlanExecutionDeploymentService.PlanningDefaultSync("prod", "target", defaultId, 5, preview.previewChecksum(), deploymentId);
+        var pendingModels = List.of(model, removedId);
+        when(deployments.pendingResyncMembers("t",plan,defaultId)).thenReturn(Optional.of(pendingModels));
+        doThrow(new ModelSpecException("MODEL_OPERATION_SCOPE_DENIED","denied",ModelSpecException.Kind.FORBIDDEN))
+            .doNothing().when(access).requireOperation("t",pendingModels,"a");
+        assertThatThrownBy(() -> service.syncPlanningDefault("t","a",plan,request)).isInstanceOf(ModelSpecException.class);
+        verifyNoInteractions(scheduleScopes);
         var synced = new PlanExecutionDeploymentRepository.Deployment(defaultId, 2, "f".repeat(64), false);
         when(scheduleScopes.syncPlanningScope(eq(target), eq(current), eq(List.of(PlanExecutionDeploymentRepository.structureEntry(verified))),
             eq("f".repeat(64)), eq("a"), any())).thenReturn(synced);
@@ -214,20 +220,27 @@ class PlanExecutionDeploymentServiceTest {
     }
 
     @Test
-    void defaultPreviewExcludesNonDefaultBindingWhenItsWriteTableBecameAView() {
+    void defaultPreviewOnlyOffersNonDefaultBindingsWithMatchingMemberRoles() {
         var target = new PlanExecutionDeploymentRepository.DeploymentTarget("t", plan, "prod", "target");
         UUID convertedId = UUID.randomUUID();
         var convertedSpec = mock(ModelSpecContract.ModelSpecView.class);
         when(convertedSpec.id()).thenReturn(convertedId);
         when(convertedSpec.name()).thenReturn("转为视图的旧表");
-        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel, convertedSpec));
 
         var tableBuild = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, model, 2, "a".repeat(64),
             UUID.randomUUID(), 2, "b".repeat(64), "model.dts.a", "a", "c".repeat(64), "d".repeat(64));
         var viewBuild = new PlanExecutionDeploymentRepository.StructureBuildBinding(UUID.randomUUID(), id, convertedId, 2, "a".repeat(64),
             UUID.randomUUID(), 2, "b".repeat(64), "model.dts.v", "v", "c".repeat(64), "d".repeat(64));
-        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(tableBuild));
         when(deployments.loadVerifiedViewScope("t", plan, "prod", "target")).thenReturn(List.of(viewBuild));
+
+        UUID stableId = UUID.randomUUID();
+        var stableSpec = mock(ModelSpecContract.ModelSpecView.class);
+        when(stableSpec.id()).thenReturn(stableId);
+        when(stableSpec.name()).thenReturn("保留的写表");
+        when(models.list("t", plan, null, null, null)).thenReturn(List.of(visibleModel, convertedSpec, stableSpec));
+        var stableBuild = new PlanExecutionDeploymentRepository.StructureBuildBinding(release, id, stableId, 2, "a".repeat(64),
+            UUID.randomUUID(), 2, "b".repeat(64), "model.dts.s", "s", "c".repeat(64), "d".repeat(64));
+        when(deployments.loadVerifiedStructureScope("t", plan, "prod", "target")).thenReturn(List.of(tableBuild, stableBuild));
 
         UUID incompatibleId = UUID.randomUUID();
         UUID compatibleId = UUID.randomUUID();
@@ -235,12 +248,19 @@ class PlanExecutionDeploymentServiceTest {
             incompatibleId, 2, 1, "e".repeat(64), false, true, List.of(model, convertedId), List.of(model, convertedId), "f".repeat(64));
         var compatible = new PlanExecutionDeploymentRepository.PlanningBinding(
             compatibleId, 3, 1, "e".repeat(64), false, true, List.of(model, convertedId), List.of(model), "f".repeat(64));
-        when(deployments.planningBindings(target)).thenReturn(List.of(incompatible, compatible));
+        var oldViewNowTable = new PlanExecutionDeploymentRepository.PlanningBinding(
+            UUID.randomUUID(), 2, 1, "e".repeat(64), false, true, List.of(stableId, model), List.of(stableId), "f".repeat(64));
+        when(deployments.planningBindings(target)).thenReturn(List.of(incompatible, compatible, oldViewNowTable));
 
         var preview = service.planningDefault("t", "a", plan, "prod", "target");
         assertThat(preview.canSync()).isTrue();
         assertThat(preview.eligibleExistingBindings()).singleElement()
             .satisfies(item -> assertThat(item.bindingId()).isEqualTo(compatibleId));
+        var staleChoice = new PlanExecutionDeploymentService.PlanningDefaultSync("prod", "target",
+            oldViewNowTable.id(), oldViewNowTable.version(), preview.previewChecksum(), deploymentId);
+        assertThatThrownBy(() -> service.syncPlanningDefault("t", "a", plan, staleChoice))
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure -> assertThat(failure.code()).isEqualTo("MODEL_PLANNING_SYNC_CHANGED"));
+        verifyNoInteractions(scheduleScopes);
     }
 
     @Test

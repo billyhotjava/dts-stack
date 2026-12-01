@@ -302,7 +302,7 @@ class PlanOperationalRunServiceTest {
         ));
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
         UUID sourceId = UUID.randomUUID();
-        when(fixture.sources.pinnedOperationalInputs(GROUP_ID, List.of(), List.of())).thenReturn(new ModelMaterializationSourceAvailabilityGuard.OperationalInputs(List.of(
+        when(fixture.sources.pinnedOperationalInputs(eq(GROUP_ID), eq(List.of()), eq(List.of()), any(), eq(Map.of()))).thenReturn(new ModelMaterializationSourceAvailabilityGuard.OperationalInputs(List.of(
             new ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition(sourceId, "pinned-v1", "public", "public", "sales")
         ), List.of()));
         when(fixture.scoped.prepareCandidate(any(), any(), any())).thenThrow(
@@ -327,7 +327,7 @@ class PlanOperationalRunServiceTest {
         when(fixture.airflow.getDagRun("dts_plan_binding", "run-1")).thenReturn(Optional.empty());
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.sources.pinnedOperationalInputs(GROUP_ID, List.of(), List.of())).thenThrow(new ModelReleaseCandidateException(
+        when(fixture.sources.pinnedOperationalInputs(eq(GROUP_ID), eq(List.of()), eq(List.of()), any(), eq(Map.of()))).thenThrow(new ModelReleaseCandidateException(
             ModelMaterializationSourceAvailabilityGuard.SOURCE_UNAVAILABLE, "pinned source unavailable",
             ModelReleaseCandidateException.Kind.UNPROCESSABLE, Map.of()
         ));
@@ -346,7 +346,7 @@ class PlanOperationalRunServiceTest {
         when(fixture.airflow.getDagRun("dts_plan_binding", "run-1")).thenReturn(Optional.empty());
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.sources.pinnedOperationalInputs(GROUP_ID, List.of(), List.of())).thenThrow(new PlanExecutionException(
+        when(fixture.sources.pinnedOperationalInputs(eq(GROUP_ID), eq(List.of()), eq(List.of()), any(), eq(Map.of()))).thenThrow(new PlanExecutionException(
             "MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISSING", "Missing published input snapshot", PlanExecutionException.Kind.CONFLICT
         ));
 
@@ -370,13 +370,13 @@ class PlanOperationalRunServiceTest {
         when(documents.findByGroup(GROUP_ID)).thenReturn(Optional.of(approved));
         org.springframework.test.util.ReflectionTestUtils.setField(fixture.service, "planDocuments", documents);
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
-        when(fixture.sources.pinnedOperationalInputs(GROUP_ID, List.of(pin), List.of())).thenThrow(new PlanExecutionException(
+        when(fixture.sources.pinnedOperationalInputs(eq(GROUP_ID), eq(List.of(pin)), eq(List.of()), any(), eq(Map.of()))).thenThrow(new PlanExecutionException(
             "MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE", "上游数据回执已失效", PlanExecutionException.Kind.CONFLICT));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> fixture.service.openPlanned("tenant-a", "operator-a", PLAN_ID, BINDING_ID,
                 "request-1", fixture.plan.id(), fixture.plan.checksum()))
             .isInstanceOfSatisfying(PlanExecutionException.class, failure -> assertThat(failure.code()).isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE"));
-        verify(fixture.sources).pinnedOperationalInputs(GROUP_ID, List.of(pin), List.of());
+        verify(fixture.sources).pinnedOperationalInputs(eq(GROUP_ID), eq(List.of(pin)), eq(List.of()), any(), eq(Map.of()));
         org.mockito.Mockito.verifyNoInteractions(fixture.scoped, fixture.airflow);
     }
 
@@ -386,7 +386,7 @@ class PlanOperationalRunServiceTest {
         DbtScopedProjectService scoped =
             mock(DbtScopedProjectService.class);
         ModelMaterializationSourceAvailabilityGuard sources = mock(ModelMaterializationSourceAvailabilityGuard.class);
-        when(sources.pinnedOperationalInputs(GROUP_ID, List.of(), List.of())).thenReturn(
+        when(sources.pinnedOperationalInputs(eq(GROUP_ID), eq(List.of()), eq(List.of()), any(), eq(Map.of()))).thenReturn(
             new ModelMaterializationSourceAvailabilityGuard.OperationalInputs(List.of(), List.of()));
         when(runs.deploymentBundleChecksum(GROUP_ID)).thenReturn("e".repeat(64));
         when(scoped.sourceDefinitions("e".repeat(64))).thenReturn(Set.of());

@@ -330,4 +330,5 @@
     <include file="config/liquibase/changelog/20261130_01_model_import_apply_result_lookup_indexes.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261130_02_model_delete_shared_staging.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201_01_execution_binding_views.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261201_02_pending_binding_view_scope.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

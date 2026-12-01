@@ -421,7 +421,9 @@ it("filters ODS source and schema-only models out of recompute preview outside-t
 		name: "仅建表结构模型",
 		modelType: "FACT",
 		layer: "DWD",
-		generationStrategy: { type: "SCHEMA_ONLY" },
+		materialization: "table",
+		generationStrategy: null,
+		implementationSchemaOnly: true,
 	} as ModelSpecView;
 	const chosen = selected[0];
 	const outside = selected[1];

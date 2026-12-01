@@ -431,7 +431,7 @@ const TASK_MATERIALIZATIONS = new Set(["table", "incremental", "view"]);
 
 function isWorkbenchTaskModel(model: ModelSpecView): boolean {
 	if (model.modelType === "SOURCE" && model.layer === "ODS") return false;
-	if (model.generationStrategy?.type === "SCHEMA_ONLY") return false;
+	if (model.implementationSchemaOnly) return false;
 	const materialization = model.materialization?.trim().toLowerCase();
 	return !materialization || TASK_MATERIALIZATIONS.has(materialization);
 }
@@ -484,19 +484,19 @@ export function buildRunBlocker(
 	progress: ReleaseProgress | null,
 ): { reason: string; taskModels: ModelSpecView[] } {
 	const selected = new Set(selectedIds);
-	const taskModels = models.filter(
-		(model) =>
-			selected.has(model.id) &&
-			!(model.modelType === "SOURCE" && model.layer === "ODS") &&
-			model.generationStrategy?.type !== "SCHEMA_ONLY" &&
-			["table", "incremental", "view"].includes(model.materialization?.toLowerCase() ?? ""),
-	);
+	const statuses = new Map(progress?.models.map((item) => [item.modelSpecId, item]));
+	const taskModels = models
+		.filter((model) => selected.has(model.id))
+		.map((model) => ({
+			...model,
+			implementationSchemaOnly: statuses.get(model.id)?.implementationSchemaOnly ?? model.implementationSchemaOnly,
+		}))
+		.filter(isWorkbenchTaskModel);
 	if (!progress?.environment || progress.environment !== environment.trim())
 		return { reason: "请先读取该环境的构建进度", taskModels };
-	if (progress.models.some((item) => selected.has(item.modelSpecId) && item.structure === "BUILDING"))
+	if (taskModels.some((model) => statuses.get(model.id)?.structure === "BUILDING"))
 		return { reason: "表结构正在创建，完成后可运行", taskModels };
 	if (!taskModels.length) return { reason: "所选模型没有可加入加工任务的写入表或业务视图", taskModels };
-	const statuses = new Map(progress.models.map((item) => [item.modelSpecId, item]));
 	if (taskModels.some((model) => statuses.get(model.id)?.structure !== "READY"))
 		return { reason: "表结构还没在该环境建好，请先创建表结构", taskModels };
 	if (taskModels.some((model) => statuses.get(model.id)?.revision !== model.revision))

@@ -191,6 +191,17 @@ class ModelSpecResourceTest {
     }
 
     @Test
+    void workbenchListAddsCurrentImplementationEligibilityBesideTheDefinition() throws Exception {
+        when(service.listWorkbenchModels("server-tenant", null, null, null, null))
+            .thenReturn(List.of(new ModelSpecApplicationService.WorkbenchModel(view(), true)));
+        mockMvc.perform(get("/api/modeling/model-specs").param("includeTaskEligibility", "true"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].id").value(MODEL_ID.toString()))
+            .andExpect(jsonPath("$.data[0].implementationSchemaOnly").value(true))
+            .andExpect(jsonPath("$.data[0].model").doesNotExist());
+    }
+
+    @Test
     void postsGetsAndPutsUsingServerTenantAndStrongEtags() throws Exception {
         ModelSpecView view = view();
         when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", "department"));

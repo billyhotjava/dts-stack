@@ -25,6 +25,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceRef;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceRole;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -202,11 +203,11 @@ class ModelMaterializationSourceAvailabilityGuardTest {
         when(sourceValidation.resolveCurrentBindingForExecutionCompiler("tenant-a", PLAN, SOURCE, "source-version-1"))
             .thenReturn(Optional.of(new SourceRef(SourceKind.TABLE, "public.sales", Layer.ODS, SourceRole.PRIMARY,
                 null, null, null, 0, SOURCE, "source-version-1")));
-        var result = guard.pinnedOperationalInputs(DISPATCH, List.of(), List.of(view));
+        var result = guard.pinnedOperationalInputs(DISPATCH, List.of(), List.of(view), List.of(), Map.of(SOURCE, "source-version-1"));
         assertThat(result.sources()).singleElement().satisfies(source -> assertThat(source.sourceBindingId()).isEqualTo(SOURCE));
         assertThat(result.dependencies()).isEmpty();
         when(sourceValidation.isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1")).thenReturn(false);
-        assertThatThrownBy(() -> guard.pinnedOperationalInputs(DISPATCH, List.of(), List.of(view)))
+        assertThatThrownBy(() -> guard.pinnedOperationalInputs(DISPATCH, List.of(), List.of(view), List.of(), Map.of(SOURCE, "source-version-1")))
             .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("fenced or stale");
         org.mockito.Mockito.verifyNoInteractions(dependencies);
     }

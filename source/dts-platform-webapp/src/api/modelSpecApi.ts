@@ -39,6 +39,7 @@ import { selectedModelingDepartment } from "./modelingAccessApi";
 const MODEL_SPEC_RESOURCE = "/modeling/model-specs";
 
 export type ModelSpecListParams = {
+	includeTaskEligibility?: boolean;
 	planId?: string;
 	domainId?: string;
 	modelType?: ModelSpecType;

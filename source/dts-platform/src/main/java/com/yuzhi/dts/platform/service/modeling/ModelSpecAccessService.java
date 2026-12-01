@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.modeling.ModelingIdentity;
 import com.yuzhi.dts.platform.security.modeling.ModelingIdentityException;
@@ -27,6 +28,7 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
 
     @Transactional
     public void requireBindingOperation(String tenant, UUID planId, UUID bindingId, String actor) {
+        PlanExecutionDeploymentRepository.requireImportedViewScope(jdbc, tenant, planId, bindingId);
         var ids = jdbc.query("""
             select e.model_spec_id from modeling_plan_execution_binding b
             join modeling_execution_binding_member e on e.binding_id = b.id and e.tenant_id = b.tenant_id

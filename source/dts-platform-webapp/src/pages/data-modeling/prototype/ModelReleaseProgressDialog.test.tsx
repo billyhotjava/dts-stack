@@ -222,6 +222,25 @@ it.each([
 	expect(host.textContent).not.toContain("表结构已建好");
 	expect(api.publications).not.toHaveBeenCalled();
 });
+it("uses current implementation eligibility when the build selection mixes schema-only, table and view models", async () => {
+	const table = { ...model, modelType: "FACT", layer: "DWD", materialization: "table", implementationSchemaOnly: true } satisfies ModelSpecView;
+	const view = { ...table, id: "view", materialization: "view" };
+	const schema = { ...table, id: "only-structure", implementationSchemaOnly: false };
+	const value = progress();
+	value.models = [table, view, schema].map((member) => ({
+		...value.models[0], modelSpecId: member.id,
+		structure: member === schema ? "BUILDING" : "READY",
+		implementationSchemaOnly: member === schema,
+	}));
+	api.progress.mockResolvedValue(value);
+	api.publications.mockResolvedValue([{ environment: "dev", executionTargetKey: "pg", canDeploy: true,
+		entries: [{ modelSpecId: table.id }, { modelSpecId: view.id }] }]);
+	await act(async () => root.render(<ModelPublishDialog models={[table, view, schema]} canMaintain onClose={() => {}} />));
+	const button = (label: string) => [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+	expect(button("重算预览")?.disabled).toBe(false);
+	expect(button("加入加工任务")?.disabled).toBe(false);
+});
+
 it.each(["READY", "FAILED"] as const)("checks a selected business view before opening its task scope (%s)", async (structure) => {
 	const table = { ...model, modelType: "FACT", layer: "DWS", materialization: "table" } satisfies ModelSpecView;
 	const view = { ...table, id: "view-1", name: "业务视图", materialization: "view" } satisfies ModelSpecView;

@@ -56,6 +56,7 @@ class ModelingPermissionScopePostgresIT {
             create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,model_spec_id uuid);
             create table permission_audit(action text, outcome text);
             create table modeling_plan_execution_binding(id uuid primary key, tenant_id varchar(128), plan_id uuid, version integer, desired_scope_checksum text, deployment_status text, deployed_checksum text, desired_deployment_checksum text, execution_target_key text default 'pg');
+            create table modeling_binding_view_import(binding_id uuid primary key);
             create table modeling_execution_binding_scope_archive(tenant_id text,binding_id uuid,scope_checksum text,dependency_bundle_checksum text);
             create table modeling_execution_binding_entry_archive(tenant_id text,binding_id uuid,scope_checksum text,plan_id uuid,model_spec_id uuid);
             create table modeling_plan_execution_binding_entry(id uuid primary key,tenant_id varchar(128),binding_id uuid,model_spec_id uuid);
@@ -201,6 +202,11 @@ class ModelingPermissionScopePostgresIT {
         directory.put("editor",user("editor","dept-b",AuthoritiesConstants.DEPT_DATA_OWNER));
         assertThatThrownBy(()->execution.operational(manual)).isInstanceOfSatisfying(ModelingIdentityException.class, ex -> assertThat(ex.code()).isEqualTo("MODEL_EXECUTION_AUTHORIZATION_REVOKED"));
         var cron = new com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.OpenedRun(group,"tenant",planA,binding,1,"CRON","dag","run","scope","bundle","QUEUED",false);
+        jdbc.update("insert into modeling_binding_view_import values (?)",binding);
+        assertThatThrownBy(() -> as("owner", () -> { access.requireBindingOperation("tenant",planA,binding,"owner"); return null; }))
+            .isInstanceOfSatisfying(ModelSpecException.class, error -> assertThat(error.code()).isEqualTo("MODEL_PLAN_BINDING_SCOPE_INCOMPLETE"));
+        assertThatThrownBy(() -> execution.system(cron)).isInstanceOf(ModelingIdentityException.class);
+        jdbc.update("delete from modeling_binding_view_import where binding_id=?",binding);
         try(var scope = execution.system(cron)) {
             assertThat(ModelingSystemExecution.permits("tenant",planA)).isTrue();
             assertThat(ModelingSystemExecution.permits("tenant",planB)).isFalse();

@@ -63,13 +63,16 @@ class ModelDeletionPostgresTest {
             + " add column artifact_type text, add column node_kind text, add column status text, add column revision int, add column content text");
         jdbc.execute("""
             alter table modeling_plan_execution_binding add column dependency_bundle_checksum varchar(64), add column plan_id uuid;
+            alter table modeling_plan_execution_binding add column environment text default 'dev', add column execution_target_key text default 'pg';
+            alter table modeling_model_release_candidate add column plan_id uuid, add column environment text, add column execution_target_key text;
+            alter table modeling_physical_relation_observation add column release_candidate_id uuid, add column actual_type text, add column verified boolean;
             alter table modeling_plan_execution_binding_entry add column id uuid, add column model_revision int,
                 add column model_checksum text, add column implementation_revision int, add column implementation_checksum text,
                 add column dbt_unique_id text, add column target_identifier text;
             """);
         // Every released version of the deletion function, in master changelog order.
         for (String changelog : java.util.List.of("20261117_03_model_delete.xml", "20261121_01_model_delete_cleanup_product_members.xml",
-                "20261130_02_model_delete_shared_staging.xml", "20261201_01_execution_binding_views.xml")) {
+                "20261130_02_model_delete_shared_staging.xml", "20261201_01_execution_binding_views.xml", "20261201_02_pending_binding_view_scope.xml")) {
             try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
                  var migration = new Liquibase("config/liquibase/changelog/" + changelog, new ClassLoaderResourceAccessor(),
                      DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
@@ -130,10 +133,81 @@ class ModelDeletionPostgresTest {
         started.get(5, TimeUnit.SECONDS);
         org.mockito.Mockito.verify(projects).verifyCandidateProject(checksum);
         assertThat(deployments.pendingViewImports()).hasSize(1);
+        // Only views historically verified in this task's environment and target might be hidden in the missing manifest.
+        jdbc.update("insert into modeling_model_release_candidate values (?,'tenant',?,'dev','pg')",candidate,plan);
+        jdbc.update("insert into modeling_physical_relation_observation(tenant_id,model_spec_id,release_candidate_id,actual_type,verified) "
+            + "values ('tenant',?,?,'VIEW',true)",model,candidate);
+        UUID otherTarget = UUID.randomUUID();
+        jdbc.update("insert into modeling_model_release_candidate values (?,'tenant',?,'dev','other')",otherTarget,plan);
+        jdbc.update("insert into modeling_physical_relation_observation(tenant_id,model_spec_id,release_candidate_id,actual_type,verified) "
+            + "values ('tenant',?,?,'VIEW',true)",kept,otherTarget);
+        assertThat(deployments.pendingResyncMembers("tenant",plan,binding)).contains(List.of(model));
+        assertThat(previewDelete(kept)).contains("\"taskCount\": 0");
+        assertThatThrownBy(() -> previewDelete(model)).hasMessageContaining("MODEL_SPEC_DELETE_TASK_SCOPE_PENDING");
+        assertThatThrownBy(() -> delete(model)).hasMessageContaining("MODEL_SPEC_DELETE_TASK_SCOPE_PENDING");
         var view = new PlanningViewMember(model,"质量目标","goal_period",1,"a".repeat(64),1,"b".repeat(64),"c".repeat(64));
         transaction.executeWithoutResult(status -> deployments.replaceBindingViews("tenant",binding,List.of(view)));
         assertThat(deployments.pendingViewImports()).isEmpty();
         assertThat(deployments.bindingViews("tenant",binding)).containsExactly(view);
+    }
+
+    private String previewDelete(UUID id) {
+        return jdbc.queryForObject("select modeling_delete_models('tenant',array[?]::uuid[],false)::text",String.class,id);
+    }
+
+    @Test
+    void validLegacyManifestSurvivesDatabaseLockFailureAndIsProtectedUntilRecovery(@org.junit.jupiter.api.io.TempDir java.nio.file.Path project)
+        throws Exception {
+        String checksum = "f".repeat(64);
+        jdbc.update("""
+            insert into modeling_plan_execution_binding(id,tenant_id,plan_id,dag_id,dependency_bundle_checksum)
+            values (?,'tenant',?,'quality_task',?)
+            """,binding,plan,checksum);
+        jdbc.update("""
+            insert into modeling_plan_execution_binding_entry(tenant_id,binding_id,model_spec_id,id,model_revision,model_checksum)
+            values ('tenant',?,?,?,1,repeat('a',64))
+            """,binding,kept,entry);
+        jdbc.execute("""
+            alter table modeling_model_spec_revision add column snapshot_json jsonb default '{}',
+                add column content_checksum text default repeat('a',64), add column contract_version int default 2;
+            create view modeling_execution_binding_entry_snapshot as select e.*, b.plan_id,
+                'LEGACY_RELEASE'::text as publication_kind, e.published_release_id as publication_id
+                from modeling_plan_execution_binding_entry e join modeling_plan_execution_binding b on b.id=e.binding_id;
+            """);
+        jdbc.update("insert into modeling_binding_view_import(binding_id,bundle_checksum) values (?,?)",binding,checksum);
+        var physicalView = new PlanningViewMember(model,"独立视图","goal",1,"a".repeat(64),1,"b".repeat(64),"c".repeat(64));
+        PlanningViewMember.write(project,List.of(physicalView));
+
+        var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
+        var settings = new java.util.Properties();
+        settings.setProperty("options","-c lock_timeout=200ms");
+        source.setConnectionProperties(settings);
+        var deployments = new PlanExecutionDeploymentRepository(new JdbcTemplate(source));
+        var projects = mock(DbtScopedProjectService.class);
+        when(projects.hasWorkspace()).thenReturn(true);
+        when(projects.verifyCandidateProject(checksum)).thenReturn(project);
+        var importer = new LegacyBindingViewImporter(deployments,projects,mock(LiquibaseConfiguration.class));
+        try (var holder = source.getConnection(); var lock = holder.prepareStatement(
+            "select id from modeling_plan_execution_binding where id=? for update")) {
+            holder.setAutoCommit(false);
+            lock.setObject(1,binding);
+            lock.executeQuery().close();
+            assertThatThrownBy(() -> importer.run(null)).isInstanceOfSatisfying(org.springframework.dao.DataAccessException.class,
+                failure -> assertThat(((java.sql.SQLException)failure.getMostSpecificCause()).getSQLState()).isEqualTo("55P03"));
+            holder.rollback();
+        }
+        assertThat(deployments.pendingViewImports()).hasSize(1);
+        assertThat(deployments.storedBindingViews("tenant",binding)).isEmpty();
+        assertThatThrownBy(() -> deployments.fixedScope("tenant",plan,binding)).isInstanceOfSatisfying(ModelSpecException.class,
+            failure -> assertThat(failure.code()).isEqualTo("MODEL_PLAN_BINDING_SCOPE_INCOMPLETE"));
+        assertThatThrownBy(() -> previewDelete(model)).hasMessageContaining("MODEL_SPEC_DELETE_TASK_SCOPE_PENDING");
+        assertThatThrownBy(() -> delete(model)).hasMessageContaining("MODEL_SPEC_DELETE_TASK_SCOPE_PENDING");
+        assertThat(deployments.pendingResyncMembers("tenant",plan,binding).orElseThrow()).containsExactlyInAnyOrder(model,kept);
+        importer.run(null);
+        assertThat(deployments.pendingViewImports()).isEmpty();
+        assertThat(deployments.fixedScope("tenant",plan,binding)).extracting(PlanExecutionDeploymentRepository.FixedScopeEntry::modelSpecId)
+            .containsExactlyInAnyOrder(kept,model);
+        assertThat(previewDelete(model)).contains("\"taskCount\": 1");
     }
 
     @Test

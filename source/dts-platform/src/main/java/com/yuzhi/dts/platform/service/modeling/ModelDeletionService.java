@@ -40,7 +40,7 @@ public class ModelDeletionService {
         } catch (DataAccessException failure) {
             // Translate only the deletion function's explicit business refusals; all other SQL failures propagate.
             String message=failure.getMostSpecificCause().getMessage();
-            for (String code : java.util.List.of("MODEL_SPEC_DELETE_REFERENCED","MODEL_SPEC_DELETE_RUNNING","MODEL_SPEC_DELETE_SCOPE_CHANGED")) {
+            for (String code : java.util.List.of("MODEL_SPEC_DELETE_REFERENCED","MODEL_SPEC_DELETE_RUNNING","MODEL_SPEC_DELETE_SCOPE_CHANGED","MODEL_SPEC_DELETE_TASK_SCOPE_PENDING")) {
                 if (message != null && message.contains(code)) {
                     String sharedStaging=sharedStaging(message);
                     String text=switch(code) {
@@ -48,6 +48,7 @@ public class ModelDeletionService {
                             ? "模型仍被其他模型引用，请先解除依赖后再删除。"
                             : "模型保存的共用 STG 仍被其他模型使用（" + sharedStaging + "），请把这些模型一起删除，或先删除它们。";
                         case "MODEL_SPEC_DELETE_RUNNING" -> "相关任务正在运行或等待派发，请先停止或等待结束后再删除。";
+                        case "MODEL_SPEC_DELETE_TASK_SCOPE_PENDING" -> "相关历史任务的视图范围待恢复，请先同步或重新部署该任务，再核对删除影响。";
                         default -> "删除范围已变化，请刷新后重试。";
                     };
                     var error=new ModelSpecException(code,text,ModelSpecException.Kind.CONFLICT,details);

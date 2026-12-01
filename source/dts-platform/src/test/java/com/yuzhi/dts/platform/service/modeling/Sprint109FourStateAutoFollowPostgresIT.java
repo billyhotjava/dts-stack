@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository;
@@ -23,6 +24,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.DriverManager;
 import java.time.Instant;
@@ -411,6 +413,9 @@ class Sprint109FourStateAutoFollowPostgresIT {
         assertThat(oldBinding.adoptable()).isTrue();
         assertThat(oldBinding.modelIds()).containsExactly(modelId);
         assertThat(oldBinding.planningDefault()).isFalse();
+        jdbc.update("insert into modeling_binding_view_import(binding_id,bundle_checksum) values (?,?)",bindingId,bundleR2);
+        assertThat(deployments.planningBindings(target).getFirst().adoptable()).isFalse();
+        jdbc.update("delete from modeling_binding_view_import where binding_id=?",bindingId);
         var selected = deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary").stream()
             .map(PlanExecutionDeploymentRepository::structureEntry).toList();
         String refreshedBundle = "8".repeat(64);
@@ -437,6 +442,17 @@ class Sprint109FourStateAutoFollowPostgresIT {
         assertThat(updated.planningDefault()).isTrue();
         assertThat(updated.version()).isEqualTo(oldBinding.version() + 1);
         assertThat(updated.scopeChecksum()).isEqualTo(synced.scopeChecksum()).isNotEqualTo(oldBinding.scopeChecksum());
+        tx.executeWithoutResult(status -> {
+            jdbc.update("update modeling_plan_execution_binding set last_error_code='MODEL_PLAN_VIEW_DEPENDENCY_STALE', last_error_message='old' where id=?", bindingId);
+            autoFollow.syncPlanningScope(target, updated, selected, refreshedBundle, "bob", Instant.now());
+            assertThat(jdbc.queryForObject("select last_error_code is null and last_error_message is null and version=? from modeling_plan_execution_binding where id=?",
+                Boolean.class, updated.version(), bindingId)).isTrue();
+            jdbc.update("update modeling_plan_execution_binding set last_error_code='MODEL_PLAN_DAG_REGISTRATION_DRIFT' where id=?", bindingId);
+            autoFollow.syncPlanningScope(target, updated, selected, refreshedBundle, "bob", Instant.now());
+            assertThat(jdbc.queryForObject("select last_error_code from modeling_plan_execution_binding where id=?", String.class, bindingId))
+                .isEqualTo("MODEL_PLAN_DAG_REGISTRATION_DRIFT");
+            status.setRollbackOnly();
+        });
         assertThat(operationalRuns.loadScope(opGroupR2).entries()).containsExactly(r2Scope);
         assertThat(jdbc.queryForObject("select run_policy ->> 'scopeChecksum' from modeling_plan_execution_binding where id=?",
             String.class, bindingId)).isEqualTo(updated.scopeChecksum());
@@ -525,7 +541,8 @@ class Sprint109FourStateAutoFollowPostgresIT {
             UUID healthyBinding = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
             var currentWrite = deployments.loadVerifiedStructureScope("t", planId, "dev", "postgres-primary").stream()
                 .map(PlanExecutionDeploymentRepository::structureEntry).toList();
-            deployments.createSnapshot(target, currentWrite, failingBinding, "alice", Instant.now(), bundleR2, null);
+            deployments.createSnapshot(target, List.of(PlanExecutionDeploymentRepository.structureEntry(structureEntry)),
+                failingBinding, "alice", Instant.now(), bundleR1, null);
             deployments.replaceBindingViews("t", failingBinding, List.of(oldView));
             deployments.createSnapshot(target, currentWrite, healthyBinding, "alice", Instant.now(), bundleR2, null);
             deployments.replaceBindingViews("t", healthyBinding, List.of(oldView));
@@ -538,6 +555,10 @@ class Sprint109FourStateAutoFollowPostgresIT {
             assertThat(deployments.bindingViews("t", healthyBinding)).containsExactly(updatedView);
             assertThat(jdbc.queryForObject("select dependency_bundle_checksum from modeling_plan_execution_binding where id=?",
                 String.class, healthyBinding)).isEqualTo(viewBundle);
+            assertThat(jdbc.queryForObject("select last_error_code from modeling_plan_execution_binding where id=?", String.class, failingBinding))
+                .isEqualTo("MODEL_PLAN_AUTO_FOLLOW_FAILED");
+            assertThat(jdbc.queryForObject("select last_error_message from modeling_plan_execution_binding where id=?", String.class, failingBinding))
+                .isEqualTo("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE");
 
             deployments.replaceBindingViews("t", healthyBinding, List.of(oldView));
             jdbc.update("update modeling_plan_execution_binding set dependency_bundle_checksum=?, desired_scope_checksum=? where id=?",
@@ -549,6 +570,13 @@ class Sprint109FourStateAutoFollowPostgresIT {
             assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isEqualTo(1);
             assertThat(deployments.bindingViews("t", failingBinding)).containsExactly(oldView);
             assertThat(deployments.bindingViews("t", healthyBinding)).containsExactly(updatedView);
+            assertThat(jdbc.queryForObject("select last_error_message from modeling_plan_execution_binding where id=?", String.class, failingBinding))
+                .isEqualTo("MODEL_DEPLOYMENT_BUNDLE_UNAVAILABLE");
+            assertThat(autoFollow.followVerifiedRunGroup(viewOnlyGroup, "bob", Instant.now())).isEqualTo(1);
+            assertThat(jdbc.queryForObject("select last_error_code is null and last_error_message is null from modeling_plan_execution_binding where id=?",
+                Boolean.class, failingBinding)).isTrue();
+            assertThat(jdbc.queryForObject("select model_revision from modeling_plan_execution_binding_entry where binding_id=? and model_spec_id=?",
+                Integer.class, failingBinding, modelId)).isEqualTo(2);
 
             jdbc.update("update modeling_model_implementation set materialization='view' where id=?", implId);
             jdbc.update("update modeling_model_implementation_revision set materialization='view' where implementation_id=? and revision=2", implId);
@@ -961,6 +989,24 @@ class Sprint109FourStateAutoFollowPostgresIT {
         var odsDetailAfter = ModelCurrentProgressResolver.ods(obsRepo.observations("t", "dev", List.of(odsId)).get(odsId));
         assertThat(odsDetailAfter.state()).isEqualTo(ModelCurrentProgress.State.READY);
         assertThat(odsDetailAfter.reasonCode()).isEqualTo("ODS_DATA_CONFIRMED");
+    }
+
+    @Test
+    void onlyCurrentGeneratedSchemaOnlyInputsAreExcludedFromWorkbenchTasks() {
+        var jdbc = schemaJdbc("workbench_roles_" + UUID.randomUUID().toString().replace("-", ""));
+        jdbc.execute("create table modeling_model_implementation (tenant_id text, model_spec_id uuid, input_mode text, inputs_json jsonb)");
+        UUID generated = UUID.randomUUID(), dbt = UUID.randomUUID(), regular = UUID.randomUUID(), otherMode = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_model_implementation values
+            ('t', ?, 'GENERATED', '[{"generatorType":"SCHEMA_ONLY"}]'),
+            ('t', ?, 'GENERATED', '[{"generatorType":"DBT","config":{"buildMode":"SCHEMA_ONLY"}}]'),
+            ('t', ?, 'GENERATED', '[{"generatorType":"DBT","config":{"buildMode":"DATA_BUILD"}}]'),
+            ('t', ?, 'UPSTREAM_MODEL', '[]'),
+            ('other', ?, 'GENERATED', '[{"generatorType":"SCHEMA_ONLY"}]')
+            """, generated, dbt, regular, otherMode, regular);
+        var models = new ModelSpecRepository(jdbc, new ObjectMapper());
+        assertThat(models.schemaOnlyModelIds("t", List.of(generated, dbt, regular, otherMode))).containsExactlyInAnyOrder(generated, dbt);
+        assertThat(models.schemaOnlyModelIds("t", List.of(dbt))).containsExactly(dbt);
     }
 
     private static JdbcTemplate schemaJdbc(String schema) {

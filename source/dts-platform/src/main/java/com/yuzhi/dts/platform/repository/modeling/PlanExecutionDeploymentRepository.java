@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtif
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies;
 import com.yuzhi.dts.platform.service.modeling.PlanningViewMember;
@@ -44,16 +45,7 @@ public class PlanExecutionDeploymentRepository {
                 on implementation.tenant_id = c.tenant_id and implementation.plan_id = c.plan_id
                and implementation.model_spec_id = e.model_spec_id
                and implementation.id=e.implementation_id
-               and (
-                   implementation.input_mode = 'GENERATED'
-                   and (
-                       implementation.inputs_json -> 0 ->> 'generatorType' = 'SCHEMA_ONLY'
-                       or (
-                           implementation.inputs_json -> 0 ->> 'generatorType' = 'DBT'
-                           and implementation.inputs_json -> 0 -> 'config' ->> 'buildMode' = 'SCHEMA_ONLY'
-                       )
-                   )
-               ) is not true
+               and (%s) is not true
               left join modeling_model_implementation_revision pinned
                 on pinned.tenant_id=e.tenant_id and pinned.implementation_id=e.implementation_id
                and pinned.revision=e.implementation_revision and pinned.content_checksum=e.implementation_checksum
@@ -71,7 +63,7 @@ public class PlanExecutionDeploymentRepository {
                      and a.artifact_type = 'SQL' and a.status = 'COMPILED'
                    order by a.id desc limit 1
               ) sql_art on true
-            """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+            """.formatted(ModelSpecRepository.SCHEMA_ONLY_IMPLEMENTATION_SQL, CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
                 CandidatePublicationEvidenceRepository.SCOPED_OBSERVATION_SQL.formatted(""));
     private static final String WRITE_BUILD = """
         build.actual_type='TABLE' and build.materialization in ('table','incremental')
@@ -215,6 +207,34 @@ public class PlanExecutionDeploymentRepository {
     }
 
     public List<PlanningViewMember> bindingViews(String tenant, UUID bindingId) {
+        requireImportedViewScope(jdbc, tenant, null, bindingId);
+        return storedBindingViews(tenant, bindingId);
+    }
+
+    public static void requireImportedViewScope(JdbcTemplate jdbc, String tenant, UUID plan, UUID bindingId) {
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists (select 1 from modeling_binding_view_import i join modeling_plan_execution_binding b
+                on b.id=i.binding_id where b.tenant_id=? and b.plan_id=coalesce(?::uuid,b.plan_id) and b.id=?)
+            """, Boolean.class, tenant, plan, bindingId))) {
+            throw new ModelSpecException("MODEL_PLAN_BINDING_SCOPE_INCOMPLETE",
+                "历史任务的视图范围待恢复，请重新同步默认任务或重新部署后再使用该任务。", ModelSpecException.Kind.CONFLICT);
+        }
+    }
+
+    /** The old members requiring operator access when explicit synchronization recovers a pending binding. */
+    public Optional<List<UUID>> pendingResyncMembers(String tenant, UUID plan, UUID bindingId) {
+        return jdbc.query("""
+            select array(
+                select e.model_spec_id from modeling_execution_binding_member e where e.binding_id=b.id and e.tenant_id=b.tenant_id
+                union select v.model_spec_id from modeling_pending_binding_view_candidate v where v.binding_id=b.id
+                order by model_spec_id
+            ) from modeling_plan_execution_binding b join modeling_binding_view_import i on i.binding_id=b.id
+            where b.tenant_id=? and b.plan_id=? and b.id=?
+            """, (row,n) -> List.of((UUID[]) row.getArray(1).getArray()), tenant, plan, bindingId).stream().findFirst();
+    }
+
+    /** Explicit synchronization replaces the entire scope and may recover a task still awaiting import. */
+    public List<PlanningViewMember> storedBindingViews(String tenant, UUID bindingId) {
         return jdbc.query("""
             select model_spec_id,name,target_identifier,model_revision,model_checksum,
                    implementation_revision,implementation_checksum,artifact_checksum
@@ -277,6 +297,14 @@ public class PlanExecutionDeploymentRepository {
     }
 
     @Transactional
+    public void recordPendingViewModels(PendingViewImport item, List<PlanningViewMember> views) {
+        jdbc.update("""
+            update modeling_binding_view_import set model_ids=? where binding_id=? and bundle_checksum=?
+            """, new SqlArrayValue("uuid", views.stream().map(PlanningViewMember::modelSpecId).toArray()),
+            item.bindingId(), item.bundleChecksum());
+    }
+
+    @Transactional
     public void importBindingViews(PendingViewImport item, List<PlanningViewMember> manifest) {
         var pending = jdbc.queryForList("""
             select b.id from modeling_plan_execution_binding b join modeling_binding_view_import i on i.binding_id=b.id
@@ -293,7 +321,8 @@ public class PlanExecutionDeploymentRepository {
             select b.id, b.version, b.job_revision, b.desired_scope_checksum, b.dependency_bundle_checksum, b.planning_default,
                    b.deployment_status='ACTIVE' and b.desired_deployment_checksum=b.deployed_checksum
                    and b.dependency_bundle_checksum is not null and e.model_count>0
-                   and e.model_count=s.snapshot_count as adoptable,
+                   and e.model_count=s.snapshot_count and (b.planning_default or not exists
+                       (select 1 from modeling_binding_view_import i where i.binding_id=b.id)) as adoptable,
                    array(select m.model_spec_id from modeling_execution_binding_member m
                        where m.tenant_id=b.tenant_id and m.binding_id=b.id order by m.model_spec_id) as model_ids,
                    array(select w.model_spec_id from modeling_plan_execution_binding_entry w

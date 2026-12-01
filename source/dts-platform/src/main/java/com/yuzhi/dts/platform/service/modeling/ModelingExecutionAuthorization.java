@@ -74,7 +74,9 @@ public class ModelingExecutionAuthorization {
                and archived.scope_checksum=dispatch.scope_checksum
              where dispatch.tenant_id=? and dispatch.id=? and dispatch.binding_id=?
                and dispatch.binding_version=? and dispatch.scope_checksum=? and binding.plan_id=?
-               and (binding.desired_scope_checksum=dispatch.scope_checksum or archived.dependency_bundle_checksum is not null)
+               and ((binding.desired_scope_checksum=dispatch.scope_checksum and not exists
+                    (select 1 from modeling_binding_view_import i where i.binding_id=binding.id))
+                    or archived.dependency_bundle_checksum is not null)
                and binding.deployment_status='ACTIVE' and binding.deployed_checksum=binding.desired_deployment_checksum
             """, (rs,n) -> new BindingSnapshot(List.of((UUID[]) rs.getArray("model_ids").getArray()),
                 rs.getString("dependency_bundle_checksum")),run.tenantId(),run.pipelineRunGroupId(),
