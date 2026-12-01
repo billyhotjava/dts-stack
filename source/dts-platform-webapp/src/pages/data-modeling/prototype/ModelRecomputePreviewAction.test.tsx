@@ -475,3 +475,54 @@ it("filters ODS source and schema-only models out of recompute preview outside-t
 	const addButton = Array.from(document.querySelectorAll("button")).find((item) => item.textContent === "加入加工任务");
 	expect(addButton?.disabled).toBe(false);
 });
+
+it("sorts, labels, and auto-selects the sole default task ahead of non-default tasks", async () => {
+	const nonDefault = {
+		...tasks[0],
+		id: "a695b9a4-0000-0000-0000-0000465e7f19",
+		environment: "dev",
+		modelCount: 11,
+		defaultBinding: false,
+		airflowPaused: true,
+	};
+	const defaultTask = {
+		...tasks[0],
+		id: "b2d54c8f-0000-0000-0000-0000481fde5b",
+		environment: "dev",
+		modelCount: 13,
+		defaultBinding: true,
+		airflowPaused: false,
+	};
+	api.workspace.mockResolvedValue({ bindings: [nonDefault, defaultTask] });
+	api.preview.mockResolvedValue({ ...preview, bindingId: defaultTask.id, environment: "dev" });
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+
+	const options = [...document.querySelectorAll("select option")];
+	expect(options.map((item) => item.getAttribute("value"))).toEqual(["", defaultTask.id, nonDefault.id]);
+	expect(options[1].textContent).toContain("默认加工任务");
+	expect(options[1].textContent).toContain("481fde5b");
+	expect(options[2].textContent).not.toContain("默认加工任务");
+	expect(options[2].textContent).toContain("465e7f19（已暂停）");
+	expect(document.querySelector("select")?.value).toBe(defaultTask.id);
+	expect(api.preview).toHaveBeenCalledExactlyOnceWith("plan", defaultTask.id);
+});
+
+it("requires explicit selection when multiple environments each have a default task", async () => {
+	const devDefault = { ...tasks[0], id: "dev-default", environment: "dev", defaultBinding: true };
+	const testDefault = { ...tasks[1], id: "test-default", environment: "test", defaultBinding: true };
+	const devLegacy = { ...tasks[0], id: "dev-legacy", environment: "dev", defaultBinding: false };
+	api.workspace.mockResolvedValue({ bindings: [devLegacy, devDefault, testDefault] });
+	api.preview.mockResolvedValue(preview);
+	await mount();
+	await act(async () => container.querySelector("button")!.click());
+
+	expect([...document.querySelectorAll("select option")].map((item) => item.getAttribute("value"))).toEqual([
+		"",
+		"dev-default",
+		"test-default",
+		"dev-legacy",
+	]);
+	expect(document.querySelector("select")?.value).toBe("");
+	expect(api.preview).not.toHaveBeenCalled();
+});

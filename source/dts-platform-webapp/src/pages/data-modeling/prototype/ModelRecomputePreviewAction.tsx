@@ -258,13 +258,25 @@ function ModelRecomputePreviewDialog({
 				const inEnvironment = workspace.bindings.filter(
 					(binding) => !environment || binding.environment === environment,
 				);
-				const deployed = inEnvironment.filter(
-					(binding) =>
-						binding.deploymentStatus === "ACTIVE" && binding.desiredDeploymentChecksum === binding.deployedChecksum,
-				);
+				const deployed = inEnvironment
+					.filter(
+						(binding) =>
+							binding.deploymentStatus === "ACTIVE" && binding.desiredDeploymentChecksum === binding.deployedChecksum,
+					)
+					.sort((left, right) => {
+						const defaultOrder = Number(Boolean(right.defaultBinding)) - Number(Boolean(left.defaultBinding));
+						if (defaultOrder !== 0) return defaultOrder;
+						return Number(Boolean(left.airflowPaused)) - Number(Boolean(right.airflowPaused));
+					});
 				setBindings(deployed);
 				setSyncingCount(inEnvironment.length - deployed.length);
-				if (!environment && deployed.length === 1) setBindingId(deployed[0].id);
+				const defaults = deployed.filter((binding) => binding.defaultBinding);
+				setBindingId((current) => {
+					if (current) return current;
+					if (!environment && deployed.length === 1) return deployed[0].id;
+					if (defaults.length === 1) return defaults[0].id;
+					return "";
+				});
 			},
 			(error: unknown) => {
 				if (current) setFailure(normalizeModelingRequestFailure(error, "加工任务读取失败。"));
@@ -389,8 +401,10 @@ function ModelRecomputePreviewDialog({
 							{environment || bindings.length > 1 ? <option value="">请选择加工任务</option> : null}
 							{bindings.map((binding) => (
 								<option key={binding.id} value={binding.id}>
-									{ENVIRONMENT_LABELS[binding.environment] || binding.environment} · 任务 r{binding.jobRevision} ·{" "}
+									{ENVIRONMENT_LABELS[binding.environment] || binding.environment}
+									{binding.defaultBinding ? " · 默认加工任务" : ""} · 任务 r{binding.jobRevision} ·{" "}
 									{binding.modelCount} 个模型 · 编号尾号 {binding.id.slice(-8)}
+									{binding.airflowPaused ? "（已暂停）" : ""}
 								</option>
 							))}
 						</select>
