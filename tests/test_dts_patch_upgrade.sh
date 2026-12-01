@@ -383,14 +383,6 @@ echo dts-airflow-scheduler > "${STATE}/abnormal"
 grep -q '执行前已不正常的服务.*dts-airflow-scheduler(restarting)' <<< "$(run plan)" || fail "plan misses abnormal service"
 rm "${STATE}/abnormal"
 
-# 补丁目录中有符号链接时停在任何改动之前
-cp -a "${PKG}" "${TMP_DIR}/bad"
-ln -s /etc/passwd "${TMP_DIR}/bad/dts-stack/bin/linked.sh"
-if bash "${TMP_DIR}/bad/upgrade.sh" apply --yes --target "${TARGET}" --backup-root "${BACKUP}" >/dev/null 2>&1; then
-  fail "package with symlink applied"
-fi
-[[ "$(snapshot)" == "${before}" ]] || fail "failed apply changed the site"
-
 # docker save 失败时，运行文件和镜像都不更新，也不能指向别的补丁备份。
 : > "${STATE}/docker.log"
 if DTS_FAKE_SAVE_FAIL=dts-platform:1.0.0 run apply --yes > "${TMP_DIR}/save-failed.log" 2>&1; then

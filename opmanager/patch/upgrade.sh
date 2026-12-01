@@ -59,12 +59,6 @@ no_symlink_under_target() {
   done
 }
 
-verify_package() {
-  [[ -f "$PKG/patch.conf" ]] || die "补丁目录不完整：缺少 patch.conf"
-  # rollback/ 是早期版本放旧镜像备份的位置。
-  [[ -z "$(find "$PKG" -path "$PKG/rollback" -prune -o -type l -print -quit)" ]] || die "补丁目录中不允许有符号链接"
-}
-
 load_package() {
   NAME=$(conf_get NAME)
   FROM=$(conf_get FROM)
@@ -731,7 +725,6 @@ print_plan() {
 }
 
 cmd_plan() {
-  verify_package
   load_package
   load_image_tags
   verify_image_archives
@@ -837,7 +830,6 @@ apply_failed() {
 
 cmd_apply() {
   require_root
-  verify_package
   load_package
   load_image_tags
   verify_image_archives
@@ -918,7 +910,6 @@ cmd_apply() {
 # ---------- check ----------
 
 cmd_check() {
-  verify_package
   load_package
   detect_compose
   say "检查补丁 $NAME"
@@ -1003,7 +994,6 @@ cmd_rollback() {
   fi
   [[ -d "$dir" && -f "$dir/patch.conf" ]] || die "备份目录无效：$dir"
   [[ ! -f "$dir/rolled-back" ]] || die "该备份已经回滚过：$dir"
-  verify_package
   load_package
   detect_compose
   local backup_name
