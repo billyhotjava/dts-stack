@@ -135,7 +135,7 @@ public class MetadataStandardResource {
     @PostMapping(value = "/import", consumes = "multipart/form-data")
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<MetadataStandardImportResultDto> importMetadataStandards(@RequestPart("file") MultipartFile file) {
-        MetadataStandardImportResultDto result = importService.importCsv(file);
+        MetadataStandardImportResultDto result = importService.importFile(file);
         Map<String, Object> auditPayload = new java.util.LinkedHashMap<>();
         auditPayload.put("summary", "导入元数据标准");
         auditPayload.put("totalRows", result.getTotalRows());

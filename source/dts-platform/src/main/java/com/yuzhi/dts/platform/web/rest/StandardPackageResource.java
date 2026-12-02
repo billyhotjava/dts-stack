@@ -50,7 +50,7 @@ public class StandardPackageResource {
     public ApiResponse<Map<String, Object>> previewImport(@RequestPart("file") MultipartFile file) {
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         try {
-            Map<String, Object> preview = importService.previewZip(file, actor);
+            Map<String, Object> preview = importService.previewPackage(file, actor);
             audit.auditAction(
                 "MODELING_STANDARD_PACKAGE_PREVIEW",
                 AuditStage.SUCCESS,

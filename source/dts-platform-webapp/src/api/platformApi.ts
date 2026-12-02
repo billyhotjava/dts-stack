@@ -902,6 +902,8 @@ export const listStandardAttachments = (id: string, includePending?: boolean) =>
 			: { url: `/modeling/standards/${id}/attachments` },
 	);
 export const importStandards = (formData: FormData) => api.post({ url: "/modeling/standards/import", data: formData });
+export const downloadStandardsTemplateXlsx = () =>
+	api.get<Blob>({ url: "/modeling/standards/template.xlsx", responseType: "blob" });
 export const uploadStandardAttachment = (id: string, formData: FormData) =>
 	api.post({
 		url: `/modeling/standards/${id}/attachments`,

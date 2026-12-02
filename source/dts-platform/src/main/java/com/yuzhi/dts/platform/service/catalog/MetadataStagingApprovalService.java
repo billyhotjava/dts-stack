@@ -50,6 +50,7 @@ public class MetadataStagingApprovalService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
     private ObjectProvider<CatalogMetadataSnapshotPublisher> snapshotPublishers;
+    private CatalogMetamodelService metamodelService;
 
     public MetadataStagingApprovalService(
         CatalogMetadataStagingRepository stagingRepo,
@@ -68,6 +69,11 @@ public class MetadataStagingApprovalService {
     @Autowired
     void setSnapshotPublishers(ObjectProvider<CatalogMetadataSnapshotPublisher> snapshotPublishers) {
         this.snapshotPublishers = snapshotPublishers;
+    }
+
+    @Autowired(required = false)
+    void setMetamodelService(CatalogMetamodelService metamodelService) {
+        this.metamodelService = metamodelService;
     }
 
     public static boolean isCapturedSourceType(String sourceType) {
@@ -116,6 +122,7 @@ public class MetadataStagingApprovalService {
         String normalizedAction = normalizeAction(actionType);
         String normalizedSource = StringUtils.hasText(sourceType) ? sourceType.trim().toUpperCase(Locale.ROOT) : "MANUAL";
         String actor = StringUtils.hasText(submittedBy) ? submittedBy.trim() : "system";
+        validateStagedCustomAttributes(payload);
 
         CatalogMetadataStaging batch = new CatalogMetadataStaging();
         batch.setId(UUID.randomUUID());
@@ -282,6 +289,7 @@ public class MetadataStagingApprovalService {
             }
             applyDatasetFieldChanges(dataset, payload);
             datasetRepo.save(dataset);
+            applyStagedCustomAttributes(dataset.getId(), payload, batch.getSubmittedBy());
             return;
         }
         if ("OFFLINE".equals(action)) {
@@ -292,6 +300,7 @@ public class MetadataStagingApprovalService {
         if (applyDatasetFieldChanges(dataset, payload)) {
             datasetRepo.save(dataset);
         }
+        applyStagedCustomAttributes(dataset.getId(), payload, batch.getSubmittedBy());
     }
 
     private String snapshotLockKey(String sourceType, String sourceId) {
@@ -504,6 +513,77 @@ public class MetadataStagingApprovalService {
         } catch (Exception ex) {
             return Map.of();
         }
+    }
+
+    private void validateStagedCustomAttributes(Object rawPayload) {
+        if (metamodelService == null || rawPayload == null) {
+            return;
+        }
+        Map<?, ?> payloadMap = toMapOrNull(rawPayload);
+        if (payloadMap == null) {
+            return;
+        }
+        Map<String, Object> customAttrs = extractCustomAttributesMap(payloadMap);
+        if (customAttrs == null) {
+            return;
+        }
+        String typeCode = resolveCustomAttributeTypeCode(payloadMap);
+        metamodelService.validateCustomAttributes(typeCode, customAttrs);
+    }
+
+    private void applyStagedCustomAttributes(UUID assetId, Map<?, ?> payloadMap, String actor) {
+        if (metamodelService == null || assetId == null || payloadMap == null) {
+            return;
+        }
+        Map<String, Object> customAttrs = extractCustomAttributesMap(payloadMap);
+        if (customAttrs == null) {
+            return;
+        }
+        String typeCode = resolveCustomAttributeTypeCode(payloadMap);
+        metamodelService.saveAssetCustomAttributes(assetId, typeCode, customAttrs, actor);
+    }
+
+    private Map<?, ?> toMapOrNull(Object rawPayload) {
+        if (rawPayload instanceof Map<?, ?> map) {
+            return map;
+        }
+        if (rawPayload instanceof String json && StringUtils.hasText(json)) {
+            Map<String, Object> parsed = parseJsonMap(json);
+            return parsed.isEmpty() ? null : parsed;
+        }
+        return null;
+    }
+
+    private Map<String, Object> extractCustomAttributesMap(Map<?, ?> payloadMap) {
+        Object candidate = payloadMap.get("customAttributes");
+        if (candidate == null && payloadMap.get("changes") instanceof Map<?, ?> changes) {
+            candidate = changes.get("customAttributes");
+        }
+        if (!(candidate instanceof Map<?, ?> rawMap)) {
+            return null;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : rawMap.entrySet()) {
+            if (entry.getKey() != null) {
+                result.put(String.valueOf(entry.getKey()), entry.getValue());
+            }
+        }
+        return result;
+    }
+
+    private String resolveCustomAttributeTypeCode(Map<?, ?> payloadMap) {
+        Object raw = payloadMap.get("metamodelTypeCode");
+        if (raw == null && payloadMap.get("changes") instanceof Map<?, ?> changes) {
+            raw = changes.get("metamodelTypeCode");
+            if (raw == null) {
+                raw = changes.get("typeCode");
+            }
+        }
+        if (raw == null) {
+            raw = payloadMap.get("typeCode");
+        }
+        String text = raw != null ? trimToNull(String.valueOf(raw)) : null;
+        return text != null ? text : CatalogMetamodelService.DEFAULT_ASSET_TYPE_CODE;
     }
 
     private String trimToNull(String value) {

@@ -5,7 +5,7 @@ import {
 	SafetyCertificateOutlined,
 	TeamOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Badge, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tag } from "antd";
+import { Alert, App, Badge, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tabs, Tag } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -39,6 +39,7 @@ import {
 	offlineCatalogDataset,
 	publishCatalogDataset,
 } from "./MetadataChangeApprovalDrawer";
+import { AssetCustomAttributesDrawer, MetamodelManagementPanel } from "./MetamodelManagementPanel";
 
 type MetadataAssetRow = {
 	id: string;
@@ -133,6 +134,10 @@ export default function MetadataManagementPage() {
 	const [classificationSaving, setClassificationSaving] = useState(false);
 	const [approvalDrawerOpen, setApprovalDrawerOpen] = useState(false);
 	const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
+	const [activeTab, setActiveTab] = useState<string>(() =>
+		searchParams.get("view") === "metamodel" ? "metamodel" : "assets",
+	);
+	const [customAttrAsset, setCustomAttrAsset] = useState<MetadataAssetRow | null>(null);
 
 	const loadPendingApprovals = useCallback(async () => {
 		if (!canManage) {
@@ -404,6 +409,11 @@ export default function MetadataManagementPage() {
 											label: "治理属性",
 											onClick: () => router.push(`/catalog/datasets/${row.id}?tab=governance`),
 										},
+										{
+											key: "custom-attrs",
+											label: "扩展属性与关系",
+											onClick: () => setCustomAttrAsset(row),
+										},
 										...(isBlank(row.classification)
 											? []
 											: [
@@ -461,122 +471,142 @@ export default function MetadataManagementPage() {
 					) : null
 				}
 			/>
-			<div className="flex items-center gap-2 text-xs text-slate-500">
-				<span>
-					统计范围：第 {pageState.page} 页 / 共 {pageState.total} 条
-				</span>
-			</div>
-			<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-				<MetricTile
-					icon={<DatabaseOutlined />}
-					label="当前页资产"
-					value={records.length}
-					footnote={`第 ${pageState.page} 页 · 总数 ${pageState.total}`}
-				/>
-				<MetricTile
-					icon={<ExclamationCircleOutlined />}
-					label="当前页待补齐"
-					value={stats.completion}
-					tone="text-amber-600"
-					footnote={`第 ${pageState.page} 页`}
-				/>
-				<MetricTile
-					icon={<TeamOutlined />}
-					label="当前页缺负责人"
-					value={stats.missingOwner}
-					tone="text-amber-600"
-					footnote={`第 ${pageState.page} 页`}
-				/>
-				<MetricTile
-					icon={<SafetyCertificateOutlined />}
-					label="当前页缺密级"
-					value={stats.missingClassification}
-					tone="text-amber-600"
-					footnote={`第 ${pageState.page} 页`}
-				/>
-				<MetricTile
-					icon={<LinkOutlined />}
-					label="当前页缺业务归属数据域"
-					value={stats.missingDomain}
-					tone="text-amber-600"
-					footnote={`第 ${pageState.page} 页`}
-				/>
-				<MetricTile
-					icon={<LinkOutlined />}
-					label="当前页未映射"
-					value={stats.unmapped}
-					tone="text-red-600"
-					footnote={`第 ${pageState.page} 页`}
-				/>
-			</div>
+			<Tabs
+				activeKey={activeTab}
+				onChange={(key) => {
+					setActiveTab(key);
+					const params = new URLSearchParams(searchParams);
+					if (key === "metamodel") params.set("view", "metamodel");
+					else params.delete("view");
+					setSearchParams(params, { replace: true });
+				}}
+				items={[
+					{ key: "assets", label: "元数据资产台账" },
+					{ key: "metamodel", label: "元模型管理" },
+				]}
+			/>
+			{activeTab === "metamodel" ? (
+				<MetamodelManagementPanel canManage={canManage} />
+			) : (
+				<>
+					<div className="flex items-center gap-2 text-xs text-slate-500">
+						<span>
+							统计范围：第 {pageState.page} 页 / 共 {pageState.total} 条
+						</span>
+					</div>
+					<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+						<MetricTile
+							icon={<DatabaseOutlined />}
+							label="当前页资产"
+							value={records.length}
+							footnote={`第 ${pageState.page} 页 · 总数 ${pageState.total}`}
+						/>
+						<MetricTile
+							icon={<ExclamationCircleOutlined />}
+							label="当前页待补齐"
+							value={stats.completion}
+							tone="text-amber-600"
+							footnote={`第 ${pageState.page} 页`}
+						/>
+						<MetricTile
+							icon={<TeamOutlined />}
+							label="当前页缺负责人"
+							value={stats.missingOwner}
+							tone="text-amber-600"
+							footnote={`第 ${pageState.page} 页`}
+						/>
+						<MetricTile
+							icon={<SafetyCertificateOutlined />}
+							label="当前页缺密级"
+							value={stats.missingClassification}
+							tone="text-amber-600"
+							footnote={`第 ${pageState.page} 页`}
+						/>
+						<MetricTile
+							icon={<LinkOutlined />}
+							label="当前页缺业务归属数据域"
+							value={stats.missingDomain}
+							tone="text-amber-600"
+							footnote={`第 ${pageState.page} 页`}
+						/>
+						<MetricTile
+							icon={<LinkOutlined />}
+							label="当前页未映射"
+							value={stats.unmapped}
+							tone="text-red-600"
+							footnote={`第 ${pageState.page} 页`}
+						/>
+					</div>
 
-			<Card>
-				<Space direction="vertical" size={12} className="w-full">
-					<Space wrap>
-						<Input.Search
-							allowClear
-							value={keyword}
-							onChange={(event) => setKeyword(event.target.value)}
-							onSearch={() => void loadAssetsImmediately(1, pageState.size)}
-							placeholder="搜索资产、表名或业务描述"
-							style={{ width: 280 }}
-						/>
-						<Select
-							value={classification}
-							onChange={setClassification}
-							options={CLASSIFICATION_OPTIONS}
-							style={{ width: 140 }}
-						/>
-						<Select
-							value={governanceStatus}
-							onChange={setGovernanceStatus}
-							options={GOVERNANCE_OPTIONS}
-							style={{ width: 160 }}
-						/>
-						<Select value={matchStatus} onChange={setMatchStatus} options={MATCH_OPTIONS} style={{ width: 150 }} />
-						<Button onClick={() => void loadAssetsImmediately(1, pageState.size)}>刷新</Button>
-					</Space>
-					{loadError ? <Alert type="error" showIcon message={loadError} /> : null}
-					<Spin spinning={loading}>
-						{records.length ? (
-							<CompactTable
-								rowKey={(row: MetadataAssetRow) => row.id}
-								columns={columns}
-								dataSource={records}
-								scroll={{ x: 1200 }}
-								expandable={{
-									rowExpandable: (row: MetadataAssetRow) =>
-										Boolean(row.owner || row.ownerDept || row.lifecycleStatus || row.columnCount),
-									expandedRowRender: (row: MetadataAssetRow) => (
-										<div className="flex flex-wrap gap-x-8 gap-y-1 px-4 py-2 text-xs text-slate-600">
-											<span>负责人：{row.owner || <span className="text-amber-600">缺负责人</span>}</span>
-											<span>归属部门：{row.ownerDept || "-"}</span>
-											<span>生命周期：{row.lifecycleStatus || "-"}</span>
-											<span>字段数：{row.columnCount ?? "-"}</span>
-										</div>
-									),
-								}}
-								pagination={{
-									current: pageState.page,
-									pageSize: pageState.size,
-									total: pageState.total,
-									showSizeChanger: true,
-									onChange: (page, size) => void loadAssetsImmediately(size !== pageState.size ? 1 : page, size),
-								}}
-							/>
-						) : loadError ? null : (
-							<EmptyState
-								title="暂无资产元数据"
-								description={
-									canManage
-										? "请先完成数据源结构采集，或调整当前筛选条件。"
-										: "当前账号下暂无可见资产，请调整筛选条件或联系目录维护人员。"
-								}
-							/>
-						)}
-					</Spin>
-				</Space>
-			</Card>
+					<Card>
+						<Space direction="vertical" size={12} className="w-full">
+							<Space wrap>
+								<Input.Search
+									allowClear
+									value={keyword}
+									onChange={(event) => setKeyword(event.target.value)}
+									onSearch={() => void loadAssetsImmediately(1, pageState.size)}
+									placeholder="搜索资产、表名或业务描述"
+									style={{ width: 280 }}
+								/>
+								<Select
+									value={classification}
+									onChange={setClassification}
+									options={CLASSIFICATION_OPTIONS}
+									style={{ width: 140 }}
+								/>
+								<Select
+									value={governanceStatus}
+									onChange={setGovernanceStatus}
+									options={GOVERNANCE_OPTIONS}
+									style={{ width: 160 }}
+								/>
+								<Select value={matchStatus} onChange={setMatchStatus} options={MATCH_OPTIONS} style={{ width: 150 }} />
+								<Button onClick={() => void loadAssetsImmediately(1, pageState.size)}>刷新</Button>
+							</Space>
+							{loadError ? <Alert type="error" showIcon message={loadError} /> : null}
+							<Spin spinning={loading}>
+								{records.length ? (
+									<CompactTable
+										rowKey={(row: MetadataAssetRow) => row.id}
+										columns={columns}
+										dataSource={records}
+										scroll={{ x: 1200 }}
+										expandable={{
+											rowExpandable: (row: MetadataAssetRow) =>
+												Boolean(row.owner || row.ownerDept || row.lifecycleStatus || row.columnCount),
+											expandedRowRender: (row: MetadataAssetRow) => (
+												<div className="flex flex-wrap gap-x-8 gap-y-1 px-4 py-2 text-xs text-slate-600">
+													<span>负责人：{row.owner || <span className="text-amber-600">缺负责人</span>}</span>
+													<span>归属部门：{row.ownerDept || "-"}</span>
+													<span>生命周期：{row.lifecycleStatus || "-"}</span>
+													<span>字段数：{row.columnCount ?? "-"}</span>
+												</div>
+											),
+										}}
+										pagination={{
+											current: pageState.page,
+											pageSize: pageState.size,
+											total: pageState.total,
+											showSizeChanger: true,
+											onChange: (page, size) => void loadAssetsImmediately(size !== pageState.size ? 1 : page, size),
+										}}
+									/>
+								) : loadError ? null : (
+									<EmptyState
+										title="暂无资产元数据"
+										description={
+											canManage
+												? "请先完成数据源结构采集，或调整当前筛选条件。"
+												: "当前账号下暂无可见资产，请调整筛选条件或联系目录维护人员。"
+										}
+									/>
+								)}
+							</Spin>
+						</Space>
+					</Card>
+				</>
+			)}
 			<Modal
 				title={classificationAsset ? `维护密级：${classificationAsset.name}` : "维护资产密级"}
 				open={Boolean(classificationAsset)}
@@ -608,6 +638,14 @@ export default function MetadataManagementPage() {
 					void loadPendingApprovals();
 					void loadAssetsImmediately(pageState.page, pageState.size);
 				}}
+			/>
+			<AssetCustomAttributesDrawer
+				open={Boolean(customAttrAsset)}
+				assetId={customAttrAsset?.id}
+				assetName={customAttrAsset?.name}
+				defaultTypeCode={customAttrAsset?.type}
+				canManage={canManage}
+				onClose={() => setCustomAttrAsset(null)}
 			/>
 		</div>
 	);

@@ -26,6 +26,7 @@ import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.governance.QualityAuditRecorder;
 import com.yuzhi.dts.platform.service.governance.QualityDatasetReadGuard;
 import com.yuzhi.dts.platform.service.governance.QualityReportExportService;
+import com.yuzhi.dts.platform.service.governance.QualityRuleCleansingService;
 import com.yuzhi.dts.platform.service.governance.QualityRuleService;
 import com.yuzhi.dts.platform.service.governance.QualityRunService;
 import com.yuzhi.dts.platform.service.governance.QualityWorkflowOrchestrator;
@@ -81,6 +82,9 @@ class GovernanceResourceQualityAuditTest {
 
     @Mock
     private SqlRepairService sqlRepairService;
+
+    @Mock
+    private QualityRuleCleansingService qualityRuleCleansingService;
 
     @Mock
     private QualityRunService qualityRunService;
@@ -321,12 +325,13 @@ class GovernanceResourceQualityAuditTest {
     void cleansingAndSqlRepairFailClosedAfterRunAuthorization() {
         UUID runId = UUID.fromString("30000000-0000-0000-0000-000000000031");
         UUID functionId = UUID.fromString("40000000-0000-0000-0000-000000000031");
-        assertThatThrownBy(() -> resource.executeQualityCleansing(
-            Map.of("runId", runId.toString(), "functionId", functionId.toString()),
-            "D01"
-        ))
-            .isInstanceOf(UnsupportedOperationException.class)
-            .hasMessage("质量清洗执行暂未开放");
+        Map<String, Object> cleansingBody = Map.of("runId", runId.toString(), "functionId", functionId.toString());
+        when(qualityRuleCleansingService.execute(runId, cleansingBody, "alice", "D01"))
+            .thenThrow(new IllegalArgumentException("cleansing rejected"));
+
+        assertThatThrownBy(() -> resource.executeQualityCleansing(cleansingBody, "D01"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("cleansing rejected");
         verify(qualityRunService).assertRunReadable(runId, "D01");
         verify(qualityAuditRecorder).recordFailureAction(
             eq("GOV_QUALITY_CLEANSING_EXECUTE"), eq(runId.toString()), any()
@@ -340,6 +345,70 @@ class GovernanceResourceQualityAuditTest {
             .hasMessage("repair rejected");
         verify(qualityAuditRecorder).recordFailureAction(
             eq("GOV_QUALITY_SQL_REPAIR_EXECUTE"),
+            eq(runId.toString()),
+            any()
+        );
+    }
+
+    @Test
+    void cleansingPreviewExecuteAndFunctionsDelegateAndAuditWithoutRawSamples() {
+        UUID runId = UUID.fromString("31000000-0000-0000-0000-000000000031");
+        UUID editLogId = UUID.fromString("32000000-0000-0000-0000-000000000031");
+        QualityRuleCleansingService.CleansingFunctionDto fnDto = new QualityRuleCleansingService.CleansingFunctionDto(
+            UUID.fromString("33000000-0000-0000-0000-000000000031"),
+            "TRIM_SPACES",
+            "首尾及多余空格",
+            "WHITESPACE",
+            "STRING",
+            "TRIM(BOTH FROM {{column}})",
+            "TRIM(BOTH FROM {{column}})",
+            List.of(),
+            true,
+            "去除首尾空格",
+            10,
+            true
+        );
+        when(qualityRuleCleansingService.listCleansingFunctions()).thenReturn(List.of(fnDto));
+        assertThat(resource.listCleansingFunctions().getData()).containsExactly(fnDto);
+
+        Map<String, Object> previewBody = Map.of("runId", runId.toString());
+        when(qualityRuleCleansingService.preview(runId, previewBody, "alice", "D01")).thenReturn(
+            Map.of(
+                "matched", true,
+                "status", "PREVIEWED",
+                "affectedRows", 3L,
+                "targetTable", "public.ods_budget_v2",
+                "samples", List.of(Map.of("column", "name", "beforeVal", " secret-raw ", "afterVal", "secret-raw")),
+                "previewChecksum", "abc123"
+            )
+        );
+        Map<String, Object> previewResp = resource.previewQualityCleansing(previewBody, "D01").getData();
+        assertThat(previewResp).containsEntry("matched", true).containsEntry("affectedRows", 3L);
+        ArgumentCaptor<Object> previewAudit = ArgumentCaptor.forClass(Object.class);
+        verify(qualityAuditRecorder).recordAction(
+            eq("GOV_QUALITY_CLEANSING_PREVIEW"),
+            eq(AuditStage.SUCCESS),
+            eq(runId.toString()),
+            previewAudit.capture()
+        );
+        assertThat(String.valueOf(previewAudit.getValue())).doesNotContain("secret-raw");
+
+        Map<String, Object> execBody = Map.of("runId", runId.toString(), "previewChecksum", "abc123");
+        when(qualityRuleCleansingService.execute(runId, execBody, "alice", "D01")).thenReturn(
+            Map.of(
+                "matched", true,
+                "status", "EXECUTED",
+                "updatedRows", 3L,
+                "targetTable", "public.ods_budget_v2",
+                "editLogId", editLogId.toString(),
+                "previewChecksum", "abc123"
+            )
+        );
+        Map<String, Object> execResp = resource.executeQualityCleansing(execBody, "D01").getData();
+        assertThat(execResp).containsEntry("status", "EXECUTED").containsEntry("updatedRows", 3L);
+        verify(qualityAuditRecorder).recordAction(
+            eq("GOV_QUALITY_CLEANSING_EXECUTE"),
+            eq(AuditStage.SUCCESS),
             eq(runId.toString()),
             any()
         );
@@ -421,7 +490,8 @@ class GovernanceResourceQualityAuditTest {
         verify(qualityRunService).triggerAuthorizedIndependent(request.capture(), eq("alice"), eq("D01"));
         assertThat(request.getValue().getDatasetId()).isEqualTo(datasetId);
         assertThat(request.getValue().getTriggerType()).isEqualTo("AUTO");
-        assertThat(response.get("cleanse").toString()).contains("auto-cleanse-unavailable");
+        assertThat(response.get("cleanse").toString()).contains("SKIPPED").contains("auto-cleanse-not-requested");
+        org.mockito.Mockito.verifyNoInteractions(qualityRuleCleansingService);
         assertThat(response.toString())
             .doesNotContain(hiddenRule.getId().toString())
             .doesNotContain(hiddenRule.getName())
@@ -603,25 +673,77 @@ class GovernanceResourceQualityAuditTest {
     }
 
     @Test
-    void autoTriggerRejectsExplicitCleansingBeforeAnySideEffect() {
+    void autoTriggerReturnsDisabledCleanlyWhenAutoCleanseFeatureToggleIsOff() {
         UUID datasetId = UUID.fromString("80000000-0000-0000-0000-000000000031");
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(datasetId);
         dataset.setHiveTable("ods_budget_v2");
+        governanceProperties.getQuality().setAutoCleanseEnabled(false);
+        governanceProperties.getQuality().setEnabled(false);
         when(qualityDatasetReadGuard.requireReadable(datasetId, "D01")).thenReturn(dataset);
 
-        assertThatThrownBy(() -> resource.autoTrigger(
+        Map<String, Object> response = resource.autoTrigger(
             Map.of(
                 "tableName", "ods_budget_v2",
                 "datasetId", datasetId.toString(),
                 "autoCleanse", true
             ),
             "D01"
-        ))
-            .isInstanceOf(UnsupportedOperationException.class)
-            .hasMessage("质量自动清洗暂未开放");
+        ).getData();
 
+        assertThat(response).containsEntry("autoCleanseEnabled", false);
+        assertThat(response.get("cleanse").toString()).contains("DISABLED").contains("auto-cleanse-disabled");
+        org.mockito.Mockito.verifyNoInteractions(qualityRuleCleansingService);
         org.mockito.Mockito.verifyNoInteractions(qualityRunService);
+    }
+
+    @Test
+    void autoTriggerInvokesAutoCleanseForTriggeredRunsWhenEnabled() {
+        UUID datasetId = UUID.fromString("81000000-0000-0000-0000-000000000031");
+        UUID ruleId = UUID.fromString("82000000-0000-0000-0000-000000000031");
+        UUID runId = UUID.fromString("83000000-0000-0000-0000-000000000031");
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(datasetId);
+        dataset.setHiveTable("ods_budget_v2");
+        GovRule rule = new GovRule();
+        rule.setId(ruleId);
+        rule.setName("空格清洗检查");
+        QualityRuleDto visibleRule = new QualityRuleDto();
+        visibleRule.setId(ruleId);
+        GovRuleVersion publishedVersion = new GovRuleVersion();
+        publishedVersion.setRule(rule);
+        publishedVersion.setStatus("PUBLISHED");
+        GovRuleBinding binding = new GovRuleBinding();
+        binding.setDatasetId(datasetId);
+        binding.setRuleVersion(publishedVersion);
+        QualityRunDto triggeredRun = new QualityRunDto();
+        triggeredRun.setId(runId);
+
+        governanceProperties.getQuality().setAutoCleanseEnabled(true);
+        governanceProperties.getQuality().setEnabled(true);
+        when(qualityDatasetReadGuard.requireReadable(datasetId, "D01")).thenReturn(dataset);
+        when(qualityRuleService.listAll("D01")).thenReturn(List.of(visibleRule));
+        when(ruleBindingRepository.findByDatasetIdAndRuleVersionStatus(datasetId, "PUBLISHED"))
+            .thenReturn(List.of(binding));
+        when(ruleRepository.findByAutoTriggerTrueAndEnabledTrue()).thenReturn(List.of(rule));
+        when(qualityRunService.triggerAuthorizedIndependent(any(), eq("alice"), eq("D01")))
+            .thenReturn(List.of(triggeredRun));
+        when(qualityRuleCleansingService.autoCleanseIfEligible(runId, "alice", "D01")).thenReturn(
+            Map.of("matched", true, "status", "EXECUTED", "updatedRows", 5L, "appliedModels", List.of())
+        );
+
+        Map<String, Object> response = resource.autoTrigger(
+            Map.of(
+                "tableName", "ods_budget_v2",
+                "datasetId", datasetId.toString(),
+                "autoCleanse", true
+            ),
+            "D01"
+        ).getData();
+
+        verify(qualityRuleCleansingService).autoCleanseIfEligible(runId, "alice", "D01");
+        assertThat(response).containsEntry("autoCleanseEnabled", true);
+        assertThat(response.get("cleanse").toString()).contains("EXECUTED").contains("updatedRows=5");
     }
 
     @Test

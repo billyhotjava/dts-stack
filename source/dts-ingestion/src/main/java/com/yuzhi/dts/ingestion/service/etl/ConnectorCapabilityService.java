@@ -11,6 +11,7 @@ import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiSourceContracts;
 import com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,6 +27,30 @@ import org.springframework.util.StringUtils;
 @Transactional
 public class ConnectorCapabilityService {
 
+    public static final String STRATEGY_FULL_REFRESH = "FULL_REFRESH";
+    public static final String STRATEGY_INCREMENTAL_APPEND = "INCREMENTAL_APPEND";
+    public static final String STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY = "INCREMENTAL_UPDATE_BOUNDED_REPLAY";
+
+    public static final String CATEGORY_JDBC = "JDBC";
+    public static final String CATEGORY_API = "API";
+    public static final String CATEGORY_FILE = "FILE";
+    public static final String CATEGORY_KAFKA = "KAFKA";
+
+    public record SyncStrategyCapability(
+        String strategy,
+        boolean supported,
+        String label,
+        List<String> requires,
+        String boundaryNote
+    ) {}
+
+    public record ConnectorSyncStrategyProfile(
+        String category,
+        String connectorType,
+        List<String> supportedSyncStrategies,
+        List<SyncStrategyCapability> strategies
+    ) {}
+
     private static final Map<String, String> CAPABILITY_TO_SYNC_MODE = Map.of(
         "FULL",
         "full_refresh",
@@ -38,6 +63,8 @@ public class ConnectorCapabilityService {
         "BACKFILL",
         "backfill"
     );
+
+    private static final Map<String, ConnectorSyncStrategyProfile> SYNC_STRATEGY_MATRIX = buildSyncStrategyMatrix();
 
     private final IngestionConnectorCapabilityRepository repository;
     private final ObjectMapper objectMapper;
@@ -65,101 +92,19 @@ public class ConnectorCapabilityService {
             "addax",
             List.of("FULL", "INCREMENTAL", "REALTIME"),
             "6.3.0",
-            Map.of(
-                "contractVersion",
-                "1.1.0",
-                "supportsFile",
-                true,
-                "supportsJdbc",
-                true,
-                "supportsCdc",
-                false,
-                "supportsRealtime",
-                true,
-                "realtimeEngine",
-                "db_micro_batch",
-                "fallbackSyncMode",
-                "full_refresh",
-                "syncModes",
-                Map.of(
-                    "full_refresh",
-                    Map.of("enabled", true, "label", "全量同步"),
-                    "incremental",
-                    Map.of("enabled", true, "label", "增量同步", "requires", List.of("incrementalColumn")),
-                    "realtime",
-                    Map.of("enabled", true, "label", "实时微批同步(JDBC)", "requires", List.of("incrementalColumn")),
-                    "cdc",
-                    Map.of("enabled", false, "label", "日志CDC(未启用)"),
-                    "backfill",
-                    Map.of("enabled", false, "label", "历史回灌")
-                )
-            )
+            addaxConnectorConstraints()
         );
         seedConnector(
             KafkaSourceConnector.CONNECTOR_TYPE,
             List.of("REALTIME", "INCREMENTAL"),
             KafkaSourceConnector.CONTRACT_VERSION,
-            Map.of(
-                "contractVersion",
-                KafkaSourceConnector.CONTRACT_VERSION,
-                "supportsFile",
-                false,
-                "supportsJdbc",
-                false,
-                "supportsMq",
-                true,
-                "supportsCdc",
-                false,
-                "supportsRealtime",
-                true,
-                "realtimeEngine",
-                "kafka_stream",
-                "fallbackSyncMode",
-                "realtime",
-                "syncModes",
-                Map.of(
-                    "realtime",
-                    Map.of("enabled", true, "label", "Kafka 实时微批流同步", "requires", List.of("bootstrapServers", "topic")),
-                    "incremental",
-                    Map.of("enabled", true, "label", "按 Offset 增量拉取", "requires", List.of("bootstrapServers", "topic")),
-                    "full_refresh",
-                    Map.of("enabled", false, "label", "全量同步"),
-                    "cdc",
-                    Map.of("enabled", false, "label", "日志CDC(未启用)")
-                )
-            )
+            kafkaConnectorConstraints()
         );
         seedConnector(
             "file",
             List.of("FULL"),
             "1.1.0",
-            Map.of(
-                "contractVersion",
-                "1.1.0",
-                "supportsFile",
-                true,
-                "supportsJdbc",
-                false,
-                "supportsCdc",
-                false,
-                "supportsRealtime",
-                false,
-                "supportedExtensions",
-                List.of("xlsx", "xls", "csv", "json", "jsonl", "ndjson", "log", "txt"),
-                "fallbackSyncMode",
-                "full_refresh",
-                "syncModes",
-                Map.of(
-                    "full_refresh",
-                    Map.of("enabled", true, "label", "全量同步"),
-                    "incremental",
-                    Map.of("enabled", false, "label", "增量同步"),
-                    "realtime",
-                    Map.of("enabled", false, "label", "实时同步"),
-                    "backfill",
-                    Map.of("enabled", false, "label", "历史回灌")
-                )
-            )
+            fileConnectorConstraints()
         );
         seedConnector(
             ApiConnectorTypes.CONNECTOR_TYPE,
@@ -176,15 +121,40 @@ public class ConnectorCapabilityService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, ConnectorSyncStrategyProfile> getSyncStrategyMatrix() {
+        return SYNC_STRATEGY_MATRIX;
+    }
+
+    @Transactional(readOnly = true)
+    public ConnectorSyncStrategyProfile resolveSyncStrategyProfile(String connectorOrCategory) {
+        String category = resolveConnectorCategory(connectorOrCategory);
+        return SYNC_STRATEGY_MATRIX.getOrDefault(category, SYNC_STRATEGY_MATRIX.get(CATEGORY_JDBC));
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> resolveSupportedSyncStrategies(String connectorOrCategory) {
+        ConnectorSyncStrategyProfile defaultProfile = resolveSyncStrategyProfile(connectorOrCategory);
+        Optional<IngestionConnectorCapabilityDTO> dto = getByConnectorType(defaultProfile.connectorType());
+        if (dto.isPresent()) {
+            List<String> fromContract = extractStrategiesFromContract(dto.orElseThrow().constraints());
+            if (!fromContract.isEmpty()) {
+                return fromContract;
+            }
+        }
+        return defaultProfile.supportedSyncStrategies();
+    }
+
+    @Transactional(readOnly = true)
     public List<String> resolveSupportedSyncModes(String connectorType) {
         String normalizedConnectorType = normalizeConnectorType(connectorType);
         Optional<IngestionConnectorCapabilityDTO> dto = getByConnectorType(normalizedConnectorType);
         if (dto.isPresent()) {
-            List<String> fromContract = extractModesFromContract(dto.get().constraints());
+            IngestionConnectorCapabilityDTO resolved = dto.orElseThrow();
+            List<String> fromContract = extractModesFromContract(resolved.constraints());
             if (!fromContract.isEmpty()) {
                 return fromContract;
             }
-            List<String> fromCapabilities = extractModesFromCapabilities(dto.get().capabilities());
+            List<String> fromCapabilities = extractModesFromCapabilities(resolved.capabilities());
             if (!fromCapabilities.isEmpty()) {
                 return fromCapabilities;
             }
@@ -197,7 +167,7 @@ public class ConnectorCapabilityService {
         String normalizedConnectorType = normalizeConnectorType(connectorType);
         Optional<IngestionConnectorCapabilityDTO> dto = getByConnectorType(normalizedConnectorType);
         if (dto.isPresent()) {
-            String fromContract = normalizeSyncMode(readString(dto.get().constraints(), "fallbackSyncMode"));
+            String fromContract = normalizeSyncMode(readString(dto.orElseThrow().constraints(), "fallbackSyncMode"));
             if (StringUtils.hasText(fromContract)) {
                 return fromContract;
             }
@@ -245,9 +215,94 @@ public class ConnectorCapabilityService {
         repository.save(entity);
     }
 
+    private Map<String, Object> addaxConnectorConstraints() {
+        Map<String, Object> constraints = new LinkedHashMap<>();
+        constraints.put("contractVersion", "1.1.0");
+        constraints.put("connectorCategory", CATEGORY_JDBC);
+        constraints.put("supportsFile", true);
+        constraints.put("supportsJdbc", true);
+        constraints.put("supportsCdc", false);
+        constraints.put("supportsRealtime", true);
+        constraints.put("realtimeEngine", "db_micro_batch");
+        constraints.put("fallbackSyncMode", "full_refresh");
+        constraints.put(
+            "syncModes",
+            Map.of(
+                "full_refresh",
+                Map.of("enabled", true, "label", "全量同步"),
+                "incremental",
+                Map.of("enabled", true, "label", "增量同步", "requires", List.of("incrementalColumn")),
+                "realtime",
+                Map.of("enabled", true, "label", "实时微批同步(JDBC)", "requires", List.of("incrementalColumn")),
+                "cdc",
+                Map.of("enabled", false, "label", "日志CDC(未启用)"),
+                "backfill",
+                Map.of("enabled", false, "label", "历史回灌")
+            )
+        );
+        attachSyncStrategyContract(constraints, SYNC_STRATEGY_MATRIX.get(CATEGORY_JDBC));
+        return constraints;
+    }
+
+    private Map<String, Object> kafkaConnectorConstraints() {
+        Map<String, Object> constraints = new LinkedHashMap<>();
+        constraints.put("contractVersion", KafkaSourceConnector.CONTRACT_VERSION);
+        constraints.put("connectorCategory", CATEGORY_KAFKA);
+        constraints.put("supportsFile", false);
+        constraints.put("supportsJdbc", false);
+        constraints.put("supportsMq", true);
+        constraints.put("supportsCdc", false);
+        constraints.put("supportsRealtime", true);
+        constraints.put("realtimeEngine", "kafka_stream");
+        constraints.put("fallbackSyncMode", "realtime");
+        constraints.put(
+            "syncModes",
+            Map.of(
+                "realtime",
+                Map.of("enabled", true, "label", "Kafka 实时微批流同步", "requires", List.of("bootstrapServers", "topic")),
+                "incremental",
+                Map.of("enabled", true, "label", "按 Offset 增量拉取", "requires", List.of("bootstrapServers", "topic")),
+                "full_refresh",
+                Map.of("enabled", false, "label", "全量同步"),
+                "cdc",
+                Map.of("enabled", false, "label", "日志CDC(未启用)")
+            )
+        );
+        attachSyncStrategyContract(constraints, SYNC_STRATEGY_MATRIX.get(CATEGORY_KAFKA));
+        return constraints;
+    }
+
+    private Map<String, Object> fileConnectorConstraints() {
+        Map<String, Object> constraints = new LinkedHashMap<>();
+        constraints.put("contractVersion", "1.1.0");
+        constraints.put("connectorCategory", CATEGORY_FILE);
+        constraints.put("supportsFile", true);
+        constraints.put("supportsJdbc", false);
+        constraints.put("supportsCdc", false);
+        constraints.put("supportsRealtime", false);
+        constraints.put("supportedExtensions", List.of("xlsx", "xls", "csv", "json", "jsonl", "ndjson", "log", "txt"));
+        constraints.put("fallbackSyncMode", "full_refresh");
+        constraints.put(
+            "syncModes",
+            Map.of(
+                "full_refresh",
+                Map.of("enabled", true, "label", "全量同步"),
+                "incremental",
+                Map.of("enabled", false, "label", "增量同步"),
+                "realtime",
+                Map.of("enabled", false, "label", "实时同步"),
+                "backfill",
+                Map.of("enabled", false, "label", "历史回灌")
+            )
+        );
+        attachSyncStrategyContract(constraints, SYNC_STRATEGY_MATRIX.get(CATEGORY_FILE));
+        return constraints;
+    }
+
     private Map<String, Object> apiConnectorConstraints() {
         Map<String, Object> constraints = new LinkedHashMap<>();
         constraints.put("contractVersion", ApiSourceContracts.CONTRACT_VERSION);
+        constraints.put("connectorCategory", CATEGORY_API);
         constraints.put("supportsFile", false);
         constraints.put("supportsJdbc", false);
         constraints.put("supportsApi", true);
@@ -283,7 +338,207 @@ public class ConnectorCapabilityService {
                 Map.of("enabled", false, "label", "历史回灌")
             )
         );
+        attachSyncStrategyContract(constraints, SYNC_STRATEGY_MATRIX.get(CATEGORY_API));
         return constraints;
+    }
+
+    private void attachSyncStrategyContract(Map<String, Object> constraints, ConnectorSyncStrategyProfile profile) {
+        if (profile == null) {
+            return;
+        }
+        constraints.put("supportedSyncStrategies", profile.supportedSyncStrategies());
+        Map<String, Object> strategyMap = new LinkedHashMap<>();
+        for (SyncStrategyCapability capability : profile.strategies()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("supported", capability.supported());
+            entry.put("label", capability.label());
+            entry.put("requires", capability.requires());
+            entry.put("boundaryNote", capability.boundaryNote());
+            strategyMap.put(capability.strategy(), entry);
+        }
+        constraints.put("syncStrategies", strategyMap);
+    }
+
+    private static Map<String, ConnectorSyncStrategyProfile> buildSyncStrategyMatrix() {
+        Map<String, ConnectorSyncStrategyProfile> matrix = new LinkedHashMap<>();
+        matrix.put(
+            CATEGORY_JDBC,
+            new ConnectorSyncStrategyProfile(
+                CATEGORY_JDBC,
+                "addax",
+                List.of(
+                    STRATEGY_FULL_REFRESH,
+                    STRATEGY_INCREMENTAL_APPEND,
+                    STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
+                ),
+                List.of(
+                    new SyncStrategyCapability(
+                        STRATEGY_FULL_REFRESH,
+                        true,
+                        "全量覆盖刷新",
+                        List.of(),
+                        "支持源表全量重刷并覆盖目标 ODS 表，适用于无稳定增量水位列或需要周期全量校验的表。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_APPEND,
+                        true,
+                        "水位增量追加",
+                        List.of("incrementalColumn"),
+                        "支持按单调时间/数值水位列增量追加；无主键表结合 _dts_row_hash 幂等去重，PostgreSQL 支持同水位 ctid 确定性分页排空，其他方言同水位超单批上限时显式转 ERROR。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,
+                        true,
+                        "有界回看增量更新",
+                        List.of("incrementalColumn", "primaryKeyColumn", "lookbackSeconds"),
+                        "支持同水位及迟提交更新的幂等 Upsert（ON CONFLICT DO UPDATE），须配置真实业务主键与有界回看窗口（lookbackSeconds / numericLookback），不推断源端物理删除。"
+                    )
+                )
+            )
+        );
+        matrix.put(
+            CATEGORY_API,
+            new ConnectorSyncStrategyProfile(
+                CATEGORY_API,
+                ApiConnectorTypes.CONNECTOR_TYPE,
+                List.of(STRATEGY_FULL_REFRESH, STRATEGY_INCREMENTAL_APPEND),
+                List.of(
+                    new SyncStrategyCapability(
+                        STRATEGY_FULL_REFRESH,
+                        true,
+                        "全量分页快照刷新",
+                        List.of(),
+                        "支持按分页/全量快照拉取完整接口数据并覆盖目标 ODS 表。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_APPEND,
+                        true,
+                        "游标增量追加",
+                        List.of("cursor"),
+                        "支持基于接口游标或时间参数（cursor）的增量追加拉取，依赖上游接口提供稳定游标推进语义。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,
+                        false,
+                        "有界回看增量更新",
+                        List.of(),
+                        "HTTP/API 连接器暂不支持行级水位回看与主键 Upsert 合并；如需覆盖历史记录变更，请使用全量刷新或在下游模型层按主键去重合并。"
+                    )
+                )
+            )
+        );
+        matrix.put(
+            CATEGORY_FILE,
+            new ConnectorSyncStrategyProfile(
+                CATEGORY_FILE,
+                "file",
+                List.of(STRATEGY_FULL_REFRESH, STRATEGY_INCREMENTAL_APPEND),
+                List.of(
+                    new SyncStrategyCapability(
+                        STRATEGY_FULL_REFRESH,
+                        true,
+                        "整文件全量覆盖导入",
+                        List.of(),
+                        "支持 Excel/CSV/JSON/日志等文件的整批全量覆盖导入目标 ODS 表。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_APPEND,
+                        true,
+                        "按文件批次增量追加",
+                        List.of("fileBatch"),
+                        "仅支持按上传文件/批次粒度追加落地（file-batch append），不支持表内行级水位过滤；调度层 syncMode 仍统一使用 full_refresh 语义。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,
+                        false,
+                        "有界回看增量更新",
+                        List.of(),
+                        "文件源不支持行级水位增量更新与回看 Upsert，历史行修改须通过整文件重传全量刷新或在下游模型层按业务主键合并。"
+                    )
+                )
+            )
+        );
+        matrix.put(
+            CATEGORY_KAFKA,
+            new ConnectorSyncStrategyProfile(
+                CATEGORY_KAFKA,
+                KafkaSourceConnector.CONNECTOR_TYPE,
+                List.of(STRATEGY_INCREMENTAL_APPEND),
+                List.of(
+                    new SyncStrategyCapability(
+                        STRATEGY_FULL_REFRESH,
+                        false,
+                        "全量刷新",
+                        List.of(),
+                        "Kafka 消息流为按分区 Offset 连续消费模式，不支持全量截断刷新目标 ODS 表。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_APPEND,
+                        true,
+                        "按 Offset 实时/增量追加",
+                        List.of("bootstrapServers", "topic"),
+                        "支持按分区 Offset 持续微批拉取并追加写入 ODS，断点续传依赖消费组已提交 Offset。"
+                    ),
+                    new SyncStrategyCapability(
+                        STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,
+                        false,
+                        "有界回看增量更新",
+                        List.of(),
+                        "Kafka 流式消费暂不支持按业务主键自动回看更新（Upsert），如需按主键覆盖最新状态请在下游模型层合并。"
+                    )
+                )
+            )
+        );
+        return Collections.unmodifiableMap(matrix);
+    }
+
+    private String resolveConnectorCategory(String connectorOrCategory) {
+        if (!StringUtils.hasText(connectorOrCategory)) {
+            return CATEGORY_JDBC;
+        }
+        String normalized = connectorOrCategory.trim().toUpperCase(Locale.ROOT);
+        if (CATEGORY_JDBC.equals(normalized) || "ADDAX".equals(normalized) || "DB_MICRO_BATCH".equals(normalized)) {
+            return CATEGORY_JDBC;
+        }
+        if (CATEGORY_API.equals(normalized) || ApiConnectorTypes.isApiSourceType(connectorOrCategory)) {
+            return CATEGORY_API;
+        }
+        if (CATEGORY_FILE.equals(normalized) || "LOCAL_FILE".equals(normalized) || "EXCEL".equals(normalized)
+            || "CSV".equals(normalized) || "JSON".equals(normalized)) {
+            return CATEGORY_FILE;
+        }
+        if (CATEGORY_KAFKA.equals(normalized) || KafkaSourceConnector.isKafkaSourceType(connectorOrCategory)
+            || "KAFKA_STREAM".equals(normalized)) {
+            return CATEGORY_KAFKA;
+        }
+        String connectorType = normalizeConnectorType(connectorOrCategory);
+        if ("file".equals(connectorType)) {
+            return CATEGORY_FILE;
+        }
+        if (ApiConnectorTypes.CONNECTOR_TYPE.equals(connectorType)) {
+            return CATEGORY_API;
+        }
+        if (KafkaSourceConnector.CONNECTOR_TYPE.equals(connectorType)) {
+            return CATEGORY_KAFKA;
+        }
+        return CATEGORY_JDBC;
+    }
+
+    private List<String> extractStrategiesFromContract(Map<String, Object> constraints) {
+        if (constraints == null || constraints.isEmpty()) {
+            return List.of();
+        }
+        Object raw = constraints.get("supportedSyncStrategies");
+        if (!(raw instanceof List<?> list) || list.isEmpty()) {
+            return List.of();
+        }
+        LinkedHashSet<String> result = new LinkedHashSet<>();
+        for (Object item : list) {
+            if (item != null && StringUtils.hasText(String.valueOf(item))) {
+                result.add(String.valueOf(item).trim().toUpperCase(Locale.ROOT));
+            }
+        }
+        return List.copyOf(result);
     }
 
     private List<Map<String, Object>> apiAuthProviderConstraints() {

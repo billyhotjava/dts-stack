@@ -1,21 +1,16 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRun;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRunItem;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
 import com.yuzhi.dts.platform.repository.modeling.StandardPackageImportRunItemRepository;
 import com.yuzhi.dts.platform.repository.modeling.StandardPackageImportRunRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardImportResultDto;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -50,7 +45,18 @@ public class MetadataStandardImportService {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Backward-compatible entry point delegating to {@link #importFile(MultipartFile)}.
+     */
     public MetadataStandardImportResultDto importCsv(MultipartFile file) {
+        return importFile(file);
+    }
+
+    /**
+     * Imports metadata standards (data elements) from native Excel ({@code .xlsx}/{@code .xls})
+     * or UTF-8 {@code .csv} with English headers or Chinese header aliases.
+     */
+    public MetadataStandardImportResultDto importFile(MultipartFile file) {
         MetadataStandardImportResultDto result = new MetadataStandardImportResultDto();
         if (file == null || file.isEmpty()) {
             result.addError("未上传文件或文件为空");
@@ -58,28 +64,32 @@ public class MetadataStandardImportService {
         }
         List<StandardPackageImportRunItem> runItems = new ArrayList<>();
 
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
-            String headerLine = reader.readLine();
-            if (!StringUtils.hasText(headerLine)) {
-                result.addError("CSV 表头为空");
+        try {
+            byte[] bytes = file.getBytes();
+            List<List<String>> rows = StandardTabularReader.readFirstSheet(file.getOriginalFilename(), bytes);
+            if (rows.isEmpty() || StandardTabularReader.isBlankRow(rows.get(0))) {
+                result.addError("导入文件表头为空");
                 return result;
             }
-            List<String> headers = CsvUtils.parseCsvLine(CsvUtils.stripBom(headerLine));
-            Map<String, Integer> index = buildHeaderIndex(headers);
+            Map<String, Integer> index = StandardTabularReader.buildHeaderIndex(
+                rows.get(0),
+                StandardTabularReader.METADATA_STANDARD_HEADER_ALIASES
+            );
             if (!index.containsKey("field_name_cn") || !index.containsKey("field_name_en")) {
-                result.addError("CSV 必须包含表头：field_name_cn,field_name_en");
+                result.addError("导入文件必须包含表头：field_name_cn,field_name_en（或中文表头：字段中文名,字段英文名）");
                 return result;
             }
 
-            String line;
-            int rowNumber = 1;
-            while ((line = reader.readLine()) != null) {
-                rowNumber++;
-                if (!StringUtils.hasText(line)) {
+            for (int i = 1; i < rows.size(); i++) {
+                int rowNumber = i + 1;
+                List<String> values = rows.get(i);
+                if (StandardTabularReader.isBlankRow(values)) {
                     continue;
                 }
-                List<String> values = CsvUtils.parseCsvLine(line);
-                MetadataStandardCsvSupport.ElementRow row = MetadataStandardCsvSupport.buildElementRow(key -> get(values, index, key));
+                result.setTotalRows(result.getTotalRows() + 1);
+                MetadataStandardCsvSupport.ElementRow row = MetadataStandardCsvSupport.buildElementRow(key ->
+                    readCell(values, index, key)
+                );
                 if (row.hasError()) {
                     result.addError("第 " + rowNumber + " 行：" + row.error());
                     result.setSkipped(result.getSkipped() + 1);
@@ -94,7 +104,14 @@ public class MetadataStandardImportService {
                     );
                     existing.ifPresentOrElse(
                         standard -> {
-                            runItems.add(runItem(runItems.size() + 1, standard.getId().toString(), "UPDATE", MetadataStandardCsvSupport.elementImage(standard)));
+                            runItems.add(
+                                runItem(
+                                    runItems.size() + 1,
+                                    standard.getId().toString(),
+                                    "UPDATE",
+                                    MetadataStandardCsvSupport.elementImage(standard)
+                                )
+                            );
                             service.update(standard.getId(), req);
                             result.setUpdated(result.getUpdated() + 1);
                         },
@@ -107,12 +124,10 @@ public class MetadataStandardImportService {
                 } catch (RuntimeException ex) {
                     result.addError("第 " + rowNumber + " 行：" + req.getFieldNameEn() + " 导入失败：" + safeMessage(ex));
                     result.setSkipped(result.getSkipped() + 1);
-                } finally {
-                    result.setTotalRows(result.getTotalRows() + 1);
                 }
             }
         } catch (Exception ex) {
-            result.addError("读取 CSV 失败：" + safeMessage(ex));
+            result.addError("读取导入文件失败：" + safeMessage(ex));
         }
         if (!runItems.isEmpty()) {
             StandardPackageImportRun run = new StandardPackageImportRun();
@@ -130,6 +145,22 @@ public class MetadataStandardImportService {
         return result;
     }
 
+    private String readCell(List<String> values, Map<String, Integer> index, String key) {
+        String value = StandardTabularReader.getCell(values, index, key);
+        if (value == null) {
+            return null;
+        }
+        if ("nullable".equals(key) || "is_pk".equals(key)) {
+            if ("是".equals(value) || "1".equals(value)) {
+                return "Y";
+            }
+            if ("否".equals(value) || "0".equals(value)) {
+                return "N";
+            }
+        }
+        return value;
+    }
+
     private StandardPackageImportRunItem runItem(int seq, String entityId, String action, Map<String, Object> beforeImage) {
         StandardPackageImportRunItem item = new StandardPackageImportRunItem();
         item.setSeq(seq);
@@ -144,25 +175,6 @@ public class MetadataStandardImportService {
             }
         }
         return item;
-    }
-
-    private Map<String, Integer> buildHeaderIndex(List<String> headers) {
-        Map<String, Integer> index = new LinkedHashMap<>();
-        for (int i = 0; i < headers.size(); i++) {
-            String h = headers.get(i);
-            if (!StringUtils.hasText(h)) continue;
-            String key = h.trim().toLowerCase(Locale.ROOT);
-            index.put(key, i);
-        }
-        return index;
-    }
-
-    private String get(List<String> values, Map<String, Integer> index, String key) {
-        Integer i = index.get(key);
-        if (i == null) return null;
-        if (i < 0 || i >= values.size()) return null;
-        String v = values.get(i);
-        return StringUtils.hasText(v) ? v.trim() : null;
     }
 
     private String safeMessage(Exception ex) {

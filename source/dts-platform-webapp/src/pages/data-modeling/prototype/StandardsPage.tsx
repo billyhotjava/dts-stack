@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { applyStandardPackageImport, previewStandardPackageImport } from "@/api/modelingStandardsApi";
+import { downloadStandardsTemplateXlsx, importStandards } from "@/api/platformApi";
 import catalogDomainService, { type CatalogDomain } from "@/api/services/catalogDomainService";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
 import { StandardDocumentsPanel } from "@/pages/governance/StandardDocumentsPanel";
@@ -124,6 +125,8 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 	const [failure, setFailure] = useState<{ kind: "permission" | "request"; message: string } | null>(null);
 	const [editorRow, setEditorRow] = useState<StandardsRow | "new" | null>(null);
 	const [importOpen, setImportOpen] = useState(false);
+	const [excelImportOpen, setExcelImportOpen] = useState(false);
+	const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 	const [suggestionsOpen, setSuggestionsOpen] = useState(false);
 	const [documentsOpen, setDocumentsOpen] = useState(() => new URLSearchParams(location.search).get("tab") === "documents");
 	const [pendingDocCount, setPendingDocCount] = useState(0);
@@ -185,10 +188,30 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 			setQuery("");
 			setEditorRow(null);
 			setImportOpen(false);
+			setExcelImportOpen(false);
 			setSuggestionsOpen(false);
 			previousView.current = view;
 		}
 	}, [view]);
+	const downloadExcelTemplate = useCallback(async () => {
+		setDownloadingTemplate(true);
+		try {
+			const blob = await downloadStandardsTemplateXlsx();
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = "data-standards-template.xlsx";
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
+			show("Excel 导入模板已下载");
+		} catch (cause) {
+			show(normalizeModelingRequestFailure(cause, "下载 Excel 模板失败，请重试。").message);
+		} finally {
+			setDownloadingTemplate(false);
+		}
+	}, [show]);
 	useEffect(() => {
 		void load();
 		return () => {
@@ -269,6 +292,24 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 						<Button onClick={() => setDocumentsOpen(true)}>
 							制度标准文件{pendingDocCount > 0 ? ` (${pendingDocCount} 待审)` : ""}
 						</Button>
+						{view === "fields" ? (
+							<>
+								<Button
+									disabled={!canMaintain || downloadingTemplate}
+									onClick={() => void downloadExcelTemplate()}
+									title={canMaintain ? undefined : "当前账号无标准维护权限"}
+								>
+									{downloadingTemplate ? "下载中…" : "下载 Excel 模板 (.xlsx)"}
+								</Button>
+								<Button
+									disabled={!canMaintain}
+									onClick={() => setExcelImportOpen(true)}
+									title={canMaintain ? undefined : "当前账号无标准维护权限"}
+								>
+									Excel 直接导入
+								</Button>
+							</>
+						) : null}
 						<Button
 							disabled={!canMaintain || !capability.importPackage}
 							onClick={() => setImportOpen(true)}
@@ -364,6 +405,20 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 					onComplete={async () => {
 						setImportOpen(false);
 						show("标准包已应用");
+						await load();
+					}}
+				/>
+			) : null}
+			{excelImportOpen ? (
+				<DataStandardExcelImportModal
+					downloadingTemplate={downloadingTemplate}
+					onClose={() => setExcelImportOpen(false)}
+					onDownloadTemplate={downloadExcelTemplate}
+					onImported={async (summaryText, closeAfter) => {
+						if (closeAfter) {
+							setExcelImportOpen(false);
+						}
+						show(summaryText);
 						await load();
 					}}
 				/>
@@ -772,7 +827,7 @@ function StandardPackageImport({ onClose, onComplete }: { onClose: () => void; o
 			</div>
 			<div className="dmx-dropzone">
 				<input
-					accept=".zip,application/zip"
+					accept=".zip,.xlsx,.xls,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
 					aria-label="选择标准包"
 					className="dmx-dropzone-input"
 					onChange={(event) => {
@@ -782,9 +837,156 @@ function StandardPackageImport({ onClose, onComplete }: { onClose: () => void; o
 					}}
 					type="file"
 				/>
-				<span>{file?.name || "选择 ZIP 标准包后先执行预检"}</span>
+				<span>{file?.name || "选择 ZIP 标准包或多工作表 Excel（.xlsx / .xls）后先执行预检"}</span>
 			</div>
 			{summary ? <div className="dmx-capability-note">{summary}</div> : null}
+			{error ? (
+				<div className="dmx-inline-error" role="alert">
+					{error}
+				</div>
+			) : null}
+		</Modal>
+	);
+}
+
+type DataStandardRowError = {
+	rowNumber?: number;
+	code?: string;
+	message?: string;
+};
+
+type DataStandardImportResult = {
+	totalRows?: number;
+	created?: number;
+	updated?: number;
+	skipped?: number;
+	duplicates?: number;
+	errors?: string[];
+	rowErrors?: DataStandardRowError[];
+};
+
+function DataStandardExcelImportModal({
+	downloadingTemplate,
+	onClose,
+	onDownloadTemplate,
+	onImported,
+}: {
+	downloadingTemplate: boolean;
+	onClose: () => void;
+	onDownloadTemplate: () => Promise<void>;
+	onImported: (summaryText: string, closeAfter: boolean) => Promise<void>;
+}) {
+	const [file, setFile] = useState<File | null>(null);
+	const [importing, setImporting] = useState(false);
+	const [error, setError] = useState("");
+	const [result, setResult] = useState<DataStandardImportResult | null>(null);
+
+	const submitImport = async () => {
+		if (!file) {
+			setError("请选择 Excel (.xlsx / .xls) 或 CSV 文件");
+			return;
+		}
+		setImporting(true);
+		setError("");
+		try {
+			const data = new FormData();
+			data.append("file", file);
+			const resp = (await importStandards(data)) as DataStandardImportResult;
+			setResult(resp || {});
+			const created = Number(resp?.created ?? 0);
+			const updated = Number(resp?.updated ?? 0);
+			const skipped = Number(resp?.skipped ?? 0);
+			const duplicates = Number(resp?.duplicates ?? 0);
+			const rowErrorCount = Array.isArray(resp?.rowErrors) ? resp.rowErrors.length : 0;
+			const errorCount = Array.isArray(resp?.errors) ? resp.errors.length : 0;
+			const hasIssues = skipped > 0 || rowErrorCount > 0 || errorCount > 0;
+			const summaryText = `数据标准导入完成：新增 ${created} 条，更新 ${updated} 条${duplicates > 0 ? `，重复 ${duplicates} 条` : ""}${skipped > 0 ? `，跳过 ${skipped} 条` : ""}`;
+			if (created > 0 || updated > 0 || !hasIssues) {
+				await onImported(summaryText, !hasIssues);
+			}
+		} catch (cause) {
+			setError(normalizeModelingRequestFailure(cause, "数据标准导入失败，请检查文件格式后重试。").message);
+		} finally {
+			setImporting(false);
+		}
+	};
+
+	const rowErrors: DataStandardRowError[] = Array.isArray(result?.rowErrors) ? result.rowErrors : [];
+	const fallbackErrors: string[] = rowErrors.length === 0 && Array.isArray(result?.errors) ? result.errors : [];
+
+	return (
+		<Modal
+			footer={
+				<>
+					<Button disabled={importing || downloadingTemplate} onClick={() => void onDownloadTemplate()}>
+						{downloadingTemplate ? "下载中…" : "下载 Excel 模板 (.xlsx)"}
+					</Button>
+					<Button disabled={importing} onClick={onClose}>
+						关闭
+					</Button>
+					<Button disabled={importing || !file} primary onClick={() => void submitImport()}>
+						{importing ? "导入中…" : "开始导入"}
+					</Button>
+				</>
+			}
+			onClose={onClose}
+			title="Excel 直接导入数据标准"
+			wide
+		>
+			<div className="mb-3 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2 text-center text-sm font-medium text-red-700">
+				<span className="text-red-500">★</span>
+				<span className="text-center">非密模块禁止处理涉密数据</span>
+			</div>
+			<div className="dmx-dropzone" data-testid="standards-excel-direct-dropzone">
+				<input
+					accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+					aria-label="选择数据标准 Excel 或 CSV 文件"
+					className="dmx-dropzone-input"
+					onChange={(event) => {
+						setFile(event.target.files?.[0] || null);
+						setResult(null);
+						setError("");
+					}}
+					type="file"
+				/>
+				<span>{file?.name || "支持原生 Excel（.xlsx / .xls）与 UTF-8 CSV，支持英文或中文表头"}</span>
+			</div>
+			{result ? (
+				<div className="mt-3 space-y-2" data-testid="standards-excel-import-result">
+					<div className="dmx-capability-note">
+						总行数 {result.totalRows ?? 0}，新增 {result.created ?? 0}，更新 {result.updated ?? 0}，重复{" "}
+						{result.duplicates ?? 0}，跳过 {result.skipped ?? 0}
+					</div>
+					{rowErrors.length > 0 ? (
+						<div className="max-h-52 overflow-y-auto rounded border border-red-200 bg-red-50/50 p-2 text-xs">
+							<div className="mb-1 font-medium text-red-700">行级错误明细（{rowErrors.length} 条）</div>
+							<table className="w-full text-left">
+								<thead>
+									<tr className="border-b border-red-200 text-red-800">
+										<th className="py-1 pr-2">行号</th>
+										<th className="py-1 pr-2">标准编码</th>
+										<th className="py-1">原因</th>
+									</tr>
+								</thead>
+								<tbody>
+									{rowErrors.map((item, idx) => (
+										<tr key={`${item.rowNumber ?? idx}-${item.code ?? ""}-${idx}`} className="border-b border-red-100">
+											<td className="py-1 pr-2">{item.rowNumber ?? "-"}</td>
+											<td className="py-1 pr-2">{item.code || "-"}</td>
+											<td className="py-1">{item.message || "-"}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					) : null}
+					{fallbackErrors.length > 0 ? (
+						<div className="dmx-inline-error" role="alert">
+							{fallbackErrors.join("；")}
+						</div>
+					) : null}
+				</div>
+			) : null}
 			{error ? (
 				<div className="dmx-inline-error" role="alert">
 					{error}

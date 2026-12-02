@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.repository.infra.InfraOdsTableMappingRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.catalog.CatalogMetamodelService;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.etl.OdsTableMappingSyncService;
 import com.yuzhi.dts.platform.service.etl.IngestionLineageDeliveryService;
@@ -31,6 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +68,7 @@ public class CatalogLineageResource {
     private final IngestionLineageDeliveryService ingestionLineageDeliveryService;
     private final AccessChecker accessChecker;
     private final AuditService audit;
+    private CatalogMetamodelService metamodelService;
 
     public CatalogLineageResource(
         CatalogDatasetRepository datasetRepo,
@@ -89,6 +92,11 @@ public class CatalogLineageResource {
         this.ingestionLineageDeliveryService = ingestionLineageDeliveryService;
         this.accessChecker = accessChecker;
         this.audit = audit;
+    }
+
+    @Autowired(required = false)
+    void setMetamodelService(CatalogMetamodelService metamodelService) {
+        this.metamodelService = metamodelService;
     }
 
     public record LineageCreateRequest(
@@ -138,6 +146,9 @@ public class CatalogLineageResource {
             "downstreams",
             links.stream().filter(l -> datasetId.equals(l.getUpstreamDatasetId())).map(l -> toEdgeDto(l, effDept)).filter(Objects::nonNull).toList()
         );
+        if (metamodelService != null) {
+            payload.put("customRelations", metamodelService.listCustomRelationsForAsset(datasetId));
+        }
 
         audit.auditAction("CATALOG_LINEAGE_VIEW", AuditStage.SUCCESS, datasetId.toString(), Map.of("summary", "查看血缘关系"));
         return ApiResponses.ok(payload);
@@ -361,6 +372,92 @@ public class CatalogLineageResource {
             }
         );
 
+        List<Map<String, Object>> customMetamodelEdges = List.of();
+        if (metamodelService != null) {
+            CatalogMetamodelService.ImpactGraphResult customImpact = metamodelService.findImpactNeighbors(datasetId, safeDepth, dir);
+            if (customImpact != null && !customImpact.edges().isEmpty()) {
+                List<Map<String, Object>> mergedNodes = new ArrayList<>(nodeDtos);
+                List<Map<String, Object>> mergedEdges = new ArrayList<>(edgeDtos);
+                List<Map<String, Object>> addedCustomEdges = new ArrayList<>();
+                Set<String> visibleNodeIds = new LinkedHashSet<>();
+                for (Map<String, Object> node : mergedNodes) {
+                    Object rawId = node.get("id");
+                    if (rawId != null) {
+                        visibleNodeIds.add(String.valueOf(rawId));
+                    }
+                }
+                for (CatalogMetamodelService.ImpactNode customNode : customImpact.nodes()) {
+                    if (customNode == null || customNode.assetId() == null) {
+                        continue;
+                    }
+                    String nodeId = customNode.assetId().toString();
+                    if (visibleNodeIds.contains(nodeId)) {
+                        continue;
+                    }
+                    CatalogDataset ds = datasetRepo.findById(customNode.assetId()).orElse(null);
+                    if (ds != null) {
+                        if (accessChecker.canRead(ds) && accessChecker.departmentAllowed(ds, effDept)) {
+                            mergedNodes.add(toDatasetNodeDto(ds));
+                            visibleNodeIds.add(nodeId);
+                        }
+                    } else {
+                        Map<String, Object> metaNode = new LinkedHashMap<>();
+                        String typeCode = StringUtils.hasText(customNode.typeCode()) ? customNode.typeCode() : "ASSET";
+                        metaNode.put("id", nodeId);
+                        metaNode.put("name", typeCode + ":" + nodeId);
+                        metaNode.put("kind", "metamodel");
+                        metaNode.put("typeCode", typeCode);
+                        metaNode.put("hop", customNode.hop());
+                        mergedNodes.add(metaNode);
+                        visibleNodeIds.add(nodeId);
+                    }
+                }
+                for (CatalogMetamodelService.ImpactEdge customEdge : customImpact.edges()) {
+                    if (customEdge == null || customEdge.sourceAssetId() == null || customEdge.targetAssetId() == null) {
+                        continue;
+                    }
+                    String srcId = customEdge.sourceAssetId().toString();
+                    String tgtId = customEdge.targetAssetId().toString();
+                    if (!visibleNodeIds.contains(srcId) || !visibleNodeIds.contains(tgtId)) {
+                        continue;
+                    }
+                    Map<String, Object> edgeDto = new LinkedHashMap<>();
+                    edgeDto.put("id", customEdge.instanceId() != null ? customEdge.instanceId().toString() : null);
+                    edgeDto.put("kind", "METAMODEL_RELATION");
+                    edgeDto.put("relationType", customEdge.relationCode());
+                    edgeDto.put("relationName", customEdge.relationName());
+                    edgeDto.put("fromId", srcId);
+                    edgeDto.put("toId", tgtId);
+                    edgeDto.put("upstreamDatasetId", srcId);
+                    edgeDto.put("downstreamDatasetId", tgtId);
+                    edgeDto.put("sourceTypeCode", customEdge.sourceTypeCode());
+                    edgeDto.put("targetTypeCode", customEdge.targetTypeCode());
+                    edgeDto.put("directional", customEdge.directional());
+                    edgeDto.put("verificationStatus", "METAMODEL_DECLARED");
+                    edgeDto.put("hop", customEdge.hop());
+                    mergedEdges.add(edgeDto);
+                    addedCustomEdges.add(edgeDto);
+                }
+                if (!addedCustomEdges.isEmpty()) {
+                    nodeDtos = mergedNodes;
+                    edgeDtos = mergedEdges;
+                    customMetamodelEdges = addedCustomEdges;
+                    relationStats = edgeDtos
+                        .stream()
+                        .collect(
+                            Collectors.groupingBy(
+                                edge ->
+                                    StringUtils.hasText((String) edge.get("relationType"))
+                                        ? ((String) edge.get("relationType")).toUpperCase(Locale.ROOT)
+                                        : "UNKNOWN",
+                                LinkedHashMap::new,
+                                Collectors.counting()
+                            )
+                        );
+                }
+            }
+        }
+
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("datasetId", datasetId.toString());
         payload.put("direction", dir);
@@ -397,6 +494,9 @@ public class CatalogLineageResource {
         payload.put("edges", edgeDtos);
         payload.put("columnLineages", columnLineages);
         payload.put("lineageEvidence", lineageEvidence);
+        if (metamodelService != null) {
+            payload.put("customMetamodelEdges", customMetamodelEdges);
+        }
         audit.auditAction(
             "CATALOG_LINEAGE_IMPACT_VIEW",
             AuditStage.SUCCESS,

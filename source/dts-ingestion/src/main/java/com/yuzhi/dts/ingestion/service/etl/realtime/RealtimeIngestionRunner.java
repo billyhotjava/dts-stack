@@ -74,10 +74,19 @@ public class RealtimeIngestionRunner {
     private static final int MIN_INTERVAL_SECONDS = 2;
     private static final int MAX_INTERVAL_SECONDS = 3600;
     private static final int DEFAULT_BATCH_SIZE = 500;
-    private static final int MAX_BATCH_SIZE = 10_000;
+    static final int MAX_BATCH_SIZE = 10_000;
+    private static final int MAX_CONFIGURABLE_KEYLESS_BATCH_SIZE = 100_000;
+    private static final long DEFAULT_TIMESTAMP_LOOKBACK_SECONDS = 5L;
+    private static final long MAX_LOOKBACK_SECONDS = 2_592_000L;
     private static final int SOURCE_QUERY_TIMEOUT_SECONDS = 15;
-    private static final String CONFIG_LAST_PK_KEY = "lastPk";
+    static final String CONFIG_LAST_PK_KEY = "lastPk";
+    static final String CONFIG_DRAIN_WATERMARK_KEY = "drainCursorWatermark";
+    static final String CONFIG_SAME_WATERMARK_OFFSET_KEY = "sameWatermarkOffset";
+    static final String CONFIG_LOOKBACK_SECONDS_KEY = "lookbackSeconds";
+    static final String CONFIG_NUMERIC_LOOKBACK_KEY = "numericLookback";
     private static final String ROW_HASH_COLUMN = "_dts_row_hash";
+    static final String KEYLESS_OVERFLOW_ERROR_PREFIX =
+        "同水位记录数超过单批上限且无主键/确定性排序，请配置业务主键或调大单批上限";
 
     private static final Pattern SAFE_COLUMN = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
     private static final Pattern SAFE_TABLE = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}(\\.[A-Za-z_][A-Za-z0-9_]{0,62})?$");
@@ -90,6 +99,7 @@ public class RealtimeIngestionRunner {
     private final JdbcMetadataService jdbcMetadataService;
     private final ManagedOdsTableWriter odsTableWriter;
     private final ObjectMapper objectMapper;
+    private final int maxBatchSize;
 
     private final AtomicBoolean pollActive = new AtomicBoolean(false);
     private final Set<Long> inFlightTaskIds = ConcurrentHashMap.newKeySet();
@@ -104,6 +114,28 @@ public class RealtimeIngestionRunner {
         ManagedOdsTableWriter odsTableWriter,
         ObjectMapper objectMapper
     ) {
+        this(
+            stateRepository,
+            taskRepository,
+            kafkaIngestionService,
+            sourceResolver,
+            jdbcMetadataService,
+            odsTableWriter,
+            objectMapper,
+            MAX_BATCH_SIZE
+        );
+    }
+
+    RealtimeIngestionRunner(
+        IngestionRealtimeStateRepository stateRepository,
+        IngestionTaskRepository taskRepository,
+        KafkaIngestionService kafkaIngestionService,
+        IngestionSourceResolver sourceResolver,
+        JdbcMetadataService jdbcMetadataService,
+        ManagedOdsTableWriter odsTableWriter,
+        ObjectMapper objectMapper,
+        int maxBatchSize
+    ) {
         this.stateRepository = stateRepository;
         this.taskRepository = taskRepository;
         this.kafkaIngestionService = kafkaIngestionService;
@@ -111,6 +143,7 @@ public class RealtimeIngestionRunner {
         this.jdbcMetadataService = jdbcMetadataService;
         this.odsTableWriter = odsTableWriter;
         this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
+        this.maxBatchSize = Math.max(1, maxBatchSize);
     }
 
     public record RealtimeStartRequest(
@@ -180,7 +213,7 @@ public class RealtimeIngestionRunner {
         }
         Optional<IngestionRealtimeState> existing = stateRepository.findByTaskId(taskId);
         if (existing.isPresent()) {
-            return toDto(existing.get());
+            return toDto(existing.orElseThrow());
         }
         IngestionTask task = taskRepository.findById(taskId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "实时任务不存在: " + taskId));
@@ -239,6 +272,8 @@ public class RealtimeIngestionRunner {
                 mergedConfig.remove(CONFIG_LAST_PK_KEY);
                 mergedConfig.remove("_lastPk");
             }
+            mergedConfig.remove(CONFIG_DRAIN_WATERMARK_KEY);
+            mergedConfig.remove(CONFIG_SAME_WATERMARK_OFFSET_KEY);
         }
         state.setLastError(null);
         state.setConfigJson(objectMapper.valueToTree(mergedConfig));
@@ -284,8 +319,8 @@ public class RealtimeIngestionRunner {
             } else {
                 persistFailure(taskId, "不支持的实时同步模式: " + snapshot.getMode(), true);
             }
-        } catch (IllegalArgumentException ex) {
-            LOG.warn("Realtime task configuration error taskId={}: {}", taskId, sanitizeError(ex.getMessage()));
+        } catch (IllegalArgumentException | FatalRealtimeBatchException ex) {
+            LOG.warn("Realtime task fatal error taskId={}: {}", taskId, sanitizeError(ex.getMessage()));
             persistFailure(taskId, sanitizeError(ex.getMessage()), true);
         } catch (Exception ex) {
             LOG.warn("Realtime task batch error taskId={}: {}", taskId, sanitizeError(ex.getMessage()));
@@ -366,6 +401,7 @@ public class RealtimeIngestionRunner {
         String targetTable = resolveTargetTable(cfg, task);
         UUID targetDataSourceId = resolveTargetDataSourceId(cfg, task);
         int batchSize = clampBatchSize(parsePositiveInt(cfg.get("batchSize"), DEFAULT_BATCH_SIZE));
+        int keylessHardLimit = resolveKeylessHardLimit(cfg);
 
         if (!StringUtils.hasText(sourceTable) || !SAFE_TABLE.matcher(sourceTable).matches()) {
             throw new IllegalArgumentException("DB_MICRO_BATCH 源表名无效: " + sourceTable);
@@ -380,21 +416,33 @@ public class RealtimeIngestionRunner {
 
         JdbcMetadataService.JdbcConnectionInfo sourceInfo = resolveSourceJdbcInfo(sourceDataSourceId, cfg);
         String currentCheckpoint = state.getCheckpointValue();
+        String normalizedCurrentCp = StringUtils.hasText(currentCheckpoint) ? currentCheckpoint.trim() : null;
         String currentLastPk = firstText(cfg, CONFIG_LAST_PK_KEY, "_lastPk");
+        String currentDrainWatermark = firstText(cfg, CONFIG_DRAIN_WATERMARK_KEY);
+        long currentSameWatermarkOffset = parseNonNegativeLong(cfg.get(CONFIG_SAME_WATERMARK_OFFSET_KEY), 0L);
+
         boolean hasPk = StringUtils.hasText(primaryKeyColumn);
         boolean hasDistinctPk = hasPk && !primaryKeyColumn.equalsIgnoreCase(incrementalColumn);
-        boolean hasCheckpoint = StringUtils.hasText(currentCheckpoint);
-        boolean hasLastPk = hasDistinctPk && StringUtils.hasText(currentLastPk);
+        boolean hasCheckpoint = normalizedCurrentCp != null;
+        boolean pkDrainActive = hasPk
+            && StringUtils.hasText(currentDrainWatermark)
+            && (!hasDistinctPk || StringUtils.hasText(currentLastPk));
+        boolean postgresSource = isPostgreSqlJdbcUrl(sourceInfo.jdbcUrl());
+        int effectiveKeylessSoftBatch = Math.min(batchSize, keylessHardLimit);
 
         List<ManagedOdsTableWriter.ColumnDef> targetCols = new ArrayList<>();
         List<List<Object>> rows = new ArrayList<>();
-        String maxCheckpoint = currentCheckpoint;
-        String maxPk = hasDistinctPk ? currentLastPk : null;
+        String firstBatchInc = null;
+        String batchMaxCheckpoint = null;
+        String batchMaxPk = null;
+        int rowsAtBatchMaxCheckpoint = 0;
+        boolean hasMoreRows = false;
         int incColIndex = -1;
         int incJdbcType = Types.VARCHAR;
         int pkColIndex = -1;
         int pkJdbcType = Types.VARCHAR;
         String resolvedPkTargetCol = null;
+        Integer detectedIncJdbcType;
 
         try (Connection sourceConn = jdbcMetadataService.openConnection(sourceInfo)) {
             try {
@@ -403,23 +451,32 @@ public class RealtimeIngestionRunner {
                 // Some JDBC drivers ignore readOnly hint.
             }
 
-            Integer detectedIncJdbcType = hasCheckpoint
+            detectedIncJdbcType = (hasCheckpoint || pkDrainActive)
                 ? resolveColumnJdbcType(sourceInfo, sourceTable, incrementalColumn)
                 : null;
-            Integer detectedPkJdbcType = hasLastPk
+            Integer detectedPkJdbcType = (hasDistinctPk && pkDrainActive)
                 ? resolveColumnJdbcType(sourceInfo, sourceTable, primaryKeyColumn)
                 : null;
 
             String quotedSource = quoteQualifiedTable(sourceTable);
             String quotedInc = quoteIdent(incrementalColumn);
             String quotedPk = hasDistinctPk ? quoteIdent(primaryKeyColumn) : null;
+            String effectivePkLowerBound = null;
             String sql;
             if (hasDistinctPk) {
-                if (hasCheckpoint && hasLastPk) {
+                if (pkDrainActive) {
                     sql = "SELECT * FROM " + quotedSource
                         + " WHERE (" + quotedInc + " > ? OR (" + quotedInc + " = ? AND " + quotedPk + " > ?))"
                         + " ORDER BY " + quotedInc + " ASC, " + quotedPk + " ASC";
                 } else if (hasCheckpoint) {
+                    // Steady-state bounded replay: re-scan [checkpoint - lookback, +inf) with PK DO_UPDATE
+                    // so same-watermark lower-PK updates and late commits are never dropped.
+                    effectivePkLowerBound = computePkLowerBound(
+                        normalizedCurrentCp,
+                        cfg,
+                        incrementalTypeHint,
+                        detectedIncJdbcType
+                    );
                     sql = "SELECT * FROM " + quotedSource
                         + " WHERE " + quotedInc + " >= ?"
                         + " ORDER BY " + quotedInc + " ASC, " + quotedPk + " ASC";
@@ -428,27 +485,55 @@ public class RealtimeIngestionRunner {
                         + " ORDER BY " + quotedInc + " ASC, " + quotedPk + " ASC";
                 }
             } else if (hasPk) {
+                if (pkDrainActive) {
+                    sql = "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " > ? ORDER BY " + quotedInc + " ASC";
+                } else if (hasCheckpoint) {
+                    effectivePkLowerBound = computePkLowerBound(
+                        normalizedCurrentCp,
+                        cfg,
+                        incrementalTypeHint,
+                        detectedIncJdbcType
+                    );
+                    sql = "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " >= ? ORDER BY " + quotedInc + " ASC";
+                } else {
+                    sql = "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
+                }
+            } else if (postgresSource) {
+                // Keyless PostgreSQL source: use deterministic (inc, ctid) ordering with LIMIT/OFFSET
+                // so single watermarks exceeding keylessHardLimit drain cleanly across micro-batches.
                 sql = hasCheckpoint
-                    ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " > ? ORDER BY " + quotedInc + " ASC"
-                    : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
+                    ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " >= ? ORDER BY " + quotedInc + " ASC, ctid ASC LIMIT ? OFFSET ?"
+                    : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC, ctid ASC LIMIT ? OFFSET ?";
             } else {
-                // Keyless source: use inclusive >= to prevent silently dropping same-watermark rows,
-                // paired with deterministic row-hash deduplication in ODS.
+                // Keyless non-PostgreSQL source: use inclusive >= with deterministic row-hash deduplication,
+                // and fail fast to ERROR if a single watermark exceeds keylessHardLimit without progress.
                 sql = hasCheckpoint
                     ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " >= ? ORDER BY " + quotedInc + " ASC"
                     : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
             }
 
+            int rowLimit = hasPk ? batchSize : keylessHardLimit;
             try (PreparedStatement ps = sourceConn.prepareStatement(sql)) {
                 ps.setQueryTimeout(SOURCE_QUERY_TIMEOUT_SECONDS);
-                ps.setMaxRows(hasPk ? batchSize : MAX_BATCH_SIZE);
-                if (hasDistinctPk && hasCheckpoint && hasLastPk) {
-                    String cp = currentCheckpoint.trim();
-                    bindCheckpointParameter(ps, 1, cp, incrementalTypeHint, detectedIncJdbcType);
-                    bindCheckpointParameter(ps, 2, cp, incrementalTypeHint, detectedIncJdbcType);
+                ps.setMaxRows(rowLimit + 1);
+                if (hasDistinctPk && pkDrainActive) {
+                    String drainCp = currentDrainWatermark.trim();
+                    bindCheckpointParameter(ps, 1, drainCp, incrementalTypeHint, detectedIncJdbcType);
+                    bindCheckpointParameter(ps, 2, drainCp, incrementalTypeHint, detectedIncJdbcType);
                     bindCheckpointParameter(ps, 3, currentLastPk.trim(), pkTypeHint, detectedPkJdbcType);
-                } else if (hasCheckpoint) {
-                    bindCheckpointParameter(ps, 1, currentCheckpoint.trim(), incrementalTypeHint, detectedIncJdbcType);
+                } else if (hasPk && pkDrainActive) {
+                    bindCheckpointParameter(ps, 1, currentDrainWatermark.trim(), incrementalTypeHint, detectedIncJdbcType);
+                } else if (hasPk && hasCheckpoint) {
+                    bindCheckpointParameter(ps, 1, effectivePkLowerBound, incrementalTypeHint, detectedIncJdbcType);
+                } else if (!hasPk && postgresSource) {
+                    int paramIdx = 1;
+                    if (hasCheckpoint) {
+                        bindCheckpointParameter(ps, paramIdx++, normalizedCurrentCp, incrementalTypeHint, detectedIncJdbcType);
+                    }
+                    ps.setInt(paramIdx++, keylessHardLimit + 1);
+                    ps.setLong(paramIdx, currentSameWatermarkOffset);
+                } else if (!hasPk && hasCheckpoint) {
+                    bindCheckpointParameter(ps, 1, normalizedCurrentCp, incrementalTypeHint, detectedIncJdbcType);
                 }
                 try (ResultSet rs = ps.executeQuery()) {
                     ResultSetMetaData meta = rs.getMetaData();
@@ -484,17 +569,23 @@ public class RealtimeIngestionRunner {
                     }
 
                     Instant now = Instant.now();
-                    String normalizedCurrentCp = hasCheckpoint ? currentCheckpoint.trim() : null;
+                    Integer resolvedIncType = incColIndex > 0 ? incJdbcType : detectedIncJdbcType;
                     while (rs.next()) {
+                        if (rows.size() >= rowLimit) {
+                            hasMoreRows = true;
+                            break;
+                        }
                         String formattedInc = null;
                         if (incColIndex > 0) {
                             Object cpVal = rs.getObject(incColIndex);
                             formattedInc = formatCheckpointValue(cpVal, incJdbcType);
                         }
-                        // For keyless tables, never split a watermark group in half and ensure progress past currentCheckpoint.
-                        if (!hasPk && !rows.isEmpty() && rows.size() >= batchSize
-                            && !Objects.equals(formattedInc, maxCheckpoint)
-                            && (normalizedCurrentCp == null || !Objects.equals(maxCheckpoint, normalizedCurrentCp))) {
+                        // For keyless tables, break cleanly at a watermark boundary once soft batchSize is reached
+                        // and we have already progressed past currentCheckpoint.
+                        if (!hasPk && !rows.isEmpty() && rows.size() >= effectiveKeylessSoftBatch
+                            && !sameWatermark(formattedInc, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType)
+                            && (normalizedCurrentCp == null
+                                || !sameWatermark(batchMaxCheckpoint, normalizedCurrentCp, incrementalTypeHint, resolvedIncType))) {
                             break;
                         }
                         List<Object> sourceValues = new ArrayList<>(colCount);
@@ -505,13 +596,22 @@ public class RealtimeIngestionRunner {
                             row.add(val);
                         }
                         if (StringUtils.hasText(formattedInc)) {
-                            maxCheckpoint = formattedInc;
+                            if (firstBatchInc == null) {
+                                firstBatchInc = formattedInc;
+                            }
+                            if (batchMaxCheckpoint == null
+                                || !sameWatermark(formattedInc, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType)) {
+                                batchMaxCheckpoint = formattedInc;
+                                rowsAtBatchMaxCheckpoint = 1;
+                            } else {
+                                rowsAtBatchMaxCheckpoint++;
+                            }
                         }
                         if (hasDistinctPk && pkColIndex > 0) {
                             Object pkVal = rs.getObject(pkColIndex);
                             String formattedPk = formatCheckpointValue(pkVal, pkJdbcType);
                             if (StringUtils.hasText(formattedPk)) {
-                                maxPk = formattedPk;
+                                batchMaxPk = formattedPk;
                             }
                         }
                         row.add(now);
@@ -526,8 +626,57 @@ public class RealtimeIngestionRunner {
         }
 
         if (rows.isEmpty()) {
-            persistSuccess(taskId, currentCheckpoint, hasDistinctPk ? currentLastPk : null, 0L, null);
+            persistSuccess(taskId, normalizedCurrentCp, hasDistinctPk ? currentLastPk : null, null, null, 0L, null);
             return;
+        }
+
+        Integer resolvedIncType = incColIndex > 0 ? incJdbcType : detectedIncJdbcType;
+        String nextCheckpoint;
+        String nextLastPk = null;
+        String nextDrainWatermark = null;
+        Long nextSameWatermarkOffset = null;
+
+        if (hasPk) {
+            // Monotonic watermark advancement: a lookback batch must never move checkpointValue backwards.
+            nextCheckpoint = maxWatermark(normalizedCurrentCp, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType);
+            if (hasDistinctPk) {
+                nextLastPk = StringUtils.hasText(batchMaxPk) ? batchMaxPk : currentLastPk;
+            }
+            if (hasMoreRows) {
+                if (!StringUtils.hasText(batchMaxCheckpoint) || (hasDistinctPk && !StringUtils.hasText(batchMaxPk))) {
+                    throw new FatalRealtimeBatchException(
+                        "带主键微批同步存在空水位或空主键记录，无法继续推进游标: sourceTable=" + sourceTable
+                    );
+                }
+                nextDrainWatermark = batchMaxCheckpoint;
+            }
+        } else {
+            if (hasMoreRows) {
+                if (!StringUtils.hasText(batchMaxCheckpoint)) {
+                    throw new FatalRealtimeBatchException(
+                        KEYLESS_OVERFLOW_ERROR_PREFIX + " (sourceTable=" + sourceTable + ", limit=" + keylessHardLimit + ")"
+                    );
+                }
+                if (postgresSource) {
+                    nextCheckpoint = maxWatermark(normalizedCurrentCp, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType);
+                    if (normalizedCurrentCp != null
+                        && sameWatermark(batchMaxCheckpoint, normalizedCurrentCp, incrementalTypeHint, resolvedIncType)) {
+                        nextSameWatermarkOffset = currentSameWatermarkOffset + rowsAtBatchMaxCheckpoint;
+                    } else {
+                        nextSameWatermarkOffset = (long) rowsAtBatchMaxCheckpoint;
+                    }
+                } else if (sameWatermark(firstBatchInc, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType)) {
+                    throw new FatalRealtimeBatchException(
+                        KEYLESS_OVERFLOW_ERROR_PREFIX
+                            + " (watermark=" + batchMaxCheckpoint + ", limit=" + keylessHardLimit + ")"
+                    );
+                } else {
+                    nextCheckpoint = maxWatermark(normalizedCurrentCp, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType);
+                }
+            } else {
+                nextCheckpoint = maxWatermark(normalizedCurrentCp, batchMaxCheckpoint, incrementalTypeHint, resolvedIncType);
+                nextSameWatermarkOffset = null;
+            }
         }
 
         List<String> conflictCols;
@@ -552,23 +701,49 @@ public class RealtimeIngestionRunner {
             conflictCols,
             conflictMode
         );
-        persistSuccess(taskId, maxCheckpoint, hasDistinctPk ? maxPk : null, written, null);
+        persistSuccess(taskId, nextCheckpoint, nextLastPk, nextDrainWatermark, nextSameWatermarkOffset, written, null);
     }
 
     @Transactional
     protected void persistSuccess(Long taskId, String checkpointValue, long writtenRows, String warning) {
-        persistSuccess(taskId, checkpointValue, null, writtenRows, warning);
+        persistSuccess(taskId, checkpointValue, null, null, null, writtenRows, warning);
     }
 
     @Transactional
     protected void persistSuccess(Long taskId, String checkpointValue, String lastPkValue, long writtenRows, String warning) {
+        persistSuccess(taskId, checkpointValue, lastPkValue, null, null, writtenRows, warning);
+    }
+
+    @Transactional
+    protected void persistSuccess(
+        Long taskId,
+        String checkpointValue,
+        String lastPkValue,
+        String drainCursorWatermark,
+        Long sameWatermarkOffset,
+        long writtenRows,
+        String warning
+    ) {
         stateRepository.findByTaskId(taskId).ifPresent(entity -> {
             if (StringUtils.hasText(checkpointValue)) {
                 entity.setCheckpointValue(truncate(checkpointValue, 500));
             }
+            Map<String, Object> existingCfg = jsonNodeToMap(entity.getConfigJson());
+            Map<String, Object> updatedCfg = new LinkedHashMap<>(existingCfg);
             if (StringUtils.hasText(lastPkValue)) {
-                Map<String, Object> updatedCfg = new LinkedHashMap<>(jsonNodeToMap(entity.getConfigJson()));
                 updatedCfg.put(CONFIG_LAST_PK_KEY, truncate(lastPkValue.trim(), 255));
+            }
+            if (StringUtils.hasText(drainCursorWatermark)) {
+                updatedCfg.put(CONFIG_DRAIN_WATERMARK_KEY, truncate(drainCursorWatermark.trim(), 500));
+            } else {
+                updatedCfg.remove(CONFIG_DRAIN_WATERMARK_KEY);
+            }
+            if (sameWatermarkOffset != null && sameWatermarkOffset > 0L) {
+                updatedCfg.put(CONFIG_SAME_WATERMARK_OFFSET_KEY, sameWatermarkOffset);
+            } else {
+                updatedCfg.remove(CONFIG_SAME_WATERMARK_OFFSET_KEY);
+            }
+            if (!updatedCfg.equals(existingCfg)) {
                 entity.setConfigJson(objectMapper.valueToTree(updatedCfg));
             }
             long existingRows = entity.getProcessedRows() == null ? 0L : entity.getProcessedRows();
@@ -632,6 +807,26 @@ public class RealtimeIngestionRunner {
             String incCol = resolveIncrementalColumn(effective, task);
             if (!StringUtils.hasText(incCol) || !SAFE_COLUMN.matcher(incCol).matches()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式必须配置合法的 incrementalColumn");
+            }
+            String pkCol = firstText(effective, "primaryKeyColumn", "primaryKey", "pkColumn", "tieBreakerColumn");
+            if (StringUtils.hasText(pkCol) && !SAFE_COLUMN.matcher(pkCol).matches()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式主键字段名无效: " + pkCol);
+            }
+            Object rawLookback = effective.get(CONFIG_LOOKBACK_SECONDS_KEY);
+            if (rawLookback != null && StringUtils.hasText(String.valueOf(rawLookback))) {
+                try {
+                    long parsed = rawLookback instanceof Number n
+                        ? n.longValue()
+                        : Long.parseLong(String.valueOf(rawLookback).trim());
+                    if (parsed < 0L || parsed > MAX_LOOKBACK_SECONDS) {
+                        throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "DB_MICRO_BATCH 模式 lookbackSeconds 须在 0~" + MAX_LOOKBACK_SECONDS + " 秒之间"
+                        );
+                    }
+                } catch (NumberFormatException ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式 lookbackSeconds 必须为整数");
+                }
             }
         }
     }
@@ -719,7 +914,7 @@ public class RealtimeIngestionRunner {
         Integer jdbcType
     ) throws Exception {
         String hint = typeHint == null ? "" : typeHint.trim().toUpperCase(Locale.ROOT);
-        if ("TIMESTAMP".equals(hint) || "DATETIME".equals(hint)
+        if ("TIMESTAMP".equals(hint) || "DATETIME".equals(hint) || "TIMESTAMPTZ".equals(hint)
             || (jdbcType != null && (jdbcType == Types.TIMESTAMP || jdbcType == Types.TIMESTAMP_WITH_TIMEZONE))) {
             ps.setTimestamp(index, parseTimestamp(value));
             return;
@@ -745,6 +940,8 @@ public class RealtimeIngestionRunner {
         // Heuristic fallback when JDBC metadata did not report type
         if (value.matches("^-?\\d+$")) {
             ps.setLong(index, Long.parseLong(value));
+        } else if (value.matches("^-?\\d+\\.\\d+$")) {
+            ps.setBigDecimal(index, new BigDecimal(value));
         } else if (value.matches("^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}.*$")) {
             ps.setTimestamp(index, parseTimestamp(value));
         } else {
@@ -977,7 +1174,214 @@ public class RealtimeIngestionRunner {
     }
 
     private int clampBatchSize(int value) {
-        return Math.max(1, Math.min(MAX_BATCH_SIZE, value));
+        return Math.max(1, Math.min(maxBatchSize, value));
+    }
+
+    private int resolveKeylessHardLimit(Map<String, Object> cfg) {
+        Object raw = cfg.get("keylessMaxBatchSize");
+        if (raw == null) {
+            raw = cfg.get("maxBatchSize");
+        }
+        if (raw == null) {
+            return maxBatchSize;
+        }
+        int parsed = parsePositiveInt(raw, maxBatchSize);
+        return Math.max(1, Math.min(MAX_CONFIGURABLE_KEYLESS_BATCH_SIZE, parsed));
+    }
+
+    private boolean isPostgreSqlJdbcUrl(String jdbcUrl) {
+        return StringUtils.hasText(jdbcUrl)
+            && jdbcUrl.trim().toLowerCase(Locale.ROOT).startsWith("jdbc:postgresql:");
+    }
+
+    private enum WatermarkKind {
+        TIMESTAMP,
+        DATE,
+        NUMERIC,
+        TEXT
+    }
+
+    private WatermarkKind classifyWatermarkKind(String value, String typeHint, Integer jdbcType) {
+        String hint = typeHint == null ? "" : typeHint.trim().toUpperCase(Locale.ROOT);
+        if ("TIMESTAMP".equals(hint) || "DATETIME".equals(hint) || "TIMESTAMPTZ".equals(hint)
+            || (jdbcType != null && (jdbcType == Types.TIMESTAMP || jdbcType == Types.TIMESTAMP_WITH_TIMEZONE))) {
+            return WatermarkKind.TIMESTAMP;
+        }
+        if ("DATE".equals(hint) || (jdbcType != null && jdbcType == Types.DATE)) {
+            return WatermarkKind.DATE;
+        }
+        if ("NUMERIC".equals(hint) || "NUMBER".equals(hint) || "DECIMAL".equals(hint)
+            || "LONG".equals(hint) || "BIGINT".equals(hint) || "INTEGER".equals(hint) || "INT".equals(hint)
+            || (jdbcType != null && (jdbcType == Types.BIGINT || jdbcType == Types.INTEGER || jdbcType == Types.SMALLINT
+                || jdbcType == Types.TINYINT || jdbcType == Types.NUMERIC || jdbcType == Types.DECIMAL
+                || jdbcType == Types.DOUBLE || jdbcType == Types.FLOAT || jdbcType == Types.REAL))) {
+            return WatermarkKind.NUMERIC;
+        }
+        if (StringUtils.hasText(value)) {
+            String trimmed = value.trim();
+            if (trimmed.matches("^-?\\d+(\\.\\d+)?$")) {
+                return WatermarkKind.NUMERIC;
+            }
+            if (trimmed.matches("^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}.*$")) {
+                return WatermarkKind.TIMESTAMP;
+            }
+            if (trimmed.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                return WatermarkKind.DATE;
+            }
+        }
+        return WatermarkKind.TEXT;
+    }
+
+    private String computePkLowerBound(
+        String checkpoint,
+        Map<String, Object> cfg,
+        String typeHint,
+        Integer jdbcType
+    ) {
+        if (!StringUtils.hasText(checkpoint)) {
+            return checkpoint;
+        }
+        String cp = checkpoint.trim();
+        WatermarkKind kind = classifyWatermarkKind(cp, typeHint, jdbcType);
+        if (kind == WatermarkKind.TIMESTAMP) {
+            long lookbackSeconds = resolveLookbackSeconds(cfg, DEFAULT_TIMESTAMP_LOOKBACK_SECONDS);
+            return lookbackSeconds <= 0L ? cp : subtractTimestampSeconds(cp, lookbackSeconds);
+        }
+        if (kind == WatermarkKind.DATE) {
+            long lookbackSeconds = resolveLookbackSeconds(cfg, 0L);
+            long days = lookbackSeconds / 86_400L;
+            if (days <= 0L) {
+                return cp;
+            }
+            try {
+                LocalDate date = LocalDate.parse(cp.length() >= 10 ? cp.substring(0, 10) : cp);
+                return date.minusDays(days).toString();
+            } catch (Exception ignored) {
+                return cp;
+            }
+        }
+        if (kind == WatermarkKind.NUMERIC) {
+            BigDecimal numericLookback = resolveNumericLookback(cfg);
+            if (numericLookback == null || numericLookback.signum() <= 0) {
+                return cp;
+            }
+            try {
+                return new BigDecimal(cp).subtract(numericLookback).toPlainString();
+            } catch (Exception ignored) {
+                return cp;
+            }
+        }
+        return cp;
+    }
+
+    private long resolveLookbackSeconds(Map<String, Object> cfg, long defaultSeconds) {
+        Object raw = cfg.get(CONFIG_LOOKBACK_SECONDS_KEY);
+        if (raw == null) {
+            raw = cfg.get("watermarkLookbackSeconds");
+        }
+        if (raw == null || !StringUtils.hasText(String.valueOf(raw))) {
+            return defaultSeconds;
+        }
+        long parsed = parseNonNegativeLong(raw, defaultSeconds);
+        return Math.min(MAX_LOOKBACK_SECONDS, parsed);
+    }
+
+    private BigDecimal resolveNumericLookback(Map<String, Object> cfg) {
+        Object raw = cfg.get(CONFIG_NUMERIC_LOOKBACK_KEY);
+        if (raw == null || !StringUtils.hasText(String.valueOf(raw))) {
+            return null;
+        }
+        try {
+            BigDecimal parsed = new BigDecimal(String.valueOf(raw).trim());
+            return parsed.signum() > 0 ? parsed : null;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private String subtractTimestampSeconds(String value, long lookbackSeconds) {
+        if (lookbackSeconds <= 0L) {
+            return value;
+        }
+        try {
+            return Instant.parse(value).minusSeconds(lookbackSeconds).toString();
+        } catch (Exception ignoredInstant) {
+            try {
+                return OffsetDateTime.parse(value).minusSeconds(lookbackSeconds).toInstant().toString();
+            } catch (Exception ignoredOffset) {
+                try {
+                    return LocalDateTime.parse(value.replace(' ', 'T')).minusSeconds(lookbackSeconds).toString();
+                } catch (Exception ignoredLocal) {
+                    try {
+                        return parseTimestamp(value).toInstant().minusSeconds(lookbackSeconds).toString();
+                    } catch (Exception ignoredAll) {
+                        return value;
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean sameWatermark(String left, String right, String typeHint, Integer jdbcType) {
+        return compareWatermarks(left, right, typeHint, jdbcType) == 0;
+    }
+
+    private String maxWatermark(String existing, String candidate, String typeHint, Integer jdbcType) {
+        if (!StringUtils.hasText(existing)) {
+            return candidate;
+        }
+        if (!StringUtils.hasText(candidate)) {
+            return existing;
+        }
+        return compareWatermarks(candidate, existing, typeHint, jdbcType) >= 0 ? candidate : existing;
+    }
+
+    private int compareWatermarks(String a, String b, String typeHint, Integer jdbcType) {
+        if (Objects.equals(a, b)) {
+            return 0;
+        }
+        if (a == null) {
+            return -1;
+        }
+        if (b == null) {
+            return 1;
+        }
+        String left = a.trim();
+        String right = b.trim();
+        if (left.equals(right)) {
+            return 0;
+        }
+        WatermarkKind kind = classifyWatermarkKind(left, typeHint, jdbcType);
+        try {
+            return switch (kind) {
+                case TIMESTAMP -> parseTimestamp(left).toInstant().compareTo(parseTimestamp(right).toInstant());
+                case DATE -> LocalDate.parse(left.length() >= 10 ? left.substring(0, 10) : left)
+                    .compareTo(LocalDate.parse(right.length() >= 10 ? right.substring(0, 10) : right));
+                case NUMERIC -> new BigDecimal(left).compareTo(new BigDecimal(right));
+                case TEXT -> left.compareTo(right);
+            };
+        } catch (Exception ignored) {
+            return left.compareTo(right);
+        }
+    }
+
+    private long parseNonNegativeLong(Object val, long fallback) {
+        if (val == null) {
+            return fallback;
+        }
+        try {
+            long parsed = val instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(val).trim());
+            return parsed >= 0L ? parsed : fallback;
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
+    }
+
+    private static final class FatalRealtimeBatchException extends RuntimeException {
+
+        private FatalRealtimeBatchException(String message) {
+            super(message);
+        }
     }
 
     private int parsePositiveInt(Object val, int fallback) {

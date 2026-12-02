@@ -221,16 +221,37 @@ public class ModelingResource {
     @PostMapping(value = "/standards/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<DataStandardImportResultDto> importStandards(@RequestPart("file") MultipartFile file) {
-        DataStandardImportResultDto result = standardImport.importCsv(file);
+        DataStandardImportResultDto result = standardImport.importFile(file);
         Map<String, Object> auditPayload = new java.util.LinkedHashMap<>();
         auditPayload.put("summary", "导入数据标准");
         auditPayload.put("totalRows", result.getTotalRows());
         auditPayload.put("created", result.getCreated());
         auditPayload.put("updated", result.getUpdated());
         auditPayload.put("skipped", result.getSkipped());
+        auditPayload.put("duplicates", result.getDuplicates());
         auditPayload.put("errorCount", result.getErrors() != null ? result.getErrors().size() : 0);
         audit.auditAction("MODELING_STANDARD_IMPORT", AuditStage.SUCCESS, "import", auditPayload);
         return ApiResponses.ok(result);
+    }
+
+    @GetMapping("/standards/template.xlsx")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ResponseEntity<byte[]> downloadTemplateXlsx() {
+        byte[] xlsx = standardImport.buildTemplateXlsx();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        );
+        headers.setContentDisposition(
+            ContentDisposition.attachment().filename("data-standards-template.xlsx", StandardCharsets.UTF_8).build()
+        );
+        audit.auditAction(
+            "MODELING_STANDARD_TEMPLATE_DOWNLOAD",
+            AuditStage.SUCCESS,
+            "template.xlsx",
+            Map.of("summary", "下载数据标准 Excel 导入模板")
+        );
+        return ResponseEntity.ok().headers(headers).body(xlsx);
     }
 
     @GetMapping("/standards/template")

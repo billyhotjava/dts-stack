@@ -97,17 +97,30 @@ public class StandardPackageImportService {
     }
 
     public Map<String, Object> previewZip(MultipartFile file, String actor) {
+        return previewPackage(file, actor);
+    }
+
+    /**
+     * Previews an uploaded standard package archive ({@code .zip}) or multi-sheet Excel workbook ({@code .xlsx}/{@code .xls}).
+     * Excel sheets are mapped onto canonical standard package CSV streams so preview/apply/rollback are reused identically.
+     */
+    public Map<String, Object> previewPackage(MultipartFile file, String actor) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("未上传文件或文件为空");
         }
         String packageName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "standard-package.zip";
         Map<String, byte[]> entries;
-        try (InputStream in = file.getInputStream()) {
-            entries = readZipEntries(in);
+        try {
+            byte[] rawBytes = file.getBytes();
+            if (StandardTabularReader.isExcelWorkbook(packageName, rawBytes)) {
+                entries = readExcelPackageEntries(packageName, rawBytes);
+            } else {
+                entries = readZipEntries(new ByteArrayInputStream(rawBytes));
+            }
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new IllegalArgumentException("读取压缩包失败：" + safeMessage(ex));
+            throw new IllegalArgumentException("读取标准包文件失败：" + safeMessage(ex));
         }
         return preview(entries, packageName, SOURCE_UPLOAD, actor);
     }
@@ -237,6 +250,138 @@ public class StandardPackageImportService {
             entries.keySet().removeIf(fileName -> !KNOWN_FILES.contains(fileName));
         }
         return entries;
+    }
+
+    // ---------- excel workbook ----------
+
+    private Map<String, byte[]> readExcelPackageEntries(String fileName, byte[] rawBytes) {
+        Map<String, List<List<String>>> sheets = StandardTabularReader.readWorkbookSheets(fileName, rawBytes);
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        for (Map.Entry<String, List<List<String>>> sheetEntry : sheets.entrySet()) {
+            String sheetName = sheetEntry.getKey();
+            String targetFile = resolveExcelSheetFile(sheetName);
+            if (targetFile == null) {
+                continue;
+            }
+            List<List<String>> rows = sheetEntry.getValue();
+            if (rows == null || rows.isEmpty() || StandardTabularReader.isBlankRow(rows.get(0))) {
+                continue;
+            }
+            if (entries.containsKey(targetFile)) {
+                throw new IllegalArgumentException("Excel 工作簿包含重复映射的标准工作表：" + sheetName + " -> " + targetFile);
+            }
+            List<List<String>> normalizedRows = normalizeExcelSheetRows(rows, headerAliasesFor(targetFile));
+            entries.put(targetFile, StandardTabularReader.toCsvBytes(normalizedRows));
+        }
+        if (entries.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Excel 工作簿中未找到标准包工作表（支持：business_terms/glossary、data_elements/metadata_standards/data_standards、code_sets/code_directories、code_items、code_mappings、measurement_units 或对应中文名）"
+            );
+        }
+        return entries;
+    }
+
+    private String resolveExcelSheetFile(String sheetName) {
+        if (!StringUtils.hasText(sheetName)) {
+            return null;
+        }
+        String token = sheetName.trim().toLowerCase(Locale.ROOT);
+        if (token.endsWith(".csv")) {
+            token = token.substring(0, token.length() - 4);
+        }
+        token = token.replace('-', '_').replace(' ', '_');
+        String stripped = token.replaceFirst("^0[1-6]_+", "");
+        return switch (stripped) {
+            case "business_terms", "glossary", "glossary_terms", "terms", "term", "业务术语", "术语", "命名词条" -> FILE_TERMS;
+            case "data_elements",
+                "metadata_standards",
+                "data_standards",
+                "elements",
+                "standards",
+                "数据元",
+                "元数据标准",
+                "数据标准",
+                "字段标准" -> FILE_ELEMENTS;
+            case "reference_code_directories",
+                "code_directories",
+                "code_sets",
+                "codesets",
+                "reference_codes",
+                "code_tables",
+                "码表目录",
+                "公共码表",
+                "公共码表目录",
+                "代码集",
+                "码表" -> FILE_CODE_DIRECTORIES;
+            case "reference_code_items",
+                "code_items",
+                "code_values",
+                "code_set_items",
+                "码表码值",
+                "码表取值",
+                "公共码表取值",
+                "码值",
+                "代码值" -> FILE_CODE_ITEMS;
+            case "reference_code_mappings",
+                "code_mappings",
+                "code_value_mappings",
+                "码表映射",
+                "码值映射",
+                "系统码值映射" -> FILE_CODE_MAPPINGS;
+            case "measurement_units", "units", "计量单位", "单位" -> FILE_MEASUREMENT_UNITS;
+            default -> null;
+        };
+    }
+
+    private Map<String, String> headerAliasesFor(String targetFile) {
+        return switch (targetFile) {
+            case FILE_TERMS -> StandardTabularReader.GLOSSARY_TERM_HEADER_ALIASES;
+            case FILE_ELEMENTS -> StandardTabularReader.METADATA_STANDARD_HEADER_ALIASES;
+            case FILE_CODE_DIRECTORIES -> StandardTabularReader.CODE_DIRECTORY_HEADER_ALIASES;
+            case FILE_CODE_ITEMS -> StandardTabularReader.CODE_ITEM_HEADER_ALIASES;
+            case FILE_CODE_MAPPINGS -> StandardTabularReader.CODE_MAPPING_HEADER_ALIASES;
+            case FILE_MEASUREMENT_UNITS -> StandardTabularReader.MEASUREMENT_UNIT_HEADER_ALIASES;
+            default -> Map.of();
+        };
+    }
+
+    private List<List<String>> normalizeExcelSheetRows(List<List<String>> rows, Map<String, String> aliases) {
+        List<String> canonicalHeaders = StandardTabularReader.canonicalizeHeaders(rows.get(0), aliases);
+        Set<Integer> booleanColumns = new HashSet<>();
+        for (int c = 0; c < canonicalHeaders.size(); c++) {
+            String h = canonicalHeaders.get(c);
+            if ("nullable".equals(h) || "is_pk".equals(h) || "is_default".equals(h)) {
+                booleanColumns.add(c);
+            }
+        }
+        List<List<String>> out = new ArrayList<>(rows.size());
+        out.add(canonicalHeaders);
+        for (int r = 1; r < rows.size(); r++) {
+            List<String> row = rows.get(r);
+            if (StandardTabularReader.isBlankRow(row)) {
+                out.add(List.of());
+                continue;
+            }
+            if (booleanColumns.isEmpty()) {
+                out.add(row);
+                continue;
+            }
+            List<String> adjusted = new ArrayList<>(row.size());
+            for (int c = 0; c < row.size(); c++) {
+                String value = row.get(c);
+                if (booleanColumns.contains(c) && value != null) {
+                    String trimmed = value.trim();
+                    if ("是".equals(trimmed) || "1".equals(trimmed)) {
+                        value = "Y";
+                    } else if ("否".equals(trimmed) || "0".equals(trimmed)) {
+                        value = "N";
+                    }
+                }
+                adjusted.add(value);
+            }
+            out.add(adjusted);
+        }
+        return out;
     }
 
     // ---------- csv ----------

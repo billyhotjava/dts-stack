@@ -16,6 +16,7 @@ import com.yuzhi.dts.platform.service.governance.ComplianceService;
 import com.yuzhi.dts.platform.service.governance.GovernanceOpsMetricsService;
 import com.yuzhi.dts.platform.service.governance.IssueTicketService;
 import com.yuzhi.dts.platform.service.governance.IngestionQualityBridge;
+import com.yuzhi.dts.platform.service.governance.QualityRuleCleansingService;
 import com.yuzhi.dts.platform.service.governance.QualityRuleService;
 import com.yuzhi.dts.platform.service.governance.QualityReportExportService;
 import com.yuzhi.dts.platform.service.governance.QualityAuditRecorder;
@@ -64,6 +65,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -115,6 +117,7 @@ public class GovernanceResource {
     private final IngestionQualityBridge ingestionQualityBridge;
     private final QualityReportExportService qualityReportExportService;
     private final SqlRepairService sqlRepairService;
+    private final QualityRuleCleansingService qualityRuleCleansingService;
 
     public GovernanceResource(
         QualityRuleService qualityRuleService,
@@ -139,6 +142,57 @@ public class GovernanceResource {
         QualityReportExportService qualityReportExportService,
         SqlRepairService sqlRepairService
     ) {
+        this(
+            qualityRuleService,
+            qualityRunService,
+            qualityWorkflowOrchestrator,
+            complianceService,
+            issueTicketService,
+            governanceOpsMetricsService,
+            referenceCodeService,
+            auditService,
+            qualityAuditRecorder,
+            qualityDatasetReadGuard,
+            templateRepository,
+            sqlTemplateRenderer,
+            failingRowRepository,
+            ruleRepository,
+            ruleBindingRepository,
+            governanceProperties,
+            qualityScoreService,
+            qualityDashboardService,
+            ingestionQualityBridge,
+            qualityReportExportService,
+            sqlRepairService,
+            null
+        );
+    }
+
+    @Autowired
+    public GovernanceResource(
+        QualityRuleService qualityRuleService,
+        QualityRunService qualityRunService,
+        QualityWorkflowOrchestrator qualityWorkflowOrchestrator,
+        ComplianceService complianceService,
+        IssueTicketService issueTicketService,
+        GovernanceOpsMetricsService governanceOpsMetricsService,
+        ReferenceCodeService referenceCodeService,
+        AuditService auditService,
+        QualityAuditRecorder qualityAuditRecorder,
+        QualityDatasetReadGuard qualityDatasetReadGuard,
+        GovQualityTemplateRepository templateRepository,
+        SqlTemplateRenderer sqlTemplateRenderer,
+        GovQualityFailingRowRepository failingRowRepository,
+        GovRuleRepository ruleRepository,
+        GovRuleBindingRepository ruleBindingRepository,
+        GovernanceProperties governanceProperties,
+        QualityScoreService qualityScoreService,
+        QualityDashboardService qualityDashboardService,
+        IngestionQualityBridge ingestionQualityBridge,
+        QualityReportExportService qualityReportExportService,
+        SqlRepairService sqlRepairService,
+        QualityRuleCleansingService qualityRuleCleansingService
+    ) {
         this.qualityRuleService = qualityRuleService;
         this.qualityRunService = qualityRunService;
         this.qualityWorkflowOrchestrator = qualityWorkflowOrchestrator;
@@ -160,6 +214,7 @@ public class GovernanceResource {
         this.ingestionQualityBridge = ingestionQualityBridge;
         this.qualityReportExportService = qualityReportExportService;
         this.sqlRepairService = sqlRepairService;
+        this.qualityRuleCleansingService = qualityRuleCleansingService;
     }
 
     // Quality rule APIs ------------------------------------------------------
@@ -1306,9 +1361,8 @@ public class GovernanceResource {
             throw new AccessDeniedException("请求表与授权数据集不匹配");
         }
 
-        if (requestsAutoCleanse(body)) {
-            throw new UnsupportedOperationException("质量自动清洗暂未开放");
-        }
+        boolean autoCleanseRequested = requestsAutoCleanse(body);
+        boolean autoCleanseEnabled = governanceProperties.getQuality().isAutoCleanseEnabled();
         String triggerRef = currentUser();
 
         boolean autoTriggerEnabled = governanceProperties.getQuality().isEnabled();
@@ -1316,12 +1370,26 @@ public class GovernanceResource {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("tableName", tableName);
         result.put("autoTriggerEnabled", autoTriggerEnabled);
-        result.put("autoCleanseEnabled", false);
+        result.put("autoCleanseEnabled", autoCleanseEnabled);
 
         Map<String, Object> cleanseResult = new LinkedHashMap<>();
-        cleanseResult.put("status", "SKIPPED");
-        cleanseResult.put("reason", "auto-cleanse-unavailable");
-        result.put("cleanse", cleanseResult);
+        if (!autoCleanseRequested) {
+            cleanseResult.put("status", "SKIPPED");
+            cleanseResult.put("reason", autoCleanseEnabled ? "auto-cleanse-not-requested" : "auto-cleanse-disabled");
+        } else if (!autoCleanseEnabled) {
+            cleanseResult.put("status", "DISABLED");
+            cleanseResult.put("reason", "auto-cleanse-disabled");
+        }
+
+        Set<UUID> autoCleanseRunIds = new java.util.LinkedHashSet<>();
+        Object explicitRunObj = body.get("runId");
+        if (explicitRunObj != null && StringUtils.hasText(String.valueOf(explicitRunObj))) {
+            try {
+                autoCleanseRunIds.add(UUID.fromString(String.valueOf(explicitRunObj).trim()));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("runId 格式不正确");
+            }
+        }
 
         // Step 2: 自动触发质量检测
         List<Map<String, Object>> qualityResults = new ArrayList<>();
@@ -1362,11 +1430,18 @@ public class GovernanceResource {
                     triggerRequest.setTriggerType("AUTO");
                     triggerRequest.setDatasetId(datasetId);
                     List<QualityRunDto> runs = qualityRunService.triggerAuthorizedIndependent(triggerRequest, triggerRef, activeDept);
+                    if (runs != null) {
+                        for (QualityRunDto triggeredRun : runs) {
+                            if (triggeredRun != null && triggeredRun.getId() != null) {
+                                autoCleanseRunIds.add(triggeredRun.getId());
+                            }
+                        }
+                    }
 
                     Map<String, Object> ruleResult = new LinkedHashMap<>();
                     ruleResult.put("ruleId", rule.getId().toString());
                     ruleResult.put("ruleName", StringUtils.hasText(rule.getName()) ? rule.getName() : rule.getCode());
-                    ruleResult.put("runCount", runs.size());
+                    ruleResult.put("runCount", runs != null ? runs.size() : 0);
                     ruleResult.put("status", "TRIGGERED");
                     qualityResults.add(ruleResult);
                 } catch (Exception e) {
@@ -1387,6 +1462,61 @@ public class GovernanceResource {
                 }
             }
         }
+
+        // Step 3: Opt-in 自动清洗（仅当显式请求 autoCleanse 且开关启用时执行安全无参匹配模型）
+        if (autoCleanseRequested && autoCleanseEnabled) {
+            if (qualityRuleCleansingService == null) {
+                cleanseResult.put("status", "DISABLED");
+                cleanseResult.put("reason", "cleansing-service-unavailable");
+            } else if (autoCleanseRunIds.isEmpty()) {
+                cleanseResult.put("status", "NO_MATCHING_MODEL");
+                cleanseResult.put("reason", "no-quality-run-triggered");
+                cleanseResult.put("updatedRows", 0L);
+            } else {
+                List<Map<String, Object>> cleanseRuns = new ArrayList<>();
+                long totalUpdatedRows = 0L;
+                boolean anyExecuted = false;
+                boolean allDisabled = true;
+                for (UUID targetRunId : autoCleanseRunIds) {
+                    Map<String, Object> runCleanse = qualityRuleCleansingService.autoCleanseIfEligible(
+                        targetRunId,
+                        triggerRef,
+                        activeDept
+                    );
+                    if (runCleanse != null) {
+                        cleanseRuns.add(runCleanse);
+                        String runStatus = String.valueOf(runCleanse.getOrDefault("status", ""));
+                        if ("EXECUTED".equalsIgnoreCase(runStatus)) {
+                            anyExecuted = true;
+                        }
+                        if (!"DISABLED".equalsIgnoreCase(runStatus)) {
+                            allDisabled = false;
+                        }
+                        Object rows = runCleanse.get("updatedRows");
+                        if (rows instanceof Number number) {
+                            totalUpdatedRows += number.longValue();
+                        }
+                    }
+                }
+                String aggregateStatus = anyExecuted
+                    ? "EXECUTED"
+                    : (allDisabled && !cleanseRuns.isEmpty() ? "DISABLED" : "NO_MATCHING_MODEL");
+                cleanseResult.put("status", aggregateStatus);
+                cleanseResult.put("updatedRows", totalUpdatedRows);
+                cleanseResult.put("runs", cleanseRuns);
+                if (cleanseRuns.size() == 1) {
+                    Map<String, Object> single = cleanseRuns.getFirst();
+                    cleanseResult.put("matched", single.get("matched"));
+                    if (single.containsKey("appliedModels")) {
+                        cleanseResult.put("appliedModels", single.get("appliedModels"));
+                    }
+                    if (single.containsKey("editLogId")) {
+                        cleanseResult.put("editLogId", single.get("editLogId"));
+                    }
+                }
+            }
+        }
+        result.put("cleanse", cleanseResult);
         result.put("qualityRuns", qualityResults);
         result.put("totalRulesTriggered", qualityResults.size());
 
@@ -1423,6 +1553,20 @@ public class GovernanceResource {
             .anyMatch(value -> Boolean.TRUE.equals(value) || "true".equalsIgnoreCase(String.valueOf(value)));
     }
 
+    @GetMapping("/quality/cleansing/functions")
+    public ApiResponse<List<QualityRuleCleansingService.CleansingFunctionDto>> listCleansingFunctions() {
+        List<QualityRuleCleansingService.CleansingFunctionDto> functions =
+            qualityRuleCleansingService != null ? qualityRuleCleansingService.listCleansingFunctions() : List.of();
+        auditQualityAction(
+            "GOV_QUALITY_CLEANSING_FUNCTION_LIST",
+            AuditStage.SUCCESS,
+            "LIST",
+            "查看质量清洗模型列表",
+            Map.of("count", functions.size())
+        );
+        return ApiResponses.ok(functions);
+    }
+
     @PostMapping("/quality/cleansing/preview")
     @PreAuthorize(GOVERNANCE_MAINTAINER_EXPRESSION)
     public ApiResponse<Map<String, Object>> previewQualityCleansing(
@@ -1433,7 +1577,24 @@ public class GovernanceResource {
         try {
             UUID runId = requiredRunId(body);
             qualityRunService.assertRunReadable(runId, activeDept);
-            throw new UnsupportedOperationException("质量清洗预览暂未开放");
+            if (qualityRuleCleansingService == null) {
+                throw new IllegalStateException("质量清洗服务未初始化");
+            }
+            Map<String, Object> preview = qualityRuleCleansingService.preview(runId, body, currentUser(), activeDept);
+            Map<String, Object> auditDetails = new LinkedHashMap<>();
+            auditDetails.put("runId", runId.toString());
+            auditDetails.put("matched", preview.get("matched"));
+            auditDetails.put("status", preview.get("status"));
+            auditDetails.put("affectedRows", preview.get("affectedRows"));
+            auditDetails.put("targetTable", preview.get("targetTable"));
+            auditQualityAction(
+                "GOV_QUALITY_CLEANSING_PREVIEW",
+                AuditStage.SUCCESS,
+                runId.toString(),
+                "预览质量问题清洗",
+                auditDetails
+            );
+            return ApiResponses.ok(preview);
         } catch (RuntimeException ex) {
             auditQualityFailure("GOV_QUALITY_CLEANSING_PREVIEW", auditResourceId, "预览质量问题清洗失败", ex);
             throw ex;
@@ -1450,7 +1611,25 @@ public class GovernanceResource {
         try {
             UUID runId = requiredRunId(body);
             qualityRunService.assertRunReadable(runId, activeDept);
-            throw new UnsupportedOperationException("质量清洗执行暂未开放");
+            if (qualityRuleCleansingService == null) {
+                throw new IllegalStateException("质量清洗服务未初始化");
+            }
+            Map<String, Object> result = qualityRuleCleansingService.execute(runId, body, currentUser(), activeDept);
+            Map<String, Object> auditDetails = new LinkedHashMap<>();
+            auditDetails.put("runId", runId.toString());
+            auditDetails.put("matched", result.get("matched"));
+            auditDetails.put("status", result.get("status"));
+            auditDetails.put("updatedRows", result.get("updatedRows"));
+            auditDetails.put("targetTable", result.get("targetTable"));
+            auditDetails.put("editLogId", result.get("editLogId"));
+            auditQualityAction(
+                "GOV_QUALITY_CLEANSING_EXECUTE",
+                AuditStage.SUCCESS,
+                runId.toString(),
+                "执行质量问题清洗",
+                auditDetails
+            );
+            return ApiResponses.ok(result);
         } catch (RuntimeException ex) {
             auditQualityFailure("GOV_QUALITY_CLEANSING_EXECUTE", auditResourceId, "执行质量问题清洗失败", ex);
             throw ex;

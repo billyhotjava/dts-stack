@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-14-catalog-metamodel-type" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="catalog_metamodel_type"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_metamodel_type (
+                id uuid primary key,
+                code varchar(64) not null unique,
+                name varchar(128) not null,
+                category varchar(32) not null,
+                parent_type_code varchar(64),
+                description text,
+                builtin boolean not null default false,
+                enabled boolean not null default true,
+                created_by varchar(50) not null default 'system',
+                created_date timestamp default current_timestamp,
+                last_modified_by varchar(50),
+                last_modified_date timestamp default current_timestamp
+            );
+            create index idx_catalog_metamodel_type_category
+                on catalog_metamodel_type(category, code);
+            create index idx_catalog_metamodel_type_parent
+                on catalog_metamodel_type(parent_type_code);
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="20261202-14-catalog-metamodel-type-seed" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="catalog_metamodel_type"/>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            insert into catalog_metamodel_type (
+                id, code, name, category, parent_type_code, description, builtin, enabled,
+                created_by, created_date, last_modified_by, last_modified_date
+            ) values
+                ('00000000-0000-0000-0014-000000000001'::uuid, 'DATABASE', '数据库', 'TECHNICAL', null, '内置技术元模型：逻辑或物理数据库实例', true, true, 'system', current_timestamp, 'system', current_timestamp),
+                ('00000000-0000-0000-0014-000000000002'::uuid, 'SCHEMA', '模式/库空间', 'TECHNICAL', 'DATABASE', '内置技术元模型：数据库模式或命名空间', true, true, 'system', current_timestamp, 'system', current_timestamp),
+                ('00000000-0000-0000-0014-000000000003'::uuid, 'TABLE', '数据表', 'TECHNICAL', 'SCHEMA', '内置技术元模型：物理数据表或视图资产', true, true, 'system', current_timestamp, 'system', current_timestamp),
+                ('00000000-0000-0000-0014-000000000004'::uuid, 'COLUMN', '数据字段', 'TECHNICAL', 'TABLE', '内置技术元模型：数据表列/字段定义', true, true, 'system', current_timestamp, 'system', current_timestamp),
+                ('00000000-0000-0000-0014-000000000005'::uuid, 'REPORT', 'BI 报表', 'BUSINESS', null, '内置业务元模型：可视化报表与分析看板', true, true, 'system', current_timestamp, 'system', current_timestamp),
+                ('00000000-0000-0000-0014-000000000006'::uuid, 'API', '数据服务 API', 'OPERATIONAL', null, '内置操作元模型：对外暴露的数据服务接口', true, true, 'system', current_timestamp, 'system', current_timestamp),
+                ('00000000-0000-0000-0014-000000000007'::uuid, 'INDICATOR', '业务指标', 'BUSINESS', null, '内置业务元模型：原子/派生业务指标口径', true, true, 'system', current_timestamp, 'system', current_timestamp)
+            on conflict (code) do nothing;
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="20261202-14-catalog-metamodel-attribute" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="catalog_metamodel_attribute"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_metamodel_attribute (
+                id uuid primary key,
+                type_code varchar(64) not null,
+                attr_key varchar(64) not null,
+                attr_name varchar(128) not null,
+                value_type varchar(32) not null,
+                required boolean not null default false,
+                enum_options_json text,
+                default_value text,
+                description text,
+                sort_order integer not null default 0,
+                enabled boolean not null default true,
+                created_by varchar(50) not null default 'system',
+                created_date timestamp default current_timestamp,
+                last_modified_by varchar(50),
+                last_modified_date timestamp default current_timestamp,
+                constraint uk_catalog_metamodel_attr_type_key unique (type_code, attr_key)
+            );
+            create index idx_catalog_metamodel_attr_type
+                on catalog_metamodel_attribute(type_code, sort_order, attr_key);
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="20261202-14-catalog-metamodel-relation" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="catalog_metamodel_relation"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_metamodel_relation (
+                id uuid primary key,
+                code varchar(64) not null unique,
+                name varchar(128) not null,
+                source_type_code varchar(64) not null,
+                target_type_code varchar(64) not null,
+                cardinality varchar(32) not null default 'MANY_TO_MANY',
+                directional boolean not null default true,
+                description text,
+                enabled boolean not null default true,
+                created_by varchar(50) not null default 'system',
+                created_date timestamp default current_timestamp,
+                last_modified_by varchar(50),
+                last_modified_date timestamp default current_timestamp
+            );
+            create index idx_catalog_metamodel_rel_types
+                on catalog_metamodel_relation(source_type_code, target_type_code);
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="20261202-14-catalog-asset-custom-attr-value" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="catalog_asset_custom_attr_value"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_asset_custom_attr_value (
+                id uuid primary key,
+                asset_id uuid not null,
+                type_code varchar(64) not null,
+                attr_key varchar(64) not null,
+                value_json text,
+                updated_by varchar(64),
+                updated_at timestamp not null default current_timestamp,
+                constraint uk_catalog_asset_custom_attr unique (asset_id, type_code, attr_key)
+            );
+            create index idx_catalog_asset_custom_attr_asset
+                on catalog_asset_custom_attr_value(asset_id, type_code);
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="20261202-14-catalog-asset-relation-instance" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="catalog_asset_relation_instance"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_asset_relation_instance (
+                id uuid primary key,
+                relation_code varchar(64) not null,
+                source_asset_id uuid not null,
+                target_asset_id uuid not null,
+                source_type_code varchar(64),
+                target_type_code varchar(64),
+                properties_json text,
+                created_by varchar(64),
+                created_at timestamp not null default current_timestamp,
+                constraint uk_catalog_asset_rel_inst unique (relation_code, source_asset_id, target_asset_id)
+            );
+            create index idx_catalog_asset_rel_inst_src
+                on catalog_asset_relation_instance(source_asset_id);
+            create index idx_catalog_asset_rel_inst_tgt
+                on catalog_asset_relation_instance(target_asset_id);
+            create index idx_catalog_asset_rel_inst_code
+                on catalog_asset_relation_instance(relation_code);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

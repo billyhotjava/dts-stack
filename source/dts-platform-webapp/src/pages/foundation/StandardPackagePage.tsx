@@ -223,7 +223,7 @@ export default function StandardPackagePage() {
 
 	const startPreview = async () => {
 		if (!file) {
-			toast.error("请先选择标准包 zip 文件");
+			toast.error("请先选择标准包文件（支持 .zip、.xlsx、.xls）");
 			return;
 		}
 		setPreviewing(true);
@@ -398,7 +398,7 @@ export default function StandardPackagePage() {
 							<span className="text-center">非密模块禁止处理涉密数据</span>
 						</div>
 						<Upload.Dragger
-							accept=".zip"
+							accept=".zip,.xlsx,.xls"
 							maxCount={1}
 							beforeUpload={(selected) => {
 								setFile(selected);
@@ -411,9 +411,9 @@ export default function StandardPackagePage() {
 							<p className="ant-upload-drag-icon">
 								<InboxOutlined />
 							</p>
-							<p className="ant-upload-text">点击或拖拽标准包 zip 到此处</p>
+							<p className="ant-upload-text">点击或拖拽标准包（.zip / .xlsx / .xls）到此处</p>
 							<p className="ant-upload-hint">
-								包内包含业务术语、数据元、码表目录/码值/映射和计量单位共 6 个 CSV，可按需提供部分文件
+								支持 ZIP 标准包（含业务术语、数据元、码表目录/码值/映射和计量单位共 6 个 CSV）或多工作表 Excel（.xlsx / .xls），可按需提供部分文件
 							</p>
 						</Upload.Dragger>
 						<Space>
