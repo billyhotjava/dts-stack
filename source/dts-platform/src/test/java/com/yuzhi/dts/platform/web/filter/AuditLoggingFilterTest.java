@@ -1,15 +1,24 @@
 package com.yuzhi.dts.platform.web.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.config.AuditProperties;
+import com.yuzhi.dts.platform.repository.audit.PlatformAuditOutboxRepository;
 import com.yuzhi.dts.platform.service.audit.AuditFlowManager;
 import com.yuzhi.dts.platform.service.audit.AuditForwarderService;
+import com.yuzhi.dts.platform.service.audit.AuditTenantResolver;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.RequestDispatcher;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -155,6 +164,159 @@ class AuditLoggingFilterTest {
         parameterRequest.addParameter("auditSilent", "true");
         filter.doFilter(parameterRequest, new MockHttpServletResponse(), (req, res) -> {});
         verify(forwarder).record(org.mockito.ArgumentMatchers.any(AuditForwarderService.PendingAuditEvent.class));
+    }
+
+    @Test
+    void unauthenticatedFailedApiGetAndMethodMismatchEmitStructuredAuditEvents() throws Exception {
+        AuditForwarderService forwarder = mock(AuditForwarderService.class);
+        AuditLoggingFilter filter = new AuditLoggingFilter(mockProvider(forwarder), mock(AuditFlowManager.class), false);
+        SecurityContextHolder.clearContext();
+
+        // 401 on GET /api/catalog/datasets without authentication
+        MockHttpServletRequest req401 = new MockHttpServletRequest("GET", "/api/catalog/datasets");
+        req401.setRemoteAddr("10.10.1.10");
+        req401.setLocalAddr("10.88.1.10");
+        filter.doFilter(req401, new MockHttpServletResponse(), (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(401));
+        AuditForwarderService.PendingAuditEvent ev401 = captureSingle(forwarder);
+        assertThat(ev401.result).isEqualTo("FAILED");
+        assertThat(ev401.actor).isEqualTo("unauthenticated");
+        assertThat(ev401.clientIp).isEqualTo("10.10.1.10");
+        assertThat(ev401.metadata)
+            .containsEntry("sourceIp", "10.10.1.10")
+            .containsEntry("targetIp", "10.88.1.10")
+            .containsEntry("errorCode", "UNAUTHENTICATED");
+        assertThat(String.valueOf(ev401.metadata.get("errorReason"))).contains("UNAUTHENTICATED");
+        assertThat(String.valueOf(ev401.metadata.get("affectedFeature"))).isNotBlank();
+
+        // 404 on unauthenticated GET /api/does-not-exist
+        reset(forwarder);
+        MockHttpServletRequest req404 = new MockHttpServletRequest("GET", "/api/does-not-exist");
+        req404.addHeader("X-Forwarded-For", "10.10.1.11");
+        req404.setLocalAddr("10.88.1.11");
+        filter.doFilter(req404, new MockHttpServletResponse(), (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(404));
+        AuditForwarderService.PendingAuditEvent ev404 = captureSingle(forwarder);
+        assertThat(ev404.result).isEqualTo("FAILED");
+        assertThat(ev404.clientIp).isEqualTo("10.10.1.11");
+        assertThat(ev404.metadata)
+            .containsEntry("targetIp", "10.88.1.11")
+            .containsEntry("errorCode", "UNKNOWN_ROUTE");
+        assertThat(String.valueOf(ev404.metadata.get("errorReason"))).contains("UNKNOWN_ROUTE");
+        assertThat(String.valueOf(ev404.metadata.get("affectedFeature"))).isNotBlank();
+
+        // 405 on HEAD /api/catalog/datasets (non-GET/POST method)
+        reset(forwarder);
+        MockHttpServletRequest req405 = new MockHttpServletRequest("HEAD", "/api/catalog/datasets");
+        req405.setRemoteAddr("10.10.1.12");
+        req405.setLocalAddr("10.88.1.12");
+        filter.doFilter(req405, new MockHttpServletResponse(), (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(405));
+        AuditForwarderService.PendingAuditEvent ev405 = captureSingle(forwarder);
+        assertThat(ev405.result).isEqualTo("FAILED");
+        assertThat(ev405.clientIp).isEqualTo("10.10.1.12");
+        assertThat(ev405.metadata)
+            .containsEntry("targetIp", "10.88.1.12")
+            .containsEntry("errorCode", "METHOD_NOT_ALLOWED");
+        assertThat(String.valueOf(ev405.metadata.get("errorReason"))).contains("METHOD_NOT_ALLOWED");
+        assertThat(String.valueOf(ev405.metadata.get("affectedFeature"))).isNotBlank();
+
+        // 503 on GET /api/ops/metrics/resources
+        reset(forwarder);
+        MockHttpServletRequest req503 = new MockHttpServletRequest("GET", "/api/ops/metrics/resources");
+        req503.setRemoteAddr("10.10.1.13");
+        req503.setLocalAddr("10.88.1.13");
+        filter.doFilter(req503, new MockHttpServletResponse(), (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(503));
+        AuditForwarderService.PendingAuditEvent ev503 = captureSingle(forwarder);
+        assertThat(ev503.result).isEqualTo("FAILED");
+        assertThat(ev503.clientIp).isEqualTo("10.10.1.13");
+        assertThat(ev503.metadata)
+            .containsEntry("targetIp", "10.88.1.13")
+            .containsEntry("errorCode", "INTERNAL_ERROR");
+        assertThat(String.valueOf(ev503.metadata.get("errorReason"))).contains("INTERNAL_ERROR");
+        assertThat(String.valueOf(ev503.metadata.get("affectedFeature"))).isNotBlank();
+    }
+
+    @Test
+    void uncaughtExceptionOnUnauthenticatedApiGetAndErrorDispatchAreAuditedWithoutMessageLeak() throws Exception {
+        AuditForwarderService forwarder = mock(AuditForwarderService.class);
+        AuditLoggingFilter filter = new AuditLoggingFilter(mockProvider(forwarder), mock(AuditFlowManager.class), false);
+        SecurityContextHolder.clearContext();
+
+        MockHttpServletRequest req500 = new MockHttpServletRequest("GET", "/api/catalog/datasets");
+        req500.setRemoteAddr("10.10.1.20");
+        req500.setLocalAddr("10.88.1.20");
+        RuntimeException boom = new IllegalStateException("secret sql credential");
+        assertThatThrownBy(() ->
+            filter.doFilter(req500, new MockHttpServletResponse(), (req, res) -> {
+                throw boom;
+            })
+        ).isSameAs(boom);
+
+        AuditForwarderService.PendingAuditEvent ev500 = captureSingle(forwarder);
+        assertThat(ev500.result).isEqualTo("FAILED");
+        assertThat(ev500.actor).isEqualTo("unauthenticated");
+        assertThat(ev500.clientIp).isEqualTo("10.10.1.20");
+        assertThat(ev500.metadata)
+            .containsEntry("targetIp", "10.88.1.20")
+            .containsEntry("errorCode", "UNHANDLED_REQUEST_EXCEPTION");
+        assertThat(String.valueOf(ev500.metadata.get("errorReason")))
+            .contains("UNHANDLED_REQUEST_EXCEPTION")
+            .doesNotContain("secret sql credential");
+        assertThat(String.valueOf(ev500.payload)).doesNotContain("secret sql credential");
+
+        // Error dispatch to /error carrying original API URI is captured (not skipped)
+        reset(forwarder);
+        MockHttpServletRequest errDispatch = new MockHttpServletRequest("GET", "/error");
+        errDispatch.setDispatcherType(DispatcherType.ERROR);
+        errDispatch.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, "/api/catalog/datasets");
+        errDispatch.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 401);
+        errDispatch.setRemoteAddr("10.10.1.21");
+        errDispatch.setLocalAddr("10.88.1.21");
+        filter.doFilter(errDispatch, new MockHttpServletResponse(), (req, res) -> {});
+
+        AuditForwarderService.PendingAuditEvent evErr = captureSingle(forwarder);
+        assertThat(evErr.requestUri).isEqualTo("/api/catalog/datasets");
+        assertThat(evErr.result).isEqualTo("FAILED");
+        assertThat(evErr.metadata)
+            .containsEntry("targetIp", "10.88.1.21")
+            .containsEntry("errorCode", "UNAUTHENTICATED");
+    }
+
+    @Test
+    void unauthenticatedFailedApiEventIsEnqueuedByRealAuditForwarderService() throws Exception {
+        PlatformAuditOutboxRepository outbox = mock(PlatformAuditOutboxRepository.class);
+        when(outbox.enqueue(any())).thenReturn(UUID.randomUUID());
+        AuditProperties props = new AuditProperties();
+        props.setEnabled(true);
+        props.setTenancyMode(AuditProperties.TenancyMode.SINGLE_TENANT);
+        props.setTenantId("gap22-test");
+        ObjectMapper mapper = new ObjectMapper();
+        AuditForwarderService realForwarder = new AuditForwarderService(props, outbox, mapper, new AuditTenantResolver(props));
+        AuditLoggingFilter filter = new AuditLoggingFilter(mockProvider(realForwarder), mock(AuditFlowManager.class), false);
+        SecurityContextHolder.clearContext();
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/catalog/datasets");
+        request.setRemoteAddr("10.10.1.30");
+        request.setLocalAddr("10.88.1.30");
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(401));
+
+        ArgumentCaptor<PlatformAuditOutboxRepository.EnqueueCommand> captor = ArgumentCaptor.forClass(
+            PlatformAuditOutboxRepository.EnqueueCommand.class
+        );
+        verify(outbox).enqueue(captor.capture());
+        var body = mapper.readTree(captor.getValue().bodyJson());
+        assertThat(body.path("actor").asText()).isEqualTo("unauthenticated");
+        assertThat(body.path("result").asText()).isEqualTo("FAILED");
+        assertThat(body.path("clientIp").asText()).isEqualTo("10.10.1.30");
+        assertThat(body.path("targetIp").asText()).isEqualTo("10.88.1.30");
+        assertThat(body.path("errorReason").asText()).contains("UNAUTHENTICATED");
+        assertThat(body.path("affectedFeature").asText()).isNotBlank();
+    }
+
+    private AuditForwarderService.PendingAuditEvent captureSingle(AuditForwarderService forwarder) {
+        ArgumentCaptor<AuditForwarderService.PendingAuditEvent> captor = ArgumentCaptor.forClass(
+            AuditForwarderService.PendingAuditEvent.class
+        );
+        verify(forwarder).record(captor.capture());
+        return captor.getValue();
     }
 
     private AuditForwarderService.PendingAuditEvent perform(

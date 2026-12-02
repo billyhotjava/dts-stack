@@ -11,6 +11,7 @@ import com.yuzhi.dts.platform.service.audit.AuditForwarderService.PendingAuditEv
 import com.yuzhi.dts.common.audit.AuditStage;
 import org.springframework.beans.factory.ObjectProvider;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,7 +48,6 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         "/v3/api-docs",
         "/swagger",
         "/webjars",
-        "/error",
         // auth APIs are domain-audited explicitly; skip generic request log to avoid anonymousUser actor
         AuthEndpointPaths.KEYCLOAK_AUTH_API_BASE,
         // localization is permitAll and fetched pre-login by FE
@@ -59,6 +59,8 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<Map<String, Object>>() {};
     private static final String ATTRIBUTE_BODY_CACHE = AuditLoggingFilter.class.getName() + ".JSON_BODY";
+    private static final String ATTRIBUTE_AUDITED = AuditLoggingFilter.class.getName() + ".AUDITED";
+    private static final String UNAUTHENTICATED_ACTOR = "unauthenticated";
 
     static {
         boolean present;
@@ -90,8 +92,16 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilterErrorDispatch() {
+        return false;
+    }
+
+    @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        if (request == null || Boolean.TRUE.equals(request.getAttribute(ATTRIBUTE_AUDITED))) {
+            return true;
+        }
+        String path = resolveEffectiveRequestUri(request);
         if (path == null) {
             return true;
         }
@@ -132,28 +142,25 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         } catch (IOException | ServletException ex) {
             failure = ex;
             throw ex;
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | Error ex) {
             failure = ex;
             throw ex;
         } finally {
             try {
                 boolean alreadyAudited = wasDomainAuditMarked();
                 boolean fallbackRequested = consumeFallbackRequest();
-                PendingAuditEvent event = buildEvent(wrapper, responseWrapper, System.nanoTime() - start);
-                if (failure != null) {
-                    event.result = "FAILED";
-                    event.payload = new HashMap<>((Map<String, Object>) event.payload);
-                    ((Map<String, Object>) event.payload).put("status", responseWrapper.getStatus() >= 400 ? responseWrapper.getStatus() : 500);
-                    ((Map<String, Object>) event.payload).put("errorCode", "UNHANDLED_REQUEST_EXCEPTION");
-                }
+                PendingAuditEvent event = buildEvent(wrapper, responseWrapper, System.nanoTime() - start, failure);
                 alreadyAudited = alreadyAudited && com.yuzhi.dts.platform.service.audit.AuditRequestContext.wasDomainAudited(event.result);
                 boolean suppressed = shouldSuppressAudit(wrapper, event);
-                // Auto-enable fallback for write operations (POST/PUT/DELETE/PATCH)
-                // so that even if business code forgets to call AuditService, a basic HTTP-level
-                // audit record is still captured
+                boolean failedEvent = "FAILED".equalsIgnoreCase(event.result);
+                boolean failedApiOrError = failedEvent && (isApiPath(event.requestUri) || isErrorPath(wrapper.getRequestURI()));
+                // Auto-enable fallback for write operations (POST/PUT/DELETE/PATCH), failed API/error responses,
+                // and auditable read queries so that structured audit evidence is never bypassed
                 if (!fallbackRequested && !alreadyAudited) {
                     String method = wrapper.getMethod();
-                    if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)
+                    if (failedApiOrError) {
+                        fallbackRequested = true;
+                    } else if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)
                             || "DELETE".equalsIgnoreCase(method) || "PATCH".equalsIgnoreCase(method)) {
                         fallbackRequested = true;
                     } else if (shouldRecordReadFallback(wrapper, event)) {
@@ -163,13 +170,23 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                 if (fallbackRequested && !alreadyAudited && !suppressed) {
                     AuditForwarderService svc = auditServiceProvider.getIfAvailable();
                     if (svc != null) {
-                        // 仅记录有人为操作上下文：必须是已认证用户，且排除 anonymous/anonymousUser
                         boolean authenticated = com.yuzhi.dts.platform.security.SecurityUtils.isAuthenticated();
                         String actor = event.actor == null ? "" : event.actor.trim();
-                        if (authenticated && !actor.isEmpty() &&
-                            !"anonymous".equalsIgnoreCase(actor) &&
-                            !"anonymoususer".equalsIgnoreCase(actor)) {
+                        boolean hasAuthenticatedActor = authenticated
+                            && !actor.isEmpty()
+                            && !"anonymous".equalsIgnoreCase(actor)
+                            && !"anonymoususer".equalsIgnoreCase(actor);
+                        if (hasAuthenticatedActor) {
                             svc.record(event);
+                            request.setAttribute(ATTRIBUTE_AUDITED, Boolean.TRUE);
+                        } else if (failedApiOrError) {
+                            // Record unauthenticated/anonymous API failures (401/403/404/405/5xx or exceptions)
+                            // with full 6-element structured audit evidence instead of silently dropping them
+                            event.actor = UNAUTHENTICATED_ACTOR;
+                            event.metadata = new java.util.LinkedHashMap<>(event.metadata == null ? Map.of() : event.metadata);
+                            event.metadata.put("authenticated", false);
+                            svc.record(event);
+                            request.setAttribute(ATTRIBUTE_AUDITED, Boolean.TRUE);
                         } else if (log.isDebugEnabled()) {
                             log.debug("Skip HTTP fallback audit for actor='{}', uri={}", actor, request.getRequestURI());
                         }
@@ -178,8 +195,8 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                     }
                 }
                 Map<String, Object> flowSummary = new HashMap<>();
-                flowSummary.put("status", responseWrapper.getStatus());
-                flowSummary.put("uri", wrapper.getRequestURI());
+                flowSummary.put("status", resolveEffectiveStatus(wrapper, responseWrapper, failure));
+                flowSummary.put("uri", event.requestUri != null ? event.requestUri : wrapper.getRequestURI());
                 flowSummary.put("method", wrapper.getMethod());
                 flowSummary.put("durationMs", event.latencyMs);
                 flowSummary.put("actor", event.actor);
@@ -188,9 +205,9 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                     flowSummary.put("exception", failure.getClass().getSimpleName());
                     flowSummary.put("errorCode", "UNHANDLED_REQUEST_EXCEPTION");
                 }
-                AuditStage effectiveStage = "FAILED".equalsIgnoreCase(event.result) ? AuditStage.FAIL : declaredStage;
+                AuditStage effectiveStage = failedEvent ? AuditStage.FAIL : declaredStage;
                 if (flowContext != null && effectiveStage == null) {
-                    effectiveStage = "FAILED".equalsIgnoreCase(event.result) ? AuditStage.FAIL : AuditStage.SUCCESS;
+                    effectiveStage = failedEvent ? AuditStage.FAIL : AuditStage.SUCCESS;
                 }
                 if (flowContext != null) {
                     if (effectiveStage == AuditStage.SUCCESS) {
@@ -210,7 +227,7 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                         "[access] {} {} status={} user={} ua=\"{}\" ip={} dur={}ms",
                         wrapper.getMethod(),
                         uri,
-                        responseWrapper.getStatus(),
+                        resolveEffectiveStatus(wrapper, responseWrapper, failure),
                         user,
                         safeHeader(wrapper, "User-Agent"),
                         safeIp,
@@ -263,14 +280,20 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
     }
 
     private boolean shouldRecordReadFallback(ContentCachingRequestWrapper request, PendingAuditEvent event) {
-        if (request == null || event == null || !"GET".equalsIgnoreCase(request.getMethod())) {
+        if (request == null || event == null) {
             return false;
         }
-        String uri = request.getRequestURI();
+        String uri = StringUtils.hasText(event.requestUri) ? event.requestUri : request.getRequestURI();
+        if ("FAILED".equalsIgnoreCase(event.result) && (isApiPath(uri) || isErrorPath(request.getRequestURI()))) {
+            return true;
+        }
+        if (!"GET".equalsIgnoreCase(request.getMethod())) {
+            return false;
+        }
         if (!StringUtils.hasText(uri) || !uri.startsWith("/api/")) {
             return false;
         }
-        if (!"FAILED".equalsIgnoreCase(event.result) && isSupplementaryQuery(request)) {
+        if (isSupplementaryQuery(request)) {
             return false;
         }
         return StringUtils.hasText(event.action) && StringUtils.hasText(event.module);
@@ -293,7 +316,12 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         return false;
     }
 
-    private PendingAuditEvent buildEvent(ContentCachingRequestWrapper request, ContentCachingResponseWrapper response, long elapsedNanos) {
+    private PendingAuditEvent buildEvent(
+        ContentCachingRequestWrapper request,
+        ContentCachingResponseWrapper response,
+        long elapsedNanos,
+        Throwable failure
+    ) {
         PendingAuditEvent event = new PendingAuditEvent();
         event.occurredAt = Instant.now();
         event.actor = SecurityUtils.getCurrentUserLogin().orElse("");
@@ -301,7 +329,7 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         event.actorRoles = authentication == null ? List.of() : authentication.getAuthorities().stream()
             .map(GrantedAuthority::getAuthority).distinct().sorted().toList();
-        String uri = request.getRequestURI();
+        String uri = resolveEffectiveRequestUri(request);
         String[] seg = splitSegments(uri);
         String module = resolveModuleFromSegments(seg);
         String resourceType = resolveResourceTypeFromSegments(seg);
@@ -320,15 +348,16 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         event.clientIp = resolvedClientIp;
         logClientIpTrace("platform", forwardedHeader, forwardedCombined, realIpHeader, remoteAddress, resolvedClientIp, ipCandidates);
         event.clientAgent = request.getHeader("User-Agent");
-        event.requestUri = request.getRequestURI();
+        event.requestUri = uri;
         event.httpMethod = request.getMethod();
-        boolean httpFail = response.getStatus() >= HttpStatus.BAD_REQUEST.value();
-        boolean bizFail = detectBizFailure(response);
-        event.result = (httpFail || bizFail) ? "FAILED" : "SUCCESS";
+        int effectiveStatus = resolveEffectiveStatus(request, response, failure);
+        boolean httpFail = effectiveStatus >= HttpStatus.BAD_REQUEST.value();
+        boolean bizFail = failure == null && detectBizFailure(response);
+        event.result = (failure != null || httpFail || bizFail) ? "FAILED" : "SUCCESS";
         event.latencyMs = (int) (elapsedNanos / 1_000_000);
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("status", response.getStatus());
+        payload.put("status", effectiveStatus);
         if (!request.getParameterMap().isEmpty()) {
             payload.put("queryKeys", request.getParameterMap().keySet().stream().sorted().toList());
         }
@@ -336,21 +365,114 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         payload.put("requestSize", request.getContentLengthLong());
         event.payload = payload;
         applySemanticHints(event, request, defaultResourceId);
-        com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.apply(request.getMethod(), request.getRequestURI(), event);
+        com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.apply(request.getMethod(), uri, event);
         event.metadata = new java.util.LinkedHashMap<>(event.metadata == null ? Map.of() : event.metadata);
         event.metadata.put("queryFingerprint", com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.queryFingerprint(request));
-        String targetIp = StringUtils.hasText(request.getLocalAddr()) ? request.getLocalAddr().trim() : request.getServerName();
-        if (StringUtils.hasText(targetIp)) {
-            event.metadata.putIfAbsent("targetIp", targetIp);
+        event.metadata.put("httpStatus", effectiveStatus);
+        String targetIp = resolveTargetIp(request);
+        event.metadata.putIfAbsent("targetIp", targetIp);
+        if (StringUtils.hasText(resolvedClientIp)) {
+            event.metadata.putIfAbsent("sourceIp", resolvedClientIp);
         }
         String featureLabel = StringUtils.hasText(event.summary) ? event.summary : (StringUtils.hasText(event.action) ? event.action : event.requestUri);
         if (StringUtils.hasText(featureLabel)) {
             event.metadata.putIfAbsent("affectedFeature", featureLabel);
         }
+        if ("FAILED".equalsIgnoreCase(event.result)) {
+            String errorCode = resolveErrorCode(effectiveStatus, failure, bizFail);
+            String errorReason = resolveErrorReason(effectiveStatus, failure, bizFail, errorCode);
+            payload.put("errorCode", errorCode);
+            event.metadata.put("errorCode", errorCode);
+            event.metadata.put("errorReason", errorReason);
+        }
         if (!StringUtils.hasText(event.resourceId) && !event.disableDefaultResourceFallback) {
             event.resourceId = defaultResourceId;
         }
         return event;
+    }
+
+    private static String resolveEffectiveRequestUri(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        String uri = request.getRequestURI();
+        if (isErrorPath(uri)) {
+            Object errorUri = request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
+            if (errorUri instanceof String s && StringUtils.hasText(s)) {
+                return s.trim();
+            }
+        }
+        return uri;
+    }
+
+    private static int resolveEffectiveStatus(HttpServletRequest request, ContentCachingResponseWrapper response, Throwable failure) {
+        int responseStatus = response.getStatus();
+        if (failure != null) {
+            return responseStatus >= HttpStatus.BAD_REQUEST.value() ? responseStatus : HttpStatus.INTERNAL_SERVER_ERROR.value();
+        }
+        if (responseStatus >= HttpStatus.BAD_REQUEST.value()) {
+            return responseStatus;
+        }
+        Object errorStatus = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
+        if (errorStatus instanceof Number n && n.intValue() >= HttpStatus.BAD_REQUEST.value()) {
+            return n.intValue();
+        }
+        return responseStatus;
+    }
+
+    private static String resolveTargetIp(HttpServletRequest request) {
+        if (StringUtils.hasText(request.getLocalAddr())) {
+            return request.getLocalAddr().trim();
+        }
+        if (StringUtils.hasText(request.getServerName())) {
+            return request.getServerName().trim();
+        }
+        return "127.0.0.1";
+    }
+
+    private static boolean isApiPath(String uri) {
+        if (!StringUtils.hasText(uri)) {
+            return false;
+        }
+        return uri.equals("/api") || uri.startsWith("/api/") || uri.equals("/openapi") || uri.startsWith("/openapi/");
+    }
+
+    private static boolean isErrorPath(String uri) {
+        return "/error".equals(uri) || (uri != null && uri.startsWith("/error/"));
+    }
+
+    private static String resolveErrorCode(int status, Throwable failure, boolean bizFail) {
+        if (failure != null) {
+            return "UNHANDLED_REQUEST_EXCEPTION";
+        }
+        if (status >= HttpStatus.BAD_REQUEST.value()) {
+            return switch (status) {
+                case 401 -> "UNAUTHENTICATED";
+                case 403 -> "ACCESS_DENIED";
+                case 404 -> "UNKNOWN_ROUTE";
+                case 405 -> "METHOD_NOT_ALLOWED";
+                default -> status >= 500 ? "INTERNAL_ERROR" : "HTTP_" + status;
+            };
+        }
+        return bizFail ? "BUSINESS_REJECTED" : "HTTP_" + status;
+    }
+
+    private static String resolveErrorReason(int status, Throwable failure, boolean bizFail, String errorCode) {
+        if (failure != null) {
+            return errorCode + ": 请求处理异常 (" + failure.getClass().getSimpleName() + ")";
+        }
+        if (status >= HttpStatus.BAD_REQUEST.value()) {
+            return switch (status) {
+                case 401 -> "UNAUTHENTICATED: 未认证的访问请求 (HTTP 401)";
+                case 403 -> "ACCESS_DENIED: 无权访问该资源 (HTTP 403)";
+                case 404 -> "UNKNOWN_ROUTE: 请求的接口路径不存在 (HTTP 404)";
+                case 405 -> "METHOD_NOT_ALLOWED: 不支持的请求方法 (HTTP 405)";
+                default -> status >= 500
+                    ? "INTERNAL_ERROR: 服务内部处理失败 (HTTP " + status + ")"
+                    : errorCode + ": 请求处理失败 (HTTP " + status + ")";
+            };
+        }
+        return bizFail ? "BUSINESS_REJECTED: 业务处理失败" : errorCode;
     }
 
     private boolean shouldSuppressAudit(ContentCachingRequestWrapper request, PendingAuditEvent event) {

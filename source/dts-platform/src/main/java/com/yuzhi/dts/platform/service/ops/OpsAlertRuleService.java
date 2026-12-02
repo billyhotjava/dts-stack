@@ -15,8 +15,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.DoubleSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +53,12 @@ public class OpsAlertRuleService {
     );
     private static final Set<String> VALID_OPERATORS = Set.of("GT", "GTE", "LT", "LTE");
     private static final Set<String> BACKUP_FAILURE_RESULTS = Set.of("FAIL", "FAILED", "ERROR", "TIMEOUT");
+    private static final List<String> ACTIVE_EVENT_STATUSES = List.of("OPEN", "ACKED");
+    private static final String EXTERNAL_RUN_TARGET_FILTER_CLAUSE =
+        " and (lower(coalesce(entry_key,'')) like ? escape '!'"
+        + " or lower(coalesce(artifact_name,'')) like ? escape '!'"
+        + " or lower(coalesce(cast(artifact_id as varchar),'')) like ? escape '!'"
+        + " or lower(coalesce(external_run_id,'')) like ? escape '!')";
 
     private final OpsAlertRuleRepository ruleRepo;
     private final OpsAlertEventRepository eventRepo;
@@ -242,15 +250,15 @@ public class OpsAlertRuleService {
     }
 
     private int autoResolveActiveEvents(OpsAlertRule rule, double observed) {
-        List<OpsAlertEvent> recent = eventRepo.findAllByOrderByOccurredAtDesc(PageRequest.of(0, 200));
-        if (recent == null || recent.isEmpty()) {
+        List<OpsAlertEvent> activeEvents = eventRepo.findByRuleIdAndStatusIn(rule.getId(), ACTIVE_EVENT_STATUSES);
+        if (activeEvents == null || activeEvents.isEmpty()) {
             return 0;
         }
         int count = 0;
         Instant now = Instant.now();
         String note = String.format("指标 %s 已恢复正常（当前观测值 %.2f）", rule.getMetricType(), observed);
-        for (OpsAlertEvent ev : recent) {
-            if (ev == null || !rule.getId().equals(ev.getRuleId())) {
+        for (OpsAlertEvent ev : activeEvents) {
+            if (ev == null) {
                 continue;
             }
             if ("OPEN".equalsIgnoreCase(ev.getStatus()) || "ACKED".equalsIgnoreCase(ev.getStatus())) {
@@ -270,60 +278,132 @@ public class OpsAlertRuleService {
         Instant sinceInstant = Instant.now().minus(minutes, ChronoUnit.MINUTES);
         Timestamp since = Timestamp.from(sinceInstant);
         String filter = StringUtils.hasText(rule.getTargetFilter()) ? rule.getTargetFilter().trim() : null;
+        String like = filter != null ? toContainsLikePattern(filter) : null;
 
         return switch (rule.getMetricType()) {
-            case "JVM_MEMORY_PCT" -> systemMonitorService.currentHeapUsagePct();
-            case "CPU_USAGE_PCT" -> systemMonitorService.currentCpuLoadPct();
-            case "DISK_USAGE", "DISK_USAGE_PCT" -> systemMonitorService.currentDiskUsagePct();
-            case "API_LATENCY_MS" -> systemMonitorService.currentApiAvgLatencyMs();
+            case "JVM_MEMORY_PCT" -> observeSystemMetric("JVM_MEMORY_PCT", minutes, systemMonitorService::currentHeapUsagePct);
+            case "CPU_USAGE_PCT" -> observeSystemMetric("CPU_USAGE_PCT", minutes, systemMonitorService::currentCpuLoadPct);
+            case "DISK_USAGE", "DISK_USAGE_PCT" -> observeSystemMetric(rule.getMetricType(), minutes, systemMonitorService::currentDiskUsagePct);
+            case "API_LATENCY_MS" -> observeSystemMetric("API_LATENCY_MS", minutes, systemMonitorService::currentApiAvgLatencyMs);
             case "BACKUP_FAILURE" -> countRecentBackupFailures(sinceInstant, since, filter);
             case "QUALITY_FAILURES" -> {
-                Long c = jdbcTemplate.queryForObject(
-                    "select count(*) from gov_quality_run where upper(coalesce(status,'')) in ('FAILED','WARNING') and created_date >= ?",
-                    Long.class,
-                    since
-                );
+                Long c = like == null
+                    ? jdbcTemplate.queryForObject(
+                        "select count(*) from gov_quality_run where upper(coalesce(status,'')) in ('FAILED','WARNING') and created_date >= ?",
+                        Long.class,
+                        since
+                    )
+                    : jdbcTemplate.queryForObject(
+                        "select count(*) from gov_quality_run r"
+                            + " left join gov_rule gr on gr.id = r.rule_id"
+                            + " left join catalog_dataset cd on cd.id = r.dataset_id"
+                            + " where upper(coalesce(r.status,'')) in ('FAILED','WARNING') and r.created_date >= ?"
+                            + " and (lower(coalesce(cast(r.rule_id as varchar),'')) like ? escape '!'"
+                            + " or lower(coalesce(cast(r.dataset_id as varchar),'')) like ? escape '!'"
+                            + " or lower(coalesce(r.trigger_ref,'')) like ? escape '!'"
+                            + " or lower(coalesce(gr.code,'')) like ? escape '!'"
+                            + " or lower(coalesce(gr.name,'')) like ? escape '!'"
+                            + " or lower(coalesce(cd.name,'')) like ? escape '!'"
+                            + " or lower(coalesce(cd.hive_table,'')) like ? escape '!')",
+                        Long.class,
+                        since,
+                        like,
+                        like,
+                        like,
+                        like,
+                        like,
+                        like,
+                        like
+                    );
                 yield c != null ? c.doubleValue() : 0.0;
             }
             case "FAILURE_COUNT" -> {
-                Long c = filter == null
+                Long c = like == null
                     ? jdbcTemplate.queryForObject(
                         "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
                         Long.class,
                         since
                     )
                     : jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and lower(coalesce(entry_key,'')) = lower(?) and coalesce(finished_at, started_at, created_date) >= ?",
+                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?"
+                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
                         Long.class,
-                        filter,
-                        since
+                        since,
+                        like,
+                        like,
+                        like,
+                        like
                     );
                 yield c != null ? c.doubleValue() : 0.0;
             }
             case "FAILURE_RATE" -> {
-                Long total = jdbcTemplate.queryForObject(
-                    "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
-                    Long.class,
-                    since
-                );
+                Long total = like == null
+                    ? jdbcTemplate.queryForObject(
+                        "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
+                        Long.class,
+                        since
+                    )
+                    : jdbcTemplate.queryForObject(
+                        "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?"
+                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                        Long.class,
+                        since,
+                        like,
+                        like,
+                        like,
+                        like
+                    );
                 if (total == null || total == 0L) yield 0.0;
-                Long failed = jdbcTemplate.queryForObject(
-                    "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
-                    Long.class,
-                    since
-                );
+                Long failed = like == null
+                    ? jdbcTemplate.queryForObject(
+                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
+                        Long.class,
+                        since
+                    )
+                    : jdbcTemplate.queryForObject(
+                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?"
+                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                        Long.class,
+                        since,
+                        like,
+                        like,
+                        like,
+                        like
+                    );
                 yield failed != null ? (failed * 100.0 / total) : 0.0;
             }
             case "DURATION_MS" -> {
-                Double maxDur = jdbcTemplate.queryForObject(
-                    "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
-                    Double.class,
-                    since
-                );
+                Double maxDur = like == null
+                    ? jdbcTemplate.queryForObject(
+                        "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
+                        Double.class,
+                        since
+                    )
+                    : jdbcTemplate.queryForObject(
+                        "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?"
+                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                        Double.class,
+                        since,
+                        like,
+                        like,
+                        like,
+                        like
+                    );
                 yield maxDur != null ? maxDur : 0.0;
             }
             default -> 0.0;
         };
+    }
+
+    private double observeSystemMetric(String metricType, int windowMinutes, DoubleSupplier fallback) {
+        if (systemMonitorService == null) {
+            return 0.0;
+        }
+        Optional<Double> windowed = systemMonitorService.getWindowAverageMetric(metricType, windowMinutes);
+        if (windowed != null && windowed.isPresent()) {
+            return windowed.orElseThrow();
+        }
+        return fallback.getAsDouble();
     }
 
     private double countRecentBackupFailures(Instant sinceInstant, Timestamp sinceTs, String filter) {
@@ -351,14 +431,39 @@ public class OpsAlertRuleService {
             return (double) failedCount;
         }
         if (jdbcTemplate != null) {
-            Long c = jdbcTemplate.queryForObject(
-                "select count(*) from security_backup_run where upper(coalesce(result,'')) in ('FAIL','FAILED','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
-                Long.class,
-                sinceTs
-            );
+            Long c;
+            if (filter == null) {
+                c = jdbcTemplate.queryForObject(
+                    "select count(*) from security_backup_run where upper(coalesce(result,'')) in ('FAIL','FAILED','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
+                    Long.class,
+                    sinceTs
+                );
+            } else {
+                String like = toContainsLikePattern(filter);
+                c = jdbcTemplate.queryForObject(
+                    "select count(*) from security_backup_run r"
+                        + " left join security_backup_plan p on p.id = r.plan_id"
+                        + " where upper(coalesce(r.result,'')) in ('FAIL','FAILED','ERROR','TIMEOUT')"
+                        + " and coalesce(r.finished_at, r.started_at, r.created_date) >= ?"
+                        + " and (lower(coalesce(cast(r.plan_id as varchar),'')) like ? escape '!'"
+                        + " or lower(coalesce(p.target_key,'')) like ? escape '!'"
+                        + " or lower(coalesce(p.title,'')) like ? escape '!')",
+                    Long.class,
+                    sinceTs,
+                    like,
+                    like,
+                    like
+                );
+            }
             return c != null ? c.doubleValue() : 0.0;
         }
         return 0.0;
+    }
+
+    private static String toContainsLikePattern(String filter) {
+        String lower = filter.trim().toLowerCase(Locale.ROOT);
+        String escaped = lower.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     private static boolean isBackupFailureResult(String result) {
@@ -369,16 +474,17 @@ public class OpsAlertRuleService {
     }
 
     private static boolean matchesBackupFilter(SecurityBackupPlan plan, String filter) {
-        if (plan == null) {
+        if (plan == null || !StringUtils.hasText(filter)) {
             return false;
         }
-        if (plan.getId() != null && filter.equalsIgnoreCase(plan.getId().toString())) {
+        String needle = filter.trim().toLowerCase(Locale.ROOT);
+        if (plan.getId() != null && plan.getId().toString().toLowerCase(Locale.ROOT).contains(needle)) {
             return true;
         }
-        if (StringUtils.hasText(plan.getTargetKey()) && filter.equalsIgnoreCase(plan.getTargetKey().trim())) {
+        if (StringUtils.hasText(plan.getTargetKey()) && plan.getTargetKey().trim().toLowerCase(Locale.ROOT).contains(needle)) {
             return true;
         }
-        return StringUtils.hasText(plan.getTitle()) && filter.equalsIgnoreCase(plan.getTitle().trim());
+        return StringUtils.hasText(plan.getTitle()) && plan.getTitle().trim().toLowerCase(Locale.ROOT).contains(needle);
     }
 
     public static boolean matchesThreshold(double observed, String operator, double threshold) {

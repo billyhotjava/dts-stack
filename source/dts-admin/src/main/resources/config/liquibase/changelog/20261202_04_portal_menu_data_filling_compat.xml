@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+      V225-F1 / GAP-11:
+      Idempotently reconcile the "数据填报" (dataFilling) portal menu entry on both upgraded databases
+      (including databases that already ran 20261202-03 before canonical alignment) and fresh installs:
+      - Sync portal_menu PK sequences before any insert
+      - Align path ('resource/data-filling'), component ('/pages/foundation/access/DataFillingPage'),
+        sort_order (5, between fileAccess=4 and accessDefaults=6/runtime=7), and canonical metadata
+        including sectionKey='resource' and entryKey='dataFilling'
+      - Idempotently mirror portal_menu_visibility from fileAccess deduplicated by the full
+        (menu_id, role_code, permission_code, data_level) tuple
+    -->
+    <changeSet id="20261202-04-portal-menu-data-filling-compat" author="dts" dbms="postgresql">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="portal_menu"/>
+            <tableExists tableName="portal_menu_visibility"/>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            DO $do$
+            DECLARE
+                v_actor CONSTANT TEXT := 'portal-menu-data-filling-compat-20261202';
+                v_canonical_meta CONSTANT TEXT := '{"key":"dataFilling","sectionKey":"resource","entryKey":"dataFilling","titleKey":"sys.nav.portal.resourceDataFilling","title":"数据填报","icon":"solar:clipboard-list-bold-duotone","externalLink":"/foundation/data-sources/filling"}';
+                v_parent_id BIGINT;
+                v_file_menu_id BIGINT;
+                v_filling_menu_id BIGINT;
+                v_menu_seq TEXT;
+            BEGIN
+                PERFORM pg_advisory_xact_lock(hashtextextended('dts:portal-menu:data-filling-compat:20261202-04', 0));
+
+                SELECT id INTO v_parent_id
+                  FROM portal_menu
+                 WHERE deleted = FALSE
+                   AND parent_id IS NULL
+                   AND (
+                       CASE
+                           WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                           THEN metadata::jsonb ->> 'key'
+                           ELSE NULL
+                       END = 'resource'
+                       OR path = 'resource'
+                       OR (name = 'sys.nav.portal.dataIntegration' AND COALESCE(created_by, '') <> 'portal-menu-bootstrap-20260922')
+                   )
+                 ORDER BY CASE
+                              WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                                   AND metadata::jsonb ->> 'key' = 'resource'
+                              THEN 0
+                              ELSE 1
+                          END,
+                          id ASC
+                 LIMIT 1;
+
+                IF v_parent_id IS NULL THEN
+                    RETURN;
+                END IF;
+
+                v_menu_seq := pg_get_serial_sequence('portal_menu', 'id');
+                IF v_menu_seq IS NOT NULL THEN
+                    PERFORM setval(
+                        v_menu_seq,
+                        GREATEST(COALESCE((SELECT MAX(id) FROM portal_menu), 1), 1),
+                        true
+                    );
+                END IF;
+                IF to_regclass('portal_menu_seq') IS NOT NULL THEN
+                    PERFORM setval(
+                        'portal_menu_seq',
+                        GREATEST(COALESCE((SELECT MAX(id) FROM portal_menu), 1), 1),
+                        true
+                    );
+                END IF;
+
+                SELECT id INTO v_filling_menu_id
+                  FROM portal_menu
+                 WHERE deleted = FALSE
+                   AND (
+                       name = 'sys.nav.portal.resourceDataFilling'
+                       OR path IN ('resource/data-filling', 'data-filling')
+                       OR CASE
+                              WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                              THEN metadata::jsonb ->> 'titleKey'
+                              ELSE NULL
+                          END = 'sys.nav.portal.resourceDataFilling'
+                       OR (
+                           parent_id = v_parent_id
+                           AND CASE
+                                   WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                                   THEN metadata::jsonb ->> 'key'
+                                   ELSE NULL
+                               END = 'dataFilling'
+                       )
+                   )
+                 ORDER BY CASE WHEN parent_id = v_parent_id THEN 0 ELSE 1 END, id ASC
+                 LIMIT 1;
+
+                IF v_filling_menu_id IS NULL THEN
+                    IF v_menu_seq IS NOT NULL THEN
+                        INSERT INTO portal_menu (
+                            name, path, component, sort_order, metadata, parent_id, security_level,
+                            deleted, icon, created_by, created_date, last_modified_by, last_modified_date
+                        ) VALUES (
+                            'sys.nav.portal.resourceDataFilling',
+                            'resource/data-filling',
+                            '/pages/foundation/access/DataFillingPage',
+                            5,
+                            v_canonical_meta,
+                            v_parent_id,
+                            'GENERAL',
+                            FALSE,
+                            'solar:clipboard-list-bold-duotone',
+                            v_actor,
+                            now(),
+                            v_actor,
+                            now()
+                        )
+                        RETURNING id INTO v_filling_menu_id;
+                    ELSE
+                        INSERT INTO portal_menu (
+                            id, name, path, component, sort_order, metadata, parent_id, security_level,
+                            deleted, icon, created_by, created_date, last_modified_by, last_modified_date
+                        ) VALUES (
+                            CASE
+                                WHEN to_regclass('portal_menu_seq') IS NOT NULL THEN nextval('portal_menu_seq')
+                                ELSE COALESCE((SELECT MAX(id) FROM portal_menu), 0) + 1
+                            END,
+                            'sys.nav.portal.resourceDataFilling',
+                            'resource/data-filling',
+                            '/pages/foundation/access/DataFillingPage',
+                            5,
+                            v_canonical_meta,
+                            v_parent_id,
+                            'GENERAL',
+                            FALSE,
+                            'solar:clipboard-list-bold-duotone',
+                            v_actor,
+                            now(),
+                            v_actor,
+                            now()
+                        )
+                        RETURNING id INTO v_filling_menu_id;
+                    END IF;
+                ELSE
+                    UPDATE portal_menu
+                       SET name = 'sys.nav.portal.resourceDataFilling',
+                           parent_id = v_parent_id,
+                           path = 'resource/data-filling',
+                           component = '/pages/foundation/access/DataFillingPage',
+                           sort_order = 5,
+                           metadata = v_canonical_meta,
+                           icon = 'solar:clipboard-list-bold-duotone',
+                           security_level = COALESCE(NULLIF(security_level, ''), 'GENERAL'),
+                           deleted = FALSE,
+                           last_modified_by = v_actor,
+                           last_modified_date = now()
+                     WHERE id = v_filling_menu_id
+                       AND (
+                           name IS DISTINCT FROM 'sys.nav.portal.resourceDataFilling'
+                           OR parent_id IS DISTINCT FROM v_parent_id
+                           OR path IS DISTINCT FROM 'resource/data-filling'
+                           OR component IS DISTINCT FROM '/pages/foundation/access/DataFillingPage'
+                           OR sort_order IS DISTINCT FROM 5
+                           OR metadata IS DISTINCT FROM v_canonical_meta
+                           OR icon IS DISTINCT FROM 'solar:clipboard-list-bold-duotone'
+                           OR security_level IS NULL
+                           OR security_level = ''
+                       );
+                END IF;
+
+                -- Shift sibling defaults created by 20260801-01 (accessDefaults=5, runtime=6) to (6, 7)
+                -- only when still at those exact legacy positions so dataFilling (5) sits cleanly after fileAccess (4).
+                UPDATE portal_menu
+                   SET sort_order = 6,
+                       last_modified_by = v_actor,
+                       last_modified_date = now()
+                 WHERE parent_id = v_parent_id
+                   AND deleted = FALSE
+                   AND sort_order = 5
+                   AND (
+                       name = 'sys.nav.portal.resourceAccessDefaults'
+                       OR CASE
+                              WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                              THEN metadata::jsonb ->> 'key'
+                              ELSE NULL
+                          END = 'accessDefaults'
+                   );
+
+                UPDATE portal_menu
+                   SET sort_order = 7,
+                       last_modified_by = v_actor,
+                       last_modified_date = now()
+                 WHERE parent_id = v_parent_id
+                   AND deleted = FALSE
+                   AND sort_order = 6
+                   AND (
+                       name = 'sys.nav.portal.resourceRuntime'
+                       OR CASE
+                              WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                              THEN metadata::jsonb ->> 'key'
+                              ELSE NULL
+                          END = 'runtime'
+                   );
+
+                SELECT id INTO v_file_menu_id
+                  FROM portal_menu
+                 WHERE deleted = FALSE
+                   AND (
+                       name = 'sys.nav.portal.resourceFileAccess'
+                       OR path IN ('resource/file-access', 'file-access')
+                       OR CASE
+                              WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                              THEN metadata::jsonb ->> 'titleKey'
+                              ELSE NULL
+                          END = 'sys.nav.portal.resourceFileAccess'
+                       OR (
+                           parent_id = v_parent_id
+                           AND CASE
+                                   WHEN metadata IS NOT NULL AND pg_input_is_valid(metadata, 'jsonb')
+                                   THEN metadata::jsonb ->> 'key'
+                                   ELSE NULL
+                               END = 'fileAccess'
+                       )
+                   )
+                 ORDER BY CASE WHEN parent_id = v_parent_id THEN 0 ELSE 1 END, id ASC
+                 LIMIT 1;
+
+                IF v_file_menu_id IS NOT NULL AND v_filling_menu_id IS NOT NULL THEN
+                    IF to_regclass('portal_menu_visibility_seq') IS NOT NULL THEN
+                        PERFORM setval(
+                            'portal_menu_visibility_seq',
+                            GREATEST(COALESCE((SELECT MAX(id) FROM portal_menu_visibility), 1), 1),
+                            true
+                        );
+                        INSERT INTO portal_menu_visibility (
+                            id, menu_id, role_code, permission_code, data_level,
+                            created_by, created_date, last_modified_by, last_modified_date
+                        )
+                        SELECT nextval('portal_menu_visibility_seq'),
+                               v_filling_menu_id,
+                               src.role_code,
+                               src.permission_code,
+                               src.data_level,
+                               v_actor,
+                               now(),
+                               v_actor,
+                               now()
+                          FROM (
+                              SELECT DISTINCT v.role_code, v.permission_code, v.data_level
+                                FROM portal_menu_visibility v
+                               WHERE v.menu_id = v_file_menu_id
+                          ) src
+                         WHERE NOT EXISTS (
+                               SELECT 1
+                                 FROM portal_menu_visibility existing
+                                WHERE existing.menu_id = v_filling_menu_id
+                                  AND existing.role_code = src.role_code
+                                  AND existing.permission_code IS NOT DISTINCT FROM src.permission_code
+                                  AND existing.data_level IS NOT DISTINCT FROM src.data_level
+                         );
+                    ELSE
+                        INSERT INTO portal_menu_visibility (
+                            id, menu_id, role_code, permission_code, data_level,
+                            created_by, created_date, last_modified_by, last_modified_date
+                        )
+                        SELECT COALESCE((SELECT MAX(id) FROM portal_menu_visibility), 0) + ROW_NUMBER() OVER (),
+                               v_filling_menu_id,
+                               src.role_code,
+                               src.permission_code,
+                               src.data_level,
+                               v_actor,
+                               now(),
+                               v_actor,
+                               now()
+                          FROM (
+                              SELECT DISTINCT v.role_code, v.permission_code, v.data_level
+                                FROM portal_menu_visibility v
+                               WHERE v.menu_id = v_file_menu_id
+                          ) src
+                         WHERE NOT EXISTS (
+                               SELECT 1
+                                 FROM portal_menu_visibility existing
+                                WHERE existing.menu_id = v_filling_menu_id
+                                  AND existing.role_code = src.role_code
+                                  AND existing.permission_code IS NOT DISTINCT FROM src.permission_code
+                                  AND existing.data_level IS NOT DISTINCT FROM src.data_level
+                         );
+                    END IF;
+                END IF;
+            END
+            $do$;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DO $do$
+                DECLARE
+                    v_actor CONSTANT TEXT := 'portal-menu-data-filling-compat-20261202';
+                BEGIN
+                    DELETE FROM portal_menu_visibility WHERE created_by = v_actor;
+                    DELETE FROM portal_menu WHERE created_by = v_actor;
+                END
+                $do$;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

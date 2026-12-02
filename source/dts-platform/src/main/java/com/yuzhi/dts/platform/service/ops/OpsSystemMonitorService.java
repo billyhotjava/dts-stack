@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.ops;
 
+import com.yuzhi.dts.platform.config.PlatformOutboundAdminProperties;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.HikariPoolMXBean;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -11,14 +12,18 @@ import java.lang.management.MemoryUsage;
 import java.lang.management.OperatingSystemMXBean;
 import java.lang.management.ThreadMXBean;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
@@ -26,6 +31,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.lang.Nullable;
@@ -42,35 +52,65 @@ public class OpsSystemMonitorService {
 
     private static final Logger log = LoggerFactory.getLogger(OpsSystemMonitorService.class);
     private static final int MAX_HISTORY_POINTS = 60;
+    private static final int MAX_METRIC_SNAPSHOTS = 720;
+    static final String SERVICE_HEADER = "X-DTS-Service";
+    static final String SERVICE_TOKEN_HEADER = "X-DTS-Service-Token";
+    private static final String DEFAULT_SERVICE_NAME = "dts-platform";
+    public static final String DEFAULT_INGESTION_METRICS_URL = "http://dts-ingestion:8083/management/metrics";
+    public static final String DEFAULT_DATASERVICE_METRICS_URL = "http://dts-dataservice:8084/management/metrics";
+    public static final String DEFAULT_ANALYTICS_METRICS_URL = "http://dts-analytics:3000/actuator/metrics";
+    public static final String DEFAULT_ADMIN_METRICS_URL = "http://dts-admin:8081/management/metrics";
+
+    public record MetricSnapshot(
+        Instant timestamp,
+        double heapUsagePct,
+        double cpuUsagePct,
+        double diskUsagePct,
+        long httpRequestCount,
+        double httpTotalTimeMs
+    ) {}
+
+    private record ApiLatencyRaw(long requestCount, double totalTimeMs, double avgLatencyMs, double maxLatencyMs) {}
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbcTemplate;
     private final MeterRegistry meterRegistry;
+    private final PlatformOutboundAdminProperties outboundAdminProperties;
     private final RestTemplate restTemplate;
+    private final Clock clock;
     private final Deque<Map<String, Object>> history = new ArrayDeque<>();
+    private final Deque<MetricSnapshot> metricSnapshots = new ArrayDeque<>();
 
     @Value("${dts.ops.metrics.disk-path:/}")
     private String diskMonitorPath = "/";
 
-    @Value("${dts.ops.peers.ingestion-metrics-url:http://dts-ingestion:8082/management/metrics}")
-    private String ingestionMetricsUrl;
+    @Value("${dts.ops.peers.ingestion-metrics-url:" + DEFAULT_INGESTION_METRICS_URL + "}")
+    private String ingestionMetricsUrl = DEFAULT_INGESTION_METRICS_URL;
 
-    @Value("${dts.ops.peers.dataservice-metrics-url:http://dts-dataservice:8083/management/metrics}")
-    private String dataserviceMetricsUrl;
+    @Value("${dts.ops.peers.dataservice-metrics-url:" + DEFAULT_DATASERVICE_METRICS_URL + "}")
+    private String dataserviceMetricsUrl = DEFAULT_DATASERVICE_METRICS_URL;
 
-    @Value("${dts.ops.peers.analytics-metrics-url:http://dts-analytics:3000/actuator/metrics}")
-    private String analyticsMetricsUrl;
+    @Value("${dts.ops.peers.analytics-metrics-url:" + DEFAULT_ANALYTICS_METRICS_URL + "}")
+    private String analyticsMetricsUrl = DEFAULT_ANALYTICS_METRICS_URL;
 
-    @Value("${dts.ops.peers.admin-metrics-url:http://dts-admin:8081/management/metrics}")
-    private String adminMetricsUrl;
+    @Value("${dts.ops.peers.admin-metrics-url:" + DEFAULT_ADMIN_METRICS_URL + "}")
+    private String adminMetricsUrl = DEFAULT_ADMIN_METRICS_URL;
 
     @Autowired
     public OpsSystemMonitorService(
         DataSource dataSource,
         JdbcTemplate jdbcTemplate,
-        ObjectProvider<MeterRegistry> meterRegistryProvider
+        ObjectProvider<MeterRegistry> meterRegistryProvider,
+        ObjectProvider<PlatformOutboundAdminProperties> outboundAdminPropertiesProvider
     ) {
-        this(dataSource, jdbcTemplate, meterRegistryProvider != null ? meterRegistryProvider.getIfAvailable() : null);
+        this(
+            dataSource,
+            jdbcTemplate,
+            meterRegistryProvider != null ? meterRegistryProvider.getIfAvailable() : null,
+            outboundAdminPropertiesProvider != null ? outboundAdminPropertiesProvider.getIfAvailable() : null,
+            null,
+            Clock.systemUTC()
+        );
     }
 
     public OpsSystemMonitorService(DataSource dataSource, JdbcTemplate jdbcTemplate) {
@@ -82,23 +122,78 @@ public class OpsSystemMonitorService {
         JdbcTemplate jdbcTemplate,
         @Nullable MeterRegistry meterRegistry
     ) {
+        this(dataSource, jdbcTemplate, meterRegistry, null, null, Clock.systemUTC());
+    }
+
+    OpsSystemMonitorService(
+        DataSource dataSource,
+        JdbcTemplate jdbcTemplate,
+        @Nullable MeterRegistry meterRegistry,
+        @Nullable PlatformOutboundAdminProperties outboundAdminProperties,
+        @Nullable RestTemplate restTemplate,
+        @Nullable Clock clock
+    ) {
         this.dataSource = dataSource;
         this.jdbcTemplate = jdbcTemplate;
         this.meterRegistry = meterRegistry;
-        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
-        rf.setConnectTimeout(1500);
-        rf.setReadTimeout(1500);
-        this.restTemplate = new RestTemplate(rf);
+        this.outboundAdminProperties = outboundAdminProperties;
+        this.clock = clock != null ? clock : Clock.systemUTC();
+        if (restTemplate != null) {
+            this.restTemplate = restTemplate;
+        } else {
+            SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
+            rf.setConnectTimeout(1500);
+            rf.setReadTimeout(1500);
+            this.restTemplate = new RestTemplate(rf);
+        }
     }
 
     public void setDiskMonitorPath(String diskMonitorPath) {
         this.diskMonitorPath = StringUtils.hasText(diskMonitorPath) ? diskMonitorPath.trim() : "/";
     }
 
+    public String getIngestionMetricsUrl() {
+        return ingestionMetricsUrl;
+    }
+
+    public String getDataserviceMetricsUrl() {
+        return dataserviceMetricsUrl;
+    }
+
+    public String getAnalyticsMetricsUrl() {
+        return analyticsMetricsUrl;
+    }
+
+    public String getAdminMetricsUrl() {
+        return adminMetricsUrl;
+    }
+
+    void setIngestionMetricsUrl(String ingestionMetricsUrl) {
+        this.ingestionMetricsUrl = ingestionMetricsUrl;
+    }
+
+    void setDataserviceMetricsUrl(String dataserviceMetricsUrl) {
+        this.dataserviceMetricsUrl = dataserviceMetricsUrl;
+    }
+
+    void setAnalyticsMetricsUrl(String analyticsMetricsUrl) {
+        this.analyticsMetricsUrl = analyticsMetricsUrl;
+    }
+
+    void setAdminMetricsUrl(String adminMetricsUrl) {
+        this.adminMetricsUrl = adminMetricsUrl;
+    }
+
     @Scheduled(fixedDelayString = "${dts.ops.metrics.sample-ms:60000}")
     public void sampleSnapshot() {
         try {
-            Map<String, Object> point = captureCurrentPoint();
+            Instant now = clock.instant();
+            double heapPct = currentHeapUsagePct();
+            double cpuPct = currentCpuLoadPct();
+            double diskPct = currentDiskUsagePct();
+            ApiLatencyRaw latency = captureApiLatencyRaw();
+            recordMetricSnapshot(new MetricSnapshot(now, heapPct, cpuPct, diskPct, latency.requestCount(), latency.totalTimeMs()));
+            Map<String, Object> point = buildHistoryPoint(now, heapPct, cpuPct, diskPct, latency);
             synchronized (history) {
                 history.addLast(point);
                 while (history.size() > MAX_HISTORY_POINTS) {
@@ -108,6 +203,84 @@ public class OpsSystemMonitorService {
         } catch (Exception ex) {
             log.debug("Metrics sample skipped: {}", ex.getMessage());
         }
+    }
+
+    void recordMetricSnapshot(MetricSnapshot snapshot) {
+        if (snapshot == null || snapshot.timestamp() == null) {
+            return;
+        }
+        synchronized (metricSnapshots) {
+            metricSnapshots.addLast(snapshot);
+            while (metricSnapshots.size() > MAX_METRIC_SNAPSHOTS) {
+                metricSnapshots.removeFirst();
+            }
+        }
+    }
+
+    int metricSnapshotCount() {
+        synchronized (metricSnapshots) {
+            return metricSnapshots.size();
+        }
+    }
+
+    /**
+     * Computes a windowed metric average over {@code windowMinutes} from the bounded in-memory ring buffer.
+     * Returns {@link Optional#empty()} when fewer than 2 samples exist inside the window so callers can fall back
+     * to the current point-in-time snapshot.
+     */
+    public Optional<Double> getWindowAverageMetric(String metricType, int windowMinutes) {
+        if (!StringUtils.hasText(metricType)) {
+            return Optional.empty();
+        }
+        String normalized = metricType.trim().toUpperCase(Locale.ROOT);
+        int effectiveWindow = windowMinutes > 0 ? windowMinutes : 60;
+        Instant cutoff = clock.instant().minus(effectiveWindow, ChronoUnit.MINUTES);
+
+        List<MetricSnapshot> inWindow;
+        synchronized (metricSnapshots) {
+            if (metricSnapshots.size() < 2) {
+                return Optional.empty();
+            }
+            inWindow = new ArrayList<>();
+            for (MetricSnapshot snapshot : metricSnapshots) {
+                if (snapshot != null && snapshot.timestamp() != null && !snapshot.timestamp().isBefore(cutoff)) {
+                    inWindow.add(snapshot);
+                }
+            }
+        }
+        if (inWindow.size() < 2) {
+            return Optional.empty();
+        }
+
+        return switch (normalized) {
+            case "JVM_MEMORY_PCT" -> Optional.of(round2(averageOf(inWindow, MetricSnapshot::heapUsagePct)));
+            case "CPU_USAGE_PCT" -> Optional.of(round2(averageOf(inWindow, MetricSnapshot::cpuUsagePct)));
+            case "DISK_USAGE", "DISK_USAGE_PCT" -> Optional.of(round2(averageOf(inWindow, MetricSnapshot::diskUsagePct)));
+            case "API_LATENCY_MS" -> {
+                long deltaCount = 0L;
+                double deltaTimeMs = 0.0;
+                for (int i = 1; i < inWindow.size(); i++) {
+                    MetricSnapshot prev = inWindow.get(i - 1);
+                    MetricSnapshot curr = inWindow.get(i);
+                    long dc = curr.httpRequestCount() - prev.httpRequestCount();
+                    double dt = curr.httpTotalTimeMs() - prev.httpTotalTimeMs();
+                    if (dc >= 0L && dt >= 0.0) {
+                        deltaCount += dc;
+                        deltaTimeMs += dt;
+                    }
+                }
+                yield Optional.of(deltaCount > 0L ? round2(deltaTimeMs / deltaCount) : 0.0);
+            }
+            default -> Optional.empty();
+        };
+    }
+
+    private static double averageOf(List<MetricSnapshot> snapshots, java.util.function.ToDoubleFunction<MetricSnapshot> extractor) {
+        double sum = 0.0;
+        for (MetricSnapshot snapshot : snapshots) {
+            sum += extractor.applyAsDouble(snapshot);
+        }
+        return snapshots.isEmpty() ? 0.0 : sum / snapshots.size();
     }
 
     public double currentHeapUsagePct() {
@@ -159,13 +332,9 @@ public class OpsSystemMonitorService {
         return pct instanceof Number n ? n.doubleValue() : 0.0;
     }
 
-    public Map<String, Object> currentApiLatencyStats() {
-        Map<String, Object> latency = new LinkedHashMap<>();
+    private ApiLatencyRaw captureApiLatencyRaw() {
         if (meterRegistry == null) {
-            latency.put("requestCount", 0L);
-            latency.put("avgLatencyMs", 0.0);
-            latency.put("maxLatencyMs", 0.0);
-            return latency;
+            return new ApiLatencyRaw(0L, 0.0, 0.0, 0.0);
         }
         Collection<Timer> timers = meterRegistry.find("http.server.requests").timers();
         long totalCount = 0L;
@@ -181,15 +350,20 @@ public class OpsSystemMonitorService {
             }
         }
         double avgLatencyMs = totalCount > 0 ? round2(totalTimeMs / totalCount) : 0.0;
-        latency.put("requestCount", totalCount);
-        latency.put("avgLatencyMs", avgLatencyMs);
-        latency.put("maxLatencyMs", round2(maxTimeMs));
+        return new ApiLatencyRaw(totalCount, totalTimeMs, avgLatencyMs, round2(maxTimeMs));
+    }
+
+    public Map<String, Object> currentApiLatencyStats() {
+        ApiLatencyRaw raw = captureApiLatencyRaw();
+        Map<String, Object> latency = new LinkedHashMap<>();
+        latency.put("requestCount", raw.requestCount());
+        latency.put("avgLatencyMs", raw.avgLatencyMs());
+        latency.put("maxLatencyMs", raw.maxLatencyMs());
         return latency;
     }
 
     public double currentApiAvgLatencyMs() {
-        Object avg = currentApiLatencyStats().get("avgLatencyMs");
-        return avg instanceof Number n ? n.doubleValue() : 0.0;
+        return captureApiLatencyRaw().avgLatencyMs();
     }
 
     public Map<String, Object> getResourceSummary() {
@@ -243,7 +417,7 @@ public class OpsSystemMonitorService {
         );
 
         Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("collectedAt", Instant.now().toString());
+        resp.put("collectedAt", clock.instant().toString());
         resp.put("jvm", jvm);
         resp.put("disk", disk);
         resp.put("apiLatency", apiLatency);
@@ -262,22 +436,32 @@ public class OpsSystemMonitorService {
             series = new ArrayList<>(history);
         }
         Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("generatedAt", Instant.now().toString());
+        resp.put("generatedAt", clock.instant().toString());
         resp.put("points", series);
         resp.put("latest", series.get(series.size() - 1));
         return resp;
     }
 
     private Map<String, Object> captureCurrentPoint() {
-        Map<String, Object> apiLatency = currentApiLatencyStats();
+        Instant now = clock.instant();
+        return buildHistoryPoint(now, currentHeapUsagePct(), currentCpuLoadPct(), currentDiskUsagePct(), captureApiLatencyRaw());
+    }
+
+    private Map<String, Object> buildHistoryPoint(
+        Instant timestamp,
+        double heapPct,
+        double cpuPct,
+        double diskPct,
+        ApiLatencyRaw apiLatency
+    ) {
         Map<String, Object> p = new LinkedHashMap<>();
-        p.put("timestamp", Instant.now().toString());
-        p.put("heapUsagePct", currentHeapUsagePct());
-        p.put("cpuUsagePct", currentCpuLoadPct());
-        p.put("diskUsagePct", currentDiskUsagePct());
-        p.put("avgLatencyMs", apiLatency.get("avgLatencyMs"));
-        p.put("maxLatencyMs", apiLatency.get("maxLatencyMs"));
-        p.put("requestCount", apiLatency.get("requestCount"));
+        p.put("timestamp", timestamp.toString());
+        p.put("heapUsagePct", heapPct);
+        p.put("cpuUsagePct", cpuPct);
+        p.put("diskUsagePct", diskPct);
+        p.put("avgLatencyMs", apiLatency.avgLatencyMs());
+        p.put("maxLatencyMs", apiLatency.maxLatencyMs());
+        p.put("requestCount", apiLatency.requestCount());
         p.put("liveThreads", ManagementFactory.getThreadMXBean().getThreadCount());
         int activeConns = 0;
         if (dataSource instanceof HikariDataSource hikari && hikari.getHikariPoolMXBean() != null) {
@@ -309,19 +493,19 @@ public class OpsSystemMonitorService {
         return db;
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> probePeer(String serviceName, String metricsBaseUrl) {
+    Map<String, Object> probePeer(String serviceName, String metricsBaseUrl) {
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("service", serviceName);
         if (!StringUtils.hasText(metricsBaseUrl)) {
             info.put("status", "UNCONFIGURED");
             return info;
         }
+        boolean includeAdminAuth = "dts-admin".equalsIgnoreCase(serviceName);
         try {
-            Double used = fetchMetricValue(metricsBaseUrl + "/jvm.memory.used");
-            Double max = fetchMetricValue(metricsBaseUrl + "/jvm.memory.max");
-            Double cpu = fetchMetricValue(metricsBaseUrl + "/process.cpu.usage");
-            Double threads = fetchMetricValue(metricsBaseUrl + "/jvm.threads.live");
+            Double used = fetchMetricValue(metricsBaseUrl + "/jvm.memory.used", includeAdminAuth);
+            Double max = fetchMetricValue(metricsBaseUrl + "/jvm.memory.max", includeAdminAuth);
+            Double cpu = fetchMetricValue(metricsBaseUrl + "/process.cpu.usage", includeAdminAuth);
+            Double threads = fetchMetricValue(metricsBaseUrl + "/jvm.threads.live", includeAdminAuth);
             info.put("status", "UP");
             info.put("heapUsagePct", (used != null && max != null && max > 0) ? Math.round((used * 10000.0 / max)) / 100.0 : null);
             info.put("cpuUsagePct", cpu != null ? Math.round(cpu * 10000.0) / 100.0 : null);
@@ -333,8 +517,10 @@ public class OpsSystemMonitorService {
     }
 
     @SuppressWarnings("unchecked")
-    private Double fetchMetricValue(String url) {
-        Map<String, Object> body = restTemplate.getForObject(url, Map.class);
+    private Double fetchMetricValue(String url, boolean includeAdminAuth) {
+        HttpHeaders headers = buildMetricRequestHeaders(includeAdminAuth);
+        ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+        Map<String, Object> body = response != null ? (Map<String, Object>) response.getBody() : null;
         if (body == null) return null;
         Object measurements = body.get("measurements");
         if (measurements instanceof List<?> list && !list.isEmpty() && list.get(0) instanceof Map<?, ?> m) {
@@ -342,5 +528,25 @@ public class OpsSystemMonitorService {
             if (v instanceof Number n) return n.doubleValue();
         }
         return null;
+    }
+
+    HttpHeaders buildMetricRequestHeaders(boolean includeAdminAuth) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        if (includeAdminAuth && outboundAdminProperties != null) {
+            String serviceName = StringUtils.hasText(outboundAdminProperties.getServiceName())
+                ? outboundAdminProperties.getServiceName().trim()
+                : DEFAULT_SERVICE_NAME;
+            headers.set(SERVICE_HEADER, serviceName);
+            if (StringUtils.hasText(outboundAdminProperties.getServiceToken())) {
+                headers.set(SERVICE_TOKEN_HEADER, stripBearerPrefix(outboundAdminProperties.getServiceToken()));
+            }
+        }
+        return headers;
+    }
+
+    private static String stripBearerPrefix(String value) {
+        String raw = value == null ? "" : value.trim();
+        return raw.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length()) ? raw.substring("Bearer ".length()).trim() : raw;
     }
 }

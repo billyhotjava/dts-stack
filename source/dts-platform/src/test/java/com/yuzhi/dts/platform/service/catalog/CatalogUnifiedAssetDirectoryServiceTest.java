@@ -1,23 +1,29 @@
 package com.yuzhi.dts.platform.service.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetDirectoryReadAdapter.OwnerAsset;
+import com.yuzhi.dts.platform.service.catalog.CatalogAssetDirectoryReadAdapter.OwnerQueryFilter;
 import com.yuzhi.dts.platform.service.catalog.CatalogUnifiedAssetDirectoryService.UnifiedAssetPage;
-import com.yuzhi.dts.platform.service.catalog.dto.AssetRef;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class CatalogUnifiedAssetDirectoryServiceTest {
 
@@ -39,8 +45,7 @@ class CatalogUnifiedAssetDirectoryServiceTest {
             tagService,
             visibilityPolicy
         );
-        when(visibilityPolicy.canRead(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-            .thenReturn(true);
+        when(visibilityPolicy.canRead(any(), any())).thenReturn(true);
         when(tagService.listAssetTags(anyList())).thenReturn(Map.of());
         when(readAdapter.loadRelationships(anyList())).thenReturn(Map.of());
     }
@@ -79,11 +84,8 @@ class CatalogUnifiedAssetDirectoryServiceTest {
             "source:unknown/schema:dwd/table:project_task",
             List.of()
         );
-        when(datasetService.listAssets(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-            .thenReturn(
-                new CatalogAssetPortalService.AssetPage(List.of(dataset), 1, 0, 200, 1, "dts-catalog"),
-                new CatalogAssetPortalService.AssetPage(List.of(), 1, 1, 200, 0, "dts-catalog")
-            );
+        when(datasetService.listAssets(any(), any()))
+            .thenReturn(new CatalogAssetPortalService.AssetPage(List.of(dataset), 1, 0, 200, 1, "dts-catalog"));
 
         OwnerAsset model = new OwnerAsset(
             UUID.fromString("10000000-0000-0000-0000-000000000001"),
@@ -123,14 +125,10 @@ class CatalogUnifiedAssetDirectoryServiceTest {
             Instant.parse("2026-08-21T03:00:00Z"),
             "/governance/indicators/dictionary"
         );
-        when(readAdapter.load(Set.of(
-            CatalogAssetType.SEMANTIC_MODEL,
-            CatalogAssetType.GOV_INDICATOR,
-            CatalogAssetType.BI_DATASET,
-            CatalogAssetType.SCREEN,
-            CatalogAssetType.DATA_PRODUCT,
-            CatalogAssetType.API_SERVICE
-        ))).thenReturn(List.of(model, indicator));
+        when(readAdapter.count(eq(CatalogAssetType.SEMANTIC_MODEL), any())).thenReturn(1L);
+        when(readAdapter.count(eq(CatalogAssetType.GOV_INDICATOR), any())).thenReturn(1L);
+        when(readAdapter.loadPage(eq(CatalogAssetType.SEMANTIC_MODEL), any(), anyInt())).thenReturn(List.of(model));
+        when(readAdapter.loadPage(eq(CatalogAssetType.GOV_INDICATOR), any(), anyInt())).thenReturn(List.of(indicator));
 
         UnifiedAssetPage page = service.list(
             CatalogAssetPortalService.AssetQuery.unscoped(),
@@ -173,7 +171,9 @@ class CatalogUnifiedAssetDirectoryServiceTest {
             Instant.now(),
             "/modeling/models/model-1"
         );
-        when(readAdapter.load(Set.of(CatalogAssetType.SEMANTIC_MODEL))).thenReturn(List.of(model));
+        when(readAdapter.count(eq(CatalogAssetType.SEMANTIC_MODEL), any())).thenReturn(1L);
+        when(readAdapter.loadPage(eq(CatalogAssetType.SEMANTIC_MODEL), any(), eq(0L), eq(200)))
+            .thenReturn(List.of(model));
 
         UnifiedAssetPage page = service.list(
             CatalogAssetPortalService.AssetQuery.unscoped(),
@@ -183,45 +183,77 @@ class CatalogUnifiedAssetDirectoryServiceTest {
 
         assertThat(page.total()).isEqualTo(1);
         assertThat(page.content().getFirst().assetType()).isEqualTo(CatalogAssetType.SEMANTIC_MODEL);
-        verify(datasetService, never()).listAssets(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(datasetService, never()).listAssets(any(), any());
     }
 
     @Test
     void appliesBusinessTagsAgainstEachCanonicalAssetFamilyBeforePaging() {
         UUID tagId = UUID.randomUUID();
-        OwnerAsset first = owner("模型一", "10000000-0000-0000-0000-000000000011");
         OwnerAsset tagged = owner("模型二", "10000000-0000-0000-0000-000000000012");
-        when(readAdapter.load(Set.of(CatalogAssetType.SEMANTIC_MODEL))).thenReturn(List.of(first, tagged));
-        when(
-            tagService.findMatchingAssetKeysWithin(
-                org.mockito.ArgumentMatchers.eq("SEMANTIC_MODEL"),
-                org.mockito.ArgumentMatchers.anyList(),
-                org.mockito.ArgumentMatchers.eq(List.of(tagId))
-            )
-        ).thenReturn(Set.of(tagged.assetKey()));
+        when(readAdapter.findTaggedAssetKeys(CatalogAssetType.SEMANTIC_MODEL, List.of(tagId)))
+            .thenReturn(Optional.of(Set.of(tagged.assetKey())));
+        when(readAdapter.count(eq(CatalogAssetType.SEMANTIC_MODEL), any())).thenReturn(1L);
+        when(readAdapter.loadPage(eq(CatalogAssetType.SEMANTIC_MODEL), any(), eq(0L), eq(10)))
+            .thenReturn(List.of(tagged));
 
         UnifiedAssetPage page = service.list(queryWithTags(tagId), "SEMANTIC_MODEL", null);
 
+        assertThat(page.total()).isEqualTo(1);
         assertThat(page.content()).extracting(item -> item.displayName()).containsExactly("模型二");
+        ArgumentCaptor<OwnerQueryFilter> filterCaptor = ArgumentCaptor.forClass(OwnerQueryFilter.class);
+        verify(readAdapter).count(eq(CatalogAssetType.SEMANTIC_MODEL), filterCaptor.capture());
+        assertThat(filterCaptor.getValue().tagAssetKeys()).containsExactly(tagged.assetKey());
     }
 
     @Test
-    void rejectsAnUnboundedOwnerCandidateSetBeforeHydration() {
-        List<OwnerAsset> candidates = java.util.stream.IntStream
-            .range(0, 5_001)
-            .mapToObj(index -> owner("模型" + index, UUID.nameUUIDFromBytes(("model-" + index).getBytes()).toString()))
+    void paginatesLargeSingleFamilyOwnerCatalogBeyondFiveThousandWithoutRejection() {
+        List<OwnerAsset> pageRows = IntStream
+            .range(0, 20)
+            .mapToObj(index ->
+                owner(
+                    "模型" + (6_000 + index),
+                    UUID.nameUUIDFromBytes(("model-" + (6_000 + index)).getBytes(StandardCharsets.UTF_8)).toString()
+                )
+            )
             .toList();
-        when(readAdapter.load(Set.of(CatalogAssetType.SEMANTIC_MODEL))).thenReturn(candidates);
+        when(readAdapter.count(eq(CatalogAssetType.SEMANTIC_MODEL), any())).thenReturn(12_000L);
+        when(readAdapter.loadPage(eq(CatalogAssetType.SEMANTIC_MODEL), any(), eq(6_000L), eq(20)))
+            .thenReturn(pageRows);
 
-        assertThatThrownBy(() -> service.list(CatalogAssetPortalService.AssetQuery.unscoped(), "SEMANTIC_MODEL", null))
-            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
-            .hasMessageContaining("候选超过 5000");
-
-        verify(visibilityPolicy, never()).canRead(
-            org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.any()
+        CatalogAssetPortalService.AssetQuery deepSingleFamilyQuery = new CatalogAssetPortalService.AssetQuery(
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            false,
+            List.of(),
+            300,
+            20,
+            null,
+            null,
+            null,
+            null,
+            null
         );
-        verify(tagService, never()).listAssetTags(anyList());
+
+        UnifiedAssetPage page = service.list(deepSingleFamilyQuery, "SEMANTIC_MODEL", null);
+
+        assertThat(page.total()).isEqualTo(12_000L);
+        assertThat(page.page()).isEqualTo(300);
+        assertThat(page.size()).isEqualTo(20);
+        assertThat(page.returned()).isEqualTo(20);
+        assertThat(page.content()).hasSize(20);
+        verify(readAdapter).loadPage(eq(CatalogAssetType.SEMANTIC_MODEL), any(), eq(6_000L), eq(20));
+        verify(readAdapter, never()).load(any());
+        verify(tagService).listAssetTags(org.mockito.ArgumentMatchers.argThat(refs -> refs != null && refs.size() == 20));
     }
 
     private OwnerAsset owner(String name, String idValue) {

@@ -5,7 +5,6 @@ import com.yuzhi.dts.platform.domain.filling.FillSubmission;
 import com.yuzhi.dts.platform.domain.filling.FillTask;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.filling.DataFillingService;
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -206,13 +205,13 @@ public class DataFillingResource {
     }
 
     @PostMapping(value = "/tasks/{taskId}/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ApiResponse<Map<String, Object>> importExcel(
+    public ApiResponse<Map<String, Object>> importFile(
         @PathVariable UUID taskId,
         @RequestParam("file") MultipartFile file
-    ) throws IOException {
+    ) {
         String user = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
         String dept = SecurityUtils.getCurrentUserDept().orElse(null);
-        return ApiResponses.ok(fillingService.importExcel(taskId, file.getInputStream(), user, dept));
+        return ApiResponses.ok(fillingService.importFile(taskId, file, user, dept));
     }
 
     @GetMapping("/forms/{id}/export.xlsx")

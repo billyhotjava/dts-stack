@@ -1,6 +1,7 @@
 package com.yuzhi.dts.dataservice.access;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -230,6 +231,89 @@ class OpenApiAccessFilterTest {
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(allowedWrite, new MockHttpServletResponse(), chain);
         assertThat(chain.getRequest()).isNotNull();
+    }
+
+    @Test
+    void unknownRoute404EmitsStructuredAuditWithSixElements() throws Exception {
+        MockHttpServletRequest request = get("/openapi/mdm/v1/secrets", null, "10.1.2.3");
+        request.setLocalAddr("10.88.0.12");
+        MockHttpServletResponse response = run(request);
+        assertError(response, 404, "NOT_FOUND");
+
+        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(audit).record(captor.capture());
+        AuditEvent event = captor.getValue();
+        assertThat(event.success()).isFalse();
+        assertThat(event.clientIp()).isEqualTo("10.1.2.3");
+        assertThat(event.targetIp()).isEqualTo("10.88.0.12");
+        assertThat(event.affectedFeature()).contains("/openapi/mdm/v1/secrets");
+        assertThat(event.errorReason()).contains("UNKNOWN_ROUTE");
+        assertThat(event.details()).containsEntry("httpStatus", 404).containsEntry("errorCode", "UNKNOWN_ROUTE");
+    }
+
+    @Test
+    void methodMismatch405EmitsStructuredAudit() throws Exception {
+        MockHttpServletRequest request = get("/openapi/mdm/v1/depts", "Bearer " + TOKEN, "10.1.2.4");
+        request.setMethod("POST");
+        request.setLocalAddr("10.88.0.13");
+        MockHttpServletResponse response = run(request);
+        assertError(response, 405, "METHOD_NOT_ALLOWED");
+
+        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(audit).record(captor.capture());
+        AuditEvent event = captor.getValue();
+        assertThat(event.success()).isFalse();
+        assertThat(event.clientIp()).isEqualTo("10.1.2.4");
+        assertThat(event.targetIp()).isEqualTo("10.88.0.13");
+        assertThat(event.affectedFeature()).isEqualTo("外部应用 / mdm.depts");
+        assertThat(event.errorReason()).contains("METHOD_NOT_ALLOWED");
+        assertThat(event.details()).containsEntry("httpStatus", 405).containsEntry("errorCode", "METHOD_NOT_ALLOWED");
+    }
+
+    @Test
+    void tokenStoreOutage503EmitsStructuredAuditWithoutLeakingInternals() throws Exception {
+        when(cache.resolve(anyString())).thenThrow(new DataAccessResourceFailureException("pg down at 10.0.0.9"));
+        MockHttpServletRequest request = get("/openapi/mdm/v1/depts", "Bearer " + TOKEN, "10.1.2.5");
+        request.setLocalAddr("10.88.0.14");
+        MockHttpServletResponse response = run(request);
+        assertError(response, 503, "SERVICE_UNAVAILABLE");
+
+        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(audit).record(captor.capture());
+        AuditEvent event = captor.getValue();
+        assertThat(event.success()).isFalse();
+        assertThat(event.clientIp()).isEqualTo("10.1.2.5");
+        assertThat(event.targetIp()).isEqualTo("10.88.0.14");
+        assertThat(event.affectedFeature()).isEqualTo("外部应用 / mdm.depts");
+        assertThat(event.errorReason()).contains("SERVICE_UNAVAILABLE").doesNotContain("pg down");
+        assertThat(event.details()).containsEntry("httpStatus", 503).containsEntry("errorCode", "SERVICE_UNAVAILABLE");
+    }
+
+    @Test
+    void uncaughtExceptionFromChain500EmitsStructuredAuditAndRethrows() {
+        allow(access(false, NOW.plusSeconds(60), "ACTIVE", null, Set.of(ApiCodes.MDM_DEPTS)));
+        MockHttpServletRequest request = get("/openapi/mdm/v1/depts", "Bearer " + TOKEN, "10.1.2.6");
+        request.setLocalAddr("10.88.0.15");
+        RuntimeException boom = new IllegalStateException("internal jdbc detail");
+
+        assertThatThrownBy(() ->
+            filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+                throw boom;
+            })
+        ).isSameAs(boom);
+
+        verify(counter).record(APP_ID, ApiCodes.MDM_DEPTS, true);
+        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(audit).record(captor.capture());
+        AuditEvent event = captor.getValue();
+        assertThat(event.success()).isFalse();
+        assertThat(event.clientIp()).isEqualTo("10.1.2.6");
+        assertThat(event.targetIp()).isEqualTo("10.88.0.15");
+        assertThat(event.affectedFeature()).isEqualTo("外部应用 / mdm.depts");
+        assertThat(event.errorReason()).contains("UNHANDLED_EXCEPTION").doesNotContain("internal jdbc detail");
+        assertThat(event.details())
+            .containsEntry("httpStatus", 500)
+            .containsEntry("errorCode", "UNHANDLED_EXCEPTION");
     }
 
     private void allow(AppAccess access) {

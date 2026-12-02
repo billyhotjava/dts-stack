@@ -7,29 +7,46 @@ import com.yuzhi.dts.common.security.AuthEndpointPaths;
 import com.yuzhi.dts.admin.security.*;
 import com.yuzhi.dts.admin.security.oauth2.AudienceValidator;
 import com.yuzhi.dts.admin.web.filter.SessionInactivityFilter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.*;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.servlet.util.matcher.MvcRequestMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
+import org.springframework.web.util.UrlPathHelper;
 import tech.jhipster.config.JHipsterProperties;
 
 @Configuration
 @EnableMethodSecurity(securedEnabled = true)
 public class SecurityConfiguration {
+
+    public static final String SERVICE_INTERNAL_AUTHORITY = "ROLE_SERVICE_INTERNAL";
 
     private final JHipsterProperties jHipsterProperties;
 
@@ -50,7 +67,8 @@ public class SecurityConfiguration {
         HttpSecurity http,
         MvcRequestMatcher.Builder mvc,
         SessionInactivityFilter sessionInactivityFilter,
-        com.yuzhi.dts.admin.web.filter.AdminAuditRequestFilter adminAuditRequestFilter
+        com.yuzhi.dts.admin.web.filter.AdminAuditRequestFilter adminAuditRequestFilter,
+        ObjectProvider<AdminInboundServiceAuthenticator> serviceAuthenticatorProvider
     ) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
@@ -120,12 +138,27 @@ public class SecurityConfiguration {
                     .requestMatchers(mvc.pattern("/management/health/**")).permitAll()
                     .requestMatchers(mvc.pattern("/management/info")).permitAll()
                     .requestMatchers(mvc.pattern("/management/prometheus")).permitAll()
+                    // GAP-22: allow verified internal service callers (e.g. dts-platform monitor) to read metrics
+                    .requestMatchers(
+                        mvc.pattern(HttpMethod.GET, "/management/metrics"),
+                        mvc.pattern(HttpMethod.GET, "/management/metrics/**")
+                    )
+                        .hasAnyAuthority(triadWithServiceInternal())
                     .requestMatchers(mvc.pattern("/management/**"))
                         .hasAnyAuthority(triadWithLegacyAliases())
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter())))
             .oauth2Client(withDefaults());
+        AdminInboundServiceAuthenticator serviceAuthenticator = serviceAuthenticatorProvider != null
+            ? serviceAuthenticatorProvider.getIfAvailable()
+            : null;
+        if (serviceAuthenticator != null) {
+            http.addFilterBefore(
+                internalMetricsServiceAuthenticationFilter(serviceAuthenticator),
+                AnonymousAuthenticationFilter.class
+            );
+        }
         http.addFilterAfter(sessionInactivityFilter, AnonymousAuthenticationFilter.class);
         http.addFilterBefore(adminAuditRequestFilter, SessionInactivityFilter.class);
         return http.build();
@@ -186,5 +219,56 @@ public class SecurityConfiguration {
             ),
             com.yuzhi.dts.admin.security.LegacyRoleAliases.AUDITOR_ALIASES.stream()
         ).toArray(String[]::new);
+    }
+
+    private static String[] triadWithServiceInternal() {
+        return java.util.stream.Stream.concat(
+            java.util.stream.Stream.of(triadWithLegacyAliases()),
+            java.util.stream.Stream.of(SERVICE_INTERNAL_AUTHORITY)
+        ).toArray(String[]::new);
+    }
+
+    static OncePerRequestFilter internalMetricsServiceAuthenticationFilter(
+        AdminInboundServiceAuthenticator authenticator
+    ) {
+        return new OncePerRequestFilter() {
+            @Override
+            protected boolean shouldNotFilter(HttpServletRequest request) {
+                if (request == null || !HttpMethod.GET.matches(request.getMethod())) {
+                    return true;
+                }
+                String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+                return !isInternalMetricsPath(path);
+            }
+
+            @Override
+            protected void doFilterInternal(
+                HttpServletRequest request,
+                HttpServletResponse response,
+                FilterChain filterChain
+            ) throws ServletException, IOException {
+                Authentication current = SecurityContextHolder.getContext().getAuthentication();
+                boolean authenticated = current != null
+                    && current.isAuthenticated()
+                    && !(current instanceof AnonymousAuthenticationToken);
+                if (!authenticated) {
+                    AdminInboundServiceAuthenticator.Decision decision = authenticator.authenticate(request);
+                    if (decision != null && decision.accepted()) {
+                        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                            "service:" + decision.serviceName(),
+                            null,
+                            List.of(new SimpleGrantedAuthority(SERVICE_INTERNAL_AUTHORITY))
+                        );
+                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
+                }
+                filterChain.doFilter(request, response);
+            }
+        };
+    }
+
+    private static boolean isInternalMetricsPath(String path) {
+        return "/management/metrics".equals(path) || (path != null && path.startsWith("/management/metrics/"));
     }
 }

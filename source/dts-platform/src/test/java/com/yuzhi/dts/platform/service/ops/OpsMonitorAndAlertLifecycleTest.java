@@ -20,6 +20,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -229,12 +230,27 @@ class OpsMonitorAndAlertLifecycleTest {
             String status = inv.getArgument(1);
             return store.stream().anyMatch(e -> ruleId.equals(e.getRuleId()) && status.equalsIgnoreCase(e.getStatus()));
         });
-        when(eventRepo.findAllByOrderByOccurredAtDesc(any(Pageable.class))).thenAnswer(inv ->
-            store
+        when(eventRepo.findByRuleIdAndStatusIn(any(UUID.class), any())).thenAnswer(inv -> {
+            UUID ruleId = inv.getArgument(0);
+            Collection<String> statuses = inv.getArgument(1);
+            return store
+                .stream()
+                .filter(e ->
+                    ruleId.equals(e.getRuleId()) &&
+                    statuses != null &&
+                    statuses.stream().anyMatch(s -> s.equalsIgnoreCase(e.getStatus()))
+                )
+                .toList();
+        });
+        when(eventRepo.findAllByOrderByOccurredAtDesc(any(Pageable.class))).thenAnswer(inv -> {
+            Pageable pageable = inv.getArgument(0);
+            int limit = pageable != null && pageable.isPaged() ? pageable.getPageSize() : Integer.MAX_VALUE;
+            return store
                 .stream()
                 .sorted(Comparator.comparing(OpsAlertEvent::getOccurredAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList()
-        );
+                .limit(limit)
+                .toList();
+        });
         return store;
     }
 }

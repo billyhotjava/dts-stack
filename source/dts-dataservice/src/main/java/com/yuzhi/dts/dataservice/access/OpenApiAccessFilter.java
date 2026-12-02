@@ -75,20 +75,32 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        long started = System.nanoTime();
+        String clientIp = IpAddressUtils.resolveClientIp(request::getHeader, request.getRemoteAddr());
         ApiCodes.Route route = ApiCodes.route(path);
         if (route == null) {
             JsonResponses.write(response, objectMapper, OpenApiError.NOT_FOUND);
+            auditUnknownRoute(request, path, clientIp, started);
             return;
         }
         if (!route.method().equals(request.getMethod())) {
             response.setHeader(HttpHeaders.ALLOW, route.method());
             JsonResponses.write(response, objectMapper, OpenApiError.METHOD_NOT_ALLOWED);
+            audit(
+                request,
+                route,
+                null,
+                OpenApiError.METHOD_NOT_ALLOWED,
+                null,
+                clientIp,
+                OpenApiError.METHOD_NOT_ALLOWED.httpStatus(),
+                false,
+                started
+            );
             return;
         }
         String apiCode = route.apiCode();
 
-        long started = System.nanoTime();
-        String clientIp = IpAddressUtils.resolveClientIp(request::getHeader, request.getRemoteAddr());
         AppAccess access = null;
         OpenApiError denied = null;
         try {
@@ -98,22 +110,41 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         } catch (DataAccessException ex) {
             log.error("event=open_api_access_lookup_failed cause={}", ex.getClass().getSimpleName());
             JsonResponses.write(response, objectMapper, OpenApiError.SERVICE_UNAVAILABLE);
+            audit(
+                request,
+                route,
+                null,
+                OpenApiError.SERVICE_UNAVAILABLE,
+                null,
+                clientIp,
+                OpenApiError.SERVICE_UNAVAILABLE.httpStatus(),
+                false,
+                started
+            );
             return;
         }
 
-        if (denied != null) {
-            JsonResponses.write(response, objectMapper, denied);
-        } else {
-            request.setAttribute(ACCESS_ATTRIBUTE, access);
-            chain.doFilter(request, response);
+        Throwable uncaught = null;
+        try {
+            if (denied != null) {
+                JsonResponses.write(response, objectMapper, denied);
+            } else {
+                request.setAttribute(ACCESS_ATTRIBUTE, access);
+                chain.doFilter(request, response);
+            }
+        } catch (Throwable ex) {
+            uncaught = ex;
+            throw ex;
+        } finally {
+            int status = uncaught != null && response.getStatus() < 400
+                ? OpenApiError.INTERNAL_ERROR.httpStatus()
+                : response.getStatus();
+            boolean success = uncaught == null && status >= 200 && status < 300;
+            if (access != null && denied != OpenApiError.TOKEN_INVALID) {
+                callCounter.record(access.appId(), apiCode, !success);
+            }
+            audit(request, route, access, denied, uncaught, clientIp, status, success, started);
         }
-
-        int status = response.getStatus();
-        boolean success = status >= 200 && status < 300;
-        if (access != null && denied != OpenApiError.TOKEN_INVALID) {
-            callCounter.record(access.appId(), apiCode, !success);
-        }
-        audit(request, route, access, denied, clientIp, status, success, started);
     }
 
     private OpenApiError decide(AppAccess access, String clientIp, ApiCodes.Route route) {
@@ -136,11 +167,48 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         return null;
     }
 
+    private void auditUnknownRoute(HttpServletRequest request, String path, String clientIp, long started) {
+        String safePath = path != null && !path.isBlank() ? path : request.getRequestURI();
+        if (safePath == null || safePath.isBlank()) {
+            safePath = "/openapi";
+        }
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("path", safePath);
+        details.put("httpStatus", OpenApiError.NOT_FOUND.httpStatus());
+        details.put("durationMs", (System.nanoTime() - started) / 1_000_000L);
+        details.put("errorCode", "UNKNOWN_ROUTE");
+        String errorReason = "UNKNOWN_ROUTE: " + OpenApiError.NOT_FOUND.message();
+        String summary = "未识别的调用方 调用未知接口 " + safePath + "（失败）";
+        AuditActions action = safePath.startsWith("/openapi/mdm/")
+            ? AuditActions.OPEN_MDM_QUERY
+            : AuditActions.OPEN_DATA_QUERY;
+        recordAuditSafely(
+            new AuditEvent(
+                action,
+                AuditActions.OPEN_API_ACTOR,
+                "外部应用",
+                null,
+                false,
+                summary,
+                clientIp,
+                request.getHeader(HttpHeaders.USER_AGENT),
+                safeRequestUri(request),
+                request.getMethod(),
+                null,
+                details,
+                resolveTargetIp(request),
+                AuditActions.MODULE_NAME + " / " + safePath,
+                errorReason
+            )
+        );
+    }
+
     private void audit(
         HttpServletRequest request,
         ApiCodes.Route route,
         AppAccess access,
         OpenApiError denied,
+        Throwable uncaught,
         String clientIp,
         int status,
         boolean success,
@@ -153,10 +221,18 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         if (route.write()) {
             details.put("operation", "write");
         }
+        if (denied == OpenApiError.METHOD_NOT_ALLOWED) {
+            details.put("allowedMethod", route.method());
+        }
         details.put("httpStatus", status);
         details.put("durationMs", (System.nanoTime() - started) / 1_000_000L);
         String errorReason = null;
-        if (denied != null) {
+        if (uncaught != null) {
+            details.put("errorCode", "UNHANDLED_EXCEPTION");
+            details.put("exceptionType", uncaught.getClass().getSimpleName());
+            errorReason = "UNHANDLED_EXCEPTION: " + OpenApiError.INTERNAL_ERROR.message()
+                + " (" + uncaught.getClass().getSimpleName() + ")";
+        } else if (denied != null) {
             details.put("errorCode", denied.name());
             errorReason = formatOpenApiErrorReason(denied);
         } else if (!success) {
@@ -175,13 +251,10 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
             details.put("appCode", access.token().appCode());
             details.put("appName", access.token().appName());
         }
-        String query = request.getQueryString();
         String summary = (knownApp ? access.token().appName() : "未识别的调用方") + " 调用 " + apiCode + (success ? "" : "（失败）");
-        String targetIp = request.getLocalAddr() != null && !request.getLocalAddr().isBlank()
-            ? request.getLocalAddr().trim()
-            : AuditEventWriter.resolveLocalHostIp();
+        String targetIp = resolveTargetIp(request);
         String affectedFeature = AuditActions.MODULE_NAME + " / " + apiCode;
-        auditWriter.record(
+        recordAuditSafely(
             new AuditEvent(
                 route.mdm() ? AuditActions.OPEN_MDM_QUERY : AuditActions.OPEN_DATA_QUERY,
                 AuditActions.OPEN_API_ACTOR,
@@ -191,7 +264,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
                 summary,
                 clientIp,
                 request.getHeader(HttpHeaders.USER_AGENT),
-                request.getRequestURI() + (query == null || query.length() > 200 ? "" : "?" + query),
+                safeRequestUri(request),
                 request.getMethod(),
                 knownApp ? access.token().appCode() : null,
                 details,
@@ -200,6 +273,25 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
                 errorReason
             )
         );
+    }
+
+    private void recordAuditSafely(AuditEvent event) {
+        try {
+            auditWriter.record(event);
+        } catch (RuntimeException ex) {
+            log.error("event=open_api_audit_record_failed action={} cause={}", event.action().name(), ex.getClass().getSimpleName());
+        }
+    }
+
+    private static String resolveTargetIp(HttpServletRequest request) {
+        return request.getLocalAddr() != null && !request.getLocalAddr().isBlank()
+            ? request.getLocalAddr().trim()
+            : AuditEventWriter.resolveLocalHostIp();
+    }
+
+    private static String safeRequestUri(HttpServletRequest request) {
+        String query = request.getQueryString();
+        return request.getRequestURI() + (query == null || query.length() > 200 ? "" : "?" + query);
     }
 
     private static String formatOpenApiErrorReason(OpenApiError error) {

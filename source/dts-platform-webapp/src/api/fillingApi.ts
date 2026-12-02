@@ -94,11 +94,12 @@ export type FillSaveResult = {
 };
 
 export type FillImportResult = {
+	saved?: boolean;
 	importedCount: number;
 	errorCount: number;
 	errors: FillValidationError[];
 	rows: Record<string, unknown>[];
-	submission: FillSubmission;
+	submission: FillSubmission | null;
 };
 
 export type FillDepartmentSummary = {
@@ -216,6 +217,8 @@ export const importFillExcel = (taskId: string, file: File) => {
 		headers: { "Content-Type": "multipart/form-data" },
 	});
 };
+
+export const importFillFile = importFillExcel;
 
 export const exportFillRecords = (formId: string, periodKey?: string) =>
 	apiClient.get<Blob>({

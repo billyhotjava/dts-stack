@@ -92,13 +92,14 @@ export function useEChartsLoader(
     }, [needsECharts, EChartsComponent, type]);
 
     useEffect(() => {
-        if (type !== 'map-chart' || !registerMapFn) return;
-        const mapName = String(config.mapName || config.mapScope || 'dts-map').trim();
+        if ((type !== 'map-chart' && type !== 'map3D-chart') || !registerMapFn) return;
+        const mapScope = String(config.mapScope || 'china').trim();
+        const mapName = String(config.mapName || mapScope || 'dts-map').trim();
         if (!mapName) return;
         const geoJson = config.geoJson;
         const geoJsonUrlRaw = typeof config.geoJsonUrl === 'string' ? config.geoJsonUrl.trim() : '';
         const presetAllowed = config.usePresetGeoJson !== false;
-        const presetUrl = presetAllowed ? resolvePresetMapUrl(String(config.mapScope || 'china')) : undefined;
+        const presetUrl = presetAllowed ? resolvePresetMapUrl(mapScope) : undefined;
         const geoJsonUrl = geoJsonUrlRaw || presetUrl || '';
         let cancelled = false;
         if (geoJson && typeof geoJson === 'object') {

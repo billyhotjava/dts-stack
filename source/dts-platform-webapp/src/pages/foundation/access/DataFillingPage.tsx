@@ -44,7 +44,7 @@ import {
 	type FillTaskView,
 	type FillValidationError,
 	getFillSummary,
-	importFillExcel,
+	importFillFile,
 	listFillForms,
 	listFillSubmissions,
 	listFillTasks,
@@ -120,6 +120,30 @@ const triggerBlobDownload = (blob: Blob, filename: string) => {
 
 let seqCounter = 0;
 const nextUid = (prefix: string) => `${prefix}_${Date.now()}_${++seqCounter}`;
+
+const VALID_BOOLEAN_TOKENS = new Set(["true", "false", "1", "0", "是", "否"]);
+
+const isValidCalendarDate = (year: number, month: number, day: number): boolean => {
+	if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+	const d = new Date(Date.UTC(year, month - 1, day));
+	return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+};
+
+const isValidClientDate = (value: string): boolean => {
+	const ymd = /^(\d{4})[-/](\d{2})[-/](\d{2})$/.exec(value);
+	if (ymd) {
+		return isValidCalendarDate(Number(ymd[1]), Number(ymd[2]), Number(ymd[3]));
+	}
+	const iso = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/.exec(value);
+	if (iso) {
+		const validDay = isValidCalendarDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+		const hour = Number(iso[4]);
+		const minute = Number(iso[5]);
+		const second = Number(iso[6]);
+		return validDay && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && second >= 0 && second <= 59;
+	}
+	return false;
+};
 
 export default function DataFillingPage() {
 	const [activeTab, setActiveTab] = useState("forms");
@@ -462,8 +486,22 @@ export default function DataFillingPage() {
 					continue;
 				}
 				if (!textVal) continue;
-				if (f.type === "NUMBER" && Number.isNaN(Number(textVal))) {
+				if (f.type === "NUMBER" && !Number.isFinite(Number(textVal))) {
 					errs.push({ rowNo, field: f.name, message: `第 ${rowNo} 行「${f.label}」必须为有效数值` });
+				}
+				if (f.type === "DATE" && !isValidClientDate(textVal)) {
+					errs.push({
+						rowNo,
+						field: f.name,
+						message: `第 ${rowNo} 行「${f.label}」日期格式无效（支持 YYYY-MM-DD、YYYY/MM/DD 或 ISO 时间戳）：${textVal}`,
+					});
+				}
+				if (f.type === "BOOLEAN" && !VALID_BOOLEAN_TOKENS.has(textVal.toLowerCase())) {
+					errs.push({
+						rowNo,
+						field: f.name,
+						message: `第 ${rowNo} 行「${f.label}」必须为布尔值（true/false/1/0/是/否）：${textVal}`,
+					});
 				}
 				if (f.type === "ENUM" && Array.isArray(f.options) && f.options.length > 0 && !f.options.includes(textVal)) {
 					errs.push({
@@ -526,23 +564,44 @@ export default function DataFillingPage() {
 		}
 	};
 
-	const handleImportExcel = async (file: File) => {
+	const handleImportFile = async (file: File) => {
 		if (!activeMyTask) return;
 		setGridBusy(true);
 		try {
-			const res = await importFillExcel(activeMyTask.id, file);
+			const res = await importFillFile(activeMyTask.id, file);
+			const errs = Array.isArray(res?.errors) ? res.errors : [];
+			if (res?.saved === false) {
+				setGridErrors(errs);
+				if (errs.length > 0) {
+					Modal.error({
+						title: `导入校验未通过（共 ${errs.length} 处错误），未覆盖当前草稿`,
+						width: 620,
+						content: (
+							<div className="space-y-2">
+								<p className="m-0 text-xs text-text-secondary">
+									请根据以下行级错误修正文件后重新导入，当前已保存草稿保持不变：
+								</p>
+								<ul className="m-0 max-h-60 list-disc overflow-auto pl-4 text-xs">
+									{errs.slice(0, 50).map((err, idx) => (
+										<li key={`${err.rowNo}-${err.field}-${idx}`}>{err.message}</li>
+									))}
+									{errs.length > 50 ? <li>其余 {errs.length - 50} 条错误请修正后重新导入查看</li> : null}
+								</ul>
+							</div>
+						),
+					});
+				} else {
+					message.warning("文件中未解析到有效数据行，未覆盖当前草稿");
+				}
+				return;
+			}
 			const importedRows = Array.isArray(res?.rows) ? res.rows : [];
 			setGridRows(importedRows.map((row) => ({ ...row, _rowKey: nextUid("row") })));
-			const errs = Array.isArray(res?.errors) ? res.errors : [];
-			setGridErrors(errs);
-			if (errs.length > 0) {
-				message.warning(`已导入 ${res.importedCount} 行，发现 ${errs.length} 处行级校验问题`);
-			} else {
-				message.success(`成功导入 ${res.importedCount} 行数据并暂存为草稿`);
-			}
+			setGridErrors([]);
+			message.success(`成功导入 ${res.importedCount} 行数据并暂存为草稿`);
 			await loadMyTasks();
 		} catch (err) {
-			message.error(extractErrMsg(err, "导入 Excel 失败"));
+			message.error(extractErrMsg(err, "导入 Excel / CSV 失败"));
 		} finally {
 			setGridBusy(false);
 		}
@@ -1123,16 +1182,16 @@ export default function DataFillingPage() {
 													下载模板
 												</Button>
 												<Upload
-													accept=".xlsx"
+													accept=".xlsx,.csv"
 													showUploadList={false}
 													disabled={!gridEditable || gridBusy}
 													beforeUpload={(file) => {
-														void handleImportExcel(file as File);
+														void handleImportFile(file as File);
 														return false;
 													}}
 												>
 													<Button size="small" icon={<UploadOutlined />} disabled={!gridEditable} loading={gridBusy}>
-														导入 Excel
+														导入 Excel / CSV
 													</Button>
 												</Upload>
 												<Button

@@ -97,8 +97,12 @@ class DataFillingValidationTest {
             "alice",
             "D01"
         );
-        assertThat(imported.get("importedCount")).isEqualTo(2);
+        assertThat(imported.get("saved")).isEqualTo(false);
+        assertThat(imported.get("importedCount")).isEqualTo(0);
         assertThat(imported.get("errorCount")).isEqualTo(1);
+        assertThat(imported.get("submission")).isNull();
+        assertThat((List<?>) imported.get("rows")).hasSize(2);
+        verify(submissionRepo, never()).save(any());
     }
 
     @Test

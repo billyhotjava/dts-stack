@@ -13,12 +13,19 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -29,9 +36,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.IntFunction;
 import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -41,6 +51,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -56,6 +67,13 @@ public class DataFillingService {
     private static final int MAX_ROWS_PER_SUBMISSION = 2000;
     private static final int MAX_ROWS_PER_QUERY = 500;
     private static final int MAX_ROWS_PER_EXPORT = 2000;
+    private static final DateTimeFormatter SLASH_DATE_FORMATTER = DateTimeFormatter
+        .ofPattern("uuuu/MM/dd")
+        .withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter SPACE_DATETIME_FORMATTER = DateTimeFormatter
+        .ofPattern("uuuu-MM-dd HH:mm:ss")
+        .withResolverStyle(ResolverStyle.STRICT);
+    private static final Set<String> VALID_BOOLEAN_VALUES = Set.of("true", "false", "1", "0", "是", "否");
 
     public record FieldSpec(
         String name,
@@ -658,18 +676,90 @@ public class DataFillingService {
         }
     }
 
+    public Map<String, Object> importFile(UUID taskId, MultipartFile file, String actor, String activeDept) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "上传文件不能为空");
+        }
+        try (InputStream in = file.getInputStream()) {
+            return importFile(taskId, in, file.getOriginalFilename(), file.getContentType(), actor, activeDept);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "读取上传文件失败：" + ex.getMessage());
+        }
+    }
+
     public Map<String, Object> importExcel(UUID taskId, InputStream in, String actor, String dept) {
+        return importFile(
+            taskId,
+            in,
+            "import.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            actor,
+            dept
+        );
+    }
+
+    private Map<String, Object> importFile(
+        UUID taskId,
+        InputStream in,
+        String filename,
+        String contentType,
+        String actor,
+        String activeDept
+    ) {
         FillTask task = taskRepo
             .findById(taskId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报任务不存在"));
         if (!"OPEN".equalsIgnoreCase(task.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该填报任务已关闭");
         }
-        assertTaskAssignee(task, actor, dept);
+        assertTaskAssignee(task, actor, activeDept);
         FillForm form = getForm(task.getFormId());
 
-        List<FieldSpec> fields = resolveTaskFields(task, form);
+        if (in == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "上传文件不能为空");
+        }
+        byte[] content;
+        try {
+            content = in.readAllBytes();
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "读取上传文件失败：" + ex.getMessage());
+        }
+        if (content.length == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "上传文件为空");
+        }
 
+        List<FieldSpec> fields = resolveTaskFields(task, form);
+        Map<String, FieldSpec> byHeader = buildHeaderLookup(fields);
+
+        List<Map<String, Object>> parsedRows = isCsvImport(content, filename, contentType)
+            ? parseCsvImportRows(content, byHeader)
+            : parseExcelImportRows(content, byHeader);
+
+        List<Map<String, Object>> errors = validateRows(fields, parsedRows);
+        if (!errors.isEmpty() || parsedRows.isEmpty()) {
+            Map<String, Object> rejected = new LinkedHashMap<>();
+            rejected.put("saved", false);
+            rejected.put("importedCount", 0);
+            rejected.put("errorCount", errors.size());
+            rejected.put("errors", errors);
+            rejected.put("rows", parsedRows);
+            rejected.put("submission", null);
+            return rejected;
+        }
+
+        Map<String, Object> saved = saveOrSubmitRows(taskId, parsedRows, false, actor, activeDept);
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("saved", true);
+        resp.put("importedCount", parsedRows.size());
+        resp.put("errorCount", 0);
+        resp.put("errors", List.of());
+        resp.put("rows", parsedRows);
+        resp.put("submission", saved.get("submission"));
+        return resp;
+    }
+
+    private Map<String, FieldSpec> buildHeaderLookup(List<FieldSpec> fields) {
         Map<String, FieldSpec> byHeader = new LinkedHashMap<>();
         for (FieldSpec f : fields) {
             byHeader.put(f.name().toLowerCase(Locale.ROOT), f);
@@ -677,15 +767,56 @@ public class DataFillingService {
                 byHeader.put(f.label().trim().toLowerCase(Locale.ROOT), f);
             }
         }
+        return byHeader;
+    }
 
+    private static boolean isCsvImport(byte[] content, String filename, String contentType) {
+        boolean hasZipMagic = hasZipMagicBytes(content);
+        String lowerName = filename != null ? filename.trim().toLowerCase(Locale.ROOT) : "";
+        String lowerType = contentType != null ? contentType.trim().toLowerCase(Locale.ROOT) : "";
+
+        if (lowerName.endsWith(".xls")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "暂不支持旧版 .xls 格式，请上传 .xlsx 或 .csv 文件");
+        }
+        if (hasZipMagic) {
+            return false;
+        }
+        if (lowerName.endsWith(".csv") || lowerType.contains("text/csv") || lowerType.contains("application/csv")) {
+            return true;
+        }
+        if (
+            lowerName.endsWith(".xlsx") ||
+            lowerType.contains("spreadsheetml") ||
+            lowerType.contains("application/vnd.openxmlformats")
+        ) {
+            return false;
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持导入 .xlsx 或 .csv 文件");
+    }
+
+    private static boolean hasZipMagicBytes(byte[] content) {
+        return (
+            content != null &&
+            content.length >= 4 &&
+            content[0] == 0x50 &&
+            content[1] == 0x4B &&
+            (content[2] == 0x03 || content[2] == 0x05 || content[2] == 0x07) &&
+            (content[3] == 0x04 || content[3] == 0x06 || content[3] == 0x08)
+        );
+    }
+
+    private List<Map<String, Object>> parseExcelImportRows(byte[] content, Map<String, FieldSpec> byHeader) {
         List<Map<String, Object>> parsedRows = new ArrayList<>();
         DataFormatter formatter = new DataFormatter();
-        try (XSSFWorkbook wb = new XSSFWorkbook(in)) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(content))) {
             Sheet sheet = wb.getNumberOfSheets() > 0 ? wb.getSheetAt(0) : null;
             if (sheet == null || sheet.getPhysicalNumberOfRows() < 1) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Excel 文件为空");
             }
             Row headerRow = sheet.getRow(0);
+            if (headerRow == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Excel 文件为空");
+            }
             Map<Integer, FieldSpec> colIndexMap = new LinkedHashMap<>();
             for (Cell cell : headerRow) {
                 String h = formatter.formatCellValue(cell).trim().toLowerCase(Locale.ROOT);
@@ -698,24 +829,33 @@ public class DataFillingService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "未在表头中匹配到任何表单字段，请使用系统导出的模板");
             }
 
-            int lastRow = Math.min(sheet.getLastRowNum(), MAX_ROWS_PER_SUBMISSION + 2);
+            int lastRow = sheet.getLastRowNum();
             for (int r = 1; r <= lastRow; r++) {
                 Row row = sheet.getRow(r);
                 if (row == null) continue;
                 // Skip template hint row if row 1 looks like "<fieldName> (<TYPE>...)"
-                if (r == 1 && isTemplateHintRow(row, colIndexMap, formatter)) {
+                if (
+                    r == 1 &&
+                    isTemplateHintRow(colIndexMap, colIdx -> {
+                        Cell cell = row.getCell(colIdx);
+                        return cell != null ? formatter.formatCellValue(cell) : "";
+                    })
+                ) {
                     continue;
                 }
                 Map<String, Object> map = new LinkedHashMap<>();
                 boolean hasAnyValue = false;
                 for (Map.Entry<Integer, FieldSpec> e : colIndexMap.entrySet()) {
                     Cell c = row.getCell(e.getKey());
-                    String val = c != null ? formatter.formatCellValue(c).trim() : "";
+                    String val = formatExcelCell(c, e.getValue(), formatter);
                     if (!val.isEmpty()) hasAnyValue = true;
                     map.put(e.getValue().name(), val.isEmpty() ? null : val);
                 }
                 if (hasAnyValue) {
                     parsedRows.add(map);
+                    if (parsedRows.size() > MAX_ROWS_PER_SUBMISSION) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单次填报最多支持 " + MAX_ROWS_PER_SUBMISSION + " 行");
+                    }
                 }
             }
         } catch (ResponseStatusException ex) {
@@ -723,17 +863,139 @@ public class DataFillingService {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "解析 Excel 失败：" + ex.getMessage());
         }
+        return parsedRows;
+    }
 
-        List<Map<String, Object>> errors = validateRows(fields, parsedRows);
-        Map<String, Object> saved = saveOrSubmitRows(taskId, parsedRows, false, actor, dept);
+    private static String formatExcelCell(Cell cell, FieldSpec field, DataFormatter formatter) {
+        if (cell == null) {
+            return "";
+        }
+        if (
+            field != null &&
+            "DATE".equalsIgnoreCase(field.type()) &&
+            cell.getCellType() == CellType.NUMERIC &&
+            DateUtil.isCellDateFormatted(cell)
+        ) {
+            LocalDateTime dt = cell.getLocalDateTimeCellValue();
+            if (dt != null) {
+                if (dt.getHour() == 0 && dt.getMinute() == 0 && dt.getSecond() == 0 && dt.getNano() == 0) {
+                    return dt.toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+                }
+                return dt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            }
+        }
+        return formatter.formatCellValue(cell).trim();
+    }
 
-        Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("importedCount", parsedRows.size());
-        resp.put("errorCount", errors.size());
-        resp.put("errors", errors);
-        resp.put("rows", parsedRows);
-        resp.put("submission", saved.get("submission"));
-        return resp;
+    private List<Map<String, Object>> parseCsvImportRows(byte[] content, Map<String, FieldSpec> byHeader) {
+        String text = new String(content, StandardCharsets.UTF_8);
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
+        List<List<String>> records = parseRfc4180Csv(text);
+        if (records.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV 文件为空");
+        }
+        List<String> headerRow = records.get(0);
+        Map<Integer, FieldSpec> colIndexMap = new LinkedHashMap<>();
+        for (int c = 0; c < headerRow.size(); c++) {
+            String rawHeader = headerRow.get(c);
+            if (rawHeader == null) continue;
+            String normalized = !rawHeader.isEmpty() && rawHeader.charAt(0) == '\uFEFF'
+                ? rawHeader.substring(1)
+                : rawHeader;
+            FieldSpec spec = byHeader.get(normalized.trim().toLowerCase(Locale.ROOT));
+            if (spec != null) {
+                colIndexMap.put(c, spec);
+            }
+        }
+        if (colIndexMap.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "未在表头中匹配到任何表单字段，请使用系统导出的模板");
+        }
+
+        List<Map<String, Object>> parsedRows = new ArrayList<>();
+        for (int r = 1; r < records.size(); r++) {
+            List<String> row = records.get(r);
+            if (row == null || row.isEmpty()) continue;
+            if (
+                r == 1 &&
+                isTemplateHintRow(colIndexMap, colIdx -> colIdx < row.size() && row.get(colIdx) != null ? row.get(colIdx) : "")
+            ) {
+                continue;
+            }
+            Map<String, Object> map = new LinkedHashMap<>();
+            boolean hasAnyValue = false;
+            for (Map.Entry<Integer, FieldSpec> e : colIndexMap.entrySet()) {
+                int colIdx = e.getKey();
+                String val = colIdx < row.size() && row.get(colIdx) != null ? row.get(colIdx).trim() : "";
+                if (!val.isEmpty()) hasAnyValue = true;
+                map.put(e.getValue().name(), val.isEmpty() ? null : val);
+            }
+            if (hasAnyValue) {
+                parsedRows.add(map);
+                if (parsedRows.size() > MAX_ROWS_PER_SUBMISSION) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单次填报最多支持 " + MAX_ROWS_PER_SUBMISSION + " 行");
+                }
+            }
+        }
+        return parsedRows;
+    }
+
+    private static List<List<String>> parseRfc4180Csv(String content) {
+        List<List<String>> records = new ArrayList<>();
+        if (content == null || content.isEmpty()) {
+            return records;
+        }
+        List<String> currentRow = new ArrayList<>();
+        StringBuilder cell = new StringBuilder();
+        boolean inQuotes = false;
+        boolean fieldStarted = false;
+        int len = content.length();
+
+        for (int i = 0; i < len; i++) {
+            char ch = content.charAt(i);
+            if (inQuotes) {
+                if (ch == '"') {
+                    if (i + 1 < len && content.charAt(i + 1) == '"') {
+                        cell.append('"');
+                        i++;
+                    } else {
+                        inQuotes = false;
+                    }
+                } else {
+                    cell.append(ch);
+                }
+            } else {
+                if (ch == '"' && !fieldStarted && cell.isEmpty()) {
+                    inQuotes = true;
+                    fieldStarted = true;
+                } else if (ch == ',') {
+                    currentRow.add(cell.toString());
+                    cell.setLength(0);
+                    fieldStarted = false;
+                } else if (ch == '\r' || ch == '\n') {
+                    if (ch == '\r' && i + 1 < len && content.charAt(i + 1) == '\n') {
+                        i++;
+                    }
+                    currentRow.add(cell.toString());
+                    cell.setLength(0);
+                    fieldStarted = false;
+                    records.add(currentRow);
+                    currentRow = new ArrayList<>();
+                } else {
+                    cell.append(ch);
+                    fieldStarted = true;
+                }
+            }
+        }
+        if (inQuotes) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "解析 CSV 失败：存在未闭合的双引号");
+        }
+        if (fieldStarted || !currentRow.isEmpty() || !cell.isEmpty()) {
+            currentRow.add(cell.toString());
+            records.add(currentRow);
+        }
+        return records;
     }
 
     @Transactional(readOnly = true)
@@ -1097,22 +1359,52 @@ public class DataFillingService {
             Map<String, Object> row = rows.get(i);
             int rowNo = i + 1;
             for (FieldSpec f : fields) {
+                String label = StringUtils.hasText(f.label()) ? f.label() : f.name();
                 Object raw = row != null ? row.get(f.name()) : null;
                 String str = raw != null ? String.valueOf(raw).trim() : "";
                 if (f.required() && str.isEmpty()) {
-                    errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + f.label() + "」不能为空"));
+                    errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + label + "」不能为空"));
                     continue;
                 }
                 if (str.isEmpty()) continue;
                 if ("NUMBER".equalsIgnoreCase(f.type())) {
                     try {
-                        Double.parseDouble(str);
+                        double num = Double.parseDouble(str);
+                        if (!Double.isFinite(num)) {
+                            errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + label + "」必须为有效数值"));
+                        }
                     } catch (NumberFormatException ex) {
-                        errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + f.label() + "」必须为数值"));
+                        errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + label + "」必须为数值"));
+                    }
+                } else if ("DATE".equalsIgnoreCase(f.type())) {
+                    if (!isValidDateValue(str)) {
+                        errors.add(
+                            Map.of(
+                                "rowNo",
+                                rowNo,
+                                "field",
+                                f.name(),
+                                "message",
+                                "第 " + rowNo + " 行字段「" + label + "」日期格式无效（支持 YYYY-MM-DD、YYYY/MM/DD 或 ISO 时间戳）：" + str
+                            )
+                        );
+                    }
+                } else if ("BOOLEAN".equalsIgnoreCase(f.type())) {
+                    if (!isValidBooleanValue(str)) {
+                        errors.add(
+                            Map.of(
+                                "rowNo",
+                                rowNo,
+                                "field",
+                                f.name(),
+                                "message",
+                                "第 " + rowNo + " 行字段「" + label + "」必须为布尔值（true/false/1/0/是/否）：" + str
+                            )
+                        );
                     }
                 } else if ("ENUM".equalsIgnoreCase(f.type()) && f.options() != null && !f.options().isEmpty()) {
                     if (!f.options().contains(str)) {
-                        errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + f.label() + "」不在枚举允许值内：" + str));
+                        errors.add(Map.of("rowNo", rowNo, "field", f.name(), "message", "第 " + rowNo + " 行字段「" + label + "」不在枚举允许值内：" + str));
                     }
                 }
             }
@@ -1120,11 +1412,43 @@ public class DataFillingService {
         return errors;
     }
 
-    private boolean isTemplateHintRow(Row row, Map<Integer, FieldSpec> colMap, DataFormatter fmt) {
+    private static boolean isValidDateValue(String str) {
+        try {
+            LocalDate.parse(str, DateTimeFormatter.ISO_LOCAL_DATE);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            LocalDate.parse(str, SLASH_DATE_FORMATTER);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            OffsetDateTime.parse(str);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            Instant.parse(str);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            LocalDateTime.parse(str, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            LocalDateTime.parse(str, SPACE_DATETIME_FORMATTER);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        return false;
+    }
+
+    private static boolean isValidBooleanValue(String str) {
+        return VALID_BOOLEAN_VALUES.contains(str.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean isTemplateHintRow(Map<Integer, FieldSpec> colMap, IntFunction<String> cellReader) {
         int matched = 0;
         for (Map.Entry<Integer, FieldSpec> e : colMap.entrySet()) {
-            Cell c = row.getCell(e.getKey());
-            String val = c != null ? fmt.formatCellValue(c).trim() : "";
+            String raw = cellReader.apply(e.getKey());
+            String val = raw != null ? raw.trim() : "";
             if (val.startsWith(e.getValue().name() + " (")) {
                 matched++;
             }
