@@ -22,6 +22,10 @@ public interface CatalogDomainRepository extends JpaRepository<CatalogDomain, UU
 
     boolean existsByParentId(UUID parentId);
 
+    // FOR UPDATE conflicts with the key-share lock taken by a dataset foreign-key check.
+    @Query(value = "select * from catalog_domain where id = :id for update", nativeQuery = true)
+    java.util.Optional<CatalogDomain> findByIdForDeletion(@Param("id") UUID id);
+
     @Query(value = "select pg_advisory_xact_lock(hashtextextended('catalog-domain-code', 0))", nativeQuery = true)
     Object lockDomainCodeWrites();
 

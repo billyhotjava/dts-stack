@@ -50,6 +50,7 @@ class CatalogDomainResourceFactsTest {
     void setUp() {
         CatalogDomainCommandService commandService = new CatalogDomainCommandService(
             domainRepository,
+            datasetRepository,
             auditService,
             visibilityService,
             writeGuard
@@ -207,6 +208,7 @@ class CatalogDomainResourceFactsTest {
         CatalogDomain restricted = domain(UUID.randomUUID(), ACTIVE, RESTRICTED);
         CatalogDomain publicPatch = domain(null, ACTIVE, PUBLIC);
         when(domainRepository.findById(restricted.getId())).thenReturn(Optional.of(restricted));
+        when(domainRepository.findByIdForDeletion(restricted.getId())).thenReturn(Optional.of(restricted));
         when(visibilityService.canMaintain(restricted)).thenReturn(false);
 
         assertThatThrownBy(() -> resource.updateDomain(restricted.getId(), publicPatch, false))

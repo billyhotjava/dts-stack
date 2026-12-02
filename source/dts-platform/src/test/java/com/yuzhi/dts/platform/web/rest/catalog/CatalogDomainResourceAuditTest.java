@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomain;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.ArchitectureDictionaryWriteGuard;
@@ -25,6 +26,7 @@ class CatalogDomainResourceAuditTest {
     private final ArchitectureDictionaryWriteGuard writeGuard = mock(ArchitectureDictionaryWriteGuard.class);
     private final CatalogDomainCommandService service = new CatalogDomainCommandService(
         domainRepository,
+        mock(CatalogDatasetRepository.class),
         auditService,
         visibilityService,
         writeGuard
@@ -43,6 +45,7 @@ class CatalogDomainResourceAuditTest {
         service.update(id, domain(null, "合同域2", "contract2"), false);
         verify(auditService).auditActionStrict(eq("CATALOG_DOMAIN_UPDATE"), eq(AuditStage.SUCCESS), eq(id.toString()), eq(null));
 
+        when(domainRepository.findByIdForDeletion(id)).thenReturn(Optional.of(domain));
         service.delete(id);
         verify(auditService).auditActionStrict(eq("CATALOG_DOMAIN_DELETE"), eq(AuditStage.SUCCESS), eq(id.toString()), eq(null));
 

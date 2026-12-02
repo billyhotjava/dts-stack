@@ -15,6 +15,7 @@ import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomain;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainAccessPolicy;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainLifecycleStatus;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.util.List;
@@ -31,11 +32,13 @@ import org.springframework.web.server.ResponseStatusException;
 class CatalogDomainCommandServiceTest {
 
     private final CatalogDomainRepository domainRepository = mock(CatalogDomainRepository.class);
+    private final CatalogDatasetRepository datasetRepository = mock(CatalogDatasetRepository.class);
     private final AuditService auditService = mock(AuditService.class);
     private final CatalogDomainVisibilityService visibilityService = mock(CatalogDomainVisibilityService.class);
     private final ArchitectureDictionaryWriteGuard writeGuard = mock(ArchitectureDictionaryWriteGuard.class);
     private final CatalogDomainCommandService service = new CatalogDomainCommandService(
         domainRepository,
+        datasetRepository,
         auditService,
         visibilityService,
         writeGuard
@@ -82,6 +85,7 @@ class CatalogDomainCommandServiceTest {
 
         service.update(id, patch, false);
         service.move(id, null);
+        when(domainRepository.findByIdForDeletion(id)).thenReturn(Optional.of(existing));
         service.delete(id);
 
         verify(writeGuard, times(3)).requireWriteAccess();
@@ -162,7 +166,7 @@ class CatalogDomainCommandServiceTest {
     void deleteRejectsDomainWithChildrenWithoutDeleteOrSuccessAudit() {
         UUID id = UUID.randomUUID();
         CatalogDomain existing = domain(id, CatalogDomainAccessPolicy.PUBLIC);
-        when(domainRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(domainRepository.findByIdForDeletion(id)).thenReturn(Optional.of(existing));
         when(domainRepository.existsByParentId(id)).thenReturn(true);
 
         assertThatThrownBy(() -> service.delete(id))

@@ -4,6 +4,7 @@ import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomain;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainAccessPolicy;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainLifecycleStatus;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.util.UUID;
@@ -18,17 +19,20 @@ import tech.jhipster.web.rest.errors.ProblemDetailWithCause.ProblemDetailWithCau
 public class CatalogDomainCommandService {
 
     private final CatalogDomainRepository domainRepository;
+    private final CatalogDatasetRepository datasetRepository;
     private final AuditService auditService;
     private final CatalogDomainVisibilityService visibilityService;
     private final ArchitectureDictionaryWriteGuard writeGuard;
 
     public CatalogDomainCommandService(
         CatalogDomainRepository domainRepository,
+        CatalogDatasetRepository datasetRepository,
         AuditService auditService,
         CatalogDomainVisibilityService visibilityService,
         ArchitectureDictionaryWriteGuard writeGuard
     ) {
         this.domainRepository = domainRepository;
+        this.datasetRepository = datasetRepository;
         this.auditService = auditService;
         this.visibilityService = visibilityService;
         this.writeGuard = writeGuard;
@@ -135,10 +139,14 @@ public class CatalogDomainCommandService {
     @Transactional
     public void delete(UUID id) {
         writeGuard.requireWriteAccess();
-        CatalogDomain domain = domainRepository.findById(id).orElseThrow();
+        CatalogDomain domain = domainRepository.findByIdForDeletion(id).orElseThrow();
         requireMaintainAccess(domain);
         if (domainRepository.existsByParentId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog domain has child domains and cannot be deleted");
+        }
+        long datasets = datasetRepository.countByDomain(domain);
+        if (datasets > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该数据域仍关联 " + datasets + " 个数据集，请先调整资产归属后再删除");
         }
         domainRepository.deleteById(id);
         auditService.auditActionStrict("CATALOG_DOMAIN_DELETE", AuditStage.SUCCESS, id.toString(), null);
