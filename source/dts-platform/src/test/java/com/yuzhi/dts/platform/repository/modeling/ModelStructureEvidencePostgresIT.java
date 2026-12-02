@@ -48,10 +48,12 @@ class ModelStructureEvidencePostgresIT {
         jdbc.execute("create table modeling_model_spec(tenant_id text,id uuid,plan_id uuid,revision integer,current_checksum text)");
         jdbc.execute("create table modeling_model_implementation(id uuid,tenant_id text,model_spec_id uuid,plan_id uuid,model_revision integer,model_checksum text,implementation_revision integer,current_implementation_checksum text,status text,ownership text)");
         jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,plan_id uuid,environment text,origin text,status text,version integer,last_modified_date timestamptz,execution_target_key text,adapter text,review_excluded_model_ids jsonb default '[]'::jsonb)");
-        jdbc.execute("create table modeling_model_release_candidate_entry(id uuid,tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text,target_identifier text,reviewed_table jsonb)");
+        jdbc.execute("create table modeling_model_release_candidate_entry(id uuid,tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text,target_identifier text,reviewed_table jsonb,status text default 'STRUCTURE_FAILED')");
         jdbc.execute("create table modeling_materialization_dispatch(id uuid, tenant_id text, candidate_id uuid, candidate_version int, scoped_bundle_checksum text, status text)");
         jdbc.execute("create table modeling_pipeline_run(id uuid,tenant_id text,model_spec_id uuid,plan_id uuid,release_candidate_id uuid,release_candidate_entry_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,environment text,run_purpose text,status text,message text,dbt_invocation_id uuid,scoped_bundle_checksum text,target text,attempt integer,started_date timestamptz,finished_date timestamptz,created_date timestamptz,last_modified_date timestamptz)");
         jdbc.execute("create table modeling_physical_relation_observation(id uuid,tenant_id text,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,pipeline_run_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,dbt_invocation_id uuid,scoped_bundle_checksum text,run_purpose text,adapter text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean,observation_attempt integer,error_code text,observed_at timestamptz,created_date timestamptz)");
+        jdbc.execute("alter table modeling_physical_relation_observation add column metadata_checksum text default repeat('a',64)");
+        jdbc.execute("create table modeling_ods_generation_fence(tenant_id text,model_spec_id uuid,execution_target_key text,suspended boolean,invalidated_before timestamptz)");
         jdbc.update("insert into modeling_model_release_candidate values (?,?,?,?,?,?,?,now(),'pg-main','postgres')",
             TENANT, candidate, plan, "dev", "STRUCTURE_BUILD", "STRUCTURE_FAILED", 3);
         jdbc.update("insert into modeling_materialization_dispatch values (?,?,?,?,?,?)", group, TENANT, candidate, 2, BUNDLE, "FAILED");
@@ -98,6 +100,7 @@ class ModelStructureEvidencePostgresIT {
         var repair = progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model);
         assertThat(repair.status()).isEqualTo("STRUCTURE_FAILED");
         assertThat(repair.message()).contains("重新核验");
+        assertThat(repair.reasonCode()).isEqualTo("MODEL_STRUCTURE_DISPATCH_MISSING");
     }
 
     @Test
@@ -106,6 +109,7 @@ class ModelStructureEvidencePostgresIT {
         observe(model, true, true, 1, invocation);
         jdbc.update("update modeling_materialization_dispatch set status='BLOCKED' where id=?", group);
         var blocked = progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model);
+        assertThat(new ModelBuildWaitRepository(jdbc).hasVerifiedStructure(waiting(model))).isFalse();
         assertThat(blocked.status()).isEqualTo("STRUCTURE_FAILED");
         assertThat(blocked.message()).contains("重新核验");
 
@@ -175,6 +179,49 @@ class ModelStructureEvidencePostgresIT {
     }
 
     @Test
+    void latestObservationWithoutChecksumCannotUseAnEarlierVerifiedObservation() {
+        UUID model = model("dim_metadata", "DBT_SUCCEEDED");
+        observe(model, true, true, 1, invocation);
+        observe(model, true, true, 2, invocation);
+        jdbc.update("update modeling_physical_relation_observation set metadata_checksum=null where observation_attempt=2");
+
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
+            .isEqualTo("STRUCTURE_FAILED");
+        assertThat(new ModelBuildWaitRepository(jdbc).hasVerifiedStructure(waiting(model))).isFalse();
+    }
+
+    @Test
+    void onlyTheSameTargetsFenceInvalidatesAnObservationUntilItIsVerifiedAgain() {
+        UUID model = model("dim_fence", "DBT_SUCCEEDED");
+        observe(model, true, true, 1, invocation);
+        var waits = new ModelBuildWaitRepository(jdbc);
+        jdbc.update("""
+            insert into modeling_ods_generation_fence
+            select tenant_id,model_spec_id,'other-target',true,created_date
+              from modeling_physical_relation_observation where model_spec_id=?
+            """, model);
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
+            .isEqualTo("STRUCTURE_READY");
+        assertThat(waits.hasVerifiedStructure(waiting(model))).isTrue();
+
+        jdbc.update("update modeling_ods_generation_fence set execution_target_key='pg-main', suspended=false");
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
+            .isEqualTo("STRUCTURE_FAILED");
+        assertThat(waits.hasVerifiedStructure(waiting(model))).isFalse();
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).reasonCode())
+            .isEqualTo("MODEL_ODS_GENERATION_INVALIDATED");
+
+        observe(model, true, true, 2, invocation);
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
+            .isEqualTo("STRUCTURE_READY");
+        assertThat(waits.hasVerifiedStructure(waiting(model))).isTrue();
+        jdbc.update("update modeling_ods_generation_fence set suspended=true");
+        assertThat(waits.hasVerifiedStructure(waiting(model))).isFalse();
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
+            .isEqualTo("STRUCTURE_FAILED");
+    }
+
+    @Test
     void aNewProcessingRevisionOrChecksumInvalidatesOldStructureEvidenceWithoutChangingModelRevision() {
         jdbc.update("update modeling_model_release_candidate set status='STRUCTURE_READY'");
         for (String changed : List.of("revision", "checksum")) {
@@ -199,6 +246,9 @@ class ModelStructureEvidencePostgresIT {
     void aNewModelRevisionKeepsPhysicalOwnershipWithoutClaimingCurrentBuildReadiness() {
         UUID model = model("dim_revised", "BUILT");
         observe(model, true, true, 1, invocation);
+        jdbc.update("update modeling_model_release_candidate set status='STRUCTURE_READY'");
+        jdbc.update("update modeling_model_release_candidate_entry set status='STRUCTURE_READY'");
+        jdbc.update("update modeling_materialization_dispatch set status='COMPLETED'");
         String revisedChecksum = "d".repeat(64);
         jdbc.update("update modeling_model_spec set revision=3,current_checksum=? where id=?", revisedChecksum, model);
         jdbc.update("update modeling_model_implementation set model_revision=3,model_checksum=?,implementation_revision=5 where model_spec_id=?",
@@ -254,6 +304,8 @@ class ModelStructureEvidencePostgresIT {
     void aKeptModelMayUseEarlierVerifiedEvidenceWhenItWasNotAnEntryOfTheNewStructureBuild() {
         UUID model = model("dim_kept_wait", "BUILT");
         observe(model, true, true, 1, invocation);
+        jdbc.update("update modeling_model_release_candidate_entry set status='BUILT'");
+        jdbc.update("update modeling_materialization_dispatch set status='COMPLETED'");
         jdbc.update("update modeling_model_release_candidate set origin='BATCH_WORKBENCH',status='BUILT' where id=?", candidate);
         jdbc.update("update modeling_model_implementation set implementation_revision=5,current_implementation_checksum=? where model_spec_id=?",
             "d".repeat(64), model);
@@ -324,7 +376,7 @@ class ModelStructureEvidencePostgresIT {
         jdbc.update("""
             insert into modeling_model_release_candidate_entry
             select ?,tenant_id,?,plan_id,model_spec_id,revision,checksum,implementation_revision,
-                   implementation_checksum,implementation_mode,target_identifier
+                   implementation_checksum,implementation_mode,target_identifier,null::jsonb,'BUILT'
               from modeling_model_release_candidate_entry where candidate_id=? and model_spec_id=?
             """, dataEntry, dataCandidate, candidate, model);
         jdbc.update("""

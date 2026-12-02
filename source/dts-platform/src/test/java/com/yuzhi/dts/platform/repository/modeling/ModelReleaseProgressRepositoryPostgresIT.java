@@ -44,11 +44,13 @@ class ModelReleaseProgressRepositoryPostgresIT {
             url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, user, password));
         jdbc.execute("create table modeling_model_spec(tenant_id text,id uuid,plan_id uuid,revision integer,current_checksum text)");
         jdbc.execute("create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,current_implementation_checksum text,status text,ownership text)");
-        jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,plan_id uuid,environment text,origin text,status text,last_modified_date timestamptz,adapter text)");
-        jdbc.execute("create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text,reviewed_table jsonb)");
+        jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,plan_id uuid,environment text,origin text,status text,last_modified_date timestamptz,adapter text,execution_target_key text default 'pg-main')");
+        jdbc.execute("create table modeling_model_release_candidate_entry(tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text,reviewed_table jsonb,id uuid,status text,target_identifier text)");
         jdbc.execute("create table modeling_materialization_dispatch(id uuid, tenant_id text, candidate_id uuid, candidate_version int, scoped_bundle_checksum text, status text)");
-        jdbc.execute("create table modeling_pipeline_run(id uuid,tenant_id text,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,run_purpose text,status text,message text,dbt_invocation_id uuid,scoped_bundle_checksum text,target text,attempt integer,created_date timestamptz)");
+        jdbc.execute("create table modeling_pipeline_run(id uuid,tenant_id text,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,run_purpose text,status text,message text,dbt_invocation_id uuid,scoped_bundle_checksum text,target text,attempt integer,created_date timestamptz,release_candidate_entry_id uuid)");
         jdbc.execute("create table modeling_physical_relation_observation(id uuid,tenant_id text,pipeline_run_id uuid,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,dbt_invocation_id uuid,scoped_bundle_checksum text,run_purpose text,identifier text,adapter text,verified boolean,relation_exists boolean,observation_attempt integer,created_date timestamptz,error_code text)");
+        jdbc.execute("alter table modeling_physical_relation_observation add column metadata_checksum text default repeat('a',64)");
+        jdbc.execute("create table modeling_ods_generation_fence(tenant_id text,model_spec_id uuid,execution_target_key text,suspended boolean,invalidated_before timestamptz)");
         jdbc.update("insert into modeling_model_spec values (?,?,?,?,?)", TENANT, model, plan, 2, CURRENT_CHECKSUM);
         jdbc.update("insert into modeling_model_implementation values (?,?,?,?,?,?,?,?)",
             TENANT, model, 2, CURRENT_CHECKSUM, 4, CURRENT_CHECKSUM, "ACTIVE", "DBT_MANAGED");
@@ -78,7 +80,7 @@ class ModelReleaseProgressRepositoryPostgresIT {
         UUID candidate = addBuild(status, 2, CURRENT_CHECKSUM, 1);
 
         assertThat(repository.latestStructureBuilds(TENANT, plan, "dev", List.of(model)))
-            .containsEntry(model, new ModelReleaseProgressRepository.StructureBuild(candidate, status, null));
+            .containsEntry(model, new ModelReleaseProgressRepository.StructureBuild(candidate, status, null, "STRUCTURE_FAILED".equals(status) ? "FAILED" : null));
     }
 
     @Test
@@ -127,17 +129,17 @@ class ModelReleaseProgressRepositoryPostgresIT {
         UUID candidate = UUID.randomUUID();
         jdbc.update("insert into modeling_model_release_candidate values (?,?,?,?,?,?,now()+(? * interval '1 second'),?)",
             TENANT, candidate, plan, environment, "STRUCTURE_BUILD", status, second, "postgres");
-        jdbc.update("insert into modeling_model_release_candidate_entry values (?,?,?,?,?,?,?,?,?)",
-            TENANT, candidate, plan, model, revision, checksum, 4, CURRENT_CHECKSUM, "DBT_MANAGED");
+        jdbc.update("insert into modeling_model_release_candidate_entry values (?,?,?,?,?,?,?,?,?,null,?,?,'target_table')",
+            TENANT, candidate, plan, model, revision, checksum, 4, CURRENT_CHECKSUM, "DBT_MANAGED",candidate,status);
         UUID run = UUID.randomUUID();
         UUID group = UUID.randomUUID();
         UUID invocation = UUID.randomUUID();
         String dispatchStatus = "STRUCTURE_READY".equals(status) ? "COMPLETED" : "STRUCTURE_FAILED".equals(status) ? "FAILED" : "SUBMITTED";
         jdbc.update("insert into modeling_materialization_dispatch values (?,?,?,?,?,?)", group, TENANT, candidate, 2, CURRENT_CHECKSUM, dispatchStatus);
         String pipelineStatus = "STRUCTURE_READY".equals(status) ? "BUILT" : "STRUCTURE_FAILED".equals(status) ? "FAILED" : "SUBMITTED";
-        jdbc.update("insert into modeling_pipeline_run values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,now())",
+        jdbc.update("insert into modeling_pipeline_run values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,now(),?)",
             run, TENANT, candidate, 2, group, model, revision, checksum, 4, CURRENT_CHECKSUM,
-            "RELEASE_BUILD", pipelineStatus, null, invocation, CURRENT_CHECKSUM, "target_table", 1);
+            "RELEASE_BUILD", pipelineStatus, null, invocation, CURRENT_CHECKSUM, "target_table", 1,candidate);
         if ("STRUCTURE_READY".equals(status)) {
             jdbc.update("insert into modeling_physical_relation_observation values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,now(),?)",
                 UUID.randomUUID(), TENANT, run, candidate, 2, group, model, revision, checksum, 4, CURRENT_CHECKSUM,

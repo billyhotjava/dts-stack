@@ -27,12 +27,10 @@ function deletionHint(failure: ModelingRequestFailure, name: string) {
 }
 
 function deletionConfirmText(models: ModelSpecView[], taskCount: number, runCount: number) {
-	const tail =
-		"任务中其他模型仍会保留，如需继续加工请重新部署任务。关联数据接入任务、执行记录和增量进度也会自动清理；正在运行的接入任务会在结束后清理。\n\n数仓物理表和数据保留。此操作不可恢复。";
-	if (models.length === 1)
-		return `确认永久删除模型「${models[0].name}」？\n\n将一并删除包含该模型的 ${taskCount} 个加工任务和 ${runCount} 条加工运行记录，以及该模型的发布、实现和导入关联记录。${tail}`;
-	const names = models.slice(0, 5).map((model) => `「${model.name}」`).join("、");
-	return `确认永久删除所选 ${models.length} 个模型？\n${names}${models.length > 5 ? ` 等` : ""}\n\n将一并删除包含这些模型的加工任务（合计 ${taskCount} 个）和 ${runCount} 条加工运行记录，以及这些模型的发布、实现和导入关联记录。${tail}`;
+	const scope = models.length === 1
+		? `模型「${models[0].name}」`
+		: `所选 ${models.length} 个模型（${models.slice(0, 5).map((model) => model.name).join("、")}${models.length > 5 ? " 等" : ""}）`;
+	return `确认退役${scope}？\n\n涉及 ${taskCount} 个加工任务。共享任务继续加工其余模型，最后一个模型退出后停用任务。保留 ${runCount} 条加工运行记录、发布历史和数仓物理表及数据。`;
 }
 
 export type CatalogActionOptions = {

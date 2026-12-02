@@ -62,7 +62,7 @@ class DbtRuntimeProfileLeaseRepositoryPostgresIT {
             create table modeling_dbt_runtime_profile_lease (
                 id uuid primary key,
                 tenant_id varchar(128) not null,
-                pipeline_run_id uuid not null,
+                materialization_dispatch_id uuid, operational_dispatch_id uuid,
                 dag_run_id varchar(256) not null,
                 environment varchar(64) not null,
                 execution_target_key varchar(256) not null,
@@ -400,6 +400,7 @@ class DbtRuntimeProfileLeaseRepositoryPostgresIT {
             leaseId,
             "tenant-a",
             UUID.randomUUID(),
+            null,
             "manual__lease-it",
             "DEV",
             "postgres-primary",

@@ -13,7 +13,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ModelReleaseProgressRepository {
 
-    public record StructureBuild(UUID candidateId, String status, String message) {}
+    public record StructureBuild(UUID candidateId, String status, String message, String reasonCode) {
+        public StructureBuild(UUID candidateId, String status, String message) {
+            this(candidateId, status, message, null);
+        }
+    }
 
     private final JdbcTemplate jdbc;
 
@@ -29,15 +33,16 @@ public class ModelReleaseProgressRepository {
         jdbc.query(
             """
             with evidence as (
-                select l.model_spec_id, l.candidate_id, l.candidate_status, p.status as run_status,
-                       l.review_mode, p.message as run_message, o.error_code, checked.verified,
-                       p.id is not null and dispatch.id is null as missing_dispatch,
-                       p.id is not null and dispatch.id is not null and not dispatch_check.dispatch_valid as invalid_dispatch,
-                       coalesce(p.created_date, l.last_modified_date) as attempted_at
+                select c.model_spec_id, c.candidate_id, c.candidate_status, pr.status as run_status,
+                       c.review_mode, pr.message as run_message, observation.error_code, checked.verified,
+                       observation.id is not null and not (%s) as generation_invalid,
+                       pr.id is not null and dispatch.id is null as missing_dispatch,
+                       pr.id is not null and dispatch.id is not null and not dispatch_check.dispatch_valid as invalid_dispatch,
+                       coalesce(pr.created_date, c.last_modified_date) as attempted_at
                   from (
-                    select e.model_spec_id, e.revision, e.checksum, e.implementation_revision, e.implementation_checksum,
+                    select e.id as entry_id,e.status as entry_status,e.target_identifier,e.model_spec_id, e.revision, e.checksum, e.implementation_revision, e.implementation_checksum,
                            case when e.reviewed_table is not null then coalesce(e.reviewed_table->>'mode', 'REUSE') end as review_mode,
-                           c.id as candidate_id, c.tenant_id, c.status as candidate_status, c.origin, c.adapter, c.last_modified_date
+                           c.id as candidate_id, c.tenant_id, c.status as candidate_status, c.origin, c.adapter, c.execution_target_key, c.last_modified_date
                       from modeling_model_release_candidate c
                       join modeling_model_release_candidate_entry e
                         on e.candidate_id = c.id and e.tenant_id = c.tenant_id and e.plan_id = c.plan_id
@@ -52,57 +57,35 @@ public class ModelReleaseProgressRepository {
                        and i.ownership = e.implementation_mode
                      where c.tenant_id = ? and c.plan_id = ?%s
                        and e.model_spec_id in (%s)
-                  ) l
+                  ) c
                   left join lateral (
-                       select p.* from modeling_pipeline_run p
-                        where p.tenant_id = l.tenant_id and p.release_candidate_id = l.candidate_id
-                          and p.model_spec_id = l.model_spec_id and p.model_revision = l.revision and p.model_checksum = l.checksum
-                          and p.implementation_revision = l.implementation_revision
-                          and p.implementation_checksum = l.implementation_checksum and p.run_purpose = 'RELEASE_BUILD'
-                        order by p.attempt desc, p.created_date desc, p.id desc limit 1
-                  ) p on true
+                       select pr.* from modeling_pipeline_run pr
+                        where pr.tenant_id = c.tenant_id and pr.release_candidate_id = c.candidate_id
+                          and pr.release_candidate_entry_id=c.entry_id and pr.target=c.target_identifier
+                          and pr.model_spec_id = c.model_spec_id and pr.model_revision = c.revision and pr.model_checksum = c.checksum
+                          and pr.implementation_revision = c.implementation_revision
+                          and pr.implementation_checksum = c.implementation_checksum and pr.run_purpose = 'RELEASE_BUILD'
+                        order by pr.attempt desc, pr.created_date desc, pr.id desc limit 1
+                  ) pr on true
                   left join modeling_materialization_dispatch dispatch
-                    on dispatch.tenant_id = p.tenant_id
-                   and dispatch.id = p.pipeline_run_group_id
-                   and dispatch.candidate_id = p.release_candidate_id
-                   and dispatch.candidate_version = p.release_candidate_version
-                   and dispatch.scoped_bundle_checksum = p.scoped_bundle_checksum
-                  left join lateral (
-                       select o.* from modeling_physical_relation_observation o
-                        where o.tenant_id = l.tenant_id and o.pipeline_run_id = p.id
-                        order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
-                  ) o on true
+                    on dispatch.tenant_id = pr.tenant_id
+                   and dispatch.id = pr.pipeline_run_group_id
+                   and dispatch.candidate_id = pr.release_candidate_id
+                   and dispatch.candidate_version = pr.release_candidate_version
+                   and dispatch.scoped_bundle_checksum = pr.scoped_bundle_checksum
+                  left join lateral (%s) observation on true
                   left join lateral (
                        select coalesce(
                            dispatch.id is not null
-                           and l.candidate_status not in (
-                               'DRAFT', 'BUILDING', 'BUILD_FAILED', 'STALE', 'CANCELLED', 'REJECTED', 'ROLLED_BACK'
-                           )
-                           and (
-                               (p.status in ('BUILT', 'PUBLISHED') and dispatch.status = 'COMPLETED')
-                               or (
-                                   l.origin = 'STRUCTURE_BUILD'
-                                   and l.candidate_status = 'STRUCTURE_FAILED'
-                                   and p.status = 'DBT_SUCCEEDED'
-                                   and dispatch.status = 'FAILED'
-                               )
-                           ),
+                           and %s,
                            false) as dispatch_valid
                   ) dispatch_check on true
                   left join lateral (
                        select coalesce(
-                           dispatch_check.dispatch_valid and o.verified and o.relation_exists
-                           and o.release_candidate_id = p.release_candidate_id
-                           and o.release_candidate_version = p.release_candidate_version
-                           and o.pipeline_run_group_id = p.pipeline_run_group_id
-                           and o.model_spec_id = p.model_spec_id and o.model_revision = p.model_revision
-                           and o.model_checksum = p.model_checksum and o.implementation_revision = p.implementation_revision
-                           and o.implementation_checksum = p.implementation_checksum
-                           and o.dbt_invocation_id = p.dbt_invocation_id and o.scoped_bundle_checksum = p.scoped_bundle_checksum
-                           and o.run_purpose = p.run_purpose and o.identifier = p.target and o.adapter = l.adapter,
+                           dispatch_check.dispatch_valid and %s,
                            false) as verified
                   ) checked on true
-                 where l.origin = 'STRUCTURE_BUILD' or (p.status in ('BUILT', 'PUBLISHED') and checked.verified)
+                 where c.origin = 'STRUCTURE_BUILD' or (pr.status in ('BUILT', 'PUBLISHED') and checked.verified)
             )
             select distinct on (model_spec_id) model_spec_id, candidate_id,
                    case when verified then 'STRUCTURE_READY'
@@ -110,6 +93,12 @@ public class ModelReleaseProgressRepository {
                         when run_status in ('FAILED', 'FAILED_STALE', 'DBT_SUCCEEDED', 'BUILT', 'PUBLISHED') then 'STRUCTURE_FAILED'
                         when candidate_status in ('DRAFT', 'BUILDING') then candidate_status
                         else 'STRUCTURE_FAILED' end as structure_status,
+                   case when verified or run_status is null or (candidate_status in ('DRAFT','BUILDING') and run_status not in ('FAILED','FAILED_STALE','SKIPPED_DEPENDENCY_FAILED','DBT_SUCCEEDED','BUILT','PUBLISHED')) then null
+                        when run_status in ('FAILED','FAILED_STALE','SKIPPED_DEPENDENCY_FAILED') then run_status
+                        when missing_dispatch then 'MODEL_STRUCTURE_DISPATCH_MISSING'
+                        when invalid_dispatch then 'MODEL_STRUCTURE_BATCH_INVALID'
+                        when generation_invalid then 'MODEL_ODS_GENERATION_INVALIDATED'
+                        else coalesce(error_code,'MODEL_STRUCTURE_OBSERVATION_UNVERIFIED') end as reason_code,
                    case when verified and review_mode = 'RECREATE' then '本次结构构建已重建为空表，数据计算需另行运行'
                         when verified and review_mode = 'REUSE' then '已核验并复用现有表，原有数据已保留'
                         when verified then null
@@ -124,10 +113,13 @@ public class ModelReleaseProgressRepository {
                         else null end as structure_message
               from evidence
              order by model_spec_id, attempted_at desc, candidate_id desc
-            """.formatted(anyEnvironment ? "" : " and c.environment = ?", placeholders(modelIds)),
+            """.formatted(CandidatePublicationEvidenceRepository.GENERATION_CURRENT_SQL, anyEnvironment ? "" : " and c.environment = ?", placeholders(modelIds),
+                CandidatePublicationEvidenceRepository.LATEST_RUN_OBSERVATION_SQL,
+                CandidatePublicationEvidenceRepository.successfulStructureRun("c.candidate_status", "c.entry_status", "c.origin", "dispatch"),
+                CandidatePublicationEvidenceRepository.VERIFIED_RUN_OBSERVATION_SQL),
             row -> {
                 result.put(row.getObject("model_spec_id", UUID.class), new StructureBuild(
-                    row.getObject("candidate_id", UUID.class), row.getString("structure_status"), row.getString("structure_message")));
+                    row.getObject("candidate_id", UUID.class), row.getString("structure_status"), row.getString("structure_message"), row.getString("reason_code")));
             },
             anyEnvironment ? arguments(tenantId, planId, modelIds) : arguments(tenantId, planId, environment, modelIds)
         );

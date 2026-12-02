@@ -59,14 +59,14 @@ export function ReverseImportRecoveryPanel({
 			<Button
 				disabled={disabled || busy}
 				onClick={() => void check()}
-				title="删除本次导入范围的模型及其任务、运行和发布记录，保留数仓物理表和数据"
+				title="退役本次导入范围的模型，保留运行历史和数仓数据"
 			>
 				{busy ? "处理中…" : "检查重新导入条件"}
 			</Button>
 			{message ? <p role="alert">{message}</p> : null}
 			{prepared ? (
 				<>
-					<p>将永久删除 {prepared.scope.items.length} 个模型及其关联记录，数仓物理表和数据保留。</p>
+					<p>将退役 {prepared.scope.items.length} 个模型。共享任务保留其余成员，运行、发布记录和数仓数据保留。</p>
 					{prepared.blockers.length ? (
 						<ul>
 							{prepared.blockers.map((blocker) => (
@@ -82,7 +82,7 @@ export function ReverseImportRecoveryPanel({
 									disabled={disabled || busy}
 									onChange={(event) => setConfirmed(event.target.checked)}
 								/>
-								确认永久删除上述模型及其任务、运行和发布记录，数仓物理表和数据保留
+								确认退役上述模型并调整关联任务范围
 							</label>
 							<Button disabled={disabled || busy || !confirmed} onClick={() => void recover()}>
 								准备重新导入

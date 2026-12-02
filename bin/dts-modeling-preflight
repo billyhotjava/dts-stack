@@ -1,0 +1,45 @@
+#!/bin/sh
+# Emit SQL for psql. Use the database account authorized to inspect the upgrade.
+set -eu
+sql_dir=$(CDPATH= cd -- "$(dirname -- "$0")/../source/dts-platform/src/main/resources/config/liquibase/sql" && pwd)
+cat <<'SQL'
+\set ON_ERROR_STOP on
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+WITH lease_inventory AS (
+SQL
+cat "$sql_dir/20261202_legacy_lease_inventory.sql"
+cat <<'SQL'
+), writer_inventory AS (
+SQL
+cat "$sql_dir/20261202_writer_inventory.sql"
+cat <<'SQL'
+), conflicts AS (
+ SELECT data_source_id,database_name,schema_name,identifier FROM writer_inventory
+ GROUP BY 1,2,3,4 HAVING count(DISTINCT model_spec_id)>1
+), logical_ids AS (
+ SELECT tenant_id,plan_id::text scope,'MODEL_NAME' kind,lower(name) identity,id model FROM modeling_model_spec
+  WHERE contract_version=2 AND import_reset_id IS NULL
+ UNION ALL
+ SELECT tenant_id,'','DIMENSION_CODE',lower(dimension_profile->>'dimensionCode'),id FROM modeling_model_spec
+  WHERE contract_version=2 AND model_type='DIMENSION' AND import_reset_id IS NULL
+ UNION ALL
+ SELECT tenant_id,project_key,'DBT_ID',dbt_unique_id,model_spec_id FROM modeling_model_implementation WHERE import_reset_id IS NULL
+), findings AS (
+ SELECT status IN ('ISSUED','CONSUMED') blocking,'LEASE_OWNER_UNRESOLVED' code,to_jsonb(l) detail FROM lease_inventory l
+  WHERE pointer_count<>1 OR matched_count<>1
+ UNION ALL
+ SELECT true,'PHYSICAL_TARGET_UNRESOLVED',to_jsonb(w) FROM writer_inventory w
+  WHERE num_nulls(identifier,data_source_id,database_name,schema_name)>0
+ UNION ALL
+ SELECT true,'PHYSICAL_TARGET_CONFLICT',to_jsonb(w) FROM writer_inventory w JOIN conflicts USING(data_source_id,database_name,schema_name,identifier)
+ UNION ALL
+ SELECT true,'PHYSICAL_TARGET_AMBIGUOUS',jsonb_build_object('kind',kind,'owner',owner_id,'model',model_spec_id)
+ FROM writer_inventory WHERE kind IN ('DEPLOYMENT','RUN') GROUP BY kind,owner_id,model_spec_id
+ HAVING count(DISTINCT (data_source_id,database_name,schema_name))>1
+ UNION ALL
+ SELECT true,'LOGICAL_ID_CONFLICT',jsonb_build_object('tenant',tenant_id,'scope',scope,'kind',kind,'identity',identity,'models',array_agg(model))
+ FROM logical_ids WHERE identity IS NOT NULL GROUP BY tenant_id,scope,kind,identity HAVING count(DISTINCT model)>1
+)
+SELECT blocking,code,detail FROM findings ORDER BY blocking DESC,code,detail;
+ROLLBACK;
+SQL

@@ -987,7 +987,7 @@ public class ModelSpecRepository {
 
     public java.util.Set<UUID> existingIds(String tenantId, java.util.Collection<UUID> ids) {
         return new java.util.HashSet<>(jdbcTemplate.query(
-            "select id from modeling_model_spec where tenant_id=? and id=any(?::uuid[])",
+            "select id from modeling_model_spec where tenant_id=? and import_reset_id is null and id=any(?::uuid[])",
             (row,n)->row.getObject(1,UUID.class),tenantId,(Object)ids.stream().map(UUID::toString).toArray(String[]::new)));
     }
 
@@ -1011,6 +1011,14 @@ public class ModelSpecRepository {
             tenantId,
             (Object) modelSpecIds.stream().map(UUID::toString).toArray(String[]::new)
         );
+    }
+
+    public void recordImportRetirement(String tenant, UUID id, UUID resetId) {
+        jdbcTemplate.update("""
+            with retired as (update modeling_model_spec set import_reset_id=? where tenant_id=? and id=?
+              and import_reset_id is not null returning id)
+            update modeling_model_implementation set import_reset_id=? where tenant_id=? and model_spec_id in (select id from retired)
+            """,resetId,tenant,id,resetId,tenant);
     }
 
     public boolean hasCompiledArtifact(String tenantId, UUID modelSpecId, int revision, String artifactType) {

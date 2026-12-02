@@ -28,8 +28,6 @@ class PlanOperationalRuntimeSpecServiceTest {
         UUID.fromString("10000000-0000-0000-0000-000000000001");
     private static final UUID LEASE_ID =
         UUID.fromString("20000000-0000-0000-0000-000000000002");
-    private static final UUID PIPELINE_RUN_ID =
-        UUID.fromString("30000000-0000-0000-0000-000000000003");
 
     @Test
     void consumesOperationalTokenIntoOneCredentialFreeLeaseView() {
@@ -59,7 +57,8 @@ class PlanOperationalRuntimeSpecServiceTest {
         verify(fixture.leases).issue(
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
-                PIPELINE_RUN_ID,
+                null,
+                GROUP_ID,
                 "run-1",
                 "PROD",
                 "postgres-primary"
@@ -162,8 +161,7 @@ class PlanOperationalRuntimeSpecServiceTest {
             leaseId,
             leaseId == null ? null : NOW.minusSeconds(1),
             "PROD",
-            "dim_finance",
-            PIPELINE_RUN_ID
+            "dim_finance"
         );
     }
 

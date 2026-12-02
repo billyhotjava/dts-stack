@@ -27,14 +27,15 @@ public class DbtRuntimeProfileLeaseRepository {
         int inserted = jdbcTemplate.update(
             """
             insert into modeling_dbt_runtime_profile_lease (
-                id, tenant_id, pipeline_run_id, dag_run_id, environment,
+                id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                 execution_target_key, target_name, credential_version_ref,
                 status, issued_at, expires_at
-            ) values (?, ?, ?, ?, ?, ?, ?, ?, 'ISSUED', ?, ?)
+            ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ISSUED', ?, ?)
             """,
             lease.id(),
             lease.tenantId(),
-            lease.pipelineRunId(),
+            lease.materializationDispatchId(),
+            lease.operationalDispatchId(),
             lease.dagRunId(),
             lease.environment(),
             lease.executionTargetKey(),
@@ -55,7 +56,7 @@ public class DbtRuntimeProfileLeaseRepository {
         return jdbcTemplate
             .query(
                 """
-                select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+                select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                        execution_target_key, target_name, credential_version_ref,
                        status, issued_at, expires_at, consumed_at, released_at
                   from modeling_dbt_runtime_profile_lease
@@ -65,7 +66,8 @@ public class DbtRuntimeProfileLeaseRepository {
                     new LeaseRecord(
                         row.getObject("id", UUID.class),
                         row.getString("tenant_id"),
-                        row.getObject("pipeline_run_id", UUID.class),
+                        row.getObject("materialization_dispatch_id", UUID.class),
+                        row.getObject("operational_dispatch_id", UUID.class),
                         row.getString("dag_run_id"),
                         row.getString("environment"),
                         row.getString("execution_target_key"),
@@ -88,7 +90,7 @@ public class DbtRuntimeProfileLeaseRepository {
         return mutation(
             """
             with lease_candidate as materialized (
-                select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+                select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                        execution_target_key, target_name, credential_version_ref,
                        status, issued_at, expires_at, consumed_at, released_at
                   from modeling_dbt_runtime_profile_lease
@@ -114,7 +116,7 @@ public class DbtRuntimeProfileLeaseRepository {
                        else 'NOT_FOUND'
                    end as outcome,
                    lease_clock.id, lease_clock.tenant_id,
-                   lease_clock.pipeline_run_id, lease_clock.dag_run_id,
+                   lease_clock.materialization_dispatch_id, lease_clock.operational_dispatch_id, lease_clock.dag_run_id,
                    lease_clock.environment, lease_clock.execution_target_key,
                    lease_clock.target_name, lease_clock.credential_version_ref,
                    lease_clock.status, lease_clock.issued_at,
@@ -131,7 +133,7 @@ public class DbtRuntimeProfileLeaseRepository {
         return mutation(
             """
             with lease_candidate as materialized (
-                select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+                select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                        execution_target_key, target_name, credential_version_ref,
                        status, issued_at, expires_at, consumed_at, released_at
                   from modeling_dbt_runtime_profile_lease
@@ -166,7 +168,7 @@ public class DbtRuntimeProfileLeaseRepository {
                        lease_clock.status = 'ISSUED'
                        or lease_clock.expires_at <= lease_clock.now_at
                    )
-                returning lease.id, lease.tenant_id, lease.pipeline_run_id,
+                returning lease.id, lease.tenant_id, lease.materialization_dispatch_id, lease.operational_dispatch_id,
                           lease.dag_run_id, lease.environment,
                           lease.execution_target_key, lease.target_name,
                           lease.credential_version_ref, lease.status,
@@ -193,7 +195,7 @@ public class DbtRuntimeProfileLeaseRepository {
                        else 'NOT_FOUND'
                    end as outcome,
                    lease_clock.id, lease_clock.tenant_id,
-                   lease_clock.pipeline_run_id, lease_clock.dag_run_id,
+                   lease_clock.materialization_dispatch_id, lease_clock.operational_dispatch_id, lease_clock.dag_run_id,
                    lease_clock.environment, lease_clock.execution_target_key,
                    lease_clock.target_name, lease_clock.credential_version_ref,
                    lease_clock.status, lease_clock.issued_at,
@@ -226,7 +228,7 @@ public class DbtRuntimeProfileLeaseRepository {
         return mutation(
             """
             with lease_candidate as materialized (
-                select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+                select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                        execution_target_key, target_name, credential_version_ref,
                        status, issued_at, expires_at, consumed_at, released_at
                   from modeling_dbt_runtime_profile_lease
@@ -265,7 +267,7 @@ public class DbtRuntimeProfileLeaseRepository {
                        lease_clock.status = 'CONSUMED'
                        or lease_clock.expires_at <= lease_clock.now_at
                    )
-                returning lease.id, lease.tenant_id, lease.pipeline_run_id,
+                returning lease.id, lease.tenant_id, lease.materialization_dispatch_id, lease.operational_dispatch_id,
                           lease.dag_run_id, lease.environment,
                           lease.execution_target_key, lease.target_name,
                           lease.credential_version_ref, lease.status,
@@ -292,7 +294,7 @@ public class DbtRuntimeProfileLeaseRepository {
                        else 'NOT_FOUND'
                    end as outcome,
                    lease_clock.id, lease_clock.tenant_id,
-                   lease_clock.pipeline_run_id, lease_clock.dag_run_id,
+                   lease_clock.materialization_dispatch_id, lease_clock.operational_dispatch_id, lease_clock.dag_run_id,
                    lease_clock.environment, lease_clock.execution_target_key,
                    lease_clock.target_name, lease_clock.credential_version_ref,
                    lease_clock.status, lease_clock.issued_at,
@@ -409,7 +411,7 @@ public class DbtRuntimeProfileLeaseRepository {
     public List<LeaseRecord> findExpired(int limit) {
         return jdbcTemplate.query(
             """
-            select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+            select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                    execution_target_key, target_name, credential_version_ref,
                    status, issued_at, expires_at, consumed_at, released_at
               from modeling_dbt_runtime_profile_lease
@@ -422,7 +424,8 @@ public class DbtRuntimeProfileLeaseRepository {
                 new LeaseRecord(
                     row.getObject("id", UUID.class),
                     row.getString("tenant_id"),
-                    row.getObject("pipeline_run_id", UUID.class),
+                    row.getObject("materialization_dispatch_id", UUID.class),
+                    row.getObject("operational_dispatch_id", UUID.class),
                     row.getString("dag_run_id"),
                     row.getString("environment"),
                     row.getString("execution_target_key"),
@@ -455,7 +458,7 @@ public class DbtRuntimeProfileLeaseRepository {
         );
         return jdbcTemplate.query(
             """
-            select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+            select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                    execution_target_key, target_name, credential_version_ref,
                    status, issued_at, expires_at, consumed_at, released_at
               from modeling_dbt_runtime_profile_lease
@@ -465,7 +468,8 @@ public class DbtRuntimeProfileLeaseRepository {
                 new LeaseRecord(
                     row.getObject("id", UUID.class),
                     row.getString("tenant_id"),
-                    row.getObject("pipeline_run_id", UUID.class),
+                    row.getObject("materialization_dispatch_id", UUID.class),
+                    row.getObject("operational_dispatch_id", UUID.class),
                     row.getString("dag_run_id"),
                     row.getString("environment"),
                     row.getString("execution_target_key"),
@@ -505,7 +509,7 @@ public class DbtRuntimeProfileLeaseRepository {
         return jdbcTemplate
             .query(
                 """
-                select id, tenant_id, pipeline_run_id, dag_run_id, environment,
+                select id, tenant_id, materialization_dispatch_id, operational_dispatch_id, dag_run_id, environment,
                        execution_target_key, target_name, credential_version_ref,
                        status, issued_at, expires_at, consumed_at, released_at
                   from modeling_dbt_runtime_profile_lease
@@ -565,7 +569,8 @@ public class DbtRuntimeProfileLeaseRepository {
         return new LeaseRecord(
             row.getObject("id", UUID.class),
             row.getString("tenant_id"),
-            row.getObject("pipeline_run_id", UUID.class),
+            row.getObject("materialization_dispatch_id", UUID.class),
+            row.getObject("operational_dispatch_id", UUID.class),
             row.getString("dag_run_id"),
             row.getString("environment"),
             row.getString("execution_target_key"),
@@ -615,7 +620,8 @@ public class DbtRuntimeProfileLeaseRepository {
     public record LeaseRecord(
         UUID id,
         String tenantId,
-        UUID pipelineRunId,
+        UUID materializationDispatchId,
+        UUID operationalDispatchId,
         String dagRunId,
         String environment,
         String executionTargetKey,

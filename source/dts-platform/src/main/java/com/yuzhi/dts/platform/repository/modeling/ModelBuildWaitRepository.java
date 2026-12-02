@@ -216,24 +216,21 @@ public class ModelBuildWaitRepository {
                             where e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.model_spec_id = s.id
                        ))
                      order by case when p.release_candidate_id = c.id then p.attempt else 0 end desc, p.created_date desc, p.attempt desc, p.id desc limit 1
-                ) p on true
-                join lateral (
-                    select o.* from modeling_physical_relation_observation o
-                     where o.tenant_id = c.tenant_id and o.pipeline_run_id = p.id
-                     order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
-                ) o on true
-                where p.status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
-                  and o.verified and o.relation_exists
-                  and o.release_candidate_id = p.release_candidate_id
-                  and o.release_candidate_version = p.release_candidate_version
-                  and o.pipeline_run_group_id = p.pipeline_run_group_id
-                  and o.model_spec_id = p.model_spec_id and o.model_revision = p.model_revision
-                  and o.model_checksum = p.model_checksum and o.implementation_revision = p.implementation_revision
-                  and o.implementation_checksum = p.implementation_checksum
-                  and o.dbt_invocation_id = p.dbt_invocation_id and o.scoped_bundle_checksum = p.scoped_bundle_checksum
-                  and o.run_purpose = p.run_purpose and o.identifier = p.target and o.adapter = c.adapter
+                ) pr on true
+                join modeling_model_release_candidate producer on producer.id=pr.release_candidate_id and producer.tenant_id=pr.tenant_id
+                join modeling_model_release_candidate_entry e on e.id=pr.release_candidate_entry_id
+                 and e.tenant_id=producer.tenant_id and e.candidate_id=producer.id and e.model_spec_id=pr.model_spec_id
+                 and e.revision=pr.model_revision and e.checksum=pr.model_checksum and e.target_identifier=pr.target
+                 and e.implementation_revision=pr.implementation_revision and e.implementation_checksum=pr.implementation_checksum
+                join modeling_materialization_dispatch d on d.id=pr.pipeline_run_group_id and d.tenant_id=pr.tenant_id
+                 and d.candidate_id=producer.id and d.candidate_version=pr.release_candidate_version
+                 and d.scoped_bundle_checksum=pr.scoped_bundle_checksum
+                join lateral (%s) observation on true
+                where %s and %s
             )
-            """,
+            """.formatted(CandidatePublicationEvidenceRepository.LATEST_RUN_OBSERVATION_SQL,
+                CandidatePublicationEvidenceRepository.successfulStructureRun("producer.status", "e.status", "producer.origin", "d"),
+                CandidatePublicationEvidenceRepository.VERIFIED_RUN_OBSERVATION_SQL),
             Boolean.class, wait.tenantId(), wait.structureCandidateId(), wait.planId(), wait.environment(),
             wait.modelSpecId(), wait.modelRevision(), wait.implementationRevision()
         ));

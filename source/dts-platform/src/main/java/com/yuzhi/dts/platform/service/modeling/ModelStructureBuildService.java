@@ -625,10 +625,14 @@ public class ModelStructureBuildService {
 
     /** Same rule as the build snapshot: the visual target name wins when present, then settings, then the dbt name. */
     static String targetTable(ImplementationView implementation) {
-        String configured = text(implementation.settings() == null ? null : implementation.settings().get("targetPhysicalName"));
+        return targetTable(implementation.modelSpecId(), implementation.inputs(), implementation.settings(), implementation.dbtUniqueId());
+    }
+
+    static String targetTable(UUID model, List<ModelLifecycleContract.ImplementationInput> inputs, Map<String,Object> settingsMap, String dbtUniqueId) {
+        String configured = text(settingsMap == null ? null : settingsMap.get("targetPhysicalName"));
         String visual = "";
-        if (implementation.inputs() != null) {
-            for (var input : implementation.inputs()) {
+        if (inputs != null) {
+            for (var input : inputs) {
                 if (input instanceof GeneratedInput generated && generated.config() != null &&
                     generated.config().get("visualImplementation") instanceof Map<?, ?> visualImplementation &&
                     visualImplementation.get("settings") instanceof Map<?, ?> settings) {
@@ -639,12 +643,12 @@ public class ModelStructureBuildService {
         }
         if (!visual.isEmpty()) return visual;
         if (!configured.isEmpty()) return configured;
-        String uniqueId = implementation.dbtUniqueId() == null ? "" : implementation.dbtUniqueId();
+        String uniqueId = dbtUniqueId == null ? "" : dbtUniqueId;
         int dot = uniqueId.lastIndexOf('.');
         String name = dot < 0 ? uniqueId : uniqueId.substring(dot + 1);
         if (name.isEmpty()) {
             throw new ModelReleaseCandidateException("MODEL_IMPLEMENTATION_SNAPSHOT_INVALID",
-                "The model has no target table name", Kind.UNPROCESSABLE, Map.of("modelSpecId", implementation.modelSpecId()));
+                "The model has no target table name", Kind.UNPROCESSABLE, Map.of("modelSpecId", model));
         }
         return name;
     }

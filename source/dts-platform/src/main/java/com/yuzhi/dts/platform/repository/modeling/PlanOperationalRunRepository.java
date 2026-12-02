@@ -773,12 +773,7 @@ public class PlanOperationalRunRepository {
                        string_agg(
                            pr.dbt_selector,
                            ' ' order by pr.model_spec_id
-                       ) as selector,
-                       (
-                           array_agg(
-                               pr.id order by pr.model_spec_id, pr.id
-                           )
-                       )[1] as pipeline_run_id
+                       ) as selector
                   from locked_dispatch d
                   join modeling_plan_execution_binding b
                     on b.id = d.binding_id
@@ -819,8 +814,7 @@ public class PlanOperationalRunRepository {
                             row.getTimestamp("runtime_consumed_at")
                         ),
                         row.getString("environment"),
-                        row.getString("selector"),
-                        row.getObject("pipeline_run_id", UUID.class)
+                        row.getString("selector")
                     ),
                 tokenDigest
             )
@@ -1741,8 +1735,7 @@ public class PlanOperationalRunRepository {
         UUID profileLeaseId,
         Instant runtimeConsumedAt,
         String environment,
-        String selector,
-        UUID pipelineRunId
+        String selector
     ) {}
 
     public record PreparedDispatch(

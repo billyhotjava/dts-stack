@@ -1466,6 +1466,20 @@ class ModelSpecImportPreviewServiceTest {
         verify(authorizationGuard).requirePlanRead(eq(plan().header()), any());
     }
 
+    @Test
+    void anExistingPhysicalWriterBlocksImportBeforeApply() {
+        stubCurrentContext("source-v1");
+        var pkg = dbtBackedPackage("select budget_id from source_budget");
+        String output = com.yuzhi.dts.platform.service.modeling.ModelPackageCanonicalProjector.targetPhysicalName(pkg.models().getFirst());
+        var occupied = new com.yuzhi.dts.platform.service.modeling.ModelPhysicalWriterService.Owners(
+            java.util.Set.of(UUID.randomUUID()), false);
+        when(repository.physicalWriters(List.of(output))).thenReturn(Map.of(output, occupied));
+        assertThat(service.preview(request(pkg)).items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.BLOCKED);
+            assertThat(item.issues()).extracting("code").contains("MODEL_PHYSICAL_TARGET_CONFLICT");
+        });
+    }
+
     private void stubCurrentContext(String resolvedVersion) {
         stubCurrentContext(resolvedVersion, LifecycleStatus.DESIGNING);
     }

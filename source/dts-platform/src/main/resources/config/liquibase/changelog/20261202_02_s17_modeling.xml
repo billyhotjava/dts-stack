@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261202-s17-01-legacy_lease_inventory" author="dts" dbms="postgresql">
+  <createView viewName="modeling_legacy_lease_owner_check" path="config/liquibase/sql/20261202_legacy_lease_inventory.sql"/>
+  <rollback><dropView viewName="modeling_legacy_lease_owner_check"/></rollback>
+ </changeSet>
+ <changeSet id="20261202-s17-02-writer_inventory" author="dts" dbms="postgresql">
+  <createView viewName="modeling_writer_inventory" path="config/liquibase/sql/20261202_writer_inventory.sql"/>
+  <rollback><dropView viewName="modeling_writer_inventory"/></rollback>
+ </changeSet>
+ <!-- Keep the existing application writable if any inventory check or lock fails. -->
+ <changeSet id="20261202-s17-03-cutover" author="dts" dbms="postgresql">
+  <sql>SET LOCAL lock_timeout='5s'</sql>
+  <sql>LOCK TABLE modeling_model_spec, modeling_model_implementation, modeling_plan_execution_binding,
+   modeling_plan_execution_binding_entry, modeling_plan_execution_binding_view, modeling_materialization_dispatch,
+   modeling_operational_run_dispatch, modeling_dbt_runtime_profile_lease, modeling_pipeline_run,
+   modeling_physical_relation_observation, modeling_ods_target IN SHARE ROW EXCLUSIVE MODE</sql>
+  <sqlFile path="config/liquibase/sql/20261202_writer_gate.sql" splitStatements="false"/>
+  <sqlFile path="config/liquibase/sql/20261202_lease_dispatch_owner.sql" splitStatements="false"/>
+  <sqlFile path="config/liquibase/sql/20261202_model_retire.sql" splitStatements="false"/>
+  <rollback>
+   <sqlFile path="config/liquibase/sql/20261202_modeling_rollback.sql" splitStatements="false"/>
+   <sqlFile path="config/liquibase/sql/20261202_model_delete_v6.sql" splitStatements="false"/>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

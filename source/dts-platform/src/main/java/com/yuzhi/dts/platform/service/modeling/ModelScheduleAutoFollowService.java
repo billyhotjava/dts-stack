@@ -420,6 +420,72 @@ public class ModelScheduleAutoFollowService {
         return new Deployment(binding.id(), expected.jobRevision(), scope, false);
     }
 
+    /** Retirement holds the plan and binding locks acquired by modeling_delete_models. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void retireMembers(String tenant, List<UUID> ids, String actor, ModelRunPlanService plans) {
+        var removed = Set.copyOf(ids);
+        var bindings = jdbc.query("""
+            select b.id,b.tenant_id,b.plan_id,b.environment,b.execution_target_key,b.version,
+                   b.desired_scope_checksum,b.dependency_bundle_checksum
+              from modeling_plan_execution_binding b
+             where b.tenant_id=? and exists(select 1 from modeling_execution_binding_member m
+               where m.binding_id=b.id and m.model_spec_id=any(?::uuid[]))
+             order by b.id for update
+            """, (row,n) -> new BindingHeader(row.getObject(1,UUID.class),row.getString(2),row.getObject(3,UUID.class),
+                row.getString(4),row.getString(5),row.getInt(6),row.getString(7),row.getString(8)),
+            tenant,new SqlArrayValue("uuid",ids.toArray()));
+        for (var binding : bindings) {
+            var previous = loadBindingSnapshotRows(tenant,binding.planId(),binding.id());
+            if (previous.size() != deployments.bindingModelDescriptors(tenant,binding.planId(),binding.id()).size()) {
+                throw planningScopeChanged();
+            }
+            var kept = previous.stream().filter(row -> !removed.contains(row.modelSpecId()))
+                .sorted(Comparator.comparing(SnapshotRow::modelSpecId)).toList();
+            var views = deployments.bindingViews(tenant,binding.id()).stream()
+                .filter(view -> !removed.contains(view.modelSpecId())).toList();
+            archiveCurrentScope(binding,previous,Instant.now());
+            jdbc.update("delete from modeling_plan_execution_binding_entry where tenant_id=? and binding_id=? and model_spec_id=any(?::uuid[])",
+                tenant,binding.id(),new SqlArrayValue("uuid",ids.toArray()));
+            jdbc.update("delete from modeling_plan_execution_binding_view where tenant_id=? and binding_id=? and model_spec_id=any(?::uuid[])",
+                tenant,binding.id(),new SqlArrayValue("uuid",ids.toArray()));
+            if (kept.isEmpty() && views.isEmpty()) {
+                jdbc.update("""
+                    insert into modeling_deleted_plan_dag(tenant_id,binding_id,dag_id)
+                    select tenant_id,id,dag_id from modeling_plan_execution_binding where tenant_id=? and id=?
+                    on conflict(dag_id) do nothing
+                    """,tenant,binding.id());
+                jdbc.update("""
+                    update modeling_plan_execution_binding set deployment_status='DISABLED',planning_default=false,
+                       activation_required=true,airflow_paused=true,version=version+1,run_policy=null,
+                       last_modified_by=?,last_modified_date=current_timestamp where tenant_id=? and id=?
+                    """,actor,tenant,binding.id());
+                continue;
+            }
+            var pins = kept.stream().map(row -> new PinnedArtifactRef(row.modelSpecId(),row.modelRevision(),
+                row.modelChecksum(),row.implementationRevision(),row.implementationChecksum(),row.dbtUniqueId())).toList();
+            var entries = kept.stream().map(ModelScheduleAutoFollowService::deployedEntry).toList();
+            Map<UUID,UUID> candidatesByModel = new LinkedHashMap<>();
+            for (var entry : entries) {
+                if (entry.origin() instanceof StructureBuildPublication publication)
+                    candidatesByModel.put(entry.modelSpecId(),publication.id());
+            }
+            String bundle;
+            try (var execution = ModelingSystemExecution.open(tenant,binding.planId())) {
+                var artifacts = deployments.artifactsForPins(tenant,binding.planId(),pins);
+                bundle = generatedDependencies.prepareDeployment(tenant,binding.planId(),binding.environment(),
+                    binding.executionTargetKey(),artifacts,candidatesByModel,deployments,scopedProjects,views).bundleChecksum();
+                scopedProjects.retainDeploymentProject(bundle);
+            }
+            String scope = PlanExecutionDeploymentRepository.computeScopeChecksum(bundle,entries);
+            jdbc.update("""
+                update modeling_plan_execution_binding set desired_scope_checksum=?,dependency_bundle_checksum=?,
+                       version=version+1,last_modified_by=?,last_modified_date=current_timestamp where tenant_id=? and id=?
+                """,scope,bundle,actor,tenant,binding.id());
+            plans.narrowRetiredSchedulePolicy(tenant,binding.planId(),binding.id(),binding.desiredScopeChecksum(),
+                binding.dependencyBundleChecksum(),scope,bundle);
+        }
+    }
+
     private boolean runPreparing(BindingHeader binding) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
             select exists(select 1 from modeling_pipeline_run r
