@@ -12,14 +12,36 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
 import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
 import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
 class MdmChangePullSyncServiceTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "http://dts-mdm:8089"})
+    void springContextCreatesServiceWithConfiguredMode(String baseUrl) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(
+                new MapPropertySource("test", Map.of("dts.mdm.base-url", baseUrl))
+            );
+            context.registerBean(AdminKeycloakUserRepository.class, () -> mock(AdminKeycloakUserRepository.class));
+            context.registerBean(DepartmentAuthorityResolver.class, () -> mock(DepartmentAuthorityResolver.class));
+            context.registerBean(ObjectMapper.class, () -> new ObjectMapper());
+            context.register(MdmChangePullSyncService.class);
+            context.refresh();
+
+            assertThat(context.getBean(MdmChangePullSyncService.class).isEnabled()).isEqualTo(!baseUrl.isEmpty());
+        }
+    }
 
     @Test
     void inactiveByDefaultWhenMdmBaseUrlBlank() {

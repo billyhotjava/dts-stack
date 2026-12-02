@@ -253,6 +253,8 @@ dts:
   modeling:
     release:
       review: ${DTS_MODELING_RELEASE_REVIEW:NONE}
+    publication:
+      quality-bypass: ${DTS_MODELING_PUBLICATION_QUALITY_BYPASS:false}
     # Operational write freeze; canonical ModelSpec v2 remains the only readable contract.
     canonical-write-enabled: ${DTS_MODELING_CANONICAL_WRITE_ENABLED:true}
     catalog:
@@ -518,9 +520,6 @@ dts:
         allowed-extensions: doc,docx,wps,pdf,xlsx,xls,md,txt
         storage-strategy: ${DATA_STANDARD_ATTACHMENT_STORAGE_STRATEGY:filesystem}
         storage-dir: ${DATA_STANDARD_STORAGE_DIR:/opt/dts/upload}
-    modeling:
-      publication:
-        quality-bypass: ${DTS_MODELING_PUBLICATION_QUALITY_BYPASS:false}
     governance:
       relaxed: ${DTS_PLATFORM_GOVERNANCE_RELAXED:false}
       quality:

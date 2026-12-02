@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -33,6 +34,7 @@ public class MdmDirectoryPullClient {
     private final String mdmBaseUrl;
     private final String mdmServiceToken;
 
+    @Autowired
     public MdmDirectoryPullClient(
         AdminDirectoryGateway fallbackGateway,
         ObjectMapper objectMapper,

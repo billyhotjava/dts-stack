@@ -91,15 +91,15 @@ class ModelPublicationQualityReconcilerTest {
     }
 
     @Test
-    void temporaryReleaseEnablesBypassByDefaultAndSupportsRestoringTheOriginalChecks() {
+    void qualityChecksAreEnabledByDefaultAndBypassRequiresOptIn() {
         var runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner()
             .withBean(ModelPublicationQualityReconciler.class, () -> new ModelPublicationQualityReconciler(
                 evidence, candidates, commands, governanceQuality, executionAuthorization));
         runner.run(context -> assertThat(org.springframework.test.util.ReflectionTestUtils.getField(
-            context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(true));
-        runner.withPropertyValues("dts.modeling.publication.quality-bypass=false")
+            context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(false));
+        runner.withPropertyValues("dts.modeling.publication.quality-bypass=true")
             .run(context -> assertThat(org.springframework.test.util.ReflectionTestUtils.getField(
-                context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(false));
+                context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(true));
     }
 
     @org.junit.jupiter.params.ParameterizedTest
