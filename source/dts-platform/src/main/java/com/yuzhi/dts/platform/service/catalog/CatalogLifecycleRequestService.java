@@ -150,6 +150,9 @@ public class CatalogLifecycleRequestService {
 
         String requestType = normalizeRequestType(input.getRequestType());
         ensureActionAllowed(dataset, actionForRequestType(requestType));
+        if (TYPE_DISPOSE.equals(requestType) && isAlreadyTrashedOrDestroyed(dataset.getLifecycleStatus())) {
+            throw new IllegalStateException("数据集已处于临时销毁或已销毁状态，不能重复提交临时销毁");
+        }
         String requestedLifecycleStatus = resolveRequestedLifecycleStatus(requestType);
         String pendingLifecycleStatus = resolvePendingLifecycleStatus(requestType);
 
@@ -367,13 +370,24 @@ public class CatalogLifecycleRequestService {
                 actor,
                 request.getRequestedRetentionDays()
             );
+            dataset.setLifecycleStatus("TRASHED");
+            dataset.setEnabled(Boolean.FALSE);
+            return;
+        }
+        if (TYPE_ARCHIVE.equals(type) && lifecycleControlService != null) {
+            lifecycleControlService.recordLegacyArchive(
+                dataset.getId(),
+                request.getId(),
+                StringUtils.defaultIfBlank(request.getCreatedBy(), "system"),
+                actor
+            );
+            dataset.setLifecycleStatus("ARCHIVED");
+            dataset.setEnabled(Boolean.FALSE);
             return;
         }
         if (TYPE_ARCHIVE.equals(type) || TYPE_DISPOSE.equals(type)) {
             dataset.setLifecycleStatus(StringUtils.trimToNull(request.getRequestedLifecycleStatus()));
-            if (TYPE_DISPOSE.equals(type)) {
-                dataset.setEnabled(Boolean.FALSE);
-            }
+            dataset.setEnabled(Boolean.FALSE);
             return;
         }
         if (TYPE_EXTEND.equals(type)) {
@@ -385,6 +399,14 @@ public class CatalogLifecycleRequestService {
             }
             return;
         }
+    }
+
+    private boolean isAlreadyTrashedOrDestroyed(String lifecycleStatus) {
+        String normalized = StringUtils.trimToNull(lifecycleStatus);
+        if (normalized == null) {
+            return false;
+        }
+        return List.of("TRASHED", "DESTRUCTION_CANDIDATE", "DESTROYED").contains(normalized.toUpperCase(Locale.ROOT));
     }
 
     private void revertDataset(CatalogLifecycleRequest request, CatalogDataset dataset) {

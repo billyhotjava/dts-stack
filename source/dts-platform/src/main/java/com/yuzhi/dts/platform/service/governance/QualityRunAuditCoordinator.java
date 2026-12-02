@@ -53,7 +53,14 @@ final class QualityRunAuditCoordinator {
         request.setSeverity(run.getSeverity());
         request.setDataLevel(run.getDataLevel());
         request.setDatasetId(run.getDatasetId());
-        request.setOwner(run.getRule() != null ? run.getRule().getOwner() : null);
+        GovRule rule = resolveRunRule(run);
+        String responsible = firstNonBlank(
+            run.getAlertOwnerLogin(),
+            rule != null ? rule.getAlertOwnerLogin() : null,
+            rule != null ? rule.getOwner() : null
+        );
+        request.setOwner(responsible);
+        request.setAssignedTo(responsible);
         request.setTags(List.of(
             "QUALITY_RUN",
             "trigger=" + String.valueOf(run.getTriggerType()),
@@ -327,6 +334,30 @@ final class QualityRunAuditCoordinator {
             payload.putIfAbsent("ruleName", resolveRunRuleName(run));
         }
         return payload;
+    }
+
+    private GovRule resolveRunRule(GovQualityRun run) {
+        if (run == null) {
+            return null;
+        }
+        if (run.getRule() != null) {
+            return run.getRule();
+        }
+        GovRuleVersion version = run.getRuleVersion();
+        return version != null ? version.getRule() : null;
+    }
+
+    private static String firstNonBlank(String... values) {
+        if (values == null) {
+            return null;
+        }
+        for (String value : values) {
+            String trimmed = StringUtils.trimToNull(value);
+            if (trimmed != null) {
+                return trimmed;
+            }
+        }
+        return null;
     }
 
     private String resolveRuleName(GovRule rule) {

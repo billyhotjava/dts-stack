@@ -170,6 +170,8 @@ class BiReportLinkServiceTest {
         assertThat(savedLink.getClassification()).isEqualTo(ScreenReportLinkSyncService.DEFAULT_CLASSIFICATION);
         assertThat(savedLink.getDeptCodes()).isEqualTo("1502");
         assertThat(savedLink.getLastVisitedAt()).isNotNull();
+        assertThat(savedLink.getPublishedAt()).isNotNull();
+        assertThat(savedLink.getPublishSeq()).isEqualTo(1);
 
         ArgumentCaptor<BiReportVisit> visitCaptor = ArgumentCaptor.forClass(BiReportVisit.class);
         verify(reportVisitRepository).save(visitCaptor.capture());

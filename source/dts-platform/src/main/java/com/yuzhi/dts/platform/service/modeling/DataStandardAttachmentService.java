@@ -76,6 +76,12 @@ public class DataStandardAttachmentService {
             replaced = attachmentRepository
                 .findByIdAndStandard(replaceAttachmentId, standard)
                 .orElseThrow(() -> new EntityNotFoundException("待替换的原附件不存在"));
+            if (!isActiveStatus(replaced.getApprovalStatus())) {
+                throw new IllegalStateException("仅现行生效附件允许提交替换申请");
+            }
+            if (attachmentRepository.existsBySupersedesAttachmentIdAndApprovalStatus(replaceAttachmentId, "PENDING_REPLACE")) {
+                throw new IllegalStateException("该原件已有待审批的替换申请，请勿重复提交");
+            }
         }
         String extension = validateFile(file);
         SecretKey secretKey = resolveKey();
@@ -135,8 +141,11 @@ public class DataStandardAttachmentService {
         if ("PENDING_DELETE".equalsIgnoreCase(currentStatus)) {
             throw new IllegalStateException("该附件已提交删除审批，请勿重复申请");
         }
-        if (!isVisibleToNormalReader(attachment)) {
+        if (!isActiveStatus(currentStatus)) {
             throw new IllegalStateException("仅已生效附件可发起删除申请，当前状态：" + currentStatus);
+        }
+        if (attachmentRepository.existsBySupersedesAttachmentIdAndApprovalStatus(attachmentId, "PENDING_REPLACE")) {
+            throw new IllegalStateException("该附件已有待审批的替换申请，暂不可发起删除申请");
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
@@ -171,21 +180,35 @@ public class DataStandardAttachmentService {
         if (!relaxed && StringUtils.hasText(attachment.getSubmittedBy()) && attachment.getSubmittedBy().equalsIgnoreCase(actor)) {
             throw new IllegalStateException("严格审批模式下，提交人不能审批本人提交的附件维护申请");
         }
-        attachment.setApprovedBy(actor);
-        attachment.setApprovedAt(Instant.now());
-        attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批通过");
-
         if ("PENDING_DELETE".equals(status)) {
+            attachment.setApprovedBy(actor);
+            attachment.setApprovedAt(Instant.now());
+            attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批通过");
             attachment.setApprovalStatus("ARCHIVED");
             attachmentRepository.save(attachment);
             return DataStandardMapper.toDto(attachment);
         }
+        DataStandardAttachment oldAtt = null;
         if ("PENDING_REPLACE".equals(status) && attachment.getSupersedesAttachmentId() != null) {
-            attachmentRepository.findByIdAndStandard(attachment.getSupersedesAttachmentId(), standard).ifPresent(oldAtt -> {
-                oldAtt.setApprovalStatus("ARCHIVED");
-                attachmentRepository.save(oldAtt);
-            });
+            oldAtt = attachmentRepository
+                .findByIdForUpdate(attachment.getSupersedesAttachmentId())
+                .filter(candidate ->
+                    candidate.getStandard() == null ||
+                    candidate.getStandard().getId() == null ||
+                    candidate.getStandard().getId().equals(standard.getId())
+                )
+                .orElseThrow(() -> new IllegalStateException("原附件已失效或已被其他替换申请归档，不能重复生效"));
+            if (!isActiveStatus(oldAtt.getApprovalStatus())) {
+                throw new IllegalStateException("原附件已失效或已被其他替换申请归档，不能重复生效");
+            }
         }
+        if (oldAtt != null) {
+            oldAtt.setApprovalStatus("ARCHIVED");
+            attachmentRepository.save(oldAtt);
+        }
+        attachment.setApprovedBy(actor);
+        attachment.setApprovedAt(Instant.now());
+        attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批通过");
         attachment.setApprovalStatus("ACTIVE");
         attachmentRepository.save(attachment);
         return DataStandardMapper.toDto(attachment);
@@ -310,16 +333,23 @@ public class DataStandardAttachmentService {
         requestDelete(standardId, attachmentId, "删除附件申请", activeDeptHeader);
     }
 
+    private boolean isActiveStatus(String status) {
+        if (!StringUtils.hasText(status)) {
+            return true;
+        }
+        String upper = status.trim().toUpperCase(Locale.ROOT);
+        return "ACTIVE".equals(upper) || "APPROVED".equals(upper);
+    }
+
     private boolean isVisibleToNormalReader(DataStandardAttachment attachment) {
         if (attachment == null) {
             return false;
         }
         String status = attachment.getApprovalStatus();
-        if (!StringUtils.hasText(status)) {
+        if (isActiveStatus(status)) {
             return true;
         }
-        String upper = status.trim().toUpperCase(Locale.ROOT);
-        return "ACTIVE".equals(upper) || "APPROVED".equals(upper) || "PENDING_DELETE".equals(upper);
+        return "PENDING_DELETE".equals(status.trim().toUpperCase(Locale.ROOT));
     }
 
     private boolean canMaintainAttachments() {

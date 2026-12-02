@@ -55,7 +55,11 @@ public class QualityRuleStandardSyncService {
         DataStandardStatus.RETIRED,
         DataStandardStatus.ARCHIVED
     );
+    /** Legacy row limit formerly appended to generated SQL; retained only for legacy drift detection. */
     static final int VIOLATION_ROW_LIMIT = QualityDatasetStatementExecutor.MAX_FAILURE_SAMPLES;
+    private static final Pattern LEGACY_VIOLATION_LIMIT_SUFFIX = Pattern.compile(
+        "(?is)\\bLIMIT\\s+" + VIOLATION_ROW_LIMIT + "\\s*;?\\s*$"
+    );
 
     private final DataStandardRepository standardRepo;
     private final CatalogDatasetRepository datasetRepo;
@@ -184,7 +188,8 @@ public class QualityRuleStandardSyncService {
             String currentStdVer = std != null ? std.getCurrentVersion() : null;
             boolean inactive = std == null || isInactiveStandard(std);
             boolean versionChanged = std != null && !Objects.equals(rule.getSourceStandardVersion(), currentStdVer);
-            boolean drifted = versionChanged || (inactive && Boolean.TRUE.equals(rule.getEnabled()));
+            boolean legacyLimitDrifted = !inactive && hasLegacyViolationRowLimit(rule);
+            boolean drifted = versionChanged || legacyLimitDrifted || (inactive && Boolean.TRUE.equals(rule.getEnabled()));
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("ruleId", rule.getId());
             m.put("ruleCode", rule.getCode());
@@ -197,6 +202,7 @@ public class QualityRuleStandardSyncService {
             m.put("syncedVersion", rule.getSourceStandardVersion());
             m.put("latestStandardVersion", currentStdVer);
             m.put("autoSyncStandard", Boolean.TRUE.equals(rule.getAutoSyncStandard()));
+            m.put("legacyLimitDrifted", legacyLimitDrifted);
             m.put("drifted", drifted);
             result.add(m);
         }
@@ -250,8 +256,10 @@ public class QualityRuleStandardSyncService {
                 continue;
             }
             boolean versionChanged = !Objects.equals(rule.getSourceStandardVersion(), std.getCurrentVersion());
-            if (versionChanged) drifted++;
-            boolean shouldSync = force || (versionChanged && (targetRuleId != null || Boolean.TRUE.equals(rule.getAutoSyncStandard())));
+            boolean legacyLimitDrifted = hasLegacyViolationRowLimit(rule);
+            boolean ruleDrifted = versionChanged || legacyLimitDrifted;
+            if (ruleDrifted) drifted++;
+            boolean shouldSync = force || (ruleDrifted && (targetRuleId != null || Boolean.TRUE.equals(rule.getAutoSyncStandard())));
             if (!shouldSync) continue;
 
             CatalogDataset dataset = rule.getDatasetId() != null ? datasetRepo.findById(rule.getDatasetId()).orElse(null) : null;
@@ -288,7 +296,10 @@ public class QualityRuleStandardSyncService {
             newVer.setDefinition(serializeDefinition(newSql, std, colName));
             newVer.setApprovedBy(actor);
             newVer.setApprovedAt(Instant.now());
-            newVer.setNotes("同步数据标准 " + std.getCode() + " 版本 " + rule.getSourceStandardVersion() + " -> " + std.getCurrentVersion());
+            String syncNotes = versionChanged
+                ? "同步数据标准 " + std.getCode() + " 版本 " + rule.getSourceStandardVersion() + " -> " + std.getCurrentVersion()
+                : "刷新数据标准 " + std.getCode() + " (" + std.getCurrentVersion() + ") 校验定义（移除遗留 LIMIT " + VIOLATION_ROW_LIMIT + "）";
+            newVer.setNotes(syncNotes);
             newVer = versionRepo.save(newVer);
 
             archivePublishedVersions(rule, newVer.getId(), actor);
@@ -316,6 +327,9 @@ public class QualityRuleStandardSyncService {
             detail.put("toVersion", std.getCurrentVersion());
             detail.put("newRuleVersion", nextVerNo);
             detail.put("action", "UPDATED");
+            if (!versionChanged && legacyLimitDrifted) {
+                detail.put("reason", "LEGACY_LIMIT_REMOVED");
+            }
             details.add(detail);
         }
 
@@ -379,10 +393,30 @@ public class QualityRuleStandardSyncService {
             "' AS fail_reason FROM " +
             tableRef +
             " WHERE " +
-            whereClause +
-            " LIMIT " +
-            VIOLATION_ROW_LIMIT
+            whereClause
         );
+    }
+
+    boolean hasLegacyViolationRowLimit(GovRule rule) {
+        if (
+            rule == null ||
+            !"STANDARD_DERIVED".equalsIgnoreCase(rule.getType()) ||
+            rule.getLatestVersion() == null ||
+            !StringUtils.hasText(rule.getLatestVersion().getDefinition())
+        ) {
+            return false;
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> def = objectMapper.readValue(rule.getLatestVersion().getDefinition(), Map.class);
+            Object rawSql = def != null ? def.get("sql") : null;
+            if (rawSql instanceof String sql && StringUtils.hasText(sql)) {
+                return LEGACY_VIOLATION_LIMIT_SUFFIX.matcher(sql).find();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
     }
 
     private List<String> resolveCodeSetValues(String rawCodeSet) {

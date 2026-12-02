@@ -30,6 +30,7 @@ import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminRestClient;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAuthService;
 import com.yuzhi.dts.admin.service.user.AdminUserService;
 import com.yuzhi.dts.admin.web.rest.api.ApiResponse;
+import com.yuzhi.dts.admin.web.rest.api.ResultStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
@@ -195,8 +196,13 @@ class KeycloakRealmSecurityPolicyTest {
             .containsEntry("bruteForceProtected", false)
             .containsEntry("failureFactor", 30)
             .containsEntry("maxDeltaTimeSeconds", 43200)
+            .containsEntry("readbackVerified", true)
             .containsEntry("compliant", false)
+            .containsKey("nonCompliantReasons")
             .containsKey("baselinePolicy");
+        @SuppressWarnings("unchecked")
+        List<String> reasons = (List<String>) policy.get("nonCompliantReasons");
+        assertThat(reasons).isNotEmpty();
         @SuppressWarnings("unchecked")
         Map<String, Object> baseline = (Map<String, Object>) policy.get("baselinePolicy");
         assertThat(baseline)
@@ -256,7 +262,11 @@ class KeycloakRealmSecurityPolicyTest {
             .containsEntry("waitIncrementSeconds", 900)
             .containsEntry("maxFailureWaitSeconds", 1800)
             .containsEntry("maxDeltaTimeSeconds", 43200)
+            .containsEntry("readbackVerified", true)
             .containsEntry("compliant", true);
+        @SuppressWarnings("unchecked")
+        List<String> updatedReasons = (List<String>) updated.get("nonCompliantReasons");
+        assertThat(updatedReasons).isEmpty();
         server.verify();
     }
 
@@ -294,9 +304,13 @@ class KeycloakRealmSecurityPolicyTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getData())
+            .containsEntry("readbackVerified", true)
             .containsEntry("compliant", true)
             .containsEntry("failureFactor", 5)
             .containsEntry("bruteForceProtected", true);
+        @SuppressWarnings("unchecked")
+        List<String> reasons = (List<String>) response.getBody().getData().get("nonCompliantReasons");
+        assertThat(reasons).isEmpty();
 
         ArgumentCaptor<AuditActionRequest> captor = ArgumentCaptor.forClass(AuditActionRequest.class);
         verify(auditV2Service).record(captor.capture());
@@ -388,5 +402,288 @@ class KeycloakRealmSecurityPolicyTest {
             .contains(AuthoritiesConstants.SYS_ADMIN)
             .contains(AuthoritiesConstants.AUTH_ADMIN)
             .doesNotContain(AuthoritiesConstants.AUDITOR_ADMIN);
+    }
+
+    @Test
+    void complianceRejectsWeakPasswordNumericThresholdsAndMissingPasswordHistory() {
+        Map<String, Object> lengthOne = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        lengthOne.put(
+            "passwordPolicy",
+            "length(1) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(lengthOne)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(lengthOne))
+            .anyMatch(reason -> reason.contains("length"));
+
+        Map<String, Object> lengthEight = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        lengthEight.put(
+            "passwordPolicy",
+            "length(8) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(lengthEight)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(lengthEight))
+            .anyMatch(reason -> reason.contains("length"));
+
+        Map<String, Object> nonNumericLength = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        nonNumericLength.put(
+            "passwordPolicy",
+            "length(abc) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(nonNumericLength)).isFalse();
+
+        Map<String, Object> missingPasswordHistory = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        missingPasswordHistory.put(
+            "passwordPolicy",
+            "length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(missingPasswordHistory)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(missingPasswordHistory))
+            .anyMatch(reason -> reason.contains("passwordHistory"));
+
+        Map<String, Object> weakPasswordHistory = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        weakPasswordHistory.put(
+            "passwordPolicy",
+            "length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(3) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(weakPasswordHistory)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(weakPasswordHistory))
+            .anyMatch(reason -> reason.contains("passwordHistory"));
+
+        Map<String, Object> zeroUpperCase = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        zeroUpperCase.put(
+            "passwordPolicy",
+            "length(10) and upperCase(0) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(zeroUpperCase)).isFalse();
+
+        Map<String, Object> unparameterizedDigits = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        unparameterizedDigits.put(
+            "passwordPolicy",
+            "length(10) and upperCase(1) and lowerCase(1) and digits and specialChars(1) and passwordHistory(5) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(unparameterizedDigits)).isFalse();
+
+        Map<String, Object> spoofedNotUsername = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        spoofedNotUsername.put(
+            "passwordPolicy",
+            "length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and fake_notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(spoofedNotUsername)).isFalse();
+
+        Map<String, Object> disabledNotUsername = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        disabledNotUsername.put(
+            "passwordPolicy",
+            "length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername(false)"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(disabledNotUsername)).isFalse();
+
+        Map<String, Object> duplicateWeakerLength = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        duplicateWeakerLength.put(
+            "passwordPolicy",
+            "length(10) and length(4) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(duplicateWeakerLength)).isFalse();
+
+        Map<String, Object> stricterPolicy = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        stricterPolicy.put(
+            "passwordPolicy",
+            "length(12) and upperCase(2) and lowerCase(2) and digits(2) and specialChars(2) and passwordHistory(8) and notUsername(undefined)"
+        );
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(stricterPolicy)).isTrue();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(stricterPolicy)).isEmpty();
+    }
+
+    @Test
+    void complianceRejectsMissingOrWeakBruteForceFieldsAndPermanentLockout() {
+        Map<String, Object> smallWaitIncrement = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        smallWaitIncrement.put("waitIncrementSeconds", 60);
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(smallWaitIncrement)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(smallWaitIncrement))
+            .anyMatch(reason -> reason.contains("waitIncrementSeconds"));
+
+        Map<String, Object> missingWaitIncrement = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        missingWaitIncrement.remove("waitIncrementSeconds");
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(missingWaitIncrement)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(missingWaitIncrement))
+            .anyMatch(reason -> reason.contains("waitIncrementSeconds"));
+
+        Map<String, Object> smallMaxFailureWait = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        smallMaxFailureWait.put("maxFailureWaitSeconds", 900);
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(smallMaxFailureWait)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(smallMaxFailureWait))
+            .anyMatch(reason -> reason.contains("maxFailureWaitSeconds"));
+
+        Map<String, Object> missingMaxFailureWait = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        missingMaxFailureWait.remove("maxFailureWaitSeconds");
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(missingMaxFailureWait)).isFalse();
+
+        Map<String, Object> smallMaxDelta = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        smallMaxDelta.put("maxDeltaTimeSeconds", 3600);
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(smallMaxDelta)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(smallMaxDelta))
+            .anyMatch(reason -> reason.contains("maxDeltaTimeSeconds"));
+
+        Map<String, Object> missingMaxDelta = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        missingMaxDelta.remove("maxDeltaTimeSeconds");
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(missingMaxDelta)).isFalse();
+
+        Map<String, Object> permanentLockoutTrue = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        permanentLockoutTrue.put("permanentLockout", true);
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(permanentLockoutTrue)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(permanentLockoutTrue))
+            .anyMatch(reason -> reason.contains("permanentLockout"));
+
+        Map<String, Object> missingPermanentLockout = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+        missingPermanentLockout.remove("permanentLockout");
+        assertThat(KeycloakAdminRestClient.isRealmSecurityPolicyCompliant(missingPermanentLockout)).isFalse();
+        assertThat(KeycloakAdminRestClient.evaluateRealmSecurityPolicyNonCompliantReasons(missingPermanentLockout))
+            .anyMatch(reason -> reason.contains("permanentLockout"));
+
+        String missingPermanentLockoutJson = """
+            {
+              "realm": "S10",
+              "passwordPolicy": "length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername",
+              "bruteForceProtected": true,
+              "failureFactor": 5,
+              "waitIncrementSeconds": 900,
+              "maxFailureWaitSeconds": 1800,
+              "maxDeltaTimeSeconds": 43200
+            }
+            """;
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess(missingPermanentLockoutJson, MediaType.APPLICATION_JSON));
+
+        Map<String, Object> readback = restClient.getRealmSecurityPolicy(TOKEN);
+        assertThat(readback)
+            .containsEntry("readbackVerified", true)
+            .containsEntry("compliant", false)
+            .containsEntry("permanentLockout", null);
+        @SuppressWarnings("unchecked")
+        List<String> readbackReasons = (List<String>) readback.get("nonCompliantReasons");
+        assertThat(readbackReasons).anyMatch(reason -> reason.contains("permanentLockout"));
+        server.verify();
+    }
+
+    @Test
+    void fullBaselineReadbackReturnsVerifiedCompliantWithEmptyReasons() {
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(header("Authorization", "Bearer " + TOKEN))
+            .andRespond(withSuccess(HARDENED_REALM_JSON, MediaType.APPLICATION_JSON));
+
+        ResponseEntity<ApiResponse<Map<String, Object>>> response = resource.getRealmSecurityPolicy();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getData())
+            .containsEntry("realm", "S10")
+            .containsEntry("readbackVerified", true)
+            .containsEntry("compliant", true)
+            .containsEntry("permanentLockout", false)
+            .containsEntry("waitIncrementSeconds", 900)
+            .containsEntry("maxFailureWaitSeconds", 1800)
+            .containsEntry("maxDeltaTimeSeconds", 43200);
+        @SuppressWarnings("unchecked")
+        List<String> reasons = (List<String>) response.getBody().getData().get("nonCompliantReasons");
+        assertThat(reasons).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void getRealmSecurityPolicyFailsClosedWhenKeycloakReturnsErrorOrEmptyPayload() {
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        Map<String, Object> failedPolicy = restClient.getRealmSecurityPolicy(TOKEN);
+        assertThat(failedPolicy)
+            .containsEntry("readbackVerified", false)
+            .containsEntry("compliant", false);
+        @SuppressWarnings("unchecked")
+        List<String> failedReasons = (List<String>) failedPolicy.get("nonCompliantReasons");
+        assertThat(failedReasons).isNotEmpty();
+        server.verify();
+
+        server.reset();
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        Map<String, Object> emptyPolicy = restClient.getRealmSecurityPolicy(TOKEN);
+        assertThat(emptyPolicy)
+            .containsEntry("readbackVerified", false)
+            .containsEntry("compliant", false);
+        @SuppressWarnings("unchecked")
+        List<String> emptyReasons = (List<String>) emptyPolicy.get("nonCompliantReasons");
+        assertThat(emptyReasons).isNotEmpty();
+        server.verify();
+    }
+
+    @Test
+    void updateRealmSecurityPolicyThrowsWhenPostPutReadbackIsEmptyInsteadOfFallingBack() {
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess(UNHARDENED_REALM_JSON, MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.PUT))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> restClient.updateRealmSecurityPolicy(KeycloakAdminRestClient.baselineSecurityPolicy(), TOKEN))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("读回验证失败");
+        server.verify();
+    }
+
+    @Test
+    void apiUpdateWhenPostPutReadbackFailsReturnsErrorAndRecordsFailedAuditNeverSuccess() {
+        // 1) Pre-update audit snapshot read
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess(UNHARDENED_REALM_JSON, MediaType.APPLICATION_JSON));
+        // 2) Read-modify-write GET -> PUT -> failing readback GET
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess(UNHARDENED_REALM_JSON, MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.PUT))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        server
+            .expect(requestTo(REALM_URL))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        ResponseEntity<ApiResponse<Map<String, Object>>> response = resource.updateRealmSecurityPolicy(
+            Map.of("useBaseline", true),
+            new MockHttpServletRequest("PUT", "/api/keycloak/realm/security-policy")
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo(ResultStatus.ERROR);
+        assertThat(response.getBody().getData()).isNull();
+        assertThat(response.getBody().getMessage()).contains("读回验证失败");
+
+        ArgumentCaptor<AuditActionRequest> captor = ArgumentCaptor.forClass(AuditActionRequest.class);
+        verify(auditV2Service).record(captor.capture());
+        AuditActionRequest audited = captor.getValue();
+        assertThat(audited.buttonCode()).isEqualTo("KEYCLOAK_REALM_SECURITY_POLICY_UPDATE");
+        assertThat(audited.result()).isEqualTo(AuditResultStatus.FAILED);
+        assertThat(audited.result()).isNotEqualTo(AuditResultStatus.SUCCESS);
+        assertThat(audited.errorMessage()).contains("读回验证失败");
+        server.verify();
     }
 }

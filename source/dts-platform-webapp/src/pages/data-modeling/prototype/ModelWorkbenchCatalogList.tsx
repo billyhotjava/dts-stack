@@ -173,6 +173,10 @@ export function ModelWorkbenchCatalogList({
 		data: Map<string, ModelWorkbenchSummary>;
 		loading: boolean;
 	}>({ identity: "", data: new Map(), loading: false });
+	const [selectedSummaryCache, setSelectedSummaryCache] = useState<
+		Map<string, { versionKey: string; summary: ModelWorkbenchSummary }>
+	>(() => new Map());
+	const [crossPageSummaryLoading, setCrossPageSummaryLoading] = useState(false);
 	const [runningRefreshTick, setRunningRefreshTick] = useState(0);
 	const domainById = useMemo(() => new Map(domains.map((domain) => [domain.id, domain.name])), [domains]);
 	const planDepartments = useModelPlanDepartments(models);
@@ -354,8 +358,11 @@ export function ModelWorkbenchCatalogList({
 
 	// F15 K1: one bounded summary call per page; never the per-row delivery aggregation that also reads
 	// quality and serving, so their outages cannot slow down or break the modeling list.
-	const summaryByModel =
-		summaryResult.identity === pageModelIdsKey ? summaryResult.data : new Map<string, ModelWorkbenchSummary>();
+	const summaryByModel = useMemo(
+		() =>
+			summaryResult.identity === pageModelIdsKey ? summaryResult.data : new Map<string, ModelWorkbenchSummary>(),
+		[summaryResult, pageModelIdsKey],
+	);
 	const summaryLoading = summaryResult.identity !== pageModelIdsKey || summaryResult.loading;
 	const runningBuildIds = Array.from(summaryByModel.values())
 		.filter((summary) => ["NOT_READY", "PROCESSING"].includes(summary.progress?.state || ""))
@@ -432,20 +439,183 @@ export function ModelWorkbenchCatalogList({
 	const pageCount = Math.max(1, useLocalRows ? localPageCount : catalogPage?.totalPages || 0);
 	const currentPage = Math.min(page, pageCount);
 
+	const selectedModels = useMemo(
+		() => models.filter((model) => selectedIds.has(model.id)),
+		[models, selectedIds],
+	);
+
+	const currentPageModelIdSet = useMemo(() => {
+		const ids = new Set<string>();
+		for (const token of pageModelIdsKey.split(",")) {
+			const id = token.split(":")[0];
+			if (id) ids.add(id);
+		}
+		return ids;
+	}, [pageModelIdsKey]);
+
+	// T031 (F2): retain current-page summaries for selected models across pagination and prune deselected entries.
+	useEffect(() => {
+		setSelectedSummaryCache((previous) => {
+			let changed = false;
+			const next = new Map(previous);
+			for (const id of next.keys()) {
+				if (!selectedIds.has(id)) {
+					next.delete(id);
+					changed = true;
+				}
+			}
+			if (!summaryLoading) {
+				for (const model of selectedModels) {
+					const currentSummary = summaryByModel.get(model.id);
+					if (!currentSummary) continue;
+					const versionKey = `${model.revision}:${model.checksum ?? ""}:${refreshKey}`;
+					const existing = next.get(model.id);
+					if (!existing || existing.versionKey !== versionKey || existing.summary !== currentSummary) {
+						next.set(model.id, { versionKey, summary: currentSummary });
+						changed = true;
+					}
+				}
+			}
+			return changed ? next : previous;
+		});
+	}, [selectedIds, selectedModels, summaryByModel, summaryLoading, refreshKey]);
+
+	const missingCrossPageSelectedModels = useMemo(() => {
+		const missing: ModelSpecView[] = [];
+		for (const model of selectedModels) {
+			if (currentPageModelIdSet.has(model.id)) continue;
+			const cached = selectedSummaryCache.get(model.id);
+			const versionKey = `${model.revision}:${model.checksum ?? ""}:${refreshKey}`;
+			if (!cached || cached.versionKey !== versionKey) {
+				missing.push(model);
+			}
+		}
+		return missing;
+	}, [selectedModels, currentPageModelIdSet, selectedSummaryCache, refreshKey]);
+
+	const missingCrossPageSelectedKey = useMemo(
+		() =>
+			missingCrossPageSelectedModels
+				.map((model) => `${model.id}:${model.revision}:${model.checksum ?? ""}:${refreshKey}`)
+				.sort()
+				.join("\n"),
+		[missingCrossPageSelectedModels, refreshKey],
+	);
+
+	// T031 (F2): fetch missing summaries for selected cross-page models in bounded chunks so batch publish
+	// never drops valid off-page selections as SUMMARY_PENDING.
+	useEffect(() => {
+		if (!missingCrossPageSelectedKey) {
+			setCrossPageSummaryLoading(false);
+			return;
+		}
+		const entries = missingCrossPageSelectedKey
+			.split("\n")
+			.filter(Boolean)
+			.map((token) => {
+				const firstColon = token.indexOf(":");
+				return {
+					id: firstColon >= 0 ? token.slice(0, firstColon) : token,
+					versionKey: firstColon >= 0 ? token.slice(firstColon + 1) : "",
+				};
+			});
+		const modelSpecIds = entries.map((entry) => entry.id);
+		const versionKeyById = new Map(entries.map((entry) => [entry.id, entry.versionKey]));
+		const controller = new AbortController();
+		let active = true;
+		setCrossPageSummaryLoading(true);
+		void (async () => {
+			let rows: ModelWorkbenchSummary[] | null = null;
+			try {
+				const loaded: ModelWorkbenchSummary[] = [];
+				for (let offset = 0; offset < modelSpecIds.length; offset += MODEL_WORKBENCH_SUMMARY_LIMIT) {
+					loaded.push(
+						...(await getModelWorkbenchSummaries(
+							modelSpecIds.slice(offset, offset + MODEL_WORKBENCH_SUMMARY_LIMIT),
+							undefined,
+							controller.signal,
+						)),
+					);
+				}
+				rows = loaded;
+			} catch {
+				// Mark requested off-page rows unreadable so eligibility reports SUMMARY_UNAVAILABLE instead of looping.
+			}
+			if (!active) return;
+			setSelectedSummaryCache((previous) => {
+				const next = new Map(previous);
+				const returnedIds = new Set<string>();
+				for (const row of rows || []) {
+					const versionKey = versionKeyById.get(row.modelSpecId);
+					if (versionKey !== undefined) {
+						next.set(row.modelSpecId, { versionKey, summary: row });
+						returnedIds.add(row.modelSpecId);
+					}
+				}
+				for (const id of modelSpecIds) {
+					if (returnedIds.has(id)) continue;
+					const versionKey = versionKeyById.get(id);
+					if (versionKey !== undefined) {
+						next.set(id, {
+							versionKey,
+							summary: {
+								modelSpecId: id,
+								modelRevision: 0,
+								modelChecksum: null,
+								build: null,
+								published: null,
+								readState: "FAILED",
+								reasonCode: "MODEL_WORKBENCH_SUMMARY_UNAVAILABLE",
+								progress: null,
+								publishedReadState: "FAILED",
+							},
+						});
+					}
+				}
+				return next;
+			});
+			setCrossPageSummaryLoading(false);
+		})();
+		return () => {
+			active = false;
+			controller.abort();
+		};
+	}, [missingCrossPageSelectedKey]);
+
+	const effectiveSummaryByModel = useMemo(() => {
+		const merged = new Map<string, ModelWorkbenchSummary>();
+		for (const model of selectedModels) {
+			const cached = selectedSummaryCache.get(model.id);
+			const versionKey = `${model.revision}:${model.checksum ?? ""}:${refreshKey}`;
+			if (cached && cached.versionKey === versionKey) {
+				merged.set(model.id, cached.summary);
+			}
+		}
+		for (const [id, summary] of summaryByModel.entries()) {
+			merged.set(id, summary);
+		}
+		return merged;
+	}, [selectedModels, selectedSummaryCache, summaryByModel, refreshKey]);
+
+	const hasSelectedOnCurrentPage = useMemo(
+		() => selectedModels.some((model) => currentPageModelIdSet.has(model.id)),
+		[selectedModels, currentPageModelIdSet],
+	);
+	const selectedSummariesLoading =
+		selectedModels.length > 0 &&
+		(crossPageSummaryLoading ||
+			missingCrossPageSelectedModels.length > 0 ||
+			(hasSelectedOnCurrentPage && summaryLoading));
+
 	const eligibilityContext = useMemo<BatchEligibilityContext>(
 		() => ({
 			canMaintain,
 			canReleaseModels,
 			canEdit: (modelId: string) => objectAccess[modelId]?.canEdit === true,
 			departmentLabel: departmentOf,
-			summaryByModel,
+			summaryByModel: effectiveSummaryByModel,
 		}),
-		[canMaintain, canReleaseModels, objectAccess, departmentOf, summaryByModel],
-	);
-
-	const selectedModels = useMemo(
-		() => models.filter((model) => selectedIds.has(model.id)),
-		[models, selectedIds],
+		[canMaintain, canReleaseModels, objectAccess, departmentOf, effectiveSummaryByModel],
 	);
 
 	const deployEligibility = useMemo(
@@ -525,6 +695,7 @@ export function ModelWorkbenchCatalogList({
 	};
 
 	const openBatchAction = (action: BatchActionKind) => {
+		if (action === "publish" && selectedSummariesLoading) return;
 		const plan =
 			action === "deploy" ? deployEligibility : action === "publish" ? publishEligibility : deleteEligibility;
 		setActiveBatchModal(plan);
@@ -915,11 +1086,17 @@ export function ModelWorkbenchCatalogList({
 									批量部署结构（{deployEligibility.eligible.length}）
 								</Button>
 								<Button
-									disabled={busy || !detailsReady || !publishEligibility.eligible.length}
+									disabled={busy || !detailsReady || selectedSummariesLoading || !publishEligibility.eligible.length}
 									onClick={() => openBatchAction("publish")}
-									title={formatBatchSkippedTooltip(publishEligibility)}
+									title={
+										selectedSummariesLoading
+											? "正在加载跨页已选模型的构建就绪状态…"
+											: formatBatchSkippedTooltip(publishEligibility)
+									}
 								>
-									批量发布版本（{publishEligibility.eligible.length}）
+									{selectedSummariesLoading
+										? "批量发布版本（状态核查中…）"
+										: `批量发布版本（${publishEligibility.eligible.length}）`}
 								</Button>
 								<Button
 									danger

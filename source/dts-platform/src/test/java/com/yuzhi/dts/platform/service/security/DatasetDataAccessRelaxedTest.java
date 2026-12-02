@@ -56,6 +56,7 @@ class DatasetDataAccessRelaxedTest {
 
     @BeforeEach
     void setup() {
+        properties.setRelaxed(true);
         dataset = new CatalogDataset();
         dataset.setId(UUID.randomUUID());
         dataset.setName("Orders");

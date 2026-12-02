@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-13-bi-report-link-published-at" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="bi_report_link"/>
+                <not>
+                    <columnExists tableName="bi_report_link" columnName="published_at"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="bi_report_link">
+            <column name="published_at" type="timestamp with time zone"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261202-13-bi-report-link-publish-seq" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="bi_report_link"/>
+                <not>
+                    <columnExists tableName="bi_report_link" columnName="publish_seq"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="bi_report_link">
+            <column name="publish_seq" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261202-13-bi-report-link-backfill-publish-seq" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="bi_report_link"/>
+                <columnExists tableName="bi_report_link" columnName="published_at"/>
+                <columnExists tableName="bi_report_link" columnName="publish_seq"/>
+            </and>
+        </preConditions>
+        <sql><![CDATA[
+            UPDATE bi_report_link
+            SET published_at = COALESCE(published_at, created_date),
+                publish_seq = CASE WHEN publish_seq <= 0 THEN 1 ELSE publish_seq END
+            WHERE enabled = true;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

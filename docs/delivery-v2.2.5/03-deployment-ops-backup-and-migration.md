@@ -9,9 +9,9 @@
 
 | 环境角色 | 节点示例 | 架构与部署目录 | 管控边界 |
 |---|---|---|---|
-| 本机开发与源码测试 | 本地开发机 | 源码工作区（`/opt/prod/s10/v2.2.5`） | 编码、单测、PG 集成测试、前端 Chrome 95 构建与 `git push` |
-| 鲲鹏正式构建与整栈验证 | `116.204.84.99` | `linux/arm64`；构建目录 `/opt/prod/s10/v2.2.4`（或对应分支）；部署目录 `/data/dts-stack` | 干净工作区核对 SHA 后执行 ARM64 镜像构建、离线导出与整栈功能回归 |
-| 模拟现场 / 甲方测试与正式双环境 | `116.204.25.38`（模拟现场）及甲方测试/正式双环境（`PG-067`） | `linux/arm64`；纯部署目录 `/data/dts-stack` | 仅接收经核验的正式交付包与镜像；禁止源码编译、`docker cp` 补丁或覆盖业务数据 |
+| 本机开发与源码测试 | 本地开发机 | 源码工作区（`/opt/prod/s10/v2.2.5`，分支 `v2.2.5`） | 编码、单测、PG 集成测试、前端 Chrome 95 构建与 `git push` |
+| `v2.2.5` 鲲鹏正式构建与部署验证 | `116.204.25.38` | `linux/arm64`；编译同步目录 `/opt/s10-stack/v2.2.5`（分支 `v2.2.5`）；纯部署目录 `/data/dts-stack` | 干净工作区核对 SHA 后执行 ARM64 镜像构建、离线导出，并在纯部署目录 `/data/dts-stack` 完成整栈功能回归（注：`116.204.84.99` / `/opt/prod/s10/v2.2.4` 为 `v2.2.4` 专用构建验证机） |
+| 甲方测试与正式双环境 | 甲方现场测试与正式生产双环境（`PG-067`） | `linux/arm64`；纯部署目录 `/data/dts-stack` | 仅接收经核验的正式交付包与镜像；禁止源码编译、`docker cp` 补丁或覆盖业务数据 |
 
 **`imgversion.conf` 严格约束**：所有 DTS 自有镜像（`IMAGE_DTS_ADMIN`、`IMAGE_DTS_PLATFORM`、`IMAGE_DTS_INGESTION`、`IMAGE_DTS_DATASERVICE`、`IMAGE_DTS_ANALYTICS`、`IMAGE_DTS_ADMIN_WEBAPP`、`IMAGE_DTS_PLATFORM_WEBAPP`、`IMAGE_DBT`、`IMAGE_AIRFLOW`、`IMAGE_ADDAX`）必须严格按提交入库的 `imgversion.conf` 命名，同标签构建必须记录 **源码 Git SHA + Docker Image ID / Digest + 包 SHA256 校验和**。
 

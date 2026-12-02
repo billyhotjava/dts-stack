@@ -3822,10 +3822,21 @@ public class KeycloakApiResource {
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRealmSecurityPolicy() {
         try {
             Map<String, Object> policy = keycloakAdminClient.getRealmSecurityPolicy(adminAccessToken());
+            if (policy == null || policy.isEmpty()) {
+                return ResponseEntity.ok(
+                    ApiResponse.ok(
+                        KeycloakAdminRestClient.unverifiedSecurityPolicySummary("未能从 Keycloak 读取到真实 Realm 策略")
+                    )
+                );
+            }
             return ResponseEntity.ok(ApiResponse.ok(policy));
         } catch (Exception ex) {
             LOG.warn("Failed to fetch realm security policy: {}", ex.getMessage());
-            return ResponseEntity.ok(ApiResponse.ok(Map.of()));
+            return ResponseEntity.ok(
+                ApiResponse.ok(
+                    KeycloakAdminRestClient.unverifiedSecurityPolicySummary("未能从 Keycloak 读取到真实 Realm 策略")
+                )
+            );
         }
     }
 
@@ -3871,6 +3882,9 @@ public class KeycloakApiResource {
             KeycloakAdminRestClient restClient = resolveKeycloakAdminRestClient();
             beforeSummary = summarizeRealmSecurityPolicyForAudit(safeReadRealmSecurityPolicy(restClient, token));
             Map<String, Object> updated = restClient.updateRealmSecurityPolicy(policyPatch, token);
+            if (updated == null || !Boolean.TRUE.equals(updated.get("readbackVerified"))) {
+                throw new IllegalStateException("策略已提交但从 Keycloak 读回验证失败");
+            }
             Map<String, Object> afterSummary = summarizeRealmSecurityPolicyForAudit(updated);
             recordRealmSecurityPolicyAudit(
                 actor,
@@ -3889,18 +3903,20 @@ public class KeycloakApiResource {
             String errorMsg = Optional.ofNullable(ex.getMessage())
                 .filter(StringUtils::hasText)
                 .orElse("更新 Keycloak Realm 安全策略失败");
+            boolean readbackFailed = errorMsg.contains("读回验证失败");
             LOG.warn("Failed to update realm security policy: {}", errorMsg);
             recordRealmSecurityPolicyAudit(
                 actor,
                 AuditResultStatus.FAILED,
                 beforeSummary,
-                Map.of(),
+                readbackFailed ? Map.of("readbackVerified", false, "compliant", false) : Map.of(),
                 policyPatch,
                 useBaseline,
                 errorMsg,
                 request
             );
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(errorMsg));
+            HttpStatus status = readbackFailed ? HttpStatus.BAD_GATEWAY : HttpStatus.INTERNAL_SERVER_ERROR;
+            return ResponseEntity.status(status).body(ApiResponse.error(errorMsg));
         }
     }
 
@@ -3940,7 +3956,10 @@ public class KeycloakApiResource {
     private Map<String, Object> safeReadRealmSecurityPolicy(KeycloakAdminRestClient restClient, String token) {
         try {
             Map<String, Object> current = restClient.getRealmSecurityPolicy(token);
-            return current == null ? Map.of() : current;
+            if (current == null || !Boolean.TRUE.equals(current.get("readbackVerified"))) {
+                return Map.of();
+            }
+            return current;
         } catch (Exception ex) {
             LOG.debug("Unable to read pre-update realm security policy: {}", ex.getMessage());
             return Map.of();
@@ -3961,7 +3980,9 @@ public class KeycloakApiResource {
             "waitIncrementSeconds",
             "maxFailureWaitSeconds",
             "maxDeltaTimeSeconds",
-            "compliant"
+            "readbackVerified",
+            "compliant",
+            "nonCompliantReasons"
         )) {
             if (policy.containsKey(key)) {
                 summary.put(key, policy.get(key));

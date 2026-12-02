@@ -24,6 +24,7 @@ import com.yuzhi.dts.platform.repository.governance.GovRuleBindingRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleVersionRepository;
 import com.yuzhi.dts.platform.service.governance.dto.IssueTicketDto;
+import com.yuzhi.dts.platform.service.governance.request.IssueTicketUpsertRequest;
 import com.yuzhi.dts.platform.service.security.dto.StatementExecutionResult;
 import java.time.Instant;
 import java.util.List;
@@ -366,6 +367,61 @@ class QualityRunAuditTest {
             any()
         );
         verify(transactionManager).commit(transactionStatus);
+    }
+
+    @Test
+    void automaticIssueResolvesResponsiblePersonFromRunAlertOwnerThenRuleAlertOwnerThenRuleOwner() {
+        var coordinator = new QualityRunAuditCoordinator(qualityAuditRecorder, issueTicketService);
+        IssueTicketDto createdDto = new IssueTicketDto();
+        createdDto.setId(UUID.fromString("80000000-0000-0000-0000-000000000051"));
+        when(issueTicketService.createOrTouchQualityProblem(any(), eq(RUN_ID), any(), any(), any()))
+            .thenReturn(new IssueTicketService.CreateOrTouchResult(createdDto, IssueTicketService.CreateOrTouchDisposition.CREATED));
+
+        // 1) Prefer run.alertOwnerLogin
+        GovQualityRun run1 = executableRun("MANUAL", "alice");
+        run1.setAlertOwnerLogin("run_alert_owner");
+        run1.getRule().setAlertOwnerLogin("rule_alert_owner");
+        run1.getRule().setOwner("rule_owner");
+        coordinator.createIssueForFailedRun(run1, List.of(), "alice");
+
+        // 2) Fallback to rule.alertOwnerLogin when run.alertOwnerLogin is blank
+        GovQualityRun run2 = executableRun("MANUAL", "alice");
+        run2.setAlertOwnerLogin("   ");
+        run2.getRule().setAlertOwnerLogin("rule_alert_owner");
+        run2.getRule().setOwner("rule_owner");
+        coordinator.createIssueForFailedRun(run2, List.of(), "alice");
+
+        // 3) Fallback to rule.owner when both alertOwnerLogin fields are blank
+        GovQualityRun run3 = executableRun("MANUAL", "alice");
+        run3.setAlertOwnerLogin(null);
+        run3.getRule().setAlertOwnerLogin("");
+        run3.getRule().setOwner("rule_owner");
+        coordinator.createIssueForFailedRun(run3, List.of(), "alice");
+
+        // 4) Leave null when all 3 are blank so IssueTicketService falls back to defaultAssignee
+        GovQualityRun run4 = executableRun("MANUAL", "alice");
+        run4.setAlertOwnerLogin(null);
+        run4.getRule().setAlertOwnerLogin(null);
+        run4.getRule().setOwner(" ");
+        coordinator.createIssueForFailedRun(run4, List.of(), "alice");
+
+        org.mockito.ArgumentCaptor<IssueTicketUpsertRequest> captor =
+            org.mockito.ArgumentCaptor.forClass(IssueTicketUpsertRequest.class);
+        verify(issueTicketService, org.mockito.Mockito.times(4))
+            .createOrTouchQualityProblem(any(), eq(RUN_ID), captor.capture(), eq("alice"), any());
+        List<IssueTicketUpsertRequest> requests = captor.getAllValues();
+
+        assertThat(requests.get(0).getOwner()).isEqualTo("run_alert_owner");
+        assertThat(requests.get(0).getAssignedTo()).isEqualTo("run_alert_owner");
+
+        assertThat(requests.get(1).getOwner()).isEqualTo("rule_alert_owner");
+        assertThat(requests.get(1).getAssignedTo()).isEqualTo("rule_alert_owner");
+
+        assertThat(requests.get(2).getOwner()).isEqualTo("rule_owner");
+        assertThat(requests.get(2).getAssignedTo()).isEqualTo("rule_owner");
+
+        assertThat(requests.get(3).getOwner()).isNull();
+        assertThat(requests.get(3).getAssignedTo()).isNull();
     }
 
     private GovQualityRun executableRun(String triggerType, String triggerRef) {

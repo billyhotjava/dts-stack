@@ -4,6 +4,7 @@ import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.domain.visualization.BiReportLink;
 import com.yuzhi.dts.platform.repository.visualization.BiReportLinkRepository;
 import com.yuzhi.dts.platform.service.integration.dto.ScreenSummary;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -109,7 +110,15 @@ public class ScreenReportLinkSyncService {
         l.setUrl("/bi/screens/" + s.id() + "/preview");
         l.setClassification(safeClassification(s));
         l.setDeptCodes(s.ownerDeptCode());
-        l.setEnabled(!s.archived());
+        boolean enabled = !s.archived();
+        l.setEnabled(enabled);
+        if (enabled) {
+            l.setPublishedAt(Instant.now());
+            l.setPublishSeq(1);
+        } else {
+            l.setPublishedAt(null);
+            l.setPublishSeq(0);
+        }
         l.setSortOrder(0);
         // Sprint-17.1: source is now @Transient; the in-memory tag stays for any
         // consumer that introspects it but the DB no longer needs the column.
@@ -133,9 +142,15 @@ public class ScreenReportLinkSyncService {
             dirty = true;
         }
 
+        boolean wasEnabled = l.isEnabled();
         boolean shouldEnable = !s.archived();
-        if (l.isEnabled() != shouldEnable) {
+        if (wasEnabled != shouldEnable) {
             l.setEnabled(shouldEnable);
+            if (!wasEnabled && shouldEnable) {
+                int prevSeq = l.getPublishSeq() == null ? 0 : l.getPublishSeq();
+                l.setPublishedAt(Instant.now());
+                l.setPublishSeq(prevSeq + 1);
+            }
             dirty = true;
         }
 

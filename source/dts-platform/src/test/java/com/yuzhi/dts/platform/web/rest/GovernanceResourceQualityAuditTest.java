@@ -52,6 +52,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Propagation;
@@ -639,5 +640,44 @@ class GovernanceResourceQualityAuditTest {
             .hasMessage("请求表与授权数据集不匹配");
 
         org.mockito.Mockito.verifyNoInteractions(qualityRunService);
+    }
+
+    @Test
+    void issueUpdateCloseAndActionAllowAuthenticatedUsersWhileCreateRemainsMaintainerOnly() throws Exception {
+        PreAuthorize createAuth = GovernanceResource.class
+            .getMethod(
+                "createIssue",
+                com.yuzhi.dts.platform.service.governance.request.IssueTicketUpsertRequest.class,
+                String.class
+            )
+            .getAnnotation(PreAuthorize.class);
+        PreAuthorize updateAuth = GovernanceResource.class
+            .getMethod(
+                "updateIssue",
+                UUID.class,
+                com.yuzhi.dts.platform.service.governance.request.IssueTicketUpsertRequest.class,
+                String.class
+            )
+            .getAnnotation(PreAuthorize.class);
+        PreAuthorize closeAuth = GovernanceResource.class
+            .getMethod("closeIssue", UUID.class, Map.class, String.class)
+            .getAnnotation(PreAuthorize.class);
+        PreAuthorize actionAuth = GovernanceResource.class
+            .getMethod(
+                "appendIssueAction",
+                UUID.class,
+                com.yuzhi.dts.platform.service.governance.request.IssueActionRequest.class,
+                String.class
+            )
+            .getAnnotation(PreAuthorize.class);
+
+        assertThat(createAuth).isNotNull();
+        assertThat(createAuth.value()).contains("GOVERNANCE_MAINTAINERS");
+        assertThat(updateAuth).isNotNull();
+        assertThat(updateAuth.value()).isEqualTo("isAuthenticated()");
+        assertThat(closeAuth).isNotNull();
+        assertThat(closeAuth.value()).isEqualTo("isAuthenticated()");
+        assertThat(actionAuth).isNotNull();
+        assertThat(actionAuth.value()).isEqualTo("isAuthenticated()");
     }
 }

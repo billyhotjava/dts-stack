@@ -127,6 +127,7 @@ class DataStandardAttachmentApprovalIsolationTest {
     void replaceAndDeleteApprovalPreserveActiveOnRejectAndApplyOnApprove() {
         DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
         when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+        when(attachmentRepo.findByIdForUpdate(activeV1.getId())).thenReturn(Optional.of(activeV1));
 
         // 1. Alice submits replacement -> PENDING_REPLACE; activeV1 untouched
         authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
@@ -186,6 +187,7 @@ class DataStandardAttachmentApprovalIsolationTest {
     void withdrawPendingCreateAndReplaceMarksWithdrawnAndRejectsUnauthorizedCaller() {
         DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
         when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+        when(attachmentRepo.findByIdForUpdate(activeV1.getId())).thenReturn(Optional.of(activeV1));
 
         // 1. Alice submits a new attachment -> PENDING_CREATE
         authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
@@ -248,6 +250,7 @@ class DataStandardAttachmentApprovalIsolationTest {
     void withdrawPendingDeleteRestoresActiveAndClearsPendingFields() {
         DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
         when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+        when(attachmentRepo.findByIdForUpdate(activeV1.getId())).thenReturn(Optional.of(activeV1));
 
         authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
         DataStandardAttachmentDto pendingDel = service.requestDelete(standard.getId(), activeV1.getId(), "误操作拟删除", "D01");
@@ -272,6 +275,134 @@ class DataStandardAttachmentApprovalIsolationTest {
         // Normal reader can still download restored attachment
         authenticate("reader", AuthoritiesConstants.EMPLOYEE);
         assertThat(service.download(standard.getId(), activeV1.getId(), null).getFileName()).isEqualTo("policy-v1.pdf");
+    }
+
+    @Test
+    void duplicatePendingReplaceAndDeleteDuringPendingReplaceAreRejected() {
+        DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
+        DataStandardAttachment archivedV0 = encryptedAttachment("policy-v0.pdf", "ARCHIVED");
+        DataStandardAttachment pendingDel = encryptedAttachment("policy-del.pdf", "PENDING_DELETE");
+        when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+        when(attachmentRepo.findByIdAndStandard(archivedV0.getId(), standard)).thenReturn(Optional.of(archivedV0));
+        when(attachmentRepo.findByIdAndStandard(pendingDel.getId(), standard)).thenReturn(Optional.of(pendingDel));
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        MockMultipartFile pdfV2 = new MockMultipartFile("file", "policy-v2.pdf", "application/pdf", "%PDF-1.7 v2".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile pdfV3 = new MockMultipartFile("file", "policy-v3.pdf", "application/pdf", "%PDF-1.7 v3".getBytes(StandardCharsets.UTF_8));
+
+        // Non-active originals (ARCHIVED / PENDING_DELETE) cannot be replaced
+        assertThatThrownBy(() -> service.upload(standard.getId(), pdfV2, "v2", "D01", archivedV0.getId(), "替换归档件"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("仅现行生效附件允许提交替换申请");
+        assertThatThrownBy(() -> service.upload(standard.getId(), pdfV2, "v2", "D01", pendingDel.getId(), "替换待删件"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("仅现行生效附件允许提交替换申请");
+
+        // First replacement succeeds
+        DataStandardAttachmentDto rep1 = service.upload(standard.getId(), pdfV2, "v2", "D01", activeV1.getId(), "首次替换");
+        assertThat(rep1.getApprovalStatus()).isEqualTo("PENDING_REPLACE");
+
+        // Simulate in-flight PENDING_REPLACE present in DB
+        when(attachmentRepo.existsBySupersedesAttachmentIdAndApprovalStatus(activeV1.getId(), "PENDING_REPLACE")).thenReturn(true);
+
+        // Second replacement for the same original must be rejected
+        assertThatThrownBy(() -> service.upload(standard.getId(), pdfV3, "v3", "D01", activeV1.getId(), "重复替换"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("该原件已有待审批的替换申请，请勿重复提交");
+
+        // Delete request for original while PENDING_REPLACE is in flight must also be rejected
+        assertThatThrownBy(() -> service.requestDelete(standard.getId(), activeV1.getId(), "并发删除", "D01"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("已有待审批的替换申请");
+    }
+
+    @Test
+    void staleSecondReplaceApprovalIsRejectedWithoutDualActive() {
+        DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
+        DataStandardAttachment rep1 = encryptedAttachment("policy-v2a.pdf", "PENDING_REPLACE");
+        rep1.setSupersedesAttachmentId(activeV1.getId());
+        rep1.setSubmittedBy("alice");
+        DataStandardAttachment rep2 = encryptedAttachment("policy-v2b.pdf", "PENDING_REPLACE");
+        rep2.setSupersedesAttachmentId(activeV1.getId());
+        rep2.setSubmittedBy("carol");
+
+        when(attachmentRepo.findByIdAndStandard(rep1.getId(), standard)).thenReturn(Optional.of(rep1));
+        when(attachmentRepo.findByIdAndStandard(rep2.getId(), standard)).thenReturn(Optional.of(rep2));
+        when(attachmentRepo.findByIdForUpdate(activeV1.getId())).thenReturn(Optional.of(activeV1));
+
+        // Approver bob approves rep1 -> activeV1 archived, rep1 active
+        authenticate("bob", AuthoritiesConstants.INST_DATA_OWNER);
+        DataStandardAttachmentDto approved1 = service.approve(standard.getId(), rep1.getId(), "同意第一份替换", "D01");
+        assertThat(approved1.getApprovalStatus()).isEqualTo("ACTIVE");
+        assertThat(activeV1.getApprovalStatus()).isEqualTo("ARCHIVED");
+
+        // Sequential/concurrent approval of stale rep2 sees activeV1 is already ARCHIVED -> rejected, never dual ACTIVE
+        assertThatThrownBy(() -> service.approve(standard.getId(), rep2.getId(), "同意第二份替换", "D01"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("原附件已失效或已被其他替换申请归档，不能重复生效");
+        assertThat(rep2.getApprovalStatus()).isEqualTo("PENDING_REPLACE");
+        assertThat(rep2.getApprovedBy()).isNull();
+        assertThat(List.of(activeV1, rep1, rep2).stream().filter(a -> "ACTIVE".equals(a.getApprovalStatus())).count()).isEqualTo(1L);
+    }
+
+    @Test
+    void withdrawAndRejectFreeOriginalForNewReplace() {
+        DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
+        java.util.List<DataStandardAttachment> store = new java.util.ArrayList<>();
+        store.add(activeV1);
+        when(attachmentRepo.save(any(DataStandardAttachment.class))).thenAnswer(inv -> {
+            DataStandardAttachment a = inv.getArgument(0);
+            if (a.getId() == null) {
+                a.setId(UUID.randomUUID());
+            }
+            if (!store.contains(a)) {
+                store.add(a);
+            }
+            return a;
+        });
+        when(attachmentRepo.findByIdAndStandard(any(UUID.class), eq(standard))).thenAnswer(inv -> {
+            UUID targetId = inv.getArgument(0);
+            return store.stream().filter(a -> targetId.equals(a.getId())).findFirst();
+        });
+        when(attachmentRepo.findByIdForUpdate(any(UUID.class))).thenAnswer(inv -> {
+            UUID targetId = inv.getArgument(0);
+            return store.stream().filter(a -> targetId.equals(a.getId())).findFirst();
+        });
+        when(attachmentRepo.existsBySupersedesAttachmentIdAndApprovalStatus(any(UUID.class), anyString())).thenAnswer(inv -> {
+            UUID supersedesId = inv.getArgument(0);
+            String targetStatus = inv.getArgument(1);
+            return store.stream()
+                .anyMatch(a -> supersedesId.equals(a.getSupersedesAttachmentId()) && targetStatus.equals(a.getApprovalStatus()));
+        });
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        MockMultipartFile pdfA = new MockMultipartFile("file", "policy-v2a.pdf", "application/pdf", "%PDF-1.7 a".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile pdfB = new MockMultipartFile("file", "policy-v2b.pdf", "application/pdf", "%PDF-1.7 b".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile pdfC = new MockMultipartFile("file", "policy-v2c.pdf", "application/pdf", "%PDF-1.7 c".getBytes(StandardCharsets.UTF_8));
+
+        // 1. Submit repA -> blocks duplicate repB
+        DataStandardAttachmentDto repA = service.upload(standard.getId(), pdfA, "v2a", "D01", activeV1.getId(), "替换A");
+        assertThatThrownBy(() -> service.upload(standard.getId(), pdfB, "v2b", "D01", activeV1.getId(), "重复替换B"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("已有待审批的替换申请");
+
+        // 2. Withdraw repA -> frees original so repB succeeds
+        service.withdraw(standard.getId(), repA.getId(), "D01");
+        DataStandardAttachmentDto repB = service.upload(standard.getId(), pdfB, "v2b", "D01", activeV1.getId(), "撤回后重提B");
+        assertThat(repB.getApprovalStatus()).isEqualTo("PENDING_REPLACE");
+
+        // 3. Reject repB -> frees original so repC succeeds and can be approved cleanly
+        authenticate("bob", AuthoritiesConstants.INST_DATA_OWNER);
+        service.reject(standard.getId(), repB.getId(), "内容需补充", "D01");
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        DataStandardAttachmentDto repC = service.upload(standard.getId(), pdfC, "v2c", "D01", activeV1.getId(), "驳回后重提C");
+        assertThat(repC.getApprovalStatus()).isEqualTo("PENDING_REPLACE");
+
+        authenticate("bob", AuthoritiesConstants.INST_DATA_OWNER);
+        DataStandardAttachmentDto approvedC = service.approve(standard.getId(), repC.getId(), "复核通过", "D01");
+        assertThat(approvedC.getApprovalStatus()).isEqualTo("ACTIVE");
+        assertThat(activeV1.getApprovalStatus()).isEqualTo("ARCHIVED");
     }
 
     private DataStandardAttachment encryptedAttachment(String fileName, String status) {

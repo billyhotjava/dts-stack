@@ -112,9 +112,9 @@ class QualityRuleStandardSyncServiceTest {
 
         assertThat(sql).doesNotContainIgnoringCase("count(*)");
         assertThat(sql).doesNotContainIgnoringCase("coalesce");
+        assertThat(sql).doesNotContainIgnoringCase("LIMIT ");
         assertThat(sql).contains("\"order_no\" IS NULL");
         assertThat(sql).contains("TRIM(CAST(\"order_no\" AS TEXT)) = ''");
-        assertThat(sql).endsWith("LIMIT " + QualityRuleStandardSyncService.VIOLATION_ROW_LIMIT);
         assertThat(QualitySqlScopeValidator.checkScope(sql, "public", "ods_orders", "POSTGRESQL").allowed()).isTrue();
 
         // 1) All-compliant sample -> 0 rows -> PASSED (failingRowCount = 0)
@@ -250,6 +250,110 @@ class QualityRuleStandardSyncServiceTest {
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST)
             );
+    }
+
+    @Test
+    @DisplayName("GAP-17/GAP-39: 遗留 STANDARD_DERIVED 规则尾随 LIMIT 1000 被识别为漂移并自动刷新，自定义规则不受影响")
+    void legacyStandardDerivedLimitRuleIsDetectedAsDriftedAndRefreshedWithoutBreakingCustomRules() {
+        DataStandard std = standard("STD_ORDER_NO", "订单号", false, null, "v1", DataStandardStatus.ACTIVE);
+        CatalogDataset dataset = dataset("public", "ods_orders");
+        when(standardRepo.findById(STD_ID)).thenReturn(Optional.of(std));
+        when(datasetRepo.findById(DATASET_ID)).thenReturn(Optional.of(dataset));
+
+        GovRule legacyRule = new GovRule();
+        legacyRule.setId(UUID.randomUUID());
+        legacyRule.setCode("STD-ORDER-LEGACY");
+        legacyRule.setName("标准校验：订单号 (order_no)");
+        legacyRule.setType("STANDARD_DERIVED");
+        legacyRule.setDatasetId(DATASET_ID);
+        legacyRule.setEnabled(Boolean.TRUE);
+        legacyRule.setSourceStandardId(STD_ID);
+        legacyRule.setSourceStandardVersion("v1");
+        legacyRule.setAutoSyncStandard(Boolean.TRUE);
+
+        GovRuleVersion legacyV1 = new GovRuleVersion();
+        legacyV1.setId(UUID.randomUUID());
+        legacyV1.setRule(legacyRule);
+        legacyV1.setVersion(1);
+        legacyV1.setStatus("PUBLISHED");
+        legacyV1.setDefinition(
+            "{\"sql\":\"SELECT \\\"order_no\\\" AS actual_value FROM \\\"public\\\".\\\"ods_orders\\\" WHERE \\\"order_no\\\" IS NULL LIMIT 1000\",\"column\":\"order_no\"}"
+        );
+        legacyRule.setLatestVersion(legacyV1);
+
+        GovRuleBinding legacyBinding = new GovRuleBinding();
+        legacyBinding.setRuleVersion(legacyV1);
+        legacyBinding.setDatasetId(DATASET_ID);
+        legacyBinding.setFieldRefs("order_no");
+
+        GovRule customRule = new GovRule();
+        customRule.setId(UUID.randomUUID());
+        customRule.setCode("CUSTOM-ORDER-001");
+        customRule.setName("自定义规则");
+        customRule.setType("CUSTOM");
+        customRule.setDatasetId(DATASET_ID);
+        customRule.setEnabled(Boolean.TRUE);
+        customRule.setSourceStandardId(STD_ID);
+        customRule.setSourceStandardVersion("v1");
+        customRule.setAutoSyncStandard(Boolean.TRUE);
+
+        GovRuleVersion customV1 = new GovRuleVersion();
+        customV1.setId(UUID.randomUUID());
+        customV1.setRule(customRule);
+        customV1.setVersion(1);
+        customV1.setStatus("PUBLISHED");
+        customV1.setDefinition(
+            "{\"sql\":\"SELECT \\\"order_no\\\" FROM \\\"public\\\".\\\"ods_orders\\\" WHERE \\\"order_no\\\" IS NULL LIMIT 1000\",\"column\":\"order_no\"}"
+        );
+        customRule.setLatestVersion(customV1);
+
+        when(ruleRepo.findAll()).thenReturn(List.of(legacyRule, customRule));
+        when(bindingRepo.findByRuleVersionId(legacyV1.getId())).thenReturn(List.of(legacyBinding));
+        when(versionRepo.findByRuleIdOrderByVersionDesc(legacyRule.getId())).thenReturn(List.of(legacyV1));
+
+        List<Map<String, Object>> driftBefore = syncService.listStandardDrift();
+        assertThat(driftBefore).hasSize(2);
+        assertThat(driftBefore.get(0).get("drifted")).isEqualTo(true);
+        assertThat(driftBefore.get(0).get("legacyLimitDrifted")).isEqualTo(true);
+        assertThat(driftBefore.get(1).get("drifted")).isEqualTo(false);
+        assertThat(driftBefore.get(1).get("legacyLimitDrifted")).isEqualTo(false);
+
+        Map<String, Object> syncRes = syncService.syncDriftedStandards(null, false, "scheduler");
+        assertThat(syncRes.get("drifted")).isEqualTo(1);
+        assertThat(syncRes.get("updated")).isEqualTo(1);
+        assertThat(legacyV1.getStatus()).isEqualTo("ARCHIVED");
+        assertThat(legacyRule.getLatestVersion().getVersion()).isEqualTo(2);
+        String refreshedSql = QualityRuleStatements.resolve(legacyRule.getLatestVersion().getDefinition()).get("sql");
+        assertThat(refreshedSql).doesNotContainIgnoringCase("LIMIT ");
+        assertThat(customRule.getLatestVersion()).isSameAs(customV1);
+        assertThat(customV1.getStatus()).isEqualTo("PUBLISHED");
+
+        // Second drift check must be clean (idempotent)
+        List<Map<String, Object>> driftAfter = syncService.listStandardDrift();
+        assertThat(driftAfter).allSatisfy(item -> {
+            assertThat(item.get("drifted")).isEqualTo(false);
+            assertThat(item.get("legacyLimitDrifted")).isEqualTo(false);
+        });
+    }
+
+    @Test
+    @DisplayName("GAP-17: 标准生成 SQL 支持超过 1000 条违规的精确计数且样本采集仍限制在 1000 条以内")
+    void generatedSqlCountsOverOneThousandViolationsAccurately() throws Exception {
+        DataStandard std = standard("STD_ORDER_NO", "订单号", false, null, "v1", DataStandardStatus.ACTIVE);
+        CatalogDataset dataset = dataset("public", "ods_orders");
+        when(standardRepo.findById(STD_ID)).thenReturn(Optional.of(std));
+        when(datasetRepo.findById(DATASET_ID)).thenReturn(Optional.of(dataset));
+
+        QualityRuleDto created = syncService.generateFromStandard(STD_ID, DATASET_ID, "order_no", true, true, "alice", "admin");
+        String sql = QualityRuleStatements.resolve(created.getLatestVersion().getDefinition()).get("sql");
+        assertThat(sql).doesNotContainIgnoringCase("LIMIT ");
+
+        QualityDatasetStatementExecutor.Execution exec = executeSql(dataset, sql, 5000L, 2500L, List.of("", ""));
+        assertThat(exec.rowsTotal()).isEqualTo(5000);
+        assertThat(exec.failingRowCount()).isEqualTo(2500);
+        assertThat(exec.outcome().qualityOutcome()).isEqualTo("VIOLATION");
+        assertThat(exec.outcome().statisticsStatus()).isEqualTo("EXACT");
+        assertThat(exec.outcome().violationOccurrences()).isEqualTo(2500L);
     }
 
     private QualityDatasetStatementExecutor.Execution executeSql(

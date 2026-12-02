@@ -148,7 +148,15 @@ export default function OpsConfigView() {
 
 	const { data: realmSecurityPolicy, isFetching: realmPolicyLoading } = useQuery<RealmSecurityPolicy>({
 		queryKey: ["admin", "keycloak-realm-security-policy"],
-		queryFn: () => KeycloakUserService.getRealmSecurityPolicy().catch(() => ({} as RealmSecurityPolicy)),
+		queryFn: () =>
+			KeycloakUserService.getRealmSecurityPolicy().catch(
+				() =>
+					({
+						readbackVerified: false,
+						compliant: false,
+						nonCompliantReasons: ["未能从 Keycloak 读取到真实 Realm 策略"],
+					}) as RealmSecurityPolicy,
+			),
 		enabled: activeTab === "SECURITY",
 	});
 
@@ -160,12 +168,22 @@ export default function OpsConfigView() {
 				queryClient.setQueryData(["admin", "keycloak-realm-security-policy"], updated);
 			}
 			queryClient.invalidateQueries({ queryKey: ["admin", "keycloak-realm-security-policy"] });
-			toast.success(
-				updated?.compliant
-					? "Keycloak Realm 安全策略已更新并符合协议基线"
-					: "Keycloak Realm 安全策略已更新",
-			);
-			setPolicyModalOpen(false);
+			if (updated?.readbackVerified === true && updated?.compliant === true) {
+				toast.success("Keycloak Realm 安全策略已更新并符合协议基线");
+				setPolicyModalOpen(false);
+			} else if (updated?.readbackVerified === true) {
+				const reasons = Array.isArray(updated?.nonCompliantReasons)
+					? updated.nonCompliantReasons.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+					: [];
+				toast.warning(
+					reasons.length > 0
+						? `Keycloak Realm 安全策略已写入，但仍不符合协议基线：${reasons[0]}`
+						: "Keycloak Realm 安全策略已写入，但仍不符合协议基线",
+				);
+				setPolicyModalOpen(false);
+			} else {
+				toast.error("策略已提交，但未能从 Keycloak 读回核实，请刷新确认运行态配置");
+			}
 		},
 		onError: (error) => {
 			toast.error(extractErrorMessage(error, "更新 Keycloak Realm 安全策略失败"));
@@ -190,8 +208,15 @@ export default function OpsConfigView() {
 			realmSecurityPolicy?.baselinePolicy?.maxDeltaTimeSeconds ?? DEFAULT_KEYCLOAK_SECURITY_BASELINE.maxDeltaTimeSeconds,
 	};
 
-	const hasRealmPolicy = Boolean(realmSecurityPolicy && realmSecurityPolicy.realm);
-	const isRealmPolicyCompliant = Boolean(realmSecurityPolicy?.compliant);
+	const isRealmPolicyReadbackVerified = realmSecurityPolicy?.readbackVerified === true;
+	const isRealmPolicyReadbackFailed = realmSecurityPolicy?.readbackVerified === false;
+	const hasRealmPolicy = Boolean(isRealmPolicyReadbackVerified && realmSecurityPolicy?.realm);
+	const isRealmPolicyCompliant = Boolean(isRealmPolicyReadbackVerified && realmSecurityPolicy?.compliant === true);
+	const realmPolicyNonCompliantReasons = Array.isArray(realmSecurityPolicy?.nonCompliantReasons)
+		? realmSecurityPolicy.nonCompliantReasons.filter(
+				(reason): reason is string => typeof reason === "string" && reason.trim().length > 0,
+			)
+		: [];
 
 	const handleApplyBaselinePolicy = () => {
 		Modal.confirm({
@@ -570,7 +595,11 @@ export default function OpsConfigView() {
 												{realmSecurityPolicy?.realm && (
 													<Badge variant="outline">{realmSecurityPolicy.realm}</Badge>
 												)}
-												{!hasRealmPolicy ? (
+												{realmPolicyLoading && !realmSecurityPolicy ? (
+													<Badge variant="secondary">读取中</Badge>
+												) : isRealmPolicyReadbackFailed ? (
+													<Badge variant="warning">读回校验失败/未核实</Badge>
+												) : !hasRealmPolicy ? (
 													<Badge variant="secondary">{realmPolicyLoading ? "读取中" : "待确认"}</Badge>
 												) : isRealmPolicyCompliant ? (
 													<Badge variant="success">已合规</Badge>
@@ -578,8 +607,8 @@ export default function OpsConfigView() {
 													<Badge variant="destructive">未加固</Badge>
 												)}
 												{hasRealmPolicy && (
-													<Badge variant={realmSecurityPolicy?.bruteForceProtected ? "default" : "warning"}>
-														{realmSecurityPolicy?.bruteForceProtected ? "防爆破已启用" : "防爆破未启用"}
+													<Badge variant={realmSecurityPolicy?.bruteForceProtected === true ? "default" : "warning"}>
+														{realmSecurityPolicy?.bruteForceProtected === true ? "防爆破已启用" : "防爆破未启用"}
 													</Badge>
 												)}
 											</div>
@@ -602,6 +631,32 @@ export default function OpsConfigView() {
 												</Button>
 											</div>
 										</div>
+										{isRealmPolicyReadbackFailed && (
+											<div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 space-y-1">
+												<div className="font-medium">
+													读回校验失败/未核实：未能从 Keycloak 读取到真实 Realm 策略，当前状态不可视为合规。
+												</div>
+												{realmPolicyNonCompliantReasons.length > 0 && (
+													<ul className="list-disc pl-4 space-y-0.5">
+														{realmPolicyNonCompliantReasons.map((reason, idx) => (
+															<li key={`kc-readback-reason-${idx}`}>{reason}</li>
+														))}
+													</ul>
+												)}
+											</div>
+										)}
+										{hasRealmPolicy && !isRealmPolicyCompliant && realmPolicyNonCompliantReasons.length > 0 && (
+											<div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 space-y-1">
+												<div className="font-medium">
+													未满足协议基线的检查项（共 {realmPolicyNonCompliantReasons.length} 项）：
+												</div>
+												<ul className="list-disc pl-4 space-y-0.5">
+													{realmPolicyNonCompliantReasons.map((reason, idx) => (
+														<li key={`kc-policy-reason-${idx}`}>{reason}</li>
+													))}
+												</ul>
+											</div>
+										)}
 										<div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
 											<div className="rounded border p-3 space-y-2">
 												<div className="text-xs text-muted-foreground">口令复杂度策略（当前生效）</div>
@@ -624,29 +679,35 @@ export default function OpsConfigView() {
 														防爆破开关：
 														<span
 															className={`font-semibold ${
-																realmSecurityPolicy?.bruteForceProtected ? "text-green-600" : "text-red-600"
+																hasRealmPolicy && realmSecurityPolicy?.bruteForceProtected === true
+																	? "text-green-600"
+																	: "text-red-600"
 															}`}
 														>
 															{hasRealmPolicy
-																? realmSecurityPolicy?.bruteForceProtected
+																? realmSecurityPolicy?.bruteForceProtected === true
 																	? "已启用"
-																	: "未启用"
+																	: realmSecurityPolicy?.bruteForceProtected === false
+																		? "未启用"
+																		: "未配置"
 																: "--"}
 														</span>
 													</div>
 													<div>
 														最大连续失败次数：
 														<span className="font-semibold">
-															{realmSecurityPolicy?.failureFactor ?? "--"} 次
+															{hasRealmPolicy ? (realmSecurityPolicy?.failureFactor ?? "--") : "--"} 次
 														</span>
 													</div>
 													<div>
 														永久锁定：
 														<span className="font-semibold">
 															{hasRealmPolicy
-																? realmSecurityPolicy?.permanentLockout
-																	? "是"
-																	: "否（临时锁定）"
+																? typeof realmSecurityPolicy?.permanentLockout === "boolean"
+																	? realmSecurityPolicy.permanentLockout
+																		? "是"
+																		: "否（临时锁定）"
+																	: "未配置"
 																: "--"}
 														</span>
 													</div>
@@ -765,7 +826,7 @@ export default function OpsConfigView() {
 							placeholder={effectiveBaseline.passwordPolicy}
 						/>
 						<div className="text-xs text-muted-foreground">
-							协议基线要求包含 length(10)、upperCase、lowerCase、digits、specialChars 与 notUsername。
+							协议基线要求 length(&gt;=10)、upperCase(&gt;=1)、lowerCase(&gt;=1)、digits(&gt;=1)、specialChars(&gt;=1)、passwordHistory(&gt;=5) 与 notUsername。
 						</div>
 					</div>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

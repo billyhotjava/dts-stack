@@ -189,17 +189,18 @@ public class PlatformNotificationQueryService {
         Set<String> allowedClassifications = resolveAllowedClassifications(normalizedRoles);
         Instant now = Instant.now();
 
-        // 1. NEW_REPORT from bi_report_link (published/enabled, not expired, last 30 days)
+        // 1. NEW_REPORT from bi_report_link (published/enabled, not expired, last 30 days since published_at)
         safeQuery(() -> {
             List<Map<String, Object>> rows = jdbcTemplate.query(
                 """
                 select id, code, title, report_type, url, dept_codes, role_codes,
-                       classification, created_by, enabled, expires_at, created_date
+                       classification, created_by, enabled, expires_at, created_date,
+                       published_at, publish_seq
                   from bi_report_link
                  where enabled = true
                    and (expires_at is null or expires_at >= current_timestamp)
-                   and created_date >= current_timestamp - interval '30' day
-                 order by created_date desc nulls last
+                   and coalesce(published_at, created_date) >= current_timestamp - interval '30' day
+                 order by coalesce(published_at, created_date) desc nulls last
                  limit 100
                 """,
                 (rs, rowNum) -> {
@@ -235,14 +236,21 @@ public class PlatformNotificationQueryService {
                     String displayReportType = nonBlank(reportType, "报表");
                     String rawUrl = rs.getString("url");
                     String route = resolveReportRoute(rawUrl, displayReportType);
+                    String rawId = String.valueOf(rs.getObject("id"));
+                    Integer publishSeq = toNullableInteger(rs.getObject("publish_seq"));
+                    String sourceId = formatReportNotificationSourceId(rawId, publishSeq);
+                    Timestamp occurredTs = rs.getTimestamp("published_at");
+                    if (occurredTs == null) {
+                        occurredTs = rs.getTimestamp("created_date");
+                    }
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("sourceType", "NEW_REPORT");
-                    m.put("sourceId", String.valueOf(rs.getObject("id")));
+                    m.put("sourceId", sourceId);
                     m.put("title", "新报表发布：" + nonBlank(rs.getString("title"), code));
                     m.put("summary", "类型：" + displayReportType);
                     m.put("severity", "INFO");
                     m.put("route", route);
-                    m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
+                    m.put("occurredAt", toInstant(occurredTs));
                     return m;
                 }
             );
@@ -704,6 +712,27 @@ public class PlatformNotificationQueryService {
 
     private static Instant toNullableInstant(Timestamp ts) {
         return ts != null ? ts.toInstant() : null;
+    }
+
+    private static Integer toNullableInteger(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof Number n) {
+            return n.intValue();
+        }
+        try {
+            return Integer.valueOf(raw.toString().trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    static String formatReportNotificationSourceId(String reportId, Integer publishSeq) {
+        if (publishSeq != null && publishSeq > 1) {
+            return reportId + ":v" + publishSeq;
+        }
+        return reportId;
     }
 
     private static String resolveReportRoute(String rawUrl, String reportType) {

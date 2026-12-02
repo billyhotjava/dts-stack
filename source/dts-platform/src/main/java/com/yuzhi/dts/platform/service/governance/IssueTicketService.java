@@ -471,17 +471,24 @@ public class IssueTicketService {
         String effectiveActor = StringUtils.defaultIfBlank(actor, SecurityUtils.getCurrentUserLogin().orElse("anonymous"));
         GovIssueTicket ticket = ticketRepository.findById(id).orElseThrow(EntityNotFoundException::new);
         ensureWritable(ticket, effectiveActor, activeDeptHeader);
-        issueSourcePolicy.assertImmutable(ticket, request, activeDeptHeader);
+        if (request == null) {
+            throw new IllegalArgumentException("请求不能为空");
+        }
         String previousStatus = normalizeIssueStatus(ticket.getStatus());
-        applyUpsert(ticket, request, activeDeptHeader, true);
-        if (StringUtils.isNotBlank(request.getSeverity())) {
-            ticket.setSeverity(request.getSeverity());
-        }
-        if (StringUtils.isNotBlank(request.getPriority())) {
-            ticket.setPriority(request.getPriority());
-        }
-        if (request.getDueAt() != null) {
-            ticket.setDueAt(request.getDueAt());
+        if (isGovernanceMaintainer()) {
+            issueSourcePolicy.assertImmutable(ticket, request, activeDeptHeader);
+            applyUpsert(ticket, request, activeDeptHeader, true);
+            if (StringUtils.isNotBlank(request.getSeverity())) {
+                ticket.setSeverity(request.getSeverity());
+            }
+            if (StringUtils.isNotBlank(request.getPriority())) {
+                ticket.setPriority(request.getPriority());
+            }
+            if (request.getDueAt() != null) {
+                ticket.setDueAt(request.getDueAt());
+            }
+        } else {
+            enforceNonMaintainerUpdateWhitelist(ticket, request);
         }
         if (StringUtils.isNotBlank(request.getResolution())) {
             ticket.setResolution(request.getResolution().trim());
@@ -712,11 +719,22 @@ public class IssueTicketService {
         UUID beforeDatasetId = ticket.getDatasetId();
         String beforeDataLevel = ticket.getDataLevel();
         String beforeOwnerDept = ticket.getOwnerDept();
+        String beforeOwner = ticket.getOwner();
+        String beforeAssignedTo = ticket.getAssignedTo();
         if (ticket.getDatasetId() == null && request.getDatasetId() != null) {
             ticket.setDatasetId(request.getDatasetId());
         }
         if (StringUtils.isBlank(ticket.getDataLevel()) && StringUtils.isNotBlank(request.getDataLevel())) {
             ticket.setDataLevel(StringUtils.trimToNull(request.getDataLevel()));
+        }
+        if (StringUtils.isBlank(ticket.getOwner()) && StringUtils.isNotBlank(request.getOwner())) {
+            ticket.setOwner(StringUtils.trimToNull(request.getOwner()));
+        }
+        if (StringUtils.isBlank(ticket.getAssignedTo()) && StringUtils.isNotBlank(request.getAssignedTo())) {
+            ticket.setAssignedTo(StringUtils.trimToNull(request.getAssignedTo()));
+            if (ticket.getAssignedAt() == null) {
+                ticket.setAssignedAt(Instant.now());
+            }
         }
         if (StringUtils.isBlank(ticket.getOwnerDept())) {
             String inferredDept = departmentResolver.resolve(activeDeptHeader);
@@ -725,7 +743,9 @@ public class IssueTicketService {
         normalizeTicketFields(ticket, request, activeDeptHeader, false);
         return !Objects.equals(beforeDatasetId, ticket.getDatasetId()) ||
             !Objects.equals(beforeDataLevel, ticket.getDataLevel()) ||
-            !Objects.equals(beforeOwnerDept, ticket.getOwnerDept());
+            !Objects.equals(beforeOwnerDept, ticket.getOwnerDept()) ||
+            !Objects.equals(beforeOwner, ticket.getOwner()) ||
+            !Objects.equals(beforeAssignedTo, ticket.getAssignedTo());
     }
 
     private UUID parseDatasetIdFromTags(List<String> tags) {
@@ -797,6 +817,9 @@ public class IssueTicketService {
         if (isSuperAdmin()) {
             return;
         }
+        if (!dataLevelAllowed(ticket)) {
+            throw new AccessDeniedException("无权限维护该密级问题单");
+        }
         if (SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.GOVERNANCE_MAINTAINERS)) {
             if (hasInstituteScope()) {
                 return;
@@ -820,6 +843,82 @@ public class IssueTicketService {
         throw new AccessDeniedException("无权限维护该问题单");
     }
 
+    private void enforceNonMaintainerUpdateWhitelist(GovIssueTicket ticket, IssueTicketUpsertRequest request) {
+        if (request.getSourceType() != null && !sameTextIgnoreCase(request.getSourceType(), ticket.getSourceType())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单来源类型");
+        }
+        UUID currentSourceId = ticket.getSourceRefId() != null
+            ? ticket.getSourceRefId()
+            : (ticket.getComplianceBatch() != null ? ticket.getComplianceBatch().getId() : null);
+        if (request.getSourceId() != null && !Objects.equals(request.getSourceId(), currentSourceId)) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单来源标识");
+        }
+        if (request.getDatasetId() != null && !Objects.equals(request.getDatasetId(), ticket.getDatasetId())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单关联数据集");
+        }
+        if (request.getTitle() != null && !sameText(request.getTitle(), ticket.getTitle())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单标题");
+        }
+        if (request.getSummary() != null && !sameText(request.getSummary(), ticket.getSummary())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单摘要");
+        }
+        if (request.getSeverity() != null && !sameTextIgnoreCase(request.getSeverity(), ticket.getSeverity())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单严重程度");
+        }
+        if (request.getPriority() != null && !sameTextIgnoreCase(request.getPriority(), ticket.getPriority())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单优先级");
+        }
+        if (request.getDataLevel() != null && !sameDataLevel(request.getDataLevel(), ticket.getDataLevel())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单密级");
+        }
+        if (request.getOwner() != null && !sameTextIgnoreCase(request.getOwner(), ticket.getOwner())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单负责人");
+        }
+        if (request.getAssignedTo() != null && !sameTextIgnoreCase(request.getAssignedTo(), ticket.getAssignedTo())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单指派人");
+        }
+        if (request.getDueAt() != null && !Objects.equals(request.getDueAt(), ticket.getDueAt())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单处置时限");
+        }
+        if (request.getTags() != null && !sameTags(request.getTags(), ticket.getTags())) {
+            throw new AccessDeniedException("非治理维护人员无权修改问题单标签");
+        }
+    }
+
+    private boolean isGovernanceMaintainer() {
+        return isSuperAdmin() ||
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.GOVERNANCE_MAINTAINERS);
+    }
+
+    private boolean sameText(String requested, String current) {
+        return Objects.equals(StringUtils.trimToNull(requested), StringUtils.trimToNull(current));
+    }
+
+    private boolean sameTextIgnoreCase(String requested, String current) {
+        return StringUtils.equalsIgnoreCase(StringUtils.trimToNull(requested), StringUtils.trimToNull(current));
+    }
+
+    private boolean sameDataLevel(String requested, String current) {
+        String req = StringUtils.trimToNull(requested);
+        String cur = StringUtils.trimToNull(current);
+        if (Objects.equals(req, cur)) {
+            return true;
+        }
+        DataLevel reqLevel = DataLevel.normalize(req);
+        DataLevel curLevel = DataLevel.normalize(cur);
+        if (reqLevel != null && curLevel != null) {
+            return reqLevel == curLevel;
+        }
+        return StringUtils.equalsIgnoreCase(req, cur);
+    }
+
+    private boolean sameTags(List<String> requested, String currentCsv) {
+        return Objects.equals(
+            GovernanceMapper.joinCsv(requested),
+            GovernanceMapper.joinCsv(GovernanceMapper.splitCsv(currentCsv))
+        );
+    }
+
     private boolean isOwnerOrAssignee(GovIssueTicket ticket, String actor) {
         if (ticket == null || StringUtils.isBlank(actor)) {
             return false;
@@ -838,8 +937,11 @@ public class IssueTicketService {
         if (required == null) {
             required = DataLevel.DATA_INTERNAL;
         }
-        int maxRank = accessChecker.resolveHighestDataLevel().rank();
-        return required.rank() <= maxRank;
+        DataLevel highest = accessChecker.resolveHighestDataLevel();
+        if (highest == null) {
+            return false;
+        }
+        return required.rank() <= highest.rank();
     }
 
     private boolean isSuperAdmin() {

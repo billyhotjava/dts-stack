@@ -1065,7 +1065,7 @@ public class GovernanceResource {
     }
 
     @PutMapping("/issues/{id}")
-    @PreAuthorize(GOVERNANCE_MAINTAINER_EXPRESSION)
+    @PreAuthorize("isAuthenticated()")
     public ApiResponse<IssueTicketDto> updateIssue(
         @PathVariable UUID id,
         @RequestBody IssueTicketUpsertRequest request,
@@ -1075,7 +1075,7 @@ public class GovernanceResource {
     }
 
     @PostMapping("/issues/{id}/close")
-    @PreAuthorize(GOVERNANCE_MAINTAINER_EXPRESSION)
+    @PreAuthorize("isAuthenticated()")
     public ApiResponse<IssueTicketDto> closeIssue(
         @PathVariable UUID id,
         @RequestBody Map<String, String> body,
@@ -1086,7 +1086,7 @@ public class GovernanceResource {
     }
 
     @PostMapping("/issues/{id}/actions")
-    @PreAuthorize(GOVERNANCE_MAINTAINER_EXPRESSION)
+    @PreAuthorize("isAuthenticated()")
     public ApiResponse<IssueActionDto> appendIssueAction(
         @PathVariable UUID id,
         @RequestBody IssueActionRequest request,

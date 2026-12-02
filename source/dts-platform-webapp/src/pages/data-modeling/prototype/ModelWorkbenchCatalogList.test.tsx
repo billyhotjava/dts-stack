@@ -735,6 +735,177 @@ describe("ModelWorkbenchCatalogList", () => {
 		await act(async () => button("确认进入结构部署（11）", document.body)?.click());
 		expect(onMaterialize).toHaveBeenCalledWith(readyModels);
 	});
+
+	it("fetches missing summaries for cross-page selections before evaluating batch publish", async () => {
+		const models = Array.from({ length: 12 }, (_, index) => ({
+			...draftModel,
+			id: `model-${index + 1}`,
+			name: `就绪模型 ${index + 1}`,
+		})) as ModelSpecView[];
+		const toEntry = (model: ModelSpecView) => ({
+			kind: "MODEL_SPEC" as const,
+			id: model.id,
+			name: model.name,
+			code: "—",
+			planId: model.planId,
+			domainId: model.domainId,
+			objectType: model.modelType,
+			layer: model.layer,
+			status: model.status,
+			revision: model.revision,
+		});
+		apiMocks.listWorkbenchCatalogPage.mockImplementation(async ({ page, size }) => ({
+			content: models.slice(page * size, (page + 1) * size).map(toEntry),
+			totalElements: models.length,
+			page,
+			size,
+			totalPages: Math.ceil(models.length / size),
+		}));
+
+		let resolveOffPage!: () => void;
+		const offPagePromise = new Promise<void>((resolve) => {
+			resolveOffPage = resolve;
+		});
+		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => {
+			if (ids.includes("model-11") || ids.includes("model-12")) {
+				await offPagePromise;
+			}
+			return ids.map((id) => summaryFor(id, "SUCCEEDED"));
+		});
+
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchCatalogList
+					busy={false}
+					canMaintain
+					dimensions={[]}
+					domains={[{ id: "domain-1", code: "finance", name: "财务域" }] as never}
+					failureMessage=""
+					models={models}
+					onCloneDimension={vi.fn()}
+					onChooseDimension={vi.fn()}
+					onChooseModel={vi.fn()}
+					onCreate={vi.fn()}
+					onGoToGraphDimension={vi.fn()}
+					onGoToGraphModel={vi.fn()}
+					onMaterialize={vi.fn()}
+					onRefresh={vi.fn()}
+					onRemoveDimension={vi.fn()}
+					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
+				/>,
+			),
+		);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+
+		const findBtn = (label: string, scope: ParentNode = container) =>
+			Array.from(scope.querySelectorAll("button")).find((item) => item.textContent?.includes(label));
+
+		// Select one item on page 1, then select all 12 matching models (models 11 & 12 live on page 2).
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 就绪模型 1"]')?.click());
+		await act(async () => findBtn("全选当前筛选（12）")?.click());
+
+		// While off-page summaries are loading, batch publish stays guarded instead of skipping off-page rows.
+		const loadingPublishBtn = findBtn("批量发布版本（状态核查中…）");
+		expect(loadingPublishBtn).toBeDefined();
+		expect(loadingPublishBtn?.disabled).toBe(true);
+		expect(apiMocks.getSummaries).toHaveBeenCalledWith(
+			["model-11", "model-12"],
+			undefined,
+			expect.any(AbortSignal),
+		);
+
+		// Once off-page summaries resolve, all 12 ready models become eligible for batch publish.
+		await act(async () => {
+			resolveOffPage();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		const readyPublishBtn = findBtn("批量发布版本（12）");
+		expect(readyPublishBtn).toBeDefined();
+		expect(readyPublishBtn?.disabled).toBe(false);
+
+		await act(async () => readyPublishBtn?.click());
+		expect(document.body.textContent).toContain("已选 12 个模型，可执行 12 个，跳过 0 个");
+		expect(document.body.textContent).not.toContain("构建就绪状态尚未加载");
+		expect(findBtn("确认批量发布（12）", document.body)).toBeDefined();
+	});
+
+	it("preserves summaries for selected models when navigating pages before batch publish", async () => {
+		const models = Array.from({ length: 11 }, (_, index) => ({
+			...draftModel,
+			id: `paged-ready-${index + 1}`,
+			name: `分页就绪模型 ${index + 1}`,
+		})) as ModelSpecView[];
+		const toEntry = (model: ModelSpecView) => ({
+			kind: "MODEL_SPEC" as const,
+			id: model.id,
+			name: model.name,
+			code: "—",
+			planId: model.planId,
+			domainId: model.domainId,
+			objectType: model.modelType,
+			layer: model.layer,
+			status: model.status,
+			revision: model.revision,
+		});
+		apiMocks.listWorkbenchCatalogPage.mockImplementation(async ({ page, size }) => ({
+			content: models.slice(page * size, (page + 1) * size).map(toEntry),
+			totalElements: models.length,
+			page,
+			size,
+			totalPages: Math.ceil(models.length / size),
+		}));
+		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => ids.map((id) => summaryFor(id, "SUCCEEDED")));
+
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchCatalogList
+					busy={false}
+					canMaintain
+					dimensions={[]}
+					domains={[{ id: "domain-1", code: "finance", name: "财务域" }] as never}
+					failureMessage=""
+					models={models}
+					onCloneDimension={vi.fn()}
+					onChooseDimension={vi.fn()}
+					onChooseModel={vi.fn()}
+					onCreate={vi.fn()}
+					onGoToGraphDimension={vi.fn()}
+					onGoToGraphModel={vi.fn()}
+					onMaterialize={vi.fn()}
+					onRefresh={vi.fn()}
+					onRemoveDimension={vi.fn()}
+					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
+				/>,
+			),
+		);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+
+		// Select first model on page 1, turn to page 2, and select model 11.
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 分页就绪模型 1"]')?.click());
+		const next = container.querySelector<HTMLElement>(".ant-pagination-next");
+		await act(async () => next?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 分页就绪模型 11"]')?.click());
+
+		const publishBtn = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("批量发布版本（2）"),
+		);
+		expect(publishBtn).toBeDefined();
+		expect(publishBtn?.disabled).toBe(false);
+
+		await act(async () => publishBtn?.click());
+		expect(document.body.textContent).toContain("已选 2 个模型，可执行 2 个，跳过 0 个");
+		expect(document.body.textContent).toContain("分页就绪模型 1");
+		expect(document.body.textContent).toContain("分页就绪模型 11");
+	});
 });
 
 // F4: one unreadable model must not discard the other rows.

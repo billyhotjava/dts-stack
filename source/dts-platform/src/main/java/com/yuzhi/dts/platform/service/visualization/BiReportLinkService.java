@@ -327,6 +327,8 @@ public class BiReportLinkService {
         link.setClassification(upperOrDefault(classification, ScreenReportLinkSyncService.DEFAULT_CLASSIFICATION));
         link.setDeptCodes(SecurityUtils.getCurrentUserDept().orElse(null));
         link.setEnabled(true);
+        link.setPublishedAt(Instant.now());
+        link.setPublishSeq(1);
         link.setSortOrder(0);
         link.setSource(ScreenReportLinkSyncService.SOURCE_TAG);
         return link;
@@ -374,10 +376,25 @@ public class BiReportLinkService {
         target.setQueryDatasetVersion(req.getQueryDatasetVersion());
         target.setExpiresAt(parseInstant(req.getExpiresAt()));
         target.setBizDomain(trimToNull(req.getBizDomain()));
+        boolean wasEnabled = !creating && target.isEnabled();
         if (req.getEnabled() != null) {
             target.setEnabled(Boolean.TRUE.equals(req.getEnabled()));
         } else if (creating) {
             target.setEnabled(true);
+        }
+        boolean nowEnabled = target.isEnabled();
+        if (creating) {
+            if (nowEnabled) {
+                target.setPublishedAt(Instant.now());
+                target.setPublishSeq(1);
+            } else {
+                target.setPublishedAt(null);
+                target.setPublishSeq(0);
+            }
+        } else if (!wasEnabled && nowEnabled) {
+            int prevSeq = target.getPublishSeq() == null ? 0 : target.getPublishSeq();
+            target.setPublishedAt(Instant.now());
+            target.setPublishSeq(prevSeq + 1);
         }
         if (req.getSortOrder() != null) {
             target.setSortOrder(req.getSortOrder());

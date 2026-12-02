@@ -342,4 +342,6 @@
     <include file="config/liquibase/changelog/20261202_09_ops_custom_alerts.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_10_data_filling.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_11_fill_task_snapshot.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_12_standard_attachment_replace_unique.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_13_bi_report_link_publish_seq.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

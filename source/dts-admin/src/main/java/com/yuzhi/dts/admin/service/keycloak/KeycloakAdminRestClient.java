@@ -17,6 +17,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +55,19 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
     public static final int BASELINE_WAIT_INCREMENT_SECONDS = 900;
     public static final int BASELINE_MAX_FAILURE_WAIT_SECONDS = 1800;
     public static final int BASELINE_MAX_DELTA_TIME_SECONDS = 43200;
+
+    public static final int BASELINE_MIN_PASSWORD_LENGTH = 10;
+    public static final int BASELINE_MIN_UPPER_CASE = 1;
+    public static final int BASELINE_MIN_LOWER_CASE = 1;
+    public static final int BASELINE_MIN_DIGITS = 1;
+    public static final int BASELINE_MIN_SPECIAL_CHARS = 1;
+    public static final int BASELINE_MIN_PASSWORD_HISTORY = 5;
+
+    private static final Pattern PASSWORD_POLICY_SPLITTER = Pattern.compile("\\s+and\\s+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PASSWORD_POLICY_TOKEN_PATTERN = Pattern.compile(
+        "^([A-Za-z][A-Za-z0-9_-]*)(?:\\(([^()]*)\\))?$"
+    );
+    private static final Pattern NON_NEGATIVE_INT_PATTERN = Pattern.compile("^\\d+$");
 
     private static final int MIN_FAILURE_FACTOR = 1;
     private static final int MAX_FAILURE_FACTOR = 20;
@@ -1482,29 +1497,226 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
         return baseline;
     }
 
-    public static boolean isRealmSecurityPolicyCompliant(Map<String, Object> policy) {
+    private record ParsedPasswordPolicy(
+        Map<String, Integer> numericPolicies,
+        Map<String, Boolean> invalidNumericPolicies,
+        boolean hasNotUsername
+    ) {}
+
+    public static List<String> evaluateRealmSecurityPolicyNonCompliantReasons(Map<String, Object> policy) {
         if (policy == null || policy.isEmpty()) {
-            return false;
+            return List.of("未读取到 Keycloak Realm 安全策略");
         }
-        if (!Boolean.TRUE.equals(policy.get("bruteForceProtected"))) {
-            return false;
+        List<String> reasons = new ArrayList<>();
+        if (Boolean.FALSE.equals(policy.get("readbackVerified"))) {
+            reasons.add("未能从 Keycloak 读回核实 Realm 安全策略");
         }
-        Integer failureFactor = tryParseInt(policy.get("failureFactor"));
-        if (failureFactor == null || failureFactor < MIN_FAILURE_FACTOR || failureFactor > BASELINE_FAILURE_FACTOR) {
-            return false;
-        }
+
         Object rawPasswordPolicy = policy.get("passwordPolicy");
         if (!(rawPasswordPolicy instanceof String passwordPolicy) || !StringUtils.hasText(passwordPolicy)) {
-            return false;
+            reasons.add("口令策略 passwordPolicy 未配置");
+        } else {
+            ParsedPasswordPolicy parsed = parsePasswordPolicy(passwordPolicy);
+            validateNumericPasswordPolicy(parsed, "length", "口令最小长度", BASELINE_MIN_PASSWORD_LENGTH, reasons);
+            validateNumericPasswordPolicy(parsed, "upperCase", "口令大写字母数", BASELINE_MIN_UPPER_CASE, reasons);
+            validateNumericPasswordPolicy(parsed, "lowerCase", "口令小写字母数", BASELINE_MIN_LOWER_CASE, reasons);
+            validateNumericPasswordPolicy(parsed, "digits", "口令数字位数", BASELINE_MIN_DIGITS, reasons);
+            validateNumericPasswordPolicy(parsed, "specialChars", "口令特殊字符数", BASELINE_MIN_SPECIAL_CHARS, reasons);
+            validateNumericPasswordPolicy(parsed, "passwordHistory", "口令历史限制", BASELINE_MIN_PASSWORD_HISTORY, reasons);
+            if (!parsed.hasNotUsername()) {
+                reasons.add("口令策略缺少 notUsername（禁止与用户名相同）");
+            }
         }
+
+        Object rawBruteForce = policy.get("bruteForceProtected");
+        if (!Boolean.TRUE.equals(rawBruteForce)) {
+            reasons.add(
+                "防爆破保护 bruteForceProtected 需为 true（当前：" +
+                (rawBruteForce == null ? "未配置" : rawBruteForce) +
+                "）"
+            );
+        }
+
+        Object rawPermanentLockout = policy.get("permanentLockout");
+        if (rawPermanentLockout == null) {
+            reasons.add("锁定模式 permanentLockout 未配置（需为 false 临时锁定）");
+        } else if (!Boolean.FALSE.equals(rawPermanentLockout)) {
+            reasons.add("锁定模式 permanentLockout 需为 false（当前：" + rawPermanentLockout + "）");
+        }
+
+        Integer failureFactor = tryParseInt(policy.get("failureFactor"));
+        if (failureFactor == null) {
+            reasons.add(
+                "连续失败阈值 failureFactor 未配置（需在 " +
+                MIN_FAILURE_FACTOR +
+                ".." +
+                BASELINE_FAILURE_FACTOR +
+                " 之间）"
+            );
+        } else if (failureFactor < MIN_FAILURE_FACTOR || failureFactor > BASELINE_FAILURE_FACTOR) {
+            reasons.add(
+                "连续失败阈值 failureFactor 需在 " +
+                MIN_FAILURE_FACTOR +
+                ".." +
+                BASELINE_FAILURE_FACTOR +
+                " 之间（当前：" +
+                failureFactor +
+                "）"
+            );
+        }
+
+        Integer waitIncrementSeconds = tryParseInt(policy.get("waitIncrementSeconds"));
+        if (waitIncrementSeconds == null) {
+            reasons.add("递增锁定等待 waitIncrementSeconds 未配置（需 >= " + BASELINE_WAIT_INCREMENT_SECONDS + " 秒）");
+        } else if (waitIncrementSeconds < BASELINE_WAIT_INCREMENT_SECONDS) {
+            reasons.add(
+                "递增锁定等待 waitIncrementSeconds 需 >= " +
+                BASELINE_WAIT_INCREMENT_SECONDS +
+                " 秒（当前：" +
+                waitIncrementSeconds +
+                " 秒）"
+            );
+        }
+
+        Integer maxFailureWaitSeconds = tryParseInt(policy.get("maxFailureWaitSeconds"));
+        if (maxFailureWaitSeconds == null) {
+            reasons.add("最大锁定等待 maxFailureWaitSeconds 未配置（需 >= " + BASELINE_MAX_FAILURE_WAIT_SECONDS + " 秒）");
+        } else if (maxFailureWaitSeconds < BASELINE_MAX_FAILURE_WAIT_SECONDS) {
+            reasons.add(
+                "最大锁定等待 maxFailureWaitSeconds 需 >= " +
+                BASELINE_MAX_FAILURE_WAIT_SECONDS +
+                " 秒（当前：" +
+                maxFailureWaitSeconds +
+                " 秒）"
+            );
+        }
+
+        Integer maxDeltaTimeSeconds = tryParseInt(policy.get("maxDeltaTimeSeconds"));
+        if (maxDeltaTimeSeconds == null) {
+            reasons.add("失败计数窗口 maxDeltaTimeSeconds 未配置（需 >= " + BASELINE_MAX_DELTA_TIME_SECONDS + " 秒）");
+        } else if (maxDeltaTimeSeconds < BASELINE_MAX_DELTA_TIME_SECONDS) {
+            reasons.add(
+                "失败计数窗口 maxDeltaTimeSeconds 需 >= " +
+                BASELINE_MAX_DELTA_TIME_SECONDS +
+                " 秒（当前：" +
+                maxDeltaTimeSeconds +
+                " 秒）"
+            );
+        }
+
+        return List.copyOf(reasons);
+    }
+
+    public static boolean isRealmSecurityPolicyCompliant(Map<String, Object> policy) {
+        return evaluateRealmSecurityPolicyNonCompliantReasons(policy).isEmpty();
+    }
+
+    private static ParsedPasswordPolicy parsePasswordPolicy(String passwordPolicy) {
+        Map<String, Integer> numericPolicies = new LinkedHashMap<>();
+        Map<String, Boolean> invalidNumericPolicies = new LinkedHashMap<>();
+        boolean hasNotUsername = false;
+        boolean invalidNotUsername = false;
+        String trimmed = passwordPolicy.trim();
+        if (trimmed.isEmpty()) {
+            return new ParsedPasswordPolicy(numericPolicies, invalidNumericPolicies, false);
+        }
+        String[] clauses = PASSWORD_POLICY_SPLITTER.split(trimmed, -1);
+        for (String rawClause : clauses) {
+            String clause = rawClause == null ? "" : rawClause.trim();
+            if (clause.isEmpty()) {
+                continue;
+            }
+            Matcher matcher = PASSWORD_POLICY_TOKEN_PATTERN.matcher(clause);
+            if (!matcher.matches()) {
+                continue;
+            }
+            String name = matcher.group(1);
+            String rawArg = matcher.group(2);
+            if ("notUsername".equalsIgnoreCase(name)) {
+                if (rawArg == null) {
+                    hasNotUsername = true;
+                } else {
+                    String argTrimmed = rawArg.trim();
+                    if (
+                        argTrimmed.isEmpty() ||
+                        "undefined".equalsIgnoreCase(argTrimmed) ||
+                        "true".equalsIgnoreCase(argTrimmed)
+                    ) {
+                        hasNotUsername = true;
+                    } else {
+                        invalidNotUsername = true;
+                    }
+                }
+                continue;
+            }
+            if (isTrackedNumericPasswordPolicy(name)) {
+                Integer parsed = parseNonNegativePolicyInt(rawArg);
+                if (parsed == null) {
+                    invalidNumericPolicies.put(name, Boolean.TRUE);
+                } else {
+                    Integer existing = numericPolicies.get(name);
+                    numericPolicies.put(name, existing == null ? parsed : Math.min(existing, parsed));
+                }
+            }
+        }
+        return new ParsedPasswordPolicy(numericPolicies, invalidNumericPolicies, hasNotUsername && !invalidNotUsername);
+    }
+
+    private static boolean isTrackedNumericPasswordPolicy(String name) {
         return (
-            passwordPolicy.contains("length(") &&
-            passwordPolicy.contains("upperCase") &&
-            passwordPolicy.contains("lowerCase") &&
-            passwordPolicy.contains("digits") &&
-            passwordPolicy.contains("specialChars") &&
-            passwordPolicy.contains("notUsername")
+            "length".equals(name) ||
+            "upperCase".equals(name) ||
+            "lowerCase".equals(name) ||
+            "digits".equals(name) ||
+            "specialChars".equals(name) ||
+            "passwordHistory".equals(name)
         );
+    }
+
+    private static Integer parseNonNegativePolicyInt(String rawArg) {
+        if (rawArg == null) {
+            return null;
+        }
+        String trimmed = rawArg.trim();
+        if (!NON_NEGATIVE_INT_PATTERN.matcher(trimmed).matches()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(trimmed);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static void validateNumericPasswordPolicy(
+        ParsedPasswordPolicy parsed,
+        String policyKey,
+        String label,
+        int minRequired,
+        List<String> reasons
+    ) {
+        if (Boolean.TRUE.equals(parsed.invalidNumericPolicies().get(policyKey))) {
+            reasons.add(label + " " + policyKey + " 配置无效（需为 >= " + minRequired + " 的整数）");
+            return;
+        }
+        Integer actual = parsed.numericPolicies().get(policyKey);
+        if (actual == null) {
+            reasons.add(label + " " + policyKey + " 需 >= " + minRequired + "（当前：未配置）");
+            return;
+        }
+        if (actual < minRequired) {
+            reasons.add(label + " " + policyKey + " 需 >= " + minRequired + "（当前：" + actual + "）");
+        }
+    }
+
+    public static Map<String, Object> unverifiedSecurityPolicySummary(String reason) {
+        String effectiveReason = StringUtils.hasText(reason) ? reason : "未能从 Keycloak 读取到真实 Realm 策略";
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("readbackVerified", false);
+        out.put("compliant", false);
+        out.put("nonCompliantReasons", List.of(effectiveReason));
+        out.put("baselinePolicy", baselineSecurityPolicy());
+        return out;
     }
 
     public static Map<String, Object> sanitizeSecurityPolicyPatch(Map<String, Object> policyPatch) {
@@ -1652,13 +1864,16 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("realm", body.get("realm"));
         out.put("passwordPolicy", body.get("passwordPolicy"));
-        out.put("bruteForceProtected", Boolean.TRUE.equals(body.get("bruteForceProtected")));
-        out.put("permanentLockout", Boolean.TRUE.equals(body.get("permanentLockout")));
+        out.put("bruteForceProtected", body.get("bruteForceProtected") instanceof Boolean b ? b : null);
+        out.put("permanentLockout", body.get("permanentLockout") instanceof Boolean b ? b : null);
         out.put("failureFactor", body.get("failureFactor"));
         out.put("waitIncrementSeconds", body.get("waitIncrementSeconds"));
         out.put("maxFailureWaitSeconds", body.get("maxFailureWaitSeconds"));
         out.put("maxDeltaTimeSeconds", body.get("maxDeltaTimeSeconds"));
-        out.put("compliant", isRealmSecurityPolicyCompliant(out));
+        out.put("readbackVerified", true);
+        List<String> nonCompliantReasons = evaluateRealmSecurityPolicyNonCompliantReasons(out);
+        out.put("compliant", nonCompliantReasons.isEmpty());
+        out.put("nonCompliantReasons", nonCompliantReasons);
         out.put("baselinePolicy", baselineSecurityPolicy());
         return out;
     }
@@ -1668,14 +1883,19 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
         URI realmUri = resolveRealmBaseEndpoint();
         try {
             ResponseEntity<String> response = exchange(realmUri, HttpMethod.GET, accessToken, null);
-            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
-                return Map.of();
+            if (!response.getStatusCode().is2xxSuccessful() || !StringUtils.hasText(response.getBody())) {
+                LOG.warn("Failed to read Keycloak realm security policy: status={}", response.getStatusCode().value());
+                return unverifiedSecurityPolicySummary("未能从 Keycloak 读取到真实 Realm 策略");
             }
             Map<String, Object> body = objectMapper.readValue(response.getBody(), MAP_TYPE);
+            if (body == null || body.isEmpty() || !(body.get("realm") instanceof String realmName) || !StringUtils.hasText(realmName)) {
+                LOG.warn("Keycloak realm security policy readback returned empty or invalid payload");
+                return unverifiedSecurityPolicySummary("从 Keycloak 读回的 Realm 策略为空或格式异常");
+            }
             return extractSecurityPolicySummary(body);
         } catch (Exception ex) {
             LOG.warn("Failed to read Keycloak realm security policy: {}", ex.getMessage());
-            return Map.of();
+            return unverifiedSecurityPolicySummary("未能从 Keycloak 读取到真实 Realm 策略");
         }
     }
 
@@ -1703,10 +1923,10 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
             throw toRuntime("更新 Keycloak Realm 安全策略失败", putResponse);
         }
         Map<String, Object> refreshed = getRealmSecurityPolicy(accessToken);
-        if (!refreshed.isEmpty()) {
-            return refreshed;
+        if (refreshed == null || !Boolean.TRUE.equals(refreshed.get("readbackVerified"))) {
+            throw new IllegalStateException("策略已提交但从 Keycloak 读回验证失败");
         }
-        return extractSecurityPolicySummary(realmRepresentation);
+        return refreshed;
     }
 
     @Override

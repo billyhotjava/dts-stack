@@ -37,6 +37,8 @@ public class CatalogLifecycleControlService {
     @org.springframework.beans.factory.annotation.Autowired
     private GovernanceProperties governanceProperties = new GovernanceProperties();
 
+    private CatalogDatasetVolumeResolver volumeResolver;
+
     private static final List<String> ACTION_TYPES = List.of(
         "CREATE",
         "STORE",
@@ -46,6 +48,11 @@ public class CatalogLifecycleControlService {
         "PERMANENT_DESTROY"
     );
     private static final List<String> HIGH_LEVELS = List.of("SECRET", "CONFIDENTIAL");
+    private static final List<String> TRASH_BLOCKED_STATUSES = List.of(
+        "TRASHED",
+        "DESTRUCTION_CANDIDATE",
+        "DESTROYED"
+    );
 
     private final JdbcTemplate jdbcTemplate;
     private final CatalogDatasetRepository datasetRepository;
@@ -73,6 +80,11 @@ public class CatalogLifecycleControlService {
         this.accessChecker = accessChecker;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setVolumeResolver(CatalogDatasetVolumeResolver volumeResolver) {
+        this.volumeResolver = volumeResolver;
+    }
+
     public ActionView submit(SubmitCommand command, String actor) {
         Objects.requireNonNull(command, "command");
         String actionType = actionType(command.actionType());
@@ -80,6 +92,9 @@ public class CatalogLifecycleControlService {
         String payloadChecksum = checksum(command.payloadChecksum());
         CatalogDataset dataset = requiredDataset(command.datasetId());
         requireAction(dataset, assetAction(actionType));
+        if ("TRASH".equals(actionType)) {
+            ensureNotAlreadyTrashedOrDestroyed(dataset);
+        }
         CatalogClassificationSnapshot seal = currentSeal(dataset);
         requireSeal(command.sealId(), command.sealVersion(), seal);
 
@@ -149,6 +164,7 @@ public class CatalogLifecycleControlService {
     ) {
         CatalogDataset dataset = requiredDataset(datasetId);
         requireAction(dataset, AssetAction.DELETE);
+        ensureNotAlreadyTrashedOrDestroyed(dataset);
         CatalogClassificationSnapshot seal = currentSeal(dataset);
         UUID actionId = UUID.randomUUID();
         Instant now = Instant.now();
@@ -200,6 +216,67 @@ public class CatalogLifecycleControlService {
         return get(actionId);
     }
 
+    /**
+     * Compatibility bridge for legacy ARCHIVE requests: disables the dataset, revokes grants/jobs,
+     * and records an ARCHIVE_EXECUTED lifecycle event with resolved data volume.
+     */
+    public ActionView recordLegacyArchive(
+        UUID datasetId,
+        UUID legacyRequestId,
+        String requester,
+        String approver
+    ) {
+        CatalogDataset dataset = requiredDataset(datasetId);
+        requireAction(dataset, AssetAction.ARCHIVE);
+        CatalogClassificationSnapshot seal = currentSeal(dataset);
+        UUID actionId = UUID.randomUUID();
+        Instant now = Instant.now();
+        String effectiveRequester = required(requester, "requester", 128);
+        String effectiveApprover = required(approver, "approver", 128);
+        if (!governanceProperties.isRelaxed() && effectiveRequester.equalsIgnoreCase(effectiveApprover)) {
+            throw new IllegalStateException("Requester cannot approve the same lifecycle action");
+        }
+        Map<String, Object> evidence = Map.of(
+            "legacyRequestId",
+            legacyRequestId,
+            "approvalPolicy",
+            "LEGACY_WORKFLOW_ADAPTER",
+            "effectiveApprovalPolicy",
+            governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : "LEGACY_WORKFLOW_ADAPTER"
+        );
+        jdbcTemplate.update(
+            """
+            insert into catalog_lifecycle_control_action (
+                id, dataset_id, action_type, stage, status, payload_checksum,
+                seal_id, seal_version, effective_level, requester, reason,
+                first_approved_by, first_approved_at, expires_at, evidence_json,
+                record_version, created_by, created_date, last_modified_by, last_modified_date
+            ) values (
+                ?, ?, 'ARCHIVE', 'ARCHIVE', 'APPROVED', ?, ?, ?, ?, ?,
+                'Legacy lifecycle request adapter', ?, ?, ?, cast(? as jsonb),
+                0, ?, ?, ?, ?
+            )
+            """,
+            actionId,
+            datasetId,
+            sha256("legacy-lifecycle:" + legacyRequestId),
+            seal.getId(),
+            version(seal),
+            seal.getEffectiveLevel(),
+            effectiveRequester,
+            effectiveApprover,
+            Timestamp.from(now),
+            Timestamp.from(now.plus(Duration.ofHours(1))),
+            json(evidence),
+            auditActor(effectiveRequester),
+            Timestamp.from(now),
+            auditActor(effectiveApprover),
+            Timestamp.from(now)
+        );
+        archive(lockAction(actionId), effectiveApprover);
+        return get(actionId);
+    }
+
     public ApprovalResult approve(UUID actionId, String actor, String notes) {
         String approver = required(actor, "actor", 128);
         ActionRow row = lockAction(actionId);
@@ -208,6 +285,9 @@ public class CatalogLifecycleControlService {
         requireSeal(row.sealId(), row.sealVersion(), currentSeal(dataset));
         if (!List.of("PENDING", "SECOND_APPROVAL_PENDING").contains(row.status())) {
             throw new IllegalStateException("Lifecycle action is not awaiting approval");
+        }
+        if ("TRASH".equals(row.actionType())) {
+            ensureNotAlreadyTrashedOrDestroyed(dataset);
         }
         if (Instant.now().isAfter(row.expiresAt())) {
             expire(row, approver);
@@ -579,9 +659,9 @@ public class CatalogLifecycleControlService {
 
     private void archive(ActionRow action, String actor) {
         CatalogDataset dataset = requiredDataset(action.datasetId());
-        dataset.setLifecycleStatus("ARCHIVED");
-        datasetRepository.save(dataset);
-        completeAction(action.id(), actor, Map.of("lifecycleStatus", "ARCHIVED"));
+        Instant now = Instant.now();
+        disableDataset(dataset, "ARCHIVED", now);
+        completeAction(action.id(), actor, Map.of("lifecycleStatus", "ARCHIVED", "accessRevoked", true));
     }
 
     private void trash(ActionRow action, String actor) {
@@ -591,7 +671,7 @@ public class CatalogLifecycleControlService {
         int retentionDays = normalizeRetention((Integer) actionEvidence.get("retentionDays"));
         Instant now = Instant.now();
         Instant retainUntil = now.plus(Duration.ofDays(retentionDays));
-        jdbcTemplate.update(
+        int updated = jdbcTemplate.update(
             """
             insert into catalog_lifecycle_trash_fact (
                 id, dataset_id, status, trash_action_id, previous_enabled,
@@ -606,7 +686,7 @@ public class CatalogLifecycleControlService {
                    seal_version=excluded.seal_version, effective_level=excluded.effective_level,
                    restored_action_id=null, restored_at=null, destroyed_action_id=null, destroyed_at=null,
                    last_modified_by=excluded.last_modified_by, last_modified_date=excluded.last_modified_date
-             where catalog_lifecycle_trash_fact.status in ('RESTORED','TRASHED','DESTRUCTION_CANDIDATE')
+             where catalog_lifecycle_trash_fact.status = 'RESTORED'
             """,
             UUID.randomUUID(),
             dataset.getId(),
@@ -622,6 +702,9 @@ public class CatalogLifecycleControlService {
             auditActor(actor),
             Timestamp.from(now)
         );
+        if (updated == 0) {
+            throw new IllegalStateException("数据集已处于临时销毁状态，拒绝覆盖首次恢复前状态");
+        }
         disableDataset(dataset, "TRASHED", now);
         completeAction(action.id(), actor, Map.of("retainUntil", retainUntil, "accessRevoked", true));
     }
@@ -896,6 +979,9 @@ public class CatalogLifecycleControlService {
         Map<String, Object> evidence,
         String actor
     ) {
+        Long resolvedVolume = dataVolume != null
+            ? dataVolume
+            : (volumeResolver != null ? volumeResolver.resolveVolume(datasetId) : null);
         Instant now = Instant.now();
         jdbcTemplate.update(
             """
@@ -915,13 +1001,34 @@ public class CatalogLifecycleControlService {
             seal == null ? null : seal.getId(),
             seal == null ? null : version(seal),
             seal == null ? null : seal.getEffectiveLevel(),
-            dataVolume,
+            resolvedVolume,
             json(evidence),
             actor,
             Timestamp.from(now),
             auditActor(actor),
             Timestamp.from(now)
         );
+    }
+
+    private void ensureNotAlreadyTrashedOrDestroyed(CatalogDataset dataset) {
+        if (dataset == null || dataset.getId() == null) {
+            return;
+        }
+        String currentLifecycle = trim(dataset.getLifecycleStatus());
+        if (currentLifecycle != null && TRASH_BLOCKED_STATUSES.contains(currentLifecycle.toUpperCase(Locale.ROOT))) {
+            throw new IllegalStateException("数据集已处于临时销毁或已销毁状态，不能重复提交临时销毁");
+        }
+        List<String> factStatuses = jdbcTemplate.query(
+            "select status from catalog_lifecycle_trash_fact where dataset_id=?",
+            (rs, rowNum) -> rs.getString("status"),
+            dataset.getId()
+        );
+        for (String factStatus : factStatuses) {
+            String normalized = trim(factStatus);
+            if (normalized != null && TRASH_BLOCKED_STATUSES.contains(normalized.toUpperCase(Locale.ROOT))) {
+                throw new IllegalStateException("数据集已处于临时销毁或已销毁状态，不能重复提交临时销毁");
+            }
+        }
     }
 
     private ActionRow lockAction(UUID actionId) {

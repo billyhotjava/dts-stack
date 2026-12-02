@@ -24,6 +24,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.sf.jsqlparser.expression.Expression;
+import net.sf.jsqlparser.expression.LongValue;
+import net.sf.jsqlparser.expression.SignedExpression;
+import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.statement.Statements;
+import net.sf.jsqlparser.statement.select.Fetch;
+import net.sf.jsqlparser.statement.select.FromItem;
+import net.sf.jsqlparser.statement.select.Join;
+import net.sf.jsqlparser.statement.select.Limit;
+import net.sf.jsqlparser.statement.select.Offset;
+import net.sf.jsqlparser.statement.select.ParenthesedFromItem;
+import net.sf.jsqlparser.statement.select.ParenthesedSelect;
+import net.sf.jsqlparser.statement.select.PlainSelect;
+import net.sf.jsqlparser.statement.select.Select;
+import net.sf.jsqlparser.statement.select.SetOperationList;
+import net.sf.jsqlparser.statement.select.Top;
+import net.sf.jsqlparser.statement.select.WithItem;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -104,6 +121,7 @@ public class QualityDatasetStatementExecutor {
         long occurrences = 0;
         int completed = 0;
         boolean executionFailed = false;
+        boolean boundedByLimit = false;
         String statistics = "EXACT";
         try (Connection connection = jdbcSqlExecutor.getConnection(source)) {
             configureReadOnlyTransaction(connection, sourceType);
@@ -113,14 +131,20 @@ public class QualityDatasetStatementExecutor {
                 for (var entry : statements.entrySet()) {
                     String sql = normalizeSql(entry.getValue());
                     try {
-                        long count = countFailures(connection, sql);
+                        StatementCountPlan countPlan = prepareCountPlan(sql, sourceType);
+                        long count = countFailures(connection, countPlan.countSql());
                         completed++;
                         occurrences = Math.addExact(occurrences, count);
+                        if (countPlan.isBoundedByCap(count)) {
+                            boundedByLimit = true;
+                            statistics = "UNAVAILABLE";
+                            diagnostics.add(new QualityExecutionOutcome.Diagnostic(entry.getKey(), "COUNT_BOUNDED_BY_LIMIT", null));
+                        }
                         if (count == 0) {
                             results.add(new StatementExecutionResult(entry.getKey(), sql, StatementExecutionResult.Status.SUCCEEDED, "未发现异常数据"));
                         } else {
                             // Record the business verdict before any optional sample/statistics operation.
-                            failingStatements.add(sql);
+                            failingStatements.add(countPlan.countSql());
                             results.add(new StatementExecutionResult(entry.getKey(), sql, StatementExecutionResult.Status.FAILED,
                                 "发现 " + count + " 条不符合规则的数据", "QUALITY_VIOLATION"));
                             try {
@@ -139,13 +163,15 @@ public class QualityDatasetStatementExecutor {
                         results.add(new StatementExecutionResult(entry.getKey(), "", StatementExecutionResult.Status.FAILED, "检测语句执行未完成", code));
                     }
                 }
-                if (completed == statements.size()) {
+                if (completed == statements.size() && !boundedByLimit) {
                     if (failingStatements.size() <= 1) {
                         failingRows = occurrences <= Integer.MAX_VALUE ? (int) occurrences : null;
                     } else {
                         try { failingRows = countDistinctFailureRows(connection, failingStatements, rowsTotal); }
                         catch (SQLException error) {
-                            statistics = "UNDEDUPLICATED";
+                            if ("EXACT".equals(statistics)) {
+                                statistics = "UNDEDUPLICATED";
+                            }
                             diagnostics.add(new QualityExecutionOutcome.Diagnostic("statistics", "STATISTICS_UNDEDUPLICATED", null));
                         }
                     }
@@ -192,6 +218,200 @@ public class QualityDatasetStatementExecutor {
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Math.max(0, resultSet.getLong(1)) : 0;
             }
+        }
+    }
+
+    StatementCountPlan prepareCountPlan(String sql, String sourceType) {
+        if (!StringUtils.hasText(sql)) {
+            return new StatementCountPlan(sql, null, false);
+        }
+        try {
+            boolean hiveDialect = "HIVE".equals(sourceType) || "INCEPTOR".equals(sourceType);
+            Statements parsed = CCJSqlParserUtil.parseStatements(sql, parser ->
+                parser.withTimeOut(2_000).withAllowComplexParsing(true).withBackslashEscapeCharacter(hiveDialect)
+            );
+            if (parsed == null || parsed.size() != 1 || !(parsed.get(0) instanceof Select select)) {
+                return new StatementCountPlan(sql, null, false);
+            }
+            boolean stripped = false;
+            if (select instanceof PlainSelect plainSelect) {
+                if (plainSelect.getLimit() != null || plainSelect.getOffset() != null || plainSelect.getFetch() != null) {
+                    plainSelect.setLimit(null);
+                    plainSelect.setOffset(null);
+                    plainSelect.setFetch(null);
+                    stripped = true;
+                }
+            }
+            RowCapCollector collector = new RowCapCollector();
+            collector.inspectSelect(select);
+            String countSql = stripped ? select.toString() : sql;
+            return new StatementCountPlan(countSql, collector.minCap, collector.unknownCap);
+        } catch (Exception ignored) {
+            return new StatementCountPlan(sql, null, false);
+        }
+    }
+
+    private static final class RowCapCollector {
+
+        private Long minCap;
+        private boolean unknownCap;
+
+        private void recordCap(long cap) {
+            if (cap < 0) {
+                unknownCap = true;
+                return;
+            }
+            if (minCap == null || cap < minCap) {
+                minCap = cap;
+            }
+        }
+
+        private void inspectSelect(Select select) {
+            if (select == null) {
+                return;
+            }
+            inspectLimit(select.getLimit());
+            inspectLimit(select.getLimitBy());
+            inspectFetch(select.getFetch());
+            inspectOffset(select.getOffset());
+            if (select.getWithItemsList() != null) {
+                for (WithItem<?> item : select.getWithItemsList()) {
+                    if (item == null) {
+                        continue;
+                    }
+                    if (item.getSelect() != null) {
+                        inspectSelect(item.getSelect());
+                    } else if (item.getParenthesedStatement() instanceof Select withSelect) {
+                        inspectSelect(withSelect);
+                    }
+                }
+            }
+            if (select instanceof PlainSelect plainSelect) {
+                inspectTop(plainSelect.getTop());
+                if (plainSelect.getFirst() != null || plainSelect.getSkip() != null) {
+                    unknownCap = true;
+                }
+                inspectFromItem(plainSelect.getFromItem());
+                if (plainSelect.getJoins() != null) {
+                    for (Join join : plainSelect.getJoins()) {
+                        if (join != null) {
+                            inspectFromItem(join.getRightItem());
+                        }
+                    }
+                }
+            } else if (select instanceof SetOperationList setOperationList) {
+                if (setOperationList.getSelects() != null) {
+                    for (Select branch : setOperationList.getSelects()) {
+                        inspectSelect(branch);
+                    }
+                }
+            } else if (select instanceof ParenthesedSelect parenthesedSelect) {
+                inspectSelect(parenthesedSelect.getSelect());
+            }
+        }
+
+        private void inspectFromItem(FromItem fromItem) {
+            if (fromItem == null) {
+                return;
+            }
+            if (fromItem instanceof Select subSelect) {
+                inspectSelect(subSelect);
+            } else if (fromItem instanceof ParenthesedFromItem parenthesed) {
+                inspectFromItem(parenthesed.getFromItem());
+                if (parenthesed.getJoins() != null) {
+                    for (Join join : parenthesed.getJoins()) {
+                        if (join != null) {
+                            inspectFromItem(join.getRightItem());
+                        }
+                    }
+                }
+            }
+        }
+
+        private void inspectLimit(Limit limit) {
+            if (limit == null) {
+                return;
+            }
+            if (limit.getOffset() != null) {
+                Long offsetVal = extractNonNegativeLong(limit.getOffset());
+                if (offsetVal == null || offsetVal > 0L) {
+                    unknownCap = true;
+                }
+            }
+            if (limit.isLimitAll() || limit.isLimitNull()) {
+                return;
+            }
+            if (limit.getRowCount() != null) {
+                Long value = extractNonNegativeLong(limit.getRowCount());
+                if (value != null) {
+                    recordCap(value);
+                } else {
+                    unknownCap = true;
+                }
+            }
+        }
+
+        private void inspectFetch(Fetch fetch) {
+            if (fetch == null) {
+                return;
+            }
+            if (fetch.getExpression() != null) {
+                Long value = extractNonNegativeLong(fetch.getExpression());
+                if (value != null) {
+                    recordCap(value);
+                } else {
+                    unknownCap = true;
+                }
+            } else if (fetch.getFetchJdbcParameter() != null) {
+                unknownCap = true;
+            } else {
+                recordCap(1L);
+            }
+        }
+
+        private void inspectOffset(Offset offset) {
+            if (offset == null) {
+                return;
+            }
+            Long value = extractNonNegativeLong(offset.getOffset());
+            if (value == null || value > 0L) {
+                unknownCap = true;
+            }
+        }
+
+        private void inspectTop(Top top) {
+            if (top == null) {
+                return;
+            }
+            if (top.isPercentage()) {
+                unknownCap = true;
+                return;
+            }
+            Long value = extractNonNegativeLong(top.getExpression());
+            if (value != null) {
+                recordCap(value);
+            } else {
+                unknownCap = true;
+            }
+        }
+
+        private static Long extractNonNegativeLong(Expression expression) {
+            if (expression instanceof LongValue longValue) {
+                return longValue.getValue() >= 0 ? longValue.getValue() : null;
+            }
+            if (expression instanceof SignedExpression signed && signed.getSign() == '+') {
+                return extractNonNegativeLong(signed.getExpression());
+            }
+            return null;
+        }
+    }
+
+    record StatementCountPlan(String countSql, Long rowCap, boolean unknownRowCap) {
+        boolean isBoundedByCap(long observedCount) {
+            if (unknownRowCap) {
+                return true;
+            }
+            return rowCap != null && observedCount >= rowCap;
         }
     }
 

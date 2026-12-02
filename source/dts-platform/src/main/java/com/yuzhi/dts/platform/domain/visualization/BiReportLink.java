@@ -62,6 +62,12 @@ public class BiReportLink extends AbstractAuditingEntity<UUID> implements Serial
     @Column(name = "last_visited_at")
     private Instant lastVisitedAt;
 
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
+    @Column(name = "publish_seq", nullable = false)
+    private Integer publishSeq = 0;
+
     @Column(name = "biz_domain", length = 64)
     private String bizDomain;
 
@@ -207,6 +213,22 @@ public class BiReportLink extends AbstractAuditingEntity<UUID> implements Serial
 
     public void setLastVisitedAt(Instant lastVisitedAt) {
         this.lastVisitedAt = lastVisitedAt;
+    }
+
+    public Instant getPublishedAt() {
+        return publishedAt;
+    }
+
+    public void setPublishedAt(Instant publishedAt) {
+        this.publishedAt = publishedAt;
+    }
+
+    public Integer getPublishSeq() {
+        return publishSeq;
+    }
+
+    public void setPublishSeq(Integer publishSeq) {
+        this.publishSeq = publishSeq;
     }
 
     public String getBizDomain() {

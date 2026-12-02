@@ -30,7 +30,9 @@ export interface RealmSecurityPolicyBaseline {
 
 export interface RealmSecurityPolicy extends RealmSecurityPolicyBaseline {
 	realm?: string;
+	readbackVerified?: boolean;
 	compliant?: boolean;
+	nonCompliantReasons?: string[];
 	baselinePolicy?: RealmSecurityPolicyBaseline;
 	[key: string]: any;
 }

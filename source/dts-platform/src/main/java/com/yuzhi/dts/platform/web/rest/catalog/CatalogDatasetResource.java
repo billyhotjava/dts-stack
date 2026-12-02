@@ -25,6 +25,8 @@ import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponses;
 import com.yuzhi.dts.platform.web.rest.ResultStatus;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -62,6 +64,10 @@ public class CatalogDatasetResource {
     private com.yuzhi.dts.platform.service.catalog.CatalogClassificationEditService classificationEdits;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService metadataStagingApprovalService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.catalog.CatalogLifecycleControlService lifecycleControlService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.config.GovernanceProperties governanceProperties;
 
     public CatalogDatasetResource(
         CatalogDatasetRepository datasetRepo,
@@ -571,27 +577,104 @@ public class CatalogDatasetResource {
         return message != null && !message.isBlank() ? "OpenMetadata: " + message : "OpenMetadata 未命中";
     }
 
+    public ApiResponse<CatalogDataset> createDataset(CatalogDataset dataset) {
+        return createDataset(dataset, null, null, null);
+    }
+
     @PostMapping("/datasets")
     @Transactional
     @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
-    public ApiResponse<CatalogDataset> createDataset(@Valid @RequestBody CatalogDataset dataset) {
+    public ApiResponse<CatalogDataset> createDataset(
+        @Valid @RequestBody CatalogDataset dataset,
+        @RequestHeader(value = "X-Lifecycle-Approval-Token", required = false) String approvalToken,
+        @RequestHeader(value = "X-Lifecycle-Approval-Dataset-Id", required = false) UUID approvalDatasetId,
+        @RequestHeader(value = "X-Lifecycle-Payload-Checksum", required = false) String payloadChecksum
+    ) {
         helper.applySourcePolicy(dataset);
         helper.normalizeClassification(dataset);
         helper.normalizeWarehouseLayer(dataset);
-        dataset.setEnabled(dataset.getEnabled() != null ? Boolean.TRUE.equals(dataset.getEnabled()) : Boolean.TRUE);
+        boolean requestedEnabled = dataset.getEnabled() != null ? Boolean.TRUE.equals(dataset.getEnabled()) : true;
+        dataset.setEnabled(requestedEnabled);
         helper.applyOwnerDepartmentPolicy(dataset, null, false);
         helper.ensurePrimarySourceIfRequired(dataset);
         helper.ensureDatasetEditPermission(dataset);
         requireAction(dataset, AssetAction.CREATE);
-        Map<String, Object> before = java.util.Collections.emptyMap();
-        Map<String, Object> attempted = helper.datasetSnapshot(dataset);
+
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        boolean tokenConsumed = false;
+        if (hasText(approvalToken)) {
+            consumeCreateApprovalToken(
+                approvalToken,
+                approvalDatasetId != null ? approvalDatasetId : dataset.getId(),
+                hasText(payloadChecksum) ? payloadChecksum.trim() : computeCreatePayloadChecksum(dataset),
+                actor
+            );
+            tokenConsumed = true;
+        }
+
+        boolean stagePendingApproval = !tokenConsumed && isCreateApprovalRequired();
+        if (stagePendingApproval) {
+            if (metadataStagingApprovalService == null) {
+                throw new ResponseStatusException(
+                    HttpStatus.PRECONDITION_REQUIRED,
+                    "严格治理模式下创建数据集需要有效 CREATE 审批令牌或审批暂存服务"
+                );
+            }
+            dataset.setEnabled(Boolean.FALSE);
+            dataset.setLifecycleStatus(
+                com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL
+            );
+        } else if (tokenConsumed && !hasText(dataset.getLifecycleStatus())) {
+            dataset.setLifecycleStatus(
+                com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PUBLISHED
+            );
+        }
+
+        Map<String, Object> before = Map.of();
+        Map<String, Object> rawAttempted = helper.datasetSnapshot(dataset);
+        Map<String, Object> attempted = rawAttempted != null ? rawAttempted : Map.of();
         try {
             CatalogDataset saved = datasetRepo.save(dataset);
-            Map<String, Object> after = helper.datasetSnapshot(saved);
+            String savedIdText = saved.getId() != null ? saved.getId().toString() : "";
+            Map<String, Object> rawAfter = helper.datasetSnapshot(saved);
+            Map<String, Object> after = rawAfter != null ? new LinkedHashMap<>(rawAfter) : new LinkedHashMap<>();
+            if (stagePendingApproval) {
+                Map<String, Object> diffSummary = new LinkedHashMap<>();
+                diffSummary.put("action", "CREATE");
+                diffSummary.put("datasetId", savedIdText);
+                diffSummary.put("name", helper.displayName(saved));
+                diffSummary.put("beforeEnabled", Boolean.FALSE);
+                diffSummary.put("afterEnabled", requestedEnabled);
+                Map<String, Object> stagePayload = new LinkedHashMap<>();
+                stagePayload.put("enabled", requestedEnabled);
+                stagePayload.put(
+                    "lifecycleStatus",
+                    com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PUBLISHED
+                );
+                var batch = metadataStagingApprovalService.stage(
+                    "CATALOG",
+                    savedIdText,
+                    saved.getId(),
+                    helper.displayName(saved),
+                    "CREATE",
+                    diffSummary,
+                    stagePayload,
+                    actor
+                );
+                after.put("pendingApproval", Boolean.TRUE);
+                if (batch != null && batch.getId() != null) {
+                    after.put("approvalId", batch.getId().toString());
+                }
+                if (batch != null && batch.getBatchNo() != null) {
+                    after.put("batchNo", batch.getBatchNo());
+                }
+            } else if (tokenConsumed) {
+                after.put("createApprovalTokenConsumed", Boolean.TRUE);
+            }
             audit.auditAction(
                 "CATALOG_ASSET_CREATE",
                 AuditStage.SUCCESS,
-                saved.getId().toString(),
+                savedIdText,
                 helper.datasetChangePayload("新增数据资产：" + helper.displayName(saved), before, after)
             );
             return ApiResponses.ok(saved);
@@ -608,10 +691,22 @@ public class CatalogDatasetResource {
         }
     }
 
+    public ApiResponse<Map<String, Object>> importDatasets(List<CatalogDataset> items) {
+        return importDatasets(items, null, null, null);
+    }
+
     @PostMapping("/datasets/import")
     @Transactional
     @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
-    public ApiResponse<Map<String, Object>> importDatasets(@RequestBody List<CatalogDataset> items) {
+    public ApiResponse<Map<String, Object>> importDatasets(
+        @RequestBody List<CatalogDataset> items,
+        @RequestHeader(value = "X-Lifecycle-Approval-Token", required = false) String approvalToken,
+        @RequestHeader(value = "X-Lifecycle-Approval-Dataset-Id", required = false) UUID approvalDatasetId,
+        @RequestHeader(value = "X-Lifecycle-Payload-Checksum", required = false) String payloadChecksum
+    ) {
+        if (items == null || items.isEmpty()) {
+            return ApiResponses.ok(Map.of("imported", 0));
+        }
         List<CatalogDataset> prepared = new ArrayList<>(items.size());
         for (CatalogDataset item : items) {
             helper.applySourcePolicy(item);
@@ -624,9 +719,79 @@ public class CatalogDatasetResource {
             requireAction(item, AssetAction.IMPORT);
             prepared.add(item);
         }
+
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        boolean tokenConsumed = false;
+        if (hasText(approvalToken)) {
+            UUID anchorDatasetId = approvalDatasetId != null
+                ? approvalDatasetId
+                : (prepared.size() == 1 ? prepared.get(0).getId() : null);
+            String checksum = hasText(payloadChecksum)
+                ? payloadChecksum.trim()
+                : computeImportPayloadChecksum(prepared);
+            consumeCreateApprovalToken(approvalToken, anchorDatasetId, checksum, actor);
+            tokenConsumed = true;
+        }
+
+        boolean stagePendingApproval = !tokenConsumed && isCreateApprovalRequired();
+        if (stagePendingApproval) {
+            if (metadataStagingApprovalService == null) {
+                throw new ResponseStatusException(
+                    HttpStatus.PRECONDITION_REQUIRED,
+                    "严格治理模式下批量导入数据集需要有效 CREATE 审批令牌或审批暂存服务"
+                );
+            }
+            for (CatalogDataset item : prepared) {
+                item.setEnabled(Boolean.FALSE);
+                item.setLifecycleStatus(
+                    com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL
+                );
+            }
+        } else if (tokenConsumed) {
+            for (CatalogDataset item : prepared) {
+                if (!hasText(item.getLifecycleStatus())) {
+                    item.setLifecycleStatus(
+                        com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PUBLISHED
+                    );
+                }
+            }
+        }
+
         List<CatalogDataset> saved = datasetRepo.saveAll(prepared);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("imported", saved.size());
+        if (stagePendingApproval) {
+            List<String> datasetIds = saved.stream()
+                .map(CatalogDataset::getId)
+                .filter(Objects::nonNull)
+                .map(UUID::toString)
+                .toList();
+            UUID singleDatasetId = saved.size() == 1 ? saved.get(0).getId() : null;
+            var batch = metadataStagingApprovalService.stage(
+                "CATALOG",
+                "import",
+                singleDatasetId,
+                "批量导入数据集(" + saved.size() + ")",
+                "SYNC",
+                Map.of("action", "IMPORT", "count", saved.size(), "datasetIds", datasetIds),
+                Map.of("datasetIds", datasetIds),
+                actor
+            );
+            response.put("pendingApproval", Boolean.TRUE);
+            if (batch != null && batch.getId() != null) {
+                response.put("approvalId", batch.getId().toString());
+            }
+            if (batch != null && batch.getBatchNo() != null) {
+                response.put("batchNo", batch.getBatchNo());
+            }
+            if (batch != null && batch.getStatus() != null) {
+                response.put("status", batch.getStatus());
+            }
+        } else if (tokenConsumed) {
+            response.put("createApprovalTokenConsumed", Boolean.TRUE);
+        }
         audit.auditAction("CATALOG_ASSET_EDIT", AuditStage.SUCCESS, "count=" + saved.size(), null);
-        return ApiResponses.ok(Map.of("imported", saved.size()));
+        return ApiResponses.ok(response);
     }
 
     @PutMapping("/datasets/{id}")
@@ -861,6 +1026,79 @@ public class CatalogDatasetResource {
         Map<String, Object> result = dbtLineageService.importManifest(file);
         audit.auditAction("CATALOG_LINEAGE_DBT_IMPORT_CREATE", AuditStage.SUCCESS, "file=" + file.getOriginalFilename(), null);
         return ApiResponses.ok(result);
+    }
+
+    private boolean isCreateApprovalRequired() {
+        if (metadataStagingApprovalService != null) {
+            return metadataStagingApprovalService.isApprovalRequired();
+        }
+        if (governanceProperties != null) {
+            return !governanceProperties.isRelaxed();
+        }
+        return false;
+    }
+
+    private void consumeCreateApprovalToken(String token, UUID datasetId, String payloadChecksum, String actor) {
+        if (lifecycleControlService == null) {
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED, "生命周期审批控制服务不可用");
+        }
+        if (datasetId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "使用 CREATE 审批令牌时必须提供关联数据集 ID");
+        }
+        try {
+            lifecycleControlService.consume(
+                new com.yuzhi.dts.platform.service.catalog.CatalogLifecycleControlService.ConsumeTokenCommand(
+                    token.trim(),
+                    datasetId,
+                    "CREATE",
+                    payloadChecksum
+                ),
+                actor
+            );
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), ex);
+        }
+    }
+
+    static String computeCreatePayloadChecksum(CatalogDataset dataset) {
+        String canonical = String.join(
+            "|",
+            "CREATE",
+            normalizePart(dataset != null ? dataset.getName() : null),
+            normalizePart(dataset != null ? dataset.getType() : null),
+            normalizePart(dataset != null ? dataset.getOwnerDept() : null),
+            normalizePart(dataset != null ? dataset.getClassification() : null),
+            normalizePart(dataset != null ? dataset.getHiveDatabase() : null),
+            normalizePart(dataset != null ? dataset.getHiveTable() : null)
+        );
+        return sha256Hex(canonical);
+    }
+
+    static String computeImportPayloadChecksum(List<CatalogDataset> items) {
+        StringBuilder sb = new StringBuilder("IMPORT");
+        if (items != null) {
+            for (CatalogDataset item : items) {
+                sb.append('\n').append(computeCreatePayloadChecksum(item));
+            }
+        }
+        return sha256Hex(sb.toString());
+    }
+
+    private static String normalizePart(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    private static String sha256Hex(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to compute dataset create payload checksum", ex);
+        }
     }
 
     private boolean isHiddenPendingOrDisabled(CatalogDataset dataset) {
