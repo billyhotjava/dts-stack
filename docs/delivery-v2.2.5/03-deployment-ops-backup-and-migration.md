@@ -1,7 +1,8 @@
 # DTS 数据管理平台 v2.2.5 安装部署、运维、备份恢复与数据迁移手册
 
-- **对应协议事项**：`PG-068`（安装部署手册）、`PG-069`（部署问题与解决方案库）、`PG-070`（先测试后发布升级台账）、`PG-041～043`（定时/增量备份与恢复验证）、`PG-096`（系统维护手册运维章）、`PG-132`（一键运维部署脚本）、`PG-134`（自动化运维）、`PG-135`（支持升级扩展）
-- **交付状态**：**脚本与工程操作手册已交付；真实 `v2.2.5` ARM64 正式包离线安装、升级回滚及 PG 17 增量恢复演练须待正式出包后在目标鲲鹏环境执行取证。**
+- **对应协议事项**：`2.4.1-9` / `PG-068`（安装部署手册）、`PG-069`（部署问题与解决方案库）、`PG-070`（先测试后发布升级台账）、`PG-041～043`（定时/增量备份与恢复验证）、`PG-079/080`（无状态高可用与负载均衡）、`PG-096`（系统维护手册运维章）、`PG-132`（一键运维部署脚本）、`PG-134`（自动化运维）、`PG-135`（支持升级扩展） / `T089`、`T059`
+- **源码与配置基线**：分支 `v2.2.5`，Git HEAD `b226dfb35`（配套独立手册：[15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)、[16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md)）
+- **交付状态**：**阶段 1 脚本、Compose 叠加配置与工程操作手册已基于 `v2.2.5 @ b226dfb35` 交付并通过本机校验；阶段 2–4（远程鲲鹏 `116.204.25.38` ARM64 正式构建出包、`/data/dts-stack` 部署升级回滚、HA 实机切换及 PG 17 增量恢复演练）均须待正式出包后在目标鲲鹏环境实测取证。**
 
 ---
 
@@ -9,75 +10,94 @@
 
 | 环境角色 | 节点示例 | 架构与部署目录 | 管控边界 |
 |---|---|---|---|
-| 本机开发与源码测试 | 本地开发机 | 源码工作区（`/opt/prod/s10/v2.2.5`，分支 `v2.2.5`） | 编码、单测、PG 集成测试、前端 Chrome 95 构建与 `git push` |
+| 本机开发与源码测试 | 本地开发机 | 源码工作区（`/opt/prod/s10/v2.2.5`，分支 `v2.2.5`） | 编码、单测、PG 17.6 Liquibase 集成测试、前端 Chrome 95 构建与 `git push` |
 | `v2.2.5` 鲲鹏正式构建与部署验证 | `116.204.25.38` | `linux/arm64`；编译同步目录 `/opt/s10-stack/v2.2.5`（分支 `v2.2.5`）；纯部署目录 `/data/dts-stack` | 干净工作区核对 SHA 后执行 ARM64 镜像构建、离线导出，并在纯部署目录 `/data/dts-stack` 完成整栈功能回归（注：`116.204.84.99` / `/opt/prod/s10/v2.2.4` 为 `v2.2.4` 专用构建验证机） |
-| 甲方测试与正式双环境 | 甲方现场测试与正式生产双环境（`PG-067`） | `linux/arm64`；纯部署目录 `/data/dts-stack` | 仅接收经核验的正式交付包与镜像；禁止源码编译、`docker cp` 补丁或覆盖业务数据 |
+| 甲方测试与正式双环境 | 甲方现场测试与正式生产双环境（`PG-067`） | `linux/arm64`；纯部署目录 `/data/dts-stack` | 仅接收经核验的正式交付包与镜像；禁止源码编译、`docker cp` 补丁、容器内改文件或覆盖业务数据 |
 
-**`imgversion.conf` 严格约束**：所有 DTS 自有镜像（`IMAGE_DTS_ADMIN`、`IMAGE_DTS_PLATFORM`、`IMAGE_DTS_INGESTION`、`IMAGE_DTS_DATASERVICE`、`IMAGE_DTS_ANALYTICS`、`IMAGE_DTS_ADMIN_WEBAPP`、`IMAGE_DTS_PLATFORM_WEBAPP`、`IMAGE_DBT`、`IMAGE_AIRFLOW`、`IMAGE_ADDAX`）必须严格按提交入库的 `imgversion.conf` 命名，同标签构建必须记录 **源码 Git SHA + Docker Image ID / Digest + 包 SHA256 校验和**。
+**`imgversion.conf` 严格约束**：所有 DTS 自有镜像（`IMAGE_DTS_ADMIN`、`IMAGE_DTS_PLATFORM`、`IMAGE_DTS_INGESTION`、`IMAGE_DTS_DATASERVICE`、`IMAGE_DTS_ANALYTICS`、`IMAGE_DTS_ADMIN_WEBAPP`、`IMAGE_DTS_PLATFORM_WEBAPP`、`IMAGE_DBT`、`IMAGE_AIRFLOW`、`IMAGE_ADDAX`，以及按需启用独立主数据模块时正式声明的 `IMAGE_DTS_MDM`）必须严格按已提交入库的仓库根目录 `imgversion.conf` 命名，同标签不同构建必须记录 **源码 Git SHA + Docker Image ID / Digest + 包 SHA256 校验和**。
 
 ---
 
 ## 2. 离线安装与交付包核验步骤（`PG-068 / PG-132`）
 
 ### 2.1 安装前置检查
-1. 操作系统与内核：银河麒麟 V10 SP2/SP3 或 openEuler 22.03 LTS（`aarch64`），Docker Engine ≥ 24.x，Docker Compose v2。
-2. 硬件基线建议：单机标准部署 ≥ 16 vCPU / 64 GB RAM / 500 GB NVMe 或 SSD 数据盘；数据卷目录独立挂载 `/data/dts-stack`。
-3. 离线镜像导入与交付清单校验：
+1. **操作系统与底座**：银河麒麟 V10 SP2/SP3 或 openEuler 22.03 LTS（`aarch64`），推荐 Docker Engine ≥ 24.x + Docker Compose v2；若现场仍为老版本 Docker 18.09，本仓库所有 Compose 与脚本已兼容 `seccomp=unconfined`、`nproc=65535` 与零 `docker exec -e`（详见 [16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md) `KB-001`）。
+2. **硬件与目录基线**：单机标准部署 ≥ 16 vCPU / 64 GB RAM / 500 GB NVMe 或 SSD 数据盘；持久化目录独立挂载 `/data/dts-stack`；确认 `/var/tmp` 所在磁盘分区可用空间充足（避免写入 16 GB 内存型 `/tmp` `tmpfs` 导致 OOM，见 `KB-002`）。
+3. **商用 JDBC 驱动准备**：将甲方授权的达梦（`DmJdbcDriver18.jar`）、人大金仓、Oracle、SQL Server 等外部驱动放置于 `/data/dts-stack/services/jdbc/`（挂载至容器 `/opt/dts/jdbc`）。
+4. **离线镜像导入与交付清单校验**：
 ```bash
-# 1. 核验交付包内容与 SHA256 完整性（数据治理交付包）
+# 1. 核验数据治理交付包清单与全部文件 SHA256 完整性（阶段 1 基线 checked=383 missing=0 mismatches=0）
 bash bin/verify-delivery-manifest.sh worklog/v2.2.4/s10/datagovernance/06-delivery/delivery-manifest.json
 
-# 2. 导入离线镜像并核对镜像 ID 与发布清单一致
+# 2. 导入离线镜像并逐项核对镜像标签、架构（arm64）与 Image ID/Digest 与发布清单一致
 docker load -i dts-images-arm64.tar.gz
 docker images --digests | grep -E "dts-|postgres|keycloak|traefik|kafka"
 
-# 3. 核对 .env 与 imgversion.conf 一致后初始化启动
+# 3. 核对 .env 与正式 imgversion.conf 一致后初始化启动
 ./init.sh
 docker compose -f docker-compose.yml -f docker-compose-app.yml up -d
 ```
 
 ### 2.2 关键服务健康与安全初始化复核
-1. Keycloak 安全策略幂等同步：`bin/lib/dts-keycloak-realm.sh` 在部署初始化时自动向已存在 Realm（`S10`）增量补齐 `passwordPolicy`（长度≥10、大小写/数字/特殊字符、5 次历史密码、非用户名）与 `bruteForceProtected=true`（`failureFactor=5`、`waitIncrementSeconds=900`、`maxFailureWaitSeconds=1800`）。
-2. 数据库 Liquibase 自动迁移验证：检查 5 个后端服务启动日志均输出 `Liquibase` 执行成功且无 Pending Lock。
-3. 管理端与门户端访问核验：验证 Traefik 路由、`/openapi/mdm/v1/ping` 返回 200、登录鉴权、大屏渲染及 360 极速/Chrome 95 正常打开。
+1. **Keycloak 安全策略巡检与幂等加固（`GAP-23`）**：
+   - `bin/lib/dts-keycloak-realm.sh` 在部署初始化时自动向存量 `S10` Realm 补齐口令复杂度与防暴力破解策略。
+   - 存量升级或安装完成后，使用独立加固脚本执行只读核验与幂等下发（含 fail-closed 回读校验，详见 `15-three-admins-ops-and-security-manual.md` §5.1）：
+     ```bash
+     ./bin/dts-keycloak-apply-security-policy.sh --dry-run --env-file /data/dts-stack/.env
+     ./bin/dts-keycloak-apply-security-policy.sh --apply --env-file /data/dts-stack/.env
+     ```
+2. **数据库 Liquibase 自动迁移验证**：检查 5 个核心后端服务（及可选 `dts-mdm`）启动日志均输出 Liquibase 执行成功且无 `databasechangeloglock` 残留锁。
+3. **管理端与门户端核心核验**：验证 Traefik 路由、`/openapi/mdm/v1/ping` 返回 200、登录鉴权、`/ops/overview` 监控指标采集（`dts-admin` `/management/metrics/**` 内部令牌只读放行）、离线 36 套 GeoJSON 地图大屏渲染及 360 极速/Chrome 95 正常打开。
 
 ---
 
-## 3. 版本升级与一键回滚流程（`PG-070 / PG-135`）
+## 3. 版本升级、`v2.2.5` Liquibase 迁移说明与一键回滚（`PG-070 / PG-135`）
 
-严格执行 **先备份 → 先测试环境验证 → 影响评估签批 → 正式环境升级 → 回归验证** 闭环（参考既有脚本 `bin/dts-upgrade-lite`、`bin/dts-upgrade-rollback`、`docs/release/v2.2.3/upgrade-lite-operations-kylin-kunpeng.md`）：
+### 3.1 `v2.2.5 @ b226dfb35` 数据库 Liquibase 增量迁移总清单
+
+升级部署时，各微服务在启动阶段自动按顺序执行对应库的 Liquibase 变更集（均已在本机真实 `postgres:17.6` 集成测试中验证通过）：
+
+| 服务与数据库 | 新增 Liquibase 变更文件（`v2.2.5`） | 变更内容摘要与升级注意事项 |
+|---|---|---|
+| **`dts-admin`**（`dts_admin`） | `20261202_01_audit_entry_protocol_elements.xml`<br>`20261202_02_dept_code_unification_state.xml`<br>`20261202_03_portal_menu_data_filling_upgrade.xml`<br>`20261202_04_portal_menu_data_filling_compat.xml` | ① `audit_entry` 扩展协议六要素一等列（`target_ip`、`affected_feature`、`error_message`、`http_status`、`duration_ms`）；② 部门编码统一迁移状态与按行回退日志表；③ **`20261202_03` 已声明 `<validCheckSum>ANY</validCheckSum>`** 兼容早期存量升级库；④ **`20261202_04`** 使用 `pg_advisory_xact_lock` 与 `setval` 同步 `portal_menu_seq` / `portal_menu_visibility_seq`，幂等对齐「数据填报（`dataFilling`）」菜单路径（`resource/data-filling`）、排序（`sort_order=5`）与四元组去重角色可见性（见 `KB-004`）。 |
+| **`dts-platform`**（`dts_platform`） | `20261202_01` ～ `20261202_19`（共 19 组变更） | `01` 标准附件审批、`02` 元数据暂存审批、`03` 需求反馈与通知、`04` 脚本工作台真实执行、`05` 敏感扫描与批量脱敏、`06` 定时备份计划、`07` 质量标准同步与告警、`08` 开放接口写策略、`09` 自定义运维告警、`10/11` 数据填报表单与任务版本快照、**`12` 标准附件并发替换部分唯一索引 `uk_std_att_pending_replace`**、`13` `bi_report_link` `published_at`/`publish_seq`、`14` 元模型注册表（5 表 + 7 内置类型）、`15` 大屏图片素材库、`16` 质量告警 `recovered_at`、`17` 指标自定义扩展属性、`18` 多层级主题域树（`parent_id`/`node_type`）、`19` 非结构化文件资产表。升级后可无缝向后兼容存量业务数据。 |
+| **`dts-analytics`**（`dts_analytics`） | `0059_screen_template_multipage_spec.xml` | 为 `analytics_screen_template` 幂等新增 `pages_json`、`carousel_json`、`v2_spec_json` 列，支撑多页大屏模板画廊（已通过 `0001..0059` PG 17.6 IT 17/17 校验）。 |
+| **`dts-ingestion`**（`dts_ingestion`） | `20261202_01_mq_and_realtime_state.xml` | 新建 `ingestion_mq_checkpoint`（Kafka 消费位点表）与 `ingestion_realtime_state`（实时微批同步状态与水位线检查点表）。 |
+| **`dts-dataservice`**（`dts_dataservice`） | `20261202_01_app_write_grant.sql` | `ds_app_api_grant` 幂等新增 `allow_write boolean not null default false`（默认关闭外部写入，安全失败关闭）。 |
+
+> **存量部门编码收敛联动**：若升级前存在历史非标准中文或重复部门编码，请在业务停写窗口内执行 `./bin/dts-dept-code-unify.sh audit-all --token-stdin --fail-on-conflicts` 盘点并按 `15-three-admins-ops-and-security-manual.md` §5.3 完成 `migrate` / `complete` 闭环。
+
+### 3.2 标准升级与一键回滚命令
+严格执行 **先备份 → 先测试环境验证 → 影响评估签批 → 正式环境升级 → 回归验证** 闭环（参考 `bin/dts-upgrade-lite`、`bin/dts-upgrade-rollback`、`docs/release/v2.2.3/upgrade-lite-operations-kylin-kunpeng.md`）：
 
 ```bash
-# Step 1: 升级前强制执行一次全量备份并校验
+# Step 1: 升级前强制执行一次全量备份并完成隔离恢复校验
 bin/dts-backup --mode full --dir /data/dts-backups/postgres
 bin/dts-backup --restore-check latest --dir /data/dts-backups/postgres
 
 # Step 2: 演练/计划升级（先验证目标镜像与配置差异）
 bin/dts-upgrade-lite --dry-run
 
-# Step 3: 经确认后执行正式升级
+# Step 3: 经用户确认后执行正式升级
 bin/dts-upgrade-lite
 
-# Step 4: 若关键回归失败，立即执行回滚（恢复上一版本镜像配置并按需还原备份）
+# Step 4: 升级后复核 Keycloak 安全基线与服务健康
+bin/dts-keycloak-apply-security-policy.sh --dry-run --env-file /data/dts-stack/.env
+
+# Step 5: 若关键回归失败，立即执行回滚（恢复上一版本镜像配置并按需从隔离备份还原）
 bin/dts-upgrade-rollback
 ```
 
 ---
 
-## 4. PostgreSQL 17 全量/增量备份与恢复演练（`PG-041～043`）
+## 4. PostgreSQL 17 全量/增量备份、应用数据快照与 `--restore` 隔离恢复（`PG-041～043` / `GAP-16`）
 
-`v2.2.5`（Sprint 113 `S6/T04`）已完整实现基于 **PostgreSQL 17 原生 WAL 摘要（`summarize_wal`）** 的全量 + 增量备份与自动化恢复校验工具链。
+`v2.2.5` 完整构建了基于 **PostgreSQL 17 原生 WAL 摘要（`summarize_wal`）+ 白名单应用数据快照（`app-data.tar.gz`）+ 隔离目录恢复演练（`--restore`）** 的端到端备份恢复工具链。
 
 ### 4.1 PG 17 增量备份前置配置
-- 配置文件：`services/dts-pg/conf/pg17-incremental-backup.conf`
-  ```ini
-  wal_level = replica
-  summarize_wal = on
-  wal_summary_keep_time = 10d
-  max_wal_senders = 10
-  ```
+- 配置文件：`services/dts-pg/conf/pg17-incremental-backup.conf`（`wal_level = replica`、`summarize_wal = on`、`wal_summary_keep_time = 10d`、`max_wal_senders = 10`）。
 - 自动初始化脚本：`services/dts-pg/init/20-enable-incremental-backup.sh`（新初始化集群自动启用，支持 `DTS_PG_ENABLE_INCREMENTAL_BACKUP=false` 显式关闭）。
-- 存量运行库在线启用（无需停机重启，当 `wal_level` 已为 `replica` 时立即生效）：
+- 存量运行库在线启用（当 `wal_level` 已为 `replica` 时无需重启）：
   ```bash
   docker exec -i dts-pg psql -U postgres <<'SQL'
   ALTER SYSTEM SET wal_level = 'replica';
@@ -88,54 +108,119 @@ bin/dts-upgrade-rollback
   SQL
   ```
 
-### 4.2 备份与恢复演练标准命令（`bin/dts-backup`）
+### 4.2 备份产物与 `app-data.tar.gz` 白名单快照
+每次执行 `bin/dts-backup`（`--mode full` 或 `--mode incremental`）均生成完整可验证产物目录 `<dir>/<YYYYMMDD-HHMMSS>/`：
+1. **数据库层**：全量模式生成各业务库逻辑归档 `<db>.dump`（`pg_dump -Fc`，从 `.env` `PG_DB_*` 自动发现）+ PG 17 物理全量 `physical/`（`pg_basebackup --checkpoint=fast --manifest-checksums=SHA256`）；增量模式生成基于最近有效父 `backup_manifest` 的 PG 17 物理增量 `physical/`（前置不满足时自动告警并安全回退全量）。
+2. **配置快照**：`app-config.tar.gz` + `config-manifest.txt`。
+3. **应用数据快照（`app-data.tar.gz` + `app-data-manifest.txt`，`v2.2.5` 新增）**：按安全白名单打包并逐文件生成 SHA256 清单（禁止路径穿越，自动排除备份目录本身避免递归打包），默认覆盖存在路径：
+   - `./config`、`./data`
+   - `./services/dts-platform/upload`（平台上传与受管文件目录）
+   - `./services/dts-dbt`（dbt 项目与运行产物）
+   - `./services/dts-airflow/plugins`、`./services/dts-airflow/extra`、`./services/dts-airflow/config`
+   - `./services/dts-trino`、`./services/dts-proxy/dynamic`
+   - 支持通过环境变量 `DTS_BACKUP_APP_DATA_PATHS` 按现场需求覆盖白名单路径。
+4. **完整性清单**：`manifest.txt`、`SHA256SUMS`（覆盖所有 dump、配置包、应用数据包与物理 manifest）及 `backup-manifest.json`（记录增量父目录链 `parent_dir`）。
+
+### 4.3 备份、校验与 `--restore` 隔离恢复标准命令
 ```bash
-# 1. 全量备份（逻辑 pg_dump -Fc + 物理 pg_basebackup + 应用配置打包 + SHA256SUMS + backup-manifest.json）
+# 1. 全量备份（逻辑 dump + 物理 basebackup + app-config.tar.gz + app-data.tar.gz + SHA256SUMS）
 bin/dts-backup --mode full --dir /data/dts-backups/postgres --retention-days 14
 
-# 2. 增量备份（基于最近一次有效物理备份 manifest 执行 pg_basebackup --incremental；前置不满足时自动安全回退全量）
+# 2. 增量备份（PG 17 原生 WAL 摘要增量链）
 bin/dts-backup --mode incremental --dir /data/dts-backups/postgres --retention-days 14
 
 # 3. 列出所有可用备份及父子增量链
 bin/dts-backup --list --dir /data/dts-backups/postgres
 
-# 4. 独立隔离恢复演练（自动在临时 <db>_restore_check 库及隔离目录运行 pg_verifybackup / pg_combinebackup，演练完毕自动清理）
+# 4. 轻量级自动恢复校验（隔离 <db>_restore_check 库 + pg_verifybackup / pg_combinebackup，演练完毕自动清理）
 bin/dts-backup --restore-check latest --dir /data/dts-backups/postgres
+
+# 5. 完整隔离目录恢复演练 — Step A：默认 dry-run 恢复计划（强制要求 --target-dir，绝不默认改写 /data/dts-stack）
+bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres
+
+# 6. 完整隔离目录恢复演练 — Step B：显式 --confirm-apply 落地还原至隔离目录（全链 SHA256SUMS 校验 + 解包 app-config/app-data + 合成/恢复 PG 备份）
+bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres --confirm-apply
+
+# 7. 可选（仅在独立恢复测试机执行）：附加 --start-stack 核对 imgversion.conf 并启动隔离恢复栈
+bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres --confirm-apply --start-stack
 ```
 
-### 4.3 备份安全与保留策略
-- 权限收紧：备份目录权限强制 `700`，备份文件强制 `600`；命令行及日志严禁打印明文口令。
-- 增量链保护：保留期清理自动跳过仍被活跃增量备份引用的父全量目录，防止增量链断裂。
-- 平台调度联动：`SecurityBackupScheduler.java` 按平台配置的定时策略触发备份并接收 `--callback-url` / `--callback-token` 状态回写；失败任务自动被 `OpsAlertRuleService` 捕获为高优先级运维告警。
+### 4.4 备份安全与保留策略
+- **权限收紧**：备份目录权限强制 `700`，备份文件强制 `600`；命令行与日志严禁打印明文口令。
+- **增量链保护**：超期清理仅删除时间戳格式目录，并自动跳过仍被活跃增量备份引用的父全量目录，防止增量链断裂。
+- **平台调度联动**：`SecurityBackupScheduler.java` 按平台 `/security/data-security` 第 5 页签定时策略触发备份并接收 `--callback-url` / `--callback-token` 回写；失败任务自动触发 `OpsAlertRuleService` 高优先级告警。
 
 ---
 
-## 5. 数据迁移与容灾应急预案
+## 5. 无状态高可用部署（`docker-compose.ha.yml`）与可选独立主数据模块（`docker-compose.mdm.yml`）
 
-### 5.1 跨主机/跨环境数据迁移步骤
+### 5.1 无状态多副本 HA 与 Traefik 负载均衡叠加部署（`GAP-26/27`）
+`v2.2.5` 提供官方 HA 叠加配置 `docker-compose.ha.yml` 与合规检查脚本 `bin/dts-ha-check.sh`，严格继承 `imgversion.conf`（叠加文件严禁重写 `image:`）：
+- **支持多副本水平扩展的 5 个无状态服务**（默认 `DTS_HA_REPLICAS=2`，全部清除固定 `container_name` 与固定宿主机端口，并配置 Traefik 主动健康检查 `interval=10s` / `timeout=3s`）：
+  1. `dts-platform`（健康检查 `/management/health`）
+  2. `dts-dataservice`（健康检查 `/management/health`）
+  3. `dts-analytics`（Traefik 服务名 `dts-analytics-api`，健康检查 `/api/health`）
+  4. `dts-platform-webapp`（Traefik 服务名 `dts-platform-ui`，健康检查 `/index.html`）
+  5. `dts-admin-webapp`（Traefik 服务名 `dts-admin-ui`，健康检查 `/index.html`）
+- **保持单实例的服务与多宿主机扩展前置说明**：
+  - `dts-admin`（发布固定回调端口 `38012` 与 MDM 网关端点）、`dts-ingestion`（后台调度工作器）及有状态基础设施（`dts-pg`、`dts-keycloak`、`dts-elasticsearch`、`dts-kafka`、`dts-airflow-*`、`dts-openmetadata`、`dts-proxy`）在本叠加配置中保持单实例。
+  - 若升级为**跨物理主机多节点集群**，须先落地外部高可用 PostgreSQL（如 Patroni + etcd）、共享存储（NFS/GlusterFS 挂载 `upload`、`dts-dbt`、`drivers`、`dags`）及外部 Redis Sentinel（共享限流桶与分布式锁），具体决策见 [06-xinchuang-db-and-cluster-decision.md](06-xinchuang-db-and-cluster-decision.md) §4。
+- **部署与合规校验命令**：
+  ```bash
+  # 1. 部署前静态配置合规校验（阶段 1 已验证 5/5 PASS）
+  ./bin/dts-ha-check.sh --config-only
+
+  # 2. 按需拉起多副本无状态 HA 叠加配置（须经用户确认）
+  DTS_HA_REPLICAS=2 docker compose -f docker-compose-app.yml -f docker-compose.ha.yml up -d
+
+  # 3. 运行态实时校验多上游注册与健康状态
+  ./bin/dts-ha-check.sh --live --min-replicas 2
+  ```
+
+### 5.2 可选独立主数据模块部署与 State-Pull 平滑切换（`docker-compose.mdm.yml` / `V225-F6`）
+当现场需要独立部署 `dts-mdm` 服务（对应 `GAP-07`）时，使用 `docker-compose.mdm.yml` 与迁移对账脚本 `bin/dts-mdm-migrate.sh` 执行**零停机影子迁移 + 对账核验 + 平滑切换**：
+- **隔离不变量（ADR-9）**：`dts-mdm` 独占 `dts_mdm` 库并仅依赖 `dts-pg`；`dts-dataservice` 刻意不声明 `depends_on: dts-mdm`，确保 `dts-mdm` 宕机绝不阻断 `dts-dataservice` 启动与本地快照对外服务；镜像变量 `${IMAGE_DTS_MDM:?...}` 采用 fail-closed 强校验，必须来自正式 `imgversion.conf`。
+- **非 root 目录权限前置**：`dts-mdm` 以非 root 用户 `dts`（`uid/gid 10001`）运行，启动前须确保存放日志的宿主机目录可写：
+  ```bash
+  mkdir -p ./logs/dts-mdm && chown -R 10001:10001 ./logs/dts-mdm
+  ```
+- **三步平滑切换流程**：
+  ```bash
+  # Step 1: 合并配置校验（验证 IMAGE_DTS_MDM 与 PG_PWD_MDM）
+  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml config >/dev/null
+
+  # Step 2: 影子启动 dts-mdm（此时 .env 中 DTS_MDM_BASE_URL 保持留空，dts-dataservice 仍从 dts-admin 拉取）
+  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm
+  ./bin/dts-mdm-migrate.sh import --dry-run
+  ./bin/dts-mdm-migrate.sh import
+  ./bin/dts-mdm-migrate.sh reconcile
+
+  # Step 3: 对账 100% 一致后，在 .env 中设置 DTS_MDM_BASE_URL=http://dts-mdm:8089 与 DTS_MDM_TOKEN_DATASERVICE，切换拉取源
+  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm dts-dataservice
+  ```
+
+---
+
+## 6. 数据迁移与常见故障应急处置（Runbook）
+
+### 6.1 跨主机/跨环境数据迁移步骤
 1. 源环境冻结业务写入（暂停 Airflow 调度与数据接入定时任务）。
-2. 执行 `bin/dts-backup --mode full` 生成逻辑 dump、物理基线备份及 `app-config.tar.gz`，同步校验 `SHA256SUMS`。
-3. 目标环境核对 PostgreSQL 大版本（17.6）、字符集（UTF-8）与 `services/dts-pg/init/10-init-users.sh` 账号初始化。
-4. 通过 `pg_restore` 或物理目录恢复各业务库（从 `.env` `PG_DB_*` 自动发现，含 `dts_admin`、`dts_platform`、`dts_ingestion`、`dts_analytics`、`dts_dataservice`、`keycloak`、`bi_warehouse` 等），随后执行各表行数抽样与业务金额对账。
+2. 执行 `bin/dts-backup --mode full` 生成逻辑 dump、物理基线备份、`app-config.tar.gz` 与 `app-data.tar.gz`，同步校验 `SHA256SUMS`。
+3. 目标环境核对 PostgreSQL 大版本（`17.6`）、字符集（`UTF-8`）与 `services/dts-pg/init/10-init-users.sh` 账号初始化。
+4. 使用 `bin/dts-backup --restore <TS> --target-dir <DIR> --confirm-apply` 还原配置、应用数据与各业务库（自动发现 `.env` `PG_DB_*`，含 `dts_admin`、`dts_platform`、`dts_ingestion`、`dts_analytics`、`dts_dataservice`、`keycloak`、`bi_warehouse` 及可选 `dts_mdm`），随后执行各表行数抽样与业务金额对账。
 
-### 5.2 常见故障应急处置（Runbook）
+### 6.2 高频故障快速定位与处置索引
 
-| 故障现象 | 快速定位命令 | 应急处置动作 |
-|---|---|---|
-| 某业务微服务容器频繁重启 | `docker logs --tail 200 <container>`；检查 `pg_isready` 与 Liquibase 锁表 `databasechangeloglock` | 确认 PG 连通后，若因异常强杀遗留锁行且确认无实例正在迁移，释放锁并重启单服务 |
-| OpenAPI 返回 401 / 403 / 429 | 查询 `dts-admin` 审计中心（筛选六要素：`source_ip`、`target_ip`、`affected_feature`、`error_message`） | 核对令牌有效期、源 IP 白名单、API 授权与写开关、限流配额 |
-| BI 看板无数据或部门数据异常 | 检查 `dts-analytics` 日志与用户 Keycloak `dept_code` 属性 | 核对用户所属部门编码、大屏额外授权 `extra_dept_codes` 及模型 `resp_dept_code` 对齐 |
-| 增量备份回退为全量备份 | `docker exec dts-pg psql -U postgres -c "SHOW summarize_wal; SHOW wal_level;"` | 确认 `summarize_wal=on` 且存在合法父全量 `backup_manifest`，重新执行一次全量建立新链基线 |
+| 故障现象 | 快速定位命令 | 应急处置动作 | 关联知识库 |
+|---|---|---|---|
+| 微服务容器反复重启 / Liquibase 校验或锁异常 | `docker logs --tail 200 <container>`；查 PG `databasechangeloglock` | 确认 `dts-pg` 连通且无实例迁移中；确认已合入 `20261202_03/04` 补丁后再谨慎释放遗留死锁 | `KB-004` |
+| OpenAPI 返回 401 / 403 / 429 | 查询管理端 `/admin/audit`（筛选六要素与 `http_status`） | 核对令牌有效期、源 IP 白名单、授权与 `allow_write` 开关、限流配额 | `KB-014` |
+| BI 看板无数据或外部库查询报 `LIMIT` 语法错 | 检查 `dts-analytics` 日志、Keycloak `dept_code` 与数据源引擎类型 | 核对 `dept_code`/`extra_dept_codes`；确认已升级含 `SqlDialectHelper` 的 `v2.2.5` 镜像 | `KB-015` |
+| 增量备份回退为全量备份 | `docker exec dts-pg psql -U postgres -c "SHOW summarize_wal; SHOW wal_level;"` | 开启 `summarize_wal=on` 并执行一次全量建立新父基线 | `15-手册 §6` |
+| 离线内网地图白屏或脚本工作台缺 `python3` | 查浏览器 Network 面板 / `docker exec dts-platform python3 --version` | 确认升级至含 36 套本地 GeoJSON 与预装 `python3` 的 `v2.2.5` 镜像 | `KB-003`、`KB-007` |
 
 ---
 
-## 6. 部署问题与解决方案库（`PG-069` 汇总索引）
+## 7. 部署与运维问题库完整索引（`PG-069`）
 
-| 问题编号 | 适用版本 | 典型现象 | 根因分析 | 标准解决方案 |
-|---|---|---|---|---|
-| `DEP-001` | `v2.2.2+` | ARM64 鲲鹏环境拉取或构建镜像架构不匹配报错 `exec format error` | 混用 x86_64 镜像或未在鲲鹏宿主机构建 | 严格在 `linux/arm64` 鲲鹏主机按 `imgversion.conf` 构建并用 `docker inspect --format '{{.Architecture}}'` 核验 |
-| `DEP-002` | `v2.2.3+` | 360 极速浏览器（内核 78～95）前端白屏或语法报错 | 使用 ES2023+ 无 polyfill API 或原生 CSS 嵌套 | 禁止无 polyfill API，统一使用 Chrome 95 legacy 构建链并执行 `pnpm build` 回归 |
-| `DEP-003` | `v2.2.4+` | 升级部署后 Keycloak 密码策略/防暴力破解未生效 | 旧版初始化脚本仅在 Realm 404 时导入，跳过存量 Realm | `v2.2.5` 已加固 `bin/lib/dts-keycloak-realm.sh`，对存量 `S10` Realm 幂等下发策略配置 |
-| `DEP-004` | `v2.2.4+` | 离线文件上传中文乱码或科学计数法/占位符导致数值转换失败 | Excel 含全角符号、零宽空格、`#N/A` 等异常单元格 | 使用统一 `nullif_placeholder` 与 `parse_numeric_safe` 宏清洗，结合 `FileUploadService` 预检定位错误行 |
-| `DEP-005` | `v2.2.4+` | 增量备份脚本执行报错提示缺少 WAL summary | PG 17 存量实例未开启 `summarize_wal` | 执行 `20-enable-incremental-backup.sh` 或在线执行 `ALTER SYSTEM SET summarize_wal = 'on'; SELECT pg_reload_conf();` |
-| `DEP-006` | `v2.2.4+` | 达梦 DM8 等外部数据源连接提示找不到 JDBC 驱动 | 非开源商用驱动未随源码镜像打包 | 将甲方授权的 `DmJdbcDriver18.jar` 等外部驱动放入 `services/jdbc/`（容器挂载路径 `/opt/dts/jdbc`）并重启对应服务 |
+本手册历史 `DEP-001`～`DEP-006` 已全面扩充升级为独立交付文档 **[16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md)**（收录 `KB-001`～`KB-016` 共 16 项真实闭环工程问题，每项均附 Symptom / Root Cause / Permanent Fix / Verification Command），三员日常维护与应急流程详见 **[15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)**。
