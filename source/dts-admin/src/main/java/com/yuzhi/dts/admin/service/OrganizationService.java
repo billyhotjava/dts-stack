@@ -154,7 +154,7 @@ public class OrganizationService {
                     "Skip invalid MDM organization record deptCode={} name={} reason={}",
                     deptCode,
                     r.deptName(),
-                    invalidReason.get()
+                    invalidReason.orElseThrow()
                 );
                 continue;
             }

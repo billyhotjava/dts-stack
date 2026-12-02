@@ -10,6 +10,7 @@ import java.lang.management.MemoryMXBean;
 import java.lang.management.MemoryUsage;
 import java.lang.management.OperatingSystemMXBean;
 import java.lang.management.ThreadMXBean;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -132,9 +133,9 @@ public class OpsSystemMonitorService {
 
     public Map<String, Object> currentDiskStats() {
         String pathStr = StringUtils.hasText(diskMonitorPath) ? diskMonitorPath.trim() : "/";
-        File target = new File(pathStr);
+        File target = Path.of(pathStr).toFile();
         if (!target.exists()) {
-            target = new File("/");
+            target = Path.of("/").toFile();
         }
         long totalBytes = target.getTotalSpace();
         long usableBytes = target.getUsableSpace();

@@ -203,7 +203,7 @@ public class MdmChangePullSyncService {
         if (userOpt.isEmpty()) {
             return false;
         }
-        AdminKeycloakUser user = userOpt.get();
+        AdminKeycloakUser user = userOpt.orElseThrow();
         boolean changed = false;
         String incomingDept = payload.path("deptCode").asText("");
         if (StringUtils.hasText(incomingDept)) {
@@ -253,7 +253,7 @@ public class MdmChangePullSyncService {
         if (orgOpt.isEmpty()) {
             return false;
         }
-        OrganizationNode org = orgOpt.get();
+        OrganizationNode org = orgOpt.orElseThrow();
         boolean changed = false;
         String deptName = payload.path("deptName").asText("");
         if (StringUtils.hasText(deptName) && !Objects.equals(deptName.trim(), org.getName())) {
