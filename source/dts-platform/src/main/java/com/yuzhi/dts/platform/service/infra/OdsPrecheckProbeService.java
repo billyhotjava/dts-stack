@@ -1021,10 +1021,12 @@ public class OdsPrecheckProbeService {
         return null;
     }
 
-    private String inferDriverClass(String jdbcUrl) {
+    static String inferDriverClass(String jdbcUrl) {
         if (!StringUtils.hasText(jdbcUrl)) return null;
         String url = jdbcUrl.trim().toLowerCase(Locale.ROOT);
         if (url.startsWith("jdbc:dm:")) return "dm.jdbc.driver.DmDriver";
+        if (url.startsWith("jdbc:kingbase8:") || url.startsWith("jdbc:kingbase:")) return "com.kingbase8.Driver";
+        if (url.startsWith("jdbc:opengauss:")) return "org.opengauss.Driver";
         if (url.startsWith("jdbc:postgresql:")) return "org.postgresql.Driver";
         if (url.startsWith("jdbc:mysql:")) return "com.mysql.cj.jdbc.Driver";
         if (url.startsWith("jdbc:oracle:")) return "oracle.jdbc.OracleDriver";

@@ -5,8 +5,9 @@ import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { buildInitialVisibilityMap, formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
+import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
 import { resolveScreenTheme } from './screenThemes';
 import { applyThemeCssVariables } from './themes/screenCssVariables';
@@ -16,7 +17,8 @@ import { safeCssBackgroundUrl } from './sanitize';
 import { useScreenCarousel } from './hooks/useScreenCarousel';
 import { useScreenFontFaces } from './hooks/useScreenFontFaces';
 import { resolveRuntimeScale } from './runtimeScale';
-import { resolveRuntimeCanvasScaleStyle } from './runtimeCanvasStyle';
+import { hasInteractiveRuntimeFilters, resolveRuntimeCanvasScaleStyle } from './runtimeCanvasStyle';
+import { parseScaleMode, resolveEffectiveScaleMode, ScaleAdapter, type ScaleMode } from './renderers/ScaleAdapter';
 import {
 	isVisibleForDevice,
 	resolveDeviceModeByViewport,
@@ -109,10 +111,7 @@ export default function PublicScreenPage() {
 	const [scale, setScale] = useState(1);
 	const [autoScale, setAutoScale] = useState(1);
 	const [manualScale, setManualScale] = useState<number | null>(null);
-	// Stretch-mode axis scales: fill viewport without letterbox when manualScale===null.
-	const [autoScaleX, setAutoScaleX] = useState(1);
-	const [autoScaleY, setAutoScaleY] = useState(1);
-	const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
+	const [overrideScaleMode, setOverrideScaleMode] = useState<ScaleMode | null>(null);
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
 	const [fabOpen, setFabOpen] = useState(false);
 	const [authError, setAuthError] = useState<'not-authenticated' | 'forbidden' | null>(null);
@@ -125,6 +124,13 @@ export default function PublicScreenPage() {
 	const searchParams = useMemo(() => new URLSearchParams(window.location.search), []);
 	const isEmbedMode = searchParams.get('embed') === '1';
 	const hideControls = isEmbedMode || searchParams.get('hideControls') === '1';
+	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'fit'
+	const scaleModeParam = useMemo(() => parseScaleMode(searchParams.get('scaleMode')), [searchParams]);
+	const effectiveScaleMode = useMemo(
+		() => overrideScaleMode ?? resolveEffectiveScaleMode(scaleModeParam, screen?.scaleMode),
+		[overrideScaleMode, scaleModeParam, screen?.scaleMode],
+	);
+	const initialVisibilityById = useMemo(() => buildInitialVisibilityMap(screen), [screen]);
 
 	// URL parameter passthrough: ?var_{key}=value -> globalVariable
 	const urlVariableOverrides = useMemo(() => {
@@ -191,14 +197,19 @@ export default function PublicScreenPage() {
 		if (targetIndex >= 0) carousel.goToPage(targetIndex);
 	}, [carousel.goToPage, screen?.pages]);
 
-	const visibleSortedComponents = useMemo(
-		() => {
-			const componentMap = buildComponentMap(components);
-			return components
-				.filter((c) => c.visible && isVisibleForDevice(c, deviceMode) && isComponentEffectivelyVisible(c, componentMap))
-				.sort((a, b) => a.zIndex - b.zIndex);
-		},
+	const componentMap = useMemo(() => buildComponentMap(components), [components]);
+
+	const deviceSortedComponents = useMemo(
+		() => components
+			.filter((c) => isVisibleForDevice(c, deviceMode))
+			.sort((a, b) => a.zIndex - b.zIndex),
 		[components, deviceMode],
+	);
+
+	const visibleSortedComponents = useMemo(
+		() => deviceSortedComponents
+			.filter((c) => c.visible && isComponentEffectivelyVisible(c, componentMap)),
+		[componentMap, deviceSortedComponents],
 	);
 
 	const contentBounds = useMemo(() => {
@@ -231,7 +242,6 @@ export default function PublicScreenPage() {
 		const viewport = window.visualViewport;
 		const vw = viewport?.width ?? window.innerWidth;
 		const vh = viewport?.height ?? window.innerHeight;
-		setViewportSize({ w: vw, h: vh });
 		const nextMode: DeviceMode = resolveDeviceModeByViewport(vw);
 		setDeviceMode(nextMode);
 		const nextAutoScale = resolveRuntimeScale({
@@ -243,11 +253,6 @@ export default function PublicScreenPage() {
 			allowUpscale: true,
 		}).scale;
 		setAutoScale(nextAutoScale);
-		// Stretch axes: each axis fills the viewport independently (no letterbox).
-		const sx = vw / Math.max(1, contentBounds.width);
-		const sy = vh / Math.max(1, contentBounds.height);
-		setAutoScaleX(sx);
-		setAutoScaleY(sy);
 		if (manualScale === null) {
 			setScale(nextAutoScale);
 		}
@@ -262,17 +267,31 @@ export default function PublicScreenPage() {
 	const clampScale = (value: number) => Math.max(0.2, Math.min(2, value));
 	const setFitScale = useCallback(() => {
 		setManualScale(null);
+		setOverrideScaleMode('fit');
 		setScale(autoScale);
 	}, [autoScale]);
+	const handleSelectScaleMode = useCallback((nextMode: ScaleMode) => {
+		setManualScale(null);
+		setOverrideScaleMode(nextMode);
+		if (nextMode === 'fit') {
+			setScale(autoScale);
+		}
+	}, [autoScale]);
+	const handleAdapterScaleChange = useCallback(({ scaleX, scaleY }: { scaleX: number; scaleY: number }) => {
+		const next = Math.min(scaleX, scaleY);
+		if (Number.isFinite(next) && next > 0) {
+			setScale(next);
+		}
+	}, []);
 	const setAbsoluteScale = useCallback((value: number) => {
 		const next = clampScale(value);
 		setManualScale(next);
 		setScale(next);
 	}, []);
 	const adjustScale = useCallback((delta: number) => {
-		const base = manualScale === null ? autoScale : manualScale;
+		const base = manualScale === null ? scale : manualScale;
 		setAbsoluteScale(base + delta);
-	}, [autoScale, manualScale, setAbsoluteScale]);
+	}, [manualScale, scale, setAbsoluteScale]);
 
 	useEffect(() => {
 		const node = scrollContainerRef.current;
@@ -348,17 +367,10 @@ export default function PublicScreenPage() {
 			return override !== undefined ? { ...gv, defaultValue: override } : gv;
 		});
 	}, [globalVariables, urlVariableOverrides]);
-	// Auto mode = stretch (fill viewport, no letterbox); manual zoom = uniform.
-	const useStretchFill = manualScale === null;
-	const runtimeCanvasScaleStyle = useMemo(() => {
-		if (useStretchFill) {
-			return {
-				transform: `scale(${autoScaleX}, ${autoScaleY})`,
-				transformOrigin: 'top left',
-			} as const;
-		}
-		return resolveRuntimeCanvasScaleStyle(scale, components);
-	}, [useStretchFill, autoScaleX, autoScaleY, scale, components]);
+	const runtimeCanvasScaleStyle = useMemo(
+		() => resolveRuntimeCanvasScaleStyle(scale, components),
+		[scale, components],
+	);
 
 	const rawTheme = screen?.theme as ScreenTheme | undefined;
 	const screenTheme = resolveScreenTheme(rawTheme, screen?.backgroundColor);
@@ -465,87 +477,100 @@ export default function PublicScreenPage() {
 	const carouselDuration = screen.carouselConfig?.transitionDuration ?? 800;
 	const screenWidth = contentBounds.width;
 	const screenHeight = contentBounds.height;
-	// In stretch-fill mode the stage matches the viewport exactly; in manual-zoom
-	// mode the stage is sized from the uniform scale (legacy behaviour).
-	const stageWidth = useStretchFill
-		? Math.max(1, viewportSize.w || screenWidth * scale)
-		: Math.max(1, screenWidth * scale);
-	const stageHeight = useStretchFill
-		? Math.max(1, viewportSize.h || screenHeight * scale)
-		: Math.max(1, screenHeight * scale);
+	const stageWidth = Math.max(1, screenWidth * scale);
+	const stageHeight = Math.max(1, screenHeight * scale);
 	const scalePercent = Math.round(scale * 100);
+	const preferZoomForUniform = hasInteractiveRuntimeFilters(components);
+
+	const renderCanvas = (extraStyle?: React.CSSProperties) => (
+		<div
+			ref={publicCanvasRef}
+			className="relative overflow-hidden origin-top-left"
+			style={{
+				width: screenWidth,
+				height: screenHeight,
+				backgroundColor: carousel.currentPageBgColor || screen.backgroundColor || '#1e1f26',
+				backgroundImage: safeCssBackgroundUrl(carousel.currentPageBgImage || screen.backgroundImage),
+				backgroundSize: 'cover',
+				backgroundPosition: 'center',
+				fontFamily: screenFontFamily,
+				...extraStyle,
+				transition: carousel.transitioning
+					? `opacity ${carouselDuration}ms ease, transform ${carouselDuration}ms ease`
+					: 'none',
+				...(carousel.transitioning && carouselTransition === 'fade'
+					? { animation: `carousel-fade-in ${carouselDuration}ms ease` }
+					: {}),
+				...(carousel.transitioning ? { willChange: 'opacity, transform' } : {}),
+			}}
+		>
+			{deviceSortedComponents
+				.map((component) => (
+					<RuntimeVisibilityGate key={component.id} component={component} componentMap={componentMap}>
+					<div
+						key={component.id}
+						data-component-id={component.id}
+						data-component-name={component.name}
+						data-component-type={component.type}
+						style={{
+							position: 'absolute',
+							left: component.x - contentBounds.minLeft,
+							top: component.y - contentBounds.minTop,
+							width: component.width,
+							height: component.height,
+							zIndex: component.zIndex,
+							fontFamily: screenFontFamily,
+							...resolveComponentAppearanceStyle(component.config),
+						}}
+					>
+						<ComponentRenderer
+							component={component}
+							mode="preview"
+							theme={screenTheme}
+							customTheme={screen.customTheme}
+							fontFamily={screenFontFamily}
+						/>
+					</div>
+					</RuntimeVisibilityGate>
+				))}
+		</div>
+	);
 
 	return (
 		<ScreenRuntimeProvider
 			definitions={effectiveGlobalVars}
 			runtimeMeta={publicRuntimeMeta}
+			initialVisibilityById={initialVisibilityById}
 			onDrillViewChange={handleDrillViewChange}
 			onPageSwitch={handlePageSwitch}
 		>
+			<SharedStoreProvider>
 			<div
+				data-testid="analytics-public-screen"
 				className={`fixed inset-0 overflow-hidden box-border ${isEmbedMode ? 'p-0' : 'p-0'}`}
 				style={{ ...themeVars(isDark), background: themeBg(isDark), color: themeColor(isDark) }}
 			>
 				<div ref={scrollContainerRef} className="w-full h-full overflow-auto">
-					<div className="min-w-full min-h-full flex items-center justify-center p-0 box-border">
-						<div className="relative flex-none" style={{ width: stageWidth, height: stageHeight }}>
-							<div
-								className="relative w-full h-full overflow-hidden"
-							>
-							<div
-								ref={publicCanvasRef}
-								className="relative overflow-hidden origin-top-left"
-								style={{
-									width: screenWidth,
-									height: screenHeight,
-									backgroundColor: carousel.currentPageBgColor || screen.backgroundColor || '#1e1f26',
-									backgroundImage: safeCssBackgroundUrl(carousel.currentPageBgImage || screen.backgroundImage),
-									backgroundSize: 'cover',
-									backgroundPosition: 'center',
-									fontFamily: screenFontFamily,
-									...runtimeCanvasScaleStyle,
-									transition: carousel.transitioning
-										? `opacity ${carouselDuration}ms ease, transform ${carouselDuration}ms ease`
-										: 'none',
-									...(carousel.transitioning && carouselTransition === 'fade'
-										? { animation: `carousel-fade-in ${carouselDuration}ms ease` }
-										: {}),
-									...(carousel.transitioning ? { willChange: 'opacity, transform' } : {}),
-								}}
-							>
-								{visibleSortedComponents
-									.map((component) => (
-										<RuntimeVisibilityGate key={component.id} component={component}>
-										<div
-											key={component.id}
-											data-component-id={component.id}
-											data-component-name={component.name}
-											data-component-type={component.type}
-											style={{
-												position: 'absolute',
-												left: component.x - contentBounds.minLeft,
-												top: component.y - contentBounds.minTop,
-												width: component.width,
-												height: component.height,
-												zIndex: component.zIndex,
-												fontFamily: screenFontFamily,
-												...resolveComponentAppearanceStyle(component.config),
-											}}
-										>
-											<ComponentRenderer
-												component={component}
-												mode="preview"
-												theme={screenTheme}
-												customTheme={screen.customTheme}
-												fontFamily={screenFontFamily}
-											/>
-										</div>
-										</RuntimeVisibilityGate>
-									))}
-							</div>
+					{manualScale === null ? (
+						<ScaleAdapter
+							designWidth={screenWidth}
+							designHeight={screenHeight}
+							mode={effectiveScaleMode}
+							preferZoomForUniform={preferZoomForUniform}
+							onScaleChange={handleAdapterScaleChange}
+							className="min-w-full min-h-full flex items-center justify-center p-0 box-border"
+						>
+							{renderCanvas()}
+						</ScaleAdapter>
+					) : (
+						<div className="min-w-full min-h-full flex items-center justify-center p-0 box-border">
+							<div className="relative flex-none" style={{ width: stageWidth, height: stageHeight }}>
+								<div className="relative w-full h-full overflow-hidden">
+									{renderCanvas(runtimeCanvasScaleStyle)}
+								</div>
 							</div>
 						</div>
-					</div>
+					)}
 					{/* Carousel page indicator */}
 					{carousel.pageCount > 1 && (
 						<div
@@ -681,6 +706,8 @@ export default function PublicScreenPage() {
 									{!hideControls && (
 										<PreviewScaleControl
 											scalePercent={scalePercent}
+											scaleMode={manualScale === null ? effectiveScaleMode : 'manual'}
+											onSelectScaleMode={handleSelectScaleMode}
 											onFit={setFitScale}
 											onReset100={() => setAbsoluteScale(1)}
 											onZoomOut={() => adjustScale(-0.1)}
@@ -692,7 +719,7 @@ export default function PublicScreenPage() {
 										/>
 									)}
 								</div>
-								{visibleSortedComponents.some((comp) => (comp.actions ?? []).some((act) => act?.trigger === 'timer')) && (
+								{deviceSortedComponents.some((comp) => (comp.actions ?? []).some((act) => act?.trigger === 'timer')) && (
 									<>
 										<div className="h-px" style={{ background: fabDividerBg(isDark) }} />
 										<div>
@@ -725,6 +752,7 @@ export default function PublicScreenPage() {
 					</div>
 				)}
 			</div>
+			</SharedStoreProvider>
 		</ScreenRuntimeProvider>
 	);
 }

@@ -1,6 +1,7 @@
 package com.yuzhi.dts.analytics.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,21 +39,24 @@ public class JdbcDetailsResolver {
             }
             String username = detail.username();
             String password = resolvePlatformPassword(detail.secrets());
-            return new JdbcDetails(jdbcUrl, username, password);
+            String driverClassName = resolvePlatformDriverClass(detail, jdbcUrl);
+            return new JdbcDetails(jdbcUrl, username, password, driverClassName);
         }
 
         if (engine == null || engine.isBlank()) {
             throw new IllegalArgumentException("engine is required");
         }
 
+        String normalizedEngine = engine.trim().toLowerCase(Locale.ROOT);
         String jdbcUrl = firstText(details, "jdbc-url", "jdbc_url", "jdbcUrl", "url");
         if (jdbcUrl != null && jdbcUrl.startsWith("dbc:")) {
             jdbcUrl = "jdbc:" + jdbcUrl.substring(4);
         }
         String username = firstText(details, "user", "username");
         String password = firstText(details, "password");
+        String explicitDriver = firstText(details, "driverClass", "driver-class", "driver_class", "driver");
 
-        if (jdbcUrl == null && "postgres".equalsIgnoreCase(engine)) {
+        if (jdbcUrl == null && ("postgres".equals(normalizedEngine) || "postgresql".equals(normalizedEngine) || "pg".equals(normalizedEngine))) {
             String host = firstText(details, "host");
             Integer port = firstInt(details, "port").orElse(5432);
             String dbName = firstText(details, "dbname", "db", "database");
@@ -62,7 +66,7 @@ public class JdbcDetailsResolver {
             jdbcUrl = "jdbc:postgresql://%s:%d/%s".formatted(host, port, dbName);
         }
 
-        if (jdbcUrl == null && "mysql".equalsIgnoreCase(engine)) {
+        if (jdbcUrl == null && ("mysql".equals(normalizedEngine) || "mariadb".equals(normalizedEngine))) {
             String host = firstText(details, "host");
             Integer port = firstInt(details, "port").orElse(3306);
             String dbName = firstText(details, "dbname", "db", "database");
@@ -72,7 +76,7 @@ public class JdbcDetailsResolver {
             jdbcUrl = "jdbc:mysql://%s:%d/%s".formatted(host, port, dbName);
         }
 
-        if (jdbcUrl == null && "oracle".equalsIgnoreCase(engine)) {
+        if (jdbcUrl == null && "oracle".equals(normalizedEngine)) {
             String host = firstText(details, "host");
             Integer port = firstInt(details, "port").orElse(1521);
             String serviceName = firstText(details, "service-name", "service_name", "serviceName", "service");
@@ -89,11 +93,56 @@ public class JdbcDetailsResolver {
             }
         }
 
+        if (jdbcUrl == null && ("sqlserver".equals(normalizedEngine) || "mssql".equals(normalizedEngine))) {
+            String host = firstText(details, "host");
+            Integer port = firstInt(details, "port").orElse(1433);
+            String dbName = firstText(details, "dbname", "db", "database", "databaseName");
+            if (host == null || dbName == null) {
+                throw new IllegalArgumentException("SQL Server database requires details.host and details.dbname");
+            }
+            jdbcUrl = "jdbc:sqlserver://%s:%d;databaseName=%s".formatted(host, port, dbName);
+        }
+
+        if (jdbcUrl == null && ("dm".equals(normalizedEngine) || "dameng".equals(normalizedEngine) || "dm8".equals(normalizedEngine) || "dameng8".equals(normalizedEngine))) {
+            String host = firstText(details, "host");
+            Integer port = firstInt(details, "port").orElse(5236);
+            String schema = firstText(details, "schema", "dbname", "db", "database");
+            if (host == null) {
+                throw new IllegalArgumentException("DM database requires details.host");
+            }
+            jdbcUrl = schema != null
+                ? "jdbc:dm://%s:%d/%s".formatted(host, port, schema)
+                : "jdbc:dm://%s:%d".formatted(host, port);
+        }
+
+        if (jdbcUrl == null && ("kingbase".equals(normalizedEngine) || "kingbase8".equals(normalizedEngine) || "kingbasees".equals(normalizedEngine))) {
+            String host = firstText(details, "host");
+            Integer port = firstInt(details, "port").orElse(54321);
+            String dbName = firstText(details, "dbname", "db", "database");
+            if (host == null || dbName == null) {
+                throw new IllegalArgumentException("Kingbase database requires details.host and details.dbname");
+            }
+            jdbcUrl = "jdbc:kingbase8://%s:%d/%s".formatted(host, port, dbName);
+        }
+
+        if (jdbcUrl == null && ("opengauss".equals(normalizedEngine) || "gaussdb".equals(normalizedEngine))) {
+            String host = firstText(details, "host");
+            Integer port = firstInt(details, "port").orElse(5432);
+            String dbName = firstText(details, "dbname", "db", "database");
+            if (host == null || dbName == null) {
+                throw new IllegalArgumentException("openGauss database requires details.host and details.dbname");
+            }
+            jdbcUrl = "jdbc:opengauss://%s:%d/%s".formatted(host, port, dbName);
+        }
+
         if (jdbcUrl == null || jdbcUrl.isBlank()) {
             throw new IllegalArgumentException("Missing details.jdbc-url for engine=" + engine);
         }
 
-        return new JdbcDetails(jdbcUrl, username, password);
+        String driverClassName = StringUtils.hasText(explicitDriver)
+            ? explicitDriver.trim()
+            : inferDriverClassName(jdbcUrl, normalizedEngine);
+        return new JdbcDetails(jdbcUrl, username, password, driverClassName);
     }
 
     private static String firstText(JsonNode node, String... fieldNames) {
@@ -235,6 +284,58 @@ public class JdbcDetailsResolver {
         return first == 172 && second >= 16 && second <= 31;
     }
 
-    public record JdbcDetails(String jdbcUrl, String username, String password) {
+    private String resolvePlatformDriverClass(PlatformInfraClient.DataSourceDetail detail, String jdbcUrl) {
+        if (detail != null && detail.props() != null) {
+            for (String key : new String[] { "driverClass", "driver_class", "driver" }) {
+                Object value = detail.props().get(key);
+                if (value != null && StringUtils.hasText(value.toString())) {
+                    return value.toString().trim();
+                }
+            }
+        }
+        return inferDriverClassName(jdbcUrl, detail == null ? null : detail.type());
+    }
+
+    public static String inferDriverClassName(String jdbcUrl) {
+        return inferDriverClassName(jdbcUrl, null);
+    }
+
+    public static String inferDriverClassName(String jdbcUrl, String engine) {
+        if (StringUtils.hasText(jdbcUrl)) {
+            String lower = jdbcUrl.trim().toLowerCase(Locale.ROOT);
+            if (lower.startsWith("jdbc:postgresql:")) return "org.postgresql.Driver";
+            if (lower.startsWith("jdbc:mysql:")) return "com.mysql.cj.jdbc.Driver";
+            if (lower.startsWith("jdbc:mariadb:")) return "org.mariadb.jdbc.Driver";
+            if (lower.startsWith("jdbc:oracle:")) return "oracle.jdbc.OracleDriver";
+            if (lower.startsWith("jdbc:sqlserver:")) return "com.microsoft.sqlserver.jdbc.SQLServerDriver";
+            if (lower.startsWith("jdbc:dm:")) return "dm.jdbc.driver.DmDriver";
+            if (lower.startsWith("jdbc:kingbase8:") || lower.startsWith("jdbc:kingbase:")) return "com.kingbase8.Driver";
+            if (lower.startsWith("jdbc:opengauss:")) return "org.opengauss.Driver";
+            if (lower.startsWith("jdbc:clickhouse:")) return "com.clickhouse.jdbc.ClickHouseDriver";
+            if (lower.startsWith("jdbc:hive2:")) return "org.apache.hive.jdbc.HiveDriver";
+        }
+        if (StringUtils.hasText(engine)) {
+            String lower = engine.trim().toLowerCase(Locale.ROOT);
+            return switch (lower) {
+                case "postgres", "postgresql", "pg" -> "org.postgresql.Driver";
+                case "mysql" -> "com.mysql.cj.jdbc.Driver";
+                case "mariadb" -> "org.mariadb.jdbc.Driver";
+                case "oracle" -> "oracle.jdbc.OracleDriver";
+                case "sqlserver", "mssql" -> "com.microsoft.sqlserver.jdbc.SQLServerDriver";
+                case "dm", "dameng", "dm8", "dameng8" -> "dm.jdbc.driver.DmDriver";
+                case "kingbase", "kingbase8", "kingbasees" -> "com.kingbase8.Driver";
+                case "opengauss", "gaussdb" -> "org.opengauss.Driver";
+                case "clickhouse" -> "com.clickhouse.jdbc.ClickHouseDriver";
+                case "hive" -> "org.apache.hive.jdbc.HiveDriver";
+                default -> null;
+            };
+        }
+        return null;
+    }
+
+    public record JdbcDetails(String jdbcUrl, String username, String password, String driverClassName) {
+        public JdbcDetails(String jdbcUrl, String username, String password) {
+            this(jdbcUrl, username, password, inferDriverClassName(jdbcUrl));
+        }
     }
 }

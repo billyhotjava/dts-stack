@@ -45,7 +45,9 @@ public class ReportRegistrationService {
         if (link != null && link.getAssetVersion() != null && value.assetVersion() < link.getAssetVersion()) {
             return result(link, "STALE_IGNORED");
         }
-        if (link == null) {
+        boolean creating = link == null;
+        boolean wasEnabled = !creating && link.isEnabled();
+        if (creating) {
             link = new BiReportLink();
             link.setCode(stableCode(value.assetType(), value.assetKey()));
             link.setEngine(value.engine());
@@ -64,6 +66,20 @@ public class ReportRegistrationService {
         link.setClassification(value.classification());
         link.setExpiresAt(value.expiresAt());
         link.setEnabled(value.enabled());
+        boolean nowEnabled = link.isEnabled();
+        if (creating) {
+            if (nowEnabled) {
+                link.setPublishedAt(Instant.now());
+                link.setPublishSeq(1);
+            } else {
+                link.setPublishedAt(null);
+                link.setPublishSeq(0);
+            }
+        } else if (!wasEnabled && nowEnabled) {
+            int prevSeq = link.getPublishSeq() == null ? 0 : link.getPublishSeq();
+            link.setPublishedAt(Instant.now());
+            link.setPublishSeq(prevSeq + 1);
+        }
         link.setReconcileStatus("SYNCED");
         return result(repository.save(link), "SYNCED");
     }

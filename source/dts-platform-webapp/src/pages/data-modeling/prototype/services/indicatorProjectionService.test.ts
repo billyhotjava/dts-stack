@@ -294,4 +294,46 @@ describe("indicator draft validation", () => {
 		expect(apiMocks.publishWithPreview).toHaveBeenCalledWith(published.id, expect.any(Object));
 		expect(result.status).toBe("PUBLISHED");
 	});
+
+	it("submits normalized custom attributes on draft save and blocks missing required attribute values", async () => {
+		const saved = {
+			...baseline,
+			customAttributes: [
+				{ key: "sla_tier", label: "SLA等级", dataType: "ENUM" as const, value: "P0", required: true, description: null, enumOptions: ["P0", "P1"] },
+			],
+			lastModifiedDate: "2026-08-03T10:02:00Z",
+		};
+		apiMocks.getIndicator.mockResolvedValue(baseline);
+		apiMocks.listVersions.mockResolvedValue([{ version: "v1" }]);
+		apiMocks.updateIndicator.mockResolvedValue(saved);
+
+		await saveIndicatorDraft(baseline, {
+			customAttributes: [
+				{ key: " sla_tier ", label: " SLA等级 ", dataType: "ENUM", value: " P0 ", required: true, description: "", enumOptions: ["P0", "P1", "P0"] },
+			],
+		});
+
+		expect(apiMocks.updateIndicator).toHaveBeenCalledWith(
+			baseline.id,
+			expect.objectContaining({
+				customAttributes: [
+					{
+						key: "sla_tier",
+						label: "SLA等级",
+						dataType: "ENUM",
+						value: "P0",
+						required: true,
+						description: null,
+						enumOptions: ["P0", "P1"],
+					},
+				],
+			}),
+		);
+
+		await expect(
+			saveIndicatorDraft(baseline, {
+				customAttributes: [{ key: "owner_team", dataType: "STRING", value: " ", required: true }],
+			}),
+		).rejects.toThrow("必填项");
+	});
 });

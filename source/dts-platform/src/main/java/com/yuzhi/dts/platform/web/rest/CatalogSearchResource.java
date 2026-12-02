@@ -77,6 +77,39 @@ public class CatalogSearchResource {
         this.assetTagService = assetTagService;
     }
 
+    public ApiResponse<Map<String, Object>> search(
+        String keyword,
+        String types,
+        UUID domainId,
+        UUID sourceId,
+        String classification,
+        String ownerDept,
+        String warehouseLayer,
+        String exposedBy,
+        String datasetType,
+        boolean enabledOnly,
+        List<UUID> tagIds,
+        int limit,
+        String activeDept
+    ) {
+        return search(
+            keyword,
+            types,
+            domainId,
+            sourceId,
+            classification,
+            ownerDept,
+            warehouseLayer,
+            exposedBy,
+            datasetType,
+            enabledOnly,
+            tagIds,
+            limit,
+            0,
+            activeDept
+        );
+    }
+
     @GetMapping("/search")
     public ApiResponse<Map<String, Object>> search(
         @RequestParam(name = "keyword", required = false) String keyword,
@@ -91,6 +124,7 @@ public class CatalogSearchResource {
         @RequestParam(name = "enabledOnly", required = false, defaultValue = "true") boolean enabledOnly,
         @RequestParam(name = "tagIds", required = false) List<UUID> tagIds,
         @RequestParam(name = "limit", required = false, defaultValue = "50") int limit,
+        @RequestParam(name = "page", required = false, defaultValue = "0") int page,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
         String k = trimToNull(keyword);
@@ -99,6 +133,7 @@ public class CatalogSearchResource {
             return ApiResponses.ok(Map.of("datasets", List.of(), "tables", List.of(), "columns", List.of()));
         }
         int safeLimit = Math.max(1, Math.min(limit, 200));
+        int safePage = Math.max(0, page);
 
         Set<String> typeSet = parseTypeSet(types);
         boolean includeDatasets = typeSet.isEmpty() || typeSet.contains("DATASET");
@@ -125,6 +160,7 @@ public class CatalogSearchResource {
                 enabledOnly,
                 tagIds,
                 safeLimit,
+                safePage,
                 effDept,
                 needle
             );
@@ -164,15 +200,19 @@ public class CatalogSearchResource {
             }
         }
 
+        long offset = (long) safePage * safeLimit;
         List<Map<String, Object>> datasetHits = new ArrayList<>();
+        int matchedDatasets = 0;
         if (includeDatasets) {
             for (Map<String, Object> dto : visibleDatasetDtoById.values()) {
-                if (datasetHits.size() >= safeLimit) break;
                 if (
                     needle == null ||
                     containsAny(dto, needle, "name", "owner", "ownerDept", "tags", "description", "hiveDatabase", "hiveTable")
                 ) {
-                    datasetHits.add(dto);
+                    if (matchedDatasets >= offset && datasetHits.size() < safeLimit) {
+                        datasetHits.add(dto);
+                    }
+                    matchedDatasets++;
                 }
             }
         }
@@ -180,6 +220,7 @@ public class CatalogSearchResource {
         Map<UUID, UUID> tableIdToDatasetId = new LinkedHashMap<>();
         Map<UUID, String> tableIdToName = new LinkedHashMap<>();
         List<Map<String, Object>> tableHits = new ArrayList<>();
+        int matchedTables = 0;
         if (includeTables || includeColumns) {
             for (CatalogTableSchema table : tableRepo.findAll()) {
                 UUID tableId = table.getId();
@@ -189,26 +230,31 @@ public class CatalogSearchResource {
                     tableIdToName.put(tableId, table.getName());
                 }
                 if (!includeTables) continue;
-                if (tableHits.size() >= safeLimit) continue;
                 if (datasetId == null || !visibleDatasetDtoById.containsKey(datasetId)) continue;
                 if (needle == null || matchesTable(table, needle)) {
-                    tableHits.add(toTableDto(table, visibleDatasetDtoById.get(datasetId)));
+                    if (matchedTables >= offset && tableHits.size() < safeLimit) {
+                        tableHits.add(toTableDto(table, visibleDatasetDtoById.get(datasetId)));
+                    }
+                    matchedTables++;
                 }
             }
         }
 
         List<Map<String, Object>> columnHits = new ArrayList<>();
+        int[] matchedColumns = new int[] { 0 };
         if (includeColumns) {
             columnRepo
                 .findAll()
                 .forEach(col -> {
-                    if (columnHits.size() >= safeLimit) return;
                     UUID tableId = col.getTable() != null ? col.getTable().getId() : null;
                     UUID datasetId = tableId != null ? tableIdToDatasetId.get(tableId) : null;
                     if (datasetId == null || !visibleDatasetDtoById.containsKey(datasetId)) return;
                     if (needle == null || matchesColumn(col.getName(), col.getTags(), col.getSensitiveTags(), col.getComment(), needle)) {
-                        String tableName = tableId != null ? tableIdToName.get(tableId) : null;
-                        columnHits.add(toColumnDto(col, tableId, tableName, visibleDatasetDtoById.get(datasetId)));
+                        if (matchedColumns[0] >= offset && columnHits.size() < safeLimit) {
+                            String tableName = tableId != null ? tableIdToName.get(tableId) : null;
+                            columnHits.add(toColumnDto(col, tableId, tableName, visibleDatasetDtoById.get(datasetId)));
+                        }
+                        matchedColumns[0]++;
                     }
                 });
         }
@@ -217,6 +263,7 @@ public class CatalogSearchResource {
         payload.put("keyword", k);
         payload.put("types", typeSet.isEmpty() ? List.of("DATASET", "TABLE", "COLUMN") : typeSet.stream().sorted().toList());
         payload.put("limit", safeLimit);
+        payload.put("page", safePage);
         payload.put("domainId", domainId != null ? domainId.toString() : null);
         payload.put("sourceId", sourceId != null ? sourceId.toString() : null);
         payload.put("classification", trimToNull(classification));
@@ -229,6 +276,10 @@ public class CatalogSearchResource {
         payload.put("datasets", datasetHits);
         payload.put("tables", tableHits);
         payload.put("columns", columnHits);
+        payload.put("datasetTotal", matchedDatasets);
+        payload.put("tableTotal", matchedTables);
+        payload.put("columnTotal", matchedColumns[0]);
+        payload.put("truncated", false);
 
         Map<String, Object> auditPayload = new LinkedHashMap<>();
         auditPayload.put("summary", "检索元数据");
@@ -274,6 +325,7 @@ public class CatalogSearchResource {
         boolean enabledOnly,
         List<UUID> requestedTagIds,
         int safeLimit,
+        int safePage,
         String activeDept,
         String needle
     ) {
@@ -290,12 +342,26 @@ public class CatalogSearchResource {
             enabledOnly,
             activeDept,
             needle,
-            safeLimit
+            safeLimit,
+            safePage
         );
 
-        List<TaggedSearchHit> datasetEntities = includeDatasets ? scanTaggedCandidates("DATASET", scope) : List.of();
-        List<TaggedSearchHit> tableEntities = includeTables ? scanTaggedCandidates("TABLE", scope) : List.of();
-        List<TaggedSearchHit> columnEntities = includeColumns ? scanTaggedCandidates("COLUMN", scope) : List.of();
+        TaggedSearchScanResult datasetScan = includeDatasets
+            ? scanTaggedCandidates("DATASET", scope)
+            : TaggedSearchScanResult.empty();
+        TaggedSearchScanResult tableScan = includeTables
+            ? scanTaggedCandidates("TABLE", scope)
+            : TaggedSearchScanResult.empty();
+        TaggedSearchScanResult columnScan = includeColumns
+            ? scanTaggedCandidates("COLUMN", scope)
+            : TaggedSearchScanResult.empty();
+
+        List<TaggedSearchHit> datasetEntities = datasetScan.hits();
+        List<TaggedSearchHit> tableEntities = tableScan.hits();
+        List<TaggedSearchHit> columnEntities = columnScan.hits();
+        boolean truncated = datasetScan.truncated() || tableScan.truncated() || columnScan.truncated();
+        int scannedCandidates =
+            datasetScan.scannedCandidates() + tableScan.scannedCandidates() + columnScan.scannedCandidates();
 
         Map<UUID, CatalogDataset> hitDatasets = new LinkedHashMap<>();
         datasetEntities.forEach(hit -> hitDatasets.putIfAbsent(hit.dataset().getId(), hit.dataset()));
@@ -338,6 +404,7 @@ public class CatalogSearchResource {
         payload.put("keyword", keyword);
         payload.put("types", typeSet.isEmpty() ? List.of("DATASET", "TABLE", "COLUMN") : typeSet.stream().sorted().toList());
         payload.put("limit", safeLimit);
+        payload.put("page", safePage);
         payload.put("domainId", domainId != null ? domainId.toString() : null);
         payload.put("sourceId", sourceId != null ? sourceId.toString() : null);
         payload.put("classification", trimToNull(classification));
@@ -350,12 +417,18 @@ public class CatalogSearchResource {
         payload.put("datasets", datasetHits);
         payload.put("tables", tableHits);
         payload.put("columns", columnHits);
+        payload.put("datasetCount", datasetHits.size());
+        payload.put("tableCount", tableHits.size());
+        payload.put("columnCount", columnHits.size());
+        payload.put("scannedCandidates", scannedCandidates);
+        payload.put("truncated", truncated);
 
         Map<String, Object> auditPayload = new LinkedHashMap<>();
         auditPayload.put("summary", "检索元数据");
         auditPayload.put("keyword", keyword);
         auditPayload.put("types", payload.get("types"));
         auditPayload.put("limit", safeLimit);
+        auditPayload.put("page", safePage);
         if (domainId != null) {
             auditPayload.put("domainId", domainId.toString());
         }
@@ -372,16 +445,21 @@ public class CatalogSearchResource {
         auditPayload.put("datasetHits", datasetHits.size());
         auditPayload.put("tableHits", tableHits.size());
         auditPayload.put("columnHits", columnHits.size());
+        auditPayload.put("scannedCandidates", scannedCandidates);
+        auditPayload.put("truncated", truncated);
         audit.auditAction("CATALOG_SEARCH", AuditStage.SUCCESS, "search", auditPayload);
 
         return ApiResponses.ok(payload);
     }
 
-    private List<TaggedSearchHit> scanTaggedCandidates(String entityType, TaggedSearchScope scope) {
+    private TaggedSearchScanResult scanTaggedCandidates(String entityType, TaggedSearchScope scope) {
         List<TaggedSearchHit> hits = new ArrayList<>(scope.limit());
         Map<UUID, Boolean> visibilityByDatasetId = new LinkedHashMap<>();
+        long offset = (long) scope.page() * scope.limit();
+        long matched = 0L;
         int scanned = 0;
         int page = 0;
+        boolean truncated = false;
         while (hits.size() < scope.limit()) {
             Slice<CatalogAssetTagRepository.CatalogSearchCandidateProjection> candidates =
                 assetTagRepository.findCatalogSearchCandidatesHavingAllTags(
@@ -399,6 +477,9 @@ public class CatalogSearchResource {
                     PageRequest.of(page, TAG_SEARCH_SCAN_PAGE_SIZE)
                 );
             List<CatalogAssetTagRepository.CatalogSearchCandidateProjection> rows = candidates.getContent();
+            if (rows.isEmpty()) {
+                break;
+            }
             scanned += rows.size();
 
             Map<UUID, CatalogDataset> datasetsById = indexDatasets(
@@ -438,22 +519,23 @@ public class CatalogSearchResource {
                 }
                 TaggedSearchHit hit = toTaggedSearchHit(entityType, row.getEntityId(), dataset, tablesById, columnsById);
                 if (hit != null && matchesTaggedSearchHit(hit, scope.needle())) {
-                    hits.add(hit);
+                    if (matched >= offset) {
+                        hits.add(hit);
+                    }
+                    matched++;
                 }
             }
 
-            if (!candidates.hasNext()) {
+            if (hits.size() >= scope.limit() || !candidates.hasNext()) {
                 break;
             }
             if (scanned >= MAX_TAG_SEARCH_CANDIDATES) {
-                throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    "精确标签检索候选超过 5000，请增加检索条件或缩小标签范围"
-                );
+                truncated = true;
+                break;
             }
             page++;
         }
-        return List.copyOf(hits);
+        return new TaggedSearchScanResult(List.copyOf(hits), scanned, truncated);
     }
 
     private TaggedSearchHit toTaggedSearchHit(
@@ -539,8 +621,15 @@ public class CatalogSearchResource {
         boolean enabledOnly,
         String activeDept,
         String needle,
-        int limit
+        int limit,
+        int page
     ) {}
+
+    private record TaggedSearchScanResult(List<TaggedSearchHit> hits, int scannedCandidates, boolean truncated) {
+        private static TaggedSearchScanResult empty() {
+            return new TaggedSearchScanResult(List.of(), 0, false);
+        }
+    }
 
     private record TaggedSearchHit(CatalogDataset dataset, CatalogTableSchema table, CatalogColumnSchema column) {}
 

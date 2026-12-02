@@ -19,6 +19,11 @@ public class IngestionSourceResolver {
         Map.entry("dameng", "rdbmsreader"),
         Map.entry("dm8", "rdbmsreader"),
         Map.entry("dameng8", "rdbmsreader"),
+        Map.entry("kingbase", "rdbmsreader"),
+        Map.entry("kingbase8", "rdbmsreader"),
+        Map.entry("kingbasees", "rdbmsreader"),
+        Map.entry("opengauss", "rdbmsreader"),
+        Map.entry("gaussdb", "rdbmsreader"),
         Map.entry("postgres", "postgresqlreader"),
         Map.entry("postgresql", "postgresqlreader"),
         Map.entry("pg", "postgresqlreader"),
@@ -48,6 +53,9 @@ public class IngestionSourceResolver {
 
     private static final Map<String, String> JDBC_URL_READERS = Map.ofEntries(
         Map.entry("jdbc:dm:", "rdbmsreader"),
+        Map.entry("jdbc:kingbase8:", "rdbmsreader"),
+        Map.entry("jdbc:kingbase:", "rdbmsreader"),
+        Map.entry("jdbc:opengauss:", "rdbmsreader"),
         Map.entry("jdbc:postgresql:", "postgresqlreader"),
         Map.entry("jdbc:mysql:", "mysqlreader"),
         Map.entry("jdbc:mariadb:", "mysqlreader"),
@@ -77,7 +85,7 @@ public class IngestionSourceResolver {
         String jdbcUrl = resolveJdbcUrl(detail, props);
         Map<String, Object> readerConfig = resolveReaderConfig(props);
         applyJdbcConnection(readerConfig, jdbcUrl);
-        applyJdbcDriverConfig(readerConfig, props);
+        applyJdbcDriverConfig(readerConfig, props, jdbcUrl, detail.type());
         applyCredentials(readerConfig, detail);
         applySecrets(readerConfig, detail.secrets());
         applyTables(readerConfig, tables);
@@ -101,15 +109,21 @@ public class IngestionSourceResolver {
         String username = StringUtils.hasText(detail.username()) ? detail.username().trim() : null;
         String password = extractSecret(detail.secrets(), "password");
         String driver = extractString(props, "driverClass", "driver");
+        if (!StringUtils.hasText(driver)) {
+            driver = inferDriverClass(jdbcUrl, detail.type());
+        }
         String driverVersion = extractString(props, "driverVersion");
         Map<String, String> jdbcProps = resolveJdbcProperties(props);
         return new JdbcMetadataService.JdbcConnectionInfo(jdbcUrl, username, password, driver, driverVersion, jdbcProps);
     }
 
-    private void applyJdbcDriverConfig(Map<String, Object> readerConfig, Map<String, Object> props) {
+    private void applyJdbcDriverConfig(Map<String, Object> readerConfig, Map<String, Object> props, String jdbcUrl, String sourceType) {
         String driver = extractString(props, "driverClass", "driver");
         if (!StringUtils.hasText(driver)) {
             driver = extractString(readerConfig, "driverClass", "driver");
+        }
+        if (!StringUtils.hasText(driver)) {
+            driver = inferDriverClass(jdbcUrl, sourceType);
         }
         if (StringUtils.hasText(driver)) {
             // Both aliases are consumed by JDBC metadata and Addax configuration readers.
@@ -125,6 +139,33 @@ public class IngestionSourceResolver {
         if (!jdbcProperties.isEmpty()) {
             readerConfig.put("jdbcProperties", jdbcProperties);
         }
+    }
+
+    private String inferDriverClass(String jdbcUrl, String sourceType) {
+        if (StringUtils.hasText(jdbcUrl)) {
+            String lower = jdbcUrl.trim().toLowerCase(Locale.ROOT);
+            if (lower.startsWith("jdbc:dm:")) return "dm.jdbc.driver.DmDriver";
+            if (lower.startsWith("jdbc:kingbase8:") || lower.startsWith("jdbc:kingbase:")) return "com.kingbase8.Driver";
+            if (lower.startsWith("jdbc:opengauss:")) return "org.opengauss.Driver";
+            if (lower.startsWith("jdbc:postgresql:")) return "org.postgresql.Driver";
+            if (lower.startsWith("jdbc:mysql:")) return "com.mysql.cj.jdbc.Driver";
+            if (lower.startsWith("jdbc:mariadb:")) return "org.mariadb.jdbc.Driver";
+            if (lower.startsWith("jdbc:oracle:")) return "oracle.jdbc.OracleDriver";
+            if (lower.startsWith("jdbc:sqlserver:")) return "com.microsoft.sqlserver.jdbc.SQLServerDriver";
+            if (lower.startsWith("jdbc:clickhouse:")) return "com.clickhouse.jdbc.ClickHouseDriver";
+            if (lower.startsWith("jdbc:hive2:")) return "org.apache.hive.jdbc.HiveDriver";
+            if (lower.startsWith("jdbc:db2:")) return "com.ibm.db2.jcc.DB2Driver";
+            if (lower.startsWith("jdbc:sqlite:")) return "org.sqlite.JDBC";
+        }
+        if (StringUtils.hasText(sourceType)) {
+            String lower = sourceType.trim().toLowerCase(Locale.ROOT);
+            if (lower.contains("kingbase")) return "com.kingbase8.Driver";
+            if (lower.contains("opengauss") || lower.contains("gaussdb")) return "org.opengauss.Driver";
+            if ("dm".equals(lower) || "dameng".equals(lower) || "dm8".equals(lower) || "dameng8".equals(lower)) {
+                return "dm.jdbc.driver.DmDriver";
+            }
+        }
+        return null;
     }
 
     private Map<String, Object> resolveReaderConfig(Map<String, Object> props) {
@@ -342,7 +383,12 @@ public class IngestionSourceResolver {
             return readerType;
         }
         String normalized = readerType.trim();
-        if ("dmreader".equalsIgnoreCase(normalized)) {
+        if (
+            "dmreader".equalsIgnoreCase(normalized) ||
+            "kingbasereader".equalsIgnoreCase(normalized) ||
+            "kingbase8reader".equalsIgnoreCase(normalized) ||
+            "opengaussreader".equalsIgnoreCase(normalized)
+        ) {
             return "rdbmsreader";
         }
         return normalized;

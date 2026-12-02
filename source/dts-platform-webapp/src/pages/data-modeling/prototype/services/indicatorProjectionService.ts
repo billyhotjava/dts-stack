@@ -20,9 +20,9 @@ import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Con
 import {
 	buildExistingIndicatorMutationPayload,
 	buildIndicatorUpsertPayload,
-	type IndicatorDefinition,
-	type IndicatorEditValues,
-	type IndicatorUpsertPayload,
+	type IndicatorDefinition as BaseIndicatorDefinition,
+	type IndicatorEditValues as BaseIndicatorEditValues,
+	type IndicatorUpsertPayload as BaseIndicatorUpsertPayload,
 	normalizeIndicatorEditValues,
 	validateIndicatorDefinition,
 } from "@/features/modeling/indicators/indicatorDefinitionContract";
@@ -31,6 +31,24 @@ import {
 	publishIndicatorWithPreview,
 	runIndicatorPreflight,
 } from "@/features/modeling/indicators/indicatorDefinitionWorkflow";
+import {
+	type IndicatorCustomAttribute,
+	type IndicatorCustomAttributeType,
+	normalizeIndicatorCustomAttributes,
+	validateIndicatorCustomAttributes,
+} from "../IndicatorCustomAttributesFields";
+
+export type IndicatorDefinition = BaseIndicatorDefinition & {
+	customAttributes?: IndicatorCustomAttribute[] | null;
+};
+
+export type IndicatorEditValues = BaseIndicatorEditValues & {
+	customAttributes?: IndicatorCustomAttribute[] | null;
+};
+
+export type IndicatorUpsertPayload = BaseIndicatorUpsertPayload & {
+	customAttributes?: IndicatorCustomAttribute[] | null;
+};
 
 export type MetricType = "复合指标" | "派生指标" | "原子指标" | "修饰词" | "时间周期";
 
@@ -204,6 +222,7 @@ export function createIndicatorDraft(type: MetricType, domain = ""): MetricSelec
 		dependencyIndicators: null,
 		dataLevel: "DATA_INTERNAL",
 		precisionScale: 0,
+		customAttributes: [],
 		isNew: true,
 	};
 }
@@ -215,9 +234,27 @@ const versions = (value: unknown): string[] => {
 };
 
 const assertValid = (values: IndicatorEditValues) => {
-	const issues = validateIndicatorDefinition(values);
+	const issues = [
+		...validateIndicatorDefinition(values),
+		...validateIndicatorCustomAttributes(values.customAttributes),
+	];
 	if (issues.length) throw new Error(issues.join("；"));
 };
+
+function attachCustomAttributes<T extends BaseIndicatorUpsertPayload>(
+	payload: T,
+	source: IndicatorDefinition,
+	changes: IndicatorEditValues,
+): T & { customAttributes?: IndicatorCustomAttribute[] | null } {
+	const raw = Object.hasOwn(changes, "customAttributes") ? changes.customAttributes : source.customAttributes;
+	if (raw === undefined) {
+		return payload;
+	}
+	return {
+		...payload,
+		customAttributes: normalizeIndicatorCustomAttributes(raw),
+	};
+}
 
 type ModelFieldDraftRequest = {
 	indicator: IndicatorUpsertPayload;
@@ -267,10 +304,15 @@ export async function saveIndicatorDraft(
 	baseline: MetricSelection,
 	changes: IndicatorEditValues,
 ): Promise<MetricSelection> {
-	const normalized = normalizeIndicatorEditValues(changes);
+	const normalized: IndicatorEditValues = {
+		...normalizeIndicatorEditValues(changes),
+		...(Object.hasOwn(changes, "customAttributes")
+			? { customAttributes: normalizeIndicatorCustomAttributes(changes.customAttributes) }
+			: {}),
+	};
 	assertValid({ ...baseline, ...normalized });
 	if (!baseline.id) {
-		const payload = buildIndicatorUpsertPayload(baseline, normalized, []);
+		const payload = attachCustomAttributes(buildIndicatorUpsertPayload(baseline, normalized, []), baseline, normalized);
 		const modelField = await modelFieldDraftRequest(payload);
 		if (modelField) return metricSelection(indicator(await createModelFieldIndicatorDraft(modelField)));
 		return metricSelection(indicator(await createIndicator(payload)));
@@ -279,7 +321,11 @@ export async function saveIndicatorDraft(
 	const latest = indicator(latestRaw);
 	if (String(latest.status || "").toUpperCase() === "PUBLISHED")
 		throw new Error("已发布指标不可直接保存，请发布新版本");
-	const payload = buildExistingIndicatorMutationPayload(baseline, latest, normalized, versions(versionsRaw));
+	const payload = attachCustomAttributes(
+		buildExistingIndicatorMutationPayload(baseline, latest, normalized, versions(versionsRaw)),
+		latest,
+		normalized,
+	);
 	const modelField = await modelFieldDraftRequest(payload);
 	if (modelField) return metricSelection(indicator(await rebindModelFieldIndicatorDraft(baseline.id, modelField)));
 	return metricSelection(indicator(await updateIndicator(baseline.id, payload)));
@@ -304,11 +350,20 @@ export async function publishIndicatorDraft(
 	changes: IndicatorEditValues,
 ): Promise<MetricSelection> {
 	if (!baseline.id) throw new Error("请先保存指标草稿");
-	const normalized = normalizeIndicatorEditValues(changes);
+	const normalized: IndicatorEditValues = {
+		...normalizeIndicatorEditValues(changes),
+		...(Object.hasOwn(changes, "customAttributes")
+			? { customAttributes: normalizeIndicatorCustomAttributes(changes.customAttributes) }
+			: {}),
+	};
 	assertValid({ ...baseline, ...normalized });
 	const [latestRaw, versionsRaw] = await Promise.all([getIndicator(baseline.id), listIndicatorVersions(baseline.id)]);
 	const latest = indicator(latestRaw);
-	const payload = buildExistingIndicatorMutationPayload(baseline, latest, normalized, versions(versionsRaw));
+	const payload = attachCustomAttributes(
+		buildExistingIndicatorMutationPayload(baseline, latest, normalized, versions(versionsRaw)),
+		latest,
+		normalized,
+	);
 	const modelField = await modelFieldDraftRequest(payload);
 	if (modelField) {
 		const saved = metricSelection(indicator(await rebindModelFieldIndicatorDraft(baseline.id, modelField)));
@@ -363,4 +418,4 @@ export function normalizeIndicatorFailure(error: unknown): { kind: "permission" 
 	return { kind: "request", message: detail || "指标服务请求失败，请稍后重试。" };
 }
 
-export type { IndicatorDefinition, IndicatorEditValues, IndicatorPreflightResult };
+export type { IndicatorCustomAttribute, IndicatorCustomAttributeType, IndicatorPreflightResult };

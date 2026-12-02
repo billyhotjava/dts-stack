@@ -10,6 +10,11 @@ import {
 import { resolveRouteForOpen } from '../../../../helpers/resolveAnalyticsUrl';
 import { buildScreenPayload } from '../../screenSpec';
 import type { ScreenConfig } from '../../types';
+import {
+    DEFAULT_DESIGNER_EXCLUDE_SELECTORS,
+    DESIGNER_CANVAS_SELECTOR,
+    tryCaptureScreenCanvasSnapshot,
+} from '../../utils/screenCanvasSnapshot';
 
 type ScreenExportFormat = 'png' | 'pdf';
 type PreviewDeviceMode = 'auto' | 'pc' | 'tablet' | 'mobile';
@@ -137,13 +142,37 @@ export function useScreenExportActions({
         if (!id) {
             throw new Error('请先保存大屏后再导出');
         }
-        const rendered = await analyticsApi.renderScreenExport(id, {
+        const snapshotDataUrl = await tryCaptureScreenCanvasSnapshot({
+            selector: DESIGNER_CANVAS_SELECTOR,
+            width: Math.max(1, Math.round(persistedConfig.width || 1920)),
+            height: Math.max(1, Math.round(persistedConfig.height || 1080)),
+            excludeSelectors: DEFAULT_DESIGNER_EXCLUDE_SELECTORS,
+        });
+        const baseRequest = {
             format,
             mode: 'draft',
             ...(previewDeviceMode === 'auto' ? {} : { device: previewDeviceMode }),
             pixelRatio: resolveExportPixelRatio(format, previewDeviceMode),
             screenSpec: buildScreenPayload(persistedConfig) as unknown as Record<string, unknown>,
-        });
+        };
+        let rendered: ScreenExportRenderResult;
+        try {
+            rendered = await analyticsApi.renderScreenExport(id, {
+                ...baseRequest,
+                ...(snapshotDataUrl ? { snapshotDataUrl } : {}),
+            });
+        } catch (error) {
+            if (
+                snapshotDataUrl
+                && error instanceof HttpError
+                && error.status === 400
+                && error.bodyText.includes('SCREEN_EXPORT_INVALID_SNAPSHOT')
+            ) {
+                rendered = await analyticsApi.renderScreenExport(id, baseRequest);
+            } else {
+                throw error;
+            }
+        }
         const fallbackName = `${screenName || 'screen'}.${format}`;
         downloadBlob(rendered.blob, rendered.fileName || fallbackName);
         return rendered;

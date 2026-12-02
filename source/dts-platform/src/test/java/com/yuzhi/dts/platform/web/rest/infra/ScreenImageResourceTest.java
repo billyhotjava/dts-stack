@@ -10,10 +10,12 @@ import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.domain.infra.InfraScreenImageAsset;
 import com.yuzhi.dts.platform.repository.infra.InfraScreenImageAssetRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,6 +34,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 class ScreenImageResourceTest {
@@ -91,11 +98,18 @@ class ScreenImageResourceTest {
         });
 
         resource = new ScreenImageResource(tempDir.toString(), repository);
+        SecurityContextHolder.clearContext();
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void uploadRecordsMetadataFiltersUpdatesAndDeletesFile() throws Exception {
+        authenticate("alice", AuthoritiesConstants.EMPLOYEE);
         byte[] fakePng = new byte[] { (byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a };
         MockMultipartFile bgFile = new MockMultipartFile("file", "cockpit-bg.png", "image/png", fakePng);
         MockMultipartFile iconFile = new MockMultipartFile("file", "alarm-icon.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
@@ -165,5 +179,75 @@ class ScreenImageResourceTest {
         assertThat(items.get(0).get("category")).isEqualTo("GENERAL");
         assertThat(items.get(0).get("uploadedBy")).isEqualTo("legacy");
         assertThat(Set.copyOf(repository.findAllFilenames())).contains("legacy-banner.png");
+
+        UUID legacyId = UUID.fromString(String.valueOf(items.get(0).get("id")));
+        authenticate("legacy", AuthoritiesConstants.EMPLOYEE);
+        assertThatThrownBy(() ->
+            resource.update(legacyId, new ScreenImageResource.UpdateScreenImageRequest("越权改名", "ICON"))
+        ).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> resource.delete(legacyId)).isInstanceOf(AccessDeniedException.class);
+
+        authenticate("biadmin", "ROLE_BI_ADMIN");
+        ApiResponse<Map<String, Object>> updated = resource.update(
+            legacyId,
+            new ScreenImageResource.UpdateScreenImageRequest("历史横幅", "BACKGROUND")
+        );
+        assertThat(updated.getData().get("displayName")).isEqualTo("历史横幅");
+        assertThat(resource.delete(legacyId).getData().get("deleted")).isEqualTo(true);
+    }
+
+    @Test
+    void restrictsUpdateAndDeleteToUploaderOrMaintainerRoles() throws Exception {
+        authenticate("alice", AuthoritiesConstants.EMPLOYEE);
+        byte[] fakePng = new byte[] { (byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a };
+        MockMultipartFile bgFile = new MockMultipartFile("file", "team-bg.png", "image/png", fakePng);
+        ApiResponse<Map<String, String>> uploaded = resource.upload(bgFile, "BACKGROUND", "团队背景");
+        UUID assetId = UUID.fromString(uploaded.getData().get("id"));
+        String filename = uploaded.getData().get("filename");
+
+        // Unauthenticated caller -> 403 AccessDeniedException
+        SecurityContextHolder.clearContext();
+        assertThatThrownBy(() ->
+            resource.update(assetId, new ScreenImageResource.UpdateScreenImageRequest("匿名篡改", "ICON"))
+        ).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> resource.delete(assetId)).isInstanceOf(AccessDeniedException.class);
+
+        // Non-uploader non-privileged user -> 403 AccessDeniedException
+        authenticate("bob", AuthoritiesConstants.EMPLOYEE);
+        assertThatThrownBy(() ->
+            resource.update(assetId, new ScreenImageResource.UpdateScreenImageRequest("越权修改", "ICON"))
+        ).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> resource.delete(assetId)).isInstanceOf(AccessDeniedException.class);
+        assertThat(store).containsKey(assetId);
+        assertThat(Files.exists(tempDir.resolve(filename))).isTrue();
+
+        // Maintainer roles can update/delete another user's asset
+        for (String role : List.of(
+            AuthoritiesConstants.ADMIN,
+            AuthoritiesConstants.OP_ADMIN,
+            AuthoritiesConstants.INST_DATA_OWNER,
+            AuthoritiesConstants.DEPT_DATA_OWNER,
+            "ROLE_INST_DATA_DEV",
+            "ROLE_DEPT_DATA_DEV",
+            "ROLE_BI_ADMIN"
+        )) {
+            authenticate("maintainer", role);
+            ApiResponse<Map<String, Object>> res = resource.update(
+                assetId,
+                new ScreenImageResource.UpdateScreenImageRequest("维护者更新-" + role, "BACKGROUND")
+            );
+            assertThat(res.getData().get("displayName")).isEqualTo("维护者更新-" + role);
+        }
+
+        authenticate("devuser", "ROLE_DEPT_DATA_DEV");
+        ApiResponse<Map<String, Object>> deleted = resource.delete(assetId);
+        assertThat(deleted.getData().get("deleted")).isEqualTo(true);
+        assertThat(store).doesNotContainKey(assetId);
+        assertThat(Files.exists(tempDir.resolve(filename))).isFalse();
+    }
+
+    private void authenticate(String username, String... roles) {
+        var authorities = Arrays.stream(roles).map(SimpleGrantedAuthority::new).toList();
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(username, "n/a", authorities));
     }
 }

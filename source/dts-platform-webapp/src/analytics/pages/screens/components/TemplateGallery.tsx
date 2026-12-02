@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { analyticsApi, type ScreenIndustryPackAuditRow, type ScreenTemplateItem } from '../../../api/analyticsApi';
 import { StructuredActionDialog, type StructuredActionField } from './StructuredActionDialog';
-import { parseRuntimeTargetsInput } from './TemplateGallery.helpers';
+import { extractTemplateV2Spec, parseRuntimeTargetsInput } from './TemplateGallery.helpers';
 import {
     screenTemplates,
     TEMPLATE_CATEGORY_LABELS,
@@ -67,7 +67,9 @@ function normalizeTemplateCategory(value?: string | null): string {
     return text || 'custom';
 }
 
-function asTemplatePackage(selection: TemplateSelection): Record<string, unknown> {
+export { extractTemplateV2Spec };
+
+export function asTemplatePackage(selection: TemplateSelection): Record<string, unknown> {
     if (selection.kind === 'builtin') {
         return {
             packageType: 'screen-template',
@@ -83,6 +85,24 @@ function asTemplatePackage(selection: TemplateSelection): Record<string, unknown
     }
 
     const template = selection.template;
+    const config: Record<string, unknown> = {
+        schemaVersion: template.schemaVersion ?? SCREEN_SCHEMA_VERSION,
+        width: template.width,
+        height: template.height,
+        backgroundColor: template.backgroundColor,
+        backgroundImage: template.backgroundImage,
+        theme: template.theme,
+        themePack: template.themePack,
+        components: template.components || [],
+        globalVariables: template.globalVariables || [],
+        ...(Array.isArray(template.pages) ? { pages: template.pages } : {}),
+        ...(template.carouselConfig && typeof template.carouselConfig === 'object'
+            ? { carouselConfig: template.carouselConfig }
+            : {}),
+        ...(template.v2Spec && typeof template.v2Spec === 'object'
+            ? { v2Spec: template.v2Spec }
+            : {}),
+    };
     return {
         packageType: 'screen-template',
         exportedAt: new Date().toISOString(),
@@ -95,17 +115,10 @@ function asTemplatePackage(selection: TemplateSelection): Record<string, unknown
             visibilityScope: template.visibilityScope,
             listed: template.listed !== false,
             themePack: template.themePack,
-            config: {
-                schemaVersion: template.schemaVersion ?? SCREEN_SCHEMA_VERSION,
-                width: template.width,
-                height: template.height,
-                backgroundColor: template.backgroundColor,
-                backgroundImage: template.backgroundImage,
-                theme: template.theme,
-                themePack: template.themePack,
-                components: template.components || [],
-                globalVariables: template.globalVariables || [],
-            },
+            ...(template.v2Spec && typeof template.v2Spec === 'object'
+                ? { v2Spec: template.v2Spec }
+                : {}),
+            config,
         },
     };
 }
@@ -442,7 +455,26 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
             return;
         }
         try {
-            const pack = asTemplatePackage(selectedSelection);
+            let exportSelection: TemplateSelection = selectedSelection;
+            if (
+                selectedSelection.kind === 'asset'
+                && selectedSelection.template.id !== undefined
+                && selectedSelection.template.id !== null
+                && typeof analyticsApi.getScreenTemplate === 'function'
+            ) {
+                try {
+                    const detail = await analyticsApi.getScreenTemplate(selectedSelection.template.id);
+                    if (detail && typeof detail === 'object') {
+                        exportSelection = {
+                            kind: 'asset',
+                            template: { ...selectedSelection.template, ...detail },
+                        };
+                    }
+                } catch (detailErr) {
+                    console.warn('[template-export] Failed to load full template detail, falling back to list item:', detailErr);
+                }
+            }
+            const pack = asTemplatePackage(exportSelection);
             const rawSpec = (pack.template as Record<string, unknown>)?.config as Record<string, unknown> | undefined;
             let resourcesInlined = false;
             if (rawSpec && typeof rawSpec === 'object') {
@@ -481,6 +513,7 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         const { parsedSpec, rawPayload, templateMeta } = importPreview;
 
         try {
+            const v2Spec = extractTemplateV2Spec(rawPayload);
             if (action === 'register-template') {
                 const rawTemplate = (rawPayload.template || rawPayload) as Record<string, unknown>;
                 const body = {
@@ -491,7 +524,11 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
                     tags: templateMeta?.tags || [],
                     visibilityScope: typeof rawTemplate.visibilityScope === 'string' ? rawTemplate.visibilityScope : 'team',
                     listed: typeof rawTemplate.listed === 'boolean' ? rawTemplate.listed : true,
-                    config: buildScreenPayload(parsedSpec),
+                    config: {
+                        ...buildScreenPayload(parsedSpec),
+                        ...(v2Spec ? { v2Spec } : {}),
+                    },
+                    ...(v2Spec ? { v2Spec } : {}),
                 };
                 const created = await analyticsApi.createScreenTemplate(body);
                 await loadAssetTemplates();
@@ -502,7 +539,10 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
                     message: `模板已注册，ID=${String(created.id)}`,
                 });
             } else if (action === 'create-screen') {
-                const spec = buildScreenPayload(parsedSpec);
+                const spec = {
+                    ...buildScreenPayload(parsedSpec),
+                    ...(v2Spec ? { v2Spec } : {}),
+                };
                 const created = await analyticsApi.createScreen(spec);
                 window.location.href = resolveRouteForOpen(`/bi/screens/${String(created.id)}/edit`);
                 return;

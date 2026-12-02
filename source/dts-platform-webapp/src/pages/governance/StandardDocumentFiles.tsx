@@ -2,6 +2,7 @@ import { InboxOutlined, UploadOutlined } from "@ant-design/icons";
 import { Alert, Button, Drawer, Input, Modal, Select, Space, Tag, Tooltip, Typography, Upload } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { stripSpringStatusWrapper } from "@/api/apiErrorMessage";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useUserInfo, useUserRoles } from "@/store/userStore";
 import {
@@ -98,10 +99,21 @@ export const renderDocumentApprovalTag = (file: DocumentFile) => {
 	return detailParts.length ? <Tooltip title={detailParts.join("；")}>{tag}</Tooltip> : tag;
 };
 
+const isGenericErrorKey = (text: string) => /^error\.http\.\d+$/i.test(text) || /^error\.[a-z0-9._-]+$/i.test(text);
+
 export const extractDocumentErrorMessage = (cause: unknown, fallback: string) => {
-	const respMsg = (cause as { response?: { data?: { message?: string } } })?.response?.data?.message;
-	if (typeof respMsg === "string" && respMsg.trim()) return respMsg.trim();
-	if (cause instanceof Error && cause.message.trim()) return cause.message.trim();
+	const data = (cause as { response?: { data?: { detail?: unknown; message?: unknown; title?: unknown } } })?.response
+		?.data;
+	const detail = stripSpringStatusWrapper(data?.detail).trim();
+	if (detail && !isGenericErrorKey(detail)) return detail;
+	const respMsg = stripSpringStatusWrapper(data?.message).trim();
+	if (respMsg && !isGenericErrorKey(respMsg)) return respMsg;
+	if (cause instanceof Error) {
+		const errMsg = stripSpringStatusWrapper(cause.message).trim();
+		if (errMsg && !isGenericErrorKey(errMsg)) return errMsg;
+	}
+	const title = stripSpringStatusWrapper(data?.title).trim();
+	if (title && !isGenericErrorKey(title)) return title;
 	return fallback;
 };
 
@@ -333,6 +345,28 @@ export function StandardDocumentFiles({
 
 	const pendingFiles = files.filter((item) => isPendingApprovalStatus(item.approvalStatus));
 	const replaceableFiles = files.filter((item) => isEffectiveDocumentStatus(item.approvalStatus));
+	const pendingReplaceTargetIds = useMemo(() => {
+		const ids = new Set<string>();
+		for (const item of files) {
+			if (
+				String(item.approvalStatus || "")
+					.trim()
+					.toUpperCase() === "PENDING_REPLACE"
+			) {
+				const targetId = item.supersedesAttachmentId || item.replacedAttachmentId;
+				if (targetId) {
+					ids.add(String(targetId));
+				}
+			}
+		}
+		return ids;
+	}, [files]);
+
+	useEffect(() => {
+		if (replaceAttachmentId && pendingReplaceTargetIds.has(replaceAttachmentId)) {
+			setReplaceAttachmentId(undefined);
+		}
+	}, [replaceAttachmentId, pendingReplaceTargetIds]);
 
 	const columns = [
 		{ title: "文件名称", dataIndex: "fileName", ellipsis: true },
@@ -489,12 +523,16 @@ export function StandardDocumentFiles({
 										placeholder="替换已有附件（可选）"
 										value={replaceAttachmentId}
 										onChange={setReplaceAttachmentId}
-										style={{ width: 200 }}
+										style={{ width: 240 }}
 										disabled={busy}
-										options={replaceableFiles.map((item) => ({
-											value: item.id,
-											label: `${item.fileName}${item.version ? ` (${item.version})` : ""}`,
-										}))}
+										options={replaceableFiles.map((item) => {
+											const hasPendingReplace = pendingReplaceTargetIds.has(item.id);
+											return {
+												value: item.id,
+												disabled: hasPendingReplace,
+												label: `${item.fileName}${item.version ? ` (${item.version})` : ""}${hasPendingReplace ? "（已有待审替换）" : ""}`,
+											};
+										})}
 									/>
 								) : null}
 								<Input

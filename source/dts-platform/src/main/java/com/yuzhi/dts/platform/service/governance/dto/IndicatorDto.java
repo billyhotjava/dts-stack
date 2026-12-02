@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.governance.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.yuzhi.dts.platform.service.governance.IndicatorImplementationRef;
 
 import java.math.BigDecimal;
@@ -9,6 +11,28 @@ import java.util.UUID;
 import com.yuzhi.dts.platform.service.governance.IndicatorBusinessContextContract.MetricSourceRef;
 
 public class IndicatorDto {
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record CustomAttribute(
+        String key,
+        String label,
+        String dataType,
+        String value,
+        Boolean required,
+        String description,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> enumOptions
+    ) {
+        public CustomAttribute(
+            String key,
+            String label,
+            String dataType,
+            String value,
+            Boolean required,
+            String description
+        ) {
+            this(key, label, dataType, value, required, description, null);
+        }
+    }
 
     private UUID id;
     private String code;
@@ -86,6 +110,7 @@ public class IndicatorDto {
     private String icon;
     private Integer displayOrder;
     private UUID templateId;
+    private List<CustomAttribute> customAttributes;
 
     private String createdBy;
     private Instant createdDate;
@@ -602,4 +627,12 @@ public class IndicatorDto {
     public void setExecutionMode(String executionMode) { this.executionMode = executionMode; }
     public com.yuzhi.dts.platform.service.governance.IndicatorAnalysisContract.Config getAnalysisConfig() { return analysisConfig; }
     public void setAnalysisConfig(com.yuzhi.dts.platform.service.governance.IndicatorAnalysisContract.Config value) { this.analysisConfig = value; }
+
+    public List<CustomAttribute> getCustomAttributes() {
+        return customAttributes;
+    }
+
+    public void setCustomAttributes(List<CustomAttribute> customAttributes) {
+        this.customAttributes = customAttributes;
+    }
 }

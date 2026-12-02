@@ -2,9 +2,14 @@ package com.yuzhi.dts.analytics.service.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
+import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +79,61 @@ class AnalysisSqlCompilerTest {
         assertThatThrownBy(() -> compiler.compile(spec, unsafe, 11L, List.of()))
             .isInstanceOf(AnalysisSpecValidationException.class)
             .hasMessageContaining("identifier");
+    }
+
+    @Test
+    void compilesDialectAwareLimitClausesForOracleSqlServerAndXinchuangEngines() {
+        GovernedAnalysisDatasetContract contract = contract();
+        AnalysisQuerySpec orderedSpec = new AnalysisQuerySpec(
+            "dts.analysis/v1",
+            new AnalysisQuerySpec.DatasetRef(contract.datasetId(), 3, "r7", "checksum-7"),
+            List.of(new AnalysisQuerySpec.DimensionSelection("project_code", null)),
+            List.of(new AnalysisQuerySpec.MetricSelection("record_count", null)),
+            List.of(),
+            List.of(),
+            null,
+            List.of(new AnalysisQuerySpec.OrderSelection("record_count", "DESC")),
+            50,
+            new AnalysisQuerySpec.Visualization("table", Map.of())
+        );
+        AnalysisQuerySpec unorderedSpec = new AnalysisQuerySpec(
+            "dts.analysis/v1",
+            new AnalysisQuerySpec.DatasetRef(contract.datasetId(), 3, "r7", "checksum-7"),
+            List.of(new AnalysisQuerySpec.DimensionSelection("project_code", null)),
+            List.of(new AnalysisQuerySpec.MetricSelection("record_count", null)),
+            List.of(),
+            List.of(),
+            null,
+            List.of(),
+            50,
+            new AnalysisQuerySpec.Visualization("table", Map.of())
+        );
+
+        AnalyticsDatabaseRepository repo = mock(AnalyticsDatabaseRepository.class);
+        AnalysisSqlCompiler repoCompiler = new AnalysisSqlCompiler(new AnalysisQuerySpecValidator(), repo);
+
+        AnalyticsDatabase oracleDb = new AnalyticsDatabase();
+        oracleDb.setEngine("oracle");
+        when(repo.findById(21L)).thenReturn(Optional.of(oracleDb));
+        assertThat(repoCompiler.compile(orderedSpec, contract, 21L, List.of()).sql())
+            .endsWith("ORDER BY \"record_count\" DESC FETCH FIRST 51 ROWS ONLY")
+            .doesNotContain("LIMIT ");
+
+        AnalyticsDatabase sqlServerDb = new AnalyticsDatabase();
+        sqlServerDb.setEngine("sqlserver");
+        when(repo.findById(22L)).thenReturn(Optional.of(sqlServerDb));
+        assertThat(repoCompiler.compile(orderedSpec, contract, 22L, List.of()).sql())
+            .endsWith("ORDER BY \"record_count\" DESC OFFSET 0 ROWS FETCH NEXT 51 ROWS ONLY")
+            .doesNotContain("LIMIT ");
+        assertThat(repoCompiler.compile(unorderedSpec, contract, 22L, List.of()).sql())
+            .startsWith("SELECT TOP (51) * FROM (SELECT ")
+            .endsWith(") _dts_lim")
+            .doesNotContain("LIMIT ");
+
+        for (String engine : List.of("dm", "kingbase", "opengauss", "mysql", "postgres")) {
+            assertThat(compiler.compile(orderedSpec, contract, 11L, List.of(), List.of(), engine).sql())
+                .endsWith("LIMIT 51");
+        }
     }
 
     private GovernedAnalysisDatasetContract contract() {

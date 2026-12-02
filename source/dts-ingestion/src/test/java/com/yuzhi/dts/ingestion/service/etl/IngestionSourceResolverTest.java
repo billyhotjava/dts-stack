@@ -92,4 +92,58 @@ class IngestionSourceResolverTest {
         assertThat(source.readerConfig()).containsEntry("username", "biadmin").containsEntry("password", "pg-secret");
         assertThat(source.readerConfig()).doesNotContainKeys("baseUrl", "authProvider", "secrets");
     }
+
+    @Test
+    void resolve_mapsKingbaseAndOpenGaussToRdbmsReaderWithInferredDrivers() {
+        PlatformInfraClient platformInfraClient = mock(PlatformInfraClient.class);
+        UUID kingbaseId = UUID.fromString("33333333-4444-5555-6666-777777777777");
+        UUID openGaussId = UUID.fromString("44444444-5555-6666-7777-888888888888");
+
+        when(platformInfraClient.fetchDataSourceDetail(kingbaseId)).thenReturn(
+            new PlatformInfraClient.DataSourceDetail(
+                kingbaseId,
+                "Kingbase ERP",
+                "kingbase",
+                "jdbc:kingbase8://10.0.0.20:54321/erp",
+                "system",
+                null,
+                null,
+                Map.of(),
+                Map.of("password", "kb-secret"),
+                "ACTIVE"
+            )
+        );
+        when(platformInfraClient.fetchDataSourceDetail(openGaussId)).thenReturn(
+            new PlatformInfraClient.DataSourceDetail(
+                openGaussId,
+                "openGauss DW",
+                "opengauss",
+                "jdbc:opengauss://10.0.0.21:5432/dw",
+                "gaussdb",
+                null,
+                null,
+                Map.of("readerType", "opengaussreader"),
+                Map.of("password", "og-secret"),
+                "ACTIVE"
+            )
+        );
+
+        IngestionSourceResolver resolver = new IngestionSourceResolver(platformInfraClient);
+
+        IngestionSourceResolver.ResolvedSource kb = resolver.resolve(kingbaseId, List.of("public.orders"));
+        assertThat(kb.readerType()).isEqualTo("rdbmsreader");
+        assertThat(kb.readerConfig())
+            .containsEntry("driver", "com.kingbase8.Driver")
+            .containsEntry("driverClass", "com.kingbase8.Driver")
+            .containsEntry("username", "system");
+        assertThat(resolver.resolveJdbcInfo(kingbaseId).driverClass()).isEqualTo("com.kingbase8.Driver");
+
+        IngestionSourceResolver.ResolvedSource og = resolver.resolve(openGaussId, List.of("public.ledger"));
+        assertThat(og.readerType()).isEqualTo("rdbmsreader");
+        assertThat(og.readerConfig())
+            .containsEntry("driver", "org.opengauss.Driver")
+            .containsEntry("driverClass", "org.opengauss.Driver")
+            .containsEntry("username", "gaussdb");
+        assertThat(resolver.resolveJdbcInfo(openGaussId).driverClass()).isEqualTo("org.opengauss.Driver");
+    }
 }

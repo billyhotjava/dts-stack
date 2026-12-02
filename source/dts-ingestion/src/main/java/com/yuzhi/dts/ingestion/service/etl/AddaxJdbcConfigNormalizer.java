@@ -18,6 +18,9 @@ public class AddaxJdbcConfigNormalizer {
     private static final Logger LOG = LoggerFactory.getLogger(AddaxJdbcConfigNormalizer.class);
     private static final Map<String, String> JDBC_PREFIX_DRIVERS = Map.ofEntries(
         Map.entry("jdbc:dm:", "dm.jdbc.driver.DmDriver"),
+        Map.entry("jdbc:kingbase8:", "com.kingbase8.Driver"),
+        Map.entry("jdbc:kingbase:", "com.kingbase8.Driver"),
+        Map.entry("jdbc:opengauss:", "org.opengauss.Driver"),
         Map.entry("jdbc:postgresql:", "org.postgresql.Driver"),
         Map.entry("jdbc:mysql:", "com.mysql.cj.jdbc.Driver"),
         Map.entry("jdbc:mariadb:", "org.mariadb.jdbc.Driver"),
@@ -292,6 +295,12 @@ public class AddaxJdbcConfigNormalizer {
         if (type.contains("dm")) {
             return "jdbc:dm://" + host + (resolvedPort == null ? "" : ":" + resolvedPort) + "/" + database;
         }
+        if (type.contains("kingbase")) {
+            return "jdbc:kingbase8://" + host + (resolvedPort == null ? "" : ":" + resolvedPort) + "/" + database;
+        }
+        if (type.contains("opengauss") || type.contains("gaussdb")) {
+            return "jdbc:opengauss://" + host + (resolvedPort == null ? "" : ":" + resolvedPort) + "/" + database;
+        }
         if (type.contains("rdbms")) {
             return "jdbc:postgresql://" + host + (resolvedPort == null ? "" : ":" + resolvedPort) + "/" + database;
         }
@@ -422,6 +431,12 @@ public class AddaxJdbcConfigNormalizer {
         String lowerType = type.toLowerCase(Locale.ROOT);
         if (lowerType.contains("dm")) {
             return "dm.jdbc.driver.DmDriver";
+        }
+        if (lowerType.contains("kingbase")) {
+            return "com.kingbase8.Driver";
+        }
+        if (lowerType.contains("opengauss") || lowerType.contains("gaussdb")) {
+            return "org.opengauss.Driver";
         }
         if (lowerType.contains("postgres")) {
             return "org.postgresql.Driver";

@@ -1135,7 +1135,12 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     lazyUpdate={false}
                     onEvents={onEvents}
                     highlightTarget={activeHighlight
-                        ? { value: activeHighlight.value, seriesName: activeHighlight.seriesName, mode: activeHighlight.mode }
+                        ? {
+                            value: activeHighlight.value,
+                            seriesName: activeHighlight.seriesName,
+                            mode: activeHighlight.mode,
+                            sameSource: activeHighlight.sourceComponentId === component.id,
+                        }
                         : null}
                 />
             );

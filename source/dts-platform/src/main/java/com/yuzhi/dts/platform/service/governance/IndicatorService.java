@@ -27,6 +27,7 @@ import com.yuzhi.dts.platform.service.governance.IndicatorBusinessContextContrac
 import com.yuzhi.dts.platform.service.governance.IndicatorBusinessContextContract.SourceType;
 import com.yuzhi.dts.platform.service.governance.IndicatorBusinessContextContract.ValidationIssue;
 import com.yuzhi.dts.platform.service.governance.dto.IndicatorDto;
+import com.yuzhi.dts.platform.service.governance.dto.IndicatorDto.CustomAttribute;
 import com.yuzhi.dts.platform.service.governance.dto.IndicatorValidationResultDto;
 import com.yuzhi.dts.platform.service.governance.dto.IndicatorVersionDto;
 import com.yuzhi.dts.platform.service.governance.request.IndicatorUpsertRequest;
@@ -36,7 +37,12 @@ import com.yuzhi.dts.platform.service.security.SecuritySqlRewriter;
 import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import com.yuzhi.dts.platform.service.security.SecurityGuardException;
 import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -74,6 +80,14 @@ public class IndicatorService {
     private static final int MAX_GENERATION_GRAPH_NODES = 64;
     private static final int MAX_GENERATION_GRAPH_DEPTH = 64;
     private static final int MAX_DIRECT_GENERATION_DEPENDENCIES = 32;
+    private static final int MAX_CUSTOM_ATTRIBUTES = 50;
+    private static final int MAX_CUSTOM_ATTR_KEY_LENGTH = 64;
+    private static final int MAX_CUSTOM_ATTR_LABEL_LENGTH = 128;
+    private static final int MAX_CUSTOM_ATTR_VALUE_LENGTH = 2000;
+    private static final int MAX_CUSTOM_ATTR_DESCRIPTION_LENGTH = 500;
+    private static final int MAX_CUSTOM_ATTR_ENUM_OPTIONS = 50;
+    private static final Set<String> VALID_CUSTOM_ATTR_TYPES = Set.of("STRING", "NUMBER", "BOOLEAN", "DATE", "ENUM");
+    private static final Pattern CONTROL_CHAR_PATTERN = Pattern.compile("[\\p{Cntrl}]");
 
     private final GovIndicatorDefinitionRepository repository;
     private final GovIndicatorVersionRepository versionRepository;
@@ -1137,7 +1151,42 @@ public class IndicatorService {
         diffField(diffs, "owner", "负责人", left, right, false);
         diffField(diffs, "ownerDept", "所属部门", left, right, false);
         diffField(diffs, "status", "状态", left, right, false);
+        diffCustomAttributes(diffs, left, right);
         return diffs;
+    }
+
+    private void diffCustomAttributes(
+        List<Map<String, Object>> diffs,
+        Map<String, Object> left,
+        Map<String, Object> right
+    ) {
+        String before = normalizeCustomAttributesForDiff(left != null ? left.get("customAttributes") : null);
+        String after = normalizeCustomAttributesForDiff(right != null ? right.get("customAttributes") : null);
+        if (Objects.equals(before, after)) {
+            return;
+        }
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("field", "customAttributes");
+        row.put("label", "自定义扩展属性");
+        row.put("before", before);
+        row.put("after", after);
+        row.put("severity", "INFO");
+        diffs.add(row);
+    }
+
+    private String normalizeCustomAttributesForDiff(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Collection<?> collection && collection.isEmpty()) {
+            return null;
+        }
+        try {
+            String json = objectMapper.writeValueAsString(value);
+            return "[]".equals(json) || "null".equals(json) ? null : json;
+        } catch (JsonProcessingException ex) {
+            return normalizeDiffValue(value);
+        }
     }
 
     private void diffField(
@@ -1217,7 +1266,7 @@ public class IndicatorService {
         entity.setDynamicFilterConfig(snapshot.getDynamicFilterConfig());
         entity.setIsDerived(
             StringUtils.hasText(snapshot.getMetricType())
-                ? !"ATOMIC".equalsIgnoreCase(snapshot.getMetricType())
+                ? Boolean.valueOf(!"ATOMIC".equalsIgnoreCase(snapshot.getMetricType()))
                 : snapshot.getIsDerived()
         );
         entity.setDependencyIndicators(snapshot.getDependencyIndicators());
@@ -1253,6 +1302,7 @@ public class IndicatorService {
         entity.setIcon(snapshot.getIcon());
         entity.setDisplayOrder(snapshot.getDisplayOrder());
         entity.setTemplateId(snapshot.getTemplateId());
+        entity.setCustomAttributes(IndicatorMapper.writeCustomAttributes(snapshot.getCustomAttributes()));
     }
 
     private void clearValidation(GovIndicatorDefinition entity) {
@@ -1828,6 +1878,7 @@ public class IndicatorService {
             }
         }
         validateBusinessContextDraft(entity);
+        validateAndNormalizeCustomAttributes(entity, false);
         if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES)) {
             if (StringUtils.hasText(activeDept) && StringUtils.hasText(entity.getOwnerDept())) {
                 if (!isGlobalOrRoot(entity.getOwnerDept()) && !sameDepartment(entity.getOwnerDept(), activeDept)) {
@@ -1865,6 +1916,7 @@ public class IndicatorService {
     }
 
     private void ensureBusinessContextDeliverable(GovIndicatorDefinition entity) {
+        validateAndNormalizeCustomAttributes(entity, true);
         IndicatorAnalysisValidation.validate(entity, true);
         if (IndicatorAnalysisValidation.qualifier(entity)) return;
         if (IndicatorDefinitionSemantics.isDerivedLike(entity)) {
@@ -2062,5 +2114,194 @@ public class IndicatorService {
 
     private String formatBusinessContextIssues(List<ValidationIssue> issues) {
         return issues.stream().map(issue -> issue.code() + ": " + issue.message()).collect(java.util.stream.Collectors.joining("；"));
+    }
+
+    private void validateAndNormalizeCustomAttributes(GovIndicatorDefinition entity, boolean publishMode) {
+        if (entity == null || !StringUtils.hasText(entity.getCustomAttributes())) {
+            if (entity != null && !publishMode) {
+                entity.setCustomAttributes(null);
+            }
+            return;
+        }
+        List<CustomAttribute> raw;
+        try {
+            raw = IndicatorMapper.readCustomAttributes(entity.getCustomAttributes());
+        } catch (IndicatorRequestException ex) {
+            throw customAttributeError(publishMode, ex.getMessage());
+        }
+        if (raw.isEmpty()) {
+            if (!publishMode) {
+                entity.setCustomAttributes(null);
+            }
+            return;
+        }
+        if (raw.size() > MAX_CUSTOM_ATTRIBUTES) {
+            throw customAttributeError(publishMode, "自定义扩展属性数量不能超过 " + MAX_CUSTOM_ATTRIBUTES + " 项");
+        }
+        Set<String> seenKeys = new LinkedHashSet<>();
+        List<CustomAttribute> normalized = new ArrayList<>(raw.size());
+        for (CustomAttribute item : raw) {
+            if (item == null) {
+                throw customAttributeError(publishMode, "自定义扩展属性项不能为空");
+            }
+            String key = trimToNullText(item.key());
+            if (key == null) {
+                throw customAttributeError(publishMode, "自定义扩展属性键不能为空");
+            }
+            if (key.length() > MAX_CUSTOM_ATTR_KEY_LENGTH) {
+                throw customAttributeError(publishMode, "自定义扩展属性键长度不能超过 " + MAX_CUSTOM_ATTR_KEY_LENGTH + " 个字符: " + key);
+            }
+            if (CONTROL_CHAR_PATTERN.matcher(key).find()) {
+                throw customAttributeError(publishMode, "自定义扩展属性键包含非法控制字符: " + key);
+            }
+            if (!seenKeys.add(key.toLowerCase(Locale.ROOT))) {
+                throw customAttributeError(publishMode, "自定义扩展属性键重复: " + key);
+            }
+
+            String label = trimToNullText(item.label());
+            if (label != null && label.length() > MAX_CUSTOM_ATTR_LABEL_LENGTH) {
+                throw customAttributeError(publishMode, "自定义扩展属性 [" + key + "] 名称长度不能超过 " + MAX_CUSTOM_ATTR_LABEL_LENGTH + " 个字符");
+            }
+
+            String dataType = trimToNullText(item.dataType());
+            dataType = dataType == null ? "STRING" : dataType.toUpperCase(Locale.ROOT);
+            if (!VALID_CUSTOM_ATTR_TYPES.contains(dataType)) {
+                throw customAttributeError(publishMode, "自定义扩展属性 [" + key + "] 数据类型无效: " + dataType);
+            }
+
+            String description = trimToNullText(item.description());
+            if (description != null && description.length() > MAX_CUSTOM_ATTR_DESCRIPTION_LENGTH) {
+                throw customAttributeError(
+                    publishMode,
+                    "自定义扩展属性 [" + key + "] 说明长度不能超过 " + MAX_CUSTOM_ATTR_DESCRIPTION_LENGTH + " 个字符"
+                );
+            }
+
+            List<String> enumOptions = null;
+            if ("ENUM".equals(dataType) && item.enumOptions() != null && !item.enumOptions().isEmpty()) {
+                Set<String> uniqueOptions = new LinkedHashSet<>();
+                for (String opt : item.enumOptions()) {
+                    String trimmedOpt = trimToNullText(opt);
+                    if (trimmedOpt == null) {
+                        continue;
+                    }
+                    if (trimmedOpt.length() > MAX_CUSTOM_ATTR_LABEL_LENGTH) {
+                        throw customAttributeError(
+                            publishMode,
+                            "自定义扩展属性 [" + key + "] 枚举选项长度不能超过 " + MAX_CUSTOM_ATTR_LABEL_LENGTH + " 个字符"
+                        );
+                    }
+                    uniqueOptions.add(trimmedOpt);
+                }
+                if (uniqueOptions.size() > MAX_CUSTOM_ATTR_ENUM_OPTIONS) {
+                    throw customAttributeError(
+                        publishMode,
+                        "自定义扩展属性 [" + key + "] 枚举选项数量不能超过 " + MAX_CUSTOM_ATTR_ENUM_OPTIONS + " 项"
+                    );
+                }
+                if (!uniqueOptions.isEmpty()) {
+                    enumOptions = List.copyOf(uniqueOptions);
+                }
+            }
+
+            boolean required = Boolean.TRUE.equals(item.required());
+            String value = trimToNullText(item.value());
+            if (value != null && value.length() > MAX_CUSTOM_ATTR_VALUE_LENGTH) {
+                throw customAttributeError(
+                    publishMode,
+                    "自定义扩展属性 [" + key + "] 属性值长度不能超过 " + MAX_CUSTOM_ATTR_VALUE_LENGTH + " 个字符"
+                );
+            }
+            if (required && value == null) {
+                throw customAttributeError(
+                    publishMode,
+                    publishMode
+                        ? "自定义扩展属性 [" + key + "] 为必填项，发布前请补充属性值"
+                        : "自定义扩展属性 [" + key + "] 为必填项，属性值不能为空"
+                );
+            }
+            if (value != null) {
+                value = validateCustomAttributeValue(key, dataType, value, enumOptions, publishMode);
+            }
+
+            normalized.add(new CustomAttribute(key, label, dataType, value, required, description, enumOptions));
+        }
+        if (!publishMode) {
+            entity.setCustomAttributes(IndicatorMapper.writeCustomAttributes(normalized));
+        }
+    }
+
+    private String validateCustomAttributeValue(
+        String key,
+        String dataType,
+        String value,
+        List<String> enumOptions,
+        boolean publishMode
+    ) {
+        return switch (dataType) {
+            case "NUMBER" -> {
+                try {
+                    new BigDecimal(value);
+                } catch (NumberFormatException ex) {
+                    throw customAttributeError(publishMode, "自定义扩展属性 [" + key + "] 必须为合法数值");
+                }
+                yield value;
+            }
+            case "BOOLEAN" -> {
+                if ("true".equalsIgnoreCase(value)) {
+                    yield "true";
+                }
+                if ("false".equalsIgnoreCase(value)) {
+                    yield "false";
+                }
+                throw customAttributeError(publishMode, "自定义扩展属性 [" + key + "] 必须为布尔值（true/false）");
+            }
+            case "DATE" -> {
+                if (!isValidIsoDateValue(value)) {
+                    throw customAttributeError(publishMode, "自定义扩展属性 [" + key + "] 必须为合法日期（如 YYYY-MM-DD）");
+                }
+                yield value;
+            }
+            case "ENUM" -> {
+                if (enumOptions != null && !enumOptions.isEmpty() && !enumOptions.contains(value)) {
+                    throw customAttributeError(publishMode, "自定义扩展属性 [" + key + "] 的值不在枚举可选范围内");
+                }
+                yield value;
+            }
+            default -> value;
+        };
+    }
+
+    private boolean isValidIsoDateValue(String value) {
+        try {
+            LocalDate.parse(value);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            LocalDateTime.parse(value);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            OffsetDateTime.parse(value);
+            return true;
+        } catch (DateTimeParseException ignored) {}
+        try {
+            Instant.parse(value);
+            return true;
+        } catch (DateTimeParseException ignored) {
+            return false;
+        }
+    }
+
+    private RuntimeException customAttributeError(boolean publishMode, String message) {
+        return publishMode ? new IndicatorConflictException(message) : new IndicatorRequestException(message);
+    }
+
+    private static String trimToNullText(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

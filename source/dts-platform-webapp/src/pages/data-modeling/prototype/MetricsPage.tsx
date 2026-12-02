@@ -11,6 +11,7 @@ import { parseIndicatorDependencyCodes } from "@/features/modeling/indicators/in
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import type { DataModelingRoute } from "../types";
 import { IndicatorAnalysisPanel } from "./IndicatorAnalysisPanel";
+import { IndicatorCustomAttributesDetail } from "./IndicatorCustomAttributesFields";
 import { MetricEditor } from "./MetricEditor";
 import { Button, PageHeader, RequestState, Status, Toast, useTransientMessage } from "./PrototypePrimitives";
 import {
@@ -76,6 +77,7 @@ const toForm = (selected: MetricSelection): IndicatorEditValues => ({
 	executionMode: selected.executionMode || null,
 	dateColumn: selected.dateColumn || null,
 	dependencyCodes: parseIndicatorDependencyCodes(selected.dependencyIndicators),
+	customAttributes: selected.customAttributes || [],
 });
 
 export function resolveMetricCatalogSelection(
@@ -580,6 +582,9 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 								values={values}
 							/>
 						</fieldset>
+						{selected.id && selected.customAttributes?.length ? (
+							<IndicatorCustomAttributesDetail attributes={selected.customAttributes} />
+						) : null}
 						{canCalculate && selected.status === "PUBLISHED" && (
 							<IndicatorAnalysisPanel
 								key={`${selected.id}@${selected.version}`}

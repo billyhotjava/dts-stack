@@ -3,6 +3,7 @@ package com.yuzhi.dts.analytics.service.semantic;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
 import com.yuzhi.dts.analytics.domain.AnalyticsField;
 import com.yuzhi.dts.analytics.domain.AnalyticsMetric;
 import com.yuzhi.dts.analytics.domain.AnalyticsSemanticJoin;
@@ -16,6 +17,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsSemanticModelRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsVirtualDatasetRepository;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
+import com.yuzhi.dts.analytics.service.SqlDialectHelper;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisRequestContext;
 import com.yuzhi.dts.analytics.web.support.PlatformContext;
@@ -735,11 +737,12 @@ public class SemanticQueryService {
         }
 
         List<String> orderBy = parseOrderBy(body.path("order_by"), aliasByRef);
-        if (!orderBy.isEmpty()) {
+        boolean hasOrderBy = !orderBy.isEmpty();
+        if (hasOrderBy) {
             sql = sql + " ORDER BY " + String.join(", ", orderBy);
         }
         int limit = normalizeLimit(body.path("limit").asInt(200));
-        sql = sql + " LIMIT " + limit;
+        sql = SqlDialectHelper.applyLimit(sql, resolveDatabaseEngine(baseModel.getDatabaseId()), limit, 0, hasOrderBy);
         securityApplied.add("classification_filter");
 
         return new CompiledSemanticQuery(
@@ -751,6 +754,14 @@ public class SemanticQueryService {
             List.copyOf(warnings),
             new DatasetQueryService.DatasetConstraints(limit, 30, ZoneId.systemDefault().getId())
         );
+    }
+
+    private String resolveDatabaseEngine(Long databaseId) {
+        if (databases == null || databaseId == null || databaseId <= 0) {
+            return null;
+        }
+        Optional<AnalyticsDatabase> found = databases.findById(databaseId);
+        return found == null ? null : found.map(AnalyticsDatabase::getEngine).orElse(null);
     }
 
     private List<ResolvedJoin> resolveJoins(

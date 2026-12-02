@@ -432,6 +432,8 @@ export interface ScreenPage {
 	backgroundImage?: string;
 }
 
+export type ScreenScaleMode = "fit" | "fill" | "stretch";
+
 export interface ScreenConfig {
 	schemaVersion?: number;
 	id: string;
@@ -445,6 +447,8 @@ export interface ScreenConfig {
 	fontFamily?: string;
 	theme?: ScreenTheme;
 	customTheme?: ScreenCustomTheme;
+	/** Runtime viewport scaling mode (default 'fit' proportional scaling). */
+	scaleMode?: ScreenScaleMode;
 	components: ScreenComponent[];
 	globalVariables?: ScreenGlobalVariable[];
 	/** Multi-page support. When empty/undefined, uses top-level components (single-page mode). */

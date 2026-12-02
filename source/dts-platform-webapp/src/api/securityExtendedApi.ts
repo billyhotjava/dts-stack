@@ -42,6 +42,8 @@ export type SensitiveScanResult = {
 	datasetName?: string;
 	columnsScanned: number;
 	sampleRows: number;
+	sampleStatus?: string | null;
+	sampleMessage?: string | null;
 	findingsCount: number;
 	findings: SecuritySensitiveFinding[];
 };
@@ -245,7 +247,12 @@ export type BackupChainNodeResult = {
 export type BackupTableVerifyItem = {
 	schema?: string | null;
 	table: string;
+	isolatedSchema?: string | null;
+	isolatedTable?: string | null;
 	rowCount: number;
+	replayedRows?: number | null;
+	deletedRowsReplayed?: number | null;
+	restoredRows?: number | null;
 	columnCount?: number;
 	filterMode?: string | null;
 	status?: string | null;
@@ -258,6 +265,13 @@ export type BackupTableVerifyItem = {
 export type BackupVerifyRestoreResult = {
 	verified: boolean;
 	dryRun: boolean;
+	restored?: boolean;
+	restoreMode?: string | null;
+	isolatedSchema?: string | null;
+	replayedTables?: number | null;
+	replayedRows?: number | null;
+	deletedRowsReplayed?: number | null;
+	restoredRows?: number | null;
 	runId: string;
 	planId?: string | null;
 	targetKey?: string | null;
@@ -351,11 +365,17 @@ export const verifyBackupRun = (runId: string) =>
 		url: `/security/backup/runs/${runId}/verify`,
 	});
 
-export const restoreBackupRun = (runId: string, dryRun = true) =>
-	api.post<BackupVerifyRestoreResult>({
+export const restoreBackupRun = (runId: string, dryRun = true, targetSchema?: string) => {
+	const trimmedSchema = targetSchema?.trim();
+	return api.post<BackupVerifyRestoreResult>({
 		url: `/security/backup/runs/${runId}/restore`,
-		data: { dryRun },
+		data: {
+			dryRun,
+			mode: dryRun ? "VERIFY_ONLY" : "ISOLATED_RESTORE",
+			...(trimmedSchema ? { targetSchema: trimmedSchema } : {}),
+		},
 	});
+};
 
 export const listDrills = (silent = false) =>
 	api.get<SecurityDisasterRecoveryDrill[]>({

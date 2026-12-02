@@ -1,6 +1,9 @@
 package com.yuzhi.dts.analytics.service.analysis;
 
+import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
+import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
+import com.yuzhi.dts.analytics.service.SqlDialectHelper;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,9 +11,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -23,9 +29,19 @@ public class AnalysisSqlCompiler {
     private static final Set<String> AGGREGATIONS = Set.of("COUNT", "SUM", "AVG", "MIN", "MAX");
 
     private final AnalysisQuerySpecValidator validator;
+    private final AnalyticsDatabaseRepository databaseRepository;
 
     public AnalysisSqlCompiler(AnalysisQuerySpecValidator validator) {
+        this(validator, null);
+    }
+
+    @Autowired
+    public AnalysisSqlCompiler(
+        AnalysisQuerySpecValidator validator,
+        @Nullable AnalyticsDatabaseRepository databaseRepository
+    ) {
         this.validator = validator;
+        this.databaseRepository = databaseRepository;
     }
 
     public CompiledAnalysisQuery compile(
@@ -43,6 +59,17 @@ public class AnalysisSqlCompiler {
         long databaseId,
         List<RowPredicate> rowPredicates,
         List<String> sqlPredicates
+    ) {
+        return compile(submitted, contract, databaseId, rowPredicates, sqlPredicates, resolveDatabaseEngine(databaseId));
+    }
+
+    public CompiledAnalysisQuery compile(
+        AnalysisQuerySpec submitted,
+        GovernedAnalysisDatasetContract contract,
+        long databaseId,
+        List<RowPredicate> rowPredicates,
+        List<String> sqlPredicates,
+        String engine
     ) {
         AnalysisQuerySpec spec = validator.validateAndNormalize(submitted, contract);
         if (databaseId <= 0) {
@@ -139,7 +166,8 @@ public class AnalysisSqlCompiler {
             sql = "SELECT " + String.join(", ", outerSelections) + " FROM (" + sql + ") analysis_base";
         }
 
-        if (!spec.orderBy().isEmpty()) {
+        boolean hasOrderBy = !spec.orderBy().isEmpty();
+        if (hasOrderBy) {
             List<String> order = spec.orderBy()
                 .stream()
                 .map(item -> {
@@ -153,13 +181,21 @@ public class AnalysisSqlCompiler {
         }
         int requestedLimit = spec.limit();
         int executionLimit = Math.min(AnalysisQuerySpecValidator.MAX_LIMIT + 1, requestedLimit + 1);
-        sql += " LIMIT " + executionLimit;
+        sql = SqlDialectHelper.applyLimit(sql, engine, executionLimit, 0, hasOrderBy);
         DatasetQueryService.DatasetConstraints constraints = new DatasetQueryService.DatasetConstraints(
             executionLimit,
             30,
             ZoneId.systemDefault().getId()
         );
         return new CompiledAnalysisQuery(databaseId, sql, List.copyOf(bindings), constraints, requestedLimit, spec);
+    }
+
+    private String resolveDatabaseEngine(long databaseId) {
+        if (databaseRepository == null || databaseId <= 0) {
+            return null;
+        }
+        Optional<AnalyticsDatabase> found = databaseRepository.findById(databaseId);
+        return found == null ? null : found.map(AnalyticsDatabase::getEngine).orElse(null);
     }
 
     private String compileFilter(

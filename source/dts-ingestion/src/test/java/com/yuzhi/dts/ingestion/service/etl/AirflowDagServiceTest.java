@@ -435,4 +435,58 @@ class AirflowDagServiceTest {
         assertThat(snapshot.path("writerTaskIds").size()).isEqualTo(2);
         assertThat(snapshot.path("writerTaskIds").get(0).asText()).isNotEqualTo(snapshot.path("writerTaskIds").get(1).asText());
     }
+
+    @Test
+    void shouldMountExternalAndUploadedDriverJarsIntoMatchingReaderPluginDirs() throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        // Oracle single-task DAG with dynamically uploaded driver jar
+        IngestionTask oracleTask = task("manual", "oracle_driver_mounts");
+        oracleTask.setSourceType("oraclereader");
+        oracleTask.setDestinationType("postgresqlwriter");
+        oracleTask.setSourceConfig(mapper.readTree("{\"driverVersion\":\"ojdbc8-21.9.0.0.jar\"}"));
+
+        dagService.createExecutionDag(oracleTask, List.of());
+        String oracleDag = readDag("oracle_driver_mounts");
+        assertThat(oracleDag)
+            .contains("TASK_DRIVER_JARS = [\"ojdbc8-21.9.0.0.jar\"]")
+            .contains("\"/opt/addax/plugin/reader/rdbmsreader/lib\"")
+            .contains("\"/opt/addax/plugin/reader/rdbmsreader/libs\"")
+            .contains("\"/opt/addax/plugin/writer/rdbmswriter/lib\"")
+            .contains("\"/opt/addax/plugin/writer/rdbmswriter/libs\"")
+            .contains("\"/opt/addax/plugin/reader/oraclereader/libs\"")
+            .contains("\"/opt/addax/plugin/writer/postgresqlwriter/libs\"");
+        assertThatEveryMountHasSource(oracleDag);
+
+        // SQL Server multi-task DAG with uploaded driver jar
+        IngestionTask sqlServerTask = task("manual", "sqlserver_multi_driver_mounts");
+        sqlServerTask.setSourceType("sqlserverreader");
+        sqlServerTask.setSourceConfig(mapper.readTree("{\"driverVersion\":\"mssql-jdbc-12.6.1.jre11.jar\"}"));
+        dagService.createExecutionDag(
+            sqlServerTask,
+            List.of(
+                new AddaxJobService.PerTableJob("ods_a", "/opt/addax/a.json", "/tmp/a.json"),
+                new AddaxJobService.PerTableJob("ods_b", "/opt/addax/b.json", "/tmp/b.json")
+            )
+        );
+        String sqlServerDag = readDag("sqlserver_multi_driver_mounts");
+        assertThat(sqlServerDag)
+            .contains("TASK_DRIVER_JARS = [\"mssql-jdbc-12.6.1.jre11.jar\"]")
+            .contains("\"/opt/addax/plugin/reader/sqlserverreader/libs\"")
+            .contains("\"/opt/addax/plugin/reader/rdbmsreader/libs\"");
+        assertThatEveryMountHasSource(sqlServerDag);
+
+        // MySQL & PostgreSQL readers resolve matching plugin dirs; unsafe jar traversal is ignored
+        IngestionTask mysqlTask = task("manual", "mysql_driver_mounts");
+        mysqlTask.setSourceType("mysqlreader");
+        mysqlTask.setSourceConfig(mapper.readTree("{\"driverVersion\":\"../evil.jar\"}"));
+        assertThat(dagService.resolveDriverMountTargetDirs(mysqlTask))
+            .contains("/opt/addax/plugin/reader/mysqlreader/libs", "/opt/addax/plugin/reader/rdbmsreader/libs");
+        assertThat(dagService.resolveReferencedDriverJars(mysqlTask)).isEmpty();
+
+        IngestionTask pgTask = task("manual", "pg_driver_mounts");
+        pgTask.setSourceType("postgresqlreader");
+        assertThat(dagService.resolveDriverMountTargetDirs(pgTask))
+            .contains("/opt/addax/plugin/reader/postgresqlreader/libs");
+    }
 }

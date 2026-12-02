@@ -30,6 +30,7 @@ type PendingLifecycleRequest = {
 type BucketSummary = {
 	assetCount: number;
 	knownDataVolume: number;
+	hasKnownVolume: boolean;
 	unknownVolumeCount: number;
 };
 
@@ -60,17 +61,9 @@ const LIFECYCLE_STATUS_LABELS: Record<string, string> = {
 	DEPRECATED: "已废弃",
 };
 
-function formatDataVolume(bytes?: number | null): string {
-	if (bytes == null || !Number.isFinite(bytes)) return "体积未知";
-	if (bytes <= 0) return "0 B";
-	const units = ["B", "KB", "MB", "GB", "TB", "PB"];
-	let val = bytes;
-	let idx = 0;
-	while (val >= 1024 && idx < units.length - 1) {
-		val /= 1024;
-		idx += 1;
-	}
-	return `${val >= 100 || idx === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[idx]}`;
+function formatDataVolume(volume?: number | null): string {
+	if (volume == null || !Number.isFinite(volume)) return "未知";
+	return Number(volume).toLocaleString();
 }
 
 function lifecycleStatusLabel(raw?: string | null): string {
@@ -149,10 +142,10 @@ export function AssetLifecycleMetricsSection() {
 
 	const bucketSummaries = useMemo(() => {
 		const map: Record<"ACTIVE" | "ARCHIVED" | "SHARED" | "DESTROYED", BucketSummary> = {
-			ACTIVE: { assetCount: 0, knownDataVolume: 0, unknownVolumeCount: 0 },
-			ARCHIVED: { assetCount: 0, knownDataVolume: 0, unknownVolumeCount: 0 },
-			SHARED: { assetCount: 0, knownDataVolume: 0, unknownVolumeCount: 0 },
-			DESTROYED: { assetCount: 0, knownDataVolume: 0, unknownVolumeCount: 0 },
+			ACTIVE: { assetCount: 0, knownDataVolume: 0, hasKnownVolume: false, unknownVolumeCount: 0 },
+			ARCHIVED: { assetCount: 0, knownDataVolume: 0, hasKnownVolume: false, unknownVolumeCount: 0 },
+			SHARED: { assetCount: 0, knownDataVolume: 0, hasKnownVolume: false, unknownVolumeCount: 0 },
+			DESTROYED: { assetCount: 0, knownDataVolume: 0, hasKnownVolume: false, unknownVolumeCount: 0 },
 		};
 		const rows = Array.isArray(metrics?.current) ? metrics.current : [];
 		for (const row of rows) {
@@ -164,7 +157,10 @@ export function AssetLifecycleMetricsSection() {
 			else if (rawBucket === "DESTROYED") key = "DESTROYED";
 			if (!key) continue;
 			map[key].assetCount += Number(row.assetCount || 0);
-			map[key].knownDataVolume += Number(row.knownDataVolume || 0);
+			if (row.knownDataVolume != null && Number.isFinite(Number(row.knownDataVolume))) {
+				map[key].knownDataVolume += Number(row.knownDataVolume);
+				map[key].hasKnownVolume = true;
+			}
 			map[key].unknownVolumeCount += Number(row.unknownVolumeCount || 0);
 		}
 		return map;
@@ -208,8 +204,15 @@ export function AssetLifecycleMetricsSection() {
 	}
 
 	const formatVolumeFootnote = (summary: BucketSummary) => {
-		const vol = summary.knownDataVolume > 0 ? formatDataVolume(summary.knownDataVolume) : "0 B";
-		return summary.unknownVolumeCount > 0 ? `已知数据量 ${vol}（${summary.unknownVolumeCount} 项未知）` : `已知数据量 ${vol}`;
+		if (!summary.hasKnownVolume) {
+			return summary.unknownVolumeCount > 0
+				? `已知数据量 未知（${summary.unknownVolumeCount} 项未知）`
+				: "已知数据量 0（字节/行数）";
+		}
+		const vol = formatDataVolume(summary.knownDataVolume);
+		return summary.unknownVolumeCount > 0
+			? `已知数据量 ${vol}（字节/行数，${summary.unknownVolumeCount} 项未知）`
+			: `已知数据量 ${vol}（字节/行数）`;
 	};
 
 	const requestColumns: ColumnsType<PendingLifecycleRequest> = [

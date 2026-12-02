@@ -17,6 +17,10 @@ import type { ScreenConfig, ScreenTheme } from './types';
 import { resolveComponentAppearanceStyle } from './componentAppearance';
 import { resolveScreenFontFamily } from './screenTypography';
 import { useScreenFontFaces } from './hooks/useScreenFontFaces';
+import {
+	captureElementAsPngDataUrl,
+	tryCaptureScreenCanvasSnapshot,
+} from './utils/screenCanvasSnapshot';
 
 function parseFormat(raw: string | null): 'png' | 'pdf' | 'json' {
 	const text = String(raw || '').trim().toLowerCase();
@@ -377,35 +381,7 @@ export default function ScreenExportPage() {
 			throw new Error('导出画布未就绪');
 		}
 		const { width, height } = exportViewport;
-		const serialized = new XMLSerializer().serializeToString(canvasEl);
-		const svg = [
-			`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,
-			'<foreignObject width="100%" height="100%">',
-			serialized,
-			'</foreignObject>',
-			'</svg>',
-		].join('');
-		const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-		const url = URL.createObjectURL(blob);
-		try {
-			const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-				const img = new Image();
-				img.onload = () => resolve(img);
-				img.onerror = reject;
-				img.src = url;
-			});
-			const out = document.createElement('canvas');
-			out.width = width;
-			out.height = height;
-			const ctx = out.getContext('2d');
-			if (!ctx) {
-				throw new Error('导出上下文初始化失败');
-			}
-			ctx.drawImage(image, 0, 0, width, height);
-			return out.toDataURL('image/png');
-		} finally {
-			URL.revokeObjectURL(url);
-		}
+		return captureElementAsPngDataUrl(canvasEl, width, height);
 	};
 
 	useEffect(() => {
@@ -444,34 +420,59 @@ export default function ScreenExportPage() {
 					if (!id) {
 						throw new Error('未找到大屏 ID');
 					}
-						setStatusText('正在执行服务端一致性导出...');
+					setStatusText('正在捕获实时画布并执行服务端一致性导出...');
+					try {
+						const snapshotDataUrl = await tryCaptureScreenCanvasSnapshot({
+							element: canvasRef.current,
+							width: exportViewport.width,
+							height: exportViewport.height,
+							excludeSelectors: ['[data-export-server-exclude="true"]'],
+						});
+						if (cancelled) return;
+						const baseRequest = {
+							format,
+							mode: effectiveMode || mode,
+							device: effectiveDevice,
+							pixelRatio: exportPixelRatio,
+							screenSpec: buildScreenPayload(screen),
+						};
+						let rendered;
 						try {
-							const rendered = await analyticsApi.renderScreenExport(id, {
-								format,
-								mode: effectiveMode || mode,
-								device: effectiveDevice,
-								pixelRatio: exportPixelRatio,
-								screenSpec: buildScreenPayload(screen),
+							rendered = await analyticsApi.renderScreenExport(id, {
+								...baseRequest,
+								...(snapshotDataUrl ? { snapshotDataUrl } : {}),
 							});
-							if (cancelled) return;
-							const ext = format === 'pdf' ? 'pdf' : 'png';
-							const fallbackName = `${screenName}.${ext}`;
-							downloadBlob(rendered.blob, rendered.fileName || fallbackName);
-							const resolvedRatio = rendered.pixelRatio ?? exportPixelRatio;
-							const hiddenByDevice = rendered.hiddenByDevice ?? 0;
-							void reportExport(
-								'success',
-								`server_render:${rendered.renderEngine || 'unknown'};ratio:${resolvedRatio};hiddenByDevice:${hiddenByDevice}`,
-							);
-							setStatusText(
-								`${format.toUpperCase()} 服务端导出完成，可关闭窗口`
-								+ (hiddenByDevice > 0 ? `（按设备模式隐藏 ${hiddenByDevice} 个组件）` : ''),
-							);
-							return;
-						} catch (serverError) {
-							console.warn('[screen-export] server render failed, fallback to browser path:', serverError);
-							setStatusText('服务端导出失败，切换浏览器回退导出...');
+						} catch (snapshotRenderError) {
+							if (
+								snapshotDataUrl
+								&& snapshotRenderError instanceof HttpError
+								&& snapshotRenderError.status === 400
+								&& snapshotRenderError.bodyText.includes('SCREEN_EXPORT_INVALID_SNAPSHOT')
+							) {
+								rendered = await analyticsApi.renderScreenExport(id, baseRequest);
+							} else {
+								throw snapshotRenderError;
+							}
 						}
+						if (cancelled) return;
+						const ext = format === 'pdf' ? 'pdf' : 'png';
+						const fallbackName = `${screenName}.${ext}`;
+						downloadBlob(rendered.blob, rendered.fileName || fallbackName);
+						const resolvedRatio = rendered.pixelRatio ?? exportPixelRatio;
+						const hiddenByDevice = rendered.hiddenByDevice ?? 0;
+						void reportExport(
+							'success',
+							`server_render:${rendered.renderEngine || 'unknown'};ratio:${resolvedRatio};hiddenByDevice:${hiddenByDevice}`,
+						);
+						setStatusText(
+							`${format.toUpperCase()} 服务端导出完成，可关闭窗口`
+							+ (hiddenByDevice > 0 ? `（按设备模式隐藏 ${hiddenByDevice} 个组件）` : ''),
+						);
+						return;
+					} catch (serverError) {
+						console.warn('[screen-export] server render failed, fallback to browser path:', serverError);
+						setStatusText('服务端导出失败，切换浏览器回退导出...');
+					}
 				}
 
 				setStatusText('正在生成导出文件...');
@@ -781,7 +782,11 @@ export default function ScreenExportPage() {
 									</RuntimeVisibilityGate>
 								))}
 							{watermark.enabled && watermark.text && (
-								<div className="absolute inset-0 pointer-events-none z-[99999] overflow-hidden" style={{ opacity: 0.16 }}>
+								<div
+									data-export-server-exclude="true"
+									className="absolute inset-0 pointer-events-none z-[99999] overflow-hidden"
+									style={{ opacity: 0.16 }}
+								>
 									{Array.from({ length: 20 }).map((_, idx) => (
 										<div
 											key={`wm-${idx}`}

@@ -494,6 +494,7 @@ export const ACTION_COMPONENT_TYPES = new Set<ComponentType>([
     'shape',
     'title',
     'number-card',
+    'stat-card',
     'markdown-text',
 ]);
 

@@ -90,18 +90,37 @@ public class DbtTargetConnectionFactory {
         ) {
             throw new DbtRuntimeTargetException("DBT_TARGET_SECRET_UNAVAILABLE", "目标数仓凭据缺失或无法解密");
         }
-        // The data-source catalog uses "postgresql"; dbt names this adapter "postgres".
+        // The data-source catalog uses "postgresql" (and PG-compatible Xinchuang engines); dbt names this adapter "postgres".
         String sourceType = source.getType();
         return new RuntimeTarget(
             targetId,
             stringVal(config.database()),
             stringVal(config.schema()),
-            "postgresql".equalsIgnoreCase(sourceType) ? "postgres" : sourceType,
+            normalizeRuntimeAdapterType(sourceType),
             source.getJdbcUrl(),
             source.getUsername(),
             password,
             credentialVersionRef(source)
         );
+    }
+
+    static String normalizeRuntimeAdapterType(String sourceType) {
+        if (!StringUtils.hasText(sourceType)) {
+            return sourceType;
+        }
+        String lower = sourceType.trim().toLowerCase(Locale.ROOT);
+        if (
+            "postgresql".equals(lower) ||
+            "postgres".equals(lower) ||
+            "pg".equals(lower) ||
+            "kingbase".equals(lower) ||
+            "kingbase8".equals(lower) ||
+            "kingbasees".equals(lower) ||
+            "opengauss".equals(lower)
+        ) {
+            return "postgres";
+        }
+        return sourceType;
     }
 
     public Connection open(TargetWarehouse target) throws SQLException {
@@ -142,7 +161,13 @@ public class DbtTargetConnectionFactory {
             properties.setProperty("password", password);
         }
         String normalizedUrl = jdbcUrl == null ? "" : jdbcUrl.trim().toLowerCase(Locale.ROOT);
-        if (normalizedUrl.startsWith("jdbc:postgresql:") && !normalizedUrl.contains("connecttimeout=")) {
+        if (
+            (normalizedUrl.startsWith("jdbc:postgresql:") ||
+                normalizedUrl.startsWith("jdbc:kingbase8:") ||
+                normalizedUrl.startsWith("jdbc:kingbase:") ||
+                normalizedUrl.startsWith("jdbc:opengauss:")) &&
+            !normalizedUrl.contains("connecttimeout=")
+        ) {
             properties.setProperty("connectTimeout", "5");
         }
         if (normalizedUrl.startsWith("jdbc:sqlserver:") && !normalizedUrl.contains("logintimeout=")) {
@@ -151,13 +176,19 @@ public class DbtTargetConnectionFactory {
         return DriverManager.getConnection(jdbcUrl, properties);
     }
 
-    private String inferDriverClass(String jdbcUrl) {
+    public static String inferDriverClass(String jdbcUrl) {
         if (!StringUtils.hasText(jdbcUrl)) {
             return null;
         }
         String normalized = jdbcUrl.trim().toLowerCase(Locale.ROOT);
         if (normalized.startsWith("jdbc:postgresql:")) {
             return "org.postgresql.Driver";
+        }
+        if (normalized.startsWith("jdbc:kingbase8:") || normalized.startsWith("jdbc:kingbase:")) {
+            return "com.kingbase8.Driver";
+        }
+        if (normalized.startsWith("jdbc:opengauss:")) {
+            return "org.opengauss.Driver";
         }
         if (normalized.startsWith("jdbc:mysql:")) {
             return "com.mysql.cj.jdbc.Driver";

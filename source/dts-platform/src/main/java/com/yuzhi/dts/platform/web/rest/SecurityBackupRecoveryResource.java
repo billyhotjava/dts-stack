@@ -173,18 +173,33 @@ public class SecurityBackupRecoveryResource {
         @PathVariable UUID id,
         @RequestBody(required = false) Map<String, Object> body
     ) {
-        boolean dryRun = parseDryRun(body);
         try {
+            String requestedMode = parseRestoreMode(body);
+            boolean effectiveDryRun = requestedMode != null ? "VERIFY_ONLY".equals(requestedMode) : parseDryRun(body);
+            String targetSchema = parseTargetSchema(body);
             String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
-            Map<String, Object> result = backupService.restoreRun(id, dryRun, actor);
+            Map<String, Object> result = backupService.restoreRun(id, effectiveDryRun, actor, targetSchema);
+            String restoreMode = result != null && result.get("restoreMode") != null
+                ? String.valueOf(result.get("restoreMode"))
+                : (effectiveDryRun ? "VERIFY_ONLY" : "ISOLATED_RESTORE");
+            Object isolatedSchema = result != null && result.get("isolatedSchema") != null
+                ? result.get("isolatedSchema")
+                : targetSchema;
             Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("summary", dryRun ? "执行备份恢复预演校验" : "执行备份受控恢复验证");
-            payload.put("dryRun", dryRun);
+            payload.put(
+                "summary",
+                "ISOLATED_RESTORE".equals(restoreMode) ? "执行备份隔离 Schema 恢复回放" : "执行备份恢复预演校验"
+            );
+            payload.put("dryRun", effectiveDryRun);
+            payload.put("restoreMode", restoreMode);
+            if (isolatedSchema != null) {
+                payload.put("isolatedSchema", isolatedSchema);
+            }
             payload.put("actor", actor);
-            payload.put("verified", result.get("verified"));
-            payload.put("checksum", result.get("checksum"));
-            payload.put("chainDepth", result.get("chainDepth"));
-            payload.put("drillId", result.get("drillId"));
+            payload.put("verified", result != null ? result.get("verified") : null);
+            payload.put("checksum", result != null ? result.get("checksum") : null);
+            payload.put("chainDepth", result != null ? result.get("chainDepth") : null);
+            payload.put("drillId", result != null ? result.get("drillId") : null);
             auditService.auditAction("SECURITY_BACKUP_RUN_RESTORE", AuditStage.SUCCESS, id.toString(), payload);
             return ApiResponses.ok(result);
         } catch (IllegalArgumentException ex) {
@@ -203,6 +218,32 @@ public class SecurityBackupRecoveryResource {
             return b;
         }
         return !"false".equalsIgnoreCase(String.valueOf(raw).trim());
+    }
+
+    private static String parseRestoreMode(Map<String, Object> body) {
+        if (body == null) {
+            return null;
+        }
+        Object raw = body.get("mode");
+        if (raw == null) {
+            return null;
+        }
+        String normalized = String.valueOf(raw).trim().toUpperCase(java.util.Locale.ROOT);
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        if ("VERIFY_ONLY".equals(normalized) || "ISOLATED_RESTORE".equals(normalized)) {
+            return normalized;
+        }
+        throw new IllegalArgumentException("不支持的恢复模式：" + raw + "，仅支持 VERIFY_ONLY 或 ISOLATED_RESTORE");
+    }
+
+    private static String parseTargetSchema(Map<String, Object> body) {
+        if (body == null || !body.containsKey("targetSchema") || body.get("targetSchema") == null) {
+            return null;
+        }
+        String trimmed = String.valueOf(body.get("targetSchema")).trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @GetMapping("/drills")

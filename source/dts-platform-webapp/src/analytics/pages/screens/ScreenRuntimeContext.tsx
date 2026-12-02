@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ScreenViewerScope } from '../../api/analyticsApi';
-import type { ScreenGlobalVariable, VisibilityActionMode } from './types';
+import type { ScreenConfig, ScreenGlobalVariable, VisibilityActionMode } from './types';
 import { useDrillView, type DrillViewState } from './hooks/useDrillView';
 import './ScreenRuntimeShell.css';
 
@@ -128,7 +128,9 @@ interface ScreenRuntimeContextValue {
     drillView: DrillViewState;
     /** Currently highlighted or selected item from a component interaction (Sprint113 S9/T02). */
     highlightedItem: RuntimeHighlightState | null;
-    /** Runtime visibility overrides triggered by toggle-visibility actions (true = hidden). */
+    /** Runtime visibility overrides triggered by toggle-visibility actions (true = explicitly shown, false = explicitly hidden). */
+    visibilityOverrides: Record<string, boolean>;
+    /** Derived runtime hidden-component map for backward compatibility (true = hidden). */
     hiddenComponentIds: Record<string, boolean>;
     /** Active screen page ID updated by switch-page actions. */
     activePageId: string | null;
@@ -172,6 +174,7 @@ const emptyValue: ScreenRuntimeContextValue = {
     runtimeMeta: undefined,
     drillView: emptyDrillView,
     highlightedItem: null,
+    visibilityOverrides: {},
     hiddenComponentIds: {},
     activePageId: null,
     refreshTicks: {},
@@ -221,15 +224,38 @@ function inferEventKindBySource(source?: string): RuntimeEventKind {
     return 'variable';
 }
 
+export function buildInitialVisibilityMap(
+    screen?: Pick<ScreenConfig, 'components' | 'pages'> | null,
+): Record<string, boolean> {
+    const map: Record<string, boolean> = {};
+    if (!screen) return map;
+    for (const comp of screen.components ?? []) {
+        if (comp?.id) {
+            map[comp.id] = comp.visible !== false;
+        }
+    }
+    for (const page of screen.pages ?? []) {
+        for (const comp of page?.components ?? []) {
+            if (comp?.id) {
+                map[comp.id] = comp.visible !== false;
+            }
+        }
+    }
+    return map;
+}
+
 export function ScreenRuntimeProvider({
     definitions,
     runtimeMeta,
+    initialVisibilityById,
     onDrillViewChange,
     onPageSwitch,
     children,
 }: {
     definitions?: ScreenGlobalVariable[];
     runtimeMeta?: ScreenRuntimeMeta;
+    /** Initial authored component visibility map (id -> visible), so toggle can reveal visible:false components. */
+    initialVisibilityById?: Record<string, boolean>;
     onDrillViewChange?: (viewId: string | null) => void;
     onPageSwitch?: (pageId: string) => void;
     children: ReactNode;
@@ -238,7 +264,16 @@ export function ScreenRuntimeProvider({
     const [values, setValues] = useState<Record<string, string>>({});
     const [events, setEvents] = useState<RuntimeVariableEvent[]>([]);
     const [highlightedItem, setHighlightedItem] = useState<RuntimeHighlightState | null>(null);
-    const [hiddenComponentIds, setHiddenComponentIds] = useState<Record<string, boolean>>({});
+    const [visibilityOverrides, setVisibilityOverrides] = useState<Record<string, boolean>>({});
+    const initialVisibilityRef = useRef<Record<string, boolean>>(initialVisibilityById ?? {});
+    initialVisibilityRef.current = initialVisibilityById ?? {};
+    const hiddenComponentIds = useMemo<Record<string, boolean>>(() => {
+        const out: Record<string, boolean> = {};
+        for (const [id, visible] of Object.entries(visibilityOverrides)) {
+            out[id] = !visible;
+        }
+        return out;
+    }, [visibilityOverrides]);
     const [activePageId, setActivePageId] = useState<string | null>(null);
     const [refreshTicks, setRefreshTicks] = useState<Record<string, number>>({});
     const [timersPaused, setTimersPausedState] = useState<boolean>(false);
@@ -285,6 +320,7 @@ export function ScreenRuntimeProvider({
 
     useEffect(() => {
         setTimersPausedState(false);
+        setVisibilityOverrides({});
     }, [runtimeMeta?.screenId]);
 
     useEffect(() => {
@@ -329,6 +365,7 @@ export function ScreenRuntimeProvider({
         runtimeMeta,
         drillView,
         highlightedItem,
+        visibilityOverrides,
         hiddenComponentIds,
         activePageId,
         refreshTicks,
@@ -389,15 +426,18 @@ export function ScreenRuntimeProvider({
         setComponentVisibility: (componentIds: string[], mode: VisibilityActionMode, source?: string) => {
             const cleanIds = componentIds.map((id) => String(id || '').trim()).filter(Boolean);
             if (cleanIds.length === 0) return;
-            setHiddenComponentIds((prev) => {
+            setVisibilityOverrides((prev) => {
                 const next = { ...prev };
                 for (const id of cleanIds) {
                     if (mode === 'show') {
-                        next[id] = false;
-                    } else if (mode === 'hide') {
                         next[id] = true;
+                    } else if (mode === 'hide') {
+                        next[id] = false;
                     } else {
-                        next[id] = !prev[id];
+                        const currentlyVisible = prev[id] !== undefined
+                            ? prev[id]
+                            : (initialVisibilityRef.current[id] ?? true);
+                        next[id] = !currentlyVisible;
                     }
                 }
                 return next;
@@ -511,6 +551,7 @@ export function ScreenRuntimeProvider({
         runtimeMeta,
         timersPaused,
         values,
+        visibilityOverrides,
     ]); // events removed from deps
 
     return (

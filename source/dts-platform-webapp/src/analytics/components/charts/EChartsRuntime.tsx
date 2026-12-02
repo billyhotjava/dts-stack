@@ -91,6 +91,43 @@ export interface EChartsHighlightTarget {
 	value: string;
 	seriesName?: string;
 	mode: "highlight" | "select";
+	/** True when the highlight/select action originated from this same chart component. */
+	sameSource?: boolean;
+}
+
+export function optionHasSeriesName(option: unknown, seriesName?: string): boolean {
+	const targetName = String(seriesName ?? "").trim();
+	if (!targetName || targetName.includes("\0")) {
+		return false;
+	}
+	if (!option || typeof option !== "object") {
+		return false;
+	}
+	const rawSeries = (option as Record<string, unknown>).series;
+	const seriesList = Array.isArray(rawSeries) ? rawSeries : rawSeries ? [rawSeries] : [];
+	return seriesList.some((entry) => {
+		if (!entry || typeof entry !== "object") {
+			return false;
+		}
+		return String((entry as Record<string, unknown>).name ?? "").trim() === targetName;
+	});
+}
+
+export function resolveEChartsHighlightSeriesName(
+	option: unknown,
+	target?: EChartsHighlightTarget | null,
+): string | undefined {
+	if (!target?.seriesName) {
+		return undefined;
+	}
+	const cleanName = String(target.seriesName).trim();
+	if (!cleanName || cleanName.includes("\0")) {
+		return undefined;
+	}
+	if (target.sameSource) {
+		return cleanName;
+	}
+	return optionHasSeriesName(option, cleanName) ? cleanName : undefined;
 }
 
 export interface EChartsRuntimeProps {
@@ -116,6 +153,7 @@ export default function EChartsRuntime(props: EChartsRuntimeProps) {
 	// Chrome 95 原生支持 ResizeObserver，无需 polyfill。
 	const wrapperRef = useRef<HTMLDivElement | null>(null);
 	const chartRef = useRef<ReactEChartsCore | null>(null);
+	const prevSelectedPayloadRef = useRef<Record<string, unknown> | null>(null);
 
 	useEffect(() => {
 		const el = wrapperRef.current;
@@ -145,17 +183,42 @@ export default function EChartsRuntime(props: EChartsRuntimeProps) {
 		if (!instance || typeof instance.dispatchAction !== "function") return;
 		try {
 			instance.dispatchAction({ type: "downplay" });
+			if (prevSelectedPayloadRef.current) {
+				try {
+					instance.dispatchAction({ type: "unselect", ...prevSelectedPayloadRef.current });
+				} catch {
+					// Ignore charts without selection state
+				}
+				prevSelectedPayloadRef.current = null;
+			}
 			if (props.highlightTarget?.value) {
-				instance.dispatchAction({
-					type: "highlight",
+				const resolvedSeriesName = resolveEChartsHighlightSeriesName(props.option, props.highlightTarget);
+				const payload: Record<string, unknown> = {
 					name: props.highlightTarget.value,
-					...(props.highlightTarget.seriesName ? { seriesName: props.highlightTarget.seriesName } : {}),
-				});
+					...(resolvedSeriesName ? { seriesName: resolvedSeriesName } : {}),
+				};
+				if (props.highlightTarget.mode === "select") {
+					try {
+						instance.dispatchAction({ type: "select", ...payload });
+						prevSelectedPayloadRef.current = payload;
+					} catch {
+						// Ignore charts that do not support select
+					}
+					instance.dispatchAction({ type: "highlight", ...payload });
+				} else {
+					instance.dispatchAction({ type: "highlight", ...payload });
+				}
 			}
 		} catch {
-			// Ignore charts that do not support highlight actions
+			// Ignore charts that do not support highlight/select actions
 		}
-	}, [props.highlightTarget?.mode, props.highlightTarget?.seriesName, props.highlightTarget?.value, props.option]);
+	}, [
+		props.highlightTarget?.mode,
+		props.highlightTarget?.sameSource,
+		props.highlightTarget?.seriesName,
+		props.highlightTarget?.value,
+		props.option,
+	]);
 
 	const style: CSSProperties = { width: "100%", height: "100%", ...props.style };
 

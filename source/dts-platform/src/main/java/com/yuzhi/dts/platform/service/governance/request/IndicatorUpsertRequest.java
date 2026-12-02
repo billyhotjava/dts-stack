@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.governance.request;
 
 import com.yuzhi.dts.platform.service.governance.IndicatorImplementationRef;
+import com.yuzhi.dts.platform.service.governance.dto.IndicatorDto.CustomAttribute;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -81,6 +82,7 @@ public class IndicatorUpsertRequest {
     private String icon;
     private Integer displayOrder;
     private UUID templateId;
+    private List<CustomAttribute> customAttributes;
     private Instant expectedLastModifiedDate;
 
     public String getCode() {
@@ -538,4 +540,12 @@ public class IndicatorUpsertRequest {
     public void setExecutionMode(String executionMode) { this.executionMode = executionMode; }
     public com.yuzhi.dts.platform.service.governance.IndicatorAnalysisContract.Config getAnalysisConfig() { return analysisConfig; }
     public void setAnalysisConfig(com.yuzhi.dts.platform.service.governance.IndicatorAnalysisContract.Config value) { this.analysisConfig = value; }
+
+    public List<CustomAttribute> getCustomAttributes() {
+        return customAttributes;
+    }
+
+    public void setCustomAttributes(List<CustomAttribute> customAttributes) {
+        this.customAttributes = customAttributes;
+    }
 }

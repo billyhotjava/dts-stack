@@ -1,3 +1,19 @@
+export function extractTemplateV2Spec(rawPayload: Record<string, unknown>): Record<string, unknown> | undefined {
+    const rawTemplate = (rawPayload.template && typeof rawPayload.template === 'object' && !Array.isArray(rawPayload.template)
+        ? rawPayload.template
+        : rawPayload) as Record<string, unknown>;
+    const rawConfig = (rawTemplate.config && typeof rawTemplate.config === 'object' && !Array.isArray(rawTemplate.config)
+        ? rawTemplate.config
+        : rawPayload.config && typeof rawPayload.config === 'object' && !Array.isArray(rawPayload.config)
+            ? rawPayload.config
+            : rawPayload) as Record<string, unknown>;
+    const candidate = rawConfig.v2Spec ?? rawTemplate.v2Spec ?? rawPayload.v2Spec;
+    if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+        return candidate as Record<string, unknown>;
+    }
+    return undefined;
+}
+
 export function parseRuntimeTargetsInput(input: string): Array<Record<string, unknown>> {
     const text = String(input || '').trim();
     if (!text) return [];

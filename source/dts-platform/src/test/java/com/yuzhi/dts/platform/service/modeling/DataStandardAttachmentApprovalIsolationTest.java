@@ -21,11 +21,14 @@ import javax.crypto.SecretKey;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 
 class DataStandardAttachmentApprovalIsolationTest {
 
@@ -142,9 +145,10 @@ class DataStandardAttachmentApprovalIsolationTest {
         DataStandardAttachment repEntity = captor.getValue();
         when(attachmentRepo.findByIdAndStandard(repEntity.getId(), standard)).thenReturn(Optional.of(repEntity));
 
-        // Self-approval by alice must fail
+        // Self-approval by alice must fail with 409 Conflict
         assertThatThrownBy(() -> service.approve(standard.getId(), repEntity.getId(), "ok", "D01"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("不能审批本人");
 
         // Bob rejects replacement -> activeV1 remains ACTIVE, repEntity becomes REJECTED
@@ -210,11 +214,13 @@ class DataStandardAttachmentApprovalIsolationTest {
         assertThat(withdrawnCreate.getApprovalStatus()).isEqualTo("WITHDRAWN");
         assertThat(pendingCreate.getApprovalStatus()).isEqualTo("WITHDRAWN");
 
-        // Withdrawing a non-pending (WITHDRAWN or ACTIVE) attachment fails
+        // Withdrawing a non-pending (WITHDRAWN or ACTIVE) attachment fails with 409 Conflict
         assertThatThrownBy(() -> service.withdraw(standard.getId(), pendingCreate.getId(), "D01"))
-            .isInstanceOf(IllegalStateException.class);
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         assertThatThrownBy(() -> service.withdraw(standard.getId(), activeV1.getId(), "D01"))
-            .isInstanceOf(IllegalStateException.class);
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 
         // Normal reader cannot list or download WITHDRAWN; maintainer with includePending=true sees audit record
         when(attachmentRepo.findByStandardOrderByCreatedDateDesc(standard)).thenReturn(List.of(activeV1, pendingCreate));
@@ -290,12 +296,14 @@ class DataStandardAttachmentApprovalIsolationTest {
         MockMultipartFile pdfV2 = new MockMultipartFile("file", "policy-v2.pdf", "application/pdf", "%PDF-1.7 v2".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile pdfV3 = new MockMultipartFile("file", "policy-v3.pdf", "application/pdf", "%PDF-1.7 v3".getBytes(StandardCharsets.UTF_8));
 
-        // Non-active originals (ARCHIVED / PENDING_DELETE) cannot be replaced
+        // Non-active originals (ARCHIVED / PENDING_DELETE) cannot be replaced -> 409 Conflict
         assertThatThrownBy(() -> service.upload(standard.getId(), pdfV2, "v2", "D01", archivedV0.getId(), "替换归档件"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("仅现行生效附件允许提交替换申请");
         assertThatThrownBy(() -> service.upload(standard.getId(), pdfV2, "v2", "D01", pendingDel.getId(), "替换待删件"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("仅现行生效附件允许提交替换申请");
 
         // First replacement succeeds
@@ -305,15 +313,45 @@ class DataStandardAttachmentApprovalIsolationTest {
         // Simulate in-flight PENDING_REPLACE present in DB
         when(attachmentRepo.existsBySupersedesAttachmentIdAndApprovalStatus(activeV1.getId(), "PENDING_REPLACE")).thenReturn(true);
 
-        // Second replacement for the same original must be rejected
+        // Second replacement for the same original must be rejected with 409 Conflict
         assertThatThrownBy(() -> service.upload(standard.getId(), pdfV3, "v3", "D01", activeV1.getId(), "重复替换"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("该原件已有待审批的替换申请，请勿重复提交");
 
-        // Delete request for original while PENDING_REPLACE is in flight must also be rejected
+        // Delete request for original while PENDING_REPLACE is in flight must also be rejected with 409 Conflict
         assertThatThrownBy(() -> service.requestDelete(standard.getId(), activeV1.getId(), "并发删除", "D01"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("已有待审批的替换申请");
+    }
+
+    @Test
+    void concurrentPendingReplaceUniqueIndexViolationTranslatesTo409ConflictWithChineseDetail() {
+        DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
+        when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+        when(attachmentRepo.existsBySupersedesAttachmentIdAndApprovalStatus(activeV1.getId(), "PENDING_REPLACE")).thenReturn(false);
+        doThrow(new DataIntegrityViolationException("ERROR: duplicate key value violates unique constraint \"uk_std_att_pending_replace\""))
+            .when(attachmentRepo)
+            .flush();
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        MockMultipartFile pdfV2 = new MockMultipartFile("file", "policy-v2.pdf", "application/pdf", "%PDF-1.7 v2".getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> service.upload(standard.getId(), pdfV2, "v2", "D01", activeV1.getId(), "并发重复替换"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> {
+                ResponseStatusException rse = (ResponseStatusException) ex;
+                assertThat(rse.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                assertThat(rse.getReason()).isEqualTo("该原件已有待审批的替换申请，请勿重复提交");
+            });
+
+        // Unrelated integrity violations must NOT be mislabeled as pending replace conflict
+        doThrow(new DataIntegrityViolationException("ERROR: null value in column \"file_name\""))
+            .when(attachmentRepo)
+            .flush();
+        assertThatThrownBy(() -> service.upload(standard.getId(), pdfV2, "v2", "D01", activeV1.getId(), "其他约束异常"))
+            .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -336,9 +374,10 @@ class DataStandardAttachmentApprovalIsolationTest {
         assertThat(approved1.getApprovalStatus()).isEqualTo("ACTIVE");
         assertThat(activeV1.getApprovalStatus()).isEqualTo("ARCHIVED");
 
-        // Sequential/concurrent approval of stale rep2 sees activeV1 is already ARCHIVED -> rejected, never dual ACTIVE
+        // Sequential/concurrent approval of stale rep2 sees activeV1 is already ARCHIVED -> rejected with 409, never dual ACTIVE
         assertThatThrownBy(() -> service.approve(standard.getId(), rep2.getId(), "同意第二份替换", "D01"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("原附件已失效或已被其他替换申请归档，不能重复生效");
         assertThat(rep2.getApprovalStatus()).isEqualTo("PENDING_REPLACE");
         assertThat(rep2.getApprovedBy()).isNull();
@@ -380,10 +419,11 @@ class DataStandardAttachmentApprovalIsolationTest {
         MockMultipartFile pdfB = new MockMultipartFile("file", "policy-v2b.pdf", "application/pdf", "%PDF-1.7 b".getBytes(StandardCharsets.UTF_8));
         MockMultipartFile pdfC = new MockMultipartFile("file", "policy-v2c.pdf", "application/pdf", "%PDF-1.7 c".getBytes(StandardCharsets.UTF_8));
 
-        // 1. Submit repA -> blocks duplicate repB
+        // 1. Submit repA -> blocks duplicate repB with 409 Conflict
         DataStandardAttachmentDto repA = service.upload(standard.getId(), pdfA, "v2a", "D01", activeV1.getId(), "替换A");
         assertThatThrownBy(() -> service.upload(standard.getId(), pdfB, "v2b", "D01", activeV1.getId(), "重复替换B"))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
             .hasMessageContaining("已有待审批的替换申请");
 
         // 2. Withdraw repA -> frees original so repB succeeds

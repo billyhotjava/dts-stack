@@ -220,6 +220,10 @@ public class GovIndicatorDefinition extends AbstractAuditingEntity<UUID> impleme
     @Column(name = "template_id", columnDefinition = "uuid")
     private UUID templateId;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_attributes", columnDefinition = "jsonb")
+    private String customAttributes;
+
     @Override
     public UUID getId() {
         return id;
@@ -697,4 +701,12 @@ public class GovIndicatorDefinition extends AbstractAuditingEntity<UUID> impleme
     public void setExecutionMode(String executionMode) { this.executionMode = executionMode; }
     public String getAnalysisConfig() { return analysisConfig; }
     public void setAnalysisConfig(String value) { this.analysisConfig = value; }
+
+    public String getCustomAttributes() {
+        return customAttributes;
+    }
+
+    public void setCustomAttributes(String customAttributes) {
+        this.customAttributes = customAttributes;
+    }
 }

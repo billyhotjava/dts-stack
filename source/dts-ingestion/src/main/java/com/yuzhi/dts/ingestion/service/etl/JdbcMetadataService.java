@@ -288,11 +288,22 @@ public class JdbcMetadataService {
             Thread.currentThread().setContextClassLoader(driverLoader);
         }
         try {
-            if (StringUtils.hasText(info.driverClass())) {
-                Class<?> driverClazz = driverLoader != null
-                    ? Class.forName(info.driverClass(), true, driverLoader)
-                    : Class.forName(info.driverClass());
-                registerDriverIfNeeded(driverClazz);
+            String explicitDriverClass = normalize(info.driverClass());
+            String driverClass = StringUtils.hasText(explicitDriverClass)
+                ? explicitDriverClass
+                : inferDriverClassFromUrl(info.jdbcUrl());
+            if (StringUtils.hasText(driverClass)) {
+                try {
+                    Class<?> driverClazz = driverLoader != null
+                        ? Class.forName(driverClass, true, driverLoader)
+                        : Class.forName(driverClass);
+                    registerDriverIfNeeded(driverClazz);
+                } catch (ClassNotFoundException ex) {
+                    if (StringUtils.hasText(explicitDriverClass)) {
+                        throw ex;
+                    }
+                    LOG.debug("Inferred JDBC driver {} not available on classpath, delegating to DriverManager", driverClass);
+                }
             }
             Properties props = new Properties();
             if (StringUtils.hasText(info.username())) {
@@ -323,10 +334,12 @@ public class JdbcMetadataService {
         List<ColumnMeta> columns = new ArrayList<>();
         MetadataScope scope = metadataScope(meta, schema);
         String schemaPattern=scope.schema(), tablePattern=table;
-        if ("PostgreSQL".equalsIgnoreCase(meta.getDatabaseProductName())) {
-            String escape=meta.getSearchStringEscape();
-            schemaPattern=literalPattern(schemaPattern,escape);
-            tablePattern=literalPattern(tablePattern,escape);
+        if (isPostgresCompatibleProduct(meta.getDatabaseProductName())) {
+            String escape = meta.getSearchStringEscape();
+            if (StringUtils.hasText(escape)) {
+                schemaPattern = literalPattern(schemaPattern, escape);
+                tablePattern = literalPattern(tablePattern, escape);
+            }
         }
         try (ResultSet rs = meta.getColumns(scope.catalog(), schemaPattern, tablePattern, null)) {
             while (rs.next()) {
@@ -501,6 +514,9 @@ public class JdbcMetadataService {
             }
         }
         String driverClass = normalize(info.driverClass());
+        if (!StringUtils.hasText(driverClass)) {
+            driverClass = inferDriverClassFromUrl(info.jdbcUrl());
+        }
         String key = inferDriverKey(driverClass);
         if (!StringUtils.hasText(key)) {
             return null;
@@ -554,13 +570,19 @@ public class JdbcMetadataService {
         return null;
     }
 
-    private String inferDriverKey(String driverClass) {
+    static String inferDriverKey(String driverClass) {
         if (!StringUtils.hasText(driverClass)) {
             return null;
         }
         String lower = driverClass.toLowerCase(Locale.ROOT);
         if (lower.contains("dm")) {
             return "dm";
+        }
+        if (lower.contains("kingbase")) {
+            return "kingbase";
+        }
+        if (lower.contains("opengauss")) {
+            return "opengauss";
         }
         if (lower.contains("postgresql")) {
             return "postgresql";
@@ -581,6 +603,31 @@ public class JdbcMetadataService {
             return "clickhouse";
         }
         return null;
+    }
+
+    static String inferDriverClassFromUrl(String jdbcUrl) {
+        if (!StringUtils.hasText(jdbcUrl)) {
+            return null;
+        }
+        String lower = jdbcUrl.trim().toLowerCase(Locale.ROOT);
+        if (lower.startsWith("jdbc:dm:")) return "dm.jdbc.driver.DmDriver";
+        if (lower.startsWith("jdbc:kingbase8:") || lower.startsWith("jdbc:kingbase:")) return "com.kingbase8.Driver";
+        if (lower.startsWith("jdbc:opengauss:")) return "org.opengauss.Driver";
+        if (lower.startsWith("jdbc:postgresql:")) return "org.postgresql.Driver";
+        if (lower.startsWith("jdbc:mysql:")) return "com.mysql.cj.jdbc.Driver";
+        if (lower.startsWith("jdbc:mariadb:")) return "org.mariadb.jdbc.Driver";
+        if (lower.startsWith("jdbc:oracle:")) return "oracle.jdbc.OracleDriver";
+        if (lower.startsWith("jdbc:sqlserver:")) return "com.microsoft.sqlserver.jdbc.SQLServerDriver";
+        if (lower.startsWith("jdbc:clickhouse:")) return "com.clickhouse.jdbc.ClickHouseDriver";
+        return null;
+    }
+
+    private boolean isPostgresCompatibleProduct(String productName) {
+        if (!StringUtils.hasText(productName)) {
+            return false;
+        }
+        String lower = productName.trim().toLowerCase(Locale.ROOT);
+        return lower.contains("postgresql") || lower.contains("kingbase") || lower.contains("opengauss");
     }
 
     private String normalize(String value) {

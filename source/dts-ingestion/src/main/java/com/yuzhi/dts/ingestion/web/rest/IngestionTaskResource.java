@@ -1101,6 +1101,12 @@ public class IngestionTaskResource {
         if (lower.startsWith("jdbc:dm:")) {
             return "dm.jdbc.driver.DmDriver";
         }
+        if (lower.startsWith("jdbc:kingbase8:") || lower.startsWith("jdbc:kingbase:")) {
+            return "com.kingbase8.Driver";
+        }
+        if (lower.startsWith("jdbc:opengauss:")) {
+            return "org.opengauss.Driver";
+        }
         if (lower.startsWith("jdbc:postgresql:")) {
             return "org.postgresql.Driver";
         }
@@ -1526,13 +1532,33 @@ public class IngestionTaskResource {
         }
         String normalized = pluginType.trim();
         String lower = normalized.toLowerCase(java.util.Locale.ROOT);
-        if ("dm".equals(lower) || "dameng".equals(lower) || "dm8".equals(lower) || "dameng8".equals(lower)) {
+        if (
+            "dm".equals(lower) ||
+            "dameng".equals(lower) ||
+            "dm8".equals(lower) ||
+            "dameng8".equals(lower) ||
+            "kingbase".equals(lower) ||
+            "kingbase8".equals(lower) ||
+            "kingbasees".equals(lower) ||
+            "opengauss".equals(lower) ||
+            "gaussdb".equals(lower)
+        ) {
             return reader ? "rdbmsreader" : "rdbmswriter";
         }
-        if ("dmreader".equals(lower)) {
+        if (
+            "dmreader".equals(lower) ||
+            "kingbasereader".equals(lower) ||
+            "kingbase8reader".equals(lower) ||
+            "opengaussreader".equals(lower)
+        ) {
             return "rdbmsreader";
         }
-        if ("dmwriter".equals(lower)) {
+        if (
+            "dmwriter".equals(lower) ||
+            "kingbasewriter".equals(lower) ||
+            "kingbase8writer".equals(lower) ||
+            "opengausswriter".equals(lower)
+        ) {
             return "rdbmswriter";
         }
         if ("rdbms".equals(lower)) {

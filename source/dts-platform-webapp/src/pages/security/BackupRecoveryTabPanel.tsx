@@ -124,6 +124,9 @@ function shortChecksum(checksum?: string | null): string {
 
 function tableStatusTag(status?: string | null) {
 	const upper = String(status || "").toUpperCase();
+	if (upper === "RESTORED") {
+		return <Tag color="green">已回放恢复</Tag>;
+	}
 	if (upper === "COMPATIBLE" || upper === "READY_FOR_RESTORE") {
 		return <Tag color="green">{upper === "COMPATIBLE" ? "结构兼容" : "可恢复"}</Tag>;
 	}
@@ -134,6 +137,18 @@ function tableStatusTag(status?: string | null) {
 		return <Tag color="orange">列结构差异</Tag>;
 	}
 	return <Tag>{status || "-"}</Tag>;
+}
+
+const ISOLATED_SCHEMA_PATTERN = /^[a-z_][a-z0-9_]{0,62}$/;
+
+function resolveRestoreMode(result?: BackupVerifyRestoreResult | null): "VERIFY_ONLY" | "ISOLATED_RESTORE" | "EXTERNAL_CLI_GUIDANCE" {
+	const explicit = String(result?.restoreMode || "")
+		.trim()
+		.toUpperCase();
+	if (explicit === "ISOLATED_RESTORE" || explicit === "EXTERNAL_CLI_GUIDANCE" || explicit === "VERIFY_ONLY") {
+		return explicit;
+	}
+	return result?.dryRun === false && result?.restored ? "ISOLATED_RESTORE" : "VERIFY_ONLY";
 }
 
 const BACKUP_TYPE_OPTIONS = [
@@ -203,6 +218,9 @@ export function BackupRecoveryTabPanel() {
 	const [restoringRunId, setRestoringRunId] = useState<string | null>(null);
 	const [verifyModalTitle, setVerifyModalTitle] = useState<string>("备份制品校验结果");
 	const [verifyResult, setVerifyResult] = useState<BackupVerifyRestoreResult | null>(null);
+	const [isolatedRestoreRunId, setIsolatedRestoreRunId] = useState<string | null>(null);
+	const [isolatedTargetSchema, setIsolatedTargetSchema] = useState<string>("");
+	const [isolatedSchemaError, setIsolatedSchemaError] = useState<string>("");
 
 	// Drill record modal
 	const [drillModalOpen, setDrillModalOpen] = useState(false);
@@ -349,25 +367,67 @@ export function BackupRecoveryTabPanel() {
 		}
 	};
 
-	const handleRestoreRun = async (runId: string, dryRun = true) => {
-		if (!runId) return;
+	const openIsolatedRestoreModal = (runId: string) => {
+		setIsolatedRestoreRunId(runId);
+		setIsolatedTargetSchema("");
+		setIsolatedSchemaError("");
+	};
+
+	const handleRestoreRun = async (runId: string, dryRun = true, targetSchema?: string): Promise<boolean> => {
+		if (!runId) return false;
 		setRestoringRunId(runId);
 		try {
-			const res = await restoreBackupRun(runId, dryRun);
-			setVerifyModalTitle(dryRun ? "备份恢复演练（预演）结果" : "备份受控恢复结构校验结果");
+			const res = await restoreBackupRun(runId, dryRun, targetSchema);
+			const mode = resolveRestoreMode(res);
+			if (mode === "ISOLATED_RESTORE") {
+				setVerifyModalTitle("备份隔离 Schema 恢复结果（ISOLATED_RESTORE）");
+			} else if (mode === "EXTERNAL_CLI_GUIDANCE") {
+				setVerifyModalTitle("外部归档校验与恢复指引（EXTERNAL_CLI_GUIDANCE）");
+			} else {
+				setVerifyModalTitle("备份恢复预演校验结果（VERIFY_ONLY，只读）");
+			}
 			setVerifyResult(res);
-			if (res?.verified && res?.schemaCompatible !== false) {
+			if (mode === "ISOLATED_RESTORE" && res?.verified) {
 				toast.success(
-					dryRun ? "恢复演练校验通过，已自动登记灾备演练记录" : "受控恢复结构校验通过，已自动登记灾备演练记录",
+					`隔离 Schema 恢复完成（目标 Schema：${res.isolatedSchema || "-"}，回放表 ${res.replayedTables ?? res.tableCount ?? 0} 张，最终恢复 ${res.restoredRows ?? res.totalRows ?? 0} 行），已自动登记灾备演练记录`,
+				);
+			} else if (res?.verified && res?.schemaCompatible !== false) {
+				toast.success(
+					mode === "EXTERNAL_CLI_GUIDANCE"
+						? "外部归档校验通过，请按恢复指引执行命令行恢复，已自动登记灾备演练记录"
+						: "预演校验通过（VERIFY_ONLY，只读），已自动登记灾备演练记录",
 				);
 			} else {
 				toast.warning(res?.message || "恢复校验完成，存在结构差异请核查");
 			}
 			await loadAll();
+			return true;
 		} catch (error: any) {
-			toast.error(error?.message || "恢复演练失败");
+			toast.error(error?.message || (dryRun ? "恢复预演校验失败" : "执行隔离 Schema 恢复失败"));
+			return false;
 		} finally {
 			setRestoringRunId(null);
+		}
+	};
+
+	const handleConfirmIsolatedRestore = async () => {
+		if (!isolatedRestoreRunId) return;
+		const trimmed = isolatedTargetSchema.trim();
+		if (trimmed) {
+			if (!ISOLATED_SCHEMA_PATTERN.test(trimmed)) {
+				setIsolatedSchemaError("目标 Schema 仅允许小写字母、数字和下划线，且以字母或下划线开头（最长 63 字符）");
+				return;
+			}
+			if (trimmed === "public" || trimmed === "information_schema" || trimmed.startsWith("pg_")) {
+				setIsolatedSchemaError("禁止将隔离恢复目标 Schema 指向生产默认 Schema（public）或系统 Schema");
+				return;
+			}
+		}
+		setIsolatedSchemaError("");
+		const ok = await handleRestoreRun(isolatedRestoreRunId, false, trimmed || undefined);
+		if (ok) {
+			setIsolatedRestoreRunId(null);
+			setIsolatedTargetSchema("");
 		}
 	};
 
@@ -697,13 +757,15 @@ export function BackupRecoveryTabPanel() {
 						{
 							title: "操作",
 							key: "runActions",
-							width: 195,
+							width: 265,
 							fixed: "right",
 							render: (_: unknown, row) => {
 								const isSuccess = String(row.result || "").toUpperCase() === "SUCCESS";
 								if (!isSuccess) {
 									return <span className="text-xs text-slate-400">-</span>;
 								}
+								const d = parseRunDetails(row);
+								const supportsIsolatedRestore = !d.engine || d.engine === "JDBC_SNAPSHOT";
 								return (
 									<Space size={4} wrap>
 										<Button
@@ -715,17 +777,31 @@ export function BackupRecoveryTabPanel() {
 										>
 											校验制品
 										</Button>
-										<Button
-											size="small"
-											type="primary"
-											ghost
-											icon={<RedoOutlined />}
-											loading={restoringRunId === row.id}
-											disabled={verifyingRunId === row.id}
-											onClick={() => void handleRestoreRun(row.id, true)}
-										>
-											恢复演练
-										</Button>
+										<Tooltip title="预演校验 (VERIFY_ONLY，只读，不写入数据库)">
+											<Button
+												size="small"
+												type="primary"
+												ghost
+												icon={<RedoOutlined />}
+												loading={restoringRunId === row.id}
+												disabled={verifyingRunId === row.id}
+												onClick={() => void handleRestoreRun(row.id, true)}
+											>
+												预演校验
+											</Button>
+										</Tooltip>
+										{supportsIsolatedRestore ? (
+											<Tooltip title="执行隔离 Schema 恢复 (ISOLATED_RESTORE，写入隔离 Schema)">
+												<Button
+													size="small"
+													loading={restoringRunId === row.id}
+													disabled={verifyingRunId === row.id}
+													onClick={() => openIsolatedRestoreModal(row.id)}
+												>
+													隔离恢复
+												</Button>
+											</Tooltip>
+										) : null}
 									</Space>
 								);
 							},
@@ -738,20 +814,20 @@ export function BackupRecoveryTabPanel() {
 				open={Boolean(verifyResult)}
 				title={verifyModalTitle}
 				onCancel={() => setVerifyResult(null)}
-				width={860}
+				width={900}
 				footer={
 					<Space>
 						{verifyResult?.runId &&
 						verifyResult.artifactFormat === "DTS_JDBC_SNAPSHOT" &&
-						verifyResult.dryRun ? (
+						resolveRestoreMode(verifyResult) === "VERIFY_ONLY" ? (
 							<Button
 								type="primary"
 								ghost
 								icon={<RedoOutlined />}
 								loading={restoringRunId === verifyResult.runId}
-								onClick={() => void handleRestoreRun(verifyResult.runId, false)}
+								onClick={() => openIsolatedRestoreModal(verifyResult.runId)}
 							>
-								执行受控结构校验
+								执行隔离 Schema 恢复
 							</Button>
 						) : null}
 						<Button type="primary" onClick={() => setVerifyResult(null)}>
@@ -760,7 +836,10 @@ export function BackupRecoveryTabPanel() {
 					</Space>
 				}
 			>
-				{verifyResult ? (
+				{verifyResult ? (() => {
+					const restoreMode = resolveRestoreMode(verifyResult);
+					const isIsolatedRestore = restoreMode === "ISOLATED_RESTORE";
+					return (
 					<div className="space-y-4">
 						<Alert
 							type={verifyResult.verified && verifyResult.schemaCompatible !== false ? "success" : "warning"}
@@ -769,10 +848,14 @@ export function BackupRecoveryTabPanel() {
 						/>
 
 						<Descriptions bordered size="small" column={2}>
-							<Descriptions.Item label="验证模式">
-								<Tag color={verifyResult.dryRun ? "blue" : "purple"}>
-									{verifyResult.dryRun ? "只读校验 / 恢复预演 (dryRun=true)" : "受控恢复结构校验 (dryRun=false)"}
-								</Tag>
+							<Descriptions.Item label="恢复模式">
+								{isIsolatedRestore ? (
+									<Tag color="purple">执行隔离 Schema 恢复 (ISOLATED_RESTORE，写入隔离 Schema)</Tag>
+								) : restoreMode === "EXTERNAL_CLI_GUIDANCE" ? (
+									<Tag color="gold">外部归档校验与恢复指引 (EXTERNAL_CLI_GUIDANCE，只读)</Tag>
+								) : (
+									<Tag color="blue">预演校验 (VERIFY_ONLY，只读)</Tag>
+								)}
 							</Descriptions.Item>
 							<Descriptions.Item label="制品格式">
 								<Space size={4}>
@@ -780,6 +863,18 @@ export function BackupRecoveryTabPanel() {
 									{verifyResult.effectiveMode ? <Tag color="cyan">{verifyResult.effectiveMode}</Tag> : null}
 								</Space>
 							</Descriptions.Item>
+							{isIsolatedRestore || verifyResult.isolatedSchema ? (
+								<Descriptions.Item label="隔离目标 Schema">
+									<code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-purple-700">
+										{verifyResult.isolatedSchema || "-"}
+									</code>
+								</Descriptions.Item>
+							) : null}
+							{isIsolatedRestore ? (
+								<Descriptions.Item label="回放统计">
+									{`回放表 ${verifyResult.replayedTables ?? verifyResult.tableCount ?? 0} 张 / 回放写入 ${verifyResult.replayedRows ?? 0} 行 / 回放删除 ${verifyResult.deletedRowsReplayed ?? 0} 行 / 最终恢复 ${verifyResult.restoredRows ?? verifyResult.totalRows ?? 0} 行`}
+								</Descriptions.Item>
+							) : null}
 							<Descriptions.Item label="增量链深度">{`${verifyResult.chainDepth ?? 1} 节点`}</Descriptions.Item>
 							<Descriptions.Item label="文件大小">{formatBytes(verifyResult.fileSizeBytes)}</Descriptions.Item>
 							<Descriptions.Item label="表 / 行统计">
@@ -880,7 +975,9 @@ export function BackupRecoveryTabPanel() {
 						{Array.isArray(verifyResult.tables) && verifyResult.tables.length > 0 ? (
 							<div>
 								<div className="mb-1.5 text-xs font-medium text-slate-600">
-									快照库表恢复统计（{verifyResult.tables.length} 张表）
+									{isIsolatedRestore
+										? `隔离 Schema 回放库表统计（${verifyResult.tables.length} 张表）`
+										: `快照库表预演统计（${verifyResult.tables.length} 张表）`}
 								</div>
 								<CompactTable<BackupTableVerifyItem>
 									rowKey={(row, idx) => `${row.schema || "public"}.${row.table}-${idx}`}
@@ -890,7 +987,10 @@ export function BackupRecoveryTabPanel() {
 										{
 											title: "库表",
 											key: "fullTable",
-											render: (_: unknown, r) => `${r.schema || "public"}.${r.table}`,
+											render: (_: unknown, r) =>
+												r.isolatedSchema && r.isolatedTable
+													? `${r.isolatedSchema}.${r.isolatedTable}`
+													: `${r.schema || "public"}.${r.table}`,
 										},
 										{
 											title: "导出方式",
@@ -899,7 +999,22 @@ export function BackupRecoveryTabPanel() {
 											render: (v?: string | null) => <Tag>{v || "FULL"}</Tag>,
 										},
 										{ title: "列数", dataIndex: "columnCount", width: 75, render: (v) => v ?? "-" },
-										{ title: "待恢复行数", dataIndex: "rowCount", width: 105 },
+										...(isIsolatedRestore
+											? [
+													{
+														title: "回放写入 / 删除",
+														key: "replayDelta",
+														width: 135,
+														render: (_: unknown, r: BackupTableVerifyItem) =>
+															`${r.replayedRows ?? 0} / ${r.deletedRowsReplayed ?? 0}`,
+													},
+												]
+											: []),
+										{
+											title: isIsolatedRestore ? "最终恢复行数" : "待恢复行数",
+											dataIndex: "rowCount",
+											width: 115,
+										},
 										{
 											title: "状态",
 											dataIndex: "status",
@@ -911,7 +1026,52 @@ export function BackupRecoveryTabPanel() {
 							</div>
 						) : null}
 					</div>
-				) : null}
+					);
+				})() : null}
+			</Modal>
+
+			<Modal
+				open={Boolean(isolatedRestoreRunId)}
+				title="确认执行隔离 Schema 恢复（ISOLATED_RESTORE）"
+				onCancel={() => {
+					if (!restoringRunId) {
+						setIsolatedRestoreRunId(null);
+						setIsolatedTargetSchema("");
+						setIsolatedSchemaError("");
+					}
+				}}
+				onOk={() => void handleConfirmIsolatedRestore()}
+				okText="确认写入隔离 Schema"
+				cancelText="取消"
+				confirmLoading={Boolean(isolatedRestoreRunId && restoringRunId === isolatedRestoreRunId)}
+				width={560}
+				destroyOnClose
+			>
+				<div className="space-y-3">
+					<Alert
+						type="warning"
+						showIcon
+						message="此操作将执行真实事务回放并写入隔离 Schema"
+						description="系统将把该备份及完整增量链事务性回放写入目标隔离 Schema（不会修改生产 public Schema），并在完成后自动登记灾备演练记录。"
+					/>
+					<div className="space-y-1.5">
+						<div className="text-sm font-medium text-slate-700">目标隔离 Schema（可选）</div>
+						<Input
+							value={isolatedTargetSchema}
+							onChange={(event) => {
+								setIsolatedTargetSchema(event.target.value);
+								if (isolatedSchemaError) setIsolatedSchemaError("");
+							}}
+							placeholder="留空自动生成 dts_restore_<runId前缀>，例如 dts_restore_drill_01"
+							maxLength={63}
+							disabled={Boolean(isolatedRestoreRunId && restoringRunId === isolatedRestoreRunId)}
+						/>
+						<div className="text-xs text-slate-500">
+							仅支持小写字母、数字和下划线且以字母或下划线开头，禁止填写 public 或系统 Schema。
+						</div>
+						{isolatedSchemaError ? <Alert type="error" showIcon message={isolatedSchemaError} /> : null}
+					</div>
+				</div>
 			</Modal>
 
 			<Modal

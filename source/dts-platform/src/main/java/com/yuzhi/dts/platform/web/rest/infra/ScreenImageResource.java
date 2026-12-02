@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.web.rest.infra;
 
 import com.yuzhi.dts.platform.domain.infra.InfraScreenImageAsset;
 import com.yuzhi.dts.platform.repository.infra.InfraScreenImageAssetRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponses;
@@ -30,6 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,6 +52,15 @@ public class ScreenImageResource {
     private static final Logger LOG = LoggerFactory.getLogger(ScreenImageResource.class);
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "svg", "webp", "ico");
     private static final Set<String> STANDARD_CATEGORIES = Set.of("BACKGROUND", "ICON", "DECORATION", "GENERAL");
+    private static final String[] MAINTAINER_ROLES = new String[] {
+        AuthoritiesConstants.ADMIN,
+        AuthoritiesConstants.OP_ADMIN,
+        AuthoritiesConstants.INST_DATA_OWNER,
+        AuthoritiesConstants.DEPT_DATA_OWNER,
+        "ROLE_INST_DATA_DEV",
+        "ROLE_DEPT_DATA_DEV",
+        "ROLE_BI_ADMIN"
+    };
     private static final long MAX_FILE_SIZE = 20L * 1024 * 1024; // 20 MB
 
     private final Path storageDir;
@@ -176,6 +187,7 @@ public class ScreenImageResource {
         InfraScreenImageAsset asset = assetRepository
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "图片素材不存在"));
+        assertCanManageAsset(asset);
 
         if (body != null) {
             String nextName = trimToNull(body.displayName());
@@ -197,6 +209,7 @@ public class ScreenImageResource {
         InfraScreenImageAsset asset = assetRepository
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "图片素材不存在"));
+        assertCanManageAsset(asset);
 
         String filename = asset.getFilename();
         assetRepository.delete(asset);
@@ -216,6 +229,25 @@ public class ScreenImageResource {
         result.put("deleted", true);
         result.put("id", id.toString());
         return ApiResponses.ok(result);
+    }
+
+    private void assertCanManageAsset(InfraScreenImageAsset asset) {
+        if (SecurityUtils.hasCurrentUserAnyOfAuthorities(MAINTAINER_ROLES)) {
+            return;
+        }
+        String currentUser = trimToNull(SecurityUtils.getCurrentUserLogin().orElse(null));
+        String uploader = trimToNull(asset.getUploadedBy());
+        boolean isOwner =
+            currentUser != null &&
+            uploader != null &&
+            !"anonymous".equalsIgnoreCase(currentUser) &&
+            !"anonymousUser".equalsIgnoreCase(currentUser) &&
+            !"anonymous".equalsIgnoreCase(uploader) &&
+            !"legacy".equalsIgnoreCase(uploader) &&
+            uploader.equalsIgnoreCase(currentUser);
+        if (!isOwner) {
+            throw new AccessDeniedException("仅素材上传人或授权管理员可修改/删除大屏图片素材");
+        }
     }
 
     @GetMapping("/{filename}")

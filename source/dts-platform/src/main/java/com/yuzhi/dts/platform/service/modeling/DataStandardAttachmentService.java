@@ -23,11 +23,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -77,10 +81,10 @@ public class DataStandardAttachmentService {
                 .findByIdAndStandard(replaceAttachmentId, standard)
                 .orElseThrow(() -> new EntityNotFoundException("待替换的原附件不存在"));
             if (!isActiveStatus(replaced.getApprovalStatus())) {
-                throw new IllegalStateException("仅现行生效附件允许提交替换申请");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "仅现行生效附件允许提交替换申请");
             }
             if (attachmentRepository.existsBySupersedesAttachmentIdAndApprovalStatus(replaceAttachmentId, "PENDING_REPLACE")) {
-                throw new IllegalStateException("该原件已有待审批的替换申请，请勿重复提交");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "该原件已有待审批的替换申请，请勿重复提交");
             }
         }
         String extension = validateFile(file);
@@ -119,15 +123,28 @@ public class DataStandardAttachmentService {
             attachment.setApprovalStatus(replaceAttachmentId != null ? "PENDING_REPLACE" : "PENDING_CREATE");
         }
 
-        if ("filesystem".equalsIgnoreCase(strategy)) {
-            attachment.setCipherBlob(null);
-            attachment = attachmentRepository.save(attachment);
-            writeEncryptedToFilesystem(standard.getId(), attachment.getId(), cipher);
-            return DataStandardMapper.toDto(attachment);
-        } else {
-            attachment.setCipherBlob(cipher);
-            attachmentRepository.save(attachment);
-            return DataStandardMapper.toDto(attachment);
+        try {
+            if ("filesystem".equalsIgnoreCase(strategy)) {
+                attachment.setCipherBlob(null);
+                attachment = attachmentRepository.save(attachment);
+                if (replaceAttachmentId != null) {
+                    attachmentRepository.flush();
+                }
+                writeEncryptedToFilesystem(standard.getId(), attachment.getId(), cipher);
+                return DataStandardMapper.toDto(attachment);
+            } else {
+                attachment.setCipherBlob(cipher);
+                attachment = attachmentRepository.save(attachment);
+                if (replaceAttachmentId != null) {
+                    attachmentRepository.flush();
+                }
+                return DataStandardMapper.toDto(attachment);
+            }
+        } catch (DataIntegrityViolationException ex) {
+            if (isPendingReplaceUniqueViolation(ex)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "该原件已有待审批的替换申请，请勿重复提交", ex);
+            }
+            throw ex;
         }
     }
 
@@ -139,13 +156,13 @@ public class DataStandardAttachmentService {
             .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
         String currentStatus = attachment.getApprovalStatus();
         if ("PENDING_DELETE".equalsIgnoreCase(currentStatus)) {
-            throw new IllegalStateException("该附件已提交删除审批，请勿重复申请");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该附件已提交删除审批，请勿重复申请");
         }
         if (!isActiveStatus(currentStatus)) {
-            throw new IllegalStateException("仅已生效附件可发起删除申请，当前状态：" + currentStatus);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "仅已生效附件可发起删除申请，当前状态：" + currentStatus);
         }
         if (attachmentRepository.existsBySupersedesAttachmentIdAndApprovalStatus(attachmentId, "PENDING_REPLACE")) {
-            throw new IllegalStateException("该附件已有待审批的替换申请，暂不可发起删除申请");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该附件已有待审批的替换申请，暂不可发起删除申请");
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
@@ -173,12 +190,12 @@ public class DataStandardAttachmentService {
             .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
         String status = attachment.getApprovalStatus();
         if (status == null || !status.startsWith("PENDING_")) {
-            throw new IllegalStateException("该附件当前不是待审批状态：" + status);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该附件当前不是待审批状态：" + status);
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
         if (!relaxed && StringUtils.hasText(attachment.getSubmittedBy()) && attachment.getSubmittedBy().equalsIgnoreCase(actor)) {
-            throw new IllegalStateException("严格审批模式下，提交人不能审批本人提交的附件维护申请");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "严格审批模式下，提交人不能审批本人提交的附件维护申请");
         }
         if ("PENDING_DELETE".equals(status)) {
             attachment.setApprovedBy(actor);
@@ -197,9 +214,9 @@ public class DataStandardAttachmentService {
                     candidate.getStandard().getId() == null ||
                     candidate.getStandard().getId().equals(standard.getId())
                 )
-                .orElseThrow(() -> new IllegalStateException("原附件已失效或已被其他替换申请归档，不能重复生效"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "原附件已失效或已被其他替换申请归档，不能重复生效"));
             if (!isActiveStatus(oldAtt.getApprovalStatus())) {
-                throw new IllegalStateException("原附件已失效或已被其他替换申请归档，不能重复生效");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "原附件已失效或已被其他替换申请归档，不能重复生效");
             }
         }
         if (oldAtt != null) {
@@ -222,7 +239,7 @@ public class DataStandardAttachmentService {
             .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
         String status = attachment.getApprovalStatus();
         if (status == null || !status.startsWith("PENDING_")) {
-            throw new IllegalStateException("该附件当前不是待审批状态：" + status);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该附件当前不是待审批状态：" + status);
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         attachment.setApprovedBy(actor);
@@ -246,7 +263,7 @@ public class DataStandardAttachmentService {
         String status = attachment.getApprovalStatus();
         String normalizedStatus = StringUtils.hasText(status) ? status.trim().toUpperCase(Locale.ROOT) : "";
         if (!normalizedStatus.startsWith("PENDING_")) {
-            throw new IllegalStateException("仅待审批状态的附件申请可撤回，当前状态：" + status);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "仅待审批状态的附件申请可撤回，当前状态：" + status);
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("");
         boolean isSubmitter =
@@ -331,6 +348,24 @@ public class DataStandardAttachmentService {
 
     public void delete(UUID standardId, UUID attachmentId, String activeDeptHeader) {
         requestDelete(standardId, attachmentId, "删除附件申请", activeDeptHeader);
+    }
+
+    private boolean isPendingReplaceUniqueViolation(DataIntegrityViolationException ex) {
+        Throwable cursor = ex;
+        while (cursor != null) {
+            if (cursor instanceof ConstraintViolationException cve) {
+                String constraintName = cve.getConstraintName();
+                if (constraintName != null && constraintName.toLowerCase(Locale.ROOT).contains("uk_std_att_pending_replace")) {
+                    return true;
+                }
+            }
+            String message = cursor.getMessage();
+            if (message != null && message.toLowerCase(Locale.ROOT).contains("uk_std_att_pending_replace")) {
+                return true;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
     }
 
     private boolean isActiveStatus(String status) {

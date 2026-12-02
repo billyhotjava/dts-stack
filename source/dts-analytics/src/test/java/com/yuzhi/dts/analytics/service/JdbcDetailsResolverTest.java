@@ -65,6 +65,43 @@ class JdbcDetailsResolverTest {
         assertThat(jdbc.jdbcUrl()).isEqualTo("jdbc:postgresql://10.1.2.3:5432/biadmin");
     }
 
+    @Test
+    void resolve_buildsJdbcUrlsAndInfersDriversForAllSixEngines() throws Exception {
+        JdbcDetailsResolver resolver = new JdbcDetailsResolver(fakeClient("jdbc:postgresql://localhost:5432/biadmin"), "dts-pg");
+
+        var pg = resolver.resolve("postgres", objectMapper.readTree("{\"host\":\"10.0.0.1\",\"dbname\":\"bi\",\"user\":\"u\",\"password\":\"p\"}"));
+        assertThat(pg.jdbcUrl()).isEqualTo("jdbc:postgresql://10.0.0.1:5432/bi");
+        assertThat(pg.driverClassName()).isEqualTo("org.postgresql.Driver");
+
+        var mysql = resolver.resolve("mysql", objectMapper.readTree("{\"host\":\"10.0.0.2\",\"dbname\":\"erp\",\"user\":\"u\",\"password\":\"p\"}"));
+        assertThat(mysql.jdbcUrl()).isEqualTo("jdbc:mysql://10.0.0.2:3306/erp");
+        assertThat(mysql.driverClassName()).isEqualTo("com.mysql.cj.jdbc.Driver");
+
+        var oracleService = resolver.resolve("oracle", objectMapper.readTree("{\"host\":\"10.0.0.3\",\"service-name\":\"orclpdb\",\"user\":\"u\",\"password\":\"p\"}"));
+        assertThat(oracleService.jdbcUrl()).isEqualTo("jdbc:oracle:thin:@//10.0.0.3:1521/orclpdb");
+        assertThat(oracleService.driverClassName()).isEqualTo("oracle.jdbc.OracleDriver");
+
+        var sqlServer = resolver.resolve("sqlserver", objectMapper.readTree("{\"host\":\"10.0.0.4\",\"dbname\":\"finance\",\"user\":\"sa\",\"password\":\"p\"}"));
+        assertThat(sqlServer.jdbcUrl()).isEqualTo("jdbc:sqlserver://10.0.0.4:1433;databaseName=finance");
+        assertThat(sqlServer.driverClassName()).isEqualTo("com.microsoft.sqlserver.jdbc.SQLServerDriver");
+
+        var dm = resolver.resolve("dm", objectMapper.readTree("{\"host\":\"10.0.0.5\",\"schema\":\"DMHR\",\"user\":\"SYSDBA\",\"password\":\"p\"}"));
+        assertThat(dm.jdbcUrl()).isEqualTo("jdbc:dm://10.0.0.5:5236/DMHR");
+        assertThat(dm.driverClassName()).isEqualTo("dm.jdbc.driver.DmDriver");
+
+        var kingbase = resolver.resolve("kingbase", objectMapper.readTree("{\"host\":\"10.0.0.6\",\"dbname\":\"kdb\",\"user\":\"system\",\"password\":\"p\"}"));
+        assertThat(kingbase.jdbcUrl()).isEqualTo("jdbc:kingbase8://10.0.0.6:54321/kdb");
+        assertThat(kingbase.driverClassName()).isEqualTo("com.kingbase8.Driver");
+
+        var kingbase8 = resolver.resolve("kingbase8", objectMapper.readTree("{\"host\":\"10.0.0.6\",\"port\":54322,\"dbname\":\"kdb\"}"));
+        assertThat(kingbase8.jdbcUrl()).isEqualTo("jdbc:kingbase8://10.0.0.6:54322/kdb");
+        assertThat(kingbase8.driverClassName()).isEqualTo("com.kingbase8.Driver");
+
+        var openGauss = resolver.resolve("opengauss", objectMapper.readTree("{\"host\":\"10.0.0.7\",\"dbname\":\"ogdb\",\"user\":\"gauss\",\"password\":\"p\"}"));
+        assertThat(openGauss.jdbcUrl()).isEqualTo("jdbc:opengauss://10.0.0.7:5432/ogdb");
+        assertThat(openGauss.driverClassName()).isEqualTo("org.opengauss.Driver");
+    }
+
     private PlatformInfraClient.DataSourceDetail dataSourceDetail(String jdbcUrl) {
         return new PlatformInfraClient.DataSourceDetail(
                 PLATFORM_ID.toString(),

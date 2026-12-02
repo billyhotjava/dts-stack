@@ -5,7 +5,7 @@ import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
+import { buildInitialVisibilityMap, formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
@@ -18,8 +18,8 @@ import { useScreenCarousel } from './hooks/useScreenCarousel';
 import { useScreenVisitTracker } from './hooks/useScreenVisitTracker';
 import { useScreenFontFaces } from './hooks/useScreenFontFaces';
 import { resolveRuntimeScale } from './runtimeScale';
-import { resolveRuntimeCanvasScaleStyle } from './runtimeCanvasStyle';
-import { ScaleAdapter, type ScaleMode } from './renderers/ScaleAdapter';
+import { hasInteractiveRuntimeFilters, resolveRuntimeCanvasScaleStyle } from './runtimeCanvasStyle';
+import { parseScaleMode, resolveEffectiveScaleMode, ScaleAdapter, type ScaleMode } from './renderers/ScaleAdapter';
 import {
 	isVisibleForDevice,
 	resolveDeviceModeByViewport,
@@ -209,11 +209,17 @@ function ScreenPreview({ id }: { id?: string }) {
 	const [manualScale, setManualScale] = useState<number | null>(null);
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
 	const [visibleCount, setVisibleCount] = useState(PREVIEW_BATCH_SIZE);
-	// ScaleAdapter mode: activated via ?scaleMode=fit|fill|stretch
-	const scaleModeParam = useMemo(() => {
-		const p = runtimeParams.get('scaleMode');
-		return (p === 'fit' || p === 'fill' || p === 'stretch') ? p as ScaleMode : null;
-	}, [runtimeParams]);
+	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'fit'
+	const scaleModeParam = useMemo(
+		() => parseScaleMode(runtimeParams.get('scaleMode')),
+		[runtimeParams],
+	);
+	const [overrideScaleMode, setOverrideScaleMode] = useState<ScaleMode | null>(null);
+	const effectiveScaleMode = useMemo(
+		() => overrideScaleMode ?? resolveEffectiveScaleMode(scaleModeParam, screen?.scaleMode),
+		[overrideScaleMode, scaleModeParam, screen?.scaleMode],
+	);
+	const initialVisibilityById = useMemo(() => buildInitialVisibilityMap(screen), [screen]);
 	const [fabOpen, setFabOpen] = useState(false);
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 	const fabRef = useRef<HTMLDivElement | null>(null);
@@ -288,14 +294,19 @@ function ScreenPreview({ id }: { id?: string }) {
 		if (targetIndex >= 0) carousel.goToPage(targetIndex);
 	}, [carousel.goToPage, screen?.pages]);
 
-	const visibleSortedComponents = useMemo(
-		() => {
-			const componentMap = buildComponentMap(components);
-			return components
-				.filter((c) => c.visible && isVisibleForDevice(c, deviceMode) && isComponentEffectivelyVisible(c, componentMap))
-				.sort((a, b) => a.zIndex - b.zIndex);
-		},
+	const componentMap = useMemo(() => buildComponentMap(components), [components]);
+
+	const deviceSortedComponents = useMemo(
+		() => components
+			.filter((c) => isVisibleForDevice(c, deviceMode))
+			.sort((a, b) => a.zIndex - b.zIndex),
 		[components, deviceMode],
+	);
+
+	const visibleSortedComponents = useMemo(
+		() => deviceSortedComponents
+			.filter((c) => c.visible && isComponentEffectivelyVisible(c, componentMap)),
+		[componentMap, deviceSortedComponents],
 	);
 
 	const contentBounds = useMemo(() => {
@@ -351,14 +362,14 @@ function ScreenPreview({ id }: { id?: string }) {
 	}, [computeScale]);
 
 	useEffect(() => {
-		if (!visibleSortedComponents.length) {
+		if (!deviceSortedComponents.length) {
 			setVisibleCount(PREVIEW_BATCH_SIZE);
 			return;
 		}
 
-		setVisibleCount(Math.min(PREVIEW_BATCH_SIZE, visibleSortedComponents.length));
+		setVisibleCount(Math.min(PREVIEW_BATCH_SIZE, deviceSortedComponents.length));
 
-		if (visibleSortedComponents.length <= PREVIEW_BATCH_SIZE) {
+		if (deviceSortedComponents.length <= PREVIEW_BATCH_SIZE) {
 			return;
 		}
 
@@ -366,7 +377,7 @@ function ScreenPreview({ id }: { id?: string }) {
 		const loadNextBatch = () => {
 			if (cancelled) return;
 			setVisibleCount((prev) => {
-				const next = Math.min(prev + PREVIEW_BATCH_SIZE, visibleSortedComponents.length);
+				const next = Math.min(prev + PREVIEW_BATCH_SIZE, deviceSortedComponents.length);
 				return next;
 			});
 		};
@@ -374,11 +385,11 @@ function ScreenPreview({ id }: { id?: string }) {
 		const timer = window.setInterval(() => {
 			if (cancelled) return;
 			setVisibleCount((prev) => {
-				if (prev >= visibleSortedComponents.length) {
+				if (prev >= deviceSortedComponents.length) {
 					window.clearInterval(timer);
 					return prev;
 				}
-				return Math.min(prev + PREVIEW_BATCH_SIZE, visibleSortedComponents.length);
+				return Math.min(prev + PREVIEW_BATCH_SIZE, deviceSortedComponents.length);
 			});
 		}, 30);
 
@@ -388,22 +399,36 @@ function ScreenPreview({ id }: { id?: string }) {
 			cancelled = true;
 			window.clearInterval(timer);
 		};
-	}, [visibleSortedComponents]);
+	}, [deviceSortedComponents]);
 
 	const clampScale = (value: number) => Math.max(0.2, Math.min(2, value));
 	const setFitScale = useCallback(() => {
 		setManualScale(null);
+		setOverrideScaleMode('fit');
 		setScale(autoScale);
 	}, [autoScale]);
+	const handleSelectScaleMode = useCallback((nextMode: ScaleMode) => {
+		setManualScale(null);
+		setOverrideScaleMode(nextMode);
+		if (nextMode === 'fit') {
+			setScale(autoScale);
+		}
+	}, [autoScale]);
+	const handleAdapterScaleChange = useCallback(({ scaleX, scaleY }: { scaleX: number; scaleY: number }) => {
+		const next = Math.min(scaleX, scaleY);
+		if (Number.isFinite(next) && next > 0) {
+			setScale(next);
+		}
+	}, []);
 	const setAbsoluteScale = useCallback((value: number) => {
 		const next = clampScale(value);
 		setManualScale(next);
 		setScale(next);
 	}, []);
 	const adjustScale = useCallback((delta: number) => {
-		const base = manualScale === null ? autoScale : manualScale;
+		const base = manualScale === null ? scale : manualScale;
 		setAbsoluteScale(base + delta);
-	}, [autoScale, manualScale, setAbsoluteScale]);
+	}, [manualScale, scale, setAbsoluteScale]);
 
 	useEffect(() => {
 		const node = scrollContainerRef.current;
@@ -551,11 +576,79 @@ function ScreenPreview({ id }: { id?: string }) {
 	const stageWidth = Math.max(1, screenWidth * scale);
 	const stageHeight = Math.max(1, screenHeight * scale);
 	const scalePercent = Math.round(scale * 100);
+	const preferZoomForUniform = hasInteractiveRuntimeFilters(components);
+
+	const renderCanvas = (extraStyle?: React.CSSProperties) => (
+		<div
+			ref={canvasRef}
+			className="relative overflow-hidden origin-top-left"
+			style={{
+				width: screenWidth,
+				height: screenHeight,
+				backgroundColor: carousel.currentPageBgColor || screen.backgroundColor || '#1e1f26',
+				backgroundImage: safeCssBackgroundUrl(carousel.currentPageBgImage || screen.backgroundImage),
+				backgroundSize: 'cover',
+				backgroundPosition: 'center',
+				backgroundRepeat: 'no-repeat',
+				fontFamily: screenFontFamily,
+				...extraStyle,
+			}}
+		>
+			{deviceSortedComponents
+				.slice(0, visibleCount)
+				.map((component) => (
+					<RuntimeVisibilityGate key={component.id} component={component} componentMap={componentMap}>
+					<div
+						key={component.id}
+						data-component-id={component.id}
+						data-component-name={component.name}
+						data-component-type={component.type}
+						style={{
+							position: 'absolute',
+							left: component.x - contentBounds.minLeft,
+							top: component.y - contentBounds.minTop,
+							width: component.width,
+							height: component.height,
+							zIndex: component.zIndex,
+							fontFamily: screenFontFamily,
+							...resolveEntryAnimationStyle(component.config),
+							...resolveComponentAppearanceStyle(component.config),
+						}}
+					>
+						<ComponentRenderer
+							component={component}
+							mode="preview"
+							theme={screenTheme}
+							customTheme={screen.customTheme}
+							fontFamily={screenFontFamily}
+						/>
+					</div>
+					</RuntimeVisibilityGate>
+				))}
+
+			{visibleCount < deviceSortedComponents.length && (
+				<div
+					className="absolute right-3.5 bottom-3.5 z-[1000] inline-flex items-center rounded-full text-xs font-semibold"
+					style={{
+						minHeight: 34,
+						padding: '0 12px',
+						border: '1px solid rgba(148, 163, 184, 0.18)',
+						background: isDark ? 'rgba(22, 32, 50, 0.88)' : 'rgba(255, 255, 255, 0.88)',
+						color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'var(--runtime-control-text-muted)',
+						borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(148, 163, 184, 0.18)',
+					}}
+				>
+					组件加载中 {visibleCount}/{deviceSortedComponents.length}
+				</div>
+			)}
+		</div>
+	);
 
 	return (
 		<ScreenRuntimeProvider
 			definitions={runtimeDefinitions}
 			runtimeMeta={runtimeMeta}
+			initialVisibilityById={initialVisibilityById}
 			onDrillViewChange={handleDrillViewChange}
 			onPageSwitch={handlePageSwitch}
 		>
@@ -566,99 +659,22 @@ function ScreenPreview({ id }: { id?: string }) {
 			style={{ ...themeVars(isDark), background: themeBg(isDark), color: themeColor(isDark) }}
 		>
 			<div ref={scrollContainerRef} className="w-full h-full overflow-auto">
-				{scaleModeParam ? (
-				<ScaleAdapter designWidth={screenWidth} designHeight={screenHeight} mode={scaleModeParam} className="min-w-full min-h-full flex items-center justify-center p-0 box-border">
-					<div ref={canvasRef} className="relative overflow-hidden origin-top-left" style={{
-						width: screenWidth, height: screenHeight,
-						backgroundColor: carousel.currentPageBgColor || screen.backgroundColor || '#1e1f26',
-						backgroundImage: safeCssBackgroundUrl(carousel.currentPageBgImage || screen.backgroundImage),
-						backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat',
-						fontFamily: screenFontFamily,
-					}}>
-						{visibleSortedComponents.map((comp) => (
-							<RuntimeVisibilityGate key={comp.id} component={comp}>
-							<div key={comp.id} style={{ position: 'absolute', left: comp.x, top: comp.y, width: comp.width, height: comp.height, zIndex: comp.zIndex, fontFamily: screenFontFamily, ...resolveEntryAnimationStyle(comp.config), ...resolveComponentAppearanceStyle(comp.config) }}>
-								<ComponentRenderer
-									component={comp}
-									mode="preview"
-									theme={screenTheme}
-									customTheme={screen.customTheme}
-									fontFamily={screenFontFamily}
-								/>
-							</div>
-							</RuntimeVisibilityGate>
-						))}
-					</div>
+				{manualScale === null ? (
+				<ScaleAdapter
+					designWidth={screenWidth}
+					designHeight={screenHeight}
+					mode={effectiveScaleMode}
+					preferZoomForUniform={preferZoomForUniform}
+					onScaleChange={handleAdapterScaleChange}
+					className="min-w-full min-h-full flex items-center justify-center p-0 box-border"
+				>
+					{renderCanvas()}
 				</ScaleAdapter>
 				) : (
 				<div className="min-w-full min-h-full flex items-center justify-center p-0 box-border">
 					<div className="relative flex-none" style={{ width: stageWidth, height: stageHeight }}>
-						<div
-							className="relative w-full h-full overflow-hidden"
-						>
-						<div
-							ref={canvasRef}
-							className="relative overflow-hidden origin-top-left"
-							style={{
-								width: screenWidth,
-								height: screenHeight,
-								backgroundColor: carousel.currentPageBgColor || screen.backgroundColor || '#1e1f26',
-								backgroundImage: safeCssBackgroundUrl(carousel.currentPageBgImage || screen.backgroundImage),
-								backgroundSize: 'cover',
-								backgroundPosition: 'center',
-								backgroundRepeat: 'no-repeat',
-								fontFamily: screenFontFamily,
-								...runtimeCanvasScaleStyle,
-							}}
-						>
-							{visibleSortedComponents
-								.slice(0, visibleCount)
-								.map((component) => (
-									<RuntimeVisibilityGate key={component.id} component={component}>
-									<div
-										key={component.id}
-										data-component-id={component.id}
-										data-component-name={component.name}
-										data-component-type={component.type}
-										style={{
-											position: 'absolute',
-											left: component.x - contentBounds.minLeft,
-											top: component.y - contentBounds.minTop,
-											width: component.width,
-											height: component.height,
-											zIndex: component.zIndex,
-											fontFamily: screenFontFamily,
-											...resolveEntryAnimationStyle(component.config),
-											...resolveComponentAppearanceStyle(component.config),
-										}}
-									>
-										<ComponentRenderer
-											component={component}
-											mode="preview"
-											theme={screenTheme}
-											customTheme={screen.customTheme}
-											fontFamily={screenFontFamily}
-										/>
-									</div>
-									</RuntimeVisibilityGate>
-								))}
-
-							{visibleCount < visibleSortedComponents.length && (
-								<div
-									className="absolute right-3.5 bottom-3.5 z-[1000] inline-flex items-center rounded-full text-xs font-semibold"
-									style={{
-										minHeight: 34,
-										padding: '0 12px',
-										border: '1px solid rgba(148, 163, 184, 0.18)',
-										background: isDark ? 'rgba(22, 32, 50, 0.88)' : 'rgba(255, 255, 255, 0.88)',
-										color: isDark ? 'rgba(255, 255, 255, 0.7)' : 'var(--runtime-control-text-muted)',
-										borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(148, 163, 184, 0.18)',
-									}}
-								>
-									组件加载中 {visibleCount}/{visibleSortedComponents.length}
-								</div>
-							)}
-						</div>
+						<div className="relative w-full h-full overflow-hidden">
+							{renderCanvas(runtimeCanvasScaleStyle)}
 						</div>
 					</div>
 				</div>
@@ -793,6 +809,8 @@ function ScreenPreview({ id }: { id?: string }) {
 							</div>
 							<PreviewScaleControl
 								scalePercent={scalePercent}
+								scaleMode={manualScale === null ? effectiveScaleMode : 'manual'}
+								onSelectScaleMode={handleSelectScaleMode}
 								onFit={setFitScale}
 								onReset100={() => setAbsoluteScale(1)}
 								onZoomOut={() => adjustScale(-0.1)}
@@ -803,7 +821,7 @@ function ScreenPreview({ id }: { id?: string }) {
 								}}
 							/>
 						</div>
-						{visibleSortedComponents.some((comp) => (comp.actions ?? []).some((act) => act?.trigger === 'timer')) && (
+						{deviceSortedComponents.some((comp) => (comp.actions ?? []).some((act) => act?.trigger === 'timer')) && (
 							<>
 								<div className="h-px" style={{ background: fabDividerBg(isDark) }} />
 								<div>

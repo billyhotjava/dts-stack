@@ -5,6 +5,7 @@ import type {
 	ScreenCustomTheme,
 	ScreenGlobalVariable,
 	ScreenPage,
+	ScreenScaleMode,
 	ScreenTheme,
 } from "./types";
 import type { ScreenWritePayload } from "./contracts";
@@ -94,6 +95,7 @@ const THEMES = new Set<ScreenTheme>([
 	"enterprise-dark",
 	"brand-custom",
 ]);
+const SCALE_MODES = new Set<ScreenScaleMode>(["fit", "fill", "stretch"]);
 const DATA_SOURCE_TYPES = new Set(["static", "api", "card", "sql", "dataset", "metric", "database"]);
 const VARIABLE_TYPES = new Set(["string", "number", "date"]);
 export const VARIABLE_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_:\.-]{0,63}$/;
@@ -461,6 +463,11 @@ export function normalizeScreenConfig(
 	const backgroundColor = asString(row.backgroundColor) || "#1e1f26";
 	const themeRaw = asString(row.theme);
 	const theme = themeRaw && THEMES.has(themeRaw as ScreenTheme) ? (themeRaw as ScreenTheme) : undefined;
+	const scaleModeRaw = asTrimmedString(row.scaleMode)?.toLowerCase();
+	const scaleMode =
+		scaleModeRaw && SCALE_MODES.has(scaleModeRaw as ScreenScaleMode)
+			? (scaleModeRaw as ScreenScaleMode)
+			: undefined;
 	const classificationRaw = asTrimmedString(row.classification)?.toUpperCase();
 	const classification =
 		classificationRaw &&
@@ -494,6 +501,7 @@ export function normalizeScreenConfig(
 		fontFamily: asTrimmedString(row.fontFamily),
 		theme,
 		customTheme: normalizeCustomTheme(row.customTheme),
+		...(scaleMode ? { scaleMode } : {}),
 		classification,
 		domainId,
 		components,
@@ -518,6 +526,10 @@ export function buildScreenPayload(config: ScreenConfig): ScreenWritePayload {
 	const classification =
 		classificationUpper && validClassifications.has(classificationUpper) ? classificationUpper : undefined;
 	const domainId = (config as { domainId?: string | null }).domainId?.trim();
+	const scaleModeRaw = typeof config.scaleMode === "string" ? config.scaleMode.trim().toLowerCase() : "";
+	const scaleMode = SCALE_MODES.has(scaleModeRaw as ScreenScaleMode)
+		? (scaleModeRaw as ScreenScaleMode)
+		: undefined;
 	return {
 		schemaVersion: SCREEN_SCHEMA_VERSION,
 		name: config.name,
@@ -529,6 +541,7 @@ export function buildScreenPayload(config: ScreenConfig): ScreenWritePayload {
 		fontFamily: config.fontFamily,
 		theme: config.theme,
 		customTheme: config.customTheme,
+		...(scaleMode ? { scaleMode } : {}),
 		components: config.components,
 		globalVariables: config.globalVariables ?? [],
 		pages: config.pages ?? [],

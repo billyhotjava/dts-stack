@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-17-indicator-custom-attributes" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="gov_indicator_definition"/>
+                <not>
+                    <columnExists tableName="gov_indicator_definition" columnName="custom_attributes"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="gov_indicator_definition">
+            <column name="custom_attributes" type="jsonb"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

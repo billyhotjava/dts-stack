@@ -163,6 +163,54 @@ class JdbcMetadataServiceTest {
         }
     }
 
+    @Test
+    void infersKingbaseAndOpenGaussDriverKeysAndClasses() {
+        assertThat(JdbcMetadataService.inferDriverKey("com.kingbase8.Driver")).isEqualTo("kingbase");
+        assertThat(JdbcMetadataService.inferDriverKey("org.opengauss.Driver")).isEqualTo("opengauss");
+        assertThat(JdbcMetadataService.inferDriverClassFromUrl("jdbc:kingbase8://10.0.0.20:54321/erp"))
+            .isEqualTo("com.kingbase8.Driver");
+        assertThat(JdbcMetadataService.inferDriverClassFromUrl("jdbc:opengauss://10.0.0.21:5432/dw"))
+            .isEqualTo("org.opengauss.Driver");
+    }
+
+    @Test
+    void getTableColumnsEscapesWildcardsForKingbaseAndOpenGaussLikePostgres() throws Exception {
+        for (String product : new String[] { "KingbaseES", "openGauss" }) {
+            DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+            Connection connection = mock(Connection.class);
+            when(connection.getMetaData()).thenReturn(metadata);
+            when(metadata.getDatabaseProductName()).thenReturn(product);
+            when(metadata.getSearchStringEscape()).thenReturn("\\");
+            ResultSet cols = mock(ResultSet.class);
+            when(cols.next()).thenReturn(true, false);
+            when(cols.getString("COLUMN_NAME")).thenReturn("order_id");
+            when(cols.getInt("DATA_TYPE")).thenReturn(java.sql.Types.BIGINT);
+            when(cols.getString("TYPE_NAME")).thenReturn("int8");
+            when(cols.getInt("COLUMN_SIZE")).thenReturn(19);
+            when(cols.getInt("DECIMAL_DIGITS")).thenReturn(0);
+            when(cols.getInt("NULLABLE")).thenReturn(DatabaseMetaData.columnNoNulls);
+            when(cols.getInt("ORDINAL_POSITION")).thenReturn(1);
+            when(metadata.getColumns(null, "my\\_schema", "order\\_item", null)).thenReturn(cols);
+
+            Driver driver = new FixedConnectionDriver(connection);
+            DriverManager.registerDriver(driver);
+            try {
+                var info = new JdbcMetadataService.JdbcConnectionInfo(
+                    "jdbc:dts-mysql-catalog:xinchuang",
+                    null,
+                    null,
+                    null,
+                    null,
+                    Map.of()
+                );
+                var result = new JdbcMetadataService().getTableColumns(info, "my_schema.order_item");
+                assertThat(result).singleElement().extracting(JdbcMetadataService.ColumnMeta::name).isEqualTo("order_id");
+            } finally {
+                DriverManager.deregisterDriver(driver);
+            }
+        }
+    }
+
     private static ResultSet tableRows(TableRow... rows) throws SQLException {
         ResultSet resultSet = mock(ResultSet.class);
         AtomicInteger cursor = new AtomicInteger(-1);

@@ -95,7 +95,7 @@ final class IncrementalWatermarkSql {
             zoneText = zoned.format(DateTimeFormatter.ofPattern("xxx", Locale.ROOT));
         }
         return switch (db) {
-            case "postgresql" -> (withZone ? "TIMESTAMPTZ '" : "TIMESTAMP '") + timestamp + zoneText + "'";
+            case "postgresql", "kingbase", "opengauss" -> (withZone ? "TIMESTAMPTZ '" : "TIMESTAMP '") + timestamp + zoneText + "'";
             case "oracle", "dm" -> withZone
                 ? "TO_TIMESTAMP_TZ('" + timestamp + " " + zoneText + "','YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')"
                 : "TO_TIMESTAMP('" + timestamp + "','YYYY-MM-DD HH24:MI:SS.FF9')";
@@ -274,7 +274,9 @@ final class IncrementalWatermarkSql {
             throw new IllegalArgumentException("INCREMENTAL_AMBIGUOUS_LOCAL_TIME：源本地时间处于夏令时重复或缺失区间，请改用带时区字段");
     }
     private static String dialect(String jdbcUrl) {
-        String url = jdbcUrl == null ? "" : jdbcUrl.toLowerCase(Locale.ROOT);
+        String url = jdbcUrl == null ? "" : jdbcUrl.trim().toLowerCase(Locale.ROOT);
+        if (url.startsWith("jdbc:kingbase8:") || url.startsWith("jdbc:kingbase:")) return "kingbase";
+        if (url.startsWith("jdbc:opengauss:")) return "opengauss";
         for (String name : new String[]{"postgresql", "mysql", "sqlserver", "oracle", "dm"})
             if (url.startsWith("jdbc:" + name + ":")) return name;
         throw new IllegalArgumentException("INCREMENTAL_DIALECT_UNSUPPORTED：该源库尚未支持类型化时间边界");

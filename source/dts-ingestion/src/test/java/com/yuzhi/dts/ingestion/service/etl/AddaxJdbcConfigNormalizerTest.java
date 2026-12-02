@@ -47,4 +47,31 @@ class AddaxJdbcConfigNormalizerTest {
         assertThat(result.get("driver")).isEqualTo("dm.jdbc.driver.DmDriver");
         assertThat(result.get("jdbcUrl")).isEqualTo(List.of("jdbc:dm://10.0.0.1:5236/DMHR"));
     }
+
+    @Test
+    void shouldInferKingbaseAndOpenGaussDriversAndBuildUrlsFromParts() {
+        Map<String, Object> kbConfig = new LinkedHashMap<>();
+        kbConfig.put("host", "10.0.0.20");
+        kbConfig.put("port", "54321");
+        kbConfig.put("database", "erp");
+        Map<String, Object> kbResult = normalizer.ensureDriver("kingbase", kbConfig);
+        assertThat(kbResult.get("driver")).isEqualTo("com.kingbase8.Driver");
+        assertThat(kbResult.get("jdbcUrl")).isEqualTo(List.of("jdbc:kingbase8://10.0.0.20:54321/erp"));
+
+        Map<String, Object> ogConfig = new LinkedHashMap<>();
+        ogConfig.put("host", "10.0.0.21");
+        ogConfig.put("port", "5432");
+        ogConfig.put("database", "dw");
+        Map<String, Object> ogResult = normalizer.ensureDriver("opengauss", ogConfig);
+        assertThat(ogResult.get("driver")).isEqualTo("org.opengauss.Driver");
+        assertThat(ogResult.get("jdbcUrl")).isEqualTo(List.of("jdbc:opengauss://10.0.0.21:5432/dw"));
+
+        Map<String, Object> kbByUrl = new LinkedHashMap<>();
+        kbByUrl.put("connection", List.of(Map.of("jdbcUrl", List.of("jdbc:kingbase8://10.0.0.20:54321/erp"))));
+        assertThat(normalizer.ensureDriver("rdbmsreader", kbByUrl).get("driver")).isEqualTo("com.kingbase8.Driver");
+
+        Map<String, Object> ogByUrl = new LinkedHashMap<>();
+        ogByUrl.put("connection", List.of(Map.of("jdbcUrl", List.of("jdbc:opengauss://10.0.0.21:5432/dw"))));
+        assertThat(normalizer.ensureDriver("rdbmsreader", ogByUrl).get("driver")).isEqualTo("org.opengauss.Driver");
+    }
 }

@@ -93,8 +93,15 @@ public class JdbcConnectionTestService {
             if (StringUtils.hasText(request.getPassword())) {
                 props.setProperty("password", request.getPassword());
             }
-            // Add short connect timeout for PostgreSQL to avoid long hangs in UI tests.
-            if (url.toLowerCase(Locale.ROOT).startsWith("jdbc:postgresql:") && !props.containsKey("connectTimeout")) {
+            // Add short connect timeout for PostgreSQL-compatible drivers to avoid long hangs in UI tests.
+            String lowerUrl = url.toLowerCase(Locale.ROOT);
+            if (
+                (lowerUrl.startsWith("jdbc:postgresql:") ||
+                    lowerUrl.startsWith("jdbc:kingbase8:") ||
+                    lowerUrl.startsWith("jdbc:kingbase:") ||
+                    lowerUrl.startsWith("jdbc:opengauss:")) &&
+                !props.containsKey("connectTimeout")
+            ) {
                 props.setProperty("connectTimeout", "5");
             }
             request.getJdbcProperties().forEach((k, v) -> {
@@ -129,10 +136,12 @@ public class JdbcConnectionTestService {
         }
     }
 
-    private static String inferDriverClass(String jdbcUrl) {
+    static String inferDriverClass(String jdbcUrl) {
         if (!StringUtils.hasText(jdbcUrl)) return null;
         String url = jdbcUrl.trim().toLowerCase(Locale.ROOT);
         if (url.startsWith("jdbc:dm:")) return "dm.jdbc.driver.DmDriver";
+        if (url.startsWith("jdbc:kingbase8:") || url.startsWith("jdbc:kingbase:")) return "com.kingbase8.Driver";
+        if (url.startsWith("jdbc:opengauss:")) return "org.opengauss.Driver";
         if (url.startsWith("jdbc:postgresql:")) return "org.postgresql.Driver";
         if (url.startsWith("jdbc:mysql:")) return "com.mysql.cj.jdbc.Driver";
         if (url.startsWith("jdbc:oracle:")) return "oracle.jdbc.OracleDriver";

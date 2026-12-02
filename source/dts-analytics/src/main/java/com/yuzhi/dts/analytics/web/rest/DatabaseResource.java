@@ -628,6 +628,9 @@ public class DatabaseResource {
             JdbcDetailsResolver.JdbcDetails jdbcDetails = jdbcDetailsResolver.resolve(request == null ? null : request.engine(), details);
             HikariConfig config = new HikariConfig();
             config.setJdbcUrl(jdbcDetails.jdbcUrl());
+            if (StringUtils.hasText(jdbcDetails.driverClassName()) && isDriverAvailable(jdbcDetails.driverClassName())) {
+                config.setDriverClassName(jdbcDetails.driverClassName());
+            }
             if (jdbcDetails.username() != null) {
                 config.setUsername(jdbcDetails.username());
             }
@@ -796,14 +799,17 @@ public class DatabaseResource {
         return null;
     }
 
-    private String resolveEngineFromType(String type, String jdbcUrl) {
+    static String resolveEngineFromType(String type, String jdbcUrl) {
         String normalized = normalizeType(type);
-        if (!StringUtils.hasText(normalized) && StringUtils.hasText(jdbcUrl)) {
+        if ((!StringUtils.hasText(normalized) || "jdbc".equals(normalized)) && StringUtils.hasText(jdbcUrl)) {
             String lowerUrl = jdbcUrl.trim().toLowerCase(java.util.Locale.ROOT);
             if (lowerUrl.startsWith("jdbc:postgresql:")) return "postgres";
-            if (lowerUrl.startsWith("jdbc:mysql:")) return "mysql";
+            if (lowerUrl.startsWith("jdbc:mysql:") || lowerUrl.startsWith("jdbc:mariadb:")) return "mysql";
             if (lowerUrl.startsWith("jdbc:oracle:")) return "oracle";
+            if (lowerUrl.startsWith("jdbc:sqlserver:")) return "sqlserver";
             if (lowerUrl.startsWith("jdbc:dm:")) return "dm";
+            if (lowerUrl.startsWith("jdbc:kingbase8:") || lowerUrl.startsWith("jdbc:kingbase:")) return "kingbase";
+            if (lowerUrl.startsWith("jdbc:opengauss:")) return "opengauss";
         }
         if (!StringUtils.hasText(normalized)) {
             return "jdbc";
@@ -812,12 +818,24 @@ public class DatabaseResource {
             case "postgresql", "postgres", "pg" -> "postgres";
             case "mysql", "mariadb" -> "mysql";
             case "oracle" -> "oracle";
-            case "dm", "dameng" -> "dm";
+            case "sqlserver", "mssql" -> "sqlserver";
+            case "dm", "dameng", "dm8", "dameng8" -> "dm";
+            case "kingbase", "kingbase8", "kingbasees" -> "kingbase";
+            case "opengauss", "gaussdb" -> "opengauss";
             default -> normalized;
         };
     }
 
-    private String normalizeType(String value) {
+    private static boolean isDriverAvailable(String driverClassName) {
+        try {
+            Class.forName(driverClassName, false, Thread.currentThread().getContextClassLoader());
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static String normalizeType(String value) {
         if (!StringUtils.hasText(value)) {
             return null;
         }

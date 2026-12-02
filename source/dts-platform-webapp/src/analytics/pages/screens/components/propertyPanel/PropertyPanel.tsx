@@ -257,6 +257,24 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                             />
                         </div>
                         <div className="property-row flex items-center mb-3">
+                            <label className="property-label w-20 text-xs text-text-secondary">适配模式</label>
+                            <select
+                                aria-label="适配模式"
+                                data-testid="canvas-scale-mode-select"
+                                className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                                disabled={editorReadonly}
+                                value={config.scaleMode || 'fit'}
+                                onChange={(e) => {
+                                    const next = e.target.value as 'fit' | 'fill' | 'stretch';
+                                    updateConfig({ scaleMode: next });
+                                }}
+                            >
+                                <option value="fit">等比适配</option>
+                                <option value="fill">铺满裁剪</option>
+                                <option value="stretch">全屏拉伸</option>
+                            </select>
+                        </div>
+                        <div className="property-row flex items-center mb-3">
                             <label className="property-label w-20 text-xs text-text-secondary">背景色</label>
                             <ColorPickerInput
                                 value={config.backgroundColor || '#1e1f26'}

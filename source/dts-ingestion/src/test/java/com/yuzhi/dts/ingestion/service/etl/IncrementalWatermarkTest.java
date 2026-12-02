@@ -14,6 +14,8 @@ class IncrementalWatermarkTest {
     private static final String PG_URL = "jdbc:postgresql://localhost:5432/src";
     private static final String MYSQL_URL = "jdbc:mysql://localhost:3306/src";
     private static final String ORACLE_URL = "jdbc:oracle:thin:@localhost:1521:orcl";
+    private static final String KINGBASE_URL = "jdbc:kingbase8://localhost:54321/erp";
+    private static final String OPENGAUSS_URL = "jdbc:opengauss://localhost:5432/dw";
 
     @Test
     void normalizesIso8601UtcAndAsiaShanghaiTimestampsWithoutJvmDefaultTimezoneBias() {
@@ -120,5 +122,38 @@ class IncrementalWatermarkTest {
         assertThatThrownBy(() ->
             IncrementalWatermarkSql.literal("datetime", "2026-10-01T08:00:00.000000123", "Asia/Shanghai", PG_URL)
         ).hasMessageContaining("INCREMENTAL_PRECISION_UNSUPPORTED");
+    }
+
+    @Test
+    void supportsKingbaseAndOpenGaussWithPostgresCompatibleWatermarkSql() {
+        for (String url : List.of(KINGBASE_URL, OPENGAUSS_URL)) {
+            IncrementalWatermarkSql.validate("datetime", "Asia/Shanghai", url);
+            IncrementalWatermarkSql.validate("timestamptz", "Asia/Shanghai", url);
+            IncrementalWatermarkSql.validate("date", "Asia/Shanghai", url);
+            IncrementalWatermarkSql.validate("number", null, url);
+
+            assertThat(IncrementalWatermarkSql.literal("datetime", "2026-10-01T08:00:00", "Asia/Shanghai", url))
+                .isEqualTo("TIMESTAMP '2026-10-01 08:00:00.000000'");
+            assertThat(IncrementalWatermarkSql.literal("timestamptz", "2026-10-01T08:00:00+08:00", "Asia/Shanghai", url))
+                .isEqualTo("TIMESTAMPTZ '2026-10-01 08:00:00.000000+08:00'");
+            assertThat(IncrementalWatermarkSql.literal("date", "2026-10-01", "Asia/Shanghai", url))
+                .isEqualTo("DATE '2026-10-01'");
+            assertThat(
+                IncrementalWatermarkSql.buildLowerBoundPredicate(
+                    "updated_at",
+                    "datetime",
+                    "2026-10-01T08:00:00",
+                    "Asia/Shanghai",
+                    url,
+                    false,
+                    "id",
+                    "number",
+                    "99"
+                )
+            ).isEqualTo(
+                "(updated_at > TIMESTAMP '2026-10-01 08:00:00.000000' "
+                    + "OR (updated_at = TIMESTAMP '2026-10-01 08:00:00.000000' AND id > 99))"
+            );
+        }
     }
 }

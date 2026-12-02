@@ -213,7 +213,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 		const lifecycleStatus = String(workspace.lifecycle.lifecycleStatus || "").toUpperCase();
 		const trashStatus = String(workspace.lifecycle.trash?.status || "").toUpperCase();
 		const actions: string[] = [];
-		if (lifecycleStatus !== "ARCHIVED" && !trashStatus) actions.push("ARCHIVE");
+		if (lifecycleStatus !== "ARCHIVED" && (!trashStatus || trashStatus === "RESTORED")) actions.push("ARCHIVE");
 		if (!trashStatus || trashStatus === "RESTORED") actions.push("TRASH");
 		if (["TRASHED", "DESTRUCTION_CANDIDATE", "RESTORE_REQUESTED"].includes(trashStatus)) {
 			actions.push("RESTORE");
@@ -736,7 +736,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 										{ title: "密级", dataIndex: "effectiveLevel", render: classificationText },
 										{ title: "资产数量", dataIndex: "assetCount" },
 										{
-											title: "已知数据量",
+											title: "已知数据量（字节/行数）",
 											dataIndex: "knownDataVolume",
 											render: (value) => (value == null ? "未知" : Number(value).toLocaleString()),
 										},

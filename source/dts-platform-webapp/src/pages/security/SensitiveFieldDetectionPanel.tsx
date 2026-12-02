@@ -73,6 +73,7 @@ export function SensitiveFieldDetectionPanel({
 	const [busy, setBusy] = useState(false);
 	const running = useRef(false);
 	const [notice, setNotice] = useState("");
+	const [scanWarning, setScanWarning] = useState("");
 	const [error, setError] = useState("");
 
 	// Backend sensitive identification state (S6/T01)
@@ -206,6 +207,7 @@ export function SensitiveFieldDetectionPanel({
 		setBusy(true);
 		setError("");
 		setNotice("");
+		setScanWarning("");
 		setSuggestions([]);
 		setSelected([]);
 		try {
@@ -226,11 +228,37 @@ export function SensitiveFieldDetectionPanel({
 		if (!datasetId || backendScanning) return;
 		setBackendScanning(true);
 		setError("");
+		setNotice("");
+		setScanWarning("");
 		try {
 			const result = await scanDatasetSensitive({ datasetId, sampleSize });
-			setNotice(
-				`后端深度扫描完成：扫描 ${result?.columnsScanned ?? 0} 列、抽样 ${result?.sampleRows ?? 0} 行、发现 ${result?.findingsCount ?? 0} 条敏感字段，结果已持久化至下方列表。`,
-			);
+			const sampleStatus = String(result?.sampleStatus || "")
+				.trim()
+				.toUpperCase();
+			const sampleMessage = result?.sampleMessage ? String(result.sampleMessage).trim() : "";
+			const sampleDegraded =
+				sampleStatus === "FAILED" ||
+				sampleStatus === "UNAVAILABLE" ||
+				(Boolean(sampleStatus) && sampleStatus !== "SAMPLED") ||
+				Boolean(sampleMessage);
+			if (sampleDegraded) {
+				const statusLabel =
+					sampleStatus === "FAILED"
+						? "数据抽样失败"
+						: sampleStatus === "UNAVAILABLE"
+							? "数据抽样不可用"
+							: sampleStatus === "SKIPPED"
+								? "已跳过数据抽样"
+								: `数据抽样未完成 (${sampleStatus || "UNKNOWN"})`;
+				const detailSuffix = sampleMessage ? `：${sampleMessage}` : "，请检查数据源连通性与表配置后重试。";
+				setScanWarning(
+					`${statusLabel}（仅完成列名元数据扫描：扫描 ${result?.columnsScanned ?? 0} 列、抽样 ${result?.sampleRows ?? 0} 行、发现 ${result?.findingsCount ?? 0} 条敏感字段）${detailSuffix}`,
+				);
+			} else {
+				setNotice(
+					`后端深度扫描完成：扫描 ${result?.columnsScanned ?? 0} 列、抽样 ${result?.sampleRows ?? 0} 行、发现 ${result?.findingsCount ?? 0} 条敏感字段，结果已持久化至下方列表。`,
+				);
+			}
 			await loadMonitorAndFindings(datasetId, findingStatusFilter);
 		} catch (err: any) {
 			setError(err?.message || "后端深度扫描失败，可尝试使用“识别敏感字段”进行本地快速预览。");
@@ -479,6 +507,7 @@ export function SensitiveFieldDetectionPanel({
 						setSuggestions([]);
 						setSelected([]);
 						setNotice("");
+						setScanWarning("");
 						setError("");
 					}}
 				/>
@@ -510,6 +539,7 @@ export function SensitiveFieldDetectionPanel({
 				</Button>
 			</Space>
 			{notice ? <Alert type="info" showIcon message={notice} className="mb-3" /> : null}
+			{scanWarning ? <Alert type="warning" showIcon message={scanWarning} className="mb-3" /> : null}
 			{error ? <Alert type="error" showIcon message={error} className="mb-3" /> : null}
 			{selected.length > 100 ? <Alert type="warning" message="每次最多保存 100 条规则" /> : null}
 			<CompactTable<SensitiveFieldSuggestion>

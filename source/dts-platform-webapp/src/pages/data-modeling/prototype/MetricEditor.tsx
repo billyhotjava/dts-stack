@@ -1,13 +1,11 @@
 import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import type {
-	IndicatorDefinition,
-	IndicatorEditValues,
-} from "@/features/modeling/indicators/indicatorDefinitionContract";
 import { IndicatorAnalysisFields } from "./IndicatorAnalysisFields";
+import { IndicatorCustomAttributesFields } from "./IndicatorCustomAttributesFields";
 import { MetricDefinitionBindingFields } from "./MetricDefinitionBindingFields";
 import { MetricOwnershipSelect } from "./MetricOwnershipSelect";
 import { ModifierDefinitionEditor } from "./ModifierDefinitionEditor";
+import type { IndicatorDefinition, IndicatorEditValues } from "./services/indicatorProjectionService";
 import type { PlanningCatalogDomain } from "./services/planningCatalogDomainService";
 import { resolveBusinessProcessBinding } from "./services/planningContextPolicyService";
 
@@ -183,6 +181,10 @@ export function MetricEditor({
 				</div>
 			</section>
 			<IndicatorAnalysisFields values={values} onChange={onChange} indicators={indicators} />
+			<IndicatorCustomAttributesFields
+				onChange={(customAttributes) => set("customAttributes", customAttributes)}
+				values={values}
+			/>
 		</div>
 	);
 }

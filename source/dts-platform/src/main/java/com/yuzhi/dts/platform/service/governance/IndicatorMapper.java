@@ -41,6 +41,29 @@ final class IndicatorMapper {
         catch (Exception error) { throw new IllegalStateException("无法保存指标实现版本", error); }
     }
 
+    static java.util.List<IndicatorDto.CustomAttribute> readCustomAttributes(String json) {
+        if (!StringUtils.hasText(json)) {
+            return java.util.List.of();
+        }
+        try {
+            java.util.List<IndicatorDto.CustomAttribute> parsed = OBJECT_MAPPER.readValue(json, new TypeReference<>() {});
+            return parsed == null ? java.util.List.of() : parsed;
+        } catch (Exception error) {
+            throw new IndicatorRequestException("指标自定义扩展属性无效", error);
+        }
+    }
+
+    static String writeCustomAttributes(java.util.List<IndicatorDto.CustomAttribute> attributes) {
+        if (attributes == null || attributes.isEmpty()) {
+            return null;
+        }
+        try {
+            return OBJECT_MAPPER.writeValueAsString(attributes);
+        } catch (Exception error) {
+            throw new IndicatorRequestException("指标自定义扩展属性无法保存", error);
+        }
+    }
+
     static IndicatorDto toDto(GovIndicatorDefinition entity) {
         if (entity == null) return null;
         IndicatorDto dto = new IndicatorDto();
@@ -110,6 +133,7 @@ final class IndicatorMapper {
         dto.setIcon(entity.getIcon());
         dto.setDisplayOrder(entity.getDisplayOrder());
         dto.setTemplateId(entity.getTemplateId());
+        dto.setCustomAttributes(readCustomAttributes(entity.getCustomAttributes()));
         dto.setCreatedBy(entity.getCreatedBy());
         dto.setCreatedDate(entity.getCreatedDate());
         dto.setLastModifiedBy(entity.getLastModifiedBy());
@@ -165,7 +189,7 @@ final class IndicatorMapper {
         entity.setDynamicFilterConfig(trimToNull(request.getDynamicFilterConfig()));
         entity.setIsDerived(
             request.getMetricType() != null
-                ? !"ATOMIC".equalsIgnoreCase(request.getMetricType())
+                ? Boolean.valueOf(!"ATOMIC".equalsIgnoreCase(request.getMetricType()))
                 : request.getIsDerived()
         );
         entity.setDependencyIndicators(trimToNull(request.getDependencyIndicators()));
@@ -201,6 +225,7 @@ final class IndicatorMapper {
         entity.setIcon(trimToNull(request.getIcon()));
         entity.setDisplayOrder(request.getDisplayOrder());
         entity.setTemplateId(request.getTemplateId());
+        entity.setCustomAttributes(writeCustomAttributes(request.getCustomAttributes()));
     }
 
     static void applyBusinessContext(GovIndicatorDefinition entity, IndicatorDto snapshot) {

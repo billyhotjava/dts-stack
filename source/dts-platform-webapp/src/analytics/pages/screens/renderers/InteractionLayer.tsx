@@ -317,7 +317,8 @@ export function useComponentInteractions(
                 const matchValue = resolveInteractionValue(actionParams, sourcePath)
                     ?? resolvePreferredDrillValue(actionParams)
                     ?? '';
-                const seriesName = resolveInteractionValue(actionParams, 'seriesName') || undefined;
+                const rawSeriesName = resolveInteractionValue(actionParams, 'seriesName');
+                const seriesName = rawSeriesName && !rawSeriesName.includes('\0') ? rawSeriesName : undefined;
                 const targets = normalizeTargetComponentIds(action.targetComponentIds);
                 if (
                     actionType === 'select'

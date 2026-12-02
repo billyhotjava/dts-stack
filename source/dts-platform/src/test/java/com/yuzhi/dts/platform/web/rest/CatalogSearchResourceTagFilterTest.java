@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -360,6 +361,130 @@ class CatalogSearchResourceTagFilterTest {
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(resource).build();
 
         mockMvc.perform(get("/api/catalog/search").param("tagIds", "not-a-uuid")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tagSearchBeyond5000CandidatesReturnsGracefulTruncatedResultInsteadOf422() {
+        UUID tagId = UUID.randomUUID();
+        CatalogDataset visibleHit = dataset("orders_visible", "trusted");
+        CatalogDataset hiddenCandidate = dataset("secret_hidden", "restricted");
+        CatalogAssetTagRepository.CatalogSearchCandidateProjection hiddenProjection = candidate(hiddenCandidate, hiddenCandidate.getId());
+        CatalogAssetTagRepository.CatalogSearchCandidateProjection visibleProjection = candidate(visibleHit, visibleHit.getId());
+
+        List<CatalogAssetTagRepository.CatalogSearchCandidateProjection> page0Rows = new java.util.ArrayList<>(200);
+        page0Rows.add(visibleProjection);
+        for (int i = 1; i < 200; i++) {
+            page0Rows.add(hiddenProjection);
+        }
+        List<CatalogAssetTagRepository.CatalogSearchCandidateProjection> hiddenPageRows = java.util.Collections.nCopies(200, hiddenProjection);
+
+        when(
+            assetTagRepository.findCatalogSearchCandidatesHavingAllTags(
+                eq(List.of(tagId)),
+                eq(1L),
+                eq("DATASET"),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                eq(true),
+                any(Pageable.class)
+            )
+        ).thenAnswer(inv -> {
+            Pageable p = inv.getArgument(11);
+            List<CatalogAssetTagRepository.CatalogSearchCandidateProjection> rows = p.getPageNumber() == 0 ? page0Rows : hiddenPageRows;
+            return new SliceImpl<>(rows, p, true);
+        });
+        when(datasetRepo.findAllById(any())).thenReturn(List.of(visibleHit, hiddenCandidate));
+        when(accessChecker.canRead(visibleHit)).thenReturn(true);
+        when(accessChecker.canRead(hiddenCandidate)).thenReturn(false);
+        AssetRef visibleRef = new AssetRef("DATASET", CatalogAssetKey.dataset(visibleHit));
+        when(assetTagService.listAssetTags(List.of(visibleRef))).thenReturn(Map.of(visibleRef, List.of()));
+
+        ApiResponse<Map<String, Object>> response = resource.search(
+            null,
+            "DATASET",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true,
+            List.of(tagId),
+            10,
+            0,
+            null
+        );
+
+        Map<String, Object> data = response.getData();
+        List<Map<String, Object>> datasets = (List<Map<String, Object>>) data.get("datasets");
+        assertThat(datasets).extracting(row -> row.get("name")).containsExactly("orders_visible");
+        assertThat(data.get("truncated")).isEqualTo(true);
+        assertThat(data.get("scannedCandidates")).isEqualTo(5000);
+        assertThat(data.get("datasetCount")).isEqualTo(1);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tagSearchSupportsPagePaginationGracefully() {
+        UUID tagId = UUID.randomUUID();
+        CatalogDataset first = dataset("ds_one", "trusted");
+        CatalogDataset second = dataset("ds_two", "trusted");
+        CatalogDataset third = dataset("ds_three", "trusted");
+        when(
+            assetTagRepository.findCatalogSearchCandidatesHavingAllTags(
+                List.of(tagId),
+                1,
+                "DATASET",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                true,
+                PageRequest.of(0, 200)
+            )
+        )
+            .thenReturn(
+                new SliceImpl<>(
+                    List.of(candidate(first, first.getId()), candidate(second, second.getId()), candidate(third, third.getId())),
+                    PageRequest.of(0, 200),
+                    false
+                )
+            );
+        when(datasetRepo.findAllById(any())).thenReturn(List.of(first, second, third));
+        when(accessChecker.canRead(any())).thenReturn(true);
+        when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
+
+        ApiResponse<Map<String, Object>> page1 = resource.search(
+            null,
+            "DATASET",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true,
+            List.of(tagId),
+            2,
+            1,
+            null
+        );
+
+        List<Map<String, Object>> datasets = (List<Map<String, Object>>) page1.getData().get("datasets");
+        assertThat(datasets).extracting(row -> row.get("name")).containsExactly("ds_three");
+        assertThat(page1.getData().get("page")).isEqualTo(1);
+        assertThat(page1.getData().get("truncated")).isEqualTo(false);
     }
 
     private ApiResponse<Map<String, Object>> search(String keyword, List<UUID> tagIds) {

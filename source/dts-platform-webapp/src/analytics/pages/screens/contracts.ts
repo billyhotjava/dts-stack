@@ -4,6 +4,7 @@ import type {
 	ScreenCustomTheme,
 	ScreenGlobalVariable,
 	ScreenPage,
+	ScreenScaleMode,
 	ScreenTheme,
 } from "./types";
 
@@ -24,6 +25,7 @@ export interface ScreenUpdateConflictMeta {
 		backgroundImage?: string | null;
 		fontFamily?: string | null;
 		theme?: ScreenTheme | null;
+		scaleMode?: ScreenScaleMode | null;
 	};
 	baseComponents: ScreenUpdateConflictComponentSnapshot[];
 	baseVariables: ScreenGlobalVariable[];
@@ -46,6 +48,7 @@ export interface ScreenWritePayload extends Record<string, unknown> {
 	fontFamily?: string;
 	theme?: ScreenTheme;
 	customTheme?: ScreenCustomTheme;
+	scaleMode?: ScreenScaleMode;
 	components: ScreenWriteComponent[];
 	globalVariables: ScreenGlobalVariable[];
 	pages: ScreenWritePage[];

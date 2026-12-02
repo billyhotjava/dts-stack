@@ -86,6 +86,66 @@ class ConnectorRegistryServiceTest {
             .containsEntry("driverClass", "io.transwarp.jdbc.QuarkDriver");
     }
 
+    @Test
+    void seedRegistersKingbaseAndOpenGaussWithPgCompatibleDefaults() throws Exception {
+        when(connectorRepository.findByConnectorKeyIgnoreCase(any())).thenReturn(Optional.empty());
+        when(connectorRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.seedBuiltInConnectors();
+
+        ArgumentCaptor<InfraConnector> captor = ArgumentCaptor.forClass(InfraConnector.class);
+        verify(connectorRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+
+        InfraConnector kingbase = captor
+            .getAllValues()
+            .stream()
+            .filter(item -> "kingbase".equals(item.getConnectorKey()))
+            .findFirst()
+            .orElseThrow();
+        Map<String, Object> kingbaseCompat = objectMapper.readValue(
+            kingbase.getCompatibilityPayload(),
+            new TypeReference<Map<String, Object>>() {}
+        );
+        Map<String, Object> kingbaseSchema = objectMapper.readValue(
+            kingbase.getConfigSchemaPayload(),
+            new TypeReference<Map<String, Object>>() {}
+        );
+        assertThat(kingbaseCompat)
+            .containsEntry("driverClass", "com.kingbase8.Driver")
+            .containsEntry("driverPolicy", "ADMIN_PROVIDED")
+            .containsEntry("sqlDialect", "postgresql");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> kingbaseDefaults = (Map<String, Object>) kingbaseSchema.get("defaults");
+        assertThat(kingbaseDefaults)
+            .containsEntry("driverClass", "com.kingbase8.Driver")
+            .containsEntry("defaultPort", 54321);
+
+        InfraConnector openGauss = captor
+            .getAllValues()
+            .stream()
+            .filter(item -> "opengauss".equals(item.getConnectorKey()))
+            .findFirst()
+            .orElseThrow();
+        Map<String, Object> openGaussCompat = objectMapper.readValue(
+            openGauss.getCompatibilityPayload(),
+            new TypeReference<Map<String, Object>>() {}
+        );
+        Map<String, Object> openGaussSchema = objectMapper.readValue(
+            openGauss.getConfigSchemaPayload(),
+            new TypeReference<Map<String, Object>>() {}
+        );
+        assertThat(openGauss.getSourceType()).isEqualTo("opengauss");
+        assertThat(openGaussCompat)
+            .containsEntry("driverClass", "org.opengauss.Driver")
+            .containsEntry("driverPolicy", "ADMIN_PROVIDED")
+            .containsEntry("sqlDialect", "postgresql");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> openGaussDefaults = (Map<String, Object>) openGaussSchema.get("defaults");
+        assertThat(openGaussDefaults)
+            .containsEntry("driverClass", "org.opengauss.Driver")
+            .containsEntry("defaultPort", 5432);
+    }
+
     private InfraConnector connector(String key, String name) {
         InfraConnector connector = new InfraConnector();
         connector.setConnectorKey(key);

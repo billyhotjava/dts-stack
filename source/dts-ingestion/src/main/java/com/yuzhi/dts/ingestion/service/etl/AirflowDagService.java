@@ -37,6 +37,7 @@ public class AirflowDagService {
     private static final Logger LOG = LoggerFactory.getLogger(AirflowDagService.class);
     private static final Pattern NON_SAFE = Pattern.compile("[^a-z0-9_]+");
     private static final Pattern SAFE_DAG_ID = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}");
+    private static final Pattern SAFE_DRIVER_JAR = Pattern.compile("^[A-Za-z0-9._-]+\\.jar$", Pattern.CASE_INSENSITIVE);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final AirflowProperties properties;
@@ -588,32 +589,7 @@ public class AirflowDagService {
             DEFAULT_JOB_PATH = os.getenv("ADDAX_JOB_DEFAULT", "%s")
             %s
             %s
-
-
-            def build_driver_mounts():
-                mounts = []
-                if not ADDAX_DRIVER_DIR or not ADDAX_DRIVER_JARS:
-                    return mounts
-                target_dirs = [
-                    "/opt/addax/plugin/reader/rdbmsreader/lib",
-                    "/opt/addax/plugin/reader/rdbmsreader/libs",
-                    "/opt/addax/plugin/writer/rdbmswriter/lib",
-                    "/opt/addax/plugin/writer/rdbmswriter/libs",
-                ]
-                for jar_name in [jar.strip() for jar in ADDAX_DRIVER_JARS.split(",") if jar.strip()]:
-                    host_path = os.path.join(ADDAX_DRIVER_DIR, jar_name)
-                    if not os.path.exists(host_path):
-                        continue
-                    for target_dir in target_dirs:
-                        mounts.append(
-                            Mount(
-                                source=host_path,
-                                target=f"{target_dir}/{jar_name}",
-                                type="bind",
-                                read_only=True,
-                            )
-                        )
-                return mounts
+            %s
 
 
             with DAG(
@@ -652,6 +628,7 @@ public class AirflowDagService {
                     tty=False,
                 )
             """.formatted(addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(), lineageSupport,
+                buildDriverMountsSupportBlock(task),
                 dagId, scheduleLiteral, nativeExecutionTimeoutSeconds(task), sourceTag, nameTag,
                 defaultJobPath, taskId, lineageCallbacks)
             + runtimeControlMarker(List.of(taskId));
@@ -718,30 +695,8 @@ public class AirflowDagService {
         sb.append(buildAddaxCredentialSupportBlock());
         sb.append("\n");
         sb.append(buildOpenLineageSupportBlock(task, null));
-        sb.append("def build_driver_mounts():\n");
-        sb.append("    mounts = []\n");
-        sb.append("    if not ADDAX_DRIVER_DIR or not ADDAX_DRIVER_JARS:\n");
-        sb.append("        return mounts\n");
-        sb.append("    target_dirs = [\n");
-        sb.append("        \"/opt/addax/plugin/reader/rdbmsreader/lib\",\n");
-        sb.append("        \"/opt/addax/plugin/reader/rdbmsreader/libs\",\n");
-        sb.append("        \"/opt/addax/plugin/writer/rdbmswriter/lib\",\n");
-        sb.append("        \"/opt/addax/plugin/writer/rdbmswriter/libs\",\n");
-        sb.append("    ]\n");
-        sb.append("    for jar_name in [jar.strip() for jar in ADDAX_DRIVER_JARS.split(\",\") if jar.strip()]:\n");
-        sb.append("        host_path = os.path.join(ADDAX_DRIVER_DIR, jar_name)\n");
-        sb.append("        if not os.path.exists(host_path):\n");
-        sb.append("            continue\n");
-        sb.append("        for target_dir in target_dirs:\n");
-        sb.append("            mounts.append(\n");
-        sb.append("                Mount(\n");
-        sb.append("                    source=host_path,\n");
-        sb.append("                    target=f\"{target_dir}/{jar_name}\",\n");
-        sb.append("                    type=\"bind\",\n");
-        sb.append("                    read_only=True,\n");
-        sb.append("                )\n");
-        sb.append("            )\n");
-        sb.append("    return mounts\n\n\n");
+        sb.append(buildDriverMountsSupportBlock(task));
+        sb.append("\n\n");
 
         sb.append(String.format("with DAG(\n"));
         sb.append(String.format("    dag_id=\"%s\",\n", escapePythonString(dagId)));
@@ -846,6 +801,196 @@ public class AirflowDagService {
                 }
 
             """;
+    }
+
+    private String buildDriverMountsSupportBlock(IngestionTask task) {
+        List<String> targetDirs = resolveDriverMountTargetDirs(task);
+        List<String> taskDriverJars = resolveReferencedDriverJars(task);
+        StringBuilder sb = new StringBuilder();
+        sb.append("TASK_DRIVER_JARS = [");
+        for (int i = 0; i < taskDriverJars.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append('"').append(escapePythonString(taskDriverJars.get(i))).append('"');
+        }
+        sb.append("]\n\n\n");
+        sb.append("def build_driver_mounts():\n");
+        sb.append("    mounts = []\n");
+        sb.append("    if not ADDAX_DRIVER_DIR:\n");
+        sb.append("        return mounts\n");
+        sb.append("    jar_names = []\n");
+        sb.append("    for jar_name in [jar.strip() for jar in ADDAX_DRIVER_JARS.split(\",\") if jar.strip()] + TASK_DRIVER_JARS:\n");
+        sb.append("        if jar_name and jar_name not in jar_names:\n");
+        sb.append("            jar_names.append(jar_name)\n");
+        sb.append("    if not jar_names:\n");
+        sb.append("        return mounts\n");
+        sb.append("    target_dirs = [\n");
+        for (String targetDir : targetDirs) {
+            sb.append("        \"").append(escapePythonString(targetDir)).append("\",\n");
+        }
+        sb.append("    ]\n");
+        sb.append("    for jar_name in jar_names:\n");
+        sb.append("        host_path = os.path.join(ADDAX_DRIVER_DIR, jar_name)\n");
+        sb.append("        if not os.path.exists(host_path):\n");
+        sb.append("            continue\n");
+        sb.append("        for target_dir in target_dirs:\n");
+        sb.append("            mounts.append(\n");
+        sb.append("                Mount(\n");
+        sb.append("                    source=host_path,\n");
+        sb.append("                    target=f\"{target_dir}/{jar_name}\",\n");
+        sb.append("                    type=\"bind\",\n");
+        sb.append("                    read_only=True,\n");
+        sb.append("                )\n");
+        sb.append("            )\n");
+        sb.append("    return mounts\n");
+        return sb.toString();
+    }
+
+    List<String> resolveDriverMountTargetDirs(IngestionTask task) {
+        Set<String> dirs = new LinkedHashSet<>();
+        dirs.add("/opt/addax/plugin/reader/rdbmsreader/lib");
+        dirs.add("/opt/addax/plugin/reader/rdbmsreader/libs");
+        dirs.add("/opt/addax/plugin/writer/rdbmswriter/lib");
+        dirs.add("/opt/addax/plugin/writer/rdbmswriter/libs");
+        if (task == null) {
+            return List.copyOf(dirs);
+        }
+        String readerPlugin = resolveJdbcPluginName(task.getSourceType(), task.getSourceConfig(), true);
+        if (StringUtils.hasText(readerPlugin)) {
+            dirs.add("/opt/addax/plugin/reader/" + readerPlugin + "/libs");
+        }
+        String writerPlugin = resolveJdbcPluginName(task.getDestinationType(), task.getDestinationConfig(), false);
+        if (StringUtils.hasText(writerPlugin)) {
+            dirs.add("/opt/addax/plugin/writer/" + writerPlugin + "/libs");
+        }
+        return List.copyOf(dirs);
+    }
+
+    List<String> resolveReferencedDriverJars(IngestionTask task) {
+        if (task == null) {
+            return List.of();
+        }
+        Set<String> jars = new LinkedHashSet<>();
+        collectDriverJars(task.getSourceConfig(), jars);
+        collectDriverJars(task.getDestinationConfig(), jars);
+        return List.copyOf(jars);
+    }
+
+    private void collectDriverJars(JsonNode node, Set<String> out) {
+        if (node == null || !node.isObject()) {
+            return;
+        }
+        for (String key : List.of("driverVersion", "driverJar", "driverFile", "driver_version", "driver_jar")) {
+            JsonNode value = node.get(key);
+            if (value != null && value.isTextual()) {
+                String candidate = value.asText().trim();
+                if (isSafeDriverJarName(candidate)) {
+                    out.add(candidate);
+                }
+            }
+        }
+        for (String nested : List.of("reader", "readerConfig", "writer", "writerConfig")) {
+            JsonNode child = node.get(nested);
+            if (child != null && child.isObject()) {
+                collectDriverJars(child, out);
+            }
+        }
+    }
+
+    private boolean isSafeDriverJarName(String value) {
+        return StringUtils.hasText(value) && !value.contains("..") && SAFE_DRIVER_JAR.matcher(value).matches();
+    }
+
+    private String resolveJdbcPluginName(String rawType, JsonNode config, boolean reader) {
+        String candidate = normalizePluginCandidate(rawType, reader);
+        if (StringUtils.hasText(candidate)) {
+            return candidate;
+        }
+        if (config == null || !config.isObject()) {
+            return null;
+        }
+        List<String> keys = reader
+            ? List.of("readerType", "reader", "type", "name", "sourceType")
+            : List.of("writerType", "writer", "type", "name", "destinationType");
+        for (String key : keys) {
+            JsonNode value = config.get(key);
+            if (value != null && value.isTextual()) {
+                candidate = normalizePluginCandidate(value.asText(), reader);
+                if (StringUtils.hasText(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        String jdbcUrl = extractFirstJdbcUrl(config);
+        if (StringUtils.hasText(jdbcUrl)) {
+            String lower = jdbcUrl.trim().toLowerCase(Locale.ROOT);
+            if (lower.startsWith("jdbc:oracle:")) return reader ? "oraclereader" : "oraclewriter";
+            if (lower.startsWith("jdbc:sqlserver:")) return reader ? "sqlserverreader" : "sqlserverwriter";
+            if (lower.startsWith("jdbc:mysql:") || lower.startsWith("jdbc:mariadb:")) return reader ? "mysqlreader" : "mysqlwriter";
+            if (lower.startsWith("jdbc:postgresql:")) return reader ? "postgresqlreader" : "postgresqlwriter";
+            if (lower.startsWith("jdbc:clickhouse:")) return reader ? "clickhousereader" : "clickhousewriter";
+        }
+        return null;
+    }
+
+    private String normalizePluginCandidate(String rawType, boolean reader) {
+        if (!StringUtils.hasText(rawType)) {
+            return null;
+        }
+        String lower = rawType.trim().toLowerCase(Locale.ROOT);
+        if (reader) {
+            return switch (lower) {
+                case "oracle", "oraclereader" -> "oraclereader";
+                case "sqlserver", "mssql", "sqlserverreader" -> "sqlserverreader";
+                case "mysql", "mariadb", "mysqlreader" -> "mysqlreader";
+                case "postgres", "postgresql", "pg", "postgresqlreader" -> "postgresqlreader";
+                case "clickhouse", "clickhousereader" -> "clickhousereader";
+                case "db2", "db2reader" -> "db2reader";
+                default -> null;
+            };
+        }
+        return switch (lower) {
+            case "oracle", "oraclewriter" -> "oraclewriter";
+            case "sqlserver", "mssql", "sqlserverwriter" -> "sqlserverwriter";
+            case "mysql", "mariadb", "mysqlwriter" -> "mysqlwriter";
+            case "postgres", "postgresql", "pg", "postgresqlwriter" -> "postgresqlwriter";
+            case "clickhouse", "clickhousewriter" -> "clickhousewriter";
+            default -> null;
+        };
+    }
+
+    private String extractFirstJdbcUrl(JsonNode node) {
+        if (node == null || !node.isObject()) {
+            return null;
+        }
+        for (String key : List.of("jdbcUrl", "jdbc_url", "url")) {
+            JsonNode value = node.get(key);
+            if (value == null) {
+                continue;
+            }
+            if (value.isTextual() && StringUtils.hasText(value.asText())) {
+                return value.asText().trim();
+            }
+            if (value.isArray() && !value.isEmpty() && value.get(0).isTextual() && StringUtils.hasText(value.get(0).asText())) {
+                return value.get(0).asText().trim();
+            }
+        }
+        JsonNode connection = node.get("connection");
+        if (connection != null) {
+            if (connection.isObject()) {
+                return extractFirstJdbcUrl(connection);
+            }
+            if (connection.isArray()) {
+                for (JsonNode entry : connection) {
+                    String found = extractFirstJdbcUrl(entry);
+                    if (StringUtils.hasText(found)) {
+                        return found;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private String buildOpenLineageSupportBlock(IngestionTask task, String tableName) {

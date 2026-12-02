@@ -172,17 +172,18 @@ public class ConnectorRegistryService {
 
     private List<BuiltInConnector> builtInConnectors() {
         return List.of(
-            jdbc("postgresql", "PostgreSQL", "postgres", "org.postgresql.Driver", 10, true, true),
-            jdbc("mysql", "MySQL", "mysql", "com.mysql.cj.jdbc.Driver", 20, true, true),
-            jdbc("oracle", "Oracle", "oracle", "oracle.jdbc.OracleDriver", 30, true, true),
-            jdbc("sqlserver", "SQL Server", "sqlserver", "com.microsoft.sqlserver.jdbc.SQLServerDriver", 40, true, true),
-            jdbc("clickhouse", "ClickHouse", "clickhouse", "com.clickhouse.jdbc.ClickHouseDriver", 45, true, false),
-            jdbc("dm", "DM8 达梦", "dm", "dm.jdbc.driver.DmDriver", 50, true, true),
-            jdbc("kingbase", "人大金仓", "kingbase", "com.kingbase8.Driver", 60, true, true),
-            jdbc("gbase", "GBase", "gbase", "com.gbase.jdbc.Driver", 70, true, true),
-            jdbc("hive", "Hive", "hive", "org.apache.hive.jdbc.HiveDriver", 80, true, false),
-            jdbc("inceptor", "Inceptor", "inceptor", "io.transwarp.jdbc.QuarkDriver", 90, true, false),
-            jdbc("jdbc", "通用 JDBC", "jdbc", "", 100, true, false),
+            jdbc("postgresql", "PostgreSQL", "postgres", "org.postgresql.Driver", 5432, "postgresql", 10, true, true),
+            jdbc("mysql", "MySQL", "mysql", "com.mysql.cj.jdbc.Driver", 3306, "mysql", 20, true, true),
+            jdbc("oracle", "Oracle", "oracle", "oracle.jdbc.OracleDriver", 1521, "oracle", 30, true, true),
+            jdbc("sqlserver", "SQL Server", "sqlserver", "com.microsoft.sqlserver.jdbc.SQLServerDriver", 1433, "sqlserver", 40, true, true),
+            jdbc("clickhouse", "ClickHouse", "clickhouse", "com.clickhouse.jdbc.ClickHouseDriver", 8123, "clickhouse", 45, true, false),
+            jdbc("dm", "DM8 达梦", "dm", "dm.jdbc.driver.DmDriver", 5236, "dm", 50, true, true),
+            jdbc("kingbase", "人大金仓", "kingbase", "com.kingbase8.Driver", 54321, "postgresql", 60, true, true),
+            jdbc("opengauss", "openGauss", "opengauss", "org.opengauss.Driver", 5432, "postgresql", 65, true, true),
+            jdbc("gbase", "GBase", "gbase", "com.gbase.jdbc.Driver", 5258, "gbase", 70, true, true),
+            jdbc("hive", "Hive", "hive", "org.apache.hive.jdbc.HiveDriver", 10000, "hive", 80, true, false),
+            jdbc("inceptor", "Inceptor", "inceptor", "io.transwarp.jdbc.QuarkDriver", 10000, "inceptor", 90, true, false),
+            jdbc("jdbc", "通用 JDBC", "jdbc", "", null, null, 100, true, false),
             file("excel", "Excel", "excel", 200, List.of("file", "sheet", "headerRow", "targetTable")),
             file("csv", "CSV", "csv", 210, List.of("file", "delimiter", "encoding", "targetTable")),
             file("json", "JSON", "json", 220, List.of("file", "jsonPath", "targetTable")),
@@ -198,6 +199,8 @@ public class ConnectorRegistryService {
         String name,
         String sourceType,
         String driverClass,
+        Integer defaultPort,
+        String sqlDialect,
         int displayOrder,
         boolean supportsIncremental,
         boolean supportsPrimaryKey
@@ -217,7 +220,21 @@ public class ConnectorRegistryService {
         Map<String, Object> configSchema = new LinkedHashMap<>();
         configSchema.put("required", List.of("jdbcUrl", "username", "password"));
         configSchema.put("optional", List.of("driverClass", "driverVersion", "schemas", "connectTimeoutSeconds", "queryTimeoutSeconds"));
-        configSchema.put("defaults", Map.of("driverClass", driverClass));
+        Map<String, Object> defaults = new LinkedHashMap<>();
+        defaults.put("driverClass", driverClass);
+        if (defaultPort != null) {
+            defaults.put("defaultPort", defaultPort);
+        }
+        configSchema.put("defaults", defaults);
+
+        Map<String, Object> compatibility = new LinkedHashMap<>();
+        compatibility.put("deployment", List.of("docker-compose", "offline"));
+        compatibility.put("arch", List.of("x86_64", "arm64"));
+        compatibility.put("driverClass", driverClass);
+        compatibility.put("driverPolicy", driverPolicy(connectorKey));
+        if (StringUtils.hasText(sqlDialect)) {
+            compatibility.put("sqlDialect", sqlDialect);
+        }
 
         return new BuiltInConnector(
             connectorKey,
@@ -230,16 +247,7 @@ public class ConnectorRegistryService {
             capabilities,
             configSchema,
             List.of("password"),
-            Map.of(
-                "deployment",
-                List.of("docker-compose", "offline"),
-                "arch",
-                List.of("x86_64", "arm64"),
-                "driverClass",
-                driverClass,
-                "driverPolicy",
-                driverPolicy(connectorKey)
-            )
+            compatibility
         );
     }
 

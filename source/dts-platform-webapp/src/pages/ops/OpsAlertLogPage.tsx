@@ -78,6 +78,10 @@ const METRIC_TYPE_OPTIONS = [
 	{ label: "质量异常次数", value: "QUALITY_FAILURES" },
 	{ label: "JVM 堆内存占比 (%)", value: "JVM_MEMORY_PCT" },
 	{ label: "CPU 使用率 (%)", value: "CPU_USAGE_PCT" },
+	{ label: "磁盘使用率 (%)", value: "DISK_USAGE_PCT" },
+	{ label: "磁盘使用率 (DISK_USAGE, %)", value: "DISK_USAGE" },
+	{ label: "API 平均延迟 (ms)", value: "API_LATENCY_MS" },
+	{ label: "备份失败次数", value: "BACKUP_FAILURE" },
 ];
 
 const METRIC_TYPE_LABELS: Record<string, string> = {
@@ -87,6 +91,10 @@ const METRIC_TYPE_LABELS: Record<string, string> = {
 	QUALITY_FAILURES: "质量异常次数",
 	JVM_MEMORY_PCT: "JVM 堆内存占比 (%)",
 	CPU_USAGE_PCT: "CPU 使用率 (%)",
+	DISK_USAGE_PCT: "磁盘使用率 (%)",
+	DISK_USAGE: "磁盘使用率 (%)",
+	API_LATENCY_MS: "API 平均延迟 (ms)",
+	BACKUP_FAILURE: "备份失败次数",
 };
 
 const OPERATOR_OPTIONS = [
@@ -146,12 +154,13 @@ export default function OpsAlertLogPage() {
 	const [resolveNote, setResolveNote] = useState("");
 	const [resolving, setResolving] = useState(false);
 
-	// Alert rules drawer & creation state (/api/ops/alert-rules)
+	// Alert rules drawer & create/edit state (/api/ops/alert-rules)
 	const [rulesDrawerOpen, setRulesDrawerOpen] = useState(false);
 	const [rules, setRules] = useState<OpsAlertRule[]>([]);
 	const [rulesLoading, setRulesLoading] = useState(false);
 	const [evaluating, setEvaluating] = useState(false);
 	const [ruleModalOpen, setRuleModalOpen] = useState(false);
+	const [editingRule, setEditingRule] = useState<OpsAlertRule | null>(null);
 	const [savingRule, setSavingRule] = useState(false);
 	const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
 	const [ruleForm] = Form.useForm<RuleFormValues>();
@@ -266,26 +275,79 @@ export default function OpsAlertLogPage() {
 		}
 	};
 
-	const handleCreateRule = async () => {
+	const openCreateRuleModal = useCallback(() => {
+		setEditingRule(null);
+		ruleForm.resetFields();
+		ruleForm.setFieldsValue({
+			metricType: "FAILURE_COUNT",
+			operator: "GTE",
+			thresholdValue: 1,
+			windowMinutes: 60,
+			severity: "WARNING",
+			enabled: true,
+		});
+		setRuleModalOpen(true);
+	}, [ruleForm]);
+
+	const openEditRuleModal = useCallback(
+		(rule: OpsAlertRule) => {
+			setEditingRule(rule);
+			ruleForm.resetFields();
+			ruleForm.setFieldsValue({
+				name: rule.name,
+				metricType: rule.metricType,
+				targetFilter: rule.targetFilter ?? "",
+				operator: rule.operator,
+				thresholdValue: rule.thresholdValue,
+				windowMinutes: rule.windowMinutes,
+				severity: rule.severity,
+				enabled: rule.enabled !== false,
+				ownerLogin: rule.ownerLogin ?? "",
+			});
+			setRuleModalOpen(true);
+		},
+		[ruleForm],
+	);
+
+	const handleSaveRule = async () => {
 		try {
 			const values = await ruleForm.validateFields();
 			setSavingRule(true);
-			await apiClient.post<OpsAlertRule>({
-				url: "/ops/alert-rules",
-				data: {
-					name: values.name.trim(),
-					metricType: values.metricType,
-					targetFilter: values.targetFilter?.trim() || null,
-					operator: values.operator,
-					thresholdValue: values.thresholdValue,
-					windowMinutes: values.windowMinutes,
-					severity: values.severity,
-					enabled: values.enabled !== false,
-					ownerLogin: values.ownerLogin?.trim() || null,
-				},
-			});
-			message.success("告警规则已创建");
+			if (editingRule) {
+				await apiClient.put<OpsAlertRule>({
+					url: `/ops/alert-rules/${encodeURIComponent(editingRule.id)}`,
+					data: {
+						name: values.name.trim(),
+						metricType: values.metricType,
+						targetFilter: values.targetFilter?.trim() ?? "",
+						operator: values.operator,
+						thresholdValue: values.thresholdValue,
+						windowMinutes: values.windowMinutes,
+						severity: values.severity,
+						enabled: values.enabled !== false,
+						ownerLogin: values.ownerLogin?.trim() ?? "",
+					},
+				});
+				message.success("告警规则已更新");
+			} else {
+				await apiClient.post<OpsAlertRule>({
+					url: "/ops/alert-rules",
+					data: {
+						name: values.name.trim(),
+						metricType: values.metricType,
+						targetFilter: values.targetFilter?.trim() || null,
+						operator: values.operator,
+						thresholdValue: values.thresholdValue,
+						windowMinutes: values.windowMinutes,
+						severity: values.severity,
+						enabled: values.enabled !== false,
+						ownerLogin: values.ownerLogin?.trim() || null,
+					},
+				});
+				message.success("告警规则已创建");
+			}
 			setRuleModalOpen(false);
+			setEditingRule(null);
 			ruleForm.resetFields();
 			void loadRules();
 		} catch {
@@ -535,6 +597,11 @@ export default function OpsAlertLogPage() {
 			actionColumn<OpsAlertRule>(
 				(record) => [
 					{
+						key: "edit",
+						label: "编辑",
+						onClick: () => openEditRuleModal(record),
+					},
+					{
 						key: "delete",
 						label: "删除",
 						danger: true,
@@ -542,10 +609,10 @@ export default function OpsAlertLogPage() {
 						onClick: () => void handleDeleteRule(record),
 					},
 				],
-				{ width: 90, fixed: false },
+				{ width: 130, fixed: false },
 			),
 		],
-		[handleDeleteRule, handleToggleRule, togglingRuleId],
+		[handleDeleteRule, handleToggleRule, openEditRuleModal, togglingRuleId],
 	);
 
 	return (
@@ -648,20 +715,7 @@ export default function OpsAlertLogPage() {
 						<Button loading={evaluating} onClick={() => void handleEvaluate()}>
 							立即评估
 						</Button>
-						<Button
-							type="primary"
-							onClick={() => {
-								ruleForm.setFieldsValue({
-									metricType: "FAILURE_COUNT",
-									operator: "GTE",
-									thresholdValue: 1,
-									windowMinutes: 60,
-									severity: "WARNING",
-									enabled: true,
-								});
-								setRuleModalOpen(true);
-							}}
-						>
+						<Button type="primary" onClick={openCreateRuleModal}>
 							新建规则
 						</Button>
 					</Space>
@@ -672,20 +726,21 @@ export default function OpsAlertLogPage() {
 					columns={ruleColumns}
 					dataSource={rules}
 					loading={rulesLoading}
-					scroll={{ x: 780 }}
+					scroll={{ x: 820 }}
 				/>
 			</Drawer>
 
 			<Modal
-				title="新建自定义告警规则"
+				title={editingRule ? "编辑自定义告警规则" : "新建自定义告警规则"}
 				open={ruleModalOpen}
 				onCancel={() => {
 					setRuleModalOpen(false);
+					setEditingRule(null);
 					ruleForm.resetFields();
 				}}
-				onOk={() => void handleCreateRule()}
+				onOk={() => void handleSaveRule()}
 				confirmLoading={savingRule}
-				okText="创建"
+				okText={editingRule ? "保存" : "创建"}
 				cancelText="取消"
 				destroyOnClose
 			>
@@ -697,7 +752,7 @@ export default function OpsAlertLogPage() {
 						<Select options={METRIC_TYPE_OPTIONS} />
 					</Form.Item>
 					<Form.Item name="targetFilter" label="对象过滤（可选）">
-						<Input placeholder="如入口类型 AIRFLOW_DAG / INGESTION_TASK，留空表示全局" maxLength={120} />
+						<Input placeholder="如入口类型 AIRFLOW_DAG / 表名 / 备份计划标识，留空表示全局" maxLength={120} />
 					</Form.Item>
 					<Space style={{ width: "100%" }} size={12} align="start">
 						<Form.Item
@@ -733,7 +788,7 @@ export default function OpsAlertLogPage() {
 							<Input placeholder="如 opadmin" maxLength={60} />
 						</Form.Item>
 					</Space>
-					<Form.Item name="enabled" label="创建后立即启用" valuePropName="checked">
+					<Form.Item name="enabled" label={editingRule ? "启用规则" : "创建后立即启用"} valuePropName="checked">
 						<Switch />
 					</Form.Item>
 				</Form>
