@@ -1,7 +1,3 @@
-ALTER TABLE modeling_model_implementation ADD COLUMN writer_source uuid, ADD COLUMN writer_database text, ADD COLUMN writer_schema text;
-ALTER TABLE modeling_plan_execution_binding_entry ADD COLUMN writer_source uuid, ADD COLUMN writer_database text, ADD COLUMN writer_schema text;
-ALTER TABLE modeling_plan_execution_binding_view ADD COLUMN writer_source uuid, ADD COLUMN writer_database text, ADD COLUMN writer_schema text;
-ALTER TABLE modeling_pipeline_run ADD COLUMN writer_source uuid, ADD COLUMN writer_database text, ADD COLUMN writer_schema text;
 -- PostgreSQL expands to_jsonb(composite) at execution, so the inventory also works before adding the fields.
 UPDATE modeling_model_implementation i SET writer_source=w.data_source_id,writer_database=w.database_name,writer_schema=w.schema_name
   FROM modeling_writer_inventory w WHERE i.model_spec_id=w.model_spec_id AND w.kind='DRAFT';

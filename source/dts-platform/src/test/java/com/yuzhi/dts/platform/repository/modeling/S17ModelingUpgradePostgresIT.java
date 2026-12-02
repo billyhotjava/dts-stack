@@ -25,6 +25,7 @@ class S17ModelingUpgradePostgresIT {
 
     private static final String MASTER = "config/liquibase/master.xml";
     private static final String S17 = "config/liquibase/changelog/20261202_02_s17_modeling.xml";
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path workspace;
     private final UUID source = UUID.randomUUID();
     private final UUID plan = UUID.randomUUID();
 
@@ -43,6 +44,14 @@ class S17ModelingUpgradePostgresIT {
         writer(jdbc,b,"old_output");
 
         assertThatThrownBy(() -> migrate(S17,false,false)).hasStackTraceContaining("MODEL_PHYSICAL_TARGET_UNRESOLVED");
+        java.nio.file.Files.writeString(workspace.resolve("dbt.json"),
+            "{\"targetDataSourceId\":\"" + source + "\",\"schema\":\"warehouse_reporting\"}");
+        assertThatThrownBy(() -> migrate(S17,false,true)).hasStackTraceContaining("does not match the active default lake");
+        jdbc.update("""
+            insert into infra_data_source(id,name,type,status,jdbc_url,props)
+            values(?,'S17-test-warehouse','POSTGRESQL','ACTIVE','jdbc:postgresql://warehouse.local/warehouse?ssl=true',
+                '{"source":"admin-default-data-lake","defaultLake":true,"adminDataLakeId":"test"}')
+            """,source);
         assertThatThrownBy(() -> migrate(S17,false,true)).hasStackTraceContaining("MODEL_PHYSICAL_TARGET_CONFLICT");
         assertThat(jdbc.queryForObject("select count(*) from modeling_model_implementation",Integer.class)).isEqualTo(2);
         assertThat(hasCutover(jdbc)).isFalse();
@@ -57,13 +66,31 @@ class S17ModelingUpgradePostgresIT {
             locked.rollback();
         }
         assertThat(hasCutover(jdbc)).isFalse();
-        migrate(S17,false,true);
+        var spring = new liquibase.integration.spring.SpringLiquibase();
+        spring.setDataSource(jdbc.getDataSource());
+        spring.setChangeLog("classpath:" + S17);
+        spring.setContexts("prod");
+        spring.setChangeLogParameters(java.util.Map.of("s17-dbt-config-path", workspace.resolve("dbt.json").toString()));
+        spring.afterPropertiesSet();
         migrate(S17,false,true);
         assertThat(jdbc.queryForObject("select count(*) from modeling_writer_inventory where kind='DRAFT'",Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+            select count(*) from modeling_model_implementation
+             where writer_source=? and writer_database='warehouse' and writer_schema='warehouse_reporting'
+            """,Integer.class,source)).isEqualTo(2);
+        // A database upgraded with the released SQL must validate without executing the cutover again.
+        jdbc.update("update databasechangelog set md5sum=? where id=?",
+            "9:c535906498a498c7e59ba4add90d8d0e", "20261202-s17-03-cutover");
+        migrate(S17,false,false);
         // Before any identity is reused the old function, pipeline FK and old write path can be restored.
         migrate(S17,true,false);
         assertThat(hasCutover(jdbc)).isFalse();
+        java.nio.file.Files.writeString(workspace.resolve("dbt.json"),
+            "{\"targetDataSourceId\":\"" + source + "\",\"database\":\"alternate_db\"}");
         migrate(S17,false,true);
+        assertThat(jdbc.queryForObject("""
+            select count(*) from modeling_model_implementation where writer_database='alternate_db' and writer_schema='public'
+            """,Integer.class)).isEqualTo(2);
 
         assertThat(hasCutover(jdbc)).isTrue();
         UUID binding = UUID.randomUUID();
@@ -157,15 +184,9 @@ class S17ModelingUpgradePostgresIT {
         // Each invocation represents a fresh upgrade process, including one after a rehearsed rollback.
         liquibase.Scope.getCurrentScope().getSingleton(liquibase.changelog.FastCheckService.class).clearCache();
         try (Connection connection=PG.createConnection(""); var resources=new ClassLoaderResourceAccessor()) {
-            if (configured) try (var statement=connection.prepareStatement("""
-                select set_config('dts.writer_source',?,false),set_config('dts.writer_database','warehouse',false),
-                       set_config('dts.writer_schema','public',false)
-                """)) {
-                statement.setString(1,source.toString());
-                statement.execute();
-            }
             var database=DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
             try (var liquibase=new Liquibase(changelog,resources,database)) {
+                liquibase.setChangeLogParameter("s17-dbt-config-path", workspace.resolve(configured ? "dbt.json" : "missing.json").toString());
                 if (rollback) liquibase.rollback(3,new Contexts("prod"),new LabelExpression());
                 else liquibase.update(new Contexts("prod"),new LabelExpression());
             }
