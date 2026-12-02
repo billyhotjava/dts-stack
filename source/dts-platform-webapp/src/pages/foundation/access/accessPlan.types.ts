@@ -68,7 +68,8 @@ export type AccessPlanFormValues = {
 		successCode?: string;
 		totalPath?: string;
 	};
-	apiLandingWriteMode?: "append_dedup" | "replace_snapshot";
+	apiLandingWriteMode?: "append_dedup" | "upsert" | "replace_snapshot";
+	businessKeyFields?: string;
 	apiAllowEmptySnapshot?: boolean;
 	apiPageParam?: string;
 	apiSizeParam?: string;

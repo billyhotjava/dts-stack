@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
 	analyticsApi,
 	type CardDetail,
+	type CardExportFormat,
 	type CardQueryResponse,
 	type CollectionListItem,
 	type DatabaseListItem,
@@ -95,6 +96,8 @@ export default function CardEditorPage() {
 	const [saveState, setSaveState] = useState<LoadState<CardDetail> | null>(null);
 	const [displayType, setDisplayType] = useState<VisualizationType>("table");
 	const [showSql, setShowSql] = useState(false);
+	const [exportingFormat, setExportingFormat] = useState<CardExportFormat | null>(null);
+	const [exportError, setExportError] = useState<unknown | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -277,6 +280,29 @@ export default function CardEditorPage() {
 		}
 	};
 
+	const handleExportCard = async (format: "csv" | "xlsx" | "pdf") => {
+		if (!cardId) return;
+		setExportingFormat(format);
+		setExportError(null);
+		try {
+			const exported = format === "pdf"
+				? await analyticsApi.exportCardPdf(cardId)
+				: await analyticsApi.exportCard(cardId, format);
+			const url = URL.createObjectURL(exported.blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = exported.filename;
+			document.body.appendChild(anchor);
+			anchor.click();
+			anchor.remove();
+			window.setTimeout(() => URL.revokeObjectURL(url), 0);
+		} catch (e) {
+			setExportError(e);
+		} finally {
+			setExportingFormat(null);
+		}
+	};
+
 	const databaseOptions = databases.state === "loaded"
 		? databases.value.map((db) => ({ value: String(db.id), label: db.name ?? `db:${db.id}` }))
 		: [{ value: "", label: t(locale, "loading") }];
@@ -420,9 +446,42 @@ export default function CardEditorPage() {
 						>
 							Explain
 						</Button>
+						{cardId ? (
+							<>
+								<Button
+									size="small"
+									loading={exportingFormat === "csv"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("csv")}
+								>
+									导出 CSV
+								</Button>
+								<Button
+									size="small"
+									loading={exportingFormat === "xlsx"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("xlsx")}
+								>
+									导出 Excel
+								</Button>
+								<Button
+									size="small"
+									loading={exportingFormat === "pdf"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("pdf")}
+								>
+									导出 PDF
+								</Button>
+							</>
+						) : null}
 					</div>
 					<div />
 				</div>
+				{exportError ? (
+					<div style={{ marginTop: "var(--spacing-sm)" }}>
+						<ErrorNotice locale={locale} error={exportError} />
+					</div>
+				) : null}
 			</Card>
 
 			<Card

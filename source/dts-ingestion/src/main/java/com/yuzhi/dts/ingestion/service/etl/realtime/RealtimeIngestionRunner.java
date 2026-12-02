@@ -352,6 +352,18 @@ public class RealtimeIngestionRunner {
         Integer maxBatchSize = parsePositiveInt(cfg.get("maxBatchSize"), parsePositiveInt(cfg.get("batchSize"), DEFAULT_BATCH_SIZE));
         Integer pollTimeoutMs = parsePositiveInt(cfg.get("pollTimeoutMs"), 3000);
         String dataFormat = firstText(cfg, "dataFormat", "format");
+        String sslTruststoreLocation = firstText(cfg, "sslTruststoreLocation", "ssl.truststore.location");
+        String sslTruststorePassword = firstText(cfg, "sslTruststorePassword", "ssl.truststore.password");
+        String sslKeystoreLocation = firstText(cfg, "sslKeystoreLocation", "ssl.keystore.location");
+        String sslKeystorePassword = firstText(cfg, "sslKeystorePassword", "ssl.keystore.password");
+        String sslKeyPassword = firstText(cfg, "sslKeyPassword", "ssl.key.password");
+        String sslEndpointIdentificationAlgorithm = cfg.containsKey("sslEndpointIdentificationAlgorithm")
+            ? (cfg.get("sslEndpointIdentificationAlgorithm") == null ? null : String.valueOf(cfg.get("sslEndpointIdentificationAlgorithm")))
+            : firstText(cfg, "ssl.endpoint.identification.algorithm");
+        List<String> primaryKeyColumns = parseStringList(cfg.get("primaryKeyColumns"));
+        if (primaryKeyColumns.isEmpty()) {
+            primaryKeyColumns = parseStringList(cfg.get("primaryKeyColumn"));
+        }
 
         KafkaIngestionService.KafkaPullRequest pullReq = new KafkaIngestionService.KafkaPullRequest(
             taskId,
@@ -365,13 +377,20 @@ public class RealtimeIngestionRunner {
                 saslUsername,
                 saslPassword,
                 autoOffsetReset,
-                pollTimeoutMs
+                pollTimeoutMs,
+                sslTruststoreLocation,
+                sslTruststorePassword,
+                sslKeystoreLocation,
+                sslKeystorePassword,
+                sslKeyPassword,
+                sslEndpointIdentificationAlgorithm
             ),
             targetTable,
             targetDataSourceId,
             maxBatchSize,
             pollTimeoutMs,
-            dataFormat
+            dataFormat,
+            primaryKeyColumns.isEmpty() ? null : primaryKeyColumns
         );
 
         KafkaIngestionService.KafkaPullResult result = kafkaIngestionService.pullBatch(pullReq);
@@ -1432,5 +1451,23 @@ public class RealtimeIngestionRunner {
             return val;
         }
         return val.substring(0, maxLen);
+    }
+
+    private List<String> parseStringList(Object raw) {
+        List<String> out = new ArrayList<>();
+        if (raw instanceof java.util.Collection<?> list) {
+            for (Object item : list) {
+                if (item != null && StringUtils.hasText(String.valueOf(item))) {
+                    out.add(String.valueOf(item).trim());
+                }
+            }
+        } else if (raw instanceof String text && StringUtils.hasText(text)) {
+            for (String part : text.split("[,;]")) {
+                if (StringUtils.hasText(part)) {
+                    out.add(part.trim());
+                }
+            }
+        }
+        return out;
     }
 }

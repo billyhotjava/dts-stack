@@ -87,18 +87,24 @@ class ConnectorCapabilityServiceTest {
             .contains("incrementalColumn", "primaryKeyColumn", "lookbackSeconds");
         assertThat((String) jdbcBoundedReplay.get("boundaryNote")).contains("主键").contains("回看");
 
-        // API: supports FULL_REFRESH & cursor INCREMENTAL_APPEND, not bounded replay update
+        // API: supports FULL_REFRESH, cursor INCREMENTAL_APPEND, and business-key INCREMENTAL_UPDATE
         Map<String, Object> api = byType.get("api");
         assertThat(api).containsEntry("connectorCategory", ConnectorCapabilityService.CATEGORY_API);
+        assertThat(api).containsEntry("supportsBusinessKeyUpsert", true);
         assertThat((List<String>) api.get("supportedSyncStrategies")).containsExactly(
             ConnectorCapabilityService.STRATEGY_FULL_REFRESH,
-            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND,
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
         );
         Map<String, Object> apiStrategies = (Map<String, Object>) api.get("syncStrategies");
         assertThat((Map<String, Object>) apiStrategies.get(ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND))
             .containsEntry("supported", true);
-        assertThat((Map<String, Object>) apiStrategies.get(ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY))
-            .containsEntry("supported", false);
+        Map<String, Object> apiUpdate = (Map<String, Object>) apiStrategies.get(
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
+        );
+        assertThat(apiUpdate).containsEntry("supported", true);
+        assertThat((List<String>) apiUpdate.get("requires")).contains("cursor", "businessKeyFields");
+        assertThat((String) apiUpdate.get("boundaryNote")).contains("businessKeyFields");
 
         // FILE: supports FULL_REFRESH & file-batch INCREMENTAL_APPEND, not row-level watermark update
         Map<String, Object> file = byType.get("file");
@@ -118,17 +124,24 @@ class ConnectorCapabilityServiceTest {
         );
         assertThat(fileBoundedReplay).containsEntry("supported", false);
 
-        // KAFKA: supports Offset INCREMENTAL_APPEND only
+        // KAFKA: supports Offset INCREMENTAL_APPEND and primaryKeyColumns INCREMENTAL_UPDATE
         Map<String, Object> kafka = byType.get("kafka");
         assertThat(kafka).containsEntry("connectorCategory", ConnectorCapabilityService.CATEGORY_KAFKA);
+        assertThat(kafka).containsEntry("supportsBusinessKeyUpsert", true);
+        assertThat(kafka).containsEntry("supportsSsl", true);
         assertThat((List<String>) kafka.get("supportedSyncStrategies")).containsExactly(
-            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND,
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
         );
         Map<String, Object> kafkaStrategies = (Map<String, Object>) kafka.get("syncStrategies");
         assertThat((Map<String, Object>) kafkaStrategies.get(ConnectorCapabilityService.STRATEGY_FULL_REFRESH))
             .containsEntry("supported", false);
-        assertThat((Map<String, Object>) kafkaStrategies.get(ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY))
-            .containsEntry("supported", false);
+        Map<String, Object> kafkaUpdate = (Map<String, Object>) kafkaStrategies.get(
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
+        );
+        assertThat(kafkaUpdate).containsEntry("supported", true);
+        assertThat((List<String>) kafkaUpdate.get("requires")).contains("bootstrapServers", "topic", "primaryKeyColumns");
+        assertThat((String) kafkaUpdate.get("boundaryNote")).contains("primaryKeyColumns");
     }
 
     @Test
@@ -154,14 +167,16 @@ class ConnectorCapabilityServiceTest {
         );
         assertThat(service.resolveSupportedSyncStrategies("http")).containsExactly(
             ConnectorCapabilityService.STRATEGY_FULL_REFRESH,
-            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND,
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
         );
         assertThat(service.resolveSupportedSyncStrategies("file")).containsExactly(
             ConnectorCapabilityService.STRATEGY_FULL_REFRESH,
             ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND
         );
         assertThat(service.resolveSupportedSyncStrategies("kafka")).containsExactly(
-            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND,
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
         );
 
         // Existing syncMode contracts remain 100% backward-compatible

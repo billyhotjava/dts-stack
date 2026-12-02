@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listSubjectDomains } from "@/api/subjectDomainApi";
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { SubjectDomainForm } from "./PlanningEditors";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+import {
+	type HierarchicalSubjectDomainView,
+	orderSubjectDomainsHierarchically,
+	subjectDomainNodeTypeLabel,
+} from "./services/subjectDomainHierarchyService";
 
 const SUBJECT_STATUS_LABEL: Record<SubjectDomainView["status"], string> = {
 	DRAFT: "草稿",
@@ -56,7 +61,11 @@ export function MartSubjectList({ martId, canMaintain }: { martId: string; canMa
 		setEditing(row);
 	};
 
-	const pageRows = rows.slice(0, PAGE_SIZE);
+	const pageRows = useMemo(() => rows.slice(0, PAGE_SIZE), [rows]);
+	const orderedPageRows = useMemo(
+		() => orderSubjectDomainsHierarchically(pageRows as HierarchicalSubjectDomainView[]),
+		[pageRows],
+	);
 	const pageNumber = Math.floor(offset / PAGE_SIZE) + 1;
 	const hasNextPage = rows.length > PAGE_SIZE;
 
@@ -105,14 +114,55 @@ export function MartSubjectList({ martId, canMaintain }: { martId: string; canMa
 						<RequestState kind="loading" title="正在读取分析主题" description="只读取当前集市中的主题" />
 					) : error ? (
 						<RequestState kind="error" title="分析主题读取失败" description={error} onRetry={() => void load()} />
-					) : pageRows.length ? (
+					) : orderedPageRows.length ? (
 						<ul className="dmx-mart-subjects__list">
-							{pageRows.map((row) => (
-								<li className="dmx-mart-subjects__item" key={row.id}>
-									<Button className="dmx-mart-subjects__link" type="link" onClick={() => choose(row)}>
-										<span>{row.name}</span>
-										<span className="dmx-mart-subjects__code">{row.code}</span>
-									</Button>
+							{orderedPageRows.map(({ item: row, depth, parentName, nodeType }) => (
+								<li
+									className="dmx-mart-subjects__item"
+									data-depth={depth}
+									key={row.id}
+									style={depth > 0 ? { paddingLeft: 12 + depth * 18 } : undefined}
+								>
+									<div style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+										{depth > 0 ? (
+											<span aria-hidden="true" style={{ color: "var(--dmx-muted, #6b7280)", fontSize: 12 }}>
+												└
+											</span>
+										) : null}
+										<Button className="dmx-mart-subjects__link" type="link" onClick={() => choose(row)}>
+											<span>{row.name}</span>
+											<span className="dmx-mart-subjects__code">{row.code}</span>
+										</Button>
+										<span
+											className="dmx-mart-subjects__node-type"
+											data-node-type={nodeType}
+											style={{
+												padding: "1px 6px",
+												borderRadius: 4,
+												background:
+													nodeType === "SUBJECT_DOMAIN"
+														? "#eef4ff"
+														: nodeType === "BUSINESS_OBJECT"
+															? "#f3effe"
+															: "#eef2f7",
+												color:
+													nodeType === "SUBJECT_DOMAIN"
+														? "#2557c7"
+														: nodeType === "BUSINESS_OBJECT"
+															? "#6236b8"
+															: "#4b5563",
+												fontSize: 11,
+												lineHeight: "18px",
+											}}
+										>
+											{subjectDomainNodeTypeLabel(nodeType)}
+										</span>
+										{parentName ? (
+											<span className="dmx-mart-subjects__parent" style={{ color: "var(--dmx-muted, #6b7280)", fontSize: 12 }}>
+												上级：{parentName}
+											</span>
+										) : null}
+									</div>
 									<Status tone={SUBJECT_STATUS_TONE[row.status]}>{SUBJECT_STATUS_LABEL[row.status]}</Status>
 								</li>
 							))}

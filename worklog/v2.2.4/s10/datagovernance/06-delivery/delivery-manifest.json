@@ -251,6 +251,41 @@
           "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d"
         }
       }
+    },
+    "procurement": {
+      "package": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip",
+      "sha256": "c0e1b6e6b6e0b36acea382468c20a832297e4735f6995c6153d0f92945685ae6",
+      "sourceCommit": "c6fcc9eab2d58c918941a33e15ba02313cc60356",
+      "currentSourceDirectory": "03-modeling/procurement/dbt",
+      "sourceFiles": 21,
+      "sourceSnapshot": "Pinned canonical v2.2.5 procurement dbt sources compiled with authentic target/manifest.json and target/catalog.json; source-provenance.json records input and compiled model hashes and source commit",
+      "excludedSnapshotPrefixes": [
+        "target/"
+      ],
+      "models": 12,
+      "canonicalModels": 9,
+      "technicalModels": 3,
+      "odsModels": 0,
+      "externalSources": 3,
+      "tests": 46,
+      "buildEvidence": "06-delivery/packages/procurement/procurement-integrated-build-evidence-20261202-r1.json",
+      "dbtImageId": "sha256:f934c35575f76e01203ce00ca1e689b46ab061a532833b8eb44950972e525e39",
+      "ingestionStructureValidation": "PASS",
+      "platformMacroCopies": {
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+        "macros/parse_numeric_safe.sql": "69aec28043886f4762543dd814513358f0dcde9f1413d6011c92a9d7c9229f60"
+      },
+      "renamedBusinessMacros": {},
+      "dbtPackageDependencies": [],
+      "buildResults": {
+        "success": 12,
+        "pass": 46
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "architecture": "linux/amd64",
+      "sizeBytes": 112257,
+      "runtimeDeployment": "NOT_EXECUTED",
+      "actualCustomerUiAcceptance": "NOT_EXECUTED"
     }
   },
   "equipmentScreen": {
@@ -2117,6 +2152,21 @@
       "file": "03-modeling/procurement/dbt/tests/test_proc_cross_batch_retention.sql",
       "sha256": "2db0d64a191475fbc2a66adbdb4fd933bc48c75ce68212d4104e6d476ed630f3",
       "origin": "v2.2.5 Sprint 113 procurement cross-batch retention dbt test"
+    },
+    {
+      "file": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip",
+      "sha256": "c0e1b6e6b6e0b36acea382468c20a832297e4735f6995c6153d0f92945685ae6",
+      "origin": "c6fcc9eab2d58c918941a33e15ba02313cc60356"
+    },
+    {
+      "file": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip.sha256",
+      "sha256": "db8c3c05f485237be76bcb694b1d85b6188c8318ac635f43f8a2db908f2edf24",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/procurement/procurement-integrated-build-evidence-20261202-r1.json",
+      "sha256": "76333420e5dc493f78bc39ca48e0bd0375cfbf9fdf0c3b867004e972eba80373",
+      "origin": "v2.2.5 Sprint 113 procurement offline dbt model package build (linux/amd64 dts-dbt:1.10.0 + isolated postgres:17.6)"
     }
   ],
   "equipmentRiskScreen": {

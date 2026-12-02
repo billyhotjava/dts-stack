@@ -36,6 +36,12 @@ import {
 	normalizeModelingRequestFailure,
 	type PlanningProjectionRow,
 } from "./services/planningProjectionService";
+import {
+	type HierarchicalSubjectDomainView,
+	orderSubjectDomainsHierarchically,
+	type SubjectDomainNodeType,
+	subjectDomainNodeTypeLabel,
+} from "./services/subjectDomainHierarchyService";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 
 const ownerIdOf = (userInfo: unknown) => {
@@ -370,6 +376,22 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 	);
 
 	const headerNames = projection?.headers || [];
+	const subjectHierarchyById = useMemo(() => {
+		const map = new Map<string, { depth: number; parentName: string | null; nodeType: SubjectDomainNodeType }>();
+		if (route.view !== "subjects" || !projection?.rows?.length) return map;
+		const items = projection.rows
+			.map((row) => row.source as HierarchicalSubjectDomainView | undefined)
+			.filter((item): item is HierarchicalSubjectDomainView => Boolean(item && typeof item.id === "string"));
+		for (const entry of orderSubjectDomainsHierarchically(items)) {
+			map.set(entry.item.id, {
+				depth: entry.depth,
+				parentName: entry.parentName,
+				nodeType: entry.nodeType,
+			});
+		}
+		return map;
+	}, [projection?.rows, route.view]);
+
 	const columns = useMemo<CompactColumns<ProjectionTableRow>>(() => {
 		const total = headerNames.length + (hasActions ? 1 : 0);
 		return [
@@ -384,6 +406,50 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 				render: (_: unknown, record: ProjectionTableRow) => {
 					if (record.group) return index === 0 ? record.group : null;
 					const cell = record.cells[index];
+					if (route.view === "subjects" && index === 1) {
+						const meta = subjectHierarchyById.get(record.id);
+						const indent = !sort && !query.trim() && meta ? meta.depth * 18 : 0;
+						const nodeType = meta?.nodeType ?? "ANALYSIS_SUBJECT";
+						return (
+							<div
+								data-depth={meta?.depth ?? 0}
+								style={{ display: "inline-flex", alignItems: "center", gap: 6, paddingLeft: indent, flexWrap: "wrap" }}
+							>
+								{indent > 0 ? (
+									<span aria-hidden="true" style={{ color: "#6b7280", fontSize: 12 }}>
+										└
+									</span>
+								) : null}
+								<span>{cell}</span>
+								<span
+									data-node-type={nodeType}
+									style={{
+										padding: "0 6px",
+										borderRadius: 4,
+										background:
+											nodeType === "SUBJECT_DOMAIN"
+												? "#eef4ff"
+												: nodeType === "BUSINESS_OBJECT"
+													? "#f3effe"
+													: "#eef2f7",
+										color:
+											nodeType === "SUBJECT_DOMAIN"
+												? "#2557c7"
+												: nodeType === "BUSINESS_OBJECT"
+													? "#6236b8"
+													: "#4b5563",
+										fontSize: 11,
+										lineHeight: "18px",
+									}}
+								>
+									{subjectDomainNodeTypeLabel(nodeType)}
+								</span>
+								{meta?.parentName ? (
+									<span style={{ color: "#6b7280", fontSize: 12 }}>上级：{meta.parentName}</span>
+								) : null}
+							</div>
+						);
+					}
 					return ["已发布", "已确认", "启用"].includes(cell) ? (
 						<Status tone="success">{cell}</Status>
 					) : ["草稿", "未确认"].includes(cell) ? (
@@ -407,7 +473,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 					]
 				: []),
 		];
-	}, [headerNames, hasActions, rowActions, groupedView, sort]);
+	}, [headerNames, hasActions, rowActions, groupedView, sort, route.view, subjectHierarchyById, query]);
 	return (
 		<main className="dmx-page">
 			<section className="dmx-planning-content">

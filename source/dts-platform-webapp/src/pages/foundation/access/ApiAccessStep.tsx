@@ -56,6 +56,7 @@ export function ApiAccessStep({
 	const signature = Form.useWatch("apiOpmBodySignature", { form, preserve: true });
 	const [signing, setSigning] = useState<{ requestBody: string; sourceId: string } | null>(null);
 	const syncMode = Form.useWatch("syncMode", form);
+	const apiLandingWriteMode = Form.useWatch("apiLandingWriteMode", form) as string | undefined;
 	const [responsePanelKeys, setResponsePanelKeys] = useState<string[]>([]);
 	const manualTargetRef = useRef(false);
 	const lastAutoTargetRef = useRef("");
@@ -366,14 +367,31 @@ export function ApiAccessStep({
 									name="apiLandingWriteMode"
 									label="写入方式"
 									initialValue="append_dedup"
-									extra="全量快照替换支持单页及分页全量采集，待全部分页完成后再原子清理旧快照记录。"
+									extra="追加去重按记录哈希幂等写入；Upsert 需配合业务主键字段按主键覆盖更新；全量快照替换支持单页及分页全量采集，待全部分页完成后再原子清理旧快照记录。"
 								>
 									<Select
 										onChange={onPreviewInputChange}
 										options={[
 											{ value: "append_dedup", label: "追加去重" },
+											{ value: "upsert", label: "按业务主键增量更新 (Upsert)" },
 											{ value: "replace_snapshot", label: "全量快照替换", disabled: syncMode === "incremental" },
 										]}
+									/>
+								</Form.Item>
+								<Form.Item
+									name="businessKeyFields"
+									label="业务主键字段（Upsert，逗号分隔）"
+									rules={
+										apiLandingWriteMode === "upsert"
+											? [{ required: true, message: "Upsert 写入方式需要填写业务主键字段" }]
+											: undefined
+									}
+									extra="选择 Upsert 写入方式时必填，支持点号路径（如 data.id），多个字段用逗号分隔；未启用 Upsert 时可留空。"
+								>
+									<Input
+										placeholder="例如：id 或 tenant_id,order_id"
+										disabled={apiLandingWriteMode === "replace_snapshot"}
+										onChange={onPreviewInputChange}
 									/>
 								</Form.Item>
 							</div>

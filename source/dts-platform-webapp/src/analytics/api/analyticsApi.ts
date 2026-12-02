@@ -178,6 +178,8 @@ export type CardQueryResponse = {
 	};
 };
 
+export type CardExportFormat = "csv" | "xlsx" | "json" | "docx" | "pdf";
+
 export type DashboardQueryResponse = CardQueryResponse;
 
 export type SemanticQueryBody = {
@@ -2196,6 +2198,45 @@ export const analyticsApi = {
 		requestJson<DashboardDetail>(`/bi/api/dashboard/${encodeURIComponent(String(id))}`, "PUT", body),
 	queryCard: (id: string | number, body?: unknown) =>
 		sendJson<CardQueryResponse>(`/bi/api/card/${encodeURIComponent(String(id))}/query`, body ?? {}),
+	exportCard: async (
+		cardId: string | number,
+		format: CardExportFormat,
+		body?: unknown,
+	): Promise<{ blob: Blob; filename: string }> => {
+		const acceptByFormat: Record<CardExportFormat, string> = {
+			csv: "text/csv",
+			xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			json: "application/json",
+			docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			pdf: "application/pdf",
+		};
+		const response = await apiFetch(
+			`/bi/api/card/${encodeURIComponent(String(cardId))}/query/${format}`,
+			{
+				method: "POST",
+				headers: {
+					accept: acceptByFormat[format],
+					"content-type": "application/json",
+				},
+				body: JSON.stringify(body ?? {}),
+			},
+			true,
+		);
+		if (!response.ok) {
+			const text = await readErrorText(response);
+			throw buildHttpError(response, text);
+		}
+		const filename =
+			parseContentDispositionFilename(response.headers.get("content-disposition")) ||
+			`card-${cardId}.${format}`;
+		return { blob: await response.blob(), filename };
+	},
+	exportCardPdf: async (
+		cardId: string | number,
+		body?: unknown,
+	): Promise<{ blob: Blob; filename: string }> => {
+		return await analyticsApi.exportCard(cardId, "pdf", body);
+	},
 	runDatasetQuery: (body: unknown) => sendJson<CardQueryResponse>("/bi/api/dataset", body),
 	getSemanticMeta: (params?: {
 		subjectArea?: string;

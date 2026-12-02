@@ -37,8 +37,27 @@ public class MqIngestionResource {
         String saslMechanism,
         String saslUsername,
         String saslPassword,
-        Integer timeoutMs
-    ) {}
+        Integer timeoutMs,
+        String sslTruststoreLocation,
+        String sslTruststorePassword,
+        String sslKeystoreLocation,
+        String sslKeystorePassword,
+        String sslKeyPassword,
+        String sslEndpointIdentificationAlgorithm
+    ) {
+        public MqTestRequest(
+            UUID sourceDataSourceId,
+            String bootstrapServers,
+            String topic,
+            String securityProtocol,
+            String saslMechanism,
+            String saslUsername,
+            String saslPassword,
+            Integer timeoutMs
+        ) {
+            this(sourceDataSourceId, bootstrapServers, topic, securityProtocol, saslMechanism, saslUsername, saslPassword, timeoutMs, null, null, null, null, null, null);
+        }
+    }
 
     public record MqPreviewRequest(
         UUID sourceDataSourceId,
@@ -51,8 +70,30 @@ public class MqIngestionResource {
         String saslPassword,
         String autoOffsetReset,
         Integer limit,
-        Integer timeoutMs
-    ) {}
+        Integer timeoutMs,
+        String sslTruststoreLocation,
+        String sslTruststorePassword,
+        String sslKeystoreLocation,
+        String sslKeystorePassword,
+        String sslKeyPassword,
+        String sslEndpointIdentificationAlgorithm
+    ) {
+        public MqPreviewRequest(
+            UUID sourceDataSourceId,
+            String bootstrapServers,
+            String topic,
+            String consumerGroup,
+            String securityProtocol,
+            String saslMechanism,
+            String saslUsername,
+            String saslPassword,
+            String autoOffsetReset,
+            Integer limit,
+            Integer timeoutMs
+        ) {
+            this(sourceDataSourceId, bootstrapServers, topic, consumerGroup, securityProtocol, saslMechanism, saslUsername, saslPassword, autoOffsetReset, limit, timeoutMs, null, null, null, null, null, null);
+        }
+    }
 
     public record MqPullRequest(
         Long taskId,
@@ -69,8 +110,35 @@ public class MqIngestionResource {
         UUID targetDataSourceId,
         Integer maxBatchSize,
         Integer pollTimeoutMs,
-        String dataFormat
-    ) {}
+        String dataFormat,
+        List<String> primaryKeyColumns,
+        String sslTruststoreLocation,
+        String sslTruststorePassword,
+        String sslKeystoreLocation,
+        String sslKeystorePassword,
+        String sslKeyPassword,
+        String sslEndpointIdentificationAlgorithm
+    ) {
+        public MqPullRequest(
+            Long taskId,
+            UUID sourceDataSourceId,
+            String bootstrapServers,
+            String topic,
+            String consumerGroup,
+            String securityProtocol,
+            String saslMechanism,
+            String saslUsername,
+            String saslPassword,
+            String autoOffsetReset,
+            String targetTable,
+            UUID targetDataSourceId,
+            Integer maxBatchSize,
+            Integer pollTimeoutMs,
+            String dataFormat
+        ) {
+            this(taskId, sourceDataSourceId, bootstrapServers, topic, consumerGroup, securityProtocol, saslMechanism, saslUsername, saslPassword, autoOffsetReset, targetTable, targetDataSourceId, maxBatchSize, pollTimeoutMs, dataFormat, null, null, null, null, null, null, null);
+        }
+    }
 
     @PostMapping("/test")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
@@ -87,7 +155,13 @@ public class MqIngestionResource {
                 request.saslUsername(),
                 request.saslPassword(),
                 null,
-                request.timeoutMs()
+                request.timeoutMs(),
+                request.sslTruststoreLocation(),
+                request.sslTruststorePassword(),
+                request.sslKeystoreLocation(),
+                request.sslKeystorePassword(),
+                request.sslKeyPassword(),
+                request.sslEndpointIdentificationAlgorithm()
             );
         return ResponseEntity.ok(kafkaIngestionService.testConnection(cfg));
     }
@@ -107,7 +181,13 @@ public class MqIngestionResource {
                 request.saslUsername(),
                 request.saslPassword(),
                 request.autoOffsetReset(),
-                request.timeoutMs()
+                request.timeoutMs(),
+                request.sslTruststoreLocation(),
+                request.sslTruststorePassword(),
+                request.sslKeystoreLocation(),
+                request.sslKeystorePassword(),
+                request.sslKeyPassword(),
+                request.sslEndpointIdentificationAlgorithm()
             );
         return ResponseEntity.ok(kafkaIngestionService.previewMessages(cfg, request == null ? null : request.limit()));
     }
@@ -129,13 +209,20 @@ public class MqIngestionResource {
                     request.saslUsername(),
                     request.saslPassword(),
                     request.autoOffsetReset(),
-                    request.pollTimeoutMs()
+                    request.pollTimeoutMs(),
+                    request.sslTruststoreLocation(),
+                    request.sslTruststorePassword(),
+                    request.sslKeystoreLocation(),
+                    request.sslKeystorePassword(),
+                    request.sslKeyPassword(),
+                    request.sslEndpointIdentificationAlgorithm()
                 ),
                 request.targetTable(),
                 request.targetDataSourceId(),
                 request.maxBatchSize(),
                 request.pollTimeoutMs(),
-                request.dataFormat()
+                request.dataFormat(),
+                request.primaryKeyColumns()
             );
         return ResponseEntity.ok(kafkaIngestionService.pullBatch(pull));
     }

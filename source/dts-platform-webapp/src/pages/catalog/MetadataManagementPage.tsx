@@ -40,6 +40,7 @@ import {
 	publishCatalogDataset,
 } from "./MetadataChangeApprovalDrawer";
 import { AssetCustomAttributesDrawer, MetamodelManagementPanel } from "./MetamodelManagementPanel";
+import { UnstructuredAssetPanel } from "./UnstructuredAssetPanel";
 
 type MetadataAssetRow = {
 	id: string;
@@ -134,9 +135,12 @@ export default function MetadataManagementPage() {
 	const [classificationSaving, setClassificationSaving] = useState(false);
 	const [approvalDrawerOpen, setApprovalDrawerOpen] = useState(false);
 	const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
-	const [activeTab, setActiveTab] = useState<string>(() =>
-		searchParams.get("view") === "metamodel" ? "metamodel" : "assets",
-	);
+	const [activeTab, setActiveTab] = useState<string>(() => {
+		const view = searchParams.get("view");
+		if (view === "metamodel") return "metamodel";
+		if (view === "unstructured") return "unstructured";
+		return "assets";
+	});
 	const [customAttrAsset, setCustomAttrAsset] = useState<MetadataAssetRow | null>(null);
 
 	const loadPendingApprovals = useCallback(async () => {
@@ -476,17 +480,20 @@ export default function MetadataManagementPage() {
 				onChange={(key) => {
 					setActiveTab(key);
 					const params = new URLSearchParams(searchParams);
-					if (key === "metamodel") params.set("view", "metamodel");
+					if (key === "metamodel" || key === "unstructured") params.set("view", key);
 					else params.delete("view");
 					setSearchParams(params, { replace: true });
 				}}
 				items={[
 					{ key: "assets", label: "元数据资产台账" },
 					{ key: "metamodel", label: "元模型管理" },
+					{ key: "unstructured", label: "非结构化文件资产" },
 				]}
 			/>
 			{activeTab === "metamodel" ? (
 				<MetamodelManagementPanel canManage={canManage} />
+			) : activeTab === "unstructured" ? (
+				<UnstructuredAssetPanel canManage={canManage} />
 			) : (
 				<>
 					<div className="flex items-center gap-2 text-xs text-slate-500">

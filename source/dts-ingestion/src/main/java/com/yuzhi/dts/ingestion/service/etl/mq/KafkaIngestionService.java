@@ -30,6 +30,7 @@ import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.DescribeTopicsOptions;
 import org.apache.kafka.clients.admin.ListTopicsOptions;
 import org.apache.kafka.clients.admin.TopicDescription;
+import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -38,6 +39,7 @@ import org.apache.kafka.common.KafkaException;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.SaslConfigs;
+import org.apache.kafka.common.config.SslConfigs;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -99,8 +101,46 @@ public class KafkaIngestionService {
         String saslUsername,
         String saslPassword,
         String autoOffsetReset,
-        Integer timeoutMs
-    ) {}
+        Integer timeoutMs,
+        String sslTruststoreLocation,
+        String sslTruststorePassword,
+        String sslKeystoreLocation,
+        String sslKeystorePassword,
+        String sslKeyPassword,
+        String sslEndpointIdentificationAlgorithm
+    ) {
+        public KafkaConnectionConfig(
+            UUID sourceDataSourceId,
+            String bootstrapServers,
+            String topic,
+            String consumerGroup,
+            String securityProtocol,
+            String saslMechanism,
+            String saslUsername,
+            String saslPassword,
+            String autoOffsetReset,
+            Integer timeoutMs
+        ) {
+            this(
+                sourceDataSourceId,
+                bootstrapServers,
+                topic,
+                consumerGroup,
+                securityProtocol,
+                saslMechanism,
+                saslUsername,
+                saslPassword,
+                autoOffsetReset,
+                timeoutMs,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+            );
+        }
+    }
 
     public record KafkaTestResult(
         boolean connected,
@@ -143,8 +183,21 @@ public class KafkaIngestionService {
         UUID targetDataSourceId,
         Integer maxBatchSize,
         Integer pollTimeoutMs,
-        String dataFormat
-    ) {}
+        String dataFormat,
+        List<String> primaryKeyColumns
+    ) {
+        public KafkaPullRequest(
+            Long taskId,
+            KafkaConnectionConfig connection,
+            String targetTable,
+            UUID targetDataSourceId,
+            Integer maxBatchSize,
+            Integer pollTimeoutMs,
+            String dataFormat
+        ) {
+            this(taskId, connection, targetTable, targetDataSourceId, maxBatchSize, pollTimeoutMs, dataFormat, null);
+        }
+    }
 
     public record KafkaPullResult(
         boolean success,
@@ -310,7 +363,7 @@ public class KafkaIngestionService {
         String topic = config.topic().trim();
         Properties props = buildConsumerProperties(config, limit, timeoutMs, "dts-preview-" + UUID.randomUUID().toString().substring(0, 8));
 
-        try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props)) {
+        try (Consumer<String, String> consumer = createConsumer(props)) {
             List<PartitionInfo> partitionInfos = consumer.partitionsFor(topic, Duration.ofMillis(timeoutMs));
             if (partitionInfos == null || partitionInfos.isEmpty()) {
                 return new KafkaPreviewResult(
@@ -459,10 +512,12 @@ public class KafkaIngestionService {
                 "KAFKA_CONFIG_INVALID"
             );
         }
+        ResolvedConnection resolved;
         KafkaConnectionConfig config;
         ManagedOdsTableWriter.TableRef targetRef;
         try {
-            config = resolveConnection(request.connection());
+            resolved = resolveConnectionWithMetadata(request.connection());
+            config = resolved.config();
             if (!StringUtils.hasText(config.topic())) {
                 throw new IllegalArgumentException("Kafka Topic 不能为空");
             }
@@ -483,6 +538,11 @@ public class KafkaIngestionService {
             );
         }
 
+        List<String> requestedPrimaryKeys = parsePrimaryKeyColumns(request.primaryKeyColumns());
+        if (requestedPrimaryKeys.isEmpty()) {
+            requestedPrimaryKeys = resolved.primaryKeyColumns();
+        }
+
         String topic = config.topic().trim();
         int maxBatchSize = clampLimit(request.maxBatchSize(), DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE);
         int pollTimeoutMs = clampTimeout(request.pollTimeoutMs() != null ? request.pollTimeoutMs() : config.timeoutMs());
@@ -497,7 +557,7 @@ public class KafkaIngestionService {
         List<ConsumerRecord<String, String>> fetched = new ArrayList<>();
         Map<Integer, Long> nextOffsets = new TreeMap<>(savedOffsets);
 
-        try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props)) {
+        try (Consumer<String, String> consumer = createConsumer(props)) {
             List<PartitionInfo> partitionInfos = consumer.partitionsFor(topic, Duration.ofMillis(pollTimeoutMs));
             if (partitionInfos == null || partitionInfos.isEmpty()) {
                 return new KafkaPullResult(
@@ -637,11 +697,13 @@ public class KafkaIngestionService {
         ));
         List<String> bizKeysOrdered = new ArrayList<>(rawBizKeys);
         List<ManagedOdsTableWriter.ColumnDef> columns = new ArrayList<>();
+        Map<String, String> rawKeyToSafeColumn = new LinkedHashMap<>();
         for (int i = 0; i < bizKeysOrdered.size(); i++) {
             String bizKey = bizKeysOrdered.get(i);
             String safeCol = odsTableWriter.sanitizeColumnName(bizKey, i, reserved);
             String sqlType = inferredBizTypes.getOrDefault(bizKey, "TEXT");
             columns.add(new ManagedOdsTableWriter.ColumnDef(safeCol, sqlType));
+            rawKeyToSafeColumn.put(bizKey.toLowerCase(Locale.ROOT), safeCol);
         }
         columns.add(new ManagedOdsTableWriter.ColumnDef("_mq_topic", "VARCHAR(256)"));
         columns.add(new ManagedOdsTableWriter.ColumnDef("_mq_partition", "INTEGER"));
@@ -672,6 +734,26 @@ public class KafkaIngestionService {
             rows.add(row);
         }
 
+        List<String> conflictColumns = List.of("_mq_topic", "_mq_partition", "_mq_offset");
+        ManagedOdsTableWriter.ConflictMode conflictMode = ManagedOdsTableWriter.ConflictMode.DO_NOTHING;
+        List<List<Object>> rowsToWrite = rows;
+        if (!requestedPrimaryKeys.isEmpty()) {
+            List<String> matchedPkColumns = resolveMatchingPrimaryKeyColumns(requestedPrimaryKeys, columns, rawKeyToSafeColumn);
+            if (matchedPkColumns.size() == requestedPrimaryKeys.size()) {
+                conflictColumns = matchedPkColumns;
+                conflictMode = ManagedOdsTableWriter.ConflictMode.DO_UPDATE;
+                rowsToWrite = deduplicateBatchRowsByPrimaryKey(rows, columns, matchedPkColumns);
+            } else {
+                LOG.warn(
+                    "Kafka primaryKeyColumns {} did not fully match landed columns (matched={}) for taskId={} topic={}; falling back to offset DO_NOTHING",
+                    requestedPrimaryKeys,
+                    matchedPkColumns,
+                    request.taskId(),
+                    topic
+                );
+            }
+        }
+
         String errorSummary = errorRows > 0
             ? errorRows + " 条消息非标准 JSON 对象，已保留原始内容至 _raw_value"
             : null;
@@ -680,10 +762,10 @@ public class KafkaIngestionService {
                 request.targetDataSourceId(),
                 request.targetTable(),
                 columns,
-                rows,
+                rowsToWrite,
                 false,
-                List.of("_mq_topic", "_mq_partition", "_mq_offset"),
-                ManagedOdsTableWriter.ConflictMode.DO_NOTHING
+                conflictColumns,
+                conflictMode
             );
             commitOffsets(request.taskId(), topic, nextOffsets, errorSummary);
             return new KafkaPullResult(
@@ -831,7 +913,133 @@ public class KafkaIngestionService {
         return "TEXT";
     }
 
+    private record ResolvedConnection(KafkaConnectionConfig config, List<String> primaryKeyColumns) {}
+
+    Consumer<String, String> createConsumer(Properties props) {
+        return new KafkaConsumer<>(props);
+    }
+
+    static List<String> parsePrimaryKeyColumns(Object raw) {
+        if (raw == null) {
+            return List.of();
+        }
+        LinkedHashSet<String> parsed = new LinkedHashSet<>();
+        if (raw instanceof Iterable<?> iterable) {
+            for (Object item : iterable) {
+                if (item != null) {
+                    appendSplitColumns(String.valueOf(item), parsed);
+                }
+            }
+        } else {
+            appendSplitColumns(String.valueOf(raw), parsed);
+        }
+        return List.copyOf(parsed);
+    }
+
+    private static void appendSplitColumns(String text, Set<String> target) {
+        if (!StringUtils.hasText(text)) {
+            return;
+        }
+        for (String part : text.split("[,;，\n]+")) {
+            String trimmed = part == null ? "" : part.trim();
+            if (!trimmed.isEmpty()) {
+                target.add(trimmed);
+            }
+        }
+    }
+
+    private List<String> resolveMatchingPrimaryKeyColumns(
+        List<String> requestedPrimaryKeys,
+        List<ManagedOdsTableWriter.ColumnDef> columns,
+        Map<String, String> rawKeyToSafeColumn
+    ) {
+        if (requestedPrimaryKeys == null || requestedPrimaryKeys.isEmpty() || columns == null || columns.isEmpty()) {
+            return List.of();
+        }
+        Set<String> availableSafe = new LinkedHashSet<>();
+        for (ManagedOdsTableWriter.ColumnDef col : columns) {
+            if (col != null && StringUtils.hasText(col.name())) {
+                availableSafe.add(col.name().trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        LinkedHashSet<String> matched = new LinkedHashSet<>();
+        for (String pk : requestedPrimaryKeys) {
+            String lower = pk.trim().toLowerCase(Locale.ROOT);
+            if (availableSafe.contains(lower)) {
+                matched.add(lower);
+            } else if (rawKeyToSafeColumn != null && rawKeyToSafeColumn.containsKey(lower)) {
+                String safe = rawKeyToSafeColumn.get(lower);
+                if (safe != null && availableSafe.contains(safe.toLowerCase(Locale.ROOT))) {
+                    matched.add(safe.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        return List.copyOf(matched);
+    }
+
+    private List<List<Object>> deduplicateBatchRowsByPrimaryKey(
+        List<List<Object>> rows,
+        List<ManagedOdsTableWriter.ColumnDef> columns,
+        List<String> pkColumns
+    ) {
+        if (rows == null || rows.size() <= 1 || pkColumns == null || pkColumns.isEmpty()) {
+            return rows;
+        }
+        Map<String, Integer> colIndexByName = new LinkedHashMap<>();
+        for (int i = 0; i < columns.size(); i++) {
+            colIndexByName.put(columns.get(i).name().trim().toLowerCase(Locale.ROOT), i);
+        }
+        int[] pkIndices = new int[pkColumns.size()];
+        for (int i = 0; i < pkColumns.size(); i++) {
+            Integer idx = colIndexByName.get(pkColumns.get(i).trim().toLowerCase(Locale.ROOT));
+            if (idx == null) {
+                return rows;
+            }
+            pkIndices[i] = idx;
+        }
+        // Keep the latest row in the micro-batch per non-null composite PK tuple so PG ON CONFLICT DO UPDATE is conflict-free.
+        LinkedHashMap<List<Object>, Integer> lastIndexByKey = new LinkedHashMap<>();
+        for (int r = 0; r < rows.size(); r++) {
+            List<Object> row = rows.get(r);
+            List<Object> keyTuple = new ArrayList<>(pkIndices.length);
+            boolean hasNull = false;
+            for (int idx : pkIndices) {
+                Object val = idx < row.size() ? row.get(idx) : null;
+                if (val == null) {
+                    hasNull = true;
+                    break;
+                }
+                keyTuple.add(val);
+            }
+            if (!hasNull) {
+                lastIndexByKey.put(keyTuple, r);
+            }
+        }
+        List<List<Object>> deduped = new ArrayList<>(rows.size());
+        for (int r = 0; r < rows.size(); r++) {
+            List<Object> row = rows.get(r);
+            List<Object> keyTuple = new ArrayList<>(pkIndices.length);
+            boolean hasNull = false;
+            for (int idx : pkIndices) {
+                Object val = idx < row.size() ? row.get(idx) : null;
+                if (val == null) {
+                    hasNull = true;
+                    break;
+                }
+                keyTuple.add(val);
+            }
+            if (hasNull || Integer.valueOf(r).equals(lastIndexByKey.get(keyTuple))) {
+                deduped.add(row);
+            }
+        }
+        return deduped;
+    }
+
     private KafkaConnectionConfig resolveConnection(KafkaConnectionConfig raw) {
+        return resolveConnectionWithMetadata(raw).config();
+    }
+
+    private ResolvedConnection resolveConnectionWithMetadata(KafkaConnectionConfig raw) {
         if (raw == null) {
             throw new IllegalArgumentException("Kafka 连接配置不能为空");
         }
@@ -842,6 +1050,13 @@ public class KafkaIngestionService {
         String saslPassword = raw.saslPassword();
         String topic = trimOrNull(raw.topic());
         String consumerGroup = trimOrNull(raw.consumerGroup());
+        String sslTruststoreLocation = trimOrNull(raw.sslTruststoreLocation());
+        String sslTruststorePassword = raw.sslTruststorePassword();
+        String sslKeystoreLocation = trimOrNull(raw.sslKeystoreLocation());
+        String sslKeystorePassword = raw.sslKeystorePassword();
+        String sslKeyPassword = raw.sslKeyPassword();
+        String sslEndpointIdentificationAlgorithm = raw.sslEndpointIdentificationAlgorithm();
+        List<String> datasourcePrimaryKeys = List.of();
 
         if (raw.sourceDataSourceId() != null && platformInfraClient != null) {
             PlatformInfraClient.DataSourceDetail detail = platformInfraClient.fetchDataSourceDetail(raw.sourceDataSourceId());
@@ -873,26 +1088,72 @@ public class KafkaIngestionService {
             if (!StringUtils.hasText(saslPassword)) {
                 saslPassword = firstText(secrets, "password", "saslPassword");
             }
+            if (!StringUtils.hasText(sslTruststoreLocation)) {
+                sslTruststoreLocation = firstText(props, "sslTruststoreLocation", "ssl.truststore.location", "truststoreLocation");
+            }
+            if (!StringUtils.hasText(sslTruststorePassword)) {
+                sslTruststorePassword = firstText(secrets, "sslTruststorePassword", "ssl.truststore.password", "truststorePassword");
+                if (!StringUtils.hasText(sslTruststorePassword)) {
+                    sslTruststorePassword = firstText(props, "sslTruststorePassword", "ssl.truststore.password", "truststorePassword");
+                }
+            }
+            if (!StringUtils.hasText(sslKeystoreLocation)) {
+                sslKeystoreLocation = firstText(props, "sslKeystoreLocation", "ssl.keystore.location", "keystoreLocation");
+            }
+            if (!StringUtils.hasText(sslKeystorePassword)) {
+                sslKeystorePassword = firstText(secrets, "sslKeystorePassword", "ssl.keystore.password", "keystorePassword");
+                if (!StringUtils.hasText(sslKeystorePassword)) {
+                    sslKeystorePassword = firstText(props, "sslKeystorePassword", "ssl.keystore.password", "keystorePassword");
+                }
+            }
+            if (!StringUtils.hasText(sslKeyPassword)) {
+                sslKeyPassword = firstText(secrets, "sslKeyPassword", "ssl.key.password", "keyPassword");
+                if (!StringUtils.hasText(sslKeyPassword)) {
+                    sslKeyPassword = firstText(props, "sslKeyPassword", "ssl.key.password", "keyPassword");
+                }
+            }
+            if (sslEndpointIdentificationAlgorithm == null) {
+                Object rawAlgo = props.containsKey("sslEndpointIdentificationAlgorithm")
+                    ? props.get("sslEndpointIdentificationAlgorithm")
+                    : props.get("ssl.endpoint.identification.algorithm");
+                if (rawAlgo != null) {
+                    sslEndpointIdentificationAlgorithm = String.valueOf(rawAlgo).trim();
+                }
+            }
+            datasourcePrimaryKeys = parsePrimaryKeyColumns(
+                props.containsKey("primaryKeyColumns")
+                    ? props.get("primaryKeyColumns")
+                    : props.getOrDefault("primaryKey", props.get("businessKeyColumns"))
+            );
         }
 
         if (!StringUtils.hasText(bootstrapServers)) {
             throw new IllegalArgumentException("Kafka bootstrapServers 不能为空");
         }
-        return new KafkaConnectionConfig(
-            raw.sourceDataSourceId(),
-            bootstrapServers,
-            topic,
-            consumerGroup,
-            StringUtils.hasText(securityProtocol) ? securityProtocol : "PLAINTEXT",
-            saslMechanism,
-            saslUsername,
-            saslPassword,
-            StringUtils.hasText(raw.autoOffsetReset()) ? raw.autoOffsetReset().trim().toLowerCase(Locale.ROOT) : "earliest",
-            raw.timeoutMs()
+        return new ResolvedConnection(
+            new KafkaConnectionConfig(
+                raw.sourceDataSourceId(),
+                bootstrapServers,
+                topic,
+                consumerGroup,
+                StringUtils.hasText(securityProtocol) ? securityProtocol : "PLAINTEXT",
+                saslMechanism,
+                saslUsername,
+                saslPassword,
+                StringUtils.hasText(raw.autoOffsetReset()) ? raw.autoOffsetReset().trim().toLowerCase(Locale.ROOT) : "earliest",
+                raw.timeoutMs(),
+                sslTruststoreLocation,
+                sslTruststorePassword,
+                sslKeystoreLocation,
+                sslKeystorePassword,
+                sslKeyPassword,
+                sslEndpointIdentificationAlgorithm
+            ),
+            datasourcePrimaryKeys
         );
     }
 
-    private Properties buildAdminProperties(KafkaConnectionConfig config, int timeoutMs) {
+    Properties buildAdminProperties(KafkaConnectionConfig config, int timeoutMs) {
         Properties props = new Properties();
         props.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, config.bootstrapServers());
         props.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, timeoutMs);
@@ -904,7 +1165,7 @@ public class KafkaIngestionService {
         return props;
     }
 
-    private Properties buildConsumerProperties(KafkaConnectionConfig config, int maxPollRecords, int timeoutMs, String groupId) {
+    Properties buildConsumerProperties(KafkaConnectionConfig config, int maxPollRecords, int timeoutMs, String groupId) {
         Properties props = new Properties();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, config.bootstrapServers());
         props.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
@@ -939,6 +1200,29 @@ public class KafkaIngestionService {
                 props.put(
                     SaslConfigs.SASL_JAAS_CONFIG,
                     loginModule + " required username=\"" + user + "\" password=\"" + pass + "\";"
+                );
+            }
+        }
+        if ("SSL".equals(protocol) || "SASL_SSL".equals(protocol)) {
+            if (StringUtils.hasText(config.sslTruststoreLocation())) {
+                props.put(SslConfigs.SSL_TRUSTSTORE_LOCATION_CONFIG, config.sslTruststoreLocation().trim());
+            }
+            if (StringUtils.hasText(config.sslTruststorePassword())) {
+                props.put(SslConfigs.SSL_TRUSTSTORE_PASSWORD_CONFIG, config.sslTruststorePassword());
+            }
+            if (StringUtils.hasText(config.sslKeystoreLocation())) {
+                props.put(SslConfigs.SSL_KEYSTORE_LOCATION_CONFIG, config.sslKeystoreLocation().trim());
+            }
+            if (StringUtils.hasText(config.sslKeystorePassword())) {
+                props.put(SslConfigs.SSL_KEYSTORE_PASSWORD_CONFIG, config.sslKeystorePassword());
+            }
+            if (StringUtils.hasText(config.sslKeyPassword())) {
+                props.put(SslConfigs.SSL_KEY_PASSWORD_CONFIG, config.sslKeyPassword());
+            }
+            if (config.sslEndpointIdentificationAlgorithm() != null) {
+                props.put(
+                    SslConfigs.SSL_ENDPOINT_IDENTIFICATION_ALGORITHM_CONFIG,
+                    config.sslEndpointIdentificationAlgorithm().trim()
                 );
             }
         }

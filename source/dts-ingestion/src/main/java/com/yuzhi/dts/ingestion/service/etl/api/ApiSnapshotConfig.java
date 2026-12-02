@@ -20,8 +20,15 @@ public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?>
             Object rawWriteMode = landing.get("writeMode");
             boolean isSnapshotMode = "replace_snapshot".equals(rawWriteMode) || "full_refresh_snapshot".equals(rawWriteMode);
             if (!isSnapshotMode) {
-                if (rawWriteMode != null && !"append_dedup".equals(rawWriteMode)) {
-                    throw new IllegalArgumentException("API 不支持指定的落库写入模式");
+                if (rawWriteMode != null) {
+                    String modeNorm = String.valueOf(rawWriteMode).trim().toLowerCase(java.util.Locale.ROOT);
+                    boolean isUpsertMode = "upsert".equals(modeNorm) || "incremental_update".equals(modeNorm);
+                    if (!"append_dedup".equals(modeNorm) && !isUpsertMode) {
+                        throw new IllegalArgumentException("API 不支持指定的落库写入模式");
+                    }
+                    if (isUpsertMode && !hasBusinessKeys(landing, resource)) {
+                        throw new IllegalArgumentException("API 增量更新 (Upsert) 必须配置业务主键字段");
+                    }
                 }
                 continue;
             }
@@ -61,5 +68,31 @@ public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?>
 
     private static boolean hasText(Object value) {
         return value instanceof String text && StringUtils.hasText(text);
+    }
+
+    private static boolean hasBusinessKeys(Map<?, ?> landing, Map<?, ?> resource) {
+        return hasKeyEntries(landing.get("businessKeyFields"))
+            || hasKeyEntries(landing.get("primaryKeyFields"))
+            || hasKeyEntries(resource.get("businessKeyFields"))
+            || hasKeyEntries(resource.get("primaryKeyFields"));
+    }
+
+    private static boolean hasKeyEntries(Object raw) {
+        if (raw instanceof String text) {
+            for (String part : text.split("[,;]")) {
+                if (StringUtils.hasText(part)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (raw instanceof java.util.Collection<?> list) {
+            for (Object item : list) {
+                if (item != null && StringUtils.hasText(String.valueOf(item))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

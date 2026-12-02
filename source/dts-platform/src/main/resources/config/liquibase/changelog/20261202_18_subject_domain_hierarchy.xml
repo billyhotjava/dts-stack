@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-18-subject-domain-parent-id" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="modeling_subject_domain"/>
+                <not>
+                    <columnExists tableName="modeling_subject_domain" columnName="parent_id"/>
+                </not>
+            </and>
+        </preConditions>
+        <comment>Add nullable parent_id column to modeling_subject_domain for multi-level subject domain hierarchy.</comment>
+        <addColumn tableName="modeling_subject_domain">
+            <column name="parent_id" type="uuid"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="modeling_subject_domain" columnName="parent_id"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261202-18-subject-domain-node-type" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="modeling_subject_domain"/>
+                <not>
+                    <columnExists tableName="modeling_subject_domain" columnName="node_type"/>
+                </not>
+            </and>
+        </preConditions>
+        <comment>Add node_type column to modeling_subject_domain defaulting to ANALYSIS_SUBJECT for backward compatibility.</comment>
+        <addColumn tableName="modeling_subject_domain">
+            <column name="node_type" type="varchar(32)" defaultValue="ANALYSIS_SUBJECT">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <sql>
+            alter table modeling_subject_domain
+                add constraint ck_modeling_subject_domain_node_type
+                check (node_type in ('SUBJECT_DOMAIN', 'BUSINESS_OBJECT', 'ANALYSIS_SUBJECT'));
+        </sql>
+        <rollback>
+            <sql>alter table modeling_subject_domain drop constraint if exists ck_modeling_subject_domain_node_type;</sql>
+            <dropColumn tableName="modeling_subject_domain" columnName="node_type"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261202-18-subject-domain-parent-index" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="modeling_subject_domain"/>
+                <columnExists tableName="modeling_subject_domain" columnName="parent_id"/>
+                <not>
+                    <indexExists tableName="modeling_subject_domain" indexName="idx_modeling_subject_domain_parent"/>
+                </not>
+            </and>
+        </preConditions>
+        <createIndex indexName="idx_modeling_subject_domain_parent" tableName="modeling_subject_domain">
+            <column name="tenant_id"/>
+            <column name="parent_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="modeling_subject_domain" indexName="idx_modeling_subject_domain_parent"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

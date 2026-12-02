@@ -54,6 +54,12 @@ export type MqTestRequest = {
 	saslUsername?: string;
 	saslPassword?: string;
 	timeoutMs?: number;
+	sslTruststoreLocation?: string;
+	sslTruststorePassword?: string;
+	sslKeystoreLocation?: string;
+	sslKeystorePassword?: string;
+	sslKeyPassword?: string;
+	sslEndpointIdentificationAlgorithm?: string;
 };
 
 export type MqTestResult = {
@@ -79,6 +85,12 @@ export type MqPreviewRequest = {
 	autoOffsetReset?: string;
 	limit?: number;
 	timeoutMs?: number;
+	sslTruststoreLocation?: string;
+	sslTruststorePassword?: string;
+	sslKeystoreLocation?: string;
+	sslKeystorePassword?: string;
+	sslKeyPassword?: string;
+	sslEndpointIdentificationAlgorithm?: string;
 };
 
 export type MqPreviewMessage = {
@@ -120,6 +132,13 @@ export type MqPullRequest = {
 	maxBatchSize?: number;
 	pollTimeoutMs?: number;
 	dataFormat?: string;
+	primaryKeyColumns?: string[];
+	sslTruststoreLocation?: string;
+	sslTruststorePassword?: string;
+	sslKeystoreLocation?: string;
+	sslKeystorePassword?: string;
+	sslKeyPassword?: string;
+	sslEndpointIdentificationAlgorithm?: string;
 };
 
 export type MqPullResult = {

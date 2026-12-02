@@ -1295,7 +1295,17 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 					totalPath: apiResource.responsePolicy.totalPath,
 				}
 			: undefined,
-		apiLandingWriteMode: apiResource.landing?.writeMode === "replace_snapshot" ? ("replace_snapshot" as const) : undefined,
+		apiLandingWriteMode:
+			apiResource.landing?.writeMode === "replace_snapshot"
+				? ("replace_snapshot" as const)
+				: apiResource.landing?.writeMode === "upsert" || apiResource.landing?.writeMode === "INCREMENTAL_UPDATE"
+					? ("upsert" as const)
+					: undefined,
+		businessKeyFields: Array.isArray(apiResource.landing?.businessKeyFields)
+			? apiResource.landing.businessKeyFields.map((item: unknown) => String(item ?? "").trim()).filter(Boolean).join(",")
+			: typeof apiResource.landing?.businessKeyFields === "string"
+				? apiResource.landing.businessKeyFields
+				: undefined,
 		apiAllowEmptySnapshot: apiResource.landing?.allowEmptySnapshot === true ? true : undefined,
 		apiPaginationJson: apiResource.pagination ? JSON.stringify(apiResource.pagination, null, 2) : undefined,
 		apiCursorJson: apiResource.cursor ? JSON.stringify(apiResource.cursor, null, 2) : undefined,

@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.repository.modeling;
 
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.CreateCommand;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.ExpectedVersion;
+import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.NodeType;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.Status;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.View;
 import java.sql.ResultSet;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SubjectDomainRepository {
 
     private static final String HEAD_COLUMNS = """
-        select id, tenant_id, code, name, purpose, mart_id, status, revision, current_checksum,
+        select id, tenant_id, code, name, purpose, mart_id, parent_id, node_type, status, revision, current_checksum,
                idempotency_key, idempotency_request_hash, created_date, last_modified_date
           from modeling_subject_domain
         """;
@@ -84,6 +85,34 @@ public class SubjectDomainRepository {
         return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> map(rs, rowNum), parameters.toArray());
     }
 
+    /** Loads all matching subject domains (optionally filtered by mart and status) for hierarchy assembly. */
+    public List<StoredSubjectDomain> listAll(String tenantId, UUID martId, Status status) {
+        StringBuilder sql = new StringBuilder(HEAD_COLUMNS);
+        List<Object> parameters = new ArrayList<>();
+        sql.append(" where tenant_id = ?");
+        parameters.add(tenantId);
+        if (martId != null) {
+            sql.append(" and mart_id = ?");
+            parameters.add(martId);
+        }
+        if (status != null) {
+            sql.append(" and status = ?");
+            parameters.add(status.name());
+        }
+        sql.append(" order by name, code");
+        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> map(rs, rowNum), parameters.toArray());
+    }
+
+    public boolean hasChildren(String tenantId, UUID parentId) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from modeling_subject_domain where tenant_id = ? and parent_id = ?",
+            Integer.class,
+            tenantId,
+            parentId
+        );
+        return count != null && count > 0;
+    }
+
     /** The mart must exist and must not be retired before a subject domain can attach to it. */
     public boolean activeMartExists(String tenantId, UUID martId) {
         Integer count = jdbcTemplate.queryForObject(
@@ -119,10 +148,10 @@ public class SubjectDomainRepository {
         return jdbcTemplate.update(
             """
             insert into modeling_subject_domain (
-                id, tenant_id, code, name, purpose, mart_id, status, revision,
+                id, tenant_id, code, name, purpose, mart_id, parent_id, node_type, status, revision,
                 current_checksum, idempotency_key, idempotency_request_hash,
                 created_by, last_modified_by, created_date, last_modified_date
-            ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             on conflict (tenant_id, idempotency_key) do nothing
             """,
             view.id(),
@@ -131,6 +160,8 @@ public class SubjectDomainRepository {
             view.name(),
             view.purpose(),
             view.martId(),
+            view.parentId(),
+            view.nodeType().name(),
             view.status().name(),
             view.revision(),
             view.checksum(),
@@ -148,13 +179,15 @@ public class SubjectDomainRepository {
         return jdbcTemplate.update(
             """
             update modeling_subject_domain
-               set name = ?, purpose = ?, mart_id = ?, status = ?, revision = ?,
+               set name = ?, purpose = ?, mart_id = ?, parent_id = ?, node_type = ?, status = ?, revision = ?,
                    current_checksum = ?, last_modified_by = ?, last_modified_date = ?
              where tenant_id = ? and id = ? and revision = ? and current_checksum = ?
             """,
             replacement.name(),
             replacement.purpose(),
             replacement.martId(),
+            replacement.parentId(),
+            replacement.nodeType().name(),
             replacement.status().name(),
             replacement.revision(),
             replacement.checksum(),
@@ -168,12 +201,15 @@ public class SubjectDomainRepository {
     }
 
     private static StoredSubjectDomain map(ResultSet row, int rowNumber) throws SQLException {
+        NodeType nodeType = NodeType.parse(row.getString("node_type"));
         return new StoredSubjectDomain(
             row.getObject("id", UUID.class),
             row.getString("code"),
             row.getString("name"),
             row.getString("purpose"),
             row.getObject("mart_id", UUID.class),
+            row.getObject("parent_id", UUID.class),
+            nodeType == null ? NodeType.DEFAULT : nodeType,
             Status.valueOf(row.getString("status")),
             row.getInt("revision"),
             row.getString("current_checksum"),
@@ -194,6 +230,8 @@ public class SubjectDomainRepository {
         String name,
         String purpose,
         UUID martId,
+        UUID parentId,
+        NodeType nodeType,
         Status status,
         int revision,
         String checksum,
@@ -201,5 +239,41 @@ public class SubjectDomainRepository {
         String idempotencyRequestHash,
         Instant createdAt,
         Instant updatedAt
-    ) {}
+    ) {
+        public StoredSubjectDomain {
+            nodeType = nodeType == null ? NodeType.DEFAULT : nodeType;
+        }
+
+        public StoredSubjectDomain(
+            UUID id,
+            String code,
+            String name,
+            String purpose,
+            UUID martId,
+            Status status,
+            int revision,
+            String checksum,
+            String idempotencyKey,
+            String idempotencyRequestHash,
+            Instant createdAt,
+            Instant updatedAt
+        ) {
+            this(
+                id,
+                code,
+                name,
+                purpose,
+                martId,
+                null,
+                NodeType.DEFAULT,
+                status,
+                revision,
+                checksum,
+                idempotencyKey,
+                idempotencyRequestHash,
+                createdAt,
+                updatedAt
+            );
+        }
+    }
 }

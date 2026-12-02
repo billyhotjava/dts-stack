@@ -36,10 +36,29 @@ type MqFormValues = {
 	saslMechanism?: string;
 	saslUsername?: string;
 	saslPassword?: string;
+	sslTruststoreLocation?: string;
+	sslTruststorePassword?: string;
+	sslKeystoreLocation?: string;
+	sslKeystorePassword?: string;
+	sslKeyPassword?: string;
 	autoOffsetReset?: string;
 	targetTable?: string;
 	maxBatchSize?: number;
 	dataFormat?: string;
+	primaryKeyColumns?: string;
+};
+
+const parsePrimaryKeyColumns = (raw?: unknown): string[] => {
+	if (Array.isArray(raw)) {
+		return raw
+			.flatMap((item) => String(item || "").split(/[,;，\n]+/))
+			.map((item) => item.trim())
+			.filter(Boolean);
+	}
+	return String(raw || "")
+		.split(/[,;，\n]+/)
+		.map((item) => item.trim())
+		.filter(Boolean);
 };
 
 const KAFKA_TASK_TYPES = new Set(["kafka", "mq", "mq_kafka", "kafka_stream", "kafkareader"]);
@@ -64,6 +83,9 @@ export const buildKafkaTaskCreatePayload = (
 	const autoOffsetReset = values.autoOffsetReset || "earliest";
 	const fallbackName = `kafka_${topic.replace(/[^a-zA-Z0-9_-]+/g, "_")}`;
 	const taskName = String(values.taskName || "").trim() || fallbackName;
+	const primaryKeyColumns = parsePrimaryKeyColumns(values.primaryKeyColumns);
+	const sslTruststoreLocation = String(values.sslTruststoreLocation || "").trim() || undefined;
+	const sslKeystoreLocation = String(values.sslKeystoreLocation || "").trim() || undefined;
 	const sourceConfig: Record<string, unknown> = {
 		connectorType: "kafka",
 		sourceCategory: "kafka",
@@ -79,6 +101,9 @@ export const buildKafkaTaskCreatePayload = (
 		...(securityProtocol.includes("SASL") && values.saslUsername?.trim()
 			? { saslUsername: values.saslUsername.trim() }
 			: {}),
+		...(securityProtocol.includes("SSL") && sslTruststoreLocation ? { sslTruststoreLocation } : {}),
+		...(securityProtocol.includes("SSL") && sslKeystoreLocation ? { sslKeystoreLocation } : {}),
+		...(primaryKeyColumns.length ? { primaryKeyColumns } : {}),
 	};
 	return {
 		name: taskName,
@@ -184,10 +209,13 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 			securityProtocol: cfg.securityProtocol || "PLAINTEXT",
 			saslMechanism: cfg.saslMechanism || "PLAIN",
 			saslUsername: cfg.saslUsername || undefined,
+			sslTruststoreLocation: cfg.sslTruststoreLocation || cfg["ssl.truststore.location"] || undefined,
+			sslKeystoreLocation: cfg.sslKeystoreLocation || cfg["ssl.keystore.location"] || undefined,
 			autoOffsetReset: cfg.autoOffsetReset || "earliest",
 			targetTable: cfg.targetTable || targetFromMapping || destTables[0] || undefined,
 			dataFormat: cfg.dataFormat || "JSON",
 			maxBatchSize: Number(cfg.maxBatchSize) || 200,
+			primaryKeyColumns: parsePrimaryKeyColumns(cfg.primaryKeyColumns || cfg.primaryKey).join(", ") || undefined,
 		});
 	};
 
@@ -202,20 +230,34 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 			securityProtocol: props.securityProtocol || "PLAINTEXT",
 			saslMechanism: props.saslMechanism || "PLAIN",
 			saslUsername: props.saslUsername || matched?.username || undefined,
+			sslTruststoreLocation: props.sslTruststoreLocation || props["ssl.truststore.location"] || undefined,
+			sslKeystoreLocation: props.sslKeystoreLocation || props["ssl.keystore.location"] || undefined,
+			primaryKeyColumns: parsePrimaryKeyColumns(props.primaryKeyColumns || props.primaryKey).join(", ") || undefined,
 		});
 	};
 
 	const readCommonParams = () => {
 		const values = form.getFieldsValue(true) as MqFormValues;
+		const protocol = values.securityProtocol || "PLAINTEXT";
+		const usesSsl = protocol.includes("SSL");
 		return {
 			sourceDataSourceId: values.sourceDataSourceId || undefined,
 			bootstrapServers: values.bootstrapServers?.trim() || undefined,
 			topic: values.topic?.trim() || "",
 			consumerGroup: values.consumerGroup?.trim() || undefined,
-			securityProtocol: values.securityProtocol || "PLAINTEXT",
+			securityProtocol: protocol,
 			saslMechanism: values.saslMechanism || undefined,
 			saslUsername: values.saslUsername?.trim() || undefined,
 			saslPassword: values.saslPassword || undefined,
+			...(usesSsl && values.sslTruststoreLocation?.trim()
+				? { sslTruststoreLocation: values.sslTruststoreLocation.trim() }
+				: {}),
+			...(usesSsl && values.sslTruststorePassword ? { sslTruststorePassword: values.sslTruststorePassword } : {}),
+			...(usesSsl && values.sslKeystoreLocation?.trim()
+				? { sslKeystoreLocation: values.sslKeystoreLocation.trim() }
+				: {}),
+			...(usesSsl && values.sslKeystorePassword ? { sslKeystorePassword: values.sslKeystorePassword } : {}),
+			...(usesSsl && values.sslKeyPassword ? { sslKeyPassword: values.sslKeyPassword } : {}),
 			autoOffsetReset: values.autoOffsetReset || "earliest",
 		};
 	};
@@ -283,7 +325,7 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 		setTesting(true);
 		setTestResult(null);
 		try {
-			const res = await testKafkaConnection({
+			const testPayload = {
 				sourceDataSourceId: params.sourceDataSourceId,
 				bootstrapServers: params.bootstrapServers,
 				topic: params.topic || undefined,
@@ -291,7 +333,13 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 				saslMechanism: params.saslMechanism,
 				saslUsername: params.saslUsername,
 				saslPassword: params.saslPassword,
-			});
+				...(params.sslTruststoreLocation ? { sslTruststoreLocation: params.sslTruststoreLocation } : {}),
+				...(params.sslTruststorePassword ? { sslTruststorePassword: params.sslTruststorePassword } : {}),
+				...(params.sslKeystoreLocation ? { sslKeystoreLocation: params.sslKeystoreLocation } : {}),
+				...(params.sslKeystorePassword ? { sslKeystorePassword: params.sslKeystorePassword } : {}),
+				...(params.sslKeyPassword ? { sslKeyPassword: params.sslKeyPassword } : {}),
+			};
+			const res = await testKafkaConnection(testPayload);
 			setTestResult(res);
 			if (res.connected) message.success("Kafka 连接测试通过");
 			else message.warning(res.message || "Kafka 连接测试失败");
@@ -355,14 +403,17 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 			if (!boundTaskId) {
 				return;
 			}
-			const res = await pullKafkaBatch({
+			const primaryKeyColumns = parsePrimaryKeyColumns(form.getFieldValue("primaryKeyColumns"));
+			const pullPayload = {
 				taskId: boundTaskId,
 				...params,
 				targetTable,
 				targetDataSourceId: defaultDestination?.dataSourceId || undefined,
 				maxBatchSize: Number(form.getFieldValue("maxBatchSize")) || 200,
 				dataFormat: String(form.getFieldValue("dataFormat") || "JSON"),
-			});
+				...(primaryKeyColumns.length ? { primaryKeyColumns } : {}),
+			};
+			const res = await pullKafkaBatch(pullPayload);
 			setPullResult(res);
 			if (res.success) {
 				message.success(`拉取完成（任务 #${boundTaskId}）：写入 ${res.writtenRows} 行至 ${res.targetTable || targetTable}`);
@@ -511,6 +562,25 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 							</Form.Item>
 						</div>
 					) : null}
+					{String(securityProtocol).includes("SSL") ? (
+						<div className="grid gap-x-4 md:grid-cols-2">
+							<Form.Item name="sslTruststoreLocation" label="SSL Truststore 路径（可选）">
+								<Input placeholder="例如：/etc/kafka/certs/kafka.truststore.jks" autoComplete="off" />
+							</Form.Item>
+							<Form.Item name="sslTruststorePassword" label="SSL Truststore 密码（可选）">
+								<Input.Password autoComplete="new-password" />
+							</Form.Item>
+							<Form.Item name="sslKeystoreLocation" label="SSL Keystore 路径（可选，mTLS）">
+								<Input placeholder="例如：/etc/kafka/certs/kafka.keystore.jks" autoComplete="off" />
+							</Form.Item>
+							<Form.Item name="sslKeystorePassword" label="SSL Keystore 密码（可选）">
+								<Input.Password autoComplete="new-password" />
+							</Form.Item>
+							<Form.Item name="sslKeyPassword" label="SSL 私钥密码（可选）">
+								<Input.Password autoComplete="new-password" />
+							</Form.Item>
+						</div>
+					) : null}
 					<Divider className="!my-2" />
 					<div className="grid gap-x-4 md:grid-cols-4">
 						<Form.Item name="targetTable" label="目标 ODS 表" className="md:col-span-2">
@@ -528,6 +598,13 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 							<InputNumber min={1} max={10000} className="w-full" />
 						</Form.Item>
 					</div>
+					<Form.Item
+						name="primaryKeyColumns"
+						label="业务主键列（启用增量更新 Upsert，逗号分隔）"
+						extra="留空按 (_mq_topic, _mq_partition, _mq_offset) 幂等追加去重；填写业务主键列后将基于唯一索引执行 ON CONFLICT DO UPDATE。"
+					>
+						<Input placeholder="可选，例如：order_id 或 tenant_id,order_id" autoComplete="off" />
+					</Form.Item>
 				</Form>
 
 				{savedTaskNotice ? (

@@ -10,6 +10,7 @@ import { useUserRoles } from "@/store/userStore";
 import {
 	analyticsApi,
 	type CardDetail,
+	type CardExportFormat,
 	type CollectionListItem,
 	type SemanticMetaResponse,
 	type SemanticModelMeta,
@@ -167,6 +168,7 @@ export default function SemanticCardEditorPage() {
 	const [promoteState, setPromoteState] = useState<LoadState<SemanticPromoteResult> | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [savingVds, setSavingVds] = useState(false);
+	const [exportingFormat, setExportingFormat] = useState<CardExportFormat | null>(null);
 	const [vdsModalOpen, setVdsModalOpen] = useState(false);
 
 	const [name, setName] = useState("");
@@ -637,6 +639,29 @@ export default function SemanticCardEditorPage() {
 		}
 	};
 
+	const exportSavedCard = async (format: "csv" | "xlsx" | "pdf") => {
+		if (isVirtualDatasetMode || !recordId) return;
+		setExportingFormat(format);
+		try {
+			const exported = format === "pdf"
+				? await analyticsApi.exportCardPdf(recordId)
+				: await analyticsApi.exportCard(recordId, format);
+			const url = URL.createObjectURL(exported.blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = exported.filename;
+			document.body.appendChild(anchor);
+			anchor.click();
+			anchor.remove();
+			window.setTimeout(() => URL.revokeObjectURL(url), 0);
+			toast.success(`已导出 ${exported.filename}`);
+		} catch (error) {
+			toast.error(toMessage(error, "导出卡片结果失败"));
+		} finally {
+			setExportingFormat(null);
+		}
+	};
+
 	const semanticRecord =
 		!isVirtualDatasetMode && recordState?.state === "loaded" && "dataset_query" in recordState.value
 			? extractSemanticQuery(recordState.value.dataset_query)
@@ -936,9 +961,39 @@ export default function SemanticCardEditorPage() {
 							<Card
 								title="结果渲染"
 								extra={
-									queryState?.state === "loaded" ? (
-										<Tag color="green">{queryState.value.meta?.row_count ?? 0} 行</Tag>
-									) : null
+									<Space wrap size="small">
+										{queryState?.state === "loaded" ? (
+											<Tag color="green">{queryState.value.meta?.row_count ?? 0} 行</Tag>
+										) : null}
+										{!isVirtualDatasetMode && recordId ? (
+											<>
+												<Button
+													size="small"
+													loading={exportingFormat === "csv"}
+													disabled={exportingFormat !== null}
+													onClick={() => void exportSavedCard("csv")}
+												>
+													导出 CSV
+												</Button>
+												<Button
+													size="small"
+													loading={exportingFormat === "xlsx"}
+													disabled={exportingFormat !== null}
+													onClick={() => void exportSavedCard("xlsx")}
+												>
+													导出 Excel
+												</Button>
+												<Button
+													size="small"
+													loading={exportingFormat === "pdf"}
+													disabled={exportingFormat !== null}
+													onClick={() => void exportSavedCard("pdf")}
+												>
+													导出 PDF
+												</Button>
+											</>
+										) : null}
+									</Space>
 								}
 							>
 								{queryState?.state === "error" && <ErrorNotice locale={locale} error={queryState.error} />}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-19-catalog-unstructured-asset" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="catalog_unstructured_asset"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table catalog_unstructured_asset (
+                id uuid primary key,
+                name varchar(255) not null,
+                original_filename varchar(255) not null,
+                file_ext varchar(32) not null,
+                content_type varchar(128),
+                file_size bigint not null,
+                sha256 varchar(64) not null,
+                storage_key varchar(255) not null,
+                category varchar(64) not null,
+                domain_id uuid,
+                owner_dept varchar(128),
+                data_level varchar(32) not null default 'DATA_INTERNAL',
+                tags varchar(512),
+                description text,
+                status varchar(32) not null default 'ACTIVE',
+                uploaded_by varchar(128),
+                created_date timestamp default current_timestamp,
+                last_modified_date timestamp default current_timestamp
+            );
+            create index idx_catalog_unstructured_asset_status
+                on catalog_unstructured_asset(status);
+            create index idx_catalog_unstructured_asset_category
+                on catalog_unstructured_asset(category);
+            create index idx_catalog_unstructured_asset_owner_dept
+                on catalog_unstructured_asset(owner_dept);
+            create index idx_catalog_unstructured_asset_sha256
+                on catalog_unstructured_asset(sha256);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

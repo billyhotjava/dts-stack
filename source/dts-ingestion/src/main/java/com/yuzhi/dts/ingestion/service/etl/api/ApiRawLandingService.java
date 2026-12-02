@@ -11,6 +11,7 @@ import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
 import com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -23,9 +24,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,9 +110,14 @@ public class ApiRawLandingService {
     LandingSession openSession(ExecutionPlan plan, IngestionTask task, IngestionExecution execution,
         ApiExecutionWorkers.Control control, Map<String, String> checkpoints) throws Exception {
         ApiBatchCommitReceipt.requireIdentity(task, execution);
-        Map<String, Object> sourceConfig = safeMap(safeMap(plan.payload()).get("sourceConfig"));
-        Map<String, ResourceConfig> resources = resolveResources(sourceConfig);
-        ApiSnapshotConfig snapshot = ApiSnapshotConfig.resolve(sourceConfig, firstText(plan.payload(), "syncMode"));
+        Map<String, Object> planPayload = safeMap(plan.payload());
+        Map<String, Object> sourceConfig = safeMap(planPayload.get("sourceConfig"));
+        Map<String, ResourceConfig> resources = resolveResources(sourceConfig, planPayload);
+        validateUpsertResources(resources);
+        ApiSnapshotConfig snapshot = ApiSnapshotConfig.resolve(
+            sanitizeSourceConfigForSnapshotCheck(sourceConfig),
+            firstText(planPayload, "syncMode")
+        );
         if (snapshot != null && (isCursorCheckpoint(plan) || isBackfill(execution) || ModelTargetGuard.isBound(task))) {
             throw new IllegalArgumentException("API 快照替换仅用于非回补的独占 ODS 表");
         }
@@ -157,6 +165,7 @@ public class ApiRawLandingService {
         private final ApiExecutionWorkers.Control control;
         private final Map<String, Object> sourceConfig;
         private final Map<String, ResourceConfig> configured;
+        private final boolean hasUpsertResource;
         private final ApiSnapshotConfig snapshot;
         private final Map<String, ResourceConfig> seen = new LinkedHashMap<>();
         private final Map<String, String> cursors = new LinkedHashMap<>();
@@ -179,6 +188,7 @@ public class ApiRawLandingService {
             this.control = control;
             this.sourceConfig = sourceConfig;
             this.configured = configured;
+            this.hasUpsertResource = configured != null && configured.values().stream().anyMatch(ResourceConfig::isUpsert);
             this.snapshot = snapshot;
             this.originalCursors = checkpoints;
             cursors.putAll(checkpoints);
@@ -241,7 +251,13 @@ public class ApiRawLandingService {
                     createStage(true);
                     initialized = true;
                 }
-                ResourceConfig staged = new ResourceConfig(resourceId, "pg_temp." + stage, resource.cursor());
+                ResourceConfig staged = new ResourceConfig(
+                    resourceId,
+                    "pg_temp." + stage,
+                    resource.cursor(),
+                    resource.writeMode(),
+                    resource.businessKeyFields()
+                );
                 boolean preserveDuplicates = snapshot != null && !snapshot.paginated();
                 long stagedRows = insertResourceRecords(connection, staged, sourceConfig, task, execution, page, preserveDuplicates);
                 if (snapshot != null) {
@@ -274,12 +290,16 @@ public class ApiRawLandingService {
             connection.setAutoCommit(false);
             try (Statement statement = connection.createStatement()) {
                 statement.setQueryTimeout(queryTimeoutSeconds());
+                String businessKeyDdl = hasUpsertResource
+                    ? ", _dts_business_key TEXT, UNIQUE (_dts_source_resource, _dts_business_key)"
+                    : "";
                 statement.execute("CREATE TEMPORARY TABLE " + quoteIdentifier(stage)
                     + " (_dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, _dts_source_resource TEXT NOT NULL,"
                     + " _dts_endpoint TEXT, _dts_import_time TIMESTAMPTZ, _dts_batch_id TEXT, _dts_execution_id TEXT,"
                     + " _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT,"
                     + " _dts_record_hash TEXT NOT NULL"
-                    + (uniqueHashes ? ", UNIQUE (_dts_source_resource, _dts_record_hash)" : "") + ") ON COMMIT PRESERVE ROWS");
+                    + (uniqueHashes ? ", UNIQUE (_dts_source_resource, _dts_record_hash)" : "")
+                    + businessKeyDdl + ") ON COMMIT PRESERVE ROWS");
             }
         }
 
@@ -405,9 +425,10 @@ public class ApiRawLandingService {
                             : replaceSnapshot(resource, snapshotTarget, columns, metrics);
                         continue;
                     }
+                    boolean upsertResource = resource.isUpsert();
                     if (boundTarget) {
                         if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
-                        modelTargets.validate(task, connection, effectiveSchema, target.table(), modelWriteColumns(includeTaskId));
+                        modelTargets.validate(task, connection, effectiveSchema, target.table(), modelWriteColumns(includeTaskId, upsertResource));
                     } else {
                         com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.UnboundTargetPolicy policy = modelTargets != null
                             ? modelTargets.checkUnboundTarget(task, connection, effectiveSchema, target.table())
@@ -415,16 +436,41 @@ public class ApiRawLandingService {
                         boolean tableAlreadyExists = physicalTableExists(connection, effectiveSchema, target.table());
                         if (!tableAlreadyExists || policy.structureMutationAllowed()) {
                             ensureLandingTable(connection, resource.targetTable());
+                            if (upsertResource) {
+                                ensureBusinessKeyColumnAndIndex(connection, resource.targetTable());
+                            }
                         }
                     }
-                    try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + target.qualifiedName()
-                        + " (" + columns + ") SELECT " + columns + " FROM pg_temp." + quoteIdentifier(stage)
-                        + " WHERE _dts_source_resource = ? ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING")) {
-                        statement.setQueryTimeout(queryTimeoutSeconds());
-                        statement.setString(1, resource.resourceId());
-                        long affected = statement.executeLargeUpdate();
-                        written += affected;
-                        metrics.put(resource.resourceId() + ".rowsWritten", affected);
+                    if (upsertResource) {
+                        String upsertColumns = columns + ", _dts_business_key";
+                        String upsertSet = "_dts_raw_record = EXCLUDED._dts_raw_record, _dts_source_system = EXCLUDED._dts_source_system,"
+                            + " _dts_endpoint = EXCLUDED._dts_endpoint, _dts_import_time = EXCLUDED._dts_import_time,"
+                            + " _dts_batch_id = EXCLUDED._dts_batch_id, _dts_execution_id = EXCLUDED._dts_execution_id,"
+                            + " _dts_page_no = EXCLUDED._dts_page_no, _dts_record_no = EXCLUDED._dts_record_no,"
+                            + " _dts_cursor_value = EXCLUDED._dts_cursor_value, _dts_record_hash = EXCLUDED._dts_record_hash"
+                            + (includeTaskId ? ", _dts_task_id = EXCLUDED._dts_task_id" : "");
+                        try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + target.qualifiedName()
+                            + " (" + upsertColumns + ") SELECT " + upsertColumns + " FROM pg_temp." + quoteIdentifier(stage)
+                            + " WHERE _dts_source_resource = ? ON CONFLICT (_dts_source_resource, _dts_business_key) DO UPDATE SET "
+                            + upsertSet)) {
+                            statement.setQueryTimeout(queryTimeoutSeconds());
+                            statement.setString(1, resource.resourceId());
+                            long affected = statement.executeLargeUpdate();
+                            written += affected;
+                            metrics.put(resource.resourceId() + ".rowsWritten", affected);
+                            metrics.put(resource.resourceId() + ".writeMode", "upsert");
+                            metrics.put(resource.resourceId() + ".businessKeyFields", resource.businessKeyFields());
+                        }
+                    } else {
+                        try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + target.qualifiedName()
+                            + " (" + columns + ") SELECT " + columns + " FROM pg_temp." + quoteIdentifier(stage)
+                            + " WHERE _dts_source_resource = ? ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING")) {
+                            statement.setQueryTimeout(queryTimeoutSeconds());
+                            statement.setString(1, resource.resourceId());
+                            long affected = statement.executeLargeUpdate();
+                            written += affected;
+                            metrics.put(resource.resourceId() + ".rowsWritten", affected);
+                        }
                     }
                     writeCheckpointIfNeeded(connection, plan, task, execution, resource, cursors.get(resource.resourceId()));
                 }
@@ -780,7 +826,10 @@ public class ApiRawLandingService {
         boolean preserveDuplicates
     ) throws Exception {
         long rowsWritten = 0L;
-        String sql = insertSql(TableId.parse(resource.targetTable()), true);
+        boolean upsertResource = resource.isUpsert();
+        String sql = upsertResource
+            ? insertUpsertStageSql(TableId.parse(resource.targetTable()))
+            : insertSql(TableId.parse(resource.targetTable()), true);
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setQueryTimeout(queryTimeoutSeconds());
             int batchSize = Math.max(1, apiProperties.getLanding().getBatchSize());
@@ -799,6 +848,9 @@ public class ApiRawLandingService {
                     }
                 }
                 bindInsert(statement, resource, sourceConfig, task, execution, page, record, recordNo++, hash);
+                if (upsertResource) {
+                    statement.setString(13, computeBusinessKey(record, resource.businessKeyFields(), hash));
+                }
                 if (batchSize == 1) {
                     int affected = statement.executeUpdate();
                     if (affected > 0) {
@@ -870,6 +922,22 @@ public class ApiRawLandingService {
             + (deduplicate ? "ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING" : "");
     }
 
+    private String insertUpsertStageSql(TableId table) {
+        return "INSERT INTO "
+            + table.qualifiedName()
+            + " (_dts_raw_record, _dts_source_system, _dts_source_resource, _dts_endpoint, _dts_import_time, "
+            + "_dts_batch_id, _dts_execution_id, _dts_page_no, _dts_record_no, _dts_cursor_value, _dts_record_hash, "
+            + "_dts_task_id, _dts_business_key) "
+            + "VALUES (?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            + "ON CONFLICT (_dts_source_resource, _dts_business_key) DO UPDATE SET "
+            + "_dts_raw_record = EXCLUDED._dts_raw_record, _dts_source_system = EXCLUDED._dts_source_system, "
+            + "_dts_endpoint = EXCLUDED._dts_endpoint, _dts_import_time = EXCLUDED._dts_import_time, "
+            + "_dts_batch_id = EXCLUDED._dts_batch_id, _dts_execution_id = EXCLUDED._dts_execution_id, "
+            + "_dts_page_no = EXCLUDED._dts_page_no, _dts_record_no = EXCLUDED._dts_record_no, "
+            + "_dts_cursor_value = EXCLUDED._dts_cursor_value, _dts_record_hash = EXCLUDED._dts_record_hash, "
+            + "_dts_task_id = EXCLUDED._dts_task_id";
+    }
+
     private void ensureCheckpointTable(Connection connection) throws Exception {
         try (Statement statement = connection.createStatement()) {
             statement.setQueryTimeout(queryTimeoutSeconds());
@@ -894,7 +962,7 @@ public class ApiRawLandingService {
         return false;
     }
 
-    private static List<JdbcMetadataService.ColumnMeta> modelWriteColumns(boolean includeTaskId) {
+    private static List<JdbcMetadataService.ColumnMeta> modelWriteColumns(boolean includeTaskId, boolean includeBusinessKey) {
         List<JdbcMetadataService.ColumnMeta> columns = new ArrayList<>();
         columns.add(new JdbcMetadataService.ColumnMeta("_dts_raw_record", java.sql.Types.OTHER, "jsonb", null, null));
         columns.add(new JdbcMetadataService.ColumnMeta("_dts_import_time", java.sql.Types.TIMESTAMP_WITH_TIMEZONE, "timestamptz", null, null));
@@ -902,6 +970,9 @@ public class ApiRawLandingService {
             columns.add(new JdbcMetadataService.ColumnMeta(name, java.sql.Types.VARCHAR, "text", Integer.MAX_VALUE, null));
         if (includeTaskId) {
             columns.add(new JdbcMetadataService.ColumnMeta("_dts_task_id", java.sql.Types.VARCHAR, "varchar", 64, null));
+        }
+        if (includeBusinessKey) {
+            columns.add(new JdbcMetadataService.ColumnMeta("_dts_business_key", java.sql.Types.VARCHAR, "text", Integer.MAX_VALUE, null));
         }
         for (String name : List.of("_dts_page_no", "_dts_record_no")) columns.add(new JdbcMetadataService.ColumnMeta(name, java.sql.Types.INTEGER, "integer", null, null));
         return columns;
@@ -961,6 +1032,51 @@ public class ApiRawLandingService {
         }
     }
 
+    private void ensureBusinessKeyColumnAndIndex(Connection connection, String targetTable) throws Exception {
+        TableId table = TableId.parse(targetTable);
+        boolean businessKeyColumn = false;
+        boolean businessKeyIndex = false;
+        try (PreparedStatement query = connection.prepareStatement("""
+            WITH target AS (SELECT to_regclass(?) AS relation_id)
+            SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute column_meta
+                           WHERE column_meta.attrelid=relation.oid AND column_meta.attname='_dts_business_key'
+                             AND column_meta.attnum>0 AND NOT column_meta.attisdropped) AS business_key_column,
+                   EXISTS (SELECT 1 FROM pg_catalog.pg_index index_meta
+                           JOIN pg_catalog.pg_class index_relation ON index_relation.oid=index_meta.indexrelid
+                           WHERE index_meta.indrelid=relation.oid AND index_meta.indisvalid AND index_meta.indisunique
+                             AND index_relation.relnamespace=relation.relnamespace AND index_relation.relname=?) AS business_key_index
+              FROM target LEFT JOIN pg_catalog.pg_class relation ON relation.oid=target.relation_id
+            """)) {
+            query.setQueryTimeout(queryTimeoutSeconds());
+            query.setString(1, table.qualifiedName());
+            query.setString(2, businessKeyIndexName(table));
+            try (ResultSet result = query.executeQuery()) {
+                if (result.next()) {
+                    businessKeyColumn = result.getBoolean("business_key_column");
+                    businessKeyIndex = result.getBoolean("business_key_index");
+                }
+            }
+        }
+        if (businessKeyColumn && businessKeyIndex) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.setQueryTimeout(queryTimeoutSeconds());
+            if (!businessKeyColumn) {
+                statement.execute("ALTER TABLE " + table.qualifiedName() + " ADD COLUMN IF NOT EXISTS _dts_business_key TEXT");
+            }
+            if (!businessKeyIndex) {
+                statement.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS "
+                        + quoteIdentifier(businessKeyIndexName(table))
+                        + " ON "
+                        + table.qualifiedName()
+                        + " (_dts_source_resource, _dts_business_key)"
+                );
+            }
+        }
+    }
+
     private void writeCheckpointIfNeeded(
         Connection connection,
         ExecutionPlan plan,
@@ -1014,24 +1130,28 @@ public class ApiRawLandingService {
         );
     }
 
-    private Map<String, ResourceConfig> resolveResources(Map<String, Object> sourceConfig) {
+    private Map<String, ResourceConfig> resolveResources(Map<String, Object> sourceConfig, Map<String, Object> planPayload) {
         Map<String, ResourceConfig> resources = new LinkedHashMap<>();
         Object raw = sourceConfig.get("resources");
         if (raw instanceof Iterable<?> iterable) {
             for (Object item : iterable) {
-                ResourceConfig config = resourceConfig(safeMap(item));
+                ResourceConfig config = resourceConfig(safeMap(item), sourceConfig, planPayload);
                 resources.put(config.resourceId(), config);
             }
         }
         Map<String, Object> single = safeMap(sourceConfig.get("resource"));
         if (!single.isEmpty()) {
-            ResourceConfig config = resourceConfig(single);
+            ResourceConfig config = resourceConfig(single, sourceConfig, planPayload);
             resources.put(config.resourceId(), config);
         }
         return resources;
     }
 
-    private ResourceConfig resourceConfig(Map<String, Object> resource) {
+    private ResourceConfig resourceConfig(
+        Map<String, Object> resource,
+        Map<String, Object> sourceConfig,
+        Map<String, Object> planPayload
+    ) {
         String resourceId = firstText(resource, "resourceId", "id", "name");
         if (!StringUtils.hasText(resourceId)) {
             resourceId = normalizeIdentifier(firstText(resource, "path"));
@@ -1040,7 +1160,177 @@ public class ApiRawLandingService {
         if (!StringUtils.hasText(targetTable)) {
             targetTable = tablePrefix() + normalizeIdentifier(resourceId);
         }
-        return new ResourceConfig(resourceId, targetTable, safeMap(resource.get("cursor")));
+        Map<String, Object> landing = safeMap(resource.get("landing"));
+        Map<String, Object> rootLanding = safeMap(sourceConfig.get("landing"));
+        String writeMode = firstText(landing, "writeMode");
+        if (!StringUtils.hasText(writeMode)) {
+            writeMode = firstText(resource, "writeMode");
+        }
+        if (!StringUtils.hasText(writeMode)) {
+            writeMode = firstText(rootLanding, "writeMode");
+        }
+        if (!StringUtils.hasText(writeMode)) {
+            writeMode = firstText(sourceConfig, "writeMode");
+        }
+        if (!StringUtils.hasText(writeMode)) {
+            writeMode = firstText(planPayload, "writeMode");
+        }
+        List<String> businessKeyFields = parseKeyFields(
+            landing.get("businessKeyFields"),
+            landing.get("primaryKeyFields"),
+            landing.get("businessKey"),
+            landing.get("primaryKey")
+        );
+        if (businessKeyFields.isEmpty()) {
+            businessKeyFields = parseKeyFields(
+                resource.get("businessKeyFields"),
+                resource.get("primaryKeyFields"),
+                resource.get("businessKey"),
+                resource.get("primaryKey")
+            );
+        }
+        if (businessKeyFields.isEmpty()) {
+            businessKeyFields = parseKeyFields(
+                rootLanding.get("businessKeyFields"),
+                rootLanding.get("primaryKeyFields"),
+                sourceConfig.get("businessKeyFields"),
+                sourceConfig.get("primaryKeyFields")
+            );
+        }
+        return new ResourceConfig(resourceId, targetTable, safeMap(resource.get("cursor")), writeMode, businessKeyFields);
+    }
+
+    private void validateUpsertResources(Map<String, ResourceConfig> resources) {
+        if (resources == null || resources.isEmpty()) {
+            return;
+        }
+        for (ResourceConfig resource : resources.values()) {
+            if (isUpsertWriteMode(resource.writeMode()) && resource.businessKeyFields().isEmpty()) {
+                throw new IllegalArgumentException(
+                    "API Upsert 写入模式必须配置业务主键字段 (businessKeyFields / primaryKeyFields): " + resource.resourceId()
+                );
+            }
+        }
+    }
+
+    private Map<String, Object> sanitizeSourceConfigForSnapshotCheck(Map<String, Object> sourceConfig) {
+        if (sourceConfig == null || sourceConfig.isEmpty()) {
+            return sourceConfig;
+        }
+        Map<String, Object> copy = new LinkedHashMap<>(sourceConfig);
+        Object rawResources = sourceConfig.get("resources");
+        if (rawResources instanceof List<?> list && !list.isEmpty()) {
+            List<Object> sanitizedList = new ArrayList<>(list.size());
+            for (Object item : list) {
+                sanitizedList.add(sanitizeResourceForSnapshotCheck(item));
+            }
+            copy.put("resources", sanitizedList);
+        }
+        if (sourceConfig.get("resource") instanceof Map<?, ?> single) {
+            copy.put("resource", sanitizeResourceForSnapshotCheck(single));
+        }
+        return copy;
+    }
+
+    private Object sanitizeResourceForSnapshotCheck(Object item) {
+        if (!(item instanceof Map<?, ?> resource) || !(resource.get("landing") instanceof Map<?, ?> landing)) {
+            return item;
+        }
+        if (!isUpsertWriteMode(landing.get("writeMode"))) {
+            return item;
+        }
+        Map<String, Object> resourceCopy = new LinkedHashMap<>();
+        resource.forEach((k, v) -> {
+            if (k != null) {
+                resourceCopy.put(String.valueOf(k), v);
+            }
+        });
+        Map<String, Object> landingCopy = new LinkedHashMap<>();
+        landing.forEach((k, v) -> {
+            if (k != null) {
+                landingCopy.put(String.valueOf(k), v);
+            }
+        });
+        landingCopy.put("writeMode", "append_dedup");
+        resourceCopy.put("landing", landingCopy);
+        return resourceCopy;
+    }
+
+    static boolean isUpsertWriteMode(Object rawWriteMode) {
+        if (!(rawWriteMode instanceof String text) || !StringUtils.hasText(text)) {
+            return false;
+        }
+        String normalized = text.trim().toLowerCase(Locale.ROOT);
+        return "upsert".equals(normalized)
+            || "incremental_update".equals(normalized)
+            || "incremental_update_bounded_replay".equals(normalized)
+            || "business_key_upsert".equals(normalized);
+    }
+
+    static List<String> parseKeyFields(Object... candidates) {
+        if (candidates == null) {
+            return List.of();
+        }
+        for (Object candidate : candidates) {
+            if (candidate == null) {
+                continue;
+            }
+            Set<String> fields = new LinkedHashSet<>();
+            if (candidate instanceof Iterable<?> iterable) {
+                for (Object item : iterable) {
+                    if (item != null) {
+                        appendSplitKeyFields(String.valueOf(item), fields);
+                    }
+                }
+            } else {
+                appendSplitKeyFields(String.valueOf(candidate), fields);
+            }
+            if (!fields.isEmpty()) {
+                return List.copyOf(fields);
+            }
+        }
+        return List.of();
+    }
+
+    private static void appendSplitKeyFields(String text, Set<String> target) {
+        if (!StringUtils.hasText(text)) {
+            return;
+        }
+        for (String part : text.split("[,;，\n]+")) {
+            String trimmed = part == null ? "" : part.trim();
+            if (!trimmed.isEmpty()) {
+                target.add(trimmed);
+            }
+        }
+    }
+
+    String computeBusinessKey(JsonNode record, List<String> keyFields, String fallbackHash) throws Exception {
+        if (record == null || keyFields == null || keyFields.isEmpty()) {
+            return null;
+        }
+        List<String> extracted = new ArrayList<>(keyFields.size());
+        boolean anyPresent = false;
+        for (String field : keyFields) {
+            JsonNode node = JsonPathLite.read(record, field);
+            if (node == null || node.isMissingNode() || node.isNull()) {
+                extracted.add(null);
+            } else {
+                String text = node.isTextual() ? node.asText() : node.toString();
+                if (StringUtils.hasText(text)) {
+                    anyPresent = true;
+                }
+                extracted.add(text);
+            }
+        }
+        if (!anyPresent) {
+            return "__hash__:" + fallbackHash;
+        }
+        String rawKey = extracted.size() == 1 ? extracted.get(0) : objectMapper.writeValueAsString(extracted);
+        if (rawKey.length() > 512) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return "sha256:" + HexFormat.of().formatHex(digest.digest(rawKey.getBytes(StandardCharsets.UTF_8)));
+        }
+        return rawKey;
     }
 
     private String tablePrefix() {
@@ -1172,6 +1462,11 @@ public class ApiRawLandingService {
         return base.length() > 60 ? base.substring(0, 60) : base;
     }
 
+    private String businessKeyIndexName(TableId table) {
+        String base = ("ux_" + table.table() + "_dts_bizkey").replaceAll("[^A-Za-z0-9_]+", "_");
+        return base.length() > 60 ? base.substring(0, 60) : base;
+    }
+
     public record LandingResult(long rowsWritten, List<String> failedResources, Map<String, Object> metrics) {
         public LandingResult {
             failedResources = failedResources == null ? List.of() : List.copyOf(failedResources);
@@ -1179,9 +1474,24 @@ public class ApiRawLandingService {
         }
     }
 
-    private record ResourceConfig(String resourceId, String targetTable, Map<String, Object> cursor) {
+    private record ResourceConfig(
+        String resourceId,
+        String targetTable,
+        Map<String, Object> cursor,
+        String writeMode,
+        List<String> businessKeyFields
+    ) {
+        private ResourceConfig(String resourceId, String targetTable, Map<String, Object> cursor) {
+            this(resourceId, targetTable, cursor, null, List.of());
+        }
+
         private ResourceConfig {
             cursor = cursor == null ? Map.of() : Map.copyOf(cursor);
+            businessKeyFields = businessKeyFields == null ? List.of() : List.copyOf(businessKeyFields);
+        }
+
+        private boolean isUpsert() {
+            return isUpsertWriteMode(writeMode) && !businessKeyFields.isEmpty();
         }
 
         private static ResourceConfig fallback(String resourceId, String tablePrefix) {

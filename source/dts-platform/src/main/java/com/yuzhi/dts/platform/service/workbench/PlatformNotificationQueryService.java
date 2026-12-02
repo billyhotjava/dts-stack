@@ -263,71 +263,121 @@ public class PlatformNotificationQueryService {
             }
         });
 
-        // 2. QUALITY_ALERT from gov_quality_run (active ALERTED only, enabled rule, owner/institute maintainer isolated)
-        safeQuery(() -> {
-            List<Map<String, Object>> rows = jdbcTemplate.query(
-                """
-                select r.id, r.status, r.message, r.created_date,
-                       r.alert_status,
-                       coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), '')) as alert_target_owner,
-                       coalesce(rl.name, '质量规则') as rule_name,
-                       coalesce(rl.enabled, true) as rule_enabled,
-                       coalesce(rl.alert_enabled, true) as rule_alert_enabled
-                  from gov_quality_run r
-                  left join gov_rule rl on rl.id = r.rule_id
-                 where upper(coalesce(r.alert_status, '')) = 'ALERTED'
-                   and upper(coalesce(r.status, '')) in ('FAILED', 'WARNING')
-                   and upper(coalesce(r.trigger_type, '')) <> 'DRY_RUN'
-                   and (r.rule_id is null or (coalesce(rl.enabled, true) = true and coalesce(rl.alert_enabled, true) = true))
-                   and r.created_date >= current_timestamp - interval '14' day
-                   and not exists (
-                       select 1
-                         from gov_quality_run newer
-                        where newer.rule_id = r.rule_id
-                          and (newer.dataset_id = r.dataset_id or (newer.dataset_id is null and r.dataset_id is null))
-                          and upper(coalesce(newer.status, '')) = 'SUCCEEDED'
-                          and upper(coalesce(newer.trigger_type, '')) <> 'DRY_RUN'
-                          and newer.created_date > r.created_date
-                   )
-                 order by r.created_date desc nulls last
-                 limit 100
-                """,
-                (rs, rowNum) -> {
-                    String alertStatus = rs.getString("alert_status");
-                    boolean ruleEnabled = rs.getBoolean("rule_enabled");
-                    boolean ruleAlertEnabled = rs.getBoolean("rule_alert_enabled");
-                    String alertTargetOwner = rs.getString("alert_target_owner");
-                    if (
-                        !isQualityAlertVisible(
-                            alertStatus,
-                            ruleEnabled,
-                            ruleAlertEnabled,
-                            alertTargetOwner,
-                            userLogin,
-                            institutePrivileged
-                        )
-                    ) {
-                        return null;
+        // 2. QUALITY_ALERT from gov_quality_run (active ALERTED only, enabled rule, owner/reassigned ticket assignee/institute maintainer isolated)
+        String qualityActorLogin = StringUtils.hasText(userLogin) ? userLogin.trim() : "";
+        if (institutePrivileged || !qualityActorLogin.isEmpty()) {
+            safeQuery(() -> {
+                String ticketAssignedExistsSql =
+                    """
+                    exists (
+                        select 1
+                          from gov_issue_ticket t
+                         where upper(coalesce(t.status, '')) in ('OPEN', 'IN_PROGRESS', 'NEW', 'PROCESSING', 'REOPENED')
+                           and nullif(trim(t.assigned_to), '') is not null
+                           and lower(trim(t.assigned_to)) = lower(?)
+                           and (
+                               (upper(coalesce(t.source_type, '')) = 'QUALITY_RUN' and (t.source_ref_id = r.id or t.source_id = r.id))
+                               or (upper(coalesce(t.source_type, '')) in ('QUALITY_RUN', 'QUALITY_RULE', 'QUALITY') and r.rule_id is not null and t.source_ref_id = r.rule_id)
+                               or (r.dataset_id is not null and r.binding_id is not null and t.problem_key like 'quality:' || cast(r.dataset_id as varchar) || ':' || cast(r.binding_id as varchar) || ':%')
+                               or (r.dataset_id is not null and r.binding_id is null and r.rule_id is not null and t.problem_key like 'quality:' || cast(r.dataset_id as varchar) || ':rule-' || cast(r.rule_id as varchar) || ':%')
+                           )
+                    )
+                    """;
+                StringBuilder sql = new StringBuilder();
+                sql.append(
+                    """
+                    select r.id, r.status, r.message, r.created_date,
+                           r.alert_status,
+                           coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), '')) as alert_target_owner,
+                           coalesce(rl.name, '质量规则') as rule_name,
+                           coalesce(rl.enabled, true) as rule_enabled,
+                           coalesce(rl.alert_enabled, true) as rule_alert_enabled,
+                    """
+                );
+                sql.append(ticketAssignedExistsSql).append(" as ticket_assigned_to_actor\n");
+                sql.append(
+                    """
+                      from gov_quality_run r
+                      left join gov_rule rl on rl.id = r.rule_id
+                     where upper(coalesce(r.alert_status, '')) = 'ALERTED'
+                       and upper(coalesce(r.status, '')) in ('FAILED', 'WARNING')
+                       and upper(coalesce(r.trigger_type, '')) <> 'DRY_RUN'
+                       and (r.rule_id is null or (coalesce(rl.enabled, true) = true and coalesce(rl.alert_enabled, true) = true))
+                       and r.created_date >= current_timestamp - interval '14' day
+                       and not exists (
+                           select 1
+                             from gov_quality_run newer
+                            where newer.rule_id = r.rule_id
+                              and (newer.dataset_id = r.dataset_id or (newer.dataset_id is null and r.dataset_id is null))
+                              and upper(coalesce(newer.status, '')) = 'SUCCEEDED'
+                              and upper(coalesce(newer.trigger_type, '')) <> 'DRY_RUN'
+                              and newer.created_date > r.created_date
+                       )
+                    """
+                );
+                Object[] queryArgs;
+                if (!institutePrivileged) {
+                    sql.append(
+                        """
+                           and (
+                               lower(coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), ''))) = lower(?)
+                               or
+                        """
+                    );
+                    sql.append(ticketAssignedExistsSql).append(")\n");
+                    queryArgs = new Object[] { qualityActorLogin, qualityActorLogin, qualityActorLogin };
+                } else {
+                    queryArgs = new Object[] { qualityActorLogin };
+                }
+                sql.append(
+                    """
+                     order by r.created_date desc nulls last
+                     limit 100
+                    """
+                );
+
+                List<Map<String, Object>> rows = jdbcTemplate.query(
+                    sql.toString(),
+                    (rs, rowNum) -> {
+                        String alertStatus = rs.getString("alert_status");
+                        boolean ruleEnabled = rs.getBoolean("rule_enabled");
+                        boolean ruleAlertEnabled = rs.getBoolean("rule_alert_enabled");
+                        String alertTargetOwner = rs.getString("alert_target_owner");
+                        boolean ticketAssignedToActor = rs.getBoolean("ticket_assigned_to_actor");
+                        if (
+                            !isQualityAlertVisible(
+                                alertStatus,
+                                ruleEnabled,
+                                ruleAlertEnabled,
+                                alertTargetOwner,
+                                ticketAssignedToActor,
+                                userLogin,
+                                institutePrivileged
+                            )
+                        ) {
+                            return null;
+                        }
+                        Map<String, Object> m = new LinkedHashMap<>();
+                        m.put("sourceType", "QUALITY_ALERT");
+                        m.put("sourceId", String.valueOf(rs.getObject("id")));
+                        m.put("title", "质量告警：" + rs.getString("rule_name"));
+                        m.put("summary", nonBlank(rs.getString("message"), rs.getString("status")));
+                        m.put("severity", "FAILED".equalsIgnoreCase(rs.getString("status")) ? "ERROR" : "WARNING");
+                        m.put("route", "/governance/quality");
+                        m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
+                        return m;
+                    },
+                    queryArgs
+                );
+                int added = 0;
+                for (Map<String, Object> r : rows) {
+                    if (r != null) {
+                        items.add(r);
+                        if (++added >= 20) break;
                     }
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("sourceType", "QUALITY_ALERT");
-                    m.put("sourceId", String.valueOf(rs.getObject("id")));
-                    m.put("title", "质量告警：" + rs.getString("rule_name"));
-                    m.put("summary", nonBlank(rs.getString("message"), rs.getString("status")));
-                    m.put("severity", "FAILED".equalsIgnoreCase(rs.getString("status")) ? "ERROR" : "WARNING");
-                    m.put("route", "/governance/quality");
-                    m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
-                    return m;
                 }
-            );
-            int added = 0;
-            for (Map<String, Object> r : rows) {
-                if (r != null) {
-                    items.add(r);
-                    if (++added >= 20) break;
-                }
-            }
-        });
+            });
+        }
 
         // 3. OPS_ALERT from ops_alert_event (OPEN)
         safeQuery(() -> {
@@ -489,6 +539,26 @@ public class PlatformNotificationQueryService {
         String userLogin,
         boolean institutePrivileged
     ) {
+        return isQualityAlertVisible(
+            alertStatus,
+            ruleEnabled,
+            ruleAlertEnabled,
+            alertTargetOwner,
+            false,
+            userLogin,
+            institutePrivileged
+        );
+    }
+
+    boolean isQualityAlertVisible(
+        String alertStatus,
+        boolean ruleEnabled,
+        boolean ruleAlertEnabled,
+        String alertTargetOwner,
+        boolean ticketAssignedToActor,
+        String userLogin,
+        boolean institutePrivileged
+    ) {
         if (!"ALERTED".equalsIgnoreCase(alertStatus != null ? alertStatus.trim() : "")) {
             return false;
         }
@@ -496,6 +566,9 @@ public class PlatformNotificationQueryService {
             return false;
         }
         if (institutePrivileged) {
+            return true;
+        }
+        if (ticketAssignedToActor && StringUtils.hasText(userLogin)) {
             return true;
         }
         return StringUtils.hasText(alertTargetOwner) &&

@@ -8,6 +8,7 @@ import com.yuzhi.dts.platform.service.modeling.SubjectDomainApplicationService.C
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.CreateCommand;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.ExpectedVersion;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.Status;
+import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.TreeNode;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.UpdateCommand;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.View;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
@@ -75,6 +76,14 @@ public class SubjectDomainResource {
         @RequestParam(defaultValue = "" + SubjectDomainApplicationService.DEFAULT_LIST_LIMIT) int limit
     ) {
         return ApiResponses.ok(service.list(serverTenantId, martId, status, keyword, offset, limit));
+    }
+
+    @GetMapping("/tree")
+    public ApiResponse<List<TreeNode>> tree(
+        @RequestParam(required = false) UUID martId,
+        @RequestParam(required = false) Status status
+    ) {
+        return ApiResponses.ok(service.tree(serverTenantId, martId, status));
     }
 
     @GetMapping("/{id}")

@@ -184,6 +184,54 @@ class NotificationAndQualityAlertConvergenceTest {
     }
 
     @Test
+    @DisplayName("GAP-18 P2: 质量问题单改派 assignedTo 后，新指派人可接收有效质量告警通知，且对无关用户及已关闭工单保持隔离")
+    void qualityAlertNotificationsFollowReassignedTicketAssigneeAndIsolateUnrelatedUsers() throws Exception {
+        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
+        PlatformNotificationReadRepository readRepo = mock(PlatformNotificationReadRepository.class);
+        when(readRepo.findByUserLogin(anyString())).thenReturn(List.of());
+
+        PlatformNotificationQueryService service = new PlatformNotificationQueryService(jdbcTemplate, readRepo);
+
+        // Simulate active quality run owned by alice, whose open linked issue ticket was reassigned to bob,
+        // plus a resolved/disabled run also assigned to bob (must remain excluded).
+        stubQualityAlertQueryWithReassignment(
+            jdbcTemplate,
+            List.of(
+                new QualityAlertFixture("run-active", "FAILED", "ALERTED", "alice", "订单主键非空", true, true, "bob"),
+                new QualityAlertFixture("run-resolved", "FAILED", "RESOLVED", "alice", "已恢复规则", true, true, "bob"),
+                new QualityAlertFixture("run-disabled", "FAILED", "ALERTED", "alice", "已禁用规则", false, true, "bob"),
+                new QualityAlertFixture("run-other-ticket", "WARNING", "ALERTED", "alice", "另一规则", true, true, "dave")
+            )
+        );
+
+        // 1) Reassigned assignee bob (case-insensitive) receives ONLY active enabled alert run-active
+        List<Map<String, Object>> bobAlerts = service.list(
+            "BOB", "D01", List.of(AuthoritiesConstants.EMPLOYEE), "QUALITY_ALERT", false, 50
+        );
+        assertThat(bobAlerts).extracting(m -> m.get("sourceId")).containsExactly("run-active");
+
+        // 2) Original owner alice still receives her active alerts
+        List<Map<String, Object>> aliceAlerts = service.list(
+            "alice", "D01", List.of(AuthoritiesConstants.EMPLOYEE), "QUALITY_ALERT", false, 50
+        );
+        assertThat(aliceAlerts).extracting(m -> m.get("sourceId")).containsExactlyInAnyOrder("run-active", "run-other-ticket");
+
+        // 3) Unrelated user carol receives ZERO quality alerts
+        List<Map<String, Object>> carolAlerts = service.list(
+            "carol", "D02", List.of(AuthoritiesConstants.EMPLOYEE), "QUALITY_ALERT", false, 50
+        );
+        assertThat(carolAlerts).isEmpty();
+
+        // 4) Direct predicate checks: reassigned assignee requires ALERTED + enabled rule + non-blank actor
+        assertThat(service.isQualityAlertVisible("ALERTED", true, true, "alice", true, "bob", false)).isTrue();
+        assertThat(service.isQualityAlertVisible("ALERTED", true, true, "alice", false, "bob", false)).isFalse();
+        assertThat(service.isQualityAlertVisible("RESOLVED", true, true, "alice", true, "bob", false)).isFalse();
+        assertThat(service.isQualityAlertVisible("ALERTED", false, true, "alice", true, "bob", false)).isFalse();
+        assertThat(service.isQualityAlertVisible("ALERTED", true, false, "alice", true, "bob", false)).isFalse();
+        assertThat(service.isQualityAlertVisible("ALERTED", true, true, "alice", true, "   ", false)).isFalse();
+    }
+
+    @Test
     @DisplayName("S7/T02 & S11/T03: 工作台质量待办仅显示 ALERTED 且启用规则，并按责任人/院级维护者隔离")
     void workbenchQualityTodosConvergeOnActiveAlertedRunsAndOwnerIsolation() {
         GovQualityRunRepository runRepo = mock(GovQualityRunRepository.class);
@@ -357,16 +405,84 @@ class NotificationAndQualityAlertConvergenceTest {
 
     @SuppressWarnings("unchecked")
     private static void stubQualityAlertQuery(JdbcTemplate jdbcTemplate, List<ResultSet> rows) {
-        when(jdbcTemplate.query(anyString(), any(RowMapper.class))).thenAnswer(inv -> {
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(Object[].class))).thenAnswer(inv -> {
             String sql = inv.getArgument(0);
             RowMapper<Map<String, Object>> mapper = inv.getArgument(1);
             if (!sql.contains("gov_quality_run")) {
                 return List.of();
             }
-            assertThat(sql).contains("alert_status").contains("ALERTED").contains("rl.enabled");
+            assertThat(sql)
+                .contains("alert_status")
+                .contains("ALERTED")
+                .contains("rl.enabled")
+                .contains("gov_issue_ticket")
+                .contains("assigned_to");
             List<Map<String, Object>> out = new ArrayList<>();
             for (int i = 0; i < rows.size(); i++) {
                 out.add(mapper.mapRow(rows.get(i), i));
+            }
+            return out;
+        });
+    }
+
+    private record QualityAlertFixture(
+        String id,
+        String status,
+        String alertStatus,
+        String targetOwner,
+        String ruleName,
+        boolean ruleEnabled,
+        boolean ruleAlertEnabled,
+        String openTicketAssignedTo
+    ) {}
+
+    @SuppressWarnings("unchecked")
+    private static void stubQualityAlertQueryWithReassignment(
+        JdbcTemplate jdbcTemplate,
+        List<QualityAlertFixture> fixtures
+    ) {
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(Object[].class))).thenAnswer(inv -> {
+            String sql = inv.getArgument(0);
+            RowMapper<Map<String, Object>> mapper = inv.getArgument(1);
+            if (!sql.contains("gov_quality_run")) {
+                return List.of();
+            }
+            assertThat(sql)
+                .contains("gov_issue_ticket")
+                .contains("assigned_to")
+                .contains("source_type")
+                .contains("source_ref_id")
+                .contains("problem_key");
+            String actorParam = "";
+            if (inv.getArguments().length > 2 && inv.getArgument(2) != null) {
+                Object rawArg = inv.getArgument(2);
+                if (rawArg instanceof Object[] arr) {
+                    if (arr.length > 0 && arr[0] != null) {
+                        actorParam = String.valueOf(arr[0]).trim();
+                    }
+                } else {
+                    actorParam = String.valueOf(rawArg).trim();
+                }
+            }
+            assertThat(actorParam).isNotBlank();
+            List<Map<String, Object>> out = new ArrayList<>();
+            for (int i = 0; i < fixtures.size(); i++) {
+                QualityAlertFixture f = fixtures.get(i);
+                boolean assignedMatch =
+                    f.openTicketAssignedTo() != null &&
+                    !actorParam.isEmpty() &&
+                    f.openTicketAssignedTo().equalsIgnoreCase(actorParam);
+                ResultSet rs = qualityAlertRs(
+                    f.id(),
+                    f.status(),
+                    f.alertStatus(),
+                    f.targetOwner(),
+                    f.ruleName(),
+                    f.ruleEnabled(),
+                    f.ruleAlertEnabled(),
+                    assignedMatch
+                );
+                out.add(mapper.mapRow(rs, i));
             }
             return out;
         });
@@ -381,6 +497,19 @@ class NotificationAndQualityAlertConvergenceTest {
         boolean ruleEnabled,
         boolean ruleAlertEnabled
     ) throws Exception {
+        return qualityAlertRs(id, status, alertStatus, targetOwner, ruleName, ruleEnabled, ruleAlertEnabled, false);
+    }
+
+    private static ResultSet qualityAlertRs(
+        String id,
+        String status,
+        String alertStatus,
+        String targetOwner,
+        String ruleName,
+        boolean ruleEnabled,
+        boolean ruleAlertEnabled,
+        boolean ticketAssignedToActor
+    ) throws Exception {
         ResultSet rs = mock(ResultSet.class);
         when(rs.getObject("id")).thenReturn(id);
         when(rs.getString("status")).thenReturn(status);
@@ -390,6 +519,7 @@ class NotificationAndQualityAlertConvergenceTest {
         when(rs.getString("message")).thenReturn("存在违规数据");
         when(rs.getBoolean("rule_enabled")).thenReturn(ruleEnabled);
         when(rs.getBoolean("rule_alert_enabled")).thenReturn(ruleAlertEnabled);
+        when(rs.getBoolean("ticket_assigned_to_actor")).thenReturn(ticketAssignedToActor);
         when(rs.getTimestamp("created_date")).thenReturn(Timestamp.from(Instant.now()));
         return rs;
     }

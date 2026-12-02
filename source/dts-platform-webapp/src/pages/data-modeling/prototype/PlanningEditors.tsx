@@ -18,6 +18,18 @@ import { confirmDialog } from "@/utils/confirmDialog";
 import { Button } from "./PrototypePrimitives";
 import { listPlanningCatalogDomains, type PlanningCatalogDomain } from "./services/planningCatalogDomainService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+import {
+	filterValidParentCandidates,
+	type HierarchicalSubjectDomainView,
+	listSubjectDomainParentCandidates,
+	normalizeSubjectDomainNodeType,
+	orderSubjectDomainsHierarchically,
+	SUBJECT_DOMAIN_NODE_TYPE_OPTIONS,
+	type SubjectDomainNodeType,
+	subjectDomainNodeTypeLabel,
+	toCreateSubjectDomainPayload,
+	toUpdateSubjectDomainPayload,
+} from "./services/subjectDomainHierarchyService";
 
 const DATA_MART_STATUS_LABEL: Record<DataMartStatus, string> = {
 	DRAFT: "草稿",
@@ -363,7 +375,9 @@ export function DataMartForm({
 	const [code, setCode] = useState(editing?.code || "");
 	const [name, setName] = useState(editing?.name || "");
 	const [purpose, setPurpose] = useState(editing?.purpose || "");
-	const [businessCategoryId, setBusinessCategoryId] = useState(editing?.businessCategoryIds[0] || "");
+	const [businessCategoryIds, setBusinessCategoryIds] = useState<string[]>(() =>
+		editing?.businessCategoryIds ? Array.from(new Set(editing.businessCategoryIds.filter(Boolean))) : [],
+	);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const codeInputRef = useRef<HTMLInputElement>(null);
@@ -379,7 +393,9 @@ export function DataMartForm({
 				if (active) {
 					const options = items.map((item) => ({ id: item.id, code: item.code, name: item.name }));
 					setCategories(options);
-					setBusinessCategoryId((current) => current || options[0]?.id || "");
+					setBusinessCategoryIds((current) =>
+						current.length > 0 ? current : options[0]?.id ? [options[0].id] : [],
+					);
 				}
 			})
 			.catch((cause) => {
@@ -390,11 +406,14 @@ export function DataMartForm({
 		};
 	}, []);
 
+	const categoryById = useMemo(() => new Map(categories.map((item) => [item.id, item])), [categories]);
+
 	const save = async () => {
 		if (!canMaintain) return setError("当前账号无数据集市维护权限");
 		if (retired) return setError(retiredMessage);
 		if (!ownerId) return setError("当前登录身份缺少人员 ID，不能维护数据集市");
-		if (!code.trim() || !name.trim() || !purpose.trim() || !businessCategoryId) {
+		const selectedCategoryIds = Array.from(new Set(businessCategoryIds.map((item) => item.trim()).filter(Boolean)));
+		if (!code.trim() || !name.trim() || !purpose.trim() || selectedCategoryIds.length === 0) {
 			return setError("请补齐编码、名称、用途和关联数据域");
 		}
 		const normalizedCode = code.trim().toUpperCase();
@@ -411,7 +430,7 @@ export function DataMartForm({
 					name: name.trim(),
 					purpose: purpose.trim(),
 					ownerId: editing.ownerId || ownerId,
-					businessCategoryIds: [businessCategoryId],
+					businessCategoryIds: selectedCategoryIds,
 				});
 			else
 				await createDataMart({
@@ -419,7 +438,7 @@ export function DataMartForm({
 					name: name.trim(),
 					purpose: purpose.trim(),
 					ownerId,
-					businessCategoryIds: [businessCategoryId],
+					businessCategoryIds: selectedCategoryIds,
 					idempotencyKey: crypto.randomUUID(),
 				});
 			await onDone(editing ? "数据集市已更新" : "数据集市已创建");
@@ -514,18 +533,74 @@ export function DataMartForm({
 				<label className="dmx-form-field--wide">
 					<span className="required">关联数据域</span>
 					<select
+						aria-label="关联数据域"
 						disabled={!editable || busy}
-						onChange={(event) => setBusinessCategoryId(event.target.value)}
-						value={businessCategoryId}
+						multiple
+						onChange={(event) => {
+							const next = Array.from(event.currentTarget.selectedOptions, (option) => option.value).filter(Boolean);
+							setBusinessCategoryIds(Array.from(new Set(next)));
+						}}
+						size={Math.min(Math.max(categories.length, 3), 6)}
+						value={businessCategoryIds}
 					>
-						<option value="">请选择</option>
+						{businessCategoryIds
+							.filter((id) => !categoryById.has(id))
+							.map((id) => (
+								<option key={id} value={id}>
+									已关联数据域（{id.slice(0, 8)}）
+								</option>
+							))}
 						{categories.map((item) => (
 							<option key={item.id} value={item.id}>
 								{item.name} · {item.code}
 							</option>
 						))}
 					</select>
+					<small className="dmx-capability-note">
+						支持多选关联多个数据域（按住 Ctrl / Command 多选，已选 {businessCategoryIds.length} 项）。
+					</small>
 				</label>
+				{businessCategoryIds.length > 0 ? (
+					<div className="dmx-form-field--wide" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+						{businessCategoryIds.map((id) => {
+							const item = categoryById.get(id);
+							return (
+								<span
+									key={id}
+									style={{
+										display: "inline-flex",
+										alignItems: "center",
+										gap: 6,
+										padding: "2px 8px",
+										borderRadius: 4,
+										background: "#eef4ff",
+										color: "#2557c7",
+										fontSize: 12,
+									}}
+								>
+									<span>{item ? `${item.name} · ${item.code}` : id}</span>
+									{editable && !busy && businessCategoryIds.length > 1 ? (
+										<button
+											aria-label={`移除数据域 ${item?.name || id}`}
+											onClick={() => setBusinessCategoryIds((prev) => prev.filter((entry) => entry !== id))}
+											style={{
+												border: 0,
+												background: "transparent",
+												color: "inherit",
+												cursor: "pointer",
+												padding: 0,
+												lineHeight: 1,
+											}}
+											type="button"
+										>
+											×
+										</button>
+									) : null}
+								</span>
+							);
+						})}
+					</div>
+				) : null}
 				<label className="dmx-form-field--wide">
 					<span className="required">用途说明</span>
 					<textarea disabled={!editable || busy} onChange={(event) => setPurpose(event.target.value)} value={purpose} />
@@ -564,13 +639,18 @@ export function SubjectDomainForm({
 	canMaintain: boolean;
 	onDone: (message: string) => Promise<void>;
 }) {
-	const editing = useMemo(() => asSubjectDomain(initial), [initial]);
+	const editing = useMemo(() => asSubjectDomain(initial) as HierarchicalSubjectDomainView | null, [initial]);
 	const editable=canMaintain && editing?.status!=="RETIRED";
 	const [marts, setMarts] = useState<Array<{ id: string; name: string; code: string }>>([]);
+	const [martSubjects, setMartSubjects] = useState<HierarchicalSubjectDomainView[]>([]);
 	const [code, setCode] = useState(editing?.code || "");
 	const [name, setName] = useState(editing?.name || "");
 	const [purpose, setPurpose] = useState(editing?.purpose || "");
 	const [martId, setMartId] = useState(editing?.martId || initialMartId);
+	const [nodeType, setNodeType] = useState<SubjectDomainNodeType>(() =>
+		normalizeSubjectDomainNodeType(editing?.nodeType),
+	);
+	const [parentId, setParentId] = useState<string>(editing?.parentId || "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const codeInputRef = useRef<HTMLInputElement>(null);
@@ -595,6 +675,31 @@ export function SubjectDomainForm({
 		};
 	}, []);
 
+	useEffect(() => {
+		let active = true;
+		if (!martId) {
+			setMartSubjects([]);
+			return () => {
+				active = false;
+			};
+		}
+		void listSubjectDomainParentCandidates(martId)
+			.then((items) => {
+				if (active) setMartSubjects(items);
+			})
+			.catch(() => {
+				if (active) setMartSubjects([]);
+			});
+		return () => {
+			active = false;
+		};
+	}, [martId]);
+
+	const parentOptions = useMemo(() => {
+		const valid = filterValidParentCandidates(martSubjects, martId, editing?.id);
+		return orderSubjectDomainsHierarchically(valid);
+	}, [martSubjects, martId, editing?.id]);
+
 	const save = async () => {
 		if (!editable) return setError("当前账号无主题域维护权限");
 		if (!code.trim() || !name.trim() || !martId) return setError("请补齐编码、名称和数据集市");
@@ -608,19 +713,28 @@ export function SubjectDomainForm({
 		setError("");
 		try {
 			if (editing)
-				await updateSubjectDomain(editing, {
-					name: name.trim(),
-					purpose: purpose.trim() || undefined,
-					martId,
-				});
+				await updateSubjectDomain(
+					editing,
+					toUpdateSubjectDomainPayload(editing, {
+						name: name.trim(),
+						purpose: purpose.trim() || undefined,
+						martId,
+						parentId: parentId || null,
+						nodeType,
+					}),
+				);
 			else
-				await createSubjectDomain({
-					code: normalizedCode,
-					name: name.trim(),
-					purpose: purpose.trim() || undefined,
-					martId,
-					idempotencyKey: crypto.randomUUID(),
-				});
+				await createSubjectDomain(
+					toCreateSubjectDomainPayload({
+						code: normalizedCode,
+						name: name.trim(),
+						purpose: purpose.trim() || undefined,
+						martId,
+						idempotencyKey: crypto.randomUUID(),
+						parentId: parentId || null,
+						nodeType,
+					}),
+				);
 			await onDone(editing ? "主题域已更新" : "主题域已创建");
 		} catch (cause) {
 			setError(normalizeModelingRequestFailure(cause, "主题域保存失败。").message);
@@ -714,11 +828,51 @@ export function SubjectDomainForm({
 				</label>
 				<label className="dmx-form-field--wide">
 					<span className="required">数据集市</span>
-					<select disabled={!editable || busy || Boolean(initialMartId)} onChange={(event) => setMartId(event.target.value)} value={martId}>
+					<select
+						disabled={!editable || busy || Boolean(initialMartId)}
+						onChange={(event) => {
+							setMartId(event.target.value);
+							setParentId("");
+						}}
+						value={martId}
+					>
 						<option value="">请选择</option>
 						{marts.map((item) => (
 							<option key={item.id} value={item.id}>
 								{item.name} · {item.code}
+							</option>
+						))}
+					</select>
+				</label>
+				<label>
+					<span>节点层级类型</span>
+					<select
+						disabled={!editable || busy}
+						onChange={(event) => setNodeType(normalizeSubjectDomainNodeType(event.target.value))}
+						value={nodeType}
+					>
+						{SUBJECT_DOMAIN_NODE_TYPE_OPTIONS.map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
+					</select>
+				</label>
+				<label>
+					<span>上级主题</span>
+					<select
+						disabled={!editable || busy || !martId}
+						onChange={(event) => setParentId(event.target.value)}
+						value={parentId}
+					>
+						<option value="">无（顶层节点）</option>
+						{parentId && !parentOptions.some(({ item }) => item.id === parentId) ? (
+							<option value={parentId}>当前上级主题（{parentId.slice(0, 8)}）</option>
+						) : null}
+						{parentOptions.map(({ item, depth, nodeType: itemNodeType }) => (
+							<option key={item.id} value={item.id}>
+								{depth > 0 ? `${"　".repeat(depth)}└ ` : ""}
+								{item.name} · {item.code}（{subjectDomainNodeTypeLabel(itemNodeType)}）
 							</option>
 						))}
 					</select>

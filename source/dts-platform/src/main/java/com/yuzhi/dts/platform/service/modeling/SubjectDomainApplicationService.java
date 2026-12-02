@@ -13,27 +13,34 @@ import com.yuzhi.dts.platform.service.catalog.ArchitectureDictionaryWriteGuard;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.CreateCommand;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.ExpectedVersion;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.FieldIssue;
+import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.NodeType;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.Status;
+import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.TreeNode;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.UpdateCommand;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.View;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Canonical owner for the modeling subject-domain ledger (数据集市 → 主题域). */
+/** Canonical owner for the modeling subject-domain ledger (数据集市 → 主题域 / 业务对象 / 分析主题). */
 @Service
 public class SubjectDomainApplicationService {
 
     public static final int DEFAULT_LIST_LIMIT = 10;
     public static final int MAX_LIST_LIMIT = 100;
+    private static final int MAX_HIERARCHY_DEPTH = 64;
 
     private final SubjectDomainRepository repository;
     private final AuditService auditService;
@@ -70,7 +77,9 @@ public class SubjectDomainApplicationService {
             return new CreateResult(view(tenantId, replay), true);
         }
         requireActiveMart(tenantId, command.martId());
+        validateParentHierarchy(tenantId, null, command.martId(), command.parentId());
         requireUniqueName(tenantId, command.name(), null);
+        NodeType nodeType = NodeType.parse(command.nodeType());
         Instant now = Instant.now();
         UUID id = UUID.randomUUID();
         View created = withChecksum(
@@ -80,6 +89,8 @@ public class SubjectDomainApplicationService {
                 command.name(),
                 command.purpose(),
                 command.martId(),
+                command.parentId(),
+                nodeType == null ? NodeType.DEFAULT : nodeType,
                 Status.DRAFT,
                 1,
                 "",
@@ -118,6 +129,72 @@ public class SubjectDomainApplicationService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<TreeNode> tree(String tenantId, UUID martId) {
+        return tree(tenantId, martId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TreeNode> tree(String tenantId, UUID martId, Status status) {
+        requireTenant(tenantId);
+        List<View> flat = repository
+            .listAll(tenantId, martId, status)
+            .stream()
+            .map(item -> view(tenantId, item))
+            .toList();
+        return buildTree(flat);
+    }
+
+    /** Assembles a deterministic, cycle-safe forest of {@link TreeNode} from flat views. */
+    public static List<TreeNode> buildTree(List<View> flat) {
+        if (flat == null || flat.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, View> byId = new LinkedHashMap<>();
+        for (View item : flat) {
+            byId.put(item.id(), item);
+        }
+        Map<UUID, List<View>> childrenByParent = new LinkedHashMap<>();
+        List<View> roots = new ArrayList<>();
+        for (View item : flat) {
+            UUID parentId = item.parentId();
+            if (parentId != null && !parentId.equals(item.id()) && byId.containsKey(parentId)) {
+                childrenByParent.computeIfAbsent(parentId, ignored -> new ArrayList<>()).add(item);
+            } else {
+                roots.add(item);
+            }
+        }
+        Set<UUID> emitted = new HashSet<>();
+        List<TreeNode> result = new ArrayList<>(roots.size());
+        for (View root : roots) {
+            if (emitted.add(root.id())) {
+                result.add(buildSubtree(root, 0, childrenByParent, emitted));
+            }
+        }
+        for (View item : flat) {
+            if (emitted.add(item.id())) {
+                result.add(buildSubtree(item, 0, childrenByParent, emitted));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private static TreeNode buildSubtree(
+        View node,
+        int depth,
+        Map<UUID, List<View>> childrenByParent,
+        Set<UUID> emitted
+    ) {
+        List<View> directChildren = childrenByParent.getOrDefault(node.id(), List.of());
+        List<TreeNode> childNodes = new ArrayList<>(directChildren.size());
+        for (View child : directChildren) {
+            if (emitted.add(child.id())) {
+                childNodes.add(buildSubtree(child, depth + 1, childrenByParent, emitted));
+            }
+        }
+        return TreeNode.from(node, depth, childNodes);
+    }
+
     @Transactional
     public View update(String tenantId, String actorId, UUID id, ExpectedVersion expected, UpdateCommand command) {
         writeGuard.requireWriteAccess();
@@ -129,7 +206,15 @@ public class SubjectDomainApplicationService {
         if (current.status() == Status.RETIRED) {
             throw conflict("SUBJECT_DOMAIN_RETIRED_IMMUTABLE", "Retired subject domain cannot be edited");
         }
+        if (!Objects.equals(current.martId(), command.martId()) && repository.hasChildren(tenantId, id)) {
+            throw badRequest(
+                "SUBJECT_DOMAIN_MART_CHANGE_WITH_CHILDREN",
+                "Cannot move a subject domain with child nodes to a different data mart"
+            );
+        }
+        validateParentHierarchy(tenantId, id, command.martId(), command.parentId());
         requireUniqueName(tenantId, command.name(), id);
+        NodeType nodeType = command.nodeType() == null ? current.nodeType() : NodeType.parse(command.nodeType());
         View replacement = withChecksum(
             new View(
                 current.id(),
@@ -137,6 +222,8 @@ public class SubjectDomainApplicationService {
                 command.name(),
                 command.purpose(),
                 command.martId(),
+                command.parentId(),
+                nodeType == null ? current.nodeType() : nodeType,
                 current.status(),
                 current.revision() + 1,
                 "",
@@ -184,6 +271,8 @@ public class SubjectDomainApplicationService {
                 current.name(),
                 current.purpose(),
                 current.martId(),
+                current.parentId(),
+                current.nodeType(),
                 target,
                 current.revision() + 1,
                 "",
@@ -209,6 +298,8 @@ public class SubjectDomainApplicationService {
             stored.name(),
             stored.purpose(),
             stored.martId(),
+            stored.parentId(),
+            stored.nodeType(),
             stored.status(),
             stored.revision(),
             stored.checksum(),
@@ -218,8 +309,8 @@ public class SubjectDomainApplicationService {
     }
 
     private View withChecksum(View view) {
-        String checksum = hash(
-            java.util.Arrays.asList(
+        List<Object> payload = view.parentId() == null && view.nodeType() == NodeType.DEFAULT
+            ? java.util.Arrays.asList(
                 view.code(),
                 view.name(),
                 view.purpose(),
@@ -227,19 +318,72 @@ public class SubjectDomainApplicationService {
                 view.status(),
                 view.revision()
             )
-        );
+            : java.util.Arrays.asList(
+                view.code(),
+                view.name(),
+                view.purpose(),
+                view.martId(),
+                view.parentId(),
+                view.nodeType(),
+                view.status(),
+                view.revision()
+            );
+        String checksum = hash(payload);
         return new View(
             view.id(),
             view.code(),
             view.name(),
             view.purpose(),
             view.martId(),
+            view.parentId(),
+            view.nodeType(),
             view.status(),
             view.revision(),
             checksum,
             view.createdAt(),
             view.updatedAt()
         );
+    }
+
+    private void validateParentHierarchy(String tenantId, UUID selfId, UUID martId, UUID parentId) {
+        if (parentId == null) {
+            return;
+        }
+        if (selfId != null && selfId.equals(parentId)) {
+            throw badRequest("SUBJECT_DOMAIN_SELF_PARENT", "Subject domain cannot be its own parent");
+        }
+        StoredSubjectDomain parent = repository
+            .find(tenantId, parentId)
+            .orElseThrow(() ->
+                badRequest("SUBJECT_DOMAIN_PARENT_NOT_FOUND", "Parent subject domain does not exist: " + parentId)
+            );
+        if (!Objects.equals(parent.martId(), martId)) {
+            throw badRequest(
+                "SUBJECT_DOMAIN_PARENT_MART_MISMATCH",
+                "Parent subject domain must belong to the same data mart"
+            );
+        }
+        if (selfId == null) {
+            return;
+        }
+        Set<UUID> visited = new HashSet<>();
+        visited.add(selfId);
+        visited.add(parent.id());
+        UUID cursor = parent.parentId();
+        int guard = 0;
+        while (cursor != null && guard++ < MAX_HIERARCHY_DEPTH) {
+            if (selfId.equals(cursor) || !visited.add(cursor)) {
+                throw badRequest("SUBJECT_DOMAIN_PARENT_CYCLE", "Parent selection would create a hierarchy cycle");
+            }
+            StoredSubjectDomain ancestor = repository.find(tenantId, cursor).orElse(null);
+            if (ancestor == null) {
+                break;
+            }
+            cursor = ancestor.parentId();
+        }
+        if (cursor != null) {
+            throw badRequest("SUBJECT_DOMAIN_PARENT_CYCLE", "Subject domain hierarchy depth limit exceeded");
+        }
     }
 
     private void requireActiveMart(String tenantId, UUID martId) {
@@ -296,7 +440,7 @@ public class SubjectDomainApplicationService {
     }
 
     private void audit(String action, String actorId, View view, Map<String, Object> details) {
-        Map<String, Object> payload = new java.util.LinkedHashMap<>(details);
+        Map<String, Object> payload = new LinkedHashMap<>(details);
         payload.put("actor", actorId);
         payload.put("code", view.code());
         payload.put("name", view.name());

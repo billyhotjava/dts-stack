@@ -1,10 +1,10 @@
 import { Link, useParams } from "react-router";
 import { useEffect, useMemo, useState } from "react";
-import { analyticsApi, type CardDetail, type CardQueryResponse, type ExplainabilityResponse } from "../api/analyticsApi";
+import { analyticsApi, type CardDetail, type CardExportFormat, type CardQueryResponse, type ExplainabilityResponse } from "../api/analyticsApi";
 import { ChartRenderer, type VisualizationType, type VisualizationSettings } from "../components/charts";
 import { PageHeader } from "@/components/page-header";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { Input, Spin, Button, Card, Collapse, Tag } from "antd";
+import { Input, Spin, Button, Card, Collapse, Space, Tag } from "antd";
 import { getEffectiveLocale, t, type Locale } from "../i18n";
 import { writeTextToClipboard } from "../hooks/clipboard";
 import { resolveRouteHref } from "../helpers/resolveAnalyticsUrl";
@@ -32,6 +32,8 @@ export default function CardDetailPage() {
 	const [shareUuid, setShareUuid] = useState<string>("");
 	const [shareBusy, setShareBusy] = useState(false);
 	const [shareCopied, setShareCopied] = useState(false);
+	const [exportingFormat, setExportingFormat] = useState<CardExportFormat | null>(null);
+	const [exportError, setExportError] = useState<unknown | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -78,6 +80,29 @@ export default function CardDetailPage() {
 			setExplainState({ state: "loaded", value });
 		} catch (e) {
 			setExplainState({ state: "error", error: e });
+		}
+	};
+
+	const handleExportCard = async (format: "csv" | "xlsx" | "pdf") => {
+		if (!id) return;
+		setExportingFormat(format);
+		setExportError(null);
+		try {
+			const exported = format === "pdf"
+				? await analyticsApi.exportCardPdf(id)
+				: await analyticsApi.exportCard(id, format);
+			const url = URL.createObjectURL(exported.blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = exported.filename;
+			document.body.appendChild(anchor);
+			anchor.click();
+			anchor.remove();
+			window.setTimeout(() => URL.revokeObjectURL(url), 0);
+		} catch (e) {
+			setExportError(e);
+		} finally {
+			setExportingFormat(null);
 		}
 	};
 
@@ -199,11 +224,42 @@ export default function CardDetailPage() {
 					<Card
 						title={t(locale, "questions.queryResult")}
 						extra={
+							<Space wrap size="small">
+								<Button
+									size="small"
+									loading={exportingFormat === "csv"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("csv")}
+								>
+									导出 CSV
+								</Button>
+								<Button
+									size="small"
+									loading={exportingFormat === "xlsx"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("xlsx")}
+								>
+									导出 Excel
+								</Button>
+								<Button
+									size="small"
+									loading={exportingFormat === "pdf"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("pdf")}
+								>
+									导出 PDF
+								</Button>
 								<Button type="text" onClick={() => setShowRaw((v) => !v)}>
 									{t(locale, "questions.queryRaw")}
 								</Button>
-							}
+							</Space>
+						}
 					>
+							{exportError ? (
+								<div style={{ marginBottom: "var(--spacing-md)" }}>
+									<ErrorNotice locale={locale} error={exportError} />
+								</div>
+							) : null}
 							{queryState?.state === "loading" && (
 								<div className="loading-container" style={{ padding: "var(--spacing-lg)" }}>
 									<Spin />

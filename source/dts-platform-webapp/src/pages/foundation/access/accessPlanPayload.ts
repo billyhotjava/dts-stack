@@ -241,6 +241,19 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 			writeMode: "replace_snapshot",
 			allowEmptySnapshot: values.apiAllowEmptySnapshot === true,
 		};
+	} else if (values.apiLandingWriteMode === "upsert" && isUnknownRecord(resource.landing)) {
+		const keys = normalizeText(values.businessKeyFields)
+			.split(/[,;]+/)
+			.map((item) => item.trim())
+			.filter(Boolean);
+		if (!keys.length) {
+			throw new Error("Upsert 写入方式需要填写业务主键字段");
+		}
+		resource.landing = {
+			...resource.landing,
+			writeMode: "upsert",
+			businessKeyFields: keys,
+		};
 	}
 	return {
 		...rawConfig,
@@ -656,6 +669,7 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 			(legacyModelTarget ? `${legacyModelTarget.schemaName}.${legacyModelTarget.tableName}` : undefined),
 		apiResponsePolicy: legacy.apiResponsePolicy,
 		apiLandingWriteMode: legacy.apiLandingWriteMode,
+		businessKeyFields: legacy.businessKeyFields,
 		apiAllowEmptySnapshot: legacy.apiAllowEmptySnapshot,
 		apiPageParam: optionalText(pagination.pageParam),
 		apiSizeParam: optionalText(pagination.sizeParam),

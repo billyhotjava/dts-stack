@@ -14,6 +14,10 @@ import { listWarehouseLayers } from "@/api/warehouseLayerApi";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { listPlanningCatalogDomains, type PlanningCatalogDomain } from "./planningCatalogDomainService";
+import {
+	type HierarchicalSubjectDomainView,
+	orderSubjectDomainsHierarchically,
+} from "./subjectDomainHierarchyService";
 
 export type ModelingRequestFailure = {
 	kind: "permission" | "request";
@@ -412,10 +416,11 @@ export async function loadPlanningProjection(
 	if (view === "subjects") {
 		const [subjects, marts] = await Promise.all([listSubjectDomains({ limit: 100 }), listDataMarts({ limit: 100 })]);
 		const martNames = new Map(marts.map((mart) => [mart.id, mart.name]));
+		const ordered = orderSubjectDomainsHierarchically(subjects as HierarchicalSubjectDomainView[]);
 		return {
 			...emptyProjection(),
 			headers: ["主题域编码", "主题域名称", "数据集市", "用途说明", "状态"],
-			rows: subjects.map((item) => ({
+			rows: ordered.map(({ item }) => ({
 				id: item.id,
 				cells: [
 					item.code,

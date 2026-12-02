@@ -253,6 +253,8 @@ public class ConnectorCapabilityService {
         constraints.put("supportsMq", true);
         constraints.put("supportsCdc", false);
         constraints.put("supportsRealtime", true);
+        constraints.put("supportsBusinessKeyUpsert", true);
+        constraints.put("supportsSsl", true);
         constraints.put("realtimeEngine", "kafka_stream");
         constraints.put("fallbackSyncMode", "realtime");
         constraints.put(
@@ -310,6 +312,7 @@ public class ConnectorCapabilityService {
         constraints.put("supportsSchemaPreview", true);
         constraints.put("supportsCursorCheckpoint", true);
         constraints.put("supportsRateLimit", true);
+        constraints.put("supportsBusinessKeyUpsert", true);
         constraints.put("defaultReaderType", ApiConnectorTypes.DEFAULT_READER_TYPE);
         constraints.put("odsLanding", ApiSourceContracts.odsLandingDescriptor());
         constraints.put("authProviders", apiAuthProviderConstraints());
@@ -401,7 +404,11 @@ public class ConnectorCapabilityService {
             new ConnectorSyncStrategyProfile(
                 CATEGORY_API,
                 ApiConnectorTypes.CONNECTOR_TYPE,
-                List.of(STRATEGY_FULL_REFRESH, STRATEGY_INCREMENTAL_APPEND),
+                List.of(
+                    STRATEGY_FULL_REFRESH,
+                    STRATEGY_INCREMENTAL_APPEND,
+                    STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
+                ),
                 List.of(
                     new SyncStrategyCapability(
                         STRATEGY_FULL_REFRESH,
@@ -419,10 +426,10 @@ public class ConnectorCapabilityService {
                     ),
                     new SyncStrategyCapability(
                         STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,
-                        false,
-                        "有界回看增量更新",
-                        List.of(),
-                        "HTTP/API 连接器暂不支持行级水位回看与主键 Upsert 合并；如需覆盖历史记录变更，请使用全量刷新或在下游模型层按主键去重合并。"
+                        true,
+                        "业务主键增量更新 (Upsert)",
+                        List.of("cursor", "businessKeyFields"),
+                        "支持在配置业务主键字段（businessKeyFields / primaryKeyFields）且写入方式设为 upsert 时按 (_dts_source_resource, _dts_business_key) 执行幂等增量更新（ON CONFLICT DO UPDATE）；未配置业务主键时默认按记录哈希追加去重，不推断源端物理删除。"
                     )
                 )
             )
@@ -463,7 +470,10 @@ public class ConnectorCapabilityService {
             new ConnectorSyncStrategyProfile(
                 CATEGORY_KAFKA,
                 KafkaSourceConnector.CONNECTOR_TYPE,
-                List.of(STRATEGY_INCREMENTAL_APPEND),
+                List.of(
+                    STRATEGY_INCREMENTAL_APPEND,
+                    STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
+                ),
                 List.of(
                     new SyncStrategyCapability(
                         STRATEGY_FULL_REFRESH,
@@ -481,10 +491,10 @@ public class ConnectorCapabilityService {
                     ),
                     new SyncStrategyCapability(
                         STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,
-                        false,
-                        "有界回看增量更新",
-                        List.of(),
-                        "Kafka 流式消费暂不支持按业务主键自动回看更新（Upsert），如需按主键覆盖最新状态请在下游模型层合并。"
+                        true,
+                        "业务主键增量更新 (Upsert)",
+                        List.of("bootstrapServers", "topic", "primaryKeyColumns"),
+                        "支持在配置业务主键列（primaryKeyColumns）时基于唯一索引执行幂等 Upsert（ON CONFLICT DO UPDATE）覆盖最新消息状态；未配置 primaryKeyColumns 时默认按 (_mq_topic, _mq_partition, _mq_offset) 幂等追加去重，不推断源端删除。"
                     )
                 )
             )
