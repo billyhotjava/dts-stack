@@ -13,6 +13,52 @@ models:
           statement: 每行代表一个组织下的一个预算/PBS 归集节点的采购执行汇总
           keys:
           - budget_node_id
+        fieldRoles:
+          budget_node_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          tree_scope_code: ATTRIBUTE
+          tree_scope_label: ATTRIBUTE
+          project_busi_code: ATTRIBUTE
+          project_busi_name: ATTRIBUTE
+          root_project_code: ATTRIBUTE
+          root_project_name: ATTRIBUTE
+          root_pbs_code: ATTRIBUTE
+          root_pbs_name: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          budget_mny: MEASURE
+          budget_mny_wan: MEASURE
+          pray_mny: MEASURE
+          pray_mny_wan: MEASURE
+          po_mny: MEASURE
+          po_mny_wan: MEASURE
+          in_mny: MEASURE
+          in_mny_wan: MEASURE
+          linked_in_mny: MEASURE
+          linked_in_mny_wan: MEASURE
+          out_mny: MEASURE
+          out_mny_wan: MEASURE
+          net_in_out_mny_ref: MEASURE
+          pray_bill_cnt: MEASURE
+          pray_line_cnt: MEASURE
+          po_bill_cnt: MEASURE
+          po_line_cnt: MEASURE
+          in_bill_cnt: MEASURE
+          in_line_cnt: MEASURE
+          out_bill_cnt: MEASURE
+          out_line_cnt: MEASURE
+          cross_project_out_cnt: MEASURE
+          material_cnt: MEASURE
+          supplier_cnt: MEASURE
+          order_receipt_amount_rate: MEASURE
+          budget_po_exec_rate_ref: MEASURE
+          budget_in_exec_rate_ref: MEASURE
+          is_pray_over_budget_ref: ATTRIBUTE
+          is_po_over_budget_ref: ATTRIBUTE
+          etl_time: ATTRIBUTE
   columns:
   - name: budget_node_id
     description: 节点汇总主键
@@ -24,22 +70,150 @@ models:
     - unique:
         config:
           severity: error
-  - name: expense_type_code
-    description: 主经费类型标准 ASCII 码
+  - name: pk_group
+    description: 集团主键
     data_type: text
-    tests:
-    - accepted_values:
-        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
-        config:
-          severity: error
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 预算/PBS 归集名称
+    data_type: text
   - name: tree_scope_code
     description: 归属树域标准 ASCII 码
     data_type: text
     tests:
     - accepted_values:
-        values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        arguments:
+          values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
         config:
           severity: error
+  - name: tree_scope_label
+    description: 归属树域中文名称
+    data_type: text
+  - name: project_busi_code
+    description: 所属项目业务分类编码
+    data_type: text
+  - name: project_busi_name
+    description: 所属项目业务分类名称
+    data_type: text
+  - name: root_project_code
+    description: 所属根项目编码
+    data_type: text
+  - name: root_project_name
+    description: 所属根项目名称
+    data_type: text
+  - name: root_pbs_code
+    description: 所属根 PBS 编码
+    data_type: text
+  - name: root_pbs_name
+    description: 所属根 PBS 名称
+    data_type: text
+  - name: expense_type_code
+    description: 主经费类型标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: expense_type_label
+    description: 主经费类型中文名称
+    data_type: text
+  - name: budget_mny
+    description: 节点预算金额（元）
+    data_type: numeric
+  - name: budget_mny_wan
+    description: 节点预算金额（万元）
+    data_type: numeric
+  - name: pray_mny
+    description: 去重请购金额（元）
+    data_type: numeric
+  - name: pray_mny_wan
+    description: 去重请购金额（万元）
+    data_type: numeric
+  - name: po_mny
+    description: 去重订单金额（元）
+    data_type: numeric
+  - name: po_mny_wan
+    description: 去重订单金额（万元）
+    data_type: numeric
+  - name: in_mny
+    description: 去重总入库金额（元）
+    data_type: numeric
+  - name: in_mny_wan
+    description: 去重总入库金额（万元）
+    data_type: numeric
+  - name: linked_in_mny
+    description: 关联订单口径入库金额（元）
+    data_type: numeric
+  - name: linked_in_mny_wan
+    description: 关联订单口径入库金额（万元）
+    data_type: numeric
+  - name: out_mny
+    description: 去重出库领用金额（元）
+    data_type: numeric
+  - name: out_mny_wan
+    description: 去重出库领用金额（万元）
+    data_type: numeric
+  - name: net_in_out_mny_ref
+    description: 入库减出库结存参考金额（元）
+    data_type: numeric
+  - name: pray_bill_cnt
+    description: 请购单据数
+    data_type: bigint
+  - name: pray_line_cnt
+    description: 请购明细行数
+    data_type: bigint
+  - name: po_bill_cnt
+    description: 订单单据数
+    data_type: bigint
+  - name: po_line_cnt
+    description: 订单明细行数
+    data_type: bigint
+  - name: in_bill_cnt
+    description: 入库单据数
+    data_type: bigint
+  - name: in_line_cnt
+    description: 入库明细行数
+    data_type: bigint
+  - name: out_bill_cnt
+    description: 出库单据数
+    data_type: bigint
+  - name: out_line_cnt
+    description: 出库明细行数
+    data_type: bigint
+  - name: cross_project_out_cnt
+    description: 跨项目领料行数
+    data_type: bigint
+  - name: material_cnt
+    description: 涉及物料种类数
+    data_type: bigint
+  - name: supplier_cnt
+    description: 涉及供应商家数
+    data_type: bigint
+  - name: order_receipt_amount_rate
+    description: 订单金额入库率（%，关联订单入库/订单金额）
+    data_type: numeric
+  - name: budget_po_exec_rate_ref
+    description: 预算订单执行率参考值（%）
+    data_type: numeric
+  - name: budget_in_exec_rate_ref
+    description: 预算入库执行率参考值（%）
+    data_type: numeric
+  - name: is_pray_over_budget_ref
+    description: 请购金额是否超预算参考标记
+    data_type: boolean
+  - name: is_po_over_budget_ref
+    description: 订单金额是否超预算参考标记
+    data_type: boolean
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
 
 - name: biz_dws_erp_project_rollup
   description: 项目预算树逐级上卷汇总表（粒度：project_code），包含子树节点数、末级覆盖率及防重复上卷金额。
@@ -54,6 +228,44 @@ models:
           statement: 每行代表项目档案树中一个节点的自身及子树汇总
           keys:
           - project_code
+        fieldRoles:
+          project_code: KEY
+          project_name: ATTRIBUTE
+          parent_project_code: ATTRIBUTE
+          parent_project_name: ATTRIBUTE
+          busi_code: ATTRIBUTE
+          busi_name: ATTRIBUTE
+          root_project_code: ATTRIBUTE
+          root_project_name: ATTRIBUTE
+          tree_level: ATTRIBUTE
+          tree_path: ATTRIBUTE
+          tree_name_path: ATTRIBUTE
+          is_leaf: ATTRIBUTE
+          subtree_node_cnt: MEASURE
+          leaf_node_cnt: MEASURE
+          covered_leaf_cnt: MEASURE
+          leaf_coverage_rate: MEASURE
+          budget_mny: MEASURE
+          budget_mny_wan: MEASURE
+          budget_contrib: MEASURE
+          has_budget_conflict: ATTRIBUTE
+          pray_mny: MEASURE
+          pray_mny_wan: MEASURE
+          po_mny: MEASURE
+          po_mny_wan: MEASURE
+          in_mny: MEASURE
+          in_mny_wan: MEASURE
+          linked_in_mny: MEASURE
+          linked_in_mny_wan: MEASURE
+          out_mny: MEASURE
+          out_mny_wan: MEASURE
+          pray_bill_cnt: MEASURE
+          po_bill_cnt: MEASURE
+          in_bill_cnt: MEASURE
+          out_bill_cnt: MEASURE
+          order_receipt_amount_rate: MEASURE
+          budget_po_exec_rate_ref: MEASURE
+          etl_time: ATTRIBUTE
   columns:
   - name: project_code
     description: 项目预算编码
@@ -65,6 +277,114 @@ models:
     - unique:
         config:
           severity: error
+  - name: project_name
+    description: 项目预算名称
+    data_type: text
+  - name: parent_project_code
+    description: 父项目预算编码
+    data_type: text
+  - name: parent_project_name
+    description: 父项目预算名称
+    data_type: text
+  - name: busi_code
+    description: 业务分类编码
+    data_type: text
+  - name: busi_name
+    description: 业务分类名称
+    data_type: text
+  - name: root_project_code
+    description: 根项目预算编码
+    data_type: text
+  - name: root_project_name
+    description: 根项目预算名称
+    data_type: text
+  - name: tree_level
+    description: 项目树层级
+    data_type: integer
+  - name: tree_path
+    description: 项目编码路径
+    data_type: text
+  - name: tree_name_path
+    description: 项目名称路径
+    data_type: text
+  - name: is_leaf
+    description: 是否末级节点
+    data_type: boolean
+  - name: subtree_node_cnt
+    description: 子树总节点数（含自身）
+    data_type: bigint
+  - name: leaf_node_cnt
+    description: 子树末级节点数
+    data_type: bigint
+  - name: covered_leaf_cnt
+    description: 有执行数据的末级节点数
+    data_type: bigint
+  - name: leaf_coverage_rate
+    description: 末级节点执行覆盖率（%）
+    data_type: numeric
+  - name: budget_mny
+    description: 节点自身预算金额（元）
+    data_type: numeric
+  - name: budget_mny_wan
+    description: 节点自身预算金额（万元）
+    data_type: numeric
+  - name: budget_contrib
+    description: 子树上卷有效预算金额（元，防父子重复累加）
+    data_type: numeric
+  - name: has_budget_conflict
+    description: 父子预算是否存在冲突
+    data_type: boolean
+  - name: pray_mny
+    description: 子树上卷请购金额（元）
+    data_type: numeric
+  - name: pray_mny_wan
+    description: 子树上卷请购金额（万元）
+    data_type: numeric
+  - name: po_mny
+    description: 子树上卷订单金额（元）
+    data_type: numeric
+  - name: po_mny_wan
+    description: 子树上卷订单金额（万元）
+    data_type: numeric
+  - name: in_mny
+    description: 子树上卷入库金额（元）
+    data_type: numeric
+  - name: in_mny_wan
+    description: 子树上卷入库金额（万元）
+    data_type: numeric
+  - name: linked_in_mny
+    description: 子树上卷关联订单入库金额（元）
+    data_type: numeric
+  - name: linked_in_mny_wan
+    description: 子树上卷关联订单入库金额（万元）
+    data_type: numeric
+  - name: out_mny
+    description: 子树上卷出库金额（元）
+    data_type: numeric
+  - name: out_mny_wan
+    description: 子树上卷出库金额（万元）
+    data_type: numeric
+  - name: pray_bill_cnt
+    description: 子树上卷请购单据数
+    data_type: bigint
+  - name: po_bill_cnt
+    description: 子树上卷订单单据数
+    data_type: bigint
+  - name: in_bill_cnt
+    description: 子树上卷入库单据数
+    data_type: bigint
+  - name: out_bill_cnt
+    description: 子树上卷出库单据数
+    data_type: bigint
+  - name: order_receipt_amount_rate
+    description: 子树订单金额入库率（%）
+    data_type: numeric
+  - name: budget_po_exec_rate_ref
+    description: 子树预算订单执行率参考值（%）
+    data_type: numeric
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
 
 - name: biz_dws_erp_pbs_rollup
   description: PBS 树逐级上卷汇总表（粒度：pbs_code），直接支撑 L1-12、L4-03、L4-05。
@@ -79,6 +399,41 @@ models:
           statement: 每行代表 PBS 档案树中一个节点的自身及子树汇总
           keys:
           - pbs_code
+        fieldRoles:
+          pbs_code: KEY
+          pbs_name: ATTRIBUTE
+          parent_pbs_code: ATTRIBUTE
+          parent_pbs_name: ATTRIBUTE
+          root_pbs_code: ATTRIBUTE
+          root_pbs_name: ATTRIBUTE
+          tree_level: ATTRIBUTE
+          tree_path: ATTRIBUTE
+          tree_name_path: ATTRIBUTE
+          is_leaf: ATTRIBUTE
+          subtree_node_cnt: MEASURE
+          leaf_node_cnt: MEASURE
+          covered_leaf_cnt: MEASURE
+          pbs_leaf_coverage_rate: MEASURE
+          budget_mny: MEASURE
+          budget_mny_wan: MEASURE
+          budget_contrib: MEASURE
+          has_budget_conflict: ATTRIBUTE
+          pray_mny: MEASURE
+          pray_mny_wan: MEASURE
+          po_mny: MEASURE
+          po_mny_wan: MEASURE
+          in_mny: MEASURE
+          in_mny_wan: MEASURE
+          linked_in_mny: MEASURE
+          linked_in_mny_wan: MEASURE
+          out_mny: MEASURE
+          out_mny_wan: MEASURE
+          pray_bill_cnt: MEASURE
+          po_bill_cnt: MEASURE
+          in_bill_cnt: MEASURE
+          out_bill_cnt: MEASURE
+          order_receipt_amount_rate: MEASURE
+          etl_time: ATTRIBUTE
   columns:
   - name: pbs_code
     description: PBS 编码
@@ -90,6 +445,105 @@ models:
     - unique:
         config:
           severity: error
+  - name: pbs_name
+    description: PBS 名称
+    data_type: text
+  - name: parent_pbs_code
+    description: 父 PBS 编码
+    data_type: text
+  - name: parent_pbs_name
+    description: 父 PBS 名称
+    data_type: text
+  - name: root_pbs_code
+    description: 根 PBS 编码
+    data_type: text
+  - name: root_pbs_name
+    description: 根 PBS 名称
+    data_type: text
+  - name: tree_level
+    description: PBS 树层级
+    data_type: integer
+  - name: tree_path
+    description: PBS 编码路径
+    data_type: text
+  - name: tree_name_path
+    description: PBS 名称路径
+    data_type: text
+  - name: is_leaf
+    description: 是否末级 PBS 节点
+    data_type: boolean
+  - name: subtree_node_cnt
+    description: PBS 子树总节点数
+    data_type: bigint
+  - name: leaf_node_cnt
+    description: PBS 子树末级节点数
+    data_type: bigint
+  - name: covered_leaf_cnt
+    description: 有执行数据的 PBS 末级节点数
+    data_type: bigint
+  - name: pbs_leaf_coverage_rate
+    description: PBS 末级节点覆盖率（%）
+    data_type: numeric
+  - name: budget_mny
+    description: PBS 节点自身预算金额（元）
+    data_type: numeric
+  - name: budget_mny_wan
+    description: PBS 节点自身预算金额（万元）
+    data_type: numeric
+  - name: budget_contrib
+    description: PBS 子树上卷有效预算金额（元）
+    data_type: numeric
+  - name: has_budget_conflict
+    description: PBS 父子预算是否存在冲突
+    data_type: boolean
+  - name: pray_mny
+    description: PBS 子树上卷请购金额（元）
+    data_type: numeric
+  - name: pray_mny_wan
+    description: PBS 子树上卷请购金额（万元）
+    data_type: numeric
+  - name: po_mny
+    description: PBS 子树上卷订单金额（元）
+    data_type: numeric
+  - name: po_mny_wan
+    description: PBS 子树上卷订单金额（万元）
+    data_type: numeric
+  - name: in_mny
+    description: PBS 子树上卷入库金额（元）
+    data_type: numeric
+  - name: in_mny_wan
+    description: PBS 子树上卷入库金额（万元）
+    data_type: numeric
+  - name: linked_in_mny
+    description: PBS 子树上卷关联订单入库金额（元）
+    data_type: numeric
+  - name: linked_in_mny_wan
+    description: PBS 子树上卷关联订单入库金额（万元）
+    data_type: numeric
+  - name: out_mny
+    description: PBS 子树上卷出库金额（元）
+    data_type: numeric
+  - name: out_mny_wan
+    description: PBS 子树上卷出库金额（万元）
+    data_type: numeric
+  - name: pray_bill_cnt
+    description: PBS 子树上卷请购单据数
+    data_type: bigint
+  - name: po_bill_cnt
+    description: PBS 子树上卷订单单据数
+    data_type: bigint
+  - name: in_bill_cnt
+    description: PBS 子树上卷入库单据数
+    data_type: bigint
+  - name: out_bill_cnt
+    description: PBS 子树上卷出库单据数
+    data_type: bigint
+  - name: order_receipt_amount_rate
+    description: PBS 子树订单金额入库率（%）
+    data_type: numeric
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
 
 - name: biz_dws_erp_monthly_trend
   description: 月度入库与领用趋势汇总表（L3-08、L3-09）。
@@ -104,6 +558,26 @@ models:
           statement: 每行代表 月份 × 组织 × 预算编码 × 经费类型 的入库与领用发生汇总
           keys:
           - trend_row_id
+        fieldRoles:
+          trend_row_id: KEY
+          event_month: TIME
+          event_year: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          project_busi_code: ATTRIBUTE
+          project_busi_name: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          in_mny: MEASURE
+          in_mny_wan: MEASURE
+          in_bill_cnt: MEASURE
+          in_line_cnt: MEASURE
+          out_mny: MEASURE
+          out_mny_wan: MEASURE
+          out_bill_cnt: MEASURE
+          out_line_cnt: MEASURE
+          etl_time: ATTRIBUTE
   columns:
   - name: trend_row_id
     description: 趋势行主键
@@ -122,6 +596,57 @@ models:
     - not_null:
         config:
           severity: error
+  - name: event_year
+    description: 发生年份
+    data_type: integer
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 预算/PBS 归集名称
+    data_type: text
+  - name: project_busi_code
+    description: 业务分类编码
+    data_type: text
+  - name: project_busi_name
+    description: 业务分类名称
+    data_type: text
+  - name: expense_type_code
+    description: 经费类型标准 ASCII 码
+    data_type: text
+  - name: expense_type_label
+    description: 经费类型中文名称
+    data_type: text
+  - name: in_mny
+    description: 月度入库金额（元）
+    data_type: numeric
+  - name: in_mny_wan
+    description: 月度入库金额（万元）
+    data_type: numeric
+  - name: in_bill_cnt
+    description: 月度入库单据数
+    data_type: bigint
+  - name: in_line_cnt
+    description: 月度入库明细行数
+    data_type: bigint
+  - name: out_mny
+    description: 月度出库领用金额（元）
+    data_type: numeric
+  - name: out_mny_wan
+    description: 月度出库领用金额（万元）
+    data_type: numeric
+  - name: out_bill_cnt
+    description: 月度出库单据数
+    data_type: bigint
+  - name: out_line_cnt
+    description: 月度出库明细行数
+    data_type: bigint
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
 
 - name: biz_dws_erp_material_progress
   description: 物料同单位数量进度汇总表（L2-10 数量入库率、L2-11 下单完成率）。
@@ -136,6 +661,29 @@ models:
           statement: 每行代表 组织 × 预算编码 × 物料编码 × 计量单位 的采购数量进度
           keys:
           - material_progress_id
+        fieldRoles:
+          material_progress_id: KEY
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          project_busi_code: ATTRIBUTE
+          project_busi_name: ATTRIBUTE
+          material_code: ATTRIBUTE
+          material_name: ATTRIBUTE
+          meas_name: ATTRIBUTE
+          pray_qty: MEASURE
+          po_qty: MEASURE
+          linked_in_qty: MEASURE
+          total_in_qty: MEASURE
+          out_qty: MEASURE
+          pray_mny: MEASURE
+          po_mny: MEASURE
+          linked_in_mny: MEASURE
+          total_in_mny: MEASURE
+          out_mny: MEASURE
+          po_completion_rate: MEASURE
+          order_receipt_qty_rate: MEASURE
+          etl_time: ATTRIBUTE
   columns:
   - name: material_progress_id
     description: 物料进度行主键
@@ -147,3 +695,66 @@ models:
     - unique:
         config:
           severity: error
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 预算/PBS 归集名称
+    data_type: text
+  - name: project_busi_code
+    description: 业务分类编码
+    data_type: text
+  - name: project_busi_name
+    description: 业务分类名称
+    data_type: text
+  - name: material_code
+    description: 物料编码
+    data_type: text
+  - name: material_name
+    description: 物料名称
+    data_type: text
+  - name: meas_name
+    description: 计量单位名称
+    data_type: text
+  - name: pray_qty
+    description: 请购数量
+    data_type: numeric
+  - name: po_qty
+    description: 订单数量
+    data_type: numeric
+  - name: linked_in_qty
+    description: 关联订单入库数量
+    data_type: numeric
+  - name: total_in_qty
+    description: 总入库数量
+    data_type: numeric
+  - name: out_qty
+    description: 出库数量
+    data_type: numeric
+  - name: pray_mny
+    description: 请购金额（元）
+    data_type: numeric
+  - name: po_mny
+    description: 订单金额（元）
+    data_type: numeric
+  - name: linked_in_mny
+    description: 关联订单入库金额（元）
+    data_type: numeric
+  - name: total_in_mny
+    description: 总入库金额（元）
+    data_type: numeric
+  - name: out_mny
+    description: 出库金额（元）
+    data_type: numeric
+  - name: po_completion_rate
+    description: 下单完成率（%，订单数量/请购数量）
+    data_type: numeric
+  - name: order_receipt_qty_rate
+    description: 订单数量入库率（%，关联订单入库数量/订单数量）
+    data_type: numeric
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp

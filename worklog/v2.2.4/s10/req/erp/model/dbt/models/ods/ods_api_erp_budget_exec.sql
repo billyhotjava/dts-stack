@@ -47,11 +47,11 @@
 -- 仅声明用友 ERP API 原始落库表结构；由 DTS API 接入任务（replace_snapshot）负责写入。
 select
   cast(null as bigint) as id,
-  cast(null as jsonb) as _dts_raw_record,
+  null as _dts_raw_record,
   cast(null as text) as _dts_source_system,
   cast(null as text) as _dts_source_resource,
   cast(null as text) as _dts_endpoint,
-  cast(null as timestamptz) as _dts_import_time,
+  cast(null as timestamp) as _dts_import_time,
   cast(null as text) as _dts_batch_id,
   cast(null as text) as _dts_execution_id,
   cast(null as text) as _dts_task_id,

@@ -15,17 +15,165 @@ models:
     tests:
     - not_null
     - unique
+  - name: source_table
+    description: 来源 ODS 表标识
+    data_type: text
+  - name: imported_at
+    description: 采集入库时间（本地无时区时间戳）
+    data_type: timestamp
+  - name: batch_id
+    description: 接入批次 ID
+    data_type: text
+  - name: record_hash
+    description: 原始记录内容哈希
+    data_type: text
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
   - name: budget_code
     description: 项目预算/PBS 归集编码（关联 queryProject.code / queryPBS.code）
     data_type: text
     tests:
     - not_null
-  - name: praybill_code
-    description: 请购单号
+  - name: budget_name
+    description: 项目预算/PBS 归集名称
+    data_type: text
+  - name: budget_mny
+    description: 节点预算金额（元）
+    data_type: numeric(20,4)
+  - name: expense_type_raw
+    description: 经费类型原始文本
+    data_type: text
+  - name: expense_type_norm
+    description: 经费类型清洗标准化文本
     data_type: text
   - name: material_code
     description: 物料编码
     data_type: text
+  - name: material_name
+    description: 物料名称
+    data_type: text
+  - name: material_spec
+    description: 物料规格
+    data_type: text
+  - name: material_type
+    description: 物料型号
+    data_type: text
+  - name: meas_name
+    description: 计量单位名称
+    data_type: text
+  - name: praybill_code
+    description: 请购单号
+    data_type: text
+  - name: req_dept
+    description: 需求部门
+    data_type: text
+  - name: req_person
+    description: 需求人
+    data_type: text
+  - name: pray_qty
+    description: 请购数量
+    data_type: numeric(20,4)
+  - name: pray_price
+    description: 请购单价（元）
+    data_type: numeric(20,4)
+  - name: pray_mny
+    description: 请购金额（元）
+    data_type: numeric(20,4)
+  - name: ct_code
+    description: 采购合同号
+    data_type: text
+  - name: ct_mny
+    description: 采购合同金额（元）
+    data_type: numeric(20,4)
+  - name: supplier_name
+    description: 供应商名称
+    data_type: text
+  - name: po_code
+    description: 采购订单号
+    data_type: text
+  - name: po_qty
+    description: 订单数量
+    data_type: numeric(20,4)
+  - name: po_price
+    description: 订单单价（元）
+    data_type: numeric(20,4)
+  - name: po_mny
+    description: 订单金额（元）
+    data_type: numeric(20,4)
+  - name: in_code
+    description: 采购入库单号
+    data_type: text
+  - name: in_date_text
+    description: 入库日期原始文本
+    data_type: text
+  - name: in_date
+    description: 入库日期
+    data_type: date
+  - name: in_month
+    description: 入库月份（YYYY-MM）
+    data_type: text
+  - name: warehouse_name
+    description: 仓库名称
+    data_type: text
+  - name: in_qty
+    description: 入库数量
+    data_type: numeric(20,4)
+  - name: in_price
+    description: 入库单价（元）
+    data_type: numeric(20,4)
+  - name: in_mny
+    description: 入库金额（元）
+    data_type: numeric(20,4)
+  - name: out_code
+    description: 材料出库单号
+    data_type: text
+  - name: out_date_text
+    description: 出库日期原始文本
+    data_type: text
+  - name: out_date
+    description: 出库日期
+    data_type: date
+  - name: out_month
+    description: 出库月份（YYYY-MM）
+    data_type: text
+  - name: out_dept
+    description: 领用部门
+    data_type: text
+  - name: out_person
+    description: 领用人
+    data_type: text
+  - name: out_project_code
+    description: 领料去向项目编码
+    data_type: text
+  - name: out_project_name
+    description: 领料去向项目名称
+    data_type: text
+  - name: out_qty
+    description: 出库数量
+    data_type: numeric(20,4)
+  - name: out_price_raw
+    description: 出库单价原始值（含未出库幽灵单价）
+    data_type: numeric(20,4)
+  - name: out_price
+    description: 清洗后有效出库单价（仅 out_code 非空时有效）
+    data_type: numeric
+  - name: out_mny
+    description: 出库金额（元）
+    data_type: numeric(20,4)
+  - name: is_out_ghost_price
+    description: 是否存在未出库幽灵单价标记
+    data_type: boolean
+  - name: is_ct_code_missing
+    description: 是否存在有合同金额但缺合同号标记
+    data_type: boolean
+  - name: is_cross_project_out
+    description: 是否跨项目领料标记
+    data_type: boolean
+
 - name: stg_erp__project
   description: 用友 ERP 项目预算档案 STG：解析项目编码、名称、父级编码、父级名称及业务分类编码/名称。
   config:
@@ -35,11 +183,39 @@ models:
         domainCode: FINANCE
         layer: STG
   columns:
+  - name: source_row_id
+    description: ODS 行主键
+    data_type: bigint
+  - name: source_table
+    description: 来源 ODS 表标识
+    data_type: text
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: batch_id
+    description: 接入批次 ID
+    data_type: text
   - name: project_code
     description: 项目预算编码（原 code）
     data_type: text
     tests:
     - not_null
+  - name: project_name
+    description: 项目预算名称（原 name）
+    data_type: text
+  - name: parent_project_code
+    description: 父级项目预算编码（原 fcode）
+    data_type: text
+  - name: parent_project_name
+    description: 父级项目预算名称（原 fname）
+    data_type: text
+  - name: busi_code
+    description: 业务分类编码（原 busicode）
+    data_type: text
+  - name: busi_name
+    description: 业务分类名称（原 businame）
+    data_type: text
+
 - name: stg_erp__pbs
   description: 用友 ERP PBS 档案 STG：解析 PBS 节点编码、名称、父节点编码与父节点名称。
   config:
@@ -49,8 +225,29 @@ models:
         domainCode: FINANCE
         layer: STG
   columns:
+  - name: source_row_id
+    description: ODS 行主键
+    data_type: bigint
+  - name: source_table
+    description: 来源 ODS 表标识
+    data_type: text
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: batch_id
+    description: 接入批次 ID
+    data_type: text
   - name: pbs_code
     description: PBS 节点编码（原 code）
     data_type: text
     tests:
     - not_null
+  - name: pbs_name
+    description: PBS 节点名称（原 name）
+    data_type: text
+  - name: parent_pbs_code
+    description: 父 PBS 节点编码（原 fcode）
+    data_type: text
+  - name: parent_pbs_name
+    description: 父 PBS 节点名称（原 fname）
+    data_type: text
