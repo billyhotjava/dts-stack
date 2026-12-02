@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+      V225-F1 / S3 (D-01):
+      Idempotently ensure existing upgraded databases receive the "数据填报" (dataFilling)
+      portal menu node under "数据集成" (resource) with role visibility mirrored from fileAccess.
+    -->
+    <changeSet id="20261202-03-portal-menu-data-filling-upgrade" author="dts" dbms="postgresql">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="portal_menu"/>
+            <tableExists tableName="portal_menu_visibility"/>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            DO $do$
+            DECLARE
+                v_parent_id BIGINT;
+                v_file_menu_id BIGINT;
+                v_filling_menu_id BIGINT;
+            BEGIN
+                SELECT id INTO v_parent_id
+                  FROM portal_menu
+                 WHERE deleted = FALSE
+                   AND (name = 'sys.nav.portal.dataIntegration' OR path = 'resource')
+                 ORDER BY id ASC
+                 LIMIT 1;
+
+                IF v_parent_id IS NULL THEN
+                    RETURN;
+                END IF;
+
+                SELECT id INTO v_filling_menu_id
+                  FROM portal_menu
+                 WHERE deleted = FALSE
+                   AND (name = 'sys.nav.portal.resourceDataFilling' OR path = 'data-filling')
+                 LIMIT 1;
+
+                IF v_filling_menu_id IS NULL THEN
+                    INSERT INTO portal_menu (
+                        name, path, component, sort_order, metadata, parent_id, security_level,
+                        deleted, icon, created_by, created_date, last_modified_by, last_modified_date
+                    ) VALUES (
+                        'sys.nav.portal.resourceDataFilling',
+                        'data-filling',
+                        NULL,
+                        45,
+                        '{"key":"dataFilling","titleKey":"sys.nav.portal.resourceDataFilling","title":"数据填报","externalLink":"/foundation/data-sources/filling","icon":"solar:clipboard-list-bold-duotone"}',
+                        v_parent_id,
+                        'GENERAL',
+                        FALSE,
+                        'solar:clipboard-list-bold-duotone',
+                        'system',
+                        now(),
+                        'system',
+                        now()
+                    )
+                    RETURNING id INTO v_filling_menu_id;
+                END IF;
+
+                SELECT id INTO v_file_menu_id
+                  FROM portal_menu
+                 WHERE deleted = FALSE
+                   AND (name = 'sys.nav.portal.resourceFileAccess' OR path = 'file-access')
+                 ORDER BY id ASC
+                 LIMIT 1;
+
+                IF v_file_menu_id IS NOT NULL AND v_filling_menu_id IS NOT NULL THEN
+                    INSERT INTO portal_menu_visibility (
+                        menu_id, role_code, data_level, created_by, created_date, last_modified_by, last_modified_date
+                    )
+                    SELECT v_filling_menu_id, v.role_code, v.data_level, 'system', now(), 'system', now()
+                      FROM portal_menu_visibility v
+                     WHERE v.menu_id = v_file_menu_id
+                       AND NOT EXISTS (
+                           SELECT 1
+                             FROM portal_menu_visibility existing
+                            WHERE existing.menu_id = v_filling_menu_id
+                              AND existing.role_code = v.role_code
+                       );
+                END IF;
+            END
+            $do$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

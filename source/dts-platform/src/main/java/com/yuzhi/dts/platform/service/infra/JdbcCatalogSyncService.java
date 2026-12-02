@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogMetadataStaging;
 import com.yuzhi.dts.platform.domain.catalog.CatalogSchemaDriftEvent;
 import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.domain.infra.InfraSchemaDiscoverCache;
@@ -15,10 +16,12 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogSchemaDriftEventReposito
 import com.yuzhi.dts.platform.repository.catalog.CatalogTableSchemaRepository;
 import com.yuzhi.dts.platform.repository.infra.InfraSchemaDiscoverCacheRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.catalog.CatalogAutoLineageService;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetGovernancePolicy;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetKey;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
+import com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService;
 import com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolver;
 import com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolver.IngestionLandingProvenance;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
@@ -65,6 +68,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -106,6 +110,8 @@ public class JdbcCatalogSyncService {
     private final CatalogPhysicalDatasetObservationAdapter assetObservation;
     private final TransactionTemplate sourceTransactions;
     private IngestionLandingProvenanceResolver landingProvenance;
+    private MetadataStagingApprovalService metadataStagingApprovalService;
+    private final Map<UUID, CatalogMetadataStaging> lastStagedByRunId = new ConcurrentHashMap<>();
 
     public JdbcCatalogSyncService(
         InfraDataSourceRepository infraDataSourceRepository,
@@ -148,6 +154,16 @@ public class JdbcCatalogSyncService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setLandingProvenance(IngestionLandingProvenanceResolver landingProvenance) {
         this.landingProvenance = landingProvenance;
+    }
+
+    /** Optional so that narrow unit fixtures keep working; production wiring always provides it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMetadataStagingApprovalService(MetadataStagingApprovalService metadataStagingApprovalService) {
+        this.metadataStagingApprovalService = metadataStagingApprovalService;
+    }
+
+    public CatalogMetadataStaging consumeStagedBatch(UUID runId) {
+        return runId == null ? null : lastStagedByRunId.remove(runId);
     }
 
     public List<JdbcSyncResult> synchronizeAllActive() {
@@ -249,6 +265,13 @@ public class JdbcCatalogSyncService {
         int datasetsMarkedStale = 0;
         int datasetsPurged = 0;
         Instant snapshotTime = Instant.now();
+        boolean approvalRequired =
+            landingScope == null &&
+            metadataStagingApprovalService != null &&
+            metadataStagingApprovalService.isApprovalRequired();
+        List<String> pendingDatasetIds = new ArrayList<>();
+        List<Map<String, Object>> pendingUpdates = new ArrayList<>();
+        List<String> stagedAssetNames = new ArrayList<>();
 
         long startedAt = System.nanoTime();
         try (Connection connection = openConnection(source, password, props)) {
@@ -312,24 +335,52 @@ public class JdbcCatalogSyncService {
                         .findUniqueByPhysicalLocator(source.getId(), normalizedSchema, tableName)
                         .orElseGet(CatalogDataset::new);
                     boolean isNewDataset = dataset.getId() == null;
+                    boolean holdNewForApproval =
+                        approvalRequired &&
+                        (isNewDataset || MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus()));
+                    boolean preservePublishedForApproval =
+                        approvalRequired &&
+                        !isNewDataset &&
+                        Boolean.TRUE.equals(dataset.getEnabled()) &&
+                        !MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus());
+
+                    String liveName = dataset.getName();
+                    String liveDescription = dataset.getDescription();
+                    String liveOwner = dataset.getOwner();
+                    String liveClassification = dataset.getClassification();
+                    String tableRemarks = normalizeComment(table.remarks());
+                    String proposedName = defaultIfBlank(liveName, tableName);
+                    String proposedDescription = StringUtils.hasText(tableRemarks) ? tableRemarks : liveDescription;
+                    String proposedOwner = defaultIfBlank(liveOwner, defaultOwner(source));
+                    String proposedClassification = StringUtils.hasText(tableDeclaredClassification)
+                        ? SecurityLevelCatalog.maxDataCode(liveClassification, tableDeclaredClassification)
+                        : liveClassification;
 
                     dataset.setSourceId(source.getId());
                     dataset.setHiveDatabase(normalizedSchema);
                     dataset.setHiveTable(tableName);
                     dataset.setSnapshotTime(snapshotTime);
                     dataset.setType(StringUtils.hasText(source.getType()) ? source.getType().trim().toUpperCase(Locale.ROOT) : "JDBC");
-                    dataset.setName(defaultIfBlank(dataset.getName(), tableName));
-                    if (StringUtils.hasText(tableDeclaredClassification)) {
-                        dataset.setClassification(
-                            SecurityLevelCatalog.maxDataCode(dataset.getClassification(), tableDeclaredClassification)
-                        );
-                    }
-                    // Ingestion-landed tables belong to the task creator; the connection account is only a placeholder.
-                    if (landing == null || !landing.applyOwnershipTo(dataset, defaultOwner(source))) {
-                        dataset.setOwner(defaultIfBlank(dataset.getOwner(), defaultOwner(source)));
+                    if (!preservePublishedForApproval) {
+                        dataset.setName(proposedName);
+                        if (StringUtils.hasText(tableRemarks) && !StringUtils.hasText(dataset.getDescription())) {
+                            dataset.setDescription(tableRemarks);
+                        }
+                        if (StringUtils.hasText(tableDeclaredClassification)) {
+                            dataset.setClassification(proposedClassification);
+                        }
+                        // Ingestion-landed tables belong to the task creator; the connection account is only a placeholder.
+                        if (landing == null || !landing.applyOwnershipTo(dataset, defaultOwner(source))) {
+                            dataset.setOwner(proposedOwner);
+                        }
                     }
                     dataset.setExposedBy(defaultIfBlank(dataset.getExposedBy(), DEFAULT_EXPOSED_BY));
-                    dataset.setLifecycleStatus(CatalogAssetGovernancePolicy.normalizeLifecycle(dataset.getLifecycleStatus()));
+                    if (holdNewForApproval) {
+                        dataset.setEnabled(Boolean.FALSE);
+                        dataset.setLifecycleStatus(MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL);
+                    } else if (!preservePublishedForApproval) {
+                        dataset.setLifecycleStatus(CatalogAssetGovernancePolicy.normalizeLifecycle(dataset.getLifecycleStatus()));
+                    }
                     dataset.setHarvestStatus(HARVEST_STATUS_SYNCED);
 
                     CatalogDataset savedDataset = datasetRepository.save(dataset);
@@ -337,6 +388,13 @@ public class JdbcCatalogSyncService {
                         datasetsCreated++;
                     } else {
                         datasetsUpdated++;
+                    }
+                    if (holdNewForApproval && savedDataset.getId() != null) {
+                        String idStr = savedDataset.getId().toString();
+                        if (!pendingDatasetIds.contains(idStr)) {
+                            pendingDatasetIds.add(idStr);
+                        }
+                        stagedAssetNames.add(defaultIfBlank(savedDataset.getName(), tableName));
                     }
 
                     CatalogTableSchema tableSchema = tableRepository
@@ -394,7 +452,10 @@ public class JdbcCatalogSyncService {
                         tableDeclaredClassification,
                         columnEntities
                     );
-                    if (StringUtils.hasText(classificationResult.effectiveLevel())) {
+                    String finalProposedClassification = StringUtils.hasText(classificationResult.effectiveLevel())
+                        ? SecurityLevelCatalog.maxDataCode(proposedClassification, classificationResult.effectiveLevel())
+                        : proposedClassification;
+                    if (!preservePublishedForApproval && StringUtils.hasText(classificationResult.effectiveLevel())) {
                         savedDataset.setClassification(
                             SecurityLevelCatalog.maxDataCode(
                                 savedDataset.getClassification(),
@@ -411,6 +472,7 @@ public class JdbcCatalogSyncService {
                         tableRepository.save(tableSchema);
                     }
 
+                    boolean driftDetected = false;
                     if (!beforeSnapshot.isEmpty() || !columns.isEmpty()) {
                         List<SchemaDriftDetector.ColumnSnapshot> afterSnapshot = columns
                             .stream()
@@ -430,7 +492,41 @@ public class JdbcCatalogSyncService {
                             referencedFields
                         );
                         if (drift.added() > 0 || drift.removed() > 0 || drift.changed() > 0) {
+                            driftDetected = true;
                             recordSchemaDrift(runId, "JDBC", savedDataset, normalizedSchema, tableName, drift);
+                        }
+                    }
+
+                    if (preservePublishedForApproval && savedDataset.getId() != null) {
+                        Map<String, Object> fieldChanges = new LinkedHashMap<>();
+                        Map<String, Object> beforeFields = new LinkedHashMap<>();
+                        if (!Objects.equals(liveName, proposedName)) {
+                            beforeFields.put("name", liveName);
+                            fieldChanges.put("name", proposedName);
+                        }
+                        if (!Objects.equals(liveDescription, proposedDescription)) {
+                            beforeFields.put("description", liveDescription);
+                            fieldChanges.put("description", proposedDescription);
+                        }
+                        if (!Objects.equals(liveOwner, proposedOwner)) {
+                            beforeFields.put("owner", liveOwner);
+                            fieldChanges.put("owner", proposedOwner);
+                        }
+                        if (!Objects.equals(liveClassification, finalProposedClassification)) {
+                            beforeFields.put("classification", liveClassification);
+                            fieldChanges.put("classification", finalProposedClassification);
+                        }
+                        if (!fieldChanges.isEmpty() || driftDetected) {
+                            Map<String, Object> updateItem = new LinkedHashMap<>();
+                            updateItem.put("datasetId", savedDataset.getId().toString());
+                            updateItem.put("name", defaultIfBlank(liveName, tableName));
+                            updateItem.put("hiveDatabase", normalizedSchema);
+                            updateItem.put("hiveTable", tableName);
+                            updateItem.put("driftDetected", driftDetected);
+                            updateItem.put("before", beforeFields);
+                            updateItem.put("changes", fieldChanges);
+                            pendingUpdates.add(updateItem);
+                            stagedAssetNames.add(defaultIfBlank(liveName, tableName));
                         }
                     }
 
@@ -468,6 +564,53 @@ public class JdbcCatalogSyncService {
                     datasetsMarkedStale += cleanupStats.marked();
                     datasetsPurged += cleanupStats.purged();
                     datasetsRemoved += cleanupStats.totalRemoved();
+                }
+            }
+
+            if (approvalRequired && (!pendingDatasetIds.isEmpty() || !pendingUpdates.isEmpty())) {
+                String sourceName = StringUtils.hasText(source.getName()) ? source.getName() : source.getId().toString();
+                String summary = String.format(
+                    "数据源 %s 元数据采集完成：发现表 %d，待审新资产 %d，待审变更资产 %d（审批通过后发布）",
+                    sourceName,
+                    tablesDiscovered,
+                    pendingDatasetIds.size(),
+                    pendingUpdates.size()
+                );
+                Map<String, Object> diffSummary = new LinkedHashMap<>();
+                diffSummary.put("summary", summary);
+                diffSummary.put("tablesDiscovered", tablesDiscovered);
+                diffSummary.put("datasetsCreated", datasetsCreated);
+                diffSummary.put("datasetsUpdated", datasetsUpdated);
+                diffSummary.put("pendingDatasetCount", pendingDatasetIds.size());
+                diffSummary.put("pendingUpdateCount", pendingUpdates.size());
+                diffSummary.put("assetNames", stagedAssetNames);
+
+                Map<String, Object> syncPayload = new LinkedHashMap<>();
+                syncPayload.put("sourceId", source.getId().toString());
+                syncPayload.put("syncRunId", runId != null ? runId.toString() : "");
+                syncPayload.put("datasetIds", pendingDatasetIds);
+                syncPayload.put("pendingUpdates", pendingUpdates);
+                syncPayload.put("tablesDiscovered", tablesDiscovered);
+                syncPayload.put("datasetsCreated", datasetsCreated);
+                syncPayload.put("datasetsUpdated", datasetsUpdated);
+                syncPayload.put("datasetsRemoved", datasetsRemoved);
+
+                String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+                CatalogMetadataStaging staged = metadataStagingApprovalService.stage(
+                    "JDBC",
+                    source.getId().toString(),
+                    null,
+                    sourceName,
+                    "SYNC",
+                    diffSummary,
+                    syncPayload,
+                    actor
+                );
+                if (runId != null && staged != null) {
+                    if (lastStagedByRunId.size() > 100) {
+                        lastStagedByRunId.clear();
+                    }
+                    lastStagedByRunId.put(runId, staged);
                 }
             }
 

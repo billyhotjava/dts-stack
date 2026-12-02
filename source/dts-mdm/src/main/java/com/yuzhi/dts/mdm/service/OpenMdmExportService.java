@@ -121,7 +121,7 @@ public class OpenMdmExportService {
             )
             .toList();
         long nextSeq = items.isEmpty() ? afterSeq : items.get(items.size() - 1).changeSeq();
-        long latestSeq = changeLogRepository.latestSeq();
+        long latestSeq = changeLogRepository.latestVisibleSeq();
         return new OpenMdmChangesResponse(
             VERSION,
             WIRE_TIME.format(clock.instant()),

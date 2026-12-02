@@ -37,3 +37,7 @@
 
 - **`dts-admin`（`S4/T01`）**：新增 `MdmChangePullSyncService`（默认 `dts.mdm.base-url` 为空时不启用，零侵入；配置后按单调 `change_seq` 增量拉取 `/api/internal/open-mdm/v1/changes?afterSeq=` 并经 `DepartmentAuthorityResolver` 规范化更新 `admin_keycloak_user` 部门与 `mdmEnabled`），新增 `MdmChangePullSyncServiceTest`（2/2 PASS）。
 - **`dts-platform`（`S4/T02`）**：新增 `MdmDirectoryPullClient`（默认 `dts.mdm.base-url` 为空时走原 `AdminDirectoryGateway`；配置后拉取 `dts-mdm` `/api/internal/open-mdm/v1/depts`，不可达时自动降级回退至 `AdminDirectoryGateway`），新增 `MdmDirectoryPullClientTest`（3/3 PASS）。
+
+## 剩余工作与验收
+
+先排除消费组件启动阻断，再完成读写权威入口、消费契约及游标对账。 [Sprint 113 补齐计划](../../remaining-work.md#f2f6-核心能力)

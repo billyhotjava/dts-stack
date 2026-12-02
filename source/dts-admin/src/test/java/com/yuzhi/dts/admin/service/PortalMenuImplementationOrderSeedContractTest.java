@@ -31,6 +31,15 @@ class PortalMenuImplementationOrderSeedContractTest {
                       "externalLink": "/services/products"
                     },
         """;
+    private static final String V225_DATA_FILLING_ENTRY =
+        "        {\n" +
+        "          \"key\": \"dataFilling\",\n" +
+        "          \"path\": \"data-filling\",\n" +
+        "          \"icon\": \"solar:clipboard-list-bold-duotone\",\n" +
+        "          \"titleKey\": \"sys.nav.portal.resourceDataFilling\",\n" +
+        "          \"title\": \"数据填报\",\n" +
+        "          \"externalLink\": \"/foundation/data-sources/filling\"\n" +
+        "        },\n";
     private static final String CHANGELOG =
         "config/liquibase/changelog/20260916_03_portal_menu_implementation_order.xml";
 
@@ -100,11 +109,14 @@ class PortalMenuImplementationOrderSeedContractTest {
 
         assertThat(matcher.find()).isTrue();
         // The published order migration keeps its original checksum. Reconstruct its seed bytes by
-        // reversing the later S10DC-199 label-only change and the 20261118 data push entry removal;
-        // all other seed changes still fail this contract.
+        // reversing later intentional seed evolutions: S10DC-199 screen title rename, 20261118 data push
+        // removal, c6b73fd64 business-domains title shortening, and v2.2.5 D-01 dataFilling addition;
+        // all other unexpected seed changes still fail this contract.
         String historicalSeed = new ClassPathResource(SEED)
             .getContentAsString(StandardCharsets.UTF_8)
             .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"")
+            .replace("\"title\": \"数据域\"", "\"title\": \"业务分类与数据域\"")
+            .replace(V225_DATA_FILLING_ENTRY, "")
             .replace(DATA_PRODUCTS_ENTRY_END, DATA_PRODUCTS_ENTRY_END + RETIRED_DATA_PUSH_ENTRY);
         assertThat(matcher.group(1))
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));

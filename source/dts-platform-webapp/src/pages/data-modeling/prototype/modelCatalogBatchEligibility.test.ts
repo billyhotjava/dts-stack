@@ -176,6 +176,34 @@ describe("modelCatalogBatchEligibility", () => {
 		]);
 	});
 
+	it("marks cross-page selected models without loaded readiness summaries as pending verification instead of eligible", () => {
+		const currentPageReady = makeModel({ id: "m-page1", name: "当前页已就绪模型" });
+		const otherPageUnloaded = makeModel({ id: "m-page2", name: "跨页未加载摘要模型" });
+		const summaryWithoutProgress: ModelWorkbenchSummary = {
+			...summaryWithState("m-null-progress", "READY"),
+			progress: null,
+		};
+		const nullProgressModel = makeModel({ id: "m-null-progress", name: "缺少进度摘要模型" });
+
+		const summaryByModel = new Map<string, ModelWorkbenchSummary>([
+			[currentPageReady.id, summaryWithState(currentPageReady.id, "READY")],
+			[nullProgressModel.id, summaryWithoutProgress],
+		]);
+
+		const res = evaluateBatchActionEligibility(
+			"publish",
+			[currentPageReady, otherPageUnloaded, nullProgressModel],
+			{ ...baseContext, summaryByModel },
+		);
+
+		expect(res.eligible.map((m) => m.id)).toEqual(["m-page1"]);
+		expect(res.skipped.map((s) => `${s.model.id}:${s.code}`)).toEqual([
+			"m-page2:SUMMARY_PENDING",
+			"m-null-progress:SUMMARY_PENDING",
+		]);
+		expect(res.skipped[0].reason).toContain("待核查");
+	});
+
 	it("orders downstream dependents before upstream dependencies for batch deletion", () => {
 		const ods = makeModel({ id: "ods", name: "贴源表" });
 		const dim = makeModel({ id: "dim", name: "维度表" });

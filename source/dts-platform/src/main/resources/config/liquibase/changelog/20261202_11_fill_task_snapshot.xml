@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-11-fill-form-version" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="fill_form"/>
+                <not>
+                    <columnExists tableName="fill_form" columnName="version"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="fill_form">
+            <column name="version" type="int" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261202-11-fill-task-form-version" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="fill_task"/>
+                <not>
+                    <columnExists tableName="fill_task" columnName="form_version"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="fill_task">
+            <column name="form_version" type="int"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261202-11-fill-task-fields-snapshot" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="fill_task"/>
+                <not>
+                    <columnExists tableName="fill_task" columnName="fields_snapshot_json"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="fill_task">
+            <column name="fields_snapshot_json" type="text"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261202-11-fill-task-target-schema-snapshot" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="fill_task"/>
+                <not>
+                    <columnExists tableName="fill_task" columnName="target_schema_snapshot"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="fill_task">
+            <column name="target_schema_snapshot" type="varchar(128)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261202-11-fill-task-target-table-snapshot" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="fill_task"/>
+                <not>
+                    <columnExists tableName="fill_task" columnName="target_table_snapshot"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="fill_task">
+            <column name="target_table_snapshot" type="varchar(128)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

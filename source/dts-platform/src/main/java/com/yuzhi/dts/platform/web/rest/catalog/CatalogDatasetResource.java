@@ -164,23 +164,40 @@ public class CatalogDatasetResource {
         }
         Pageable pageable = PageRequest.of(safePage, safeSize, sort);
         long queryStartedAt = System.currentTimeMillis();
-        Page<CatalogDataset> pageData = datasetRepo.findAll(
-            helper.buildDatasetListSpecification(
-                domainId,
-                domainUnassigned,
-                sourceId,
-                keyword,
-                classification,
-                ownerDept,
-                warehouseLayer,
-                enabledOnly,
-                type,
-                exposedBy,
-                owner,
-                tag
-            ),
-            pageable
+        boolean effectiveEnabledOnly = enabledOnly;
+        if (
+            !effectiveEnabledOnly &&
+            !SecurityUtils.isOpAdminAccount() &&
+            !SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.CATALOG_MAINTAINERS)
+        ) {
+            effectiveEnabledOnly = true;
+        }
+        org.springframework.data.jpa.domain.Specification<CatalogDataset> spec = helper.buildDatasetListSpecification(
+            domainId,
+            domainUnassigned,
+            sourceId,
+            keyword,
+            classification,
+            ownerDept,
+            warehouseLayer,
+            effectiveEnabledOnly,
+            type,
+            exposedBy,
+            owner,
+            tag
         );
+        if (effectiveEnabledOnly) {
+            spec = spec.and((root, query, cb) ->
+                cb.or(
+                    cb.isNull(root.get("lifecycleStatus")),
+                    cb.notEqual(
+                        cb.upper(root.get("lifecycleStatus")),
+                        com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL
+                    )
+                )
+            );
+        }
+        Page<CatalogDataset> pageData = datasetRepo.findAll(spec, pageable);
         long queryCostMs = Math.max(0, System.currentTimeMillis() - queryStartedAt);
         List<Map<String, Object>> content = pageData.getContent().stream().map(helper::toDatasetDto).toList();
         Map<String, Object> data = new LinkedHashMap<>();
@@ -247,9 +264,8 @@ public class CatalogDatasetResource {
         CatalogDataset dataset = datasetRepo.findById(id).orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在")
         );
-        // P1: enabled 校验，与 getDataset 等端点保持一致
-        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue()
-                && !SecurityUtils.isOpAdminAccount()) {
+        // P1: enabled 与待审批隔离校验，与 getDataset 等端点保持一致
+        if (isHiddenPendingOrDisabled(dataset)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
         List<CatalogTableSchema> tables = tableSchemaRepo.findByDataset(dataset);
@@ -289,7 +305,7 @@ public class CatalogDatasetResource {
     ) {
         CatalogDataset dataset = datasetRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问"));
         String effDept = activeDept != null ? activeDept : helper.claim("dept_code");
-        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+        if (isHiddenPendingOrDisabled(dataset)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
         Map<String, Object> ds = helper.toDatasetDto(dataset, true);
@@ -316,7 +332,7 @@ public class CatalogDatasetResource {
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问"));
         String effDept = activeDept != null ? activeDept : helper.claim("dept_code");
-        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+        if (isHiddenPendingOrDisabled(dataset)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
         Map<String, Object> auditPayload = new LinkedHashMap<>();
@@ -415,7 +431,7 @@ public class CatalogDatasetResource {
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问"));
         String effDept = activeDept != null ? activeDept : helper.claim("dept_code");
-        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+        if (isHiddenPendingOrDisabled(dataset)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
         Map<String, Object> auditPayload = new LinkedHashMap<>();
@@ -436,7 +452,7 @@ public class CatalogDatasetResource {
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问"));
         String effDept = activeDept != null ? activeDept : helper.claim("dept_code");
-        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+        if (isHiddenPendingOrDisabled(dataset)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
         Map<String, Object> auditPayload = new LinkedHashMap<>();
@@ -467,7 +483,7 @@ public class CatalogDatasetResource {
             if (dataset == null || dataset.getId() == null) {
                 continue;
             }
-            if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+            if (isHiddenPendingOrDisabled(dataset)) {
                 continue;
             }
             OpenMetadataService.OpenMetadataQualityResult result = openMetadataService.fetchQualityForDataset(dataset);
@@ -501,7 +517,7 @@ public class CatalogDatasetResource {
             if (dataset == null || dataset.getId() == null) {
                 continue;
             }
-            if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+            if (isHiddenPendingOrDisabled(dataset)) {
                 continue;
             }
             OpenMetadataService.OpenMetadataResult result = resolveDatasetMetadata(dataset, effDept);
@@ -801,7 +817,7 @@ public class CatalogDatasetResource {
         CatalogDataset dataset = datasetRepo.findById(id).orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在")
         );
-        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue() && !SecurityUtils.isOpAdminAccount()) {
+        if (isHiddenPendingOrDisabled(dataset)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
         List<Map<String, Object>> result = indicatorRepo.findByDatasetId(id.toString()).stream()
@@ -836,6 +852,21 @@ public class CatalogDatasetResource {
         Map<String, Object> result = dbtLineageService.importManifest(file);
         audit.auditAction("CATALOG_LINEAGE_DBT_IMPORT_CREATE", AuditStage.SUCCESS, "file=" + file.getOriginalFilename(), null);
         return ApiResponses.ok(result);
+    }
+
+    private boolean isHiddenPendingOrDisabled(CatalogDataset dataset) {
+        if (dataset == null) {
+            return true;
+        }
+        if (SecurityUtils.isOpAdminAccount()) {
+            return false;
+        }
+        if (dataset.getEnabled() != null && !dataset.getEnabled().booleanValue()) {
+            return true;
+        }
+        return com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(
+            dataset.getLifecycleStatus()
+        );
     }
 
     private void requireAction(CatalogDataset dataset, AssetAction action) {

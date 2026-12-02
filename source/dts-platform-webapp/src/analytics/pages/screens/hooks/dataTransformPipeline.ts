@@ -232,6 +232,27 @@ function applyStep(cardData: CardData, step: DataTransformStep): CardData {
 		};
 	}
 
+	if (step.kind === "map-values") {
+		const idx = findColumnIndex(cols, step.field);
+		if (idx < 0) return cardData;
+		const mappings = step.mappings && typeof step.mappings === "object" ? step.mappings : {};
+		const hasDefault = step.defaultValue !== undefined;
+		return {
+			...cardData,
+			rows: rows.map((row) => {
+				const cell = row[idx];
+				const key = cell == null ? "" : String(cell);
+				const copy = row.slice();
+				if (Object.prototype.hasOwnProperty.call(mappings, key)) {
+					copy[idx] = mappings[key];
+				} else if (hasDefault) {
+					copy[idx] = step.defaultValue;
+				}
+				return copy;
+			}),
+		};
+	}
+
 	return cardData;
 }
 

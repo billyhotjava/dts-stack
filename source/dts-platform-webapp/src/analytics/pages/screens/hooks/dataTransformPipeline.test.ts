@@ -82,4 +82,57 @@ describe("dataTransformPipeline (Sprint113 S9/T03)", () => {
 		);
 		expect(rows).toEqual([{ name: "华东区", score: 90 }]);
 	});
+
+	it("supports map-values enum mapping with and without defaultValue without mutating source", () => {
+		const enumData: CardData = {
+			cols: [
+				{ name: "status", display_name: "状态", base_type: "type/Text" },
+				{ name: "count", display_name: "数量", base_type: "type/Integer" },
+			],
+			rows: [
+				["PS-COMPLETED", 12],
+				["PS-DELAYED", 3],
+				["PS-UNKNOWN", 1],
+			],
+		};
+
+		const withDefault = applyDataTransform(enumData, {
+			enabled: true,
+			steps: [
+				{
+					kind: "map-values",
+					field: "status",
+					mappings: {
+						"PS-COMPLETED": "已完成",
+						"PS-DELAYED": "已延期",
+					},
+					defaultValue: "其他状态",
+				},
+			],
+		});
+		expect(withDefault.rows).toEqual([
+			["已完成", 12],
+			["已延期", 3],
+			["其他状态", 1],
+		]);
+		expect(enumData.rows[0][0]).toBe("PS-COMPLETED");
+
+		const keepOriginal = applyDataTransform(enumData, {
+			enabled: true,
+			steps: [
+				{
+					kind: "map-values",
+					field: "status",
+					mappings: {
+						"PS-COMPLETED": "已完成",
+					},
+				},
+			],
+		});
+		expect(keepOriginal.rows).toEqual([
+			["已完成", 12],
+			["PS-DELAYED", 3],
+			["PS-UNKNOWN", 1],
+		]);
+	});
 });

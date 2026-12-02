@@ -4,7 +4,7 @@
 |---|---|---|---|
 | [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md) | 技术协议补齐及核心能力收口，承接原 Sprint 113、114、115 | F1 协议差距与交付、F2 模型工作台、F3 大屏权限、F4 数据集成与用友 ERP、F5 部门编码、F6 独立主数据 | **IN_PROGRESS**，源码已有交付，仍有功能缺口和待验收项 |
 
-详细范围、原编号与四阶段状态见 [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md)，代码发现和 29 条真实 GAP 的当前状态见 [复核记录](sprint-113-202612-protocol-gap-delivery/review/20261202-feature-and-protocol-review.md)。
+详细范围、原编号与四阶段状态见 [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md)，初次评审见 [复核记录](sprint-113-202612-protocol-gap-delivery/review/20261202-feature-and-protocol-review.md)，后续整改与验收见 [剩余工作](sprint-113-202612-protocol-gap-delivery/remaining-work.md)。
 
 ## 消化迁移与执行原则
 

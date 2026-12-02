@@ -2,6 +2,9 @@ package com.yuzhi.dts.platform.service.ops;
 
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.HikariPoolMXBean;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.lang.management.MemoryUsage;
@@ -10,24 +13,28 @@ import java.lang.management.ThreadMXBean;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 /**
- * Lightweight JVM, OS, PostgreSQL, and peer-service Actuator metrics aggregator (v2.2.5 S10/T02).
+ * Lightweight JVM, OS, Disk, HTTP latency, PostgreSQL, and peer-service Actuator metrics aggregator (v2.2.5 S10/T02).
  */
 @Service
 public class OpsSystemMonitorService {
@@ -37,8 +44,12 @@ public class OpsSystemMonitorService {
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbcTemplate;
+    private final MeterRegistry meterRegistry;
     private final RestTemplate restTemplate;
     private final Deque<Map<String, Object>> history = new ArrayDeque<>();
+
+    @Value("${dts.ops.metrics.disk-path:/}")
+    private String diskMonitorPath = "/";
 
     @Value("${dts.ops.peers.ingestion-metrics-url:http://dts-ingestion:8082/management/metrics}")
     private String ingestionMetricsUrl;
@@ -53,13 +64,34 @@ public class OpsSystemMonitorService {
     private String adminMetricsUrl;
 
     @Autowired
+    public OpsSystemMonitorService(
+        DataSource dataSource,
+        JdbcTemplate jdbcTemplate,
+        ObjectProvider<MeterRegistry> meterRegistryProvider
+    ) {
+        this(dataSource, jdbcTemplate, meterRegistryProvider != null ? meterRegistryProvider.getIfAvailable() : null);
+    }
+
     public OpsSystemMonitorService(DataSource dataSource, JdbcTemplate jdbcTemplate) {
+        this(dataSource, jdbcTemplate, (MeterRegistry) null);
+    }
+
+    public OpsSystemMonitorService(
+        DataSource dataSource,
+        JdbcTemplate jdbcTemplate,
+        @Nullable MeterRegistry meterRegistry
+    ) {
         this.dataSource = dataSource;
         this.jdbcTemplate = jdbcTemplate;
+        this.meterRegistry = meterRegistry;
         SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
         rf.setConnectTimeout(1500);
         rf.setReadTimeout(1500);
         this.restTemplate = new RestTemplate(rf);
+    }
+
+    public void setDiskMonitorPath(String diskMonitorPath) {
+        this.diskMonitorPath = StringUtils.hasText(diskMonitorPath) ? diskMonitorPath.trim() : "/";
     }
 
     @Scheduled(fixedDelayString = "${dts.ops.metrics.sample-ms:60000}")
@@ -98,6 +130,67 @@ public class OpsSystemMonitorService {
         return avg >= 0 ? Math.min(100.0, Math.round((avg / cpus) * 10000.0) / 100.0) : 0.0;
     }
 
+    public Map<String, Object> currentDiskStats() {
+        String pathStr = StringUtils.hasText(diskMonitorPath) ? diskMonitorPath.trim() : "/";
+        File target = new File(pathStr);
+        if (!target.exists()) {
+            target = new File("/");
+        }
+        long totalBytes = target.getTotalSpace();
+        long usableBytes = target.getUsableSpace();
+        long usedBytes = Math.max(0L, totalBytes - usableBytes);
+        double totalGb = round2(totalBytes / (1024.0 * 1024.0 * 1024.0));
+        double usableGb = round2(usableBytes / (1024.0 * 1024.0 * 1024.0));
+        double usedGb = round2(usedBytes / (1024.0 * 1024.0 * 1024.0));
+        double diskUsagePct = totalBytes > 0 ? round2((usedBytes * 100.0) / totalBytes) : 0.0;
+
+        Map<String, Object> disk = new LinkedHashMap<>();
+        disk.put("path", target.getAbsolutePath());
+        disk.put("totalGb", totalGb);
+        disk.put("usableGb", usableGb);
+        disk.put("usedGb", usedGb);
+        disk.put("diskUsagePct", diskUsagePct);
+        return disk;
+    }
+
+    public double currentDiskUsagePct() {
+        Object pct = currentDiskStats().get("diskUsagePct");
+        return pct instanceof Number n ? n.doubleValue() : 0.0;
+    }
+
+    public Map<String, Object> currentApiLatencyStats() {
+        Map<String, Object> latency = new LinkedHashMap<>();
+        if (meterRegistry == null) {
+            latency.put("requestCount", 0L);
+            latency.put("avgLatencyMs", 0.0);
+            latency.put("maxLatencyMs", 0.0);
+            return latency;
+        }
+        Collection<Timer> timers = meterRegistry.find("http.server.requests").timers();
+        long totalCount = 0L;
+        double totalTimeMs = 0.0;
+        double maxTimeMs = 0.0;
+        for (Timer timer : timers) {
+            if (timer == null) continue;
+            totalCount += timer.count();
+            totalTimeMs += timer.totalTime(TimeUnit.MILLISECONDS);
+            double max = timer.max(TimeUnit.MILLISECONDS);
+            if (max > maxTimeMs) {
+                maxTimeMs = max;
+            }
+        }
+        double avgLatencyMs = totalCount > 0 ? round2(totalTimeMs / totalCount) : 0.0;
+        latency.put("requestCount", totalCount);
+        latency.put("avgLatencyMs", avgLatencyMs);
+        latency.put("maxLatencyMs", round2(maxTimeMs));
+        return latency;
+    }
+
+    public double currentApiAvgLatencyMs() {
+        Object avg = currentApiLatencyStats().get("avgLatencyMs");
+        return avg instanceof Number n ? n.doubleValue() : 0.0;
+    }
+
     public Map<String, Object> getResourceSummary() {
         MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
         MemoryUsage heap = mem.getHeapMemoryUsage();
@@ -114,6 +207,9 @@ public class OpsSystemMonitorService {
         jvm.put("cpuUsagePct", currentCpuLoadPct());
         jvm.put("uptimeSeconds", ManagementFactory.getRuntimeMXBean().getUptime() / 1000L);
 
+        Map<String, Object> disk = currentDiskStats();
+        Map<String, Object> apiLatency = currentApiLatencyStats();
+
         Map<String, Object> pool = new LinkedHashMap<>();
         if (dataSource instanceof HikariDataSource hikari) {
             HikariPoolMXBean mx = hikari.getHikariPoolMXBean();
@@ -128,14 +224,17 @@ public class OpsSystemMonitorService {
 
         Map<String, Object> database = queryPgStats();
 
+        Map<String, Object> platformService = new LinkedHashMap<>();
+        platformService.put("service", "dts-platform");
+        platformService.put("status", "UP");
+        platformService.put("heapUsagePct", currentHeapUsagePct());
+        platformService.put("cpuUsagePct", currentCpuLoadPct());
+        platformService.put("diskUsagePct", disk.get("diskUsagePct"));
+        platformService.put("avgLatencyMs", apiLatency.get("avgLatencyMs"));
+        platformService.put("threads", threads.getThreadCount());
+
         List<Map<String, Object>> services = List.of(
-            Map.of(
-                "service", "dts-platform",
-                "status", "UP",
-                "heapUsagePct", currentHeapUsagePct(),
-                "cpuUsagePct", currentCpuLoadPct(),
-                "threads", threads.getThreadCount()
-            ),
+            platformService,
             probePeer("dts-ingestion", ingestionMetricsUrl),
             probePeer("dts-dataservice", dataserviceMetricsUrl),
             probePeer("dts-analytics", analyticsMetricsUrl),
@@ -145,6 +244,8 @@ public class OpsSystemMonitorService {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("collectedAt", Instant.now().toString());
         resp.put("jvm", jvm);
+        resp.put("disk", disk);
+        resp.put("apiLatency", apiLatency);
         resp.put("connectionPool", pool);
         resp.put("database", database);
         resp.put("services", services);
@@ -167,10 +268,15 @@ public class OpsSystemMonitorService {
     }
 
     private Map<String, Object> captureCurrentPoint() {
+        Map<String, Object> apiLatency = currentApiLatencyStats();
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("timestamp", Instant.now().toString());
         p.put("heapUsagePct", currentHeapUsagePct());
         p.put("cpuUsagePct", currentCpuLoadPct());
+        p.put("diskUsagePct", currentDiskUsagePct());
+        p.put("avgLatencyMs", apiLatency.get("avgLatencyMs"));
+        p.put("maxLatencyMs", apiLatency.get("maxLatencyMs"));
+        p.put("requestCount", apiLatency.get("requestCount"));
         p.put("liveThreads", ManagementFactory.getThreadMXBean().getThreadCount());
         int activeConns = 0;
         if (dataSource instanceof HikariDataSource hikari && hikari.getHikariPoolMXBean() != null) {
@@ -178,6 +284,10 @@ public class OpsSystemMonitorService {
         }
         p.put("activeDbConnections", activeConns);
         return p;
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 
     private Map<String, Object> queryPgStats() {

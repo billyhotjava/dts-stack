@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.admin.gateway.directory;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yuzhi.dts.platform.config.PlatformOutboundAdminProperties;
@@ -8,6 +9,8 @@ import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayExceptio
 import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayRequestOptions;
 import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayTarget;
 import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayTransport;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -16,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
@@ -29,7 +33,13 @@ public class AdminDirectoryGateway {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminDirectoryGateway.class);
 
+    public static final String DEPT_UNIFICATION_MODE_COMPAT = "COMPAT";
+    public static final String DEPT_UNIFICATION_MODE_COMPLETE = "COMPLETE";
+    private static final Duration UNIFICATION_MODE_CACHE_TTL = Duration.ofSeconds(10);
+
     private static final ParameterizedTypeReference<AdminGatewayEnvelope<List<OrgNode>>> ORG_TREE_ENVELOPE =
+        new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<AdminGatewayEnvelope<Object>> UNIFICATION_MODE_ENVELOPE =
         new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<AdminGatewayEnvelope<List<PlatformUser>>> PLATFORM_USER_LIST =
         new ParameterizedTypeReference<>() {};
@@ -44,12 +54,91 @@ public class AdminDirectoryGateway {
     private static final ParameterizedTypeReference<AdminGatewayEnvelope<List<KeycloakRole>>> KEYCLOAK_ROLE_ENVELOPE =
         new ParameterizedTypeReference<>() {};
 
+    private record UnificationModeCache(String mode, Instant expiresAt) {}
+
     private final AdminGatewayTransport transport;
     private final PlatformOutboundAdminProperties properties;
+    private final AtomicReference<UnificationModeCache> unificationModeCache = new AtomicReference<>();
+    private volatile String deptUnificationModeOverride;
 
     public AdminDirectoryGateway(AdminGatewayTransport transport, PlatformOutboundAdminProperties properties) {
         this.transport = transport;
         this.properties = properties;
+    }
+
+    /**
+     * Lightweight State-Pull read of dts-admin's department code unification mode
+     * ({@code GET /api/platform/directory/unification-mode}) with short local TTL cache (10s)
+     * and graceful degradation to {@code COMPAT} when unreachable.
+     */
+    public String fetchDeptUnificationMode() {
+        String override = deptUnificationModeOverride;
+        if (StringUtils.hasText(override)) {
+            return normalizeUnificationMode(override);
+        }
+        if (!properties.isEnabled()) {
+            return DEPT_UNIFICATION_MODE_COMPAT;
+        }
+        Instant now = Instant.now();
+        UnificationModeCache cached = unificationModeCache.get();
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return cached.mode();
+        }
+        try {
+            Object data = transport.exchangeEnvelopeData(
+                AdminGatewayTarget.API,
+                HttpMethod.GET,
+                "/platform/directory/unification-mode",
+                null,
+                UNIFICATION_MODE_ENVELOPE,
+                AdminGatewayRequestOptions.defaults()
+            );
+            String mode = extractUnificationMode(data);
+            unificationModeCache.set(new UnificationModeCache(mode, now.plus(UNIFICATION_MODE_CACHE_TTL)));
+            return mode;
+        } catch (RuntimeException ex) {
+            LOG.debug("Failed to pull dept unification-mode from dts-admin, degrading to COMPAT: {}", ex.getMessage());
+            unificationModeCache.set(new UnificationModeCache(DEPT_UNIFICATION_MODE_COMPAT, now.plus(UNIFICATION_MODE_CACHE_TTL)));
+            return DEPT_UNIFICATION_MODE_COMPAT;
+        }
+    }
+
+    public void setDeptUnificationModeOverride(String mode) {
+        this.deptUnificationModeOverride = StringUtils.hasText(mode) ? normalizeUnificationMode(mode) : null;
+        this.unificationModeCache.set(null);
+    }
+
+    public void evictDeptUnificationModeCache() {
+        this.unificationModeCache.set(null);
+    }
+
+    private static String extractUnificationMode(Object data) {
+        if (data instanceof String s) {
+            return normalizeUnificationMode(s);
+        }
+        if (data instanceof Map<?, ?> map) {
+            Object v = map.get("unificationMode");
+            if (v == null) v = map.get("mode");
+            if (v == null) v = map.get("status");
+            if (v != null) {
+                return normalizeUnificationMode(String.valueOf(v));
+            }
+        }
+        return DEPT_UNIFICATION_MODE_COMPAT;
+    }
+
+    private static String normalizeUnificationMode(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return DEPT_UNIFICATION_MODE_COMPAT;
+        }
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        if (DEPT_UNIFICATION_MODE_COMPLETE.equals(upper)) {
+            return DEPT_UNIFICATION_MODE_COMPLETE;
+        }
+        if ("MIGRATING".equals(upper)) {
+            return "MIGRATING";
+        }
+        return DEPT_UNIFICATION_MODE_COMPAT;
     }
 
     public record ModelingUser(String id, String username, String displayName, String deptCode, String deptName,
@@ -190,6 +279,7 @@ public class AdminDirectoryGateway {
         for (OrgNode node : nodes) {
             if (!StringUtils.hasText(node.getDeptCode()) && node.getId() != null) {
                 node.setDeptCode(node.getId().toString());
+                node.setDeptCodeBackfilled(true);
             }
             backfillDeptCodes(node.getChildren());
         }
@@ -532,6 +622,8 @@ public class AdminDirectoryGateway {
         private String status;
         private String parentCode;
         private String masterSource;
+        @JsonIgnore
+        private boolean deptCodeBackfilled;
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -555,6 +647,10 @@ public class AdminDirectoryGateway {
         public void setParentCode(String parentCode) { this.parentCode = parentCode; }
         public String getMasterSource() { return masterSource; }
         public void setMasterSource(String masterSource) { this.masterSource = masterSource; }
+        @JsonIgnore
+        public boolean isDeptCodeBackfilled() { return deptCodeBackfilled; }
+        @JsonIgnore
+        public void setDeptCodeBackfilled(boolean deptCodeBackfilled) { this.deptCodeBackfilled = deptCodeBackfilled; }
     }
 
     public record UserSummary(String id, String username, String displayName, String deptCode, String deptName) {}

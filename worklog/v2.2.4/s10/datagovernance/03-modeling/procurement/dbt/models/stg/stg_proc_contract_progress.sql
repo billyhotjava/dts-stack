@@ -1,17 +1,17 @@
--- 采购合同签订进度 STG 清洗层：按 _dts_batch_id / _dts_ingested_at 选取最新有效入湖批次，
+-- 采购合同签订进度 STG 清洗层：按业务主键（优先 contract_req_code，缺省 contract_no）窗口函数去重保留最新记录（保留多部门/多来源跨批次数据），
 -- 规范部门编码 resp_dept_code，安全解析预计/签订/已付金额及目标/实际签订日期。
-with raw_source as (
+with ranked_source as (
     select
         o.*,
-        coalesce(nullif(btrim(cast(o._dts_batch_id as text)), ''), cast(o._dts_ingested_at as text), '__legacy_unbatched__') as resolved_batch_id
+        row_number() over (
+            partition by coalesce(
+                {{ nullif_placeholder('o.contract_req_code') }},
+                {{ nullif_placeholder('o.contract_no') }},
+                '__ods_' || o.id::text
+            )
+            order by o._dts_ingested_at desc nulls last, cast(o._dts_batch_id as text) desc nulls last, o.id desc
+        ) as _rn
     from {{ source('procurement_ods', 'ods_proc_contract_progress') }} o
-),
-latest_batch as (
-    select resolved_batch_id
-    from raw_source
-    group by resolved_batch_id
-    order by max(_dts_ingested_at) desc nulls last, max(id) desc
-    limit 1
 )
 select
     r.id::bigint as ods_id,
@@ -44,6 +44,5 @@ select
     r._dts_ingested_at as _dts_ingested_at,
     cast(r._dts_source_system as text) as source_system,
     cast(r._dts_source_file as text) as source_file
-from raw_source r
-inner join latest_batch lb
-    on r.resolved_batch_id = lb.resolved_batch_id
+from ranked_source r
+where r._rn = 1

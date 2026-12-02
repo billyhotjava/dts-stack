@@ -204,24 +204,38 @@ export function evaluateBatchActionEligibility(
 
 		// action === "publish"
 		const summary = context.summaryByModel?.get(model.id);
-		if (summary) {
-			if (summary.readState === "FAILED") {
-				skipped.push({ model, code: "SUMMARY_UNAVAILABLE", reason: "状态读取失败，请刷新后再发布" });
-				continue;
-			}
-			const progressState = summary.progress?.state;
-			if (progressState === "PROCESSING") {
-				skipped.push({ model, code: "BUILD_IN_PROGRESS", reason: "模型正在构建中，请等待构建完成后再发布" });
-				continue;
-			}
-			if (progressState === "NEEDS_ATTENTION") {
-				skipped.push({ model, code: "BUILD_FAILED", reason: "当前构建失败或需处理，请先修复后再发布" });
-				continue;
-			}
-			if (progressState === "NOT_READY") {
-				skipped.push({ model, code: "STRUCTURE_NOT_READY", reason: "表结构尚未构建完成，请先执行“批量部署结构”" });
-				continue;
-			}
+		if (!summary) {
+			skipped.push({
+				model,
+				code: "SUMMARY_PENDING",
+				reason: "构建就绪状态尚未加载（待核查），请切换至对应分页核查或刷新后再发布",
+			});
+			continue;
+		}
+		if (summary.readState === "FAILED") {
+			skipped.push({ model, code: "SUMMARY_UNAVAILABLE", reason: "状态读取失败，请刷新后再发布" });
+			continue;
+		}
+		const progressState = summary.progress?.state;
+		if (progressState === "PROCESSING") {
+			skipped.push({ model, code: "BUILD_IN_PROGRESS", reason: "模型正在构建中，请等待构建完成后再发布" });
+			continue;
+		}
+		if (progressState === "NEEDS_ATTENTION") {
+			skipped.push({ model, code: "BUILD_FAILED", reason: "当前构建失败或需处理，请先修复后再发布" });
+			continue;
+		}
+		if (progressState === "NOT_READY") {
+			skipped.push({ model, code: "STRUCTURE_NOT_READY", reason: "表结构尚未构建完成，请先执行“批量部署结构”" });
+			continue;
+		}
+		if (progressState !== "READY") {
+			skipped.push({
+				model,
+				code: "SUMMARY_PENDING",
+				reason: "模型构建就绪状态待核查，请刷新确认就绪后再发布",
+			});
+			continue;
 		}
 		eligible.push(model);
 	}

@@ -12,10 +12,14 @@ import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -31,6 +35,9 @@ public class MetadataStagingApprovalService {
     public static final String STATUS_PENDING = "PENDING";
     public static final String STATUS_APPROVED = "APPROVED";
     public static final String STATUS_REJECTED = "REJECTED";
+    public static final String LIFECYCLE_PENDING_APPROVAL = "PENDING_APPROVAL";
+    public static final String LIFECYCLE_PUBLISHED = CatalogAssetLifecycleStatus.ACTIVE.name();
+    public static final String LIFECYCLE_REJECTED = "REJECTED";
 
     private static final DateTimeFormatter BATCH_DATE = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC);
 
@@ -177,6 +184,8 @@ public class MetadataStagingApprovalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "生产合规模式下不允许提交人自审");
         }
 
+        applyRejectedBatch(batch);
+
         batch.setStatus(STATUS_REJECTED);
         batch.setApprovedBy(actor);
         batch.setApprovedAt(Instant.now());
@@ -198,6 +207,12 @@ public class MetadataStagingApprovalService {
 
     private void applyApprovedBatch(CatalogMetadataStaging batch) {
         String action = normalizeAction(batch.getActionType());
+        Map<String, Object> payload = parseJsonMap(batch.getPayloadJson());
+
+        if ("SYNC".equals(action) || payload.containsKey("datasetIds") || payload.containsKey("pendingUpdates")) {
+            applyApprovedSyncBatch(batch, payload);
+            return;
+        }
         if (batch.getDatasetId() == null) {
             return;
         }
@@ -205,8 +220,12 @@ public class MetadataStagingApprovalService {
         if (dataset == null) {
             return;
         }
-        if ("PUBLISH".equals(action)) {
+        if ("PUBLISH".equals(action) || "CREATE".equals(action)) {
             dataset.setEnabled(Boolean.TRUE);
+            if (!StringUtils.hasText(dataset.getLifecycleStatus()) || LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus())) {
+                dataset.setLifecycleStatus(LIFECYCLE_PUBLISHED);
+            }
+            applyDatasetFieldChanges(dataset, payload);
             datasetRepo.save(dataset);
             return;
         }
@@ -215,26 +234,176 @@ public class MetadataStagingApprovalService {
             datasetRepo.save(dataset);
             return;
         }
+        if (applyDatasetFieldChanges(dataset, payload)) {
+            datasetRepo.save(dataset);
+        }
+    }
+
+    private void applyApprovedSyncBatch(CatalogMetadataStaging batch, Map<String, Object> payload) {
+        Map<UUID, Map<?, ?>> pendingUpdatesById = extractPendingUpdatesByDatasetId(payload.get("pendingUpdates"));
+        Set<UUID> handled = new LinkedHashSet<>();
+
+        for (UUID datasetId : extractUuidList(payload.get("datasetIds"))) {
+            CatalogDataset dataset = datasetRepo.findById(datasetId).orElse(null);
+            if (dataset == null) {
+                continue;
+            }
+            dataset.setEnabled(Boolean.TRUE);
+            String currentLifecycle = dataset.getLifecycleStatus();
+            if (
+                !StringUtils.hasText(currentLifecycle) ||
+                LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(currentLifecycle) ||
+                "PENDING_REVIEW".equalsIgnoreCase(currentLifecycle) ||
+                LIFECYCLE_REJECTED.equalsIgnoreCase(currentLifecycle)
+            ) {
+                dataset.setLifecycleStatus(LIFECYCLE_PUBLISHED);
+            }
+            Map<?, ?> updates = pendingUpdatesById.get(datasetId);
+            if (updates != null) {
+                applyDatasetFieldChanges(dataset, updates);
+            }
+            datasetRepo.save(dataset);
+            handled.add(datasetId);
+        }
+
+        for (Map.Entry<UUID, Map<?, ?>> entry : pendingUpdatesById.entrySet()) {
+            UUID datasetId = entry.getKey();
+            if (handled.contains(datasetId)) {
+                continue;
+            }
+            CatalogDataset dataset = datasetRepo.findById(datasetId).orElse(null);
+            if (dataset == null) {
+                continue;
+            }
+            if (applyDatasetFieldChanges(dataset, entry.getValue())) {
+                datasetRepo.save(dataset);
+            }
+            handled.add(datasetId);
+        }
+
+        if (batch.getDatasetId() != null && !handled.contains(batch.getDatasetId())) {
+            CatalogDataset dataset = datasetRepo.findById(batch.getDatasetId()).orElse(null);
+            if (dataset != null) {
+                dataset.setEnabled(Boolean.TRUE);
+                if (!StringUtils.hasText(dataset.getLifecycleStatus()) || LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus())) {
+                    dataset.setLifecycleStatus(LIFECYCLE_PUBLISHED);
+                }
+                applyDatasetFieldChanges(dataset, payload);
+                datasetRepo.save(dataset);
+            }
+        }
+    }
+
+    private void applyRejectedBatch(CatalogMetadataStaging batch) {
+        String action = normalizeAction(batch.getActionType());
         Map<String, Object> payload = parseJsonMap(batch.getPayloadJson());
+        List<UUID> pendingIds = new ArrayList<>(extractUuidList(payload.get("datasetIds")));
+        if ("CREATE".equals(action) && batch.getDatasetId() != null && !pendingIds.contains(batch.getDatasetId())) {
+            pendingIds.add(batch.getDatasetId());
+        }
+        // Keep published datasets completely untouched; only hide and clear pending marker on newly discovered pending datasets.
+        for (UUID datasetId : pendingIds) {
+            CatalogDataset dataset = datasetRepo.findById(datasetId).orElse(null);
+            if (
+                dataset != null &&
+                Boolean.FALSE.equals(dataset.getEnabled()) &&
+                LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus())
+            ) {
+                dataset.setEnabled(Boolean.FALSE);
+                dataset.setLifecycleStatus(LIFECYCLE_REJECTED);
+                datasetRepo.save(dataset);
+            }
+        }
+    }
+
+    private boolean applyDatasetFieldChanges(CatalogDataset dataset, Map<?, ?> rawFields) {
+        if (dataset == null || rawFields == null || rawFields.isEmpty()) {
+            return false;
+        }
+        Map<?, ?> source = rawFields.get("changes") instanceof Map<?, ?> nested ? nested : rawFields;
         boolean changed = false;
-        if (payload.containsKey("description") && payload.get("description") != null) {
-            dataset.setDescription(String.valueOf(payload.get("description")).trim());
+        if (source.containsKey("name") && source.get("name") != null) {
+            String v = trimToNull(String.valueOf(source.get("name")));
+            if (v != null) {
+                dataset.setName(v);
+                changed = true;
+            }
+        }
+        if (source.containsKey("description") && source.get("description") != null) {
+            dataset.setDescription(String.valueOf(source.get("description")).trim());
             changed = true;
         }
-        if (payload.containsKey("owner") && payload.get("owner") != null) {
-            dataset.setOwner(String.valueOf(payload.get("owner")).trim());
+        if (source.containsKey("owner") && source.get("owner") != null) {
+            dataset.setOwner(String.valueOf(source.get("owner")).trim());
             changed = true;
         }
-        if (payload.containsKey("classification") && payload.get("classification") != null) {
-            dataset.setClassification(String.valueOf(payload.get("classification")).trim());
+        if (source.containsKey("ownerDept") && source.get("ownerDept") != null) {
+            dataset.setOwnerDept(String.valueOf(source.get("ownerDept")).trim());
             changed = true;
         }
-        if (payload.containsKey("enabled") && payload.get("enabled") instanceof Boolean b) {
+        if (source.containsKey("classification") && source.get("classification") != null) {
+            dataset.setClassification(String.valueOf(source.get("classification")).trim());
+            changed = true;
+        }
+        if (source.containsKey("warehouseLayer") && source.get("warehouseLayer") != null) {
+            dataset.setWarehouseLayer(String.valueOf(source.get("warehouseLayer")).trim());
+            changed = true;
+        }
+        if (source.containsKey("tags") && source.get("tags") != null) {
+            dataset.setTags(String.valueOf(source.get("tags")).trim());
+            changed = true;
+        }
+        if (source.containsKey("lifecycleStatus") && source.get("lifecycleStatus") != null) {
+            String lifecycle = trimToNull(String.valueOf(source.get("lifecycleStatus")));
+            if (lifecycle != null) {
+                dataset.setLifecycleStatus(lifecycle);
+                changed = true;
+            }
+        }
+        if (source.containsKey("enabled") && source.get("enabled") instanceof Boolean b) {
             dataset.setEnabled(b);
             changed = true;
         }
-        if (changed) {
-            datasetRepo.save(dataset);
+        return changed;
+    }
+
+    private List<UUID> extractUuidList(Object raw) {
+        List<UUID> ids = new ArrayList<>();
+        if (raw instanceof Collection<?> col) {
+            for (Object item : col) {
+                UUID id = parseUuid(item);
+                if (id != null && !ids.contains(id)) {
+                    ids.add(id);
+                }
+            }
+        }
+        return ids;
+    }
+
+    private Map<UUID, Map<?, ?>> extractPendingUpdatesByDatasetId(Object raw) {
+        Map<UUID, Map<?, ?>> byId = new LinkedHashMap<>();
+        if (raw instanceof Collection<?> col) {
+            for (Object item : col) {
+                if (item instanceof Map<?, ?> map) {
+                    UUID id = parseUuid(map.get("datasetId"));
+                    if (id != null) {
+                        byId.put(id, map);
+                    }
+                }
+            }
+        }
+        return byId;
+    }
+
+    private UUID parseUuid(Object raw) {
+        if (raw == null) return null;
+        if (raw instanceof UUID u) return u;
+        String text = trimToNull(String.valueOf(raw));
+        if (text == null) return null;
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException ex) {
+            return null;
         }
     }
 

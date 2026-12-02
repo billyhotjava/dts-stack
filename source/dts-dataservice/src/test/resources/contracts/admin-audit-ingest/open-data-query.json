@@ -18,6 +18,8 @@
   "clientAgent": "curl/8.5.0",
   "requestUri": "/openapi/data/v1/contract_summary",
   "httpMethod": "POST",
+  "targetIp": "10.1.0.8",
+  "affectedFeature": "外部应用 / data.contract_summary",
   "targetTable": "ds_external_app",
   "targetIds": ["oa"],
   "details": {

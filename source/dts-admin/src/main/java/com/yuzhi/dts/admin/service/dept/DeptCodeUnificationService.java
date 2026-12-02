@@ -29,6 +29,8 @@ import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -149,6 +151,7 @@ public class DeptCodeUnificationService {
     private final AdminDeptUnificationStateRepository stateRepository;
     private final AdminDeptMigrationRowLogRepository rowLogRepository;
     private final ObjectMapper objectMapper;
+    private final ObjectProvider<DeptCodeUnificationService> selfProvider;
 
     public DeptCodeUnificationService(
         OrganizationRepository organizationRepository,
@@ -157,11 +160,29 @@ public class DeptCodeUnificationService {
         AdminDeptMigrationRowLogRepository rowLogRepository,
         ObjectMapper objectMapper
     ) {
+        this(organizationRepository, userRepository, stateRepository, rowLogRepository, objectMapper, null);
+    }
+
+    @Autowired
+    public DeptCodeUnificationService(
+        OrganizationRepository organizationRepository,
+        AdminKeycloakUserRepository userRepository,
+        AdminDeptUnificationStateRepository stateRepository,
+        AdminDeptMigrationRowLogRepository rowLogRepository,
+        ObjectMapper objectMapper,
+        ObjectProvider<DeptCodeUnificationService> selfProvider
+    ) {
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
         this.stateRepository = stateRepository;
         this.rowLogRepository = rowLogRepository;
         this.objectMapper = objectMapper;
+        this.selfProvider = selfProvider;
+    }
+
+    private DeptCodeUnificationService selfProxy() {
+        DeptCodeUnificationService proxy = selfProvider == null ? null : selfProvider.getIfAvailable();
+        return proxy != null ? proxy : this;
     }
 
     /**
@@ -176,53 +197,47 @@ public class DeptCodeUnificationService {
     }
 
     /**
-     * Recoverable, idempotent migration with row-level before/after logging.
+     * Recoverable, idempotent migration entrypoint.
+     * Routes {@code dryRun=true} strictly to the read-only preview transaction (zero entity mutation,
+     * zero repository saves, zero row-log writes) and {@code dryRun=false} to the write transaction.
      */
-    @Transactional
     public MigrationResult migrate(MigrateRequest request, String operator) {
         MigrateRequest req = request == null ? new MigrateRequest(true, true, null) : request;
-        boolean dryRun = req.isDryRun();
+        if (req.isDryRun()) {
+            return selfProxy().previewMigrate(req, operator);
+        }
+        return selfProxy().executeMigrate(req, operator);
+    }
+
+    /**
+     * Pure read-only dry-run preview. Never calls setters on JPA managed entities, never invokes
+     * {@code save()}, and never inserts into {@code admin_dept_migration_row_log}.
+     */
+    @Transactional(readOnly = true)
+    public MigrationResult previewMigrate(MigrateRequest request, String operator) {
+        MigrateRequest req = request == null ? new MigrateRequest(true, true, null) : request;
         boolean backfillLocal = req.isBackfillMissingLocalCodes();
-        String batchId = StringUtils.isNotBlank(req.batchId())
-            ? req.batchId().trim()
-            : "dept-unify-" + BATCH_TS.format(Instant.now()) + "-" + UUID.randomUUID().toString().substring(0, 6);
-        String actor = StringUtils.defaultIfBlank(operator, "system");
+        String batchId = resolveBatchId(req);
 
-        if (!dryRun) {
-            userRepository.lockDirectoryWriter();
-        }
-
-        List<OrganizationNode> orgs = sortedOrgs();
-        List<AdminKeycloakUser> users = sortedUsers();
-        Set<String> usedLowerCodes = new HashSet<>();
-        for (OrganizationNode org : orgs) {
-            String code = DepartmentCodePolicy.normalize(org.getDeptCode());
-            if (code != null) {
-                usedLowerCodes.add(code.toLowerCase(Locale.ROOT));
-            }
-        }
+        List<OrganizationNode> detachedOrgs = cloneOrgsForPreview(sortedOrgs());
+        List<AdminKeycloakUser> detachedUsers = cloneUsersForPreview(sortedUsers());
+        Set<String> usedLowerCodes = collectUsedLowerCodes(detachedOrgs);
 
         int orgsMigrated = 0;
         int usersMigrated = 0;
         int conflictsSkipped = 0;
         List<MigrationRowOutcome> outcomes = new ArrayList<>();
 
-        // Phase 1: Backfill missing local DTS- codes on organizations
+        // Phase 1 (preview only on detached clones): Backfill missing local DTS- codes
         if (backfillLocal) {
-            for (OrganizationNode org : orgs) {
-                if (org.getId() == null) {
-                    continue;
-                }
-                if (StringUtils.isNotBlank(org.getDeptCode())) {
+            for (OrganizationNode org : detachedOrgs) {
+                if (org.getId() == null || StringUtils.isNotBlank(org.getDeptCode())) {
                     continue;
                 }
                 String generated = DepartmentCodePolicy.generateLocalDeptCode(usedLowerCodes);
                 usedLowerCodes.add(generated.toLowerCase(Locale.ROOT));
 
-                String parentCodeTarget = StringUtils.trimToNull(org.getParentCode());
-                if (parentCodeTarget == null && org.getParent() != null && StringUtils.isNotBlank(org.getParent().getDeptCode())) {
-                    parentCodeTarget = org.getParent().getDeptCode().trim();
-                }
+                String parentCodeTarget = resolveParentCodeTarget(org);
 
                 Map<String, String> original = new LinkedHashMap<>();
                 original.put("dept_code", org.getDeptCode());
@@ -232,16 +247,10 @@ public class DeptCodeUnificationService {
                 target.put("dept_code", generated);
                 target.put("parent_code", parentCodeTarget);
 
-                if (!dryRun) {
-                    org.setDeptCode(generated);
-                    org.setParentCode(parentCodeTarget);
-                    organizationRepository.save(org);
-                    saveRowLog(batchId, TABLE_ORGANIZATION_NODE, String.valueOf(org.getId()), original, target,
-                        AdminDeptMigrationRowLog.STATUS_MIGRATED, "回填本地组织编码: " + generated);
-                } else {
-                    // Simulate in-memory so dry-run user conversion preview sees the backfilled code
-                    org.setDeptCode(generated);
-                }
+                // Mutate ONLY the detached clone so preview Phase 2 & postReport reflect simulated backfill
+                org.setDeptCode(generated);
+                org.setParentCode(parentCodeTarget);
+
                 orgsMigrated++;
                 outcomes.add(new MigrationRowOutcome(
                     TABLE_ORGANIZATION_NODE,
@@ -249,26 +258,17 @@ public class DeptCodeUnificationService {
                     AdminDeptMigrationRowLog.STATUS_MIGRATED,
                     original,
                     target,
-                    dryRun ? "DRY_RUN: 将回填本地组织编码 " + generated : "已回填本地组织编码 " + generated
+                    "DRY_RUN: 将回填本地组织编码 " + generated
                 ));
             }
         }
 
-        // Re-index organizations after Phase 1
         Map<String, List<OrganizationNode>> byLowerCode = new HashMap<>();
         Map<Long, OrganizationNode> byId = new HashMap<>();
-        for (OrganizationNode org : orgs) {
-            if (org.getId() != null) {
-                byId.put(org.getId(), org);
-            }
-            String code = DepartmentCodePolicy.normalize(org.getDeptCode());
-            if (code != null) {
-                byLowerCode.computeIfAbsent(code.toLowerCase(Locale.ROOT), k -> new ArrayList<>()).add(org);
-            }
-        }
+        indexOrgs(detachedOrgs, byLowerCode, byId);
 
-        // Phase 2: Convert unambiguous legacy numeric org IDs on admin_keycloak_user
-        for (AdminKeycloakUser user : users) {
+        // Phase 2 (preview only on detached clones): Convert unambiguous legacy numeric org IDs
+        for (AdminKeycloakUser user : detachedUsers) {
             if (user.getId() == null) {
                 continue;
             }
@@ -288,10 +288,6 @@ public class DeptCodeUnificationService {
                 Map<String, String> original = new LinkedHashMap<>();
                 original.put("dept_code", user.getDeptCode());
                 original.put("dept_name", user.getDeptName());
-                if (!dryRun) {
-                    saveRowLog(batchId, TABLE_ADMIN_KEYCLOAK_USER, String.valueOf(user.getId()), original, original,
-                        AdminDeptMigrationRowLog.STATUS_CONFLICT, res.errorCode() + ": " + res.message());
-                }
                 outcomes.add(new MigrationRowOutcome(
                     TABLE_ADMIN_KEYCLOAK_USER,
                     String.valueOf(user.getId()),
@@ -317,16 +313,9 @@ public class DeptCodeUnificationService {
                     target.put("dept_code", canonicalCode);
                     target.put("dept_name", canonicalName);
 
-                    if (!dryRun) {
-                        user.setDeptCode(canonicalCode);
-                        user.setDeptName(canonicalName);
-                        userRepository.save(user);
-                        saveRowLog(batchId, TABLE_ADMIN_KEYCLOAK_USER, String.valueOf(user.getId()), original, target,
-                            AdminDeptMigrationRowLog.STATUS_MIGRATED, "旧组织 ID [" + rawDept + "] 转换为标准码 [" + canonicalCode + "]");
-                    } else {
-                        user.setDeptCode(canonicalCode);
-                        user.setDeptName(canonicalName);
-                    }
+                    user.setDeptCode(canonicalCode);
+                    user.setDeptName(canonicalName);
+
                     usersMigrated++;
                     outcomes.add(new MigrationRowOutcome(
                         TABLE_ADMIN_KEYCLOAK_USER,
@@ -334,37 +323,18 @@ public class DeptCodeUnificationService {
                         AdminDeptMigrationRowLog.STATUS_MIGRATED,
                         original,
                         target,
-                        dryRun
-                            ? "DRY_RUN: 将转换 " + rawDept + " -> " + canonicalCode
-                            : "已转换 " + rawDept + " -> " + canonicalCode
+                        "DRY_RUN: 将转换 " + rawDept + " -> " + canonicalCode
                     ));
                 }
             }
         }
 
         AdminDeptUnificationState state = loadStateOrDefault();
-        if (!dryRun) {
-            state.setUnificationMode(DepartmentCodePolicy.MODE_MIGRATING);
-            state.setLastBatchId(batchId);
-            state.setOperator(actor);
-            state.setUpdatedAt(Instant.now());
-            state.setNotes("batch=" + batchId + " orgs=" + orgsMigrated + " users=" + usersMigrated + " conflicts=" + conflictsSkipped);
-            state = stateRepository.save(state);
-            LOG.info(
-                "[dept-unify] migrate batch={} actor={} orgs={} users={} conflicts={}",
-                batchId,
-                actor,
-                orgsMigrated,
-                usersMigrated,
-                conflictsSkipped
-            );
-        }
-
-        UnificationReport postReport = buildReport(state, orgs, users);
+        UnificationReport postReport = buildReport(state, detachedOrgs, detachedUsers);
         int remainingBlocking = postReport.summary().blockingConflicts() + postReport.summary().convertibleLegacyUserDepts();
         return new MigrationResult(
             batchId,
-            dryRun,
+            true,
             state.getUnificationMode(),
             orgsMigrated,
             usersMigrated,
@@ -372,6 +342,260 @@ public class DeptCodeUnificationService {
             remainingBlocking,
             outcomes
         );
+    }
+
+    /**
+     * Real transactional migration path with row-level before/after logging.
+     */
+    @Transactional
+    public MigrationResult executeMigrate(MigrateRequest request, String operator) {
+        MigrateRequest req = request == null ? new MigrateRequest(false, true, null) : request;
+        boolean backfillLocal = req.isBackfillMissingLocalCodes();
+        String batchId = resolveBatchId(req);
+        String actor = StringUtils.defaultIfBlank(operator, "system");
+
+        userRepository.lockDirectoryWriter();
+
+        List<OrganizationNode> orgs = sortedOrgs();
+        List<AdminKeycloakUser> users = sortedUsers();
+        Set<String> usedLowerCodes = collectUsedLowerCodes(orgs);
+
+        int orgsMigrated = 0;
+        int usersMigrated = 0;
+        int conflictsSkipped = 0;
+        List<MigrationRowOutcome> outcomes = new ArrayList<>();
+
+        // Phase 1: Backfill missing local DTS- codes on organizations
+        if (backfillLocal) {
+            for (OrganizationNode org : orgs) {
+                if (org.getId() == null || StringUtils.isNotBlank(org.getDeptCode())) {
+                    continue;
+                }
+                String generated = DepartmentCodePolicy.generateLocalDeptCode(usedLowerCodes);
+                usedLowerCodes.add(generated.toLowerCase(Locale.ROOT));
+
+                String parentCodeTarget = resolveParentCodeTarget(org);
+
+                Map<String, String> original = new LinkedHashMap<>();
+                original.put("dept_code", org.getDeptCode());
+                original.put("parent_code", org.getParentCode());
+
+                Map<String, String> target = new LinkedHashMap<>();
+                target.put("dept_code", generated);
+                target.put("parent_code", parentCodeTarget);
+
+                org.setDeptCode(generated);
+                org.setParentCode(parentCodeTarget);
+                organizationRepository.save(org);
+                saveRowLog(batchId, TABLE_ORGANIZATION_NODE, String.valueOf(org.getId()), original, target,
+                    AdminDeptMigrationRowLog.STATUS_MIGRATED, "回填本地组织编码: " + generated);
+
+                orgsMigrated++;
+                outcomes.add(new MigrationRowOutcome(
+                    TABLE_ORGANIZATION_NODE,
+                    String.valueOf(org.getId()),
+                    AdminDeptMigrationRowLog.STATUS_MIGRATED,
+                    original,
+                    target,
+                    "已回填本地组织编码 " + generated
+                ));
+            }
+        }
+
+        // Re-index organizations after Phase 1
+        Map<String, List<OrganizationNode>> byLowerCode = new HashMap<>();
+        Map<Long, OrganizationNode> byId = new HashMap<>();
+        indexOrgs(orgs, byLowerCode, byId);
+
+        // Phase 2: Convert unambiguous legacy numeric org IDs on admin_keycloak_user
+        for (AdminKeycloakUser user : users) {
+            if (user.getId() == null) {
+                continue;
+            }
+            String rawDept = DepartmentCodePolicy.normalize(user.getDeptCode());
+            if (rawDept == null) {
+                continue;
+            }
+            DepartmentAuthorityResolver.ResolutionResult res = DepartmentAuthorityResolver.resolveWithIndex(
+                rawDept,
+                byLowerCode,
+                byId,
+                false,
+                false
+            );
+            if (res.isConflict()) {
+                conflictsSkipped++;
+                Map<String, String> original = new LinkedHashMap<>();
+                original.put("dept_code", user.getDeptCode());
+                original.put("dept_name", user.getDeptName());
+                saveRowLog(batchId, TABLE_ADMIN_KEYCLOAK_USER, String.valueOf(user.getId()), original, original,
+                    AdminDeptMigrationRowLog.STATUS_CONFLICT, res.errorCode() + ": " + res.message());
+                outcomes.add(new MigrationRowOutcome(
+                    TABLE_ADMIN_KEYCLOAK_USER,
+                    String.valueOf(user.getId()),
+                    AdminDeptMigrationRowLog.STATUS_CONFLICT,
+                    original,
+                    original,
+                    res.errorCode() + ": " + res.message()
+                ));
+                continue;
+            }
+            if (res.status() == DepartmentAuthorityResolver.ResolutionStatus.RESOLVED_BY_LEGACY_ID && res.organization() != null) {
+                String canonicalCode = DepartmentCodePolicy.normalize(res.canonicalCode());
+                String canonicalName = StringUtils.defaultIfBlank(
+                    DepartmentCodePolicy.normalize(res.organization().getName()),
+                    user.getDeptName()
+                );
+                if (canonicalCode != null && !Objects.equals(canonicalCode, rawDept)) {
+                    Map<String, String> original = new LinkedHashMap<>();
+                    original.put("dept_code", user.getDeptCode());
+                    original.put("dept_name", user.getDeptName());
+
+                    Map<String, String> target = new LinkedHashMap<>();
+                    target.put("dept_code", canonicalCode);
+                    target.put("dept_name", canonicalName);
+
+                    user.setDeptCode(canonicalCode);
+                    user.setDeptName(canonicalName);
+                    userRepository.save(user);
+                    saveRowLog(batchId, TABLE_ADMIN_KEYCLOAK_USER, String.valueOf(user.getId()), original, target,
+                        AdminDeptMigrationRowLog.STATUS_MIGRATED, "旧组织 ID [" + rawDept + "] 转换为标准码 [" + canonicalCode + "]");
+
+                    usersMigrated++;
+                    outcomes.add(new MigrationRowOutcome(
+                        TABLE_ADMIN_KEYCLOAK_USER,
+                        String.valueOf(user.getId()),
+                        AdminDeptMigrationRowLog.STATUS_MIGRATED,
+                        original,
+                        target,
+                        "已转换 " + rawDept + " -> " + canonicalCode
+                    ));
+                }
+            }
+        }
+
+        AdminDeptUnificationState state = loadStateOrDefault();
+        state.setUnificationMode(DepartmentCodePolicy.MODE_MIGRATING);
+        state.setLastBatchId(batchId);
+        state.setOperator(actor);
+        state.setUpdatedAt(Instant.now());
+        state.setNotes("batch=" + batchId + " orgs=" + orgsMigrated + " users=" + usersMigrated + " conflicts=" + conflictsSkipped);
+        state = stateRepository.save(state);
+        LOG.info(
+            "[dept-unify] migrate batch={} actor={} orgs={} users={} conflicts={}",
+            batchId,
+            actor,
+            orgsMigrated,
+            usersMigrated,
+            conflictsSkipped
+        );
+
+        UnificationReport postReport = buildReport(state, orgs, users);
+        int remainingBlocking = postReport.summary().blockingConflicts() + postReport.summary().convertibleLegacyUserDepts();
+        return new MigrationResult(
+            batchId,
+            false,
+            state.getUnificationMode(),
+            orgsMigrated,
+            usersMigrated,
+            conflictsSkipped,
+            remainingBlocking,
+            outcomes
+        );
+    }
+
+    private String resolveBatchId(MigrateRequest req) {
+        return StringUtils.isNotBlank(req.batchId())
+            ? req.batchId().trim()
+            : "dept-unify-" + BATCH_TS.format(Instant.now()) + "-" + UUID.randomUUID().toString().substring(0, 6);
+    }
+
+    private static Set<String> collectUsedLowerCodes(List<OrganizationNode> orgs) {
+        Set<String> usedLowerCodes = new HashSet<>();
+        for (OrganizationNode org : orgs) {
+            String code = DepartmentCodePolicy.normalize(org.getDeptCode());
+            if (code != null) {
+                usedLowerCodes.add(code.toLowerCase(Locale.ROOT));
+            }
+        }
+        return usedLowerCodes;
+    }
+
+    private static String resolveParentCodeTarget(OrganizationNode org) {
+        String parentCodeTarget = StringUtils.trimToNull(org.getParentCode());
+        if (parentCodeTarget == null && org.getParent() != null && StringUtils.isNotBlank(org.getParent().getDeptCode())) {
+            parentCodeTarget = org.getParent().getDeptCode().trim();
+        }
+        return parentCodeTarget;
+    }
+
+    private static void indexOrgs(
+        List<OrganizationNode> orgs,
+        Map<String, List<OrganizationNode>> byLowerCode,
+        Map<Long, OrganizationNode> byId
+    ) {
+        for (OrganizationNode org : orgs) {
+            if (org.getId() != null) {
+                byId.put(org.getId(), org);
+            }
+            String code = DepartmentCodePolicy.normalize(org.getDeptCode());
+            if (code != null) {
+                byLowerCode.computeIfAbsent(code.toLowerCase(Locale.ROOT), k -> new ArrayList<>()).add(org);
+            }
+        }
+    }
+
+    private static List<OrganizationNode> cloneOrgsForPreview(List<OrganizationNode> source) {
+        Map<Long, OrganizationNode> clonedById = new HashMap<>();
+        List<OrganizationNode> clones = new ArrayList<>(source.size());
+        for (OrganizationNode org : source) {
+            OrganizationNode copy = shallowCopyOrg(org);
+            clones.add(copy);
+            if (copy.getId() != null) {
+                clonedById.put(copy.getId(), copy);
+            }
+        }
+        for (int i = 0; i < source.size(); i++) {
+            OrganizationNode origParent = source.get(i).getParent();
+            if (origParent != null) {
+                OrganizationNode parentCopy = origParent.getId() != null ? clonedById.get(origParent.getId()) : null;
+                clones.get(i).setParent(parentCopy != null ? parentCopy : shallowCopyOrg(origParent));
+            }
+        }
+        return clones;
+    }
+
+    private static OrganizationNode shallowCopyOrg(OrganizationNode src) {
+        OrganizationNode copy = new OrganizationNode();
+        copy.setId(src.getId());
+        copy.setName(src.getName());
+        copy.setDeptCode(src.getDeptCode());
+        copy.setParentCode(src.getParentCode());
+        copy.setRoot(src.isRoot());
+        copy.setStatus(src.getStatus());
+        copy.setMdmParentCode(src.getMdmParentCode());
+        copy.setOrgCode(src.getOrgCode());
+        copy.setMdmType(src.getMdmType());
+        return copy;
+    }
+
+    private static List<AdminKeycloakUser> cloneUsersForPreview(List<AdminKeycloakUser> source) {
+        List<AdminKeycloakUser> clones = new ArrayList<>(source.size());
+        for (AdminKeycloakUser u : source) {
+            AdminKeycloakUser copy = new AdminKeycloakUser();
+            copy.setId(u.getId());
+            copy.setKeycloakId(u.getKeycloakId());
+            copy.setUsername(u.getUsername());
+            copy.setFullName(u.getFullName());
+            copy.setDeptCode(u.getDeptCode());
+            copy.setDeptName(u.getDeptName());
+            copy.setEnabled(u.isEnabled());
+            copy.setMdmEnabled(u.getMdmEnabled());
+            copy.setSourceSystem(u.getSourceSystem());
+            copy.setPersonCode(u.getPersonCode());
+            clones.add(copy);
+        }
+        return clones;
     }
 
     /**

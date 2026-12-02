@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type {
     ComponentInteractionConfig,
     ComponentInteractionMapping,
+    ScreenActionConditionOperator,
     ScreenActionTrigger,
     ScreenComponent,
     ScreenComponentAction,
@@ -499,7 +500,7 @@ export function renderActionConfig(
                                     const nextTrigger = e.target.value as ScreenActionTrigger;
                                     updateAction(index, {
                                         trigger: nextTrigger,
-                                        ...(nextTrigger === 'timer' && !(Number(action.intervalSeconds) >= 5)
+                                        ...(nextTrigger === 'timer' && !(Number(action.intervalSeconds) >= 1)
                                             ? { intervalSeconds: 30 }
                                             : {}),
                                     });
@@ -517,23 +518,112 @@ export function renderActionConfig(
                                     <label className="property-label w-20 text-xs text-text-secondary">轮询间隔(秒)</label>
                                     <input
                                         type="number"
-                                        min={5}
+                                        min={1}
+                                        max={3600}
                                         step={1}
                                         className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
                                         value={action.intervalSeconds ?? 30}
                                         onChange={(e) => {
                                             const raw = Number(e.target.value);
                                             updateAction(index, {
-                                                intervalSeconds: Number.isFinite(raw) ? Math.max(5, Math.floor(raw)) : 30,
+                                                intervalSeconds: Number.isFinite(raw)
+                                                    ? Math.min(3600, Math.max(1, Math.floor(raw)))
+                                                    : 30,
                                             });
                                         }}
                                     />
                                 </div>
                                 <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 4, marginLeft: 80 }}>
-                                    最小 5 秒，仅在预览/运行态生效（设计态自动暂停）。
+                                    范围 1~3600 秒，仅在预览/运行态生效（设计态自动暂停，运行态支持暂停/恢复）。
                                 </div>
                             </div>
                         ) : null}
+
+                        <div className="mb-3 border border-dashed border-border-default rounded-lg p-2">
+                            <label className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer mb-1.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(action.triggerCondition)}
+                                    onChange={(e) =>
+                                        updateAction(index, {
+                                            triggerCondition: e.target.checked
+                                                ? { field: sourcePathCandidates[0] || 'name', operator: 'eq', value: '' }
+                                                : undefined,
+                                        })
+                                    }
+                                />
+                                启用条件触发
+                            </label>
+                            {action.triggerCondition ? (
+                                <div className="space-y-2 mt-1.5">
+                                    <div className="property-row flex items-center">
+                                        <label className="property-label w-16 text-xs text-text-secondary">条件字段</label>
+                                        <input
+                                            list={`action-cond-field-${index}`}
+                                            className="property-input flex-1 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                                            value={action.triggerCondition.field || ''}
+                                            onChange={(e) =>
+                                                updateAction(index, {
+                                                    triggerCondition: {
+                                                        ...action.triggerCondition!,
+                                                        field: e.target.value,
+                                                    },
+                                                })
+                                            }
+                                            placeholder="name / value / data.status"
+                                        />
+                                        <datalist id={`action-cond-field-${index}`}>
+                                            {sourcePathCandidates.map((item) => (
+                                                <option key={item} value={item} />
+                                            ))}
+                                        </datalist>
+                                    </div>
+                                    <div className="property-row flex items-center">
+                                        <label className="property-label w-16 text-xs text-text-secondary">条件运算</label>
+                                        <select
+                                            className="property-input flex-1 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                                            value={action.triggerCondition.operator || 'eq'}
+                                            onChange={(e) =>
+                                                updateAction(index, {
+                                                    triggerCondition: {
+                                                        ...action.triggerCondition!,
+                                                        operator: e.target.value as ScreenActionConditionOperator,
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <option value="eq">等于 (eq)</option>
+                                            <option value="ne">不等于 (ne)</option>
+                                            <option value="gt">大于 (gt)</option>
+                                            <option value="lt">小于 (lt)</option>
+                                            <option value="contains">包含 (contains)</option>
+                                            <option value="in">属于列表 (in)</option>
+                                        </select>
+                                    </div>
+                                    <div className="property-row flex items-center">
+                                        <label className="property-label w-16 text-xs text-text-secondary">条件值</label>
+                                        <input
+                                            type="text"
+                                            className="property-input flex-1 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                                            value={action.triggerCondition.value || ''}
+                                            onChange={(e) =>
+                                                updateAction(index, {
+                                                    triggerCondition: {
+                                                        ...action.triggerCondition!,
+                                                        value: e.target.value,
+                                                    },
+                                                })
+                                            }
+                                            placeholder={
+                                                action.triggerCondition.operator === 'in'
+                                                    ? '多个值用逗号分隔，如 A,B,C'
+                                                    : '匹配值'
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            ) : null}
+                        </div>
 
                         <div className="property-row flex items-center mb-3">
                             <label className="property-label w-20 text-xs text-text-secondary">动作类型</label>

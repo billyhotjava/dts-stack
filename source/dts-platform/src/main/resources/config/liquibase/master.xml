@@ -341,4 +341,5 @@
     <include file="config/liquibase/changelog/20261202_08_data_api_write_policy.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_09_ops_custom_alerts.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_10_data_filling.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_11_fill_task_snapshot.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

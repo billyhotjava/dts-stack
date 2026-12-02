@@ -18,6 +18,8 @@
   "clientAgent": "curl/8.5.0",
   "requestUri": "/openapi/mdm/v1/users",
   "httpMethod": "GET",
+  "targetIp": "10.1.0.8",
+  "affectedFeature": "外部应用 / mdm.users",
   "targetTable": "ds_external_app",
   "targetIds": ["oa"],
   "details": {

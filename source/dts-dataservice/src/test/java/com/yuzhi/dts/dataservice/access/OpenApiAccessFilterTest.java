@@ -81,6 +81,9 @@ class OpenApiAccessFilterTest {
         assertThat(event.actor()).isEqualTo(AuditActions.OPEN_API_ACTOR);
         assertThat(event.success()).isFalse();
         assertThat(event.details()).containsEntry("errorCode", "TOKEN_INVALID");
+        assertThat(event.targetIp()).isNotBlank();
+        assertThat(event.affectedFeature()).isEqualTo("外部应用 / mdm.depts");
+        assertThat(event.errorReason()).isEqualTo("TOKEN_INVALID: 无效令牌或令牌已过期");
         assertThat(event.toString()).doesNotContain("nope");
         verify(counter, never()).record(any(), anyString(), anyBoolean());
     }
@@ -138,6 +141,7 @@ class OpenApiAccessFilterTest {
         allow(access(false, NOW.plusSeconds(60), "ACTIVE", null, Set.of(ApiCodes.MDM_DEPTS, ApiCodes.MDM_USERS)));
         MockFilterChain chain = new MockFilterChain();
         MockHttpServletRequest request = get("/openapi/mdm/v1/users", "Bearer " + TOKEN, "10.1.2.3");
+        request.setLocalAddr("10.88.0.12");
         request.setQueryString("status=1");
         filter.doFilter(request, new MockHttpServletResponse(), chain);
         assertThat(chain.getRequest()).isNotNull();
@@ -147,6 +151,9 @@ class OpenApiAccessFilterTest {
         assertThat(event.getValue().success()).isTrue();
         assertThat(event.getValue().targetId()).isEqualTo("oa");
         assertThat(event.getValue().clientIp()).isEqualTo("10.1.2.3");
+        assertThat(event.getValue().targetIp()).isEqualTo("10.88.0.12");
+        assertThat(event.getValue().affectedFeature()).isEqualTo("外部应用 / mdm.users");
+        assertThat(event.getValue().errorReason()).isNull();
         assertThat(event.getValue().requestUri()).isEqualTo("/openapi/mdm/v1/users?status=1");
     }
 

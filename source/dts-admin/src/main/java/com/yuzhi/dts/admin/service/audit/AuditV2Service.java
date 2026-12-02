@@ -244,12 +244,16 @@ public class AuditV2Service {
             return null;
         }
         String fromContext = firstNonBlank(
+            asString(request.metadata().get("errorReason")),
+            asString(request.metadata().get("error_reason")),
             asString(request.metadata().get("errorMessage")),
             asString(request.metadata().get("error_message")),
             asString(request.metadata().get("failureReason")),
             asString(request.metadata().get("reason")),
             asString(request.metadata().get("error")),
             asString(request.metadata().get("errorCode")),
+            asString(request.attributes().get("errorReason")),
+            asString(request.attributes().get("error_reason")),
             asString(request.attributes().get("errorMessage")),
             asString(request.attributes().get("error_message")),
             asString(request.attributes().get("failureReason")),
@@ -273,6 +277,8 @@ public class AuditV2Service {
             }
             String key = detail.key().trim();
             if (
+                "errorReason".equals(key) ||
+                "error_reason".equals(key) ||
                 "errorMessage".equals(key) ||
                 "error_message".equals(key) ||
                 "failureReason".equals(key) ||
@@ -286,6 +292,8 @@ public class AuditV2Service {
             }
             if (detail.value() instanceof Map<?, ?> map) {
                 String nested = firstNonBlank(
+                    asString(map.get("errorReason")),
+                    asString(map.get("error_reason")),
                     asString(map.get("errorMessage")),
                     asString(map.get("error_message")),
                     asString(map.get("failureReason")),

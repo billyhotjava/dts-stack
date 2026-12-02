@@ -5,25 +5,35 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.governance.GovRuleBinding;
 import com.yuzhi.dts.platform.domain.governance.GovRuleVersion;
+import com.yuzhi.dts.platform.domain.governance.StdCodeDirectory;
+import com.yuzhi.dts.platform.domain.governance.StdCodeValue;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
+import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleBindingRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleVersionRepository;
+import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
+import com.yuzhi.dts.platform.repository.governance.StdCodeValueRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
 import com.yuzhi.dts.platform.service.governance.dto.QualityRuleDto;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +50,12 @@ public class QualityRuleStandardSyncService {
 
     private static final Logger log = LoggerFactory.getLogger(QualityRuleStandardSyncService.class);
     private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+    private static final Set<DataStandardStatus> INACTIVE_STANDARD_STATUSES = Set.of(
+        DataStandardStatus.DEPRECATED,
+        DataStandardStatus.RETIRED,
+        DataStandardStatus.ARCHIVED
+    );
+    static final int VIOLATION_ROW_LIMIT = QualityDatasetStatementExecutor.MAX_FAILURE_SAMPLES;
 
     private final DataStandardRepository standardRepo;
     private final CatalogDatasetRepository datasetRepo;
@@ -47,6 +63,8 @@ public class QualityRuleStandardSyncService {
     private final GovRuleVersionRepository versionRepo;
     private final GovRuleBindingRepository bindingRepo;
     private final ObjectMapper objectMapper;
+    private final StdCodeDirectoryRepository codeDirectoryRepo;
+    private final StdCodeValueRepository codeValueRepo;
 
     public QualityRuleStandardSyncService(
         DataStandardRepository standardRepo,
@@ -56,12 +74,28 @@ public class QualityRuleStandardSyncService {
         GovRuleBindingRepository bindingRepo,
         ObjectMapper objectMapper
     ) {
+        this(standardRepo, datasetRepo, ruleRepo, versionRepo, bindingRepo, objectMapper, null, null);
+    }
+
+    @Autowired
+    public QualityRuleStandardSyncService(
+        DataStandardRepository standardRepo,
+        CatalogDatasetRepository datasetRepo,
+        GovRuleRepository ruleRepo,
+        GovRuleVersionRepository versionRepo,
+        GovRuleBindingRepository bindingRepo,
+        ObjectMapper objectMapper,
+        @Nullable StdCodeDirectoryRepository codeDirectoryRepo,
+        @Nullable StdCodeValueRepository codeValueRepo
+    ) {
         this.standardRepo = standardRepo;
         this.datasetRepo = datasetRepo;
         this.ruleRepo = ruleRepo;
         this.versionRepo = versionRepo;
         this.bindingRepo = bindingRepo;
         this.objectMapper = objectMapper;
+        this.codeDirectoryRepo = codeDirectoryRepo;
+        this.codeValueRepo = codeValueRepo;
     }
 
     public QualityRuleDto generateFromStandard(
@@ -83,6 +117,9 @@ public class QualityRuleStandardSyncService {
         DataStandard std = standardRepo
             .findById(standardId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据标准不存在"));
+        if (isInactiveStandard(std)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据标准已停用或归档，不可生成质量规则：" + std.getStatus());
+        }
         CatalogDataset dataset = datasetRepo
             .findById(datasetId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在"));
@@ -145,14 +182,18 @@ public class QualityRuleStandardSyncService {
         for (GovRule rule : linked) {
             DataStandard std = standardRepo.findById(rule.getSourceStandardId()).orElse(null);
             String currentStdVer = std != null ? std.getCurrentVersion() : null;
-            boolean drifted = std != null && !Objects.equals(rule.getSourceStandardVersion(), currentStdVer);
+            boolean inactive = std == null || isInactiveStandard(std);
+            boolean versionChanged = std != null && !Objects.equals(rule.getSourceStandardVersion(), currentStdVer);
+            boolean drifted = versionChanged || (inactive && Boolean.TRUE.equals(rule.getEnabled()));
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("ruleId", rule.getId());
             m.put("ruleCode", rule.getCode());
             m.put("ruleName", rule.getName());
+            m.put("ruleEnabled", Boolean.TRUE.equals(rule.getEnabled()));
             m.put("sourceStandardId", rule.getSourceStandardId());
             m.put("sourceStandardCode", std != null ? std.getCode() : null);
             m.put("sourceStandardName", std != null ? std.getName() : null);
+            m.put("standardStatus", std != null && std.getStatus() != null ? std.getStatus().name() : "MISSING");
             m.put("syncedVersion", rule.getSourceStandardVersion());
             m.put("latestStandardVersion", currentStdVer);
             m.put("autoSyncStandard", Boolean.TRUE.equals(rule.getAutoSyncStandard()));
@@ -173,12 +214,41 @@ public class QualityRuleStandardSyncService {
         int checked = 0;
         int updated = 0;
         int drifted = 0;
+        int disabled = 0;
+        int failed = 0;
         List<Map<String, Object>> details = new ArrayList<>();
+        List<Map<String, Object>> failures = new ArrayList<>();
 
         for (GovRule rule : candidates) {
             checked++;
             DataStandard std = standardRepo.findById(rule.getSourceStandardId()).orElse(null);
-            if (std == null) continue;
+            if (std == null || isInactiveStandard(std)) {
+                if (Boolean.TRUE.equals(rule.getEnabled())) {
+                    drifted++;
+                    boolean shouldDisable = force || targetRuleId != null || Boolean.TRUE.equals(rule.getAutoSyncStandard());
+                    if (shouldDisable) {
+                        archivePublishedVersions(rule, null, actor);
+                        String oldVer = rule.getSourceStandardVersion();
+                        rule.setEnabled(Boolean.FALSE);
+                        if (std != null && StringUtils.hasText(std.getCurrentVersion())) {
+                            rule.setSourceStandardVersion(std.getCurrentVersion());
+                        }
+                        ruleRepo.save(rule);
+                        disabled++;
+                        updated++;
+                        Map<String, Object> detail = new LinkedHashMap<>();
+                        detail.put("ruleId", rule.getId().toString());
+                        detail.put("ruleCode", rule.getCode());
+                        detail.put("standardCode", std != null ? std.getCode() : "");
+                        detail.put("fromVersion", oldVer != null ? oldVer : "");
+                        detail.put("toVersion", std != null && std.getCurrentVersion() != null ? std.getCurrentVersion() : "");
+                        detail.put("action", "DISABLED");
+                        detail.put("reason", std == null ? "STANDARD_MISSING" : "STANDARD_" + std.getStatus().name());
+                        details.add(detail);
+                    }
+                }
+                continue;
+            }
             boolean versionChanged = !Objects.equals(rule.getSourceStandardVersion(), std.getCurrentVersion());
             if (versionChanged) drifted++;
             boolean shouldSync = force || (versionChanged && (targetRuleId != null || Boolean.TRUE.equals(rule.getAutoSyncStandard())));
@@ -188,7 +258,25 @@ public class QualityRuleStandardSyncService {
             String colName = extractColumnName(rule);
             if (dataset == null || !StringUtils.hasText(colName)) continue;
 
-            String newSql = buildStandardCheckSql(std, resolveTableRef(dataset), colName);
+            String newSql;
+            try {
+                newSql = buildStandardCheckSql(std, resolveTableRef(dataset), colName);
+            } catch (ResponseStatusException ex) {
+                if (targetRuleId != null) {
+                    throw ex;
+                }
+                failed++;
+                failures.add(
+                    Map.of(
+                        "ruleId", rule.getId().toString(),
+                        "ruleCode", rule.getCode() != null ? rule.getCode() : "",
+                        "standardCode", std.getCode() != null ? std.getCode() : "",
+                        "reason", ex.getReason() != null ? ex.getReason() : ex.getMessage()
+                    )
+                );
+                continue;
+            }
+
             int nextVerNo = rule.getLatestVersion() != null && rule.getLatestVersion().getVersion() != null
                 ? rule.getLatestVersion().getVersion() + 1
                 : 1;
@@ -203,6 +291,8 @@ public class QualityRuleStandardSyncService {
             newVer.setNotes("同步数据标准 " + std.getCode() + " 版本 " + rule.getSourceStandardVersion() + " -> " + std.getCurrentVersion());
             newVer = versionRepo.save(newVer);
 
+            archivePublishedVersions(rule, newVer.getId(), actor);
+
             GovRuleBinding binding = new GovRuleBinding();
             binding.setRuleVersion(newVer);
             binding.setDatasetId(dataset.getId());
@@ -211,29 +301,32 @@ public class QualityRuleStandardSyncService {
             bindingRepo.save(binding);
 
             String oldVer = rule.getSourceStandardVersion();
+            rule.setCategory(Boolean.FALSE.equals(std.getNullable()) ? "COMPLETENESS" : "CONFORMITY");
             rule.setDescription(buildDescription(std, colName));
             rule.setSourceStandardVersion(std.getCurrentVersion());
             rule.setLatestVersion(newVer);
             ruleRepo.save(rule);
             updated++;
 
-            details.add(
-                Map.of(
-                    "ruleId", rule.getId().toString(),
-                    "ruleCode", rule.getCode(),
-                    "standardCode", std.getCode(),
-                    "fromVersion", oldVer != null ? oldVer : "",
-                    "toVersion", std.getCurrentVersion(),
-                    "newRuleVersion", nextVerNo
-                )
-            );
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("ruleId", rule.getId().toString());
+            detail.put("ruleCode", rule.getCode());
+            detail.put("standardCode", std.getCode());
+            detail.put("fromVersion", oldVer != null ? oldVer : "");
+            detail.put("toVersion", std.getCurrentVersion());
+            detail.put("newRuleVersion", nextVerNo);
+            detail.put("action", "UPDATED");
+            details.add(detail);
         }
 
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("checked", checked);
         summary.put("drifted", drifted);
         summary.put("updated", updated);
+        summary.put("disabled", disabled);
+        summary.put("failed", failed);
         summary.put("details", details);
+        summary.put("failures", failures);
         return summary;
     }
 
@@ -246,31 +339,154 @@ public class QualityRuleStandardSyncService {
         }
     }
 
-    private String buildStandardCheckSql(DataStandard std, String tableRef, String colName) {
+    String buildStandardCheckSql(DataStandard std, String tableRef, String colName) {
         String quotedCol = "\"" + colName + "\"";
         List<String> failureConditions = new ArrayList<>();
         if (Boolean.FALSE.equals(std.getNullable())) {
-            failureConditions.add(quotedCol + " IS NULL OR trim(coalesce(" + quotedCol + "::text, '')) = ''");
+            failureConditions.add("(" + quotedCol + " IS NULL OR TRIM(CAST(" + quotedCol + " AS TEXT)) = '')");
         }
         if (StringUtils.hasText(std.getCodeSet())) {
-            String codeSetEscaped = std.getCodeSet().trim().replace("'", "''");
+            List<String> allowedValues = resolveCodeSetValues(std.getCodeSet());
+            String literals = allowedValues
+                .stream()
+                .map(v -> "'" + escapeSqlLiteral(v) + "'")
+                .reduce((a, b) -> a + ", " + b)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据标准关联的码表未配置有效码值：" + std.getCodeSet()));
             failureConditions.add(
                 "(" +
                 quotedCol +
-                " IS NOT NULL AND " +
+                " IS NOT NULL AND TRIM(CAST(" +
                 quotedCol +
-                "::text NOT IN (SELECT v.code_value FROM std_code_value v JOIN std_code_directory d ON d.code_type_id = v.code_type_id WHERE d.code_type_code = '" +
-                codeSetEscaped +
-                "' OR d.code_type_id = '" +
-                codeSetEscaped +
-                "'))"
+                " AS TEXT)) <> '' AND CAST(" +
+                quotedCol +
+                " AS TEXT) NOT IN (" +
+                literals +
+                "))"
             );
         }
         if (failureConditions.isEmpty()) {
             failureConditions.add(quotedCol + " IS NULL");
         }
         String whereClause = String.join(" OR ", failureConditions);
-        return "SELECT count(*) AS total_count, count(*) FILTER (WHERE " + whereClause + ") AS failed_count FROM " + tableRef;
+        String failReason = escapeSqlLiteral(buildFailReason(std, colName));
+        return (
+            "SELECT " +
+            quotedCol +
+            " AS actual_value, '" +
+            colName +
+            "' AS fail_column, '" +
+            failReason +
+            "' AS fail_reason FROM " +
+            tableRef +
+            " WHERE " +
+            whereClause +
+            " LIMIT " +
+            VIOLATION_ROW_LIMIT
+        );
+    }
+
+    private List<String> resolveCodeSetValues(String rawCodeSet) {
+        String codeSet = rawCodeSet.trim();
+        Set<String> values = new LinkedHashSet<>();
+
+        if (codeDirectoryRepo != null && codeValueRepo != null) {
+            Optional<StdCodeDirectory> dir = codeDirectoryRepo.findByCodeTypeCodeIgnoreCase(codeSet);
+            if (dir.isEmpty()) {
+                dir = codeDirectoryRepo.findById(codeSet);
+            }
+            if (dir.isPresent()) {
+                List<StdCodeValue> rows = codeValueRepo.findByCodeTypeIdOrderBySortNumAscCodeValueAsc(dir.orElseThrow().getCodeTypeId());
+                if (rows != null) {
+                    for (StdCodeValue row : rows) {
+                        if (row != null && StringUtils.hasText(row.getCodeValue())) {
+                            values.add(row.getCodeValue().trim());
+                        }
+                    }
+                }
+            } else {
+                List<StdCodeValue> directRows = codeValueRepo.findByCodeTypeIdOrderBySortNumAscCodeValueAsc(codeSet);
+                if (directRows != null) {
+                    for (StdCodeValue row : directRows) {
+                        if (row != null && StringUtils.hasText(row.getCodeValue())) {
+                            values.add(row.getCodeValue().trim());
+                        }
+                    }
+                }
+            }
+        }
+
+        if (values.isEmpty() && (codeSet.contains(",") || codeSet.contains(";") || codeSet.contains("|"))) {
+            for (String token : codeSet.split("[,;|]")) {
+                if (StringUtils.hasText(token)) {
+                    values.add(token.trim());
+                }
+            }
+        }
+
+        if (values.isEmpty()) {
+            if (codeDirectoryRepo != null || codeValueRepo != null) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "数据标准关联的码表 [" + codeSet + "] 不存在或未配置有效码值"
+                );
+            }
+            values.add(codeSet);
+        }
+        return List.copyOf(values);
+    }
+
+    private void archivePublishedVersions(GovRule rule, UUID keepVersionId, String actor) {
+        if (rule == null) {
+            return;
+        }
+        Set<UUID> archivedIds = new LinkedHashSet<>();
+        if (rule.getId() != null) {
+            List<GovRuleVersion> versions = versionRepo.findByRuleIdOrderByVersionDesc(rule.getId());
+            if (versions != null) {
+                for (GovRuleVersion ver : versions) {
+                    if (ver == null || Objects.equals(ver.getId(), keepVersionId)) {
+                        continue;
+                    }
+                    if ("PUBLISHED".equalsIgnoreCase(ver.getStatus())) {
+                        ver.setStatus("ARCHIVED");
+                        if (StringUtils.hasText(actor)) {
+                            ver.setApprovedBy(actor);
+                        }
+                        ver.setApprovedAt(Instant.now());
+                        versionRepo.save(ver);
+                        if (ver.getId() != null) {
+                            archivedIds.add(ver.getId());
+                        }
+                    }
+                }
+            }
+        }
+        GovRuleVersion latest = rule.getLatestVersion();
+        if (
+            latest != null &&
+            !Objects.equals(latest.getId(), keepVersionId) &&
+            (latest.getId() == null || !archivedIds.contains(latest.getId())) &&
+            "PUBLISHED".equalsIgnoreCase(latest.getStatus())
+        ) {
+            latest.setStatus("ARCHIVED");
+            if (StringUtils.hasText(actor)) {
+                latest.setApprovedBy(actor);
+            }
+            latest.setApprovedAt(Instant.now());
+            versionRepo.save(latest);
+        }
+    }
+
+    private static boolean isInactiveStandard(DataStandard std) {
+        return std != null && std.getStatus() != null && INACTIVE_STANDARD_STATUSES.contains(std.getStatus());
+    }
+
+    private static String buildFailReason(DataStandard std, String colName) {
+        return "不符合数据标准校验规则";
+    }
+
+    private static String escapeSqlLiteral(String value) {
+        return value == null ? "" : value.replace("'", "''");
     }
 
     private String serializeDefinition(String sql, DataStandard std, String colName) {
@@ -313,13 +529,30 @@ public class QualityRuleStandardSyncService {
         return null;
     }
 
-    private String resolveTableRef(CatalogDataset dataset) {
+    String resolveTableRef(CatalogDataset dataset) {
         String schema = StringUtils.hasText(dataset.getHiveDatabase()) ? dataset.getHiveDatabase().trim() : null;
-        String table = StringUtils.hasText(dataset.getHiveTable()) ? dataset.getHiveTable().trim() : dataset.getName();
-        if (!StringUtils.hasText(table) || !SAFE_IDENT.matcher(table).matches()) {
+        String rawTable = StringUtils.hasText(dataset.getHiveTable()) ? dataset.getHiveTable().trim() : dataset.getName();
+        if (!StringUtils.hasText(rawTable)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据集物理表名不能为空");
+        }
+        String table = rawTable.trim();
+        if (table.contains(".")) {
+            String[] parts = table.split("\\.", -1);
+            if (parts.length != 2 || !SAFE_IDENT.matcher(parts[0].trim()).matches() || !SAFE_IDENT.matcher(parts[1].trim()).matches()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据集物理表名不合法：" + rawTable);
+            }
+            if (schema == null) {
+                schema = parts[0].trim();
+            }
+            table = parts[1].trim();
+        }
+        if (!SAFE_IDENT.matcher(table).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据集物理表名不合法：" + table);
         }
-        if (schema != null && SAFE_IDENT.matcher(schema).matches()) {
+        if (schema != null) {
+            if (!SAFE_IDENT.matcher(schema).matches()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据集库/模式名不合法：" + schema);
+            }
             return "\"" + schema + "\".\"" + table + "\"";
         }
         return "\"" + table + "\"";

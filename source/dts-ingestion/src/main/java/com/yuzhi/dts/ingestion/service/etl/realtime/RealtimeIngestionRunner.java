@@ -14,6 +14,8 @@ import com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService;
 import com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector;
 import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -24,12 +26,16 @@ import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -70,6 +76,8 @@ public class RealtimeIngestionRunner {
     private static final int DEFAULT_BATCH_SIZE = 500;
     private static final int MAX_BATCH_SIZE = 10_000;
     private static final int SOURCE_QUERY_TIMEOUT_SECONDS = 15;
+    private static final String CONFIG_LAST_PK_KEY = "lastPk";
+    private static final String ROW_HASH_COLUMN = "_dts_row_hash";
 
     private static final Pattern SAFE_COLUMN = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
     private static final Pattern SAFE_TABLE = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}(\\.[A-Za-z_][A-Za-z0-9_]{0,62})?$");
@@ -226,6 +234,11 @@ public class RealtimeIngestionRunner {
         state.setIntervalSeconds(interval);
         if (request != null && request.initialCheckpoint() != null) {
             state.setCheckpointValue(StringUtils.hasText(request.initialCheckpoint()) ? request.initialCheckpoint().trim() : null);
+            if (request.config() == null
+                || (!request.config().containsKey(CONFIG_LAST_PK_KEY) && !request.config().containsKey("_lastPk"))) {
+                mergedConfig.remove(CONFIG_LAST_PK_KEY);
+                mergedConfig.remove("_lastPk");
+            }
         }
         state.setLastError(null);
         state.setConfigJson(objectMapper.valueToTree(mergedConfig));
@@ -348,7 +361,8 @@ public class RealtimeIngestionRunner {
         String sourceTable = resolveSourceTable(cfg, task);
         String incrementalColumn = resolveIncrementalColumn(cfg, task);
         String incrementalTypeHint = firstText(cfg, "incrementalColumnType", "checkpointType");
-        String primaryKeyColumn = firstText(cfg, "primaryKeyColumn", "primaryKey", "pkColumn");
+        String primaryKeyColumn = firstText(cfg, "primaryKeyColumn", "primaryKey", "pkColumn", "tieBreakerColumn");
+        String pkTypeHint = firstText(cfg, "primaryKeyColumnType", "pkColumnType", "tieBreakerType");
         String targetTable = resolveTargetTable(cfg, task);
         UUID targetDataSourceId = resolveTargetDataSourceId(cfg, task);
         int batchSize = clampBatchSize(parsePositiveInt(cfg.get("batchSize"), DEFAULT_BATCH_SIZE));
@@ -366,12 +380,21 @@ public class RealtimeIngestionRunner {
 
         JdbcMetadataService.JdbcConnectionInfo sourceInfo = resolveSourceJdbcInfo(sourceDataSourceId, cfg);
         String currentCheckpoint = state.getCheckpointValue();
+        String currentLastPk = firstText(cfg, CONFIG_LAST_PK_KEY, "_lastPk");
+        boolean hasPk = StringUtils.hasText(primaryKeyColumn);
+        boolean hasDistinctPk = hasPk && !primaryKeyColumn.equalsIgnoreCase(incrementalColumn);
+        boolean hasCheckpoint = StringUtils.hasText(currentCheckpoint);
+        boolean hasLastPk = hasDistinctPk && StringUtils.hasText(currentLastPk);
 
         List<ManagedOdsTableWriter.ColumnDef> targetCols = new ArrayList<>();
         List<List<Object>> rows = new ArrayList<>();
         String maxCheckpoint = currentCheckpoint;
+        String maxPk = hasDistinctPk ? currentLastPk : null;
         int incColIndex = -1;
         int incJdbcType = Types.VARCHAR;
+        int pkColIndex = -1;
+        int pkJdbcType = Types.VARCHAR;
+        String resolvedPkTargetCol = null;
 
         try (Connection sourceConn = jdbcMetadataService.openConnection(sourceInfo)) {
             try {
@@ -380,27 +403,60 @@ public class RealtimeIngestionRunner {
                 // Some JDBC drivers ignore readOnly hint.
             }
 
-            boolean hasCheckpoint = StringUtils.hasText(currentCheckpoint);
-            Integer detectedJdbcType = hasCheckpoint
+            Integer detectedIncJdbcType = hasCheckpoint
                 ? resolveColumnJdbcType(sourceInfo, sourceTable, incrementalColumn)
+                : null;
+            Integer detectedPkJdbcType = hasLastPk
+                ? resolveColumnJdbcType(sourceInfo, sourceTable, primaryKeyColumn)
                 : null;
 
             String quotedSource = quoteQualifiedTable(sourceTable);
             String quotedInc = quoteIdent(incrementalColumn);
-            String sql = hasCheckpoint
-                ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " > ? ORDER BY " + quotedInc + " ASC"
-                : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
+            String quotedPk = hasDistinctPk ? quoteIdent(primaryKeyColumn) : null;
+            String sql;
+            if (hasDistinctPk) {
+                if (hasCheckpoint && hasLastPk) {
+                    sql = "SELECT * FROM " + quotedSource
+                        + " WHERE (" + quotedInc + " > ? OR (" + quotedInc + " = ? AND " + quotedPk + " > ?))"
+                        + " ORDER BY " + quotedInc + " ASC, " + quotedPk + " ASC";
+                } else if (hasCheckpoint) {
+                    sql = "SELECT * FROM " + quotedSource
+                        + " WHERE " + quotedInc + " >= ?"
+                        + " ORDER BY " + quotedInc + " ASC, " + quotedPk + " ASC";
+                } else {
+                    sql = "SELECT * FROM " + quotedSource
+                        + " ORDER BY " + quotedInc + " ASC, " + quotedPk + " ASC";
+                }
+            } else if (hasPk) {
+                sql = hasCheckpoint
+                    ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " > ? ORDER BY " + quotedInc + " ASC"
+                    : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
+            } else {
+                // Keyless source: use inclusive >= to prevent silently dropping same-watermark rows,
+                // paired with deterministic row-hash deduplication in ODS.
+                sql = hasCheckpoint
+                    ? "SELECT * FROM " + quotedSource + " WHERE " + quotedInc + " >= ? ORDER BY " + quotedInc + " ASC"
+                    : "SELECT * FROM " + quotedSource + " ORDER BY " + quotedInc + " ASC";
+            }
 
             try (PreparedStatement ps = sourceConn.prepareStatement(sql)) {
                 ps.setQueryTimeout(SOURCE_QUERY_TIMEOUT_SECONDS);
-                ps.setMaxRows(batchSize);
-                if (hasCheckpoint) {
-                    bindCheckpointParameter(ps, 1, currentCheckpoint.trim(), incrementalTypeHint, detectedJdbcType);
+                ps.setMaxRows(hasPk ? batchSize : MAX_BATCH_SIZE);
+                if (hasDistinctPk && hasCheckpoint && hasLastPk) {
+                    String cp = currentCheckpoint.trim();
+                    bindCheckpointParameter(ps, 1, cp, incrementalTypeHint, detectedIncJdbcType);
+                    bindCheckpointParameter(ps, 2, cp, incrementalTypeHint, detectedIncJdbcType);
+                    bindCheckpointParameter(ps, 3, currentLastPk.trim(), pkTypeHint, detectedPkJdbcType);
+                } else if (hasCheckpoint) {
+                    bindCheckpointParameter(ps, 1, currentCheckpoint.trim(), incrementalTypeHint, detectedIncJdbcType);
                 }
                 try (ResultSet rs = ps.executeQuery()) {
                     ResultSetMetaData meta = rs.getMetaData();
                     int colCount = meta.getColumnCount();
                     Set<String> used = new LinkedHashSet<>(Set.of("_dts_import_time", "_dts_task_id"));
+                    if (!hasPk) {
+                        used.add(ROW_HASH_COLUMN);
+                    }
                     List<String> sanitizedNames = new ArrayList<>(colCount);
                     for (int i = 1; i <= colCount; i++) {
                         String colLabel = meta.getColumnLabel(i);
@@ -415,26 +471,54 @@ public class RealtimeIngestionRunner {
                             incColIndex = i;
                             incJdbcType = jdbcType;
                         }
+                        if (hasPk && (colLabel.equalsIgnoreCase(primaryKeyColumn) || safeCol.equalsIgnoreCase(primaryKeyColumn))) {
+                            pkColIndex = i;
+                            pkJdbcType = jdbcType;
+                            resolvedPkTargetCol = safeCol;
+                        }
                     }
                     targetCols.add(new ManagedOdsTableWriter.ColumnDef("_dts_import_time", "TIMESTAMPTZ"));
                     targetCols.add(new ManagedOdsTableWriter.ColumnDef("_dts_task_id", "VARCHAR(64)"));
+                    if (!hasPk) {
+                        targetCols.add(new ManagedOdsTableWriter.ColumnDef(ROW_HASH_COLUMN, "VARCHAR(64)"));
+                    }
 
                     Instant now = Instant.now();
+                    String normalizedCurrentCp = hasCheckpoint ? currentCheckpoint.trim() : null;
                     while (rs.next()) {
-                        List<Object> row = new ArrayList<>(colCount + 2);
-                        for (int i = 1; i <= colCount; i++) {
-                            Object val = rs.getObject(i);
-                            row.add(normalizeCellValue(val));
-                        }
+                        String formattedInc = null;
                         if (incColIndex > 0) {
                             Object cpVal = rs.getObject(incColIndex);
-                            String formatted = formatCheckpointValue(cpVal, incJdbcType);
-                            if (StringUtils.hasText(formatted)) {
-                                maxCheckpoint = formatted;
+                            formattedInc = formatCheckpointValue(cpVal, incJdbcType);
+                        }
+                        // For keyless tables, never split a watermark group in half and ensure progress past currentCheckpoint.
+                        if (!hasPk && !rows.isEmpty() && rows.size() >= batchSize
+                            && !Objects.equals(formattedInc, maxCheckpoint)
+                            && (normalizedCurrentCp == null || !Objects.equals(maxCheckpoint, normalizedCurrentCp))) {
+                            break;
+                        }
+                        List<Object> sourceValues = new ArrayList<>(colCount);
+                        List<Object> row = new ArrayList<>(colCount + (hasPk ? 2 : 3));
+                        for (int i = 1; i <= colCount; i++) {
+                            Object val = normalizeCellValue(rs.getObject(i));
+                            sourceValues.add(val);
+                            row.add(val);
+                        }
+                        if (StringUtils.hasText(formattedInc)) {
+                            maxCheckpoint = formattedInc;
+                        }
+                        if (hasDistinctPk && pkColIndex > 0) {
+                            Object pkVal = rs.getObject(pkColIndex);
+                            String formattedPk = formatCheckpointValue(pkVal, pkJdbcType);
+                            if (StringUtils.hasText(formattedPk)) {
+                                maxPk = formattedPk;
                             }
                         }
                         row.add(now);
                         row.add(String.valueOf(taskId));
+                        if (!hasPk) {
+                            row.add(computeRowHash(sanitizedNames, sourceValues));
+                        }
                         rows.add(row);
                     }
                 }
@@ -442,16 +526,22 @@ public class RealtimeIngestionRunner {
         }
 
         if (rows.isEmpty()) {
-            persistSuccess(taskId, currentCheckpoint, 0L, null);
+            persistSuccess(taskId, currentCheckpoint, hasDistinctPk ? currentLastPk : null, 0L, null);
             return;
         }
 
-        List<String> conflictCols = StringUtils.hasText(primaryKeyColumn)
-            ? List.of(primaryKeyColumn.trim().toLowerCase(Locale.ROOT))
-            : List.of();
-        ManagedOdsTableWriter.ConflictMode conflictMode = conflictCols.isEmpty()
-            ? ManagedOdsTableWriter.ConflictMode.NONE
-            : ManagedOdsTableWriter.ConflictMode.DO_UPDATE;
+        List<String> conflictCols;
+        ManagedOdsTableWriter.ConflictMode conflictMode;
+        if (hasPk) {
+            String pkTargetCol = StringUtils.hasText(resolvedPkTargetCol)
+                ? resolvedPkTargetCol
+                : primaryKeyColumn.trim().toLowerCase(Locale.ROOT);
+            conflictCols = List.of(pkTargetCol);
+            conflictMode = ManagedOdsTableWriter.ConflictMode.DO_UPDATE;
+        } else {
+            conflictCols = List.of(ROW_HASH_COLUMN);
+            conflictMode = ManagedOdsTableWriter.ConflictMode.DO_NOTHING;
+        }
 
         long written = odsTableWriter.writeRows(
             targetDataSourceId,
@@ -462,14 +552,24 @@ public class RealtimeIngestionRunner {
             conflictCols,
             conflictMode
         );
-        persistSuccess(taskId, maxCheckpoint, written, null);
+        persistSuccess(taskId, maxCheckpoint, hasDistinctPk ? maxPk : null, written, null);
     }
 
     @Transactional
     protected void persistSuccess(Long taskId, String checkpointValue, long writtenRows, String warning) {
+        persistSuccess(taskId, checkpointValue, null, writtenRows, warning);
+    }
+
+    @Transactional
+    protected void persistSuccess(Long taskId, String checkpointValue, String lastPkValue, long writtenRows, String warning) {
         stateRepository.findByTaskId(taskId).ifPresent(entity -> {
             if (StringUtils.hasText(checkpointValue)) {
                 entity.setCheckpointValue(truncate(checkpointValue, 500));
+            }
+            if (StringUtils.hasText(lastPkValue)) {
+                Map<String, Object> updatedCfg = new LinkedHashMap<>(jsonNodeToMap(entity.getConfigJson()));
+                updatedCfg.put(CONFIG_LAST_PK_KEY, truncate(lastPkValue.trim(), 255));
+                entity.setConfigJson(objectMapper.valueToTree(updatedCfg));
             }
             long existingRows = entity.getProcessedRows() == null ? 0L : entity.getProcessedRows();
             entity.setProcessedRows(existingRows + Math.max(0L, writtenRows));
@@ -656,7 +756,15 @@ public class RealtimeIngestionRunner {
         try {
             return Timestamp.from(Instant.parse(value));
         } catch (Exception ignored) {
-            return Timestamp.valueOf(value.replace('T', ' ').replace("Z", ""));
+            try {
+                return Timestamp.from(OffsetDateTime.parse(value).toInstant());
+            } catch (Exception ignoredOffset) {
+                try {
+                    return Timestamp.valueOf(LocalDateTime.parse(value.replace(' ', 'T')));
+                } catch (Exception ignoredLocal) {
+                    return Timestamp.valueOf(value.replace('T', ' ').replace("Z", ""));
+                }
+            }
         }
     }
 
@@ -670,8 +778,17 @@ public class RealtimeIngestionRunner {
         if (val instanceof Instant instant) {
             return instant.toString();
         }
+        if (val instanceof OffsetDateTime odt) {
+            return odt.toInstant().toString();
+        }
+        if (val instanceof LocalDateTime ldt) {
+            return ldt.toString();
+        }
         if (val instanceof Date date) {
             return date.toLocalDate().toString();
+        }
+        if (val instanceof LocalDate ld) {
+            return ld.toString();
         }
         return String.valueOf(val);
     }
@@ -680,9 +797,48 @@ public class RealtimeIngestionRunner {
         if (val == null) {
             return null;
         }
+        if (val instanceof OffsetDateTime odt) {
+            return Timestamp.from(odt.toInstant());
+        }
+        if (val instanceof LocalDateTime ldt) {
+            return Timestamp.valueOf(ldt);
+        }
         if (val instanceof Timestamp || val instanceof Instant || val instanceof Integer || val instanceof Long
             || val instanceof Double || val instanceof BigDecimal || val instanceof Boolean || val instanceof String) {
             return val;
+        }
+        return String.valueOf(val);
+    }
+
+    private String computeRowHash(List<String> columnNames, List<Object> values) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            int size = Math.min(columnNames.size(), values.size());
+            for (int i = 0; i < size; i++) {
+                String name = columnNames.get(i);
+                Object val = values.get(i);
+                String encoded = formatRowHashValue(val);
+                String part = name + "=" + (encoded == null ? "<null>" : encoded.length() + ":" + encoded) + ";";
+                md.update(part.getBytes(StandardCharsets.UTF_8));
+            }
+            return HexFormat.of().formatHex(md.digest());
+        } catch (Exception ex) {
+            throw new IllegalStateException("无法计算无主键表行幂等哈希", ex);
+        }
+    }
+
+    private String formatRowHashValue(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Timestamp ts) {
+            return ts.toInstant().toString();
+        }
+        if (val instanceof Instant instant) {
+            return instant.toString();
+        }
+        if (val instanceof BigDecimal bd) {
+            return bd.stripTrailingZeros().toPlainString();
         }
         return String.valueOf(val);
     }

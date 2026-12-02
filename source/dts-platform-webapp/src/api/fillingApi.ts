@@ -101,6 +101,17 @@ export type FillImportResult = {
 	submission: FillSubmission;
 };
 
+export type FillDepartmentSummary = {
+	deptCode: string;
+	totalTasks: number;
+	submittedTasks?: number;
+	approvedTasks?: number;
+	completionRate?: number;
+	completionRatePct?: number;
+	submittedCount?: number;
+	approvedCount?: number;
+};
+
 export type FillSummary = {
 	totalTasks: number;
 	openTasks: number;
@@ -110,6 +121,7 @@ export type FillSummary = {
 	approvedCount: number;
 	rejectedCount: number;
 	approvedRows: number;
+	byDepartment?: FillDepartmentSummary[] | null;
 };
 
 export function parseFillFormFields(fieldsJson?: string | null): FillFieldSpec[] {
@@ -205,3 +217,26 @@ export const exportFillRecords = (formId: string, periodKey?: string) =>
 		params: periodKey?.trim() ? { periodKey: periodKey.trim() } : undefined,
 		responseType: "blob",
 	});
+
+export const exportFillRecordsCsv = (
+	formId: string,
+	params?: string | { periodKey?: string; dept?: string; keyword?: string },
+) => {
+	const queryParams =
+		typeof params === "string"
+			? params.trim()
+				? { periodKey: params.trim() }
+				: undefined
+			: params
+				? {
+						...(params.periodKey?.trim() ? { periodKey: params.periodKey.trim() } : {}),
+						...(params.dept?.trim() ? { dept: params.dept.trim() } : {}),
+						...(params.keyword?.trim() ? { keyword: params.keyword.trim() } : {}),
+					}
+				: undefined;
+	return apiClient.get<Blob>({
+		url: `/filling/forms/${encodeURIComponent(formId)}/export.csv`,
+		params: queryParams && Object.keys(queryParams).length > 0 ? queryParams : undefined,
+		responseType: "blob",
+	});
+};

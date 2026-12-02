@@ -64,6 +64,9 @@ class MdmServicePostgresIT {
     JdbcTemplate jdbc;
 
     @Autowired
+    javax.sql.DataSource dataSource;
+
+    @Autowired
     ObjectMapper mapper;
 
     @BeforeEach
@@ -461,6 +464,64 @@ class MdmServicePostgresIT {
             .perform(asAdmin(get("/api/internal/mdm/v1/persons/P20")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.deptCode").value("9012"));
+    }
+
+    @Test
+    void concurrentOutOfOrderTransactionsNeverSkipLowerChangeSeq() throws Exception {
+        // TX1 starts first and inserts change_seq=1, staying uncommitted while TX2 inserts change_seq=2 and commits.
+        try (java.sql.Connection tx1 = dataSource.getConnection()) {
+            tx1.setAutoCommit(false);
+            long seq1;
+            try (
+                java.sql.PreparedStatement ps = tx1.prepareStatement(
+                    "INSERT INTO mdm_change_log (entity_type, entity_code, change_type, payload_json, changed_at, created_xid) " +
+                    "VALUES ('PERSON', 'P_CONC_1', 'UPSERT', CAST(? AS jsonb), CURRENT_TIMESTAMP, pg_current_xact_id()) RETURNING change_seq"
+                )
+            ) {
+                ps.setString(1, "{\"personCode\":\"P_CONC_1\",\"account\":\"conc1\",\"deptCode\":\"9012\",\"mdmEnabled\":1}");
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    seq1 = rs.getLong(1);
+                }
+            }
+
+            // TX2 runs concurrently on another connection, obtains seq2 > seq1, and commits immediately!
+            mvc
+                .perform(
+                    asAdmin(post("/api/internal/mdm/v1/orgs"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"deptCode\":\"9012\",\"deptName\":\"并发总院\",\"orgCode\":\"9012\",\"sourceType\":\"MDM\"}")
+                )
+                .andExpect(status().isCreated());
+
+            // While TX1 is still uncommitted, pg_snapshot_xmin holds back TX2's change_seq so consumers NEVER skip seq1!
+            mvc
+                .perform(asAdmin(get("/api/internal/open-mdm/v1/changes?afterSeq=0&limit=10")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(0))
+                .andExpect(jsonPath("$.nextSeq").value(0))
+                .andExpect(jsonPath("$.latestSeq").value(0))
+                .andExpect(jsonPath("$.items").isEmpty());
+
+            // Now TX1 commits -> both seq1 and seq2 become visible in strict monotonic order!
+            tx1.commit();
+
+            String afterCommit = mvc
+                .perform(asAdmin(get("/api/internal/open-mdm/v1/changes?afterSeq=0&limit=10")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2))
+                .andExpect(jsonPath("$.items[0].changeSeq").value(seq1))
+                .andExpect(jsonPath("$.items[0].entityCode").value("P_CONC_1"))
+                .andExpect(jsonPath("$.items[1].entityCode").value("9012"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+            JsonNode root = mapper.readTree(afterCommit);
+            long seq2 = root.at("/items/1/changeSeq").asLong();
+            assertThat(seq2).isGreaterThan(seq1);
+            assertThat(root.get("nextSeq").asLong()).isEqualTo(seq2);
+            assertThat(root.get("latestSeq").asLong()).isEqualTo(seq2);
+        }
     }
 
     private static MockHttpServletRequestBuilder asDataservice(MockHttpServletRequestBuilder b) {

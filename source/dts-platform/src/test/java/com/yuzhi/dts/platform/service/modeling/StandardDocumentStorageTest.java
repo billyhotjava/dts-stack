@@ -50,6 +50,7 @@ class StandardDocumentStorageTest {
         DataStandardAttachment stored = argument.getValue();
         assertThat(stored.getCipherBlob()).isNotEqualTo(bytes);
         assertThat(stored.getSha256()).isEqualTo(DataStandardCrypto.sha256(bytes));
+        stored.setApprovalStatus("ACTIVE");
         when(attachments.findByIdAndStandard(uploaded.getId(), standard)).thenReturn(Optional.of(stored));
         var downloaded = service.download(standardId, uploaded.getId(), "DEPT");
         assertThat(downloaded.getData()).isEqualTo(bytes);

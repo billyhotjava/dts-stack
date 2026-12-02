@@ -2,6 +2,8 @@ package com.yuzhi.dts.dataservice.audit;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class AuditEventWriter {
 
     private static final Logger log = LoggerFactory.getLogger(AuditEventWriter.class);
+    private static final String LOCAL_HOST_IP = detectLocalHostIp();
 
     private final AuditOutboxRepository repository;
     private final ObjectMapper objectMapper;
@@ -95,6 +98,23 @@ public class AuditEventWriter {
         if (event.httpMethod() != null) {
             body.put("httpMethod", event.httpMethod());
         }
+        String targetIp = firstNonBlank(
+            event.targetIp(),
+            detailText(event.details(), "targetIp"),
+            detailText(event.details(), "target_ip"),
+            resolveLocalHostIp()
+        );
+        body.put("targetIp", targetIp);
+        String affectedFeature = firstNonBlank(
+            event.affectedFeature(),
+            detailText(event.details(), "affectedFeature"),
+            deriveAffectedFeature(event)
+        );
+        body.put("affectedFeature", affectedFeature);
+        String errorReason = resolveErrorReason(event);
+        if (errorReason != null) {
+            body.put("errorReason", errorReason);
+        }
         if (event.targetId() != null) {
             body.put("targetTable", AuditActions.TARGET_TABLE);
             body.put("targetIds", List.of(event.targetId()));
@@ -103,6 +123,89 @@ public class AuditEventWriter {
             body.put("details", event.details());
         }
         return body;
+    }
+
+    public static String resolveLocalHostIp() {
+        return LOCAL_HOST_IP;
+    }
+
+    private static String detectLocalHostIp() {
+        try {
+            String hostAddress = InetAddress.getLocalHost().getHostAddress();
+            if (hostAddress != null && !hostAddress.isBlank()) {
+                return hostAddress.trim();
+            }
+        } catch (UnknownHostException ignored) {
+            // Fall back to loopback when container hostname is unresolved.
+        }
+        return "127.0.0.1";
+    }
+
+    private static String deriveAffectedFeature(AuditEvent event) {
+        String apiCode = detailText(event.details(), "apiCode");
+        if (apiCode != null) {
+            return AuditActions.MODULE_NAME + " / " + apiCode;
+        }
+        String uri = trimToNull(event.requestUri());
+        if (uri != null) {
+            int q = uri.indexOf('?');
+            String path = q >= 0 ? uri.substring(0, q) : uri;
+            if (!path.isBlank()) {
+                return AuditActions.MODULE_NAME + " / " + path;
+            }
+        }
+        return AuditActions.MODULE_NAME + " / " + event.action().displayName();
+    }
+
+    private static String resolveErrorReason(AuditEvent event) {
+        String explicit = firstNonBlank(
+            event.errorReason(),
+            detailText(event.details(), "errorReason"),
+            detailText(event.details(), "errorMessage")
+        );
+        if (explicit != null) {
+            return explicit;
+        }
+        if (event.success()) {
+            return null;
+        }
+        String fromDetails = firstNonBlank(
+            detailText(event.details(), "errorCode"),
+            detailText(event.details(), "reason")
+        );
+        if (fromDetails != null) {
+            return fromDetails;
+        }
+        return firstNonBlank(event.summary(), event.action().name() + "_FAILED");
+    }
+
+    private static String detailText(Map<String, Object> details, String key) {
+        if (details == null || details.isEmpty()) {
+            return null;
+        }
+        Object raw = details.get(key);
+        return raw == null ? null : trimToNull(String.valueOf(raw));
+    }
+
+    private static String firstNonBlank(String... candidates) {
+        if (candidates == null) {
+            return null;
+        }
+        for (String candidate : candidates) {
+            String trimmed = trimToNull(candidate);
+            if (trimmed != null) {
+                return trimmed;
+            }
+        }
+        return null;
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public record AuditEvent(
@@ -117,6 +220,42 @@ public class AuditEventWriter {
         String requestUri,
         String httpMethod,
         String targetId,
-        Map<String, Object> details
-    ) {}
+        Map<String, Object> details,
+        String targetIp,
+        String affectedFeature,
+        String errorReason
+    ) {
+        public AuditEvent(
+            AuditActions action,
+            String actor,
+            String actorName,
+            List<String> actorRoles,
+            boolean success,
+            String summary,
+            String clientIp,
+            String userAgent,
+            String requestUri,
+            String httpMethod,
+            String targetId,
+            Map<String, Object> details
+        ) {
+            this(
+                action,
+                actor,
+                actorName,
+                actorRoles,
+                success,
+                summary,
+                clientIp,
+                userAgent,
+                requestUri,
+                httpMethod,
+                targetId,
+                details,
+                null,
+                null,
+                null
+            );
+        }
+    }
 }

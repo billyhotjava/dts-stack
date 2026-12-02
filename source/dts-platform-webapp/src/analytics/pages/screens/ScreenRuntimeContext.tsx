@@ -134,12 +134,16 @@ interface ScreenRuntimeContextValue {
     activePageId: string | null;
     /** Per-component refresh counters incremented by trigger-refresh actions. */
     refreshTicks: Record<string, number>;
+    /** Runtime timer execution pause flag for timer-triggered actions (Sprint113 GAP-20). */
+    timersPaused: boolean;
     getEvents: () => RuntimeVariableEvent[];
     setVariable: (key: string, value: string, source?: string) => void;
     setHighlight: (next: Omit<RuntimeHighlightState, 'at'> | null) => void;
     setComponentVisibility: (componentIds: string[], mode: VisibilityActionMode, source?: string) => void;
     switchPage: (pageId: string, source?: string) => void;
     triggerRefresh: (componentIds: string[], source?: string) => void;
+    setTimersPaused: (paused: boolean, source?: string) => void;
+    toggleTimersPaused: (source?: string) => void;
     openPanel: (title: string, body: string, source?: string) => void;
     closePanel: () => void;
     trackEvent: (event: Omit<RuntimeVariableEvent, 'id' | 'at'>) => void;
@@ -171,12 +175,15 @@ const emptyValue: ScreenRuntimeContextValue = {
     hiddenComponentIds: {},
     activePageId: null,
     refreshTicks: {},
+    timersPaused: false,
     getEvents: () => [],
     setVariable: () => {},
     setHighlight: () => {},
     setComponentVisibility: () => {},
     switchPage: () => {},
     triggerRefresh: () => {},
+    setTimersPaused: () => {},
+    toggleTimersPaused: () => {},
     openPanel: () => {},
     closePanel: () => {},
     trackEvent: () => {},
@@ -234,6 +241,7 @@ export function ScreenRuntimeProvider({
     const [hiddenComponentIds, setHiddenComponentIds] = useState<Record<string, boolean>>({});
     const [activePageId, setActivePageId] = useState<string | null>(null);
     const [refreshTicks, setRefreshTicks] = useState<Record<string, number>>({});
+    const [timersPaused, setTimersPausedState] = useState<boolean>(false);
     const rawDrillView = useDrillView();
     const drillValueSnapshotsRef = useRef<Record<string, string>[]>([]);
     const onDrillViewChangeRef = useRef(onDrillViewChange);
@@ -274,6 +282,10 @@ export function ScreenRuntimeProvider({
             return next;
         });
     }, [normalizedDefinitions, runtimeMeta?.viewerScope]);
+
+    useEffect(() => {
+        setTimersPausedState(false);
+    }, [runtimeMeta?.screenId]);
 
     useEffect(() => {
         if (rawDrillView.activeViewId !== null) {
@@ -320,6 +332,7 @@ export function ScreenRuntimeProvider({
         hiddenComponentIds,
         activePageId,
         refreshTicks,
+        timersPaused,
         getEvents: () => eventsRef.current,
         trackEvent: (event) => {
             const safeKey = (event.key || '').trim() || '__event__';
@@ -444,6 +457,38 @@ export function ScreenRuntimeProvider({
                 return [next, ...prev].slice(0, 100);
             });
         },
+        setTimersPaused: (paused: boolean, source?: string) => {
+            const nextPaused = Boolean(paused);
+            setTimersPausedState(nextPaused);
+            setEvents((prev) => {
+                const next: RuntimeVariableEvent = {
+                    id: prev.length > 0 ? prev[0].id + 1 : 1,
+                    at: new Date().toISOString(),
+                    kind: 'timer',
+                    key: 'timersPaused',
+                    value: nextPaused ? 'paused' : 'running',
+                    source: source?.trim() || undefined,
+                };
+                return [next, ...prev].slice(0, 100);
+            });
+        },
+        toggleTimersPaused: (source?: string) => {
+            setTimersPausedState((prevPaused) => {
+                const nextPaused = !prevPaused;
+                setEvents((prev) => {
+                    const next: RuntimeVariableEvent = {
+                        id: prev.length > 0 ? prev[0].id + 1 : 1,
+                        at: new Date().toISOString(),
+                        kind: 'timer',
+                        key: 'timersPaused',
+                        value: nextPaused ? 'paused' : 'running',
+                        source: source?.trim() || undefined,
+                    };
+                    return [next, ...prev].slice(0, 100);
+                });
+                return nextPaused;
+            });
+        },
         openPanel: (title: string, body: string, source?: string) => {
             setPanel({
                 open: true,
@@ -464,6 +509,7 @@ export function ScreenRuntimeProvider({
         panel,
         refreshTicks,
         runtimeMeta,
+        timersPaused,
         values,
     ]); // events removed from deps
 
@@ -503,4 +549,31 @@ export function ScreenRuntimeProvider({
 
 export function useScreenRuntime() {
     return useContext(ScreenRuntimeContext);
+}
+
+export function RuntimeTimerControl({ isDark = false }: { isDark?: boolean }) {
+    const { timersPaused, toggleTimersPaused } = useScreenRuntime();
+    return (
+        <div className="flex items-center justify-between gap-2">
+            <span
+                className="text-xs"
+                style={{ color: isDark ? 'rgba(226, 232, 240, 0.85)' : '#334155' }}
+            >
+                {timersPaused ? '定时触发已暂停' : '定时触发运行中'}
+            </span>
+            <button
+                type="button"
+                data-testid="runtime-timer-toggle"
+                onClick={() => toggleTimersPaused('runtime-control')}
+                className="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"
+                style={{
+                    borderColor: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.5)',
+                    background: timersPaused ? '#2563eb' : (isDark ? 'rgba(30, 41, 59, 0.9)' : '#ffffff'),
+                    color: timersPaused ? '#ffffff' : (isDark ? '#e2e8f0' : '#0f172a'),
+                }}
+            >
+                {timersPaused ? '恢复定时' : '暂停定时'}
+            </button>
+        </div>
+    );
 }

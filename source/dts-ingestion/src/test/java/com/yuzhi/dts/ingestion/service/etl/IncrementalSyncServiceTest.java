@@ -58,7 +58,7 @@ class IncrementalSyncServiceTest {
         capture();
         var overrides = service.buildReaderRuntimeOverrides(task, null, execution);
         assertThat(overrides.get("_perTableWhere")).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
-            .containsEntry("orders", "(seq > 10) AND (seq <= 20)");
+            .containsEntry("orders", "(seq >= 10) AND (seq <= 20)");
     }
     private void capture() throws Exception {
         service.prepareReadSnapshot(task, null, execution);
@@ -86,7 +86,7 @@ class IncrementalSyncServiceTest {
         clearInvocations(metadata, sources);
         capture();
         assertThat(service.buildReaderRuntimeOverrides(task, null, execution).get("_perTableWhere"))
-            .isEqualTo(Map.of("orders", "(seq > 10) AND (seq <= 20)"));
+            .isEqualTo(Map.of("orders", "(seq >= 10) AND (seq <= 20)"));
         verifyNoInteractions(metadata, sources);
     }
 
@@ -112,7 +112,7 @@ class IncrementalSyncServiceTest {
             .put("incrementalType", "number").put("initialWatermark", "5"));
         capture();
         assertThat(service.buildReaderRuntimeOverrides(task, null, execution).get("_perTableWhere"))
-            .isEqualTo(Map.of("orders", "(seq > 5) AND (seq <= 20)"));
+            .isEqualTo(Map.of("orders", "(seq >= 5) AND (seq <= 20)"));
         service.updateCheckpointOnSuccess(task, execution);
         var saved = org.mockito.ArgumentCaptor.forClass(IngestionIncrementalState.class);
         verify(states).save(saved.capture());
@@ -305,6 +305,97 @@ class IncrementalSyncServiceTest {
         verify(audits).save(audit.capture());
         assertThat(audit.getValue().getAdvanced()).isFalse();
         assertThat(audit.getValue().getAfterWatermark()).isEqualTo("2026-10-01T08:10:00+08:00");
+    }
+
+    @Test
+    void withoutLookbackOrTieBreakerInclusiveLowerBoundReconcilesSameWatermarkLateCommit() throws Exception {
+        // Without lookback policy or tie-breaker, lower bound MUST be inclusive >= so late commits at
+        // the exact checkpoint timestamp are never silently dropped.
+        String dbUrl = "jdbc:h2:mem:inc_late_commit_" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
+        try (Connection conn = DriverManager.getConnection(dbUrl, "sa", "");
+             Statement st = conn.createStatement()) {
+            st.execute("CREATE TABLE orders (id BIGINT PRIMARY KEY, updated_at TIMESTAMP, amount INT)");
+            st.execute("INSERT INTO orders VALUES (1, TIMESTAMP '2026-10-01 08:00:00', 100)");
+            st.execute("INSERT INTO orders VALUES (2, TIMESTAMP '2026-10-01 08:00:00', 200)");
+
+            task.setSyncConfig(mapper.createObjectNode()
+                .put("incrementalColumn", "updated_at")
+                .put("incrementalType", "datetime"));
+            state.setLastSuccessWatermark("2026-10-01T08:00:00");
+            when(sources.resolveJdbcInfo(any())).thenReturn(new JdbcMetadataService.JdbcConnectionInfo(
+                "jdbc:postgresql://test/source", "test", "test", "org.postgresql.Driver", "42.3.9", Map.of()));
+            when(metadata.openConnection(any())).thenAnswer(inv -> DriverManager.getConnection(dbUrl, "sa", ""));
+
+            // Late-committed row 3 arrives with the exact same watermark 2026-10-01 08:00:00
+            st.execute("INSERT INTO orders VALUES (3, TIMESTAMP '2026-10-01 08:00:00', 300)");
+
+            capture();
+            @SuppressWarnings("unchecked")
+            Map<String, String> perTableWhere = (Map<String, String>) service.buildReaderRuntimeOverrides(task, null, execution).get("_perTableWhere");
+            String where = perTableWhere.get("orders");
+            assertThat(where)
+                .contains("updated_at >= TIMESTAMP '2026-10-01 08:00:00.000000'")
+                .contains("updated_at <= TIMESTAMP '2026-10-01 08:00:00.000000'");
+
+            // Execute predicate against H2 and upsert by PK into target set -> all 3 rows reconciled with 0 misses and 0 duplicates
+            Map<Long, Integer> ods = new LinkedHashMap<>();
+            ods.put(1L, 100);
+            ods.put(2L, 200);
+            try (ResultSet rs = st.executeQuery("SELECT id, amount FROM orders WHERE " + where)) {
+                while (rs.next()) {
+                    ods.put(rs.getLong(1), rs.getInt(2));
+                }
+            }
+            assertThat(ods.keySet()).containsExactlyInAnyOrder(1L, 2L, 3L);
+            assertThat(ods.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(600);
+
+            // Settlement keeps checkpoint monotonic without spurious advance
+            service.updateCheckpointOnSuccess(task, execution);
+            assertThat(state.getLastSuccessWatermark()).isEqualTo("2026-10-01T08:00:00");
+        }
+    }
+
+    @Test
+    void tieBreakerColumnBuildsCompositeBoundsAndAdvancesCursorWithinSameWatermark() throws Exception {
+        String dbUrl = "jdbc:h2:mem:inc_tiebreaker_" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
+        try (Connection conn = DriverManager.getConnection(dbUrl, "sa", "");
+             Statement st = conn.createStatement()) {
+            st.execute("CREATE TABLE orders (id BIGINT PRIMARY KEY, updated_at TIMESTAMP, amount INT)");
+            st.execute("INSERT INTO orders VALUES (1, TIMESTAMP '2026-10-01 08:00:00', 10)");
+            st.execute("INSERT INTO orders VALUES (2, TIMESTAMP '2026-10-01 08:00:00', 20)");
+            st.execute("INSERT INTO orders VALUES (3, TIMESTAMP '2026-10-01 08:00:00', 30)");
+
+            task.setSyncConfig(mapper.createObjectNode()
+                .put("incrementalColumn", "updated_at")
+                .put("incrementalType", "datetime")
+                .put("tieBreakerColumn", "id")
+                .put("tieBreakerType", "number"));
+            // Checkpoint persisted after row 1 at watermark 2026-10-01T08:00:00
+            state.setLastSuccessWatermark("2026-10-01T08:00:00|1");
+            when(sources.resolveJdbcInfo(any())).thenReturn(new JdbcMetadataService.JdbcConnectionInfo(
+                "jdbc:postgresql://test/source", "test", "test", "org.postgresql.Driver", "42.3.9", Map.of()));
+            when(metadata.openConnection(any())).thenAnswer(inv -> DriverManager.getConnection(dbUrl, "sa", ""));
+
+            capture();
+            @SuppressWarnings("unchecked")
+            Map<String, String> perTableWhere = (Map<String, String>) service.buildReaderRuntimeOverrides(task, null, execution).get("_perTableWhere");
+            String where = perTableWhere.get("orders");
+            assertThat(where)
+                .contains("(updated_at > TIMESTAMP '2026-10-01 08:00:00.000000' OR (updated_at = TIMESTAMP '2026-10-01 08:00:00.000000' AND id > 1))")
+                .contains("(updated_at < TIMESTAMP '2026-10-01 08:00:00.000000' OR (updated_at = TIMESTAMP '2026-10-01 08:00:00.000000' AND id <= 3))");
+
+            List<Long> fetchedIds = new ArrayList<>();
+            try (ResultSet rs = st.executeQuery("SELECT id FROM orders WHERE " + where + " ORDER BY id")) {
+                while (rs.next()) {
+                    fetchedIds.add(rs.getLong(1));
+                }
+            }
+            assertThat(fetchedIds).containsExactly(2L, 3L);
+
+            service.updateCheckpointOnSuccess(task, execution);
+            assertThat(state.getLastSuccessWatermark()).isEqualTo("2026-10-01T08:00:00|3");
+            verify(states).save(state);
+        }
     }
 
 }

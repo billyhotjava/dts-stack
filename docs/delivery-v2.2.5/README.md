@@ -2,7 +2,7 @@
 
 - **版本基线**：`v2.2.5`（对应 Sprint 113 `V225-F1` 协议差距快速补齐与交付，基础代码基线提交 `e4ef1953a`）
 - **编制日期**：2026-12-02
-- **适用范围**：协议 [docs/req/dts.pdf](../req/dts.pdf) 全量 144 项（`PG-001`～`PG-144`）交付文档定稿底稿、外部联调清单、信创与集群专项决策、安全合规对照矩阵、性能压测套件与外部签收台账。
+- **适用范围**：对齐技术协议 [docs/req/dts.pdf](../req/dts.pdf) 原文对照 125 条、真实基线 GAP 29 条及逐项跟踪 PG/Jira 144 项（`PG-001`～`PG-144`），汇总交付文档定稿底稿、外部联调清单、信创与集群专项决策、安全合规对照矩阵、性能压测套件与外部签收台账。
 - **物理交付规格（协议 `2.4.1` / `2.4.2`）**：终版评审通过后须导出 **纸质版 1 套 + 不可擦写光盘 2 套**（含兼容 Office `.docx`/`.xlsx` 可编辑版与盖章扫描 `.pdf` 版，另附 2 套含源码/补丁的正式软件安装介质）。
 
 > **诚实交付边界声明（严禁混淆阶段状态）**  
@@ -10,7 +10,7 @@
 
 ---
 
-## 1. 交付文档总览与协议条款映射
+## 1. 交付文档总览与协议跟踪项映射
 
 | 序号 | 交付文档 / 脚本 | 覆盖 PG 编号 | 覆盖协议核心事项 | 当前状态 | 外部待闭环动作 |
 |---|---|---|---|---|---|
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 1 | 项目交付清单 | `PG-089` | 本文档 + `worklog/v2.2.4/s10/datagovernance/06-delivery/delivery-manifest.json` + `bin/verify-delivery-manifest.sh` |
 | 2 | 本项目实施方案 | `PG-090` | `01-system-architecture-and-design.md` §1/§6 + `docs/implementation/dts-architecture-2025-11-16.md` |
-| 3 | 数据管理制度及流程体系文件 | `PG-091` | `01-system-architecture-and-design.md` §5 + `docs/implementation/governance/dg.md` + `worklog/v2.2.4/s10/datagovernance/01-planning/governance-operating-plan.json` |
+| 3 | 数据管理制度及流程体系文件（九类完整制度，含独立主数据/指标数据管理制度） | `PG-091` | `01-system-architecture-and-design.md` §5（5.1–5.9） + `docs/implementation/governance/dg.md` + `worklog/v2.2.4/s10/datagovernance/01-planning/governance-operating-plan.json` |
 | 4 | 数据标准体系文件（含采购/供应商标准） | `PG-092` | `worklog/v2.2.4/s10/datagovernance/01-planning/procurement/procurement-{subject-domain,data-standards,indicator-standards}.json` + 既有 5 域标准资产 |
 | 5 | 需求规格说明书 | `PG-093` | `01-system-architecture-and-design.md` §2 + `worklog/v2.2.5/sprint-113-202612-protocol-gap-delivery/features/F1-协议差距快速补齐与交付/assets/protocol-gap-task-matrix.csv` |
 | 6 | 平台设计方案（概要/详细/数据库） | `PG-094` | `01-system-architecture-and-design.md` §3–§4 |

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import com.yuzhi.dts.admin.repository.AdminCustomRoleRepository;
 import com.yuzhi.dts.admin.repository.AdminRoleAssignmentRepository;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.inmemory.InMemoryStores;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
@@ -171,5 +172,32 @@ class PlatformDirectoryResourceTest {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].username").value("test1"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].displayName").value("财务部员工1"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].deptName").value("财务部"));
+    }
+
+    @Test
+    void unificationModeEndpointReturnsCompatOrCompleteBasedOnResolverState() throws Exception {
+        DepartmentAuthorityResolver resolver = org.mockito.Mockito.mock(DepartmentAuthorityResolver.class);
+        PlatformDirectoryResource dirWithResolver = new PlatformDirectoryResource(
+            keycloakAuthService,
+            keycloakAdminClient,
+            stores,
+            adminUserService,
+            customRoleRepository,
+            roleAssignmentRepository,
+            organizationRepository,
+            resolver
+        );
+
+        when(resolver.isStrictCompleteMode()).thenReturn(false);
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(dirWithResolver).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/platform/directory/unification-mode"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.mode").value("COMPAT"));
+
+        when(resolver.isStrictCompleteMode()).thenReturn(true);
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(dirWithResolver).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/platform/directory/unification-mode"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.mode").value("COMPLETE"));
     }
 }

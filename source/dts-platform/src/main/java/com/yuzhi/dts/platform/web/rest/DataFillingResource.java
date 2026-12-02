@@ -35,6 +35,7 @@ public class DataFillingResource {
     private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     );
+    private static final MediaType CSV_MEDIA_TYPE = MediaType.parseMediaType("text/csv; charset=UTF-8");
 
     private final DataFillingService fillingService;
 
@@ -115,9 +116,12 @@ public class DataFillingResource {
     public ApiResponse<List<FillSubmission>> listSubmissions(
         @RequestParam(required = false) UUID taskId,
         @RequestParam(required = false) UUID formId,
-        @RequestParam(required = false) String status
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String dept,
+        @RequestParam(required = false) String period,
+        @RequestParam(required = false) String keyword
     ) {
-        return ApiResponses.ok(fillingService.listSubmissions(taskId, formId, status));
+        return ApiResponses.ok(fillingService.listSubmissions(taskId, formId, status, dept, period, keyword));
     }
 
     @PostMapping("/tasks/{taskId}/rows")
@@ -160,19 +164,26 @@ public class DataFillingResource {
     @GetMapping("/summary")
     public ApiResponse<Map<String, Object>> summary(
         @RequestParam(required = false) UUID formId,
-        @RequestParam(required = false) UUID taskId
+        @RequestParam(required = false) UUID taskId,
+        @RequestParam(required = false) String dept,
+        @RequestParam(required = false) String period,
+        @RequestParam(required = false) String keyword
     ) {
-        return ApiResponses.ok(fillingService.summary(formId, taskId));
+        return ApiResponses.ok(fillingService.summary(formId, taskId, dept, period, keyword));
     }
 
     @GetMapping("/records")
     public ApiResponse<List<Map<String, Object>>> records(
         @RequestParam(required = false) UUID formId,
         @RequestParam(required = false) String periodKey,
+        @RequestParam(required = false) String period,
         @RequestParam(required = false) String submitter,
+        @RequestParam(required = false) String dept,
+        @RequestParam(required = false) String keyword,
         @RequestParam(defaultValue = "200") int limit
     ) {
-        return ApiResponses.ok(fillingService.queryRecords(formId, periodKey, submitter, limit));
+        String effectivePeriod = periodKey != null && !periodKey.isBlank() ? periodKey : period;
+        return ApiResponses.ok(fillingService.queryRecords(formId, effectivePeriod, submitter, dept, keyword, limit));
     }
 
     @GetMapping("/forms/{id}/template.xlsx")
@@ -197,12 +208,32 @@ public class DataFillingResource {
     @GetMapping("/forms/{id}/export.xlsx")
     public ResponseEntity<byte[]> exportRecords(
         @PathVariable UUID id,
-        @RequestParam(required = false) String periodKey
+        @RequestParam(required = false) String periodKey,
+        @RequestParam(required = false) String period,
+        @RequestParam(required = false) String dept,
+        @RequestParam(required = false) String keyword
     ) {
-        byte[] bytes = fillingService.exportRecordsXlsx(id, periodKey);
+        String effectivePeriod = periodKey != null && !periodKey.isBlank() ? periodKey : period;
+        byte[] bytes = fillingService.exportRecordsXlsx(id, effectivePeriod, dept, keyword);
         return ResponseEntity.ok()
             .contentType(XLSX_MEDIA_TYPE)
             .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("filling-records-" + id + ".xlsx").build().toString())
+            .body(bytes);
+    }
+
+    @GetMapping("/forms/{id}/export.csv")
+    public ResponseEntity<byte[]> exportRecordsCsv(
+        @PathVariable UUID id,
+        @RequestParam(required = false) String periodKey,
+        @RequestParam(required = false) String period,
+        @RequestParam(required = false) String dept,
+        @RequestParam(required = false) String keyword
+    ) {
+        String effectivePeriod = periodKey != null && !periodKey.isBlank() ? periodKey : period;
+        byte[] bytes = fillingService.exportRecordsCsv(id, effectivePeriod, dept, keyword);
+        return ResponseEntity.ok()
+            .contentType(CSV_MEDIA_TYPE)
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("filling-records-" + id + ".csv").build().toString())
             .body(bytes);
     }
 }

@@ -73,9 +73,33 @@ type OpsPeerServiceMetric = {
 	threads?: number | null;
 };
 
+type OpsDiskMetrics = {
+	path?: string;
+	totalGb?: number | null;
+	usedGb?: number | null;
+	freeGb?: number | null;
+	diskUsagePct?: number | null;
+	usagePct?: number | null;
+};
+
+type OpsApiLatencyMetrics = {
+	avgLatencyMs?: number | null;
+	maxLatencyMs?: number | null;
+	requestCount?: number | null;
+};
+
 type OpsResourceSummary = {
 	collectedAt?: string;
 	jvm?: OpsJvmMetrics;
+	disk?: OpsDiskMetrics;
+	http?: OpsApiLatencyMetrics;
+	apiLatency?: OpsApiLatencyMetrics;
+	latency?: OpsApiLatencyMetrics;
+	diskUsagePct?: number | null;
+	usedGb?: number | null;
+	totalGb?: number | null;
+	avgLatencyMs?: number | null;
+	maxLatencyMs?: number | null;
 	connectionPool?: OpsConnectionPoolMetrics;
 	database?: OpsDatabaseMetrics;
 	services?: OpsPeerServiceMetric[];
@@ -85,6 +109,9 @@ type OpsPerformancePoint = {
 	timestamp?: string;
 	heapUsagePct?: number;
 	cpuUsagePct?: number;
+	diskUsagePct?: number | null;
+	avgLatencyMs?: number | null;
+	maxLatencyMs?: number | null;
 	liveThreads?: number;
 	activeDbConnections?: number;
 };
@@ -198,6 +225,27 @@ const perfPointColumns: ColumnsType<OpsPerformancePoint> = [
 		width: 130,
 		align: "right",
 		render: (v) => (v == null ? "-" : v),
+	},
+	{
+		title: "磁盘 (%)",
+		dataIndex: "diskUsagePct",
+		width: 110,
+		align: "right",
+		render: (v: number | null | undefined) => (v == null ? "-" : `${Number(v).toFixed(1)}%`),
+	},
+	{
+		title: "平均耗时 (ms)",
+		dataIndex: "avgLatencyMs",
+		width: 120,
+		align: "right",
+		render: (v: number | null | undefined) => (v == null ? "-" : Number(v).toFixed(1)),
+	},
+	{
+		title: "最大耗时 (ms)",
+		dataIndex: "maxLatencyMs",
+		width: 120,
+		align: "right",
+		render: (v: number | null | undefined) => (v == null ? "-" : Number(v).toFixed(1)),
 	},
 ];
 
@@ -913,6 +961,26 @@ export default function OpsOverviewPage() {
 	const connPool = resourceMetrics?.connectionPool;
 	const dbStats = resourceMetrics?.database;
 	const peerServices = resourceMetrics?.services ?? [];
+	const diskMetrics = resourceMetrics?.disk;
+	const latencyMetrics = resourceMetrics?.http ?? resourceMetrics?.apiLatency ?? resourceMetrics?.latency;
+	const diskUsagePct =
+		diskMetrics?.diskUsagePct ??
+		diskMetrics?.usagePct ??
+		resourceMetrics?.diskUsagePct ??
+		performanceMetrics?.latest?.diskUsagePct ??
+		null;
+	const diskUsedGb = diskMetrics?.usedGb ?? resourceMetrics?.usedGb ?? null;
+	const diskTotalGb = diskMetrics?.totalGb ?? resourceMetrics?.totalGb ?? null;
+	const avgLatencyMs =
+		latencyMetrics?.avgLatencyMs ??
+		resourceMetrics?.avgLatencyMs ??
+		performanceMetrics?.latest?.avgLatencyMs ??
+		null;
+	const maxLatencyMs =
+		latencyMetrics?.maxLatencyMs ??
+		resourceMetrics?.maxLatencyMs ??
+		performanceMetrics?.latest?.maxLatencyMs ??
+		null;
 
 	const resourcesTab = (
 		<div className="space-y-6">
@@ -986,6 +1054,53 @@ export default function OpsOverviewPage() {
 						<Statistic title="服务运行时长" value={formatUptime(jvm?.uptimeSeconds)} />
 						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
 							自最近一次启动累计
+						</Typography.Text>
+					</Card>
+				</Col>
+			</Row>
+
+			<Row gutter={[16, 16]}>
+				<Col xs={24} sm={12} lg={12}>
+					<Card className="rounded-xl shadow-sm" loading={resourcesLoading && !resourceMetrics}>
+						<Statistic
+							title="磁盘使用率"
+							value={diskUsagePct != null ? Number(diskUsagePct).toFixed(1) : "-"}
+							suffix={diskUsagePct != null ? "%" : undefined}
+						/>
+						{diskUsagePct != null ? (
+							<Progress
+								percent={Math.min(100, Math.max(0, Number(diskUsagePct)))}
+								size="small"
+								showInfo={false}
+								status={Number(diskUsagePct) >= 85 ? "exception" : "normal"}
+								style={{ marginTop: 8 }}
+							/>
+						) : null}
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							磁盘容量：{diskUsedGb != null && diskTotalGb != null ? `${diskUsedGb} GB / ${diskTotalGb} GB` : "-"}
+						</Typography.Text>
+					</Card>
+				</Col>
+				<Col xs={24} sm={12} lg={12}>
+					<Card className="rounded-xl shadow-sm" loading={resourcesLoading && !resourceMetrics}>
+						<Row gutter={[16, 16]}>
+							<Col xs={12}>
+								<Statistic
+									title="接口平均响应耗时"
+									value={avgLatencyMs != null ? Number(avgLatencyMs).toFixed(1) : "-"}
+									suffix={avgLatencyMs != null ? "ms" : undefined}
+								/>
+							</Col>
+							<Col xs={12}>
+								<Statistic
+									title="接口最大响应耗时"
+									value={maxLatencyMs != null ? Number(maxLatencyMs).toFixed(1) : "-"}
+									suffix={maxLatencyMs != null ? "ms" : undefined}
+								/>
+							</Col>
+						</Row>
+						<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+							来源：平台核心 HTTP 接口响应耗时统计
 						</Typography.Text>
 					</Card>
 				</Col>

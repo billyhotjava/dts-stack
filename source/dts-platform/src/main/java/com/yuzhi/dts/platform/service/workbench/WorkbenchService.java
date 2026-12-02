@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogSchemaDriftEvent;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessRequest;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessTask;
 import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
+import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetAccessRequestRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogSchemaDriftEventRepository;
@@ -96,15 +97,39 @@ public class WorkbenchService {
             items.add(row);
         }
 
+        String currentUser = SecurityUtils.getCurrentUserLogin().orElse("");
+        boolean isQualityInstituteMaintainer =
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES) ||
+            SecurityUtils.isOpAdminAccount();
+
+        List<GovQualityRun> alertCandidates = new ArrayList<>();
         List<GovQualityRun> failedRuns = qualityRunRepository.findTop100ByStatusOrderByCreatedDateDesc("FAILED");
-        for (GovQualityRun run : failedRuns) {
+        if (failedRuns != null) {
+            alertCandidates.addAll(failedRuns);
+        }
+        List<GovQualityRun> warningRuns = qualityRunRepository.findTop100ByStatusOrderByCreatedDateDesc("WARNING");
+        if (warningRuns != null) {
+            alertCandidates.addAll(warningRuns);
+        }
+        for (GovQualityRun run : alertCandidates) {
+            if (!isActiveQualityTodoForUser(run, currentUser, isQualityInstituteMaintainer)) {
+                continue;
+            }
+            if (isSupersededBySuccessfulRun(run)) {
+                continue;
+            }
+            GovRule rule = run.getRule();
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("type", "QUALITY");
-            row.put("title", run.getRule() != null ? run.getRule().getName() : "质量规则");
+            row.put("id", run.getId() != null ? run.getId().toString() : null);
+            row.put("title", rule != null && StringUtils.hasText(rule.getName()) ? rule.getName() : "质量规则");
             row.put("status", run.getStatus());
+            row.put("alertStatus", run.getAlertStatus());
+            row.put("alertOwnerLogin", resolveAlertTargetOwner(run));
             row.put("createdAt", run.getCreatedDate());
             row.put("datasetId", run.getDatasetId());
             row.put("message", run.getMessage());
+            row.put("route", "/governance/quality");
             items.add(row);
             if (items.size() >= 50) break;
         }
@@ -321,6 +346,98 @@ public class WorkbenchService {
             runnable.run();
         } catch (Exception ex) {
             log.debug("Workbench state-pull skipped: {}", ex.getMessage());
+        }
+    }
+
+    boolean isActiveQualityTodoForUser(GovQualityRun run, String currentUser, boolean isQualityInstituteMaintainer) {
+        if (run == null) {
+            return false;
+        }
+        if (!"ALERTED".equalsIgnoreCase(run.getAlertStatus() != null ? run.getAlertStatus().trim() : "")) {
+            return false;
+        }
+        if ("DRY_RUN".equalsIgnoreCase(run.getTriggerType() != null ? run.getTriggerType().trim() : "")) {
+            return false;
+        }
+        GovRule rule = run.getRule();
+        if (rule != null) {
+            if (Boolean.FALSE.equals(rule.getEnabled()) || Boolean.FALSE.equals(rule.getAlertEnabled())) {
+                return false;
+            }
+        }
+        if (isQualityInstituteMaintainer) {
+            return true;
+        }
+        String targetOwner = resolveAlertTargetOwner(run);
+        return StringUtils.hasText(targetOwner) &&
+            StringUtils.hasText(currentUser) &&
+            targetOwner.equalsIgnoreCase(currentUser.trim());
+    }
+
+    private String resolveAlertTargetOwner(GovQualityRun run) {
+        if (run == null) {
+            return null;
+        }
+        if (StringUtils.hasText(run.getAlertOwnerLogin())) {
+            return run.getAlertOwnerLogin().trim();
+        }
+        GovRule rule = run.getRule();
+        if (rule != null) {
+            if (StringUtils.hasText(rule.getAlertOwnerLogin())) {
+                return rule.getAlertOwnerLogin().trim();
+            }
+            if (StringUtils.hasText(rule.getOwner())) {
+                return rule.getOwner().trim();
+            }
+        }
+        return null;
+    }
+
+    private boolean isSupersededBySuccessfulRun(GovQualityRun run) {
+        if (
+            jdbcTemplate == null ||
+            run == null ||
+            run.getRule() == null ||
+            run.getRule().getId() == null ||
+            run.getCreatedDate() == null
+        ) {
+            return false;
+        }
+        try {
+            Long newerSuccessCount = run.getDatasetId() != null
+                ? jdbcTemplate.queryForObject(
+                    """
+                    select count(*)
+                      from gov_quality_run
+                     where rule_id = ?
+                       and dataset_id = ?
+                       and upper(coalesce(status, '')) = 'SUCCEEDED'
+                       and upper(coalesce(trigger_type, '')) <> 'DRY_RUN'
+                       and created_date > ?
+                    """,
+                    Long.class,
+                    run.getRule().getId(),
+                    run.getDatasetId(),
+                    Timestamp.from(run.getCreatedDate())
+                )
+                : jdbcTemplate.queryForObject(
+                    """
+                    select count(*)
+                      from gov_quality_run
+                     where rule_id = ?
+                       and dataset_id is null
+                       and upper(coalesce(status, '')) = 'SUCCEEDED'
+                       and upper(coalesce(trigger_type, '')) <> 'DRY_RUN'
+                       and created_date > ?
+                    """,
+                    Long.class,
+                    run.getRule().getId(),
+                    Timestamp.from(run.getCreatedDate())
+                );
+            return newerSuccessCount != null && newerSuccessCount > 0L;
+        } catch (Exception ex) {
+            log.debug("Quality todo recovery check skipped: {}", ex.getMessage());
+            return false;
         }
     }
 

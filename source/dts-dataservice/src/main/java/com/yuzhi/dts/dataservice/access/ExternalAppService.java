@@ -541,10 +541,13 @@ public class ExternalAppService {
                 summary,
                 operator.clientIp(),
                 operator.userAgent(),
-                null,
-                null,
+                operator.requestUri(),
+                operator.httpMethod(),
                 app.appCode(),
-                body
+                body,
+                operator.targetIp(),
+                AuditActions.MODULE_NAME + " / " + action.displayName(),
+                null
         );
         if (action == AuditActions.PRODUCT_SHARING_GRANT) auditWriter.recordStrict(event);
         else auditWriter.record(event);

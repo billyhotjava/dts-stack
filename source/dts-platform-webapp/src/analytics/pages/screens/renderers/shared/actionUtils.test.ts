@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     buildTableRowActionParams,
     buildActionRuntimeParams,
+    evaluateActionTriggerCondition,
     normalizeActionTrigger,
     normalizeScreenActionType,
     normalizeRuntimeJumpUrl,
@@ -29,18 +30,36 @@ test('normalizeScreenActionType keeps known action values', () => {
     assert.equal(normalizeScreenActionType('unknown-action'), null);
 });
 
-test('normalizeActionTrigger, visibility mode, target ids, and timer interval floor (Sprint113 S9/T02-T03)', () => {
+test('normalizeActionTrigger, visibility mode, target ids, and timer interval bounds 1~3600s (Sprint113 S9/T02-T03)', () => {
     assert.equal(normalizeActionTrigger(undefined), 'click');
     assert.equal(normalizeActionTrigger('hover'), 'hover');
     assert.equal(normalizeActionTrigger('TIMER'), 'timer');
     assert.equal(normalizeVisibilityActionMode('show'), 'show');
     assert.equal(normalizeVisibilityActionMode('hide'), 'hide');
     assert.equal(normalizeVisibilityActionMode('other'), 'toggle');
-    assert.equal(normalizeTimerIntervalSeconds(2), 5);
+    assert.equal(normalizeTimerIntervalSeconds(0.5), 1);
+    assert.equal(normalizeTimerIntervalSeconds(1), 1);
+    assert.equal(normalizeTimerIntervalSeconds(2), 2);
     assert.equal(normalizeTimerIntervalSeconds(15), 15);
+    assert.equal(normalizeTimerIntervalSeconds(5000), 3600);
     assert.equal(normalizeTimerIntervalSeconds(undefined, 20), 20);
     assert.deepEqual(normalizeTargetComponentIds(['a', ' b ', 'a', '']), ['a', 'b']);
     assert.deepEqual(normalizeTargetComponentIds('c1, c2 , c1'), ['c1', 'c2']);
+});
+
+test('evaluateActionTriggerCondition supports eq/ne/gt/lt/contains/in and defaults to true when unset', () => {
+    const params = { name: '研发中心', value: 85, data: { status: 'WARN' } };
+    assert.equal(evaluateActionTriggerCondition(undefined, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: '', operator: 'eq', value: 'x' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'data.status', operator: 'eq', value: 'WARN' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'data.status', operator: 'eq', value: 'OK' }, params), false);
+    assert.equal(evaluateActionTriggerCondition({ field: 'data.status', operator: 'ne', value: 'OK' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'value', operator: 'gt', value: '80' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'value', operator: 'gt', value: '90' }, params), false);
+    assert.equal(evaluateActionTriggerCondition({ field: 'value', operator: 'lt', value: '100' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'name', operator: 'contains', value: '研发' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'data.status', operator: 'in', value: 'WARN,ERROR' }, params), true);
+    assert.equal(evaluateActionTriggerCondition({ field: 'data.status', operator: 'in', value: 'OK,INFO' }, params), false);
 });
 
 test('resolveActionMappingValues maps click params into runtime variable payload', () => {

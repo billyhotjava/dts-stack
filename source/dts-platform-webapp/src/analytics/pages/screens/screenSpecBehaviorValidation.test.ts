@@ -63,4 +63,49 @@ describe("validateComponentBehavior drill contracts", () => {
 		);
 		expect(errors.every((error) => error.includes("启用有效下钻链路"))).toBe(true);
 	});
+
+	it("accepts 1~3600s timer intervals and valid triggerCondition, rejecting out-of-range intervals or invalid operators", () => {
+		const validErrors: string[] = [];
+		validateComponentBehavior(
+			{
+				actions: [
+					{
+						type: "trigger-refresh",
+						trigger: "timer",
+						intervalSeconds: 1,
+						triggerCondition: { field: "status", operator: "in", value: "OPEN,WARN" },
+					},
+					{
+						type: "set-variable",
+						trigger: "timer",
+						intervalSeconds: 3600,
+						mappings: [{ sourcePath: "name", variableKey: "selected" }],
+					},
+				],
+			},
+			"components[0]",
+			validErrors,
+		);
+		expect(validErrors).toEqual([]);
+
+		const invalidErrors: string[] = [];
+		validateComponentBehavior(
+			{
+				actions: [
+					{ type: "trigger-refresh", trigger: "timer", intervalSeconds: 0 },
+					{ type: "trigger-refresh", trigger: "timer", intervalSeconds: 3601 },
+					{
+						type: "set-variable",
+						trigger: "click",
+						triggerCondition: { field: "status", operator: "regex", value: ".*" },
+					},
+				],
+			},
+			"components[0]",
+			invalidErrors,
+		);
+		expect(invalidErrors.some((e) => e.includes("actions[0].intervalSeconds"))).toBe(true);
+		expect(invalidErrors.some((e) => e.includes("actions[1].intervalSeconds"))).toBe(true);
+		expect(invalidErrors.some((e) => e.includes("actions[2].triggerCondition.operator"))).toBe(true);
+	});
 });

@@ -37,8 +37,9 @@
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario all \
   --base-url https://dts.example.internal \
-  --api-code proc_plan_kpi \
+  --api-code proc_plan_exec \
   --screen-id 1 \
+  --database-id 1 \
   --concurrency 200 \
   --requests 10000 \
   --dry-run
@@ -46,7 +47,7 @@ bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
 
 ### 3.2 鲲鹏环境正式实测命令示例
 ```bash
-# 1. OpenAPI 核心接口吞吐压测（PG-083：数据查询 + 元数据 + 字典混合场景，支持 JSON/XML/CSV）
+# 1. OpenAPI 核心接口吞吐压测（PG-083：数据查询 JSON/XML/CSV + 元数据 + 字典混合场景，强制校验 >=500 QPS）
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario openapi \
   --base-url https://<target-host> \
@@ -56,12 +57,12 @@ bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --requests 20000 \
   --output-json /tmp/bench-openapi-pg083.json
 
-# 2. BI 看板与单表/复杂查询时延压测（PG-082：校验单表 <=3s、复杂 <=6s）
+# 2. BI 真实单表 SQL 查询与复杂多表聚合查询时延压测（PG-082：分别校验单表 P95 <=3000ms、复杂聚合 P95 <=6000ms）
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario bi \
   --base-url https://<target-host> \
   --token "<platform-user-jwt>" \
-  --screen-id "<published-screen-id>" \
+  --database-id "<analytics-database-id>" \
   --concurrency 50 \
   --requests 2000 \
   --output-json /tmp/bench-bi-pg082.json
@@ -75,6 +76,8 @@ bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --requests 200 \
   --output-json /tmp/bench-ingestion-pg085.json
 ```
+
+> **全指标分项门禁说明**：脚本强制将单表查询（默认 `<= 3000ms`）、复杂多表聚合 BI 查询（默认 `<= 6000ms`）、核心接口并发吞吐（默认 `>= 500 QPS`）与错误率（默认 `<= 1%`）全部纳入 `protocolGateSummary` 与退出码判定，任一分项不达标均返回非 `0` 退出码，同时完整保留各接口原始耗时分位与 QPS；支持通过 `DTS_BENCH_SINGLE_TABLE_SQL` / `DTS_BENCH_COMPLEX_BI_SQL` 等环境变量适配现场表名与阈值。
 
 > **大规模 1000 在线 / 200 并发长稳压测建议**：除本冒烟与并发脚本外，针对 `PG-081`（1000 在线会话持续 15～30 分钟长稳）可在施压机离线部署 Apache JMeter 5.6+ 复用本脚本相同的接口路径、鉴权头与校验断言，并同步采集服务端 `vmstat` / `docker stats` / `pg_stat_activity` 原始监控曲线一并归档。
 

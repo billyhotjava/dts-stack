@@ -1,14 +1,19 @@
 package com.yuzhi.dts.platform.service.workbench;
 
+import com.yuzhi.dts.common.security.SecurityLevelCatalog;
+import com.yuzhi.dts.platform.domain.visualization.BiReportLink;
 import com.yuzhi.dts.platform.domain.workbench.PlatformNotificationRead;
 import com.yuzhi.dts.platform.repository.workbench.PlatformNotificationReadRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.ClassificationUtils;
+import com.yuzhi.dts.platform.service.permission.DashboardAccessGuard;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,7 +21,10 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -29,16 +37,31 @@ import org.springframework.util.StringUtils;
 public class PlatformNotificationQueryService {
 
     private static final Logger log = LoggerFactory.getLogger(PlatformNotificationQueryService.class);
+    private static final Set<String> SCREEN_SUPERUSER_ROLES = Set.of(AuthoritiesConstants.ADMIN, AuthoritiesConstants.OP_ADMIN);
 
     private final JdbcTemplate jdbcTemplate;
     private final PlatformNotificationReadRepository readRepo;
+    private final DashboardAccessGuard dashboardAccessGuard;
+    private final ClassificationUtils classificationUtils;
 
     public PlatformNotificationQueryService(
         JdbcTemplate jdbcTemplate,
         PlatformNotificationReadRepository readRepo
     ) {
+        this(jdbcTemplate, readRepo, null, null);
+    }
+
+    @Autowired
+    public PlatformNotificationQueryService(
+        JdbcTemplate jdbcTemplate,
+        PlatformNotificationReadRepository readRepo,
+        @Nullable DashboardAccessGuard dashboardAccessGuard,
+        @Nullable ClassificationUtils classificationUtils
+    ) {
         this.jdbcTemplate = jdbcTemplate;
         this.readRepo = readRepo;
+        this.dashboardAccessGuard = dashboardAccessGuard;
+        this.classificationUtils = classificationUtils;
     }
 
     @Transactional(readOnly = true)
@@ -160,58 +183,124 @@ public class PlatformNotificationQueryService {
         List<String> authorities
     ) {
         List<Map<String, Object>> items = new ArrayList<>();
-        boolean maintainer = isMaintainer(authorities);
+        Set<String> normalizedRoles = normalizeRoles(authorities);
+        boolean maintainer = isMaintainer(normalizedRoles);
+        boolean institutePrivileged = isInstitutePrivileged(normalizedRoles);
+        Set<String> allowedClassifications = resolveAllowedClassifications(normalizedRoles);
+        Instant now = Instant.now();
 
-        // 1. NEW_REPORT from bi_report_link (last 30 days)
+        // 1. NEW_REPORT from bi_report_link (published/enabled, not expired, last 30 days)
         safeQuery(() -> {
             List<Map<String, Object>> rows = jdbcTemplate.query(
                 """
-                select id, code, title, report_type, url, dept_codes, role_codes, created_date
+                select id, code, title, report_type, url, dept_codes, role_codes,
+                       classification, created_by, enabled, expires_at, created_date
                   from bi_report_link
                  where enabled = true
+                   and (expires_at is null or expires_at >= current_timestamp)
                    and created_date >= current_timestamp - interval '30' day
                  order by created_date desc nulls last
-                 limit 20
+                 limit 100
                 """,
                 (rs, rowNum) -> {
+                    boolean enabled = rs.getBoolean("enabled");
+                    Instant expiresAt = toNullableInstant(rs.getTimestamp("expires_at"));
+                    String code = rs.getString("code");
+                    String reportType = rs.getString("report_type");
                     String deptCodes = rs.getString("dept_codes");
-                    if (StringUtils.hasText(deptCodes) && StringUtils.hasText(userDept)) {
-                        if (!deptCodes.toLowerCase(Locale.ROOT).contains(userDept.toLowerCase(Locale.ROOT))) {
-                            return null;
-                        }
+                    String roleCodes = rs.getString("role_codes");
+                    String classification = rs.getString("classification");
+                    String createdBy = rs.getString("created_by");
+                    if (
+                        !isReportNotificationVisible(
+                            code,
+                            reportType,
+                            deptCodes,
+                            roleCodes,
+                            classification,
+                            createdBy,
+                            enabled,
+                            expiresAt,
+                            now,
+                            userLogin,
+                            userDept,
+                            normalizedRoles,
+                            allowedClassifications,
+                            institutePrivileged,
+                            maintainer
+                        )
+                    ) {
+                        return null;
                     }
-                    String reportType = nonBlank(rs.getString("report_type"), "报表");
+                    String displayReportType = nonBlank(reportType, "报表");
                     String rawUrl = rs.getString("url");
-                    String route = resolveReportRoute(rawUrl, reportType);
+                    String route = resolveReportRoute(rawUrl, displayReportType);
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("sourceType", "NEW_REPORT");
                     m.put("sourceId", String.valueOf(rs.getObject("id")));
-                    m.put("title", "新报表发布：" + nonBlank(rs.getString("title"), rs.getString("code")));
-                    m.put("summary", "类型：" + reportType);
+                    m.put("title", "新报表发布：" + nonBlank(rs.getString("title"), code));
+                    m.put("summary", "类型：" + displayReportType);
                     m.put("severity", "INFO");
                     m.put("route", route);
                     m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
                     return m;
                 }
             );
+            int added = 0;
             for (Map<String, Object> r : rows) {
-                if (r != null) items.add(r);
+                if (r != null) {
+                    items.add(r);
+                    if (++added >= 20) break;
+                }
             }
         });
 
-        // 2. QUALITY_ALERT from gov_quality_run (FAILED/WARNING, last 14 days)
+        // 2. QUALITY_ALERT from gov_quality_run (active ALERTED only, enabled rule, owner/institute maintainer isolated)
         safeQuery(() -> {
             List<Map<String, Object>> rows = jdbcTemplate.query(
                 """
-                select r.id, r.status, r.message, r.created_date, coalesce(rl.name, '质量规则') as rule_name
+                select r.id, r.status, r.message, r.created_date,
+                       r.alert_status,
+                       coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), '')) as alert_target_owner,
+                       coalesce(rl.name, '质量规则') as rule_name,
+                       coalesce(rl.enabled, true) as rule_enabled,
+                       coalesce(rl.alert_enabled, true) as rule_alert_enabled
                   from gov_quality_run r
                   left join gov_rule rl on rl.id = r.rule_id
-                 where upper(coalesce(r.status, '')) in ('FAILED', 'WARNING')
+                 where upper(coalesce(r.alert_status, '')) = 'ALERTED'
+                   and upper(coalesce(r.status, '')) in ('FAILED', 'WARNING')
+                   and upper(coalesce(r.trigger_type, '')) <> 'DRY_RUN'
+                   and (r.rule_id is null or (coalesce(rl.enabled, true) = true and coalesce(rl.alert_enabled, true) = true))
                    and r.created_date >= current_timestamp - interval '14' day
+                   and not exists (
+                       select 1
+                         from gov_quality_run newer
+                        where newer.rule_id = r.rule_id
+                          and (newer.dataset_id = r.dataset_id or (newer.dataset_id is null and r.dataset_id is null))
+                          and upper(coalesce(newer.status, '')) = 'SUCCEEDED'
+                          and upper(coalesce(newer.trigger_type, '')) <> 'DRY_RUN'
+                          and newer.created_date > r.created_date
+                   )
                  order by r.created_date desc nulls last
-                 limit 20
+                 limit 100
                 """,
                 (rs, rowNum) -> {
+                    String alertStatus = rs.getString("alert_status");
+                    boolean ruleEnabled = rs.getBoolean("rule_enabled");
+                    boolean ruleAlertEnabled = rs.getBoolean("rule_alert_enabled");
+                    String alertTargetOwner = rs.getString("alert_target_owner");
+                    if (
+                        !isQualityAlertVisible(
+                            alertStatus,
+                            ruleEnabled,
+                            ruleAlertEnabled,
+                            alertTargetOwner,
+                            userLogin,
+                            institutePrivileged
+                        )
+                    ) {
+                        return null;
+                    }
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("sourceType", "QUALITY_ALERT");
                     m.put("sourceId", String.valueOf(rs.getObject("id")));
@@ -223,7 +312,13 @@ public class PlatformNotificationQueryService {
                     return m;
                 }
             );
-            items.addAll(rows);
+            int added = 0;
+            for (Map<String, Object> r : rows) {
+                if (r != null) {
+                    items.add(r);
+                    if (++added >= 20) break;
+                }
+            }
         });
 
         // 3. OPS_ALERT from ops_alert_event (OPEN)
@@ -378,10 +473,226 @@ public class PlatformNotificationQueryService {
         }
     }
 
-    private boolean isMaintainer(List<String> authorities) {
-        if (authorities == null || authorities.isEmpty()) return false;
-        Set<String> allowed = Set.of(AuthoritiesConstants.CATALOG_MAINTAINERS);
+    boolean isQualityAlertVisible(
+        String alertStatus,
+        boolean ruleEnabled,
+        boolean ruleAlertEnabled,
+        String alertTargetOwner,
+        String userLogin,
+        boolean institutePrivileged
+    ) {
+        if (!"ALERTED".equalsIgnoreCase(alertStatus != null ? alertStatus.trim() : "")) {
+            return false;
+        }
+        if (!ruleEnabled || !ruleAlertEnabled) {
+            return false;
+        }
+        if (institutePrivileged) {
+            return true;
+        }
+        return StringUtils.hasText(alertTargetOwner) &&
+            StringUtils.hasText(userLogin) &&
+            alertTargetOwner.trim().equalsIgnoreCase(userLogin.trim());
+    }
+
+    boolean isReportNotificationVisible(
+        String code,
+        String reportType,
+        String deptCodes,
+        String roleCodes,
+        String classification,
+        String createdBy,
+        boolean enabled,
+        Instant expiresAt,
+        Instant now,
+        String userLogin,
+        String userDept,
+        Set<String> normalizedRoles,
+        Set<String> allowedClassifications,
+        boolean institutePrivileged,
+        boolean superAdmin
+    ) {
+        if (!enabled) {
+            return false;
+        }
+        if (expiresAt != null && now != null && expiresAt.isBefore(now)) {
+            return false;
+        }
+        boolean screenReport = isScreenReport(code, reportType);
+        boolean owner = isOwner(createdBy, userLogin);
+        if (dashboardAccessGuard != null) {
+            BiReportLink link = new BiReportLink();
+            link.setCode(code);
+            link.setReportType(reportType);
+            link.setDeptCodes(deptCodes);
+            link.setRoleCodes(roleCodes);
+            link.setClassification(classification);
+            link.setCreatedBy(createdBy);
+            link.setEnabled(enabled);
+            link.setExpiresAt(expiresAt);
+            DashboardAccessGuard.Caller caller = new DashboardAccessGuard.Caller(
+                userLogin,
+                allowedClassifications,
+                normalizedRoles,
+                userDept,
+                institutePrivileged,
+                superAdmin
+            );
+            if (!dashboardAccessGuard.canView(link, caller).allow()) {
+                return false;
+            }
+            if (!screenReport && !superAdmin && !owner) {
+                if (StringUtils.hasText(deptCodes) && !institutePrivileged && !matchesDeptCode(deptCodes, userDept)) {
+                    return false;
+                }
+                if (StringUtils.hasText(roleCodes) && !matchesRoleCode(roleCodes, normalizedRoles)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        if (screenReport) {
+            boolean screenSuper = superAdmin && normalizedRoles.stream().anyMatch(SCREEN_SUPERUSER_ROLES::contains);
+            return screenSuper || owner;
+        }
+        String normClass = SecurityLevelCatalog.normalizeDataCode(classification);
+        if (normClass == null) {
+            return false;
+        }
+        if (superAdmin) {
+            return true;
+        }
+        boolean deptOk = !StringUtils.hasText(deptCodes) || institutePrivileged || matchesDeptCode(deptCodes, userDept);
+        boolean roleOk = !StringUtils.hasText(roleCodes) || matchesRoleCode(roleCodes, normalizedRoles);
+        if ("PUBLIC".equalsIgnoreCase(normClass)) {
+            return owner || (deptOk && roleOk);
+        }
+        boolean configuredBaseAccess = StringUtils.hasText(deptCodes) || StringUtils.hasText(roleCodes);
+        boolean baseAccess = owner || (configuredBaseAccess && deptOk && roleOk);
+        if (!baseAccess) {
+            return false;
+        }
+        return hasLevelClearance(allowedClassifications, normClass);
+    }
+
+    static boolean matchesDeptCode(String deptCodesCsv, String userDept) {
+        if (!StringUtils.hasText(deptCodesCsv)) {
+            return true;
+        }
+        if (!StringUtils.hasText(userDept)) {
+            return false;
+        }
+        String target = userDept.trim().toUpperCase(Locale.ROOT);
+        for (String token : deptCodesCsv.split("[,;\\s]+")) {
+            if (StringUtils.hasText(token) && target.equals(token.trim().toUpperCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean matchesRoleCode(String roleCodesCsv, Set<String> normalizedUserRoles) {
+        if (!StringUtils.hasText(roleCodesCsv)) {
+            return true;
+        }
+        if (normalizedUserRoles == null || normalizedUserRoles.isEmpty()) {
+            return false;
+        }
+        for (String token : roleCodesCsv.split("[,;\\s]+")) {
+            String required = normalizeRole(token);
+            if (required != null && normalizedUserRoles.contains(required)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Set<String> resolveAllowedClassifications(Set<String> normalizedRoles) {
+        if (classificationUtils != null && SecurityContextHolder.getContext().getAuthentication() != null) {
+            Set<String> fromContext = classificationUtils.currentAllowedClassifications();
+            if (fromContext != null && !fromContext.isEmpty()) {
+                return fromContext;
+            }
+        }
+        String maxCode;
+        if (normalizedRoles.contains("ROLE_CONFIDENTIAL") || normalizedRoles.contains("ROLE_TOP_SECRET")) {
+            maxCode = SecurityLevelCatalog.DataSecurityLevel.CONFIDENTIAL.code();
+        } else if (normalizedRoles.contains("ROLE_SECRET")) {
+            maxCode = SecurityLevelCatalog.DataSecurityLevel.SECRET.code();
+        } else if (normalizedRoles.contains("ROLE_INTERNAL")) {
+            maxCode = SecurityLevelCatalog.DataSecurityLevel.INTERNAL.code();
+        } else if (normalizedRoles.contains("ROLE_PUBLIC")) {
+            maxCode = SecurityLevelCatalog.DataSecurityLevel.PUBLIC.code();
+        } else {
+            maxCode = SecurityLevelCatalog.DEFAULT_DATA_SECURITY_LEVEL.code();
+        }
+        List<String> order = SecurityLevelCatalog.dataCodesInOrder();
+        int idx = order.indexOf(maxCode);
+        if (idx < 0) {
+            return Set.of("PUBLIC");
+        }
+        return new LinkedHashSet<>(order.subList(0, idx + 1));
+    }
+
+    private static boolean hasLevelClearance(Set<String> allowed, String normalizedClassification) {
+        if (normalizedClassification == null || allowed == null || allowed.isEmpty()) {
+            return false;
+        }
+        return allowed
+            .stream()
+            .map(SecurityLevelCatalog::normalizeDataCode)
+            .anyMatch(normalizedClassification::equals);
+    }
+
+    private static boolean isScreenReport(String code, String reportType) {
+        if (StringUtils.hasText(code) && code.trim().toLowerCase(Locale.ROOT).startsWith("screen-")) {
+            return true;
+        }
+        return StringUtils.hasText(reportType) && "SCREEN".equalsIgnoreCase(reportType.trim());
+    }
+
+    private static boolean isOwner(String createdBy, String userLogin) {
+        return StringUtils.hasText(createdBy) &&
+            StringUtils.hasText(userLogin) &&
+            createdBy.trim().equalsIgnoreCase(userLogin.trim());
+    }
+
+    private static Set<String> normalizeRoles(List<String> authorities) {
+        if (authorities == null || authorities.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> out = new LinkedHashSet<>();
         for (String auth : authorities) {
+            String norm = normalizeRole(auth);
+            if (norm != null) {
+                out.add(norm);
+            }
+        }
+        return out;
+    }
+
+    private static String normalizeRole(String role) {
+        if (!StringUtils.hasText(role)) {
+            return null;
+        }
+        String upper = role.trim().toUpperCase(Locale.ROOT);
+        return upper.startsWith("ROLE_") ? upper : "ROLE_" + upper;
+    }
+
+    private boolean isMaintainer(Set<String> normalizedRoles) {
+        if (normalizedRoles == null || normalizedRoles.isEmpty()) return false;
+        Set<String> allowed = Set.of(AuthoritiesConstants.CATALOG_MAINTAINERS);
+        for (String auth : normalizedRoles) {
+            if (allowed.contains(auth)) return true;
+        }
+        return false;
+    }
+
+    private boolean isInstitutePrivileged(Set<String> normalizedRoles) {
+        if (normalizedRoles == null || normalizedRoles.isEmpty()) return false;
+        Set<String> allowed = Set.of(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES);
+        for (String auth : normalizedRoles) {
             if (allowed.contains(auth)) return true;
         }
         return false;
@@ -389,6 +700,10 @@ public class PlatformNotificationQueryService {
 
     private static Instant toInstant(Timestamp ts) {
         return ts != null ? ts.toInstant() : Instant.EPOCH;
+    }
+
+    private static Instant toNullableInstant(Timestamp ts) {
+        return ts != null ? ts.toInstant() : null;
     }
 
     private static String resolveReportRoute(String rawUrl, String reportType) {

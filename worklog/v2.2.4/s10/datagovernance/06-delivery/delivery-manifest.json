@@ -4,10 +4,10 @@
   "modelPackages": {
     "pjm": {
       "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
-      "sha256": "75d0ddb7bc7ad54ebfe7b287ad806ba65ef10e77c91afc221f6453951d4145ad",
+      "sha256": "568706a0156e101eec5abc7f278a8304511c37ec4bf88cc5ede5b4d130a6d553",
       "sourceCommit": "9efbcccfac5e114fb920d797116b2bf91f64a4d8",
       "currentSourceDirectory": "03-modeling/pjm/dbt",
-      "sourceFiles": 96,
+      "sourceFiles": 100,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
       "excludedSnapshotPrefixes": [
         "target/"
@@ -270,36 +270,6 @@
       "file": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json.sha256",
       "sha256": "7f34c17e3624e9bfe3dfc68a941f6b88cb6235a51338bb42112d8db16ed448dc",
       "origin": "delivery-checksum"
-    },
-    {
-      "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
-      "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
-      "origin": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip"
-    },
-    {
-      "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip.sha256",
-      "sha256": "a3a2dbf389daa000928115db0043980c917836a2c72a6ef5575f0dc6e176c938",
-      "origin": "delivery-checksum"
-    },
-    {
-      "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-integrated-build-evidence-20261020-r2.json",
-      "sha256": "9b481a6d49354788f99c2d8519d0d2238184e1be8f74900ab6a3e816169f9ac0",
-      "origin": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
-    },
-    {
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip",
-      "sha256": "7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e",
-      "origin": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip"
-    },
-    {
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip.sha256",
-      "sha256": "03cc6bf4538ef18a9bd82ca44d4afbad4e800379c91a293c597d47ce3e789bff",
-      "origin": "delivery-checksum"
-    },
-    {
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/finance-integrated-build-evidence-20261020-r2.json",
-      "sha256": "87a2d841e1891120b979dc16e5a9f215949240527f106aa1688b1ea376d9a9af",
-      "origin": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
     },
     {
       "file": "03-modeling/eqp/dbt/index.html",
@@ -2099,17 +2069,17 @@
     },
     {
       "file": "03-modeling/procurement/dbt/models/stg/stg_proc_contract_progress.sql",
-      "sha256": "771f0e5234cda738686ae4f27a915cd6caad5cef2eefa3db24bb40db7143fc9e",
+      "sha256": "af8e234118dc59cbbd7499a52881e8f5e3572fef185422416bf69cd59742a1d6",
       "origin": "v2.2.5 Sprint 113 S12/T01 procurement domain assets"
     },
     {
       "file": "03-modeling/procurement/dbt/models/stg/stg_proc_purchase_plan.sql",
-      "sha256": "fb1d5256611cee2bbb50a8e1873091fc054f904efce6f46f1761178c711c78e5",
+      "sha256": "e12b2b7f16edf93184375fcd6c3a2400b478ef29ccec22f853f7d399f56d6931",
       "origin": "v2.2.5 Sprint 113 S12/T01 procurement domain assets"
     },
     {
       "file": "03-modeling/procurement/dbt/models/stg/stg_proc_supplier_perf.sql",
-      "sha256": "60c2196fa64f740244abede57600cb74501259aa9a004cf86ab2f5e3155337ea",
+      "sha256": "4d2ecba653ec9fbefd1d4ac584fe2a9c89c0514f593ae3fbec7c372922bb490a",
       "origin": "v2.2.5 Sprint 113 S12/T01 procurement domain assets"
     },
     {
@@ -2141,6 +2111,11 @@
       "file": "05-applications/procurement/screen-proc-supplier-performance.json",
       "sha256": "cead8be88e3234d7e1e481cde71acc548ba59dceb1301c1cabd9b1babb45f642",
       "origin": "v2.2.5 Sprint 113 S12/T01 procurement domain assets"
+    },
+    {
+      "file": "03-modeling/procurement/dbt/tests/test_proc_cross_batch_retention.sql",
+      "sha256": "2db0d64a191475fbc2a66adbdb4fd933bc48c75ce68212d4104e6d476ed630f3",
+      "origin": "v2.2.5 Sprint 113 procurement cross-batch retention dbt test"
     }
   ],
   "equipmentRiskScreen": {
@@ -2204,6 +2179,38 @@
       {
         "path": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r2-integrated.zip",
         "sha256": "dea64b5d62b1909bbe66085a531215650318723baf3460d9b1d195d3dedfbab2"
+      }
+    ],
+    "legacyInputs": [
+      {
+        "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
+        "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
+        "origin": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip"
+      },
+      {
+        "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip.sha256",
+        "sha256": "a3a2dbf389daa000928115db0043980c917836a2c72a6ef5575f0dc6e176c938",
+        "origin": "delivery-checksum"
+      },
+      {
+        "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-integrated-build-evidence-20261020-r2.json",
+        "sha256": "9b481a6d49354788f99c2d8519d0d2238184e1be8f74900ab6a3e816169f9ac0",
+        "origin": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
+      },
+      {
+        "file": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip",
+        "sha256": "7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e",
+        "origin": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip"
+      },
+      {
+        "file": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip.sha256",
+        "sha256": "03cc6bf4538ef18a9bd82ca44d4afbad4e800379c91a293c597d47ce3e789bff",
+        "origin": "delivery-checksum"
+      },
+      {
+        "file": "../_tools/datagovernance/legacy-inputs/finance/models/finance-integrated-build-evidence-20261020-r2.json",
+        "sha256": "87a2d841e1891120b979dc16e5a9f215949240527f106aa1688b1ea376d9a9af",
+        "origin": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
       }
     ]
   },

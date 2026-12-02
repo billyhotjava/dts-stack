@@ -54,10 +54,13 @@ public class SecurityBackupScheduler {
                 }
                 ZonedDateTime next = expr.next(baseline.atZone(ZONE));
                 if (next != null && !next.isAfter(now)) {
-                    backupService.triggerPlan(plan.getId(), "scheduler");
+                    var run = backupService.triggerPlan(plan.getId(), "scheduler");
+                    if (run != null && !"SUCCESS".equalsIgnoreCase(run.getResult())) {
+                        log.warn("Scheduled backup plan {} ({}) failed: {}", plan.getId(), plan.getTargetKey(), run.getSummary());
+                    }
                 }
             } catch (Exception ex) {
-                log.debug("Backup plan {} cron evaluation skipped: {}", plan.getId(), ex.getMessage());
+                log.warn("Backup plan {} scheduled trigger error: {}", plan.getId(), ex.getMessage());
             }
         }
     }

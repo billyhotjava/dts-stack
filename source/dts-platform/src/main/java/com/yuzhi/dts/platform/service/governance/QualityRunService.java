@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -38,6 +39,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -606,6 +609,11 @@ public class QualityRunService {
                 payload.put("statementCount", results.size());
                 auditRunCompletion(run, AuditStage.SUCCESS, payload);
                 if (aggregate == StatementExecutionResult.Status.SUCCEEDED && !isDryRun(run)) {
+                    resolveAlertsForRule(
+                        run.getRule() != null ? run.getRule().getId() : null,
+                        run.getDatasetId(),
+                        run.getId()
+                    );
                     runAuditCoordinator.resolveIssuesForSuccessfulRun(run, resolveRunActor(run));
                 }
             }
@@ -634,12 +642,50 @@ public class QualityRunService {
         }
     }
 
+    /**
+     * Resolves all active ALERTED runs for a given rule (e.g. when the rule is disabled or manually cleared).
+     */
+    @Transactional
+    public int resolveAlertsForRule(UUID ruleId) {
+        return resolveAlertsForRule(ruleId, null, null);
+    }
+
+    private int resolveAlertsForRule(UUID ruleId, UUID datasetId, UUID excludeRunId) {
+        if (ruleId == null) {
+            return 0;
+        }
+        List<GovQualityRun> priorRuns = runRepository.findByRuleId(
+            ruleId,
+            PageRequest.of(0, 200, Sort.Direction.DESC, "createdDate")
+        );
+        if (priorRuns == null || priorRuns.isEmpty()) {
+            return 0;
+        }
+        int resolved = 0;
+        for (GovQualityRun prior : priorRuns) {
+            if (prior == null || Objects.equals(prior.getId(), excludeRunId)) {
+                continue;
+            }
+            if (datasetId != null && prior.getDatasetId() != null && !datasetId.equals(prior.getDatasetId())) {
+                continue;
+            }
+            if ("ALERTED".equalsIgnoreCase(StringUtils.trimToEmpty(prior.getAlertStatus()))) {
+                prior.setAlertStatus("RESOLVED");
+                runRepository.save(prior);
+                resolved++;
+            }
+        }
+        return resolved;
+    }
+
     private void applyRunAlertState(GovQualityRun run) {
         if (run == null) return;
         String status = run.getStatus();
         boolean isAlertStatus = "FAILED".equalsIgnoreCase(status) || "WARNING".equalsIgnoreCase(status);
         GovRule rule = run.getRule();
-        if (isAlertStatus && (rule == null || !Boolean.FALSE.equals(rule.getAlertEnabled()))) {
+        boolean ruleActive = rule == null || !Boolean.FALSE.equals(rule.getEnabled());
+        boolean alertEnabled = rule == null || !Boolean.FALSE.equals(rule.getAlertEnabled());
+        if (!isDryRun(run) && isAlertStatus && ruleActive && alertEnabled) {
             run.setAlertStatus("ALERTED");
             if (rule != null) {
                 String owner = StringUtils.trimToNull(rule.getAlertOwnerLogin());

@@ -16,6 +16,7 @@ const COMPONENT_ACTION_TYPES = new Set([
 	"trigger-refresh",
 ]);
 const ACTION_TRIGGERS = new Set(["click", "hover", "timer"]);
+const ACTION_CONDITION_OPERATORS = new Set(["eq", "ne", "gt", "lt", "contains", "in"]);
 const VISIBILITY_ACTION_MODES = new Set(["show", "hide", "toggle"]);
 const JUMP_OPEN_MODES = new Set(["self", "new-tab"]);
 
@@ -232,8 +233,21 @@ function validateActions(input: unknown, path: string, errors: string[], hasExec
 			}
 			if (trigger === "timer" && actionRow.intervalSeconds !== undefined && actionRow.intervalSeconds !== null) {
 				const interval = Number(actionRow.intervalSeconds);
-				if (!Number.isFinite(interval) || interval < 5) {
-					errors.push(`${actionPath}.intervalSeconds 不能小于 5 秒`);
+				if (!Number.isFinite(interval) || interval < 1 || interval > 3600) {
+					errors.push(`${actionPath}.intervalSeconds 必须在 1~3600 秒范围内`);
+				}
+			}
+		}
+		if (actionRow.triggerCondition !== undefined && actionRow.triggerCondition !== null) {
+			if (typeof actionRow.triggerCondition !== "object" || Array.isArray(actionRow.triggerCondition)) {
+				errors.push(`${actionPath}.triggerCondition 必须是对象`);
+			} else {
+				const cond = actionRow.triggerCondition as Record<string, unknown>;
+				const condOp = String(cond.operator ?? "")
+					.trim()
+					.toLowerCase();
+				if (asTrimmedString(cond.field) && !ACTION_CONDITION_OPERATORS.has(condOp)) {
+					errors.push(`${actionPath}.triggerCondition.operator 非法: ${condOp}`);
 				}
 			}
 		}

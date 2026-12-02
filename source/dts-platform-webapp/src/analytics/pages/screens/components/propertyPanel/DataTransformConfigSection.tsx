@@ -21,6 +21,7 @@ const STEP_KIND_LABELS: Record<DataTransformStep['kind'], string> = {
     sort: '排序',
     limit: '截断前 N 行',
     compute: '算术计算列',
+    'map-values': '枚举值替换',
 };
 
 function createDefaultStep(kind: DataTransformStep['kind'], firstCol: string): DataTransformStep {
@@ -36,6 +37,9 @@ function createDefaultStep(kind: DataTransformStep['kind'], firstCol: string): D
     }
     if (kind === 'limit') {
         return { id, kind: 'limit', count: 10 };
+    }
+    if (kind === 'map-values') {
+        return { id, kind: 'map-values', field: firstCol, mappings: {}, defaultValue: undefined };
     }
     return {
         id,
@@ -137,7 +141,7 @@ export function renderDataTransformConfig({
 
                     {!transform.enabled ? (
                         <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
-                            安全声明式数据转换管道（无脚本执行），支持字段映射、过滤、排序、截断和算术计算列。
+                            安全声明式数据转换管道（无脚本执行），支持字段映射、过滤、排序、截断、算术计算列和枚举值替换。
                         </div>
                     ) : null}
 
@@ -426,11 +430,104 @@ export function renderDataTransformConfig({
                                     </div>
                                 </div>
                             ) : null}
+
+                            {step.kind === 'map-values' ? (
+                                <div className="space-y-2">
+                                    <div className="property-row flex items-center">
+                                        <label className="property-label w-16 text-xs text-text-secondary">目标字段</label>
+                                        <input
+                                            list={datalistId}
+                                            className="property-input flex-1 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs"
+                                            value={step.field}
+                                            placeholder="列名"
+                                            onChange={(e) => updateStep(index, { ...step, field: e.target.value })}
+                                        />
+                                    </div>
+                                    {Object.entries(step.mappings || {}).map(([fromVal, toVal], entryIndex, entries) => (
+                                        <div key={`map-entry-${entryIndex}`} className="flex items-center gap-1.5">
+                                            <input
+                                                className="property-input flex-1 min-w-0 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs"
+                                                value={fromVal}
+                                                placeholder="原枚举值"
+                                                onChange={(e) => {
+                                                    const nextEntries = entries.slice();
+                                                    nextEntries[entryIndex] = [e.target.value, toVal];
+                                                    const nextMappings: Record<string, string> = {};
+                                                    for (const [k, v] of nextEntries) {
+                                                        nextMappings[k] = v;
+                                                    }
+                                                    updateStep(index, { ...step, mappings: nextMappings });
+                                                }}
+                                            />
+                                            <span className="text-xs text-text-secondary">→</span>
+                                            <input
+                                                className="property-input flex-1 min-w-0 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs"
+                                                value={toVal}
+                                                placeholder="替换文本"
+                                                onChange={(e) => {
+                                                    updateStep(index, {
+                                                        ...step,
+                                                        mappings: { ...(step.mappings || {}), [fromVal]: e.target.value },
+                                                    });
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const nextMappings: Record<string, string> = {};
+                                                    entries.forEach(([k, v], i) => {
+                                                        if (i !== entryIndex) nextMappings[k] = v;
+                                                    });
+                                                    updateStep(index, { ...step, mappings: nextMappings });
+                                                }}
+                                                className="px-1.5 py-1 text-xs cursor-pointer"
+                                                style={{ color: '#ef4444' }}
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const existing = step.mappings || {};
+                                            let nextKey = '';
+                                            let suffix = 1;
+                                            while (Object.prototype.hasOwnProperty.call(existing, nextKey)) {
+                                                nextKey = `CODE_${suffix}`;
+                                                suffix += 1;
+                                            }
+                                            updateStep(index, {
+                                                ...step,
+                                                mappings: { ...existing, [nextKey]: '' },
+                                            });
+                                        }}
+                                        className="w-full px-2 py-1 border border-dashed border-border-default rounded text-xs cursor-pointer"
+                                        style={{ color: '#2563eb' }}
+                                    >
+                                        + 添加枚举映射
+                                    </button>
+                                    <div className="property-row flex items-center">
+                                        <label className="property-label w-16 text-xs text-text-secondary">默认值</label>
+                                        <input
+                                            className="property-input flex-1 px-2 py-1 border border-border-default rounded bg-surface-card text-text-primary text-xs"
+                                            value={step.defaultValue ?? ''}
+                                            placeholder="未匹配时使用（留空保持原值）"
+                                            onChange={(e) =>
+                                                updateStep(index, {
+                                                    ...step,
+                                                    defaultValue: e.target.value === '' ? undefined : e.target.value,
+                                                })
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            ) : null}
                         </div>
                     ))}
 
                     <div className="flex flex-wrap gap-1.5 mt-2">
-                        {(['fieldMap', 'filter', 'sort', 'limit', 'compute'] as const).map((kind) => (
+                        {(['fieldMap', 'filter', 'sort', 'limit', 'compute', 'map-values'] as const).map((kind) => (
                             <button
                                 key={kind}
                                 type="button"

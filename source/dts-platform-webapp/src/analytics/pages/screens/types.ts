@@ -47,6 +47,14 @@ export interface ComponentInteractionMapping {
 
 export type ScreenActionTrigger = "click" | "hover" | "timer";
 
+export type ScreenActionConditionOperator = "eq" | "ne" | "gt" | "lt" | "contains" | "in";
+
+export interface ScreenActionTriggerCondition {
+	field: string;
+	operator: ScreenActionConditionOperator;
+	value: string;
+}
+
 export type VisibilityActionMode = "show" | "hide" | "toggle";
 
 export interface ComponentInteractionConfig {
@@ -99,8 +107,10 @@ export interface ScreenComponentAction {
 	visibilityMode?: VisibilityActionMode;
 	/** switch-page: target screen page ID */
 	targetPageId?: string;
-	/** timer trigger: polling interval in seconds (minimum 5s enforced at runtime) */
+	/** timer trigger: polling interval in seconds (1~3600s enforced at runtime) */
 	intervalSeconds?: number;
+	/** Optional conditional guard evaluated against runtime/event params before executing the action. */
+	triggerCondition?: ScreenActionTriggerCondition;
 }
 
 export type DataTransformFilterOp =
@@ -153,6 +163,13 @@ export type DataTransformStep =
 			rightField?: string;
 			rightConstant?: number;
 			outputField: string;
+	  }
+	| {
+			id?: string;
+			kind: "map-values";
+			field: string;
+			mappings: Record<string, string>;
+			defaultValue?: string;
 	  };
 
 export interface DataTransformConfig {

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 	previewModelDeletion: vi.fn(),
 	deleteModelSpec: vi.fn(),
 	publishReleaseCandidate: vi.fn(),
+	retryReleaseCandidateRegistration: vi.fn(),
 	getModelDeliveryStatus: vi.fn(),
 }));
 
@@ -18,6 +19,7 @@ vi.mock("@/api/modelSpecApi", async (original) => ({
 	previewModelDeletion: mocks.previewModelDeletion,
 	deleteModelSpec: mocks.deleteModelSpec,
 	publishReleaseCandidate: mocks.publishReleaseCandidate,
+	retryReleaseCandidateRegistration: mocks.retryReleaseCandidateRegistration,
 }));
 
 vi.mock("@/api/modelDeliveryStatusApi", async (original) => ({
@@ -57,6 +59,7 @@ beforeEach(() => {
 	mocks.previewModelDeletion.mockReset();
 	mocks.deleteModelSpec.mockReset();
 	mocks.publishReleaseCandidate.mockReset();
+	mocks.retryReleaseCandidateRegistration.mockReset();
 	mocks.getModelDeliveryStatus.mockReset();
 	container = document.createElement("div");
 	document.body.appendChild(container);
@@ -211,5 +214,139 @@ describe("ModelWorkbenchBatchModal", () => {
 		expect(document.body.textContent).toContain("成功 1 个，失败 1 个，跳过 0 个");
 		expect(document.body.textContent).toContain("版本 V2 已发布");
 		expect(document.body.textContent).toContain("尚不满足直接发布条件");
+	});
+
+	it("marks PARTIAL publish results as retryable failures, keeps them selected, and retries via /publication/retry", async () => {
+		const mPartial = makeModel("pub-partial", "部分发布模型");
+		let deliveryCall = 0;
+		mocks.getModelDeliveryStatus.mockImplementation(async () => {
+			deliveryCall += 1;
+			if (deliveryCall === 1) {
+				return {
+					candidate: { id: "cand-p1", version: 3, status: "APPROVED", matchesCurrentModel: true },
+					actions: [{ code: "PUBLISH", enabled: true, expectedVersion: 3 }],
+				};
+			}
+			return {
+				candidate: { id: "cand-p1", version: 4, status: "PARTIAL", matchesCurrentModel: true },
+				actions: [{ code: "RETRY_PUBLICATION", enabled: true, expectedVersion: 4 }],
+			};
+		});
+		mocks.publishReleaseCandidate.mockResolvedValue({
+			candidate: { id: "cand-p1", version: 4, status: "PARTIAL" },
+		});
+		mocks.retryReleaseCandidateRegistration.mockResolvedValue({
+			candidate: { id: "cand-p1", version: 5, status: "PUBLISHED" },
+		});
+
+		const onCompleted = vi.fn();
+		const eligibility: BatchEligibilityResult = {
+			action: "publish",
+			totalSelected: 1,
+			eligible: [mPartial],
+			skipped: [],
+			targetPlanId: null,
+		};
+
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchBatchModal
+					eligibility={eligibility}
+					onClose={vi.fn()}
+					onCompleted={onCompleted}
+					onConfirmDeploy={vi.fn()}
+				/>,
+			),
+		);
+
+		await act(async () => findButton("确认批量发布（1）")?.click());
+
+		expect(mocks.publishReleaseCandidate).toHaveBeenCalledTimes(1);
+		expect(mocks.retryReleaseCandidateRegistration).not.toHaveBeenCalled();
+		expect(onCompleted).toHaveBeenLastCalledWith({
+			action: "publish",
+			succeededIds: [],
+			failedIds: ["pub-partial"],
+		});
+		expect(document.body.textContent).toContain("部分成功（待重试）");
+		expect(document.body.textContent).not.toContain("版本 V2 已发布");
+
+		const retryButton = findButton("重试未完成项（1）");
+		expect(retryButton).toBeTruthy();
+		expect(retryButton?.disabled).toBe(false);
+
+		await act(async () => retryButton?.click());
+
+		expect(mocks.publishReleaseCandidate).toHaveBeenCalledTimes(1);
+		expect(mocks.retryReleaseCandidateRegistration).toHaveBeenCalledTimes(1);
+		expect(mocks.retryReleaseCandidateRegistration).toHaveBeenCalledWith(
+			"plan-1",
+			{ id: "cand-p1", version: 4 },
+			expect.any(String),
+			"工作台批量重试发布",
+		);
+		expect(onCompleted).toHaveBeenLastCalledWith({
+			action: "publish",
+			succeededIds: ["pub-partial"],
+			failedIds: [],
+		});
+		expect(document.body.textContent).toContain("版本 V2 已重试并发布");
+	});
+
+	it("disables permanent batch delete confirmation while preview is loading or failed, and enables only after preview succeeds", async () => {
+		const m1 = makeModel("del-1", "待删模型");
+		let rejectPreview!: (err: unknown) => void;
+		mocks.previewModelDeletion.mockImplementationOnce(
+			() =>
+				new Promise((_resolve, reject) => {
+					rejectPreview = reject;
+				}),
+		);
+
+		const eligibility: BatchEligibilityResult = {
+			action: "delete",
+			totalSelected: 1,
+			eligible: [m1],
+			skipped: [],
+			targetPlanId: null,
+		};
+
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchBatchModal
+					eligibility={eligibility}
+					onClose={vi.fn()}
+					onCompleted={vi.fn()}
+					onConfirmDeploy={vi.fn()}
+				/>,
+			),
+		);
+
+		// While preview is loading, confirm button must be disabled.
+		const loadingConfirmBtn = findButton("预检中");
+		expect(loadingConfirmBtn).toBeTruthy();
+		expect(loadingConfirmBtn?.disabled).toBe(true);
+
+		// When preview fails, confirm button stays disabled and retry preview is available.
+		await act(async () => {
+			rejectPreview(new Error("network down"));
+			await Promise.resolve();
+		});
+
+		const failedConfirmBtn = findButton("确认永久删除（1）");
+		expect(failedConfirmBtn).toBeTruthy();
+		expect(failedConfirmBtn?.disabled).toBe(true);
+		await act(async () => failedConfirmBtn?.click());
+		expect(mocks.deleteModelSpec).not.toHaveBeenCalled();
+		expect(document.body.textContent).toContain("预检失败");
+
+		// Retrying preview and getting valid impact counts enables confirmation.
+		mocks.previewModelDeletion.mockResolvedValueOnce({ modelCount: 1, taskCount: 3, runCount: 9 });
+		await act(async () => findButton("重新预检")?.click());
+		await act(async () => Promise.resolve());
+
+		expect(document.body.textContent).toContain("3 个加工任务和 9 条加工运行记录");
+		const enabledConfirmBtn = findButton("确认永久删除（1）");
+		expect(enabledConfirmBtn?.disabled).toBe(false);
 	});
 });

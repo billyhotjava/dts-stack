@@ -2,8 +2,11 @@ package com.yuzhi.dts.platform.service.ops;
 
 import com.yuzhi.dts.platform.domain.ops.OpsAlertEvent;
 import com.yuzhi.dts.platform.domain.ops.OpsAlertRule;
+import com.yuzhi.dts.platform.domain.security.SecurityBackupPlan;
+import com.yuzhi.dts.platform.domain.security.SecurityBackupRun;
 import com.yuzhi.dts.platform.repository.ops.OpsAlertEventRepository;
 import com.yuzhi.dts.platform.repository.ops.OpsAlertRuleRepository;
+import com.yuzhi.dts.platform.repository.security.SecurityBackupRunRepository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -16,9 +19,11 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -38,14 +43,20 @@ public class OpsAlertRuleService {
         "DURATION_MS",
         "QUALITY_FAILURES",
         "JVM_MEMORY_PCT",
-        "CPU_USAGE_PCT"
+        "CPU_USAGE_PCT",
+        "DISK_USAGE",
+        "DISK_USAGE_PCT",
+        "BACKUP_FAILURE",
+        "API_LATENCY_MS"
     );
     private static final Set<String> VALID_OPERATORS = Set.of("GT", "GTE", "LT", "LTE");
+    private static final Set<String> BACKUP_FAILURE_RESULTS = Set.of("FAIL", "FAILED", "ERROR", "TIMEOUT");
 
     private final OpsAlertRuleRepository ruleRepo;
     private final OpsAlertEventRepository eventRepo;
     private final JdbcTemplate jdbcTemplate;
     private final OpsSystemMonitorService systemMonitorService;
+    private final SecurityBackupRunRepository backupRunRepo;
 
     public OpsAlertRuleService(
         OpsAlertRuleRepository ruleRepo,
@@ -53,10 +64,22 @@ public class OpsAlertRuleService {
         JdbcTemplate jdbcTemplate,
         OpsSystemMonitorService systemMonitorService
     ) {
+        this(ruleRepo, eventRepo, jdbcTemplate, systemMonitorService, null);
+    }
+
+    @Autowired
+    public OpsAlertRuleService(
+        OpsAlertRuleRepository ruleRepo,
+        OpsAlertEventRepository eventRepo,
+        JdbcTemplate jdbcTemplate,
+        OpsSystemMonitorService systemMonitorService,
+        @Nullable SecurityBackupRunRepository backupRunRepo
+    ) {
         this.ruleRepo = ruleRepo;
         this.eventRepo = eventRepo;
         this.jdbcTemplate = jdbcTemplate;
         this.systemMonitorService = systemMonitorService;
+        this.backupRunRepo = backupRunRepo;
     }
 
     @Transactional(readOnly = true)
@@ -145,14 +168,19 @@ public class OpsAlertRuleService {
         List<OpsAlertRule> rules = ruleRepo.findByEnabledTrueOrderByUpdatedAtDesc();
         int evaluated = 0;
         int triggered = 0;
+        int resolved = 0;
         List<Map<String, Object>> details = new ArrayList<>();
 
         for (OpsAlertRule rule : rules) {
             evaluated++;
             try {
                 double observed = observeMetric(rule);
-                if (matchesThreshold(observed, rule.getOperator(), rule.getThresholdValue())) {
-                    if (!eventRepo.existsByRuleIdAndStatus(rule.getId(), "OPEN")) {
+                boolean breaching = matchesThreshold(observed, rule.getOperator(), rule.getThresholdValue());
+                boolean hasActiveEvent =
+                    eventRepo.existsByRuleIdAndStatus(rule.getId(), "OPEN") ||
+                    eventRepo.existsByRuleIdAndStatus(rule.getId(), "ACKED");
+                if (breaching) {
+                    if (!hasActiveEvent) {
                         OpsAlertEvent ev = new OpsAlertEvent();
                         ev.setId(UUID.randomUUID());
                         ev.setRuleId(rule.getId());
@@ -176,7 +204,28 @@ public class OpsAlertRuleService {
                         ev.setOccurredAt(Instant.now());
                         eventRepo.save(ev);
                         triggered++;
-                        details.add(Map.of("ruleId", rule.getId().toString(), "ruleName", rule.getName(), "observed", observed));
+                        details.add(
+                            Map.of(
+                                "ruleId", rule.getId().toString(),
+                                "ruleName", rule.getName(),
+                                "action", "TRIGGERED",
+                                "observed", observed
+                            )
+                        );
+                    }
+                } else if (hasActiveEvent) {
+                    int recoveredCount = autoResolveActiveEvents(rule, observed);
+                    if (recoveredCount > 0) {
+                        resolved += recoveredCount;
+                        details.add(
+                            Map.of(
+                                "ruleId", rule.getId().toString(),
+                                "ruleName", rule.getName(),
+                                "action", "RESOLVED",
+                                "observed", observed,
+                                "resolvedEvents", recoveredCount
+                            )
+                        );
                     }
                 }
             } catch (Exception ex) {
@@ -187,18 +236,47 @@ public class OpsAlertRuleService {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("evaluated", evaluated);
         resp.put("triggered", triggered);
+        resp.put("resolved", resolved);
         resp.put("details", details);
         return resp;
     }
 
+    private int autoResolveActiveEvents(OpsAlertRule rule, double observed) {
+        List<OpsAlertEvent> recent = eventRepo.findAllByOrderByOccurredAtDesc(PageRequest.of(0, 200));
+        if (recent == null || recent.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        Instant now = Instant.now();
+        String note = String.format("指标 %s 已恢复正常（当前观测值 %.2f）", rule.getMetricType(), observed);
+        for (OpsAlertEvent ev : recent) {
+            if (ev == null || !rule.getId().equals(ev.getRuleId())) {
+                continue;
+            }
+            if ("OPEN".equalsIgnoreCase(ev.getStatus()) || "ACKED".equalsIgnoreCase(ev.getStatus())) {
+                ev.setStatus("RESOLVED");
+                ev.setResolvedBy("system:auto-recovery");
+                ev.setResolvedAt(now);
+                ev.setResolveNote(note);
+                eventRepo.save(ev);
+                count++;
+            }
+        }
+        return count;
+    }
+
     private double observeMetric(OpsAlertRule rule) {
         int minutes = rule.getWindowMinutes() != null && rule.getWindowMinutes() > 0 ? rule.getWindowMinutes() : 60;
-        Timestamp since = Timestamp.from(Instant.now().minus(minutes, ChronoUnit.MINUTES));
+        Instant sinceInstant = Instant.now().minus(minutes, ChronoUnit.MINUTES);
+        Timestamp since = Timestamp.from(sinceInstant);
         String filter = StringUtils.hasText(rule.getTargetFilter()) ? rule.getTargetFilter().trim() : null;
 
         return switch (rule.getMetricType()) {
             case "JVM_MEMORY_PCT" -> systemMonitorService.currentHeapUsagePct();
             case "CPU_USAGE_PCT" -> systemMonitorService.currentCpuLoadPct();
+            case "DISK_USAGE", "DISK_USAGE_PCT" -> systemMonitorService.currentDiskUsagePct();
+            case "API_LATENCY_MS" -> systemMonitorService.currentApiAvgLatencyMs();
+            case "BACKUP_FAILURE" -> countRecentBackupFailures(sinceInstant, since, filter);
             case "QUALITY_FAILURES" -> {
                 Long c = jdbcTemplate.queryForObject(
                     "select count(*) from gov_quality_run where upper(coalesce(status,'')) in ('FAILED','WARNING') and created_date >= ?",
@@ -246,6 +324,61 @@ public class OpsAlertRuleService {
             }
             default -> 0.0;
         };
+    }
+
+    private double countRecentBackupFailures(Instant sinceInstant, Timestamp sinceTs, String filter) {
+        if (backupRunRepo != null) {
+            List<SecurityBackupRun> runs = backupRunRepo.findAll();
+            if (runs == null || runs.isEmpty()) {
+                return 0.0;
+            }
+            long failedCount = 0L;
+            for (SecurityBackupRun run : runs) {
+                if (run == null || !isBackupFailureResult(run.getResult())) {
+                    continue;
+                }
+                Instant ts = run.getFinishedAt() != null
+                    ? run.getFinishedAt()
+                    : (run.getStartedAt() != null ? run.getStartedAt() : run.getCreatedDate());
+                if (ts == null || ts.isBefore(sinceInstant)) {
+                    continue;
+                }
+                if (filter != null && !matchesBackupFilter(run.getPlan(), filter)) {
+                    continue;
+                }
+                failedCount++;
+            }
+            return (double) failedCount;
+        }
+        if (jdbcTemplate != null) {
+            Long c = jdbcTemplate.queryForObject(
+                "select count(*) from security_backup_run where upper(coalesce(result,'')) in ('FAIL','FAILED','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
+                Long.class,
+                sinceTs
+            );
+            return c != null ? c.doubleValue() : 0.0;
+        }
+        return 0.0;
+    }
+
+    private static boolean isBackupFailureResult(String result) {
+        if (!StringUtils.hasText(result)) {
+            return false;
+        }
+        return BACKUP_FAILURE_RESULTS.contains(result.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private static boolean matchesBackupFilter(SecurityBackupPlan plan, String filter) {
+        if (plan == null) {
+            return false;
+        }
+        if (plan.getId() != null && filter.equalsIgnoreCase(plan.getId().toString())) {
+            return true;
+        }
+        if (StringUtils.hasText(plan.getTargetKey()) && filter.equalsIgnoreCase(plan.getTargetKey().trim())) {
+            return true;
+        }
+        return StringUtils.hasText(plan.getTitle()) && filter.equalsIgnoreCase(plan.getTitle().trim());
     }
 
     public static boolean matchesThreshold(double observed, String operator, double threshold) {

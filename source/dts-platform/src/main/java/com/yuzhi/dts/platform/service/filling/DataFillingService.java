@@ -9,9 +9,13 @@ import com.yuzhi.dts.platform.domain.filling.FillTask;
 import com.yuzhi.dts.platform.repository.filling.FillFormRepository;
 import com.yuzhi.dts.platform.repository.filling.FillSubmissionRepository;
 import com.yuzhi.dts.platform.repository.filling.FillTaskRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.DepartmentUtils;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.Cell;
@@ -30,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -127,6 +133,7 @@ public class DataFillingService {
         form.setTargetSchema(targetSchema);
         form.setTargetTable(targetTable);
         form.setFieldsJson(toJson(fields));
+        form.setVersion(1);
         form.setStatus("DRAFT");
         form.setOwnerDept(trimToNull(text(body.get("ownerDept"))) != null ? trimToNull(text(body.get("ownerDept"))) : dept);
         form.setCreatedBy(actor);
@@ -153,6 +160,8 @@ public class DataFillingService {
             List<FieldSpec> fields = parseAndValidateFields(body.get("fields"));
             form.setFieldsJson(toJson(fields));
         }
+        int nextVersion = (form.getVersion() == null || form.getVersion() < 1) ? 2 : form.getVersion() + 1;
+        form.setVersion(nextVersion);
         form.setUpdatedAt(Instant.now());
         return formRepo.save(form);
     }
@@ -163,7 +172,7 @@ public class DataFillingService {
         if (fields.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "发布前请至少配置一个填报字段");
         }
-        ensureTargetTable(form, fields);
+        ensureTargetTable(form.getTargetSchema(), form.getTargetTable(), fields, false);
         form.setStatus("PUBLISHED");
         form.setUpdatedAt(Instant.now());
         FillForm saved = formRepo.save(form);
@@ -191,10 +200,16 @@ public class DataFillingService {
         Map<UUID, FillForm> formsById = new LinkedHashMap<>();
         formRepo.findAll().forEach(f -> formsById.put(f.getId(), f));
 
+        String currentUser = SecurityUtils.getCurrentUserLogin().orElse(null);
+        String currentDept = SecurityUtils.getCurrentUserDept().orElse(null);
+        boolean fullScope = hasFullScope();
+
         List<Map<String, Object>> out = new ArrayList<>();
         for (FillTask t : tasks) {
             if (normStatus != null && !normStatus.equalsIgnoreCase(t.getStatus())) continue;
-            out.add(toTaskView(t, formsById.get(t.getFormId()), null));
+            FillForm form = formsById.get(t.getFormId());
+            if (!isTaskVisible(t, form, currentUser, currentDept, fullScope)) continue;
+            out.add(toTaskView(t, form, null));
         }
         return out;
     }
@@ -205,11 +220,7 @@ public class DataFillingService {
         formRepo.findAll().forEach(f -> formsById.put(f.getId(), f));
         List<Map<String, Object>> out = new ArrayList<>();
         for (FillTask t : taskRepo.findAllByOrderByCreatedAtDesc()) {
-            boolean match =
-                (!StringUtils.hasText(t.getAssigneeLogin()) && !StringUtils.hasText(t.getAssigneeDept())) ||
-                (StringUtils.hasText(t.getAssigneeLogin()) && t.getAssigneeLogin().equalsIgnoreCase(userLogin)) ||
-                (StringUtils.hasText(t.getAssigneeDept()) && StringUtils.hasText(userDept) && t.getAssigneeDept().equalsIgnoreCase(userDept));
-            if (!match) continue;
+            if (!isAssignedToUser(t, userLogin, userDept)) continue;
             FillSubmission latest = submissionRepo
                 .findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(t.getId(), userLogin)
                 .orElse(null);
@@ -228,6 +239,10 @@ public class DataFillingService {
         FillTask task = new FillTask();
         task.setId(UUID.randomUUID());
         task.setFormId(formId);
+        task.setFormVersion(form.getVersion() != null && form.getVersion() > 0 ? form.getVersion() : 1);
+        task.setFieldsSnapshotJson(form.getFieldsJson());
+        task.setTargetSchemaSnapshot(form.getTargetSchema());
+        task.setTargetTableSnapshot(form.getTargetTable());
         task.setTitle(title);
         task.setPeriodKey(trimToNull(text(body.get("periodKey"))));
         task.setAssigneeLogin(trimToNull(text(body.get("assigneeLogin"))));
@@ -241,7 +256,12 @@ public class DataFillingService {
         task.setStatus("OPEN");
         task.setCreatedBy(actor);
         FillTask saved = taskRepo.save(task);
-        auditService.auditAction("FILLING_TASK_CREATE", AuditStage.SUCCESS, saved.getId().toString(), Map.of("title", title, "formId", formId.toString()));
+        auditService.auditAction(
+            "FILLING_TASK_CREATE",
+            AuditStage.SUCCESS,
+            saved.getId().toString(),
+            Map.of("title", title, "formId", formId.toString(), "formVersion", saved.getFormVersion())
+        );
         return saved;
     }
 
@@ -270,7 +290,9 @@ public class DataFillingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该填报任务已关闭");
         }
         FillForm form = getForm(task.getFormId());
-        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        assertTaskAssignee(task, form, actor, dept);
+
+        List<FieldSpec> fields = resolveTaskFields(task, form);
         List<Map<String, Object>> safeRows = rows != null ? rows : List.of();
         if (safeRows.size() > MAX_ROWS_PER_SUBMISSION) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单次填报最多支持 " + MAX_ROWS_PER_SUBMISSION + " 行");
@@ -299,6 +321,9 @@ public class DataFillingService {
                 return created;
             });
 
+        if (StringUtils.hasText(dept)) {
+            sub.setSubmitterDept(dept.trim());
+        }
         sub.setRowCount(safeRows.size());
         sub.setRowsJson(toJson(safeRows));
         sub.setStatus(submit ? "SUBMITTED" : "DRAFT");
@@ -316,6 +341,18 @@ public class DataFillingService {
 
     @Transactional(readOnly = true)
     public List<FillSubmission> listSubmissions(UUID taskId, UUID formId, String status) {
+        return listSubmissions(taskId, formId, status, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FillSubmission> listSubmissions(
+        UUID taskId,
+        UUID formId,
+        String status,
+        String dept,
+        String period,
+        String keyword
+    ) {
         List<FillSubmission> base;
         if (taskId != null) {
             base = submissionRepo.findByTaskIdOrderByUpdatedAtDesc(taskId);
@@ -324,8 +361,42 @@ public class DataFillingService {
         } else {
             base = submissionRepo.findAllByOrderByUpdatedAtDesc();
         }
+        Map<UUID, FillTask> tasksById = loadTasksMap();
+        Map<UUID, FillForm> formsById = loadFormsMap();
+
+        String currentUser = SecurityUtils.getCurrentUserLogin().orElse(null);
+        String currentDept = SecurityUtils.getCurrentUserDept().orElse(null);
+        boolean fullScope = hasFullScope();
+
         String normStatus = trimToNull(status);
-        return base.stream().filter(s -> normStatus == null || normStatus.equalsIgnoreCase(s.getStatus())).toList();
+        String normDept = trimToNull(dept);
+        String normPeriod = trimToNull(period);
+        String normKeyword = trimToNull(keyword);
+        String lowerKeyword = normKeyword != null ? normKeyword.toLowerCase(Locale.ROOT) : null;
+
+        List<FillSubmission> out = new ArrayList<>();
+        for (FillSubmission sub : base) {
+            if (sub == null) continue;
+            FillTask task = tasksById.get(sub.getTaskId());
+            FillForm form = formsById.get(sub.getFormId());
+            if (!isSubmissionVisible(sub, task, form, currentUser, currentDept, fullScope)) {
+                continue;
+            }
+            if (normStatus != null && !normStatus.equalsIgnoreCase(sub.getStatus())) {
+                continue;
+            }
+            if (normDept != null && !matchesDeptFilter(sub.getSubmitterDept(), task != null ? task.getAssigneeDept() : null, normDept)) {
+                continue;
+            }
+            if (normPeriod != null && (task == null || !normPeriod.equalsIgnoreCase(task.getPeriodKey()))) {
+                continue;
+            }
+            if (lowerKeyword != null && !matchesSubmissionKeyword(sub, task, lowerKeyword)) {
+                continue;
+            }
+            out.add(sub);
+        }
+        return out;
     }
 
     public FillSubmission reviewSubmission(UUID submissionId, boolean approved, String comment, String reviewer) {
@@ -342,9 +413,12 @@ public class DataFillingService {
         if (approved) {
             FillForm form = getForm(sub.getFormId());
             FillTask task = taskRepo.findById(sub.getTaskId()).orElse(null);
-            List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+            List<FieldSpec> fields = resolveTaskFields(task, form);
+            String targetSchema = resolveTaskTargetSchema(task, form);
+            String targetTable = resolveTaskTargetTable(task, form);
             List<Map<String, Object>> rows = parseRowsJson(sub.getRowsJson());
-            landApprovedRowsToTargetTable(form, task, sub, fields, rows);
+            // Any exception here propagates out of @Transactional so submission status rolls back and never stays APPROVED.
+            landApprovedRowsToTargetTable(targetSchema, targetTable, task, sub, fields, rows);
             sub.setStatus("APPROVED");
         } else {
             sub.setStatus("REJECTED");
@@ -363,9 +437,44 @@ public class DataFillingService {
     // ==================== S3/T04: Summary & Query ====================
 
     @Transactional(readOnly = true)
+    public Map<String, Object> summary(UUID formId) {
+        return summary(formId, null, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
     public Map<String, Object> summary(UUID formId, UUID taskId) {
-        List<FillTask> tasks = formId != null ? taskRepo.findByFormIdOrderByCreatedAtDesc(formId) : taskRepo.findAllByOrderByCreatedAtDesc();
-        List<FillSubmission> subs = listSubmissions(taskId, formId, null);
+        return summary(formId, taskId, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> summary(UUID formId, UUID taskId, String dept, String period, String keyword) {
+        List<FillTask> rawTasks = formId != null
+            ? taskRepo.findByFormIdOrderByCreatedAtDesc(formId)
+            : taskRepo.findAllByOrderByCreatedAtDesc();
+        Map<UUID, FillForm> formsById = loadFormsMap();
+
+        String currentUser = SecurityUtils.getCurrentUserLogin().orElse(null);
+        String currentDept = SecurityUtils.getCurrentUserDept().orElse(null);
+        boolean fullScope = hasFullScope();
+
+        String normDept = trimToNull(dept);
+        String normPeriod = trimToNull(period);
+        String normKeyword = trimToNull(keyword);
+        String lowerKeyword = normKeyword != null ? normKeyword.toLowerCase(Locale.ROOT) : null;
+
+        List<FillTask> tasks = new ArrayList<>();
+        for (FillTask t : rawTasks) {
+            if (t == null) continue;
+            if (taskId != null && !taskId.equals(t.getId())) continue;
+            FillForm form = formsById.get(t.getFormId());
+            if (!isTaskVisible(t, form, currentUser, currentDept, fullScope)) continue;
+            if (normDept != null && !deptMatches(t.getAssigneeDept(), normDept)) continue;
+            if (normPeriod != null && !normPeriod.equalsIgnoreCase(t.getPeriodKey())) continue;
+            if (lowerKeyword != null && !matchesTaskKeyword(t, lowerKeyword)) continue;
+            tasks.add(t);
+        }
+
+        List<FillSubmission> subs = listSubmissions(taskId, formId, null, dept, period, keyword);
         long draftCount = subs.stream().filter(s -> "DRAFT".equalsIgnoreCase(s.getStatus())).count();
         long submittedCount = subs.stream().filter(s -> "SUBMITTED".equalsIgnoreCase(s.getStatus())).count();
         long approvedCount = subs.stream().filter(s -> "APPROVED".equalsIgnoreCase(s.getStatus())).count();
@@ -376,6 +485,54 @@ public class DataFillingService {
             .mapToLong(s -> s.getRowCount() != null ? s.getRowCount() : 0)
             .sum();
 
+        Map<UUID, List<FillSubmission>> subsByTaskId = new LinkedHashMap<>();
+        for (FillSubmission s : subs) {
+            if (s.getTaskId() != null) {
+                subsByTaskId.computeIfAbsent(s.getTaskId(), k -> new ArrayList<>()).add(s);
+            }
+        }
+
+        Map<String, List<FillTask>> tasksByDept = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (FillTask t : tasks) {
+            String deptCode = trimToNull(t.getAssigneeDept());
+            if (deptCode == null) {
+                List<FillSubmission> taskSubs = subsByTaskId.getOrDefault(t.getId(), List.of());
+                deptCode = taskSubs
+                    .stream()
+                    .map(FillSubmission::getSubmitterDept)
+                    .map(DataFillingService::trimToNull)
+                    .filter(v -> v != null)
+                    .findFirst()
+                    .orElse("UNASSIGNED");
+            }
+            tasksByDept.computeIfAbsent(deptCode, k -> new ArrayList<>()).add(t);
+        }
+
+        List<Map<String, Object>> byDepartment = new ArrayList<>();
+        for (Map.Entry<String, List<FillTask>> entry : tasksByDept.entrySet()) {
+            String deptCode = entry.getKey();
+            List<FillTask> deptTasks = entry.getValue();
+            int deptTotal = deptTasks.size();
+            int deptSubmitted = 0;
+            int deptApproved = 0;
+            for (FillTask dt : deptTasks) {
+                List<FillSubmission> taskSubs = subsByTaskId.getOrDefault(dt.getId(), List.of());
+                boolean hasApproved = taskSubs.stream().anyMatch(s -> "APPROVED".equalsIgnoreCase(s.getStatus()));
+                boolean hasSubmitted = hasApproved ||
+                    taskSubs.stream().anyMatch(s -> "SUBMITTED".equalsIgnoreCase(s.getStatus()));
+                if (hasSubmitted) deptSubmitted++;
+                if (hasApproved) deptApproved++;
+            }
+            double completionRate = deptTotal == 0 ? 0.0 : Math.round((deptApproved * 10000.0) / deptTotal) / 100.0;
+            Map<String, Object> deptStat = new LinkedHashMap<>();
+            deptStat.put("deptCode", deptCode);
+            deptStat.put("totalTasks", deptTotal);
+            deptStat.put("submittedTasks", deptSubmitted);
+            deptStat.put("approvedTasks", deptApproved);
+            deptStat.put("completionRate", completionRate);
+            byDepartment.add(deptStat);
+        }
+
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("totalTasks", tasks.size());
         resp.put("openTasks", tasks.stream().filter(t -> "OPEN".equalsIgnoreCase(t.getStatus())).count());
@@ -385,32 +542,53 @@ public class DataFillingService {
         resp.put("approvedCount", approvedCount);
         resp.put("rejectedCount", rejectedCount);
         resp.put("approvedRows", approvedRows);
+        resp.put("byDepartment", byDepartment);
         return resp;
     }
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> queryRecords(UUID formId, String periodKey, String submitter, int limit) {
-        int safeLimit = Math.max(1, Math.min(limit, 500));
-        List<FillSubmission> subs = listSubmissions(null, formId, null);
-        Map<UUID, FillTask> tasksById = new LinkedHashMap<>();
-        taskRepo.findAll().forEach(t -> tasksById.put(t.getId(), t));
+        return queryRecords(formId, periodKey, submitter, null, null, limit);
+    }
 
-        String normPeriod = trimToNull(periodKey);
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> queryRecords(
+        UUID formId,
+        String periodKey,
+        String submitter,
+        String dept,
+        String keyword,
+        int limit
+    ) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        // Scope convergence + dept + period are enforced by listSubmissions.
+        List<FillSubmission> subs = listSubmissions(null, formId, null, dept, periodKey, null);
+        Map<UUID, FillTask> tasksById = loadTasksMap();
+
         String normSub = trimToNull(submitter);
+        String normKeyword = trimToNull(keyword);
+        String lowerKeyword = normKeyword != null ? normKeyword.toLowerCase(Locale.ROOT) : null;
         List<Map<String, Object>> flatRows = new ArrayList<>();
 
         for (FillSubmission sub : subs) {
-            if ("DRAFT".equalsIgnoreCase(sub.getStatus())) continue;
+            // Strictly exclude DRAFT (never leak unsubmitted drafts) and REJECTED submissions.
+            if (!isEffectiveRecordStatus(sub.getStatus())) continue;
             FillTask task = tasksById.get(sub.getTaskId());
-            if (normPeriod != null && (task == null || !normPeriod.equalsIgnoreCase(task.getPeriodKey()))) continue;
             if (normSub != null && !normSub.equalsIgnoreCase(sub.getSubmitterLogin())) continue;
+            String effectiveDept = trimToNull(sub.getSubmitterDept()) != null
+                ? trimToNull(sub.getSubmitterDept())
+                : (task != null ? trimToNull(task.getAssigneeDept()) : null);
             for (Map<String, Object> r : parseRowsJson(sub.getRowsJson())) {
                 Map<String, Object> enriched = new LinkedHashMap<>(r);
                 enriched.put("_submissionId", sub.getId().toString());
                 enriched.put("_status", sub.getStatus());
                 enriched.put("_submitter", sub.getSubmitterLogin());
+                enriched.put("_dept", effectiveDept);
                 enriched.put("_periodKey", task != null ? task.getPeriodKey() : null);
                 enriched.put("_submittedAt", sub.getSubmittedAt());
+                if (lowerKeyword != null && !matchesRecordKeyword(enriched, lowerKeyword)) {
+                    continue;
+                }
                 flatRows.add(enriched);
                 if (flatRows.size() >= safeLimit) return flatRows;
             }
@@ -446,8 +624,13 @@ public class DataFillingService {
         FillTask task = taskRepo
             .findById(taskId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报任务不存在"));
+        if (!"OPEN".equalsIgnoreCase(task.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该填报任务已关闭");
+        }
         FillForm form = getForm(task.getFormId());
-        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        assertTaskAssignee(task, form, actor, dept);
+
+        List<FieldSpec> fields = resolveTaskFields(task, form);
 
         Map<String, FieldSpec> byHeader = new LinkedHashMap<>();
         for (FieldSpec f : fields) {
@@ -517,9 +700,14 @@ public class DataFillingService {
 
     @Transactional(readOnly = true)
     public byte[] exportRecordsXlsx(UUID formId, String periodKey) {
+        return exportRecordsXlsx(formId, periodKey, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportRecordsXlsx(UUID formId, String periodKey, String dept, String keyword) {
         FillForm form = getForm(formId);
         List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
-        List<Map<String, Object>> records = queryRecords(formId, periodKey, null, 2000);
+        List<Map<String, Object>> records = queryRecords(formId, periodKey, null, dept, keyword, 2000);
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("填报汇总");
             Row header = sheet.createRow(0);
@@ -528,6 +716,7 @@ public class DataFillingService {
                 header.createCell(colIdx++).setCellValue(StringUtils.hasText(f.label()) ? f.label() : f.name());
             }
             header.createCell(colIdx++).setCellValue("期次");
+            header.createCell(colIdx++).setCellValue("部门");
             header.createCell(colIdx++).setCellValue("填报人");
             header.createCell(colIdx).setCellValue("审核状态");
 
@@ -540,6 +729,7 @@ public class DataFillingService {
                     row.createCell(c++).setCellValue(v != null ? String.valueOf(v) : "");
                 }
                 row.createCell(c++).setCellValue(rec.get("_periodKey") != null ? String.valueOf(rec.get("_periodKey")) : "");
+                row.createCell(c++).setCellValue(rec.get("_dept") != null ? String.valueOf(rec.get("_dept")) : "");
                 row.createCell(c++).setCellValue(rec.get("_submitter") != null ? String.valueOf(rec.get("_submitter")) : "");
                 row.createCell(c).setCellValue(rec.get("_status") != null ? String.valueOf(rec.get("_status")) : "");
             }
@@ -550,11 +740,54 @@ public class DataFillingService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public byte[] exportRecordsCsv(UUID formId, String periodKey) {
+        return exportRecordsCsv(formId, periodKey, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportRecordsCsv(UUID formId, String periodKey, String dept, String keyword) {
+        FillForm form = getForm(formId);
+        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        List<Map<String, Object>> records = queryRecords(formId, periodKey, null, dept, keyword, 2000);
+
+        StringBuilder sb = new StringBuilder();
+        List<String> headers = new ArrayList<>();
+        for (FieldSpec f : fields) {
+            headers.add(StringUtils.hasText(f.label()) ? f.label() : f.name());
+        }
+        headers.add("期次");
+        headers.add("部门");
+        headers.add("填报人");
+        headers.add("审核状态");
+        appendCsvRow(sb, headers);
+
+        for (Map<String, Object> rec : records) {
+            List<String> cols = new ArrayList<>(headers.size());
+            for (FieldSpec f : fields) {
+                Object v = rec.get(f.name());
+                cols.add(v != null ? String.valueOf(v) : "");
+            }
+            cols.add(rec.get("_periodKey") != null ? String.valueOf(rec.get("_periodKey")) : "");
+            cols.add(rec.get("_dept") != null ? String.valueOf(rec.get("_dept")) : "");
+            cols.add(rec.get("_submitter") != null ? String.valueOf(rec.get("_submitter")) : "");
+            cols.add(rec.get("_status") != null ? String.valueOf(rec.get("_status")) : "");
+            appendCsvRow(sb, cols);
+        }
+
+        byte[] bom = new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
+        byte[] content = sb.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] result = new byte[bom.length + content.length];
+        System.arraycopy(bom, 0, result, 0, bom.length);
+        System.arraycopy(content, 0, result, bom.length, content.length);
+        return result;
+    }
+
     // ==================== Internal helpers ====================
 
-    private void ensureTargetTable(FillForm form, List<FieldSpec> fields) {
-        String schema = validateIdent(form.getTargetSchema(), "targetSchema");
-        String table = validateIdent(form.getTargetTable(), "targetTable");
+    private void ensureTargetTable(String rawSchema, String rawTable, List<FieldSpec> fields, boolean strict) {
+        String schema = validateIdent(rawSchema, "targetSchema");
+        String table = validateIdent(rawTable, "targetTable");
         String qualified = "\"" + schema + "\".\"" + table + "\"";
         try {
             jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS \"" + schema + "\"");
@@ -577,21 +810,25 @@ public class DataFillingService {
                     "ALTER TABLE " + qualified + " ADD COLUMN IF NOT EXISTS \"" + validateIdent(f.name(), "field.name") + "\" " + pgColumnType(f.type())
                 );
             }
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
+            if (strict) {
+                throw ex;
+            }
             log.warn("Ensure filling target table {} warning: {}", qualified, ex.getMessage());
         }
     }
 
     private void landApprovedRowsToTargetTable(
-        FillForm form,
+        String targetSchema,
+        String targetTable,
         FillTask task,
         FillSubmission sub,
         List<FieldSpec> fields,
         List<Map<String, Object>> rows
     ) {
-        ensureTargetTable(form, fields);
-        String schema = validateIdent(form.getTargetSchema(), "targetSchema");
-        String table = validateIdent(form.getTargetTable(), "targetTable");
+        ensureTargetTable(targetSchema, targetTable, fields, true);
+        String schema = validateIdent(targetSchema, "targetSchema");
+        String table = validateIdent(targetTable, "targetTable");
         String qualified = "\"" + schema + "\".\"" + table + "\"";
 
         jdbcTemplate.update("DELETE FROM " + qualified + " WHERE \"_submission_id\" = ?", sub.getId());
@@ -621,6 +858,189 @@ public class DataFillingService {
             }
             jdbcTemplate.update(insertSql, params.toArray());
         }
+    }
+
+    private List<FieldSpec> resolveTaskFields(FillTask task, FillForm form) {
+        String snapshotJson = task != null ? trimToNull(task.getFieldsSnapshotJson()) : null;
+        if (snapshotJson != null) {
+            return parseFieldsJson(snapshotJson);
+        }
+        return form != null ? parseFieldsJson(form.getFieldsJson()) : List.of();
+    }
+
+    private String resolveTaskTargetSchema(FillTask task, FillForm form) {
+        String snapshot = task != null ? trimToNull(task.getTargetSchemaSnapshot()) : null;
+        if (snapshot != null) {
+            return validateIdent(snapshot, "targetSchema");
+        }
+        return validateIdent(form != null ? form.getTargetSchema() : null, "targetSchema");
+    }
+
+    private String resolveTaskTargetTable(FillTask task, FillForm form) {
+        String snapshot = task != null ? trimToNull(task.getTargetTableSnapshot()) : null;
+        if (snapshot != null) {
+            return validateIdent(snapshot, "targetTable");
+        }
+        return validateIdent(form != null ? form.getTargetTable() : null, "targetTable");
+    }
+
+    private void assertTaskAssignee(FillTask task, FillForm form, String actor, String dept) {
+        if (hasFullScope() || isFormCreator(form, actor)) {
+            return;
+        }
+        if (StringUtils.hasText(task.getAssigneeLogin())) {
+            if (!isSameUser(task.getAssigneeLogin(), actor)) {
+                throw new AccessDeniedException("当前用户不是该填报任务的指定派发人，无权填报");
+            }
+            return;
+        }
+        if (StringUtils.hasText(task.getAssigneeDept())) {
+            if (!deptMatches(task.getAssigneeDept(), dept)) {
+                throw new AccessDeniedException("当前用户所属部门与该填报任务派发部门不匹配，无权填报");
+            }
+        }
+    }
+
+    private boolean isAssignedToUser(FillTask task, String userLogin, String userDept) {
+        if (task == null) return false;
+        if (StringUtils.hasText(task.getAssigneeLogin())) {
+            return isSameUser(task.getAssigneeLogin(), userLogin);
+        }
+        if (StringUtils.hasText(task.getAssigneeDept())) {
+            return deptMatches(task.getAssigneeDept(), userDept);
+        }
+        return true;
+    }
+
+    private boolean hasFullScope() {
+        return (
+            SecurityUtils.isOpAdminAccount() ||
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES)
+        );
+    }
+
+    private boolean isTaskVisible(FillTask task, FillForm form, String currentUser, String currentDept, boolean fullScope) {
+        if (task == null) return false;
+        if (fullScope || isFormCreator(form, currentUser) || isSameUser(task.getCreatedBy(), currentUser)) {
+            return true;
+        }
+        return isAssignedToUser(task, currentUser, currentDept);
+    }
+
+    private boolean isSubmissionVisible(
+        FillSubmission sub,
+        FillTask task,
+        FillForm form,
+        String currentUser,
+        String currentDept,
+        boolean fullScope
+    ) {
+        if (sub == null) return false;
+        // Strictly isolate DRAFT records: only the draft author may read their own unsubmitted draft.
+        if ("DRAFT".equalsIgnoreCase(sub.getStatus())) {
+            return isSameUser(sub.getSubmitterLogin(), currentUser);
+        }
+        if (fullScope || isFormCreator(form, currentUser) || (task != null && isSameUser(task.getCreatedBy(), currentUser))) {
+            return true;
+        }
+        if (isSameUser(sub.getSubmitterLogin(), currentUser)) {
+            return true;
+        }
+        if (task != null && StringUtils.hasText(task.getAssigneeLogin()) && isSameUser(task.getAssigneeLogin(), currentUser)) {
+            return true;
+        }
+        if (deptMatches(sub.getSubmitterDept(), currentDept)) {
+            return true;
+        }
+        return task != null && deptMatches(task.getAssigneeDept(), currentDept);
+    }
+
+    private boolean isEffectiveRecordStatus(String status) {
+        return "APPROVED".equalsIgnoreCase(status) || "SUBMITTED".equalsIgnoreCase(status);
+    }
+
+    private boolean isFormCreator(FillForm form, String actor) {
+        return form != null && isSameUser(form.getCreatedBy(), actor);
+    }
+
+    private boolean isSameUser(String expected, String actual) {
+        return StringUtils.hasText(expected) && StringUtils.hasText(actual) && expected.trim().equalsIgnoreCase(actual.trim());
+    }
+
+    private boolean deptMatches(String left, String right) {
+        String a = trimToNull(left);
+        String b = trimToNull(right);
+        if (a == null || b == null) return false;
+        if (a.equalsIgnoreCase(b)) return true;
+        String na = DepartmentUtils.normalize(a);
+        String nb = DepartmentUtils.normalize(b);
+        return !na.isEmpty() && na.equals(nb);
+    }
+
+    private boolean matchesDeptFilter(String submitterDept, String taskDept, String filterDept) {
+        return deptMatches(submitterDept, filterDept) || deptMatches(taskDept, filterDept);
+    }
+
+    private boolean matchesSubmissionKeyword(FillSubmission sub, FillTask task, String lowerKeyword) {
+        return containsIgnoreCase(sub.getSubmitterLogin(), lowerKeyword) ||
+            containsIgnoreCase(sub.getSubmitterDept(), lowerKeyword) ||
+            containsIgnoreCase(sub.getRowsJson(), lowerKeyword) ||
+            (task != null && (containsIgnoreCase(task.getTitle(), lowerKeyword) || containsIgnoreCase(task.getPeriodKey(), lowerKeyword)));
+    }
+
+    private boolean matchesTaskKeyword(FillTask task, String lowerKeyword) {
+        return containsIgnoreCase(task.getTitle(), lowerKeyword) ||
+            containsIgnoreCase(task.getPeriodKey(), lowerKeyword) ||
+            containsIgnoreCase(task.getAssigneeLogin(), lowerKeyword) ||
+            containsIgnoreCase(task.getAssigneeDept(), lowerKeyword);
+    }
+
+    private boolean matchesRecordKeyword(Map<String, Object> record, String lowerKeyword) {
+        for (Object val : record.values()) {
+            if (val != null && String.valueOf(val).toLowerCase(Locale.ROOT).contains(lowerKeyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsIgnoreCase(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(lowerNeedle);
+    }
+
+    private Map<UUID, FillTask> loadTasksMap() {
+        Map<UUID, FillTask> tasksById = new LinkedHashMap<>();
+        taskRepo.findAll().forEach(t -> {
+            if (t != null && t.getId() != null) {
+                tasksById.put(t.getId(), t);
+            }
+        });
+        return tasksById;
+    }
+
+    private Map<UUID, FillForm> loadFormsMap() {
+        Map<UUID, FillForm> formsById = new LinkedHashMap<>();
+        formRepo.findAll().forEach(f -> {
+            if (f != null && f.getId() != null) {
+                formsById.put(f.getId(), f);
+            }
+        });
+        return formsById;
+    }
+
+    private static void appendCsvRow(StringBuilder sb, List<String> columns) {
+        for (int i = 0; i < columns.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(escapeCsvCell(columns.get(i)));
+        }
+        sb.append("\r\n");
+    }
+
+    private static String escapeCsvCell(String value) {
+        if (value == null) return "";
+        boolean needsQuotes = value.indexOf(',') >= 0 || value.indexOf('"') >= 0 || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0;
+        if (!needsQuotes) return value;
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     private List<Map<String, Object>> validateRows(List<FieldSpec> fields, List<Map<String, Object>> rows) {
@@ -668,9 +1088,12 @@ public class DataFillingService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", task.getId());
         m.put("formId", task.getFormId());
+        m.put("formVersion", task.getFormVersion() != null ? task.getFormVersion() : (form != null ? form.getVersion() : null));
         m.put("formCode", form != null ? form.getCode() : null);
         m.put("formName", form != null ? form.getName() : null);
-        m.put("fields", form != null ? parseFieldsJson(form.getFieldsJson()) : List.of());
+        m.put("targetSchema", trimToNull(task.getTargetSchemaSnapshot()) != null ? task.getTargetSchemaSnapshot() : (form != null ? form.getTargetSchema() : null));
+        m.put("targetTable", trimToNull(task.getTargetTableSnapshot()) != null ? task.getTargetTableSnapshot() : (form != null ? form.getTargetTable() : null));
+        m.put("fields", resolveTaskFields(task, form));
         m.put("title", task.getTitle());
         m.put("periodKey", task.getPeriodKey());
         m.put("assigneeLogin", task.getAssigneeLogin());

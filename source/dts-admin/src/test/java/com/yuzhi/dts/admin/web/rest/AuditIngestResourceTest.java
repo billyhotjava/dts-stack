@@ -520,6 +520,77 @@ class AuditIngestResourceTest {
         );
     }
 
+    @Test
+    void preservesSenderTopLevelTargetIpAffectedFeatureAndErrorReasonWithoutLocalAddrOverride() throws Exception {
+        when(authenticator.authenticate(any())).thenReturn(new Decision(true, "dts-dataservice", "valid token"));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("eventId", "dataservice-six-elements-1");
+        body.put("occurredAt", "2026-12-02T01:23:45Z");
+        body.put("actor", "_system:open-api");
+        body.put("moduleKey", "services.external-apps");
+        body.put("moduleName", "外部应用");
+        body.put("buttonCode", "OPEN_DATA_QUERY");
+        body.put("operationCode", "OPEN_DATA_QUERY");
+        body.put("operationName", "第三方调用数据接口");
+        body.put("operationType", "QUERY");
+        body.put("result", "FAILED");
+        body.put("summary", "办公系统 调用 data.contract_summary（失败）");
+        body.put("clientIp", "203.0.113.88");
+        body.put("targetIp", "10.20.30.40");
+        body.put("affectedFeature", "外部应用 / data.contract_summary");
+        body.put("errorReason", "IP_NOT_ALLOWED: 调用方 IP 不在白名单内");
+        body.put("requestUri", "/openapi/data/v1/contract_summary");
+        body.put("httpMethod", "POST");
+        body.put("targetTable", "ds_external_app");
+        body.put("targetIds", List.of("oa"));
+
+        mockMvc
+            .perform(
+                post("/api/audit-events")
+                    .with(req -> {
+                        req.setLocalAddr("10.99.99.99");
+                        return req;
+                    })
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsBytes(body))
+            )
+            .andExpect(status().isCreated());
+
+        ArgumentCaptor<AuditActionRequest> captor = ArgumentCaptor.forClass(AuditActionRequest.class);
+        verify(auditV2Service).record(captor.capture());
+        AuditActionRequest captured = captor.getValue();
+        assertThat(captured.occurredAt()).isEqualTo(java.time.Instant.parse("2026-12-02T01:23:45Z"));
+        assertThat(captured.clientIp()).isEqualTo("203.0.113.88");
+        assertThat(captured.targetIp()).isEqualTo("10.20.30.40");
+        assertThat(captured.operationCodeOverride()).isEqualTo("OPEN_DATA_QUERY");
+        assertThat(captured.affectedFeature()).isEqualTo("外部应用 / data.contract_summary");
+        assertThat(captured.errorMessage()).isEqualTo("IP_NOT_ALLOWED: 调用方 IP 不在白名单内");
+    }
+
+    @Test
+    void fallsBackToLocalAddrOnlyWhenSenderOmitsTargetIp() throws Exception {
+        stubHumanActor("alice");
+        when(authenticator.authenticate(any())).thenReturn(new Decision(true, "dts-platform", "valid token"));
+
+        Map<String, Object> body = idempotentBody("audit-fallback-target-ip-1", "dts-platform", "创建模型", false);
+        mockMvc
+            .perform(
+                post("/api/audit-events")
+                    .with(req -> {
+                        req.setLocalAddr("10.99.99.99");
+                        return req;
+                    })
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsBytes(body))
+            )
+            .andExpect(status().isCreated());
+
+        ArgumentCaptor<AuditActionRequest> captor = ArgumentCaptor.forClass(AuditActionRequest.class);
+        verify(auditV2Service).record(captor.capture());
+        assertThat(captor.getValue().targetIp()).isEqualTo("10.99.99.99");
+    }
+
     private void stubHumanActor(String username) {
         AdminKeycloakUser user = new AdminKeycloakUser();
         user.setUsername(username);

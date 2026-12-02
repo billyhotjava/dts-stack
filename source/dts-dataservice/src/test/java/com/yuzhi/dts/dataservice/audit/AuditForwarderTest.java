@@ -113,7 +113,43 @@ class AuditForwarderTest {
             .containsEntry("result", "SUCCESS")
             .containsEntry("targetTable", "ds_external_app")
             .containsEntry("targetIds", List.of("oa"))
-            .containsEntry("occurredAt", "2026-11-16T02:00:00Z");
+            .containsEntry("targetIp", AuditEventWriter.resolveLocalHostIp())
+            .containsEntry("affectedFeature", "外部应用 / mdm.users")
+            .containsEntry("occurredAt", "2026-11-16T02:00:00Z")
+            .doesNotContainKey("errorReason");
+    }
+
+    @Test
+    void failedAuditPayloadPopulatesAllSixAuditElements() {
+        Map<String, Object> body = AuditEventWriter.toPayload(
+            new AuditEventWriter.AuditEvent(
+                AuditActions.OPEN_DATA_QUERY,
+                AuditActions.OPEN_API_ACTOR,
+                "外部应用：办公",
+                null,
+                false,
+                "办公 调用 data.contract_summary（失败）",
+                "203.0.113.10",
+                "curl/8.5.0",
+                "/openapi/data/v1/contract_summary",
+                "POST",
+                "oa",
+                Map.of("apiCode", "data.contract_summary", "httpStatus", 403, "errorCode", "IP_NOT_ALLOWED"),
+                "10.20.30.40",
+                "外部应用 / data.contract_summary",
+                "IP_NOT_ALLOWED: 调用方 IP 不在白名单内"
+            ),
+            UUID.fromString("00000000-0000-0000-0000-00000000000c"),
+            NOW
+        );
+        assertThat(body)
+            .containsEntry("occurredAt", "2026-11-16T02:00:00Z")
+            .containsEntry("clientIp", "203.0.113.10")
+            .containsEntry("targetIp", "10.20.30.40")
+            .containsEntry("operationCode", "OPEN_DATA_QUERY")
+            .containsEntry("result", "FAILED")
+            .containsEntry("affectedFeature", "外部应用 / data.contract_summary")
+            .containsEntry("errorReason", "IP_NOT_ALLOWED: 调用方 IP 不在白名单内");
     }
 
     /** Producer side of the shared fixture that dts-admin replays (AuditIngestOpenApiActorTest). */
@@ -138,7 +174,10 @@ class AuditForwarderTest {
                 "/openapi/mdm/v1/users",
                 "GET",
                 "oa",
-                details
+                details,
+                "10.1.0.8",
+                "外部应用 / mdm.users",
+                null
             ),
             UUID.fromString("00000000-0000-0000-0000-00000000000a"),
             NOW

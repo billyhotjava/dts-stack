@@ -394,9 +394,10 @@ public class ModelingResource {
     @GetMapping("/standards/{id}/attachments")
     public ApiResponse<List<DataStandardAttachmentDto>> listAttachments(
         @PathVariable UUID id,
+        @RequestParam(value = "includePending", required = false, defaultValue = "false") boolean includePending,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
-        List<DataStandardAttachmentDto> data = attachments.list(id, activeDept);
+        List<DataStandardAttachmentDto> data = attachments.list(id, activeDept, includePending);
         return ApiResponses.ok(data);
     }
 

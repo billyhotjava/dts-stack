@@ -100,6 +100,7 @@ public class SessionDepartmentValidator {
     private final AdminDirectoryGateway directoryGateway;
     private final Duration cacheTtl;
     private final AtomicReference<OrgTreeCache> orgCache = new AtomicReference<>();
+    private volatile Boolean strictModeOverride;
 
     @Autowired
     public SessionDepartmentValidator(@Nullable AdminDirectoryGateway directoryGateway) {
@@ -113,6 +114,28 @@ public class SessionDepartmentValidator {
 
     public void evictCache() {
         orgCache.set(null);
+    }
+
+    public void setStrictModeOverride(@Nullable Boolean strictModeOverride) {
+        this.strictModeOverride = strictModeOverride;
+    }
+
+    public boolean isStrictCompleteMode() {
+        Boolean override = strictModeOverride;
+        if (override != null) {
+            return override;
+        }
+        if (directoryGateway == null) {
+            return false;
+        }
+        try {
+            return AdminDirectoryGateway.DEPT_UNIFICATION_MODE_COMPLETE.equalsIgnoreCase(
+                directoryGateway.fetchDeptUnificationMode()
+            );
+        } catch (RuntimeException ex) {
+            log.debug("[session-dept] unification mode lookup failed, defaulting to COMPAT: {}", ex.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -138,6 +161,7 @@ public class SessionDepartmentValidator {
         }
 
         List<OrgNode> orgTree = loadOrgTreeReadOnly(false);
+        boolean strictMode = isStrictCompleteMode();
 
         if (snapshotOpt.isPresent()) {
             UserAuthSnapshot snapshot = snapshotOpt.orElseThrow();
@@ -147,7 +171,7 @@ public class SessionDepartmentValidator {
 
             if (directoryDept != null) {
                 if (orgTree != null && !orgTree.isEmpty()) {
-                    CodeResolution res = resolveCodeInTree(directoryDept, orgTree, false);
+                    CodeResolution res = resolveCodeInTree(directoryDept, orgTree, strictMode);
                     if (res.isConflict()) {
                         log.warn("[session-dept] rejected user={} code={} reason={}", username, directoryDept, res.errorCode());
                         return SessionDeptDecision.reject(
@@ -176,6 +200,13 @@ public class SessionDepartmentValidator {
                             firstNonBlank(res.deptName(), directoryDeptName)
                         );
                     }
+                    if (strictMode && res.status() == CodeResolutionStatus.NOT_FOUND) {
+                        log.warn("[session-dept] strict mode rejected user={} code={} reason={}", username, directoryDept, res.message());
+                        return SessionDeptDecision.reject(
+                            ERR_UNRESOLVED,
+                            "严格模式下部门编码 [" + directoryDept + "] 无效或为旧组织 ID，请联系系统管理员核对后重新登录"
+                        );
+                    }
                 }
                 // Org tree unavailable or empty: adopt directory-verified snapshot code rather than Keycloak claim.
                 if (claimed != null && !claimed.equalsIgnoreCase(directoryDept)) {
@@ -193,7 +224,7 @@ public class SessionDepartmentValidator {
             // If accountDeptCode is non-blank, the directory explicitly cleared it because the org is disabled/root/ambiguous!
             if (accountDept != null) {
                 if (orgTree != null && !orgTree.isEmpty()) {
-                    CodeResolution check = resolveCodeInTree(accountDept, orgTree, false);
+                    CodeResolution check = resolveCodeInTree(accountDept, orgTree, strictMode);
                     if (check.isConflict()) {
                         return SessionDeptDecision.reject(
                             ERR_AMBIGUOUS_COLLISION,
@@ -210,7 +241,7 @@ public class SessionDepartmentValidator {
             // Both snapshot.deptCode and snapshot.accountDeptCode are blank (unassigned / triad user).
             // Never adopt an unverified Keycloak claimed dept when directory confirms no department (fail-closed).
             if (claimed != null && orgTree != null && !orgTree.isEmpty()) {
-                CodeResolution claimedCheck = resolveCodeInTree(claimed, orgTree, false);
+                CodeResolution claimedCheck = resolveCodeInTree(claimed, orgTree, strictMode);
                 if (claimedCheck.isConflict()) {
                     return SessionDeptDecision.reject(
                         ERR_AMBIGUOUS_COLLISION,
@@ -226,7 +257,7 @@ public class SessionDepartmentValidator {
             return SessionDeptDecision.allow(null, null);
         }
         if (orgTree != null && !orgTree.isEmpty()) {
-            CodeResolution res = resolveCodeInTree(claimed, orgTree, false);
+            CodeResolution res = resolveCodeInTree(claimed, orgTree, strictMode);
             if (res.isResolved()) {
                 return SessionDeptDecision.allow(res.canonicalCode(), firstNonBlank(res.deptName(), claimedName));
             }
@@ -248,6 +279,14 @@ public class SessionDepartmentValidator {
             return SessionDeptDecision.allow(null, null);
         }
         return SessionDeptDecision.allow(null, null);
+    }
+
+    /**
+     * Validates a department code using the current unification mode pulled from dts-admin
+     * ({@code COMPAT} vs strict {@code COMPLETE}).
+     */
+    public CodeResolution validateDepartmentCode(String rawDeptCode) {
+        return validateDepartmentCode(rawDeptCode, isStrictCompleteMode());
     }
 
     /**
@@ -325,9 +364,9 @@ public class SessionDepartmentValidator {
             );
         }
         OrgNode byCodeNode = codeMatches.isEmpty() ? null : codeMatches.get(0);
-        OrgNode byIdNode = isNumericId(trimmed) ? byId.get(Long.parseLong(trimmed)) : null;
+        OrgNode byIdNode = (!strictCompleteMode && isNumericId(trimmed)) ? byId.get(Long.parseLong(trimmed)) : null;
 
-        // P1 collision guard: value is BOTH org A's canonical deptCode AND org B's numeric id -> REJECT!
+        // P1 collision guard (COMPAT mode): value is BOTH org A's canonical deptCode AND org B's numeric id -> REJECT!
         if (byCodeNode != null && byIdNode != null && !Objects.equals(byCodeNode.getId(), byIdNode.getId())) {
             return new CodeResolution(
                 CodeResolutionStatus.AMBIGUOUS_COLLISION,
@@ -339,6 +378,15 @@ public class SessionDepartmentValidator {
         }
 
         if (byCodeNode != null) {
+            if (strictCompleteMode && byCodeNode.isDeptCodeBackfilled()) {
+                return new CodeResolution(
+                    CodeResolutionStatus.NOT_FOUND,
+                    null,
+                    null,
+                    ERR_UNKNOWN,
+                    "严格模式下拒绝未迁移的旧节点 ID: " + trimmed
+                );
+            }
             if (!isEnabledAssignable(byCodeNode)) {
                 return new CodeResolution(
                     CodeResolutionStatus.DISABLED_OR_ROOT,
@@ -349,18 +397,6 @@ public class SessionDepartmentValidator {
                 );
             }
             String canonical = trimToNull(byCodeNode.getDeptCode());
-            boolean isSelfBackfilledId =
-                byCodeNode.getId() != null && Objects.equals(canonical, String.valueOf(byCodeNode.getId()));
-            if (strictCompleteMode && isSelfBackfilledId && isNumericId(canonical) && byCodeNode.getMasterSource() == null) {
-                // Only reject in strict mode if clearly an unmigrated numeric ID without canonical code
-                return new CodeResolution(
-                    CodeResolutionStatus.NOT_FOUND,
-                    null,
-                    null,
-                    ERR_UNKNOWN,
-                    "严格模式下拒绝未迁移的旧节点 ID: " + trimmed
-                );
-            }
             return new CodeResolution(
                 CodeResolutionStatus.RESOLVED_BY_CODE,
                 canonical,
@@ -370,16 +406,17 @@ public class SessionDepartmentValidator {
             );
         }
 
+        if (strictCompleteMode && isNumericId(trimmed) && byId.containsKey(Long.parseLong(trimmed))) {
+            return new CodeResolution(
+                CodeResolutionStatus.NOT_FOUND,
+                null,
+                null,
+                ERR_UNKNOWN,
+                "严格模式下不再接受旧组织节点 ID: " + trimmed
+            );
+        }
+
         if (byIdNode != null) {
-            if (strictCompleteMode) {
-                return new CodeResolution(
-                    CodeResolutionStatus.NOT_FOUND,
-                    null,
-                    null,
-                    ERR_UNKNOWN,
-                    "严格模式下不再接受旧组织节点 ID: " + trimmed
-                );
-            }
             if (!isEnabledAssignable(byIdNode)) {
                 return new CodeResolution(
                     CodeResolutionStatus.DISABLED_OR_ROOT,

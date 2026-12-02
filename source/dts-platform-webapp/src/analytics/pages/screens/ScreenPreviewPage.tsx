@@ -5,7 +5,7 @@ import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { formatViewerScopeBadgeText, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
+import { formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
@@ -803,6 +803,20 @@ function ScreenPreview({ id }: { id?: string }) {
 								}}
 							/>
 						</div>
+						{visibleSortedComponents.some((comp) => (comp.actions ?? []).some((act) => act?.trigger === 'timer')) && (
+							<>
+								<div className="h-px" style={{ background: fabDividerBg(isDark) }} />
+								<div>
+									<div
+										className="text-[11px] font-bold uppercase tracking-wide mb-1.5"
+										style={{ letterSpacing: '0.06em', color: fabSectionTitleColor(isDark) }}
+									>
+										定时交互控制
+									</div>
+									<RuntimeTimerControl isDark={isDark} />
+								</div>
+							</>
+						)}
 						{runtimeDefinitions.length > 0 && (
 							<>
 								<div className="h-px" style={{ background: fabDividerBg(isDark) }} />

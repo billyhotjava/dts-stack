@@ -28,16 +28,22 @@ import java.nio.file.Path;
 import java.security.Principal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -60,6 +66,12 @@ public class ScriptStudioService {
 
     @Autowired(required = false)
     private ObjectMapper objectMapper;
+
+    private Executor asyncExecutor = CompletableFuture::runAsync;
+
+    void setAsyncExecutor(Executor asyncExecutor) {
+        this.asyncExecutor = asyncExecutor != null ? asyncExecutor : CompletableFuture::runAsync;
+    }
 
     public ScriptStudioService(
         DevScriptAssetRepository assetRepository,
@@ -234,7 +246,19 @@ public class ScriptStudioService {
         UUID runId = run.getId();
         String scriptContent = version.getContent();
         String scriptType = asset.getScriptType();
-        CompletableFuture.runAsync(() -> executeRun(runId, scriptType, scriptContent, timeoutSeconds));
+        Runnable dispatch = () -> asyncExecutor.execute(() -> executeRun(runId, scriptType, scriptContent, timeoutSeconds));
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        dispatch.run();
+                    }
+                }
+            );
+        } else {
+            dispatch.run();
+        }
 
         return toRunResponse(run);
     }
@@ -331,18 +355,21 @@ public class ScriptStudioService {
         int timeoutSeconds,
         StringBuilder logs
     ) throws Exception {
-        Path tempFile = Files.createTempFile("dts-script-", suffix);
+        Path workDir = Files.createTempDirectory("dts-script-run-");
         try {
-            Files.writeString(tempFile, content, StandardCharsets.UTF_8);
+            Path scriptFile = workDir.resolve("script" + suffix);
+            Files.writeString(scriptFile, content, StandardCharsets.UTF_8);
             java.util.ArrayList<String> command = new java.util.ArrayList<>(interpreter);
-            command.add(tempFile.toAbsolutePath().toString());
+            command.add(scriptFile.toAbsolutePath().toString());
 
             ProcessBuilder pb = new ProcessBuilder(command);
             pb.redirectErrorStream(true);
-            pb.directory(tempFile.getParent().toFile());
+            pb.directory(workDir.toFile());
+            sanitizeEnvironment(pb.environment(), workDir);
             Process process = pb.start();
 
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            AtomicBoolean outputTruncated = new AtomicBoolean(false);
             CompletableFuture<Void> reader = CompletableFuture.runAsync(() -> {
                 try (InputStream in = process.getInputStream()) {
                     byte[] chunk = new byte[4096];
@@ -351,6 +378,11 @@ public class ScriptStudioService {
                         if (buffer.size() < MAX_OUTPUT_BYTES) {
                             int allowed = Math.min(n, MAX_OUTPUT_BYTES - buffer.size());
                             buffer.write(chunk, 0, allowed);
+                            if (allowed < n) {
+                                outputTruncated.set(true);
+                            }
+                        } else {
+                            outputTruncated.set(true);
                         }
                     }
                 } catch (Exception ignored) {}
@@ -358,11 +390,16 @@ public class ScriptStudioService {
 
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
+                process.waitFor(2, TimeUnit.SECONDS);
                 reader.completeOnTimeout(null, 2, TimeUnit.SECONDS).join();
                 String partial = buffer.toString(StandardCharsets.UTF_8);
                 if (!partial.isEmpty()) {
                     logs.append("--- 输出（超时前截断） ---\n").append(partial).append("\n");
+                }
+                if (outputTruncated.get()) {
+                    logs.append("... [输出已超过 64KB 上限，已截断] ...\n");
                 }
                 run.setExitCode(-1);
                 throw new ScriptExecutionException("TIMEOUT", "脚本执行超过超时阈值 (" + timeoutSeconds + "s) 已强制终止");
@@ -378,6 +415,9 @@ public class ScriptStudioService {
                     logs.append("\n");
                 }
             }
+            if (outputTruncated.get()) {
+                logs.append("... [输出已超过 64KB 上限，已截断] ...\n");
+            }
             if (exitCode == 0) {
                 run.setStatus("SUCCESS");
                 logs.append("结果：SUCCESS (exitCode=0)\n");
@@ -385,10 +425,35 @@ public class ScriptStudioService {
                 throw new ScriptExecutionException("RUNTIME_ERROR", "进程以非零退出码结束 (exitCode=" + exitCode + ")");
             }
         } finally {
-            try {
-                Files.deleteIfExists(tempFile);
-            } catch (Exception ignored) {}
+            deleteDirectoryRecursively(workDir);
         }
+    }
+
+    static void sanitizeEnvironment(Map<String, String> env, Path workDir) {
+        if (env == null) {
+            return;
+        }
+        String inheritedPath = env.get("PATH");
+        String inheritedLang = env.get("LANG");
+        String inheritedLcAll = env.get("LC_ALL");
+        env.clear();
+        env.put("PATH", StringUtils.hasText(inheritedPath) ? inheritedPath : "/usr/local/bin:/usr/bin:/bin");
+        env.put("LANG", StringUtils.hasText(inheritedLang) ? inheritedLang : "C.UTF-8");
+        env.put("LC_ALL", StringUtils.hasText(inheritedLcAll) ? inheritedLcAll : "C.UTF-8");
+        env.put("HOME", workDir.toAbsolutePath().toString());
+    }
+
+    static void deleteDirectoryRecursively(Path dir) {
+        if (dir == null || !Files.exists(dir)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (Exception ignored) {}
+            });
+        } catch (Exception ignored) {}
     }
 
     private String serializePreview(List<Map<String, Object>> rows) {
@@ -403,7 +468,7 @@ public class ScriptStudioService {
 
     private int resolveTimeoutSeconds(Integer requested) {
         if (requested == null || requested <= 0) return DEFAULT_TIMEOUT_SECONDS;
-        return Math.max(5, Math.min(requested, MAX_TIMEOUT_SECONDS));
+        return Math.max(1, Math.min(requested, MAX_TIMEOUT_SECONDS));
     }
 
     private DevScriptAsset requireAsset(UUID scriptId) {

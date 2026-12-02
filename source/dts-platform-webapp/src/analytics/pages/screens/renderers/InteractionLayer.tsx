@@ -8,6 +8,7 @@ import {
 } from './shared/chartUtils';
 import {
     buildActionRuntimeParams,
+    evaluateActionTriggerCondition,
     normalizeActionTrigger,
     normalizeRuntimeJumpUrl,
     normalizeScreenActionType,
@@ -152,11 +153,14 @@ interface ScreenRuntime {
     hiddenComponentIds?: Record<string, boolean>;
     activePageId?: string | null;
     refreshTicks?: Record<string, number>;
+    timersPaused?: boolean;
     setVariable: (key: string, value: string, source?: string) => void;
     setHighlight?: (next: Omit<RuntimeHighlightState, 'at'> | null) => void;
     setComponentVisibility?: (componentIds: string[], mode: VisibilityActionMode, source?: string) => void;
     switchPage?: (pageId: string, source?: string) => void;
     triggerRefresh?: (componentIds: string[], source?: string) => void;
+    setTimersPaused?: (paused: boolean, source?: string) => void;
+    toggleTimersPaused?: (source?: string) => void;
     trackEvent: (event: { kind: RuntimeEventKind; key: string; value: string; source: string; meta?: string }) => void;
     openPanel: (title: string, body: string, source?: string) => void;
     drillView: {
@@ -287,6 +291,9 @@ export function useComponentInteractions(
         for (const action of actionsToRun) {
             const actionType = normalizeScreenActionType(action.type);
             if (!actionType) {
+                continue;
+            }
+            if (!evaluateActionTriggerCondition(action.triggerCondition, actionParams)) {
                 continue;
             }
             const mappedValues = resolveActionMappingValues(actionParams, action.mappings);
@@ -474,13 +481,16 @@ export function useComponentInteractions(
         }
     }, [component.id, runtime]);
 
-    // Safe timer trigger execution (Sprint113 S9/T03):
-    // Only runs in runtime/preview mode, enforces >= 5s interval, skips hidden browser tabs,
-    // and strictly cleans up all window.setInterval handles on unmount or dependency change.
+    // Safe timer trigger execution (Sprint113 S9/T03 + GAP-20):
+    // Only runs in runtime/preview mode when timers are active (not paused), enforces 1~3600s interval,
+    // skips hidden browser tabs, and strictly cleans up all window.setInterval handles on pause,
+    // screen switch, unmount, or dependency change.
+    const timersPaused = runtime.timersPaused === true;
+    const screenId = runtime.runtimeMeta?.screenId;
     const runActionListRef = useRef(runActionList);
     runActionListRef.current = runActionList;
     useEffect(() => {
-        if (mode !== 'preview' || timerActions.length === 0) {
+        if (mode !== 'preview' || timerActions.length === 0 || timersPaused) {
             return undefined;
         }
         const handles: number[] = [];
@@ -503,7 +513,16 @@ export function useComponentInteractions(
                 window.clearInterval(handle);
             }
         };
-    }, [component.id, mode, timerActions]);
+    }, [component.id, mode, screenId, timerActions, timersPaused]);
+
+    useEffect(() => {
+        return () => {
+            filterVariableTimersRef.current.forEach((timer) => {
+                clearTimeout(timer);
+            });
+            filterVariableTimersRef.current.clear();
+        };
+    }, []);
 
     // ECharts click + hover handler for drill-down, variable interaction, and actions
     const echartsClickHandler = useMemo(() => {
@@ -609,6 +628,7 @@ export function useComponentInteractions(
         componentActions: clickActions,
         hoverActions,
         timerActions,
+        timersPaused,
         navigateToResolvedUrl,
         executeComponentActions,
         executeHoverActions,

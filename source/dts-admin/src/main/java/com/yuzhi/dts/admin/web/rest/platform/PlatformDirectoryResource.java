@@ -3,6 +3,8 @@ package com.yuzhi.dts.admin.web.rest.platform;
 import com.yuzhi.dts.admin.domain.AdminCustomRole;
 import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
 import com.yuzhi.dts.admin.domain.AdminRoleAssignment;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.inmemory.InMemoryStores;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
@@ -23,8 +25,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -88,6 +92,7 @@ public class PlatformDirectoryResource {
     private final AdminCustomRoleRepository customRoleRepository;
     private final AdminRoleAssignmentRepository roleAssignmentRepository;
     private final OrganizationRepository organizationRepository;
+    private final DepartmentAuthorityResolver departmentAuthorityResolver;
 
     @Value("${dts.keycloak.admin-client-id:${OAUTH2_ADMIN_CLIENT_ID:}}")
     private String managementClientId;
@@ -104,6 +109,29 @@ public class PlatformDirectoryResource {
         AdminRoleAssignmentRepository roleAssignmentRepository,
         OrganizationRepository organizationRepository
     ) {
+        this(
+            keycloakAuthService,
+            keycloakAdminClient,
+            stores,
+            adminUserService,
+            customRoleRepository,
+            roleAssignmentRepository,
+            organizationRepository,
+            null
+        );
+    }
+
+    @Autowired
+    public PlatformDirectoryResource(
+        KeycloakAuthService keycloakAuthService,
+        KeycloakAdminClient keycloakAdminClient,
+        InMemoryStores stores,
+        AdminUserService adminUserService,
+        AdminCustomRoleRepository customRoleRepository,
+        AdminRoleAssignmentRepository roleAssignmentRepository,
+        OrganizationRepository organizationRepository,
+        @Nullable DepartmentAuthorityResolver departmentAuthorityResolver
+    ) {
         this.keycloakAuthService = keycloakAuthService;
         this.keycloakAdminClient = keycloakAdminClient;
         this.stores = stores;
@@ -111,6 +139,7 @@ public class PlatformDirectoryResource {
         this.customRoleRepository = customRoleRepository;
         this.roleAssignmentRepository = roleAssignmentRepository;
         this.organizationRepository = organizationRepository;
+        this.departmentAuthorityResolver = departmentAuthorityResolver;
     }
 
     @GetMapping("/users")
@@ -210,6 +239,18 @@ public class PlatformDirectoryResource {
     public ResponseEntity<ApiResponse<List<RoleSummary>>> listRoles() {
         List<RoleSummary> roles = resolveRoles();
         return ResponseEntity.ok(ApiResponse.ok(roles));
+    }
+
+    /**
+     * Read-only State-Pull endpoint exposing whether platform-wide department code unification
+     * has reached {@code COMPLETE} or remains in {@code COMPAT} mode.
+     */
+    @GetMapping("/unification-mode")
+    public ResponseEntity<ApiResponse<UnificationModeSummary>> getUnificationMode() {
+        String mode = departmentAuthorityResolver != null && departmentAuthorityResolver.isStrictCompleteMode()
+            ? DepartmentCodePolicy.MODE_COMPLETE
+            : DepartmentCodePolicy.MODE_COMPAT;
+        return ResponseEntity.ok(ApiResponse.ok(new UnificationModeSummary(mode)));
     }
 
     private List<KeycloakUserDTO> searchUsers(String keyword) {
@@ -537,6 +578,8 @@ public class PlatformDirectoryResource {
     public record UserSummary(String id, String username, String displayName, String deptCode, String deptName) {}
 
     public record RoleSummary(String id, String name, String description, String scope, List<String> operations, String source) {}
+
+    public record UnificationModeSummary(String mode) {}
 
     private record BuiltinRole(String name, String displayName, String description, String scope, List<String> operations) {}
 }

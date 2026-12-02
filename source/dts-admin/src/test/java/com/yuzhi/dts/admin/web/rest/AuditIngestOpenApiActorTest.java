@@ -87,6 +87,8 @@ class AuditIngestOpenApiActorTest {
         assertThat(captured.getValue().actorId()).isEqualTo("_system:open-api");
         assertThat(captured.getValue().actorName()).isEqualTo("外部应用调用");
         assertThat(captured.getValue().sourceSystem()).isEqualTo("dataservice");
+        assertThat(captured.getValue().targetIp()).isEqualTo("10.1.0.8");
+        assertThat(captured.getValue().affectedFeature()).isEqualTo("外部应用 / mdm.users");
     }
 
     @Test
@@ -100,6 +102,8 @@ class AuditIngestOpenApiActorTest {
         verify(audit).record(captured.capture());
         assertThat(captured.getValue().actorId()).isEqualTo("_system:open-api");
         assertThat(captured.getValue().sourceSystem()).isEqualTo("dataservice");
+        assertThat(captured.getValue().targetIp()).isEqualTo("10.1.0.8");
+        assertThat(captured.getValue().affectedFeature()).isEqualTo("外部应用 / data.contract_summary");
     }
 
     @Test

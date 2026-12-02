@@ -155,14 +155,17 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         }
         details.put("httpStatus", status);
         details.put("durationMs", (System.nanoTime() - started) / 1_000_000L);
+        String errorReason = null;
         if (denied != null) {
             details.put("errorCode", denied.name());
+            errorReason = formatOpenApiErrorReason(denied);
         } else if (!success) {
             Object answered = request.getAttribute(ERROR_ATTRIBUTE);
-            details.put(
-                "errorCode",
-                answered != null ? answered : status == 503 ? OpenApiError.SERVICE_UNAVAILABLE.name() : "HTTP_" + status
-            );
+            String errorCode = answered != null
+                ? String.valueOf(answered)
+                : (status == 503 ? OpenApiError.SERVICE_UNAVAILABLE.name() : "HTTP_" + status);
+            details.put("errorCode", errorCode);
+            errorReason = formatErrorCodeReason(errorCode, status);
         }
         Object rows = request.getAttribute(OpenMdmResource.ROWS_ATTRIBUTE);
         if (rows != null) {
@@ -174,6 +177,10 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         }
         String query = request.getQueryString();
         String summary = (knownApp ? access.token().appName() : "未识别的调用方") + " 调用 " + apiCode + (success ? "" : "（失败）");
+        String targetIp = request.getLocalAddr() != null && !request.getLocalAddr().isBlank()
+            ? request.getLocalAddr().trim()
+            : AuditEventWriter.resolveLocalHostIp();
+        String affectedFeature = AuditActions.MODULE_NAME + " / " + apiCode;
         auditWriter.record(
             new AuditEvent(
                 route.mdm() ? AuditActions.OPEN_MDM_QUERY : AuditActions.OPEN_DATA_QUERY,
@@ -187,8 +194,29 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
                 request.getRequestURI() + (query == null || query.length() > 200 ? "" : "?" + query),
                 request.getMethod(),
                 knownApp ? access.token().appCode() : null,
-                details
+                details,
+                targetIp,
+                affectedFeature,
+                errorReason
             )
         );
+    }
+
+    private static String formatOpenApiErrorReason(OpenApiError error) {
+        // Avoid matching generic secret-prefix regex (api_<12+ chars>) in AuditPayloadSanitizer
+        String code = error == OpenApiError.API_NOT_AUTHORIZED ? "OPENAPI_NOT_AUTHORIZED" : error.name();
+        return code + ": " + error.message();
+    }
+
+    private static String formatErrorCodeReason(String errorCode, int status) {
+        if (errorCode == null || errorCode.isBlank()) {
+            return "HTTP_" + status;
+        }
+        for (OpenApiError known : OpenApiError.values()) {
+            if (known.name().equalsIgnoreCase(errorCode.trim())) {
+                return formatOpenApiErrorReason(known);
+            }
+        }
+        return errorCode.trim();
     }
 }

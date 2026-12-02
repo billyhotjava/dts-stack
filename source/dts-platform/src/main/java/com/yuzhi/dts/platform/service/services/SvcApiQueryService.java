@@ -4,8 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.security.policy.DataLevelSqlHelper;
@@ -14,6 +16,10 @@ import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
 import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import com.yuzhi.dts.platform.service.services.dto.ApiFieldDto;
+import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -24,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -37,6 +43,23 @@ public class SvcApiQueryService {
     private static final int PREVIEW_LIMIT = 10;
     private static final int BATCH_MAX = 50;
     private static final int FILTER_VALUES_MAX = 50;
+    private static final Set<String> WRITABLE_JDBC_TYPES = Set.of(
+        "POSTGRES",
+        "POSTGRESQL",
+        "PG",
+        "MYSQL",
+        "MARIADB",
+        "ORACLE",
+        "DM",
+        "DAMENG",
+        "SQLSERVER",
+        "MSSQL",
+        "KINGBASE",
+        "OPENGAUSS",
+        "GAUSSDB",
+        "JDBC",
+        "H2"
+    );
 
     private final SvcApiRepository apiRepository;
     private final CatalogDatasetRepository datasetRepository;
@@ -46,11 +69,12 @@ public class SvcApiQueryService {
     private final CatalogMaskingService maskingService;
     private final SvcApiMetricService metricService;
     private final ObjectMapper objectMapper;
-
-    @Autowired(required = false)
-    private JdbcTemplate jdbcTemplate;
+    private final InfraDataSourceRepository infraDataSourceRepository;
+    private final JdbcSqlExecutor jdbcSqlExecutor;
 
     public record QueryResult(UUID apiId, Map<String, Object> payload, int maskedColumns) {}
+
+    private record PreparedWriteStatement(String sql, List<Object> params) {}
 
     public SvcApiQueryService(
         SvcApiRepository apiRepository,
@@ -62,6 +86,33 @@ public class SvcApiQueryService {
         SvcApiMetricService metricService,
         ObjectMapper objectMapper
     ) {
+        this(
+            apiRepository,
+            datasetRepository,
+            metadataResolver,
+            datasetSqlBuilder,
+            queryGateway,
+            maskingService,
+            metricService,
+            objectMapper,
+            null,
+            null
+        );
+    }
+
+    @Autowired
+    public SvcApiQueryService(
+        SvcApiRepository apiRepository,
+        CatalogDatasetRepository datasetRepository,
+        DatasetSecurityMetadataResolver metadataResolver,
+        DatasetSqlBuilder datasetSqlBuilder,
+        QueryGateway queryGateway,
+        CatalogMaskingService maskingService,
+        SvcApiMetricService metricService,
+        ObjectMapper objectMapper,
+        @Nullable InfraDataSourceRepository infraDataSourceRepository,
+        @Nullable JdbcSqlExecutor jdbcSqlExecutor
+    ) {
         this.apiRepository = apiRepository;
         this.datasetRepository = datasetRepository;
         this.metadataResolver = metadataResolver;
@@ -70,6 +121,8 @@ public class SvcApiQueryService {
         this.maskingService = maskingService;
         this.metricService = metricService;
         this.objectMapper = objectMapper;
+        this.infraDataSourceRepository = infraDataSourceRepository;
+        this.jdbcSqlExecutor = jdbcSqlExecutor;
     }
 
     /**
@@ -132,9 +185,7 @@ public class SvcApiQueryService {
         CatalogDataset dataset = datasetRepository
             .findById(api.getDatasetId())
             .orElseThrow(() -> DataApiQueryException.notReady("接口绑定的数据集不存在"));
-        if (jdbcTemplate == null) {
-            throw DataApiQueryException.notReady("写入执行器未初始化");
-        }
+        InfraDataSource targetDataSource = resolveWritableDataSource(dataset);
 
         Set<String> writableCols = parseWritableColumns(api.getWritableColumnsJson());
         if (writableCols.isEmpty()) {
@@ -163,7 +214,7 @@ public class SvcApiQueryService {
         }
 
         String tableRef = qualifyDatasetTable(dataset);
-        int affectedTotal = 0;
+        List<PreparedWriteStatement> statements = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             if (row == null || row.isEmpty()) {
                 throw DataApiQueryException.badRequest("写入行不能为空对象");
@@ -185,7 +236,7 @@ public class SvcApiQueryService {
                 }
                 String placeholders = String.join(", ", java.util.Collections.nCopies(cols.size(), "?"));
                 String sql = "INSERT INTO " + tableRef + " (" + String.join(", ", cols) + ") VALUES (" + placeholders + ")";
-                affectedTotal += jdbcTemplate.update(sql, params.toArray());
+                statements.add(new PreparedWriteStatement(sql, params));
             } else {
                 Object pkValue = row.get(pk);
                 if (pkValue == null || String.valueOf(pkValue).isBlank()) {
@@ -210,16 +261,94 @@ public class SvcApiQueryService {
                 params.add(pkValue);
                 String sql = "UPDATE " + tableRef + " SET " + String.join(", ", sets) +
                     " WHERE " + datasetSqlBuilder.quoteColumn(dataset, pk) + " = ?";
-                affectedTotal += jdbcTemplate.update(sql, params.toArray());
+                statements.add(new PreparedWriteStatement(sql, params));
             }
         }
+
+        int affectedTotal = executeWriteStatements(targetDataSource, statements);
 
         metricService.recordCall(api.getId(), 0, false);
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", api.getCode());
         resp.put("mode", mode);
         resp.put("affectedRows", affectedTotal);
+        resp.put("datasourceId", targetDataSource.getId() != null ? targetDataSource.getId().toString() : null);
         return resp;
+    }
+
+    private InfraDataSource resolveWritableDataSource(CatalogDataset dataset) {
+        if (dataset.getSourceId() == null) {
+            throw DataApiQueryException.notReady("数据集未绑定目标数据源，拒绝写入");
+        }
+        if (infraDataSourceRepository == null || jdbcSqlExecutor == null) {
+            throw DataApiQueryException.notReady("目标数据源写入执行器未初始化");
+        }
+        InfraDataSource ds = infraDataSourceRepository
+            .findById(dataset.getSourceId())
+            .orElseThrow(() -> DataApiQueryException.notReady("数据集绑定的目标数据源不存在"));
+        if (!"ACTIVE".equalsIgnoreCase(trimToNull(ds.getStatus()))) {
+            throw DataApiQueryException.notReady("数据集绑定的目标数据源未启用");
+        }
+        String jdbcUrl = trimToNull(ds.getJdbcUrl());
+        if (jdbcUrl == null || !jdbcUrl.toLowerCase(Locale.ROOT).startsWith("jdbc:")) {
+            throw DataApiQueryException.notReady("数据集绑定的目标数据源缺少可用的 JDBC 连接");
+        }
+        String dsType = trimToNull(ds.getType());
+        if (dsType != null && !WRITABLE_JDBC_TYPES.contains(dsType.toUpperCase(Locale.ROOT))) {
+            throw DataApiQueryException.notReady("目标数据源类型不支持受控写入：" + dsType);
+        }
+        return ds;
+    }
+
+    private int executeWriteStatements(InfraDataSource targetDataSource, List<PreparedWriteStatement> statements) {
+        try (Connection conn = jdbcSqlExecutor.getConnection(targetDataSource)) {
+            boolean originalAutoCommit = conn.getAutoCommit();
+            if (originalAutoCommit) {
+                conn.setAutoCommit(false);
+            }
+            int affectedTotal = 0;
+            boolean committed = false;
+            try {
+                for (PreparedWriteStatement stmt : statements) {
+                    try (PreparedStatement ps = conn.prepareStatement(stmt.sql())) {
+                        List<Object> params = stmt.params();
+                        for (int i = 0; i < params.size(); i++) {
+                            ps.setObject(i + 1, params.get(i));
+                        }
+                        affectedTotal += ps.executeUpdate();
+                    }
+                }
+                if (originalAutoCommit) {
+                    conn.commit();
+                }
+                committed = true;
+                return affectedTotal;
+            } catch (SQLException ex) {
+                if (originalAutoCommit && !committed) {
+                    try {
+                        conn.rollback();
+                    } catch (SQLException ignored) {}
+                }
+                throw DataApiQueryException.notReady("目标数据源写入执行失败：" + ex.getMessage());
+            } catch (RuntimeException ex) {
+                if (originalAutoCommit && !committed) {
+                    try {
+                        conn.rollback();
+                    } catch (SQLException ignored) {}
+                }
+                throw ex;
+            } finally {
+                if (originalAutoCommit) {
+                    try {
+                        conn.setAutoCommit(true);
+                    } catch (SQLException ignored) {}
+                }
+            }
+        } catch (DataApiQueryException ex) {
+            throw ex;
+        } catch (SQLException ex) {
+            throw DataApiQueryException.notReady("无法连接目标数据源执行写入：" + ex.getMessage());
+        }
     }
 
     private Set<String> parseWritableColumns(String json) {

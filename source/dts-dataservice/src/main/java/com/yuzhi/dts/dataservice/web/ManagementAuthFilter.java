@@ -65,7 +65,10 @@ public class ManagementAuthFilter extends OncePerRequestFilter {
             displayName == null ? username : displayName,
             roles,
             IpAddressUtils.resolveClientIp(request::getHeader, request.getRemoteAddr()),
-            request.getHeader(HttpHeaders.USER_AGENT)
+            request.getHeader(HttpHeaders.USER_AGENT),
+            request.getLocalAddr(),
+            request.getRequestURI(),
+            request.getMethod()
         );
         request.setAttribute(Operator.REQUEST_ATTRIBUTE, operator);
         chain.doFilter(request, response);

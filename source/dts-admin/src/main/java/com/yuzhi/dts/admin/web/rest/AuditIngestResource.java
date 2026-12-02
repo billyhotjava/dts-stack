@@ -390,23 +390,39 @@ public class AuditIngestResource {
                 text(sanitizedBody.get("method")),
                 "POST"
             );
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            Map<String, Object> attributes = new LinkedHashMap<>();
+            extractMap(sanitizedBody.get("metadata")).forEach((k, v) -> metadata.put(String.valueOf(k), v));
+            extractMap(sanitizedBody.get("attributes")).forEach((k, v) -> attributes.put(String.valueOf(k), v));
+
             String clientIp = resolveClientIp(sanitizedBody, request, isContainerAddress);
             String clientAgent = resolveClientAgent(sanitizedBody, request);
             String targetIp = firstNonBlank(
                 text(sanitizedBody.get("targetIp")),
                 text(sanitizedBody.get("target_ip")),
                 text(sanitizedBody.get("serverIp")),
+                text(metadata.get("targetIp")),
+                text(metadata.get("target_ip")),
+                text(metadata.get("serverIp")),
                 request != null ? request.getLocalAddr() : null
             );
             String affectedFeature = firstNonBlank(
                 text(sanitizedBody.get("affectedFeature")),
-                text(sanitizedBody.get("affected_feature"))
+                text(sanitizedBody.get("affected_feature")),
+                text(metadata.get("affectedFeature")),
+                text(metadata.get("affected_feature"))
             );
             String errorMessage = firstNonBlank(
+                text(sanitizedBody.get("errorReason")),
+                text(sanitizedBody.get("error_reason")),
                 text(sanitizedBody.get("errorMessage")),
                 text(sanitizedBody.get("error_message")),
                 text(sanitizedBody.get("failureReason")),
-                text(sanitizedBody.get("error"))
+                text(sanitizedBody.get("error")),
+                text(metadata.get("errorReason")),
+                text(metadata.get("error_reason")),
+                text(metadata.get("errorMessage")),
+                text(metadata.get("failureReason"))
             );
             Integer httpStatus = parseInteger(
                 sanitizedBody.get("httpStatus"),
@@ -420,11 +436,6 @@ public class AuditIngestResource {
             );
 
             Instant occurredAt = parseInstant(text(sanitizedBody.get("occurredAt")));
-
-            Map<String, Object> metadata = new LinkedHashMap<>();
-            Map<String, Object> attributes = new LinkedHashMap<>();
-            extractMap(sanitizedBody.get("metadata")).forEach((k, v) -> metadata.put(String.valueOf(k), v));
-            extractMap(sanitizedBody.get("attributes")).forEach((k, v) -> attributes.put(String.valueOf(k), v));
 
             List<TargetRecord> targets = resolveTargets(sanitizedBody);
             Map<String, Object> details = sanitizeDetails(sanitizedBody);

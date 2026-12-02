@@ -1,6 +1,8 @@
 import type {
     ComponentInteractionMapping,
+    ScreenActionConditionOperator,
     ScreenActionTrigger,
+    ScreenActionTriggerCondition,
     ScreenActionType,
     VisibilityActionMode,
 } from '../../types';
@@ -46,14 +48,85 @@ export function normalizeVisibilityActionMode(raw: unknown): VisibilityActionMod
     return 'toggle';
 }
 
-export const MIN_TIMER_INTERVAL_SECONDS = 5;
+export const MIN_TIMER_INTERVAL_SECONDS = 1;
+export const MAX_TIMER_INTERVAL_SECONDS = 3600;
 
 export function normalizeTimerIntervalSeconds(raw: unknown, fallback = 30): number {
+    const clamp = (value: number) =>
+        Math.min(MAX_TIMER_INTERVAL_SECONDS, Math.max(MIN_TIMER_INTERVAL_SECONDS, Math.floor(value)));
     const num = Number(raw);
     if (!Number.isFinite(num) || num <= 0) {
-        return Math.max(MIN_TIMER_INTERVAL_SECONDS, Math.floor(fallback));
+        return clamp(fallback);
     }
-    return Math.max(MIN_TIMER_INTERVAL_SECONDS, Math.floor(num));
+    return clamp(num);
+}
+
+const VALID_CONDITION_OPERATORS = new Set<ScreenActionConditionOperator>([
+    'eq',
+    'ne',
+    'gt',
+    'lt',
+    'contains',
+    'in',
+]);
+
+function parseFiniteNumeric(raw: string): number | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function evaluateActionTriggerCondition(
+    condition: ScreenActionTriggerCondition | undefined | null,
+    params: Record<string, unknown>,
+): boolean {
+    if (!condition || typeof condition !== 'object') {
+        return true;
+    }
+    const field = String(condition.field ?? '').trim();
+    if (!field) {
+        return true;
+    }
+    const operator = String(condition.operator ?? '').trim().toLowerCase() as ScreenActionConditionOperator;
+    if (!VALID_CONDITION_OPERATORS.has(operator)) {
+        return false;
+    }
+    const resolved = resolveInteractionValue(params, field);
+    const actualStr = resolved == null ? '' : String(resolved);
+    const targetStr = String(condition.value ?? '');
+    const actualNum = parseFiniteNumeric(actualStr);
+    const targetNum = parseFiniteNumeric(targetStr);
+    const bothNumeric = actualNum !== null && targetNum !== null;
+
+    switch (operator) {
+        case 'eq':
+            return bothNumeric ? actualNum === targetNum : actualStr === targetStr;
+        case 'ne':
+            return bothNumeric ? actualNum !== targetNum : actualStr !== targetStr;
+        case 'gt':
+            return bothNumeric ? actualNum > targetNum : actualStr > targetStr;
+        case 'lt':
+            return bothNumeric ? actualNum < targetNum : actualStr < targetStr;
+        case 'contains':
+            return actualStr.toLowerCase().includes(targetStr.toLowerCase());
+        case 'in': {
+            const candidates = targetStr
+                .split(/[,，]/)
+                .map((item) => item.trim())
+                .filter((item) => item.length > 0);
+            return candidates.some((candidate) => {
+                if (candidate === actualStr) return true;
+                if (actualNum !== null) {
+                    const candidateNum = parseFiniteNumeric(candidate);
+                    if (candidateNum !== null && candidateNum === actualNum) return true;
+                }
+                return false;
+            });
+        }
+        default:
+            return false;
+    }
 }
 
 export function normalizeTargetComponentIds(raw: unknown): string[] {

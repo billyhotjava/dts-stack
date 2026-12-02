@@ -34,7 +34,7 @@ import org.springframework.util.StringUtils;
 public class QualityDatasetStatementExecutor {
 
     private static final String SAFE_IDENTIFIER = "^[a-zA-Z_][a-zA-Z0-9_]*$";
-    private static final int MAX_FAILURE_SAMPLES = 1000;
+    static final int MAX_FAILURE_SAMPLES = 1000;
     private static final Principal QUALITY_EXECUTOR = () -> "governance-quality";
 
     private final DefaultLakeDatasetGuard datasetGuard;

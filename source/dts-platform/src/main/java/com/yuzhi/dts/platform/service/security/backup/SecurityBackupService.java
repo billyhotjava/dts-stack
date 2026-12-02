@@ -7,15 +7,23 @@ import com.yuzhi.dts.platform.domain.security.SecurityDisasterRecoveryDrill;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupPlanRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupRunRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityDisasterRecoveryDrillRepository;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -24,10 +32,13 @@ import org.springframework.util.StringUtils;
 @Transactional
 public class SecurityBackupService {
 
+    private static final int DEFAULT_EXECUTION_TIMEOUT_SECONDS = 600;
+
     private final SecurityBackupPlanRepository planRepository;
     private final SecurityBackupRunRepository runRepository;
     private final SecurityDisasterRecoveryDrillRepository drillRepository;
     private final ObjectMapper objectMapper;
+    private final BackupCommandExecutor commandExecutor;
 
     public SecurityBackupService(
         SecurityBackupPlanRepository planRepository,
@@ -35,10 +46,22 @@ public class SecurityBackupService {
         SecurityDisasterRecoveryDrillRepository drillRepository,
         ObjectMapper objectMapper
     ) {
+        this(planRepository, runRepository, drillRepository, objectMapper, null);
+    }
+
+    @Autowired
+    public SecurityBackupService(
+        SecurityBackupPlanRepository planRepository,
+        SecurityBackupRunRepository runRepository,
+        SecurityDisasterRecoveryDrillRepository drillRepository,
+        ObjectMapper objectMapper,
+        @org.springframework.lang.Nullable BackupCommandExecutor commandExecutor
+    ) {
         this.planRepository = planRepository;
         this.runRepository = runRepository;
         this.drillRepository = drillRepository;
         this.objectMapper = objectMapper;
+        this.commandExecutor = commandExecutor;
     }
 
     @Transactional(readOnly = true)
@@ -107,28 +130,139 @@ public class SecurityBackupService {
 
     public SecurityBackupRun triggerPlan(UUID planId, String actor) {
         SecurityBackupPlan plan = planRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException("备份策略不存在"));
-        Instant now = Instant.now();
+        Instant startedAt = Instant.now();
         String backupType = normalizeBackupType(plan.getBackupType());
         String scopeType = normalizeScopeType(plan.getScopeType());
         String storageBase = StringUtils.hasText(plan.getStoragePath()) ? plan.getStoragePath().trim() : "/var/backups/dts";
-        String artifactUri = storageBase + "/" + plan.getTargetKey() + "-" + backupType.toLowerCase() + "-" + now.getEpochSecond();
+        String safeTargetKey = sanitizePathSegment(plan.getTargetKey());
+        String fileName = safeTargetKey + "-" + backupType.toLowerCase(Locale.ROOT) + "-" + startedAt.getEpochSecond() + ".bak";
+        Path targetArtifactPath = Path.of(storageBase, fileName);
+        String triggeredBy = StringUtils.hasText(actor) ? actor.trim() : "scheduler";
+
+        BackupCommandExecutor.BackupExecutionResult execResult;
+        if (commandExecutor == null) {
+            execResult = new BackupCommandExecutor.BackupExecutionResult(
+                -1,
+                false,
+                "",
+                "",
+                targetArtifactPath,
+                "未配置备份执行器 BackupCommandExecutor，无法执行备份"
+            );
+        } else {
+            BackupCommandExecutor.BackupExecutionRequest req = new BackupCommandExecutor.BackupExecutionRequest(
+                plan.getId(),
+                plan.getTargetKey(),
+                backupType,
+                scopeType,
+                targetArtifactPath,
+                plan.getRetentionDays(),
+                DEFAULT_EXECUTION_TIMEOUT_SECONDS
+            );
+            try {
+                execResult = commandExecutor.execute(req);
+                if (execResult == null) {
+                    execResult = new BackupCommandExecutor.BackupExecutionResult(
+                        -1,
+                        false,
+                        "",
+                        "",
+                        targetArtifactPath,
+                        "备份执行器返回空结果"
+                    );
+                }
+            } catch (Exception ex) {
+                execResult = new BackupCommandExecutor.BackupExecutionResult(
+                    -1,
+                    false,
+                    "",
+                    "",
+                    targetArtifactPath,
+                    "执行备份命令发生异常：" + (StringUtils.hasText(ex.getMessage()) ? ex.getMessage() : ex.getClass().getSimpleName())
+                );
+            }
+        }
+
+        Path resolvedArtifact = execResult.producedArtifactPath() != null ? execResult.producedArtifactPath() : targetArtifactPath;
+        String finalResult = "FAILED";
+        String finalArtifactUri = null;
+        String errorMessage = null;
+        Long artifactSizeBytes = null;
+        String artifactSha256 = null;
+
+        if (!execResult.succeededProcess()) {
+            errorMessage = StringUtils.hasText(execResult.errorMessage())
+                ? execResult.errorMessage().trim()
+                : (execResult.timedOut() ? "备份命令执行超时" : "备份命令执行失败，退出码=" + execResult.exitCode());
+        } else if (resolvedArtifact == null || !Files.exists(resolvedArtifact) || !Files.isRegularFile(resolvedArtifact)) {
+            errorMessage = "备份命令返回退出码 0，但未产出有效备份文件：" + resolvedArtifact;
+        } else {
+            try {
+                long size = Files.size(resolvedArtifact);
+                if (size <= 0L) {
+                    errorMessage = "备份制品文件为空（0 字节）：" + resolvedArtifact;
+                } else {
+                    artifactSha256 = computeFileSha256(resolvedArtifact);
+                    artifactSizeBytes = size;
+                    finalArtifactUri = resolvedArtifact.toAbsolutePath().toString();
+                    finalResult = "SUCCESS";
+                }
+            } catch (Exception ex) {
+                errorMessage = "校验备份制品文件失败：" + ex.getMessage();
+            }
+        }
+
+        Instant finishedAt = Instant.now();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("backupType", backupType);
+        details.put("scopeType", scopeType);
+        details.put("triggeredBy", triggeredBy);
+        details.put("schedule", plan.getCronExpression() != null ? plan.getCronExpression() : Objects.toString(plan.getSchedule(), ""));
+        details.put("exitCode", execResult.exitCode());
+        details.put("timedOut", execResult.timedOut());
+        details.put("attemptedArtifactPath", resolvedArtifact != null ? resolvedArtifact.toAbsolutePath().toString() : null);
+        if (artifactSizeBytes != null) {
+            details.put("artifactSizeBytes", artifactSizeBytes);
+        }
+        if (artifactSha256 != null) {
+            details.put("sha256", artifactSha256);
+        }
+        if (StringUtils.hasText(errorMessage)) {
+            details.put("errorMessage", trimToLen(errorMessage, 1024));
+        }
+        if (StringUtils.hasText(execResult.stdout())) {
+            details.put("stdout", trimToLen(execResult.stdout(), 2048));
+        }
+        if (StringUtils.hasText(execResult.stderr())) {
+            details.put("stderr", trimToLen(execResult.stderr(), 2048));
+        }
+
+        String summary = "SUCCESS".equals(finalResult)
+            ? String.format(
+                "完成 %s 备份（范围=%s，大小=%d 字节，SHA-256=%s，触发人=%s）",
+                backupType,
+                scopeType,
+                artifactSizeBytes,
+                artifactSha256,
+                triggeredBy
+            )
+            : String.format(
+                "执行 %s 备份失败（范围=%s，触发人=%s）：%s",
+                backupType,
+                scopeType,
+                triggeredBy,
+                errorMessage
+            );
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("result", "SUCCESS");
-        body.put("startedAt", now.toString());
-        body.put("finishedAt", Instant.now().toString());
-        body.put("artifactUri", artifactUri);
-        body.put("summary", String.format("触发 %s 备份（范围=%s，触发人=%s）", backupType, scopeType, actor != null ? actor : "scheduler"));
-        body.put(
-            "details",
-            Map.of(
-                "backupType", backupType,
-                "scopeType", scopeType,
-                "triggeredBy", actor != null ? actor : "scheduler",
-                "schedule", plan.getCronExpression() != null ? plan.getCronExpression() : Objects.toString(plan.getSchedule(), "")
-            )
-        );
-        plan.setLastTriggeredAt(now);
+        body.put("result", finalResult);
+        body.put("startedAt", startedAt.toString());
+        body.put("finishedAt", finishedAt.toString());
+        body.put("artifactUri", finalArtifactUri);
+        body.put("summary", summary);
+        body.put("details", details);
+
+        plan.setLastTriggeredAt(startedAt);
         planRepository.save(plan);
         return recordRun(planId, body);
     }
@@ -210,10 +344,39 @@ public class SecurityBackupService {
         }
         return switch (v) {
             case "OK", "PASS", "SUCCESS" -> "SUCCESS";
-            case "FAIL", "FAILED", "ERROR" -> "FAIL";
+            case "FAIL", "FAILED", "ERROR" -> "FAILED";
             case "RUNNING", "PENDING" -> v;
             default -> v;
         };
+    }
+
+    private String sanitizePathSegment(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return "default";
+        }
+        String sanitized = raw.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+        while (sanitized.contains("..")) {
+            sanitized = sanitized.replace("..", "_");
+        }
+        return sanitized.isEmpty() ? "default" : sanitized;
+    }
+
+    private String computeFileSha256(Path file) throws IOException {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            try (InputStream in = Files.newInputStream(file)) {
+                int n;
+                while ((n = in.read(buffer)) != -1) {
+                    md.update(buffer, 0, n);
+                }
+            }
+            return HexFormat.of().formatHex(md.digest());
+        } catch (IOException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalStateException("SHA-256 算法不可用", ex);
+        }
     }
 
     private Map<String, Object> toPlanDto(SecurityBackupPlan plan) {

@@ -12,33 +12,52 @@ import com.yuzhi.dts.admin.repository.AdminDeptMigrationRowLogRepository;
 import com.yuzhi.dts.admin.repository.AdminDeptUnificationStateRepository;
 import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
-import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Real PostgreSQL 17.6 Testcontainers IT for S3 department code unification:
- * Liquibase schema, read-only conflict report, dryRun, idempotent migrate,
- * row-level atomic rollback preserving post-migration business edits, and conflict-gated complete.
+ * Liquibase schema, read-only conflict report, REAL Spring transactional proxy dryRun
+ * (committed transaction with zero dirty-checking writes and zero manual EntityManager clears),
+ * idempotent migrate, row-level atomic rollback preserving post-migration business edits,
+ * and conflict-gated complete.
  */
 @DataJpaTest(properties = {
     "spring.jpa.hibernate.ddl-auto=none",
     "spring.liquibase.change-log=classpath:config/liquibase/master.xml"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({ DeptCodeUnificationService.class, DeptCodeUnificationPostgresIT.TestConfig.class })
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers
 class DeptCodeUnificationPostgresIT {
+
+    @TestConfiguration
+    static class TestConfig {
+        @Bean
+        ObjectMapper objectMapper() {
+            return new ObjectMapper();
+        }
+    }
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
@@ -66,15 +85,34 @@ class DeptCodeUnificationPostgresIT {
     private AdminDeptMigrationRowLogRepository rowLogRepository;
 
     @Autowired
-    private EntityManager entityManager;
+    private DeptCodeUnificationService service;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void resetState() {
+        rowLogRepository.deleteAll();
+        userRepository.deleteAll();
+        jdbcTemplate.execute("UPDATE organization_node SET parent_id = NULL");
+        organizationRepository.deleteAll();
+        AdminDeptUnificationState state = stateRepository.findById(AdminDeptUnificationState.SINGLETON_ID).orElseThrow();
+        state.setUnificationMode(DepartmentCodePolicy.MODE_COMPAT);
+        state.setLastBatchId(null);
+        state.setNotes(null);
+        stateRepository.saveAndFlush(state);
+    }
 
     @Test
     void endToEndReportMigrateAtomicRollbackAndCompleteOnRealPostgres() {
+        // 0. Verify we are exercising the REAL Spring transactional AOP proxy
+        assertThat(AopUtils.isAopProxy(service)).isTrue();
+
         // 1. Verify Liquibase seeded COMPAT state
         AdminDeptUnificationState initialState = stateRepository.findById(AdminDeptUnificationState.SINGLETON_ID).orElseThrow();
         assertThat(initialState.getUnificationMode()).isEqualTo(DepartmentCodePolicy.MODE_COMPAT);
 
-        // 2. Seed mixed realistic organizations & users
+        // 2. Seed mixed realistic organizations & users (committed to PostgreSQL)
         OrganizationNode root = saveOrg("总院", "ROOT00", null, true, "1");
         OrganizationNode finance = saveOrg("财务部", "D02", root, false, "1");
         OrganizationNode localMissing = saveOrg("本地测试部", null, root, false, "1");
@@ -87,17 +125,6 @@ class DeptCodeUnificationPostgresIT {
         AdminKeycloakUser uCollide = saveUser("charlie", String.valueOf(finance.getId()), "财务部", true, 1);
         AdminKeycloakUser uRehire = saveUser("dave", "D04", "规划部", true, 0);
 
-        entityManager.flush();
-        entityManager.clear();
-
-        DeptCodeUnificationService service = new DeptCodeUnificationService(
-            organizationRepository,
-            userRepository,
-            stateRepository,
-            rowLogRepository,
-            new ObjectMapper()
-        );
-
         // 3. Read-only conflict report
         var report = service.report();
         assertThat(report.summary().missingOrgDeptCodes()).isEqualTo(1);
@@ -106,21 +133,38 @@ class DeptCodeUnificationPostgresIT {
         assertThat(report.summary().mdmDisabledDtsEnabledUsers()).isEqualTo(1); // dave
         assertThat(report.summary().blockingConflicts()).isGreaterThanOrEqualTo(3);
 
-        // 4. Dry-run leaves DB completely untouched
+        // 4. Dry-run through REAL Spring transactional proxy commits with ZERO DB writes (no EntityManager.clear!)
         var dryRun = service.migrate(new DeptCodeUnificationService.MigrateRequest(true, true, "pg-dry"), "sysadmin");
         assertThat(dryRun.dryRun()).isTrue();
         assertThat(dryRun.orgsMigrated()).isEqualTo(1);
         assertThat(dryRun.usersMigrated()).isEqualTo(2);
         assertThat(dryRun.conflictsSkipped()).isEqualTo(1);
-        entityManager.clear();
+
+        // Re-query PostgreSQL directly after dryRun transaction completed: ZERO mutations anywhere!
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT dept_code FROM organization_node WHERE id = ?", String.class, localMissing.getId()
+        )).isNull();
         assertThat(organizationRepository.findById(localMissing.getId()).orElseThrow().getDeptCode()).isNull();
-        assertThat(userRepository.findById(u1.getId()).orElseThrow().getDeptCode()).isEqualTo(String.valueOf(planning.getId()));
-        assertThat(rowLogRepository.findByBatchIdOrderByIdAsc("pg-dry")).isEmpty();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT dept_code FROM admin_keycloak_user WHERE id = ?", String.class, u1.getId()
+        )).isEqualTo(String.valueOf(planning.getId()));
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT dept_name FROM admin_keycloak_user WHERE id = ?", String.class, u1.getId()
+        )).isEqualTo("旧规划名");
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT dept_code FROM admin_keycloak_user WHERE id = ?", String.class, u2.getId()
+        )).isEqualTo(String.valueOf(planning.getId()));
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT dept_name FROM admin_keycloak_user WHERE id = ?", String.class, u2.getId()
+        )).isEqualTo("旧规划名2");
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM admin_dept_migration_row_log", Long.class
+        )).isZero();
+        assertThat(stateRepository.findById(AdminDeptUnificationState.SINGLETON_ID).orElseThrow().getUnificationMode())
+            .isEqualTo(DepartmentCodePolicy.MODE_COMPAT);
 
         // 5. Real migration + idempotent re-run
         var migrated = service.migrate(new DeptCodeUnificationService.MigrateRequest(false, true, "pg-batch-1"), "sysadmin");
-        entityManager.flush();
-        entityManager.clear();
         assertThat(migrated.orgsMigrated()).isEqualTo(1);
         assertThat(migrated.usersMigrated()).isEqualTo(2);
         assertThat(migrated.conflictsSkipped()).isEqualTo(1);
@@ -145,11 +189,8 @@ class DeptCodeUnificationPostgresIT {
         AdminKeycloakUser bobLive = userRepository.findById(u2.getId()).orElseThrow();
         bobLive.setDeptName("业务手工修改后的名称");
         userRepository.saveAndFlush(bobLive);
-        entityManager.clear();
 
         var rollback = service.rollback("pg-batch-1", "sysadmin");
-        entityManager.flush();
-        entityManager.clear();
 
         assertThat(rollback.rolledBackCount()).isEqualTo(2); // localMissing org + alice user
         assertThat(rollback.skippedModifiedCount()).isEqualTo(1); // bob user skipped atomically
@@ -173,17 +214,13 @@ class DeptCodeUnificationPostgresIT {
         // 8. Resolve colliding org & user, re-run migrate, then complete succeeds!
         OrganizationNode collidingFix = organizationRepository.findById(colliding.getId()).orElseThrow();
         collidingFix.setDeptCode("D30");
-        organizationRepository.save(collidingFix);
+        organizationRepository.saveAndFlush(collidingFix);
         AdminKeycloakUser charlieFix = userRepository.findById(uCollide.getId()).orElseThrow();
         charlieFix.setDeptCode("D02");
-        userRepository.save(charlieFix);
-        entityManager.flush();
-        entityManager.clear();
+        userRepository.saveAndFlush(charlieFix);
 
         service.migrate(new DeptCodeUnificationService.MigrateRequest(false, true, "pg-batch-final"), "sysadmin");
         var completed = service.complete("sysadmin");
-        entityManager.flush();
-        entityManager.clear();
 
         assertThat(completed.unificationMode()).isEqualTo(DepartmentCodePolicy.MODE_COMPLETE);
         assertThat(completed.remainingConflicts()).isZero();

@@ -61,7 +61,7 @@ public class CatalogMetadataService {
             if (dataset == null) {
                 continue;
             }
-            if (Boolean.FALSE.equals(dataset.getEnabled())) {
+            if (Boolean.FALSE.equals(dataset.getEnabled()) || MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus())) {
                 continue;
             }
             if (sourceId != null && !Objects.equals(sourceId, dataset.getSourceId())) {
@@ -194,12 +194,12 @@ public class CatalogMetadataService {
                 "未找到本地元数据"
             );
         }
-        if (Boolean.FALSE.equals(dataset.getEnabled())) {
+        if (Boolean.FALSE.equals(dataset.getEnabled()) || MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(dataset.getLifecycleStatus())) {
             return OpenMetadataService.OpenMetadataResult.notFound(
                 fqn,
-                "元数据已失效，请重新采集",
+                "元数据已失效或待审批发布，请重新采集或等待审批通过",
                 OpenMetadataService.SOURCE_CATALOG,
-                "元数据已失效，请重新采集"
+                "元数据已失效或待审批发布，请重新采集或等待审批通过"
             );
         }
         boolean consumerReadable = isConsumerReadable(dataset, activeDept);

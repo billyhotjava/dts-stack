@@ -14,6 +14,7 @@ import {
 	Modal,
 	message,
 	Popconfirm,
+	Progress,
 	Select,
 	Space,
 	Switch,
@@ -32,6 +33,8 @@ import {
 	deleteFillForm,
 	downloadFillTemplate,
 	exportFillRecords,
+	exportFillRecordsCsv,
+	type FillDepartmentSummary,
 	type FillFieldSpec,
 	type FillFieldType,
 	type FillForm,
@@ -160,6 +163,7 @@ export default function DataFillingPage() {
 	const [summaryRecords, setSummaryRecords] = useState<Record<string, unknown>[]>([]);
 	const [summaryLoading, setSummaryLoading] = useState(false);
 	const [exporting, setExporting] = useState(false);
+	const [exportingCsv, setExportingCsv] = useState(false);
 
 	const loadForms = useCallback(async () => {
 		setFormsLoading(true);
@@ -561,6 +565,23 @@ export default function DataFillingPage() {
 		}
 	};
 
+	const handleExportSummaryCsv = async () => {
+		if (!summaryFormId) {
+			message.warning("请先选择要导出的表单");
+			return;
+		}
+		setExportingCsv(true);
+		try {
+			const blob = await exportFillRecordsCsv(summaryFormId, summaryPeriodKey);
+			const selectedForm = forms.find((f) => f.id === summaryFormId);
+			triggerBlobDownload(blob, `${selectedForm?.code || "filling"}-records.csv`);
+		} catch (err) {
+			message.error(extractErrMsg(err, "导出汇总 CSV 失败"));
+		} finally {
+			setExportingCsv(false);
+		}
+	};
+
 	// ── Table Columns ──
 	const formColumns: ColumnsType<FillForm> = [
 		{ title: "表单编码", dataIndex: "code", width: 150 },
@@ -737,6 +758,60 @@ export default function DataFillingPage() {
 				<Button size="small" type="primary" onClick={() => openMyTaskEditor(row)}>
 					进入填报
 				</Button>
+			),
+		},
+	];
+
+	const departmentSummaryRows = useMemo(() => {
+		const raw = summaryData?.byDepartment;
+		if (!Array.isArray(raw)) return [];
+		return raw.map((item: FillDepartmentSummary) => {
+			const totalTasks = Number(item.totalTasks ?? 0);
+			const submittedTasks = Number(item.submittedTasks ?? item.submittedCount ?? 0);
+			const approvedTasks = Number(item.approvedTasks ?? item.approvedCount ?? 0);
+			const rawRate = item.completionRate ?? item.completionRatePct;
+			const completionRate =
+				rawRate != null && Number.isFinite(Number(rawRate))
+					? Number(rawRate)
+					: totalTasks > 0
+						? Math.round((approvedTasks * 10000) / totalTasks) / 100
+						: 0;
+			return {
+				deptCode: item.deptCode || "UNASSIGNED",
+				totalTasks,
+				submittedTasks,
+				approvedTasks,
+				completionRate,
+			};
+		});
+	}, [summaryData]);
+
+	const departmentSummaryColumns: ColumnsType<{
+		deptCode: string;
+		totalTasks: number;
+		submittedTasks: number;
+		approvedTasks: number;
+		completionRate: number;
+	}> = [
+		{
+			title: "责任部门",
+			dataIndex: "deptCode",
+			width: 180,
+			render: (v: string) => (v === "UNASSIGNED" ? "未分配部门" : v),
+		},
+		{ title: "任务总数", dataIndex: "totalTasks", width: 110, align: "right" },
+		{ title: "已提交任务", dataIndex: "submittedTasks", width: 110, align: "right" },
+		{ title: "已通过任务", dataIndex: "approvedTasks", width: 110, align: "right" },
+		{
+			title: "完成率",
+			dataIndex: "completionRate",
+			width: 220,
+			render: (rate: number) => (
+				<Progress
+					percent={Math.min(100, Math.max(0, Number(rate) || 0))}
+					size="small"
+					format={() => `${Number(rate || 0).toFixed(1)}%`}
+				/>
 			),
 		},
 	];
@@ -1156,6 +1231,14 @@ export default function DataFillingPage() {
 										>
 											导出 Excel
 										</Button>
+										<Button
+											icon={<DownloadOutlined />}
+											loading={exportingCsv}
+											disabled={!summaryFormId}
+											onClick={() => void handleExportSummaryCsv()}
+										>
+											导出 CSV
+										</Button>
 									</Space>
 								</Card>
 
@@ -1185,6 +1268,20 @@ export default function DataFillingPage() {
 										<div className="mt-1 text-xl font-semibold">{summaryData?.approvedRows ?? 0}</div>
 									</Card>
 								</div>
+
+								{departmentSummaryRows.length > 0 ? (
+									<Card size="small" title="部门填报完成率统计">
+										<Table
+											rowKey="deptCode"
+											size="small"
+											loading={summaryLoading}
+											columns={departmentSummaryColumns}
+											dataSource={departmentSummaryRows}
+											pagination={false}
+											scroll={{ x: 640 }}
+										/>
+									</Card>
+								) : null}
 
 								<Card size="small" title="填报明细汇总">
 									<Table<Record<string, unknown>>

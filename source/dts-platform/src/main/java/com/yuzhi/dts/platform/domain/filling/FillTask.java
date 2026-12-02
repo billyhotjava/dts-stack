@@ -21,6 +21,18 @@ public class FillTask implements Serializable {
     @Column(name = "form_id", columnDefinition = "uuid", nullable = false)
     private UUID formId;
 
+    @Column(name = "form_version")
+    private Integer formVersion;
+
+    @Column(name = "fields_snapshot_json", columnDefinition = "text")
+    private String fieldsSnapshotJson;
+
+    @Column(name = "target_schema_snapshot", length = 128)
+    private String targetSchemaSnapshot;
+
+    @Column(name = "target_table_snapshot", length = 128)
+    private String targetTableSnapshot;
+
     @Column(name = "title", length = 256, nullable = false)
     private String title;
 
@@ -66,6 +78,14 @@ public class FillTask implements Serializable {
     public void setId(UUID id) { this.id = id; }
     public UUID getFormId() { return formId; }
     public void setFormId(UUID formId) { this.formId = formId; }
+    public Integer getFormVersion() { return formVersion; }
+    public void setFormVersion(Integer formVersion) { this.formVersion = formVersion; }
+    public String getFieldsSnapshotJson() { return fieldsSnapshotJson; }
+    public void setFieldsSnapshotJson(String fieldsSnapshotJson) { this.fieldsSnapshotJson = fieldsSnapshotJson; }
+    public String getTargetSchemaSnapshot() { return targetSchemaSnapshot; }
+    public void setTargetSchemaSnapshot(String targetSchemaSnapshot) { this.targetSchemaSnapshot = targetSchemaSnapshot; }
+    public String getTargetTableSnapshot() { return targetTableSnapshot; }
+    public void setTargetTableSnapshot(String targetTableSnapshot) { this.targetTableSnapshot = targetTableSnapshot; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getPeriodKey() { return periodKey; }

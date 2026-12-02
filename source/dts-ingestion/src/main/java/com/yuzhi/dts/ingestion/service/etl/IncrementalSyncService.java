@@ -39,6 +39,7 @@ public class IncrementalSyncService {
 
     private static final Logger LOG = LoggerFactory.getLogger(IncrementalSyncService.class);
     private static final Pattern SAFE_SQL_IDENTIFIER = Pattern.compile("^[A-Za-z0-9_.$\"]+$");
+    private static final String COMPOSITE_WATERMARK_SEP = "|";
 
     private final IngestionIncrementalStateRepository stateRepository;
     private final IngestionIncrementalAuditRepository auditRepository;
@@ -85,29 +86,70 @@ public class IncrementalSyncService {
                 replay.validateSource(connection, table);
             }
             var state = stateRepository.findByTaskIdAndSourceTableIgnoreCase(task.getId(), table).orElse(null);
-            String checkpoint = state == null ? null : normalize(state.getLastSuccessWatermark());
+            String rawCheckpoint = state == null ? null : normalize(state.getLastSuccessWatermark());
+            CompositeWatermark checkpointParts = splitCompositeWatermark(rawCheckpoint);
+            String checkpoint = checkpointParts.watermark();
             String lower = checkpoint == null ? normalize(config.initialWatermark()) : checkpoint;
+            String lastTieValue = checkpointParts.tieBreaker() != null
+                ? checkpointParts.tieBreaker()
+                : (checkpoint == null ? config.initialTieBreakerValue() : null);
             if (replay != null && checkpoint != null) lower = replay.lower(lower, config.type(), config.sourceTimeZone());
+            boolean hasTieBreaker = StringUtils.hasText(config.tieBreakerColumn());
+            boolean useTieBreakerLower = replay == null && hasTieBreaker && StringUtils.hasText(lastTieValue);
+            // Safe lower bound:
+            // - bounded_replay (lookback): inclusive >=
+            // - tie-breaker with cursor: composite (col > W OR (col = W AND tie > T))
+            // - neither lookback nor tie-breaker cursor: inclusive >= so same-watermark late commits are never silently dropped
+            boolean boundaryInclusive = !useTieBreakerLower;
             String lowerWhere = IncrementalWatermarkSql.buildLowerBoundPredicate(
                 config.column(),
                 config.type(),
                 lower,
                 config.sourceTimeZone(),
                 jdbcInfo.jdbcUrl(),
-                replay != null,
-                null,
-                null,
-                null
+                boundaryInclusive,
+                useTieBreakerLower ? config.tieBreakerColumn() : null,
+                useTieBreakerLower ? config.tieBreakerType() : null,
+                useTieBreakerLower ? lastTieValue : null
             );
             String queryWhere = combineWhere(baseWhere, lowerWhere);
             String upper = querySourceMaxWatermark(jdbcInfo, table, config.column(), queryWhere, config.type());
-            String boundedWhere = upper == null ? "1=0" : combineWhere(lowerWhere,
-                config.column() + " <= " + IncrementalWatermarkSql.literal(config.type(), upper, config.sourceTimeZone(), jdbcInfo.jdbcUrl()));
-            ranges.add(new ReadRange(table, checkpoint, lower, upper, combineWhere(baseWhere, boundedWhere)));
+            String upperTie = null;
+            if (upper != null && replay == null && hasTieBreaker) {
+                upperTie = querySourceMaxTieBreaker(
+                    jdbcInfo,
+                    table,
+                    config.column(),
+                    config.type(),
+                    upper,
+                    config.tieBreakerColumn(),
+                    config.tieBreakerType(),
+                    queryWhere,
+                    config.sourceTimeZone()
+                );
+            }
+            String upperComposite = (replay == null && hasTieBreaker && StringUtils.hasText(upperTie))
+                ? formatCompositeWatermark(upper, upperTie)
+                : upper;
+            String upperPredicate;
+            if (upper == null) {
+                upperPredicate = null;
+            } else if (replay == null && hasTieBreaker && StringUtils.hasText(upperTie)) {
+                String upperLit = IncrementalWatermarkSql.literal(config.type(), upper, config.sourceTimeZone(), jdbcInfo.jdbcUrl());
+                String upperTieLit = IncrementalWatermarkSql.literal(config.tieBreakerType(), upperTie, config.sourceTimeZone(), jdbcInfo.jdbcUrl());
+                upperPredicate = "(" + config.column() + " < " + upperLit
+                    + " OR (" + config.column() + " = " + upperLit + " AND " + config.tieBreakerColumn() + " <= " + upperTieLit + "))";
+            } else {
+                upperPredicate = config.column() + " <= "
+                    + IncrementalWatermarkSql.literal(config.type(), upper, config.sourceTimeZone(), jdbcInfo.jdbcUrl());
+            }
+            String boundedWhere = upper == null ? "1=0" : combineWhere(lowerWhere, upperPredicate);
+            ranges.add(new ReadRange(table, rawCheckpoint, lower, upperComposite, combineWhere(baseWhere, boundedWhere)));
         }
         execution.setIncrementalReadSnapshot(objectMapper.valueToTree(new ReadSnapshot(1, task.getId(),
             task.getSourceDataSourceId(), execution.getTaskRevisionId(), execution.getEffectiveConfigChecksum(),
-            config.column(), config.type(), Instant.now().toString(), ranges, config.sourceTimeZone())));
+            config.column(), config.type(), Instant.now().toString(), ranges, config.sourceTimeZone(),
+            config.tieBreakerColumn(), config.tieBreakerType())));
     }
 
     public Map<String, Object> buildReaderRuntimeOverrides(IngestionTask task,
@@ -164,10 +206,16 @@ public class IncrementalSyncService {
     public record ReadRange(String sourceTable, String checkpointWatermark, String lowerWatermark,
         String upperWatermark, String where) {}
     public record ReadSnapshot(int schemaVersion, Long taskId, java.util.UUID dataSourceId, Long taskRevisionId,
-        String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables, String sourceTimeZone) {
+        String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables, String sourceTimeZone,
+        String tieBreakerColumn, String tieBreakerType) {
         public ReadSnapshot(int schemaVersion, Long taskId, java.util.UUID dataSourceId, Long taskRevisionId,
             String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables) {
-            this(schemaVersion, taskId, dataSourceId, taskRevisionId, configChecksum, column, type, capturedAt, tables, null);
+            this(schemaVersion, taskId, dataSourceId, taskRevisionId, configChecksum, column, type, capturedAt, tables, null, null, null);
+        }
+
+        public ReadSnapshot(int schemaVersion, Long taskId, java.util.UUID dataSourceId, Long taskRevisionId,
+            String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables, String sourceTimeZone) {
+            this(schemaVersion, taskId, dataSourceId, taskRevisionId, configChecksum, column, type, capturedAt, tables, sourceTimeZone, null, null);
         }
     }
 
@@ -274,12 +322,24 @@ public class IncrementalSyncService {
             String before = normalize(state.getLastSuccessWatermark());
             if (StringUtils.hasText(execution.getExecutionId()) &&
                 java.util.Objects.equals(state.getLastRunId(), execution.getExecutionId()) &&
-                watermarksEqual(snapshot.type(), before, range.upperWatermark(), snapshot.sourceTimeZone())) continue;
+                watermarksEqual(snapshot.type(), snapshot.tieBreakerType(), before, range.upperWatermark(), snapshot.sourceTimeZone())) continue;
             String after = before;
-            boolean checkpointMatches = watermarksEqual(snapshot.type(), before, range.checkpointWatermark(), snapshot.sourceTimeZone());
+            boolean checkpointMatches = watermarksEqual(
+                snapshot.type(),
+                snapshot.tieBreakerType(),
+                before,
+                range.checkpointWatermark(),
+                snapshot.sourceTimeZone()
+            );
             if (checkpointMatches) {
                 boolean advancesForward = before == null
-                    || IncrementalWatermarkSql.compareWatermarks(snapshot.type(), range.upperWatermark(), before, snapshot.sourceTimeZone()) > 0;
+                    || compareCompositeWatermarks(
+                        snapshot.type(),
+                        snapshot.tieBreakerType(),
+                        range.upperWatermark(),
+                        before,
+                        snapshot.sourceTimeZone()
+                    ) > 0;
                 if (advancesForward) {
                     if (state.getId() == null) {
                         state.setTaskId(task.getId()); state.setSourceTable(range.sourceTable()); state.setCreatedAt(Instant.now());
@@ -298,7 +358,7 @@ public class IncrementalSyncService {
             audit.setTaskId(task.getId()); audit.setExecutionId(execution.getId());
             audit.setExecutionRunId(execution.getExecutionId()); audit.setSourceTable(range.sourceTable());
             audit.setIncrementalColumn(snapshot.column()); audit.setBeforeWatermark(before); audit.setAfterWatermark(after);
-            audit.setAdvanced(!watermarksEqual(snapshot.type(), before, after, snapshot.sourceTimeZone())); audit.setCreatedAt(Instant.now());
+            audit.setAdvanced(!watermarksEqual(snapshot.type(), snapshot.tieBreakerType(), before, after, snapshot.sourceTimeZone())); audit.setCreatedAt(Instant.now());
             auditRepository.save(audit);
         }
     }
@@ -499,6 +559,28 @@ public class IncrementalSyncService {
         return normalize(resolvedSource.readerConfig().get("where"));
     }
 
+    private String querySourceMaxTieBreaker(
+        JdbcMetadataService.JdbcConnectionInfo jdbcInfo,
+        String sourceTable,
+        String watermarkColumn,
+        String watermarkType,
+        String upperWatermark,
+        String tieBreakerColumn,
+        String tieBreakerType,
+        String queryWhere,
+        String sourceTimeZone
+    ) throws Exception {
+        if (!SAFE_SQL_IDENTIFIER.matcher(sourceTable).matches()
+            || !SAFE_SQL_IDENTIFIER.matcher(watermarkColumn).matches()
+            || !SAFE_SQL_IDENTIFIER.matcher(tieBreakerColumn).matches()) {
+            throw new IllegalStateException("增量表名或列名包含非法字符");
+        }
+        String eqPredicate = watermarkColumn + " = "
+            + IncrementalWatermarkSql.literal(watermarkType, upperWatermark, sourceTimeZone, jdbcInfo.jdbcUrl());
+        String fullWhere = combineWhere(queryWhere, eqPredicate);
+        return querySourceMaxWatermark(jdbcInfo, sourceTable, tieBreakerColumn, fullWhere, tieBreakerType);
+    }
+
     private String querySourceMaxWatermark(JdbcMetadataService.JdbcConnectionInfo jdbcInfo, String sourceTable, String column, String where, String type) throws Exception {
         if (!SAFE_SQL_IDENTIFIER.matcher(sourceTable).matches() || !SAFE_SQL_IDENTIFIER.matcher(column).matches()) {
             throw new IllegalStateException("增量表名或列名包含非法字符");
@@ -510,7 +592,10 @@ public class IncrementalSyncService {
                 + (StringUtils.hasText(where) ? " WHERE " + where : ""))) {
                 if (!rs.next()) return null;
                 Object value = switch (IncrementalWatermarkSql.type(type)) {
-                    case "datetime" -> rs.getObject(1, java.time.LocalDateTime.class);
+                    case "datetime" -> {
+                        java.time.LocalDateTime ldt = rs.getObject(1, java.time.LocalDateTime.class);
+                        yield ldt == null ? null : java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(ldt);
+                    }
                     case "date" -> rs.getObject(1, java.time.LocalDate.class);
                     case "timestamptz" -> {
                         java.time.OffsetDateTime odt = rs.getObject(1, java.time.OffsetDateTime.class);
@@ -618,7 +703,50 @@ public class IncrementalSyncService {
         if (!StringUtils.hasText(type)) {
             type = "datetime";
         }
-        return new IncrementalConfig(column, IncrementalWatermarkSql.type(type), initial, normalize(raw.get("sourceTimeZone")));
+        Map<String, Object> policyMap = raw.get("incrementalPolicy") instanceof Map<?, ?> map
+            ? toStringObjectMap(map)
+            : Map.of();
+        String tieBreakerColumn = firstNonBlank(
+            normalize(raw.get("tieBreakerColumn")),
+            normalize(raw.get("incrementalTieBreakerColumn")),
+            normalize(policyMap.get("tieBreakerColumn"))
+        );
+        String rawTieType = firstNonBlank(
+            normalize(raw.get("tieBreakerType")),
+            normalize(raw.get("incrementalTieBreakerType")),
+            normalize(policyMap.get("tieBreakerType"))
+        );
+        String tieBreakerType = StringUtils.hasText(rawTieType) ? IncrementalWatermarkSql.type(rawTieType) : "number";
+        String initialTie = firstNonBlank(
+            normalize(raw.get("initialTieBreakerValue")),
+            normalize(raw.get("lastTieBreakerValue")),
+            normalize(policyMap.get("initialTieBreakerValue"))
+        );
+        return new IncrementalConfig(
+            column,
+            IncrementalWatermarkSql.type(type),
+            initial,
+            normalize(raw.get("sourceTimeZone")),
+            tieBreakerColumn,
+            tieBreakerType,
+            initialTie
+        );
+    }
+
+    private Map<String, Object> toStringObjectMap(Map<?, ?> raw) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        raw.forEach((k, v) -> {
+            if (k != null) out.put(String.valueOf(k), v);
+        });
+        return out;
+    }
+
+    private String firstNonBlank(String... values) {
+        if (values == null) return null;
+        for (String v : values) {
+            if (StringUtils.hasText(v)) return v;
+        }
+        return null;
     }
 
     private Map<String, Object> jsonToMap(JsonNode node) {
@@ -645,7 +773,7 @@ public class IncrementalSyncService {
         return Set.of("datetime", "date", "timestamptz").contains(IncrementalWatermarkSql.type(type));
     }
 
-    private boolean watermarksEqual(String type, String left, String right, String sourceTimeZone) {
+    private boolean watermarksEqual(String type, String tieType, String left, String right, String sourceTimeZone) {
         if (left == null && right == null) {
             return true;
         }
@@ -653,10 +781,50 @@ public class IncrementalSyncService {
             return false;
         }
         try {
-            return IncrementalWatermarkSql.compareWatermarks(type, left, right, sourceTimeZone) == 0;
+            return compareCompositeWatermarks(type, tieType, left, right, sourceTimeZone) == 0;
         } catch (RuntimeException ex) {
             return java.util.Objects.equals(left, right);
         }
+    }
+
+    private int compareCompositeWatermarks(String type, String tieType, String left, String right, String sourceTimeZone) {
+        if (left == null && right == null) return 0;
+        if (left == null) return -1;
+        if (right == null) return 1;
+        CompositeWatermark l = splitCompositeWatermark(left);
+        CompositeWatermark r = splitCompositeWatermark(right);
+        int cmp = IncrementalWatermarkSql.compareWatermarks(type, l.watermark(), r.watermark(), sourceTimeZone);
+        if (cmp != 0) {
+            return cmp;
+        }
+        if (l.tieBreaker() == null && r.tieBreaker() == null) {
+            return 0;
+        }
+        if (l.tieBreaker() == null) return -1;
+        if (r.tieBreaker() == null) return 1;
+        String resolvedTieType = StringUtils.hasText(tieType) ? tieType : "number";
+        return IncrementalWatermarkSql.compareWatermarks(resolvedTieType, l.tieBreaker(), r.tieBreaker(), sourceTimeZone);
+    }
+
+    private CompositeWatermark splitCompositeWatermark(String raw) {
+        String normalized = normalize(raw);
+        if (normalized == null) {
+            return new CompositeWatermark(null, null);
+        }
+        int sep = normalized.indexOf(COMPOSITE_WATERMARK_SEP);
+        if (sep < 0) {
+            return new CompositeWatermark(normalized, null);
+        }
+        String wm = normalize(normalized.substring(0, sep));
+        String tie = normalize(normalized.substring(sep + 1));
+        return new CompositeWatermark(wm, tie);
+    }
+
+    private String formatCompositeWatermark(String watermark, String tieBreaker) {
+        String wm = normalize(watermark);
+        if (wm == null) return null;
+        String tie = normalize(tieBreaker);
+        return tie == null ? wm : wm + COMPOSITE_WATERMARK_SEP + tie;
     }
 
     private String normalize(Object value) {
@@ -668,5 +836,15 @@ public class IncrementalSyncService {
         return StringUtils.hasText(text) ? text : null;
     }
 
-    private record IncrementalConfig(String column, String type, String initialWatermark, String sourceTimeZone) {}
+    private record CompositeWatermark(String watermark, String tieBreaker) {}
+
+    private record IncrementalConfig(
+        String column,
+        String type,
+        String initialWatermark,
+        String sourceTimeZone,
+        String tieBreakerColumn,
+        String tieBreakerType,
+        String initialTieBreakerValue
+    ) {}
 }

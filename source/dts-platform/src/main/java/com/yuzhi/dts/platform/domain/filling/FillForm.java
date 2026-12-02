@@ -36,6 +36,9 @@ public class FillForm implements Serializable {
     @Column(name = "fields_json", columnDefinition = "text", nullable = false)
     private String fieldsJson;
 
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
+
     @Column(name = "status", length = 32, nullable = false)
     private String status = "DRAFT";
 
@@ -59,6 +62,7 @@ public class FillForm implements Serializable {
         if (updatedAt == null) updatedAt = now;
         if (targetSchema == null || targetSchema.isBlank()) targetSchema = "ods";
         if (status == null || status.isBlank()) status = "DRAFT";
+        if (version == null || version < 1) version = 1;
     }
 
     @PreUpdate
@@ -80,6 +84,8 @@ public class FillForm implements Serializable {
     public void setTargetTable(String targetTable) { this.targetTable = targetTable; }
     public String getFieldsJson() { return fieldsJson; }
     public void setFieldsJson(String fieldsJson) { this.fieldsJson = fieldsJson; }
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer version) { this.version = version; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getOwnerDept() { return ownerDept; }

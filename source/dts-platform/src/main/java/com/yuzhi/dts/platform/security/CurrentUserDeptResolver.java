@@ -116,7 +116,7 @@ public class CurrentUserDeptResolver {
         if (validator == null) {
             return Optional.of(raw);
         }
-        SessionDepartmentValidator.CodeResolution resolution = validator.validateDepartmentCode(raw, false);
+        SessionDepartmentValidator.CodeResolution resolution = validator.validateDepartmentCode(raw);
         if (resolution.isResolved() && StringUtils.hasText(resolution.canonicalCode())) {
             return Optional.of(resolution.canonicalCode());
         }
@@ -147,12 +147,16 @@ public class CurrentUserDeptResolver {
             return userDept;
         }
         if (validator != null) {
-            SessionDepartmentValidator.CodeResolution res = validator.validateDepartmentCode(requested, false);
+            SessionDepartmentValidator.CodeResolution res = validator.validateDepartmentCode(requested);
             if (res.isResolved() && StringUtils.hasText(res.canonicalCode())) {
                 return res.canonicalCode();
             }
             if (res.isConflict()) {
                 log.warn("DEPT_CODE_AMBIGUOUS_COLLISION: privileged header '{}' rejected", requested);
+                return null;
+            }
+            if (validator.isStrictCompleteMode()) {
+                log.warn("DEPT_CODE_UNRESOLVED: strict mode rejected privileged header '{}' status={}", requested, res.status());
                 return null;
             }
         }
@@ -172,7 +176,7 @@ public class CurrentUserDeptResolver {
         if (validator == null) {
             return trimmed;
         }
-        SessionDepartmentValidator.CodeResolution res = validator.validateDepartmentCode(trimmed, false);
+        SessionDepartmentValidator.CodeResolution res = validator.validateDepartmentCode(trimmed);
         if (res.isResolved() && StringUtils.hasText(res.canonicalCode())) {
             return res.canonicalCode();
         }

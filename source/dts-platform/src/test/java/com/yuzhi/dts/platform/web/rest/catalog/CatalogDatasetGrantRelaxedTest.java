@@ -34,7 +34,13 @@ class CatalogDatasetGrantRelaxedTest {
     @InjectMocks private CatalogSecurityResource resource;
 
     @Test
+    void defaultGovernanceModeIsStrict() {
+        org.assertj.core.api.Assertions.assertThat(new GovernanceProperties().isRelaxed()).isFalse();
+    }
+
+    @Test
     void relaxedModeCannotCreateCatalogShareGrants() {
+        properties.setRelaxed(true);
         assertThatThrownBy(() -> resource.createDatasetGrant(UUID.randomUUID(), null))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("暂未开放");
         verifyNoInteractions(datasetRepo, grantRepo);

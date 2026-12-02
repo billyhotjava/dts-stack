@@ -113,18 +113,18 @@ class DeptCodeUnificationServiceTest {
 
         DeptCodeUnificationService service = new DeptCodeUnificationService(orgRepo, userRepo, stateRepo, logRepo, new ObjectMapper());
 
-        // Dry run must NOT touch repository saves or logs
+        // Dry run must NOT touch repository saves, logs, or managed JPA entity fields
         var dryResult = service.migrate(new DeptCodeUnificationService.MigrateRequest(true, true, "batch-dry"), "sysadmin");
         assertThat(dryResult.dryRun()).isTrue();
         assertThat(dryResult.usersMigrated()).isEqualTo(2);
         verify(userRepo, never()).save(any());
+        verify(orgRepo, never()).save(any());
+        verify(stateRepo, never()).save(any());
         assertThat(storedLogs).isEmpty();
-
-        // Reset in-memory mock objects mutated during dryRun preview
-        uUntouched.setDeptCode("40");
-        uUntouched.setDeptName("旧名A");
-        uEditedAfter.setDeptCode("40");
-        uEditedAfter.setDeptName("旧名B");
+        assertThat(uUntouched.getDeptCode()).isEqualTo("40");
+        assertThat(uUntouched.getDeptName()).isEqualTo("旧名A");
+        assertThat(uEditedAfter.getDeptCode()).isEqualTo("40");
+        assertThat(uEditedAfter.getDeptName()).isEqualTo("旧名B");
 
         // Real migrate
         var applied = service.migrate(new DeptCodeUnificationService.MigrateRequest(false, true, "batch-1"), "sysadmin");
