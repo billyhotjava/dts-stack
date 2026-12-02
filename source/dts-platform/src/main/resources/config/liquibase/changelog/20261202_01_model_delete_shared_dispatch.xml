@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261202-01-model-delete-shared-dispatch" author="dts" dbms="postgresql">
+  <comment>Keep the build dispatch and pinned inputs of surviving model runs.</comment>
+  <sqlFile path="config/liquibase/sql/20261202_model_delete_v6.sql" splitStatements="false" relativeToChangelogFile="false"/>
+  <rollback><sqlFile path="config/liquibase/sql/20261201_model_delete_v5.sql" splitStatements="false" relativeToChangelogFile="false"/></rollback>
+ </changeSet>
+</databaseChangeLog>

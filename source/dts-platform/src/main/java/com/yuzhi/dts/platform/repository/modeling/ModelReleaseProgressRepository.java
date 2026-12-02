@@ -31,6 +31,8 @@ public class ModelReleaseProgressRepository {
             with evidence as (
                 select l.model_spec_id, l.candidate_id, l.candidate_status, p.status as run_status,
                        l.review_mode, p.message as run_message, o.error_code, checked.verified,
+                       p.id is not null and dispatch.id is null as missing_dispatch,
+                       p.id is not null and dispatch.id is not null and not dispatch_check.dispatch_valid as invalid_dispatch,
                        coalesce(p.created_date, l.last_modified_date) as attempted_at
                   from (
                     select e.model_spec_id, e.revision, e.checksum, e.implementation_revision, e.implementation_checksum,
@@ -59,6 +61,12 @@ public class ModelReleaseProgressRepository {
                           and p.implementation_checksum = l.implementation_checksum and p.run_purpose = 'RELEASE_BUILD'
                         order by p.attempt desc, p.created_date desc, p.id desc limit 1
                   ) p on true
+                  left join modeling_materialization_dispatch dispatch
+                    on dispatch.tenant_id = p.tenant_id
+                   and dispatch.id = p.pipeline_run_group_id
+                   and dispatch.candidate_id = p.release_candidate_id
+                   and dispatch.candidate_version = p.release_candidate_version
+                   and dispatch.scoped_bundle_checksum = p.scoped_bundle_checksum
                   left join lateral (
                        select o.* from modeling_physical_relation_observation o
                         where o.tenant_id = l.tenant_id and o.pipeline_run_id = p.id
@@ -66,7 +74,24 @@ public class ModelReleaseProgressRepository {
                   ) o on true
                   left join lateral (
                        select coalesce(
-                           p.status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED') and o.verified and o.relation_exists
+                           dispatch.id is not null
+                           and l.candidate_status not in (
+                               'DRAFT', 'BUILDING', 'BUILD_FAILED', 'STALE', 'CANCELLED', 'REJECTED', 'ROLLED_BACK'
+                           )
+                           and (
+                               (p.status in ('BUILT', 'PUBLISHED') and dispatch.status = 'COMPLETED')
+                               or (
+                                   l.origin = 'STRUCTURE_BUILD'
+                                   and l.candidate_status = 'STRUCTURE_FAILED'
+                                   and p.status = 'DBT_SUCCEEDED'
+                                   and dispatch.status = 'FAILED'
+                               )
+                           ),
+                           false) as dispatch_valid
+                  ) dispatch_check on true
+                  left join lateral (
+                       select coalesce(
+                           dispatch_check.dispatch_valid and o.verified and o.relation_exists
                            and o.release_candidate_id = p.release_candidate_id
                            and o.release_candidate_version = p.release_candidate_version
                            and o.pipeline_run_group_id = p.pipeline_run_group_id
@@ -90,7 +115,11 @@ public class ModelReleaseProgressRepository {
                         when verified then null
                         when run_status = 'SKIPPED_DEPENDENCY_FAILED' then '上游失败，本模型未执行'
                         when run_status in ('FAILED', 'FAILED_STALE') then nullif(run_message, '')
+                        when missing_dispatch and run_status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
+                            then '构建批次记录缺失或与本次执行不匹配，请点击「创建表结构」重新核验目标表'
                         when error_code is not null then '结构核验未通过：' || error_code
+                        when invalid_dispatch and run_status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
+                            then '构建批次状态未完成或已失效，请点击「创建表结构」重新核验目标表'
                         when run_status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED') then '建表已执行，结构尚未核验'
                         else null end as structure_message
               from evidence
