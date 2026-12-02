@@ -282,12 +282,13 @@ function exportFilename(contentDisposition: string | null, fallback: string): st
 	return contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1] ?? fallback;
 }
 
-export type AnalysisExportFormat = "csv" | "xlsx" | "docx";
+export type AnalysisExportFormat = "csv" | "xlsx" | "docx" | "pdf";
 
 const ANALYSIS_EXPORT_ACCEPT: Record<AnalysisExportFormat, string> = {
 	csv: "text/csv",
 	xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	pdf: "application/pdf",
 };
 
 export async function exportAnalysis(

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <changeSet id="0059-add-pages-json-to-screen-template" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="analytics_screen_template"/>
+            <not>
+                <columnExists tableName="analytics_screen_template" columnName="pages_json"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="analytics_screen_template">
+            <column name="pages_json" type="text"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="0059-add-carousel-json-to-screen-template" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="analytics_screen_template"/>
+            <not>
+                <columnExists tableName="analytics_screen_template" columnName="carousel_json"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="analytics_screen_template">
+            <column name="carousel_json" type="text"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="0059-add-v2-spec-json-to-screen-template" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="analytics_screen_template"/>
+            <not>
+                <columnExists tableName="analytics_screen_template" columnName="v2_spec_json"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="analytics_screen_template">
+            <column name="v2_spec_json" type="text"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

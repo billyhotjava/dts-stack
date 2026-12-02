@@ -1,25 +1,46 @@
 package com.yuzhi.dts.platform.web.rest.sql;
 
+import com.fasterxml.jackson.core.JsonEncoding;
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.explore.QueryExecutionRepository;
 import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;
+import com.yuzhi.dts.platform.service.security.AccessChecker;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.sql.SqlExecutionExportRateLimiter;
 import com.yuzhi.dts.platform.service.sql.SqlResultStreamService;
+import com.yuzhi.dts.platform.service.sql.dto.ColumnMetaDto;
 import com.yuzhi.dts.platform.service.sql.dto.QueryLogDto;
 import com.yuzhi.dts.platform.service.sql.dto.ResultMetaDto;
 import com.yuzhi.dts.platform.service.sql.dto.ResultPageDto;
-import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponses;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,6 +67,8 @@ public class SqlIdeExecutionController {
     private final QueryExecutionRepository executionRepository;
     private final CatalogDatasetRepository datasetRepository;
     private final AccessChecker accessChecker;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
+    private final ObjectMapper objectMapper;
 
     public SqlIdeExecutionController(
         SqlResultStreamService streamService,
@@ -55,12 +78,28 @@ public class SqlIdeExecutionController {
         CatalogDatasetRepository datasetRepository,
         AccessChecker accessChecker
     ) {
+        this(streamService, auditService, rateLimiter, executionRepository, datasetRepository, accessChecker, null, null);
+    }
+
+    @Autowired
+    public SqlIdeExecutionController(
+        SqlResultStreamService streamService,
+        AuditService auditService,
+        SqlExecutionExportRateLimiter rateLimiter,
+        QueryExecutionRepository executionRepository,
+        CatalogDatasetRepository datasetRepository,
+        AccessChecker accessChecker,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator,
+        @Nullable ObjectMapper objectMapper
+    ) {
         this.streamService = streamService;
         this.auditService = auditService;
         this.rateLimiter = rateLimiter;
         this.executionRepository = executionRepository;
         this.datasetRepository = datasetRepository;
         this.accessChecker = accessChecker;
+        this.policyEvaluator = policyEvaluator;
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
     }
 
     @GetMapping("/{id}/meta")
@@ -107,7 +146,7 @@ public class SqlIdeExecutionController {
         @PathVariable UUID id,
         @RequestParam(defaultValue = "csv") String format
     ) {
-        requireExportAllowed(id);
+        CatalogDataset dataset = requireExportAllowed(id);
         String user = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
         if (!rateLimiter.tryAcquire(user)) {
             auditService.auditAction(
@@ -118,7 +157,7 @@ public class SqlIdeExecutionController {
             );
             return ResponseEntity.status(429).build();
         }
-        String fmt = format == null ? "csv" : format.toLowerCase();
+        String fmt = format == null ? "csv" : format.toLowerCase(Locale.ROOT);
         String contentType;
         String ext;
         switch (fmt) {
@@ -135,7 +174,18 @@ public class SqlIdeExecutionController {
                 return ResponseEntity.badRequest().build();
             }
         }
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy = policyEvaluator != null
+            ? policyEvaluator.evaluate(dataset, null)
+            : null;
+        boolean applyExportMasking = exportPolicy != null
+            && !exportPolicy.bypassed()
+            && !exportPolicy.maskingStrategies().isEmpty();
+
         StreamingResponseBody body = out -> {
+            if (applyExportMasking) {
+                exportMasked(id, fmt, exportPolicy, out);
+                return;
+            }
             switch (fmt) {
                 case "json" -> streamService.exportJson(id, out);
                 case "xlsx", "excel" -> streamService.exportExcel(id, out);
@@ -153,13 +203,156 @@ public class SqlIdeExecutionController {
             .body(body);
     }
 
-    private void requireExportAllowed(UUID executionId) {
+    private void exportMasked(
+        UUID executionId,
+        String fmt,
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy,
+        OutputStream out
+    ) throws IOException {
+        ResultMetaDto meta = streamService.getMeta(executionId);
+        if (meta == null || meta.columns() == null || meta.columns().isEmpty()) {
+            switch (fmt) {
+                case "json" -> streamService.exportJson(executionId, out);
+                case "xlsx", "excel" -> streamService.exportExcel(executionId, out);
+                default -> streamService.exportCsv(executionId, out);
+            }
+            return;
+        }
+        List<ColumnMetaDto> columns = meta.columns();
+        List<String> headers = columns.stream().map(ColumnMetaDto::name).toList();
+        switch (fmt) {
+            case "json" -> exportMaskedJson(executionId, meta, headers, exportPolicy, out);
+            case "xlsx", "excel" -> exportMaskedExcel(executionId, meta, headers, exportPolicy, out);
+            default -> exportMaskedCsv(executionId, meta, headers, exportPolicy, out);
+        }
+    }
+
+    private void exportMaskedCsv(
+        UUID executionId,
+        ResultMetaDto meta,
+        List<String> headers,
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy,
+        OutputStream out
+    ) throws IOException {
+        out.write(0xEF);
+        out.write(0xBB);
+        out.write(0xBF);
+        PrintWriter writer = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));
+        writer.println(headers.stream().map(SqlIdeExecutionController::escapeCsv).reduce((a, b) -> a + "," + b).orElse(""));
+        try (var stream = streamService.streamRange(executionId, 0, meta.totalRows())) {
+            stream.forEach(rawRow -> {
+                Map<String, Object> row = copyAndMaskRow(rawRow, headers, exportPolicy);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < headers.size(); i++) {
+                    if (i > 0) sb.append(',');
+                    Object v = row.get(headers.get(i));
+                    sb.append(escapeCsv(v == null ? "" : String.valueOf(v)));
+                }
+                writer.println(sb);
+            });
+        }
+        writer.flush();
+    }
+
+    private void exportMaskedJson(
+        UUID executionId,
+        ResultMetaDto meta,
+        List<String> headers,
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy,
+        OutputStream out
+    ) throws IOException {
+        JsonFactory factory = objectMapper.getFactory();
+        try (JsonGenerator gen = factory.createGenerator(out, JsonEncoding.UTF8);
+             var stream = streamService.streamRange(executionId, 0, meta.totalRows())) {
+            gen.writeStartArray();
+            stream.forEach(rawRow -> {
+                Map<String, Object> row = copyAndMaskRow(rawRow, headers, exportPolicy);
+                try {
+                    gen.writeStartObject();
+                    for (String col : headers) {
+                        gen.writeFieldName(col);
+                        objectMapper.writeValue(gen, row.get(col));
+                    }
+                    gen.writeEndObject();
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+            gen.writeEndArray();
+            gen.flush();
+        }
+    }
+
+    private void exportMaskedExcel(
+        UUID executionId,
+        ResultMetaDto meta,
+        List<String> headers,
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy,
+        OutputStream out
+    ) throws IOException {
+        try (SXSSFWorkbook wb = new SXSSFWorkbook(100);
+             var stream = streamService.streamRange(executionId, 0, meta.totalRows())) {
+            Sheet sheet = wb.createSheet("results");
+            Row header = sheet.createRow(0);
+            for (int i = 0; i < headers.size(); i++) {
+                header.createCell(i).setCellValue(headers.get(i));
+            }
+            int[] rowIndex = { 1 };
+            stream.forEach(rawRow -> {
+                Map<String, Object> row = copyAndMaskRow(rawRow, headers, exportPolicy);
+                Row r = sheet.createRow(rowIndex[0]++);
+                for (int c = 0; c < headers.size(); c++) {
+                    Object v = row.get(headers.get(c));
+                    if (v == null) {
+                        r.createCell(c).setBlank();
+                    } else if (v instanceof Number n) {
+                        r.createCell(c).setCellValue(n.doubleValue());
+                    } else if (v instanceof Boolean b) {
+                        r.createCell(c).setCellValue(b);
+                    } else {
+                        r.createCell(c).setCellValue(String.valueOf(v));
+                    }
+                }
+            });
+            wb.write(out);
+        }
+    }
+
+    private Map<String, Object> copyAndMaskRow(
+        Map<String, Object> rawRow,
+        List<String> headers,
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy
+    ) {
+        Map<String, Object> mutable = rawRow == null ? new LinkedHashMap<>() : new LinkedHashMap<>(rawRow);
+        policyEvaluator.applyMaskingIdempotent(exportPolicy, headers, mutable);
+        return mutable;
+    }
+
+    private static String escapeCsv(String v) {
+        if (v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
+            return '"' + v.replace("\"", "\"\"") + '"';
+        }
+        return v;
+    }
+
+    private CatalogDataset requireExportAllowed(UUID executionId) {
         var execution = executionRepository
             .findById(executionId)
             .orElseThrow(() -> new AccessDeniedException("asset_action_not_allowed:EXPORT"));
         var dataset = execution.getDatasetId() == null
             ? null
             : datasetRepository.findById(execution.getDatasetId()).orElse(null);
+        if (dataset == null && policyEvaluator != null && StringUtils.hasText(execution.getSqlText())) {
+            List<CatalogDataset> referenced = policyEvaluator.resolveReferencedDatasets(
+                execution.getSqlText(),
+                parseUuid(execution.getDatasource()),
+                null,
+                datasetRepository
+            );
+            if (!referenced.isEmpty()) {
+                dataset = referenced.get(0);
+            }
+        }
         if (dataset == null || !accessChecker.canPerform(dataset, AssetAction.EXPORT)) {
             auditService.auditAction(
                 SqlIdeAuditActions.CODE_RESULT_EXPORT,
@@ -168,6 +361,18 @@ public class SqlIdeExecutionController {
                 Map.of("reason", "ASSET_ACTION_NOT_ALLOWED", "action", AssetAction.EXPORT.code())
             );
             throw new AccessDeniedException("asset_action_not_allowed:" + AssetAction.EXPORT.code());
+        }
+        return dataset;
+    }
+
+    private UUID parseUuid(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value.trim());
+        } catch (IllegalArgumentException ex) {
+            return null;
         }
     }
 }

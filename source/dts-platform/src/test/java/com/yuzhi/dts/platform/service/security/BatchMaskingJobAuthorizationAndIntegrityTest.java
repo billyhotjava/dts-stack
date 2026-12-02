@@ -11,6 +11,7 @@ import com.yuzhi.dts.platform.domain.security.SecurityMaskingRun;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityMaskingJobRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityMaskingRunRepository;
+import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.util.List;
 import java.util.Map;
@@ -272,6 +273,153 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
             sql.startsWith("CREATE TABLE \"ods\".\"customer_masked\" AS SELECT ") &&
             sql.contains("left(\"phone\"::text, 3)")
         ));
+    }
+
+    @Test
+    void rejectsExistingRegisteredTargetDatasetWithoutUpdateOrDeptPermission() {
+        CatalogDataset sourceDs = dataset("ods", "customer", "D01");
+        CatalogDataset targetDs = dataset("dwd", "finance_customer", "D02");
+        when(datasetRepo.findById(sourceDs.getId())).thenReturn(Optional.of(sourceDs));
+        when(accessChecker.canRead(sourceDs)).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(eq(sourceDs), any())).thenReturn(true);
+        when(datasetRepo.findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase("dwd", "finance_customer"))
+            .thenReturn(List.of(targetDs));
+
+        // 1. Target dataset registered, but caller lacks UPDATE permission -> rejected on createJob
+        when(accessChecker.canPerform(targetDs, AssetAction.UPDATE)).thenReturn(false);
+        assertThatThrownBy(() ->
+            service.createJob(
+                Map.of(
+                    "name", "overwrite-other-dept",
+                    "sourceDatasetId", sourceDs.getId().toString(),
+                    "targetTable", "dwd.finance_customer",
+                    "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+                ),
+                "alice"
+            )
+        ).isInstanceOf(AccessDeniedException.class);
+
+        // 2. Caller has UPDATE on createJob, but loses department ownership before runJob (State-Pull)
+        when(accessChecker.canPerform(targetDs, AssetAction.UPDATE)).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(eq(targetDs), any())).thenReturn(true);
+        SecurityMaskingJob job = service.createJob(
+            Map.of(
+                "name", "state-pull-check",
+                "sourceDatasetId", sourceDs.getId().toString(),
+                "targetTable", "dwd.finance_customer",
+                "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+            ),
+            "alice"
+        );
+        when(jobRepo.findById(job.getId())).thenReturn(Optional.of(job));
+
+        // Revoke target department permission before runJob
+        when(accessChecker.departmentAllowedExact(eq(targetDs), any())).thenReturn(false);
+        assertThatThrownBy(() -> service.runJob(job.getId(), "alice"))
+            .isInstanceOf(AccessDeniedException.class);
+        verify(jdbcTemplate, never()).execute(anyString());
+        verify(jdbcTemplate, never()).update(anyString());
+    }
+
+    @Test
+    void rejectsUnregisteredExistingTableOutsideDedicatedMaskingSchemaUnlessOwnedByJob() {
+        CatalogDataset sourceDs = dataset("ods", "customer", "D01");
+        when(datasetRepo.findById(sourceDs.getId())).thenReturn(Optional.of(sourceDs));
+        when(accessChecker.canRead(sourceDs)).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(eq(sourceDs), any())).thenReturn(true);
+        when(datasetRepo.findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase("ods", "preexisting_raw"))
+            .thenReturn(List.of());
+
+        SecurityMaskingJob job = service.createJob(
+            Map.of(
+                "name", "unregistered-existing",
+                "sourceDatasetId", sourceDs.getId().toString(),
+                "targetTable", "ods.preexisting_raw",
+                "writeMode", "APPEND",
+                "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+            ),
+            "alice"
+        );
+        when(jobRepo.findById(job.getId())).thenReturn(Optional.of(job));
+        when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(job.getId())).thenReturn(List.of());
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("ods"), eq("customer")))
+            .thenReturn(List.of("id", "phone"));
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("ods"), eq("preexisting_raw")))
+            .thenReturn(List.of("id", "phone"));
+
+        // Existing unregistered physical table in ods with no prior run -> fail closed
+        SecurityMaskingRun blockedRun = service.runJob(job.getId(), "alice");
+        assertThat(blockedRun.getStatus()).isEqualTo("FAILED");
+        assertThat(blockedRun.getErrorMessage()).isEqualTo("目标物理表已存在且未登记为授权脱敏目标，拒绝覆写或追加");
+        verify(jdbcTemplate, never()).execute(anyString());
+        verify(jdbcTemplate, never()).update(anyString());
+
+        // When a prior SUCCESS run of this exact job owns ods.preexisting_raw, APPEND succeeds
+        SecurityMaskingRun priorRun = new SecurityMaskingRun();
+        priorRun.setId(UUID.randomUUID());
+        priorRun.setJobId(job.getId());
+        priorRun.setStatus("SUCCESS");
+        priorRun.setLogText("源数据集=" + sourceDs.getId() + ", 源表=ods.customer, 目标表=ods.preexisting_raw, 模式=OVERWRITE\n");
+        when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(job.getId())).thenReturn(List.of(priorRun));
+        when(jdbcTemplate.update(startsWith("INSERT INTO \"ods\".\"preexisting_raw\""))).thenReturn(5);
+
+        SecurityMaskingRun ownedRun = service.runJob(job.getId(), "alice");
+        assertThat(ownedRun.getStatus()).isEqualTo("SUCCESS");
+        assertThat(ownedRun.getRowsProcessed()).isEqualTo(5L);
+    }
+
+    @Test
+    void countsOnlyNewlyInsertedRowsOnAppendAndOverwriteNotHistoricalRows() {
+        CatalogDataset sourceDs = dataset("ods", "customer", "D01");
+        when(datasetRepo.findById(sourceDs.getId())).thenReturn(Optional.of(sourceDs));
+        when(accessChecker.canRead(sourceDs)).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(eq(sourceDs), any())).thenReturn(true);
+
+        // APPEND into existing table in dedicated masking schema (historical 100 rows exist; only 7 inserted)
+        SecurityMaskingJob appendJob = service.createJob(
+            Map.of(
+                "name", "append-delta",
+                "sourceDatasetId", sourceDs.getId().toString(),
+                "targetTable", "masked.customer_append",
+                "writeMode", "APPEND",
+                "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+            ),
+            "alice"
+        );
+        when(jobRepo.findById(appendJob.getId())).thenReturn(Optional.of(appendJob));
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("ods"), eq("customer")))
+            .thenReturn(List.of("id", "phone"));
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("masked"), eq("customer_append")))
+            .thenReturn(List.of("id", "phone"));
+        when(jdbcTemplate.update(startsWith("INSERT INTO \"masked\".\"customer_append\""))).thenReturn(7);
+        when(jdbcTemplate.queryForObject(contains("SELECT count(*)"), eq(Long.class))).thenReturn(107L);
+
+        SecurityMaskingRun appendRun = service.runJob(appendJob.getId(), "alice");
+        assertThat(appendRun.getStatus()).isEqualTo("SUCCESS");
+        assertThat(appendRun.getRowsProcessed()).isEqualTo(7L);
+        verify(jdbcTemplate, never()).queryForObject(contains("SELECT count(*)"), eq(Long.class));
+
+        // OVERWRITE into existing table in dedicated masking schema -> TRUNCATE + update() delta count
+        SecurityMaskingJob overwriteJob = service.createJob(
+            Map.of(
+                "name", "overwrite-delta",
+                "sourceDatasetId", sourceDs.getId().toString(),
+                "targetTable", "dts_masked.customer_overwrite",
+                "writeMode", "OVERWRITE",
+                "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+            ),
+            "alice"
+        );
+        when(jobRepo.findById(overwriteJob.getId())).thenReturn(Optional.of(overwriteJob));
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("dts_masked"), eq("customer_overwrite")))
+            .thenReturn(List.of("id", "phone"));
+        when(jdbcTemplate.update(startsWith("INSERT INTO \"dts_masked\".\"customer_overwrite\""))).thenReturn(12);
+
+        SecurityMaskingRun overwriteRun = service.runJob(overwriteJob.getId(), "alice");
+        assertThat(overwriteRun.getStatus()).isEqualTo("SUCCESS");
+        assertThat(overwriteRun.getRowsProcessed()).isEqualTo(12L);
+        verify(jdbcTemplate).execute("TRUNCATE TABLE \"dts_masked\".\"customer_overwrite\"");
+        verify(jdbcTemplate, never()).queryForObject(contains("SELECT count(*)"), eq(Long.class));
     }
 
     private CatalogDataset dataset(String schema, String table, String ownerDept) {

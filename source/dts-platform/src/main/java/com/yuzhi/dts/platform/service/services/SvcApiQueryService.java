@@ -9,10 +9,12 @@ import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.security.policy.DataLevelSqlHelper;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
 import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import com.yuzhi.dts.platform.service.services.dto.ApiFieldDto;
@@ -22,6 +24,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -71,6 +74,7 @@ public class SvcApiQueryService {
     private final ObjectMapper objectMapper;
     private final InfraDataSourceRepository infraDataSourceRepository;
     private final JdbcSqlExecutor jdbcSqlExecutor;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
 
     public record QueryResult(UUID apiId, Map<String, Object> payload, int maskedColumns) {}
 
@@ -96,6 +100,34 @@ public class SvcApiQueryService {
             metricService,
             objectMapper,
             null,
+            null,
+            null
+        );
+    }
+
+    public SvcApiQueryService(
+        SvcApiRepository apiRepository,
+        CatalogDatasetRepository datasetRepository,
+        DatasetSecurityMetadataResolver metadataResolver,
+        DatasetSqlBuilder datasetSqlBuilder,
+        QueryGateway queryGateway,
+        CatalogMaskingService maskingService,
+        SvcApiMetricService metricService,
+        ObjectMapper objectMapper,
+        @Nullable InfraDataSourceRepository infraDataSourceRepository,
+        @Nullable JdbcSqlExecutor jdbcSqlExecutor
+    ) {
+        this(
+            apiRepository,
+            datasetRepository,
+            metadataResolver,
+            datasetSqlBuilder,
+            queryGateway,
+            maskingService,
+            metricService,
+            objectMapper,
+            infraDataSourceRepository,
+            jdbcSqlExecutor,
             null
         );
     }
@@ -111,7 +143,8 @@ public class SvcApiQueryService {
         SvcApiMetricService metricService,
         ObjectMapper objectMapper,
         @Nullable InfraDataSourceRepository infraDataSourceRepository,
-        @Nullable JdbcSqlExecutor jdbcSqlExecutor
+        @Nullable JdbcSqlExecutor jdbcSqlExecutor,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
     ) {
         this.apiRepository = apiRepository;
         this.datasetRepository = datasetRepository;
@@ -123,6 +156,7 @@ public class SvcApiQueryService {
         this.objectMapper = objectMapper;
         this.infraDataSourceRepository = infraDataSourceRepository;
         this.jdbcSqlExecutor = jdbcSqlExecutor;
+        this.policyEvaluator = policyEvaluator;
     }
 
     /**
@@ -131,11 +165,16 @@ public class SvcApiQueryService {
      */
     @Transactional
     public QueryResult query(String apiCode, Map<String, Object> request, DataApiCaller caller) {
+        return query(apiCode, request, caller, null);
+    }
+
+    @Transactional
+    public QueryResult query(String apiCode, Map<String, Object> request, DataApiCaller caller, @Nullable String activeDept) {
         SvcApi api = apiRepository
             .findFirstByCodeIgnoreCase(apiCode)
             .filter(SvcApiQueryService::isPublished)
             .orElseThrow(DataApiQueryException::notFound);
-        QueryResult result = execute(api, request, caller, LIMIT_MAX);
+        QueryResult result = execute(api, request, caller, LIMIT_MAX, activeDept);
         metricService.recordCall(api.getId(), result.maskedColumns(), false);
         return result;
     }
@@ -143,8 +182,13 @@ public class SvcApiQueryService {
     /** Management-page preview: real rows for any status, first {@value #PREVIEW_LIMIT} only, not counted. */
     @Transactional(readOnly = true)
     public QueryResult preview(UUID apiId, Map<String, Object> request, DataApiCaller caller) {
+        return preview(apiId, request, caller, null);
+    }
+
+    @Transactional(readOnly = true)
+    public QueryResult preview(UUID apiId, Map<String, Object> request, DataApiCaller caller, @Nullable String activeDept) {
         SvcApi api = apiRepository.findById(apiId).orElseThrow(DataApiQueryException::notFound);
-        return execute(api, request, caller, PREVIEW_LIMIT);
+        return execute(api, request, caller, PREVIEW_LIMIT, activeDept);
     }
 
     @Transactional
@@ -399,7 +443,13 @@ public class SvcApiQueryService {
         return List.of();
     }
 
-    private QueryResult execute(SvcApi api, Map<String, Object> request, DataApiCaller caller, int limitCap) {
+    private QueryResult execute(
+        SvcApi api,
+        Map<String, Object> request,
+        DataApiCaller caller,
+        int limitCap,
+        @Nullable String activeDept
+    ) {
         if (api.getDatasetId() == null) {
             throw DataApiQueryException.notReady("接口未绑定数据集");
         }
@@ -424,18 +474,40 @@ public class SvcApiQueryService {
         int safeOffset = Math.max(0, offset);
         List<Object> bindings = new ArrayList<>();
         int fetchLimit = api.getSortColumn() == null ? safeLimit : safeLimit + 1;
-        String sql = buildSelectSql(dataset, caller, fields, allowedColumns, params, fetchLimit, safeOffset, request, api.getSortColumn(), bindings);
+        String effectiveDept = StringUtils.hasText(activeDept)
+            ? activeDept.trim()
+            : SecurityUtils.getCurrentUserDept().orElse(null);
+        String sql = buildSelectSql(
+            dataset,
+            caller,
+            effectiveDept,
+            fields,
+            allowedColumns,
+            params,
+            fetchLimit,
+            safeOffset,
+            request,
+            api.getSortColumn(),
+            bindings
+        );
         Map<String, Object> result = queryGateway.executeDataset(sql, dataset.getSourceId(), bindings, fetchLimit);
         List<String> headers = asStringList(result.get("headers"));
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> rows = result.get("rows") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
-        boolean hasMore = rows.size() > safeLimit;
-        if (hasMore) rows = rows.subList(0, safeLimit);
-        CatalogMaskingService.Context maskingCtx = maskingService.resolveContext(dataset, headers);
+        List<Map<String, Object>> rawRows = result.get("rows") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
+        boolean hasMore = rawRows.size() > safeLimit;
+        if (hasMore) rawRows = rawRows.subList(0, safeLimit);
+        CatalogMaskingService.Context maskingCtx = policyEvaluator != null
+            ? policyEvaluator.resolveMaskingContextWithFallback(dataset, headers)
+            : maskingService.resolveContext(dataset, headers);
         if (api.getSortColumn() != null && maskingCtx != null && maskingCtx.maskedColumns().stream().anyMatch(api.getSortColumn()::equalsIgnoreCase)) {
             throw DataApiQueryException.notReady("脱敏字段不能用于翻页");
         }
-        maskingService.applyMasking(maskingCtx, headers, rows);
+        List<Map<String, Object>> rows = toMutableRows(rawRows);
+        if (policyEvaluator != null) {
+            policyEvaluator.applyMasking(maskingCtx, headers, rows);
+        } else {
+            maskingService.applyMasking(maskingCtx, headers, rows);
+        }
         int maskedColumns = maskingCtx != null && maskingCtx.maskedColumns() != null ? maskingCtx.maskedColumns().size() : 0;
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -452,6 +524,17 @@ public class SvcApiQueryService {
         payload.put("rowCount", (long) rows.size());
         payload.put("maskedColumns", maskingCtx != null ? maskingCtx.maskedColumns() : List.of());
         return new QueryResult(api.getId(), payload, maskedColumns);
+    }
+
+    private List<Map<String, Object>> toMutableRows(List<Map<String, Object>> rawRows) {
+        if (rawRows == null || rawRows.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Map<String, Object>> mutable = new ArrayList<>(rawRows.size());
+        for (Map<String, Object> row : rawRows) {
+            mutable.add(row == null ? new LinkedHashMap<>() : new LinkedHashMap<>(row));
+        }
+        return mutable;
     }
 
     private static boolean isPublished(SvcApi api) {
@@ -472,6 +555,7 @@ public class SvcApiQueryService {
     private String buildSelectSql(
         CatalogDataset dataset,
         DataApiCaller caller,
+        @Nullable String effectiveDept,
         List<ApiFieldDto> fields,
         Set<String> allowedColumns,
         Map<String, Object> params,
@@ -513,6 +597,18 @@ public class SvcApiQueryService {
                     }
                     predicates.add(predicate);
                 });
+        }
+
+        // Unified CatalogRowFilterRule and optional dept predicates via DatasetRowColumnPolicyEvaluator.
+        if (policyEvaluator != null) {
+            Collection<String> userRoles = SecurityUtils.getCurrentUserAuthorities();
+            boolean privilegedBypass = DatasetRowColumnPolicyEvaluator.isPrivilegedBypass(userRoles);
+            policyEvaluator
+                .resolveDeptPredicate(dataset, alias, effectiveDept, privilegedBypass)
+                .ifPresent(predicates::add);
+            for (String rowFilterExpr : policyEvaluator.resolveRowFilterPredicates(dataset, userRoles, privilegedBypass)) {
+                predicates.add("(" + rowFilterExpr + ")");
+            }
         }
 
         // User filters

@@ -14,12 +14,16 @@ import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
+import com.yuzhi.dts.platform.service.security.SecurityGuardException;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
@@ -43,6 +47,7 @@ public class ExploreExecResource {
     private final ResultSetRepository resultSetRepository;
     private final CatalogMaskingRuleRepository maskingRepository;
     private final ObjectMapper objectMapper;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
 
     public ExploreExecResource(
         QueryGateway queryGateway,
@@ -55,6 +60,33 @@ public class ExploreExecResource {
         CatalogMaskingRuleRepository maskingRepository,
         ObjectMapper objectMapper
     ) {
+        this(
+            queryGateway,
+            audit,
+            datasetRepo,
+            accessChecker,
+            dataAccessApprovalService,
+            executionRepository,
+            resultSetRepository,
+            maskingRepository,
+            objectMapper,
+            null
+        );
+    }
+
+    @Autowired
+    public ExploreExecResource(
+        QueryGateway queryGateway,
+        AuditService audit,
+        CatalogDatasetRepository datasetRepo,
+        AccessChecker accessChecker,
+        DatasetDataAccessApprovalService dataAccessApprovalService,
+        QueryExecutionRepository executionRepository,
+        ResultSetRepository resultSetRepository,
+        CatalogMaskingRuleRepository maskingRepository,
+        ObjectMapper objectMapper,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+    ) {
         this.queryGateway = queryGateway;
         this.audit = audit;
         this.datasetRepo = datasetRepo;
@@ -64,6 +96,7 @@ public class ExploreExecResource {
         this.resultSetRepository = resultSetRepository;
         this.maskingRepository = maskingRepository;
         this.objectMapper = objectMapper;
+        this.policyEvaluator = policyEvaluator;
     }
 
     public record ExecuteRequest(String sqlText, String connection, String engine, UUID datasetId, Map<String, Object> variables) {}
@@ -76,10 +109,13 @@ public class ExploreExecResource {
         String sql = Objects.toString(req.sqlText, "");
         if (sql.isBlank()) return ApiResponses.error("sqlText is required");
 
+        String effDept = resolveActiveDeptContext(activeDept);
+        CatalogDataset ds = null;
+
         // Optional dataset-based permission check
         if (req.datasetId != null) {
-            CatalogDataset ds = datasetRepo.findById(req.datasetId).orElse(null);
-            if (!datasetWithinScope(ds, resolveActiveDeptContext(activeDept))) {
+            ds = datasetRepo.findById(req.datasetId).orElse(null);
+            if (!datasetWithinScope(ds, effDept)) {
                 audit.auditAction("EXPLORE_WORKBENCH_QUERY", AuditStage.FAIL, Objects.toString(req.datasetId), null);
                 return ApiResponses.error("Access denied for dataset");
             }
@@ -111,24 +147,53 @@ public class ExploreExecResource {
             return ApiResponses.error("Only read-only queries are allowed");
         }
 
+        List<CatalogDataset> governedDatasets = List.of();
+        if (policyEvaluator != null) {
+            governedDatasets = ds != null
+                ? List.of(ds)
+                : policyEvaluator.resolveReferencedDatasets(effective, null, null, datasetRepo);
+            try {
+                for (CatalogDataset governed : governedDatasets) {
+                    effective = policyEvaluator.rewriteSql(effective, governed, effDept);
+                }
+            } catch (SecurityGuardException ex) {
+                audit.auditAction("EXPLORE_WORKBENCH_QUERY", AuditStage.FAIL, Objects.toString(req.datasetId, "policy"), null);
+                return ApiResponses.error(ex.getMessage());
+            }
+        }
+
         QueryExecution exec = new QueryExecution();
         exec.setEngine(parseEngine(req.engine));
         exec.setConnection(req.connection);
         exec.setSqlText(effective);
         exec.setStatus(ExecEnums.ExecStatus.PENDING);
-        try { exec.setDatasetId(req.datasetId); } catch (Exception ignored) {}
+        try {
+            UUID resolvedDsId = req.datasetId != null
+                ? req.datasetId
+                : (!governedDatasets.isEmpty() ? governedDatasets.get(0).getId() : null);
+            exec.setDatasetId(resolvedDsId);
+        } catch (Exception ignored) {}
         exec.setStartedAt(Instant.now());
         exec = executionRepository.save(exec);
 
         Map<String, Object> result;
+        List<Map<String, Object>> maskedRows = null;
         try {
             exec.setStatus(ExecEnums.ExecStatus.RUNNING);
             executionRepository.save(exec);
 
             result = queryGateway.execute(effective);
-            List<?> rows = (List<?>) result.getOrDefault("rows", List.of());
-            exec.setRowCount((long) rows.size());
-            exec.setBytesProcessed(Long.valueOf(Math.max(0, rows.size() * 10)));
+            List<String> headers = normalizeHeaders(result != null ? result.get("headers") : null);
+            List<Map<String, Object>> rows = normalizeRows(result != null ? result.get("rows") : null);
+            if (policyEvaluator != null && !governedDatasets.isEmpty() && !rows.isEmpty()) {
+                for (CatalogDataset governed : governedDatasets) {
+                    policyEvaluator.applyMasking(governed, headers, rows);
+                }
+                maskedRows = rows;
+            }
+            long rowCount = rows.size();
+            exec.setRowCount(rowCount);
+            exec.setBytesProcessed(Math.max(0L, rowCount * 10L));
             exec.setStatus(ExecEnums.ExecStatus.SUCCESS);
         } catch (IllegalStateException ex) {
             exec.setStatus(ExecEnums.ExecStatus.FAILED);
@@ -148,7 +213,10 @@ public class ExploreExecResource {
         }
 
         audit.auditAction("EXPLORE_WORKBENCH_QUERY", AuditStage.SUCCESS, exec.getId().toString(), null);
-        Map<String, Object> payload = new LinkedHashMap<>(result);
+        Map<String, Object> payload = new LinkedHashMap<>(result != null ? result : Map.of());
+        if (maskedRows != null) {
+            payload.put("rows", maskedRows);
+        }
         payload.put("executionId", exec.getId());
         return ApiResponses.ok(payload);
     }
@@ -207,7 +275,13 @@ public class ExploreExecResource {
             return ApiResponses.error("未获取到结果字段，请重新执行查询");
         }
         String columns = String.join(",", headers);
-        String previewJson = buildPreviewJson(headers, preview.get("rows"));
+        Object rowsForPreview = preview.get("rows");
+        if (dataset != null && policyEvaluator != null) {
+            List<Map<String, Object>> normalizedRows = normalizeRows(rowsForPreview);
+            policyEvaluator.applyMasking(dataset, headers, normalizedRows);
+            rowsForPreview = normalizedRows;
+        }
+        String previewJson = buildPreviewJson(headers, rowsForPreview);
 
         ResultSet rs = new ResultSet();
         rs.setStorageUri("inline://result-set/pending");
@@ -277,12 +351,22 @@ public class ExploreExecResource {
                 );
             }
             if (ds != null) {
-                var rules = maskingRepository.findByDataset(ds);
-                data = applyMasking(data, headers, rules, null);
-                maskingMeta.put("mode", "rules");
-                List<Map<String, String>> ruleList = new ArrayList<>();
-                if (rules != null) for (var rr : rules) ruleList.add(Map.of("column", String.valueOf(rr.getColumn()), "fn", String.valueOf(rr.getFunction())));
-                maskingMeta.put("rules", ruleList);
+                if (policyEvaluator != null) {
+                    DatasetRowColumnPolicyEvaluator.PolicySnapshot snapshot = policyEvaluator.evaluate(ds, effDept);
+                    policyEvaluator.applyMasking(ds, headers, data);
+                    maskingMeta.put("mode", "rules");
+                    maskingMeta.put("bypass", snapshot.bypassed());
+                    List<Map<String, String>> ruleList = new ArrayList<>();
+                    snapshot.maskingStrategies().forEach((col, fn) -> ruleList.add(Map.of("column", col, "fn", fn)));
+                    maskingMeta.put("rules", ruleList);
+                } else {
+                    var rules = maskingRepository.findByDataset(ds);
+                    data = applyMasking(data, headers, rules, null);
+                    maskingMeta.put("mode", "rules");
+                    List<Map<String, String>> ruleList = new ArrayList<>();
+                    if (rules != null) for (var rr : rules) ruleList.add(Map.of("column", String.valueOf(rr.getColumn()), "fn", String.valueOf(rr.getFunction())));
+                    maskingMeta.put("rules", ruleList);
+                }
             }
         } else {
             data = applyHeuristicMasking(data, headers);

@@ -20,6 +20,7 @@ import com.yuzhi.dts.analytics.service.QueryExportService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.QueryMetricsService;
 import com.yuzhi.dts.analytics.service.QueryTraceService;
+import com.yuzhi.dts.analytics.service.ReportPdfRenderer;
 import com.yuzhi.dts.analytics.service.AssetListFilterService;
 import com.yuzhi.dts.analytics.service.RevisionService;
 import com.yuzhi.dts.analytics.service.ScreenCardAccessService;
@@ -34,6 +35,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletResponse;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -630,6 +632,19 @@ public class CardResource {
         exportCard(cardId, body, request, response, QueryExportService.ExportFormat.DOCX);
     }
 
+    /**
+     * Export card query results to PDF format.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @PostMapping(path = "/{cardId}/query/pdf")
+    public void exportPdf(
+            @PathVariable("cardId") long cardId,
+            @RequestBody(required = false) JsonNode body,
+            HttpServletRequest request,
+            HttpServletResponse response) throws Exception {
+        exportCard(cardId, body, request, response, QueryExportService.ExportFormat.PDF);
+    }
+
     private void exportCard(
             long cardId,
             JsonNode body,
@@ -716,6 +731,7 @@ public class CardResource {
                 case EXCEL -> QueryExportService.ExportOptions.forExcel().withSheetName(card.getName());
                 case JSON -> QueryExportService.ExportOptions.forJson();
                 case DOCX -> QueryExportService.ExportOptions.forDocx().withSheetName(card.getName());
+                case PDF -> QueryExportService.ExportOptions.forPdf().withSheetName(card.getName());
             };
 
             switch (format) {
@@ -723,6 +739,20 @@ public class CardResource {
                 case EXCEL -> queryExportService.exportToExcel(result, response.getOutputStream(), options);
                 case JSON -> queryExportService.exportToJson(result, response.getOutputStream(), options);
                 case DOCX -> queryExportService.exportToDocx(result, response.getOutputStream(), options);
+                case PDF -> {
+                    String exportedBy = MetabaseAuth.currentUser(sessionService, request)
+                        .map(u -> u.getPlatformUsername() != null && !u.getPlatformUsername().isBlank()
+                            ? u.getPlatformUsername()
+                            : u.getEmail())
+                        .orElse(null);
+                    ReportPdfRenderer.ExportMetadata metadata = new ReportPdfRenderer.ExportMetadata(
+                        exportSeal.effectiveLevel(),
+                        exportSeal.snapshotId(),
+                        exportedBy,
+                        Instant.now()
+                    );
+                    queryExportService.exportToPdf(result, response.getOutputStream(), options, metadata);
+                }
             }
         } catch (IllegalArgumentException e) {
             response.setStatus(400);

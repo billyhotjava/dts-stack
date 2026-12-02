@@ -925,6 +925,9 @@ export type ScreenTemplateItem = {
 	backgroundImage?: string | null;
 	components?: ScreenComponentData[];
 	globalVariables?: Array<{ key: string; label?: string; type?: string; defaultValue?: string; description?: string }>;
+	pages?: Array<Record<string, unknown>>;
+	carouselConfig?: Record<string, unknown> | null;
+	v2Spec?: Record<string, unknown> | null;
 	creatorId?: number | string;
 	visibilityScope?: "personal" | "team" | "global" | string;
 	ownerDept?: string | null;
@@ -1387,6 +1390,7 @@ export type ScreenExportRenderRequest = {
 	device?: "pc" | "tablet" | "mobile" | string;
 	pixelRatio?: number;
 	screenSpec?: Record<string, unknown>;
+	snapshotDataUrl?: string;
 };
 
 export type ScreenExportRenderResult = {
@@ -2328,14 +2332,14 @@ export const analyticsApi = {
 		fetchJson<ReportRunItem[]>("/bi/api/report-factory/runs?limit=" + encodeURIComponent(String(limit))),
 	getReportRun: (id: string | number) =>
 		fetchJson<ReportRunItem>("/bi/api/report-factory/runs/" + encodeURIComponent(String(id))),
-	getReportRunExportUrl: (id: string | number, format: "html" | "markdown" | "docx" = "html") =>
+	getReportRunExportUrl: (id: string | number, format: "html" | "markdown" | "docx" | "pdf" = "html") =>
 		"/bi/api/report-factory/runs/" +
 		encodeURIComponent(String(id)) +
 		"/export?format=" +
 		encodeURIComponent(String(format)),
 	exportReportRun: async (
 		id: string | number,
-		format: "html" | "markdown" | "docx" = "docx",
+		format: "html" | "markdown" | "docx" | "pdf" = "docx",
 	): Promise<{ blob: Blob; filename: string }> => {
 		const url =
 			"/bi/api/report-factory/runs/" +
@@ -2345,9 +2349,11 @@ export const analyticsApi = {
 		const accept =
 			format === "docx"
 				? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-				: format === "markdown"
-					? "text/plain"
-					: "text/html";
+				: format === "pdf"
+					? "application/pdf"
+					: format === "markdown"
+						? "text/plain"
+						: "text/html";
 		const response = await fetchWithPlatformAuth(url, {
 			method: "GET",
 			headers: { accept },
@@ -2362,7 +2368,7 @@ export const analyticsApi = {
 			);
 		}
 		const contentDisposition = response.headers.get("content-disposition");
-		const ext = format === "docx" ? "docx" : format === "markdown" ? "md" : "html";
+		const ext = format === "docx" ? "docx" : format === "pdf" ? "pdf" : format === "markdown" ? "md" : "html";
 		const fallback = `report-run-${id}.${ext}`;
 		let filename = fallback;
 		const encoded = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];

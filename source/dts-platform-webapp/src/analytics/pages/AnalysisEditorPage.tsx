@@ -113,7 +113,7 @@ export default function AnalysisEditorPage() {
 	const [contractConflict, setContractConflict] = useState(false);
 	const [queryState, setQueryState] = useState<AnalysisWorkspaceQueryState>({ status: "idle" });
 	const [autoPreview, setAutoPreview] = useState(true);
-	const [exporting, setExporting] = useState<"csv" | "xlsx" | "docx" | null>(null);
+	const [exporting, setExporting] = useState<"csv" | "xlsx" | "docx" | "pdf" | null>(null);
 	const [publishOpen, setPublishOpen] = useState(false);
 	const [publicationBusy, setPublicationBusy] = useState(false);
 	const [publicationValidation, setPublicationValidation] = useState<PublicationValidation | null>(null);
@@ -339,7 +339,7 @@ export default function AnalysisEditorPage() {
 		setQueryState({ status: "cancelled", message: "已取消", queryId });
 	};
 
-	const downloadExport = async (format: "csv" | "xlsx" | "docx") => {
+	const downloadExport = async (format: "csv" | "xlsx" | "docx" | "pdf") => {
 		if (!analysis || analysis.lifecycleStatus !== "PUBLISHED" || analysis.permissions.export !== true) return;
 		setExporting(format);
 		setSaveNotice(null);
@@ -516,6 +516,14 @@ export default function AnalysisEditorPage() {
 								onClick={() => void downloadExport("docx")}
 							>
 								导出 Word (.docx)
+							</Button>
+							<Button
+								disabled={!canExport}
+								loading={exporting === "pdf"}
+								title={!analysis ? "请先保存分析" : analysis.lifecycleStatus !== "PUBLISHED" ? "请先发布分析" : !canExport ? "当前账号无导出权限" : "导出 PDF 报告"}
+								onClick={() => void downloadExport("pdf")}
+							>
+								导出 PDF
 							</Button>
 							{analysis?.lifecycleStatus === "DRAFT" && (
 								<Button disabled={!analysis.permissions.publish} onClick={openPublication}>校验</Button>

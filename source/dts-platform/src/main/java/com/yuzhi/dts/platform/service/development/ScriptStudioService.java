@@ -20,24 +20,18 @@ import com.yuzhi.dts.platform.service.development.dto.ScriptRunResponse;
 import com.yuzhi.dts.platform.service.development.dto.ScriptSaveVersionRequest;
 import com.yuzhi.dts.platform.service.development.dto.ScriptUpdateRequest;
 import com.yuzhi.dts.platform.service.development.dto.ScriptVersionResponse;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.Principal;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -53,6 +47,7 @@ public class ScriptStudioService {
     private static final int DEFAULT_TIMEOUT_SECONDS = 60;
     private static final int MAX_TIMEOUT_SECONDS = 300;
     private static final int MAX_OUTPUT_BYTES = 64 * 1024;
+    private static final ScriptExecutionRunner DEFAULT_EXECUTION_RUNNER = new SandboxedScriptExecutionRunner();
 
     private final DevScriptAssetRepository assetRepository;
     private final DevScriptVersionRepository versionRepository;
@@ -67,10 +62,17 @@ public class ScriptStudioService {
     @Autowired(required = false)
     private ObjectMapper objectMapper;
 
+    @Autowired(required = false)
+    private ScriptExecutionRunner scriptExecutionRunner = DEFAULT_EXECUTION_RUNNER;
+
     private Executor asyncExecutor = CompletableFuture::runAsync;
 
     void setAsyncExecutor(Executor asyncExecutor) {
         this.asyncExecutor = asyncExecutor != null ? asyncExecutor : CompletableFuture::runAsync;
+    }
+
+    void setScriptExecutionRunner(ScriptExecutionRunner scriptExecutionRunner) {
+        this.scriptExecutionRunner = scriptExecutionRunner != null ? scriptExecutionRunner : DEFAULT_EXECUTION_RUNNER;
     }
 
     public ScriptStudioService(
@@ -290,13 +292,11 @@ public class ScriptStudioService {
             if (!StringUtils.hasText(content)) {
                 throw new ScriptExecutionException("VALIDATION_ERROR", "脚本内容为空，无法执行");
             }
-            String normalizedType = scriptType == null ? "SQL" : scriptType.trim().toUpperCase();
+            String normalizedType = scriptType == null ? "SQL" : scriptType.trim().toUpperCase(Locale.ROOT);
             if ("SQL".equals(normalizedType)) {
                 executeSql(run, content, logs);
-            } else if ("PYTHON".equals(normalizedType)) {
-                executeSubprocess(run, List.of("python3"), ".py", content, timeoutSeconds, logs);
-            } else if ("SHELL".equals(normalizedType)) {
-                executeSubprocess(run, List.of("bash"), ".sh", content, timeoutSeconds, logs);
+            } else if ("PYTHON".equals(normalizedType) || "SHELL".equals(normalizedType)) {
+                executeSandboxed(run, normalizedType, content, timeoutSeconds, logs);
             } else {
                 throw new ScriptExecutionException("ENGINE_UNAVAILABLE", "当前环境未配置 " + normalizedType + " 执行引擎，请使用 SQL / PYTHON / SHELL");
             }
@@ -347,80 +347,82 @@ public class ScriptStudioService {
         logs.append("结果：SUCCESS (exitCode=0)\n");
     }
 
-    private void executeSubprocess(
+    private void executeSandboxed(
         DevScriptRun run,
-        List<String> interpreter,
-        String suffix,
+        String scriptType,
         String content,
         int timeoutSeconds,
         StringBuilder logs
     ) throws Exception {
+        ScriptExecutionRunner runner = scriptExecutionRunner != null ? scriptExecutionRunner : DEFAULT_EXECUTION_RUNNER;
         Path workDir = Files.createTempDirectory("dts-script-run-");
         try {
-            Path scriptFile = workDir.resolve("script" + suffix);
-            Files.writeString(scriptFile, content, StandardCharsets.UTF_8);
-            java.util.ArrayList<String> command = new java.util.ArrayList<>(interpreter);
-            command.add(scriptFile.toAbsolutePath().toString());
+            ScriptExecutionRunner.ExecutionRequest request = new ScriptExecutionRunner.ExecutionRequest(
+                run.getId(),
+                scriptType,
+                content,
+                timeoutSeconds,
+                MAX_OUTPUT_BYTES,
+                SandboxedScriptExecutionRunner.DEFAULT_MAX_MEMORY_MB,
+                timeoutSeconds,
+                SandboxedScriptExecutionRunner.DEFAULT_MAX_PROCESSES,
+                true,
+                workDir
+            );
+            ScriptExecutionRunner.ExecutionResult result = runner.execute(request);
+            if (result == null) {
+                throw new ScriptExecutionException("SYSTEM_ERROR", "脚本执行器未返回执行结果");
+            }
 
-            ProcessBuilder pb = new ProcessBuilder(command);
-            pb.redirectErrorStream(true);
-            pb.directory(workDir.toFile());
-            sanitizeEnvironment(pb.environment(), workDir);
-            Process process = pb.start();
+            String isolationMode = StringUtils.hasText(result.isolationMode())
+                ? result.isolationMode().trim()
+                : SandboxedScriptExecutionRunner.MODE_RESTRICTED_SUBPROCESS_RLIMIT;
+            logs.append("沙箱隔离模式：").append(isolationMode).append("\n");
 
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            AtomicBoolean outputTruncated = new AtomicBoolean(false);
-            CompletableFuture<Void> reader = CompletableFuture.runAsync(() -> {
-                try (InputStream in = process.getInputStream()) {
-                    byte[] chunk = new byte[4096];
-                    int n;
-                    while ((n = in.read(chunk)) != -1) {
-                        if (buffer.size() < MAX_OUTPUT_BYTES) {
-                            int allowed = Math.min(n, MAX_OUTPUT_BYTES - buffer.size());
-                            buffer.write(chunk, 0, allowed);
-                            if (allowed < n) {
-                                outputTruncated.set(true);
-                            }
-                        } else {
-                            outputTruncated.set(true);
-                        }
+            Map<String, Object> summary = new LinkedHashMap<>();
+            summary.put("isolationMode", isolationMode);
+            summary.put("scriptType", scriptType);
+            summary.put("exitCode", result.timedOut() ? -1 : result.exitCode());
+            summary.put("timedOut", result.timedOut());
+            run.setOutputPreviewJson(serializeJson(summary));
+
+            String stdout = result.stdout() == null ? "" : result.stdout();
+            String stderr = result.stderr() == null ? "" : result.stderr();
+
+            if (result.timedOut()) {
+                if (!stdout.isEmpty()) {
+                    logs.append("--- 输出（超时前截断） ---\n").append(stdout);
+                    if (!stdout.endsWith("\n")) {
+                        logs.append("\n");
                     }
-                } catch (Exception ignored) {}
-            });
-
-            boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
-            if (!finished) {
-                process.descendants().forEach(ProcessHandle::destroyForcibly);
-                process.destroyForcibly();
-                process.waitFor(2, TimeUnit.SECONDS);
-                reader.completeOnTimeout(null, 2, TimeUnit.SECONDS).join();
-                String partial = buffer.toString(StandardCharsets.UTF_8);
-                if (!partial.isEmpty()) {
-                    logs.append("--- 输出（超时前截断） ---\n").append(partial).append("\n");
                 }
-                if (outputTruncated.get()) {
-                    logs.append("... [输出已超过 64KB 上限，已截断] ...\n");
+                if (!stderr.isEmpty()) {
+                    logs.append("--- 错误输出（超时前截断） ---\n").append(stderr);
+                    if (!stderr.endsWith("\n")) {
+                        logs.append("\n");
+                    }
                 }
                 run.setExitCode(-1);
                 throw new ScriptExecutionException("TIMEOUT", "脚本执行超过超时阈值 (" + timeoutSeconds + "s) 已强制终止");
             }
 
-            reader.get(5, TimeUnit.SECONDS);
-            int exitCode = process.exitValue();
-            String output = buffer.toString(StandardCharsets.UTF_8);
+            int exitCode = result.exitCode();
             run.setExitCode(exitCode);
-            if (!output.isEmpty()) {
-                logs.append("--- 标准输出 / 错误输出 ---\n").append(output);
-                if (!output.endsWith("\n")) {
+            if (!stdout.isEmpty()) {
+                logs.append("--- 标准输出 ---\n").append(stdout);
+                if (!stdout.endsWith("\n")) {
                     logs.append("\n");
                 }
             }
-            if (outputTruncated.get()) {
-                logs.append("... [输出已超过 64KB 上限，已截断] ...\n");
+            if (!stderr.isEmpty()) {
+                logs.append("--- 标准错误 ---\n").append(stderr);
+                if (!stderr.endsWith("\n")) {
+                    logs.append("\n");
+                }
             }
             if (exitCode == 0) {
                 run.setStatus("SUCCESS");
-                logs.append("结果：SUCCESS (exitCode=0)\n");
+                logs.append("结果：SUCCESS (exitCode=0, isolationMode=").append(isolationMode).append(")\n");
             } else {
                 throw new ScriptExecutionException("RUNTIME_ERROR", "进程以非零退出码结束 (exitCode=" + exitCode + ")");
             }
@@ -444,16 +446,7 @@ public class ScriptStudioService {
     }
 
     static void deleteDirectoryRecursively(Path dir) {
-        if (dir == null || !Files.exists(dir)) {
-            return;
-        }
-        try (Stream<Path> walk = Files.walk(dir)) {
-            walk.sorted(Comparator.reverseOrder()).forEach(path -> {
-                try {
-                    Files.deleteIfExists(path);
-                } catch (Exception ignored) {}
-            });
-        } catch (Exception ignored) {}
+        SandboxedScriptExecutionRunner.deleteDirectoryRecursively(dir);
     }
 
     private String serializePreview(List<Map<String, Object>> rows) {
@@ -463,6 +456,16 @@ public class ScriptStudioService {
             return mapper.writeValueAsString(rows);
         } catch (Exception ex) {
             return "[]";
+        }
+    }
+
+    private String serializeJson(Object value) {
+        if (value == null) return "{}";
+        try {
+            ObjectMapper mapper = objectMapper != null ? objectMapper : new ObjectMapper();
+            return mapper.writeValueAsString(value);
+        } catch (Exception ex) {
+            return "{}";
         }
     }
 

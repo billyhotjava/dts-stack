@@ -16,6 +16,7 @@ import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.service.catalog.DatasetJobService;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import com.yuzhi.dts.platform.service.security.SecurityGuardException;
 import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
@@ -24,6 +25,8 @@ import jakarta.validation.Valid;
 import java.lang.reflect.Array;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -51,6 +54,7 @@ public class AssetResource {
     private final SecuritySqlRewriter securitySqlRewriter;
     private final CatalogMaskingService catalogMaskingService;
     private final DatasetDataAccessApprovalService dataAccessApprovalService;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
 
     public AssetResource(
         CatalogDatasetRepository datasetRepo,
@@ -66,6 +70,39 @@ public class AssetResource {
         CatalogMaskingService catalogMaskingService,
         DatasetDataAccessApprovalService dataAccessApprovalService
     ) {
+        this(
+            datasetRepo,
+            rowFilterRepo,
+            maskingRepo,
+            accessChecker,
+            audit,
+            datasetJobService,
+            queryGateway,
+            datasetSqlBuilder,
+            metadataResolver,
+            securitySqlRewriter,
+            catalogMaskingService,
+            dataAccessApprovalService,
+            null
+        );
+    }
+
+    @Autowired
+    public AssetResource(
+        CatalogDatasetRepository datasetRepo,
+        CatalogRowFilterRuleRepository rowFilterRepo,
+        CatalogMaskingRuleRepository maskingRepo,
+        AccessChecker accessChecker,
+        AuditService audit,
+        DatasetJobService datasetJobService,
+        QueryGateway queryGateway,
+        DatasetSqlBuilder datasetSqlBuilder,
+        DatasetSecurityMetadataResolver metadataResolver,
+        SecuritySqlRewriter securitySqlRewriter,
+        CatalogMaskingService catalogMaskingService,
+        DatasetDataAccessApprovalService dataAccessApprovalService,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+    ) {
         this.datasetRepo = datasetRepo;
         this.rowFilterRepo = rowFilterRepo;
         this.maskingRepo = maskingRepo;
@@ -78,6 +115,7 @@ public class AssetResource {
         this.securitySqlRewriter = securitySqlRewriter;
         this.catalogMaskingService = catalogMaskingService;
         this.dataAccessApprovalService = dataAccessApprovalService;
+        this.policyEvaluator = policyEvaluator;
     }
 
     /**
@@ -199,7 +237,9 @@ public class AssetResource {
         String sql;
         try {
             sql = buildPreviewSql(dataset, safeRows);
-            sql = securitySqlRewriter.guard(sql, dataset, effDept);
+            sql = policyEvaluator != null
+                ? policyEvaluator.rewriteSqlStrict(sql, dataset, effDept)
+                : securitySqlRewriter.guard(sql, dataset, effDept);
         } catch (SecurityGuardException ex) {
             Map<String, Object> auditDetail = datasetAuditPayload(dataset);
             auditDetail.put("reason", ex.getMessage());
@@ -220,8 +260,14 @@ public class AssetResource {
                 applyDataLevelFilter(dataset, headers, rowsData);
                 applyDeptFilter(dataset, headers, rowsData, effDept);
             }
-            CatalogMaskingService.Context maskingContext = catalogMaskingService.resolveContext(dataset, headers);
-            catalogMaskingService.applyMasking(maskingContext, headers, rowsData);
+            CatalogMaskingService.Context maskingContext = policyEvaluator != null
+                ? policyEvaluator.resolveMaskingContextWithFallback(dataset, headers)
+                : catalogMaskingService.resolveContext(dataset, headers);
+            if (policyEvaluator != null) {
+                policyEvaluator.applyMasking(maskingContext, headers, rowsData);
+            } else {
+                catalogMaskingService.applyMasking(maskingContext, headers, rowsData);
+            }
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("headers", headers);
             result.put("rows", rowsData);

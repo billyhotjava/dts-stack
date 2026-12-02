@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,6 +111,20 @@ class AnalysisResourceExportTest {
             assertThat(doc.getTables().get(0).getRow(0).getCell(0).getText()).isEqualTo("部门");
             assertThat(doc.getTables().get(0).getRow(1).getCell(0).getText()).isEqualTo("研发");
         }
+
+        MockHttpServletResponse pdf = new MockHttpServletResponse();
+        resource.exportPdf(42L, request, pdf);
+        assertThat(pdf.getStatus()).isEqualTo(200);
+        assertThat(pdf.getContentType()).contains("application/pdf");
+        assertThat(pdf.getHeader("Content-Disposition")).contains("analysis-42.pdf", "filename*=UTF-8''");
+        assertThat(pdf.getHeader("X-DTS-Classification")).isEqualTo("DATA_INTERNAL");
+        assertThat(pdf.getHeader("X-DTS-Classification-Snapshot")).isEqualTo("snapshot-1");
+        byte[] pdfBytes = pdf.getContentAsByteArray();
+        assertThat(pdfBytes).isNotEmpty();
+        assertThat(new String(pdfBytes, 0, Math.min(5, pdfBytes.length), StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        try (PDDocument pdDoc = PDDocument.load(pdfBytes)) {
+            assertThat(pdDoc.getNumberOfPages()).isGreaterThanOrEqualTo(1);
+        }
     }
 
     @Test
@@ -125,6 +140,12 @@ class AnalysisResourceExportTest {
 
         assertThat(response.getStatus()).isEqualTo(403);
         assertThat(response.getContentAsString()).contains("clearance denied");
+
+        MockHttpServletResponse pdfDenied = new MockHttpServletResponse();
+        resource.exportPdf(42L, request, pdfDenied);
+
+        assertThat(pdfDenied.getStatus()).isEqualTo(403);
+        assertThat(pdfDenied.getContentAsString()).contains("clearance denied");
     }
 
     private MockHttpServletRequest request() {

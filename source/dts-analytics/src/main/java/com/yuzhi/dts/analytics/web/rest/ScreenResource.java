@@ -771,14 +771,29 @@ public class ScreenResource {
         String fileName = "screen-" + screen.getId() + "-" + resolvedMode + "." + ext;
         MediaType contentType = "pdf".equals(format) ? MediaType.APPLICATION_PDF : MediaType.IMAGE_PNG;
 
+        String snapshotDataUrl = trimToNull(body == null ? null : body.path("snapshotDataUrl").asText(null));
+        String renderEngine = snapshotDataUrl != null ? "server-snapshot-seal-v1" : "server-heuristic-v2";
+
         try {
             var exportSeal = classificationService.sealScreenExport(
                 screen.getId(),
                 "screen-export:" + UUID.randomUUID() + ":" + fileName
             );
-            byte[] bytes = "pdf".equals(format)
-                    ? screenServerRenderExportService.renderPdf(screenSpec, watermarkEnabled, watermarkText, pixelRatio)
-                    : screenServerRenderExportService.renderPng(screenSpec, watermarkEnabled, watermarkText, pixelRatio);
+            byte[] bytes;
+            if (snapshotDataUrl != null) {
+                String sealText = buildScreenClassificationSealText(exportSeal.effectiveLevel(), exportSeal.snapshotId());
+                int fallbackW = screenSpec.path("width").asInt(1920);
+                int fallbackH = screenSpec.path("height").asInt(1080);
+                bytes = "pdf".equals(format)
+                        ? screenServerRenderExportService.renderFromSnapshotPdf(
+                                snapshotDataUrl, fallbackW, fallbackH, watermarkEnabled, watermarkText, sealText)
+                        : screenServerRenderExportService.renderFromSnapshotPng(
+                                snapshotDataUrl, fallbackW, fallbackH, watermarkEnabled, watermarkText, sealText);
+            } else {
+                bytes = "pdf".equals(format)
+                        ? screenServerRenderExportService.renderPdf(screenSpec, watermarkEnabled, watermarkText, pixelRatio)
+                        : screenServerRenderExportService.renderPng(screenSpec, watermarkEnabled, watermarkText, pixelRatio);
+            }
 
             ObjectNode auditPayload = objectMapper.createObjectNode();
             auditPayload.put("screenId", screen.getId());
@@ -791,7 +806,7 @@ public class ScreenResource {
             auditPayload.put("watermarkEnabled", watermarkEnabled);
             auditPayload.put("pixelRatio", pixelRatio);
             auditPayload.put("hiddenByDevice", hiddenByDevice);
-            auditPayload.put("renderEngine", "server-heuristic-v2");
+            auditPayload.put("renderEngine", renderEngine);
             screenAuditService.log(screen.getId(), user.orElseThrow().getId(), "screen.export.server.render", null, auditPayload, requestId);
 
             return ResponseEntity.ok()
@@ -800,13 +815,22 @@ public class ScreenResource {
                     .header("X-Request-Id", requestId == null ? "" : requestId)
                     .header("X-Screen-Spec-Digest", specDigest == null ? "" : specDigest)
                     .header("X-Screen-Resolved-Mode", resolvedMode)
-                    .header("X-Screen-Render-Engine", "server-heuristic-v2")
+                    .header("X-Screen-Render-Engine", renderEngine)
                     .header("X-DTS-Classification", exportSeal.effectiveLevel())
                     .header("X-DTS-Classification-Snapshot", exportSeal.snapshotId())
                     .header("X-Screen-Render-Pixel-Ratio", Double.toString(pixelRatio))
                     .header("X-Screen-Device-Mode", device == null ? "" : device)
                     .header("X-Screen-Hidden-By-Device", Integer.toString(Math.max(0, hiddenByDevice)))
                     .body(bytes);
+        } catch (IllegalArgumentException badSnapshot) {
+            ObjectNode rejected = objectMapper.createObjectNode();
+            rejected.put("code", "SCREEN_EXPORT_INVALID_SNAPSHOT");
+            rejected.put("requestId", requestId);
+            rejected.put("message", badSnapshot.getMessage() == null ? "快照图像无效" : badSnapshot.getMessage());
+            rejected.put("format", format);
+            rejected.put("renderEngine", renderEngine);
+            screenAuditService.log(screen.getId(), user.orElseThrow().getId(), "screen.export.server.render.rejected", null, rejected, requestId);
+            return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON).body(rejected);
         } catch (Exception ex) {
             ObjectNode failure = objectMapper.createObjectNode();
             failure.put("code", "SCREEN_EXPORT_SERVER_RENDER_FAILED");
@@ -816,10 +840,29 @@ public class ScreenResource {
             failure.put("mode", mode);
             failure.put("resolvedMode", resolvedMode);
             failure.put("specDigest", specDigest);
-            failure.put("renderEngine", "server-heuristic-v2");
+            failure.put("renderEngine", renderEngine);
             screenAuditService.log(screen.getId(), user.orElseThrow().getId(), "screen.export.server.render.failed", null, failure, requestId);
             return ResponseEntity.internalServerError().contentType(MediaType.APPLICATION_JSON).body(failure);
         }
+    }
+
+    private String buildScreenClassificationSealText(String effectiveLevel, String snapshotId) {
+        String level = trimToNull(effectiveLevel);
+        String snapshot = trimToNull(snapshotId);
+        if (level == null && snapshot == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        if (level != null) {
+            sb.append("密级: ").append(level);
+        }
+        if (snapshot != null) {
+            if (!sb.isEmpty()) {
+                sb.append(" | ");
+            }
+            sb.append("快照: ").append(snapshot.length() > 16 ? snapshot.substring(0, 16) : snapshot);
+        }
+        return sb.toString();
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

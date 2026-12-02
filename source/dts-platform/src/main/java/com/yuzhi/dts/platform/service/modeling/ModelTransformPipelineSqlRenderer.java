@@ -229,6 +229,13 @@ final class ModelTransformPipelineSqlRenderer {
                     + "\nfrom " + input + " i\nwhere " + whereClause;
             }
             case TARGET -> "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace,"i")+"\nfrom " + input + " i";
+            case QUERY -> {
+                String querySql = ModelTransformPipeline.validatedReadOnlyQuerySql(config.get("sql"), node.id());
+                yield "select " + selections(plan.fields().get(node.id()), "q")
+                    + (trace ? ", '[]'::jsonb as " + quote(TRACE_COLUMN) : "")
+                    + "\nfrom (\n" + querySql + "\n) q";
+            }
+            case SCRIPT, BULK_LOAD -> throw ModelTransformPipeline.error("NON_SQL_STAGE_REQUIRES_ORCHESTRATION", node.id());
         };
     }
 

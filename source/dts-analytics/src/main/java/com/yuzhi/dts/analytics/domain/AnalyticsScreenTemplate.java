@@ -56,6 +56,15 @@ public class AnalyticsScreenTemplate implements Serializable {
     @Column(name = "variables_json", columnDefinition = "text")
     private String variablesJson;
 
+    @Column(name = "pages_json", columnDefinition = "text")
+    private String pagesJson;
+
+    @Column(name = "carousel_json", columnDefinition = "text")
+    private String carouselJson;
+
+    @Column(name = "v2_spec_json", columnDefinition = "text")
+    private String v2SpecJson;
+
     @Column(name = "source_screen_id")
     private Long sourceScreenId;
 
@@ -191,6 +200,30 @@ public class AnalyticsScreenTemplate implements Serializable {
 
     public void setVariablesJson(String variablesJson) {
         this.variablesJson = variablesJson;
+    }
+
+    public String getPagesJson() {
+        return pagesJson;
+    }
+
+    public void setPagesJson(String pagesJson) {
+        this.pagesJson = pagesJson;
+    }
+
+    public String getCarouselJson() {
+        return carouselJson;
+    }
+
+    public void setCarouselJson(String carouselJson) {
+        this.carouselJson = carouselJson;
+    }
+
+    public String getV2SpecJson() {
+        return v2SpecJson;
+    }
+
+    public void setV2SpecJson(String v2SpecJson) {
+        this.v2SpecJson = v2SpecJson;
     }
 
     public Long getSourceScreenId() {

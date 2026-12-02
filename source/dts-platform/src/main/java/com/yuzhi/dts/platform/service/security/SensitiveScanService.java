@@ -7,13 +7,22 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogMaskingRule;
 import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.domain.security.SecuritySensitiveFinding;
 import com.yuzhi.dts.platform.domain.security.SecuritySensitiveRule;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.catalog.CatalogColumnSchemaRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogMaskingRuleRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogTableSchemaRepository;
 import com.yuzhi.dts.platform.repository.security.SecuritySensitiveFindingRepository;
 import com.yuzhi.dts.platform.repository.security.SecuritySensitiveRuleRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
+import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,14 +31,17 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -41,6 +53,7 @@ public class SensitiveScanService {
 
     private static final Logger log = LoggerFactory.getLogger(SensitiveScanService.class);
     private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+    private static final int SAMPLE_QUERY_TIMEOUT_SECONDS = 15;
 
     private final SecuritySensitiveRuleRepository ruleRepo;
     private final SecuritySensitiveFindingRepository findingRepo;
@@ -50,6 +63,10 @@ public class SensitiveScanService {
     private final CatalogMaskingRuleRepository maskingRuleRepo;
     private final JdbcTemplate jdbcTemplate;
     private final AuditService auditService;
+    @Nullable
+    private final InfraDataSourceRepository infraDataSourceRepo;
+    @Nullable
+    private final JdbcSqlExecutor jdbcSqlExecutor;
 
     public SensitiveScanService(
         SecuritySensitiveRuleRepository ruleRepo,
@@ -61,6 +78,33 @@ public class SensitiveScanService {
         JdbcTemplate jdbcTemplate,
         AuditService auditService
     ) {
+        this(
+            ruleRepo,
+            findingRepo,
+            datasetRepo,
+            tableSchemaRepo,
+            columnSchemaRepo,
+            maskingRuleRepo,
+            jdbcTemplate,
+            auditService,
+            null,
+            null
+        );
+    }
+
+    @Autowired
+    public SensitiveScanService(
+        SecuritySensitiveRuleRepository ruleRepo,
+        SecuritySensitiveFindingRepository findingRepo,
+        CatalogDatasetRepository datasetRepo,
+        CatalogTableSchemaRepository tableSchemaRepo,
+        CatalogColumnSchemaRepository columnSchemaRepo,
+        CatalogMaskingRuleRepository maskingRuleRepo,
+        JdbcTemplate jdbcTemplate,
+        AuditService auditService,
+        @Nullable InfraDataSourceRepository infraDataSourceRepo,
+        @Nullable JdbcSqlExecutor jdbcSqlExecutor
+    ) {
         this.ruleRepo = ruleRepo;
         this.findingRepo = findingRepo;
         this.datasetRepo = datasetRepo;
@@ -69,6 +113,8 @@ public class SensitiveScanService {
         this.maskingRuleRepo = maskingRuleRepo;
         this.jdbcTemplate = jdbcTemplate;
         this.auditService = auditService;
+        this.infraDataSourceRepo = infraDataSourceRepo;
+        this.jdbcSqlExecutor = jdbcSqlExecutor;
     }
 
     @Transactional(readOnly = true)
@@ -139,7 +185,8 @@ public class SensitiveScanService {
         List<CatalogTableSchema> tables = tableSchemaRepo.findByDataset(dataset);
         List<CatalogColumnSchema> columns = tables.isEmpty() ? List.of() : columnSchemaRepo.findByTableIn(tables);
 
-        List<Map<String, Object>> sampleRows = loadSampleRows(dataset, sampleSize);
+        SampleResult sampleResult = loadSampleRows(dataset, sampleSize);
+        List<Map<String, Object>> sampleRows = sampleResult.rows();
 
         // Replace unconfirmed findings from earlier scans of this dataset
         findingRepo.deleteByDatasetIdAndStatus(datasetId, "DETECTED");
@@ -206,16 +253,20 @@ public class SensitiveScanService {
             }
         }
 
+        Map<String, Object> auditDetails = new LinkedHashMap<>();
+        auditDetails.put("summary", "敏感数据识别扫描：" + dataset.getName());
+        auditDetails.put("columnsScanned", seenColumns.size());
+        auditDetails.put("sampleRows", sampleRows.size());
+        auditDetails.put("sampleStatus", sampleResult.sampleStatus());
+        if (StringUtils.hasText(sampleResult.sampleMessage())) {
+            auditDetails.put("sampleMessage", sampleResult.sampleMessage());
+        }
+        auditDetails.put("findingsCount", findings.size());
         auditService.auditAction(
             "SECURITY_SENSITIVE_SCAN",
             AuditStage.SUCCESS,
             datasetId.toString(),
-            Map.of(
-                "summary", "敏感数据识别扫描：" + dataset.getName(),
-                "columnsScanned", seenColumns.size(),
-                "sampleRows", sampleRows.size(),
-                "findingsCount", findings.size()
-            )
+            auditDetails
         );
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -223,6 +274,8 @@ public class SensitiveScanService {
         result.put("datasetName", dataset.getName());
         result.put("columnsScanned", seenColumns.size());
         result.put("sampleRows", sampleRows.size());
+        result.put("sampleStatus", sampleResult.sampleStatus());
+        result.put("sampleMessage", sampleResult.sampleMessage());
         result.put("findingsCount", findings.size());
         result.put("findings", findings);
         return result;
@@ -300,23 +353,125 @@ public class SensitiveScanService {
         return resp;
     }
 
-    private List<Map<String, Object>> loadSampleRows(CatalogDataset dataset, int limit) {
+    record SampleResult(List<Map<String, Object>> rows, String sampleStatus, @Nullable String sampleMessage) {}
+
+    private SampleResult loadSampleRows(CatalogDataset dataset, int limit) {
         String schema = trimToNull(dataset.getHiveDatabase());
         String table = trimToNull(dataset.getHiveTable());
         if (table == null) table = trimToNull(dataset.getName());
         if (table == null || !SAFE_IDENT.matcher(table).matches()) {
-            return List.of();
+            return new SampleResult(List.of(), "SKIPPED", "数据集缺少合法表名，已跳过数据抽样");
         }
         if (schema != null && !SAFE_IDENT.matcher(schema).matches()) {
-            return List.of();
+            return new SampleResult(List.of(), "SKIPPED", "数据集 Schema 名称不合法，已跳过数据抽样");
         }
-        String qualified = schema != null ? "\"" + schema + "\".\"" + table + "\"" : "\"" + table + "\"";
+
+        if (dataset.getSourceId() != null) {
+            if (infraDataSourceRepo == null || jdbcSqlExecutor == null) {
+                log.warn(
+                    "Sensitive scan skipped bound-datasource sampling for dataset={} sourceId={}: executor/repository not wired",
+                    dataset.getId(),
+                    dataset.getSourceId()
+                );
+                return new SampleResult(List.of(), "SKIPPED", "绑定数据源采样执行器未装配，已跳过数据抽样");
+            }
+            return sampleFromBoundDataSource(dataset, schema, table, limit);
+        }
+
+        String qualified = quoteQualifiedTable(schema, table, null);
+        if (jdbcTemplate == null) {
+            return new SampleResult(List.of(), "SKIPPED", "默认 JdbcTemplate 不可用，已跳过数据抽样");
+        }
         try {
-            return jdbcTemplate.queryForList("SELECT * FROM " + qualified + " LIMIT " + limit);
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList("SELECT * FROM " + qualified + " LIMIT " + limit);
+            return new SampleResult(rows != null ? rows : List.of(), "SAMPLED", null);
         } catch (Exception ex) {
-            log.debug("Sensitive scan table sample skipped for {}: {}", qualified, ex.getMessage());
-            return List.of();
+            String errMsg = StringUtils.hasText(ex.getMessage()) ? ex.getMessage() : ex.getClass().getSimpleName();
+            log.warn("Sensitive scan default-datasource sampling failed for dataset={} table={}: {}", dataset.getId(), qualified, errMsg);
+            return new SampleResult(List.of(), "FAILED", errMsg);
         }
+    }
+
+    private SampleResult sampleFromBoundDataSource(CatalogDataset dataset, @Nullable String schema, String table, int limit) {
+        UUID sourceId = dataset.getSourceId();
+        Optional<InfraDataSource> dsOpt = infraDataSourceRepo.findById(sourceId);
+        if (dsOpt.isEmpty()) {
+            String msg = "绑定的数据源不存在：" + sourceId;
+            log.warn("Sensitive scan bound-datasource sampling failed for dataset={} sourceId={}: {}", dataset.getId(), sourceId, msg);
+            return new SampleResult(List.of(), "FAILED", msg);
+        }
+        InfraDataSource ds = dsOpt.orElseThrow();
+        String qualified = quoteQualifiedTable(schema, table, ds);
+        String sql = "SELECT * FROM " + qualified + " LIMIT " + limit;
+        try (Connection conn = jdbcSqlExecutor.getConnection(ds)) {
+            try {
+                conn.setReadOnly(true);
+            } catch (SQLFeatureNotSupportedException ignored) {
+                log.debug("Datasource {} does not support readOnly mode; continuing with SELECT sampling", sourceId);
+            }
+            try (Statement stmt = conn.createStatement()) {
+                stmt.setMaxRows(limit);
+                try {
+                    stmt.setQueryTimeout(SAMPLE_QUERY_TIMEOUT_SECONDS);
+                } catch (SQLException ignored) {
+                    log.debug("Datasource {} does not support queryTimeout; continuing", sourceId);
+                }
+                try (ResultSet rs = stmt.executeQuery(sql)) {
+                    ResultSetMetaData meta = rs.getMetaData();
+                    int colCount = meta.getColumnCount();
+                    List<String> colNames = new ArrayList<>(colCount);
+                    for (int i = 1; i <= colCount; i++) {
+                        String label = trimToNull(meta.getColumnLabel(i));
+                        if (label == null) {
+                            label = trimToNull(meta.getColumnName(i));
+                        }
+                        colNames.add(label != null ? label : ("col_" + i));
+                    }
+                    List<Map<String, Object>> rows = new ArrayList<>();
+                    while (rows.size() < limit && rs.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        for (int i = 1; i <= colCount; i++) {
+                            row.put(colNames.get(i - 1), rs.getObject(i));
+                        }
+                        rows.add(row);
+                    }
+                    return new SampleResult(rows, "SAMPLED", null);
+                }
+            }
+        } catch (Exception ex) {
+            String errMsg = StringUtils.hasText(ex.getMessage()) ? ex.getMessage() : ex.getClass().getSimpleName();
+            log.warn(
+                "Sensitive scan bound-datasource sampling failed for dataset={} sourceId={} table={}: {}",
+                dataset.getId(),
+                sourceId,
+                qualified,
+                errMsg
+            );
+            return new SampleResult(List.of(), "FAILED", errMsg);
+        }
+    }
+
+    private static String quoteQualifiedTable(@Nullable String schema, String table, @Nullable InfraDataSource ds) {
+        String q = isBacktickDialect(ds) ? "`" : "\"";
+        return schema != null ? q + schema + q + "." + q + table + q : q + table + q;
+    }
+
+    private static boolean isBacktickDialect(@Nullable InfraDataSource ds) {
+        if (ds == null) {
+            return false;
+        }
+        String type = ds.getType() != null ? ds.getType().trim().toLowerCase(Locale.ROOT) : "";
+        String url = ds.getJdbcUrl() != null ? ds.getJdbcUrl().trim().toLowerCase(Locale.ROOT) : "";
+        return (
+            type.contains("mysql") ||
+            type.contains("mariadb") ||
+            type.contains("hive") ||
+            type.contains("doris") ||
+            type.contains("starrocks") ||
+            url.startsWith("jdbc:mysql:") ||
+            url.startsWith("jdbc:mariadb:") ||
+            url.startsWith("jdbc:hive2:")
+        );
     }
 
     private static Object findColumnValue(Map<String, Object> row, String colName) {

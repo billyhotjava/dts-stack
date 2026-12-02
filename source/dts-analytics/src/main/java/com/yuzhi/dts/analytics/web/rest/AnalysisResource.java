@@ -7,6 +7,7 @@ import com.yuzhi.dts.analytics.service.AnalyticsConsumerClassificationService;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
 import com.yuzhi.dts.analytics.service.QueryExportService;
+import com.yuzhi.dts.analytics.service.ReportPdfRenderer;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisApplicationService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisApplicationService.AnalysisDto;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisApplicationService.AnalysisPage;
@@ -24,6 +25,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -221,6 +223,15 @@ public class AnalysisResource {
         exportAnalysis(id, request, response, QueryExportService.ExportFormat.DOCX);
     }
 
+    @PostMapping(path = "/{id}/query/pdf")
+    public void exportPdf(
+        @PathVariable long id,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) throws IOException {
+        exportAnalysis(id, request, response, QueryExportService.ExportFormat.PDF);
+    }
+
     private void exportAnalysis(
         long id,
         HttpServletRequest request,
@@ -282,12 +293,26 @@ public class AnalysisResource {
             case CSV -> QueryExportService.ExportOptions.forCsv();
             case EXCEL -> QueryExportService.ExportOptions.forExcel().withSheetName(sheetName(baseName));
             case DOCX -> QueryExportService.ExportOptions.forDocx().withSheetName(docTitle);
+            case PDF -> QueryExportService.ExportOptions.forPdf().withSheetName(docTitle);
             case JSON -> QueryExportService.ExportOptions.forJson();
         };
         switch (format) {
             case CSV -> queryExportService.exportToCsv(result, response.getOutputStream(), options);
             case EXCEL -> queryExportService.exportToExcel(result, response.getOutputStream(), options);
             case DOCX -> queryExportService.exportToDocx(result, response.getOutputStream(), options);
+            case PDF -> {
+                AnalyticsUser exporter = actor.orElseThrow();
+                String exportedBy = exporter.getPlatformUsername() != null && !exporter.getPlatformUsername().isBlank()
+                    ? exporter.getPlatformUsername()
+                    : exporter.getEmail();
+                ReportPdfRenderer.ExportMetadata metadata = new ReportPdfRenderer.ExportMetadata(
+                    exportSeal.effectiveLevel(),
+                    exportSeal.snapshotId(),
+                    exportedBy,
+                    Instant.now()
+                );
+                queryExportService.exportToPdf(result, response.getOutputStream(), options, metadata);
+            }
             case JSON -> queryExportService.exportToJson(result, response.getOutputStream(), options);
         }
     }

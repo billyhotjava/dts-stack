@@ -1,6 +1,7 @@
 package com.yuzhi.dts.analytics.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.BasicStroke;
 import java.awt.AlphaComposite;
 import java.awt.Color;
@@ -8,27 +9,40 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -36,9 +50,54 @@ public class ScreenServerRenderExportService {
 
     private static final DateTimeFormatter DATETIME_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+    private static final Pattern DATA_IMAGE_URI_PATTERN =
+            Pattern.compile("^data:image/(png|jpeg|jpg|gif|webp|bmp);base64,([A-Za-z0-9+/=\\s]+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SAFE_IMAGE_FILENAME_PATTERN =
+            Pattern.compile("^[A-Za-z0-9._-]+\\.(png|jpg|jpeg|gif|webp|bmp)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SAFE_GEOJSON_FILENAME_PATTERN =
+            Pattern.compile("^(china|world|[0-9]{6})\\.json$", Pattern.CASE_INSENSITIVE);
+    private static final int MAX_DECODED_IMAGE_BYTES = 20 * 1024 * 1024;
+    private static final Set<String> ALLOWLISTED_IMAGE_PREFIXES = Set.of(
+            "/api/infra/screen-images/",
+            "/infra/screen-images/",
+            "screen-images/"
+    );
+    private static final List<Path> DEFAULT_GEOJSON_DIRS = List.of(
+            Path.of("/opt/dts/assets/geojson"),
+            Path.of("assets/geojson"),
+            Path.of("public/assets/geojson"),
+            Path.of("source/dts-platform-webapp/public/assets/geojson")
+    );
 
     static {
         System.setProperty("java.awt.headless", "true");
+    }
+
+    private final ObjectMapper objectMapper;
+    private final Path screenImagesDir;
+    private final Path configuredGeoJsonDir;
+
+    public ScreenServerRenderExportService() {
+        this(Path.of("/opt/dts/upload/screen-images"), null);
+    }
+
+    public ScreenServerRenderExportService(Path screenImagesDir, Path configuredGeoJsonDir) {
+        this.objectMapper = new ObjectMapper();
+        this.screenImagesDir = screenImagesDir == null ? Path.of("/opt/dts/upload/screen-images") : screenImagesDir;
+        this.configuredGeoJsonDir = configuredGeoJsonDir;
+    }
+
+    @Autowired
+    public ScreenServerRenderExportService(
+            @Value("${dts.screen-images.storage-dir:/opt/dts/upload/screen-images}") String screenImagesDir,
+            @Value("${dts.analytics.screen-export.geojson-dir:}") String configuredGeoJsonDir) {
+        this(
+                screenImagesDir == null || screenImagesDir.isBlank()
+                        ? Path.of("/opt/dts/upload/screen-images")
+                        : Path.of(screenImagesDir.trim()),
+                configuredGeoJsonDir == null || configuredGeoJsonDir.isBlank()
+                        ? null
+                        : Path.of(configuredGeoJsonDir.trim()));
     }
 
     public byte[] renderPng(JsonNode screenSpec, boolean watermarkEnabled, String watermarkText, double pixelRatio) throws IOException {
@@ -53,16 +112,152 @@ public class ScreenServerRenderExportService {
     public byte[] renderPdf(JsonNode screenSpec, boolean watermarkEnabled, String watermarkText, double pixelRatio) throws IOException {
         RenderContext context = resolveContext(screenSpec);
         BufferedImage image = renderToImage(context, watermarkEnabled, watermarkText, pixelRatio);
+        return wrapImageAsPdf(image, context.width, context.height);
+    }
+
+    /**
+     * Render a frontend canvas snapshot (PNG/JPEG data URL) with server-side security watermark
+     * and classification seal baked into the PNG output.
+     */
+    public byte[] renderFromSnapshotPng(
+            String snapshotDataUrl,
+            int fallbackWidth,
+            int fallbackHeight,
+            boolean watermarkEnabled,
+            String watermarkText,
+            String classificationSeal) throws IOException {
+        BufferedImage composited = composeSnapshotImage(
+                snapshotDataUrl,
+                fallbackWidth,
+                fallbackHeight,
+                watermarkEnabled,
+                watermarkText,
+                classificationSeal);
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            ImageIO.write(composited, "png", output);
+            return output.toByteArray();
+        }
+    }
+
+    /**
+     * Render a frontend canvas snapshot (PNG/JPEG data URL) with server-side security watermark
+     * and classification seal cleanly embedded into a PDF page.
+     */
+    public byte[] renderFromSnapshotPdf(
+            String snapshotDataUrl,
+            int fallbackWidth,
+            int fallbackHeight,
+            boolean watermarkEnabled,
+            String watermarkText,
+            String classificationSeal) throws IOException {
+        BufferedImage composited = composeSnapshotImage(
+                snapshotDataUrl,
+                fallbackWidth,
+                fallbackHeight,
+                watermarkEnabled,
+                watermarkText,
+                classificationSeal);
+        int pageWidth = clamp(composited.getWidth(), 320, 7680);
+        int pageHeight = clamp(composited.getHeight(), 200, 4320);
+        return wrapImageAsPdf(composited, pageWidth, pageHeight);
+    }
+
+    private byte[] wrapImageAsPdf(BufferedImage image, float pageWidth, float pageHeight) throws IOException {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage(new PDRectangle(context.width, context.height));
+            PDPage page = new PDPage(new PDRectangle(pageWidth, pageHeight));
             document.addPage(page);
             PDImageXObject pageImage = LosslessFactory.createFromImage(document, image);
             try (var stream = new org.apache.pdfbox.pdmodel.PDPageContentStream(document, page)) {
-                stream.drawImage(pageImage, 0, 0, context.width, context.height);
+                stream.drawImage(pageImage, 0, 0, pageWidth, pageHeight);
             }
             document.save(output);
             return output.toByteArray();
         }
+    }
+
+    private BufferedImage composeSnapshotImage(
+            String snapshotDataUrl,
+            int fallbackWidth,
+            int fallbackHeight,
+            boolean watermarkEnabled,
+            String watermarkText,
+            String classificationSeal) {
+        BufferedImage decoded = decodeDataUriImage(snapshotDataUrl);
+        if (decoded == null) {
+            throw new IllegalArgumentException("Invalid or unreadable snapshotDataUrl");
+        }
+        int width = decoded.getWidth() > 0 ? decoded.getWidth() : clamp(fallbackWidth, 640, 7680);
+        int height = decoded.getHeight() > 0 ? decoded.getHeight() : clamp(fallbackHeight, 360, 4320);
+        BufferedImage canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = canvas.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.drawImage(decoded, 0, 0, width, height, null);
+
+            boolean darkCanvas = estimateDarkImage(decoded);
+            RenderContext pseudoContext = new RenderContext(
+                    width,
+                    height,
+                    "",
+                    darkCanvas ? new Color(13, 27, 42) : Color.WHITE,
+                    darkCanvas,
+                    null);
+            if (watermarkEnabled && watermarkText != null && !watermarkText.isBlank()) {
+                paintWatermark(pseudoContext, graphics, watermarkText.trim());
+            }
+            String seal = trimToNull(classificationSeal);
+            if (seal != null) {
+                paintClassificationSealBadge(graphics, width, height, seal);
+            }
+        } finally {
+            graphics.dispose();
+        }
+        return canvas;
+    }
+
+    private void paintClassificationSealBadge(Graphics2D graphics, int width, int height, String sealText) {
+        int fontSize = clamp(Math.round(Math.min(width, height) * 0.014f), 11, 18);
+        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
+        FontMetrics metrics = graphics.getFontMetrics();
+        int padX = 12;
+        int padY = 6;
+        int badgeW = Math.min(width - 24, metrics.stringWidth(sealText) + padX * 2);
+        int badgeH = metrics.getHeight() + padY * 2;
+        int bx = Math.max(12, width - badgeW - 16);
+        int by = Math.max(12, height - badgeH - 16);
+
+        graphics.setComposite(AlphaComposite.SrcOver.derive(0.84f));
+        graphics.setColor(new Color(15, 23, 42));
+        graphics.fill(new RoundRectangle2D.Double(bx, by, badgeW, badgeH, 8, 8));
+        graphics.setComposite(AlphaComposite.SrcOver);
+        graphics.setColor(new Color(56, 189, 248, 210));
+        graphics.setStroke(new BasicStroke(1.2f));
+        graphics.draw(new RoundRectangle2D.Double(bx, by, badgeW, badgeH, 8, 8));
+        graphics.setColor(new Color(241, 245, 249));
+        drawTruncatedText(graphics, sealText, bx + padX, by + padY + metrics.getAscent(), Math.max(24, badgeW - padX * 2));
+    }
+
+    private boolean estimateDarkImage(BufferedImage img) {
+        if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) {
+            return true;
+        }
+        int stepX = Math.max(1, img.getWidth() / 12);
+        int stepY = Math.max(1, img.getHeight() / 12);
+        long sum = 0;
+        long count = 0;
+        for (int y = 0; y < img.getHeight(); y += stepY) {
+            for (int x = 0; x < img.getWidth(); x += stepX) {
+                int rgb = img.getRGB(x, y);
+                int r = (rgb >> 16) & 0xff;
+                int g = (rgb >> 8) & 0xff;
+                int b = rgb & 0xff;
+                sum += (r + g + b) / 3;
+                count++;
+            }
+        }
+        return count == 0 || (sum / count) < 140;
     }
 
     private BufferedImage renderToImage(RenderContext context, boolean watermarkEnabled, String watermarkText, double pixelRatioRaw) {
@@ -234,7 +429,15 @@ public class ScreenServerRenderExportService {
             paintFilterControl(context, graphics, key, config, x, y, width, height);
             return;
         }
-        if ("image".equals(key) || "video".equals(key) || "iframe".equals(key)) {
+        if ("image".equals(key)) {
+            paintImageComponent(context, graphics, config, x, y, width, height);
+            return;
+        }
+        if ("video".equals(key)) {
+            paintVideoComponent(context, graphics, config, x, y, width, height);
+            return;
+        }
+        if ("iframe".equals(key)) {
             paintMediaPlaceholder(context, graphics, key, config, x, y, width, height);
             return;
         }
@@ -252,7 +455,7 @@ public class ScreenServerRenderExportService {
             return;
         }
         if ("map-chart".equals(key)) {
-            paintMapSummary(context, graphics, config, x, y, width, height);
+            paintMapChart(context, graphics, config, x, y, width, height);
             return;
         }
         paintComponentTypeHint(context, graphics, type, x, y, width, height);
@@ -612,6 +815,380 @@ public class ScreenServerRenderExportService {
         paintMultilineText(graphics, text, x + 4, y + 14, width - 8, Math.max(1, (height - 6) / 16));
     }
 
+    private void paintMapChart(
+            RenderContext context,
+            Graphics2D graphics,
+            JsonNode config,
+            int x,
+            int y,
+            int width,
+            int height) {
+        JsonNode geoJson = resolveMapGeoJson(config);
+        List<GeoFeature> features = extractGeoFeatures(geoJson);
+        if (!features.isEmpty() && paintChoroplethGeoMap(context, graphics, config, features, x, y, width, height)) {
+            return;
+        }
+        paintMapSummary(context, graphics, config, x, y, width, height);
+    }
+
+    private JsonNode resolveMapGeoJson(JsonNode config) {
+        if (config == null || !config.isObject()) {
+            return null;
+        }
+        JsonNode inline = parseInlineGeoJson(config.path("customGeoJson"));
+        if (inline != null) {
+            return inline;
+        }
+        inline = parseInlineGeoJson(config.path("geoJson"));
+        if (inline != null) {
+            return inline;
+        }
+        String scope = trimToNull(config.path("mapScope").asText(null));
+        if (scope == null) {
+            scope = trimToNull(config.path("mapName").asText(null));
+        }
+        if (scope == null) {
+            scope = "china";
+        }
+        String fileName = resolveSafeGeoJsonFileName(scope);
+        if (fileName == null) {
+            return null;
+        }
+        return loadBundledGeoJson(fileName);
+    }
+
+    private JsonNode parseInlineGeoJson(JsonNode candidate) {
+        if (candidate == null || candidate.isMissingNode() || candidate.isNull()) {
+            return null;
+        }
+        if (candidate.isObject() && candidate.path("features").isArray()) {
+            return candidate;
+        }
+        if (candidate.isTextual()) {
+            String raw = trimToNull(candidate.asText(null));
+            if (raw != null && raw.startsWith("{")) {
+                try {
+                    JsonNode parsed = objectMapper.readTree(raw);
+                    if (parsed != null && parsed.isObject() && parsed.path("features").isArray()) {
+                        return parsed;
+                    }
+                } catch (Exception ignored) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String resolveSafeGeoJsonFileName(String scope) {
+        String normalized = scope.trim().toLowerCase(Locale.ROOT);
+        String fileName;
+        if ("china".equals(normalized) || "100000".equals(normalized) || "中国".equals(normalized)) {
+            fileName = "china.json";
+        } else if ("world".equals(normalized) || "世界".equals(normalized)) {
+            fileName = "world.json";
+        } else if (normalized.matches("^[0-9]{6}$")) {
+            fileName = normalized + ".json";
+        } else if (SAFE_GEOJSON_FILENAME_PATTERN.matcher(normalized).matches()) {
+            fileName = normalized;
+        } else {
+            return null;
+        }
+        return SAFE_GEOJSON_FILENAME_PATTERN.matcher(fileName).matches() ? fileName : null;
+    }
+
+    private JsonNode loadBundledGeoJson(String fileName) {
+        for (String resourcePrefix : List.of("/assets/geojson/", "/geojson/")) {
+            try (InputStream is = ScreenServerRenderExportService.class.getResourceAsStream(resourcePrefix + fileName)) {
+                if (is != null) {
+                    JsonNode parsed = objectMapper.readTree(is);
+                    if (parsed != null && parsed.isObject() && parsed.path("features").isArray()) {
+                        return parsed;
+                    }
+                }
+            } catch (Exception ignored) {
+                // continue searching
+            }
+        }
+        List<Path> dirs = new ArrayList<>();
+        if (configuredGeoJsonDir != null) {
+            dirs.add(configuredGeoJsonDir);
+        }
+        dirs.addAll(DEFAULT_GEOJSON_DIRS);
+        for (Path dir : dirs) {
+            try {
+                Path normalizedDir = dir.toAbsolutePath().normalize();
+                Path candidate = normalizedDir.resolve(fileName).normalize();
+                if (!candidate.startsWith(normalizedDir) || !Files.isRegularFile(candidate)) {
+                    continue;
+                }
+                try (InputStream is = Files.newInputStream(candidate)) {
+                    JsonNode parsed = objectMapper.readTree(is);
+                    if (parsed != null && parsed.isObject() && parsed.path("features").isArray()) {
+                        return parsed;
+                    }
+                }
+            } catch (Exception ignored) {
+                // try next directory
+            }
+        }
+        return null;
+    }
+
+    private List<GeoFeature> extractGeoFeatures(JsonNode geoJson) {
+        List<GeoFeature> features = new ArrayList<>();
+        if (geoJson == null || !geoJson.path("features").isArray()) {
+            return features;
+        }
+        for (JsonNode feature : geoJson.path("features")) {
+            if (feature == null || !feature.isObject()) {
+                continue;
+            }
+            JsonNode props = feature.path("properties");
+            String name = trimToNull(props.path("name").asText(null));
+            String code = trimToNull(props.path("adcode").asText(null));
+            if (code == null) {
+                code = trimToNull(props.path("code").asText(null));
+            }
+            JsonNode geometry = feature.path("geometry");
+            String geomType = trimToNull(geometry.path("type").asText(null));
+            JsonNode coords = geometry.path("coordinates");
+            if (geomType == null || !coords.isArray()) {
+                continue;
+            }
+            List<List<double[]>> rings = new ArrayList<>();
+            if ("Polygon".equalsIgnoreCase(geomType)) {
+                collectPolygonRings(coords, rings);
+            } else if ("MultiPolygon".equalsIgnoreCase(geomType)) {
+                for (JsonNode polygon : coords) {
+                    collectPolygonRings(polygon, rings);
+                }
+            }
+            if (!rings.isEmpty()) {
+                features.add(new GeoFeature(name == null ? "" : name, code == null ? "" : code, rings));
+            }
+        }
+        return features;
+    }
+
+    private void collectPolygonRings(JsonNode polygonCoords, List<List<double[]>> target) {
+        if (polygonCoords == null || !polygonCoords.isArray()) {
+            return;
+        }
+        for (JsonNode ringNode : polygonCoords) {
+            if (ringNode == null || !ringNode.isArray() || ringNode.size() < 3) {
+                continue;
+            }
+            List<double[]> ring = new ArrayList<>(ringNode.size());
+            for (JsonNode pt : ringNode) {
+                if (pt != null && pt.isArray() && pt.size() >= 2 && pt.get(0).isNumber() && pt.get(1).isNumber()) {
+                    double lon = pt.get(0).asDouble();
+                    double lat = pt.get(1).asDouble();
+                    if (Double.isFinite(lon) && Double.isFinite(lat)) {
+                        ring.add(new double[] { lon, lat });
+                    }
+                }
+            }
+            if (ring.size() >= 3) {
+                target.add(ring);
+            }
+        }
+    }
+
+    private boolean paintChoroplethGeoMap(
+            RenderContext context,
+            Graphics2D graphics,
+            JsonNode config,
+            List<GeoFeature> features,
+            int x,
+            int y,
+            int width,
+            int height) {
+        double minLon = Double.POSITIVE_INFINITY;
+        double maxLon = Double.NEGATIVE_INFINITY;
+        double minLat = Double.POSITIVE_INFINITY;
+        double maxLat = Double.NEGATIVE_INFINITY;
+
+        for (GeoFeature feature : features) {
+            for (List<double[]> ring : feature.rings()) {
+                for (double[] pt : ring) {
+                    if (pt[0] < minLon) minLon = pt[0];
+                    if (pt[0] > maxLon) maxLon = pt[0];
+                    if (pt[1] < minLat) minLat = pt[1];
+                    if (pt[1] > maxLat) maxLat = pt[1];
+                }
+            }
+        }
+        double lonSpan = maxLon - minLon;
+        double latSpan = maxLat - minLat;
+        if (!Double.isFinite(lonSpan) || !Double.isFinite(latSpan) || lonSpan <= 1e-6 || latSpan <= 1e-6) {
+            return false;
+        }
+
+        Map<String, Double> regionValues = buildRegionValueLookup(config);
+        double minVal = Double.POSITIVE_INFINITY;
+        double maxVal = Double.NEGATIVE_INFINITY;
+        for (double val : regionValues.values()) {
+            if (val < minVal) minVal = val;
+            if (val > maxVal) maxVal = val;
+        }
+        if (!Double.isFinite(minVal) || !Double.isFinite(maxVal)) {
+            minVal = 0d;
+            maxVal = 1d;
+        }
+
+        int legendHeight = height >= 110 ? 18 : 0;
+        int pad = 8;
+        double availW = Math.max(20d, width - pad * 2d);
+        double availH = Math.max(20d, height - pad * 2d - legendHeight);
+        double scale = Math.min(availW / lonSpan, availH / latSpan);
+        double mapW = lonSpan * scale;
+        double mapH = latSpan * scale;
+        double offsetX = x + pad + (availW - mapW) / 2d;
+        double offsetY = y + pad + (availH - mapH) / 2d;
+
+        Color neutralFill = context.darkTheme ? new Color(30, 41, 59, 210) : new Color(226, 232, 240, 230);
+        Color borderColor = context.darkTheme ? new Color(100, 116, 139, 200) : new Color(148, 163, 184, 220);
+
+        Shape previousClip = graphics.getClip();
+        graphics.setClip(x + 2, y + 2, Math.max(1, width - 4), Math.max(1, height - 4));
+        try {
+            graphics.setStroke(new BasicStroke(0.9f));
+            for (GeoFeature feature : features) {
+                Double value = lookupFeatureValue(feature, regionValues);
+                Color fillColor = value == null
+                        ? neutralFill
+                        : interpolateChoroplethColor(value, minVal, maxVal, context.darkTheme);
+                for (List<double[]> ring : feature.rings()) {
+                    Path2D path = new Path2D.Double();
+                    for (int i = 0; i < ring.size(); i++) {
+                        double[] pt = ring.get(i);
+                        double px = offsetX + (pt[0] - minLon) * scale;
+                        double py = offsetY + (maxLat - pt[1]) * scale;
+                        if (i == 0) {
+                            path.moveTo(px, py);
+                        } else {
+                            path.lineTo(px, py);
+                        }
+                    }
+                    path.closePath();
+                    graphics.setColor(fillColor);
+                    graphics.fill(path);
+                    graphics.setColor(borderColor);
+                    graphics.draw(path);
+                }
+            }
+
+            if (legendHeight > 0 && !regionValues.isEmpty()) {
+                int barW = Math.min(96, Math.max(40, width / 4));
+                int barH = 8;
+                int lx = x + 8;
+                int ly = y + height - legendHeight + 4;
+                int segments = 12;
+                double segW = (double) barW / segments;
+                for (int s = 0; s < segments; s++) {
+                    double ratio = (double) s / Math.max(1, segments - 1);
+                    double sampleVal = minVal + ratio * Math.max(1e-6, maxVal - minVal);
+                    graphics.setColor(interpolateChoroplethColor(sampleVal, minVal, maxVal, context.darkTheme));
+                    graphics.fill(new RoundRectangle2D.Double(lx + s * segW, ly, Math.ceil(segW), barH, 1, 1));
+                }
+                graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 9));
+                graphics.setColor(context.darkTheme ? new Color(203, 213, 225) : new Color(71, 85, 105));
+                String legendLabel = String.format(Locale.ROOT, "%.0f - %.0f", minVal, maxVal);
+                drawTruncatedText(graphics, legendLabel, lx + barW + 6, ly + 8, Math.max(24, width - barW - 20));
+            }
+        } finally {
+            graphics.setClip(previousClip);
+        }
+        return true;
+    }
+
+    private Map<String, Double> buildRegionValueLookup(JsonNode config) {
+        Map<String, Double> out = new HashMap<>();
+        if (config == null || !config.isObject()) {
+            return out;
+        }
+        JsonNode source = config.path("regions");
+        if (!source.isArray() || source.isEmpty()) {
+            source = config.path("data");
+        }
+        if (!source.isArray()) {
+            return out;
+        }
+        for (JsonNode row : source) {
+            if (row == null || !row.isObject()) {
+                continue;
+            }
+            if (!row.path("value").isNumber()) {
+                continue;
+            }
+            double value = row.path("value").asDouble();
+            String name = trimToNull(row.path("name").asText(null));
+            if (name != null) {
+                out.put(name.toLowerCase(Locale.ROOT), value);
+                String stripped = stripChineseRegionSuffix(name);
+                if (!stripped.isEmpty()) {
+                    out.put(stripped.toLowerCase(Locale.ROOT), value);
+                }
+            }
+            String code = trimToNull(row.path("code").asText(null));
+            if (code == null) {
+                code = trimToNull(row.path("adcode").asText(null));
+            }
+            if (code != null) {
+                out.put(code.toLowerCase(Locale.ROOT), value);
+            }
+        }
+        return out;
+    }
+
+    private Double lookupFeatureValue(GeoFeature feature, Map<String, Double> lookup) {
+        if (lookup.isEmpty()) {
+            return null;
+        }
+        if (!feature.code().isEmpty()) {
+            Double byCode = lookup.get(feature.code().toLowerCase(Locale.ROOT));
+            if (byCode != null) {
+                return byCode;
+            }
+        }
+        if (!feature.name().isEmpty()) {
+            Double exact = lookup.get(feature.name().toLowerCase(Locale.ROOT));
+            if (exact != null) {
+                return exact;
+            }
+            String stripped = stripChineseRegionSuffix(feature.name());
+            if (!stripped.isEmpty()) {
+                return lookup.get(stripped.toLowerCase(Locale.ROOT));
+            }
+        }
+        return null;
+    }
+
+    private String stripChineseRegionSuffix(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String text = raw.trim();
+        for (String suffix : List.of("维吾尔自治区", "壮族自治区", "回族自治区", "特别行政区", "自治区", "省", "市")) {
+            if (text.length() > suffix.length() && text.endsWith(suffix)) {
+                return text.substring(0, text.length() - suffix.length());
+            }
+        }
+        return text;
+    }
+
+    private Color interpolateChoroplethColor(double value, double minVal, double maxVal, boolean darkTheme) {
+        double ratio = maxVal <= minVal ? 0.65d : Math.max(0d, Math.min(1d, (value - minVal) / (maxVal - minVal)));
+        Color low = darkTheme ? new Color(14, 116, 144, 200) : new Color(186, 230, 253, 235);
+        Color high = darkTheme ? new Color(56, 189, 248, 240) : new Color(2, 132, 199, 245);
+        int r = (int) Math.round(low.getRed() + (high.getRed() - low.getRed()) * ratio);
+        int g = (int) Math.round(low.getGreen() + (high.getGreen() - low.getGreen()) * ratio);
+        int b = (int) Math.round(low.getBlue() + (high.getBlue() - low.getBlue()) * ratio);
+        int a = (int) Math.round(low.getAlpha() + (high.getAlpha() - low.getAlpha()) * ratio);
+        return new Color(clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255), clamp(a, 0, 255));
+    }
+
     private void paintMapSummary(
             RenderContext context,
             Graphics2D graphics,
@@ -861,6 +1438,200 @@ public class ScreenServerRenderExportService {
             graphics.drawLine(x + width - 20, y + height / 2 - 2, x + width - 14, y + height / 2 - 2);
             graphics.drawLine(x + width - 20, y + height / 2 - 2, x + width - 17, y + height / 2 + 2);
             graphics.drawLine(x + width - 14, y + height / 2 - 2, x + width - 17, y + height / 2 + 2);
+        }
+    }
+
+    private void paintImageComponent(
+            RenderContext context,
+            Graphics2D graphics,
+            JsonNode config,
+            int x,
+            int y,
+            int width,
+            int height) {
+        String source = resolveImageSource(config);
+        BufferedImage loaded = loadSafeImage(source);
+        if (loaded == null) {
+            paintMediaPlaceholder(context, graphics, "image", config, x, y, width, height);
+            return;
+        }
+        String fit = trimToNull(config.path("fit").asText(null));
+        if (fit == null) {
+            fit = trimToNull(config.path("objectFit").asText(null));
+        }
+        drawFittedImage(graphics, loaded, x + 2, y + 2, Math.max(8, width - 4), Math.max(8, height - 4), fit == null ? "contain" : fit);
+    }
+
+    private void paintVideoComponent(
+            RenderContext context,
+            Graphics2D graphics,
+            JsonNode config,
+            int x,
+            int y,
+            int width,
+            int height) {
+        String poster = trimToNull(config.path("poster").asText(null));
+        if (poster == null) {
+            poster = trimToNull(config.path("posterUrl").asText(null));
+        }
+        BufferedImage posterImage = loadSafeImage(poster);
+        if (posterImage == null) {
+            paintMediaPlaceholder(context, graphics, "video", config, x, y, width, height);
+            return;
+        }
+        int drawX = x + 2;
+        int drawY = y + 2;
+        int drawW = Math.max(8, width - 4);
+        int drawH = Math.max(8, height - 4);
+        drawFittedImage(graphics, posterImage, drawX, drawY, drawW, drawH, "cover");
+
+        int badgeSize = clamp(Math.min(drawW, drawH) / 4, 24, 54);
+        int cx = drawX + drawW / 2;
+        int cy = drawY + drawH / 2;
+        graphics.setComposite(AlphaComposite.SrcOver.derive(0.68f));
+        graphics.setColor(new Color(15, 23, 42));
+        graphics.fill(new Ellipse2D.Double(cx - badgeSize / 2.0, cy - badgeSize / 2.0, badgeSize, badgeSize));
+        graphics.setComposite(AlphaComposite.SrcOver);
+        graphics.setColor(new Color(248, 250, 252, 235));
+        graphics.setStroke(new BasicStroke(1.6f));
+        graphics.draw(new Ellipse2D.Double(cx - badgeSize / 2.0, cy - badgeSize / 2.0, badgeSize, badgeSize));
+
+        double triR = badgeSize * 0.24;
+        Path2D playTriangle = new Path2D.Double();
+        playTriangle.moveTo(cx - triR * 0.65, cy - triR);
+        playTriangle.lineTo(cx - triR * 0.65, cy + triR);
+        playTriangle.lineTo(cx + triR * 1.15, cy);
+        playTriangle.closePath();
+        graphics.fill(playTriangle);
+    }
+
+    private String resolveImageSource(JsonNode config) {
+        if (config == null || !config.isObject()) {
+            return null;
+        }
+        String src = trimToNull(config.path("src").asText(null));
+        if (src != null) {
+            return src;
+        }
+        String url = trimToNull(config.path("url").asText(null));
+        if (url != null) {
+            return url;
+        }
+        return trimToNull(config.path("imageUrl").asText(null));
+    }
+
+    private BufferedImage loadSafeImage(String source) {
+        String clean = trimToNull(source);
+        if (clean == null) {
+            return null;
+        }
+        if (clean.regionMatches(true, 0, "data:image/", 0, 11)) {
+            return decodeDataUriImage(clean);
+        }
+        String safeFileName = extractAllowlistedLocalImageName(clean);
+        if (safeFileName == null) {
+            return null;
+        }
+        try {
+            Path normalizedRoot = screenImagesDir.toAbsolutePath().normalize();
+            Path target = normalizedRoot.resolve(safeFileName).normalize();
+            if (!target.startsWith(normalizedRoot) || !Files.isRegularFile(target)) {
+                return null;
+            }
+            if (Files.size(target) > MAX_DECODED_IMAGE_BYTES) {
+                return null;
+            }
+            try (InputStream is = Files.newInputStream(target)) {
+                return ImageIO.read(is);
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private BufferedImage decodeDataUriImage(String dataUri) {
+        String clean = trimToNull(dataUri);
+        if (clean == null) {
+            return null;
+        }
+        Matcher matcher = DATA_IMAGE_URI_PATTERN.matcher(clean);
+        if (!matcher.matches()) {
+            return null;
+        }
+        String base64Payload = matcher.group(2).replaceAll("\\s+", "");
+        if (base64Payload.isEmpty() || (base64Payload.length() * 3L / 4L) > MAX_DECODED_IMAGE_BYTES) {
+            return null;
+        }
+        try {
+            byte[] decoded = Base64.getDecoder().decode(base64Payload);
+            if (decoded.length == 0 || decoded.length > MAX_DECODED_IMAGE_BYTES) {
+                return null;
+            }
+            return ImageIO.read(new ByteArrayInputStream(decoded));
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String extractAllowlistedLocalImageName(String rawUrl) {
+        int queryIdx = rawUrl.indexOf('?');
+        String withoutQuery = queryIdx >= 0 ? rawUrl.substring(0, queryIdx) : rawUrl;
+        int hashIdx = withoutQuery.indexOf('#');
+        String clean = (hashIdx >= 0 ? withoutQuery.substring(0, hashIdx) : withoutQuery).trim();
+        for (String prefix : ALLOWLISTED_IMAGE_PREFIXES) {
+            if (clean.regionMatches(true, 0, prefix, 0, prefix.length())) {
+                String remainder = clean.substring(prefix.length());
+                if (remainder.contains("/") || remainder.contains("\\") || remainder.contains("..")) {
+                    return null;
+                }
+                return SAFE_IMAGE_FILENAME_PATTERN.matcher(remainder).matches() ? remainder : null;
+            }
+        }
+        return null;
+    }
+
+    private void drawFittedImage(
+            Graphics2D graphics,
+            BufferedImage source,
+            int x,
+            int y,
+            int width,
+            int height,
+            String fit) {
+        int imgW = source.getWidth();
+        int imgH = source.getHeight();
+        if (imgW <= 0 || imgH <= 0 || width <= 0 || height <= 0) {
+            return;
+        }
+        Shape previousClip = graphics.getClip();
+        Object previousInterpolation = graphics.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        graphics.setClip(new RoundRectangle2D.Double(x, y, width, height, 8, 8));
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        try {
+            String mode = fit == null ? "contain" : fit.trim().toLowerCase(Locale.ROOT);
+            int destX = x;
+            int destY = y;
+            int destW = width;
+            int destH = height;
+            if ("cover".equals(mode)) {
+                double scale = Math.max((double) width / imgW, (double) height / imgH);
+                destW = Math.max(1, (int) Math.round(imgW * scale));
+                destH = Math.max(1, (int) Math.round(imgH * scale));
+                destX = x + (width - destW) / 2;
+                destY = y + (height - destH) / 2;
+            } else if (!"fill".equals(mode)) {
+                double scale = Math.min((double) width / imgW, (double) height / imgH);
+                destW = Math.max(1, (int) Math.round(imgW * scale));
+                destH = Math.max(1, (int) Math.round(imgH * scale));
+                destX = x + (width - destW) / 2;
+                destY = y + (height - destH) / 2;
+            }
+            graphics.drawImage(source, destX, destY, destW, destH, null);
+        } finally {
+            graphics.setClip(previousClip);
+            if (previousInterpolation != null) {
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, previousInterpolation);
+            }
         }
     }
 
@@ -1329,6 +2100,9 @@ public class ScreenServerRenderExportService {
     }
 
     private record NamedValue(String name, double value) {
+    }
+
+    private record GeoFeature(String name, String code, List<List<double[]>> rings) {
     }
 
     private record RenderContext(

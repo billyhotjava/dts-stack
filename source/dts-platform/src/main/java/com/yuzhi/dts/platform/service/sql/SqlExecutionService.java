@@ -2,10 +2,12 @@ package com.yuzhi.dts.platform.service.sql;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.explore.ExecEnums;
 import com.yuzhi.dts.platform.domain.explore.QueryExecution;
 import com.yuzhi.dts.platform.domain.explore.QueryExecutionChunk;
 import com.yuzhi.dts.platform.domain.explore.ResultSet;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.explore.QueryExecutionChunkRepository;
 import com.yuzhi.dts.platform.repository.explore.QueryExecutionRepository;
 import com.yuzhi.dts.platform.repository.explore.ResultSetRepository;
@@ -15,6 +17,7 @@ import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.sql.dto.SqlResultPageResponse;
 import com.yuzhi.dts.platform.service.sql.dto.SqlResultPreview;
 import com.yuzhi.dts.platform.service.sql.dto.SqlStatusResponse;
@@ -36,7 +39,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,6 +75,8 @@ public class SqlExecutionService {
     private final TransactionTemplate persistTransactionTemplate;
     private final InfraDataSourceRepository infraDataSourceRepository;
     private final DataSourceAccessGuard accessGuard;
+    private final CatalogDatasetRepository catalogDatasetRepository;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
     private final ConcurrentMap<UUID, CompletableFuture<Void>> runningTasks = new ConcurrentHashMap<>();
     private final Set<UUID> cancelRequested = ConcurrentHashMap.newKeySet();
 
@@ -83,6 +93,39 @@ public class SqlExecutionService {
         InfraDataSourceRepository infraDataSourceRepository,
         DataSourceAccessGuard accessGuard
     ) {
+        this(
+            queryExecutionRepository,
+            resultSetRepository,
+            chunkRepository,
+            auditService,
+            queryGateway,
+            jdbcSqlExecutor,
+            validationService,
+            objectMapper,
+            transactionManager,
+            infraDataSourceRepository,
+            accessGuard,
+            null,
+            null
+        );
+    }
+
+    @Autowired
+    public SqlExecutionService(
+        QueryExecutionRepository queryExecutionRepository,
+        ResultSetRepository resultSetRepository,
+        QueryExecutionChunkRepository chunkRepository,
+        AuditService auditService,
+        QueryGateway queryGateway,
+        JdbcSqlExecutor jdbcSqlExecutor,
+        SqlValidationService validationService,
+        ObjectMapper objectMapper,
+        PlatformTransactionManager transactionManager,
+        InfraDataSourceRepository infraDataSourceRepository,
+        DataSourceAccessGuard accessGuard,
+        @Nullable CatalogDatasetRepository catalogDatasetRepository,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+    ) {
         this.queryExecutionRepository = queryExecutionRepository;
         this.resultSetRepository = resultSetRepository;
         this.chunkRepository = chunkRepository;
@@ -94,6 +137,8 @@ public class SqlExecutionService {
         this.persistTransactionTemplate = new TransactionTemplate(transactionManager);
         this.infraDataSourceRepository = infraDataSourceRepository;
         this.accessGuard = accessGuard;
+        this.catalogDatasetRepository = catalogDatasetRepository;
+        this.policyEvaluator = policyEvaluator;
     }
 
     @Transactional
@@ -104,6 +149,7 @@ public class SqlExecutionService {
     @Transactional
     public SqlSubmitResponse submit(SqlSubmitRequest request, Principal principal, String activeDept) {
         accessGuard.assertReadable(request.datasource(), activeDept);
+        Authentication callerAuth = SecurityContextHolder.getContext().getAuthentication();
         QueryExecution execution = new QueryExecution();
         // Resolve engine from the actual datasource type; fall back to POSTGRESQL (our only deployed DB).
         String resolvedDatasource = StringUtils.hasText(request.datasource()) ? request.datasource() : null;
@@ -112,6 +158,17 @@ public class SqlExecutionService {
         execution.setDatasource(resolvedDatasource);
         execution.setConnection(request.catalog());
         execution.setSqlText(request.sqlText());
+        if (policyEvaluator != null && catalogDatasetRepository != null) {
+            List<CatalogDataset> initialDatasets = policyEvaluator.resolveReferencedDatasets(
+                request.sqlText(),
+                parseDatasourceId(resolvedDatasource),
+                request.schema(),
+                catalogDatasetRepository
+            );
+            if (!initialDatasets.isEmpty()) {
+                execution.setDatasetId(initialDatasets.get(0).getId());
+            }
+        }
         execution.setStatus(ExecEnums.ExecStatus.PENDING);
         execution.setLimitApplied(Boolean.FALSE);
         execution.setQueuePosition(Math.max(0, runningTasks.size()));
@@ -122,7 +179,7 @@ public class SqlExecutionService {
         CompletableFuture<Void> future;
         try {
             future = CompletableFuture
-                .runAsync(() -> executeQueued(saved.getId(), request, principal))
+                .runAsync(() -> executeQueued(saved.getId(), request, principal, activeDept, callerAuth))
                 .whenComplete((unused, throwable) -> {
                     runningTasks.remove(saved.getId());
                     cancelRequested.remove(saved.getId());
@@ -296,7 +353,36 @@ public class SqlExecutionService {
         recordCancelAudit(execution, principal);
     }
 
-    private void executeQueued(UUID executionId, SqlSubmitRequest request, Principal principal) {
+    private void executeQueued(
+        UUID executionId,
+        SqlSubmitRequest request,
+        Principal principal,
+        @Nullable String activeDept,
+        @Nullable Authentication callerAuth
+    ) {
+        SecurityContext previousContext = SecurityContextHolder.getContext();
+        try {
+            if (callerAuth != null) {
+                SecurityContext workerContext = SecurityContextHolder.createEmptyContext();
+                workerContext.setAuthentication(callerAuth);
+                SecurityContextHolder.setContext(workerContext);
+            }
+            executeQueuedInContext(executionId, request, principal, activeDept);
+        } finally {
+            if (previousContext != null && previousContext.getAuthentication() != null) {
+                SecurityContextHolder.setContext(previousContext);
+            } else {
+                SecurityContextHolder.clearContext();
+            }
+        }
+    }
+
+    private void executeQueuedInContext(
+        UUID executionId,
+        SqlSubmitRequest request,
+        Principal principal,
+        @Nullable String activeDept
+    ) {
         QueryExecution execution = awaitExecutionVisibility(executionId);
         if (execution == null) {
             LOG.warn("sql execution record not visible for async worker executionId={}", executionId);
@@ -329,14 +415,32 @@ public class SqlExecutionService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
             }
 
+            UUID datasourceId = parseDatasourceId(request.datasource());
+            String effectiveSql = validation.rewrittenSql();
+            List<CatalogDataset> governedDatasets = List.of();
+            if (policyEvaluator != null && catalogDatasetRepository != null) {
+                governedDatasets = policyEvaluator.resolveReferencedDatasets(
+                    effectiveSql,
+                    datasourceId,
+                    request.schema(),
+                    catalogDatasetRepository
+                );
+                if (!governedDatasets.isEmpty()) {
+                    if (execution.getDatasetId() == null) {
+                        execution.setDatasetId(governedDatasets.get(0).getId());
+                    }
+                    for (CatalogDataset governed : governedDatasets) {
+                        effectiveSql = policyEvaluator.rewriteSql(effectiveSql, governed, activeDept);
+                    }
+                }
+            }
+
             execution.setLimitApplied(validation.limitInfo() != null && validation.limitInfo().enforced());
             queryExecutionRepository.save(execution);
 
-            // T20: emit rewritten-hash audit now that we have validation.rewrittenSql()
+            // T20: emit rewritten-hash audit now that we have policy-enforced effectiveSql
             String rawSqlHash = Integer.toHexString(request.sqlText() == null ? 0 : request.sqlText().hashCode());
-            String rewrittenSqlHash = Integer.toHexString(
-                validation.rewrittenSql() == null ? 0 : validation.rewrittenSql().hashCode()
-            );
+            String rewrittenSqlHash = Integer.toHexString(effectiveSql == null ? 0 : effectiveSql.hashCode());
             java.util.Map<String, Object> submitPayload = new java.util.LinkedHashMap<>();
             submitPayload.put("engine", execution.getEngine() == null ? null : execution.getEngine().name());
             submitPayload.put("sqlHash", rawSqlHash);
@@ -344,8 +448,7 @@ public class SqlExecutionService {
             submitPayload.put("actionCode", SqlIdeAuditActions.SQL_EXECUTE_SUBMIT);
             auditService.auditAction("SQL_IDE_EXECUTE_EXECUTE", AuditStage.SUCCESS, execution.getId().toString(), submitPayload);
 
-            UUID datasourceId = parseDatasourceId(request.datasource());
-            Map<String, Object> payload = queryGateway.execute(validation.rewrittenSql(), datasourceId, executionId);
+            Map<String, Object> payload = queryGateway.execute(effectiveSql, datasourceId, executionId);
 
             if (cancelRequested.contains(executionId)) {
                 markCanceled(execution, "查询执行过程中被取消");
@@ -365,6 +468,7 @@ public class SqlExecutionService {
 
             final List<String> finalHeaders = headers;
             final List<Map<String, Object>> finalRows = rows;
+            final List<CatalogDataset> finalGovernedDatasets = governedDatasets;
             final long finalTotalRows = totalRows;
             final boolean finalTruncated = truncated;
             final long finalElapsedMs = totalElapsedMs;
@@ -374,8 +478,49 @@ public class SqlExecutionService {
             final Integer payloadChunkCount = payload.get("chunkCount") instanceof Integer n ? n : null;
             final boolean chunksPrePersisted = Boolean.TRUE.equals(payload.get("chunksPrePersisted"));
 
+            if (policyEvaluator != null && !finalGovernedDatasets.isEmpty() && !finalRows.isEmpty()) {
+                for (CatalogDataset governed : finalGovernedDatasets) {
+                    policyEvaluator.applyMasking(governed, finalHeaders, finalRows);
+                }
+            }
+
             persistTransactionTemplate.executeWithoutResult(status -> {
                 if (!finalHeaders.isEmpty()) {
+                    List<Map<String, Object>> previewSourceRows = finalRows;
+                    if (chunksPrePersisted && policyEvaluator != null && !finalGovernedDatasets.isEmpty()) {
+                        List<QueryExecutionChunk> persistedChunks = chunkRepository
+                            .findByExecutionIdOrderByChunkIndexAsc(execution.getId());
+                        if (persistedChunks != null && !persistedChunks.isEmpty()) {
+                            List<Map<String, Object>> collectedPreview = new ArrayList<>();
+                            for (QueryExecutionChunk chunk : persistedChunks) {
+                                List<Map<String, Object>> chunkRows = parseChunkRows(chunk.getRowsJson());
+                                if (!chunkRows.isEmpty()) {
+                                    for (CatalogDataset governed : finalGovernedDatasets) {
+                                        policyEvaluator.applyMasking(governed, finalHeaders, chunkRows);
+                                    }
+                                    try {
+                                        chunk.setRowsJson(objectMapper.writeValueAsString(chunkRows));
+                                    } catch (Exception ex) {
+                                        LOG.warn(
+                                            "failed to serialize masked chunk executionId={} chunkIndex={}",
+                                            execution.getId(),
+                                            chunk.getChunkIndex(),
+                                            ex
+                                        );
+                                    }
+                                    chunkRepository.save(chunk);
+                                    if (collectedPreview.size() < PREVIEW_LIMIT) {
+                                        int remaining = PREVIEW_LIMIT - collectedPreview.size();
+                                        collectedPreview.addAll(chunkRows.subList(0, Math.min(remaining, chunkRows.size())));
+                                    }
+                                }
+                            }
+                            if (previewSourceRows.isEmpty() && !collectedPreview.isEmpty()) {
+                                previewSourceRows = collectedPreview;
+                            }
+                        }
+                    }
+
                     // Write chunk records (only when rows were not already persisted by JdbcSqlExecutor)
                     int chunkIndex = 0;
                     for (int offset = 0; offset < finalRows.size(); offset += CHUNK_SIZE) {
@@ -401,9 +546,9 @@ public class SqlExecutionService {
                         : chunkIndex;
 
                     // Legacy preview blob — first 100 rows kept for /api/sql/result-page v1 compatibility
-                    List<Map<String, Object>> previewRows = finalRows.size() <= PREVIEW_LIMIT
-                        ? finalRows
-                        : finalRows.subList(0, PREVIEW_LIMIT);
+                    List<Map<String, Object>> previewRows = previewSourceRows.size() <= PREVIEW_LIMIT
+                        ? previewSourceRows
+                        : previewSourceRows.subList(0, PREVIEW_LIMIT);
 
                     ResultSet rs = new ResultSet();
                     rs.setStorageUri("inline://result-set/pending");

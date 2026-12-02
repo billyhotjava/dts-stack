@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261202-15-infra-screen-image-asset" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="infra_screen_image_asset"/>
+            </not>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            create table infra_screen_image_asset (
+                id uuid primary key,
+                filename varchar(255) not null unique,
+                original_name varchar(255),
+                display_name varchar(255),
+                category varchar(64) not null default 'GENERAL',
+                content_type varchar(128),
+                size_bytes bigint,
+                uploaded_by varchar(128),
+                created_at timestamp with time zone not null default current_timestamp,
+                updated_at timestamp with time zone not null default current_timestamp
+            );
+            create index idx_infra_screen_image_asset_category
+                on infra_screen_image_asset(category, created_at desc);
+            create index idx_infra_screen_image_asset_created
+                on infra_screen_image_asset(created_at desc);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

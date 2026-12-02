@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { message } from 'antd';
 import { X } from 'lucide-react';
 import apiClient from '@/api/apiClient';
+import { ScreenImageLibraryModal } from '../ScreenImageLibraryModal';
 import {
     getScreenImageUploadErrorMessage,
     resolveScreenImageUploadUrl,
@@ -20,6 +21,7 @@ type UploadImageResponse = {
 export function BackgroundImageRow({ value, onChange }: { value: string; onChange: (url: string) => void }) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
 
     const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -31,6 +33,7 @@ export function BackgroundImageRow({ value, onChange }: { value: string; onChang
         }
         const formData = new FormData();
         formData.append('file', file);
+        formData.append('category', 'BACKGROUND');
         setUploading(true);
         try {
             const res = await apiClient.post<UploadImageResponse>({
@@ -62,6 +65,13 @@ export function BackgroundImageRow({ value, onChange }: { value: string; onChang
                     <button
                         type="button"
                         className="px-2 py-1.5 text-xs border border-border-default rounded bg-surface-card text-text-primary hover:bg-surface-hover"
+                        onClick={() => setLibraryOpen(true)}
+                    >
+                        素材库
+                    </button>
+                    <button
+                        type="button"
+                        className="px-2 py-1.5 text-xs border border-border-default rounded bg-surface-card text-text-primary hover:bg-surface-hover"
                         disabled={uploading}
                         onClick={() => fileInputRef.current?.click()}
                     >
@@ -82,6 +92,13 @@ export function BackgroundImageRow({ value, onChange }: { value: string; onChang
                 <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }}
                     onChange={handleUpload} />
             </div>
+            <ScreenImageLibraryModal
+                open={libraryOpen}
+                defaultCategory="BACKGROUND"
+                selectedUrl={value}
+                onSelect={(url) => onChange(url)}
+                onClose={() => setLibraryOpen(false)}
+            />
         </div>
     );
 }

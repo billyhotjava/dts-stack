@@ -35,6 +35,7 @@ public class ReportFactoryService {
     private final AnalyticsScreenVersionRepository screenVersionRepository;
     private final ObjectMapper objectMapper;
     private final ReportWordRenderer reportWordRenderer;
+    private final ReportPdfRenderer reportPdfRenderer;
 
     public ReportFactoryService(
             AnalyticsReportTemplateRepository reportTemplateRepository,
@@ -50,7 +51,27 @@ public class ReportFactoryService {
                 screenRepository,
                 screenVersionRepository,
                 objectMapper,
-                new ReportWordRenderer());
+                new ReportWordRenderer(),
+                new ReportPdfRenderer());
+    }
+
+    public ReportFactoryService(
+            AnalyticsReportTemplateRepository reportTemplateRepository,
+            AnalyticsReportRunRepository reportRunRepository,
+            AnalyticsExploreSessionRepository exploreSessionRepository,
+            AnalyticsScreenRepository screenRepository,
+            AnalyticsScreenVersionRepository screenVersionRepository,
+            ObjectMapper objectMapper,
+            ReportWordRenderer reportWordRenderer) {
+        this(
+                reportTemplateRepository,
+                reportRunRepository,
+                exploreSessionRepository,
+                screenRepository,
+                screenVersionRepository,
+                objectMapper,
+                reportWordRenderer,
+                new ReportPdfRenderer());
     }
 
     @Autowired
@@ -61,7 +82,8 @@ public class ReportFactoryService {
             AnalyticsScreenRepository screenRepository,
             AnalyticsScreenVersionRepository screenVersionRepository,
             ObjectMapper objectMapper,
-            ReportWordRenderer reportWordRenderer) {
+            ReportWordRenderer reportWordRenderer,
+            ReportPdfRenderer reportPdfRenderer) {
         this.reportTemplateRepository = reportTemplateRepository;
         this.reportRunRepository = reportRunRepository;
         this.exploreSessionRepository = exploreSessionRepository;
@@ -69,6 +91,7 @@ public class ReportFactoryService {
         this.screenVersionRepository = screenVersionRepository;
         this.objectMapper = objectMapper;
         this.reportWordRenderer = reportWordRenderer;
+        this.reportPdfRenderer = reportPdfRenderer;
     }
 
     @Transactional(readOnly = true)
@@ -166,8 +189,11 @@ public class ReportFactoryService {
         if ("word".equals(outputFormat)) {
             outputFormat = "docx";
         }
-        if (!"html".equals(outputFormat) && !"markdown".equals(outputFormat) && !"docx".equals(outputFormat)) {
-            throw new IllegalArgumentException("outputFormat must be html/markdown/docx");
+        if (!"html".equals(outputFormat)
+                && !"markdown".equals(outputFormat)
+                && !"docx".equals(outputFormat)
+                && !"pdf".equals(outputFormat)) {
+            throw new IllegalArgumentException("outputFormat must be html/markdown/docx/pdf");
         }
 
         AnalyticsReportTemplate template = null;
@@ -218,6 +244,15 @@ public class ReportFactoryService {
             String markdown = trimToNull(run.getContentMarkdown());
             String content = markdown != null ? markdown : stripHtml(run.getContentHtml());
             return reportWordRenderer.renderMarkdown(title, content);
+        }
+        if ("pdf".equals(safeFormat)) {
+            String title = trimToNull(parseJson(run.getSummaryJson()).path("title").asText(null));
+            if (title == null) {
+                title = "报告 #" + runId;
+            }
+            String markdown = trimToNull(run.getContentMarkdown());
+            String content = markdown != null ? markdown : stripHtml(run.getContentHtml());
+            return reportPdfRenderer.renderMarkdown(title, content);
         }
         if ("markdown".equals(safeFormat)) {
             return safeText(run.getContentMarkdown()).getBytes(StandardCharsets.UTF_8);

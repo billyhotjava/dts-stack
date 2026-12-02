@@ -20,11 +20,14 @@ import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenSc
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeDecision;
 import com.yuzhi.dts.platform.service.permission.dto.AssetGrantDto;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionAuditService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.lang.Nullable;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -54,6 +57,7 @@ public class AssetPermissionInternalResource {
     private final MeterRegistry meterRegistry;
     private final AssetAccessRegistrationService registrationService;
     private final PortalSessionRegistry sessionRegistry;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
 
     public AssetPermissionInternalResource(
         AssetPermissionService permissionService,
@@ -70,6 +74,7 @@ public class AssetPermissionInternalResource {
             rowFilterRuleRepository,
             maskingRuleRepository,
             meterRegistry,
+            null,
             null,
             null
         );
@@ -92,6 +97,30 @@ public class AssetPermissionInternalResource {
             maskingRuleRepository,
             meterRegistry,
             registrationService,
+            null,
+            null
+        );
+    }
+
+    public AssetPermissionInternalResource(
+        AssetPermissionService permissionService,
+        AssetPermissionAuditService auditService,
+        CatalogDatasetRepository datasetRepository,
+        CatalogRowFilterRuleRepository rowFilterRuleRepository,
+        CatalogMaskingRuleRepository maskingRuleRepository,
+        MeterRegistry meterRegistry,
+        @Nullable AssetAccessRegistrationService registrationService,
+        @Nullable PortalSessionRegistry sessionRegistry
+    ) {
+        this(
+            permissionService,
+            auditService,
+            datasetRepository,
+            rowFilterRuleRepository,
+            maskingRuleRepository,
+            meterRegistry,
+            registrationService,
+            sessionRegistry,
             null
         );
     }
@@ -105,7 +134,8 @@ public class AssetPermissionInternalResource {
         CatalogMaskingRuleRepository maskingRuleRepository,
         MeterRegistry meterRegistry,
         @Nullable AssetAccessRegistrationService registrationService,
-        @Nullable PortalSessionRegistry sessionRegistry
+        @Nullable PortalSessionRegistry sessionRegistry,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
     ) {
         this.permissionService = permissionService;
         this.auditService = auditService;
@@ -115,6 +145,7 @@ public class AssetPermissionInternalResource {
         this.meterRegistry = meterRegistry;
         this.registrationService = registrationService;
         this.sessionRegistry = sessionRegistry;
+        this.policyEvaluator = policyEvaluator;
     }
 
     @PostMapping("/check")
@@ -194,21 +225,45 @@ public class AssetPermissionInternalResource {
         }
         List<String> predicates = new ArrayList<>();
         List<String> maskedColumns = new ArrayList<>();
+        Map<String, String> maskingStrategies = new LinkedHashMap<>();
+        boolean bypassed = DatasetRowColumnPolicyEvaluator.isPrivilegedBypass(request.userRoles());
         if (dataset.isPresent()) {
             CatalogDataset resolvedDataset = dataset.orElseThrow();
-            for (CatalogRowFilterRule rule : rowFilterRuleRepository.findByDataset(resolvedDataset)) {
-                if (!rolesMatch(rule.getRoles(), request.userRoles())) {
-                    continue;
+            if (policyEvaluator != null) {
+                DatasetRowColumnPolicyEvaluator.PolicySnapshot snapshot = policyEvaluator.evaluate(
+                    resolvedDataset,
+                    request.userRoles(),
+                    request.userDeptCode(),
+                    request.userClassification()
+                );
+                bypassed = snapshot.bypassed();
+                predicates.addAll(snapshot.rowPredicates());
+                for (Map.Entry<String, String> entry : snapshot.maskingStrategies().entrySet()) {
+                    String column = trimToNull(entry.getKey());
+                    if (column != null && safeIdentifier(column)) {
+                        maskedColumns.add(column);
+                        maskingStrategies.put(column, entry.getValue());
+                    }
                 }
-                String expression = safePredicate(rule.getExpression());
-                if (expression != null) {
-                    predicates.add(expression);
+            } else if (!bypassed) {
+                for (CatalogRowFilterRule rule : rowFilterRuleRepository.findByDataset(resolvedDataset)) {
+                    if (!rolesMatch(rule.getRoles(), request.userRoles())) {
+                        continue;
+                    }
+                    String expression = safePredicate(rule.getExpression());
+                    if (expression != null) {
+                        predicates.add(expression);
+                    }
                 }
-            }
-            for (CatalogMaskingRule rule : maskingRuleRepository.findByDataset(resolvedDataset)) {
-                String column = rule != null ? trimToNull(rule.getColumn()) : null;
-                if (column != null && safeIdentifier(column)) {
-                    maskedColumns.add(column);
+                for (CatalogMaskingRule rule : maskingRuleRepository.findByDataset(resolvedDataset)) {
+                    String column = rule != null ? trimToNull(rule.getColumn()) : null;
+                    if (column != null && safeIdentifier(column)) {
+                        maskedColumns.add(column);
+                        maskingStrategies.put(
+                            column,
+                            DatasetRowColumnPolicyEvaluator.normalizeRuleFunction(rule.getFunction())
+                        );
+                    }
                 }
             }
         } else if (isDatasetAsset(request.asset())) {
@@ -239,7 +294,16 @@ public class AssetPermissionInternalResource {
                 null
             )
         );
-        return ResponseEntity.ok(new PolicyResponse(true, List.copyOf(predicates), List.copyOf(maskedColumns), source));
+        return ResponseEntity.ok(
+            new PolicyResponse(
+                true,
+                List.copyOf(predicates),
+                List.copyOf(maskedColumns),
+                source,
+                Collections.unmodifiableMap(maskingStrategies),
+                bypassed
+            )
+        );
     }
 
     @PostMapping("/batch-check")
@@ -459,7 +523,33 @@ public class AssetPermissionInternalResource {
         String suggestedRemediation,
         Instant deniedAt
     ) {}
-    public record PolicyResponse(boolean applyRls, List<String> predicates, List<String> maskedColumns, String policySource) {}
+    public record PolicyResponse(
+        boolean applyRls,
+        List<String> predicates,
+        List<String> maskedColumns,
+        String policySource,
+        Map<String, String> maskingStrategies,
+        boolean bypassed
+    ) {
+        public PolicyResponse(
+            boolean applyRls,
+            List<String> predicates,
+            List<String> maskedColumns,
+            String policySource
+        ) {
+            this(applyRls, predicates, maskedColumns, policySource, Map.of(), false);
+        }
+
+        public PolicyResponse(
+            boolean applyRls,
+            List<String> predicates,
+            List<String> maskedColumns,
+            String policySource,
+            Map<String, String> maskingStrategies
+        ) {
+            this(applyRls, predicates, maskedColumns, policySource, maskingStrategies, false);
+        }
+    }
     public record AccessibleIdsResponse(List<String> assetIds, long total, String scope) {}
     public record GrantRequest(
         String assetType,

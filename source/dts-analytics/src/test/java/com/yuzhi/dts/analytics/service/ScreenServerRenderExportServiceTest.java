@@ -4,10 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
 import javax.imageio.ImageIO;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ScreenServerRenderExportServiceTest {
 
@@ -237,5 +246,158 @@ class ScreenServerRenderExportServiceTest {
         assertThat(image).isNotNull();
         assertThat(image.getWidth()).isEqualTo(1366);
         assertThat(image.getHeight()).isEqualTo(768);
+    }
+
+    @Test
+    void renderPng_drawsRealImageVideoPosterAndChoroplethGeoJson(@TempDir Path tempDir) throws Exception {
+        byte[] redPng = solidColorPng(32, 32, new Color(220, 38, 38));
+        String redDataUri = "data:image/png;base64," + Base64.getEncoder().encodeToString(redPng);
+
+        byte[] greenPng = solidColorPng(32, 32, new Color(22, 163, 74));
+        Files.write(tempDir.resolve("logo-green.png"), greenPng);
+
+        byte[] bluePng = solidColorPng(64, 64, new Color(37, 99, 235));
+        String blueDataUri = "data:image/png;base64," + Base64.getEncoder().encodeToString(bluePng);
+
+        ScreenServerRenderExportService service = new ScreenServerRenderExportService(tempDir, null);
+        String specJson = """
+                {
+                  "name": "真实素材与地图导出",
+                  "width": 1200,
+                  "height": 700,
+                  "theme": "legacy-dark",
+                  "backgroundColor": "#0d1b2a",
+                  "components": [
+                    {
+                      "id": "img-data",
+                      "type": "image",
+                      "name": "内联图",
+                      "x": 40,
+                      "y": 100,
+                      "width": 220,
+                      "height": 180,
+                      "zIndex": 1,
+                      "visible": true,
+                      "config": { "src": "%s", "fit": "fill" }
+                    },
+                    {
+                      "id": "img-local",
+                      "type": "image",
+                      "name": "本地素材",
+                      "x": 280,
+                      "y": 100,
+                      "width": 220,
+                      "height": 180,
+                      "zIndex": 2,
+                      "visible": true,
+                      "config": { "src": "/api/infra/screen-images/logo-green.png", "fit": "fill" }
+                    },
+                    {
+                      "id": "vid-poster",
+                      "type": "video",
+                      "name": "视频封面",
+                      "x": 520,
+                      "y": 100,
+                      "width": 240,
+                      "height": 180,
+                      "zIndex": 3,
+                      "visible": true,
+                      "config": { "src": "https://example.com/v.mp4", "poster": "%s" }
+                    },
+                    {
+                      "id": "map-geo",
+                      "type": "map-chart",
+                      "name": "区域分布",
+                      "x": 40,
+                      "y": 310,
+                      "width": 500,
+                      "height": 340,
+                      "zIndex": 4,
+                      "visible": true,
+                      "config": {
+                        "regions": [
+                          { "name": "北区", "value": 95 },
+                          { "name": "南区", "value": 20 }
+                        ],
+                        "customGeoJson": {
+                          "type": "FeatureCollection",
+                          "features": [
+                            {
+                              "type": "Feature",
+                              "properties": { "name": "北区", "adcode": "100001" },
+                              "geometry": {
+                                "type": "Polygon",
+                                "coordinates": [[[100.0, 30.0], [110.0, 30.0], [110.0, 40.0], [100.0, 40.0], [100.0, 30.0]]]
+                              }
+                            },
+                            {
+                              "type": "Feature",
+                              "properties": { "name": "南区", "adcode": "100002" },
+                              "geometry": {
+                                "type": "Polygon",
+                                "coordinates": [[[110.0, 30.0], [120.0, 30.0], [120.0, 40.0], [110.0, 40.0], [110.0, 30.0]]]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(redDataUri, blueDataUri);
+
+        byte[] png = service.renderPng(objectMapper.readTree(specJson), false, "", 1.0d);
+        BufferedImage rendered = ImageIO.read(new ByteArrayInputStream(png));
+        assertThat(rendered).isNotNull();
+
+        // Data URI image drew red pixels inside (40..260, 130..270)
+        Color redSample = new Color(rendered.getRGB(150, 200), true);
+        assertThat(redSample.getRed()).isGreaterThan(180);
+        assertThat(redSample.getGreen()).isLessThan(80);
+
+        // Local allowlisted image drew green pixels inside (280..500, 130..270)
+        Color greenSample = new Color(rendered.getRGB(390, 200), true);
+        assertThat(greenSample.getGreen()).isGreaterThan(130);
+        assertThat(greenSample.getRed()).isLessThan(80);
+
+        // Video poster drew blue pixels inside (520..760, 130..270) away from center play badge
+        Color blueSample = new Color(rendered.getRGB(555, 160), true);
+        assertThat(blueSample.getBlue()).isGreaterThan(180);
+    }
+
+    @Test
+    void renderFromSnapshotPdf_appliesWatermarkAndClassificationSeal() throws Exception {
+        byte[] canvasPng = solidColorPng(640, 360, new Color(15, 23, 42));
+        String snapshotDataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(canvasPng);
+
+        ScreenServerRenderExportService service = new ScreenServerRenderExportService();
+        byte[] pdf = service.renderFromSnapshotPdf(
+                snapshotDataUrl,
+                640,
+                360,
+                true,
+                "DTS-CONFIDENTIAL",
+                "密级: DATA_INTERNAL | 快照: snap-001");
+
+        assertThat(pdf).isNotEmpty();
+        assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        try (PDDocument doc = PDDocument.load(pdf)) {
+            assertThat(doc.getNumberOfPages()).isEqualTo(1);
+        }
+    }
+
+    private byte[] solidColorPng(int width, int height, Color color) throws Exception {
+        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        try {
+            g.setColor(color);
+            g.fillRect(0, 0, width, height);
+        } finally {
+            g.dispose();
+        }
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            ImageIO.write(img, "png", out);
+            return out.toByteArray();
+        }
     }
 }

@@ -7,6 +7,7 @@ import com.yuzhi.dts.analytics.service.ReportFactoryService;
 import com.yuzhi.dts.analytics.service.ReportWordRenderer;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.http.ContentDisposition;
@@ -117,15 +118,21 @@ public class ReportFactoryResource {
             HttpServletRequest request) {
         Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
         if (user.isEmpty()) {
-            return ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthenticated".getBytes());
+            return ResponseEntity.status(401)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body("Unauthenticated".getBytes(StandardCharsets.UTF_8));
         }
-        byte[] bytes = reportFactoryService.exportRun(id, format, user.get().getId(), user.get().isSuperuser());
+        AnalyticsUser actor = user.orElseThrow();
+        byte[] bytes = reportFactoryService.exportRun(id, format, actor.getId(), actor.isSuperuser());
         String safeFormat = format == null ? "html" : format.trim().toLowerCase(Locale.ROOT);
         MediaType contentType;
         String extension;
         if ("docx".equals(safeFormat) || "word".equals(safeFormat)) {
             contentType = DOCX_MEDIA_TYPE;
             extension = "docx";
+        } else if ("pdf".equals(safeFormat)) {
+            contentType = MediaType.APPLICATION_PDF;
+            extension = "pdf";
         } else if ("markdown".equals(safeFormat)) {
             contentType = MediaType.TEXT_PLAIN;
             extension = "md";

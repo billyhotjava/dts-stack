@@ -345,6 +345,8 @@ class SecurityBackupRealExecutionTest {
         Map<String, Object> restoreReport = service.restoreRun(fullRun.getId(), true, "secadmin");
         assertThat(restoreReport.get("verified")).isEqualTo(Boolean.TRUE);
         assertThat(restoreReport.get("dryRun")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("restored")).isEqualTo(Boolean.FALSE);
+        assertThat(restoreReport.get("restoreMode")).isEqualTo("VERIFY_ONLY");
         assertThat(restoreReport.get("checksumMatched")).isEqualTo(Boolean.TRUE);
         assertThat(restoreReport.get("checksum")).isEqualTo(expectedSha);
         assertThat(restoreReport.get("chainDepth")).isEqualTo(1);
@@ -357,6 +359,7 @@ class SecurityBackupRealExecutionTest {
         verify(drillRepo, times(1)).save(drillCaptor.capture());
         SecurityDisasterRecoveryDrill savedDrill = drillCaptor.getValue();
         assertThat(savedDrill.getResult()).isEqualTo("SUCCESS");
+        assertThat(savedDrill.getScenario()).contains("VERIFY_ONLY");
         assertThat(savedDrill.getTargetKey()).isEqualTo("platform_pg");
         assertThat(savedDrill.getEvidenceUri()).isEqualTo(fullRun.getArtifactUri());
         assertThat(savedDrill.getSummary()).contains(expectedSha, "secadmin");
@@ -364,7 +367,126 @@ class SecurityBackupRealExecutionTest {
         Map<String, Object> drillDetails = objectMapper.readValue(savedDrill.getDetailsJson(), new TypeReference<>() {});
         assertThat(drillDetails.get("checksum")).isEqualTo(expectedSha);
         assertThat(drillDetails.get("dryRun")).isEqualTo(Boolean.TRUE);
+        assertThat(drillDetails.get("restoreMode")).isEqualTo("VERIFY_ONLY");
+        assertThat(drillDetails.get("restored")).isEqualTo(Boolean.FALSE);
         assertThat(drillDetails.get("chainDepth")).isEqualTo(1);
+    }
+
+    @Test
+    void restoreRunWithIsolatedTargetSchemaReplaysUpsertsAndDeletesAndRecordsIsolatedRestoreDrill(@TempDir Path tempDir) throws Exception {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixtureWithPk();
+        JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            1000
+        );
+        DefaultBackupCommandExecutor defaultExec = new DefaultBackupCommandExecutor("", 15, jdbcExecutor);
+
+        SecurityBackupPlan incPlan = plan(tempDir);
+        incPlan.setBackupType("INCREMENTAL");
+        when(planRepo.findById(incPlan.getId())).thenReturn(Optional.of(incPlan));
+
+        Map<UUID, SecurityBackupRun> storedRuns = new LinkedHashMap<>();
+        List<SecurityBackupRun> orderedRuns = new ArrayList<>();
+        doAnswer(inv -> {
+            SecurityBackupRun r = inv.getArgument(0);
+            if (r.getId() == null) {
+                r.setId(UUID.randomUUID());
+            }
+            storedRuns.put(r.getId(), r);
+            orderedRuns.add(0, r);
+            return r;
+        }).when(runRepo).save(any());
+        when(runRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(storedRuns.get(inv.getArgument(0))));
+        when(runRepo.findTop50ByPlanIdOrderByStartedAtDesc(incPlan.getId())).thenAnswer(inv -> List.copyOf(orderedRuns));
+
+        SecurityBackupService service = new SecurityBackupService(planRepo, runRepo, drillRepo, objectMapper, defaultExec, jdbcExecutor);
+
+        // 1. Baseline snapshot (r1, r2)
+        SecurityBackupRun baseRun = service.triggerPlan(incPlan.getId(), "opadmin");
+        assertThat(baseRun.getResult()).isEqualTo("SUCCESS");
+
+        // 2. Update r1, delete r2, add r3 -> trigger incremental backup
+        Instant futureTs = Instant.now().plusSeconds(120);
+        fixture.updateRow(
+            "public",
+            "security_sensitive_rule",
+            "id",
+            "r1",
+            Map.of("name", "id_card_v2", "last_modified_date", Timestamp.from(futureTs))
+        );
+        fixture.deleteRow("public", "security_sensitive_rule", "id", "r2");
+        fixture.addRow(
+            "public",
+            "security_sensitive_rule",
+            JdbcBackupSnapshotExecutorTest.row(
+                "id",
+                "r3",
+                "name",
+                "bank_card",
+                "last_modified_date",
+                Timestamp.from(futureTs)
+            )
+        );
+        SecurityBackupRun incRun = service.triggerPlan(incPlan.getId(), "opadmin");
+        assertThat(incRun.getResult()).isEqualTo("SUCCESS");
+
+        // 3. Execute real isolated-schema transactional restore (dryRun=false, targetSchema="dts_restore_drill_sec")
+        Map<String, Object> restoreReport = service.restoreRun(incRun.getId(), false, "opadmin", "dts_restore_drill_sec");
+        assertThat(restoreReport.get("verified")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("restored")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("dryRun")).isEqualTo(Boolean.FALSE);
+        assertThat(restoreReport.get("restoreMode")).isEqualTo("ISOLATED_RESTORE");
+        assertThat(restoreReport.get("isolatedSchema")).isEqualTo("dts_restore_drill_sec");
+        assertThat(restoreReport.get("replayedTables")).isEqualTo(1);
+        assertThat(((Number) restoreReport.get("deletedRowsReplayed")).longValue()).isEqualTo(1L);
+        assertThat(restoreReport.get("chainDepth")).isEqualTo(2);
+
+        List<Map<String, Object>> restoredRows = fixture.getRows("dts_restore_drill_sec", "security_sensitive_rule");
+        assertThat(restoredRows)
+            .extracting(r -> r.get("id") + ":" + r.get("name"))
+            .containsExactlyInAnyOrder("r1:id_card_v2", "r3:bank_card");
+
+        ArgumentCaptor<SecurityDisasterRecoveryDrill> drillCaptor = ArgumentCaptor.forClass(SecurityDisasterRecoveryDrill.class);
+        verify(drillRepo, times(1)).save(drillCaptor.capture());
+        SecurityDisasterRecoveryDrill savedDrill = drillCaptor.getValue();
+        assertThat(savedDrill.getResult()).isEqualTo("SUCCESS");
+        assertThat(savedDrill.getScenario()).contains("ISOLATED_RESTORE");
+        assertThat(savedDrill.getSummary()).contains("dts_restore_drill_sec", "ISOLATED_RESTORE");
+
+        Map<String, Object> drillDetails = objectMapper.readValue(savedDrill.getDetailsJson(), new TypeReference<>() {});
+        assertThat(drillDetails.get("restoreMode")).isEqualTo("ISOLATED_RESTORE");
+        assertThat(drillDetails.get("restored")).isEqualTo(Boolean.TRUE);
+        assertThat(drillDetails.get("isolatedSchema")).isEqualTo("dts_restore_drill_sec");
+        assertThat(((Number) drillDetails.get("deletedRowsReplayed")).longValue()).isEqualTo(1L);
+    }
+
+    private JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture createSampleFixtureWithPk() {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = new JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture();
+        Instant past = Instant.now().minusSeconds(3600);
+        fixture.addTableWithPk(
+            "public",
+            "security_sensitive_rule",
+            "id",
+            List.of(
+                JdbcBackupSnapshotExecutorTest.col("id", "varchar", Types.VARCHAR),
+                JdbcBackupSnapshotExecutorTest.col("name", "varchar", Types.VARCHAR),
+                JdbcBackupSnapshotExecutorTest.col("last_modified_date", "timestamptz", Types.TIMESTAMP)
+            ),
+            List.of(
+                JdbcBackupSnapshotExecutorTest.row("id", "r1", "name", "id_card", "last_modified_date", Timestamp.from(past)),
+                JdbcBackupSnapshotExecutorTest.row(
+                    "id",
+                    "r2",
+                    "name",
+                    "mobile_phone",
+                    "last_modified_date",
+                    Timestamp.from(past.plusSeconds(60))
+                )
+            )
+        );
+        return fixture;
     }
 
     private JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture createSampleFixture() {

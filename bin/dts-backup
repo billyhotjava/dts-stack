@@ -6,6 +6,8 @@
 #   bin/dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N]
 #                  [--dry-run] [--callback-url URL] [--callback-token TOKEN]
 #   bin/dts-backup --restore-check <TS|latest> [--dbs db1,db2,...] [--dir DIR]
+#   bin/dts-backup --restore <TS|latest> --target-dir DIR [--dir DIR] [--dbs db1,db2,...]
+#                  [--confirm-apply] [--start-stack]
 #   bin/dts-backup --list [--dir DIR]
 #
 # Contracts:
@@ -15,19 +17,25 @@
 #       <dir>/<YYYYMMDD-HHMMSS>/<db>.dump (pg_dump -Fc)
 #       <dir>/<YYYYMMDD-HHMMSS>/physical/ (PG 17 pg_basebackup --checkpoint=fast --manifest-checksums=SHA256)
 #       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + config-manifest.txt
+#       <dir>/<YYYYMMDD-HHMMSS>/app-data.tar.gz + app-data-manifest.txt (allowlist-driven)
 #       <dir>/<YYYYMMDD-HHMMSS>/manifest.txt + SHA256SUMS + backup-manifest.json
 #   - Incremental backup artifacts:
 #       <dir>/<YYYYMMDD-HHMMSS>/physical/ (PG 17 pg_basebackup --incremental=<prev_manifest>)
 #       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + config-manifest.txt
+#       <dir>/<YYYYMMDD-HHMMSS>/app-data.tar.gz + app-data-manifest.txt (allowlist-driven)
 #       <dir>/<YYYYMMDD-HHMMSS>/manifest.txt + SHA256SUMS + backup-manifest.json (links parent_dir)
 #       (Safely falls back to full when no valid parent backup_manifest exists or summarize_wal != on.)
 #   - Permissions: dir 700, files 600; no passwords on command line or in logs.
-#   - Exit code 0 = backup/restore-check succeeded; non-zero if any step failed.
+#   - Exit code 0 = backup/restore-check/restore succeeded; non-zero if any step failed.
 #   - Retention only deletes <ts>-shaped directories and protects any parent
 #     backup still referenced by an active incremental backup chain.
 #   - --restore-check verifies logical dumps (full) into isolated <db>_restore_check
 #     databases (always dropped afterwards), physical basebackup via pg_verifybackup,
 #     and incremental chains via pg_combinebackup into an isolated temporary directory.
+#   - --restore requires explicit --target-dir (never mutates /data/dts-stack by default),
+#     verifies SHA256SUMS across the full chain, defaults to dry-run plan without --confirm-apply,
+#     and with --confirm-apply extracts app-config/app-data + reconstructs PG backup + optionally
+#     validates imgversion.conf and starts Docker Compose (--start-stack).
 # =============================================================================
 set -euo pipefail
 
@@ -43,9 +51,14 @@ ACTION="backup"
 BACKUP_MODE="full"
 RESTORE_TS=""
 RESTORE_DBS=""
+RESTORE_TARGET_DIR=""
+CONFIRM_APPLY=0
+START_STACK=0
 DRY_RUN=0
 CALLBACK_URL="${DTS_BACKUP_CALLBACK_URL:-}"
 CALLBACK_TOKEN="${DTS_BACKUP_CALLBACK_TOKEN:-}"
+APP_DATA_PATHS_OVERRIDE="${DTS_BACKUP_APP_DATA_PATHS:-}"
+RESOLVED_CHAIN=()
 
 CONTAINER_TMP_DIRS=()
 HOST_TMP_DIRS=()
@@ -71,6 +84,8 @@ Usage:
   dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N] [--dry-run]
              [--callback-url URL] [--callback-token TOKEN]
   dts-backup --restore-check <TS|latest> [--dbs db1,db2,...] [--dir DIR]
+  dts-backup --restore <TS|latest> --target-dir DIR [--dir DIR] [--dbs db1,db2,...]
+             [--confirm-apply] [--start-stack]
   dts-backup --list [--dir DIR]
 
 Options:
@@ -81,7 +96,11 @@ Options:
   --callback-url URL     Optional HTTP callback URL to POST backup completion JSON
   --callback-token TOK   Optional Bearer token for callback URL
   --restore-check TS     Restore drill from backup TS (or "latest")
-  --dbs a,b,c            Limit logical restore-check to these databases
+  --restore TS           Restore plan/execution from backup TS (or "latest")
+  --target-dir DIR       Required target directory for --restore (never defaults to /data/dts-stack)
+  --confirm-apply        Execute restore writes into --target-dir (default: dry-run plan only)
+  --start-stack          With --confirm-apply, validate imgversion.conf and start Compose in --target-dir
+  --dbs a,b,c            Limit logical restore-check / restore to these databases
   --list                 List existing backups
 EOF
 }
@@ -107,6 +126,14 @@ while [[ $# -gt 0 ]]; do
     --restore-check)
       [[ $# -ge 2 ]] || die "--restore-check requires <TS|latest>"
       ACTION="restore-check"; RESTORE_TS="$2"; shift 2 ;;
+    --restore)
+      [[ $# -ge 2 ]] || die "--restore requires <TS|latest>"
+      ACTION="restore"; RESTORE_TS="$2"; shift 2 ;;
+    --target-dir)
+      [[ $# -ge 2 ]] || die "--target-dir requires a path"
+      RESTORE_TARGET_DIR="$2"; shift 2 ;;
+    --confirm-apply) CONFIRM_APPLY=1; shift ;;
+    --start-stack) START_STACK=1; shift ;;
     --dbs)
       [[ $# -ge 2 ]] || die "--dbs requires a comma-separated list"
       RESTORE_DBS="$2"; shift 2 ;;
@@ -172,7 +199,6 @@ if [[ "${ACTION}" == "list" ]]; then
   exit 0
 fi
 
-require_pg
 umask 077
 
 # ---------------------------------------------------------------------------
@@ -284,6 +310,87 @@ snapshot_app_config() {
   fi
 }
 
+snapshot_app_data() {
+  local wip_dir="$1"
+  local raw_paths=()
+  local rel_items=()
+  local cand rel
+  declare -A seen_paths=()
+
+  if [[ -n "${APP_DATA_PATHS_OVERRIDE}" ]]; then
+    while IFS= read -r cand; do
+      [[ -n "${cand}" ]] && raw_paths+=("${cand}")
+    done < <(printf '%s\n' "${APP_DATA_PATHS_OVERRIDE}" | tr ',:' '\n' | tr -s '[:space:]' '\n')
+  else
+    raw_paths=(
+      "./config"
+      "./data"
+      "./services/dts-platform/upload"
+      "./services/dts-dbt"
+      "./services/dts-airflow/plugins"
+      "./services/dts-airflow/extra"
+      "./services/dts-airflow/config"
+      "./services/dts-trino"
+      "./services/dts-proxy/dynamic"
+    )
+  fi
+
+  for cand in "${raw_paths[@]}"; do
+    rel="${cand#./}"
+    rel="${rel%/}"
+    [[ -n "${rel}" ]] || continue
+    if [[ "${rel}" == /* || "${rel}" == ".." || "${rel}" == */.. || "${rel}" == ../* || "${rel}" == */../* ]]; then
+      warn "snapshot_app_data: ignoring unsafe path outside root: ${cand}"
+      continue
+    fi
+    [[ -z "${seen_paths[${rel}]:-}" ]] || continue
+    if [[ -e "${ROOT_DIR}/${rel}" ]]; then
+      seen_paths["${rel}"]=1
+      rel_items+=("${rel}")
+    fi
+  done
+
+  local tar_excludes=()
+  local norm_root norm_backup rel_backup
+  norm_root="${ROOT_DIR%/}"
+  norm_backup="${BACKUP_DIR%/}"
+  if [[ "${norm_backup}" == "${norm_root}/"* ]]; then
+    rel_backup="${norm_backup#"${norm_root}/"}"
+    tar_excludes+=("--exclude=${rel_backup}")
+  fi
+
+  {
+    echo "# dts-backup app-data manifest"
+    echo "root=${ROOT_DIR}"
+    echo "captured_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    if [[ ${#rel_items[@]} -gt 0 ]]; then
+      echo "paths=${rel_items[*]}"
+      (
+        cd "${ROOT_DIR}"
+        find "${rel_items[@]}" -type f | sort | while IFS= read -r rf; do
+          if [[ -n "${rel_backup:-}" && ( "${rf}" == "${rel_backup}" || "${rf}" == "${rel_backup}/"* ) ]]; then
+            continue
+          fi
+          sha256sum "${rf}"
+        done
+      )
+    else
+      echo "paths="
+    fi
+  } > "${wip_dir}/app-data-manifest.txt"
+
+  if [[ ${#rel_items[@]} -gt 0 ]]; then
+    if [[ ${#tar_excludes[@]} -gt 0 ]]; then
+      tar -C "${ROOT_DIR}" "${tar_excludes[@]}" -czf "${wip_dir}/app-data.tar.gz" "${rel_items[@]}"
+    else
+      tar -C "${ROOT_DIR}" -czf "${wip_dir}/app-data.tar.gz" "${rel_items[@]}"
+    fi
+    info "app-data snapshot: archived ${#rel_items[@]} path(s) (${rel_items[*]})"
+  else
+    info "app-data snapshot: no matching allowlist paths exist under ${ROOT_DIR}"
+  fi
+}
+
 compute_backup_checksums() {
   local wip_dir="$1"
   local targets=()
@@ -292,6 +399,8 @@ compute_backup_checksums() {
   [[ -f "${wip_dir}/manifest.txt" ]] && targets+=("manifest.txt")
   [[ -f "${wip_dir}/config-manifest.txt" ]] && targets+=("config-manifest.txt")
   [[ -f "${wip_dir}/app-config.tar.gz" ]] && targets+=("app-config.tar.gz")
+  [[ -f "${wip_dir}/app-data-manifest.txt" ]] && targets+=("app-data-manifest.txt")
+  [[ -f "${wip_dir}/app-data.tar.gz" ]] && targets+=("app-data.tar.gz")
   [[ -f "${wip_dir}/physical/backup_manifest" ]] && targets+=("physical/backup_manifest")
   while IFS= read -r f; do
     [[ -f "${f}" ]] && targets+=("$(basename "${f}")")
@@ -333,6 +442,7 @@ import json, os, sys
     status_val, fail_count, phys_ok
 ) = sys.argv[1:14]
 
+base_dir = os.path.dirname(out_file)
 doc = {
     "schema_version": 1,
     "mode": mode,
@@ -346,8 +456,10 @@ doc = {
     "physical_backup": phys_ok == "1",
     "physical_dir": "physical" if phys_ok == "1" else None,
     "physical_manifest": "physical/backup_manifest" if phys_ok == "1" else None,
-    "app_config_archive": "app-config.tar.gz" if os.path.exists(os.path.join(os.path.dirname(out_file), "app-config.tar.gz")) else None,
-    "config_manifest": "config-manifest.txt" if os.path.exists(os.path.join(os.path.dirname(out_file), "config-manifest.txt")) else None,
+    "app_config_archive": "app-config.tar.gz" if os.path.exists(os.path.join(base_dir, "app-config.tar.gz")) else None,
+    "config_manifest": "config-manifest.txt" if os.path.exists(os.path.join(base_dir, "config-manifest.txt")) else None,
+    "app_data_archive": "app-data.tar.gz" if os.path.exists(os.path.join(base_dir, "app-data.tar.gz")) else None,
+    "app_data_manifest": "app-data-manifest.txt" if os.path.exists(os.path.join(base_dir, "app-data-manifest.txt")) else None,
     "checksum_file": "SHA256SUMS",
     "checksum_sha256": checksum,
     "status": status_val,
@@ -358,10 +470,18 @@ with open(out_file, "w", encoding="utf-8") as fh:
     fh.write("\n")
 PY
   else
+    local base_dir
+    base_dir="$(dirname "${out_file}")"
     local parent_json="null"
     [[ -n "${parent_base}" ]] && parent_json="\"${parent_base}\""
     local phys_bool="false"
     [[ "${phys_ok}" == "1" ]] && phys_bool="true"
+    local cfg_json="null"
+    [[ -f "${base_dir}/app-config.tar.gz" ]] && cfg_json="\"app-config.tar.gz\""
+    local data_json="null"
+    [[ -f "${base_dir}/app-data.tar.gz" ]] && data_json="\"app-data.tar.gz\""
+    local data_manifest_json="null"
+    [[ -f "${base_dir}/app-data-manifest.txt" ]] && data_manifest_json="\"app-data-manifest.txt\""
     cat > "${out_file}" <<EOF
 {
   "schema_version": 1,
@@ -374,6 +494,9 @@ PY
   "pg_version": "${pg_ver}",
   "container": "${PG_CONTAINER}",
   "physical_backup": ${phys_bool},
+  "app_config_archive": ${cfg_json},
+  "app_data_archive": ${data_json},
+  "app_data_manifest": ${data_manifest_json},
   "checksum_file": "SHA256SUMS",
   "checksum_sha256": "${checksum}",
   "status": "${status_val}",
@@ -456,6 +579,7 @@ PY
 # backup mode
 # ---------------------------------------------------------------------------
 run_backup() {
+  require_pg
   local dbs ts wip dest db start_ts end_ts dur status out size_bytes
   local started_at finished_at effective_mode parent_dir parent_base chain_root pg_version
   started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -566,6 +690,11 @@ run_backup() {
     warn "app config snapshot reported warnings"
   }
 
+  # 4) Application data & runtime config snapshot (allowlist-driven)
+  snapshot_app_data "${wip}" || {
+    warn "app data snapshot reported warnings"
+  }
+
   pg_version="$(psql_query postgres 'SHOW server_version')"
   {
     echo "# dts-backup manifest"
@@ -580,6 +709,8 @@ run_backup() {
     echo "physical_status=${phys_status}"
     echo "physical_bytes=${phys_bytes}"
     echo "physical_duration=${phys_dur}s"
+    echo "app_config_archive=$([[ -f "${wip}/app-config.tar.gz" ]] && echo app-config.tar.gz || echo none)"
+    echo "app_data_archive=$([[ -f "${wip}/app-data.tar.gz" ]] && echo app-data.tar.gz || echo none)"
     echo "# db|file|bytes|status|duration"
     if [[ ${#manifest_lines[@]} -gt 0 ]]; then
       printf '%s\n' "${manifest_lines[@]}"
@@ -826,18 +957,251 @@ verify_incremental_chain() {
 }
 
 # ---------------------------------------------------------------------------
-# restore-check mode
+# restore-check & restore helpers
 # ---------------------------------------------------------------------------
-run_restore_check() {
-  local ts_dir
-  if [[ "${RESTORE_TS}" == "latest" ]]; then
+resolve_backup_dir() {
+  local ts_arg="$1"
+  local ts_dir=""
+  if [[ "${ts_arg}" == "latest" ]]; then
+    [[ -d "${BACKUP_DIR}" ]] || die "backup root directory not found: ${BACKUP_DIR}"
     ts_dir="$(find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
               -regex '.*/[0-9]{8}-[0-9]{6}' | sort | tail -n 1)"
     [[ -n "${ts_dir}" ]] || die "no backup found under ${BACKUP_DIR}"
+  elif [[ -d "${BACKUP_DIR}/${ts_arg}" ]]; then
+    ts_dir="${BACKUP_DIR}/${ts_arg}"
+  elif [[ -d "${ts_arg}" && ( -f "${ts_arg}/SHA256SUMS" || -f "${ts_arg}/backup-manifest.json" ) ]]; then
+    ts_dir="${ts_arg}"
   else
-    ts_dir="${BACKUP_DIR}/${RESTORE_TS}"
-    [[ -d "${ts_dir}" ]] || die "backup directory not found: ${ts_dir}"
+    die "backup directory not found: ${BACKUP_DIR}/${ts_arg}"
   fi
+  echo "${ts_dir}"
+}
+
+resolve_backup_chain() {
+  local target_dir="$1"
+  local require_physical="${2:-0}"
+  local rev_chain=()
+  local cur_dir="${target_dir}"
+  local cur_base cur_mode parent_base parent_root
+  declare -A seen=()
+
+  parent_root="$(dirname "${target_dir}")"
+  while true; do
+    cur_base="$(basename "${cur_dir}")"
+    [[ -z "${seen[${cur_base}]:-}" ]] || die "cycle detected in incremental backup chain at ${cur_base}"
+    seen["${cur_base}"]=1
+    [[ -d "${cur_dir}" ]] || die "missing backup directory in backup chain: ${cur_dir}"
+    if [[ "${require_physical}" -eq 1 ]]; then
+      [[ -s "${cur_dir}/physical/backup_manifest" ]] || die "missing physical/backup_manifest in ${cur_dir}"
+    fi
+    rev_chain+=("${cur_dir}")
+
+    cur_mode="$(read_manifest_field "${cur_dir}/backup-manifest.json" "mode")"
+    parent_base="$(read_manifest_field "${cur_dir}/backup-manifest.json" "parent_dir")"
+    if [[ "${cur_mode}" == "full" || -z "${parent_base}" || "${parent_base}" == "null" ]]; then
+      break
+    fi
+    if [[ -d "${BACKUP_DIR}/${parent_base}" ]]; then
+      cur_dir="${BACKUP_DIR}/${parent_base}"
+    else
+      cur_dir="${parent_root}/${parent_base}"
+    fi
+  done
+
+  RESOLVED_CHAIN=()
+  local idx
+  for (( idx=${#rev_chain[@]}-1; idx>=0; idx-- )); do
+    RESOLVED_CHAIN+=("${rev_chain[${idx}]}")
+  done
+
+  if [[ ${#RESOLVED_CHAIN[@]} -ge 2 ]]; then
+    local root_mode
+    root_mode="$(read_manifest_field "${RESOLVED_CHAIN[0]}/backup-manifest.json" "mode")"
+    if [[ -n "${root_mode}" && "${root_mode}" != "full" ]]; then
+      die "incremental chain root $(basename "${RESOLVED_CHAIN[0]}") is not a full backup (mode=${root_mode})"
+    fi
+  fi
+}
+
+verify_chain_checksums() {
+  local link
+  for link in "${RESOLVED_CHAIN[@]}"; do
+    [[ -f "${link}/SHA256SUMS" ]] || die "SHA256SUMS missing in backup directory: ${link}"
+    if (cd "${link}" && sha256sum -c SHA256SUMS >/dev/null 2>&1); then
+      info "SHA256SUMS verified ($(basename "${link}")): PASS"
+    else
+      die "SHA256SUMS verification FAILED in ${link}"
+    fi
+  done
+}
+
+verify_and_extract_tar_archive() {
+  local archive="$1"
+  local target_dir="$2"
+  [[ -f "${archive}" ]] || return 0
+  if tar -tzf "${archive}" | grep -qE '(^/|(^|/)\.\.(/|$))'; then
+    die "refusing to extract unsafe tar archive with absolute or parent path traversal: ${archive}"
+  fi
+  tar -C "${target_dir}" -xzf "${archive}"
+}
+
+combine_incremental_chain_to_dir() {
+  local out_dir="$1"
+  local chain=("${RESOLVED_CHAIN[@]}")
+  [[ ${#chain[@]} -ge 2 ]] || die "incremental chain requires at least full + incremental backup"
+  local link
+  for link in "${chain[@]}"; do
+    [[ -s "${link}/physical/backup_manifest" ]] || die "missing physical/backup_manifest in ${link}"
+  done
+
+  rm -rf -- "${out_dir}"
+  mkdir -p "$(dirname "${out_dir}")"
+
+  local start_ts end_ts dur rc=0
+  start_ts="$(date +%s)"
+
+  if command -v pg_combinebackup >/dev/null 2>&1; then
+    local phys_args=()
+    for link in "${chain[@]}"; do
+      phys_args+=("${link}/physical")
+    done
+    local log_tmp
+    log_tmp="$(mktemp "${TMPDIR:-/tmp}/dts-combine-XXXXXX.log")"
+    if ! pg_combinebackup "${phys_args[@]}" -o "${out_dir}" >"${log_tmp}" 2>&1; then
+      warn "pg_combinebackup failed: $(tail -n 3 "${log_tmp}" | tr '\n' ' ')"
+      rm -f -- "${log_tmp}"
+      return 1
+    fi
+    if [[ ! -f "${out_dir}/PG_VERSION" || ! -s "${out_dir}/backup_manifest" ]]; then
+      warn "pg_combinebackup output missing PG_VERSION or backup_manifest"
+      rm -f -- "${log_tmp}"
+      return 1
+    fi
+    if command -v pg_verifybackup >/dev/null 2>&1; then
+      if ! pg_verifybackup "${out_dir}" >>"${log_tmp}" 2>&1; then
+        warn "pg_verifybackup failed on combined backup: $(tail -n 3 "${log_tmp}" | tr '\n' ' ')"
+        rm -f -- "${log_tmp}"
+        return 1
+      fi
+    fi
+    rm -f -- "${log_tmp}"
+  else
+    require_pg
+    local pg_tmp="/tmp/dts-pg-restore-combine-$$"
+    CONTAINER_TMP_DIRS+=("${pg_tmp}")
+    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+    docker exec "${PG_CONTAINER}" mkdir -p "${pg_tmp}"
+    docker exec "${PG_CONTAINER}" chmod 700 "${pg_tmp}"
+
+    local container_steps=()
+    local step_idx=0 step_dir
+    for link in "${chain[@]}"; do
+      step_dir="${pg_tmp}/step-${step_idx}"
+      docker exec "${PG_CONTAINER}" mkdir -p "${step_dir}"
+      tar -C "${link}/physical" -cf - . | docker exec -i "${PG_CONTAINER}" tar -C "${step_dir}" -xf -
+      container_steps+=("${step_dir}")
+      step_idx=$(( step_idx + 1 ))
+    done
+
+    local cb_out
+    cb_out="$(docker exec "${PG_CONTAINER}" pg_combinebackup "${container_steps[@]}" -o "${pg_tmp}/combined" 2>&1)" || rc=$?
+    if [[ "${rc}" -ne 0 ]]; then
+      warn "pg_combinebackup failed (rc=${rc}): $(echo "${cb_out}" | tail -n 3 | tr '\n' ' ')"
+      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+      return 1
+    fi
+    cb_out="$(docker exec "${PG_CONTAINER}" pg_verifybackup "${pg_tmp}/combined" 2>&1)" || rc=$?
+    if [[ "${rc}" -ne 0 ]]; then
+      warn "pg_verifybackup failed on combined backup (rc=${rc}): $(echo "${cb_out}" | tail -n 3 | tr '\n' ' ')"
+      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+      return 1
+    fi
+    install -d -m 700 "${out_dir}"
+    if ! docker exec "${PG_CONTAINER}" tar -C "${pg_tmp}/combined" -cf - . | tar -C "${out_dir}" -xf -; then
+      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+      return 1
+    fi
+    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+  fi
+
+  end_ts="$(date +%s)"; dur=$(( end_ts - start_ts ))
+  info "reconstructed PG incremental chain (${#chain[@]} links) -> ${out_dir} (${dur}s)"
+  return 0
+}
+
+validate_restored_imgversion() {
+  local target_dir="$1"
+  local imgconf="${target_dir}/imgversion.conf"
+  [[ -s "${imgconf}" ]] || die "--start-stack requires valid imgversion.conf in ${target_dir}"
+  if ! grep -qE '^IMAGE_DTS_[A-Z0-9_]+=' "${imgconf}"; then
+    die "imgversion.conf in ${target_dir} does not declare any IMAGE_DTS_* images"
+  fi
+  if grep -qE '^IMAGE_(DTS_[A-Z0-9_]+|DBT|AIRFLOW|ADDAX)=.*:(local|latest)[[:space:]]*$' "${imgconf}"; then
+    die "imgversion.conf in ${target_dir} contains forbidden :local or :latest DTS image tags"
+  fi
+  info "validated imgversion.conf in ${target_dir}: PASS"
+}
+
+detect_compose_cmd() {
+  if docker compose version >/dev/null 2>&1; then
+    echo "docker compose"
+  elif command -v docker-compose >/dev/null 2>&1; then
+    echo "docker-compose"
+  else
+    die "neither 'docker compose' nor 'docker-compose' is available for --start-stack"
+  fi
+}
+
+start_restored_stack() {
+  local target_dir="$1"
+  local ts_base="$2"
+  validate_restored_imgversion "${target_dir}"
+  [[ -f "${target_dir}/docker-compose.yml" ]] || die "--start-stack requires docker-compose.yml in ${target_dir}"
+
+  local compose_cmd ts_slug project_name
+  compose_cmd="$(detect_compose_cmd)"
+  ts_slug="$(printf '%s' "${ts_base}" | tr -cd '0-9')"
+  [[ -n "${ts_slug}" ]] || ts_slug="$(date +%Y%m%d%H%M%S)"
+  project_name="dts-restore-${ts_slug}"
+
+  info "starting restored Compose stack in ${target_dir} (project=${project_name})..."
+  (
+    cd "${target_dir}"
+    if [[ "${compose_cmd}" == "docker compose" ]]; then
+      docker compose -p "${project_name}" up -d
+    else
+      docker-compose -p "${project_name}" up -d
+    fi
+  ) || die "Compose startup failed in ${target_dir}"
+
+  local attempt max_attempts=12 unhealthy_cnt exited_cnt total_cnt
+  for (( attempt=1; attempt<=max_attempts; attempt++ )); do
+    total_cnt="$(docker ps -a --filter "label=com.docker.compose.project=${project_name}" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
+    exited_cnt="$(docker ps -a --filter "label=com.docker.compose.project=${project_name}" --filter "status=exited" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
+    unhealthy_cnt="$(docker ps --filter "label=com.docker.compose.project=${project_name}" --filter "health=unhealthy" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
+    if [[ "${total_cnt}" -gt 0 && "${exited_cnt}" -eq 0 && "${unhealthy_cnt}" -eq 0 ]]; then
+      local starting_cnt
+      starting_cnt="$(docker ps --filter "label=com.docker.compose.project=${project_name}" --filter "health=starting" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
+      if [[ "${starting_cnt}" -eq 0 ]]; then
+        info "restored stack health check (${project_name}, containers=${total_cnt}): PASS"
+        return 0
+      fi
+    fi
+    sleep 5
+  done
+
+  warn "restored stack health check timed out or detected non-healthy containers in project ${project_name}"
+  docker ps -a --filter "label=com.docker.compose.project=${project_name}" --format 'table {{.Names}}\t{{.Status}}'
+  return 1
+}
+
+# ---------------------------------------------------------------------------
+# restore-check mode
+# ---------------------------------------------------------------------------
+run_restore_check() {
+  require_pg
+  local ts_dir
+  ts_dir="$(resolve_backup_dir "${RESTORE_TS}")"
   info "restore-check from ${ts_dir}"
 
   if [[ -f "${ts_dir}/SHA256SUMS" ]]; then
@@ -928,7 +1292,154 @@ run_restore_check() {
   info "restore-check: all PASS"
 }
 
+# ---------------------------------------------------------------------------
+# restore mode (safe dry-run plan by default; --confirm-apply executes into --target-dir)
+# ---------------------------------------------------------------------------
+run_restore() {
+  [[ -n "${RESTORE_TARGET_DIR}" ]] || die "--restore requires explicit --target-dir <DIR> (refusing to default to /data/dts-stack)"
+  local target_dir="${RESTORE_TARGET_DIR%/}"
+  [[ -n "${target_dir}" && "${target_dir}" != "/" ]] || die "invalid --target-dir: ${RESTORE_TARGET_DIR}"
+
+  local norm_backup_root="${BACKUP_DIR%/}"
+  if [[ "${target_dir}" == "${norm_backup_root}" || "${target_dir}" == "${norm_backup_root}/"* ]]; then
+    die "refusing to restore into backup directory itself: ${target_dir}"
+  fi
+
+  local ts_dir ts_base backup_mode
+  ts_dir="$(resolve_backup_dir "${RESTORE_TS}")"
+  ts_base="$(basename "${ts_dir}")"
+  backup_mode="$(read_manifest_field "${ts_dir}/backup-manifest.json" "mode")"
+  [[ -n "${backup_mode}" ]] || backup_mode="full"
+
+  if [[ "${backup_mode}" == "incremental" ]]; then
+    resolve_backup_chain "${ts_dir}" 1
+  else
+    resolve_backup_chain "${ts_dir}" 0
+  fi
+
+  # Verify SHA256SUMS across every artifact in the target backup and its entire ancestor chain.
+  verify_chain_checksums
+
+  local dbs=()
+  local db file bytes status dur
+  if [[ -n "${RESTORE_DBS}" ]]; then
+    IFS=',' read -r -a dbs <<< "${RESTORE_DBS}"
+  elif [[ -f "${ts_dir}/manifest.txt" ]]; then
+    while IFS='|' read -r db file bytes status dur; do
+      [[ "${db}" =~ ^# ]] && continue
+      [[ "${status:-}" == "SUCCESS" && -f "${ts_dir}/${db}.dump" ]] && dbs+=("${db}")
+    done < "${ts_dir}/manifest.txt"
+  fi
+
+  local has_app_config=0 has_app_data=0 has_physical=0
+  [[ -f "${ts_dir}/app-config.tar.gz" ]] && has_app_config=1
+  [[ -f "${ts_dir}/app-data.tar.gz" ]] && has_app_data=1
+  [[ -s "${ts_dir}/physical/backup_manifest" ]] && has_physical=1
+
+  local ts_slug
+  ts_slug="$(printf '%s' "${ts_base}" | tr -cd '0-9')"
+  [[ -n "${ts_slug}" ]] || ts_slug="$(date +%Y%m%d%H%M%S)"
+
+  if [[ "${CONFIRM_APPLY}" -eq 0 ]]; then
+    info "DRY-RUN restore plan (no files or databases modified; pass --confirm-apply to execute)"
+    info "  source backup     : ${ts_dir} (mode=${backup_mode}, chain_links=${#RESOLVED_CHAIN[@]})"
+    info "  chain order       : $(printf '%s -> ' "${RESOLVED_CHAIN[@]##*/}" | sed 's/ -> $//')"
+    info "  target directory  : ${target_dir}"
+    if [[ "${has_app_config}" -eq 1 ]]; then
+      info "  [step 1] extract  : ${ts_dir}/app-config.tar.gz -> ${target_dir}"
+    else
+      info "  [step 1] extract  : app-config.tar.gz not present (skip)"
+    fi
+    if [[ "${has_app_data}" -eq 1 ]]; then
+      info "  [step 2] extract  : ${ts_dir}/app-data.tar.gz -> ${target_dir}"
+    else
+      info "  [step 2] extract  : app-data.tar.gz not present (skip)"
+    fi
+    if [[ "${backup_mode}" == "incremental" ]]; then
+      info "  [step 3] database : pg_combinebackup (${#RESOLVED_CHAIN[@]} links) -> ${target_dir}/pgdata-restored"
+    else
+      if [[ "${has_physical}" -eq 1 ]]; then
+        info "  [step 3a] pg phys : verify & stage ${ts_dir}/physical -> ${target_dir}/pgdata-restored"
+      fi
+      if [[ ${#dbs[@]} -gt 0 ]]; then
+        info "  [step 3b] pg dump : pg_restore (${dbs[*]}) into isolated <db>_restored_${ts_slug} databases"
+      fi
+    fi
+    if [[ "${START_STACK}" -eq 1 ]]; then
+      info "  [step 4] compose  : validate ${target_dir}/imgversion.conf and start Compose project dts-restore-${ts_slug}"
+    else
+      info "  [step 4] compose  : skipped (pass --start-stack with --confirm-apply to start stack)"
+    fi
+    info "restore dry-run plan completed (SHA256SUMS PASS, zero mutations)."
+    return 0
+  fi
+
+  if [[ "${target_dir}" == "/data/dts-stack" ]]; then
+    warn "applying restore explicitly targeting /data/dts-stack (--confirm-apply set)"
+  fi
+
+  install -d -m 700 "${target_dir}"
+  info "applying restore from ${ts_dir} (mode=${backup_mode}) into ${target_dir}"
+
+  if [[ "${has_app_config}" -eq 1 ]]; then
+    verify_and_extract_tar_archive "${ts_dir}/app-config.tar.gz" "${target_dir}"
+    info "extracted app-config.tar.gz -> ${target_dir}"
+  fi
+  if [[ "${has_app_data}" -eq 1 ]]; then
+    verify_and_extract_tar_archive "${ts_dir}/app-data.tar.gz" "${target_dir}"
+    info "extracted app-data.tar.gz -> ${target_dir}"
+  fi
+
+  if [[ "${backup_mode}" == "incremental" ]]; then
+    combine_incremental_chain_to_dir "${target_dir}/pgdata-restored" \
+      || die "failed to reconstruct PG incremental chain into ${target_dir}/pgdata-restored"
+  else
+    if [[ "${has_physical}" -eq 1 ]]; then
+      if command -v pg_verifybackup >/dev/null 2>&1 || [[ -n "${PG_CONTAINER}" ]]; then
+        verify_physical_full_backup "${ts_dir}/physical" || die "physical backup verification failed for ${ts_dir}/physical"
+      fi
+      rm -rf -- "${target_dir}/pgdata-restored"
+      install -d -m 700 "${target_dir}/pgdata-restored"
+      tar -C "${ts_dir}/physical" -cf - . | tar -C "${target_dir}/pgdata-restored" -xf -
+      info "staged verified PG physical backup -> ${target_dir}/pgdata-restored"
+    fi
+
+    if [[ ${#dbs[@]} -gt 0 ]]; then
+      if [[ -n "${PG_CONTAINER}" ]] && docker exec -i "${PG_CONTAINER}" pg_isready -q >/dev/null 2>&1; then
+        local failures=0 isolated_db rc_out rc
+        for db in "${dbs[@]}"; do
+          [[ -f "${ts_dir}/${db}.dump" ]] || { warn "restore ${db}: dump file missing"; failures=$((failures+1)); continue; }
+          isolated_db="${db}_restored_${ts_slug}"
+          info "restoring ${db}.dump -> isolated database ${isolated_db} ..."
+          psql_admin "DROP DATABASE IF EXISTS \"${isolated_db}\""
+          psql_admin "CREATE DATABASE \"${isolated_db}\""
+          rc=0
+          rc_out="$(docker exec -i "${PG_CONTAINER}" pg_restore -U postgres --no-owner --no-privileges -d "${isolated_db}" < "${ts_dir}/${db}.dump" 2>&1)" || rc=$?
+          if [[ "${rc}" -ne 0 ]]; then
+            warn "pg_restore ${db} -> ${isolated_db} exited ${rc}: $(echo "${rc_out}" | tail -n 3 | tr '\n' ' ')"
+            failures=$(( failures + 1 ))
+          else
+            info "restored logical dump ${db} -> ${isolated_db}: PASS"
+          fi
+        done
+        [[ ${failures} -eq 0 ]] || die "logical pg_restore finished with ${failures} failure(s)"
+      elif [[ "${has_physical}" -eq 0 ]]; then
+        require_pg
+      else
+        warn "no running dts-pg container found; logical pg_restore skipped while physical pgdata-restored was staged in ${target_dir}/pgdata-restored"
+      fi
+    fi
+  fi
+
+  if [[ "${START_STACK}" -eq 1 ]]; then
+    start_restored_stack "${target_dir}" "${ts_base}" || die "restored stack startup/health check failed"
+  fi
+
+  info "restore completed into ${target_dir}: PASS"
+}
+
 case "${ACTION}" in
   backup) run_backup ;;
   restore-check) run_restore_check ;;
+  restore) run_restore ;;
 esac

@@ -54,7 +54,7 @@ class AssetPermissionPhysicalSourcePolicyTest {
         CatalogMaskingRule mask = new CatalogMaskingRule();
         mask.setColumn("owner");
         when(masking.findByDataset(dataset)).thenReturn(List.of(mask));
-        var response = resource.policyV1(request(CatalogAssetKey.dataset(dataset)));
+        var response = resource.policyV1(nonPrivilegedRequest(CatalogAssetKey.dataset(dataset)));
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         assertThat(response.getBody().maskedColumns()).containsExactly("owner");
         verify(masking, never()).findByDataset(other);
@@ -83,6 +83,12 @@ class AssetPermissionPhysicalSourcePolicyTest {
     private AssetPermissionInternalResource.CheckRequest request(String id) {
         return new AssetPermissionInternalResource.CheckRequest("xiezm", List.of("ROLE_INST_DATA_OWNER"),
             "INFO", "CONFIDENTIAL", "SECRET", "READ",
+            new AssetPermissionInternalResource.AssetRefDto("DATASET", id, id));
+    }
+
+    private AssetPermissionInternalResource.CheckRequest nonPrivilegedRequest(String id) {
+        return new AssetPermissionInternalResource.CheckRequest("alice", List.of("ROLE_EMPLOYEE"),
+            "INFO", "SECRET", "SECRET", "READ",
             new AssetPermissionInternalResource.AssetRefDto("DATASET", id, id));
     }
 

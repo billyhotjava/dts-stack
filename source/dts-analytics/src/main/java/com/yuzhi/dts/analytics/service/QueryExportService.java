@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 /**
  * Service for exporting query results to various formats.
  *
- * <p>Supports CSV, Excel (XLSX), JSON, and Word (DOCX) export formats.
+ * <p>Supports CSV, Excel (XLSX), JSON, Word (DOCX), and PDF export formats.
  */
 @Service
 public class QueryExportService {
@@ -37,15 +37,24 @@ public class QueryExportService {
 
     private final ObjectMapper objectMapper;
     private final ReportWordRenderer reportWordRenderer;
+    private final ReportPdfRenderer reportPdfRenderer;
 
     public QueryExportService(ObjectMapper objectMapper) {
-        this(objectMapper, new ReportWordRenderer());
+        this(objectMapper, new ReportWordRenderer(), new ReportPdfRenderer());
+    }
+
+    public QueryExportService(ObjectMapper objectMapper, ReportWordRenderer reportWordRenderer) {
+        this(objectMapper, reportWordRenderer, new ReportPdfRenderer());
     }
 
     @Autowired
-    public QueryExportService(ObjectMapper objectMapper, ReportWordRenderer reportWordRenderer) {
+    public QueryExportService(
+            ObjectMapper objectMapper,
+            ReportWordRenderer reportWordRenderer,
+            ReportPdfRenderer reportPdfRenderer) {
         this.objectMapper = objectMapper;
         this.reportWordRenderer = reportWordRenderer;
+        this.reportPdfRenderer = reportPdfRenderer;
     }
 
     /**
@@ -206,6 +215,43 @@ public class QueryExportService {
     }
 
     /**
+     * Export query result to PDF format.
+     *
+     * @param result the query result
+     * @param output the output stream
+     * @param options export options
+     * @throws IOException if writing fails
+     */
+    public void exportToPdf(DatasetQueryService.DatasetResult result, OutputStream output, ExportOptions options)
+            throws IOException {
+        exportToPdf(result, output, options, ReportPdfRenderer.ExportMetadata.empty());
+    }
+
+    /**
+     * Export query result to PDF format with export metadata/classification seal banner.
+     *
+     * @param result the query result
+     * @param output the output stream
+     * @param options export options
+     * @param metadata export metadata and classification seal
+     * @throws IOException if writing fails
+     */
+    public void exportToPdf(
+            DatasetQueryService.DatasetResult result,
+            OutputStream output,
+            ExportOptions options,
+            ReportPdfRenderer.ExportMetadata metadata) throws IOException {
+        String title = options != null && options.sheetName() != null && !options.sheetName().isBlank()
+                ? options.sheetName()
+                : "Query Results";
+        List<String> columns = (options == null || options.includeHeader())
+                ? extractColumnNames(result.cols())
+                : List.of();
+        byte[] bytes = reportPdfRenderer.renderTable(title, columns, result.rows(), metadata);
+        output.write(bytes);
+    }
+
+    /**
      * Get the content type for the export format.
      *
      * @param format the export format
@@ -217,6 +263,7 @@ public class QueryExportService {
             case EXCEL -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             case JSON -> "application/json; charset=utf-8";
             case DOCX -> ReportWordRenderer.DOCX_CONTENT_TYPE;
+            case PDF -> ReportPdfRenderer.PDF_CONTENT_TYPE;
         };
     }
 
@@ -232,6 +279,7 @@ public class QueryExportService {
             case EXCEL -> ".xlsx";
             case JSON -> ".json";
             case DOCX -> ".docx";
+            case PDF -> ".pdf";
         };
     }
 
@@ -333,7 +381,8 @@ public class QueryExportService {
         CSV,
         EXCEL,
         JSON,
-        DOCX
+        DOCX,
+        PDF
     }
 
     /**
@@ -371,6 +420,10 @@ public class QueryExportService {
         }
 
         public static ExportOptions forDocx() {
+            return new ExportOptions(true, false, null, "Query Results", null);
+        }
+
+        public static ExportOptions forPdf() {
             return new ExportOptions(true, false, null, "Query Results", null);
         }
 

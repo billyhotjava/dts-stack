@@ -75,11 +75,11 @@ public class JdbcBackupSnapshotExecutor {
     private static final int MAX_TABLES_PER_SNAPSHOT = 500;
     private static final int MAX_LOB_BYTES = 1024 * 1024;
     private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,127}$");
+    private static final Pattern SAFE_ISOLATED_SCHEMA = Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
+    private static final Pattern BACKUP_TS_PATTERN = Pattern.compile("^[0-9]{8}-[0-9]{6}$");
     private static final List<String> INCREMENTAL_TIME_COLUMNS = List.of(
         "last_modified_date",
-        "updated_at",
-        "created_date",
-        "created_at"
+        "updated_at"
     );
     private static final List<String> CONFIG_TABLE_PREFIXES = List.of(
         "security_",
@@ -319,18 +319,30 @@ public class JdbcBackupSnapshotExecutor {
 
     /**
      * Verifies the target backup artifact and its entire incremental chain (existence, streaming SHA-256
-     * checksum equality, and GZIP JSON snapshot integrity). When {@code dryRun} is false, performs
-     * controlled read-only schema/column compatibility verification against the live DataSource (or
-     * returns CLI restore guidance for non-snapshot external binary archives such as {@code pg_dump}).
+     * checksum equality, and GZIP JSON snapshot integrity). When {@code dryRun} is true, executes zero-write
+     * verification and optional live schema compatibility check. When {@code dryRun} is false, replays the
+     * full + incremental snapshot chain transactionally into an isolated restore schema (auto-derived as
+     * {@code dts_restore_<runIdPrefix>} when {@code targetSchema} is omitted).
      */
     public Map<String, Object> verifyAndRestore(SecurityBackupRun run, List<SecurityBackupRun> chain, boolean dryRun) {
+        return verifyAndRestore(run, chain, dryRun, null);
+    }
+
+    public Map<String, Object> verifyAndRestore(
+        SecurityBackupRun run,
+        List<SecurityBackupRun> chain,
+        boolean dryRun,
+        @Nullable String targetSchema
+    ) {
         if (run == null) {
             throw new IllegalArgumentException("备份运行记录不能为空");
         }
+        String validatedTargetSchema = validateIsolatedTargetSchema(targetSchema);
 
         List<SecurityBackupRun> orderedChain = normalizeChain(run, chain);
         List<Map<String, Object>> chainReports = new ArrayList<>();
         Map<String, AggregatedTable> aggregatedTables = new LinkedHashMap<>();
+        List<TableSnapshotSlice> replaySlices = new ArrayList<>();
 
         String previousSha = null;
         String targetActualSha = null;
@@ -433,24 +445,41 @@ public class JdbcBackupSnapshotExecutor {
                         String safeSchema = StringUtils.hasText(schema) ? schema : "public";
                         String key = safeSchema + "." + tableName;
                         String filterMode = textOrNull(tbl.get("filterMode"));
+                        String primaryKeyColumn = textOrNull(tbl.get("primaryKeyColumn"));
+                        if (primaryKeyColumn != null && !isSafeIdentifier(primaryKeyColumn)) {
+                            primaryKeyColumn = null;
+                        }
                         JsonNode rowsNode = tbl.path("rows");
                         long rowCount = rowsNode.isArray() ? rowsNode.size() : tbl.path("rowCount").asLong(0L);
-                        List<String> colNames = new ArrayList<>();
-                        JsonNode colsNode = tbl.path("columns");
-                        if (colsNode.isArray()) {
-                            for (JsonNode col : colsNode) {
-                                String colName = textOrNull(col.get("name"));
-                                if (StringUtils.hasText(colName)) {
-                                    colNames.add(colName);
-                                }
-                            }
-                        }
+                        List<ColumnMeta> colMetas = extractColumnMetas(tbl.path("columns"));
+                        List<String> colNames = colMetas.stream().map(ColumnMeta::name).toList();
 
                         AggregatedTable agg = aggregatedTables.computeIfAbsent(key, k -> new AggregatedTable(safeSchema, tableName));
                         agg.addColumns(colNames);
                         agg.addRows(rowCount);
                         if (StringUtils.hasText(filterMode)) {
                             agg.setLastFilterMode(filterMode);
+                        }
+                        if (primaryKeyColumn != null) {
+                            agg.setPrimaryKeyColumn(primaryKeyColumn);
+                        }
+
+                        if (!dryRun) {
+                            List<Map<String, Object>> extractedRows = extractRows(rowsNode);
+                            Set<String> activePks = extractActivePrimaryKeys(tbl.get("activePrimaryKeys"));
+                            boolean activePksTruncated = tbl.path("activePrimaryKeysTruncated").asBoolean(false);
+                            replaySlices.add(
+                                new TableSnapshotSlice(
+                                    safeSchema,
+                                    tableName,
+                                    StringUtils.hasText(filterMode) ? filterMode : (nodeMode != null ? nodeMode : "FULL"),
+                                    primaryKeyColumn,
+                                    colMetas,
+                                    extractedRows,
+                                    activePks,
+                                    activePksTruncated
+                                )
+                            );
                         }
                         nodeTableCount++;
                         nodeRowCount += rowCount;
@@ -522,9 +551,12 @@ public class JdbcBackupSnapshotExecutor {
         report.put("verifiedAt", verifiedAt.toString());
 
         if (!targetIsSnapshot) {
+            String tsHint = extractBackupTimestampHint(run.getArtifactUri());
             String restoreCmd = "EXTERNAL_PG_DUMP".equals(targetArtifactFormat)
                 ? "pg_restore --clean --if-exists --no-owner -d \"$PGDATABASE\" \"" + run.getArtifactUri() + "\""
-                : "bin/dts-backup --restore \"" + run.getArtifactUri() + "\"";
+                : "bin/dts-backup --restore " + tsHint + " --target-dir /tmp/dts-restore-drill --confirm-apply";
+            report.put("restored", Boolean.FALSE);
+            report.put("restoreMode", "EXTERNAL_CLI_GUIDANCE");
             report.put("tableCount", 0);
             report.put("totalRows", 0L);
             report.put("tables", List.of());
@@ -550,7 +582,25 @@ public class JdbcBackupSnapshotExecutor {
         }
 
         if (dryRun) {
+            Map<String, Set<String>> liveTableColumns = null;
+            if (dataSource != null) {
+                try (Connection conn = dataSource.getConnection()) {
+                    try {
+                        if (!conn.isReadOnly()) {
+                            conn.setReadOnly(true);
+                        }
+                    } catch (SQLException ignored) {
+                        // ignore driver readOnly restriction during read-only check
+                    }
+                    liveTableColumns = loadLiveTableColumns(conn);
+                } catch (SQLException ex) {
+                    log.debug("Dry-run live schema compatibility lookup skipped: {}", ex.getMessage());
+                }
+            }
+
             List<Map<String, Object>> tableReports = new ArrayList<>();
+            int compatibleCount = 0;
+            int incompatibleCount = 0;
             for (AggregatedTable t : aggregatedTables.values()) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("schema", t.schema);
@@ -558,17 +608,51 @@ public class JdbcBackupSnapshotExecutor {
                 item.put("rowCount", t.totalRows);
                 item.put("columnCount", t.columns.size());
                 item.put("filterMode", t.lastFilterMode);
-                item.put("status", "READY_FOR_RESTORE");
+                if (t.primaryKeyColumn != null) {
+                    item.put("primaryKeyColumn", t.primaryKeyColumn);
+                }
+                if (liveTableColumns != null) {
+                    String fullKey = (t.schema + "." + t.table).toLowerCase(Locale.ROOT);
+                    Set<String> liveCols = liveTableColumns.get(fullKey);
+                    boolean exists = liveCols != null;
+                    List<String> missingCols = new ArrayList<>();
+                    if (exists) {
+                        for (String col : t.columns) {
+                            if (!liveCols.contains(col.toLowerCase(Locale.ROOT))) {
+                                missingCols.add(col);
+                            }
+                        }
+                    }
+                    boolean compatible = exists && missingCols.isEmpty();
+                    if (compatible) {
+                        compatibleCount++;
+                    } else {
+                        incompatibleCount++;
+                    }
+                    item.put("existsInTarget", exists);
+                    item.put("schemaCompatible", compatible);
+                    item.put("missingColumns", missingCols);
+                    item.put("status", !exists ? "TABLE_MISSING" : (compatible ? "READY_FOR_RESTORE" : "COLUMN_MISMATCH"));
+                } else {
+                    item.put("status", "READY_FOR_RESTORE");
+                }
                 tableReports.add(item);
             }
+            report.put("restored", Boolean.FALSE);
+            report.put("restoreMode", "VERIFY_ONLY");
             report.put("tableCount", tableReports.size());
             report.put("totalRows", totalRestorableRows);
             report.put("tables", tableReports);
+            if (liveTableColumns != null) {
+                report.put("schemaCompatible", incompatibleCount == 0);
+                report.put("compatibleTables", compatibleCount);
+                report.put("incompatibleTables", incompatibleCount);
+            }
             report.put("restoreStatus", "DRY_RUN_PASSED");
             report.put(
                 "message",
                 String.format(
-                    "快照校验与恢复预演通过：增量链深度=%d，校验和一致，待恢复表=%d 张，总行数=%d 行。",
+                    "快照校验与恢复预演通过（仅校验未写入）：增量链深度=%d，校验和一致，待恢复表=%d 张，总行数=%d 行。",
                     chainReports.size(),
                     tableReports.size(),
                     totalRestorableRows
@@ -577,81 +661,38 @@ public class JdbcBackupSnapshotExecutor {
             return report;
         }
 
-        // dryRun == false: controlled live schema/column compatibility verification (zero destructive writes)
+        // dryRun == false: real isolated-schema transactional replay across full + incremental chain
         if (dataSource == null) {
-            throw new IllegalStateException("数据源 DataSource 不可用，无法执行受控恢复目标表结构校验");
+            throw new IllegalStateException("数据源 DataSource 不可用，无法执行隔离 Schema 事务恢复回放");
         }
+        String isolatedSchema = validatedTargetSchema != null ? validatedTargetSchema : deriveIsolatedSchema(run);
+        ReplaySummary replaySummary = replayChainIntoIsolatedSchema(isolatedSchema, replaySlices);
 
-        List<Map<String, Object>> tableReports = new ArrayList<>();
-        int compatibleCount = 0;
-        int incompatibleCount = 0;
-
-        try (Connection conn = dataSource.getConnection()) {
-            Map<String, Set<String>> liveTableColumns = loadLiveTableColumns(conn);
-            for (AggregatedTable t : aggregatedTables.values()) {
-                String fullKey = (t.schema + "." + t.table).toLowerCase(Locale.ROOT);
-                Set<String> liveCols = liveTableColumns.get(fullKey);
-                boolean exists = liveCols != null;
-                List<String> missingCols = new ArrayList<>();
-                if (exists) {
-                    for (String col : t.columns) {
-                        if (!liveCols.contains(col.toLowerCase(Locale.ROOT))) {
-                            missingCols.add(col);
-                        }
-                    }
-                }
-                boolean compatible = exists && missingCols.isEmpty();
-                Long currentRows = null;
-                if (compatible && isSafeIdentifier(t.schema) && isSafeIdentifier(t.table)) {
-                    currentRows = countTableRows(conn, t.schema, t.table);
-                }
-                if (compatible) {
-                    compatibleCount++;
-                } else {
-                    incompatibleCount++;
-                }
-
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("schema", t.schema);
-                item.put("table", t.table);
-                item.put("rowCount", t.totalRows);
-                item.put("columnCount", t.columns.size());
-                item.put("filterMode", t.lastFilterMode);
-                item.put("existsInTarget", exists);
-                item.put("schemaCompatible", compatible);
-                item.put("missingColumns", missingCols);
-                if (currentRows != null) {
-                    item.put("currentTargetRows", currentRows);
-                }
-                item.put("status", !exists ? "TABLE_MISSING" : (compatible ? "COMPATIBLE" : "COLUMN_MISMATCH"));
-                tableReports.add(item);
-            }
-        } catch (SQLException ex) {
-            throw new IllegalStateException("受控恢复校验连接目标数据库失败：" + ex.getMessage(), ex);
-        }
-
-        boolean allCompatible = incompatibleCount == 0;
-        report.put("tableCount", tableReports.size());
-        report.put("totalRows", totalRestorableRows);
-        report.put("tables", tableReports);
-        report.put("schemaCompatible", allCompatible);
-        report.put("compatibleTables", compatibleCount);
-        report.put("incompatibleTables", incompatibleCount);
-        report.put("restoreStatus", allCompatible ? "VERIFIED_COMPATIBLE" : "SCHEMA_INCOMPATIBLE");
+        report.put("restored", Boolean.TRUE);
+        report.put("restoreMode", "ISOLATED_RESTORE");
+        report.put("isolatedSchema", isolatedSchema);
+        report.put("replayedTables", replaySummary.replayedTables());
+        report.put("replayedRows", replaySummary.replayedRows());
+        report.put("deletedRowsReplayed", replaySummary.deletedRowsReplayed());
+        report.put("restoredRows", replaySummary.finalRestoredRows());
+        report.put("tableCount", replaySummary.tableReports().size());
+        report.put("totalRows", replaySummary.finalRestoredRows());
+        report.put("tables", replaySummary.tableReports());
+        report.put("schemaCompatible", Boolean.TRUE);
+        report.put("compatibleTables", replaySummary.replayedTables());
+        report.put("incompatibleTables", 0);
+        report.put("restoreStatus", "ISOLATED_RESTORED");
         report.put(
             "message",
-            allCompatible
-                ? String.format(
-                    "受控恢复验证通过：增量链深度=%d，SHA-256 校验一致，已核验 %d 张目标表结构完全兼容，可恢复总行数=%d 行。",
-                    chainReports.size(),
-                    compatibleCount,
-                    totalRestorableRows
-                )
-                : String.format(
-                    "受控恢复验证发现结构差异：兼容表=%d 张，不兼容或缺失表=%d 张，请先对齐表结构后再恢复。",
-                    compatibleCount,
-                    incompatibleCount
-                )
+            String.format(
+                "隔离 Schema 事务恢复回放完成：目标 Schema=%s，增量链深度=%d，SHA-256 校验一致，回放表=%d 张，回放写入=%d 行，回放删除=%d 行，最终恢复=%d 行。",
+                isolatedSchema,
+                chainReports.size(),
+                replaySummary.replayedTables(),
+                replaySummary.replayedRows(),
+                replaySummary.deletedRowsReplayed(),
+                replaySummary.finalRestoredRows()
+            )
         );
         return report;
     }
@@ -705,6 +746,7 @@ public class JdbcBackupSnapshotExecutor {
         JsonGenerator gen
     ) throws SQLException, IOException {
         List<ColumnMeta> discoveredColumns = discoverTableColumns(conn, table);
+        String primaryKeyColumn = discoverSinglePrimaryKeyColumn(conn, table, discoveredColumns);
         String incrementalCol = "INCREMENTAL".equals(effectiveMode) && sinceTimestamp != null
             ? findIncrementalTimestampColumn(discoveredColumns)
             : null;
@@ -714,24 +756,18 @@ public class JdbcBackupSnapshotExecutor {
         gen.writeStringField("table", table.table());
         gen.writeStringField("exportedAt", exportedAt.toString());
 
-        if ("INCREMENTAL".equals(effectiveMode) && sinceTimestamp != null && incrementalCol == null) {
-            gen.writeStringField("filterMode", "SKIPPED_NO_TIMESTAMP");
-            gen.writeNullField("incrementalColumn");
-            writeColumnsArray(gen, discoveredColumns);
-            gen.writeArrayFieldStart("rows");
-            gen.writeEndArray();
-            gen.writeNumberField("rowCount", 0);
-            gen.writeBooleanField("truncated", false);
-            gen.writeEndObject();
-            return new TableExportStats(0L, false);
-        }
-
         String quotedTable = "\"" + table.schema() + "\".\"" + table.table() + "\"";
         String sql;
         String filterMode;
-        if (incrementalCol != null) {
-            sql = "SELECT * FROM " + quotedTable + " WHERE \"" + incrementalCol + "\" >= ? ORDER BY \"" + incrementalCol + "\" ASC LIMIT ?";
-            filterMode = "INCREMENTAL";
+        if ("INCREMENTAL".equals(effectiveMode) && sinceTimestamp != null) {
+            if (incrementalCol != null) {
+                sql = "SELECT * FROM " + quotedTable + " WHERE \"" + incrementalCol + "\" >= ? ORDER BY \"" + incrementalCol + "\" ASC LIMIT ?";
+                filterMode = "INCREMENTAL";
+            } else {
+                // No update timestamp column: fall back to full export so rows are never silently missed
+                sql = "SELECT * FROM " + quotedTable + " LIMIT ?";
+                filterMode = "FULL_FALLBACK";
+            }
         } else {
             sql = "SELECT * FROM " + quotedTable + " LIMIT ?";
             filterMode = effectiveMode;
@@ -743,9 +779,16 @@ public class JdbcBackupSnapshotExecutor {
         } else {
             gen.writeNullField("incrementalColumn");
         }
+        if (primaryKeyColumn != null) {
+            gen.writeStringField("primaryKeyColumn", primaryKeyColumn);
+        } else {
+            gen.writeNullField("primaryKeyColumn");
+        }
 
         long rowCount = 0L;
         boolean truncated = false;
+        List<String> inlineActivePks = new ArrayList<>();
+        boolean collectInlinePks = primaryKeyColumn != null && !"INCREMENTAL".equals(filterMode);
 
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             try {
@@ -770,6 +813,7 @@ public class JdbcBackupSnapshotExecutor {
                 ResultSetMetaData rsMeta = rs.getMetaData();
                 int colCount = rsMeta.getColumnCount();
                 List<ColumnMeta> effectiveColumns = new ArrayList<>(colCount);
+                int pkColIdx = -1;
                 for (int i = 1; i <= colCount; i++) {
                     String colLabel = rsMeta.getColumnLabel(i);
                     if (!StringUtils.hasText(colLabel)) {
@@ -778,6 +822,9 @@ public class JdbcBackupSnapshotExecutor {
                     String typeName = rsMeta.getColumnTypeName(i);
                     int jdbcType = rsMeta.getColumnType(i);
                     effectiveColumns.add(new ColumnMeta(colLabel, typeName != null ? typeName : "unknown", jdbcType));
+                    if (primaryKeyColumn != null && colLabel != null && colLabel.equalsIgnoreCase(primaryKeyColumn)) {
+                        pkColIdx = i;
+                    }
                 }
 
                 writeColumnsArray(gen, effectiveColumns.isEmpty() ? discoveredColumns : effectiveColumns);
@@ -793,6 +840,9 @@ public class JdbcBackupSnapshotExecutor {
                         String colName = effectiveColumns.get(i - 1).name();
                         Object rawVal = rs.getObject(i);
                         Object normalized = normalizeJdbcValue(rawVal);
+                        if (collectInlinePks && i == pkColIdx && normalized != null) {
+                            inlineActivePks.add(String.valueOf(normalized));
+                        }
                         gen.writeFieldName(colName);
                         writeJsonScalarOrStructured(gen, normalized);
                     }
@@ -803,10 +853,618 @@ public class JdbcBackupSnapshotExecutor {
             }
         }
 
+        if (primaryKeyColumn != null) {
+            List<String> activePks;
+            boolean activePksTruncated;
+            if (collectInlinePks) {
+                activePks = inlineActivePks;
+                activePksTruncated = truncated;
+            } else {
+                ActivePrimaryKeyCapture captured = fetchActivePrimaryKeys(conn, table, primaryKeyColumn);
+                activePks = captured.keys();
+                activePksTruncated = captured.truncated();
+            }
+            gen.writeArrayFieldStart("activePrimaryKeys");
+            for (String pk : activePks) {
+                gen.writeString(pk);
+            }
+            gen.writeEndArray();
+            gen.writeBooleanField("activePrimaryKeysTruncated", activePksTruncated);
+        }
+
         gen.writeNumberField("rowCount", rowCount);
         gen.writeBooleanField("truncated", truncated);
         gen.writeEndObject();
         return new TableExportStats(rowCount, truncated);
+    }
+
+    @Nullable
+    private String discoverSinglePrimaryKeyColumn(Connection conn, TableRef table, List<ColumnMeta> columns) {
+        try {
+            DatabaseMetaData meta = conn.getMetaData();
+            if (meta == null) {
+                return null;
+            }
+            Set<String> pkCols = new LinkedHashSet<>();
+            try (ResultSet rs = meta.getPrimaryKeys(null, table.schema(), table.table())) {
+                if (rs != null) {
+                    while (rs.next()) {
+                        String colName = rs.getString("COLUMN_NAME");
+                        if (StringUtils.hasText(colName) && isSafeIdentifier(colName.trim())) {
+                            pkCols.add(colName.trim());
+                        }
+                    }
+                }
+            }
+            if (pkCols.size() != 1) {
+                return null;
+            }
+            String pk = pkCols.iterator().next();
+            for (ColumnMeta col : columns) {
+                if (col.name().equalsIgnoreCase(pk)) {
+                    return col.name();
+                }
+            }
+            return pk;
+        } catch (SQLException ex) {
+            log.debug("Primary key discovery skipped for {}.{}: {}", table.schema(), table.table(), ex.getMessage());
+            return null;
+        }
+    }
+
+    private ActivePrimaryKeyCapture fetchActivePrimaryKeys(Connection conn, TableRef table, String primaryKeyColumn) {
+        String sql =
+            "SELECT \"" +
+            primaryKeyColumn +
+            "\" FROM \"" +
+            table.schema() +
+            "\".\"" +
+            table.table() +
+            "\" ORDER BY \"" +
+            primaryKeyColumn +
+            "\" ASC LIMIT ?";
+        List<String> keys = new ArrayList<>();
+        boolean truncated = false;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            try {
+                ps.setFetchSize(500);
+            } catch (SQLException ignored) {
+                // ignore
+            }
+            try {
+                ps.setMaxRows(maxRowsPerTable + 1);
+            } catch (SQLException ignored) {
+                // ignore
+            }
+            ps.setInt(1, maxRowsPerTable + 1);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (keys.size() >= maxRowsPerTable) {
+                        truncated = true;
+                        break;
+                    }
+                    Object val = normalizeJdbcValue(rs.getObject(1));
+                    if (val != null) {
+                        keys.add(String.valueOf(val));
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            log.warn("Failed to capture activePrimaryKeys for {}.{}: {}", table.schema(), table.table(), ex.getMessage());
+            return new ActivePrimaryKeyCapture(List.of(), true);
+        }
+        return new ActivePrimaryKeyCapture(keys, truncated);
+    }
+
+    private ReplaySummary replayChainIntoIsolatedSchema(String isolatedSchema, List<TableSnapshotSlice> allSlices) {
+        Map<String, List<TableSnapshotSlice>> grouped = new LinkedHashMap<>();
+        Map<String, Set<String>> schemasByTableName = new LinkedHashMap<>();
+        for (TableSnapshotSlice slice : allSlices) {
+            String key = (slice.sourceSchema() + "." + slice.table()).toLowerCase(Locale.ROOT);
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(slice);
+            schemasByTableName
+                .computeIfAbsent(slice.table().toLowerCase(Locale.ROOT), k -> new LinkedHashSet<>())
+                .add(slice.sourceSchema().toLowerCase(Locale.ROOT));
+        }
+
+        List<Map<String, Object>> tableReports = new ArrayList<>();
+        int replayedTables = 0;
+        long totalReplayedRows = 0L;
+        long totalDeletedRows = 0L;
+        long totalFinalRows = 0L;
+
+        try (Connection conn = dataSource.getConnection()) {
+            boolean previousAutoCommit = true;
+            boolean previousReadOnly = false;
+            boolean changedReadOnly = false;
+            boolean changedAutoCommit = false;
+            try {
+                previousReadOnly = conn.isReadOnly();
+                if (previousReadOnly) {
+                    conn.setReadOnly(false);
+                    changedReadOnly = true;
+                }
+            } catch (SQLException ignored) {
+                // ignore driver readOnly restriction
+            }
+            try {
+                previousAutoCommit = conn.getAutoCommit();
+                if (previousAutoCommit) {
+                    conn.setAutoCommit(false);
+                    changedAutoCommit = true;
+                }
+            } catch (SQLException ex) {
+                throw new IllegalStateException("开启隔离恢复数据库事务失败：" + ex.getMessage(), ex);
+            }
+
+            try {
+                executeDdl(conn, "CREATE SCHEMA IF NOT EXISTS \"" + isolatedSchema + "\"");
+
+                for (List<TableSnapshotSlice> slices : grouped.values()) {
+                    if (slices.isEmpty()) {
+                        continue;
+                    }
+                    TableSnapshotSlice first = slices.get(0);
+                    String sourceSchema = first.sourceSchema();
+                    String sourceTable = first.table();
+                    boolean tableNameCollides = schemasByTableName.getOrDefault(sourceTable.toLowerCase(Locale.ROOT), Set.of()).size() > 1;
+                    String isolatedTable = tableNameCollides ? (sourceSchema + "_" + sourceTable) : sourceTable;
+                    if (!isSafeIdentifier(isolatedTable)) {
+                        throw new IllegalStateException("隔离恢复目标表名不合法：" + isolatedTable);
+                    }
+
+                    List<ColumnMeta> mergedCols = mergeColumnsAcrossSlices(slices);
+                    if (mergedCols.isEmpty()) {
+                        continue;
+                    }
+                    String effectivePk = resolvePrimaryKeyAcrossSlices(slices, mergedCols);
+                    Map<String, String> colSqlTypes = new LinkedHashMap<>();
+                    for (ColumnMeta col : mergedCols) {
+                        colSqlTypes.put(col.name(), resolveIsolatedSqlType(col));
+                    }
+
+                    String quotedIsolated = "\"" + isolatedSchema + "\".\"" + isolatedTable + "\"";
+                    executeDdl(conn, "DROP TABLE IF EXISTS " + quotedIsolated);
+                    executeDdl(conn, buildCreateTableSql(quotedIsolated, mergedCols, colSqlTypes, effectivePk));
+
+                    Set<String> activeKeysInTarget = new LinkedHashSet<>();
+                    long tableReplayedRows = 0L;
+                    long tableDeletedRows = 0L;
+                    String lastFilterMode = first.filterMode();
+
+                    String insertSql = buildInsertOrUpsertSql(quotedIsolated, mergedCols, effectivePk);
+                    String plainInsertSql = buildPlainInsertSql(quotedIsolated, mergedCols);
+
+                    for (int sliceIdx = 0; sliceIdx < slices.size(); sliceIdx++) {
+                        TableSnapshotSlice slice = slices.get(sliceIdx);
+                        lastFilterMode = slice.filterMode();
+                        boolean isFullReplace = sliceIdx > 0 && isFullReplacementMode(slice.filterMode());
+
+                        if (isFullReplace) {
+                            if (effectivePk != null && slice.activePrimaryKeys() != null && !slice.activePrimaryKeysTruncated()) {
+                                for (String existingKey : activeKeysInTarget) {
+                                    if (!slice.activePrimaryKeys().contains(existingKey)) {
+                                        tableDeletedRows++;
+                                    }
+                                }
+                            }
+                            executeDdl(conn, "TRUNCATE TABLE " + quotedIsolated);
+                            activeKeysInTarget.clear();
+                        }
+
+                        if (!slice.rows().isEmpty()) {
+                            for (Map<String, Object> row : slice.rows()) {
+                                Object pkRaw = effectivePk != null ? findRowValue(row, effectivePk) : null;
+                                boolean useUpsert = effectivePk != null && pkRaw != null;
+                                String sqlToRun = useUpsert ? insertSql : plainInsertSql;
+                                try (PreparedStatement ps = conn.prepareStatement(sqlToRun)) {
+                                    for (int i = 0; i < mergedCols.size(); i++) {
+                                        ColumnMeta col = mergedCols.get(i);
+                                        Object rawVal = findRowValue(row, col.name());
+                                        bindTypedValue(ps, i + 1, rawVal, colSqlTypes.get(col.name()));
+                                    }
+                                    ps.executeUpdate();
+                                }
+                                tableReplayedRows++;
+                                if (useUpsert) {
+                                    activeKeysInTarget.add(String.valueOf(pkRaw));
+                                }
+                            }
+                        }
+
+                        if (!isFullReplace && effectivePk != null && slice.activePrimaryKeys() != null && !slice.activePrimaryKeysTruncated()) {
+                            List<String> deletedKeys = new ArrayList<>();
+                            for (String existingKey : activeKeysInTarget) {
+                                if (!slice.activePrimaryKeys().contains(existingKey)) {
+                                    deletedKeys.add(existingKey);
+                                }
+                            }
+                            if (!deletedKeys.isEmpty()) {
+                                String deleteSql = "DELETE FROM " + quotedIsolated + " WHERE \"" + effectivePk + "\" = ?";
+                                String pkSqlType = colSqlTypes.getOrDefault(effectivePk, "TEXT");
+                                try (PreparedStatement deletePs = conn.prepareStatement(deleteSql)) {
+                                    for (String delKey : deletedKeys) {
+                                        bindTypedValue(deletePs, 1, delKey, pkSqlType);
+                                        int deleted = deletePs.executeUpdate();
+                                        tableDeletedRows += Math.max(0, deleted);
+                                        activeKeysInTarget.remove(delKey);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Long counted = countTableRows(conn, isolatedSchema, isolatedTable);
+                    long finalRows = counted != null ? counted : (effectivePk != null ? activeKeysInTarget.size() : tableReplayedRows);
+
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("schema", sourceSchema);
+                    item.put("table", sourceTable);
+                    item.put("isolatedSchema", isolatedSchema);
+                    item.put("isolatedTable", isolatedTable);
+                    item.put("columnCount", mergedCols.size());
+                    item.put("filterMode", lastFilterMode);
+                    if (effectivePk != null) {
+                        item.put("primaryKeyColumn", effectivePk);
+                    }
+                    item.put("replayedRows", tableReplayedRows);
+                    item.put("deletedRowsReplayed", tableDeletedRows);
+                    item.put("restoredRows", finalRows);
+                    item.put("rowCount", finalRows);
+                    item.put("schemaCompatible", Boolean.TRUE);
+                    item.put("status", "RESTORED");
+                    tableReports.add(item);
+
+                    replayedTables++;
+                    totalReplayedRows += tableReplayedRows;
+                    totalDeletedRows += tableDeletedRows;
+                    totalFinalRows += finalRows;
+                }
+
+                conn.commit();
+            } catch (Exception ex) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackEx) {
+                    log.warn("Rollback failed during isolated restore replay: {}", rollbackEx.getMessage());
+                }
+                if (ex instanceof IllegalStateException ise) {
+                    throw ise;
+                }
+                throw new IllegalStateException("隔离 Schema 事务恢复回放失败：" + ex.getMessage(), ex);
+            } finally {
+                if (changedAutoCommit) {
+                    try {
+                        conn.setAutoCommit(previousAutoCommit);
+                    } catch (SQLException ignored) {
+                        // ignore cleanup error
+                    }
+                }
+                if (changedReadOnly) {
+                    try {
+                        conn.setReadOnly(previousReadOnly);
+                    } catch (SQLException ignored) {
+                        // ignore cleanup error
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("隔离 Schema 恢复回放连接目标数据库失败：" + ex.getMessage(), ex);
+        }
+
+        return new ReplaySummary(replayedTables, totalReplayedRows, totalDeletedRows, totalFinalRows, tableReports);
+    }
+
+    private void executeDdl(Connection conn, String sql) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.execute();
+        }
+    }
+
+    private List<ColumnMeta> mergeColumnsAcrossSlices(List<TableSnapshotSlice> slices) {
+        Map<String, ColumnMeta> merged = new LinkedHashMap<>();
+        for (TableSnapshotSlice slice : slices) {
+            for (ColumnMeta col : slice.columns()) {
+                if (col != null && isSafeIdentifier(col.name())) {
+                    merged.put(col.name().toLowerCase(Locale.ROOT), col);
+                }
+            }
+        }
+        return new ArrayList<>(merged.values());
+    }
+
+    @Nullable
+    private String resolvePrimaryKeyAcrossSlices(List<TableSnapshotSlice> slices, List<ColumnMeta> mergedCols) {
+        String candidate = null;
+        for (TableSnapshotSlice slice : slices) {
+            if (StringUtils.hasText(slice.primaryKeyColumn()) && isSafeIdentifier(slice.primaryKeyColumn())) {
+                candidate = slice.primaryKeyColumn();
+            }
+        }
+        if (candidate == null) {
+            return null;
+        }
+        for (ColumnMeta col : mergedCols) {
+            if (col.name().equalsIgnoreCase(candidate)) {
+                return col.name();
+            }
+        }
+        return null;
+    }
+
+    private static String buildCreateTableSql(
+        String quotedTable,
+        List<ColumnMeta> columns,
+        Map<String, String> sqlTypes,
+        @Nullable String primaryKeyColumn
+    ) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("CREATE TABLE ").append(quotedTable).append(" (");
+        for (int i = 0; i < columns.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            ColumnMeta col = columns.get(i);
+            sb.append("\"").append(col.name()).append("\" ").append(sqlTypes.getOrDefault(col.name(), "TEXT"));
+        }
+        if (primaryKeyColumn != null) {
+            sb.append(", PRIMARY KEY (\"").append(primaryKeyColumn).append("\")");
+        }
+        sb.append(")");
+        return sb.toString();
+    }
+
+    private static String buildPlainInsertSql(String quotedTable, List<ColumnMeta> columns) {
+        StringBuilder cols = new StringBuilder();
+        StringBuilder placeholders = new StringBuilder();
+        for (int i = 0; i < columns.size(); i++) {
+            if (i > 0) {
+                cols.append(", ");
+                placeholders.append(", ");
+            }
+            cols.append("\"").append(columns.get(i).name()).append("\"");
+            placeholders.append("?");
+        }
+        return "INSERT INTO " + quotedTable + " (" + cols + ") VALUES (" + placeholders + ")";
+    }
+
+    private static String buildInsertOrUpsertSql(String quotedTable, List<ColumnMeta> columns, @Nullable String primaryKeyColumn) {
+        String base = buildPlainInsertSql(quotedTable, columns);
+        if (primaryKeyColumn == null) {
+            return base;
+        }
+        List<String> updateAssignments = new ArrayList<>();
+        for (ColumnMeta col : columns) {
+            if (!col.name().equalsIgnoreCase(primaryKeyColumn)) {
+                updateAssignments.add("\"" + col.name() + "\" = EXCLUDED.\"" + col.name() + "\"");
+            }
+        }
+        if (updateAssignments.isEmpty()) {
+            return base + " ON CONFLICT (\"" + primaryKeyColumn + "\") DO NOTHING";
+        }
+        return base + " ON CONFLICT (\"" + primaryKeyColumn + "\") DO UPDATE SET " + String.join(", ", updateAssignments);
+    }
+
+    private static String resolveIsolatedSqlType(ColumnMeta col) {
+        int jdbcType = col.jdbcType();
+        String typeName = col.typeName() != null ? col.typeName().trim().toLowerCase(Locale.ROOT) : "";
+        if (jdbcType == Types.BOOLEAN || jdbcType == Types.BIT || "bool".equals(typeName) || "boolean".equals(typeName)) {
+            return "BOOLEAN";
+        }
+        if (
+            jdbcType == Types.TINYINT ||
+            jdbcType == Types.SMALLINT ||
+            jdbcType == Types.INTEGER ||
+            jdbcType == Types.BIGINT ||
+            "int2".equals(typeName) ||
+            "int4".equals(typeName) ||
+            "int8".equals(typeName) ||
+            "smallint".equals(typeName) ||
+            "integer".equals(typeName) ||
+            "bigint".equals(typeName)
+        ) {
+            return "BIGINT";
+        }
+        if (
+            jdbcType == Types.REAL ||
+            jdbcType == Types.FLOAT ||
+            jdbcType == Types.DOUBLE ||
+            "float4".equals(typeName) ||
+            "float8".equals(typeName) ||
+            "real".equals(typeName) ||
+            "double precision".equals(typeName)
+        ) {
+            return "DOUBLE PRECISION";
+        }
+        if (jdbcType == Types.NUMERIC || jdbcType == Types.DECIMAL || "numeric".equals(typeName) || "decimal".equals(typeName)) {
+            return "NUMERIC";
+        }
+        return "TEXT";
+    }
+
+    private void bindTypedValue(PreparedStatement ps, int index, @Nullable Object rawVal, String isolatedSqlType) throws SQLException {
+        if (rawVal == null) {
+            ps.setNull(index, jdbcTypeForIsolatedType(isolatedSqlType));
+            return;
+        }
+        switch (isolatedSqlType) {
+            case "BOOLEAN" -> ps.setBoolean(
+                index,
+                rawVal instanceof Boolean b ? b : Boolean.parseBoolean(String.valueOf(rawVal).trim())
+            );
+            case "BIGINT" -> ps.setLong(
+                index,
+                rawVal instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(rawVal).trim())
+            );
+            case "DOUBLE PRECISION" -> ps.setDouble(
+                index,
+                rawVal instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(rawVal).trim())
+            );
+            case "NUMERIC" -> ps.setBigDecimal(
+                index,
+                rawVal instanceof BigDecimal bd ? bd : new BigDecimal(String.valueOf(rawVal).trim())
+            );
+            default -> ps.setString(index, stringifyForTextColumn(rawVal));
+        }
+    }
+
+    private static int jdbcTypeForIsolatedType(String isolatedSqlType) {
+        return switch (isolatedSqlType) {
+            case "BOOLEAN" -> Types.BOOLEAN;
+            case "BIGINT" -> Types.BIGINT;
+            case "DOUBLE PRECISION" -> Types.DOUBLE;
+            case "NUMERIC" -> Types.NUMERIC;
+            default -> Types.VARCHAR;
+        };
+    }
+
+    private String stringifyForTextColumn(Object rawVal) {
+        if (rawVal instanceof String s) {
+            return s;
+        }
+        if (rawVal instanceof Collection<?> || rawVal instanceof Map<?, ?>) {
+            try {
+                return objectMapper.writeValueAsString(rawVal);
+            } catch (Exception ignored) {
+                return String.valueOf(rawVal);
+            }
+        }
+        return String.valueOf(rawVal);
+    }
+
+    @Nullable
+    private static Object findRowValue(Map<String, Object> row, String colName) {
+        if (row.containsKey(colName)) {
+            return row.get(colName);
+        }
+        for (Map.Entry<String, Object> e : row.entrySet()) {
+            if (e.getKey() != null && e.getKey().equalsIgnoreCase(colName)) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static boolean isFullReplacementMode(@Nullable String filterMode) {
+        if (!StringUtils.hasText(filterMode)) {
+            return false;
+        }
+        String upper = filterMode.trim().toUpperCase(Locale.ROOT);
+        return "FULL".equals(upper) || "FULL_BASELINE".equals(upper) || "FULL_FALLBACK".equals(upper);
+    }
+
+    private List<ColumnMeta> extractColumnMetas(@Nullable JsonNode colsNode) {
+        List<ColumnMeta> cols = new ArrayList<>();
+        if (colsNode != null && colsNode.isArray()) {
+            for (JsonNode col : colsNode) {
+                String colName = textOrNull(col.get("name"));
+                if (StringUtils.hasText(colName) && isSafeIdentifier(colName)) {
+                    String typeName = textOrNull(col.get("type"));
+                    int jdbcType = col.path("jdbcType").asInt(Types.VARCHAR);
+                    cols.add(new ColumnMeta(colName, typeName != null ? typeName : "varchar", jdbcType));
+                }
+            }
+        }
+        return cols;
+    }
+
+    private List<Map<String, Object>> extractRows(@Nullable JsonNode rowsNode) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        if (rowsNode == null || !rowsNode.isArray()) {
+            return rows;
+        }
+        for (JsonNode rowNode : rowsNode) {
+            if (rowNode == null || !rowNode.isObject()) {
+                continue;
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            var fields = rowNode.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                row.put(entry.getKey(), unwrapJsonNode(entry.getValue()));
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    @Nullable
+    private static Set<String> extractActivePrimaryKeys(@Nullable JsonNode pksNode) {
+        if (pksNode == null || !pksNode.isArray()) {
+            return null;
+        }
+        Set<String> keys = new LinkedHashSet<>();
+        for (JsonNode item : pksNode) {
+            if (item != null && !item.isNull()) {
+                keys.add(item.asText());
+            }
+        }
+        return keys;
+    }
+
+    @Nullable
+    private Object unwrapJsonNode(@Nullable JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return null;
+        }
+        if (node.isTextual()) {
+            return node.textValue();
+        }
+        if (node.isBoolean()) {
+            return node.booleanValue();
+        }
+        if (node.isIntegralNumber()) {
+            return node.longValue();
+        }
+        if (node.isFloatingPointNumber()) {
+            return node.decimalValue();
+        }
+        return node.toString();
+    }
+
+    @Nullable
+    static String validateIsolatedTargetSchema(@Nullable String rawTargetSchema) {
+        if (!StringUtils.hasText(rawTargetSchema)) {
+            return null;
+        }
+        String normalized = rawTargetSchema.trim();
+        if (!SAFE_ISOLATED_SCHEMA.matcher(normalized).matches()) {
+            throw new IllegalArgumentException(
+                "隔离恢复 Schema 名称不合法（仅允许小写字母、数字和下划线，且以字母或下划线开头）：" + normalized
+            );
+        }
+        if ("public".equals(normalized) || isSystemSchema(normalized)) {
+            throw new IllegalArgumentException(
+                "禁止将隔离恢复目标 Schema 指向生产默认 Schema 或系统 Schema：" + normalized
+            );
+        }
+        return normalized;
+    }
+
+    private static String deriveIsolatedSchema(SecurityBackupRun run) {
+        String idHex = run != null && run.getId() != null
+            ? run.getId().toString().replace("-", "")
+            : UUID.randomUUID().toString().replace("-", "");
+        String prefix = idHex.substring(0, Math.min(8, idHex.length())).toLowerCase(Locale.ROOT);
+        return "dts_restore_" + prefix;
+    }
+
+    private static String extractBackupTimestampHint(@Nullable String artifactUri) {
+        if (!StringUtils.hasText(artifactUri)) {
+            return "latest";
+        }
+        try {
+            Path p = Path.of(artifactUri.trim());
+            for (int i = p.getNameCount() - 1; i >= 0; i--) {
+                String seg = p.getName(i).toString();
+                if (BACKUP_TS_PATTERN.matcher(seg).matches()) {
+                    return seg;
+                }
+            }
+        } catch (Exception ignored) {
+            // fallback to latest
+        }
+        return "latest";
     }
 
     private void writeColumnsArray(JsonGenerator gen, List<ColumnMeta> columns) throws IOException {
@@ -1352,6 +2010,27 @@ public class JdbcBackupSnapshotExecutor {
 
     private record TableExportStats(long rowCount, boolean truncated) {}
 
+    private record ActivePrimaryKeyCapture(List<String> keys, boolean truncated) {}
+
+    private record TableSnapshotSlice(
+        String sourceSchema,
+        String table,
+        String filterMode,
+        @Nullable String primaryKeyColumn,
+        List<ColumnMeta> columns,
+        List<Map<String, Object>> rows,
+        @Nullable Set<String> activePrimaryKeys,
+        boolean activePrimaryKeysTruncated
+    ) {}
+
+    private record ReplaySummary(
+        int replayedTables,
+        long replayedRows,
+        long deletedRowsReplayed,
+        long finalRestoredRows,
+        List<Map<String, Object>> tableReports
+    ) {}
+
     private record ResolvedArtifactPath(Path actualPath, boolean fallbackUsed, String requestedPath) {}
 
     private static final class AggregatedTable {
@@ -1361,6 +2040,8 @@ public class JdbcBackupSnapshotExecutor {
         private final Set<String> columns = new LinkedHashSet<>();
         private long totalRows = 0L;
         private String lastFilterMode = "FULL";
+        @Nullable
+        private String primaryKeyColumn;
 
         private AggregatedTable(String schema, String table) {
             this.schema = schema;
@@ -1379,6 +2060,10 @@ public class JdbcBackupSnapshotExecutor {
 
         private void setLastFilterMode(String mode) {
             this.lastFilterMode = mode;
+        }
+
+        private void setPrimaryKeyColumn(@Nullable String pkCol) {
+            this.primaryKeyColumn = pkCol;
         }
     }
 }

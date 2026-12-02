@@ -14,6 +14,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsScreenTemplateRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenTemplateVersionRepository;
 import com.yuzhi.dts.analytics.service.AnalyticsConsumerClassificationService;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
+import com.yuzhi.dts.analytics.service.ScreenOwnershipService;
 import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.service.ScreenAssetAuditService;
 import com.yuzhi.dts.analytics.service.ScreenTemplateVersionService;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +53,7 @@ public class ScreenTemplateResource {
     private final ScreenAssetAuditService screenAssetAuditService;
     private final ScreenTemplateVersionService screenTemplateVersionService;
     private final AnalyticsConsumerClassificationService classificationService;
+    private final ScreenOwnershipService screenOwnershipService;
     private final ObjectMapper objectMapper;
 
     public ScreenTemplateResource(
@@ -63,6 +66,31 @@ public class ScreenTemplateResource {
             ScreenTemplateVersionService screenTemplateVersionService,
             AnalyticsConsumerClassificationService classificationService,
             ObjectMapper objectMapper) {
+        this(
+                sessionService,
+                screenTemplateRepository,
+                screenTemplateVersionRepository,
+                screenRepository,
+                screenPermissionService,
+                screenAssetAuditService,
+                screenTemplateVersionService,
+                classificationService,
+                null,
+                objectMapper);
+    }
+
+    @Autowired
+    public ScreenTemplateResource(
+            AnalyticsSessionService sessionService,
+            AnalyticsScreenTemplateRepository screenTemplateRepository,
+            AnalyticsScreenTemplateVersionRepository screenTemplateVersionRepository,
+            AnalyticsScreenRepository screenRepository,
+            ScreenPermissionService screenPermissionService,
+            ScreenAssetAuditService screenAssetAuditService,
+            ScreenTemplateVersionService screenTemplateVersionService,
+            AnalyticsConsumerClassificationService classificationService,
+            ScreenOwnershipService screenOwnershipService,
+            ObjectMapper objectMapper) {
         this.sessionService = sessionService;
         this.screenTemplateRepository = screenTemplateRepository;
         this.screenTemplateVersionRepository = screenTemplateVersionRepository;
@@ -71,6 +99,7 @@ public class ScreenTemplateResource {
         this.screenAssetAuditService = screenAssetAuditService;
         this.screenTemplateVersionService = screenTemplateVersionService;
         this.classificationService = classificationService;
+        this.screenOwnershipService = screenOwnershipService;
         this.objectMapper = objectMapper;
     }
 
@@ -347,6 +376,9 @@ public class ScreenTemplateResource {
         template.setTheme(screen.getTheme());
         template.setComponentsJson(defaultJson(screen.getComponentsJson(), "[]"));
         template.setVariablesJson(defaultJson(screen.getVariablesJson(), "[]"));
+        template.setPagesJson(screen.getPagesJson());
+        template.setCarouselJson(screen.getCarouselJson());
+        template.setV2SpecJson(screen.getV2SpecJson());
         template.setSourceScreenId(screen.getId());
         template.setVisibilityScope("team");
         template.setOwnerDept(context.dept());
@@ -521,6 +553,9 @@ public class ScreenTemplateResource {
         screen.setTheme(template.getTheme());
         screen.setComponentsJson(defaultJson(template.getComponentsJson(), "[]"));
         screen.setVariablesJson(defaultJson(template.getVariablesJson(), "[]"));
+        screen.setPagesJson(defaultJson(template.getPagesJson(), "[]"));
+        screen.setCarouselJson(template.getCarouselJson());
+        screen.setV2SpecJson(template.getV2SpecJson());
         String manualFloor = body != null && body.has("classification")
             ? ScreenResource.normalizeRequiredClassification(body.path("classification").asText(null))
             : "INTERNAL";
@@ -529,11 +564,18 @@ public class ScreenTemplateResource {
         if (body != null && body.has("domainId")) {
             screen.setDomainId(trimToNull(body.path("domainId").asText(null)));
         }
-        screen.setCreatorId(user.get().getId());
+        AnalyticsUser creator = user.orElseThrow();
+        screen.setCreatorId(creator.getId());
         screen.setArchived(false);
 
         screen = screenRepository.save(screen);
         ScreenResource.prepareScreenClassification(classificationService, screen);
+        if (screenOwnershipService != null) {
+            String creatorGranteeId = creator.getPlatformUsername() != null && !creator.getPlatformUsername().isBlank()
+                    ? creator.getPlatformUsername()
+                    : String.valueOf(creator.getId());
+            screenOwnershipService.createGrant(screen.getId(), "USER", creatorGranteeId, "OWNER", creator.getId());
+        }
         Map<String, Object> createScreenAudit = new LinkedHashMap<>();
         createScreenAudit.put("targetScreenId", screen.getId());
         createScreenAudit.put("targetScreenName", screen.getName());
@@ -541,7 +583,7 @@ public class ScreenTemplateResource {
         screenAssetAuditService.log(
                 "template",
                 template.getId(),
-                user.get().getId(),
+                creator.getId(),
                 "template.create_screen",
                 "template:" + template.getId(),
                 "success",
@@ -561,6 +603,15 @@ public class ScreenTemplateResource {
         response.put("domainId", screen.getDomainId());
         response.set("components", parseArray(screen.getComponentsJson()));
         response.set("globalVariables", parseArray(screen.getVariablesJson()));
+        response.set("pages", parseArray(screen.getPagesJson()));
+        ObjectNode carouselConfig = parseOptionalObject(screen.getCarouselJson());
+        if (carouselConfig != null) {
+            response.set("carouselConfig", carouselConfig);
+        }
+        ObjectNode v2Spec = parseOptionalObject(screen.getV2SpecJson());
+        if (v2Spec != null) {
+            response.set("v2Spec", v2Spec);
+        }
         response.put("sourceMode", "draft");
         response.putPOJO("createdAt", screen.getCreatedAt());
         response.putPOJO("updatedAt", screen.getUpdatedAt());
@@ -683,6 +734,15 @@ public class ScreenTemplateResource {
         node.put("backgroundImage", template.getBackgroundImage());
         node.set("components", parseArray(template.getComponentsJson()));
         node.set("globalVariables", parseArray(template.getVariablesJson()));
+        node.set("pages", parseArray(template.getPagesJson()));
+        ObjectNode carouselConfig = parseOptionalObject(template.getCarouselJson());
+        if (carouselConfig != null) {
+            node.set("carouselConfig", carouselConfig);
+        }
+        ObjectNode v2Spec = parseOptionalObject(template.getV2SpecJson());
+        if (v2Spec != null) {
+            node.set("v2Spec", v2Spec);
+        }
         node.putPOJO("sourceScreenId", template.getSourceScreenId());
         node.putPOJO("sourceTemplateId", template.getSourceTemplateId());
         node.put("templateVersion", template.getTemplateVersion() == null ? 1 : template.getTemplateVersion());
@@ -799,6 +859,7 @@ public class ScreenTemplateResource {
         }
         if (body.has("config") && body.path("config").isObject()) {
             applyConfigPayload(template, body.path("config"));
+            applyMultiPageSpecFields(template, body);
             return;
         }
         applyConfigPayload(template, body);
@@ -829,11 +890,39 @@ public class ScreenTemplateResource {
         if (config.has("globalVariables") && config.path("globalVariables").isArray()) {
             template.setVariablesJson(config.path("globalVariables").toString());
         }
+        applyMultiPageSpecFields(template, config);
         if (config.has("themePack")) {
             if (config.path("themePack").isObject()) {
                 template.setThemePackJson(config.path("themePack").toString());
             } else if (config.path("themePack").isNull()) {
                 template.setThemePackJson(null);
+            }
+        }
+    }
+
+    private void applyMultiPageSpecFields(AnalyticsScreenTemplate template, JsonNode source) {
+        if (source == null || !source.isObject()) {
+            return;
+        }
+        if (source.has("pages")) {
+            if (source.path("pages").isArray()) {
+                template.setPagesJson(source.path("pages").toString());
+            } else if (source.path("pages").isNull()) {
+                template.setPagesJson(null);
+            }
+        }
+        if (source.has("carouselConfig")) {
+            if (source.path("carouselConfig").isObject()) {
+                template.setCarouselJson(source.path("carouselConfig").toString());
+            } else if (source.path("carouselConfig").isNull()) {
+                template.setCarouselJson(null);
+            }
+        }
+        if (source.has("v2Spec")) {
+            if (source.path("v2Spec").isObject()) {
+                template.setV2SpecJson(source.path("v2Spec").toString());
+            } else if (source.path("v2Spec").isNull()) {
+                template.setV2SpecJson(null);
             }
         }
     }
@@ -866,6 +955,15 @@ public class ScreenTemplateResource {
         }
         if (snapshot.has("variablesJson")) {
             template.setVariablesJson(snapshot.path("variablesJson").asText("[]"));
+        }
+        if (snapshot.has("pagesJson")) {
+            template.setPagesJson(snapshot.path("pagesJson").isNull() ? null : snapshot.path("pagesJson").asText(null));
+        }
+        if (snapshot.has("carouselJson")) {
+            template.setCarouselJson(snapshot.path("carouselJson").isNull() ? null : snapshot.path("carouselJson").asText(null));
+        }
+        if (snapshot.has("v2SpecJson")) {
+            template.setV2SpecJson(snapshot.path("v2SpecJson").isNull() ? null : snapshot.path("v2SpecJson").asText(null));
         }
         if (snapshot.path("sourceScreenId").canConvertToLong()) {
             template.setSourceScreenId(snapshot.path("sourceScreenId").asLong());
@@ -902,6 +1000,11 @@ public class ScreenTemplateResource {
     }
 
     private ObjectNode parseObject(String json) {
+        ObjectNode parsed = parseOptionalObject(json);
+        return parsed == null ? objectMapper.createObjectNode() : parsed;
+    }
+
+    private ObjectNode parseOptionalObject(String json) {
         if (json != null && !json.isBlank()) {
             try {
                 JsonNode node = objectMapper.readTree(json);
@@ -909,10 +1012,10 @@ public class ScreenTemplateResource {
                     return (ObjectNode) node;
                 }
             } catch (Exception ignored) {
-                return objectMapper.createObjectNode();
+                return null;
             }
         }
-        return objectMapper.createObjectNode();
+        return null;
     }
 
     private String defaultJson(String value, String fallback) {

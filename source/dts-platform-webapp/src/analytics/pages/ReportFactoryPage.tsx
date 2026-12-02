@@ -76,7 +76,7 @@ export default function ReportFactoryPage() {
 	const [distributionJson, setDistributionJson] = useState("{}");
 
 	const [saving, setSaving] = useState(false);
-	const [exportingRunId, setExportingRunId] = useState<string | null>(null);
+	const [exportingKey, setExportingKey] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<unknown>(null);
 	const [actionMessage, setActionMessage] = useState("");
 
@@ -197,14 +197,15 @@ export default function ReportFactoryPage() {
 		}
 	};
 
-	const exportRunWord = async (runId: string | number | undefined) => {
+	const exportRunDocument = async (runId: string | number | undefined, format: "docx" | "pdf") => {
 		const id = toIdString(runId);
-		if (!id || exportingRunId) return;
-		setExportingRunId(id);
+		const key = `${id}:${format}`;
+		if (!id || exportingKey) return;
+		setExportingKey(key);
 		setActionError(null);
 		setActionMessage("");
 		try {
-			const exported = await analyticsApi.exportReportRun(id, "docx");
+			const exported = await analyticsApi.exportReportRun(id, format);
 			const url = URL.createObjectURL(exported.blob);
 			const anchor = document.createElement("a");
 			anchor.href = url;
@@ -213,11 +214,11 @@ export default function ReportFactoryPage() {
 			anchor.click();
 			anchor.remove();
 			window.setTimeout(() => URL.revokeObjectURL(url), 0);
-			setActionMessage(`已导出 Word 文档：${exported.filename}`);
+			setActionMessage(`已导出 ${format === "pdf" ? "PDF" : "Word"} 文档：${exported.filename}`);
 		} catch (e) {
 			setActionError(e);
 		} finally {
-			setExportingRunId(null);
+			setExportingKey(null);
 		}
 	};
 
@@ -237,6 +238,7 @@ export default function ReportFactoryPage() {
 		{ value: "html", label: "HTML" },
 		{ value: "markdown", label: "Markdown" },
 		{ value: "docx", label: "Word (.docx)" },
+		{ value: "pdf", label: "PDF (.pdf)" },
 	];
 
 	return (
@@ -455,10 +457,18 @@ export default function ReportFactoryPage() {
 														<Button
 															type="link"
 															size="small"
-															loading={exportingRunId === id}
-															onClick={() => void exportRunWord(row.id)}
+															loading={exportingKey === `${id}:docx`}
+															onClick={() => void exportRunDocument(row.id, "docx")}
 														>
 															导出 Word (.docx)
+														</Button>
+														<Button
+															type="link"
+															size="small"
+															loading={exportingKey === `${id}:pdf`}
+															onClick={() => void exportRunDocument(row.id, "pdf")}
+														>
+															导出 PDF
 														</Button>
 													</div>
 												</td>
@@ -474,13 +484,22 @@ export default function ReportFactoryPage() {
 					title="任务详情"
 					extra={
 						selectedRun?.state === "loaded" ? (
-							<Button
-								size="small"
-								loading={exportingRunId === toIdString(selectedRun.value.id)}
-								onClick={() => void exportRunWord(selectedRun.value.id)}
-							>
-								导出 Word (.docx)
-							</Button>
+							<div style={{ display: "flex", gap: 6 }}>
+								<Button
+									size="small"
+									loading={exportingKey === `${toIdString(selectedRun.value.id)}:docx`}
+									onClick={() => void exportRunDocument(selectedRun.value.id, "docx")}
+								>
+									导出 Word (.docx)
+								</Button>
+								<Button
+									size="small"
+									loading={exportingKey === `${toIdString(selectedRun.value.id)}:pdf`}
+									onClick={() => void exportRunDocument(selectedRun.value.id, "pdf")}
+								>
+									导出 PDF
+								</Button>
+							</div>
 						) : null
 					}
 				>

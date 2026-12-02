@@ -63,4 +63,5 @@
     <include file="config/liquibase/changelog/0056_screen_import.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0057_screen_access_extra_dept_codes.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0058_screen_dept_binding_migration.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0059_screen_template_multipage_spec.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

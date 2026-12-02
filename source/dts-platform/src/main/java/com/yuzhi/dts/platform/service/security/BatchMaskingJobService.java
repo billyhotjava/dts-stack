@@ -10,6 +10,7 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityMaskingJobRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityMaskingRunRepository;
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,7 +39,9 @@ public class BatchMaskingJobService {
 
     private static final Pattern SAFE_TABLE = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$");
     private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+    private static final Pattern LOGGED_TARGET_PATTERN = Pattern.compile("目标表=([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)?)");
     private static final Set<String> SYSTEM_SCHEMAS = Set.of("pg_catalog", "information_schema", "pg_toast");
+    private static final Set<String> DEDICATED_MASKING_SCHEMAS = Set.of("masked", "masking", "dts_masked");
     private static final Set<String> MANAGED_TARGET_SCHEMAS = Set.of(
         "ods",
         "dwd",
@@ -192,7 +196,9 @@ public class BatchMaskingJobService {
         CatalogDataset dataset = loadAndAuthorizeDataset(job.getSourceDatasetId());
         String sourceTable = resolveAuthoritativeSourceTable(dataset, null);
         String writeMode = normalizeWriteMode(job.getWriteMode());
-        String targetTable = validateManagedTargetTable(job.getTargetTable(), sourceTable, writeMode);
+        ValidatedTarget validatedTarget = validateAndAuthorizeTargetTable(job.getTargetTable(), sourceTable, writeMode);
+        String targetTable = validatedTarget.targetTable();
+        List<CatalogDataset> registeredTargets = validatedTarget.registeredTargets();
 
         SecurityMaskingRun run = new SecurityMaskingRun();
         run.setId(UUID.randomUUID());
@@ -246,24 +252,37 @@ public class BatchMaskingJobService {
             String quotedTarget = quoteTable(targetTable);
 
             boolean targetExists = !fetchTableColumns(targetTable).isEmpty();
+            if (targetExists && registeredTargets.isEmpty()) {
+                String normTarget = normalizeQualifiedTable(targetTable);
+                String targetSchema = splitQualifiedTable(normTarget)[0];
+                if (!DEDICATED_MASKING_SCHEMAS.contains(targetSchema) && !isOwnedByPriorRunOfJob(jobId, normTarget)) {
+                    throw new IllegalStateException("目标物理表已存在且未登记为授权脱敏目标，拒绝覆写或追加");
+                }
+            }
+
+            long processed;
             if (!targetExists) {
                 String ddl = "CREATE TABLE " + quotedTarget + " AS " + selectSql;
                 logs.append("创建目标表并写入脱敏数据\n");
                 jdbcTemplate.execute(ddl);
+                Long count = jdbcTemplate.queryForObject("SELECT count(*) FROM " + quotedTarget, Long.class);
+                processed = count != null ? count : 0L;
+                logs.append("执行完成，新建目标表写入记录数=").append(processed).append("\n");
             } else if ("OVERWRITE".equalsIgnoreCase(writeMode)) {
                 logs.append("清空目标表并覆写脱敏数据\n");
                 jdbcTemplate.execute("TRUNCATE TABLE " + quotedTarget);
-                jdbcTemplate.execute("INSERT INTO " + quotedTarget + " " + selectSql);
+                int inserted = jdbcTemplate.update("INSERT INTO " + quotedTarget + " " + selectSql);
+                processed = Math.max(0L, inserted);
+                logs.append("执行完成，本次覆写写入记录数=").append(processed).append("\n");
             } else {
                 logs.append("追加写入脱敏数据至目标表\n");
-                jdbcTemplate.execute("INSERT INTO " + quotedTarget + " " + selectSql);
+                int inserted = jdbcTemplate.update("INSERT INTO " + quotedTarget + " " + selectSql);
+                processed = Math.max(0L, inserted);
+                logs.append("执行完成，本次追加写入记录数=").append(processed).append("\n");
             }
 
-            Long count = jdbcTemplate.queryForObject("SELECT count(*) FROM " + quotedTarget, Long.class);
-            long processed = count != null ? count : 0L;
             run.setRowsProcessed(processed);
             run.setStatus("SUCCESS");
-            logs.append("执行完成，目标表记录数=").append(processed).append("\n");
         } catch (Exception ex) {
             run.setStatus("FAILED");
             run.setErrorMessage(ex.getMessage() != null ? ex.getMessage().substring(0, Math.min(ex.getMessage().length(), 1000)) : ex.getClass().getSimpleName());
@@ -353,7 +372,13 @@ public class BatchMaskingJobService {
         return canonical;
     }
 
+    private record ValidatedTarget(String targetTable, List<CatalogDataset> registeredTargets) {}
+
     private String validateManagedTargetTable(String rawTarget, String authoritativeSource, String writeMode) {
+        return validateAndAuthorizeTargetTable(rawTarget, authoritativeSource, writeMode).targetTable();
+    }
+
+    private ValidatedTarget validateAndAuthorizeTargetTable(String rawTarget, String authoritativeSource, String writeMode) {
         String target = validateTableRef(rawTarget, "targetTable");
         String normSource = normalizeQualifiedTable(authoritativeSource);
         String normTarget = normalizeQualifiedTable(target);
@@ -383,7 +408,58 @@ public class BatchMaskingJobService {
                 "目标 Schema 不在受管脱敏范围内：" + targetSchema + "（允许范围：" + MANAGED_TARGET_SCHEMAS + " 或与源表同 Schema）"
             );
         }
-        return target;
+
+        List<CatalogDataset> registeredTargets = datasetRepo.findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(
+            targetSchema,
+            targetTableName
+        );
+        if (registeredTargets != null && !registeredTargets.isEmpty()) {
+            String activeDept = SecurityUtils.getCurrentUserDept().orElse(null);
+            for (CatalogDataset targetDataset : registeredTargets) {
+                if (targetDataset == null) {
+                    continue;
+                }
+                if (!accessChecker.canPerform(targetDataset, AssetAction.UPDATE)) {
+                    throw new AccessDeniedException("当前用户无权写入目标数据集：" + targetDataset.getName());
+                }
+                if (!accessChecker.departmentAllowedExact(targetDataset, activeDept)) {
+                    throw new AccessDeniedException("当前用户所属部门无权覆写或追加目标数据集：" + targetDataset.getName());
+                }
+            }
+            return new ValidatedTarget(target, registeredTargets);
+        }
+        return new ValidatedTarget(target, List.of());
+    }
+
+    private boolean isOwnedByPriorRunOfJob(UUID jobId, String normTarget) {
+        if (jobId == null) {
+            return false;
+        }
+        List<SecurityMaskingRun> priorRuns = runRepo.findTop50ByJobIdOrderByStartedAtDesc(jobId);
+        if (priorRuns == null || priorRuns.isEmpty()) {
+            return false;
+        }
+        for (SecurityMaskingRun prior : priorRuns) {
+            if (prior == null || !"SUCCESS".equalsIgnoreCase(prior.getStatus())) {
+                continue;
+            }
+            String loggedTarget = extractLoggedTargetTable(prior.getLogText());
+            if (loggedTarget != null && normalizeQualifiedTable(loggedTarget).equals(normTarget)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String extractLoggedTargetTable(String logText) {
+        if (!StringUtils.hasText(logText)) {
+            return null;
+        }
+        Matcher matcher = LOGGED_TARGET_PATTERN.matcher(logText);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
     }
 
     private static String normalizeQualifiedTable(String tableRef) {

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, ColorPicker, Input, InputNumber, message, Radio, Select, Slider, Switch } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
+import { PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import apiClient from '../../../../../api/apiClient';
+import { ScreenImageLibraryModal } from '../../components/ScreenImageLibraryModal';
 import {
     getScreenImageUploadErrorMessage,
     resolveScreenImageUploadUrl,
@@ -147,6 +148,7 @@ const HtmlFileField: React.FC<HtmlFileFieldProps> = ({ value, onChange }) => {
 const ImageUrlField: React.FC<ImageUrlFieldProps> = ({ value, onChange }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
 
     const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -185,7 +187,14 @@ const ImageUrlField: React.FC<ImageUrlFieldProps> = ({ value, onChange }) => {
                 title={urlText}
                 style={{ width: '100%', minWidth: 0 }}
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
+                <Button
+                    size="small"
+                    icon={<PictureOutlined />}
+                    onClick={() => setLibraryOpen(true)}
+                >
+                    素材库
+                </Button>
                 <Button
                     size="small"
                     icon={<UploadOutlined />}
@@ -201,6 +210,12 @@ const ImageUrlField: React.FC<ImageUrlFieldProps> = ({ value, onChange }) => {
                 accept="image/*"
                 style={{ display: 'none' }}
                 onChange={handleUpload}
+            />
+            <ScreenImageLibraryModal
+                open={libraryOpen}
+                selectedUrl={urlText}
+                onSelect={(url) => onChange(url)}
+                onClose={() => setLibraryOpen(false)}
             />
         </div>
     );

@@ -6,20 +6,44 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.statement.Statements;
+import net.sf.jsqlparser.statement.select.PlainSelect;
+import net.sf.jsqlparser.statement.select.Select;
 
-/** Bounded typed steps inside ModelImplementation.settings; no storage, IO or SQL parser. */
+/** Bounded typed steps inside ModelImplementation.settings plus multi-target orchestration DAG compilation. */
 public final class ModelTransformPipeline {
     static final int MAX_NODES = 64;
     static final int MAX_FIELDS = 200;
     static final int MAX_SQL_CHARACTERS = 1_000_000;
+    private static final int MAX_QUERY_SQL_CHARACTERS = 65_536;
     private static final Pattern ID = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
+    private static final Pattern SAFE_REF_ID = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$");
+    private static final Pattern SAFE_QUALIFIED_REF = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}(\\.[A-Za-z_][A-Za-z0-9_]{0,62})?$");
+    private static final Pattern READ_ONLY_QUERY_START = Pattern.compile("^(SELECT|WITH)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern FORBIDDEN_QUERY_KEYWORDS = Pattern.compile(
+        "\\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|GRANT|REVOKE|COPY|MERGE|CALL|EXECUTE|VACUUM|LOCK|DO)\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+    private static final Set<String> SINGLE_SQL_KINDS = Set.of(
+        "SOURCE", "BASELINE", "MAP", "FILTER", "DEDUP", "JOIN", "AGGREGATE", "UNION", "WINDOW", "SORT", "SPLIT", "TARGET", "QUERY"
+    );
+    private static final Set<String> ORCHESTRATION_ONLY_KINDS = Set.of("SCRIPT", "BULK_LOAD");
+    private static final Set<String> SCRIPT_TYPES = Set.of("PYTHON", "SHELL", "SQL", "SPARK");
+    private static final Set<String> BULK_LOAD_MODES = Set.of("FULL", "INCREMENTAL", "APPEND", "OVERWRITE", "UPSERT");
     private static final Set<String> LEGACY_KEYS = Set.of("casts", "fieldExpressions", "filters", "joins",
         "groupBy", "aggregations", "deduplication", "deduplicateBy", "dedupBy");
-    enum Kind { SOURCE, BASELINE, MAP, FILTER, DEDUP, JOIN, AGGREGATE, UNION, WINDOW, SORT, SPLIT, TARGET }
+    public enum Kind {
+        SOURCE, BASELINE, MAP, FILTER, DEDUP, JOIN, AGGREGATE, UNION, WINDOW, SORT, SPLIT, TARGET,
+        QUERY, SCRIPT, BULK_LOAD
+    }
+    public enum StageKind { SQL_MODEL, SCRIPT_REF, BULK_LOAD_REF }
     record Field(String name, String dataType) {}
     record Node(String id, Kind kind, List<String> inputs, Map<String, Object> config) {}
     record Plan(List<Node> nodes, String output, Map<String, List<Field>> fields) {
@@ -30,6 +54,61 @@ public final class ModelTransformPipeline {
     public record StepSchema(String id, String kind, List<String> inputs, List<DeclaredField> fields) {}
     public record Inspection(int schemaVersion, String output, List<StepSchema> nodes,
         int maxNodes, int maxFields, String schemaOrigin) {}
+    public record ScriptReference(
+        String scriptId,
+        int versionNo,
+        String scriptType,
+        List<String> upstreamNodeIds,
+        Integer timeoutSeconds
+    ) {
+        public ScriptReference {
+            upstreamNodeIds = upstreamNodeIds == null ? List.of() : List.copyOf(upstreamNodeIds);
+        }
+    }
+    public record BulkLoadReference(
+        String ingestionTaskId,
+        String targetSchema,
+        String targetTable,
+        String loadMode
+    ) {}
+    public record TargetSqlArtifact(
+        String targetNodeId,
+        String targetName,
+        String branchKey,
+        List<String> fields,
+        String sql
+    ) {
+        public TargetSqlArtifact {
+            fields = fields == null ? List.of() : List.copyOf(fields);
+        }
+    }
+    public record OrchestrationStage(
+        String stageId,
+        StageKind stageKind,
+        List<String> upstreamStageIds,
+        String sql,
+        List<String> outputFields,
+        ScriptReference scriptRef,
+        BulkLoadReference bulkLoadRef,
+        String branchKey
+    ) {
+        public OrchestrationStage {
+            upstreamStageIds = upstreamStageIds == null ? List.of() : List.copyOf(upstreamStageIds);
+            outputFields = outputFields == null ? List.of() : List.copyOf(outputFields);
+        }
+    }
+    public record OrchestrationPlan(
+        int schemaVersion,
+        List<String> sharedStagingCtes,
+        List<TargetSqlArtifact> targetArtifacts,
+        List<OrchestrationStage> stages
+    ) {
+        public OrchestrationPlan {
+            sharedStagingCtes = sharedStagingCtes == null ? List.of() : List.copyOf(sharedStagingCtes);
+            targetArtifacts = targetArtifacts == null ? List.of() : List.copyOf(targetArtifacts);
+            stages = stages == null ? List.of() : List.copyOf(stages);
+        }
+    }
 
     public static Inspection inspect(Object raw, int inputCount, List<ModelSpecContract.ModelField> expected) {
         Plan plan = read(raw);
@@ -104,7 +183,10 @@ public final class ModelTransformPipeline {
             String id = identifier(value.get("id"), "id");
             if (id.length() > 48) throw error("STEP_ID_LENGTH", id);
             String kindName = text(value.get("kind"), id + ".kind");
-            if (!Set.of("SOURCE", "BASELINE", "MAP", "FILTER", "DEDUP", "JOIN", "AGGREGATE", "UNION", "WINDOW", "SORT", "SPLIT", "TARGET").contains(kindName)) {
+            if (ORCHESTRATION_ONLY_KINDS.contains(kindName)) {
+                throw error("NON_SQL_STAGE_REQUIRES_ORCHESTRATION", id);
+            }
+            if (!SINGLE_SQL_KINDS.contains(kindName)) {
                 throw error("KIND_UNSUPPORTED", id);
             }
             Kind kind = Kind.valueOf(kindName);
@@ -200,6 +282,7 @@ public final class ModelTransformPipeline {
             case SOURCE, BASELINE -> count == 0;
             case JOIN -> count == 2;
             case UNION -> count >= 2 && count <= 8;
+            case QUERY, SCRIPT, BULK_LOAD -> count >= 0 && count <= 8;
             default -> count == 1;
         };
         if (!valid) throw error("INPUT_ARITY", node.id());
@@ -376,15 +459,17 @@ public final class ModelTransformPipeline {
                 }
                 yield input;
             }
-            case SPLIT -> split(config, input, known, path);
+            case SPLIT -> split(config, input, known, path, false);
             case TARGET -> {
                 object(config, Set.of("fields"), path);
                 yield names(config.get("fields"), 1, path).stream().map(n -> new Field(n, requireField(known, n, path))).toList();
             }
+            case QUERY -> inferQuery(node, input);
+            case SCRIPT, BULK_LOAD -> throw error("NON_SQL_STAGE_REQUIRES_ORCHESTRATION", path);
         };
     }
 
-    private static List<Field> split(Map<String, Object> config, List<Field> input, Map<String, String> known, String path) {
+    private static List<Field> split(Map<String, Object> config, List<Field> input, Map<String, String> known, String path, boolean orchestrationMode) {
         String mode = config.get("mode") instanceof String m ? m : "COLUMN_SPLIT";
         if ("COLUMN_SPLIT".equals(mode)) {
             String sourceField = identifier(config.get("sourceField"), path + ".sourceField");
@@ -407,7 +492,21 @@ public final class ModelTransformPipeline {
             List<?> branches = list(config.get("branches"), 1, 8, path + ".branches");
             Set<String> keys = new LinkedHashSet<>();
             for (Object item : branches) {
-                var branch = object(item, Set.of("key", "filters"), path + ".branches");
+                Map<String, Object> branch;
+                if (orchestrationMode) {
+                    if (!(item instanceof Map<?, ?> rawBranch) ||
+                        !Set.of("key", "filters", "targetNodeId").containsAll(rawBranch.keySet()) ||
+                        !rawBranch.containsKey("key") || !rawBranch.containsKey("filters")) {
+                        throw error("SHAPE", path + ".branches");
+                    }
+                    @SuppressWarnings("unchecked") Map<String, Object> typedBranch = (Map<String, Object>) rawBranch;
+                    branch = typedBranch;
+                    if (branch.containsKey("targetNodeId")) {
+                        identifier(branch.get("targetNodeId"), path + ".branches.targetNodeId");
+                    }
+                } else {
+                    branch = object(item, Set.of("key", "filters"), path + ".branches");
+                }
                 String key = identifier(branch.get("key"), path + ".branches.key");
                 if (!keys.add(key)) throw error("SPLIT_DUPLICATE_BRANCH", path + "." + key);
                 ModelImplementationSettingsContract.validate(Map.of("filters", branch.get("filters")));
@@ -423,9 +522,11 @@ public final class ModelTransformPipeline {
                     );
                 }
             }
-            String selected = config.get("selectedBranch") instanceof String s ? s.trim() : keys.iterator().next();
-            if (!"ELSE".equals(selected) && !keys.contains(selected)) {
-                throw error("SPLIT_SELECTED_BRANCH", path);
+            if (config.containsKey("selectedBranch") || !orchestrationMode) {
+                String selected = config.get("selectedBranch") instanceof String s ? s.trim() : keys.iterator().next();
+                if (!"ELSE".equals(selected) && !keys.contains(selected)) {
+                    throw error("SPLIT_SELECTED_BRANCH", path);
+                }
             }
             return input;
         }
@@ -572,6 +673,894 @@ public final class ModelTransformPipeline {
         List<?> arguments = (List<?>) value.get("arguments");
         return 1 + expressionSize(arguments.getFirst()) + (arguments.size() == 2 ? 1 : 0);
     }
+
+    /**
+     * Compiles a multi-target / multi-engine orchestration DAG supporting {@code QUERY}, {@code SCRIPT},
+     * {@code BULK_LOAD}, and multi-{@code TARGET} {@code BRANCH_SPLIT} routing without altering single-model dbt contracts.
+     */
+    public static OrchestrationPlan compileOrchestration(Map<String, Object> rawPipeline) {
+        if (rawPipeline == null) {
+            throw error("SHAPE", "pipeline");
+        }
+        literalBudget(rawPipeline, 0, new int[]{0, 0});
+        if (!Set.of("version", "nodes", "output", "outputs").containsAll(rawPipeline.keySet()) ||
+            !rawPipeline.containsKey("version") || !rawPipeline.containsKey("nodes")) {
+            throw error("SHAPE", "pipeline");
+        }
+        if (!(rawPipeline.get("version") instanceof Number version) || version.doubleValue() != 1) {
+            throw error("VERSION", "pipeline");
+        }
+
+        Map<String, Node> nodes = new LinkedHashMap<>();
+        int declaredFields = 0;
+        for (Object item : list(rawPipeline.get("nodes"), 1, MAX_NODES, "nodes")) {
+            Map<String, Object> value = object(item, Set.of("id", "kind", "inputs", "config"), "nodes");
+            String id = identifier(value.get("id"), "id");
+            if (id.length() > 48) throw error("STEP_ID_LENGTH", id);
+            String kindName = text(value.get("kind"), id + ".kind");
+            if (!SINGLE_SQL_KINDS.contains(kindName) && !ORCHESTRATION_ONLY_KINDS.contains(kindName)) {
+                throw error("KIND_UNSUPPORTED", id);
+            }
+            Kind kind = Kind.valueOf(kindName);
+            List<String> inputs = list(value.get("inputs"), 0, 8, id + ".inputs").stream()
+                .map(v -> identifier(v, id + ".inputs")).toList();
+            if (!(value.get("config") instanceof Map<?, ?> config)) throw error("CONFIGURATION", id);
+            @SuppressWarnings("unchecked") Map<String, Object> typedConfig = (Map<String, Object>) config;
+            Node node = new Node(id, kind, inputs, java.util.Collections.unmodifiableMap(new LinkedHashMap<>(typedConfig)));
+            if (nodes.putIfAbsent(id, node) != null) throw error("DUPLICATE_ID", id);
+            for (String key : List.of("fields", "aggregations", "columns")) {
+                Object entries = config.get(key);
+                if (entries instanceof List<?> values) declaredFields += values.size();
+            }
+            if (declaredFields > 2000) throw error("FIELD_BUDGET", id);
+        }
+
+        if (rawPipeline.containsKey("output")) {
+            String output = identifier(rawPipeline.get("output"), "output");
+            if (!nodes.containsKey(output)) throw error("STEP_REFERENCE", output);
+        }
+        if (rawPipeline.containsKey("outputs")) {
+            Set<String> seenOutputs = new LinkedHashSet<>();
+            for (Object out : list(rawPipeline.get("outputs"), 1, MAX_NODES, "outputs")) {
+                String outId = identifier(out, "outputs");
+                if (!nodes.containsKey(outId)) throw error("STEP_REFERENCE", outId);
+                if (!seenOutputs.add(outId)) throw error("DUPLICATE_ID", outId);
+            }
+        }
+
+        List<Node> ordered = new ArrayList<>();
+        Set<String> active = new HashSet<>();
+        Set<String> complete = new HashSet<>();
+        for (Node node : nodes.values()) {
+            visit(node, nodes, active, complete, ordered);
+        }
+
+        Map<String, List<Field>> fields = new LinkedHashMap<>();
+        Map<String, ScriptReference> scriptRefs = new LinkedHashMap<>();
+        Map<String, BulkLoadReference> bulkLoadRefs = new LinkedHashMap<>();
+        int expressionNodes = 0;
+
+        for (Node node : ordered) {
+            validateArity(node);
+            List<Field> input = firstInputFields(node, fields);
+            List<Field> result = switch (node.kind()) {
+                case SOURCE -> inferOrchestrationSource(node);
+                case QUERY -> inferQuery(node, input);
+                case SCRIPT -> {
+                    scriptRefs.put(node.id(), parseScriptReference(node));
+                    yield inferOptionalStageFields(node, input);
+                }
+                case BULK_LOAD -> {
+                    bulkLoadRefs.put(node.id(), parseBulkLoadReference(node));
+                    yield inferOptionalStageFields(node, List.of());
+                }
+                case SPLIT -> split(node.config(), input, fieldMap(input), node.id(), true);
+                case TARGET -> inferOrchestrationTarget(node, input, nodes);
+                default -> infer(node, fields);
+            };
+            boolean allowEmptyFields = node.kind() == Kind.QUERY || node.kind() == Kind.SCRIPT || node.kind() == Kind.BULK_LOAD;
+            if ((!allowEmptyFields && result.isEmpty()) || result.size() > MAX_FIELDS ||
+                result.stream().map(Field::name).distinct().count() != result.size()) {
+                throw error("OUTPUT_FIELDS", node.id());
+            }
+            fields.put(node.id(), List.copyOf(result));
+            if (node.kind() == Kind.MAP) {
+                for (Object item : (List<?>) node.config().get("fields")) {
+                    expressionNodes += expressionSize(((Map<?, ?>) item).get("expression"));
+                }
+                if (expressionNodes > 4096) throw error("EXPRESSION_BUDGET", node.id());
+            }
+            if (isBranchSplit(node)) {
+                validateBranchSplitTargetRefs(node, nodes);
+            }
+        }
+
+        Map<String, List<String>> consumers = new LinkedHashMap<>();
+        for (Node node : ordered) {
+            consumers.put(node.id(), new ArrayList<>());
+        }
+        for (Node node : ordered) {
+            for (String inputId : node.inputs()) {
+                consumers.get(inputId).add(node.id());
+            }
+        }
+
+        Set<String> sqlStageSinks = new LinkedHashSet<>();
+        for (Node node : ordered) {
+            if (isNonSqlKind(node.kind())) {
+                continue;
+            }
+            List<String> nodeConsumers = consumers.get(node.id());
+            if (node.kind() == Kind.TARGET ||
+                nodeConsumers.isEmpty() ||
+                nodeConsumers.stream().anyMatch(c -> isNonSqlKind(nodes.get(c).kind()))) {
+                sqlStageSinks.add(node.id());
+            }
+        }
+
+        Map<String, Set<String>> sqlAncestorsBySink = new LinkedHashMap<>();
+        Map<String, Set<String>> upstreamStagesBySink = new LinkedHashMap<>();
+        Map<String, Map<String, String>> branchChoicesBySink = new LinkedHashMap<>();
+
+        for (String sinkId : sqlStageSinks) {
+            Set<String> sqlAncestors = new LinkedHashSet<>();
+            Set<String> upstreamStages = new LinkedHashSet<>();
+            collectSqlSegment(sinkId, nodes, sqlAncestors, upstreamStages);
+            sqlAncestorsBySink.put(sinkId, sqlAncestors);
+            upstreamStagesBySink.put(sinkId, upstreamStages);
+            branchChoicesBySink.put(
+                sinkId,
+                resolveBranchChoicesForSink(nodes.get(sinkId), ordered, sqlAncestors, nodes, consumers)
+            );
+        }
+
+        Map<String, Integer> sharedSqlUsage = new LinkedHashMap<>();
+        for (String sinkId : sqlStageSinks) {
+            for (String ancestorId : sqlAncestorsBySink.get(sinkId)) {
+                Node ancestor = nodes.get(ancestorId);
+                if (ancestor.kind() == Kind.TARGET || isBranchSplit(ancestor)) {
+                    continue;
+                }
+                sharedSqlUsage.merge(ancestorId, 1, Integer::sum);
+            }
+        }
+
+        List<String> sharedStagingCtes = new ArrayList<>();
+        for (Node node : ordered) {
+            if (sharedSqlUsage.getOrDefault(node.id(), 0) >= 2) {
+                String body = renderOrchestrationNodeBody(node, nodes, fields, Map.of());
+                sharedStagingCtes.add(quoteIdentifier("dts_step_" + node.id()) + " as (\n" + body + "\n)");
+            }
+        }
+
+        List<OrchestrationStage> stages = new ArrayList<>();
+        List<TargetSqlArtifact> targetArtifacts = new ArrayList<>();
+        for (Node node : ordered) {
+            if (node.kind() == Kind.BULK_LOAD) {
+                stages.add(
+                    new OrchestrationStage(
+                        node.id(),
+                        StageKind.BULK_LOAD_REF,
+                        node.inputs(),
+                        null,
+                        fieldNames(fields, node.id()),
+                        null,
+                        bulkLoadRefs.get(node.id()),
+                        null
+                    )
+                );
+            } else if (node.kind() == Kind.SCRIPT) {
+                stages.add(
+                    new OrchestrationStage(
+                        node.id(),
+                        StageKind.SCRIPT_REF,
+                        node.inputs(),
+                        null,
+                        fieldNames(fields, node.id()),
+                        scriptRefs.get(node.id()),
+                        null,
+                        null
+                    )
+                );
+            } else if (sqlStageSinks.contains(node.id())) {
+                Set<String> sqlAncestors = sqlAncestorsBySink.get(node.id());
+                Map<String, String> branchChoices = branchChoicesBySink.get(node.id());
+                String compiledSql = renderOrchestrationSql(node, ordered, sqlAncestors, branchChoices, fields, nodes);
+                Set<String> upstreamSet = upstreamStagesBySink.get(node.id());
+                List<String> upstreamStageIds = ordered.stream()
+                    .map(Node::id)
+                    .filter(upstreamSet::contains)
+                    .toList();
+                String primaryBranchKey = null;
+                for (String choice : branchChoices.values()) {
+                    primaryBranchKey = choice;
+                }
+                List<String> outputFieldNames = fieldNames(fields, node.id());
+                stages.add(
+                    new OrchestrationStage(
+                        node.id(),
+                        StageKind.SQL_MODEL,
+                        upstreamStageIds,
+                        compiledSql,
+                        outputFieldNames,
+                        null,
+                        null,
+                        primaryBranchKey
+                    )
+                );
+                if (node.kind() == Kind.TARGET) {
+                    targetArtifacts.add(
+                        new TargetSqlArtifact(
+                            node.id(),
+                            resolveTargetName(node),
+                            primaryBranchKey,
+                            outputFieldNames,
+                            compiledSql
+                        )
+                    );
+                }
+            }
+        }
+
+        return new OrchestrationPlan(1, sharedStagingCtes, targetArtifacts, stages);
+    }
+
+    static String validatedReadOnlyQuerySql(Object rawSql, String path) {
+        String sql = text(rawSql, path + ".sql").strip();
+        if (sql.isEmpty() || sql.length() > MAX_QUERY_SQL_CHARACTERS) {
+            throw error("QUERY_READ_ONLY_REQUIRED", path);
+        }
+        if (sql.contains(";") || sql.contains("{{") || sql.contains("{%") || sql.contains("{#") || sql.indexOf('\0') >= 0) {
+            throw error("QUERY_READ_ONLY_REQUIRED", path);
+        }
+        String sanitized = stripCommentsAndStringLiterals(sql, path);
+        if (!READ_ONLY_QUERY_START.matcher(sanitized.stripLeading()).find() ||
+            FORBIDDEN_QUERY_KEYWORDS.matcher(sanitized).find()) {
+            throw error("QUERY_READ_ONLY_REQUIRED", path);
+        }
+        try {
+            Statements parsed = CCJSqlParserUtil.parseStatements(
+                sql,
+                parser -> parser.withTimeOut(2_000).withAllowComplexParsing(true)
+            );
+            if (parsed == null || parsed.size() != 1 || !(parsed.get(0) instanceof Select select)) {
+                throw error("QUERY_READ_ONLY_REQUIRED", path);
+            }
+            if (select instanceof PlainSelect plainSelect) {
+                if (plainSelect.getIntoTempTable() != null ||
+                    (plainSelect.getIntoTables() != null && !plainSelect.getIntoTables().isEmpty())) {
+                    throw error("QUERY_READ_ONLY_REQUIRED", path);
+                }
+            }
+        } catch (ModelingDbtCompiler.CompileException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            var failure = error("QUERY_READ_ONLY_REQUIRED", path);
+            failure.initCause(ex);
+            throw failure;
+        }
+        return sql;
+    }
+
+    private static String stripCommentsAndStringLiterals(String sql, String path) {
+        StringBuilder out = new StringBuilder(sql.length());
+        int len = sql.length();
+        int i = 0;
+        while (i < len) {
+            char c = sql.charAt(i);
+            if (c == '\'') {
+                out.append(' ');
+                i++;
+                while (i < len) {
+                    if (sql.charAt(i) == '\'') {
+                        if (i + 1 < len && sql.charAt(i + 1) == '\'') {
+                            i += 2;
+                        } else {
+                            i++;
+                            break;
+                        }
+                    } else {
+                        i++;
+                    }
+                }
+            } else if (c == '-' && i + 1 < len && sql.charAt(i + 1) == '-') {
+                out.append(' ');
+                i += 2;
+                while (i < len && sql.charAt(i) != '\n') {
+                    i++;
+                }
+            } else if (c == '/' && i + 1 < len && sql.charAt(i + 1) == '*') {
+                out.append(' ');
+                i += 2;
+                boolean closed = false;
+                while (i + 1 < len) {
+                    if (sql.charAt(i) == '*' && sql.charAt(i + 1) == '/') {
+                        i += 2;
+                        closed = true;
+                        break;
+                    }
+                    i++;
+                }
+                if (!closed) {
+                    throw error("QUERY_READ_ONLY_REQUIRED", path);
+                }
+            } else {
+                out.append(c);
+                i++;
+            }
+        }
+        return out.toString();
+    }
+
+    private static List<Field> inferQuery(Node node, List<Field> input) {
+        String path = node.id();
+        Map<String, Object> config = node.config();
+        if (!Set.of("sql", "fields").containsAll(config.keySet()) || !config.containsKey("sql")) {
+            throw error("QUERY_CONFIGURATION", path);
+        }
+        validatedReadOnlyQuerySql(config.get("sql"), path);
+        if (config.containsKey("fields")) {
+            return parseDeclaredFields(config.get("fields"), path + ".fields");
+        }
+        return input;
+    }
+
+    private static List<Field> inferOptionalStageFields(Node node, List<Field> fallback) {
+        Map<String, Object> config = node.config();
+        if (config.containsKey("fields")) {
+            return parseDeclaredFields(config.get("fields"), node.id() + ".fields");
+        }
+        return fallback;
+    }
+
+    private static List<Field> parseDeclaredFields(Object rawFields, String path) {
+        List<Field> result = new ArrayList<>();
+        for (Object item : list(rawFields, 1, MAX_FIELDS, path)) {
+            var field = object(item, Set.of("name", "dataType"), path);
+            result.add(new Field(identifier(field.get("name"), path), physical(text(field.get("dataType"), path))));
+        }
+        return result;
+    }
+
+    private static ScriptReference parseScriptReference(Node node) {
+        String path = node.id();
+        Map<String, Object> config = node.config();
+        if (!Set.of("scriptId", "versionNo", "scriptType", "timeoutSeconds", "parameters", "fields").containsAll(config.keySet()) ||
+            !config.containsKey("scriptId") || !config.containsKey("versionNo") || !config.containsKey("scriptType")) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        if (!(config.get("scriptId") instanceof String rawId)) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        String scriptId = rawId.trim();
+        if (!SAFE_REF_ID.matcher(scriptId).matches()) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        Object rawVersion = config.get("versionNo");
+        if (!(rawVersion instanceof Number vNum) || vNum.doubleValue() != vNum.intValue() ||
+            vNum.intValue() < 1 || vNum.intValue() > 100_000) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        int versionNo = vNum.intValue();
+        if (!(config.get("scriptType") instanceof String rawType)) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        String scriptType = rawType.trim().toUpperCase(Locale.ROOT);
+        if (!SCRIPT_TYPES.contains(scriptType)) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        Integer timeoutSeconds = null;
+        if (config.containsKey("timeoutSeconds")) {
+            timeoutSeconds = integer(config.get("timeoutSeconds"), 1, 300, path + ".timeoutSeconds");
+        }
+        if (config.containsKey("parameters") && !(config.get("parameters") instanceof Map<?, ?>)) {
+            throw error("SCRIPT_REFERENCE_INVALID", path);
+        }
+        return new ScriptReference(scriptId, versionNo, scriptType, node.inputs(), timeoutSeconds);
+    }
+
+    private static BulkLoadReference parseBulkLoadReference(Node node) {
+        String path = node.id();
+        Map<String, Object> config = node.config();
+        if (!Set.of("ingestionTaskId", "targetSchema", "targetTable", "loadMode", "batchSize", "fields").containsAll(config.keySet()) ||
+            !config.containsKey("ingestionTaskId") || !config.containsKey("targetSchema") ||
+            !config.containsKey("targetTable") || !config.containsKey("loadMode")) {
+            throw error("BULK_LOAD_REFERENCE_INVALID", path);
+        }
+        Object rawTaskId = config.get("ingestionTaskId");
+        String ingestionTaskId;
+        if (rawTaskId instanceof Number num && num.doubleValue() == num.longValue() && num.longValue() > 0) {
+            ingestionTaskId = Long.toString(num.longValue());
+        } else if (rawTaskId instanceof String rawStr && SAFE_REF_ID.matcher(rawStr.trim()).matches()) {
+            ingestionTaskId = rawStr.trim();
+        } else {
+            throw error("BULK_LOAD_REFERENCE_INVALID", path);
+        }
+        if (!(config.get("targetSchema") instanceof String rawSchema) || !ID.matcher(rawSchema.trim()).matches()) {
+            throw error("BULK_LOAD_REFERENCE_INVALID", path);
+        }
+        if (!(config.get("targetTable") instanceof String rawTable) || !ID.matcher(rawTable.trim()).matches()) {
+            throw error("BULK_LOAD_REFERENCE_INVALID", path);
+        }
+        if (!(config.get("loadMode") instanceof String rawMode)) {
+            throw error("BULK_LOAD_REFERENCE_INVALID", path);
+        }
+        String loadMode = rawMode.trim().toUpperCase(Locale.ROOT);
+        if (!BULK_LOAD_MODES.contains(loadMode)) {
+            throw error("BULK_LOAD_REFERENCE_INVALID", path);
+        }
+        if (config.containsKey("batchSize")) {
+            integer(config.get("batchSize"), 1, 10_000_000, path + ".batchSize");
+        }
+        return new BulkLoadReference(ingestionTaskId, rawSchema.trim(), rawTable.trim(), loadMode);
+    }
+
+    private static List<Field> inferOrchestrationSource(Node node) {
+        String path = node.id();
+        Map<String, Object> config = node.config();
+        if (!Set.of("inputIndex", "fields", "sourceRef").containsAll(config.keySet()) ||
+            !config.containsKey("inputIndex") || !config.containsKey("fields")) {
+            throw error("SHAPE", path);
+        }
+        integer(config.get("inputIndex"), 0, 199, path);
+        if (config.containsKey("sourceRef")) {
+            String ref = text(config.get("sourceRef"), path + ".sourceRef").trim();
+            if (!SAFE_QUALIFIED_REF.matcher(ref).matches()) {
+                throw error("SOURCE_REFERENCE_INVALID", path);
+            }
+        }
+        List<Field> result = new ArrayList<>();
+        for (Object item : list(config.get("fields"), 1, MAX_FIELDS, path + ".fields")) {
+            var field = object(item, Set.of("name", "sourceField", "dataType"), path);
+            identifier(field.get("sourceField"), path + ".sourceField");
+            result.add(new Field(identifier(field.get("name"), path), physical(text(field.get("dataType"), path))));
+        }
+        return result;
+    }
+
+    private static List<Field> inferOrchestrationTarget(Node node, List<Field> input, Map<String, Node> nodes) {
+        String path = node.id();
+        Map<String, Object> config = node.config();
+        if (!Set.of("fields", "branchKey", "branch", "targetName", "targetSchema", "targetTable").containsAll(config.keySet()) ||
+            !config.containsKey("fields")) {
+            throw error("SHAPE", path);
+        }
+        if (config.containsKey("branchKey")) {
+            validateBranchKeyText(config.get("branchKey"), path + ".branchKey");
+        }
+        if (config.containsKey("branch")) {
+            validateBranchKeyText(config.get("branch"), path + ".branch");
+        }
+        if (config.containsKey("targetName")) {
+            identifier(config.get("targetName"), path + ".targetName");
+        }
+        if (config.containsKey("targetSchema")) {
+            identifier(config.get("targetSchema"), path + ".targetSchema");
+        }
+        if (config.containsKey("targetTable")) {
+            identifier(config.get("targetTable"), path + ".targetTable");
+        }
+        List<String> targetFields = names(config.get("fields"), 1, path);
+        Map<String, String> known = fieldMap(input);
+        Node parent = nodes.get(node.inputs().getFirst());
+        boolean parentSchemaOptional = parent != null &&
+            (parent.kind() == Kind.SCRIPT || parent.kind() == Kind.BULK_LOAD || parent.kind() == Kind.QUERY) &&
+            known.isEmpty();
+        List<Field> result = new ArrayList<>();
+        for (String fieldName : targetFields) {
+            String type = parentSchemaOptional ? known.getOrDefault(fieldName, "text") : requireField(known, fieldName, path);
+            result.add(new Field(fieldName, type));
+        }
+        return result;
+    }
+
+    private static void validateBranchKeyText(Object raw, String path) {
+        String key = text(raw, path).trim();
+        if (!"ELSE".equals(key) && !ID.matcher(key).matches()) {
+            throw error("SPLIT_SELECTED_BRANCH", path);
+        }
+    }
+
+    private static void validateBranchSplitTargetRefs(Node splitNode, Map<String, Node> nodes) {
+        @SuppressWarnings("unchecked") List<Map<String, Object>> branches = (List<Map<String, Object>>) splitNode.config().get("branches");
+        for (Map<String, Object> branch : branches) {
+            if (branch.containsKey("targetNodeId")) {
+                String targetId = (String) branch.get("targetNodeId");
+                if (!nodes.containsKey(targetId)) {
+                    throw error("STEP_REFERENCE", splitNode.id() + "." + targetId);
+                }
+            }
+        }
+    }
+
+    private static boolean isNonSqlKind(Kind kind) {
+        return kind == Kind.SCRIPT || kind == Kind.BULK_LOAD;
+    }
+
+    private static boolean isBranchSplit(Node node) {
+        return node.kind() == Kind.SPLIT && "BRANCH_SPLIT".equals(node.config().get("mode"));
+    }
+
+    private static List<Field> firstInputFields(Node node, Map<String, List<Field>> fields) {
+        if (node.inputs().isEmpty()) {
+            return List.of();
+        }
+        List<Field> upstream = fields.get(node.inputs().getFirst());
+        return upstream == null ? List.of() : upstream;
+    }
+
+    private static List<String> fieldNames(Map<String, List<Field>> fields, String nodeId) {
+        List<Field> nodeFields = fields.get(nodeId);
+        if (nodeFields == null || nodeFields.isEmpty()) {
+            return List.of();
+        }
+        return nodeFields.stream().map(Field::name).toList();
+    }
+
+    private static void collectSqlSegment(
+        String nodeId,
+        Map<String, Node> nodes,
+        Set<String> sqlAncestors,
+        Set<String> upstreamStages
+    ) {
+        Node node = nodes.get(nodeId);
+        if (isNonSqlKind(node.kind())) {
+            upstreamStages.add(nodeId);
+            return;
+        }
+        if (!sqlAncestors.add(nodeId)) {
+            return;
+        }
+        for (String inputId : node.inputs()) {
+            collectSqlSegment(inputId, nodes, sqlAncestors, upstreamStages);
+        }
+    }
+
+    private static Map<String, String> resolveBranchChoicesForSink(
+        Node sink,
+        List<Node> ordered,
+        Set<String> sqlAncestors,
+        Map<String, Node> nodes,
+        Map<String, List<String>> consumers
+    ) {
+        Map<String, String> choices = new LinkedHashMap<>();
+        String explicitOnSink = sink.config().get("branchKey") instanceof String bk
+            ? bk.trim()
+            : sink.config().get("branch") instanceof String b ? b.trim() : null;
+
+        for (Node candidate : ordered) {
+            if (!sqlAncestors.contains(candidate.id()) || !isBranchSplit(candidate)) {
+                continue;
+            }
+            @SuppressWarnings("unchecked") List<Map<String, Object>> branches = (List<Map<String, Object>>) candidate.config().get("branches");
+            Set<String> validKeys = new LinkedHashSet<>();
+            String matchedByTargetRef = null;
+            for (Map<String, Object> branch : branches) {
+                String key = ((String) branch.get("key")).trim();
+                validKeys.add(key);
+                if (branch.get("targetNodeId") instanceof String targetRef &&
+                    (sink.id().equals(targetRef) || sqlAncestors.contains(targetRef))) {
+                    matchedByTargetRef = key;
+                }
+            }
+
+            String selected = explicitOnSink;
+            if (selected == null && matchedByTargetRef != null) {
+                selected = matchedByTargetRef;
+            }
+            List<String> splitConsumers = consumers.get(candidate.id());
+            if (selected == null && candidate.config().get("selectedBranch") instanceof String sb && splitConsumers.size() == 1) {
+                selected = sb.trim();
+            }
+            if (selected == null) {
+                int idx = -1;
+                for (int i = 0; i < splitConsumers.size(); i++) {
+                    if (sqlAncestors.contains(splitConsumers.get(i))) {
+                        idx = i;
+                        break;
+                    }
+                }
+                if (idx >= 0 && idx < branches.size()) {
+                    selected = ((String) branches.get(idx).get("key")).trim();
+                } else if (idx == branches.size()) {
+                    selected = "ELSE";
+                }
+            }
+            if (selected == null || (!"ELSE".equals(selected) && !validKeys.contains(selected))) {
+                throw error("SPLIT_SELECTED_BRANCH", sink.id());
+            }
+            choices.put(candidate.id(), selected);
+        }
+        return choices;
+    }
+
+    private static String renderOrchestrationSql(
+        Node sink,
+        List<Node> ordered,
+        Set<String> sqlAncestors,
+        Map<String, String> branchChoices,
+        Map<String, List<Field>> fields,
+        Map<String, Node> nodes
+    ) {
+        StringBuilder sql = new StringBuilder("with ");
+        boolean first = true;
+        for (Node node : ordered) {
+            if (!sqlAncestors.contains(node.id())) {
+                continue;
+            }
+            String body = renderOrchestrationNodeBody(node, nodes, fields, branchChoices);
+            if (sql.length() + body.length() > MAX_SQL_CHARACTERS) {
+                throw error("SQL_BUDGET", node.id());
+            }
+            if (!first) {
+                sql.append(",\n");
+            }
+            sql.append(cteNameFor(node.id(), nodes, branchChoices)).append(" as (\n").append(body).append("\n)");
+            first = false;
+        }
+        List<Field> outFields = fields.getOrDefault(sink.id(), List.of());
+        String projection = outFields.isEmpty()
+            ? "*"
+            : outFields.stream().map(f -> quoteIdentifier(f.name())).collect(Collectors.joining(", "));
+        return sql.append("\nselect ").append(projection)
+            .append("\nfrom ").append(cteNameFor(sink.id(), nodes, branchChoices)).append("\n")
+            .toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String renderOrchestrationNodeBody(
+        Node node,
+        Map<String, Node> nodes,
+        Map<String, List<Field>> fields,
+        Map<String, String> branchChoices
+    ) {
+        Map<String, Object> config = node.config();
+        String inputRef = node.inputs().isEmpty() ? "" : cteNameFor(node.inputs().getFirst(), nodes, branchChoices);
+        return switch (node.kind()) {
+            case SOURCE -> {
+                int index = ((Number) config.get("inputIndex")).intValue();
+                String relation = config.get("sourceRef") instanceof String ref
+                    ? quoteQualifiedRef(ref.trim())
+                    : quoteIdentifier("dts_input_" + index);
+                List<Map<String, Object>> rows = (List<Map<String, Object>>) config.get("fields");
+                String cols = rows.stream()
+                    .map(f -> "src." + quoteIdentifier((String) f.get("sourceField")) + " as " + quoteIdentifier((String) f.get("name")))
+                    .collect(Collectors.joining(", "));
+                yield "select " + cols + "\nfrom " + relation + " src";
+            }
+            case BASELINE -> {
+                String cols = selectAliasFields(fields.get(node.id()), "b");
+                yield "select " + cols + "\nfrom " + quoteIdentifier("dts_baseline_" + node.id()) + " b";
+            }
+            case QUERY -> {
+                String querySql = validatedReadOnlyQuerySql(config.get("sql"), node.id());
+                List<Field> out = fields.getOrDefault(node.id(), List.of());
+                if (out.isEmpty()) {
+                    yield querySql;
+                }
+                yield "select " + selectAliasFields(out, "q") + "\nfrom (\n" + querySql + "\n) q";
+            }
+            case MAP -> {
+                List<String> values = new ArrayList<>();
+                for (Map<String, Object> field : (List<Map<String, Object>>) config.get("fields")) {
+                    String type = ModelFieldPhysicalTypeContract.requireSupported((String) field.get("dataType")).postgresType();
+                    String expr = ModelFieldExpressionSupport.render(
+                        field.get("expression"),
+                        "i." + quoteIdentifier((String) field.get("sourceField")),
+                        type
+                    );
+                    values.add(ModelImplementationSqlRenderer.castToPostgresType(expr, type) + " as " + quoteIdentifier((String) field.get("name")));
+                }
+                yield "select " + String.join(",\n", values) + "\nfrom " + inputRef + " i";
+            }
+            case FILTER -> {
+                String conditions = ((List<Map<String, Object>>) config.get("filters")).stream()
+                    .map(f -> ModelImplementationSqlRenderer.renderFilter(
+                        "i." + quoteIdentifier((String) f.get("field")),
+                        (String) f.get("operator"),
+                        (String) f.get("valueType"),
+                        f.get("value")
+                    ))
+                    .collect(Collectors.joining("\n  and "));
+                yield "select " + selectAliasFields(fields.get(node.id()), "i") + "\nfrom " + inputRef + " i\nwhere " + conditions;
+            }
+            case DEDUP -> {
+                List<String> names = fields.get(node.id()).stream().map(Field::name).toList();
+                String rankName = "__dts_pipeline_rank";
+                while (names.contains(rankName)) {
+                    rankName += "_";
+                }
+                String partition = ((List<?>) config.get("partitionBy")).stream()
+                    .map(v -> "i." + quoteIdentifier((String) v))
+                    .collect(Collectors.joining(", "));
+                String order = renderOrderClause(config, true);
+                yield "select " + selectAliasFields(fields.get(node.id()), "ranked")
+                    + "\nfrom (select i.*, row_number() over (partition by " + partition + " order by " + order + ") as "
+                    + quoteIdentifier(rankName) + "\nfrom " + inputRef + " i) ranked\nwhere ranked." + quoteIdentifier(rankName) + " = 1";
+            }
+            case JOIN -> {
+                String cols = ((List<Map<String, Object>>) config.get("fields")).stream()
+                    .map(f -> ("LEFT".equals(f.get("side")) ? "l." : "r.") + quoteIdentifier((String) f.get("field")) + " as " + quoteIdentifier((String) f.get("name")))
+                    .collect(Collectors.joining(", "));
+                String conditions = ((List<Map<String, Object>>) config.get("conditions")).stream()
+                    .map(c -> "l." + quoteIdentifier((String) c.get("leftField")) + " = r." + quoteIdentifier((String) c.get("rightField")))
+                    .collect(Collectors.joining(" and "));
+                yield "select " + cols + "\nfrom " + cteNameFor(node.inputs().get(0), nodes, branchChoices) + " l\n"
+                    + config.get("type") + " join " + cteNameFor(node.inputs().get(1), nodes, branchChoices) + " r on " + conditions;
+            }
+            case AGGREGATE -> {
+                List<String> groups = ((List<?>) config.get("groupBy")).stream()
+                    .map(v -> "i." + quoteIdentifier((String) v))
+                    .toList();
+                List<String> values = new ArrayList<>(groups);
+                for (Map<String, Object> agg : (List<Map<String, Object>>) config.get("aggregations")) {
+                    String fn = (String) agg.get("function");
+                    String src = (String) agg.get("sourceField");
+                    String arg = "*".equals(src) ? "*" : "i." + quoteIdentifier(src);
+                    String call = "COUNT_DISTINCT".equals(fn)
+                        ? "count(distinct " + arg + ")"
+                        : fn.toLowerCase(Locale.ROOT) + "(" + arg + ")";
+                    values.add(call + " as " + quoteIdentifier((String) agg.get("name")));
+                }
+                yield "select " + String.join(", ", values) + "\nfrom " + inputRef + " i"
+                    + (groups.isEmpty() ? "" : "\ngroup by " + String.join(", ", groups));
+            }
+            case UNION -> {
+                List<String> branches = new ArrayList<>();
+                for (String branch : node.inputs()) {
+                    var available = fieldMap(fields.get(branch));
+                    String cols = fields.get(node.id()).stream()
+                        .map(f -> (available.containsKey(f.name())
+                            ? "cast(i." + quoteIdentifier(f.name()) + " as " + f.dataType() + ")"
+                            : "cast(null as " + f.dataType() + ")") + " as " + quoteIdentifier(f.name()))
+                        .collect(Collectors.joining(", "));
+                    branches.add("select " + cols + " from " + cteNameFor(branch, nodes, branchChoices) + " i");
+                }
+                yield String.join(Boolean.TRUE.equals(config.get("all")) ? "\nunion all\n" : "\nunion\n", branches);
+            }
+            case WINDOW -> {
+                String partition = ((List<?>) config.get("partitionBy")).stream()
+                    .map(v -> "i." + quoteIdentifier((String) v))
+                    .collect(Collectors.joining(", "));
+                List<String> values = new ArrayList<>();
+                values.add(selectAliasFields(fields.get(node.inputs().getFirst()), "i"));
+                for (Map<String, Object> col : (List<Map<String, Object>>) config.get("columns")) {
+                    String fn = (String) col.get("function");
+                    boolean ranking = Set.of("ROW_NUMBER", "RANK", "DENSE_RANK").contains(fn);
+                    String call = ranking
+                        ? fn.toLowerCase(Locale.ROOT) + "()"
+                        : fn.toLowerCase(Locale.ROOT) + "(i." + quoteIdentifier((String) col.get("sourceField")) + ")";
+                    String order = renderOrderClause(config, !"RANK".equals(fn) && !"DENSE_RANK".equals(fn));
+                    String frame = ranking ? "" : "RUNNING_ROWS".equals(config.get("frame"))
+                        ? " rows between unbounded preceding and current row"
+                        : " rows between unbounded preceding and unbounded following";
+                    values.add(call + " over (" + (partition.isEmpty() ? "" : "partition by " + partition + " ")
+                        + "order by " + order + frame + ") as " + quoteIdentifier((String) col.get("name")));
+                }
+                yield "select " + String.join(", ", values) + "\nfrom " + inputRef + " i";
+            }
+            case SORT -> {
+                String order = renderOrderClause(config, false);
+                Object lim = config.get("limit");
+                String limitClause = lim instanceof Number n ? "\nlimit " + n.intValue() : "";
+                yield "select " + selectAliasFields(fields.get(node.id()), "i") + "\nfrom " + inputRef + " i\norder by " + order + limitClause;
+            }
+            case SPLIT -> {
+                String mode = config.get("mode") instanceof String m ? m : "COLUMN_SPLIT";
+                if ("COLUMN_SPLIT".equals(mode)) {
+                    String src = (String) config.get("sourceField");
+                    String delim = String.valueOf(config.get("delimiter")).replace("'", "''");
+                    List<String> targets = (List<String>) config.get("targets");
+                    boolean keepSource = !Boolean.FALSE.equals(config.get("keepSource"));
+                    List<String> cols = new ArrayList<>();
+                    for (Field f : fields.get(node.inputs().getFirst())) {
+                        if (keepSource || !f.name().equals(src)) {
+                            cols.add("i." + quoteIdentifier(f.name()) + " as " + quoteIdentifier(f.name()));
+                        }
+                    }
+                    for (int idx = 0; idx < targets.size(); idx++) {
+                        cols.add("nullif(split_part(cast(i." + quoteIdentifier(src) + " as text), '" + delim + "', " + (idx + 1) + "), '') as " + quoteIdentifier(targets.get(idx)));
+                    }
+                    yield "select " + String.join(", ", cols) + "\nfrom " + inputRef + " i";
+                }
+                List<Map<String, Object>> branches = (List<Map<String, Object>>) config.get("branches");
+                String selected = branchChoices.get(node.id());
+                if (selected == null) {
+                    selected = config.get("selectedBranch") instanceof String s && !s.isBlank()
+                        ? s.trim()
+                        : String.valueOf(branches.getFirst().get("key"));
+                }
+                String whereClause;
+                if ("ELSE".equals(selected)) {
+                    List<String> allBranchConds = new ArrayList<>();
+                    for (Map<String, Object> b : branches) {
+                        allBranchConds.add("(" + renderBranchFilters((List<Map<String, Object>>) b.get("filters")) + ")");
+                    }
+                    whereClause = "not (" + String.join(" or ", allBranchConds) + ")";
+                } else {
+                    String branchKey = selected;
+                    Map<String, Object> targetBranch = branches.stream()
+                        .filter(b -> branchKey.equals(b.get("key")))
+                        .findFirst()
+                        .orElseThrow();
+                    whereClause = renderBranchFilters((List<Map<String, Object>>) targetBranch.get("filters"));
+                }
+                yield "select " + selectAliasFields(fields.get(node.id()), "i") + "\nfrom " + inputRef + " i\nwhere " + whereClause;
+            }
+            case TARGET -> "select " + selectAliasFields(fields.get(node.id()), "i") + "\nfrom " + inputRef + " i";
+            case SCRIPT, BULK_LOAD -> throw error("NON_SQL_STAGE_REQUIRES_ORCHESTRATION", node.id());
+        };
+    }
+
+    private static String renderBranchFilters(List<Map<String, Object>> filters) {
+        return filters.stream()
+            .map(f -> ModelImplementationSqlRenderer.renderFilter(
+                "i." + quoteIdentifier((String) f.get("field")),
+                (String) f.get("operator"),
+                (String) f.get("valueType"),
+                f.get("value")
+            ))
+            .collect(Collectors.joining(" and "));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String renderOrderClause(Map<String, Object> config, boolean withTies) {
+        List<String> values = new ArrayList<>();
+        for (Map<String, Object> row : (List<Map<String, Object>>) config.get("orderBy")) {
+            values.add("i." + quoteIdentifier((String) row.get("field")) + " " + row.get("direction") + " nulls " + row.get("nulls"));
+        }
+        if (withTies) {
+            for (Object tie : (List<?>) config.get("tieBreakers")) {
+                values.add("i." + quoteIdentifier((String) tie) + " asc nulls last");
+            }
+        }
+        return String.join(", ", values);
+    }
+
+    private static String resolveTargetName(Node targetNode) {
+        Map<String, Object> config = targetNode.config();
+        if (config.get("targetSchema") instanceof String schema && config.get("targetTable") instanceof String table) {
+            return schema.trim() + "." + table.trim();
+        }
+        if (config.get("targetTable") instanceof String table) {
+            return table.trim();
+        }
+        if (config.get("targetName") instanceof String name) {
+            return name.trim();
+        }
+        return targetNode.id();
+    }
+
+    private static String cteNameFor(String nodeId, Map<String, Node> nodes, Map<String, String> branchChoices) {
+        Node node = nodes.get(nodeId);
+        if (node != null && isNonSqlKind(node.kind())) {
+            return quoteIdentifier("dts_stage_" + nodeId);
+        }
+        String branchKey = branchChoices.get(nodeId);
+        if (branchKey != null && node != null && isBranchSplit(node)) {
+            return quoteIdentifier("dts_step_" + nodeId + "__" + branchKey);
+        }
+        return quoteIdentifier("dts_step_" + nodeId);
+    }
+
+    private static String selectAliasFields(List<Field> nodeFields, String alias) {
+        return nodeFields.stream()
+            .map(f -> alias + "." + quoteIdentifier(f.name()))
+            .collect(Collectors.joining(", "));
+    }
+
+    private static String quoteQualifiedRef(String ref) {
+        int dot = ref.indexOf('.');
+        if (dot > 0) {
+            return quoteIdentifier(ref.substring(0, dot)) + "." + quoteIdentifier(ref.substring(dot + 1));
+        }
+        return quoteIdentifier(ref);
+    }
+
+    private static String quoteIdentifier(String identifier) {
+        return "\"" + identifier + "\"";
+    }
+
     static ModelingDbtCompiler.CompileException error(String reason, String path) {
         return new ModelingDbtCompiler.CompileException("IMPLEMENTATION_PIPELINE_" + reason + ":" + path);
     }

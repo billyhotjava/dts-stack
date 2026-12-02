@@ -392,6 +392,10 @@ public class SecurityBackupService {
     }
 
     public Map<String, Object> restoreRun(UUID runId, boolean dryRun, String actor) {
+        return restoreRun(runId, dryRun, actor, null);
+    }
+
+    public Map<String, Object> restoreRun(UUID runId, boolean dryRun, String actor, @Nullable String targetSchema) {
         SecurityBackupRun run = runRepository.findById(runId).orElseThrow(() -> new IllegalArgumentException("备份运行记录不存在：" + runId));
         if (!"SUCCESS".equalsIgnoreCase(run.getResult())) {
             throw new IllegalArgumentException("仅支持对成功完成的备份记录执行恢复验证，当前状态：" + run.getResult());
@@ -399,7 +403,7 @@ public class SecurityBackupService {
         Instant drillStartedAt = Instant.now();
         String operator = StringUtils.hasText(actor) ? actor.trim() : "system";
         List<SecurityBackupRun> chain = resolveRunChain(run);
-        Map<String, Object> report = resolveSnapshotExecutor().verifyAndRestore(run, chain, dryRun);
+        Map<String, Object> report = resolveSnapshotExecutor().verifyAndRestore(run, chain, dryRun, targetSchema);
 
         Instant backupTime = run.getFinishedAt() != null ? run.getFinishedAt() : run.getStartedAt();
         int rpoMinutes = backupTime != null
@@ -408,40 +412,71 @@ public class SecurityBackupService {
         int rtoMinutes = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, Duration.between(drillStartedAt, Instant.now()).toMinutes()));
 
         boolean verified = Boolean.TRUE.equals(report.get("verified"));
-        boolean schemaOk = dryRun || !Boolean.FALSE.equals(report.get("schemaCompatible"));
+        boolean restored = Boolean.TRUE.equals(report.get("restored"));
+        String restoreMode = text(report.get("restoreMode"));
+        if (!StringUtils.hasText(restoreMode)) {
+            restoreMode = dryRun ? "VERIFY_ONLY" : (restored ? "ISOLATED_RESTORE" : "VERIFY_ONLY");
+        }
+        boolean schemaOk = dryRun || restored || "EXTERNAL_CLI_GUIDANCE".equals(restoreMode) || !Boolean.FALSE.equals(report.get("schemaCompatible"));
         String drillResult = (verified && schemaOk) ? "SUCCESS" : "FAILED";
 
         SecurityBackupPlan plan = run.getPlan();
         String planTitle = plan != null && StringUtils.hasText(plan.getTitle()) ? plan.getTitle() : runId.toString();
         String checksum = text(report.get("checksum"));
+        String isolatedSchema = text(report.get("isolatedSchema"));
         Long chainDepth = numberVal(report.get("chainDepth"));
         Long tableCount = numberVal(report.get("tableCount"));
         Long totalRows = numberVal(report.get("totalRows"));
+        Long replayedRows = numberVal(report.get("replayedRows"));
+        Long deletedRowsReplayed = numberVal(report.get("deletedRowsReplayed"));
 
-        SecurityDisasterRecoveryDrill drill = new SecurityDisasterRecoveryDrill();
-        drill.setDrillDate(LocalDate.now());
-        drill.setTargetKey(plan != null ? plan.getTargetKey() : null);
-        drill.setScenario((dryRun ? "备份恢复预演校验：" : "备份受控恢复验证：") + planTitle);
-        drill.setResult(drillResult);
-        drill.setRpoMinutes(rpoMinutes);
-        drill.setRtoMinutes(rtoMinutes);
-        drill.setEvidenceUri(run.getArtifactUri());
-        drill.setSummary(
-            String.format(
-                "%s（运行=%s，执行人=%s，链深=%d，表=%d，行=%d，SHA-256=%s）",
-                dryRun ? "恢复预演校验通过" : (schemaOk ? "受控恢复验证通过" : "受控恢复验证存在结构差异"),
+        String scenarioPrefix = switch (restoreMode) {
+            case "ISOLATED_RESTORE" -> "备份隔离 Schema 恢复回放（ISOLATED_RESTORE）：";
+            case "EXTERNAL_CLI_GUIDANCE" -> "外部备份制品校验与恢复指引：";
+            default -> "备份恢复预演校验（VERIFY_ONLY）：";
+        };
+        String summaryText;
+        if ("ISOLATED_RESTORE".equals(restoreMode)) {
+            summaryText = String.format(
+                "隔离恢复回放通过（模式=ISOLATED_RESTORE，Schema=%s，运行=%s，执行人=%s，链深=%d，表=%d，回放行=%d，删除回放=%d，最终行=%d，SHA-256=%s）",
+                isolatedSchema != null ? isolatedSchema : "-",
+                runId,
+                operator,
+                chainDepth != null ? chainDepth : 1L,
+                tableCount != null ? tableCount : 0L,
+                replayedRows != null ? replayedRows : 0L,
+                deletedRowsReplayed != null ? deletedRowsReplayed : 0L,
+                totalRows != null ? totalRows : 0L,
+                checksum != null ? checksum : "-"
+            );
+        } else {
+            summaryText = String.format(
+                "%s（模式=%s，运行=%s，执行人=%s，链深=%d，表=%d，行=%d，SHA-256=%s）",
+                dryRun ? "恢复预演校验通过（仅校验未写入）" : (schemaOk ? "外部备份校验通过" : "受控恢复验证存在结构差异"),
+                restoreMode,
                 runId,
                 operator,
                 chainDepth != null ? chainDepth : 1L,
                 tableCount != null ? tableCount : 0L,
                 totalRows != null ? totalRows : 0L,
                 checksum != null ? checksum : "-"
-            )
-        );
-        drill.setDetailsJson(writeCompactDrillDetails(report, runId, operator, dryRun));
+            );
+        }
+
+        SecurityDisasterRecoveryDrill drill = new SecurityDisasterRecoveryDrill();
+        drill.setDrillDate(LocalDate.now());
+        drill.setTargetKey(plan != null ? plan.getTargetKey() : null);
+        drill.setScenario(scenarioPrefix + planTitle);
+        drill.setResult(drillResult);
+        drill.setRpoMinutes(rpoMinutes);
+        drill.setRtoMinutes(rtoMinutes);
+        drill.setEvidenceUri(run.getArtifactUri());
+        drill.setSummary(summaryText);
+        drill.setDetailsJson(writeCompactDrillDetails(report, runId, operator, dryRun, restoreMode));
         SecurityDisasterRecoveryDrill savedDrill = recordDrill(drill);
 
         Map<String, Object> enriched = new LinkedHashMap<>(report);
+        enriched.put("restoreMode", restoreMode);
         enriched.put("actor", operator);
         enriched.put("drillRecorded", Boolean.TRUE);
         enriched.put("drillId", savedDrill != null && savedDrill.getId() != null ? savedDrill.getId().toString() : null);
@@ -649,11 +684,19 @@ public class SecurityBackupService {
         return sb.toString();
     }
 
-    private String writeCompactDrillDetails(Map<String, Object> report, UUID runId, String actor, boolean dryRun) {
+    private String writeCompactDrillDetails(
+        Map<String, Object> report,
+        UUID runId,
+        String actor,
+        boolean dryRun,
+        String restoreMode
+    ) {
         Map<String, Object> compact = new LinkedHashMap<>();
         compact.put("runId", runId.toString());
         compact.put("planId", report.get("planId"));
         compact.put("dryRun", dryRun);
+        compact.put("restoreMode", restoreMode);
+        compact.put("restored", Boolean.TRUE.equals(report.get("restored")));
         compact.put("actor", actor);
         compact.put("verified", report.get("verified"));
         compact.put("checksum", report.get("checksum"));
@@ -664,6 +707,18 @@ public class SecurityBackupService {
         compact.put("chainDepth", report.get("chainDepth"));
         compact.put("tableCount", report.get("tableCount"));
         compact.put("totalRows", report.get("totalRows"));
+        if (report.containsKey("isolatedSchema")) {
+            compact.put("isolatedSchema", report.get("isolatedSchema"));
+        }
+        if (report.containsKey("replayedTables")) {
+            compact.put("replayedTables", report.get("replayedTables"));
+        }
+        if (report.containsKey("replayedRows")) {
+            compact.put("replayedRows", report.get("replayedRows"));
+        }
+        if (report.containsKey("deletedRowsReplayed")) {
+            compact.put("deletedRowsReplayed", report.get("deletedRowsReplayed"));
+        }
         if (report.containsKey("schemaCompatible")) {
             compact.put("schemaCompatible", report.get("schemaCompatible"));
         }

@@ -69,6 +69,9 @@ public class ScreenTemplateVersionService {
         node.put("theme", template.getTheme());
         node.put("componentsJson", template.getComponentsJson());
         node.put("variablesJson", template.getVariablesJson());
+        node.put("pagesJson", template.getPagesJson());
+        node.put("carouselJson", template.getCarouselJson());
+        node.put("v2SpecJson", template.getV2SpecJson());
         node.put("sourceScreenId", template.getSourceScreenId());
         node.put("sourceTemplateId", template.getSourceTemplateId());
         node.put("visibilityScope", template.getVisibilityScope());
