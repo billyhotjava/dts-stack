@@ -327,59 +327,6 @@ public class CatalogSyncResource {
                 payload.put("pendingApproval", true);
                 payload.put("stagingBatchId", existingStaged.getId() != null ? existingStaged.getId().toString() : null);
                 payload.put("stagingBatchNo", existingStaged.getBatchNo());
-            } else {
-                int discovered = result.tablesDiscovered();
-                int created = result.datasetsCreated();
-                int updated = result.datasetsUpdated();
-                if (discovered > 0 || created > 0 || updated > 0) {
-                    try {
-                        List<String> pendingDatasetIds = datasetRepository
-                            .findAll()
-                            .stream()
-                            .filter(ds ->
-                                ds != null &&
-                                ds.getId() != null &&
-                                sourceId.equals(ds.getSourceId()) &&
-                                Boolean.FALSE.equals(ds.getEnabled()) &&
-                                com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL.equalsIgnoreCase(
-                                    ds.getLifecycleStatus()
-                                )
-                            )
-                            .map(ds -> ds.getId().toString())
-                            .toList();
-                        String sourceName = StringUtils.hasText(source.getName()) ? source.getName() : sourceId.toString();
-                        String summary = String.format(
-                            "数据源 %s 元数据采集完成：发现表 %d，新增资产 %d，更新资产 %d（待审批发布）",
-                            sourceName,
-                            discovered,
-                            created,
-                            updated
-                        );
-                        Map<String, Object> syncDetails = new LinkedHashMap<>();
-                        syncDetails.put("sourceId", sourceId.toString());
-                        syncDetails.put("syncRunId", run.getId() != null ? run.getId().toString() : "");
-                        syncDetails.put("datasetIds", pendingDatasetIds);
-                        syncDetails.put("tablesDiscovered", discovered);
-                        syncDetails.put("datasetsCreated", created);
-                        syncDetails.put("datasetsUpdated", updated);
-                        syncDetails.put("datasetsRemoved", result.datasetsRemoved());
-                        var staged = metadataStagingApprovalService.stage(
-                            "JDBC",
-                            sourceId.toString(),
-                            null,
-                            sourceName,
-                            "SYNC",
-                            Map.of("summary", summary, "tablesDiscovered", discovered, "datasetsCreated", created, "datasetsUpdated", updated),
-                            syncDetails,
-                            com.yuzhi.dts.platform.security.SecurityUtils.getCurrentUserLogin().orElse("system")
-                        );
-                        payload.put("pendingApproval", true);
-                        payload.put("stagingBatchId", staged.getId() != null ? staged.getId().toString() : null);
-                        payload.put("stagingBatchNo", staged.getBatchNo());
-                    } catch (RuntimeException ex) {
-                        LOG.warn("Failed to record metadata staging approval batch for source {}: {}", sourceId, ex.getMessage());
-                    }
-                }
             }
         }
         auditService.auditAction(

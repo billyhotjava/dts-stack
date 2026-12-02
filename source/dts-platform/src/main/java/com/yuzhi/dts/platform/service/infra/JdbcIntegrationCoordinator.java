@@ -23,6 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -93,13 +94,13 @@ public class JdbcIntegrationCoordinator {
     }
 
     public void synchronizeAsync(String reason) {
-        Thread t = new Thread(() -> {
+        Thread t = new Thread(new DelegatingSecurityContextRunnable(() -> {
             try {
                 synchronize(reason);
             } catch (Exception ex) {
                 LOG.debug("Async JDBC catalog sync failed: {}", ex.getMessage());
             }
-        }, "jdbc-catalog-sync");
+        }), "jdbc-catalog-sync");
         t.setDaemon(true);
         t.start();
     }

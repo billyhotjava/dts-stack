@@ -12,6 +12,7 @@ import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.infra.InfraCatalogSyncRunRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.infra.event.IngestionLandingCompletedEvent;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionalEventListenerFactory;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
@@ -60,6 +63,38 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
             sync, features, mock(CatalogDatasetRepository.class), runs,
             new ObjectMapper().findAndRegisterModules(), sources
         );
+    }
+
+    @Test
+    void manualAsyncCollectionKeepsTheRequestInitiatorInBothWorkers() throws Exception {
+        features.setMultiSourceEnabled(true);
+        CompletableFuture<String> jdbcInitiator = new CompletableFuture<>();
+        when(sync.synchronizeAllActive(any())).thenAnswer(call -> {
+            jdbcInitiator.complete(SecurityUtils.getCurrentUserLogin().orElse("system"));
+            return List.of();
+        });
+        InceptorCatalogSyncService primary = mock(InceptorCatalogSyncService.class);
+        CompletableFuture<String> primaryInitiator = new CompletableFuture<>();
+        when(primary.synchronize(any())).thenAnswer(call -> {
+            primaryInitiator.complete(SecurityUtils.getCurrentUserLogin().orElse("system"));
+            return InceptorCatalogSyncService.CatalogSyncResult.inactive();
+        });
+        var primaryCoordinator = new InceptorIntegrationCoordinator(
+            null, mock(CatalogDatasetRepository.class), primary, runs, new ObjectMapper().findAndRegisterModules()
+        );
+
+        SecurityContextHolder.getContext().setAuthentication(
+            UsernamePasswordAuthenticationToken.authenticated("collector", null, List.of())
+        );
+        try {
+            coordinator.synchronizeAsync("api:manual");
+            primaryCoordinator.synchronizeAsync("api:manual");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+
+        assertThat(jdbcInitiator.get(3, TimeUnit.SECONDS)).isEqualTo("collector");
+        assertThat(primaryInitiator.get(3, TimeUnit.SECONDS)).isEqualTo("collector");
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.yuzhi.dts.platform.service.infra;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogMetadataStaging;
 import com.yuzhi.dts.platform.domain.catalog.CatalogSchemaDriftEvent;
 import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.repository.catalog.CatalogColumnSchemaRepository;
@@ -13,6 +15,9 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogRowFilterRuleRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogSchemaDriftEventRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogTableSchemaRepository;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
+import com.yuzhi.dts.platform.service.catalog.CatalogMetadataSnapshotPublisher;
+import com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.catalog.SchemaDriftConsumerReferenceReadPort;
 import com.yuzhi.dts.platform.service.catalog.SchemaDriftDetector;
 import com.yuzhi.dts.platform.service.catalog.CatalogAutoLineageService;
@@ -38,13 +43,16 @@ import java.util.stream.Collectors;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.util.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 
 @Component
 @Transactional
-public class InceptorCatalogSyncService {
+public class InceptorCatalogSyncService implements CatalogMetadataSnapshotPublisher {
 
     private static final Logger LOG = LoggerFactory.getLogger(InceptorCatalogSyncService.class);
     private static final String DATASET_TYPE = "INCEPTOR";
@@ -69,6 +77,8 @@ public class InceptorCatalogSyncService {
     private final SchemaDriftDetector schemaDriftDetector;
     private final CatalogColumnSyncService columnSyncService;
     private final SchemaDriftConsumerReferenceReadPort driftConsumerReferences;
+    private MetadataStagingApprovalService approvalService;
+    private ObjectMapper objectMapper;
 
     @Value("${dts.jdbc.statement-timeout-seconds:30}")
     private int statementTimeoutSeconds;
@@ -107,6 +117,33 @@ public class InceptorCatalogSyncService {
         this.schemaDriftDetector = schemaDriftDetector;
         this.columnSyncService = columnSyncService;
         this.driftConsumerReferences = driftConsumerReferences;
+    }
+
+    @Autowired
+    void configureMetadataApproval(MetadataStagingApprovalService approvalService, ObjectMapper objectMapper) {
+        this.approvalService = approvalService;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public String snapshotSourceType() {
+        return "INCEPTOR_SNAPSHOT";
+    }
+
+    @Override
+    public void publishMetadataSnapshot(CatalogMetadataStaging batch, Object snapshot) {
+        MetadataSnapshot harvested = objectMapper.convertValue(snapshot, MetadataSnapshot.class);
+        Instant observedAt = Instant.parse(harvested.observedAt());
+        if (
+            harvested.sourceId() != null &&
+            datasetRepository
+                .findBySourceIdAndHiveDatabaseIgnoreCase(harvested.sourceId(), harvested.schema())
+                .stream()
+                .anyMatch(dataset -> dataset.getSnapshotTime() != null && dataset.getSnapshotTime().isAfter(observedAt))
+        ) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "采集批次早于已发布的元数据，请重新采集");
+        }
+        publishSnapshot(harvested.runId(), harvested.sourceId(), harvested.schema(), observedAt, harvested.tables());
     }
 
     public CatalogSyncResult synchronize() {
@@ -159,6 +196,44 @@ public class InceptorCatalogSyncService {
             return CatalogSyncResult.failed(ex.getMessage());
         }
 
+        if (approvalService != null && approvalService.isApprovalRequired()) {
+            if (!metadata.isEmpty() || hasPublishedTables(sourceId, database)) {
+                approvalService.stageSnapshot(
+                    snapshotSourceType(),
+                    sourceId != null ? sourceId.toString() : null,
+                    "Inceptor " + database,
+                    Map.of("tableCount", metadata.size(), "tables", List.copyOf(metadata.keySet())),
+                    new MetadataSnapshot(runId, sourceId, database, snapshotTime.toString(), metadata),
+                    SecurityUtils.getCurrentUserLogin().orElse("system")
+                );
+            }
+            if (metadata.isEmpty() && postgresCatalogSyncService != null && postgresCatalogSyncService.isFallbackActive()) {
+                return postgresCatalogSyncService.synchronize(runId);
+            }
+            return new CatalogSyncResult(database, metadata.size(), 0, 0, 0, 0, 0, List.copyOf(metadata.keySet()), null);
+        }
+
+        CatalogSyncResult result = publishSnapshot(runId, sourceId, database, snapshotTime, metadata);
+        if (metadata.isEmpty() && postgresCatalogSyncService != null && postgresCatalogSyncService.isFallbackActive()) {
+            LOG.info("Delegating to PostgreSQL catalog sync because Inceptor returned zero tables");
+            return postgresCatalogSyncService.synchronize(runId);
+        }
+        return result;
+    }
+
+    private boolean hasPublishedTables(UUID sourceId, String schema) {
+        return sourceId != null && datasetRepository.findBySourceIdAndHiveDatabaseIgnoreCase(sourceId, schema).stream().anyMatch(
+            dataset -> !HARVEST_STATUS_STALE.equalsIgnoreCase(dataset.getHarvestStatus())
+        );
+    }
+
+    private CatalogSyncResult publishSnapshot(
+        UUID runId,
+        UUID sourceId,
+        String database,
+        Instant snapshotTime,
+        Map<String, TableMeta> metadata
+    ) {
         if (metadata.isEmpty()) {
             int datasetsRemoved = cleanupStaleDatasets(sourceId, database, Collections.emptySet());
             LOG.info(
@@ -166,10 +241,6 @@ public class InceptorCatalogSyncService {
                 database,
                 datasetsRemoved
             );
-            if (postgresCatalogSyncService != null && postgresCatalogSyncService.isFallbackActive()) {
-                LOG.info("Delegating to PostgreSQL catalog sync because Inceptor returned zero tables");
-                return postgresCatalogSyncService.synchronize(runId);
-            }
             return new CatalogSyncResult(database, 0, 0, 0, datasetsRemoved, 0, 0, Collections.emptyList(), null);
         }
 
@@ -540,6 +611,8 @@ public class InceptorCatalogSyncService {
     }
 
     private record ColumnMeta(String name, String dataType, boolean nullable, String comment) {}
+
+    private record MetadataSnapshot(UUID runId, UUID sourceId, String schema, String observedAt, Map<String, TableMeta> tables) {}
 
     private record TableMeta(String tableName, List<ColumnMeta> columns, boolean isView, String viewDefinition) {}
 

@@ -277,6 +277,7 @@ public class CatalogDatasetResource {
         Map<UUID, CatalogTableSchema> tableById = tables.stream()
             .collect(java.util.stream.Collectors.toMap(CatalogTableSchema::getId, t -> t));
         List<Map<String, Object>> fields = columns.stream()
+            .filter(col -> !com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService.STATUS_REMOVED.equalsIgnoreCase(col.getStatus()))
             .map(col -> {
                 Map<String, Object> m = new java.util.LinkedHashMap<>();
                 m.put("name", col.getName());
@@ -354,7 +355,8 @@ public class CatalogDatasetResource {
         String effDept = resolveMetadataActiveDept(activeDept);
         OpenMetadataService.OpenMetadataTablePage localPage = catalogMetadataService.listLocalTables(keyword, size, effDept, sourceId);
         boolean sourceScoped = sourceId != null;
-        boolean useLocal = sourceScoped || (localPage != null && localPage.items() != null && !localPage.items().isEmpty());
+        boolean useLocal = publishedMetadataOnly() || sourceScoped
+            || (localPage != null && localPage.items() != null && !localPage.items().isEmpty());
         OpenMetadataService.OpenMetadataTablePage page = useLocal ? localPage : openMetadataService.searchTables(keyword, size);
         boolean disabled = page == null || !page.enabled();
         if (!sourceScoped && !useLocal && (disabled || page.items() == null || page.items().isEmpty())) {
@@ -387,7 +389,7 @@ public class CatalogDatasetResource {
     ) {
         String effDept = resolveMetadataActiveDept(activeDept);
         OpenMetadataService.OpenMetadataResult result;
-        boolean useLocal = catalogMetadataService.isLocalFqn(fqn);
+        boolean useLocal = publishedMetadataOnly() || catalogMetadataService.isLocalFqn(fqn);
         if (useLocal) {
             result = catalogMetadataService.fetchLocalTableDetail(fqn, effDept);
         } else {
@@ -531,7 +533,14 @@ public class CatalogDatasetResource {
         return ApiResponses.ok(payload);
     }
 
+    private boolean publishedMetadataOnly() {
+        return metadataStagingApprovalService != null && metadataStagingApprovalService.isApprovalRequired();
+    }
+
     private OpenMetadataService.OpenMetadataResult resolveDatasetMetadata(CatalogDataset dataset, String activeDept) {
+        if (publishedMetadataOnly()) {
+            return catalogMetadataService.fetchLocalTableDetail(localFqn(dataset), activeDept);
+        }
         OpenMetadataService.OpenMetadataResult remote = openMetadataService.fetchTableForDataset(dataset);
         if (remote == null || !remote.enabled() || !remote.found()) {
             OpenMetadataService.OpenMetadataResult local = catalogMetadataService.fetchLocalTableDetail(localFqn(dataset), activeDept);

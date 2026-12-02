@@ -50,7 +50,7 @@ class MetadataStagingApprovalServiceTest {
             Map.of("action", "PUBLISH"), Map.of("enabled", true), "alice"
         );
         assertThat(staged.getStatus()).isEqualTo("PENDING");
-        when(stagingRepo.findById(staged.getId())).thenReturn(Optional.of(staged));
+        when(stagingRepo.findForDecisionById(staged.getId())).thenReturn(Optional.of(staged));
         when(datasetRepo.findById(datasetId)).thenReturn(Optional.of(dataset));
         when(datasetRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

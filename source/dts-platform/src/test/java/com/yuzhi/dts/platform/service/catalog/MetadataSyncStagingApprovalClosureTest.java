@@ -34,6 +34,7 @@ import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import com.yuzhi.dts.platform.web.rest.CatalogSyncResource;
 import com.yuzhi.dts.platform.web.rest.catalog.CatalogDatasetResource;
 import com.yuzhi.dts.platform.web.rest.catalog.CatalogResourceHelper;
+import com.yuzhi.dts.platform.web.rest.catalog.MetadataStagingApprovalResource;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
@@ -115,7 +116,7 @@ class MetadataSyncStagingApprovalClosureTest {
             ),
             "alice"
         );
-        when(stagingRepo.findById(staged.getId())).thenReturn(Optional.of(staged));
+        when(stagingRepo.findForDecisionById(staged.getId())).thenReturn(Optional.of(staged));
 
         // Before approval: new asset stays disabled & pending, existing asset retains original published metadata
         assertThat(newDs.getEnabled()).isFalse();
@@ -162,7 +163,7 @@ class MetadataSyncStagingApprovalClosureTest {
             ),
             "alice"
         );
-        when(stagingRepo.findById(staged.getId())).thenReturn(Optional.of(staged));
+        when(stagingRepo.findForDecisionById(staged.getId())).thenReturn(Optional.of(staged));
 
         CatalogMetadataStaging rejected = approvalService.reject(staged.getId(), "命名不合规", "bob");
         assertThat(rejected.getStatus()).isEqualTo(MetadataStagingApprovalService.STATUS_REJECTED);
@@ -219,6 +220,67 @@ class MetadataSyncStagingApprovalClosureTest {
         assertThatThrownBy(() -> resource.getDataset(pendingId, null))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void ordinaryTechnicalMetadataReadsPublishedCatalogWithoutQueryingLiveOpenMetadata() throws Exception {
+        CatalogMetadataService local = mock(CatalogMetadataService.class);
+        OpenMetadataService remote = mock(OpenMetadataService.class);
+        CatalogResourceHelper helper = mock(CatalogResourceHelper.class);
+        CatalogDataset published = new CatalogDataset();
+        published.setId(UUID.randomUUID());
+        published.setEnabled(true);
+        when(datasetRepo.findById(published.getId())).thenReturn(Optional.of(published));
+        var localPage = OpenMetadataService.OpenMetadataTablePage.empty(null, false, OpenMetadataService.SOURCE_CATALOG, "暂无本地元数据");
+        when(local.listLocalTables(null, 50, null, null)).thenReturn(localPage);
+        var pending = OpenMetadataService.OpenMetadataResult.notFound(
+            "external.public.pending", "未发布", OpenMetadataService.SOURCE_CATALOG, null
+        );
+        when(local.fetchLocalTableDetail("external.public.pending", null)).thenReturn(pending);
+        var detail = OpenMetadataService.OpenMetadataResult.localFound(
+            "catalog:" + published.getId(), Map.of("columns", List.of(Map.of("name", "approved_field"))), null
+        );
+        when(local.fetchLocalTableDetail("catalog:" + published.getId(), null)).thenReturn(detail);
+        CatalogDatasetResource resource = new CatalogDatasetResource(
+            datasetRepo, mock(CatalogDomainVisibilityService.class), mock(CatalogMaskingRuleRepository.class),
+            mock(CatalogClassificationMappingRepository.class), mock(CatalogTableSchemaRepository.class),
+            mock(CatalogColumnSchemaRepository.class), auditService, new CatalogFeatureProperties(),
+            mock(OrganizationVisibilityService.class), remote, local, helper, mock(GovIndicatorDefinitionRepository.class),
+            mock(CatalogDbtLineageService.class), mock(AccessChecker.class)
+        );
+        Field approvalField = CatalogDatasetResource.class.getDeclaredField("metadataStagingApprovalService");
+        approvalField.setAccessible(true);
+        approvalField.set(resource, approvalService);
+
+        assertThat(resource.listTechMetadataTables(null, 50, null, null).getData()).isSameAs(localPage);
+        assertThat(resource.getTechMetadataTableDetail("external.public.pending", null).getData()).isSameAs(pending);
+        assertThat(resource.getDatasetOpenMetadata(published.getId(), null).getData()).isSameAs(detail);
+        verifyNoInteractions(remote);
+    }
+
+    @Test
+    void legacySummaryOnlySyncCannotReportSuccessfulPublication() {
+        var legacy = approvalService.stage(
+            "JDBC", UUID.randomUUID().toString(), null, "pg-lake", "SYNC",
+            Map.of("summary", "旧版仅统计批次"), Map.of("tablesDiscovered", 1), "collector"
+        );
+        when(stagingRepo.findForDecisionById(legacy.getId())).thenReturn(Optional.of(legacy));
+
+        assertThatThrownBy(() -> approvalService.approve(legacy.getId(), null, "reviewer"))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(legacy.getStatus()).isEqualTo("PENDING");
+        verifyNoInteractions(datasetRepo);
+    }
+
+    @Test
+    void clientCannotSubmitServerCapturedSnapshot() {
+        var resource = new MetadataStagingApprovalResource(approvalService);
+        assertThatThrownBy(() -> resource.stage(Map.of(
+            "sourceType", "JDBC_SNAPSHOT", "actionType", "SYNC", "payload", Map.of("snapshot", List.of())
+        ))).isInstanceOfSatisfying(ResponseStatusException.class,
+            ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(stagingRepo, never()).save(any());
     }
 
     @Test

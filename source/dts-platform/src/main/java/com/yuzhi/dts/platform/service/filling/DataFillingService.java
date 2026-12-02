@@ -14,15 +14,19 @@ import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -31,8 +35,6 @@ import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -50,9 +52,10 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class DataFillingService {
 
-    private static final Logger log = LoggerFactory.getLogger(DataFillingService.class);
     private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final int MAX_ROWS_PER_SUBMISSION = 2000;
+    private static final int MAX_ROWS_PER_QUERY = 500;
+    private static final int MAX_ROWS_PER_EXPORT = 2000;
 
     public record FieldSpec(
         String name,
@@ -62,6 +65,10 @@ public class DataFillingService {
         List<String> options,
         String defaultValue
     ) {}
+
+    private record RecordRow(FillTask task, Map<String, Object> values) {}
+
+    private record RecordExport(List<FieldSpec> fields, List<RecordRow> rows) {}
 
     private final FillFormRepository formRepo;
     private final FillTaskRepository taskRepo;
@@ -144,6 +151,9 @@ public class DataFillingService {
 
     public FillForm updateForm(UUID id, Map<String, Object> body) {
         FillForm form = getForm(id);
+        String previousSchema = form.getTargetSchema();
+        String previousTable = form.getTargetTable();
+        String previousFields = form.getFieldsJson();
         if (body.get("name") != null && StringUtils.hasText(text(body.get("name")))) {
             form.setName(text(body.get("name")).trim());
         }
@@ -160,6 +170,11 @@ public class DataFillingService {
             List<FieldSpec> fields = parseAndValidateFields(body.get("fields"));
             form.setFieldsJson(toJson(fields));
         }
+        if (!Objects.equals(previousSchema, form.getTargetSchema()) ||
+            !Objects.equals(previousTable, form.getTargetTable()) ||
+            !Objects.equals(previousFields, form.getFieldsJson())) {
+            form.setStatus("DRAFT");
+        }
         int nextVersion = (form.getVersion() == null || form.getVersion() < 1) ? 2 : form.getVersion() + 1;
         form.setVersion(nextVersion);
         form.setUpdatedAt(Instant.now());
@@ -172,7 +187,7 @@ public class DataFillingService {
         if (fields.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "发布前请至少配置一个填报字段");
         }
-        ensureTargetTable(form.getTargetSchema(), form.getTargetTable(), fields, false);
+        ensureTargetTable(form.getTargetSchema(), form.getTargetTable(), fields);
         form.setStatus("PUBLISHED");
         form.setUpdatedAt(Instant.now());
         FillForm saved = formRepo.save(form);
@@ -289,8 +304,8 @@ public class DataFillingService {
         if (!"OPEN".equalsIgnoreCase(task.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该填报任务已关闭");
         }
+        assertTaskAssignee(task, actor, dept);
         FillForm form = getForm(task.getFormId());
-        assertTaskAssignee(task, form, actor, dept);
 
         List<FieldSpec> fields = resolveTaskFields(task, form);
         List<Map<String, Object>> safeRows = rows != null ? rows : List.of();
@@ -401,28 +416,37 @@ public class DataFillingService {
 
     public FillSubmission reviewSubmission(UUID submissionId, boolean approved, String comment, String reviewer) {
         FillSubmission sub = submissionRepo
-            .findById(submissionId)
+            .findByIdForUpdate(submissionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报记录不存在"));
+        FillTask task = taskRepo.findById(sub.getTaskId()).orElseThrow();
+        String submissionDept = StringUtils.hasText(sub.getSubmitterDept()) ? sub.getSubmitterDept() : task.getAssigneeDept();
+        if (!hasFullScope() && (
+            !SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.DEPT_DATA_OWNER, AuthoritiesConstants.DEPT_LEADER) ||
+            !deptMatches(submissionDept, SecurityUtils.getCurrentUserDept().orElse(null))
+        )) {
+            throw new AccessDeniedException("仅本部门填报负责人或所级管理人员可以审核该记录");
+        }
         if (!"SUBMITTED".equalsIgnoreCase(sub.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "仅已提交状态的记录可审核，当前状态：" + sub.getStatus());
         }
-        sub.setReviewedBy(reviewer);
-        sub.setReviewedAt(Instant.now());
-        sub.setReviewComment(trimToNull(comment));
 
         if (approved) {
             FillForm form = getForm(sub.getFormId());
-            FillTask task = taskRepo.findById(sub.getTaskId()).orElse(null);
             List<FieldSpec> fields = resolveTaskFields(task, form);
             String targetSchema = resolveTaskTargetSchema(task, form);
             String targetTable = resolveTaskTargetTable(task, form);
             List<Map<String, Object>> rows = parseRowsJson(sub.getRowsJson());
-            // Any exception here propagates out of @Transactional so submission status rolls back and never stays APPROVED.
+            if (fields.isEmpty() || rows.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "填报字段或提交数据为空，无法审核入库");
+            }
             landApprovedRowsToTargetTable(targetSchema, targetTable, task, sub, fields, rows);
             sub.setStatus("APPROVED");
         } else {
             sub.setStatus("REJECTED");
         }
+        sub.setReviewedBy(reviewer);
+        sub.setReviewedAt(Instant.now());
+        sub.setReviewComment(trimToNull(comment));
         sub.setUpdatedAt(Instant.now());
         FillSubmission saved = submissionRepo.save(sub);
         auditService.auditAction(
@@ -560,15 +584,18 @@ public class DataFillingService {
         String keyword,
         int limit
     ) {
-        int safeLimit = Math.max(1, Math.min(limit, 500));
-        // Scope convergence + dept + period are enforced by listSubmissions.
+        int safeLimit = Math.max(1, Math.min(limit, MAX_ROWS_PER_QUERY));
+        return findRecordRows(formId, periodKey, submitter, dept, keyword, safeLimit).stream().map(RecordRow::values).toList();
+    }
+
+    private List<RecordRow> findRecordRows(UUID formId, String periodKey, String submitter, String dept, String keyword, int limit) {
         List<FillSubmission> subs = listSubmissions(null, formId, null, dept, periodKey, null);
         Map<UUID, FillTask> tasksById = loadTasksMap();
 
         String normSub = trimToNull(submitter);
         String normKeyword = trimToNull(keyword);
         String lowerKeyword = normKeyword != null ? normKeyword.toLowerCase(Locale.ROOT) : null;
-        List<Map<String, Object>> flatRows = new ArrayList<>();
+        List<RecordRow> flatRows = new ArrayList<>();
 
         for (FillSubmission sub : subs) {
             // Strictly exclude DRAFT (never leak unsubmitted drafts) and REJECTED submissions.
@@ -589,8 +616,8 @@ public class DataFillingService {
                 if (lowerKeyword != null && !matchesRecordKeyword(enriched, lowerKeyword)) {
                     continue;
                 }
-                flatRows.add(enriched);
-                if (flatRows.size() >= safeLimit) return flatRows;
+                flatRows.add(new RecordRow(task, enriched));
+                if (flatRows.size() >= limit) return flatRows;
             }
         }
         return flatRows;
@@ -600,8 +627,19 @@ public class DataFillingService {
 
     @Transactional(readOnly = true)
     public byte[] exportTemplateXlsx(UUID formId) {
-        FillForm form = getForm(formId);
-        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
+        return renderTemplateXlsx(parseFieldsJson(getForm(formId).getFieldsJson()));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportTaskTemplateXlsx(UUID taskId, String actor, String dept) {
+        FillTask task = taskRepo.findById(taskId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "填报任务不存在"));
+        assertTaskAssignee(task, actor, dept);
+        FillForm form = getForm(task.getFormId());
+        return renderTemplateXlsx(resolveTaskFields(task, form));
+    }
+
+    private byte[] renderTemplateXlsx(List<FieldSpec> fields) {
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("填报模板");
             Row header = sheet.createRow(0);
@@ -615,8 +653,8 @@ public class DataFillingService {
             }
             wb.write(out);
             return out.toByteArray();
-        } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "生成模板失败：" + ex.getMessage());
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "生成模板失败", ex);
         }
     }
 
@@ -627,8 +665,8 @@ public class DataFillingService {
         if (!"OPEN".equalsIgnoreCase(task.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该填报任务已关闭");
         }
+        assertTaskAssignee(task, actor, dept);
         FillForm form = getForm(task.getFormId());
-        assertTaskAssignee(task, form, actor, dept);
 
         List<FieldSpec> fields = resolveTaskFields(task, form);
 
@@ -705,9 +743,8 @@ public class DataFillingService {
 
     @Transactional(readOnly = true)
     public byte[] exportRecordsXlsx(UUID formId, String periodKey, String dept, String keyword) {
-        FillForm form = getForm(formId);
-        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
-        List<Map<String, Object>> records = queryRecords(formId, periodKey, null, dept, keyword, 2000);
+        RecordExport export = recordsForExport(formId, periodKey, dept, keyword);
+        List<FieldSpec> fields = export.fields();
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("填报汇总");
             Row header = sheet.createRow(0);
@@ -720,9 +757,9 @@ public class DataFillingService {
             header.createCell(colIdx++).setCellValue("填报人");
             header.createCell(colIdx).setCellValue("审核状态");
 
-            for (int i = 0; i < records.size(); i++) {
+            for (int i = 0; i < export.rows().size(); i++) {
                 Row row = sheet.createRow(i + 1);
-                Map<String, Object> rec = records.get(i);
+                Map<String, Object> rec = export.rows().get(i).values();
                 int c = 0;
                 for (FieldSpec f : fields) {
                     Object v = rec.get(f.name());
@@ -747,9 +784,8 @@ public class DataFillingService {
 
     @Transactional(readOnly = true)
     public byte[] exportRecordsCsv(UUID formId, String periodKey, String dept, String keyword) {
-        FillForm form = getForm(formId);
-        List<FieldSpec> fields = parseFieldsJson(form.getFieldsJson());
-        List<Map<String, Object>> records = queryRecords(formId, periodKey, null, dept, keyword, 2000);
+        RecordExport export = recordsForExport(formId, periodKey, dept, keyword);
+        List<FieldSpec> fields = export.fields();
 
         StringBuilder sb = new StringBuilder();
         List<String> headers = new ArrayList<>();
@@ -762,7 +798,8 @@ public class DataFillingService {
         headers.add("审核状态");
         appendCsvRow(sb, headers);
 
-        for (Map<String, Object> rec : records) {
+        for (RecordRow row : export.rows()) {
+            Map<String, Object> rec = row.values();
             List<String> cols = new ArrayList<>(headers.size());
             for (FieldSpec f : fields) {
                 Object v = rec.get(f.name());
@@ -785,36 +822,47 @@ public class DataFillingService {
 
     // ==================== Internal helpers ====================
 
-    private void ensureTargetTable(String rawSchema, String rawTable, List<FieldSpec> fields, boolean strict) {
+    private RecordExport recordsForExport(UUID formId, String periodKey, String dept, String keyword) {
+        FillForm form = getForm(formId);
+        List<RecordRow> rows = findRecordRows(formId, periodKey, null, dept, keyword, MAX_ROWS_PER_EXPORT + 1);
+        if (rows.size() > MAX_ROWS_PER_EXPORT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单次最多导出 " + MAX_ROWS_PER_EXPORT + " 行，请缩小筛选范围");
+        }
+
+        Map<String, FieldSpec> fields = new LinkedHashMap<>();
+        parseFieldsJson(form.getFieldsJson()).forEach(field -> fields.put(field.name(), field));
+        Set<UUID> seenTasks = new HashSet<>();
+        for (RecordRow row : rows) {
+            if (row.task() != null && seenTasks.add(row.task().getId())) {
+                resolveTaskFields(row.task(), form).forEach(field -> fields.putIfAbsent(field.name(), field));
+            }
+        }
+        return new RecordExport(List.copyOf(fields.values()), rows);
+    }
+
+    private void ensureTargetTable(String rawSchema, String rawTable, List<FieldSpec> fields) {
         String schema = validateIdent(rawSchema, "targetSchema");
         String table = validateIdent(rawTable, "targetTable");
         String qualified = "\"" + schema + "\".\"" + table + "\"";
-        try {
-            jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS \"" + schema + "\"");
-            StringBuilder ddl = new StringBuilder();
-            ddl.append("CREATE TABLE IF NOT EXISTS ").append(qualified).append(" (");
-            ddl.append("\"_fill_id\" uuid primary key, ");
-            ddl.append("\"_task_id\" uuid, ");
-            ddl.append("\"_submission_id\" uuid, ");
-            ddl.append("\"_period_key\" varchar(64), ");
-            ddl.append("\"_submitter\" varchar(64), ");
-            ddl.append("\"_submitted_at\" timestamp");
-            for (FieldSpec f : fields) {
-                ddl.append(", \"").append(validateIdent(f.name(), "field.name")).append("\" ").append(pgColumnType(f.type()));
-            }
-            ddl.append(")");
-            jdbcTemplate.execute(ddl.toString());
+        jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS \"" + schema + "\"");
+        StringBuilder ddl = new StringBuilder();
+        ddl.append("CREATE TABLE IF NOT EXISTS ").append(qualified).append(" (");
+        ddl.append("\"_fill_id\" uuid primary key, ");
+        ddl.append("\"_task_id\" uuid, ");
+        ddl.append("\"_submission_id\" uuid, ");
+        ddl.append("\"_period_key\" varchar(64), ");
+        ddl.append("\"_submitter\" varchar(64), ");
+        ddl.append("\"_submitted_at\" timestamp");
+        for (FieldSpec f : fields) {
+            ddl.append(", \"").append(validateIdent(f.name(), "field.name")).append("\" ").append(pgColumnType(f.type()));
+        }
+        ddl.append(")");
+        jdbcTemplate.execute(ddl.toString());
 
-            for (FieldSpec f : fields) {
-                jdbcTemplate.execute(
-                    "ALTER TABLE " + qualified + " ADD COLUMN IF NOT EXISTS \"" + validateIdent(f.name(), "field.name") + "\" " + pgColumnType(f.type())
-                );
-            }
-        } catch (RuntimeException ex) {
-            if (strict) {
-                throw ex;
-            }
-            log.warn("Ensure filling target table {} warning: {}", qualified, ex.getMessage());
+        for (FieldSpec f : fields) {
+            jdbcTemplate.execute(
+                "ALTER TABLE " + qualified + " ADD COLUMN IF NOT EXISTS \"" + validateIdent(f.name(), "field.name") + "\" " + pgColumnType(f.type())
+            );
         }
     }
 
@@ -826,7 +874,7 @@ public class DataFillingService {
         List<FieldSpec> fields,
         List<Map<String, Object>> rows
     ) {
-        ensureTargetTable(targetSchema, targetTable, fields, true);
+        ensureTargetTable(targetSchema, targetTable, fields);
         String schema = validateIdent(targetSchema, "targetSchema");
         String table = validateIdent(targetTable, "targetTable");
         String qualified = "\"" + schema + "\".\"" + table + "\"";
@@ -884,8 +932,8 @@ public class DataFillingService {
         return validateIdent(form != null ? form.getTargetTable() : null, "targetTable");
     }
 
-    private void assertTaskAssignee(FillTask task, FillForm form, String actor, String dept) {
-        if (hasFullScope() || isFormCreator(form, actor)) {
+    private void assertTaskAssignee(FillTask task, String actor, String dept) {
+        if (hasFullScope()) {
             return;
         }
         if (StringUtils.hasText(task.getAssigneeLogin())) {

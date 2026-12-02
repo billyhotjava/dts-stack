@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -8,6 +9,7 @@ import com.yuzhi.dts.platform.IntegrationTest;
 import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
+import com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
@@ -38,6 +40,9 @@ class Sprint89JdbcCatalogSyncRollbackIT {
 
     @Autowired
     private JdbcCatalogSyncService service;
+
+    @Autowired
+    private MetadataStagingApprovalService metadataApprovalService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -71,6 +76,7 @@ class Sprint89JdbcCatalogSyncRollbackIT {
 
     @AfterEach
     void cleanUp() throws Exception {
+        jdbcTemplate.update("delete from catalog_metadata_staging where source_id = ?", sourceId.toString());
         jdbcTemplate.update(
             "delete from catalog_column_schema where table_id in (select id from catalog_table_schema where dataset_id in (select id from catalog_dataset where source_id = ?))",
             sourceId
@@ -103,10 +109,17 @@ class Sprint89JdbcCatalogSyncRollbackIT {
         when(columnSyncService.synchronizeSnapshot(any(CatalogTableSchema.class), any()))
             .thenThrow(new IllegalStateException("column-sync-failed"));
 
-        JdbcCatalogSyncService.JdbcSyncResult result = service.synchronize(source);
+        UUID runId = UUID.randomUUID();
+        JdbcCatalogSyncService.JdbcSyncResult result = service.synchronize(source, runId);
+        assertThat(result.status()).isEqualTo("SUCCESS");
+        var batch = service.consumeStagedBatch(runId);
+        assertThat(batch).isNotNull();
+        assertThat(batch.getStatus()).isEqualTo("PENDING");
 
-        assertThat(result.status()).isEqualTo("FAILED");
-        assertThat(result.error()).contains("column-sync-failed");
+        assertThatThrownBy(() -> metadataApprovalService.approve(batch.getId(), null, "reviewer"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("column-sync-failed");
+        assertThat(metadataApprovalService.get(batch.getId()).getStatus()).isEqualTo("PENDING");
         assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from catalog_dataset where source_id = ?",
@@ -114,7 +127,7 @@ class Sprint89JdbcCatalogSyncRollbackIT {
                 sourceId
             )
         )
-            .as("a failed source harvest must not commit a partial catalog snapshot")
+            .as("failed approval must not commit a partial catalog snapshot")
             .isZero();
     }
 

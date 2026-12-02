@@ -75,4 +75,17 @@
             <column name="target_table_snapshot" type="varchar(128)"/>
         </addColumn>
     </changeSet>
+    <changeSet id="20261202-11-backfill-fill-task-snapshot" author="v2.2.5">
+        <sql><![CDATA[
+            UPDATE fill_task task
+            SET form_version = COALESCE(task.form_version, form.version),
+                fields_snapshot_json = COALESCE(task.fields_snapshot_json, form.fields_json),
+                target_schema_snapshot = COALESCE(task.target_schema_snapshot, form.target_schema),
+                target_table_snapshot = COALESCE(task.target_table_snapshot, form.target_table)
+            FROM fill_form form
+            WHERE task.form_id = form.id
+              AND (task.form_version IS NULL OR task.fields_snapshot_json IS NULL
+                   OR task.target_schema_snapshot IS NULL OR task.target_table_snapshot IS NULL);
+        ]]></sql>
+    </changeSet>
 </databaseChangeLog>

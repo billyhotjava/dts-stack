@@ -99,6 +99,9 @@ public class CatalogMetadataService {
         List<CatalogColumnSchema> columns = tables.isEmpty() ? List.of() : columnRepository.findByTableIn(tables);
         Map<UUID, Integer> columnCounts = new LinkedHashMap<>();
         for (CatalogColumnSchema column : columns) {
+            if (CatalogColumnSyncService.STATUS_REMOVED.equalsIgnoreCase(column.getStatus())) {
+                continue;
+            }
             CatalogTableSchema table = column.getTable();
             if (table == null || table.getId() == null) {
                 continue;
@@ -233,7 +236,7 @@ public class CatalogMetadataService {
             return items;
         }
         for (CatalogColumnSchema column : columns) {
-            if (column == null) {
+            if (column == null || CatalogColumnSyncService.STATUS_REMOVED.equalsIgnoreCase(column.getStatus())) {
                 continue;
             }
             Map<String, Object> item = new LinkedHashMap<>();

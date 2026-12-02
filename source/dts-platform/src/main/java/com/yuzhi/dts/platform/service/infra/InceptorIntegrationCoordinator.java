@@ -19,6 +19,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.context.event.EventListener;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.lang.Nullable;
+import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -134,13 +135,13 @@ public class InceptorIntegrationCoordinator {
     }
 
     public void synchronizeAsync(String reason) {
-        Thread t = new Thread(() -> {
+        Thread t = new Thread(new DelegatingSecurityContextRunnable(() -> {
             try {
                 synchronize(reason);
             } catch (Exception ex) {
                 LOG.debug("Async inceptor catalog sync failed: {}", ex.getMessage());
             }
-        }, "inceptor-catalog-sync");
+        }), "inceptor-catalog-sync");
         t.setDaemon(true);
         t.start();
     }

@@ -31,6 +31,7 @@ import {
 	createFillForm,
 	createFillTask,
 	deleteFillForm,
+	downloadFillTaskTemplate,
 	downloadFillTemplate,
 	exportFillRecords,
 	exportFillRecordsCsv,
@@ -370,9 +371,9 @@ export default function DataFillingPage() {
 		}
 	};
 
-	const handleDownloadTemplate = async (formId: string, filenameHint?: string) => {
+	const handleDownloadTemplate = async (download: () => Promise<Blob>, filenameHint?: string) => {
 		try {
-			const blob = await downloadFillTemplate(formId);
+			const blob = await download();
 			triggerBlobDownload(blob, `${filenameHint || "filling-template"}.xlsx`);
 		} catch (err) {
 			message.error(extractErrMsg(err, "下载 Excel 模板失败"));
@@ -625,7 +626,7 @@ export default function DataFillingPage() {
 						size="small"
 						type="link"
 						icon={<DownloadOutlined />}
-						onClick={() => void handleDownloadTemplate(record.id, record.code)}
+						onClick={() => void handleDownloadTemplate(() => downloadFillTemplate(record.id), record.code)}
 					>
 						模板
 					</Button>
@@ -1113,7 +1114,10 @@ export default function DataFillingPage() {
 													size="small"
 													icon={<DownloadOutlined />}
 													onClick={() =>
-														void handleDownloadTemplate(activeMyTask.formId, activeMyTask.formCode || "template")
+														void handleDownloadTemplate(
+															() => downloadFillTaskTemplate(activeMyTask.id),
+															activeMyTask.formCode || "template",
+														)
 													}
 												>
 													下载模板

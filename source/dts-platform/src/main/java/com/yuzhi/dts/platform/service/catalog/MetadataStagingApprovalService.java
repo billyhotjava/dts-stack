@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
@@ -21,6 +22,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -46,6 +49,7 @@ public class MetadataStagingApprovalService {
     private final GovernanceProperties governanceProperties;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
+    private ObjectProvider<CatalogMetadataSnapshotPublisher> snapshotPublishers;
 
     public MetadataStagingApprovalService(
         CatalogMetadataStagingRepository stagingRepo,
@@ -59,6 +63,40 @@ public class MetadataStagingApprovalService {
         this.governanceProperties = governanceProperties;
         this.auditService = auditService;
         this.objectMapper = objectMapper;
+    }
+
+    @Autowired
+    void setSnapshotPublishers(ObjectProvider<CatalogMetadataSnapshotPublisher> snapshotPublishers) {
+        this.snapshotPublishers = snapshotPublishers;
+    }
+
+    public static boolean isCapturedSourceType(String sourceType) {
+        return StringUtils.hasText(sourceType) && sourceType.trim().toUpperCase(Locale.ROOT).endsWith("_SNAPSHOT");
+    }
+
+    public CatalogMetadataStaging stageSnapshot(
+        String sourceType,
+        String sourceId,
+        String assetName,
+        Object diffSummary,
+        Object snapshot,
+        String submittedBy
+    ) {
+        if (!isCapturedSourceType(sourceType)) {
+            throw new IllegalArgumentException("未声明元数据快照来源");
+        }
+        String payload;
+        try {
+            payload = objectMapper.writeValueAsString(Map.of("snapshot", snapshot));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalArgumentException("无法保存元数据采集快照", ex);
+        }
+        String normalizedSource = sourceType.trim().toUpperCase(Locale.ROOT);
+        String normalizedSourceId = trimToNull(sourceId);
+        stagingRepo.lockSnapshotSource(snapshotLockKey(normalizedSource, normalizedSourceId));
+        return stagingRepo.findFirstBySourceTypeAndSourceIdAndStatusAndPayloadJson(
+            normalizedSource, normalizedSourceId, STATUS_PENDING, payload
+        ).orElseGet(() -> stage(normalizedSource, normalizedSourceId, null, assetName, "SYNC", diffSummary, payload, submittedBy));
     }
 
     public boolean isApprovalRequired() {
@@ -144,7 +182,8 @@ public class MetadataStagingApprovalService {
     }
 
     public CatalogMetadataStaging approve(UUID id, String comment, String approver) {
-        CatalogMetadataStaging batch = get(id);
+        CatalogMetadataStaging batch = stagingRepo.findForDecisionById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "元数据审批批次不存在"));
         if (!STATUS_PENDING.equalsIgnoreCase(batch.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该元数据审批批次已处理：" + batch.getStatus());
         }
@@ -175,7 +214,8 @@ public class MetadataStagingApprovalService {
     }
 
     public CatalogMetadataStaging reject(UUID id, String comment, String approver) {
-        CatalogMetadataStaging batch = get(id);
+        CatalogMetadataStaging batch = stagingRepo.findForDecisionById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "元数据审批批次不存在"));
         if (!STATUS_PENDING.equalsIgnoreCase(batch.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该元数据审批批次已处理：" + batch.getStatus());
         }
@@ -184,7 +224,9 @@ public class MetadataStagingApprovalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "生产合规模式下不允许提交人自审");
         }
 
-        applyRejectedBatch(batch);
+        if (!isCapturedSourceType(batch.getSourceType())) {
+            applyRejectedBatch(batch);
+        }
 
         batch.setStatus(STATUS_REJECTED);
         batch.setApprovedBy(actor);
@@ -209,6 +251,19 @@ public class MetadataStagingApprovalService {
         String action = normalizeAction(batch.getActionType());
         Map<String, Object> payload = parseJsonMap(batch.getPayloadJson());
 
+        if (isCapturedSourceType(batch.getSourceType())) {
+            Object snapshot = payload.get("snapshot");
+            if (snapshot == null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "元数据审批批次未包含采集快照，请重新采集");
+            }
+            stagingRepo.lockSnapshotSource(snapshotLockKey(batch.getSourceType(), batch.getSourceId()));
+            CatalogMetadataSnapshotPublisher publisher = snapshotPublishers.stream()
+                .filter(candidate -> candidate.snapshotSourceType().equals(batch.getSourceType()))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "当前无法发布该元数据采集来源"));
+            publisher.publishMetadataSnapshot(batch, snapshot);
+            return;
+        }
         if ("SYNC".equals(action) || payload.containsKey("datasetIds") || payload.containsKey("pendingUpdates")) {
             applyApprovedSyncBatch(batch, payload);
             return;
@@ -239,11 +294,19 @@ public class MetadataStagingApprovalService {
         }
     }
 
+    private String snapshotLockKey(String sourceType, String sourceId) {
+        return "catalog-metadata:" + sourceType + ":" + sourceId;
+    }
+
     private void applyApprovedSyncBatch(CatalogMetadataStaging batch, Map<String, Object> payload) {
         Map<UUID, Map<?, ?>> pendingUpdatesById = extractPendingUpdatesByDatasetId(payload.get("pendingUpdates"));
+        List<UUID> datasetIds = extractUuidList(payload.get("datasetIds"));
+        if (batch.getDatasetId() == null && datasetIds.isEmpty() && pendingUpdatesById.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "元数据审批批次未包含可发布变更，请重新采集");
+        }
         Set<UUID> handled = new LinkedHashSet<>();
 
-        for (UUID datasetId : extractUuidList(payload.get("datasetIds"))) {
+        for (UUID datasetId : datasetIds) {
             CatalogDataset dataset = datasetRepo.findById(datasetId).orElse(null);
             if (dataset == null) {
                 continue;

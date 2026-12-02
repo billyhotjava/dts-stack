@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.config.OpenMetadataProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogAssetExtension;
 import com.yuzhi.dts.platform.domain.catalog.CatalogAssetMapping;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogMetadataStaging;
 import com.yuzhi.dts.platform.domain.catalog.OpenMetadataAssetCache;
 import com.yuzhi.dts.platform.domain.catalog.OpenMetadataColumnCache;
 import com.yuzhi.dts.platform.domain.catalog.OpenMetadataLineageCache;
@@ -18,6 +19,7 @@ import com.yuzhi.dts.platform.repository.catalog.OpenMetadataAssetCacheRepositor
 import com.yuzhi.dts.platform.repository.catalog.OpenMetadataColumnCacheRepository;
 import com.yuzhi.dts.platform.repository.catalog.OpenMetadataLineageCacheRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.openmetadata.OpenMetadataClient;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -28,14 +30,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
-public class OpenMetadataAssetSyncService {
+public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPublisher {
 
     private static final int DEFAULT_SYNC_LIMIT = 200;
+    private static final List<String> TABLE_METADATA_FIELDS = List.of(
+        "id", "fullyQualifiedName", "fqn", "serviceType", "entityType", "type", "name", "displayName", "description"
+    );
+    private static final List<String> COLUMN_METADATA_FIELDS = List.of(
+        "name", "fullyQualifiedName", "dataType", "dataTypeDisplay", "description"
+    );
+    private static final List<String> ENTITY_FIELDS = List.of("id", "name", "fullyQualifiedName");
+    private static final List<String> TAG_FIELDS = List.of("tagFQN", "name", "description", "source", "labelType", "state");
+    private static final List<String> PROFILE_SUMMARY_FIELDS = List.of(
+        "timestamp", "rowCount", "columnCount", "sizeInByte", "nullCount", "distinctCount", "uniqueCount"
+    );
 
     private final OpenMetadataClient client;
     private final OpenMetadataProperties props;
@@ -48,6 +64,7 @@ public class OpenMetadataAssetSyncService {
     private final InfraDataSourceRepository dataSourceRepository;
     private final EntityManager entityManager;
     private final ObjectMapper objectMapper;
+    private MetadataStagingApprovalService approvalService;
 
     public OpenMetadataAssetSyncService(
         OpenMetadataClient client,
@@ -75,6 +92,26 @@ public class OpenMetadataAssetSyncService {
         this.objectMapper = objectMapper;
     }
 
+    @Autowired
+    void configureMetadataApproval(MetadataStagingApprovalService approvalService) {
+        this.approvalService = approvalService;
+    }
+
+    @Override
+    public String snapshotSourceType() {
+        return "OPENMETADATA_SNAPSHOT";
+    }
+
+    @Override
+    @Transactional
+    public void publishMetadataSnapshot(CatalogMetadataStaging batch, Object snapshot) {
+        if (!props.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "OpenMetadata 未启用，无法发布此批次");
+        }
+        List<Map<String, Object>> observed = objectMapper.convertValue(snapshot, new TypeReference<>() {});
+        publishTables(observed, batch.getSubmittedAt());
+    }
+
     @Transactional
     public SyncResult syncTables(Integer requestedLimit) {
         int limit = requestedLimit == null ? DEFAULT_SYNC_LIMIT : Math.max(1, Math.min(requestedLimit, 500));
@@ -95,9 +132,10 @@ public class OpenMetadataAssetSyncService {
             );
         }
         List<Map<String, Object>> tables = parseTableList(response.orElseThrow());
-        int upserted = 0;
-        int mapped = 0;
-        int columns = 0;
+        if (approvalService == null || !approvalService.isApprovalRequired()) {
+            return publishTables(tables, null);
+        }
+        List<Map<String, Object>> eligible = new ArrayList<>();
         int skipped = 0;
         int failed = 0;
         for (Map<String, Object> table : tables) {
@@ -106,8 +144,96 @@ public class OpenMetadataAssetSyncService {
                 continue;
             }
             try {
+                resolveTableFqn(table);
+                parseColumns(table.get("columns"));
+            } catch (IllegalArgumentException ex) {
+                failed++;
+                continue;
+            }
+            Map<String, Object> projected = projectTableMetadata(table);
+            if (
+                assetRepository.findFirstByFqnIgnoreCase(resolveTableFqn(projected))
+                    .map(OpenMetadataAssetCache::getRawJson)
+                    .filter(toJson(projected)::equals)
+                    .isEmpty()
+            ) {
+                eligible.add(projected);
+            }
+        }
+        if (eligible.isEmpty()) {
+            return new SyncResult(true, failed == 0 ? null : "没有可提交审批的有效资产", 0, 0, 0, skipped, failed, 0);
+        }
+        CatalogMetadataStaging batch = approvalService.stageSnapshot(
+            snapshotSourceType(),
+            "openmetadata",
+            "OpenMetadata",
+            Map.of("assetCount", eligible.size(), "assets", eligible.stream().map(this::resolveTableFqn).toList()),
+            eligible,
+            SecurityUtils.getCurrentUserLogin().orElse("system")
+        );
+        return new SyncResult(true, "已提交待审批批次 " + batch.getBatchNo(), 0, 0, 0, skipped, failed, 0);
+    }
+
+    private Map<String, Object> projectTableMetadata(Map<String, Object> table) {
+        Map<String, Object> projection = projectScalarFields(table, TABLE_METADATA_FIELDS);
+        for (String key : List.of("service", "database", "databaseSchema", "schema", "owner", "domain")) {
+            if (table.get(key) instanceof Map<?, ?> entity) {
+                projection.put(key, projectScalarFields(entity, ENTITY_FIELDS));
+            }
+        }
+        projectTagsAndProfile(table, projection, "tableProfile");
+        if (table.get("columns") instanceof List<?> columns) {
+            List<Map<String, Object>> projectedColumns = new ArrayList<>();
+            for (Object raw : columns) {
+                // Column shape has been validated before staging.
+                Map<?, ?> column = (Map<?, ?>) raw;
+                Map<String, Object> projected = projectScalarFields(column, COLUMN_METADATA_FIELDS);
+                projectTagsAndProfile(column, projected, "columnProfile");
+                projectedColumns.add(projected);
+            }
+            projection.put("columns", projectedColumns);
+        }
+        return projection;
+    }
+
+    private void projectTagsAndProfile(Map<?, ?> source, Map<String, Object> projection, String profileAlias) {
+        if (source.get("tags") instanceof List<?> tags) {
+            projection.put("tags", tags.stream().filter(Map.class::isInstance)
+                .map(tag -> projectScalarFields((Map<?, ?>) tag, TAG_FIELDS)).toList());
+        }
+        if (firstNonNull(source.get("profile"), source.get(profileAlias)) instanceof Map<?, ?> profile) {
+            projection.put("profile", projectScalarFields(profile, PROFILE_SUMMARY_FIELDS));
+        }
+    }
+
+    private Map<String, Object> projectScalarFields(Map<?, ?> source, List<String> allowedKeys) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        for (String key : allowedKeys) {
+            Object value = source.get(key);
+            if (value instanceof String || value instanceof Number || value instanceof Boolean) {
+                fields.put(key, value);
+            }
+        }
+        return fields;
+    }
+
+    private SyncResult publishTables(List<Map<String, Object>> tables, Instant approvedObservationTime) {
+        int upserted = 0;
+        int mapped = 0;
+        int columns = 0;
+        int skipped = 0;
+        int failed = 0;
+        for (Map<String, Object> table : tables) {
+            if (isForbidden(table)) {
+                if (approvedObservationTime != null) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "审批批次包含当前已禁用采集的数据源");
+                }
+                skipped++;
+                continue;
+            }
+            try {
                 List<OpenMetadataColumnCache> observedColumns = parseColumns(table.get("columns"));
-                OpenMetadataAssetCache asset = upsertAsset(table);
+                OpenMetadataAssetCache asset = upsertAsset(table, approvedObservationTime);
                 if (observedColumns != null) {
                     upsertColumns(asset, observedColumns);
                     columns += observedColumns.size();
@@ -118,7 +244,10 @@ public class OpenMetadataAssetSyncService {
                     mapped++;
                 }
                 upserted++;
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
+                if (approvedObservationTime != null) {
+                    throw ex;
+                }
                 failed++;
             }
         }
@@ -186,7 +315,7 @@ public class OpenMetadataAssetSyncService {
         return new SyncResult(true, null, 0, 0, 0, 0, 0, saved);
     }
 
-    private OpenMetadataAssetCache upsertAsset(Map<String, Object> table) {
+    private String resolveTableFqn(Map<String, Object> table) {
         String fqn = firstText(table.get("fullyQualifiedName"), table.get("fqn"));
         if (!StringUtils.hasText(fqn)) {
             fqn = fallbackFqn(table);
@@ -194,7 +323,19 @@ public class OpenMetadataAssetSyncService {
         if (!StringUtils.hasText(fqn)) {
             throw new IllegalArgumentException("OpenMetadata table missing fullyQualifiedName");
         }
+        return fqn;
+    }
+
+    private OpenMetadataAssetCache upsertAsset(Map<String, Object> table, Instant approvedObservationTime) {
+        String fqn = resolveTableFqn(table);
         OpenMetadataAssetCache asset = assetRepository.findFirstByFqnIgnoreCase(fqn).orElseGet(OpenMetadataAssetCache::new);
+        if (
+            approvedObservationTime != null &&
+            asset.getLastSyncedAt() != null &&
+            asset.getLastSyncedAt().isAfter(approvedObservationTime)
+        ) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "采集批次早于已发布的 OpenMetadata 元数据，请重新采集");
+        }
         FqnParts parts = parseFqn(fqn);
         asset.setFqn(fqn);
         asset.setSourceType(firstText(table.get("serviceType"), table.get("entityType"), table.get("type"), "TABLE").toUpperCase());
@@ -212,7 +353,7 @@ public class OpenMetadataAssetSyncService {
         asset.setRawJson(toJson(table));
         asset.setSyncStatus("SYNCED");
         asset.setSyncMessage(null);
-        asset.setLastSyncedAt(Instant.now());
+        asset.setLastSyncedAt(approvedObservationTime != null ? approvedObservationTime : Instant.now());
         return assetRepository.save(asset);
     }
 

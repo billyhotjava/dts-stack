@@ -8,6 +8,7 @@ import com.yuzhi.dts.platform.web.rest.ApiResponses;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/catalog/metadata-approvals")
@@ -65,6 +67,9 @@ public class MetadataStagingApprovalResource {
         String actionType = stringVal(body.get("actionType"));
         Object diffSummary = body.get("diffSummary");
         Object payload = body.get("payload");
+        if (MetadataStagingApprovalService.isCapturedSourceType(sourceType) || payload instanceof Map<?, ?> values && values.containsKey("snapshot")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "采集快照只能由采集任务提交");
+        }
         String user = SecurityUtils.getCurrentUserLogin().orElse("system");
         return ApiResponses.ok(
             approvalService.stage(sourceType, sourceId, datasetId, assetName, actionType, diffSummary, payload, user)

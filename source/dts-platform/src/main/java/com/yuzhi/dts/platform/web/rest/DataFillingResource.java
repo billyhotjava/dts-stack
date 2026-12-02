@@ -188,7 +188,17 @@ public class DataFillingResource {
 
     @GetMapping("/forms/{id}/template.xlsx")
     public ResponseEntity<byte[]> downloadTemplate(@PathVariable UUID id) {
-        byte[] bytes = fillingService.exportTemplateXlsx(id);
+        return templateResponse(id, fillingService.exportTemplateXlsx(id));
+    }
+
+    @GetMapping("/tasks/{id}/template.xlsx")
+    public ResponseEntity<byte[]> downloadTaskTemplate(@PathVariable UUID id) {
+        String user = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
+        String dept = SecurityUtils.getCurrentUserDept().orElse(null);
+        return templateResponse(id, fillingService.exportTaskTemplateXlsx(id, user, dept));
+    }
+
+    private ResponseEntity<byte[]> templateResponse(UUID id, byte[] bytes) {
         return ResponseEntity.ok()
             .contentType(XLSX_MEDIA_TYPE)
             .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("filling-template-" + id + ".xlsx").build().toString())

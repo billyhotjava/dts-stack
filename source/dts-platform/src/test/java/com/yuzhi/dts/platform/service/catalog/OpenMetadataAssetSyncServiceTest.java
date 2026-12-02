@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,6 +15,7 @@ import com.yuzhi.dts.platform.config.OpenMetadataProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogAssetExtension;
 import com.yuzhi.dts.platform.domain.catalog.CatalogAssetMapping;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogMetadataStaging;
 import com.yuzhi.dts.platform.domain.catalog.OpenMetadataAssetCache;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.catalog.CatalogAssetExtensionRepository;
@@ -23,6 +28,8 @@ import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.openmetadata.OpenMetadataClient;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,6 +37,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -92,6 +100,42 @@ class OpenMetadataAssetSyncServiceTest {
         });
         when(mappingRepository.save(any(CatalogAssetMapping.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(extensionRepository.save(any(CatalogAssetExtension.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void strictHarvestStagesTablesAndApprovalUsesTheCapturedSnapshot() throws Exception {
+        MetadataStagingApprovalService approvals = mock(MetadataStagingApprovalService.class);
+        service.configureMetadataApproval(approvals);
+        when(approvals.isApprovalRequired()).thenReturn(true);
+        Map<String, Object> external = new LinkedHashMap<>(tablePayload());
+        external.put("connectionConfig", Map.of("configurationMarker", "unlistedDetail"));
+        external.put("columns", List.of(Map.of("name", "id", "dataType", "INT", "unknownColumnProperties", "unlistedDetail")));
+        when(client.listTables(anyInt(), anyString())).thenReturn(Optional.of(Map.of("data", List.of(external))));
+        CatalogMetadataStaging pending = new CatalogMetadataStaging();
+        pending.setBatchNo("META-SNAPSHOT");
+        pending.setSubmittedAt(Instant.now());
+        when(approvals.stageSnapshot(eq("OPENMETADATA_SNAPSHOT"), eq("openmetadata"), eq("OpenMetadata"), any(), any(), anyString()))
+            .thenReturn(pending);
+
+        OpenMetadataAssetSyncService.SyncResult result = service.syncTables(50);
+
+        assertThat(result.assetCount()).isZero();
+        assertThat(result.message()).contains(pending.getBatchNo());
+        verify(assetRepository, org.mockito.Mockito.never()).save(any());
+        verifyNoInteractions(columnRepository, mappingRepository, extensionRepository);
+        ArgumentCaptor<Object> captured = ArgumentCaptor.forClass(Object.class);
+        verify(approvals).stageSnapshot(eq("OPENMETADATA_SNAPSHOT"), eq("openmetadata"), eq("OpenMetadata"), any(), captured.capture(), anyString());
+
+        ObjectMapper json = new ObjectMapper();
+        String savedSnapshot = json.writeValueAsString(captured.getValue());
+        assertThat(savedSnapshot).doesNotContain("connectionConfig", "unlistedDetail", "unknownColumnProperties");
+        service.publishMetadataSnapshot(pending, json.readValue(savedSnapshot, Object.class));
+
+        ArgumentCaptor<OpenMetadataAssetCache> published = ArgumentCaptor.forClass(OpenMetadataAssetCache.class);
+        verify(assetRepository).save(published.capture());
+        assertThat(published.getValue().getFqn()).isEqualTo("svc.db.public.orders");
+        assertThat(published.getValue().getLastSyncedAt()).isEqualTo(pending.getSubmittedAt());
+        verify(client).listTables(eq(50), anyString());
     }
 
     @Test

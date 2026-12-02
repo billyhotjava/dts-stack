@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.server.ResponseStatusException;
 
 class DataFillingClosureTest {
 
@@ -69,7 +71,7 @@ class DataFillingClosureTest {
     }
 
     @Test
-    void formVersionIncrementsAndTaskFreezesSnapshotImmuneToSubsequentFormUpdates() {
+    void formVersionIncrementsAndTaskFreezesSnapshotImmuneToSubsequentFormUpdates() throws Exception {
         authenticate("admin", "D00", AuthoritiesConstants.ADMIN);
 
         FillForm form = service.createForm(
@@ -120,9 +122,18 @@ class DataFillingClosureTest {
         assertThat(updated.getVersion()).isEqualTo(2);
         assertThat(updated.getTargetTable()).isEqualTo("fill_rev_v2");
 
-        // Assignee submits rows matching frozen v1 snapshot (without new_mandatory_col)
+        assertThat(updated.getStatus()).isEqualTo("DRAFT");
+        assertThatThrownBy(() -> service.createTask(Map.of("formId", form.getId().toString(), "title", "未发布版本"), "admin"))
+            .isInstanceOf(ResponseStatusException.class);
+
+        // Assignee receives and can submit against the version frozen when dispatched.
         authenticate("alice", "D01", AuthoritiesConstants.EMPLOYEE);
         when(taskRepo.findById(task.getId())).thenReturn(Optional.of(task));
+        byte[] template = service.exportTaskTemplateXlsx(task.getId(), "alice", "D01");
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(template))) {
+            var header = workbook.getSheetAt(0).getRow(0);
+            assertThat(header.getCell(1).getStringCellValue()).isEqualTo("金额");
+        }
         when(submissionRepo.findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(task.getId(), "alice"))
             .thenReturn(Optional.empty());
 
@@ -139,7 +150,7 @@ class DataFillingClosureTest {
         // Approve submission -> must land into frozen snapshot target ods.fill_rev_v1 (NOT fill_rev_v2)
         reset(jdbcTemplate);
         authenticate("admin", "D00", AuthoritiesConstants.ADMIN);
-        when(submissionRepo.findById(sub.getId())).thenReturn(Optional.of(sub));
+        when(submissionRepo.findByIdForUpdate(sub.getId())).thenReturn(Optional.of(sub));
 
         FillSubmission approved = service.reviewSubmission(sub.getId(), true, "通过", "admin");
         assertThat(approved.getStatus()).isEqualTo("APPROVED");
@@ -175,6 +186,8 @@ class DataFillingClosureTest {
 
         byte[] xlsx = buildSimpleExcel("列1", "val");
         assertThatThrownBy(() -> service.importExcel(userAssignedTask.getId(), new ByteArrayInputStream(xlsx), "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.exportTaskTemplateXlsx(userAssignedTask.getId(), "bob", "D01"))
             .isInstanceOf(AccessDeniedException.class);
 
         // Department-assigned task (assigneeLogin == null) rejects different department, allows matching department
@@ -282,6 +295,7 @@ class DataFillingClosureTest {
 
     @Test
     void reviewRejectNeverWritesOdsAndOdsLandingFailurePropagatesWithoutApproving() {
+        authenticate("admin", "D00", AuthoritiesConstants.ADMIN);
         FillForm form = sampleForm("admin");
         when(formRepo.findById(form.getId())).thenReturn(Optional.of(form));
 
@@ -296,14 +310,14 @@ class DataFillingClosureTest {
 
         // Reject case -> zero JDBC calls
         FillSubmission toReject = submission(task.getId(), form.getId(), "alice", "D01", "SUBMITTED", "[{\"col1\":\"x\"}]");
-        when(submissionRepo.findById(toReject.getId())).thenReturn(Optional.of(toReject));
+        when(submissionRepo.findByIdForUpdate(toReject.getId())).thenReturn(Optional.of(toReject));
         FillSubmission rejected = service.reviewSubmission(toReject.getId(), false, "数据不完整", "admin");
         assertThat(rejected.getStatus()).isEqualTo("REJECTED");
         verifyNoInteractions(jdbcTemplate);
 
         // ODS failure case -> exception propagates so @Transactional rolls back and status is NEVER saved as APPROVED
         FillSubmission toFail = submission(task.getId(), form.getId(), "alice", "D01", "SUBMITTED", "[{\"col1\":\"x\"}]");
-        when(submissionRepo.findById(toFail.getId())).thenReturn(Optional.of(toFail));
+        when(submissionRepo.findByIdForUpdate(toFail.getId())).thenReturn(Optional.of(toFail));
         doThrow(new RuntimeException("ODS write disk full")).when(jdbcTemplate).update(startsWith("INSERT INTO"), any(Object[].class));
 
         assertThatThrownBy(() -> service.reviewSubmission(toFail.getId(), true, "通过", "admin"))
@@ -311,6 +325,67 @@ class DataFillingClosureTest {
             .hasMessageContaining("ODS write disk full");
         assertThat(toFail.getStatus()).isEqualTo("SUBMITTED");
         verify(submissionRepo, never()).save(argThat((FillSubmission s) -> s.getId().equals(toFail.getId()) && "APPROVED".equals(s.getStatus())));
+    }
+
+    @Test
+    void limitsReviewToInstituteManagersOrAuthorizedDepartmentReviewers() {
+        FillForm form = sampleForm("creator");
+        FillTask task = new FillTask();
+        task.setId(UUID.randomUUID());
+        task.setFormId(form.getId());
+        task.setAssigneeDept("D02");
+        FillSubmission submission = submission(task.getId(), form.getId(), "alice", "D01", "SUBMITTED", "[{}]");
+        when(submissionRepo.findByIdForUpdate(submission.getId())).thenReturn(Optional.of(submission));
+        when(taskRepo.findById(task.getId())).thenReturn(Optional.of(task));
+
+        authenticate("owner-b", "D02", AuthoritiesConstants.DEPT_DATA_OWNER);
+        assertThatThrownBy(() -> service.reviewSubmission(submission.getId(), false, "驳回", "owner-b"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        authenticate("employee-a", "D01", AuthoritiesConstants.EMPLOYEE);
+        assertThatThrownBy(() -> service.reviewSubmission(submission.getId(), true, "通过", "employee-a"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(submission.getStatus()).isEqualTo("SUBMITTED");
+        verify(submissionRepo, never()).save(any());
+        verifyNoInteractions(jdbcTemplate);
+
+        authenticate("owner-a", "D01", AuthoritiesConstants.DEPT_DATA_OWNER);
+        assertThat(service.reviewSubmission(submission.getId(), false, "驳回", "owner-a").getStatus()).isEqualTo("REJECTED");
+        verifyNoInteractions(jdbcTemplate);
+    }
+
+    @Test
+    void exportsHistoricTaskColumnsBeyondTheInteractiveQueryLimitAndRejectsTruncation() throws Exception {
+        FillForm form = sampleForm("admin");
+        FillTask task = new FillTask();
+        task.setId(UUID.randomUUID());
+        task.setFormId(form.getId());
+        task.setFieldsSnapshotJson("[{\"name\":\"historic\",\"label\":\"旧字段\",\"type\":\"STRING\"}]");
+        when(formRepo.findById(form.getId())).thenReturn(Optional.of(form));
+        when(formRepo.findAll()).thenReturn(List.of(form));
+        when(taskRepo.findAll()).thenReturn(List.of(task));
+
+        authenticate("admin", "D00", AuthoritiesConstants.ADMIN);
+        FillSubmission submission = submission(task.getId(), form.getId(), "alice", "D01", "APPROVED", "[]");
+        ObjectMapper mapper = new ObjectMapper();
+        submission.setRowsJson(
+            mapper.writeValueAsString(IntStream.rangeClosed(1, 501).mapToObj(i -> Map.of("historic", "历史 " + i)).toList())
+        );
+        when(submissionRepo.findByFormIdOrderByUpdatedAtDesc(form.getId())).thenReturn(List.of(submission));
+
+        assertThat(service.queryRecords(form.getId(), null, null, 2000)).hasSize(500);
+        assertThat(new String(service.exportRecordsCsv(form.getId(), null), StandardCharsets.UTF_8)).contains("旧字段", "历史 501");
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(service.exportRecordsXlsx(form.getId(), null)))) {
+            var sheet = workbook.getSheetAt(0);
+            assertThat(sheet.getRow(0).getCell(1).getStringCellValue()).isEqualTo("旧字段");
+            assertThat(sheet.getRow(501).getCell(1).getStringCellValue()).isEqualTo("历史 501");
+        }
+
+        submission.setRowsJson(mapper.writeValueAsString(IntStream.range(0, 2001).mapToObj(i -> Map.of("historic", i)).toList()));
+        assertThatThrownBy(() -> service.exportRecordsCsv(form.getId(), null))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("请缩小筛选范围");
     }
 
     private FillForm sampleForm(String createdBy) {

@@ -201,6 +201,12 @@ export const downloadFillTemplate = (formId: string) =>
 		responseType: "blob",
 	});
 
+export const downloadFillTaskTemplate = (taskId: string) =>
+	apiClient.get<Blob>({
+		url: `/filling/tasks/${encodeURIComponent(taskId)}/template.xlsx`,
+		responseType: "blob",
+	});
+
 export const importFillExcel = (taskId: string, file: File) => {
 	const formData = new FormData();
 	formData.append("file", file);

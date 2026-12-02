@@ -1,8 +1,10 @@
 package com.yuzhi.dts.platform.service.infra;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.CatalogFeatureProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogMetadataStaging;
 import com.yuzhi.dts.platform.domain.catalog.CatalogSchemaDriftEvent;
 import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.repository.catalog.CatalogColumnSchemaRepository;
@@ -13,6 +15,9 @@ import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.service.catalog.CatalogAutoLineageService;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
+import com.yuzhi.dts.platform.service.catalog.CatalogMetadataSnapshotPublisher;
+import com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.catalog.SchemaDriftConsumerReferenceReadPort;
 import com.yuzhi.dts.platform.service.catalog.SchemaDriftDetector;
 import com.yuzhi.dts.platform.service.infra.InceptorCatalogSyncService.CatalogSyncResult;
@@ -36,12 +41,15 @@ import java.util.Set;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.util.StringUtils;
 
 @Component
 @Transactional
-public class PostgresCatalogSyncService {
+public class PostgresCatalogSyncService implements CatalogMetadataSnapshotPublisher {
 
     private static final Logger LOG = LoggerFactory.getLogger(PostgresCatalogSyncService.class);
     private static final String TYPE_POSTGRES = "POSTGRES";
@@ -62,6 +70,8 @@ public class PostgresCatalogSyncService {
     private final SchemaDriftDetector schemaDriftDetector;
     private final CatalogColumnSyncService columnSyncService;
     private final SchemaDriftConsumerReferenceReadPort driftConsumerReferences;
+    private MetadataStagingApprovalService approvalService;
+    private ObjectMapper objectMapper;
 
     public PostgresCatalogSyncService(
         InfraDataSourceRepository infraDataSourceRepository,
@@ -87,6 +97,33 @@ public class PostgresCatalogSyncService {
         this.schemaDriftDetector = schemaDriftDetector;
         this.columnSyncService = columnSyncService;
         this.driftConsumerReferences = driftConsumerReferences;
+    }
+
+    @Autowired
+    void configureMetadataApproval(MetadataStagingApprovalService approvalService, ObjectMapper objectMapper) {
+        this.approvalService = approvalService;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public String snapshotSourceType() {
+        return "POSTGRES_SNAPSHOT";
+    }
+
+    @Override
+    public void publishMetadataSnapshot(CatalogMetadataStaging batch, Object snapshot) {
+        MetadataSnapshot harvested = objectMapper.convertValue(snapshot, MetadataSnapshot.class);
+        Instant observedAt = Instant.parse(harvested.observedAt());
+        if (
+            harvested.sourceId() != null &&
+            datasetRepository
+                .findBySourceIdAndHiveDatabaseIgnoreCase(harvested.sourceId(), harvested.schema())
+                .stream()
+                .anyMatch(dataset -> dataset.getSnapshotTime() != null && dataset.getSnapshotTime().isAfter(observedAt))
+        ) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "采集批次早于已发布的元数据，请重新采集");
+        }
+        publishSnapshot(harvested.runId(), harvested.sourceId(), harvested.schema(), observedAt, harvested.tables());
     }
 
     public boolean isFallbackActive() {
@@ -131,6 +168,36 @@ public class PostgresCatalogSyncService {
             return CatalogSyncResult.failed(ex.getMessage());
         }
 
+        if (approvalService != null && approvalService.isApprovalRequired()) {
+            if (!metadata.isEmpty() || hasPublishedTables(sourceId, schema)) {
+                approvalService.stageSnapshot(
+                    snapshotSourceType(),
+                    sourceId != null ? sourceId.toString() : null,
+                    "PostgreSQL " + schema,
+                    Map.of("tableCount", metadata.size(), "tables", List.copyOf(metadata.keySet())),
+                    new MetadataSnapshot(runId, sourceId, schema, snapshotTime.toString(), metadata),
+                    SecurityUtils.getCurrentUserLogin().orElse("system")
+                );
+            }
+            return new CatalogSyncResult(schema, metadata.size(), 0, 0, 0, 0, 0, List.copyOf(metadata.keySet()), null);
+        }
+
+        return publishSnapshot(runId, sourceId, schema, snapshotTime, metadata);
+    }
+
+    private boolean hasPublishedTables(UUID sourceId, String schema) {
+        return sourceId != null && datasetRepository.findBySourceIdAndHiveDatabaseIgnoreCase(sourceId, schema).stream().anyMatch(
+            dataset -> !HARVEST_STATUS_STALE.equalsIgnoreCase(dataset.getHarvestStatus())
+        );
+    }
+
+    private CatalogSyncResult publishSnapshot(
+        UUID runId,
+        UUID sourceId,
+        String schema,
+        Instant snapshotTime,
+        Map<String, TableMeta> metadata
+    ) {
         if (metadata.isEmpty()) {
             int datasetsRemoved = cleanupStaleDatasets(sourceId, schema, Collections.emptySet());
             LOG.info("PostgreSQL catalog sync completed: schema={} has no tables (marked {} dataset(s) stale)", schema, datasetsRemoved);
@@ -463,6 +530,8 @@ public class PostgresCatalogSyncService {
         }
         return null;
     }
+
+    private record MetadataSnapshot(UUID runId, UUID sourceId, String schema, String observedAt, Map<String, TableMeta> tables) {}
 
     private record TableMeta(String tableName, String tableType, List<ColumnMeta> columns, String viewDefinition) {
         boolean isView() {
