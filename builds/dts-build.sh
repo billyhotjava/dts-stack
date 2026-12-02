@@ -1444,16 +1444,31 @@ pack_deployment() {
   done
 
   # Precompile YonBIP OPM credential helper into an executable jar for JRE-only sites (no jdk.compiler).
-  if [[ -f "${pack_dir}/tools/yonbip-opm/OpmCredential.java" ]] \
-    && command -v javac >/dev/null 2>&1 && command -v jar >/dev/null 2>&1; then
+  if [[ -f "${pack_dir}/tools/yonbip-opm/OpmCredential.java" ]]; then
     local opm_classes_dir="${tmp_dir}/opm-classes"
+    local opm_compiled="false"
     mkdir -p "${opm_classes_dir}"
-    if javac --release 21 -encoding UTF-8 -d "${opm_classes_dir}" "${pack_dir}/tools/yonbip-opm/OpmCredential.java" \
-      && jar --create --file "${pack_dir}/tools/yonbip-opm/OpmCredential.jar" --main-class OpmCredential -C "${opm_classes_dir}" .; then
+    if command -v javac >/dev/null 2>&1 && command -v jar >/dev/null 2>&1 \
+      && javac -version 2>&1 | grep -Eq 'javac (2[1-9]|[3-9][0-9])\.'; then
+      if javac --release 21 -encoding UTF-8 -d "${opm_classes_dir}" "${pack_dir}/tools/yonbip-opm/OpmCredential.java" \
+        && jar --create --file "${pack_dir}/tools/yonbip-opm/OpmCredential.jar" --main-class OpmCredential -C "${opm_classes_dir}" .; then
+        opm_compiled="true"
+      fi
+    elif command -v docker >/dev/null 2>&1 && docker image inspect "${MAVEN_IMAGE}" >/dev/null 2>&1; then
+      local opm_docker_args=(--rm --network none -u "$(id -u):$(id -g)" -v "${tmp_dir}:/opm-tmp" -w /opm-tmp)
+      if [[ "${RELEASE_ARCH}" == "arm64" ]]; then
+        opm_docker_args+=(--security-opt seccomp=unconfined --ulimit nproc=65535)
+      fi
+      if docker run "${opm_docker_args[@]}" --entrypoint /bin/sh "${MAVEN_IMAGE}" -lc \
+        'export JAVA_HOME=/opt/java/openjdk; export PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; javac --release 21 -encoding UTF-8 -d /opm-tmp/opm-classes /opm-tmp/dts-stack/tools/yonbip-opm/OpmCredential.java && jar --create --file /opm-tmp/dts-stack/tools/yonbip-opm/OpmCredential.jar --main-class OpmCredential -C /opm-tmp/opm-classes .'; then
+        opm_compiled="true"
+      fi
+    fi
+    if [[ "${opm_compiled}" == "true" && -f "${pack_dir}/tools/yonbip-opm/OpmCredential.jar" ]]; then
       chmod 0644 "${pack_dir}/tools/yonbip-opm/OpmCredential.jar"
       echo "[dts-build]   + tools/yonbip-opm/OpmCredential.jar"
     else
-      echo "[dts-build] ERROR: failed to compile tools/yonbip-opm/OpmCredential.java" >&2
+      echo "[dts-build] ERROR: failed to compile tools/yonbip-opm/OpmCredential.java (requires host JDK 21+ or ${MAVEN_IMAGE})" >&2
       rm -rf "${tmp_dir}"
       return 1
     fi

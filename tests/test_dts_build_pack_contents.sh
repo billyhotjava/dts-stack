@@ -200,17 +200,24 @@ cat > "${TEST_REPO}/docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md" 
 # guide
 EOF_FILE
 
-cat > "${FAKE_BIN}/docker" <<'EOF_DOCKER'
+REAL_DOCKER="$(command -v docker 2>/dev/null || true)"
+cat > "${FAKE_BIN}/docker" <<EOF_DOCKER
 #!/usr/bin/env bash
-case "${1:-}" in
+case "\${1:-}" in
   build)
-    if [[ "${2:-}" == "--help" ]]; then
+    if [[ "\${2:-}" == "--help" ]]; then
       echo "--progress"
     fi
     exit 0
     ;;
   version)
     echo "1.41"
+    exit 0
+    ;;
+  run)
+    if [[ -n "${REAL_DOCKER}" && "\$*" == *"OpmCredential.java"* ]]; then
+      exec "${REAL_DOCKER}" "\$@"
+    fi
     exit 0
     ;;
   image|builder)
