@@ -280,6 +280,15 @@ public class AuditForwarderService {
         if (event.attributes != null && !event.attributes.isEmpty()) body.put("attributes", event.attributes);
         Map<String, Object> metadata = prepareMetadata(event);
         if (!metadata.isEmpty()) body.put("metadata", metadata);
+        String targetIp = textValue(metadata.get("targetIp"));
+        if (StringUtils.hasText(targetIp)) body.put("targetIp", targetIp);
+        String affectedFeature = textValue(metadata.get("affectedFeature"));
+        if (StringUtils.hasText(affectedFeature)) body.put("affectedFeature", affectedFeature);
+        String errorReason = textValue(metadata.get("errorReason"));
+        if (!StringUtils.hasText(errorReason) && event.payload instanceof Map<?, ?> pMap) {
+            errorReason = textValue(pMap.get("errorCode"));
+        }
+        if (StringUtils.hasText(errorReason)) body.put("errorReason", errorReason);
         String buttonCode = resolveButtonCode(event, metadata);
         if (StringUtils.hasText(buttonCode)) {
             body.put("buttonCode", buttonCode);

@@ -61,6 +61,9 @@ public class CatalogSyncResource {
     private final ObjectMapper objectMapper;
     private final AdminInfraClient adminInfraClient;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService metadataStagingApprovalService;
+
     public CatalogSyncResource(
         InceptorIntegrationCoordinator inceptorCoordinator,
         JdbcIntegrationCoordinator jdbcCoordinator,
@@ -313,6 +316,51 @@ public class CatalogSyncResource {
         payload.put("status", run.getStatus());
         payload.put("finishedAt", run.getFinishedAt());
         payload.put("result", result);
+        if (
+            metadataStagingApprovalService != null &&
+            metadataStagingApprovalService.isApprovalRequired() &&
+            result != null &&
+            !"FAILED".equalsIgnoreCase(result.status())
+        ) {
+            int discovered = result.tablesDiscovered();
+            int created = result.datasetsCreated();
+            int updated = result.datasetsUpdated();
+            if (discovered > 0 || created > 0 || updated > 0) {
+                try {
+                    String summary = String.format(
+                        "数据源 %s 元数据采集完成：发现表 %d，新增资产 %d，更新资产 %d（待审批发布）",
+                        StringUtils.hasText(source.getName()) ? source.getName() : sourceId.toString(),
+                        discovered,
+                        created,
+                        updated
+                    );
+                    String sourceName = StringUtils.hasText(source.getName()) ? source.getName() : sourceId.toString();
+                    Map<String, Object> syncDetails = Map.of(
+                        "sourceId", sourceId.toString(),
+                        "syncRunId", run.getId() != null ? run.getId().toString() : "",
+                        "tablesDiscovered", discovered,
+                        "datasetsCreated", created,
+                        "datasetsUpdated", updated,
+                        "datasetsRemoved", result.datasetsRemoved()
+                    );
+                    var staged = metadataStagingApprovalService.stage(
+                        "JDBC",
+                        sourceId.toString(),
+                        null,
+                        sourceName,
+                        "SYNC",
+                        Map.of("summary", summary, "tablesDiscovered", discovered, "datasetsCreated", created, "datasetsUpdated", updated),
+                        syncDetails,
+                        com.yuzhi.dts.platform.security.SecurityUtils.getCurrentUserLogin().orElse("system")
+                    );
+                    payload.put("pendingApproval", true);
+                    payload.put("stagingBatchId", staged.getId() != null ? staged.getId().toString() : null);
+                    payload.put("stagingBatchNo", staged.getBatchNo());
+                } catch (RuntimeException ex) {
+                    LOG.warn("Failed to record metadata staging approval batch for source {}: {}", sourceId, ex.getMessage());
+                }
+            }
+        }
         auditService.auditAction(
             "CATALOG_SYNC_TRIGGER",
             AuditStage.SUCCESS,

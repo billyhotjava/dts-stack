@@ -142,7 +142,23 @@ public final class PlatformHttpAuditCatalog {
         route("GET", "/api/ingestion/tasks/([^/]+)/executions/latest", "PLATFORM_INGESTION_TASK_EXECUTION_VIEW", "查看接入任务最新执行", "QUERY", "foundation.integration", "数据接入与开发", "integration_task"),
         route("GET", "/api/catalog/tables", "PLATFORM_CATALOG_TABLE_LIST", "查看数据表资产", "QUERY", "catalog.assets", "数据资产目录", "catalog.dataset"),
         route("GET", "/api/catalog/assets-v2", "PLATFORM_CATALOG_ASSET_LIST", "浏览数据资产目录", "QUERY", "catalog.assets", "数据资产目录", "catalog.dataset"),
-        route("GET", "/api/catalog/access/requests/mine", "PLATFORM_CATALOG_ACCESS_REQUEST_LIST", "查看我的数据集访问申请", "QUERY", "catalog.assets", "数据资产目录", "catalog.dataset")
+        route("GET", "/api/catalog/access/requests/mine", "PLATFORM_CATALOG_ACCESS_REQUEST_LIST", "查看我的数据集访问申请", "QUERY", "catalog.assets", "数据资产目录", "catalog.dataset"),
+        route("POST", "/api/catalog/metadata-approvals/([^/]+)/approve", "PLATFORM_METADATA_APPROVE", "审批通过元数据变更", "APPROVE", "catalog.metadata", "元数据管理", "catalog_metadata_staging"),
+        route("POST", "/api/catalog/metadata-approvals/([^/]+)/reject", "PLATFORM_METADATA_REJECT", "驳回元数据变更", "REJECT", "catalog.metadata", "元数据管理", "catalog_metadata_staging"),
+        route("POST", "/api/filling/forms", "PLATFORM_FILL_FORM_CREATE", "创建数据填报表单", "CREATE", "foundation.filling", "数据填报", "fill_form"),
+        route("POST", "/api/filling/tasks/([^/]+)/submit", "PLATFORM_FILL_SUBMIT", "提交数据填报", "CREATE", "foundation.filling", "数据填报", "fill_submission"),
+        route("POST", "/api/filling/submissions/([^/]+)/review", "PLATFORM_FILL_REVIEW", "审核数据填报", "APPROVE", "foundation.filling", "数据填报", "fill_submission"),
+        route("POST", "/api/ingestion/mq/(test|preview|pull)", "PLATFORM_INGESTION_MQ", "消息队列采集操作", "EXECUTE", "foundation.integration", "数据接入与开发", "integration_task"),
+        route("POST", "/api/ingestion/realtime/tasks/([^/]+)/(start|stop|trigger-once)", "PLATFORM_INGESTION_REALTIME", "实时采集控制", "EXECUTE", "foundation.integration", "数据接入与开发", "integration_task"),
+        route("POST", "/api/ingestion/files/reparse-log", "PLATFORM_INGESTION_LOG_REPARSE", "日志文件模板重解析", "EXECUTE", "foundation.integration", "数据接入与开发", "integration_task"),
+        route("POST", "/api/security/sensitive/scans", "PLATFORM_SENSITIVE_SCAN", "执行敏感数据识别扫描", "EXECUTE", "security.sensitive", "敏感数据识别", "security_sensitive_finding"),
+        route("POST", "/api/security/masking-jobs/([^/]+)/run", "PLATFORM_MASKING_JOB_RUN", "执行批量脱敏任务", "EXECUTE", "security.masking", "数据脱敏管理", "security_masking_job"),
+        route("POST", "/api/security/backup/plans/([^/]+)/trigger", "PLATFORM_BACKUP_TRIGGER", "触发数据备份执行", "EXECUTE", "security.backup", "数据备份与恢复", "security_backup_plan"),
+        route("POST", "/api/governance/quality/rules/(from-standard|sync-standards)", "PLATFORM_QUALITY_STANDARD_SYNC", "质量规则标准联动同步", "EXECUTE", "governance.quality", "数据质量管控", "gov_rule"),
+        route("POST", "/api/ops/alert-rules/evaluate", "PLATFORM_OPS_ALERT_EVAL", "评估自定义监控告警规则", "EXECUTE", "ops.monitor", "运维监控与告警", "ops_alert_rule"),
+        route("GET", "/api/ops/metrics/(resources|performance)", "PLATFORM_OPS_METRICS_VIEW", "查看系统资源与性能监控", "QUERY", "ops.monitor", "运维监控与告警", "ops_metrics"),
+        route("POST", "/api/workbench/requirements", "PLATFORM_REQUIREMENT_SUBMIT", "提交用户需求反馈", "CREATE", "workbench.portal", "工作台门户", "workbench_requirement_feedback"),
+        route("GET", "/api/notifications", "PLATFORM_NOTIFICATION_LIST", "查看站内通知", "QUERY", "workbench.portal", "工作台门户", "platform_notification")
     );
     private static Route route(String method, String path, String code, String title, String kind,
         String module, String moduleTitle, String resource) {

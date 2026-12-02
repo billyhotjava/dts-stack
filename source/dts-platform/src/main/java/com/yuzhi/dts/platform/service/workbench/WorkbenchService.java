@@ -157,7 +157,7 @@ public class WorkbenchService {
                         row.put("status", rs.getString("approval_status"));
                         row.put("requester", rs.getString("submitted_by"));
                         row.put("createdAt", toInstant(rs.getTimestamp("ts")));
-                        row.put("route", "/modeling/standards");
+                        row.put("route", "/data-modeling/standards/fields?tab=documents");
                         return row;
                     }
                 );
@@ -237,7 +237,7 @@ public class WorkbenchService {
                         row.put("category", rs.getString("category"));
                         row.put("requester", rs.getString("submitter_login"));
                         row.put("createdAt", toInstant(rs.getTimestamp("updated_at")));
-                        row.put("route", "/dashboard/workbench");
+                        row.put("route", "/workbench");
                         return row;
                     }
                 );

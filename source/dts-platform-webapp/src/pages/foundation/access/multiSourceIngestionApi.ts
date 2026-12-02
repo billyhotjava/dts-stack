@@ -162,7 +162,7 @@ export type RealtimeTaskState = {
 
 export const parseUploadedFileWithLog = (payload: FileParseByIdRequest) =>
 	api.post<FileParseResponse>({
-		url: "/ingestion/files/parse",
+		url: "/ingestion/files/reparse-log",
 		data: payload,
 	});
 

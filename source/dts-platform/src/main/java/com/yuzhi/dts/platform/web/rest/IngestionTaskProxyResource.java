@@ -1179,7 +1179,15 @@ public class IngestionTaskProxyResource {
             .body(new ApiResponse<>(410, "旧文件上传接口已停用，请使用带显式密级的 upload-and-parse", null));
     }
 
-    public record FileParseRequest(String fileId, Integer previewLimit, Integer sheetIndex, String sheetName, String originalName) {}
+    public record FileParseRequest(
+        String fileId,
+        Integer previewLimit,
+        Integer sheetIndex,
+        String sheetName,
+        String originalName,
+        String logTemplate,
+        String logRegex
+    ) {}
 
     @PostMapping(value = "/files/upload-and-parse", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
@@ -1188,7 +1196,9 @@ public class IngestionTaskProxyResource {
         @RequestParam("classification") String classification,
         @RequestParam(value = "previewLimit", required = false) Integer previewLimit,
         @RequestParam(value = "sheetIndex", required = false) Integer sheetIndex,
-        @RequestParam(value = "sheetName", required = false) String sheetName
+        @RequestParam(value = "sheetName", required = false) String sheetName,
+        @RequestParam(value = "logTemplate", required = false) String logTemplate,
+        @RequestParam(value = "logRegex", required = false) String logRegex
     ) {
         String declaredLevel;
         try {
@@ -1223,7 +1233,9 @@ public class IngestionTaskProxyResource {
         );
         boolean terminalAuditWritten = false;
         try {
-            ApiResponse<Object> response = ingestionClient.uploadAndParse(file, previewLimit, sheetIndex, sheetName);
+            ApiResponse<Object> response = (StringUtils.hasText(logTemplate) || StringUtils.hasText(logRegex))
+                ? ingestionClient.uploadAndParse(file, previewLimit, sheetIndex, sheetName, logTemplate, logRegex)
+                : ingestionClient.uploadAndParse(file, previewLimit, sheetIndex, sheetName);
             if (response == null) {
                 terminalStrictAudit(
                     "INGESTION_FILE_CLASSIFICATION_SEAL",
@@ -1315,6 +1327,116 @@ public class IngestionTaskProxyResource {
         return ResponseEntity
             .status(HttpStatus.GONE)
             .body(new ApiResponse<>(410, "旧文件解析接口已停用，请重新上传并明确选择文件密级", null));
+    }
+
+    @PostMapping("/files/reparse-log")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> reparseUploadedLogFile(@RequestBody FileParseRequest request) {
+        if (request == null || !StringUtils.hasText(request.fileId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择已上传并封存密级的日志文件");
+        }
+        classificationUtils
+            .getCurrentUserExplicitMaxLevel()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "当前用户未配置密级，禁止解析文件"));
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("fileId", request.fileId().trim());
+        if (request.previewLimit() != null) payload.put("previewLimit", request.previewLimit());
+        if (request.sheetIndex() != null) payload.put("sheetIndex", request.sheetIndex());
+        if (StringUtils.hasText(request.sheetName())) payload.put("sheetName", request.sheetName());
+        if (StringUtils.hasText(request.originalName())) payload.put("originalName", request.originalName());
+        if (StringUtils.hasText(request.logTemplate())) payload.put("logTemplate", request.logTemplate());
+        if (StringUtils.hasText(request.logRegex())) payload.put("logRegex", request.logRegex());
+        ApiResponse<Object> response = ingestionClient.parseUploadedFileWithLog(payload);
+        if (isSuccessful(response) && response.getData() != null) {
+            response.setData(accessDecisionService.removeInternalFilePaths(response.getData()));
+        }
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @GetMapping("/files/log-templates")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> listLogTemplates() {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.listLogTemplates()));
+    }
+
+    @PostMapping("/files/land")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> landUploadedFile(@RequestBody Map<String, Object> payload) {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.landUploadedFile(payload)));
+    }
+
+    @PostMapping("/mq/test")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> testMqConnection(@RequestBody Map<String, Object> payload) {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.testMqConnection(payload)));
+    }
+
+    @PostMapping("/mq/preview")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> previewMqMessages(@RequestBody Map<String, Object> payload) {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.previewMqMessages(payload)));
+    }
+
+    @PostMapping("/mq/pull")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> pullMqBatch(@RequestBody Map<String, Object> payload) {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.pullMqBatch(payload)));
+    }
+
+    @GetMapping("/mq/checkpoints/{taskId}")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> listMqCheckpoints(@PathVariable("taskId") Long taskId) {
+        accessDecisionService.requireTaskAccess(taskId, false);
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.listMqCheckpoints(taskId)));
+    }
+
+    @GetMapping("/realtime/tasks")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> listRealtimeTasks() {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.listRealtimeTasks()));
+    }
+
+    @PostMapping("/realtime/tasks/{taskId}/start")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> startRealtimeTask(
+        @PathVariable("taskId") Long taskId,
+        @RequestBody(required = false) Map<String, Object> payload
+    ) {
+        accessDecisionService.requireTaskAccess(taskId, true);
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.startRealtimeTask(taskId, payload)));
+    }
+
+    @PostMapping("/realtime/tasks/{taskId}/stop")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> stopRealtimeTask(@PathVariable("taskId") Long taskId) {
+        accessDecisionService.requireTaskAccess(taskId, true);
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.stopRealtimeTask(taskId)));
+    }
+
+    @GetMapping("/realtime/tasks/{taskId}/status")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> getRealtimeTaskState(@PathVariable("taskId") Long taskId) {
+        accessDecisionService.requireTaskAccess(taskId, false);
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.getRealtimeTaskState(taskId)));
+    }
+
+    @PostMapping("/realtime/tasks/{taskId}/trigger-once")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> triggerRealtimeTaskOnce(@PathVariable("taskId") Long taskId) {
+        accessDecisionService.requireTaskAccess(taskId, true);
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.triggerRealtimeTaskOnce(taskId)));
+    }
+
+    @PostMapping("/maintenance/cleanup-expired-artifacts")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> cleanupExpiredArtifacts(
+        @RequestParam(value = "dryRun", required = false) Boolean dryRun,
+        @RequestParam(value = "retentionDays", required = false) Integer retentionDays
+    ) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        if (dryRun != null) params.put("dryRun", dryRun);
+        if (retentionDays != null) params.put("retentionDays", retentionDays);
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.cleanupExpiredArtifacts(params)));
     }
 
     @GetMapping("/tasks/executions/observability")

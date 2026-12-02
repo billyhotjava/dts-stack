@@ -430,6 +430,58 @@ public class IngestionServiceClient {
         return exchangeObject("/api/ingestion/tasks/" + taskId + "/realtime-status", HttpMethod.GET, null, null, restTemplate);
     }
 
+    public ApiResponse<Object> testMqConnection(Object payload) {
+        return exchangeObject("/api/ingestion/mq/test", HttpMethod.POST, payload, null, restTemplate);
+    }
+
+    public ApiResponse<Object> previewMqMessages(Object payload) {
+        return exchangeObject("/api/ingestion/mq/preview", HttpMethod.POST, payload, null, longRestTemplate);
+    }
+
+    public ApiResponse<Object> pullMqBatch(Object payload) {
+        return exchangeObject("/api/ingestion/mq/pull", HttpMethod.POST, payload, null, longRestTemplate);
+    }
+
+    public ApiResponse<Object> listMqCheckpoints(Long taskId) {
+        return exchangeObject("/api/ingestion/mq/checkpoints/" + taskId, HttpMethod.GET, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> listRealtimeTasks() {
+        return exchangeObject("/api/ingestion/realtime/tasks", HttpMethod.GET, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> startRealtimeTask(Long taskId, Object payload) {
+        return exchangeObject("/api/ingestion/realtime/tasks/" + taskId + "/start", HttpMethod.POST, payload, null, restTemplate);
+    }
+
+    public ApiResponse<Object> stopRealtimeTask(Long taskId) {
+        return exchangeObject("/api/ingestion/realtime/tasks/" + taskId + "/stop", HttpMethod.POST, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> getRealtimeTaskState(Long taskId) {
+        return exchangeObject("/api/ingestion/realtime/tasks/" + taskId + "/status", HttpMethod.GET, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> triggerRealtimeTaskOnce(Long taskId) {
+        return exchangeObject("/api/ingestion/realtime/tasks/" + taskId + "/trigger-once", HttpMethod.POST, null, null, longRestTemplate);
+    }
+
+    public ApiResponse<Object> listLogTemplates() {
+        return exchangeObject("/api/ingestion/files/log-templates", HttpMethod.GET, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> parseUploadedFileWithLog(Object payload) {
+        return exchangeObject("/api/ingestion/files/parse", HttpMethod.POST, payload, null, longRestTemplate);
+    }
+
+    public ApiResponse<Object> landUploadedFile(Object payload) {
+        return exchangeObject("/api/ingestion/files/land", HttpMethod.POST, payload, null, longRestTemplate);
+    }
+
+    public ApiResponse<Object> cleanupExpiredArtifacts(Map<String, ?> params) {
+        return exchangeObject("/api/ingestion/maintenance/cleanup-expired-artifacts", HttpMethod.POST, null, params, longRestTemplate);
+    }
+
     public ApiResponse<Object> parseStagingFile(Long taskId) {
         return exchangeObject("/api/ingestion/tasks/" + taskId + "/parse", HttpMethod.POST, null, null, longRestTemplate);
     }
@@ -514,7 +566,18 @@ public class IngestionServiceClient {
         Integer sheetIndex,
         String sheetName
     ) {
-        return uploadFile(file, "/api/ingestion/files/upload-and-parse", previewLimit, sheetIndex, sheetName);
+        return uploadFile(file, "/api/ingestion/files/upload-and-parse", previewLimit, sheetIndex, sheetName, null, null);
+    }
+
+    public ApiResponse<Object> uploadAndParse(
+        org.springframework.web.multipart.MultipartFile file,
+        Integer previewLimit,
+        Integer sheetIndex,
+        String sheetName,
+        String logTemplate,
+        String logRegex
+    ) {
+        return uploadFile(file, "/api/ingestion/files/upload-and-parse", previewLimit, sheetIndex, sheetName, logTemplate, logRegex);
     }
 
     private ApiResponse<Object> uploadFile(
@@ -523,6 +586,18 @@ public class IngestionServiceClient {
         Integer previewLimit,
         Integer sheetIndex,
         String sheetName
+    ) {
+        return uploadFile(file, path, previewLimit, sheetIndex, sheetName, null, null);
+    }
+
+    private ApiResponse<Object> uploadFile(
+        org.springframework.web.multipart.MultipartFile file,
+        String path,
+        Integer previewLimit,
+        Integer sheetIndex,
+        String sheetName,
+        String logTemplate,
+        String logRegex
     ) {
         String traceId = UUID.randomUUID().toString();
         String originalName = file == null ? null : file.getOriginalFilename();
@@ -579,6 +654,12 @@ public class IngestionServiceClient {
             }
             if (StringUtils.hasText(sheetName)) {
                 body.add("sheetName", sheetName);
+            }
+            if (StringUtils.hasText(logTemplate)) {
+                body.add("logTemplate", logTemplate);
+            }
+            if (StringUtils.hasText(logRegex)) {
+                body.add("logRegex", logRegex);
             }
             HttpEntity<org.springframework.util.LinkedMultiValueMap<String, Object>> entity = new HttpEntity<>(body, headers);
             ResponseEntity<Object> response = longRestTemplate.exchange(uri, HttpMethod.POST, entity, Object.class);

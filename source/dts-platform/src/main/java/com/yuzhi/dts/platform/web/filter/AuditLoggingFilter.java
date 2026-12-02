@@ -339,6 +339,14 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.apply(request.getMethod(), request.getRequestURI(), event);
         event.metadata = new java.util.LinkedHashMap<>(event.metadata == null ? Map.of() : event.metadata);
         event.metadata.put("queryFingerprint", com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.queryFingerprint(request));
+        String targetIp = StringUtils.hasText(request.getLocalAddr()) ? request.getLocalAddr().trim() : request.getServerName();
+        if (StringUtils.hasText(targetIp)) {
+            event.metadata.putIfAbsent("targetIp", targetIp);
+        }
+        String featureLabel = StringUtils.hasText(event.summary) ? event.summary : (StringUtils.hasText(event.action) ? event.action : event.requestUri);
+        if (StringUtils.hasText(featureLabel)) {
+            event.metadata.putIfAbsent("affectedFeature", featureLabel);
+        }
         if (!StringUtils.hasText(event.resourceId) && !event.disableDefaultResourceFallback) {
             event.resourceId = defaultResourceId;
         }

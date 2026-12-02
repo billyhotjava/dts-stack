@@ -166,7 +166,7 @@ public class PlatformNotificationQueryService {
         safeQuery(() -> {
             List<Map<String, Object>> rows = jdbcTemplate.query(
                 """
-                select id, code, title, report_type, dept_codes, role_codes, created_date
+                select id, code, title, report_type, url, dept_codes, role_codes, created_date
                   from bi_report_link
                  where enabled = true
                    and created_date >= current_timestamp - interval '30' day
@@ -180,13 +180,16 @@ public class PlatformNotificationQueryService {
                             return null;
                         }
                     }
+                    String reportType = nonBlank(rs.getString("report_type"), "报表");
+                    String rawUrl = rs.getString("url");
+                    String route = resolveReportRoute(rawUrl, reportType);
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("sourceType", "NEW_REPORT");
                     m.put("sourceId", String.valueOf(rs.getObject("id")));
                     m.put("title", "新报表发布：" + nonBlank(rs.getString("title"), rs.getString("code")));
-                    m.put("summary", "类型：" + nonBlank(rs.getString("report_type"), "报表"));
+                    m.put("summary", "类型：" + reportType);
                     m.put("severity", "INFO");
-                    m.put("route", "/explore/saved-queries");
+                    m.put("route", route);
                     m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
                     return m;
                 }
@@ -215,7 +218,7 @@ public class PlatformNotificationQueryService {
                     m.put("title", "质量告警：" + rs.getString("rule_name"));
                     m.put("summary", nonBlank(rs.getString("message"), rs.getString("status")));
                     m.put("severity", "FAILED".equalsIgnoreCase(rs.getString("status")) ? "ERROR" : "WARNING");
-                    m.put("route", "/governance/quality/monitor");
+                    m.put("route", "/governance/quality");
                     m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
                     return m;
                 }
@@ -301,7 +304,7 @@ public class PlatformNotificationQueryService {
                         m.put("title", "需求反馈更新：" + nonBlank(rs.getString("title"), "需求反馈"));
                         m.put("summary", nonBlank(rs.getString("reply_comment"), "状态：" + rs.getString("status")));
                         m.put("severity", "INFO");
-                        m.put("route", "/dashboard/workbench");
+                        m.put("route", "/workbench");
                         m.put("occurredAt", toInstant(rs.getTimestamp("updated_at")));
                         return m;
                     },
@@ -329,7 +332,7 @@ public class PlatformNotificationQueryService {
                         m.put("title", "标准附件待审批：" + nonBlank(rs.getString("original_file_name"), "附件"));
                         m.put("summary", "状态：" + rs.getString("approval_status"));
                         m.put("severity", "WARNING");
-                        m.put("route", "/modeling/standards");
+                        m.put("route", "/data-modeling/standards/fields?tab=documents");
                         Timestamp ts = rs.getTimestamp("last_modified_date");
                         if (ts == null) ts = rs.getTimestamp("created_date");
                         m.put("occurredAt", toInstant(ts));
@@ -386,6 +389,23 @@ public class PlatformNotificationQueryService {
 
     private static Instant toInstant(Timestamp ts) {
         return ts != null ? ts.toInstant() : Instant.EPOCH;
+    }
+
+    private static String resolveReportRoute(String rawUrl, String reportType) {
+        if (StringUtils.hasText(rawUrl)) {
+            String trimmed = rawUrl.trim();
+            if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+                return trimmed;
+            }
+        }
+        String type = reportType == null ? "" : reportType.trim().toUpperCase(Locale.ROOT);
+        if (type.contains("SCREEN") || type.contains("大屏") || type.contains("驾驶舱")) {
+            return "/bi/screens";
+        }
+        if (type.contains("DASHBOARD") || type.contains("看板")) {
+            return "/bi/dashboards";
+        }
+        return "/bi/portal";
     }
 
     private static String nonBlank(String primary, String fallback) {

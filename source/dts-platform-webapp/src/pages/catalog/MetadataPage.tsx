@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	Alert,
+	Badge,
 	Button,
 	Card,
 	Col,
@@ -40,6 +41,10 @@ import {
 	updateSchemaDriftTicket,
 	updateCatalogSyncConfig,
 } from "@/api/platformApi";
+import {
+	listPendingMetadataApprovals,
+	MetadataChangeApprovalDrawer,
+} from "./MetadataChangeApprovalDrawer";
 
 const { Text } = Typography;
 
@@ -225,8 +230,19 @@ export default function MetadataPage() {
 	const [diagOpen, setDiagOpen] = useState(false);
 	const [diagLoading, setDiagLoading] = useState(false);
 	const [diagData, setDiagData] = useState<any>(null);
+	const [approvalDrawerOpen, setApprovalDrawerOpen] = useState(false);
+	const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
 	const [driftForm] = Form.useForm();
 	const canManage = useCatalogManageAccess();
+
+	const loadPendingApprovals = async () => {
+		try {
+			const list = await listPendingMetadataApprovals(100, true);
+			setPendingApprovalCount(Array.isArray(list) ? list.length : 0);
+		} catch {
+			setPendingApprovalCount(0);
+		}
+	};
 
 	const selectedPipeline = useMemo(() => {
 		if (!pipelines.length) return null;
@@ -237,6 +253,7 @@ export default function MetadataPage() {
 		void loadPipelines();
 		void loadSyncConfig();
 		void loadSyncStatus();
+		void loadPendingApprovals();
 	}, []);
 
 	useEffect(() => {
@@ -472,6 +489,7 @@ export default function MetadataPage() {
 			toast.success("已触发采集任务");
 			await loadPipelines();
 			await loadSyncStatus();
+			void loadPendingApprovals();
 			void loadTables(keyword);
 			if (selectedPipeline.integration) {
 				void loadRuns(selectedPipeline.integration);
@@ -712,6 +730,11 @@ export default function MetadataPage() {
 				title="数据源结构采集"
 				extra={
 					<Space>
+						<Badge count={pendingApprovalCount} size="small" overflowCount={99}>
+							<Button onClick={() => setApprovalDrawerOpen(true)}>
+								待审批变更{pendingApprovalCount > 0 ? ` (${pendingApprovalCount})` : ""}
+							</Button>
+						</Badge>
 						<Button onClick={() => router.push("/catalog/metadata-management")}>返回元数据管理</Button>
 						<Button onClick={() => void refreshMetadata()}>刷新任务</Button>
 					</Space>
@@ -1064,6 +1087,14 @@ export default function MetadataPage() {
 					</Form.Item>
 				</Form>
 			</Modal>
+			<MetadataChangeApprovalDrawer
+				open={approvalDrawerOpen}
+				onClose={() => setApprovalDrawerOpen(false)}
+				onChanged={() => {
+					void loadPendingApprovals();
+					void loadTables(keyword);
+				}}
+			/>
 		</div>
 	);
 }
