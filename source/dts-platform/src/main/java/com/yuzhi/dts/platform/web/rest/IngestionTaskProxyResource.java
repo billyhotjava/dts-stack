@@ -1380,6 +1380,19 @@ public class IngestionTaskProxyResource {
     @PostMapping("/mq/pull")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Object>> pullMqBatch(@RequestBody Map<String, Object> payload) {
+        if (payload == null || payload.get("taskId") == null || !StringUtils.hasText(String.valueOf(payload.get("taskId")))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 不能为空，请先关联或保存 Kafka 采集任务");
+        }
+        Long taskId;
+        try {
+            taskId = Long.valueOf(String.valueOf(payload.get("taskId")).trim());
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 格式无效");
+        }
+        if (taskId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 必须为正整数");
+        }
+        accessDecisionService.requireTaskAccess(taskId, true);
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.pullMqBatch(payload)));
     }
 
@@ -2421,7 +2434,7 @@ public class IngestionTaskProxyResource {
         }
         String sourceType = rawType.toString().trim().toLowerCase(java.util.Locale.ROOT);
         return switch (sourceType) {
-            case "file", "csv", "txt", "excel", "txtfilereader", "excelreader" -> true;
+            case "file", "csv", "txt", "excel", "json", "log", "txtfilereader", "excelreader", "jsonfilereader", "logfilereader", "jsonreader", "logreader" -> true;
             default -> sourceType.contains("file");
         };
     }

@@ -50,10 +50,12 @@ const context = (
 });
 
 describe("normalizeAccessKind", () => {
-	it("locks the wizard to one of the three supported entry kinds", () => {
+	it("locks the wizard to the supported entry kinds including kafka", () => {
 		expect(normalizeAccessKind("database")).toBe("database");
 		expect(normalizeAccessKind("api")).toBe("api");
 		expect(normalizeAccessKind("file")).toBe("file");
+		expect(normalizeAccessKind("kafka")).toBe("kafka");
+		expect(normalizeAccessKind("KAFKA_STREAM")).toBe("kafka");
 		expect(normalizeAccessKind("unknown")).toBe("database");
 	});
 });
@@ -269,7 +271,22 @@ describe("buildAccessPlanCreateRequest", () => {
 					apiLandingWriteMode: "replace_snapshot",
 				}),
 			),
-		).toThrow("快照替换仅支持无分页的全量采集");
+		).toThrow("快照替换仅支持全量采集");
+		const pagedSnapshot = buildAccessPlanCreateRequest(
+			context("api", {
+				...values,
+				syncMode: "full_refresh",
+				apiRecordPath: "data.items",
+				apiPageParam: "page",
+				apiSizeParam: "pageSize",
+				apiPageSize: 50,
+				apiLandingWriteMode: "replace_snapshot",
+			}),
+		);
+		expect(pagedSnapshot.source.config.resource).toMatchObject({
+			pagination: { type: "page", pageParam: "page", sizeParam: "pageSize", pageSize: 50 },
+			landing: { writeMode: "replace_snapshot", allowEmptySnapshot: false },
+		});
 		expect(() =>
 			buildAccessPlanCreateRequest(context("api", { ...values, apiLandingWriteMode: "replace_snapshot" })),
 		).toThrow("快照替换需要填写业务成功条件、记录路径和记录总数路径");
@@ -787,9 +804,62 @@ describe("buildAccessPlanUpdateDTO", () => {
 		expect(
 			inferAccessKind({ sourceType: "txtfilereader", sourceConfig: {}, name: "b", syncMode: "full_refresh" }),
 		).toBe("file");
+		expect(
+			inferAccessKind({ sourceType: "jsonfilereader", sourceConfig: {}, name: "j", syncMode: "full_refresh" }),
+		).toBe("file");
+		expect(
+			inferAccessKind({ sourceType: "logfilereader", sourceConfig: {}, name: "l", syncMode: "full_refresh" }),
+		).toBe("file");
+		expect(inferAccessKind({ sourceType: "kafka", sourceConfig: {}, name: "k", syncMode: "KAFKA_STREAM" })).toBe(
+			"kafka",
+		);
 		expect(inferAccessKind({ sourceType: "mysqlreader", sourceConfig: {}, name: "c", syncMode: "full_refresh" })).toBe(
 			"database",
 		);
+	});
+
+	it("preserves json and log source type, template, regex and parse summary in file requests", () => {
+		const logFile: ManagedFileUploadResult = {
+			fileType: "log",
+			originalName: "access.log",
+			fileId: "file-log-1",
+			fileHash: "log-hash",
+			columns: [{ name: "remote_addr", type: "string" }],
+			classification: "INTERNAL",
+			logTemplate: "CUSTOM_REGEX",
+			logRegex: "^(?<remote_addr>\\S+)$",
+			parseErrorSummary: "1 行未匹配模板",
+			malformedLines: [7],
+		};
+		const logReq = buildAccessPlanCreateRequest(
+			context("file", baseValues({ fileTargetTable: "public.ods_access_log" }), { fileUploadResult: logFile }),
+		);
+		expect(logReq.source.type).toBe("logfilereader");
+		expect(logReq.source.config).toMatchObject({
+			_fileType: "log",
+			_logTemplate: "CUSTOM_REGEX",
+			_logRegex: "^(?<remote_addr>\\S+)$",
+			_parseErrorSummary: "1 行未匹配模板",
+			_malformedLines: [7],
+		});
+
+		const jsonFile: ManagedFileUploadResult = {
+			fileType: "json",
+			originalName: "events.ndjson",
+			fileId: "file-json-1",
+			fileHash: "json-hash",
+			columns: [{ name: "payload", type: "jsonb" }],
+			classification: "INTERNAL",
+			jsonPath: "$.items",
+		};
+		const jsonReq = buildAccessPlanCreateRequest(
+			context("file", baseValues({ fileTargetTable: "public.ods_events" }), { fileUploadResult: jsonFile }),
+		);
+		expect(jsonReq.source.type).toBe("jsonfilereader");
+		expect(jsonReq.source.config).toMatchObject({
+			_fileType: "json",
+			_jsonPath: "$.items",
+		});
 	});
 });
 

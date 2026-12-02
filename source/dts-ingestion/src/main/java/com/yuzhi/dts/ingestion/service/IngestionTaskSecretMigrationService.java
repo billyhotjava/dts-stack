@@ -767,7 +767,8 @@ public class IngestionTaskSecretMigrationService implements ApplicationRunner, H
             return false;
         }
         String normalized = sourceType.trim().toLowerCase(Locale.ROOT);
-        return List.of("excel", "csv", "txt", "excelreader", "txtfilereader").contains(normalized);
+        return List.of("excel", "csv", "txt", "json", "log", "file", "excelreader", "txtfilereader", "jsonfilereader", "logfilereader", "jsonreader", "logreader")
+            .contains(normalized);
     }
 
     private boolean isActiveOrPaused(String status) {

@@ -207,12 +207,23 @@ public class IngestionTaskQueryService {
             criteriaBuilder.like(sourceType, "%excel%"),
             criteriaBuilder.like(sourceType, "%csv%"),
             criteriaBuilder.like(sourceType, "%txt%"),
-            criteriaBuilder.like(sourceType, "%jsonreader%")
+            criteriaBuilder.like(sourceType, "%jsonreader%"),
+            criteriaBuilder.like(sourceType, "%logreader%"),
+            criteriaBuilder.equal(sourceType, "json"),
+            criteriaBuilder.equal(sourceType, "log")
+        );
+        Predicate kafka = criteriaBuilder.or(
+            criteriaBuilder.equal(sourceType, "kafka"),
+            criteriaBuilder.equal(sourceType, "mq"),
+            criteriaBuilder.equal(sourceType, "mq_kafka"),
+            criteriaBuilder.equal(sourceType, "kafka_stream"),
+            criteriaBuilder.like(sourceType, "%kafka%")
         );
         return switch (requestedKind.trim().toLowerCase(java.util.Locale.ROOT)) {
             case "api" -> api;
             case "file" -> file;
-            case "database" -> criteriaBuilder.and(criteriaBuilder.not(api), criteriaBuilder.not(file));
+            case "kafka" -> kafka;
+            case "database" -> criteriaBuilder.and(criteriaBuilder.not(api), criteriaBuilder.not(file), criteriaBuilder.not(kafka));
             default -> criteriaBuilder.disjunction();
         };
     }

@@ -488,7 +488,16 @@ public class IssueTicketService {
                 ticket.setDueAt(request.getDueAt());
             }
         } else {
-            enforceNonMaintainerUpdateWhitelist(ticket, request);
+            enforceNonMaintainerUpdateWhitelist(ticket, request, effectiveActor);
+            if (
+                StringUtils.isBlank(ticket.getAssignedTo()) &&
+                isAllowedSelfClaim(ticket, request, effectiveActor)
+            ) {
+                ticket.setAssignedTo(effectiveActor.trim());
+                if (ticket.getAssignedAt() == null) {
+                    ticket.setAssignedAt(Instant.now());
+                }
+            }
         }
         if (StringUtils.isNotBlank(request.getResolution())) {
             ticket.setResolution(request.getResolution().trim());
@@ -843,7 +852,11 @@ public class IssueTicketService {
         throw new AccessDeniedException("无权限维护该问题单");
     }
 
-    private void enforceNonMaintainerUpdateWhitelist(GovIssueTicket ticket, IssueTicketUpsertRequest request) {
+    private void enforceNonMaintainerUpdateWhitelist(
+        GovIssueTicket ticket,
+        IssueTicketUpsertRequest request,
+        String actor
+    ) {
         if (request.getSourceType() != null && !sameTextIgnoreCase(request.getSourceType(), ticket.getSourceType())) {
             throw new AccessDeniedException("非治理维护人员无权修改问题单来源类型");
         }
@@ -874,7 +887,11 @@ public class IssueTicketService {
         if (request.getOwner() != null && !sameTextIgnoreCase(request.getOwner(), ticket.getOwner())) {
             throw new AccessDeniedException("非治理维护人员无权修改问题单负责人");
         }
-        if (request.getAssignedTo() != null && !sameTextIgnoreCase(request.getAssignedTo(), ticket.getAssignedTo())) {
+        if (
+            request.getAssignedTo() != null &&
+            !sameTextIgnoreCase(request.getAssignedTo(), ticket.getAssignedTo()) &&
+            !isAllowedSelfClaim(ticket, request, actor)
+        ) {
             throw new AccessDeniedException("非治理维护人员无权修改问题单指派人");
         }
         if (request.getDueAt() != null && !Objects.equals(request.getDueAt(), ticket.getDueAt())) {
@@ -883,6 +900,33 @@ public class IssueTicketService {
         if (request.getTags() != null && !sameTags(request.getTags(), ticket.getTags())) {
             throw new AccessDeniedException("非治理维护人员无权修改问题单标签");
         }
+    }
+
+    private boolean isAllowedSelfClaim(GovIssueTicket ticket, IssueTicketUpsertRequest request, String actor) {
+        if (ticket == null || request == null || StringUtils.isBlank(actor)) {
+            return false;
+        }
+        String requestedAssignee = StringUtils.trimToNull(request.getAssignedTo());
+        if (requestedAssignee == null) {
+            return false;
+        }
+        String normalizedActor = actor.trim();
+        boolean actorIsOwnerOrCreator =
+            sameTextIgnoreCase(normalizedActor, ticket.getOwner()) ||
+            sameTextIgnoreCase(normalizedActor, ticket.getCreatedBy());
+        if (!actorIsOwnerOrCreator) {
+            return false;
+        }
+        String currentAssignee = StringUtils.trimToNull(ticket.getAssignedTo());
+        boolean currentBlankOrSelf =
+            currentAssignee == null || sameTextIgnoreCase(currentAssignee, normalizedActor);
+        if (!currentBlankOrSelf || !sameTextIgnoreCase(requestedAssignee, normalizedActor)) {
+            return false;
+        }
+        if (StringUtils.isBlank(request.getStatus())) {
+            return true;
+        }
+        return STATUS_IN_PROGRESS.equals(normalizeIssueStatus(request.getStatus()));
     }
 
     private boolean isGovernanceMaintainer() {

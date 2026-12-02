@@ -949,12 +949,14 @@ public class TargetTableProvisioner {
             case "timestamptz", "timestamp with time zone" -> "TIMESTAMP WITH TIME ZONE";
             case "boolean", "bool" -> "BOOLEAN";
             case "text" -> "TEXT";
-            case "json" -> "JSON";
-            case "jsonb" -> "JSONB";
+            case "json", "jsonb" -> "JSONB";
             case "uuid" -> "UUID";
             default -> {
-                int length = toInt(colMap.get("length"), 500);
-                yield "VARCHAR(" + length + ")";
+                if (colMap != null && colMap.get("length") != null) {
+                    int length = toInt(colMap.get("length"), 500);
+                    yield "VARCHAR(" + length + ")";
+                }
+                yield "TEXT";
             }
         };
     }
@@ -1179,7 +1181,9 @@ public class TargetTableProvisioner {
         if (StringUtils.hasText(sourceType)) {
             String lower = sourceType.toLowerCase(Locale.ROOT);
             if ("excel".equals(lower) || "csv".equals(lower) || "json".equals(lower) || "log".equals(lower)
-                || "excelreader".equals(lower) || "txtfilereader".equals(lower) || "file".equals(lower)) {
+                || "excelreader".equals(lower) || "txtfilereader".equals(lower)
+                || "jsonfilereader".equals(lower) || "logfilereader".equals(lower)
+                || "jsonreader".equals(lower) || "logreader".equals(lower) || "file".equals(lower)) {
                 return true;
             }
         }

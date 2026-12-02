@@ -561,8 +561,41 @@ public class ScriptStudioService {
             run.getExitCode(),
             run.getOutputPreviewJson(),
             run.getTimeoutSeconds(),
-            run.getEngineType()
+            run.getEngineType(),
+            extractIsolationMode(run)
         );
+    }
+
+    private String extractIsolationMode(DevScriptRun run) {
+        if (run == null) {
+            return null;
+        }
+        String preview = run.getOutputPreviewJson();
+        if (StringUtils.hasText(preview) && preview.trim().startsWith("{")) {
+            try {
+                ObjectMapper mapper = objectMapper != null ? objectMapper : new ObjectMapper();
+                String mode = mapper.readTree(preview).path("isolationMode").asText(null);
+                if (StringUtils.hasText(mode)) {
+                    return mode.trim();
+                }
+            } catch (Exception ignored) {
+                // fall through to log parsing
+            }
+        }
+        String logText = run.getLogText();
+        if (StringUtils.hasText(logText)) {
+            final String marker = "沙箱隔离模式：";
+            int idx = logText.indexOf(marker);
+            if (idx >= 0) {
+                int start = idx + marker.length();
+                int end = logText.indexOf('\n', start);
+                String extracted = (end >= 0 ? logText.substring(start, end) : logText.substring(start)).trim();
+                if (StringUtils.hasText(extracted)) {
+                    return extracted;
+                }
+            }
+        }
+        return null;
     }
 
     private String normalizeScriptType(String value) {

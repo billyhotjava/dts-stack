@@ -75,6 +75,26 @@ const parseOutputPreviewRows = (raw?: string | null): Record<string, unknown>[] 
 	return [];
 };
 
+const resolveIsolationMode = (run?: ScriptRun | null): string | null => {
+	if (!run) return null;
+	const direct = (run as ScriptRun & { isolationMode?: string | null }).isolationMode;
+	if (typeof direct === "string" && direct.trim()) {
+		return direct.trim();
+	}
+	const raw = run.outputPreviewJson;
+	if (raw && raw.trim().startsWith("{")) {
+		try {
+			const parsed = JSON.parse(raw) as { isolationMode?: unknown };
+			if (typeof parsed.isolationMode === "string" && parsed.isolationMode.trim()) {
+				return parsed.isolationMode.trim();
+			}
+		} catch {
+			return null;
+		}
+	}
+	return null;
+};
+
 const formatDuration = (value?: number | null) => {
 	if (typeof value !== "number" || value < 0) {
 		return "-";
@@ -388,6 +408,15 @@ export default function ScriptStudioPage() {
 			render: (v?: string | null) => (v ? <Tag>{v}</Tag> : "-"),
 		},
 		{
+			title: "隔离模式",
+			key: "isolationMode",
+			width: 190,
+			render: (_, row) => {
+				const mode = resolveIsolationMode(row);
+				return mode ? <Tag color={mode === "CONTAINER_SANDBOX" ? "purple" : "cyan"}>{mode}</Tag> : "-";
+			},
+		},
+		{
 			title: "状态",
 			dataIndex: "status",
 			key: "status",
@@ -438,6 +467,7 @@ export default function ScriptStudioPage() {
 		() => parseOutputPreviewRows(activeRun?.outputPreviewJson),
 		[activeRun?.outputPreviewJson],
 	);
+	const activeRunIsolationMode = useMemo(() => resolveIsolationMode(activeRun), [activeRun]);
 
 	const activeRunPreviewColumns = useMemo<ColumnsType<Record<string, unknown>>>(() => {
 		if (!activeRunPreviewRows.length) return [];
@@ -704,6 +734,11 @@ export default function ScriptStudioPage() {
 						<div className="flex flex-wrap items-center gap-2 text-sm">
 							<Tag color={statusColor(activeRun.status)}>{activeRun.status}</Tag>
 							{activeRun.engineType ? <Tag color="blue">引擎: {activeRun.engineType}</Tag> : null}
+							{activeRunIsolationMode ? (
+								<Tag color={activeRunIsolationMode === "CONTAINER_SANDBOX" ? "purple" : "cyan"}>
+									隔离模式: {activeRunIsolationMode}
+								</Tag>
+							) : null}
 							{typeof activeRun.exitCode === "number" ? (
 								<Tag color={activeRun.exitCode === 0 ? "green" : "red"}>退出码: {activeRun.exitCode}</Tag>
 							) : null}

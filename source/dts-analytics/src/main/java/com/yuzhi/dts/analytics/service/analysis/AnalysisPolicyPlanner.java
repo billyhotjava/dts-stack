@@ -1,6 +1,7 @@
 package com.yuzhi.dts.analytics.service.analysis;
 
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.service.PlatformPermissionClient;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -8,10 +9,30 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
 public class AnalysisPolicyPlanner {
+
+    private final PlatformPermissionClient permissionClient;
+    private final boolean platformSourceEnabled;
+
+    public AnalysisPolicyPlanner() {
+        this(null, false);
+    }
+
+    @Autowired
+    public AnalysisPolicyPlanner(
+        @Nullable PlatformPermissionClient permissionClient,
+        @Value("${dts.analytics.screen-permission.platform-source-enabled:true}") boolean platformSourceEnabled
+    ) {
+        this.permissionClient = permissionClient;
+        this.platformSourceEnabled = platformSourceEnabled;
+    }
 
     public PolicyPlan plan(
         AnalyticsUser actor,
@@ -37,11 +58,80 @@ public class AnalysisPolicyPlanner {
             String operator = depts.size() == 1 ? "EQ" : "IN";
             predicates.add(new AnalysisSqlCompiler.RowPredicate(field, operator, List.<Object>copyOf(depts)));
         }
+
+        List<String> sqlPredicates = new ArrayList<>();
+        PlatformPermissionClient.SourcePolicy sourcePolicy = pullPlatformPolicy(actor, context, contract);
+        if (sourcePolicy != null) {
+            if ("DENIED".equals(sourcePolicy.status())) {
+                throw new AnalysisForbiddenException("platform dataset policy denied read access");
+            }
+            if (sourcePolicy.authorized() && !sourcePolicy.bypassed() && sourcePolicy.applyRls()) {
+                for (String predicate : sourcePolicy.predicates()) {
+                    String safe = sanitizePredicate(predicate);
+                    if (safe != null) {
+                        sqlPredicates.add(safe);
+                    }
+                }
+            }
+        }
+
         String hashInput = actor.getId()
             + "|" + text(context.department())
             + "|" + text(context.roles())
-            + "|" + String.join(",", contract == null || contract.policyRefs() == null ? List.of() : contract.policyRefs());
-        return new PolicyPlan(List.copyOf(predicates), sha256(hashInput));
+            + "|" + String.join(",", contract == null || contract.policyRefs() == null ? List.of() : contract.policyRefs())
+            + "|" + platformPolicyHashSegment(sourcePolicy);
+        return new PolicyPlan(List.copyOf(predicates), List.copyOf(sqlPredicates), sourcePolicy, sha256(hashInput));
+    }
+
+    private PlatformPermissionClient.SourcePolicy pullPlatformPolicy(
+        AnalyticsUser actor,
+        AnalysisRequestContext context,
+        GovernedAnalysisDatasetContract contract
+    ) {
+        if (!platformSourceEnabled || permissionClient == null || contract == null || contract.datasetId() == null) {
+            return null;
+        }
+        String username = text(actor.getPlatformUsername());
+        if (username.isEmpty()) {
+            username = text(actor.getEmail());
+        }
+        if (username.isEmpty()) {
+            return null;
+        }
+        return permissionClient.sourceReadPolicy(
+            username,
+            context.roles(),
+            context.department(),
+            context.classification(),
+            contract.datasetId().toString(),
+            contract.classification()
+        );
+    }
+
+    private String platformPolicyHashSegment(PlatformPermissionClient.SourcePolicy policy) {
+        if (policy == null || !policy.authorized()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(policy.bypassed()).append(':')
+            .append(policy.applyRls()).append(':')
+            .append(String.join(";", policy.predicates())).append(':')
+            .append(String.join(",", policy.maskedColumns())).append(':');
+        for (Map.Entry<String, String> entry : policy.maskingStrategies().entrySet()) {
+            sb.append(entry.getKey()).append('=').append(entry.getValue()).append(',');
+        }
+        return sb.toString();
+    }
+
+    private String sanitizePredicate(String expression) {
+        if (expression == null || expression.isBlank()) {
+            return null;
+        }
+        String trimmed = expression.trim();
+        if (trimmed.contains(";") || trimmed.contains("--") || trimmed.contains("/*") || trimmed.contains("*/")) {
+            return null;
+        }
+        return trimmed;
     }
 
     private List<String> parseDepartments(String raw) {
@@ -102,5 +192,14 @@ public class AnalysisPolicyPlanner {
         return value == null ? "" : value.trim();
     }
 
-    public record PolicyPlan(List<AnalysisSqlCompiler.RowPredicate> rowPredicates, String policyContextHash) {}
+    public record PolicyPlan(
+        List<AnalysisSqlCompiler.RowPredicate> rowPredicates,
+        List<String> sqlPredicates,
+        @Nullable PlatformPermissionClient.SourcePolicy sourcePolicy,
+        String policyContextHash
+    ) {
+        public PolicyPlan(List<AnalysisSqlCompiler.RowPredicate> rowPredicates, String policyContextHash) {
+            this(rowPredicates, List.of(), null, policyContextHash);
+        }
+    }
 }

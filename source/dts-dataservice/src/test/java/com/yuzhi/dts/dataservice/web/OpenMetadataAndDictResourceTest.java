@@ -76,21 +76,53 @@ class OpenMetadataAndDictResourceTest {
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("LEVEL_NOT_ALLOWED"));
 
+        String assetId = "11111111-1111-1111-1111-111111111111";
         Map<String, Object> col = new LinkedHashMap<>();
         col.put("name", "amount");
         col.put("type", "decimal");
-        when(platform.metadataColumns(eq("asset-1"), eq("PUBLIC"), eq("oa"))).thenReturn(
-            new QueryOutcome(Map.of("assetId", "asset-1", "items", List.of(col)), null)
+        when(platform.metadataColumns(eq(assetId), eq("PUBLIC"), eq("oa"))).thenReturn(
+            new QueryOutcome(Map.of("assetId", assetId, "items", List.of(col)), null)
         );
         mvc
             .perform(
-                get("/openapi/metadata/v1/assets/asset-1/columns?maxLevel=PUBLIC&format=csv")
+                get("/openapi/metadata/v1/assets/" + assetId + "/columns?maxLevel=PUBLIC&format=csv")
                     .requestAttr(OpenApiAccessFilter.ACCESS_ATTRIBUTE, access)
             )
             .andExpect(status().isOk())
             .andExpect(content().contentType("text/csv;charset=UTF-8"))
-            .andExpect(header().string("Content-Disposition", "inline; filename=\"metadata-columns-asset-1.csv\""))
+            .andExpect(header().string("Content-Disposition", "inline; filename=\"metadata-columns-" + assetId + ".csv\""))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("name,type\r\namount,decimal\r\n")));
+    }
+
+    @Test
+    void metadataValidatesAssetUuidAndCapsPageSizeAt200() throws Exception {
+        mvc
+            .perform(
+                get("/openapi/metadata/v1/assets/not-a-uuid/columns")
+                    .requestAttr(OpenApiAccessFilter.ACCESS_ATTRIBUTE, access)
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+        verify(platform, never()).metadataColumns(any(), any(), any());
+
+        mvc
+            .perform(
+                get("/openapi/metadata/v1/assets?size=201")
+                    .requestAttr(OpenApiAccessFilter.ACCESS_ATTRIBUTE, access)
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+        verify(platform, never()).metadataAssets(any(), any(), any(), any(), any(), eq(201), any());
+
+        when(platform.metadataAssets(isNull(), isNull(), isNull(), eq("INTERNAL"), isNull(), eq(200), eq("oa"))).thenReturn(
+            new QueryOutcome(Map.of("items", List.of(), "total", 0), null)
+        );
+        mvc
+            .perform(
+                get("/openapi/metadata/v1/assets?size=200")
+                    .requestAttr(OpenApiAccessFilter.ACCESS_ATTRIBUTE, access)
+            )
+            .andExpect(status().isOk());
     }
 
     @Test

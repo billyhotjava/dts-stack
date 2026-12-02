@@ -18,6 +18,9 @@ const CONFIGURATION = read("./ConfigurationPages.tsx");
 const TEMPLATES = read("./TemplatePages.tsx");
 const RUN_ISSUES = read("./RunIssueDisposition.tsx");
 const RUNS = read("./RunPages.tsx");
+const CLEANSING_MODAL = read("./QualityCleansingModal.tsx");
+const QUALITY_SHARED = read("./QualityShared.tsx");
+const EXECUTION_CONTRACT = read("./qualityExecutionContract.ts");
 const WORKFLOW_EVIDENCE = read("./QualityWorkflowEvidenceDrawer.tsx");
 const DATASET_HOOK = read("./useDefaultLakeDatasets.ts");
 const PLATFORM_API = read("../../api/platformApi.ts");
@@ -229,15 +232,36 @@ test("quality report commits score and query only for the current dataset and pe
 	);
 });
 
-test("unsafe SQL repair and cleansing writes stay explicit and fail closed", () => {
-	assert.match(RUNS, /SQL 修复与数据清洗暂未开放/);
+test("rule-driven data cleansing is wired with read-only preview checksum while unsafe SQL repair stays closed", () => {
 	assert.match(RUNS, /<Button disabled>执行 SQL 修复（暂未开放）<\/Button>/);
-	assert.match(RUNS, /<Button disabled>执行数据清洗（暂未开放）<\/Button>/);
-	assert.doesNotMatch(RUNS, /previewSqlRepair|executeSqlRepair|previewCleansing|executeCleansing/);
+	assert.match(RUNS, /<QualityCleansingModal/);
+	assert.match(RUNS, /执行数据清洗/);
+	assert.doesNotMatch(RUNS, /<Button disabled>执行数据清洗（暂未开放）<\/Button>/);
+	assert.doesNotMatch(RUNS, /previewSqlRepair|executeSqlRepair/);
+	assert.match(CLEANSING_MODAL, /listCleansingFunctions/);
+	assert.match(CLEANSING_MODAL, /previewCleansing/);
+	assert.match(CLEANSING_MODAL, /executeCleansing/);
+	assert.match(CLEANSING_MODAL, /previewChecksum/);
+	assert.match(PLATFORM_API, /listCleansingFunctions[\s\S]*?\/governance\/quality\/cleansing\/functions/);
+	assert.match(PLATFORM_API, /previewCleansing[\s\S]*?\/governance\/quality\/cleansing\/preview/);
+	assert.match(PLATFORM_API, /executeCleansing[\s\S]*?\/governance\/quality\/cleansing\/execute/);
 	assert.doesNotMatch(
 		PLATFORM_API,
-		/previewSqlRepair|executeSqlRepair|previewCleansing|executeCleansing|listCleansingFunctions|createCleansingFunction|updateCleansingFunction|deleteCleansingFunction|triggerAutoQuality/,
+		/previewSqlRepair|executeSqlRepair|createCleansingFunction|updateCleansingFunction|deleteCleansingFunction|triggerAutoQuality/,
 	);
+});
+
+test("issue disposition enables non-maintainer assignee or owner and alert recovery renders RESOLVED state", () => {
+	assert.match(RUN_ISSUES, /isIssueAssigneeOrOwner/);
+	assert.match(RUN_ISSUES, /const canDispose = canManage \|\| isAssigneeOrOwner/);
+	assert.match(QUALITY_SHARED, /normalized === "RESOLVED"/);
+	assert.match(QUALITY_SHARED, /<Tag color="success">已恢复<\/Tag>/);
+	assert.match(QUALITY_SHARED, /alertRecoveredAt/);
+	assert.match(RULES, /QualityAlertStatus/);
+	assert.match(MONITORS, /QualityAlertStatus/);
+	assert.match(RUNS, /QualityAlertStatus/);
+	assert.match(WORKFLOW_EVIDENCE, /QualityAlertStatus/);
+	assert.match(EXECUTION_CONTRACT, /COUNT_BOUNDED_BY_LIMIT:/);
 });
 
 test("quality selectors use the object-filtered dataset endpoint instead of enumerating the catalog", () => {

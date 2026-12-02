@@ -11,21 +11,29 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogRowFilterRule;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.catalog.CatalogRowFilterRuleRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
 import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /** Sprint110 F6 T01: data API queries run for an external application with an optional highest data level (D1). */
 class SvcApiQueryServiceTest {
@@ -156,11 +164,78 @@ class SvcApiQueryServiceTest {
 
     private record QueryResultCapture(String sql, Map<String, Object> payload) {}
 
+    @AfterEach
+    void clearSecurity() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void filtersPreserveLiteralValuesAndUsePlaceholders() {
         var capture = run(new DataApiCaller("oa", null), Map.of("filters", Map.of("subject_name", " O'Brien ")));
         verify(queryGateway).executeDataset(anyString(), isNull(), eq(List.of(" O'Brien ")), eq(100));
         assertThat(capture.sql()).contains("t.\"subject_name\" = ?").doesNotContain("O'Brien", "UPPER", "TRIM");
+    }
+
+    @Test
+    void internalServiceCallDoesNotSkipNonPrivilegedRoleScopedRowFilters() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "service:dts-dataservice",
+                "n/a",
+                List.of(new SimpleGrantedAuthority(AuthoritiesConstants.SERVICE_INTERNAL))
+            )
+        );
+        CatalogRowFilterRuleRepository rowFilterRepo = mock(CatalogRowFilterRuleRepository.class);
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        CatalogRowFilterRule globalRule = new CatalogRowFilterRule();
+        globalRule.setRoles(null);
+        globalRule.setExpression("status = 'ACTIVE'");
+
+        CatalogRowFilterRule employeeRule = new CatalogRowFilterRule();
+        employeeRule.setRoles(AuthoritiesConstants.EMPLOYEE);
+        employeeRule.setExpression("region = 'EAST'");
+
+        CatalogRowFilterRule customConsumerRule = new CatalogRowFilterRule();
+        customConsumerRule.setRoles("ROLE_FINANCE_VIEWER");
+        customConsumerRule.setExpression("amount <= 10000");
+
+        CatalogRowFilterRule adminOnlyRule = new CatalogRowFilterRule();
+        adminOnlyRule.setRoles(AuthoritiesConstants.ADMIN);
+        adminOnlyRule.setExpression("admin_only_flag = 1");
+
+        when(rowFilterRepo.findByDataset(any()))
+            .thenReturn(List.of(globalRule, employeeRule, customConsumerRule, adminOnlyRule));
+
+        DatasetRowColumnPolicyEvaluator evaluator = new DatasetRowColumnPolicyEvaluator(
+            rowFilterRepo, null, null, null, metadataResolver, sqlBuilder, null
+        );
+        SvcApiQueryService governedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            metadataResolver,
+            sqlBuilder,
+            queryGateway,
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            null,
+            null,
+            evaluator,
+            rowFilterRepo
+        );
+
+        governedService.query("contract.subjects", Map.of(), new DataApiCaller("oa", DataLevel.DATA_INTERNAL));
+
+        ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
+        verify(queryGateway).executeDataset(sqlCaptor.capture(), any(), anyList(), anyInt());
+        String sql = sqlCaptor.getValue();
+        assertThat(sql)
+            .contains("(status = 'ACTIVE')")
+            .contains("(region = 'EAST')")
+            .contains("(amount <= 10000)")
+            .doesNotContain("admin_only_flag = 1");
     }
 
 }

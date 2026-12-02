@@ -1,11 +1,14 @@
 package com.yuzhi.dts.platform.service.governance;
 
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovQualityTask;
+import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.governance.GovRuleBinding;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.governance.GovQualityTaskRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleBindingRepository;
+import com.yuzhi.dts.platform.repository.governance.GovRuleRepository;
 import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.service.governance.dto.IssueTicketDto;
 import com.yuzhi.dts.platform.service.governance.dto.QualityWorkflowRunDto;
@@ -22,11 +25,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -41,9 +46,11 @@ public class QualityTaskService {
 
     private static final Logger log = LoggerFactory.getLogger(QualityTaskService.class);
     private static final java.util.concurrent.atomic.AtomicBoolean TABLE_NOT_READY_WARNED = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final Set<String> SYSTEM_PRINCIPALS = Set.of("system", "scheduler", "anonymous", "anonymoususer");
 
     private final GovQualityTaskRepository taskRepository;
     private final GovRuleBindingRepository bindingRepository;
+    private final GovRuleRepository ruleRepository;
     private final CatalogDatasetRepository datasetRepository;
     private final QualityWorkflowOrchestrator workflowOrchestrator;
     private final QualityAuditRecorder qualityAuditRecorder;
@@ -69,8 +76,42 @@ public class QualityTaskService {
         DefaultLakeDatasetGuard defaultLakeDatasetGuard,
         PlatformTransactionManager transactionManager
     ) {
+        this(
+            taskRepository,
+            bindingRepository,
+            null,
+            datasetRepository,
+            workflowOrchestrator,
+            qualityAuditRecorder,
+            issueTicketService,
+            security,
+            departmentResolver,
+            organizationVisibilityService,
+            accessChecker,
+            defaultLakeDatasetGuard,
+            transactionManager
+        );
+    }
+
+    @Autowired
+    public QualityTaskService(
+        GovQualityTaskRepository taskRepository,
+        GovRuleBindingRepository bindingRepository,
+        GovRuleRepository ruleRepository,
+        CatalogDatasetRepository datasetRepository,
+        QualityWorkflowOrchestrator workflowOrchestrator,
+        QualityAuditRecorder qualityAuditRecorder,
+        IssueTicketService issueTicketService,
+        DataStandardSecurity security,
+        QualityEffectiveDepartmentResolver departmentResolver,
+        OrganizationVisibilityService organizationVisibilityService,
+        AccessChecker accessChecker,
+        DefaultLakeDatasetGuard defaultLakeDatasetGuard,
+        PlatformTransactionManager transactionManager
+    ) {
         this.taskRepository = taskRepository;
         this.bindingRepository = bindingRepository;
+        this.ruleRepository = ruleRepository;
         this.datasetRepository = datasetRepository;
         this.workflowOrchestrator = workflowOrchestrator;
         this.qualityAuditRecorder = qualityAuditRecorder;
@@ -406,6 +447,11 @@ public class QualityTaskService {
         req.setSummary(summary.toString());
         req.setSeverity("HIGH");
         req.setDatasetId(task.getDatasetId());
+        String responsible = resolveTaskFailureResponsible(task);
+        if (responsible != null) {
+            req.setOwner(responsible);
+            req.setAssignedTo(responsible);
+        }
         req.setTags(List.of("QUALITY_TASK", "datasetId=" + String.valueOf(task.getDatasetId())));
         IssueTicketService.CreateOrTouchResult result = issueTicketService.createOrTouchWithDisposition(
             "QUALITY_TASK",
@@ -429,6 +475,78 @@ public class QualityTaskService {
                 automaticIssueAuditPayload("QUALITY_TASK", task.getId(), task.getDatasetId(), issue.getId())
             );
         }
+    }
+
+    private String resolveTaskFailureResponsible(GovQualityTask task) {
+        if (task == null) {
+            return null;
+        }
+        if (task.getRuleId() != null) {
+            GovRule rule = resolveTaskRule(task);
+            if (rule != null) {
+                String ruleOwner = firstNonBlank(rule.getAlertOwnerLogin(), rule.getOwner());
+                if (ruleOwner != null) {
+                    return ruleOwner;
+                }
+            }
+        }
+        if (task.getDatasetId() != null) {
+            String datasetOwner = datasetRepository
+                .findById(task.getDatasetId())
+                .map(CatalogDataset::getOwner)
+                .map(StringUtils::trimToNull)
+                .orElse(null);
+            if (datasetOwner != null) {
+                return datasetOwner;
+            }
+        }
+        String creator = StringUtils.trimToNull(task.getCreatedBy());
+        if (creator != null && !SYSTEM_PRINCIPALS.contains(creator.toLowerCase(Locale.ROOT))) {
+            return creator;
+        }
+        return null;
+    }
+
+    private GovRule resolveTaskRule(GovQualityTask task) {
+        if (task.getRuleId() == null) {
+            return null;
+        }
+        if (ruleRepository != null) {
+            GovRule direct = ruleRepository.findById(task.getRuleId()).orElse(null);
+            if (direct != null) {
+                return direct;
+            }
+        }
+        if (task.getDatasetId() == null) {
+            return null;
+        }
+        List<GovRuleBinding> bindings = bindingRepository.findWorkflowBindings(task.getDatasetId(), "PUBLISHED");
+        if (bindings == null || bindings.isEmpty()) {
+            return null;
+        }
+        return bindings
+            .stream()
+            .filter(Objects::nonNull)
+            .map(GovRuleBinding::getRuleVersion)
+            .filter(Objects::nonNull)
+            .map(version -> version.getRule())
+            .filter(Objects::nonNull)
+            .filter(rule -> task.getRuleId().equals(rule.getId()))
+            .findFirst()
+            .orElse(null);
+    }
+
+    private static String firstNonBlank(String... values) {
+        if (values == null) {
+            return null;
+        }
+        for (String value : values) {
+            String trimmed = StringUtils.trimToNull(value);
+            if (trimmed != null) {
+                return trimmed;
+            }
+        }
+        return null;
     }
 
     private List<UUID> executableRuleIds(UUID datasetId) {

@@ -58,7 +58,9 @@ const normalizeIdentifier = (value?: string) => {
 const resolveFileTypeFromName = (filename?: string) => {
 	const ext = normalizeText(filename).split(".").pop()?.toLowerCase();
 	if (ext === "xlsx" || ext === "xls") return "excel";
-	if (ext === "csv" || ext === "txt") return "csv";
+	if (ext === "json" || ext === "jsonl" || ext === "ndjson") return "json";
+	if (ext === "log" || ext === "txt") return "log";
+	if (ext === "csv") return "csv";
 	return "file";
 };
 

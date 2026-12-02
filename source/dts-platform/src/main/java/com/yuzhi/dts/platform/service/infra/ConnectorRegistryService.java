@@ -189,7 +189,7 @@ public class ConnectorRegistryService {
             api("http-api", "HTTP API", "httpreader", 300),
             external("sftp", "SFTP", "FILE", "FILE", 400),
             external("minio", "MinIO", "FILE", "FILE", 410),
-            external("kafka", "Kafka", "STREAM", "FUTURE", 500)
+            kafka("kafka", "Kafka", 500)
         );
     }
 
@@ -305,6 +305,40 @@ public class ConnectorRegistryService {
                 List.of("authType", "headers", "queryParams", "body", "pagination", "cursorPath", "recordsPath")
             ),
             List.of("token", "apiKey", "authorization", "password", "secret"),
+            Map.of("deployment", List.of("docker-compose", "offline"), "arch", List.of("x86_64", "arm64"))
+        );
+    }
+
+    private BuiltInConnector kafka(String connectorKey, String name, int displayOrder) {
+        Map<String, Object> capabilities = new LinkedHashMap<>();
+        capabilities.put("connectionTest", true);
+        capabilities.put("schemaDiscover", true);
+        capabilities.put("samplePreview", true);
+        capabilities.put("fullRefresh", false);
+        capabilities.put("append", true);
+        capabilities.put("timestampIncremental", false);
+        capabilities.put("primaryKeyIncremental", false);
+        capabilities.put("cdc", false);
+        capabilities.put("realtime", true);
+        capabilities.put("odsGeneration", true);
+        capabilities.put("dbtSourceGeneration", true);
+
+        return new BuiltInConnector(
+            connectorKey,
+            name,
+            "STREAM",
+            "kafka",
+            "KAFKA_RUNTIME",
+            displayOrder,
+            "Kafka 消息队列微批接入连接器",
+            capabilities,
+            Map.of(
+                "required",
+                List.of("bootstrapServers", "topic"),
+                "optional",
+                List.of("consumerGroup", "securityProtocol", "saslMechanism", "saslUsername", "saslPassword", "autoOffsetReset", "targetTable", "dataFormat", "maxBatchSize")
+            ),
+            List.of("saslPassword", "password", "secret", "token"),
             Map.of("deployment", List.of("docker-compose", "offline"), "arch", List.of("x86_64", "arm64"))
         );
     }

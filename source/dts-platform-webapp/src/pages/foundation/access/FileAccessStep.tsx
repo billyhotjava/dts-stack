@@ -212,11 +212,15 @@ export function FileAccessStep({
 		if (extendedFile.logTemplate) {
 			setLogTemplate(extendedFile.logTemplate as LogParseTemplate);
 		}
-	}, [extendedFile?.fileId, extendedFile?.logTemplate]);
+		if (typeof extendedFile.logRegex === "string" && extendedFile.logRegex) {
+			setLogRegex(extendedFile.logRegex);
+		}
+	}, [extendedFile?.fileId, extendedFile?.logTemplate, extendedFile?.logRegex]);
 
 	const handleReparseLog = async () => {
 		if (!fileUploadResult?.fileId) return;
-		if (logTemplate === "CUSTOM_REGEX" && !logRegex.trim()) {
+		const effectiveRegex = logTemplate === "CUSTOM_REGEX" ? logRegex.trim() : undefined;
+		if (logTemplate === "CUSTOM_REGEX" && !effectiveRegex) {
 			message.warning("请输入自定义日志正则表达式");
 			return;
 		}
@@ -227,25 +231,27 @@ export function FileAccessStep({
 				originalName: fileUploadResult.originalName,
 				previewLimit: 20,
 				logTemplate,
-				logRegex: logTemplate === "CUSTOM_REGEX" ? logRegex.trim() : undefined,
+				logRegex: effectiveRegex,
 			});
+			const resolvedTemplate = parsed.logTemplate || logTemplate;
 			setLogParseMeta({
 				fileId: fileUploadResult.fileId,
 				parseErrorSummary: parsed.parseErrorSummary,
 				malformedLines: parsed.malformedLines,
-				logTemplate: parsed.logTemplate,
+				logTemplate: resolvedTemplate,
 			});
 			onFileUploadResultChange({
 				...fileUploadResult,
-				fileType: parsed.fileType || fileUploadResult.fileType,
+				fileType: parsed.fileType || fileUploadResult.fileType || "log",
 				columns: Array.isArray(parsed.columns) ? parsed.columns : fileUploadResult.columns,
 				rowCount: typeof parsed.rowCount === "number" ? parsed.rowCount : fileUploadResult.rowCount,
 				errorCount: typeof parsed.errorCount === "number" ? parsed.errorCount : fileUploadResult.errorCount,
 				preview: Array.isArray(parsed.preview) ? parsed.preview : fileUploadResult.preview,
-				...(parsed.parseErrorSummary !== undefined ? { parseErrorSummary: parsed.parseErrorSummary } : {}),
-				...(parsed.malformedLines !== undefined ? { malformedLines: parsed.malformedLines } : {}),
-				...(parsed.logTemplate !== undefined ? { logTemplate: parsed.logTemplate } : {}),
-			} as ManagedFileUploadResult);
+				logTemplate: resolvedTemplate,
+				logRegex: effectiveRegex,
+				parseErrorSummary: parsed.parseErrorSummary ?? null,
+				malformedLines: Array.isArray(parsed.malformedLines) ? parsed.malformedLines : [],
+			});
 			message.success("日志解析模板已应用");
 		} catch (cause) {
 			const msg =

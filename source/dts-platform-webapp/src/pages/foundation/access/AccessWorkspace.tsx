@@ -35,6 +35,7 @@ const KIND_META: Record<AccessKind, { label: string }> = {
 	database: { label: "数据库接入" },
 	api: { label: "API 接入" },
 	file: { label: "离线文件接入" },
+	kafka: { label: "Kafka MQ 接入" },
 };
 
 const LIFECYCLE_OPTIONS = [
@@ -80,6 +81,7 @@ const renderRunResult = (status?: string) => {
 
 const syncModeLabel = (value: string) => {
 	const normalized = String(value || "").toLowerCase();
+	if (normalized.includes("kafka") || normalized.includes("realtime")) return "实时微批";
 	if (normalized.includes("incremental")) return "增量同步";
 	if (normalized.includes("full")) return "全量同步";
 	return value || "未记录";
@@ -450,7 +452,7 @@ export default function AccessWorkspace() {
 				onClose={() => setBatchModalOpen(false)}
 				onCreated={() => void load()}
 			/>
-			<KafkaMqAccessModal open={mqModalOpen} onClose={() => setMqModalOpen(false)} />
+			<KafkaMqAccessModal open={mqModalOpen} onClose={() => setMqModalOpen(false)} onTaskSaved={() => void load()} />
 		</div>
 	);
 }

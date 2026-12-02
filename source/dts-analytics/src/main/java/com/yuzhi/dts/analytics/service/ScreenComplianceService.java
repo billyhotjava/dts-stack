@@ -6,13 +6,18 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenCompliancePolicy;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenCompliancePolicyRepository;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -154,12 +159,17 @@ public class ScreenComplianceService {
     }
 
     public DatasetQueryService.DatasetResult applyMasking(DatasetQueryService.DatasetResult result) {
+        return applyMasking(result, null);
+    }
+
+    public DatasetQueryService.DatasetResult applyMasking(
+            DatasetQueryService.DatasetResult result,
+            PlatformPermissionClient.SourcePolicy sourcePolicy) {
         if (result == null || result.rows() == null || result.rows().isEmpty()) {
             return result;
         }
 
-        ObjectNode policy = policyRef.get();
-        if (!policy.path("maskingEnabled").asBoolean(false)) {
+        if (sourcePolicy != null && sourcePolicy.bypassed()) {
             return result;
         }
 
@@ -168,52 +178,194 @@ public class ScreenComplianceService {
             return result;
         }
 
+        Map<String, String> platformStrategyByCol = buildPlatformStrategyLookup(sourcePolicy);
+        ObjectNode policy = policyRef.get();
+        boolean heuristicEnabled = policy.path("maskingEnabled").asBoolean(false);
+        if (platformStrategyByCol.isEmpty() && !heuristicEnabled) {
+            return result;
+        }
+
         Set<String> customMaskRules = new LinkedHashSet<>();
-        JsonNode maskRulesNode = policy.path("maskRules");
-        if (maskRulesNode.isArray()) {
-            for (JsonNode item : maskRulesNode) {
-                String normalized = normalizeRule(item == null ? null : item.asText(null));
-                if (normalized != null) {
-                    customMaskRules.add(normalized);
+        if (heuristicEnabled) {
+            JsonNode maskRulesNode = policy.path("maskRules");
+            if (maskRulesNode.isArray()) {
+                for (JsonNode item : maskRulesNode) {
+                    String normalized = normalizeRule(item == null ? null : item.asText(null));
+                    if (normalized != null) {
+                        customMaskRules.add(normalized);
+                    }
                 }
             }
         }
 
-        List<Integer> maskedColumns = new ArrayList<>();
-        List<String> maskKinds = new ArrayList<>();
+        List<Integer> platformMaskedCols = new ArrayList<>();
+        List<String> platformStrategies = new ArrayList<>();
+        List<Integer> heuristicMaskedCols = new ArrayList<>();
+        List<String> heuristicMaskKinds = new ArrayList<>();
 
         for (int i = 0; i < cols.size(); i++) {
-            String columnName = extractColumnName(cols.get(i));
+            Map<String, Object> col = cols.get(i);
+            String platformStrategy = matchPlatformStrategy(col, platformStrategyByCol);
+            if (platformStrategy != null) {
+                platformMaskedCols.add(i);
+                platformStrategies.add(platformStrategy);
+                continue;
+            }
+            if (!heuristicEnabled) {
+                continue;
+            }
+            String columnName = extractColumnName(col);
             String normalized = normalizeRule(columnName);
             if (normalized == null) {
                 continue;
             }
             if (shouldMask(normalized, customMaskRules)) {
-                maskedColumns.add(i);
-                maskKinds.add(detectMaskKind(normalized));
+                heuristicMaskedCols.add(i);
+                heuristicMaskKinds.add(detectMaskKind(normalized));
             }
         }
 
-        if (maskedColumns.isEmpty()) {
+        if (platformMaskedCols.isEmpty() && heuristicMaskedCols.isEmpty()) {
             return result;
         }
 
         List<List<Object>> maskedRows = new ArrayList<>(result.rows().size());
         for (List<Object> row : result.rows()) {
             List<Object> copy = row == null ? new ArrayList<>() : new ArrayList<>(row);
-            for (int idx = 0; idx < maskedColumns.size(); idx++) {
-                int colIndex = maskedColumns.get(idx);
+            for (int idx = 0; idx < platformMaskedCols.size(); idx++) {
+                int colIndex = platformMaskedCols.get(idx);
                 if (colIndex < 0 || colIndex >= copy.size()) {
                     continue;
                 }
                 Object value = copy.get(colIndex);
-                copy.set(colIndex, maskValue(value, maskKinds.get(idx)));
+                copy.set(colIndex, applyPlatformStrategy(value, platformStrategies.get(idx)));
+            }
+            for (int idx = 0; idx < heuristicMaskedCols.size(); idx++) {
+                int colIndex = heuristicMaskedCols.get(idx);
+                if (colIndex < 0 || colIndex >= copy.size()) {
+                    continue;
+                }
+                Object value = copy.get(colIndex);
+                copy.set(colIndex, maskValue(value, heuristicMaskKinds.get(idx)));
             }
             maskedRows.add(copy);
         }
 
         return new DatasetQueryService.DatasetResult(
                 maskedRows, result.cols(), result.resultsMetadataColumns(), result.resultsTimezone());
+    }
+
+    private Map<String, String> buildPlatformStrategyLookup(PlatformPermissionClient.SourcePolicy sourcePolicy) {
+        if (sourcePolicy == null || !sourcePolicy.authorized() || sourcePolicy.bypassed()) {
+            return Map.of();
+        }
+        Map<String, String> lookup = new LinkedHashMap<>();
+        if (sourcePolicy.maskedColumns() != null) {
+            for (String col : sourcePolicy.maskedColumns()) {
+                String trimmed = trimToNull(col);
+                if (trimmed != null) {
+                    lookup.put(trimmed.toLowerCase(Locale.ROOT), "DEFAULT");
+                }
+            }
+        }
+        if (sourcePolicy.maskingStrategies() != null) {
+            for (Map.Entry<String, String> entry : sourcePolicy.maskingStrategies().entrySet()) {
+                String col = trimToNull(entry.getKey());
+                if (col == null) {
+                    continue;
+                }
+                String strategy = trimToNull(entry.getValue());
+                lookup.put(col.toLowerCase(Locale.ROOT), strategy == null ? "DEFAULT" : strategy.toUpperCase(Locale.ROOT));
+            }
+        }
+        return lookup;
+    }
+
+    private String matchPlatformStrategy(Map<String, Object> col, Map<String, String> platformStrategyByCol) {
+        if (col == null || platformStrategyByCol.isEmpty()) {
+            return null;
+        }
+        Object name = col.get("name");
+        if (name instanceof String s && !s.isBlank()) {
+            String matched = platformStrategyByCol.get(s.trim().toLowerCase(Locale.ROOT));
+            if (matched != null) {
+                return matched;
+            }
+        }
+        Object display = col.get("display_name");
+        if (display instanceof String s && !s.isBlank()) {
+            return platformStrategyByCol.get(s.trim().toLowerCase(Locale.ROOT));
+        }
+        return null;
+    }
+
+    Object applyPlatformStrategy(Object value, String strategy) {
+        String mode = strategy == null || strategy.isBlank()
+                ? "DEFAULT"
+                : strategy.trim().toUpperCase(Locale.ROOT);
+        if ("NONE".equals(mode)) {
+            return value;
+        }
+        if ("NULL".equals(mode)) {
+            return null;
+        }
+        if (value == null) {
+            return null;
+        }
+        String text = String.valueOf(value);
+        if (text.isBlank()) {
+            return switch (mode) {
+                case "REDACT", "FIXED", "DEFAULT" -> "***";
+                default -> text;
+            };
+        }
+        return switch (mode) {
+            case "HASH", "CUSTOM" -> sha256Hex(text);
+            case "TOKENIZE" -> tokenize(text);
+            case "MASK_PHONE" -> maskPhone(text);
+            case "MASK_EMAIL" -> maskEmail(text);
+            case "MASK_ID_CARD" -> maskId(text);
+            case "PARTIAL", "MASK" -> maskPartial(text);
+            case "REDACT", "FIXED", "DEFAULT" -> "***";
+            default -> "***";
+        };
+    }
+
+    private String maskPartial(String input) {
+        String trimmed = input.trim();
+        if (trimmed.length() <= 2) {
+            return "*".repeat(trimmed.length());
+        }
+        if (trimmed.contains("@")) {
+            return maskEmail(trimmed);
+        }
+        String digits = trimmed.replaceAll("\\D", "");
+        if (digits.length() >= 7) {
+            return trimmed.replaceAll("(\\d{3})\\d*(\\d{4})", "$1****$2");
+        }
+        int keep = Math.max(1, trimmed.length() / 4);
+        String left = trimmed.substring(0, keep);
+        String right = trimmed.substring(trimmed.length() - keep);
+        return left + "*".repeat(Math.max(trimmed.length() - keep * 2, 1)) + right;
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashed = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(hashed.length * 2);
+            for (byte b : hashed) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
+    }
+
+    private String tokenize(String input) {
+        UUID token = UUID.nameUUIDFromBytes(input.getBytes(StandardCharsets.UTF_8));
+        return "TK-" + token.toString().replace("-", "").substring(0, 16);
     }
 
     private void loadPolicyFromStore() {

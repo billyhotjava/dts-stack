@@ -346,4 +346,5 @@
     <include file="config/liquibase/changelog/20261202_13_bi_report_link_publish_seq.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_14_catalog_metamodel_registry.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_15_screen_image_asset.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_16_quality_alert_recovered_at.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

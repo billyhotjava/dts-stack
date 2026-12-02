@@ -4,7 +4,11 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.util.StringUtils;
 
-public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?> resource) {
+public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?> resource, boolean paginated) {
+    public ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?> resource) {
+        this(resourceId, allowEmpty, resource, false);
+    }
+
     public static ApiSnapshotConfig resolve(Map<String, Object> sourceConfig, String syncMode) {
         List<?> resources = sourceConfig.get("resources") instanceof List<?> all && !all.isEmpty()
             ? all
@@ -13,24 +17,30 @@ public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?>
             if (!(item instanceof Map<?, ?> resource) || !(resource.get("landing") instanceof Map<?, ?> landing)) {
                 continue;
             }
-            if (!"replace_snapshot".equals(landing.get("writeMode"))) {
-                if (landing.get("writeMode") != null && !"append_dedup".equals(landing.get("writeMode"))) {
+            Object rawWriteMode = landing.get("writeMode");
+            boolean isSnapshotMode = "replace_snapshot".equals(rawWriteMode) || "full_refresh_snapshot".equals(rawWriteMode);
+            if (!isSnapshotMode) {
+                if (rawWriteMode != null && !"append_dedup".equals(rawWriteMode)) {
                     throw new IllegalArgumentException("API 不支持指定的落库写入模式");
                 }
                 continue;
             }
-            if (!"full_refresh".equals(syncMode) || resources.size() != 1
-                || resource.get("pagination") instanceof Map<?, ?> pagination && !pagination.isEmpty()) {
-                throw new IllegalArgumentException("API 快照替换仅支持单资源、无分页的全量采集");
+            if (!"full_refresh".equals(syncMode) || resources.size() != 1) {
+                throw new IllegalArgumentException("API 快照替换仅支持单资源的全量采集");
             }
+            boolean paginated = resource.get("pagination") instanceof Map<?, ?> pagination && !pagination.isEmpty();
             if (followsRedirects(sourceConfig.get("requestPolicy")) || followsRedirects(resource.get("requestPolicy"))) {
                 throw new IllegalArgumentException("API 快照替换不允许跟随重定向");
             }
-            if (!(resource.get("responsePolicy") instanceof Map<?, ?> policy)
-                || !hasText(policy.get("successPath")) || policy.get("successValue") == null
-                || !hasText(policy.get("codePath")) || policy.get("successCode") == null
-                || !hasText(policy.get("totalPath")) || !hasText(resource.get("recordPath"))) {
-                throw new IllegalArgumentException("API 快照替换必须配置业务成功条件、记录路径和总条数路径");
+            if (!paginated) {
+                if (!(resource.get("responsePolicy") instanceof Map<?, ?> policy)
+                    || !hasText(policy.get("successPath")) || policy.get("successValue") == null
+                    || !hasText(policy.get("codePath")) || policy.get("successCode") == null
+                    || !hasText(policy.get("totalPath")) || !hasText(resource.get("recordPath"))) {
+                    throw new IllegalArgumentException("API 快照替换必须配置业务成功条件、记录路径和总条数路径");
+                }
+            } else if (!hasText(resource.get("recordPath"))) {
+                throw new IllegalArgumentException("API 分页快照替换必须配置记录路径");
             }
             Object id = resource.get("resourceId");
             if (!hasText(id)) {
@@ -40,7 +50,7 @@ public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?>
             if (allowEmpty != null && !(allowEmpty instanceof Boolean)) {
                 throw new IllegalArgumentException("API 空快照选项必须是布尔值");
             }
-            return new ApiSnapshotConfig((String) id, Boolean.TRUE.equals(allowEmpty), resource);
+            return new ApiSnapshotConfig((String) id, Boolean.TRUE.equals(allowEmpty), resource, paginated);
         }
         return null;
     }

@@ -212,19 +212,28 @@ public class ApiRawLandingService {
             String resourceId = page.resourceId();
             ResourceConfig resource = configured.getOrDefault(resourceId, ResourceConfig.fallback(resourceId, tablePrefix()));
             if (snapshot != null) {
-                if (initialized || page.pageNo() != 1 || page.statusCode() != 200 || page.uri() == null
-                    || !snapshot.resourceId().equals(resourceId)) {
-                    throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照必须且只能收到已配置资源的一页完整响应");
-                }
-                if (page.records() == null || page.records().stream().anyMatch(record -> record == null || !record.isObject())) {
-                    throw snapshotFailure("API_SNAPSHOT_INVALID_RECORD", "API 快照的每条记录必须是 JSON 对象");
-                }
-                snapshotRows = page.records().size();
-                if (page.declaredTotal() == null || page.declaredTotal() != snapshotRows) {
-                    throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照实际行数与源端总条数不一致");
-                }
-                if (snapshotRows == 0 && !snapshot.allowEmpty()) {
-                    throw snapshotFailure("API_SNAPSHOT_EMPTY_REJECTED", "当前任务禁止用空快照覆盖旧数据");
+                if (snapshot.paginated()) {
+                    if (page.statusCode() != 200 || page.uri() == null || !snapshot.resourceId().equals(resourceId)) {
+                        throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 分页快照响应无效或资源不匹配");
+                    }
+                    if (page.records() == null || page.records().stream().anyMatch(record -> record == null || !record.isObject())) {
+                        throw snapshotFailure("API_SNAPSHOT_INVALID_RECORD", "API 快照的每条记录必须是 JSON 对象");
+                    }
+                } else {
+                    if (initialized || page.pageNo() != 1 || page.statusCode() != 200 || page.uri() == null
+                        || !snapshot.resourceId().equals(resourceId)) {
+                        throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照必须且只能收到已配置资源的一页完整响应");
+                    }
+                    if (page.records() == null || page.records().stream().anyMatch(record -> record == null || !record.isObject())) {
+                        throw snapshotFailure("API_SNAPSHOT_INVALID_RECORD", "API 快照的每条记录必须是 JSON 对象");
+                    }
+                    snapshotRows = page.records().size();
+                    if (page.declaredTotal() == null || page.declaredTotal() != snapshotRows) {
+                        throw snapshotFailure("API_SNAPSHOT_INCOMPLETE", "API 快照实际行数与源端总条数不一致");
+                    }
+                    if (snapshotRows == 0 && !snapshot.allowEmpty()) {
+                        throw snapshotFailure("API_SNAPSHOT_EMPTY_REJECTED", "当前任务禁止用空快照覆盖旧数据");
+                    }
                 }
             }
             try {
@@ -233,12 +242,20 @@ public class ApiRawLandingService {
                     initialized = true;
                 }
                 ResourceConfig staged = new ResourceConfig(resourceId, "pg_temp." + stage, resource.cursor());
-                long stagedRows = insertResourceRecords(connection, staged, sourceConfig, task, execution, page, snapshot != null);
+                boolean preserveDuplicates = snapshot != null && !snapshot.paginated();
+                long stagedRows = insertResourceRecords(connection, staged, sourceConfig, task, execution, page, preserveDuplicates);
                 if (snapshot != null) {
-                    if (stagedRows != snapshotRows) {
-                        throw snapshotFailure("API_SNAPSHOT_ROW_LOSS", "API 快照暂存行数与源端总条数不一致");
+                    if (snapshot.paginated()) {
+                        snapshotRows += stagedRows;
+                        if (snapshotScope == null) {
+                            snapshotScope = snapshotScope(page);
+                        }
+                    } else {
+                        if (stagedRows != snapshotRows) {
+                            throw snapshotFailure("API_SNAPSHOT_ROW_LOSS", "API 快照暂存行数与源端总条数不一致");
+                        }
+                        snapshotScope = snapshotScope(page);
                     }
-                    snapshotScope = snapshotScope(page);
                 }
                 String candidate = cursorTracker.advance(page.records(), resource.cursor());
                 String maximum = cursorTracker.maximum(cursors.get(resourceId), candidate, resource.cursor());
@@ -267,6 +284,9 @@ public class ApiRawLandingService {
         }
 
         ApiSnapshotBodyReader snapshotReader() {
+            if (snapshot == null || snapshot.paginated()) {
+                return null;
+            }
             return ApiSnapshotBodyReader.forSnapshot(snapshot);
         }
 
@@ -380,7 +400,9 @@ public class ApiRawLandingService {
                     String effectiveSchema = resolveEffectiveSchema(connection, target.schema());
                     if (snapshot != null) {
                         TableId snapshotTarget = new TableId(effectiveSchema, target.table());
-                        written += replaceSnapshot(resource, snapshotTarget, columns, metrics);
+                        written += snapshot.paginated()
+                            ? replacePaginatedSnapshot(resource, snapshotTarget, columns, includeTaskId, metrics)
+                            : replaceSnapshot(resource, snapshotTarget, columns, metrics);
                         continue;
                     }
                     if (boundTarget) {
@@ -434,7 +456,7 @@ public class ApiRawLandingService {
             Map<String, Object> scope = new LinkedHashMap<>();
             scope.put("sourceDataSourceId", task.getSourceDataSourceId());
             scope.put("baseUrl", sourceConfig.get("baseUrl"));
-            scope.put("endpoint", page.uri().toASCIIString());
+            scope.put("endpoint", snapshot != null && snapshot.paginated() ? safeEndpoint(page.uri()) : page.uri().toASCIIString());
             for (String key : List.of("path", "method", "query", "bodyTemplate", "recordPath", "responsePolicy")) {
                 scope.put(key, snapshot.resource().get(key));
             }
@@ -584,6 +606,95 @@ public class ApiRawLandingService {
             metrics.put(resource.resourceId() + ".rowsDeleted", deleted);
             metrics.put(resource.resourceId() + ".rowsWritten", written);
             metrics.put("snapshot", Map.of("target", qualifiedTarget, "resource", resource.resourceId(), "scope", snapshotScope.current()));
+            return written;
+        }
+
+        /**
+         * Atomic multi-page full_refresh snapshot replacement: runs only after all pages
+         * have been staged in {@code pg_temp} with the same {@code _dts_execution_id}.
+         * Upserts current-run records and prunes stale prior-execution rows for the
+         * resource inside a single table-locked PostgreSQL transaction.
+         */
+        private long replacePaginatedSnapshot(
+            ResourceConfig resource,
+            TableId target,
+            String columns,
+            boolean includeTaskId,
+            Map<String, Object> metrics
+        ) throws Exception {
+            if (snapshotRows == 0 && !snapshot.allowEmpty()) {
+                throw snapshotFailure("API_SNAPSHOT_EMPTY_REJECTED", "当前任务禁止用空快照覆盖旧数据");
+            }
+            if (modelTargets != null) {
+                ModelTargetGuard.UnboundTargetPolicy policy = modelTargets.checkUnboundTarget(task, connection, target.schema(), target.table());
+                if (!policy.allowed() || !policy.platformReachable() || !policy.structureMutationAllowed()) {
+                    throw snapshotFailure("API_SNAPSHOT_TARGET_UNVERIFIED", "API 快照目标表的写入权限未获验证");
+                }
+            }
+            String qualifiedTarget = target.qualifiedName();
+            try (var lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
+                lock.setQueryTimeout(queryTimeoutSeconds());
+                lock.setString(1, "dts-api-snapshot:" + qualifiedTarget);
+                lock.execute();
+            }
+            if (!physicalTableExists(connection, target.schema(), target.table())) {
+                ensureLandingTable(connection, qualifiedTarget);
+            }
+            try (Statement lock = connection.createStatement()) {
+                lock.setQueryTimeout(queryTimeoutSeconds());
+                lock.execute("LOCK TABLE " + qualifiedTarget + " IN SHARE ROW EXCLUSIVE MODE");
+                lock.execute("SET LOCAL row_security = off");
+            }
+            ApiBatchCommitReceipt.SnapshotPublication previous = ApiBatchCommitReceipt.latestSnapshot(connection, qualifiedTarget);
+            if (previous != null) {
+                if (previous.taskId() != task.getId() || !resource.resourceId().equals(previous.resourceId())) {
+                    throw snapshotFailure("API_SNAPSHOT_TARGET_SHARED", "API 快照目标表已归属其他任务或资源");
+                }
+                if (previous.executionId() >= execution.getId()) {
+                    throw snapshotFailure("API_SNAPSHOT_STALE", "已有更新的 API 快照");
+                }
+            }
+            control.checkRunning();
+            String currentExecId = executionId(execution);
+            String upsertSet = "_dts_raw_record = EXCLUDED._dts_raw_record, _dts_source_system = EXCLUDED._dts_source_system,"
+                + " _dts_endpoint = EXCLUDED._dts_endpoint, _dts_import_time = EXCLUDED._dts_import_time,"
+                + " _dts_batch_id = EXCLUDED._dts_batch_id, _dts_execution_id = EXCLUDED._dts_execution_id,"
+                + " _dts_page_no = EXCLUDED._dts_page_no, _dts_record_no = EXCLUDED._dts_record_no,"
+                + " _dts_cursor_value = EXCLUDED._dts_cursor_value"
+                + (includeTaskId ? ", _dts_task_id = EXCLUDED._dts_task_id" : "");
+            long written;
+            try (PreparedStatement upsert = connection.prepareStatement(
+                "INSERT INTO " + qualifiedTarget + " (" + columns + ") SELECT " + columns
+                    + " FROM pg_temp." + quoteIdentifier(stage) + " WHERE _dts_source_resource = ?"
+                    + " ON CONFLICT (_dts_source_resource, _dts_record_hash) DO UPDATE SET " + upsertSet
+            )) {
+                upsert.setQueryTimeout(queryTimeoutSeconds());
+                upsert.setString(1, resource.resourceId());
+                written = upsert.executeLargeUpdate();
+            }
+            long deleted;
+            String deleteSql = "DELETE FROM " + qualifiedTarget
+                + " WHERE _dts_source_resource = ? AND _dts_execution_id IS DISTINCT FROM ?"
+                + (includeTaskId && task.getId() != null ? " AND (_dts_task_id IS NULL OR _dts_task_id = ?)" : "");
+            try (PreparedStatement delete = connection.prepareStatement(deleteSql)) {
+                delete.setQueryTimeout(queryTimeoutSeconds());
+                delete.setString(1, resource.resourceId());
+                delete.setString(2, currentExecId);
+                if (includeTaskId && task.getId() != null) {
+                    delete.setString(3, String.valueOf(task.getId()));
+                }
+                deleted = delete.executeLargeUpdate();
+            }
+            metrics.put(resource.resourceId() + ".rowsDeleted", deleted);
+            metrics.put(resource.resourceId() + ".rowsWritten", written);
+            Map<String, Object> snapshotMeta = new LinkedHashMap<>();
+            snapshotMeta.put("target", qualifiedTarget);
+            snapshotMeta.put("resource", resource.resourceId());
+            if (snapshotScope != null) {
+                snapshotMeta.put("scope", snapshotScope.current());
+            }
+            snapshotMeta.put("paginated", true);
+            metrics.put("snapshot", snapshotMeta);
             return written;
         }
 

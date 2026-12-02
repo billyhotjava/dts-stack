@@ -247,21 +247,19 @@ class ApiHttpSourceConnectorTest {
         incResource.put("cursor", Map.of("field", "ts"));
         assertThatThrownBy(() -> connector.validate(syncContext("incremental", Map.of("resource", incResource))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("快照替换仅支持单资源、无分页的全量采集");
+            .hasMessageContaining("快照替换仅支持单资源的全量采集");
 
-        // Pagination rejected
+        // Paginated full_refresh snapshot is allowed (GAP-31)
         Map<String, Object> pagedResource = new java.util.LinkedHashMap<>(validResource);
         pagedResource.put("pagination", Map.of("type", "page", "pageSize", 100));
-        assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of("resource", pagedResource))))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("快照替换仅支持单资源、无分页的全量采集");
+        connector.validate(syncContext("full_refresh", Map.of("resource", pagedResource)));
 
         // Multiple resources rejected
         assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of(
             "resources", List.of(validResource, Map.of("resourceId", "second", "path", "/second"))
         ))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("快照替换仅支持单资源、无分页的全量采集");
+            .hasMessageContaining("快照替换仅支持单资源的全量采集");
 
         // Redirects rejected
         assertThatThrownBy(() -> connector.validate(syncContext("full_refresh", Map.of(

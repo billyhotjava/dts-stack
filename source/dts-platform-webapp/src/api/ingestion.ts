@@ -398,6 +398,11 @@ export interface FileUploadResult {
 	classificationSeal?: ClassificationSealReference;
 	fieldClassifications?: Record<string, ClassificationLevel>;
 	suggestedTableName?: string;
+	logTemplate?: string | null;
+	logRegex?: string;
+	jsonPath?: string;
+	parseErrorSummary?: string | null;
+	malformedLines?: number[];
 }
 
 export type ManagedFileColumn = {
@@ -447,6 +452,11 @@ export interface ManagedFileUploadResult {
 	fieldClassifications?: Record<string, ClassificationLevel>;
 	/** Readable default target table derived server-side from the file name (S10DC-173), e.g. project_1014. */
 	suggestedTableName?: string;
+	logTemplate?: string | null;
+	logRegex?: string;
+	jsonPath?: string;
+	parseErrorSummary?: string | null;
+	malformedLines?: number[];
 }
 
 export interface DefaultDestinationStatus {
@@ -719,6 +729,13 @@ export const normalizeManagedFileUploadResult = (value: unknown): ManagedFileUpl
 		classificationSeal: normalizeClassificationSeal(result.classificationSeal),
 		fieldClassifications: Object.keys(fieldClassifications).length ? fieldClassifications : undefined,
 		suggestedTableName: optionalString(result.suggestedTableName),
+		logTemplate: optionalString(result.logTemplate),
+		logRegex: optionalString(result.logRegex),
+		jsonPath: optionalString(result.jsonPath),
+		parseErrorSummary: optionalString(result.parseErrorSummary),
+		malformedLines: Array.isArray(result.malformedLines)
+			? result.malformedLines.map(optionalNumber).filter((n): n is number => n !== undefined)
+			: undefined,
 	};
 };
 
@@ -783,7 +800,7 @@ class IngestionTaskAPI {
 	 */
 	async getTasks(params?: {
 		status?: string;
-		sourceKind?: "database" | "api" | "file";
+		sourceKind?: "database" | "api" | "file" | "kafka";
 		query?: string;
 		health?: "healthy" | "running" | "attention" | "not_evaluated";
 		sourceDataSourceId?: string;

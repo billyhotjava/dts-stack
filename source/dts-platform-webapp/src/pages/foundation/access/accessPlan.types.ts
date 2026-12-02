@@ -12,7 +12,7 @@ import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService"
 import type { ClassificationLevel } from "@/utils/classification";
 import type { FileLandingMode, FileLoadMode, FileStructureMode } from "./shared/fileTargetSchemaMapping";
 
-export type AccessKind = "database" | "api" | "file";
+export type AccessKind = "database" | "api" | "file" | "kafka";
 export type AccessPlanStep = 0 | 1 | 2;
 export type AccessScheduleType = "manual" | "interval" | "cron";
 export type AccessSyncMode = "full_refresh" | "incremental";
@@ -182,4 +182,5 @@ export const ACCESS_KIND_LABELS: Record<AccessKind, string> = {
 	database: "数据库接入",
 	api: "API 接入",
 	file: "离线文件接入",
+	kafka: "Kafka 消息队列接入",
 };

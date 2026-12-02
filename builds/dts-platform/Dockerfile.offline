@@ -1,5 +1,7 @@
 # Offline runtime-only image for dts-platform
-# - No apt usage
+# - No apt usage (offline build); for Python Script Studio subprocess execution,
+#   use a RUNTIME_BASE_IMAGE with python3 preinstalled, pre-populate /opt/offline-debs/*.deb
+#   in the base image, or run Script Studio in CONTAINER sandbox isolation mode.
 # - Expects a prebuilt JAR at build context path: builds/dts-platform/dts-platform.jar
 # - Base image pinned by version (choose digest pinning in your pipeline if needed)
 
@@ -10,6 +12,16 @@ ENV TZ=Asia/Shanghai \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai"
+
+RUN set -eu; \
+    if ! command -v python3 >/dev/null 2>&1 && [ -d /opt/offline-debs ] && ls /opt/offline-debs/*.deb >/dev/null 2>&1; then \
+      dpkg -i /opt/offline-debs/*.deb; \
+    fi; \
+    if command -v python3 >/dev/null 2>&1; then \
+      python3 --version; \
+    else \
+      echo "[dts-platform:offline] WARN: python3 not present in offline base image; PYTHON scripts require a python3-enabled base image or CONTAINER sandbox." >&2; \
+    fi
 
 WORKDIR /app
 # Copy prebuilt jar from repository path: builds/dts-platform/dts-platform.jar

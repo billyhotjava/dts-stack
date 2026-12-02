@@ -541,9 +541,18 @@ public class IngestionAccessContractService {
             value.contains("excel") ||
             value.contains("csv") ||
             value.contains("txt") ||
-            value.contains("jsonreader")
+            value.contains("jsonreader") ||
+            value.contains("logreader") ||
+            "json".equals(normalized) ||
+            "log".equals(normalized) ||
+            "json".equals(readerType) ||
+            "log".equals(readerType)
         ) {
             return "file";
+        }
+        if (com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(normalized)
+            || com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(readerType)) {
+            return "kafka";
         }
         return "database";
     }

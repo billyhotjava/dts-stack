@@ -13,6 +13,7 @@ import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.service.ScreenPublishedQueryService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisDependencyException;
+import com.yuzhi.dts.analytics.service.analysis.AnalysisForbiddenException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryRejectedException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryTimeoutException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisRateLimitException;
@@ -167,6 +168,8 @@ public class DatasetResource {
                 return ResponseEntity.ok(outcome.payload());
             } catch (IllegalArgumentException e) {
                 return buildApiError(HttpStatus.BAD_REQUEST, "REQ_INVALID_ARGUMENT", e.getMessage(), false, request);
+            } catch (AnalysisForbiddenException e) {
+                return buildApiError(HttpStatus.FORBIDDEN, "SEC_FORBIDDEN", e.getMessage(), false, request);
             } catch (AnalysisQueryRejectedException e) {
                 return buildApiError(HttpStatus.BAD_REQUEST, e.getErrorCode(), e.getReason(), false, request);
             } catch (AnalysisRateLimitException e) {
@@ -272,6 +275,13 @@ public class DatasetResource {
             return buildApiError(
                     HttpStatus.BAD_REQUEST,
                     "REQ_INVALID_ARGUMENT",
+                    e.getMessage(),
+                    false,
+                    request);
+        } catch (AnalysisForbiddenException e) {
+            return buildApiError(
+                    HttpStatus.FORBIDDEN,
+                    "SEC_FORBIDDEN",
                     e.getMessage(),
                     false,
                     request);

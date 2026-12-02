@@ -71,6 +71,9 @@ public class IngestionSourceResolver {
         if (isApiSource(detail, props)) {
             return resolveApiSource(detail, props, tables);
         }
+        if (isKafkaSource(detail, props)) {
+            return resolveKafkaSource(detail, props, tables);
+        }
         String jdbcUrl = resolveJdbcUrl(detail, props);
         Map<String, Object> readerConfig = resolveReaderConfig(props);
         applyJdbcConnection(readerConfig, jdbcUrl);
@@ -206,6 +209,44 @@ public class IngestionSourceResolver {
         }
         String connectorType = extractString(props, "connectorType", "readerType", "sourceCategory");
         return ApiConnectorTypes.isApiSourceType(connectorType);
+    }
+
+    private boolean isKafkaSource(PlatformInfraClient.DataSourceDetail detail, Map<String, Object> props) {
+        if (detail != null && com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(detail.type())) {
+            return true;
+        }
+        String connectorType = extractString(props, "connectorType", "readerType", "sourceCategory");
+        return com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(connectorType);
+    }
+
+    private ResolvedSource resolveKafkaSource(
+        PlatformInfraClient.DataSourceDetail detail,
+        Map<String, Object> props,
+        List<String> topics
+    ) {
+        Map<String, Object> readerConfig = new LinkedHashMap<>();
+        readerConfig.put("readerType", com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE);
+        readerConfig.put("connectorType", com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE);
+        if (detail.id() != null) {
+            readerConfig.put("sourceDataSourceId", detail.id().toString());
+        }
+        String bootstrapServers = extractString(props, "bootstrapServers", "bootstrap_servers", "brokers", "servers");
+        if (!StringUtils.hasText(bootstrapServers) && StringUtils.hasText(detail.jdbcUrl())) {
+            bootstrapServers = detail.jdbcUrl().trim();
+        }
+        if (StringUtils.hasText(bootstrapServers)) {
+            readerConfig.put("bootstrapServers", bootstrapServers);
+        }
+        for (String key : List.of("topic", "topicName", "consumerGroup", "groupId", "securityProtocol", "saslMechanism", "saslUsername", "autoOffsetReset", "dataFormat")) {
+            String value = extractString(props, key);
+            if (StringUtils.hasText(value)) {
+                readerConfig.put(key, value);
+            }
+        }
+        if (!readerConfig.containsKey("topic") && topics != null && !topics.isEmpty() && StringUtils.hasText(topics.get(0))) {
+            readerConfig.put("topic", topics.get(0).trim());
+        }
+        return new ResolvedSource(com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE, readerConfig, detail);
     }
 
     private String resolveApiBaseUrl(Map<String, Object> props) {

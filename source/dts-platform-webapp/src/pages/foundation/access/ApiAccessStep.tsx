@@ -366,7 +366,7 @@ export function ApiAccessStep({
 									name="apiLandingWriteMode"
 									label="写入方式"
 									initialValue="append_dedup"
-									extra="快照替换需校验业务成功和记录总数，仅适用于无分页的全量采集。"
+									extra="全量快照替换支持单页及分页全量采集，待全部分页完成后再原子清理旧快照记录。"
 								>
 									<Select
 										onChange={onPreviewInputChange}

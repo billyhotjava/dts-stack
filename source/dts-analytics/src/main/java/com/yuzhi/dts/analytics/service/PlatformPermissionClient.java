@@ -76,6 +76,9 @@ public class PlatformPermissionClient {
 
     public SourcePolicy sourceReadPolicy(String username, String roles, String deptCode,
             String userClassification, String assetKey, String assetClassification, boolean authorizationOnly) {
+        if (outboundProps != null && !outboundProps.isEnabled()) {
+            return SourcePolicy.unavailable();
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", username);
         body.put("userRoles", parseRoles(roles));
@@ -90,25 +93,93 @@ public class PlatformPermissionClient {
         try {
             Map<?, ?> response = restTemplate.exchange(buildUri("/api/internal/v1/asset-permission/policy"),
                 HttpMethod.POST, new HttpEntity<>(body, buildHeaders()), Map.class).getBody();
-            if (response == null || !Boolean.TRUE.equals(response.get("applyRls"))
+            if (response == null
+                    || !(response.get("applyRls") instanceof Boolean applyRls)
                     || !(response.get("predicates") instanceof List<?>)
                     || !(response.get("maskedColumns") instanceof List<?>)) {
-                return new SourcePolicy(false, List.of(), List.of(), "UNAVAILABLE");
+                return SourcePolicy.unavailable();
+            }
+            boolean bypassed = Boolean.TRUE.equals(response.get("bypassed"));
+            String policySource = stringVal(response.get("policySource"));
+            if (!applyRls && !bypassed) {
+                return new SourcePolicy(false, false, List.of(), List.of(), Map.of(), false, policySource, "UNAVAILABLE");
             }
             List<String> predicates = objectMapper.convertValue(response.get("predicates"),
                 new TypeReference<List<String>>() {});
             List<String> maskedColumns = objectMapper.convertValue(response.get("maskedColumns"),
                 new TypeReference<List<String>>() {});
-            return new SourcePolicy(true, List.copyOf(predicates), List.copyOf(maskedColumns), "READY");
+            Map<String, String> maskingStrategies = new LinkedHashMap<>();
+            Object rawStrategies = response.get("maskingStrategies");
+            if (rawStrategies != null) {
+                if (!(rawStrategies instanceof Map<?, ?> strategyMap)) {
+                    return SourcePolicy.unavailable();
+                }
+                for (Map.Entry<?, ?> entry : strategyMap.entrySet()) {
+                    String column = stringVal(entry.getKey());
+                    String strategy = stringVal(entry.getValue());
+                    if (column != null && strategy != null) {
+                        maskingStrategies.put(column, strategy);
+                    }
+                }
+            }
+            return new SourcePolicy(
+                true,
+                applyRls,
+                predicates == null ? List.of() : List.copyOf(predicates),
+                maskedColumns == null ? List.of() : List.copyOf(maskedColumns),
+                Collections.unmodifiableMap(maskingStrategies),
+                bypassed,
+                policySource,
+                "READY"
+            );
         } catch (org.springframework.web.client.RestClientResponseException rejected) {
-            return new SourcePolicy(false, List.of(), List.of(),
-                rejected.getStatusCode().value() == 403 ? "DENIED" : "UNAVAILABLE");
+            int statusCode = rejected.getStatusCode().value();
+            if (statusCode == 403) {
+                return SourcePolicy.denied();
+            }
+            if (statusCode == 422) {
+                return SourcePolicy.notResolved();
+            }
+            return SourcePolicy.unavailable();
         } catch (RuntimeException unavailable) {
-            return new SourcePolicy(false, List.of(), List.of(), "UNAVAILABLE");
+            return SourcePolicy.unavailable();
         }
     }
 
-    public record SourcePolicy(boolean authorized, List<String> predicates, List<String> maskedColumns, String status) {}
+    public record SourcePolicy(
+        boolean authorized,
+        boolean applyRls,
+        List<String> predicates,
+        List<String> maskedColumns,
+        Map<String, String> maskingStrategies,
+        boolean bypassed,
+        String policySource,
+        String status
+    ) {
+        public SourcePolicy {
+            predicates = predicates == null ? List.of() : List.copyOf(predicates);
+            maskedColumns = maskedColumns == null ? List.of() : List.copyOf(maskedColumns);
+            maskingStrategies = maskingStrategies == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(maskingStrategies));
+        }
+
+        public SourcePolicy(boolean authorized, List<String> predicates, List<String> maskedColumns, String status) {
+            this(authorized, authorized, predicates, maskedColumns, Map.of(), false, null, status);
+        }
+
+        public static SourcePolicy unavailable() {
+            return new SourcePolicy(false, false, List.of(), List.of(), Map.of(), false, null, "UNAVAILABLE");
+        }
+
+        public static SourcePolicy denied() {
+            return new SourcePolicy(false, false, List.of(), List.of(), Map.of(), false, null, "DENIED");
+        }
+
+        public static SourcePolicy notResolved() {
+            return new SourcePolicy(false, false, List.of(), List.of(), Map.of(), false, "dataset_not_resolved", "NOT_RESOLVED");
+        }
+    }
 
     public PermissionResult check(String username, String roles, String deptCode, String assetType, String assetId) {
         return check(username, roles, deptCode, assetType, assetId, null, null);

@@ -19,12 +19,69 @@ export type RunIssue = {
 	dataLevel?: string;
 	owner?: string;
 	assignedTo?: string;
+	createdBy?: string;
 	dueAt?: string;
 	resolution?: string;
 	tags?: string[];
 	overdue?: boolean;
 	ownerDept?: string;
 	actions?: RunIssueAction[];
+};
+
+export type CurrentUserIdentity = {
+	username?: string;
+	preferred_username?: string;
+	preferredUsername?: string;
+	email?: string;
+	name?: string;
+};
+
+export const collectUserIdentifiers = (user?: CurrentUserIdentity | Record<string, unknown>): string[] => {
+	if (!user || typeof user !== "object") return [];
+	const bag = user as Record<string, unknown>;
+	const candidates = [bag.username, bag.preferred_username, bag.preferredUsername, bag.email, bag.name];
+	const seen = new Set<string>();
+	const identifiers: string[] = [];
+	for (const candidate of candidates) {
+		if (typeof candidate !== "string") continue;
+		const trimmed = candidate.trim();
+		if (!trimmed) continue;
+		const key = trimmed.toLowerCase();
+		if (seen.has(key)) continue;
+		seen.add(key);
+		identifiers.push(trimmed);
+	}
+	return identifiers;
+};
+
+export const isIssueAssigneeOrOwner = (
+	issue?: Pick<RunIssue, "assignedTo" | "owner" | "createdBy">,
+	user?: CurrentUserIdentity | Record<string, unknown>,
+): boolean => {
+	if (!issue) return false;
+	const userIdentifiers = new Set(collectUserIdentifiers(user).map((item) => item.toLowerCase()));
+	if (userIdentifiers.size === 0) return false;
+	const targets = [issue.assignedTo, issue.owner, issue.createdBy]
+		.map((item) => String(item || "").trim().toLowerCase())
+		.filter(Boolean);
+	return targets.some((target) => userIdentifiers.has(target));
+};
+
+export const resolveClaimAssignee = (
+	issue: Pick<RunIssue, "assignedTo">,
+	user: CurrentUserIdentity | Record<string, unknown> | undefined,
+	canManage: boolean,
+): string | undefined => {
+	const identifiers = collectUserIdentifiers(user);
+	const primary = identifiers[0];
+	const currentAssignee = String(issue.assignedTo || "").trim();
+	if (canManage) {
+		return primary || currentAssignee || undefined;
+	}
+	if (!currentAssignee) {
+		return primary;
+	}
+	return currentAssignee;
 };
 
 export const findRunIssue = (issues: RunIssue[], runId: string) =>

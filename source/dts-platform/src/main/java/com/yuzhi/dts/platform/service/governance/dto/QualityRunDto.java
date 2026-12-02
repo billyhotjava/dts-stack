@@ -35,6 +35,8 @@ public class QualityRunDto {
     private String createdBy;
     private String alertStatus;
     private String alertOwnerLogin;
+    private Instant alertRecoveredAt;
+    private Boolean cleansingApplied;
 
     public UUID getId() {
         return id;
@@ -232,4 +234,8 @@ public class QualityRunDto {
     public void setAlertStatus(String alertStatus) { this.alertStatus = alertStatus; }
     public String getAlertOwnerLogin() { return alertOwnerLogin; }
     public void setAlertOwnerLogin(String alertOwnerLogin) { this.alertOwnerLogin = alertOwnerLogin; }
+    public Instant getAlertRecoveredAt() { return alertRecoveredAt; }
+    public void setAlertRecoveredAt(Instant alertRecoveredAt) { this.alertRecoveredAt = alertRecoveredAt; }
+    public Boolean getCleansingApplied() { return cleansingApplied; }
+    public void setCleansingApplied(Boolean cleansingApplied) { this.cleansingApplied = cleansingApplied; }
 }

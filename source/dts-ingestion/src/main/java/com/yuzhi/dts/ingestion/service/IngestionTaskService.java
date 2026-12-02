@@ -156,6 +156,7 @@ public class IngestionTaskService {
     private RollbackRecoveryService rollbackRecoveryService;
     private JdbcMetadataService jdbcMetadataService;
     private com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard;
+    private com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter odsTableWriter;
 
     @Autowired
     void setLineageDeliveryStore(IngestionLineageDeliveryStore lineageDeliveryStore) {
@@ -251,6 +252,11 @@ public class IngestionTaskService {
     @Autowired
     void setManagedFileLandingGuard(com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard) {
         this.managedFileLandingGuard = managedFileLandingGuard;
+    }
+
+    @Autowired(required = false)
+    void setOdsTableWriter(com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter odsTableWriter) {
+        this.odsTableWriter = odsTableWriter;
     }
 
     /**
@@ -920,7 +926,7 @@ public class IngestionTaskService {
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
         }
-        if (!isApiSourceTask(task) && !isAirflowEnabled(task))
+        if (!isApiSourceTask(task) && !isDirectStructuredFileTask(task) && !isAirflowEnabled(task))
             throw new IllegalStateException("INGESTION_EXECUTOR_REQUIRED：数据库和文件采集需要启用调度编排；仅手动执行时请选择手动触发策略");
         BackfillWindow resolvedBackfill = null;
         if (backfillWindow != null) {
@@ -1011,6 +1017,10 @@ public class IngestionTaskService {
             executeApiTriggerPhase(apiWork);
             return;
         }
+        if (isDirectStructuredFileTask(claimed.task())) {
+            executeDirectFileTriggerPhase(taskId, executionId, claimed);
+            return;
+        }
         JdbcIncrementalWork initial = txTemplate.execute(status -> loadJdbcIncrementalWork(taskId, executionId));
         final JdbcIncrementalWork prepared;
         if (initial == null) {
@@ -1091,6 +1101,299 @@ public class IngestionTaskService {
                     executionId, failure.getClass().getSimpleName());
             }
         }
+    }
+
+    private void executeDirectFileTriggerPhase(Long taskId, Long executionId, TriggerPreparationWork work) {
+        IngestionTask runtimeTask = work.task();
+        UUID claimId = work.execution().getPreparationClaimId();
+        try {
+            IngestionExecution runningExecution = txTemplate.execute(status -> claimDirectFileExecution(taskId, executionId, claimId));
+            if (runningExecution == null) {
+                return;
+            }
+            if (odsTableWriter == null) {
+                throw new IllegalStateException("ODS 写入服务未就绪");
+            }
+            if (runtimeTask.getClassificationSeal() != null && runtimeTask.getClassificationSeal().hasNonNull("fileId")) {
+                verifyManagedFileTask(runtimeTask, true);
+            }
+            JsonNode sourceConfig = runtimeTask.getSourceConfig();
+            String fileId = sourceConfigText(sourceConfig, "_fileId", "fileId");
+            if (!StringUtils.hasText(fileId)) {
+                throw new IllegalStateException("MANAGED_FILE_ID_REQUIRED: 文件任务缺少 _fileId");
+            }
+            String logTemplate = sourceConfigText(sourceConfig, "_logTemplate", "logTemplate");
+            String logRegex = sourceConfigText(sourceConfig, "_logRegex", "logRegex");
+            String targetTable = resolveDirectFileTargetTable(runtimeTask);
+            if (!StringUtils.hasText(targetTable)) {
+                throw new IllegalStateException("目标 ODS 表名不能为空");
+            }
+            UUID targetDataSourceId = resolveDirectFileTargetDataSourceId(runtimeTask);
+
+            FileUploadService.ParsedFileRows parsed = fileUploadService.parseAllRowsById(
+                fileId,
+                null,
+                null,
+                logTemplate,
+                logRegex
+            );
+            if (parsed.columns() == null || parsed.columns().isEmpty()) {
+                throw new IllegalArgumentException("文件未解析出有效字段，无法落地 ODS");
+            }
+
+            JsonNode configuredColumns = sourceConfig == null ? null : sourceConfig.get("_fileColumns");
+            boolean alignConfigured = configuredColumns != null
+                && configuredColumns.isArray()
+                && configuredColumns.size() == parsed.columns().size();
+
+            Set<String> used = new java.util.LinkedHashSet<>(Set.of(
+                "_dts_source_file",
+                "_dts_file_hash",
+                "_dts_row_number",
+                "_dts_import_time",
+                "_dts_batch_id",
+                "_dts_task_id"
+            ));
+            List<com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef> cols = new ArrayList<>();
+            for (int i = 0; i < parsed.columns().size(); i++) {
+                com.yuzhi.dts.ingestion.service.dto.ColumnInfo parsedCol = parsed.columns().get(i);
+                String rawName = parsedCol.name();
+                String preferredType = parsedCol.inferredType();
+                if (alignConfigured) {
+                    JsonNode cfgCol = configuredColumns.get(i);
+                    String cfgName = cfgCol == null ? null : cfgCol.path("name").asText(null);
+                    if (StringUtils.hasText(cfgName)) {
+                        rawName = cfgName.trim();
+                    }
+                    String cfgType = cfgCol == null ? null : cfgCol.path("type").asText(null);
+                    if (StringUtils.hasText(cfgType)
+                        && !"string".equalsIgnoreCase(cfgType.trim())
+                        && !"text".equalsIgnoreCase(cfgType.trim())
+                        && !"varchar".equalsIgnoreCase(cfgType.trim())) {
+                        preferredType = cfgType.trim();
+                    }
+                }
+                String safeName = odsTableWriter.sanitizeColumnName(rawName, i, used);
+                String sqlType = odsTableWriter.resolveSafeColumnSqlType(preferredType, parsed.rows(), i);
+                cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef(safeName, sqlType));
+            }
+            cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_source_file", "VARCHAR(500)"));
+            cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_file_hash", "VARCHAR(128)"));
+            cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_row_number", "INTEGER"));
+            cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_import_time", "TIMESTAMPTZ"));
+            cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_batch_id", "VARCHAR(128)"));
+            cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_task_id", "VARCHAR(64)"));
+
+            Instant importTime = Instant.now();
+            int bizCount = parsed.columns().size();
+            List<List<Object>> landRows = new ArrayList<>(parsed.rows().size());
+            int rowNo = 0;
+            for (List<String> srcRow : parsed.rows()) {
+                rowNo++;
+                List<Object> row = new ArrayList<>(cols.size());
+                for (int i = 0; i < bizCount; i++) {
+                    row.add(srcRow != null && i < srcRow.size() ? srcRow.get(i) : null);
+                }
+                row.add(parsed.originalName());
+                row.add(parsed.fileHash());
+                row.add(rowNo);
+                row.add(importTime);
+                row.add(runningExecution.getBatchId());
+                row.add(String.valueOf(taskId));
+                landRows.add(row);
+            }
+
+            JsonNode landingNode = sourceConfig == null ? null : sourceConfig.path("_fileLanding");
+            String loadMode = landingNode != null && landingNode.isObject()
+                ? landingNode.path("loadMode").asText("replace")
+                : "replace";
+            String landingMode = landingNode != null && landingNode.isObject()
+                ? landingNode.path("landingMode").asText("create_new")
+                : "create_new";
+            boolean appendMode = "append".equalsIgnoreCase(loadMode);
+            boolean truncateAll = !appendMode && "recreate_existing".equalsIgnoreCase(landingMode);
+            Map<String, Object> preDeleteFilter = new LinkedHashMap<>();
+            if (appendMode) {
+                if (StringUtils.hasText(parsed.fileHash())) {
+                    preDeleteFilter.put("_dts_file_hash", parsed.fileHash());
+                    preDeleteFilter.put("_dts_task_id", String.valueOf(taskId));
+                }
+            } else if (!truncateAll) {
+                preDeleteFilter.put("_dts_task_id", String.valueOf(taskId));
+            }
+
+            long written = odsTableWriter.writeRows(
+                targetDataSourceId,
+                targetTable,
+                cols,
+                landRows,
+                truncateAll,
+                preDeleteFilter,
+                List.of(),
+                com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ConflictMode.NONE
+            );
+
+            long rowsRead = parsed.rows().size();
+            long rowsFailed = parsed.errorCount();
+            IngestionExecution completed = txTemplate.execute(status ->
+                finalizeDirectFileExecutionSuccess(taskId, executionId, rowsRead, written, rowsFailed)
+            );
+            if (completed != null) {
+                if (rollbackRecoveryService != null) {
+                    rollbackRecoveryService.recordSuccessfulRevalidation(runtimeTask, completed);
+                }
+                Map<String, Object> meta = new LinkedHashMap<>();
+                meta.put("taskId", taskId);
+                meta.put("executionId", executionId);
+                meta.put("batchId", completed.getBatchId());
+                meta.put("operator", resolveOperator(runtimeTask));
+                meta.put("fileType", parsed.fileType());
+                meta.put("rowsWritten", written);
+                appendManagedFileLandingAuditMeta(runtimeTask, meta);
+                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, runtimeTask.getName(), meta);
+                log.info(
+                    "Completed direct {} file execution {} for task {}: rowsRead={}, rowsWritten={}, rowsFailed={}",
+                    parsed.fileType(),
+                    completed.getExecutionId(),
+                    taskId,
+                    rowsRead,
+                    written,
+                    rowsFailed
+                );
+            }
+        } catch (Exception ex) {
+            String failureMessage = extractFailureMessage(ex);
+            log.error("Direct structured file execution failed task={} execution={}: {}", taskId, executionId, failureMessage, ex);
+            txTemplate.executeWithoutResult(status -> executionRepository.findByIdForUpdate(executionId).ifPresent(current -> {
+                if (statusEquals(current.getStatus(), "preparing") || statusEquals(current.getStatus(), "running")) {
+                    markExecutionFailed(current, runtimeTask, failureMessage);
+                }
+            }));
+        }
+    }
+
+    private IngestionExecution claimDirectFileExecution(Long taskId, Long executionId, UUID claimId) {
+        IngestionExecution execution = executionRepository.findByIdForUpdate(executionId).orElse(null);
+        if (execution == null
+            || !statusEquals(execution.getStatus(), "preparing")
+            || !java.util.Objects.equals(claimId, execution.getPreparationClaimId())) {
+            return null;
+        }
+        IngestionTask canonicalTask = taskRepository.findById(taskId)
+            .orElseThrow(() -> new IllegalStateException("文件接入任务不存在: " + taskId));
+        requireActiveProductionTask(canonicalTask);
+        boolean latestAttempt = !executionRepository.existsLaterAttempt(taskId, executionId);
+        execution.setExecutionId("file-" + UUID.randomUUID().toString().substring(0, 8));
+        execution.setStatus("running");
+        execution.setStartTime(Instant.now());
+        executionRepository.save(execution);
+        if (latestAttempt) {
+            canonicalTask.setLastExecutedAt(execution.getStartTime());
+            canonicalTask.setLastExecutionStatus("running");
+            taskRepository.save(canonicalTask);
+        }
+        return execution;
+    }
+
+    private IngestionExecution finalizeDirectFileExecutionSuccess(
+        Long taskId,
+        Long executionId,
+        long rowsRead,
+        long rowsWritten,
+        long rowsFailed
+    ) {
+        IngestionExecution execution = executionRepository.findByIdForUpdate(executionId).orElse(null);
+        if (execution == null) {
+            return null;
+        }
+        if (statusEquals(execution.getStatus(), "success")) {
+            return execution;
+        }
+        IngestionTask canonicalTask = taskRepository.findById(taskId).orElse(null);
+        execution.setStatus("success");
+        execution.setEndTime(Instant.now());
+        execution.setRowsRead(rowsRead);
+        execution.setRowsWritten(rowsWritten);
+        execution.setRowsFailed(rowsFailed);
+        execution.setErrorMessage(null);
+        execution.setFailureCategory(null);
+        execution.setFailureAdvice(null);
+        execution.setNextRetryAt(null);
+        markPostIngestionQualityPending(execution);
+        executionRepository.save(execution);
+        if (lineageDeliveryStore != null) {
+            lineageDeliveryStore.enqueue(execution);
+        }
+        if (canonicalTask != null && !executionRepository.existsLaterAttempt(taskId, executionId)) {
+            canonicalTask.setLastExecutedAt(execution.getEndTime());
+            canonicalTask.setLastExecutionStatus("success");
+            taskRepository.save(canonicalTask);
+        }
+        return execution;
+    }
+
+    boolean isDirectStructuredFileTask(IngestionTask task) {
+        if (task == null) {
+            return false;
+        }
+        JsonNode sourceConfig = task.getSourceConfig();
+        boolean hasManagedFile = sourceConfig != null && sourceConfig.hasNonNull("_fileId");
+        if (!hasManagedFile && !isFileSourceType(task.getSourceType())) {
+            return false;
+        }
+        String resolved = normalizeUploadedFileType(resolveUploadedFileType(task));
+        return "json".equals(resolved) || "log".equals(resolved);
+    }
+
+    private String resolveDirectFileTargetTable(IngestionTask task) {
+        if (task == null) {
+            return null;
+        }
+        JsonNode sourceConfig = task.getSourceConfig();
+        if (sourceConfig != null) {
+            String fromLanding = sourceConfig.path("_fileLanding").path("targetTable").asText(null);
+            if (StringUtils.hasText(fromLanding)) {
+                return fromLanding.trim();
+            }
+        }
+        JsonNode mappings = task.getTableMapping();
+        if (mappings != null && mappings.isArray() && !mappings.isEmpty()) {
+            String fromMapping = mappings.get(0).path("target").asText(null);
+            if (StringUtils.hasText(fromMapping)) {
+                return fromMapping.trim();
+            }
+        }
+        JsonNode destinationConfig = task.getDestinationConfig();
+        if (destinationConfig != null) {
+            JsonNode tableNode = destinationConfig.get("table");
+            if (tableNode != null && tableNode.isArray() && !tableNode.isEmpty()) {
+                String fromDest = tableNode.get(0).asText(null);
+                if (StringUtils.hasText(fromDest)) {
+                    return fromDest.trim();
+                }
+            } else if (tableNode != null && tableNode.isTextual() && StringUtils.hasText(tableNode.asText())) {
+                return tableNode.asText().trim();
+            }
+        }
+        return null;
+    }
+
+    private UUID resolveDirectFileTargetDataSourceId(IngestionTask task) {
+        if (task == null || task.getDestinationConfig() == null) {
+            return null;
+        }
+        JsonNode dest = task.getDestinationConfig();
+        for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) {
+            String raw = dest.path(key).asText(null);
+            if (StringUtils.hasText(raw)) {
+                try {
+                    return UUID.fromString(raw.trim());
+                } catch (IllegalArgumentException ignored) {
+                    // Ignore malformed candidate and fall through.
+                }
+            }
+        }
+        return null;
     }
 
     private ApiExecutionWork loadApiExecutionWork(Long taskId, Long executionId) {
@@ -3463,6 +3766,17 @@ public class IngestionTaskService {
         admittedPlan.setAddaxJobPath(null);
         admittedPlan.setAirflowDagId(null);
 
+        if (isDirectStructuredFileTask(admittedPlan)
+            || com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(admittedPlan.getSourceType())) {
+            return new AdmissionArtifacts(
+                admittedPlan,
+                List.of(),
+                null,
+                draft.getAirflowDagId(),
+                revision == null ? null : revision.getId()
+            );
+        }
+
         // A manual full-refresh plan without an existing DAG has no scheduler workload
         // to stage. Its Addax job and DAG are generated only after an execution record
         // exists, so full_refresh can bind the real execution ID and keep target
@@ -4110,6 +4424,28 @@ public class IngestionTaskService {
             if (StringUtils.hasText(configured)) {
                 return normalizeUploadedFileType(configured);
             }
+            String originalName = sourceConfigText(sourceConfig, "_originalName", "originalName");
+            if (StringUtils.hasText(originalName)) {
+                String fromOriginal = extractFileTypeFromPath(originalName);
+                if ("json".equals(fromOriginal) || "jsonl".equals(fromOriginal) || "ndjson".equals(fromOriginal)) {
+                    return "json";
+                }
+                if ("log".equals(fromOriginal)) {
+                    return "log";
+                }
+                if ("xlsx".equals(fromOriginal) || "xls".equals(fromOriginal)) {
+                    return "excel";
+                }
+                if ("csv".equals(fromOriginal)) {
+                    return "csv";
+                }
+            }
+        }
+        if ("json".equals(sourceType) || "jsonfilereader".equals(sourceType) || "jsonreader".equals(sourceType)) {
+            return "json";
+        }
+        if ("log".equals(sourceType) || "logfilereader".equals(sourceType) || "logreader".equals(sourceType)) {
+            return "log";
         }
         if ("txtfilereader".equals(sourceType) || "csv".equals(sourceType) || "txt".equals(sourceType)) {
             return "csv";
@@ -4179,10 +4515,10 @@ public class IngestionTaskService {
         if ("excelreader".equals(normalized)) {
             return "excel";
         }
-        if ("jsonl".equals(normalized) || "ndjson".equals(normalized) || "jsonreader".equals(normalized)) {
+        if ("jsonl".equals(normalized) || "ndjson".equals(normalized) || "jsonreader".equals(normalized) || "jsonfilereader".equals(normalized)) {
             return "json";
         }
-        if ("log".equals(normalized) || "logreader".equals(normalized)) {
+        if ("log".equals(normalized) || "logreader".equals(normalized) || "logfilereader".equals(normalized)) {
             return "log";
         }
         if (normalized.startsWith(".")) {
@@ -4369,8 +4705,13 @@ public class IngestionTaskService {
             || "json".equals(lower)
             || "log".equals(lower)
             || "txt".equals(lower)
+            || "file".equals(lower)
             || "excelreader".equals(lower)
-            || "txtfilereader".equals(lower);
+            || "txtfilereader".equals(lower)
+            || "jsonfilereader".equals(lower)
+            || "logfilereader".equals(lower)
+            || "jsonreader".equals(lower)
+            || "logreader".equals(lower);
     }
 
     private boolean isApiSourceTask(IngestionTask task) {

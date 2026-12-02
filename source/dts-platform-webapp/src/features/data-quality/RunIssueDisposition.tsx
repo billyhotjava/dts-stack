@@ -10,6 +10,8 @@ import { QualityStatus } from "./QualityShared";
 import {
 	buildIssueUpdatePayload,
 	findRunIssue,
+	isIssueAssigneeOrOwner,
+	resolveClaimAssignee,
 	type RunIssue,
 	type RunIssueAction,
 	runNeedsDisposition,
@@ -145,7 +147,7 @@ export function RunIssueDisposition({
 
 	const claim = () => {
 		if (!issue || !currentIssueMatches) return;
-		const assignee = userInfo.username || userInfo.email;
+		const assignee = resolveClaimAssignee(issue, userInfo, canManage);
 		if (!assignee) {
 			toast.error("当前账号缺少可用于认领的用户名");
 			return;
@@ -196,6 +198,9 @@ export function RunIssueDisposition({
 	const status = String(issue?.status || "").toUpperCase();
 	const normalizedRunStatus = String(runStatus || "").toUpperCase();
 	const transition = nextStatus(status);
+	const isAssigneeOrOwner = isIssueAssigneeOrOwner(issue, userInfo);
+	const canDispose = canManage || isAssigneeOrOwner;
+	const isClosed = status === "CLOSED";
 	const actionColumns = [
 		{ title: "时间", dataIndex: "createdDate", width: 180, render: formatTime },
 		{ title: "处理人", dataIndex: "actor", width: 130, render: (value: unknown) => String(value || "-") },
@@ -254,22 +259,22 @@ export function RunIssueDisposition({
 					<Space wrap>
 						<Button
 							type="primary"
-							disabled={!canManage || !currentIssueMatches || status !== "OPEN"}
+							disabled={!canDispose || !currentIssueMatches || status !== "OPEN"}
 							loading={saving}
 							onClick={claim}
 						>
 							立即认领并处置
 						</Button>
-						<Button disabled={!canManage || !currentIssueMatches} onClick={() => setNoteOpen(true)}>
+						<Button disabled={!canDispose || !currentIssueMatches || isClosed} onClick={() => setNoteOpen(true)}>
 							追加处理意见
 						</Button>
 						{transition === "RESOLVED" ? (
-							<Button disabled={!canManage || !currentIssueMatches} onClick={() => setResolutionOpen(true)}>
+							<Button disabled={!canDispose || !currentIssueMatches || isClosed} onClick={() => setResolutionOpen(true)}>
 								标记已解决
 							</Button>
 						) : null}
 						{status === "RESOLVED" ? (
-							<Button disabled={!canManage || !currentIssueMatches} onClick={() => setResolutionOpen(true)}>
+							<Button disabled={!canDispose || !currentIssueMatches || isClosed} onClick={() => setResolutionOpen(true)}>
 								关闭问题
 							</Button>
 						) : null}

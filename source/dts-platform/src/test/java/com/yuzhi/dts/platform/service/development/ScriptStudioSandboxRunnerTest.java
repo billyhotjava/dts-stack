@@ -332,6 +332,9 @@ class ScriptStudioSandboxRunnerTest {
         assertThat(finished.getLogText()).contains("CONTAINER_SANDBOX");
         assertThat(finished.getLogText()).contains("from-spi");
         assertThat(finished.getOutputPreviewJson()).contains("CONTAINER_SANDBOX");
+        assertThat(response.isolationMode()).isEqualTo(SandboxedScriptExecutionRunner.MODE_CONTAINER_SANDBOX);
+        assertThat(service.getRun(response.id(), null).isolationMode())
+            .isEqualTo(SandboxedScriptExecutionRunner.MODE_CONTAINER_SANDBOX);
         assertThat(observedWorkDir.get()).isNotNull();
         assertThat(Files.exists(observedWorkDir.get())).isFalse();
     }

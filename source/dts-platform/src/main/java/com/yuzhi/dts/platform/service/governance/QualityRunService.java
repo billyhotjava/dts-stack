@@ -468,6 +468,7 @@ public class QualityRunService {
         run.setMessage("质量检测任务分发失败");
         run.setErrorCategory("DISPATCH_REJECTED");
         run.setDurationMs(0L);
+        applyRunAlertState(run);
         runRepository.save(run);
 
         Map<String, Object> payload = buildRunAuditPayload(run, "分发质量检测任务失败：" + resolveRunRuleName(run));
@@ -654,13 +655,19 @@ public class QualityRunService {
         if (ruleId == null) {
             return 0;
         }
-        List<GovQualityRun> priorRuns = runRepository.findByRuleId(
-            ruleId,
-            PageRequest.of(0, 200, Sort.Direction.DESC, "createdDate")
-        );
+        List<GovQualityRun> priorRuns = datasetId != null
+            ? runRepository.findByRuleIdAndDatasetIdAndAlertStatus(ruleId, datasetId, "ALERTED")
+            : runRepository.findByRuleIdAndAlertStatus(ruleId, "ALERTED");
+        if (priorRuns == null || priorRuns.isEmpty()) {
+            priorRuns = runRepository.findByRuleId(
+                ruleId,
+                PageRequest.of(0, 200, Sort.Direction.DESC, "createdDate")
+            );
+        }
         if (priorRuns == null || priorRuns.isEmpty()) {
             return 0;
         }
+        Instant recoveredAt = Instant.now();
         int resolved = 0;
         for (GovQualityRun prior : priorRuns) {
             if (prior == null || Objects.equals(prior.getId(), excludeRunId)) {
@@ -671,6 +678,7 @@ public class QualityRunService {
             }
             if ("ALERTED".equalsIgnoreCase(StringUtils.trimToEmpty(prior.getAlertStatus()))) {
                 prior.setAlertStatus("RESOLVED");
+                prior.setAlertRecoveredAt(recoveredAt);
                 runRepository.save(prior);
                 resolved++;
             }
@@ -687,6 +695,7 @@ public class QualityRunService {
         boolean alertEnabled = rule == null || !Boolean.FALSE.equals(rule.getAlertEnabled());
         if (!isDryRun(run) && isAlertStatus && ruleActive && alertEnabled) {
             run.setAlertStatus("ALERTED");
+            run.setAlertRecoveredAt(null);
             if (rule != null) {
                 String owner = StringUtils.trimToNull(rule.getAlertOwnerLogin());
                 if (owner == null) owner = StringUtils.trimToNull(rule.getOwner());
@@ -694,6 +703,7 @@ public class QualityRunService {
             }
         } else {
             run.setAlertStatus("NONE");
+            run.setAlertRecoveredAt(null);
         }
     }
 

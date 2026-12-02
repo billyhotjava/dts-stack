@@ -9,6 +9,7 @@ import com.yuzhi.dts.dataservice.data.PlatformDataApiClient.QueryOutcome;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -30,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class OpenMetadataResource {
 
     private static final Logger log = LoggerFactory.getLogger(OpenMetadataResource.class);
-    private static final int MAX_PAGE_SIZE = 500;
+    private static final int MAX_PAGE_SIZE = 200;
 
     private final PlatformDataApiClient platform;
 
@@ -79,12 +80,13 @@ public class OpenMetadataResource {
         @RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept,
         HttpServletRequest request
     ) {
+        String normalizedId = parseUuidOrThrow(id);
         OpenApiFormat outputFormat = OpenApiFormat.resolve(format, accept);
         AppAccess access = (AppAccess) request.getAttribute(OpenApiAccessFilter.ACCESS_ATTRIBUTE);
         String effectiveLevel = resolveEffectiveLevel(access.token().maxLevel(), maxLevel);
         QueryOutcome outcome;
         try {
-            outcome = platform.metadataColumns(id, effectiveLevel, access.token().appCode());
+            outcome = platform.metadataColumns(normalizedId, effectiveLevel, access.token().appCode());
         } catch (PlatformDataApiClient.PlatformUnavailable ex) {
             log.error("event=metadata_api_platform_unavailable api={} cause={}", ApiCodes.METADATA_COLUMNS, ex.code());
             throw new OpenApiException(OpenApiError.SERVICE_UNAVAILABLE);
@@ -94,7 +96,18 @@ public class OpenMetadataResource {
         }
         Map<String, Object> payload = outcome.payload();
         request.setAttribute(OpenMdmResource.ROWS_ATTRIBUTE, listCount(payload, "items", "columns", "rows"));
-        return outputFormat.respond(payload, "metadata-columns-" + id);
+        return outputFormat.respond(payload, "metadata-columns-" + normalizedId);
+    }
+
+    private static String parseUuidOrThrow(String rawId) {
+        if (rawId == null || rawId.isBlank()) {
+            throw new OpenApiException(OpenApiError.PARAM_INVALID);
+        }
+        try {
+            return UUID.fromString(rawId.trim()).toString();
+        } catch (IllegalArgumentException ex) {
+            throw new OpenApiException(OpenApiError.PARAM_INVALID);
+        }
     }
 
     /** Caller may narrow maxLevel below the app cap, never raise it above the app's configured maxLevel. */

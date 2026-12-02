@@ -4,11 +4,14 @@ import { ModelNodePreviewPanel } from "./ModelNodePreviewPanel";
 import { ModelTransformPipelineNodeFields } from "./ModelTransformPipelineNodeFields";
 import { Button } from "./PrototypePrimitives";
 import {
+	compilePipelineOrchestration,
 	inspectPipeline,
+	isMultiStageOrchestration,
 	movePipelineStep,
 	PIPELINE_KINDS,
 	type PipelineInspection,
 	type PipelineNode,
+	type PipelineOrchestrationCompileResult,
 	pipelineFields,
 	pipelineIssue,
 	type TransformPipeline,
@@ -28,7 +31,15 @@ const labels: Record<string, string> = {
 	WINDOW: "窗口计算",
 	SORT: "排序",
 	SPLIT: "拆分",
+	QUERY: "独立查询",
+	SCRIPT: "脚本节点",
+	BULK_LOAD: "批量加载",
 	TARGET: "输出",
+};
+const stageKindLabels: Record<string, string> = {
+	SQL_MODEL: "SQL 模型阶段",
+	SCRIPT_REF: "脚本沙箱阶段",
+	BULK_LOAD_REF: "批量加载阶段",
 };
 type Props = {
 	draft: ModelSpecDraft;
@@ -67,7 +78,14 @@ export function ModelTransformPipelineEditor({
 		value?: PipelineInspection;
 		error?: string;
 	} | null>(null);
+	const [orchestration, setOrchestration] = useState<{
+		key: string;
+		state: "loading" | "success" | "error";
+		value?: PipelineOrchestrationCompileResult;
+		error?: string;
+	} | null>(null);
 	const request = useRef(0);
+	const orchRequest = useRef(0);
 	const currentSelection = useRef(selected);
 
 	const schemaSaved = Boolean(draft.base) && JSON.stringify(draft.fields) === JSON.stringify(draft.base?.fields);
@@ -84,6 +102,7 @@ export function ModelTransformPipelineEditor({
 	useEffect(
 		() => () => {
 			request.current += 1;
+			orchRequest.current += 1;
 		},
 		[],
 	);
@@ -120,13 +139,14 @@ export function ModelTransformPipelineEditor({
 		onChange({ ...draft, pipeline: next });
 	};
 	const add = () => {
+		const prefix = kind === "TARGET" ? "target" : "step";
 		let index = 1;
-		while (pipeline.nodes.some((n) => n.id === `step_${index}`)) index++;
-		const id = `step_${index}`;
+		while (pipeline.nodes.some((n) => n.id === `${prefix}_${index}`)) index++;
+		const id = `${prefix}_${index}`;
 		const parent = node?.kind === "TARGET" ? node.inputs[0] : node?.id;
 		const fields = pipelineFields(pipeline, parent || "");
 		const other = pipeline.nodes.find((n) => n.id !== parent && n.kind !== "TARGET")?.id || "";
-		let inputs = kind === "SOURCE" ? [] : [parent || ""];
+		let inputs = ["SOURCE", "QUERY", "BULK_LOAD"].includes(kind) ? [] : parent ? [parent] : [];
 		let config: Record<string, unknown>;
 		switch (kind) {
 			case "SOURCE":
@@ -179,24 +199,92 @@ export function ModelTransformPipelineEditor({
 					keepSource: true,
 				};
 				break;
+			case "QUERY":
+				config = { sql: "SELECT 1 AS id" };
+				break;
+			case "SCRIPT":
+				config = {
+					scriptId: `script_${index}`,
+					versionNo: 1,
+					scriptType: "PYTHON",
+					timeoutSeconds: 60,
+				};
+				break;
+			case "BULK_LOAD":
+				config = {
+					ingestionTaskId: `ing_task_${index}`,
+					targetSchema: "ods",
+					targetTable: `ods_load_${index}`,
+					loadMode: "INCREMENTAL",
+				};
+				break;
+			case "TARGET": {
+				const safeBase = (draft.physicalName || "model_out").replace(/[^A-Za-z0-9_]/g, "_").replace(/^[^A-Za-z_]/, "t_");
+				config = {
+					fields: fields.length ? fields.map((f) => f.name) : draft.fields.map((f) => f.name),
+					targetSchema: "dwd",
+					targetTable: `${safeBase}_${index}`,
+				};
+				break;
+			}
 			default:
 				return;
 		}
 		const next: PipelineNode = { id, kind, inputs, config };
+		const shouldRewirePrimaryOutput = !["SOURCE", "QUERY", "BULK_LOAD", "TARGET"].includes(kind);
 		const nodes = pipeline.nodes.map((n) =>
-			n.id === pipeline.output && kind !== "SOURCE" && n.inputs[0] === parent ? { ...n, inputs: [id] } : n,
+			n.id === pipeline.output && shouldRewirePrimaryOutput && n.inputs[0] === parent ? { ...n, inputs: [id] } : n,
 		);
-		apply({ ...pipeline, nodes: [...nodes, next] });
+		const updatedNodes = [...nodes, next];
+		const targetIds = updatedNodes.filter((n) => n.kind === "TARGET").map((n) => n.id);
+		const updatedPipeline: TransformPipeline =
+			targetIds.length > 1 ? { ...pipeline, outputs: targetIds, nodes: updatedNodes } : { ...pipeline, nodes: updatedNodes };
+		apply(updatedPipeline);
 		setSelected(id);
 	};
 	const remove = () => {
-		if (!node || node.kind === "TARGET") return;
+		if (!node || (node.kind === "TARGET" && node.id === pipeline.output)) return;
 		if (pipeline.nodes.some((n) => n.inputs.includes(node.id))) {
 			setMessage("此步骤仍被其他步骤引用，请先修改连接后再删除。");
 			return;
 		}
-		apply({ ...pipeline, nodes: pipeline.nodes.filter((n) => n.id !== node.id) });
+		const remaining = pipeline.nodes.filter((n) => n.id !== node.id);
+		const targetIds = remaining.filter((n) => n.kind === "TARGET").map((n) => n.id);
+		const nextPipeline: TransformPipeline = { ...pipeline, nodes: remaining };
+		if (targetIds.length > 1) {
+			nextPipeline.outputs = targetIds;
+		} else {
+			delete nextPipeline.outputs;
+		}
+		apply(nextPipeline);
 		setSelected(pipeline.output);
+	};
+	const compileOrchestration = async () => {
+		const owner = draft.base;
+		if (!owner) return;
+		const sequence = ++orchRequest.current;
+		setOrchestration({ key, state: "loading" });
+		try {
+			const value = await compilePipelineOrchestration(draft);
+			if (orchRequest.current === sequence && currentKey.current === key) {
+				setOrchestration({ key, state: "success", value });
+			}
+		} catch (error) {
+			if (orchRequest.current === sequence && currentKey.current === key) {
+				const response = error as { response?: { data?: { message?: string; data?: { location?: string } } } };
+				const serverMessage = response.response?.data?.message;
+				const location = response.response?.data?.data?.location;
+				setOrchestration({
+					key,
+					state: "error",
+					error: serverMessage
+						? `${serverMessage}${location ? `（${location}）` : ""}`
+						: error instanceof Error
+							? error.message
+							: "编排编译预览失败，请检查节点配置后重试",
+				});
+			}
+		}
 	};
 	const inspect = async (selectedStepId?: string) => {
 		const owner = draft.base;
@@ -245,6 +333,9 @@ export function ModelTransformPipelineEditor({
 		}
 	};
 	const fresh = check?.key === key && (!check?.selectedStepId || check.selectedStepId === node?.id);
+	const orchestrationFresh = orchestration?.key === key;
+	const multiStage = isMultiStageOrchestration(pipeline);
+	const hasBranchSplit = pipeline.nodes.some((n) => n.kind === "SPLIT" && n.config.mode === "BRANCH_SPLIT");
 	const canRestore =
 		pipeline.version === 1 &&
 		pipeline.nodes.length === 2 &&
@@ -254,6 +345,18 @@ export function ModelTransformPipelineEditor({
 	const inspected =
 		node && fresh && check?.state === "success" ? check.value?.inspection.nodes.find((n) => n.id === node.id) : null;
 	const fields = node ? pipelineFields(pipeline, node.id) : [];
+	const patchNodeConfig = (patch: Record<string, unknown>) => {
+		if (!node) return;
+		const nextConfig: Record<string, unknown> = { ...node.config };
+		for (const [k, v] of Object.entries(patch)) {
+			if (v === undefined) {
+				delete nextConfig[k];
+			} else {
+				nextConfig[k] = v;
+			}
+		}
+		change({ ...node, config: nextConfig });
+	};
 	return (
 		<section className="dmx-pipeline dmx-workbench-editor__wide-field">
 			<header className="dmx-pipeline__toolbar">
@@ -266,18 +369,29 @@ export function ModelTransformPipelineEditor({
 				</Button>
 				<Button
 					disabled={
-						!editable || Boolean(issue) || !schemaSaved || inputCount < 1 || (fresh && check?.state === "loading")
+						!editable ||
+						multiStage ||
+						Boolean(issue) ||
+						!schemaSaved ||
+						inputCount < 1 ||
+						(fresh && check?.state === "loading")
 					}
 					onClick={() => void inspect()}
 				>
 					检查步骤与字段
+				</Button>
+				<Button
+					disabled={!editable || !draft.base || (orchestrationFresh && orchestration?.state === "loading")}
+					onClick={() => void compileOrchestration()}
+				>
+					编排编译预览
 				</Button>
 				<Button disabled={!canRestore} onClick={onRestore}>
 					返回基础配置
 				</Button>
 			</header>
 			<p>
-				步骤连接决定计算顺序，内部步骤生成同一模型中的查询，不逐步创建物理表。保存、结构部署和数据计算仍为独立动作。
+				步骤连接决定计算顺序，内部步骤生成同一模型中的查询，不逐步创建物理表；包含独立查询、脚本节点、批量加载或多输出目标时可通过“编排编译预览”查看多阶段编排计划。
 			</p>
 			<small>
 				此处编辑加工草稿；保存设计不代表加工检查、部署或数据计算完成。可执行版本会沿字段及过滤、关联、排序等依赖核对输出密级。
@@ -301,6 +415,62 @@ export function ModelTransformPipelineEditor({
 					；尚未连接数据源、生成运行结果或执行质量检测。
 				</output>
 			) : null}
+			{orchestration && !orchestrationFresh ? <output>加工步骤已更新，请重新点击“编排编译预览”刷新多阶段计划。</output> : null}
+			{orchestrationFresh && orchestration?.state === "loading" ? <output>正在编译多阶段编排计划（仅静态编译，不执行）…</output> : null}
+			{orchestrationFresh && orchestration?.state === "error" ? <p role="alert">{orchestration.error}</p> : null}
+			{orchestrationFresh && orchestration?.state === "success" && orchestration.value ? (
+				<details open className="rounded border border-slate-200 bg-slate-50/70 p-3">
+					<summary>
+						编排编译预览通过：共 {orchestration.value.plan.stages.length} 个阶段、
+						{orchestration.value.plan.targetArtifacts.length} 个输出目标、
+						{orchestration.value.plan.sharedStagingCtes.length} 个共享暂存 CTE（尚未执行）
+					</summary>
+					<ol className="mt-2 space-y-2 text-xs">
+						{orchestration.value.plan.stages.map((stage, idx) => (
+							<li key={stage.stageId} className="rounded border border-slate-200 bg-white p-2">
+								<div className="font-medium">
+									#{idx + 1} {stage.stageId} · {stageKindLabels[stage.stageKind] || stage.stageKind}
+									{stage.branchKey ? `（分支：${stage.branchKey}）` : ""}
+									{stage.upstreamStageIds.length ? ` · 上游：${stage.upstreamStageIds.join("、")}` : ""}
+								</div>
+								{stage.scriptRef ? (
+									<div className="mt-1 text-slate-600">
+										脚本引用：{stage.scriptRef.scriptId} (v{stage.scriptRef.versionNo}, {stage.scriptRef.scriptType}
+										{stage.scriptRef.timeoutSeconds ? `, 超时 ${stage.scriptRef.timeoutSeconds}s` : ""})
+									</div>
+								) : null}
+								{stage.bulkLoadRef ? (
+									<div className="mt-1 text-slate-600">
+										批量加载：任务 {stage.bulkLoadRef.ingestionTaskId} → {stage.bulkLoadRef.targetSchema}.
+										{stage.bulkLoadRef.targetTable} ({stage.bulkLoadRef.loadMode})
+									</div>
+								) : null}
+								{stage.sql ? (
+									<details className="mt-1">
+										<summary>查看阶段编译语句</summary>
+										<pre className="mt-1 max-h-48 overflow-auto rounded bg-slate-950 p-2 text-xs text-slate-100">
+											{stage.sql}
+										</pre>
+									</details>
+								) : null}
+							</li>
+						))}
+					</ol>
+					{orchestration.value.plan.targetArtifacts.length > 0 ? (
+						<div className="mt-2 space-y-1 text-xs">
+							<strong>多目标产出清单</strong>
+							<ul>
+								{orchestration.value.plan.targetArtifacts.map((target) => (
+									<li key={target.targetNodeId}>
+										{target.targetNodeId} → {target.targetName}
+										{target.branchKey ? ` [${target.branchKey}]` : ""}（{target.fields.join(", ")}）
+									</li>
+								))}
+							</ul>
+						</div>
+					) : null}
+				</details>
+			) : null}
 			{!schemaSaved ? <small>可以先编辑步骤；保存当前模型字段设计后再使用服务端步骤检查。</small> : null}
 			{node ? <ModelNodePreviewPanel draft={draft} selectedStepId={node.id} schemaSaved={schemaSaved} /> : null}
 			<div className="dmx-pipeline__layout">
@@ -318,7 +488,7 @@ export function ModelTransformPipelineEditor({
 					<label>
 						添加步骤类型
 						<select value={kind} disabled={!editable} onChange={(e) => setKind(e.target.value)}>
-							{PIPELINE_KINDS.filter((k) => !["BASELINE", "TARGET"].includes(k)).map((k) => (
+							{PIPELINE_KINDS.filter((k) => k !== "BASELINE").map((k) => (
 								<option key={k} value={k}>
 									{labels[k]}
 								</option>
@@ -339,6 +509,7 @@ export function ModelTransformPipelineEditor({
 								<Button
 									disabled={
 										!schemaSaved ||
+										multiStage ||
 										inputCount < 1 ||
 										pipeline.version !== 1 ||
 										!context.implementationCapabilities.settingKeys.includes("pipeline") ||
@@ -357,7 +528,10 @@ export function ModelTransformPipelineEditor({
 								>
 									前移加工步骤
 								</Button>
-								<Button disabled={!editable || node.kind === "TARGET"} onClick={remove}>
+								<Button
+									disabled={!editable || (node.kind === "TARGET" && node.id === pipeline.output)}
+									onClick={remove}
+								>
 									删除步骤
 								</Button>
 							</header>
@@ -384,32 +558,194 @@ export function ModelTransformPipelineEditor({
 													</option>
 												))}
 										</select>
-										{node.kind === "UNION" && node.inputs.length > 2 ? (
+										{(node.kind === "UNION" && node.inputs.length > 2) ||
+										["QUERY", "SCRIPT", "BULK_LOAD"].includes(node.kind) ? (
 											<Button onClick={() => change({ ...node, inputs: node.inputs.filter((_, i) => i !== index) })}>
 												移除此输入
 											</Button>
 										) : null}
 									</label>
 								))}
-								{node.kind === "UNION" ? (
+								{node.kind === "UNION" || ["QUERY", "SCRIPT", "BULK_LOAD"].includes(node.kind) ? (
 									<Button
 										disabled={node.inputs.length >= 8}
 										onClick={() => change({ ...node, inputs: [...node.inputs, ""] })}
 									>
-										增加合并输入
+										{node.kind === "UNION" ? "增加合并输入" : "增加上游依赖"}
 									</Button>
 								) : null}
 								{editable ? (
-									<ModelTransformPipelineNodeFields
-										key={node.id}
-										node={node}
-										pipeline={pipeline}
-										draft={draft}
-										context={context}
-										sources={sources}
-										onChange={change}
-										renderBaseline={renderBaseline}
-									/>
+									node.kind === "QUERY" ? (
+										<div className="space-y-2">
+											<label>
+												只读查询语句（SELECT / WITH，禁止 DDL/DML 与分号）
+												<textarea
+													rows={5}
+													value={typeof node.config.sql === "string" ? node.config.sql : ""}
+													placeholder="SELECT id, amount FROM ods.orders WHERE amount > 0"
+													onChange={(e) => patchNodeConfig({ sql: e.target.value })}
+												/>
+											</label>
+											<small>服务端编排编译器将通过 JSqlParser 严格校验只读语句，禁止分号与写操作。</small>
+										</div>
+									) : node.kind === "SCRIPT" ? (
+										<div className="space-y-2">
+											<label>
+												脚本资产标识（scriptId）
+												<input
+													value={typeof node.config.scriptId === "string" ? node.config.scriptId : ""}
+													placeholder="脚本 UUID 或引用标识"
+													onChange={(e) => patchNodeConfig({ scriptId: e.target.value.trim() })}
+												/>
+											</label>
+											<label>
+												脚本语言（scriptType）
+												<select
+													value={typeof node.config.scriptType === "string" ? node.config.scriptType : "PYTHON"}
+													onChange={(e) => patchNodeConfig({ scriptType: e.target.value })}
+												>
+													<option value="PYTHON">PYTHON</option>
+													<option value="SHELL">SHELL</option>
+													<option value="SQL">SQL</option>
+													<option value="SPARK">SPARK</option>
+												</select>
+											</label>
+											<label>
+												脚本版本号（versionNo）
+												<input
+													type="number"
+													min={1}
+													max={100000}
+													value={typeof node.config.versionNo === "number" ? node.config.versionNo : 1}
+													onChange={(e) => {
+														const parsed = Number(e.target.value);
+														if (Number.isFinite(parsed) && parsed >= 1) {
+															patchNodeConfig({ versionNo: Math.trunc(parsed) });
+														}
+													}}
+												/>
+											</label>
+											<label>
+												超时秒数（timeoutSeconds，可选 1–300）
+												<input
+													type="number"
+													min={1}
+													max={300}
+													value={typeof node.config.timeoutSeconds === "number" ? node.config.timeoutSeconds : ""}
+													placeholder="默认 60"
+													onChange={(e) => {
+														const raw = e.target.value.trim();
+														if (!raw) {
+															patchNodeConfig({ timeoutSeconds: undefined });
+															return;
+														}
+														const parsed = Number(raw);
+														if (Number.isFinite(parsed) && parsed >= 1) {
+															patchNodeConfig({ timeoutSeconds: Math.min(300, Math.trunc(parsed)) });
+														}
+													}}
+												/>
+											</label>
+											<small>采用 State-Pull 引用方式委托脚本工作室隔离沙箱执行，不在画布配置内嵌业务脚本正文。</small>
+										</div>
+									) : node.kind === "BULK_LOAD" ? (
+										<div className="space-y-2">
+											<label>
+												采集任务标识（ingestionTaskId）
+												<input
+													value={
+														typeof node.config.ingestionTaskId === "string" ||
+														typeof node.config.ingestionTaskId === "number"
+															? String(node.config.ingestionTaskId)
+															: ""
+													}
+													placeholder="例如 ing_task_2026_01"
+													onChange={(e) => patchNodeConfig({ ingestionTaskId: e.target.value.trim() })}
+												/>
+											</label>
+											<label>
+												目标 Schema（targetSchema）
+												<input
+													value={typeof node.config.targetSchema === "string" ? node.config.targetSchema : ""}
+													placeholder="例如 ods"
+													onChange={(e) => patchNodeConfig({ targetSchema: e.target.value.trim() })}
+												/>
+											</label>
+											<label>
+												目标表名（targetTable）
+												<input
+													value={typeof node.config.targetTable === "string" ? node.config.targetTable : ""}
+													placeholder="例如 ods_orders_raw"
+													onChange={(e) => patchNodeConfig({ targetTable: e.target.value.trim() })}
+												/>
+											</label>
+											<label>
+												加载模式（loadMode）
+												<select
+													value={typeof node.config.loadMode === "string" ? node.config.loadMode : "INCREMENTAL"}
+													onChange={(e) => patchNodeConfig({ loadMode: e.target.value })}
+												>
+													<option value="INCREMENTAL">INCREMENTAL（增量）</option>
+													<option value="FULL">FULL（全量）</option>
+													<option value="APPEND">APPEND（追加）</option>
+													<option value="OVERWRITE">OVERWRITE（覆盖）</option>
+													<option value="UPSERT">UPSERT（更新插入）</option>
+												</select>
+											</label>
+											<small>批量加载节点仅按标识引用采集任务与目标装载策略，保持与采集模块零耦合。</small>
+										</div>
+									) : (
+										<>
+											<ModelTransformPipelineNodeFields
+												key={node.id}
+												node={node}
+												pipeline={pipeline}
+												draft={draft}
+												context={context}
+												sources={sources}
+												onChange={change}
+												renderBaseline={renderBaseline}
+											/>
+											{node.kind === "TARGET" && (multiStage || hasBranchSplit) ? (
+												<div className="mt-2 space-y-2 rounded border border-slate-200 p-2">
+													<strong>多目标编排产出配置（可选）</strong>
+													<label>
+														目标 Schema（targetSchema）
+														<input
+															value={typeof node.config.targetSchema === "string" ? node.config.targetSchema : ""}
+															placeholder="例如 dwd"
+															onChange={(e) => {
+																const v = e.target.value.trim();
+																patchNodeConfig({ targetSchema: v || undefined });
+															}}
+														/>
+													</label>
+													<label>
+														目标表名（targetTable）
+														<input
+															value={typeof node.config.targetTable === "string" ? node.config.targetTable : ""}
+															placeholder="例如 dwd_target_branch"
+															onChange={(e) => {
+																const v = e.target.value.trim();
+																patchNodeConfig({ targetTable: v || undefined });
+															}}
+														/>
+													</label>
+													<label>
+														条件分支标识（branchKey，留空按连接顺序匹配）
+														<input
+															value={typeof node.config.branchKey === "string" ? node.config.branchKey : ""}
+															placeholder="例如 high_value 或 ELSE"
+															onChange={(e) => {
+																const v = e.target.value.trim();
+																patchNodeConfig({ branchKey: v || undefined });
+															}}
+														/>
+													</label>
+												</div>
+											) : null}
+										</>
+									)
 								) : (
 									<pre>{JSON.stringify(node.config, null, 2)}</pre>
 								)}

@@ -90,8 +90,51 @@ public class FileExecutionSourceService {
             if (source.hasNonNull("_" + field)) result.set(field, source.get("_" + field).deepCopy());
         }
         if (source.hasNonNull("_fileHash")) result.set("fileHash", source.get("_fileHash").deepCopy());
-        result.put("fileType", "csv".equalsIgnoreCase(source.path("_fileType").asText()) ? "csv" : "excel");
+        result.put("fileType", resolveNormalizedFileType(source));
         return result;
     }
+
+    private static String resolveNormalizedFileType(JsonNode source) {
+        String declared = text(source, "_fileType");
+        if (declared == null) {
+            declared = text(source, "fileType");
+        }
+        String mapped = mapFileTypeToken(declared);
+        if (mapped != null) {
+            return mapped;
+        }
+        String originalName = text(source, "_originalName");
+        if (originalName == null) {
+            originalName = text(source, "originalName");
+        }
+        if (originalName != null) {
+            int dot = originalName.lastIndexOf('.');
+            if (dot >= 0 && dot < originalName.length() - 1) {
+                String fromExt = mapFileTypeToken(originalName.substring(dot + 1));
+                if (fromExt != null) {
+                    return fromExt;
+                }
+            }
+        }
+        return "excel";
+    }
+
+    private static String mapFileTypeToken(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String normalized = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if (normalized.startsWith(".")) {
+            normalized = normalized.substring(1);
+        }
+        return switch (normalized) {
+            case "csv" -> "csv";
+            case "json", "jsonl", "ndjson", "jsonfilereader", "jsonreader" -> "json";
+            case "log", "txt", "text", "logfilereader", "logreader" -> "log";
+            case "excel", "xlsx", "xls", "excelreader" -> "excel";
+            default -> null;
+        };
+    }
+
     private static String text(JsonNode node, String field) { return node.path(field).isTextual() ? node.path(field).asText() : null; }
 }

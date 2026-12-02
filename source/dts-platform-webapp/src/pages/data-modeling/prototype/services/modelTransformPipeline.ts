@@ -18,12 +18,58 @@ export const PIPELINE_KINDS = [
 	"WINDOW",
 	"SORT",
 	"SPLIT",
+	"QUERY",
+	"SCRIPT",
+	"BULK_LOAD",
 	"TARGET",
 ] as const;
 export type PipelineNode = { id: string; kind: string; inputs: string[]; config: Record<string, unknown> };
-export type TransformPipeline = { version: number; output: string; nodes: PipelineNode[] };
+export type TransformPipeline = { version: number; output: string; outputs?: string[]; nodes: PipelineNode[] };
 export type PipelineRow = Record<string, unknown>;
 export type PipelineField = { name: string; dataType: string };
+export type OrchestrationScriptRef = {
+	scriptId: string;
+	versionNo: number;
+	scriptType: string;
+	upstreamNodeIds: string[];
+	timeoutSeconds?: number | null;
+};
+export type OrchestrationBulkLoadRef = {
+	ingestionTaskId: string;
+	targetSchema: string;
+	targetTable: string;
+	loadMode: string;
+};
+export type OrchestrationTargetArtifact = {
+	targetNodeId: string;
+	targetName: string;
+	branchKey?: string | null;
+	fields: string[];
+	sql: string;
+};
+export type OrchestrationStage = {
+	stageId: string;
+	stageKind: "SQL_MODEL" | "SCRIPT_REF" | "BULK_LOAD_REF";
+	upstreamStageIds: string[];
+	sql?: string | null;
+	outputFields: string[];
+	scriptRef?: OrchestrationScriptRef | null;
+	bulkLoadRef?: OrchestrationBulkLoadRef | null;
+	branchKey?: string | null;
+};
+export type OrchestrationPlan = {
+	schemaVersion: number;
+	sharedStagingCtes: string[];
+	targetArtifacts: OrchestrationTargetArtifact[];
+	stages: OrchestrationStage[];
+};
+export type PipelineOrchestrationCompileResult = {
+	modelSpecId: string;
+	modelRevision: number;
+	modelChecksum: string;
+	plan: OrchestrationPlan;
+	executionStatus: "NOT_EXECUTED";
+};
 export type PipelineInspection = {
 	modelSpecId: string;
 	modelRevision: number;
@@ -52,6 +98,7 @@ export function pipelineFromSettings(settings?: Record<string, unknown>): Transf
 		!object(raw) ||
 		typeof raw.version !== "number" ||
 		typeof raw.output !== "string" ||
+		(raw.outputs !== undefined && (!Array.isArray(raw.outputs) || raw.outputs.some((v) => typeof v !== "string"))) ||
 		!Array.isArray(raw.nodes) ||
 		raw.nodes.length > 64 ||
 		raw.nodes.some(
@@ -161,6 +208,14 @@ export function activatePipeline(draft: ModelSpecDraft, pipeline: TransformPipel
 		aggregations: [],
 	};
 }
+export function isMultiStageOrchestration(pipeline: TransformPipeline): boolean {
+	const targets = pipeline.nodes.filter((n) => n.kind === "TARGET");
+	return (
+		targets.length > 1 ||
+		Boolean(pipeline.outputs && pipeline.outputs.length > 0) ||
+		pipeline.nodes.some((n) => n.kind === "SCRIPT" || n.kind === "BULK_LOAD")
+	);
+}
 export function pipelineIssue(draft: ModelSpecDraft): string | null {
 	const pipeline = draft.pipeline;
 	if (!pipeline) return null;
@@ -174,7 +229,10 @@ export function pipelineIssue(draft: ModelSpecDraft): string | null {
 		ids.add(node.id);
 	}
 	const targets = pipeline.nodes.filter((n) => n.kind === "TARGET");
-	if (targets.length !== 1 || targets[0].id !== pipeline.output) return "当前加工需要一个明确的输出步骤";
+	const multiStage = isMultiStageOrchestration(pipeline);
+	if (!multiStage && (targets.length !== 1 || targets[0].id !== pipeline.output)) return "当前加工需要一个明确的输出步骤";
+	if (pipeline.outputs?.some((outId) => !ids.has(outId))) return "编排输出列表引用了不存在的步骤";
+	const targetIds = new Set(targets.map((n) => n.id));
 	const complete = new Set<string>(),
 		active = new Set<string>();
 	const visit = (id: string): string | null => {
@@ -184,7 +242,7 @@ export function pipelineIssue(draft: ModelSpecDraft): string | null {
 		if (!node) return "加工步骤引用了已移除的输入";
 		active.add(id);
 		for (const input of node.inputs) {
-			if (input === pipeline.output) return "输出步骤不能作为加工输入";
+			if (targetIds.has(input)) return "输出步骤不能作为加工输入";
 			const issue = visit(input);
 			if (issue) return issue;
 		}
@@ -196,14 +254,20 @@ export function pipelineIssue(draft: ModelSpecDraft): string | null {
 		const issue = visit(node.id);
 		if (issue) return issue;
 	}
-	const names = pipelineStrings(targets[0], "fields");
-	const expected = draft.fields.map((field) => field.name);
-	if (
-		names.length !== expected.length ||
-		new Set(names).size !== names.length ||
-		expected.some((n) => !names.includes(n))
-	)
-		return "输出步骤字段须与模型设计一致，请检查新增、删除或重命名的字段";
+	if (!multiStage) {
+		const names = pipelineStrings(targets[0], "fields");
+		const expected = draft.fields.map((field) => field.name);
+		if (
+			names.length !== expected.length ||
+			new Set(names).size !== names.length ||
+			expected.some((n) => !names.includes(n))
+		)
+			return "输出步骤字段须与模型设计一致，请检查新增、删除或重命名的字段";
+	} else {
+		for (const target of targets) {
+			if (!pipelineStrings(target, "fields").length) return `输出步骤 ${target.id} 至少需要声明一个输出字段`;
+		}
+	}
 	return null;
 }
 /** Authoring hints only. Actual type/reference validation is performed by the server's same compiler. */
@@ -261,6 +325,10 @@ export function pipelineFields(pipeline: TransformPipeline, id: string, active =
 		}
 		return input();
 	}
+	if (["QUERY", "SCRIPT", "BULK_LOAD"].includes(node.kind)) {
+		const explicit = declared("fields");
+		return explicit.length ? explicit : input();
+	}
 	if (node.kind === "TARGET")
 		return pipelineStrings(node, "fields").map(
 			(name) => input().find((f) => f.name === name) || { name, dataType: "未知" },
@@ -302,6 +370,19 @@ export const inspectPipeline = (draft: ModelSpecDraft, inputCount: number, selec
 			...(selectedStepId ? { selectedStepId } : {}),
 		},
 		timeout: 5000,
+		_skipErrorToast: true,
+	} as any);
+};
+export const compilePipelineOrchestration = (draft: ModelSpecDraft) => {
+	if (!draft.base) throw new Error("请先保存模型设计，再执行编排编译预览");
+	return api.post<PipelineOrchestrationCompileResult>({
+		url: `/modeling/model-specs/${encodeURIComponent(draft.base.id)}/implementation/pipeline/orchestrate/compile`,
+		data: {
+			modelRevision: draft.base.revision,
+			modelChecksum: draft.base.checksum,
+			pipeline: draft.pipeline,
+		},
+		timeout: 10000,
 		_skipErrorToast: true,
 	} as any);
 };

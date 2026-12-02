@@ -2,9 +2,15 @@ package com.yuzhi.dts.analytics.service.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.service.PlatformPermissionClient;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +47,82 @@ class AnalysisPolicyPlannerTest {
         assertThat(plan.rowPredicates()).containsExactly(
             new AnalysisSqlCompiler.RowPredicate("dept_code", "IN", List.of("D1", "D2"))
         );
+    }
+
+    @Test
+    void pullsPlatformSqlPredicatesAndSkipsWhenBypassed() {
+        PlatformPermissionClient client = mock(PlatformPermissionClient.class);
+        AnalysisPolicyPlanner platformPlanner = new AnalysisPolicyPlanner(client, true);
+        GovernedAnalysisDatasetContract contract = contract("DATA_INTERNAL", List.of());
+
+        AnalyticsUser analyst = new AnalyticsUser();
+        analyst.setId(7L);
+        analyst.setPlatformUsername("alice");
+        analyst.setActive(true);
+
+        when(client.sourceReadPolicy(
+            eq("alice"), eq("ROLE_EMPLOYEE"), eq("D1"), eq("INTERNAL"), eq(contract.datasetId().toString()), eq("DATA_INTERNAL")
+        )).thenReturn(new PlatformPermissionClient.SourcePolicy(
+            true,
+            true,
+            List.of("region = 'NORTH'"),
+            List.of("phone"),
+            Map.of("phone", "MASK_PHONE"),
+            false,
+            "platform-row-filter+masking",
+            "READY"
+        ));
+
+        AnalysisPolicyPlanner.PolicyPlan restricted = platformPlanner.plan(
+            analyst,
+            new AnalysisRequestContext("D1", "INTERNAL", "ROLE_EMPLOYEE", "r1", "/api/analysis/1/query", null),
+            contract
+        );
+        assertThat(restricted.sqlPredicates()).containsExactly("region = 'NORTH'");
+        assertThat(restricted.sourcePolicy()).isNotNull();
+        assertThat(restricted.sourcePolicy().maskingStrategies()).containsEntry("phone", "MASK_PHONE");
+
+        when(client.sourceReadPolicy(
+            eq("alice"), eq("ROLE_INST_DATA_OWNER"), eq("D1"), eq("CONFIDENTIAL"), eq(contract.datasetId().toString()), eq("DATA_INTERNAL")
+        )).thenReturn(new PlatformPermissionClient.SourcePolicy(
+            true,
+            true,
+            List.of("region = 'NORTH'"),
+            List.of("phone"),
+            Map.of("phone", "MASK_PHONE"),
+            true,
+            "platform-permission",
+            "READY"
+        ));
+
+        AnalysisPolicyPlanner.PolicyPlan bypassed = platformPlanner.plan(
+            analyst,
+            new AnalysisRequestContext("D1", "CONFIDENTIAL", "ROLE_INST_DATA_OWNER", "r2", "/api/analysis/1/query", null),
+            contract
+        );
+        assertThat(bypassed.sqlPredicates()).isEmpty();
+        assertThat(bypassed.sourcePolicy().bypassed()).isTrue();
+    }
+
+    @Test
+    void failsClosedWhenPlatformPolicyDeniesDataset() {
+        PlatformPermissionClient client = mock(PlatformPermissionClient.class);
+        AnalysisPolicyPlanner platformPlanner = new AnalysisPolicyPlanner(client, true);
+        GovernedAnalysisDatasetContract contract = contract("DATA_SECRET", List.of());
+
+        AnalyticsUser analyst = new AnalyticsUser();
+        analyst.setId(8L);
+        analyst.setPlatformUsername("bob");
+        analyst.setActive(true);
+
+        when(client.sourceReadPolicy(eq("bob"), any(), any(), any(), eq(contract.datasetId().toString()), any()))
+            .thenReturn(PlatformPermissionClient.SourcePolicy.denied());
+
+        assertThatThrownBy(() -> platformPlanner.plan(
+            analyst,
+            new AnalysisRequestContext("D2", "PUBLIC", "ROLE_EMPLOYEE", "r3", "/api/analysis/1/query", null),
+            contract
+        )).isInstanceOf(AnalysisForbiddenException.class);
     }
 
     private GovernedAnalysisDatasetContract contract(String classification, List<String> policyRefs) {

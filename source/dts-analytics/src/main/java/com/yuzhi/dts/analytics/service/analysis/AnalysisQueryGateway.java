@@ -87,12 +87,9 @@ public class AnalysisQueryGateway {
         GovernedAnalysisDatasetContract contract = contractProvider.get(dataset.id(), dataset.version(), dataset.checksum());
         AnalysisPolicyPlanner.PolicyPlan policy = policyPlanner.plan(actor, requestContext, contract);
         long databaseId = databaseBindingResolver.requireDatabaseId(contract.sourceDatasourceId());
-        AnalysisSqlCompiler.CompiledAnalysisQuery compiled = compiler.compile(
-            querySpec,
-            contract,
-            databaseId,
-            policy.rowPredicates()
-        );
+        AnalysisSqlCompiler.CompiledAnalysisQuery compiled = policy.sqlPredicates().isEmpty()
+            ? compiler.compile(querySpec, contract, databaseId, policy.rowPredicates())
+            : compiler.compile(querySpec, contract, databaseId, policy.rowPredicates(), policy.sqlPredicates());
         ObjectNode datasetQuery = objectMapper.createObjectNode();
         datasetQuery.put("database", compiled.databaseId());
         datasetQuery.put("type", "native");
@@ -103,13 +100,27 @@ public class AnalysisQueryGateway {
             null,
             compiled.constraints()
         );
+        AnalysisRequestContext safeContext = requestContext == null
+            ? new AnalysisRequestContext(null, null, null, null, null, null)
+            : requestContext;
+        QueryExecutionFacade.PolicyContext policyContext = new QueryExecutionFacade.PolicyContext(
+            actorUsername(actor),
+            safeContext.roles(),
+            safeContext.department(),
+            safeContext.classification(),
+            contract.datasetId() == null ? null : contract.datasetId().toString(),
+            contract.classification(),
+            policy.sourcePolicy(),
+            !policy.sqlPredicates().isEmpty()
+        );
         QueryExecutionFacade.PreparedQuery prepared = new QueryExecutionFacade.PreparedQuery(
             validated.databaseId(),
             validated.type(),
             validated.sql(),
             compiled.bindings(),
             null,
-            validated.constraints()
+            validated.constraints(),
+            policyContext
         );
         GatewayExecution execution = executePrepared(
             actor,
@@ -218,7 +229,15 @@ public class AnalysisQueryGateway {
                 datasetResult = cached.get();
                 cacheHit = true;
             } else {
-                datasetResult = executionFacade.executeWithCompliance(prepared);
+                QueryExecutionFacade.PreparedQuery effectivePrepared = prepared.policyContext() != null
+                    ? prepared
+                    : prepared.withPolicyContext(new QueryExecutionFacade.PolicyContext(
+                        actorUsername(actor),
+                        context.roles(),
+                        context.department(),
+                        context.classification()
+                    ));
+                datasetResult = executionFacade.executeWithCompliance(effectivePrepared);
                 if (!skipCache) cacheService.put(prepared.databaseId(), cacheKey, actor.getId(), datasetResult);
                 cacheHit = false;
             }
@@ -307,6 +326,17 @@ public class AnalysisQueryGateway {
         } catch (RuntimeException failure) {
             return "bindings-unavailable";
         }
+    }
+
+    private String actorUsername(AnalyticsUser actor) {
+        if (actor == null) return null;
+        if (actor.getPlatformUsername() != null && !actor.getPlatformUsername().isBlank()) {
+            return actor.getPlatformUsername().trim();
+        }
+        if (actor.getEmail() != null && !actor.getEmail().isBlank()) {
+            return actor.getEmail().trim();
+        }
+        return null;
     }
 
     private void requireActor(AnalyticsUser actor) {

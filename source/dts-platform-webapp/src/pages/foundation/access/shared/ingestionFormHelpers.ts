@@ -45,7 +45,8 @@ export const JDBC_READER_BY_TYPE: Record<string, string> = {
 export const FILE_READER_BY_TYPE: Record<string, string> = {
 	excel: "txtfilereader",
 	csv: "txtfilereader",
-	json: "jsonreader",
+	json: "jsonfilereader",
+	log: "logfilereader",
 	api: "httpreader",
 	http: "httpreader",
 	file: "txtfilereader",
@@ -438,6 +439,8 @@ export const resolveFileTypeFromName = (name?: string) => {
 	const normalized = normalizeText(name).toLowerCase();
 	if (!normalized) return "csv";
 	if (normalized.endsWith(".xlsx") || normalized.endsWith(".xls")) return "excel";
+	if (normalized.endsWith(".json") || normalized.endsWith(".jsonl") || normalized.endsWith(".ndjson")) return "json";
+	if (normalized.endsWith(".log") || normalized.endsWith(".txt")) return "log";
 	if (normalized.endsWith(".csv")) return "csv";
 	return "csv";
 };

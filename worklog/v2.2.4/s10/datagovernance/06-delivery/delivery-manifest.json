@@ -4,8 +4,8 @@
   "modelPackages": {
     "pjm": {
       "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
-      "sha256": "568706a0156e101eec5abc7f278a8304511c37ec4bf88cc5ede5b4d130a6d553",
-      "sourceCommit": "9efbcccfac5e114fb920d797116b2bf91f64a4d8",
+      "sha256": "b481e1e8d98540ec9afa0c097ac44748931fd35c2774829ee64bd09c0de22150",
+      "sourceCommit": "8924551d0beb44e17b2b7b8d2dd1c3b16fee2a91",
       "currentSourceDirectory": "03-modeling/pjm/dbt",
       "sourceFiles": 100,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
@@ -18,7 +18,7 @@
       "odsModels": 10,
       "externalSources": 0,
       "buildEvidence": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r8.json",
-      "dbtImageId": "sha256:fc1b075185cbf900c47e758bf0002022b05c5fac16c3fe8e4282b514a2aff835",
+      "dbtImageId": "sha256:f934c35575f76e01203ce00ca1e689b46ab061a532833b8eb44950972e525e39",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
@@ -33,16 +33,17 @@
       "dbtPackageDependencies": [],
       "documentationPresentation": [
         {
-          "source": "03-modeling/pjm/dbt/README.md",
+          "source": "03-modeling/pjm/dbt/docs/metric-handbook.md",
           "html": "03-modeling/pjm/dbt/index.html",
-          "sha256": "3205c8d75d9e1598e0d50ae83a18be4401ce417d564722dc74508b1662a016b8"
+          "sha256": "d285d2fc00c487a34785aa3f25e6d59df3ca67ac034f042710cbd73d7b2d9c6b"
         }
       ],
       "buildResults": {
-        "success": 74,
-        "pass": 158
+        "success": 75,
+        "pass": 168
       },
-      "fullReloadBusinessDataUnchanged": true
+      "fullReloadBusinessDataUnchanged": true,
+      "sizeBytes": 409178
     },
     "eqp": {
       "package": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",

@@ -34,6 +34,16 @@ public class AnalysisSqlCompiler {
         long databaseId,
         List<RowPredicate> rowPredicates
     ) {
+        return compile(submitted, contract, databaseId, rowPredicates, List.of());
+    }
+
+    public CompiledAnalysisQuery compile(
+        AnalysisQuerySpec submitted,
+        GovernedAnalysisDatasetContract contract,
+        long databaseId,
+        List<RowPredicate> rowPredicates,
+        List<String> sqlPredicates
+    ) {
         AnalysisQuerySpec spec = validator.validateAndNormalize(submitted, contract);
         if (databaseId <= 0) {
             throw invalid("ANALYSIS_DATABASE_BINDING_INVALID", "dataset", "analytics database binding is invalid");
@@ -100,6 +110,16 @@ public class AnalysisSqlCompiler {
                 bindings,
                 "policy"
             ));
+        }
+        for (String sqlPredicate : safe(sqlPredicates)) {
+            if (!StringUtils.hasText(sqlPredicate)) {
+                continue;
+            }
+            String trimmed = sqlPredicate.trim();
+            if (trimmed.contains(";") || trimmed.contains("--") || trimmed.contains("/*") || trimmed.contains("*/")) {
+                continue;
+            }
+            predicates.add("(" + trimmed + ")");
         }
 
         StringBuilder inner = new StringBuilder("SELECT ").append(String.join(", ", selections));

@@ -20,8 +20,50 @@ public record ScriptRunResponse(
     Integer exitCode,
     String outputPreviewJson,
     Integer timeoutSeconds,
-    String engineType
+    String engineType,
+    String isolationMode
 ) {
+    public ScriptRunResponse(
+        UUID id,
+        UUID scriptId,
+        Integer versionNo,
+        String executionId,
+        String status,
+        String failureType,
+        String errorMessage,
+        String logText,
+        Instant startedAt,
+        Instant finishedAt,
+        Long durationMs,
+        String triggeredBy,
+        Instant createdDate,
+        Integer exitCode,
+        String outputPreviewJson,
+        Integer timeoutSeconds,
+        String engineType
+    ) {
+        this(
+            id,
+            scriptId,
+            versionNo,
+            executionId,
+            status,
+            failureType,
+            errorMessage,
+            logText,
+            startedAt,
+            finishedAt,
+            durationMs,
+            triggeredBy,
+            createdDate,
+            exitCode,
+            outputPreviewJson,
+            timeoutSeconds,
+            engineType,
+            null
+        );
+    }
+
     public ScriptRunResponse(
         UUID id,
         UUID scriptId,
@@ -37,6 +79,6 @@ public record ScriptRunResponse(
         String triggeredBy,
         Instant createdDate
     ) {
-        this(id, scriptId, versionNo, executionId, status, failureType, errorMessage, logText, startedAt, finishedAt, durationMs, triggeredBy, createdDate, null, null, null, null);
+        this(id, scriptId, versionNo, executionId, status, failureType, errorMessage, logText, startedAt, finishedAt, durationMs, triggeredBy, createdDate, null, null, null, null, null);
     }
 }

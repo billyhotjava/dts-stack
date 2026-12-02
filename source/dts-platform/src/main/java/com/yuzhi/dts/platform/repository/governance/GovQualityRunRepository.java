@@ -14,6 +14,8 @@ import org.springframework.stereotype.Repository;
 public interface GovQualityRunRepository extends JpaRepository<GovQualityRun, UUID> {
     List<GovQualityRun> findByDatasetId(UUID datasetId, Pageable pageable);
     List<GovQualityRun> findByRuleId(UUID ruleId, Pageable pageable);
+    List<GovQualityRun> findByRuleIdAndAlertStatus(UUID ruleId, String alertStatus);
+    List<GovQualityRun> findByRuleIdAndDatasetIdAndAlertStatus(UUID ruleId, UUID datasetId, String alertStatus);
     long countByDatasetId(UUID datasetId);
     List<GovQualityRun> findByCreatedDateAfterOrderByCreatedDateAsc(Instant since);
     Optional<GovQualityRun> findFirstByDatasetIdOrderByCreatedDateDesc(UUID datasetId);

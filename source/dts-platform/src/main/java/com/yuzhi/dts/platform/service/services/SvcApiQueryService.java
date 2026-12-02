@@ -4,11 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogRowFilterRule;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.catalog.CatalogRowFilterRuleRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.security.policy.DataLevelSqlHelper;
@@ -21,6 +24,7 @@ import com.yuzhi.dts.platform.service.services.dto.ApiFieldDto;
 import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -64,6 +68,17 @@ public class SvcApiQueryService {
         "H2"
     );
 
+    private static final List<String> EXTERNAL_CONSUMER_ROLES = List.of(
+        AuthoritiesConstants.SERVICE_INTERNAL,
+        AuthoritiesConstants.USER,
+        AuthoritiesConstants.EMPLOYEE,
+        AuthoritiesConstants.DEPT_DATA_OWNER,
+        AuthoritiesConstants.DEPT_LEADER,
+        "ROLE_DATA_CONSUMER",
+        "ROLE_ANALYST",
+        "ROLE_EXTERNAL_APP"
+    );
+
     private final SvcApiRepository apiRepository;
     private final CatalogDatasetRepository datasetRepository;
     private final DatasetSecurityMetadataResolver metadataResolver;
@@ -75,10 +90,17 @@ public class SvcApiQueryService {
     private final InfraDataSourceRepository infraDataSourceRepository;
     private final JdbcSqlExecutor jdbcSqlExecutor;
     private final DatasetRowColumnPolicyEvaluator policyEvaluator;
+    private final CatalogRowFilterRuleRepository rowFilterRuleRepository;
 
     public record QueryResult(UUID apiId, Map<String, Object> payload, int maskedColumns) {}
 
-    private record PreparedWriteStatement(String sql, List<Object> params) {}
+    private record PreparedWriteStatement(
+        String sql,
+        List<Object> params,
+        @Nullable String pkExistsSql,
+        @Nullable Object pkValue,
+        boolean guardedByLevelOnly
+    ) {}
 
     public SvcApiQueryService(
         SvcApiRepository apiRepository,
@@ -99,6 +121,7 @@ public class SvcApiQueryService {
             maskingService,
             metricService,
             objectMapper,
+            null,
             null,
             null,
             null
@@ -128,6 +151,36 @@ public class SvcApiQueryService {
             objectMapper,
             infraDataSourceRepository,
             jdbcSqlExecutor,
+            null,
+            null
+        );
+    }
+
+    public SvcApiQueryService(
+        SvcApiRepository apiRepository,
+        CatalogDatasetRepository datasetRepository,
+        DatasetSecurityMetadataResolver metadataResolver,
+        DatasetSqlBuilder datasetSqlBuilder,
+        QueryGateway queryGateway,
+        CatalogMaskingService maskingService,
+        SvcApiMetricService metricService,
+        ObjectMapper objectMapper,
+        @Nullable InfraDataSourceRepository infraDataSourceRepository,
+        @Nullable JdbcSqlExecutor jdbcSqlExecutor,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+    ) {
+        this(
+            apiRepository,
+            datasetRepository,
+            metadataResolver,
+            datasetSqlBuilder,
+            queryGateway,
+            maskingService,
+            metricService,
+            objectMapper,
+            infraDataSourceRepository,
+            jdbcSqlExecutor,
+            policyEvaluator,
             null
         );
     }
@@ -144,7 +197,8 @@ public class SvcApiQueryService {
         ObjectMapper objectMapper,
         @Nullable InfraDataSourceRepository infraDataSourceRepository,
         @Nullable JdbcSqlExecutor jdbcSqlExecutor,
-        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator,
+        @Nullable CatalogRowFilterRuleRepository rowFilterRuleRepository
     ) {
         this.apiRepository = apiRepository;
         this.datasetRepository = datasetRepository;
@@ -157,6 +211,7 @@ public class SvcApiQueryService {
         this.infraDataSourceRepository = infraDataSourceRepository;
         this.jdbcSqlExecutor = jdbcSqlExecutor;
         this.policyEvaluator = policyEvaluator;
+        this.rowFilterRuleRepository = rowFilterRuleRepository;
     }
 
     /**
@@ -257,11 +312,50 @@ public class SvcApiQueryService {
             throw DataApiQueryException.badRequest("单次写入最多 200 行");
         }
 
+        DatasetSecurityMetadataResolver.ResolvedColumn dataLevelCol =
+            caller != null && caller.maxLevel() != null && metadataResolver != null
+                ? metadataResolver.findDataLevelColumnInfo(dataset).orElse(null)
+                : null;
+        String dataLevelGuard = null;
+        if (dataLevelCol != null && StringUtils.hasText(dataLevelCol.name())) {
+            String levelExpr = datasetSqlBuilder.quoteColumn(dataset, dataLevelCol.name());
+            List<DataLevel> allowed = Arrays
+                .stream(DataLevel.values())
+                .filter(level -> level.rank() <= caller.maxLevel().rank())
+                .toList();
+            String levelPredicate = DataLevelSqlHelper.buildPredicate(levelExpr, allowed, dataLevelCol.numeric());
+            if (!StringUtils.hasText(levelPredicate)) {
+                throw new IllegalStateException("无法生成数据密级过滤条件");
+            }
+            dataLevelGuard = "(" + levelExpr + " IS NULL OR " + levelPredicate + ")";
+        }
+        List<String> updateRowFilterPredicates = "UPDATE".equals(mode)
+            ? resolveEffectiveRowFilterPredicates(dataset, caller)
+            : List.of();
+        List<String> updateGuards = new ArrayList<>();
+        if (dataLevelGuard != null) {
+            updateGuards.add(dataLevelGuard);
+        }
+        for (String rowFilterExpr : updateRowFilterPredicates) {
+            updateGuards.add("(" + rowFilterExpr + ")");
+        }
+        boolean guardedByLevelOnly = dataLevelGuard != null && updateRowFilterPredicates.isEmpty();
+
         String tableRef = qualifyDatasetTable(dataset);
         List<PreparedWriteStatement> statements = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             if (row == null || row.isEmpty()) {
                 throw DataApiQueryException.badRequest("写入行不能为空对象");
+            }
+            if (dataLevelCol != null && StringUtils.hasText(dataLevelCol.name())) {
+                for (Map.Entry<String, Object> e : row.entrySet()) {
+                    if (e.getKey() != null && dataLevelCol.name().equalsIgnoreCase(e.getKey().trim()) && e.getValue() != null) {
+                        DataLevel targetLevel = DataLevel.normalize(String.valueOf(e.getValue()));
+                        if (targetLevel != null && targetLevel.rank() > caller.maxLevel().rank()) {
+                            throw DataApiQueryException.levelNotAllowed();
+                        }
+                    }
+                }
             }
             if ("INSERT".equals(mode)) {
                 List<String> cols = new ArrayList<>();
@@ -280,7 +374,7 @@ public class SvcApiQueryService {
                 }
                 String placeholders = String.join(", ", java.util.Collections.nCopies(cols.size(), "?"));
                 String sql = "INSERT INTO " + tableRef + " (" + String.join(", ", cols) + ") VALUES (" + placeholders + ")";
-                statements.add(new PreparedWriteStatement(sql, params));
+                statements.add(new PreparedWriteStatement(sql, params, null, null, false));
             } else {
                 Object pkValue = row.get(pk);
                 if (pkValue == null || String.valueOf(pkValue).isBlank()) {
@@ -303,9 +397,14 @@ public class SvcApiQueryService {
                     throw DataApiQueryException.badRequest("UPDATE 至少需要一个非主键可写字段");
                 }
                 params.add(pkValue);
-                String sql = "UPDATE " + tableRef + " SET " + String.join(", ", sets) +
-                    " WHERE " + datasetSqlBuilder.quoteColumn(dataset, pk) + " = ?";
-                statements.add(new PreparedWriteStatement(sql, params));
+                String quotedPk = datasetSqlBuilder.quoteColumn(dataset, pk);
+                StringBuilder where = new StringBuilder(quotedPk).append(" = ?");
+                for (String guard : updateGuards) {
+                    where.append(" AND ").append(guard);
+                }
+                String sql = "UPDATE " + tableRef + " SET " + String.join(", ", sets) + " WHERE " + where;
+                String pkExistsSql = updateGuards.isEmpty() ? null : ("SELECT 1 FROM " + tableRef + " WHERE " + quotedPk + " = ?");
+                statements.add(new PreparedWriteStatement(sql, params, pkExistsSql, pkValue, guardedByLevelOnly));
             }
         }
 
@@ -359,7 +458,13 @@ public class SvcApiQueryService {
                         for (int i = 0; i < params.size(); i++) {
                             ps.setObject(i + 1, params.get(i));
                         }
-                        affectedTotal += ps.executeUpdate();
+                        int updated = ps.executeUpdate();
+                        if (updated == 0 && stmt.pkExistsSql() != null && pkRowExists(conn, stmt.pkExistsSql(), stmt.pkValue())) {
+                            throw stmt.guardedByLevelOnly()
+                                ? DataApiQueryException.levelNotAllowed()
+                                : DataApiQueryException.writeNotAllowed("目标数据行受密级或行过滤策略保护，禁止更新");
+                        }
+                        affectedTotal += updated;
                     }
                 }
                 if (originalAutoCommit) {
@@ -392,6 +497,15 @@ public class SvcApiQueryService {
             throw ex;
         } catch (SQLException ex) {
             throw DataApiQueryException.notReady("无法连接目标数据源执行写入：" + ex.getMessage());
+        }
+    }
+
+    private boolean pkRowExists(Connection conn, String pkExistsSql, Object pkValue) throws SQLException {
+        try (PreparedStatement checkPs = conn.prepareStatement(pkExistsSql)) {
+            checkPs.setObject(1, pkValue);
+            try (ResultSet rs = checkPs.executeQuery()) {
+                return rs != null && rs.next();
+            }
         }
     }
 
@@ -606,9 +720,9 @@ public class SvcApiQueryService {
             policyEvaluator
                 .resolveDeptPredicate(dataset, alias, effectiveDept, privilegedBypass)
                 .ifPresent(predicates::add);
-            for (String rowFilterExpr : policyEvaluator.resolveRowFilterPredicates(dataset, userRoles, privilegedBypass)) {
-                predicates.add("(" + rowFilterExpr + ")");
-            }
+        }
+        for (String rowFilterExpr : resolveEffectiveRowFilterPredicates(dataset, caller)) {
+            predicates.add("(" + rowFilterExpr + ")");
         }
 
         // User filters
@@ -655,6 +769,81 @@ public class SvcApiQueryService {
         }
         sql.append(" LIMIT ").append(limit);
         return sql.toString();
+    }
+
+    private List<String> resolveEffectiveRowFilterPredicates(CatalogDataset dataset, @Nullable DataApiCaller caller) {
+        if (dataset == null) {
+            return List.of();
+        }
+        Collection<String> userRoles = SecurityUtils.getCurrentUserAuthorities();
+        boolean privilegedBypass = DatasetRowColumnPolicyEvaluator.isPrivilegedBypass(userRoles);
+        if (privilegedBypass) {
+            return List.of();
+        }
+        boolean internalServiceCall = isInternalServiceOrExternalCall(userRoles, caller);
+        Set<String> merged = new LinkedHashSet<>();
+
+        if (policyEvaluator != null) {
+            Collection<String> evalRoles = internalServiceCall ? expandInternalServiceRoles(userRoles) : userRoles;
+            for (String expr : policyEvaluator.resolveRowFilterPredicates(dataset, evalRoles, false)) {
+                if (StringUtils.hasText(expr)) {
+                    merged.add(expr);
+                }
+            }
+        }
+
+        if (internalServiceCall && rowFilterRuleRepository != null) {
+            List<CatalogRowFilterRule> rules = rowFilterRuleRepository.findByDataset(dataset);
+            if (rules != null) {
+                for (CatalogRowFilterRule rule : rules) {
+                    if (rule == null || !appliesToExternalConsumer(rule.getRoles())) {
+                        continue;
+                    }
+                    String safe = DatasetRowColumnPolicyEvaluator.sanitizePredicate(rule.getExpression());
+                    if (safe != null) {
+                        merged.add(safe);
+                    }
+                }
+            }
+        }
+        return List.copyOf(merged);
+    }
+
+    private static boolean isInternalServiceOrExternalCall(
+        @Nullable Collection<String> userRoles,
+        @Nullable DataApiCaller caller
+    ) {
+        if (userRoles != null) {
+            for (String role : userRoles) {
+                String normalized = DatasetRowColumnPolicyEvaluator.normalizeRole(role);
+                if (AuthoritiesConstants.SERVICE_INTERNAL.equalsIgnoreCase(normalized)) {
+                    return true;
+                }
+            }
+        }
+        return caller != null && StringUtils.hasText(caller.appCode()) && (userRoles == null || userRoles.isEmpty());
+    }
+
+    private static Collection<String> expandInternalServiceRoles(@Nullable Collection<String> userRoles) {
+        Set<String> expanded = new LinkedHashSet<>();
+        if (userRoles != null) {
+            expanded.addAll(userRoles);
+        }
+        expanded.addAll(EXTERNAL_CONSUMER_ROLES);
+        return expanded;
+    }
+
+    private static boolean appliesToExternalConsumer(@Nullable String rolesCsv) {
+        if (!StringUtils.hasText(rolesCsv)) {
+            return true;
+        }
+        for (String part : rolesCsv.split(",")) {
+            String normalized = DatasetRowColumnPolicyEvaluator.normalizeRole(part);
+            if (normalized != null && !DatasetRowColumnPolicyEvaluator.isPrivilegedBypass(List.of(normalized))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void appendSorting(StringBuilder sql, CatalogDataset dataset, Set<String> allowedColumns, Map<String, Object> request, String alias) {

@@ -98,6 +98,74 @@ class PlatformSourceReadPolicyClientTest {
         assertThat(read().authorized()).isFalse();
     }
 
+    @Test
+    void parsesMaskingStrategiesBypassedAndPolicySourceFields() {
+        server.expect(anything()).andRespond(withSuccess(
+            """
+            {
+              "applyRls": true,
+              "predicates": ["dept_code = 'INFO'", "region = 'EAST'"],
+              "maskedColumns": ["phone", "id_card"],
+              "maskingStrategies": {"phone": "MASK_PHONE", "id_card": "HASH"},
+              "bypassed": false,
+              "policySource": "platform-row-filter+masking"
+            }
+            """,
+            MediaType.APPLICATION_JSON
+        ));
+        var result = read();
+        assertThat(result.authorized()).isTrue();
+        assertThat(result.applyRls()).isTrue();
+        assertThat(result.bypassed()).isFalse();
+        assertThat(result.policySource()).isEqualTo("platform-row-filter+masking");
+        assertThat(result.predicates()).containsExactly("dept_code = 'INFO'", "region = 'EAST'");
+        assertThat(result.maskedColumns()).containsExactly("phone", "id_card");
+        assertThat(result.maskingStrategies())
+            .containsEntry("phone", "MASK_PHONE")
+            .containsEntry("id_card", "HASH");
+    }
+
+    @Test
+    void parsesPrivilegedBypassedResponse() {
+        server.expect(anything()).andRespond(withSuccess(
+            """
+            {
+              "applyRls": true,
+              "predicates": [],
+              "maskedColumns": [],
+              "maskingStrategies": {},
+              "bypassed": true,
+              "policySource": "platform-permission"
+            }
+            """,
+            MediaType.APPLICATION_JSON
+        ));
+        var result = read();
+        assertThat(result.authorized()).isTrue();
+        assertThat(result.bypassed()).isTrue();
+        assertThat(result.predicates()).isEmpty();
+        assertThat(result.maskingStrategies()).isEmpty();
+    }
+
+    @Test
+    void malformedMaskingStrategiesFailsClosed() {
+        server.expect(anything()).andRespond(withSuccess(
+            "{\"applyRls\":true,\"predicates\":[],\"maskedColumns\":[],\"maskingStrategies\":[\"bad\"]}",
+            MediaType.APPLICATION_JSON
+        ));
+        var result = read();
+        assertThat(result.authorized()).isFalse();
+        assertThat(result.status()).isEqualTo("UNAVAILABLE");
+    }
+
+    @Test
+    void unprocessableDatasetMissMapsToNotResolved() {
+        server.expect(anything()).andRespond(withStatus(HttpStatus.UNPROCESSABLE_ENTITY));
+        var result = read();
+        assertThat(result.authorized()).isFalse();
+        assertThat(result.status()).isEqualTo("NOT_RESOLVED");
+    }
+
     private PlatformPermissionClient.SourcePolicy read() {
         return client.sourceReadPolicy("xiezm", "ROLE_INST_DATA_OWNER", "INFO", "CONFIDENTIAL", "source-key", "SECRET");
     }

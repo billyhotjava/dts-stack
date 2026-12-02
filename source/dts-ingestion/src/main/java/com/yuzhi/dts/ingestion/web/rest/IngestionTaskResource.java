@@ -347,12 +347,15 @@ public class IngestionTaskResource {
             );
             validateSyncModeCapability(connectorType, syncMode);
             boolean isApiSource = ApiConnectorTypes.CONNECTOR_TYPE.equals(connectorType);
-            if (!isDraft && !isApiSource && request.destination() == null) {
+            boolean isKafkaSource = com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE.equals(connectorType);
+            if (!isDraft && !isApiSource && !isKafkaSource && request.destination() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "缺少目标端配置");
             }
             List<String> streamTables = resolveStreamTables(request.streams());
             com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource =
-                isFileSource ? null : sourceResolver.resolve(request.source().dataSourceId(), streamTables);
+                (isFileSource || request.source().dataSourceId() == null)
+                    ? null
+                    : sourceResolver.resolve(request.source().dataSourceId(), streamTables);
             String readerType = resolvePlugin(
                 request.source().type(),
                 safeMap(request.source().config()),
@@ -376,6 +379,8 @@ public class IngestionTaskResource {
             readerType = normalizeAddaxPlugin(readerType, true);
             if (isApiSource) {
                 readerType = ApiConnectorTypes.DEFAULT_READER_TYPE;
+            } else if (isKafkaSource) {
+                readerType = com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE;
             }
             if (!StringUtils.hasText(readerType)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "缺少 Addax Reader 类型");
@@ -504,7 +509,7 @@ public class IngestionTaskResource {
 
             if (isDraft) {
                 List<Map<String, String>> databaseMappings = List.of();
-                if (!isFileSource && !isApiSource) {
+                if (!isFileSource && !isApiSource && !isKafkaSource) {
                     databaseMappings = prepareDatabaseTableMapping(request, sourceOverrides, mergedReaderConfig, writerConfig);
                     if (!StringUtils.hasText(writerType) || writerConfig.isEmpty()) {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "缺少目标数据库配置");
@@ -522,7 +527,11 @@ public class IngestionTaskResource {
                 taskDTO.setSourceType(readerType);
                 taskDTO.setSourceDataSourceId(request.source().dataSourceId());
                 if (!sourceOverrides.isEmpty()) {
-                    taskDTO.setSourceConfig(toJsonNode(sourceOverrides));
+                    taskDTO.setSourceConfig(
+                        isKafkaSource
+                            ? IngestionSensitiveConfigSupport.stripRawSecrets(toJsonNode(sourceOverrides))
+                            : toJsonNode(sourceOverrides)
+                    );
                 }
                 if (StringUtils.hasText(writerType)) {
                     taskDTO.setDestinationType(writerType);
@@ -542,6 +551,21 @@ public class IngestionTaskResource {
                 taskDTO.setAirflowDagId(airflowRequest == null ? null : normalize(airflowRequest.dagId()));
                 if (!databaseMappings.isEmpty()) {
                     taskDTO.setTableMapping(toJsonNode(databaseMappings));
+                } else if (isKafkaSource) {
+                    String kafkaTopic = normalize(sourceOverrides.get("topic"));
+                    if (!StringUtils.hasText(kafkaTopic) && !streamTables.isEmpty()) {
+                        kafkaTopic = normalize(streamTables.get(0));
+                    }
+                    String kafkaTarget = normalize(sourceOverrides.get("targetTable"));
+                    if (!StringUtils.hasText(kafkaTarget)) {
+                        List<String> destTables = extractTables(writerConfig);
+                        if (!destTables.isEmpty()) {
+                            kafkaTarget = normalize(destTables.get(0));
+                        }
+                    }
+                    if (StringUtils.hasText(kafkaTopic) && StringUtils.hasText(kafkaTarget)) {
+                        taskDTO.setTableMapping(toJsonNode(List.of(Map.of("source", kafkaTopic, "target", kafkaTarget))));
+                    }
                 }
                 if (isApiSource) {
                     List<Map<String, String>> apiTableMapping = ApiSourceConfigNormalizer.deriveOdsMappings(
@@ -1584,8 +1608,13 @@ public class IngestionTaskResource {
             || "csv".equals(lower)
             || "json".equals(lower)
             || "log".equals(lower)
+            || "file".equals(lower)
             || "excelreader".equals(lower)
-            || "txtfilereader".equals(lower);
+            || "txtfilereader".equals(lower)
+            || "jsonfilereader".equals(lower)
+            || "logfilereader".equals(lower)
+            || "jsonreader".equals(lower)
+            || "logreader".equals(lower);
     }
 
     private String resolveFileReaderType(String sourceType) {
@@ -1596,8 +1625,8 @@ public class IngestionTaskResource {
         return switch (lower) {
             case "excel", "excelreader" -> "excelreader";
             case "csv", "txtfilereader" -> "txtfilereader";
-            case "json" -> "json";
-            case "log" -> "log";
+            case "json", "jsonfilereader", "jsonreader" -> "jsonfilereader";
+            case "log", "logfilereader", "logreader" -> "logfilereader";
             default -> null;
         };
     }

@@ -1,7 +1,7 @@
 import type { IngestionTaskDTO } from "../../../api/ingestion.ts";
 import type { DataSourceSelectionItem } from "../../../api/services/dataSourcesService.ts";
 
-export type AccessKind = "overview" | "database" | "api" | "file";
+export type AccessKind = "overview" | "database" | "api" | "file" | "kafka";
 export type AccessSourceKind = Exclude<AccessKind, "overview">;
 export type AccessLifecycle = "draft" | "active" | "paused" | "deleted" | "unknown";
 /** 按最近一次运行结果筛选，取值与后端 health 参数一致。 */
@@ -26,7 +26,22 @@ export type AccessWorkspaceRow = {
 };
 
 const API_TYPES = new Set(["api", "http", "https", "http_api", "api_http", "rest", "rest_api", "httpreader"]);
-const FILE_TYPES = new Set(["file", "excel", "csv", "json", "txt", "txtfilereader", "excelreader", "csvreader"]);
+const FILE_TYPES = new Set([
+	"file",
+	"excel",
+	"csv",
+	"json",
+	"log",
+	"txt",
+	"txtfilereader",
+	"excelreader",
+	"csvreader",
+	"jsonfilereader",
+	"logfilereader",
+	"jsonreader",
+	"logreader",
+]);
+const KAFKA_TYPES = new Set(["kafka", "mq", "mq_kafka", "kafka_stream", "kafkareader"]);
 
 const normalize = (value: unknown) =>
 	String(value ?? "")
@@ -36,7 +51,9 @@ const normalize = (value: unknown) =>
 export const parseAccessKind = (value: string | null | undefined): AccessKind => {
 	const normalized = normalize(value);
 	if (normalized === "files") return "file";
-	if (normalized === "database" || normalized === "api" || normalized === "file") return normalized;
+	if (normalized === "database" || normalized === "api" || normalized === "file" || normalized === "kafka") {
+		return normalized;
+	}
 	return "overview";
 };
 
@@ -45,6 +62,7 @@ const resolveKind = (task: IngestionTaskDTO, source?: DataSourceSelectionItem): 
 		.map(normalize)
 		.filter(Boolean);
 	if (candidates.some((candidate) => API_TYPES.has(candidate) || candidate.includes("http"))) return "api";
+	if (candidates.some((candidate) => KAFKA_TYPES.has(candidate) || candidate.includes("kafka"))) return "kafka";
 	if (candidates.some((candidate) => FILE_TYPES.has(candidate) || candidate.includes("file"))) return "file";
 	return "database";
 };
@@ -81,6 +99,11 @@ const resolveResourceSummary = (task: IngestionTaskDTO, kind: AccessSourceKind) 
 		const method = String(config.method || config.httpMethod || "GET").toUpperCase();
 		const path = String(config.resourcePath || config.apiResourcePath || config.path || config.endpoint || "API 资源");
 		return `${method} ${path}`;
+	}
+	if (kind === "kafka") {
+		const topic = String(config.topic || config.topicName || "Kafka Topic");
+		const target = String(config.targetTable || "");
+		return target ? `Topic ${topic} -> ${target}` : `Topic ${topic}`;
 	}
 	const mappings = arrayValue(task.tableMapping);
 	const selectedTables = arrayValue(config.selectedTables || config.tables);

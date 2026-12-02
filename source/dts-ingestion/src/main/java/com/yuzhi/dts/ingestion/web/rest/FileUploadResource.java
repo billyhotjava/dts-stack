@@ -252,7 +252,8 @@ public class FileUploadResource {
         for (int i = 0; i < parsed.columns().size(); i++) {
             ColumnInfo col = parsed.columns().get(i);
             String colName = odsTableWriter.sanitizeColumnName(col.name(), i, used);
-            cols.add(new ManagedOdsTableWriter.ColumnDef(colName, "TEXT"));
+            String sqlType = odsTableWriter.resolveSafeColumnSqlType(col.inferredType(), parsed.rows(), i);
+            cols.add(new ManagedOdsTableWriter.ColumnDef(colName, sqlType));
         }
         cols.add(new ManagedOdsTableWriter.ColumnDef("_dts_source_file", "VARCHAR(500)"));
         cols.add(new ManagedOdsTableWriter.ColumnDef("_dts_file_hash", "VARCHAR(128)"));
@@ -281,6 +282,9 @@ public class FileUploadResource {
 
         boolean truncate = "REPLACE".equalsIgnoreCase(request.loadMode())
             || "FULL_REFRESH".equalsIgnoreCase(request.loadMode());
+        Map<String, Object> dedupDeleteFilter = (!truncate && StringUtils.hasText(parsed.fileHash()))
+            ? Map.of("_dts_file_hash", parsed.fileHash())
+            : Map.of();
         try {
             ManagedOdsTableWriter.TableRef ref = odsTableWriter.parseAndValidateTarget(request.targetTable());
             long written = odsTableWriter.writeRows(
@@ -289,6 +293,7 @@ public class FileUploadResource {
                 cols,
                 landRows,
                 truncate,
+                dedupDeleteFilter,
                 List.of(),
                 ManagedOdsTableWriter.ConflictMode.NONE
             );

@@ -164,7 +164,7 @@ export default function FileClassificationIntake({
 			<Form.Item label="上传文件" required>
 				<Upload
 					secretModule
-					accept=".xlsx,.csv"
+					accept=".xlsx,.xls,.csv,.json,.jsonl,.ndjson,.log,.txt"
 					maxCount={1}
 					showUploadList={false}
 					customRequest={async ({ file, onSuccess, onError }) => {
@@ -175,8 +175,12 @@ export default function FileClassificationIntake({
 					<p className="ant-upload-drag-icon">
 						<InboxOutlined />
 					</p>
-					<p className="ant-upload-text">{uploadingFile ? "上传中..." : "点击或拖拽上传 Excel / CSV 文件"}</p>
-					<p className="ant-upload-hint">{normalizedSelection ? "支持 .xlsx, .csv 格式" : "请先选择文件密级"}</p>
+					<p className="ant-upload-text">
+						{uploadingFile ? "上传中..." : "点击或拖拽上传 Excel / CSV / JSON / 日志文件"}
+					</p>
+					<p className="ant-upload-hint">
+						{normalizedSelection ? "支持 .xlsx, .xls, .csv, .json, .jsonl, .ndjson, .log, .txt 格式" : "请先选择文件密级"}
+					</p>
 				</Upload>
 			</Form.Item>
 			{fileUploadResult ? (

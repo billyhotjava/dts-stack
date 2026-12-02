@@ -153,6 +153,8 @@ final class GovernanceMapper {
         dto.setCreatedBy(entity.getCreatedBy());
         dto.setAlertStatus(entity.getAlertStatus());
         dto.setAlertOwnerLogin(entity.getAlertOwnerLogin());
+        dto.setAlertRecoveredAt(entity.getAlertRecoveredAt());
+        dto.setCleansingApplied(entity.getCleansingApplied());
         dto.setMetrics(metrics == null ? Collections.emptyList() : metrics.stream().map(GovernanceMapper::toDto).collect(Collectors.toList()));
         return dto;
     }

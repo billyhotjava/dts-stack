@@ -13,28 +13,37 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogRowFilterRule;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.catalog.CatalogRowFilterRuleRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
 import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class SvcApiControlledWriteTest {
 
@@ -206,6 +215,140 @@ class SvcApiControlledWriteTest {
 
         assertThat(dsAExecutedSqls).isEmpty();
         verify(jdbcSqlExecutor, never()).getConnection(any());
+    }
+
+    @AfterEach
+    void clearSecurity() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("GAP-19: UPDATE 强制行级 data_level 约束与 CatalogRowFilterRule 谓词；命中受保护主键时 403 并回滚整批零写入")
+    void updateEnforcesRowDataLevelAndRowFiltersAndRejectsProtectedPkWithRollback() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "service:dts-dataservice",
+                "n/a",
+                List.of(new SimpleGrantedAuthority(AuthoritiesConstants.SERVICE_INTERNAL))
+            )
+        );
+        DatasetSecurityMetadataResolver resolver = mock(DatasetSecurityMetadataResolver.class);
+        when(resolver.findDataLevelColumnInfo(dataset))
+            .thenReturn(Optional.of(new DatasetSecurityMetadataResolver.ResolvedColumn("data_level", "varchar", false)));
+
+        CatalogRowFilterRuleRepository rowFilterRepo = mock(CatalogRowFilterRuleRepository.class);
+        CatalogRowFilterRule roleRule = new CatalogRowFilterRule();
+        roleRule.setRoles(AuthoritiesConstants.EMPLOYEE);
+        roleRule.setExpression("dept_code = 'D01'");
+        when(rowFilterRepo.findByDataset(dataset)).thenReturn(List.of(roleRule));
+
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        DatasetRowColumnPolicyEvaluator evaluator = new DatasetRowColumnPolicyEvaluator(
+            rowFilterRepo, null, null, null, resolver, sqlBuilder, null
+        );
+        SvcApiQueryService guardedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            resolver,
+            sqlBuilder,
+            mock(QueryGateway.class),
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            infraDataSourceRepository,
+            jdbcSqlExecutor,
+            evaluator,
+            rowFilterRepo
+        );
+
+        List<String> executedSqls = new ArrayList<>();
+        Connection guardedConn = mock(Connection.class);
+        when(guardedConn.getAutoCommit()).thenReturn(true);
+        when(guardedConn.prepareStatement(anyString())).thenAnswer(inv -> {
+            String sql = inv.getArgument(0);
+            PreparedStatement ps = mock(PreparedStatement.class);
+            if (sql.startsWith("UPDATE ")) {
+                when(ps.executeUpdate()).thenAnswer(execInv -> {
+                    executedSqls.add(sql);
+                    return 0; // Blocked by data_level or row filter
+                });
+            } else if (sql.startsWith("SELECT 1 ")) {
+                ResultSet rs = mock(ResultSet.class);
+                when(rs.next()).thenReturn(true); // PK exists with higher level / blocked by filter!
+                when(ps.executeQuery()).thenReturn(rs);
+            }
+            return ps;
+        });
+        when(jdbcSqlExecutor.getConnection(dsA)).thenReturn(guardedConn);
+
+        Map<String, Object> updateBody = Map.of(
+            "mode", "UPDATE",
+            "row", Map.of("order_no", "ORD-SECRET-1", "status", "TAMPERED")
+        );
+
+        assertThatThrownBy(() ->
+            guardedService.write("orders.sync", updateBody, new DataApiCaller("erp", DataLevel.DATA_INTERNAL))
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(403));
+
+        assertThat(executedSqls).singleElement().asString()
+            .contains("WHERE \"order_no\" = ?")
+            .contains("(\"data_level\" IS NULL OR UPPER(TRIM(\"data_level\")) IN (")
+            .contains("DATA_INTERNAL")
+            .doesNotContain("DATA_SECRET")
+            .contains("(dept_code = 'D01')");
+        verify(guardedConn).rollback();
+        verify(guardedConn, never()).commit();
+        verify(metricService, never()).recordCall(any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("GAP-19: UPDATE 主键不存在时（0 行更新且 PK 查询无记录）正常返回 affectedRows=0 不误报 403")
+    void updateMissingPkReturnsZeroAffectedWithoutFalseForbidden() throws Exception {
+        DatasetSecurityMetadataResolver resolver = mock(DatasetSecurityMetadataResolver.class);
+        when(resolver.findDataLevelColumnInfo(dataset))
+            .thenReturn(Optional.of(new DatasetSecurityMetadataResolver.ResolvedColumn("data_level", "varchar", false)));
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        SvcApiQueryService guardedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            resolver,
+            sqlBuilder,
+            mock(QueryGateway.class),
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            infraDataSourceRepository,
+            jdbcSqlExecutor
+        );
+
+        Connection guardedConn = mock(Connection.class);
+        when(guardedConn.getAutoCommit()).thenReturn(true);
+        when(guardedConn.prepareStatement(anyString())).thenAnswer(inv -> {
+            String sql = inv.getArgument(0);
+            PreparedStatement ps = mock(PreparedStatement.class);
+            if (sql.startsWith("UPDATE ")) {
+                when(ps.executeUpdate()).thenReturn(0);
+            } else if (sql.startsWith("SELECT 1 ")) {
+                ResultSet rs = mock(ResultSet.class);
+                when(rs.next()).thenReturn(false); // PK truly does not exist
+                when(ps.executeQuery()).thenReturn(rs);
+            }
+            return ps;
+        });
+        when(jdbcSqlExecutor.getConnection(dsA)).thenReturn(guardedConn);
+
+        Map<String, Object> resp = guardedService.write(
+            "orders.sync",
+            Map.of("mode", "UPDATE", "row", Map.of("order_no", "ORD-NONE", "status", "CLOSED")),
+            new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+        );
+
+        assertThat(resp.get("affectedRows")).isEqualTo(0);
+        verify(guardedConn).commit();
     }
 
     private static InfraDataSource activePostgres(UUID id, String name, String jdbcUrl) {

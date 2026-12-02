@@ -33,6 +33,7 @@ public class KafkaSourceConnector implements SourceConnector {
         "real_time",
         "micro_batch",
         "streaming",
+        "kafka_stream",
         "incremental",
         "cdc",
         "full_refresh"

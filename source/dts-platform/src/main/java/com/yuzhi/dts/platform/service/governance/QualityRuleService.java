@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +61,7 @@ public class QualityRuleService {
     private final QualityEffectiveDepartmentResolver departmentResolver;
     private final QualityDatasetReadGuard datasetReadGuard;
     private final QualityRulePreflightService preflight;
+    private final QualityRunService qualityRunService;
 
     public QualityRuleService(
         GovRuleRepository ruleRepository,
@@ -76,6 +78,41 @@ public class QualityRuleService {
         QualityDatasetReadGuard datasetReadGuard,
         QualityRulePreflightService preflight
     ) {
+        this(
+            ruleRepository,
+            versionRepository,
+            bindingRepository,
+            datasetRepository,
+            defaultLakeDatasetGuard,
+            qualityAuditRecorder,
+            objectMapper,
+            properties,
+            accessChecker,
+            organizationVisibilityService,
+            departmentResolver,
+            datasetReadGuard,
+            preflight,
+            null
+        );
+    }
+
+    @Autowired
+    public QualityRuleService(
+        GovRuleRepository ruleRepository,
+        GovRuleVersionRepository versionRepository,
+        GovRuleBindingRepository bindingRepository,
+        CatalogDatasetRepository datasetRepository,
+        DefaultLakeDatasetGuard defaultLakeDatasetGuard,
+        QualityAuditRecorder qualityAuditRecorder,
+        ObjectMapper objectMapper,
+        GovernanceProperties properties,
+        AccessChecker accessChecker,
+        OrganizationVisibilityService organizationVisibilityService,
+        QualityEffectiveDepartmentResolver departmentResolver,
+        QualityDatasetReadGuard datasetReadGuard,
+        QualityRulePreflightService preflight,
+        QualityRunService qualityRunService
+    ) {
         this.ruleRepository = ruleRepository;
         this.versionRepository = versionRepository;
         this.bindingRepository = bindingRepository;
@@ -89,6 +126,7 @@ public class QualityRuleService {
         this.departmentResolver = departmentResolver;
         this.datasetReadGuard = datasetReadGuard;
         this.preflight = preflight;
+        this.qualityRunService = qualityRunService;
     }
 
     @Transactional(readOnly = true)
@@ -341,6 +379,7 @@ public class QualityRuleService {
             activeDeptHeader,
             rule.getOwnerDept()
         );
+        boolean wasEnabled = !Boolean.FALSE.equals(rule.getEnabled());
         applyRuleMetadata(rule, request, ownerDept);
         ruleRepository.save(rule);
 
@@ -349,6 +388,9 @@ public class QualityRuleService {
         rule.setLatestVersion(version);
         ruleRepository.save(rule);
         ruleRepository.flush();
+        if (wasEnabled && Boolean.FALSE.equals(rule.getEnabled()) && qualityRunService != null) {
+            qualityRunService.resolveAlertsForRule(rule.getId());
+        }
 
         GovRule persisted = ruleRepository.findById(id).orElseThrow();
         Map<String, Object> after = toRuleAuditView(persisted);
@@ -410,6 +452,9 @@ public class QualityRuleService {
         rule.setEnabled(enabled);
         ruleRepository.save(rule);
         ruleRepository.flush();
+        if (!enabled && qualityRunService != null) {
+            qualityRunService.resolveAlertsForRule(rule.getId());
+        }
         Map<String, Object> after = toRuleAuditView(rule);
         Map<String, Object> auditPayload = new java.util.LinkedHashMap<>();
         auditPayload.put("before", before);

@@ -91,6 +91,8 @@ export type QualityRun = {
 	failingRowsSample?: Array<Record<string, unknown>>;
 	alertStatus?: string;
 	alertOwnerLogin?: string;
+	alertRecoveredAt?: string;
+	cleansingApplied?: boolean;
 };
 
 export type QualityWorkflowRun = {
@@ -216,4 +218,11 @@ export const qualityRuleNameLabel = (value: unknown, fallback = "-") => {
 	const text = String(value ?? "").trim();
 	if (!text) return fallback;
 	return text.replace(/^Sprint\s*\d+\s*[-_:：]?\s*/i, "").replace(/KPI/gi, "指标");
+};
+
+export const selectWorkflowAlertRun = (runs?: QualityRun[]): QualityRun | undefined => {
+	if (!runs || runs.length === 0) return undefined;
+	const alerted = runs.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED");
+	if (alerted) return alerted;
+	return runs.find((item) => String(item.alertStatus || "").toUpperCase() === "RESOLVED");
 };

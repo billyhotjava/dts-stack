@@ -21,6 +21,7 @@ import { actionColumn, CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
 import {
 	ManagePermissionHint,
+	QualityAlertStatus,
 	QualityEmpty,
 	QualityPageHeading,
 	QualityStatus,
@@ -41,6 +42,7 @@ import {
 	type QualityRun,
 	type QualityTask,
 	type QualityWorkflowRun,
+	selectWorkflowAlertRun,
 	toList,
 } from "./qualityTypes";
 import { useDefaultLakeDatasets } from "./useDefaultLakeDatasets";
@@ -111,7 +113,14 @@ export function MonitorListPage() {
 	const latestAlertByJob = useMemo(() => {
 		const map = new Map<string, QualityRun>();
 		for (const run of runs) {
-			if (run.jobId && String(run.alertStatus || "").toUpperCase() === "ALERTED" && !map.has(run.jobId)) {
+			if (!run.jobId) continue;
+			const alertStatus = String(run.alertStatus || "").toUpperCase();
+			if (alertStatus === "ALERTED") {
+				const existing = map.get(run.jobId);
+				if (!existing || String(existing.alertStatus || "").toUpperCase() !== "ALERTED") {
+					map.set(run.jobId, run);
+				}
+			} else if (alertStatus === "RESOLVED" && !map.has(run.jobId)) {
 				map.set(run.jobId, run);
 			}
 		}
@@ -195,18 +204,21 @@ export function MonitorListPage() {
 		{
 			title: "告警状态",
 			key: "alertStatus",
-			width: 160,
+			width: 180,
 			render: (_, row) => {
 				const workflow = latestWorkflowByTask.get(row.id);
-				const alertedRun =
-					workflow?.ruleRuns?.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED") ||
-					(workflow?.id ? latestAlertByJob.get(workflow.id) : undefined);
-				if (alertedRun) {
+				const fallbackAlertRun = workflow?.id ? latestAlertByJob.get(workflow.id) : undefined;
+				const alertRun = selectWorkflowAlertRun([
+					...(workflow?.ruleRuns || []),
+					...(fallbackAlertRun ? [fallbackAlertRun] : []),
+				]);
+				if (alertRun) {
 					return (
-						<Space size={4} wrap>
-							<Tag color="warning">已告警</Tag>
-							{alertedRun.alertOwnerLogin ? <span className="text-xs">{alertedRun.alertOwnerLogin}</span> : null}
-						</Space>
+						<QualityAlertStatus
+							alertStatus={alertRun.alertStatus}
+							alertOwnerLogin={alertRun.alertOwnerLogin}
+							alertRecoveredAt={alertRun.alertRecoveredAt}
+						/>
 					);
 				}
 				const linkedRule = row.ruleId ? ruleById.get(row.ruleId) : undefined;
@@ -703,16 +715,15 @@ export function MonitorDetailPage() {
 						{
 							title: "告警状态",
 							key: "alertStatus",
-							width: 150,
+							width: 180,
 							render: (_, row) => {
-								const alerted = row.ruleRuns?.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED");
-								return alerted ? (
-									<Space size={4} wrap>
-										<Tag color="warning">已告警</Tag>
-										{alerted.alertOwnerLogin ? <span className="text-xs">{alerted.alertOwnerLogin}</span> : null}
-									</Space>
-								) : (
-									<Tag>无</Tag>
+								const alertRun = selectWorkflowAlertRun(row.ruleRuns);
+								return (
+									<QualityAlertStatus
+										alertStatus={alertRun?.alertStatus}
+										alertOwnerLogin={alertRun?.alertOwnerLogin}
+										alertRecoveredAt={alertRun?.alertRecoveredAt}
+									/>
 								);
 							},
 						},

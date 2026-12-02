@@ -56,7 +56,7 @@ public class ReferenceCodeInternalResource {
         List<StdCodeDirectory> dirs = directoryRepo
             .findAll()
             .stream()
-            .filter(d -> d != null && (d.getStatus() == null || d.getStatus() == 1))
+            .filter(ReferenceCodeInternalResource::isDirectoryEnabled)
             .filter(d -> {
                 if (kw == null) return true;
                 String c = d.getCodeTypeCode() != null ? d.getCodeTypeCode().toLowerCase(Locale.ROOT) : "";
@@ -97,6 +97,9 @@ public class ReferenceCodeInternalResource {
         @RequestParam(defaultValue = "false") boolean includeDisabled
     ) {
         String needle = code != null ? code.trim() : "";
+        if (needle.isEmpty()) {
+            throw DataApiQueryException.notFound();
+        }
         StdCodeDirectory dir = directoryRepo
             .findAll()
             .stream()
@@ -107,10 +110,15 @@ public class ReferenceCodeInternalResource {
             .findFirst()
             .orElseThrow(DataApiQueryException::notFound);
 
+        if (!includeDisabled && !isDirectoryEnabled(dir)) {
+            throw DataApiQueryException.notFound();
+        }
+
         List<StdCodeValue> values = valueRepo.findByCodeTypeIdOrderBySortNumAscCodeValueAsc(dir.getCodeTypeId());
 
-        List<Map<String, Object>> itemDtos = values
+        List<Map<String, Object>> itemDtos = (values == null ? List.<StdCodeValue>of() : values)
             .stream()
+            .filter(java.util.Objects::nonNull)
             .map(v -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("codeValue", v.getCodeValue());
@@ -126,9 +134,14 @@ public class ReferenceCodeInternalResource {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", dir.getCodeTypeCode());
         resp.put("name", dir.getCodeTypeName());
+        resp.put("status", dir.getStatus());
         resp.put("items", itemDtos);
         resp.put("total", itemDtos.size());
         return resp;
+    }
+
+    private static boolean isDirectoryEnabled(StdCodeDirectory dir) {
+        return dir != null && (dir.getStatus() == null || dir.getStatus() == 1);
     }
 
     @ExceptionHandler(DataApiQueryException.class)

@@ -1,6 +1,7 @@
 import { Alert, Button, Card, Empty, Space, Tag, Tooltip } from "antd";
 import type { ReactNode } from "react";
 import { statusLabel } from "@/utils/customerDisplayLabels";
+import { formatTime } from "@/utils/textUtils";
 import { UNAVAILABLE_CAPABILITIES } from "./qualityRoutes";
 
 export function QualityPageHeading({
@@ -94,4 +95,33 @@ export function QualityEmpty({ description }: { description: string }) {
 export function ManagePermissionHint({ canManage }: { canManage: boolean }) {
 	if (canManage) return null;
 	return <Tag color="orange">当前账号只读</Tag>;
+}
+
+export function QualityAlertStatus({
+	alertStatus,
+	alertOwnerLogin,
+	alertRecoveredAt,
+}: {
+	alertStatus?: string;
+	alertOwnerLogin?: string;
+	alertRecoveredAt?: string;
+}) {
+	const normalized = String(alertStatus || "").toUpperCase();
+	if (normalized === "ALERTED") {
+		return (
+			<Space size={4} wrap>
+				<Tag color="warning">已告警</Tag>
+				{alertOwnerLogin ? <span className="text-xs">{alertOwnerLogin}</span> : null}
+			</Space>
+		);
+	}
+	if (normalized === "RESOLVED") {
+		return (
+			<Space size={4} wrap>
+				<Tag color="success">已恢复</Tag>
+				{alertRecoveredAt ? <span className="text-xs text-slate-500">{formatTime(alertRecoveredAt)}</span> : null}
+			</Space>
+		);
+	}
+	return <Tag>无</Tag>;
 }

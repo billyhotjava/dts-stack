@@ -1121,6 +1121,9 @@ export interface RuleRunHistory {
 	status: string;
 	passRate: number | null;
 	failingRows: number;
+	alertStatus?: string;
+	alertOwnerLogin?: string;
+	alertRecoveredAt?: string;
 }
 
 export const getQualityDashboard = () => api.get<QualityDashboard>({ url: "/governance/quality/dashboard" });
@@ -1184,6 +1187,86 @@ export const previewTemplateSQL = (id: string, params: any) =>
 // Failing rows
 export const listFailingRows = (runId: string, params: any = {}) =>
 	api.get({ url: `/governance/quality/runs/${runId}/failing-rows`, params });
+
+// Quality rule-driven data cleansing
+export interface QualityCleansingFunction {
+	id: string;
+	code: string;
+	name: string;
+	category?: string;
+	targetType?: string;
+	template?: string;
+	expression?: string;
+	requiredParams?: string[];
+	parameterless?: boolean;
+	description?: string;
+	displayOrder?: number;
+	builtin?: boolean;
+}
+
+export interface QualityCleansingRequest {
+	runId: string;
+	functionCodes?: string[];
+	functionIds?: string[];
+	targetColumns?: string[];
+	params?: Record<string, unknown>;
+	sampleLimit?: number;
+	previewChecksum?: string;
+	reason?: string;
+}
+
+export interface QualityCleansingAppliedModel {
+	id?: string | null;
+	code: string;
+	name: string;
+	category?: string;
+	column: string;
+	renderedExpression: string;
+}
+
+export interface QualityCleansingSampleRow {
+	column: string;
+	beforeVal?: unknown;
+	afterVal?: unknown;
+}
+
+export interface QualityCleansingPreviewResult {
+	matched: boolean;
+	status: string;
+	reason?: string;
+	runId: string;
+	datasetId?: string;
+	targetTable?: string;
+	targetColumns?: string[];
+	matchSource?: string;
+	appliedModels?: QualityCleansingAppliedModel[];
+	affectedRows: number;
+	samples?: QualityCleansingSampleRow[];
+	previewChecksum?: string | null;
+}
+
+export interface QualityCleansingExecuteResult {
+	matched: boolean;
+	status: string;
+	reason?: string;
+	runId: string;
+	datasetId?: string;
+	targetTable?: string;
+	targetColumns?: string[];
+	matchSource?: string;
+	updatedRows: number;
+	affectedRows: number;
+	appliedModels?: QualityCleansingAppliedModel[];
+	editLogId?: string | null;
+	previewChecksum?: string | null;
+}
+
+export const listCleansingFunctions = () =>
+	api.get<QualityCleansingFunction[]>({ url: "/governance/quality/cleansing/functions" });
+export const previewCleansing = (data: QualityCleansingRequest) =>
+	api.post<QualityCleansingPreviewResult>({ url: "/governance/quality/cleansing/preview", data });
+export const executeCleansing = (data: QualityCleansingRequest) =>
+	api.post<QualityCleansingExecuteResult>({ url: "/governance/quality/cleansing/execute", data });
 
 // Quality tasks (运行策略；API 保留兼容命名)
 export const listQualityTasks = () => api.get<any[]>({ url: "/governance/quality/tasks" });

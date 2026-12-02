@@ -7,6 +7,7 @@ import {
 	restoreFileAdmissionFromTask,
 } from "./shared/fileClassificationAdmission.helpers";
 import type { FileLandingSpec } from "./shared/fileTargetSchemaMapping";
+import { resolveFileTypeFromName } from "./shared/ingestionFormHelpers";
 
 const asRecord = (value: unknown): Record<string, unknown> => {
 	if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
@@ -57,6 +58,11 @@ export const toManagedFile = (file: ManagedFileUploadResult | FileUploadResult):
 		classificationSeal: file.classificationSeal,
 		fieldClassifications: file.fieldClassifications,
 		suggestedTableName: file.suggestedTableName,
+		logTemplate: file.logTemplate,
+		logRegex: file.logRegex,
+		jsonPath: file.jsonPath,
+		parseErrorSummary: file.parseErrorSummary,
+		malformedLines: Array.isArray(file.malformedLines) ? file.malformedLines : undefined,
 	};
 };
 
@@ -117,7 +123,12 @@ export const extractManagedFileFromTask = (task: IngestionTaskDTO): ManagedFileU
 		: [];
 	return toManagedFile({
 		fileId,
-		fileType: typeof sourceConfig._fileType === "string" ? sourceConfig._fileType : "file",
+		fileType:
+			typeof sourceConfig._fileType === "string" && sourceConfig._fileType.trim()
+				? sourceConfig._fileType
+				: typeof sourceConfig.fileType === "string" && sourceConfig.fileType.trim()
+					? sourceConfig.fileType
+					: resolveFileTypeFromName(originalName),
 		originalName,
 		columns,
 		sheetName:
@@ -132,6 +143,31 @@ export const extractManagedFileFromTask = (task: IngestionTaskDTO): ManagedFileU
 		fileSize: typeof sourceConfig._fileSize === "number" ? sourceConfig._fileSize : undefined,
 		keyVersion: typeof sourceConfig._keyVersion === "string" ? sourceConfig._keyVersion : undefined,
 		encrypted: typeof sourceConfig._encrypted === "boolean" ? sourceConfig._encrypted : undefined,
+		logTemplate:
+			typeof sourceConfig._logTemplate === "string" && sourceConfig._logTemplate.trim()
+				? sourceConfig._logTemplate
+				: typeof sourceConfig.logTemplate === "string" && sourceConfig.logTemplate.trim()
+					? sourceConfig.logTemplate
+					: undefined,
+		logRegex:
+			typeof sourceConfig._logRegex === "string" && sourceConfig._logRegex.trim()
+				? sourceConfig._logRegex
+				: typeof sourceConfig.logRegex === "string" && sourceConfig.logRegex.trim()
+					? sourceConfig.logRegex
+					: undefined,
+		jsonPath:
+			typeof sourceConfig._jsonPath === "string" && sourceConfig._jsonPath.trim()
+				? sourceConfig._jsonPath
+				: typeof sourceConfig.jsonPath === "string" && sourceConfig.jsonPath.trim()
+					? sourceConfig.jsonPath
+					: undefined,
+		parseErrorSummary:
+			typeof sourceConfig._parseErrorSummary === "string" && sourceConfig._parseErrorSummary.trim()
+				? sourceConfig._parseErrorSummary
+				: undefined,
+		malformedLines: Array.isArray(sourceConfig._malformedLines)
+			? sourceConfig._malformedLines.filter((n): n is number => typeof n === "number" && Number.isFinite(n))
+			: undefined,
 		classification: normalizeClassification(
 			typeof sourceConfig.classification === "string"
 				? sourceConfig.classification
@@ -227,12 +263,17 @@ export const buildManagedFileSourceConfig = (
 	_fileSize: file.fileSize,
 	_keyVersion: file.keyVersion,
 	_encrypted: file.encrypted,
-	_fileType: file.fileType,
+	_fileType: file.fileType || resolveFileTypeFromName(file.originalName),
 	_fileColumns: file.columns,
 	_originalName: file.originalName,
 	// S10DC-167: the worksheet chosen in the wizard is what pre-check and the Addax run read.
 	...(file.sheetName ? { _sheetName: file.sheetName } : {}),
 	...(typeof file.sheetIndex === "number" ? { _sheetIndex: file.sheetIndex } : {}),
+	...(file.logTemplate ? { _logTemplate: file.logTemplate } : {}),
+	...(file.logRegex ? { _logRegex: file.logRegex } : {}),
+	...(file.jsonPath ? { _jsonPath: file.jsonPath } : {}),
+	...(file.parseErrorSummary ? { _parseErrorSummary: file.parseErrorSummary } : {}),
+	...(Array.isArray(file.malformedLines) && file.malformedLines.length ? { _malformedLines: file.malformedLines } : {}),
 	_autoId: autoId,
 	_fileLanding: fileLanding,
 	classification: file.classification,

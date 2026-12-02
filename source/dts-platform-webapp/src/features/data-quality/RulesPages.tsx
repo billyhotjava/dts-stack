@@ -15,7 +15,7 @@ import {
 } from "@/api/platformApi";
 import { actionColumn, CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
-import { ManagePermissionHint, QualityEmpty, QualityPageHeading, QualityStatus } from "./QualityShared";
+import { ManagePermissionHint, QualityAlertStatus, QualityEmpty, QualityPageHeading, QualityStatus } from "./QualityShared";
 import { qualityPath } from "./qualityRoutes";
 import {
 	type DataStandardOption,
@@ -721,16 +721,14 @@ export function RuleDetailPage() {
 						{
 							title: "告警状态",
 							key: "alertStatus",
-							width: 150,
-							render: (_, row) =>
-								String(row.alertStatus || "").toUpperCase() === "ALERTED" ? (
-									<Space size={4}>
-										<Tag color="warning">已告警</Tag>
-										{row.alertOwnerLogin ? <span>{row.alertOwnerLogin}</span> : null}
-									</Space>
-								) : (
-									<Tag>无</Tag>
-								),
+							width: 180,
+							render: (_, row) => (
+								<QualityAlertStatus
+									alertStatus={row.alertStatus}
+									alertOwnerLogin={row.alertOwnerLogin}
+									alertRecoveredAt={row.alertRecoveredAt}
+								/>
+							),
 						},
 					]}
 				/>

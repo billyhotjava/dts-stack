@@ -226,11 +226,18 @@ final class IssueTicketQueryService {
     }
 
     private boolean dataLevelAllowed(GovIssueTicket ticket) {
+        if (ticket == null) {
+            return false;
+        }
         DataLevel required = DataLevel.normalize(ticket.getDataLevel());
         if (required == null) {
             required = DataLevel.DATA_INTERNAL;
         }
-        return required.rank() <= accessChecker.resolveHighestDataLevel().rank();
+        DataLevel highest = accessChecker.resolveHighestDataLevel();
+        if (highest == null) {
+            return false;
+        }
+        return required.rank() <= highest.rank();
     }
 
     private boolean isSuperAdmin() {

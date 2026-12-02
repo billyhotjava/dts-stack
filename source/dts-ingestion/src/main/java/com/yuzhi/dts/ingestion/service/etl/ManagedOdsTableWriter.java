@@ -1,21 +1,34 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
+import org.postgresql.util.PGobject;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -30,6 +43,7 @@ public class ManagedOdsTableWriter {
     private static final Pattern SAFE_IDENT = Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
     private static final int BATCH_SIZE = 500;
     private static final int QUERY_TIMEOUT_SECONDS = 30;
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
     private final IngestionSourceResolver sourceResolver;
     private final JdbcMetadataService jdbcMetadataService;
@@ -104,12 +118,28 @@ public class ManagedOdsTableWriter {
         List<String> conflictColumns,
         ConflictMode conflictMode
     ) throws Exception {
+        return writeRows(targetDataSourceId, rawTargetTable, columns, rows, truncateFirst, Map.of(), conflictColumns, conflictMode);
+    }
+
+    public long writeRows(
+        UUID targetDataSourceId,
+        String rawTargetTable,
+        List<ColumnDef> columns,
+        List<List<Object>> rows,
+        boolean truncateFirst,
+        Map<String, Object> deleteBeforeInsertEquals,
+        List<String> conflictColumns,
+        ConflictMode conflictMode
+    ) throws Exception {
         TableRef target = parseAndValidateTarget(rawTargetTable);
         if (columns == null || columns.isEmpty()) {
             throw new IllegalArgumentException("写入列定义不能为空");
         }
         List<ColumnDef> validatedColumns = validateColumns(columns);
         List<String> validatedConflictCols = validateConflictColumns(conflictColumns, validatedColumns);
+        Map<String, ColumnDef> columnByName = validatedColumns.stream()
+            .collect(Collectors.toMap(ColumnDef::name, c -> c, (a, b) -> a, LinkedHashMap::new));
+        Map<String, Object> validatedDeleteFilter = validateDeleteFilter(deleteBeforeInsertEquals, columnByName);
         ConflictMode effectiveConflict = validatedConflictCols.isEmpty() || conflictMode == null
             ? ConflictMode.NONE
             : conflictMode;
@@ -124,6 +154,8 @@ public class ManagedOdsTableWriter {
                         st.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
                         st.execute("TRUNCATE TABLE " + target.qualifiedName());
                     }
+                } else if (!validatedDeleteFilter.isEmpty()) {
+                    deleteMatchingRows(conn, target, validatedDeleteFilter, columnByName);
                 }
                 long written = 0L;
                 if (rows != null && !rows.isEmpty()) {
@@ -134,7 +166,7 @@ public class ManagedOdsTableWriter {
                         for (List<Object> row : rows) {
                             for (int i = 0; i < validatedColumns.size(); i++) {
                                 Object val = row != null && i < row.size() ? row.get(i) : null;
-                                bindValue(ps, i + 1, val);
+                                bindValue(ps, i + 1, val, validatedColumns.get(i).sqlType());
                             }
                             ps.addBatch();
                             pending++;
@@ -165,6 +197,122 @@ public class ManagedOdsTableWriter {
                 }
             }
         }
+    }
+
+    public String mapInferredTypeToSql(String inferredType) {
+        return normalizeSqlType(inferredType);
+    }
+
+    /**
+     * Resolves a safe PostgreSQL column SQL type from an inferred type and all parsed string rows.
+     * Falls back to TEXT if any non-blank value cannot be parsed safely as the inferred strict type.
+     */
+    public String resolveSafeColumnSqlType(String inferredType, List<List<String>> rows, int colIndex) {
+        String candidate = normalizeSqlType(inferredType);
+        if ("TEXT".equals(candidate) || candidate.startsWith("VARCHAR(") || rows == null || rows.isEmpty()) {
+            return candidate;
+        }
+        for (List<String> row : rows) {
+            if (row == null || colIndex < 0 || colIndex >= row.size()) {
+                continue;
+            }
+            String val = row.get(colIndex);
+            if (val == null || val.isBlank()) {
+                continue;
+            }
+            if (!matchesSqlType(val.trim(), candidate)) {
+                return "TEXT";
+            }
+        }
+        return candidate;
+    }
+
+    private boolean matchesSqlType(String trimmed, String sqlType) {
+        try {
+            return switch (sqlType) {
+                case "BIGINT" -> {
+                    Long.parseLong(trimmed);
+                    yield true;
+                }
+                case "INTEGER" -> {
+                    Integer.parseInt(trimmed);
+                    yield true;
+                }
+                case "DOUBLE PRECISION" -> {
+                    double parsed = Double.parseDouble(trimmed);
+                    yield Double.isFinite(parsed);
+                }
+                case "NUMERIC" -> {
+                    new BigDecimal(trimmed);
+                    yield true;
+                }
+                case "BOOLEAN" -> "true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed);
+                case "DATE" -> {
+                    LocalDate.parse(trimmed);
+                    yield true;
+                }
+                case "TIMESTAMPTZ" -> parseTimestamp(trimmed) != null;
+                case "JSONB" -> isJsonContainerText(trimmed);
+                default -> true;
+            };
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private boolean isJsonContainerText(String trimmed) {
+        if (!((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]")))) {
+            return false;
+        }
+        try {
+            JsonNode node = JSON_MAPPER.readTree(trimmed);
+            return node != null && (node.isObject() || node.isArray());
+        } catch (JsonProcessingException ex) {
+            return false;
+        }
+    }
+
+    private void deleteMatchingRows(
+        Connection conn,
+        TableRef target,
+        Map<String, Object> filter,
+        Map<String, ColumnDef> columnByName
+    ) throws SQLException {
+        List<Map.Entry<String, Object>> entries = new ArrayList<>(filter.entrySet());
+        String whereClause = entries.stream()
+            .map(entry -> quote(entry.getKey()) + " = ?")
+            .collect(Collectors.joining(" AND "));
+        String sql = "DELETE FROM " + target.qualifiedName() + " WHERE " + whereClause;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            for (int i = 0; i < entries.size(); i++) {
+                Map.Entry<String, Object> entry = entries.get(i);
+                ColumnDef def = columnByName.get(entry.getKey());
+                bindValue(ps, i + 1, entry.getValue(), def == null ? "TEXT" : def.sqlType());
+            }
+            ps.executeUpdate();
+        }
+    }
+
+    private Map<String, Object> validateDeleteFilter(
+        Map<String, Object> rawFilter,
+        Map<String, ColumnDef> columnByName
+    ) {
+        if (rawFilter == null || rawFilter.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Object> validated = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : rawFilter.entrySet()) {
+            if (!StringUtils.hasText(entry.getKey()) || entry.getValue() == null) {
+                continue;
+            }
+            String lower = entry.getKey().trim().toLowerCase(Locale.ROOT);
+            if (!SAFE_IDENT.matcher(lower).matches() || !columnByName.containsKey(lower)) {
+                throw new IllegalArgumentException("清理条件列不在目标列中: " + entry.getKey());
+            }
+            validated.put(lower, entry.getValue());
+        }
+        return validated;
     }
 
     private Connection openTargetConnection(UUID targetDataSourceId) throws Exception {
@@ -292,13 +440,14 @@ public class ManagedOdsTableWriter {
         String upper = sqlType.trim().toUpperCase(Locale.ROOT);
         return switch (upper) {
             case "BIGINT", "LONG", "INT8" -> "BIGINT";
-            case "INTEGER", "INT", "INT4" -> "INTEGER";
-            case "DOUBLE", "DOUBLE PRECISION", "FLOAT8" -> "DOUBLE PRECISION";
+            case "INTEGER", "INT", "INT4", "SMALLINT", "INT2" -> "INTEGER";
+            case "DOUBLE", "DOUBLE PRECISION", "FLOAT8", "FLOAT", "REAL", "FLOAT4" -> "DOUBLE PRECISION";
             case "NUMERIC", "DECIMAL" -> "NUMERIC";
             case "BOOLEAN", "BOOL" -> "BOOLEAN";
             case "DATE" -> "DATE";
-            case "TIMESTAMP", "TIMESTAMPTZ", "TIMESTAMP WITH TIME ZONE" -> "TIMESTAMPTZ";
-            case "JSONB" -> "JSONB";
+            case "TIMESTAMP", "TIMESTAMPTZ", "TIMESTAMP WITH TIME ZONE", "TIMESTAMP WITHOUT TIME ZONE" -> "TIMESTAMPTZ";
+            case "JSON", "JSONB" -> "JSONB";
+            case "STRING", "TEXT" -> "TEXT";
             default -> upper.startsWith("VARCHAR(") && upper.matches("VARCHAR\\(\\d{1,5}\\)") ? upper : "TEXT";
         };
     }
@@ -309,25 +458,173 @@ public class ManagedOdsTableWriter {
         return clean.length() > 60 ? clean.substring(0, 60) : clean;
     }
 
-    private void bindValue(PreparedStatement ps, int index, Object value) throws SQLException {
+    void bindValue(PreparedStatement ps, int index, Object value, String sqlType) throws SQLException {
+        String normalizedType = normalizeSqlType(sqlType);
+        if ("JSONB".equals(normalizedType)) {
+            bindJsonbValue(ps, index, value);
+            return;
+        }
         if (value == null) {
-            ps.setObject(index, null);
-        } else if (value instanceof Instant instant) {
+            ps.setNull(index, jdbcTypeFor(normalizedType));
+            return;
+        }
+        if (value instanceof String str) {
+            if (!"TEXT".equals(normalizedType) && !normalizedType.startsWith("VARCHAR(") && str.isBlank()) {
+                ps.setNull(index, jdbcTypeFor(normalizedType));
+                return;
+            }
+            switch (normalizedType) {
+                case "BIGINT" -> {
+                    ps.setLong(index, Long.parseLong(str.trim()));
+                    return;
+                }
+                case "INTEGER" -> {
+                    ps.setInt(index, Integer.parseInt(str.trim()));
+                    return;
+                }
+                case "DOUBLE PRECISION" -> {
+                    ps.setDouble(index, Double.parseDouble(str.trim()));
+                    return;
+                }
+                case "NUMERIC" -> {
+                    ps.setBigDecimal(index, new BigDecimal(str.trim()));
+                    return;
+                }
+                case "BOOLEAN" -> {
+                    ps.setBoolean(index, Boolean.parseBoolean(str.trim()));
+                    return;
+                }
+                case "DATE" -> {
+                    ps.setDate(index, Date.valueOf(LocalDate.parse(str.trim())));
+                    return;
+                }
+                case "TIMESTAMPTZ" -> {
+                    Timestamp ts = parseTimestamp(str.trim());
+                    if (ts != null) {
+                        ps.setTimestamp(index, ts);
+                        return;
+                    }
+                }
+                default -> {
+                    ps.setString(index, str);
+                    return;
+                }
+            }
+        }
+        if (value instanceof Instant instant) {
             ps.setTimestamp(index, Timestamp.from(instant));
         } else if (value instanceof Timestamp ts) {
             ps.setTimestamp(index, ts);
+        } else if (value instanceof LocalDate localDate) {
+            ps.setDate(index, Date.valueOf(localDate));
+        } else if (value instanceof Date date) {
+            ps.setDate(index, date);
         } else if (value instanceof Integer i) {
             ps.setInt(index, i);
         } else if (value instanceof Long l) {
             ps.setLong(index, l);
         } else if (value instanceof Double d) {
             ps.setDouble(index, d);
+        } else if (value instanceof Float f) {
+            ps.setDouble(index, f.doubleValue());
         } else if (value instanceof BigDecimal bd) {
             ps.setBigDecimal(index, bd);
         } else if (value instanceof Boolean b) {
             ps.setBoolean(index, b);
         } else {
             ps.setString(index, String.valueOf(value));
+        }
+    }
+
+    private void bindJsonbValue(PreparedStatement ps, int index, Object value) throws SQLException {
+        if (value == null) {
+            ps.setNull(index, Types.OTHER);
+            return;
+        }
+        String jsonText = toJsonbString(value);
+        if (shouldUsePgObject(ps)) {
+            PGobject pgObject = new PGobject();
+            pgObject.setType("jsonb");
+            pgObject.setValue(jsonText);
+            ps.setObject(index, pgObject);
+        } else {
+            ps.setString(index, jsonText);
+        }
+    }
+
+    private String toJsonbString(Object value) {
+        if (value instanceof String str) {
+            String trimmed = str.trim();
+            if (!trimmed.isEmpty()) {
+                try {
+                    JSON_MAPPER.readTree(trimmed);
+                    return trimmed;
+                } catch (JsonProcessingException ignored) {
+                    // Fall through to JSON string encoding for safety.
+                }
+            }
+            try {
+                return JSON_MAPPER.writeValueAsString(str);
+            } catch (JsonProcessingException ex) {
+                throw new IllegalStateException("序列化 JSONB 字段失败", ex);
+            }
+        }
+        try {
+            return JSON_MAPPER.writeValueAsString(value);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("序列化 JSONB 字段失败", ex);
+        }
+    }
+
+    private boolean shouldUsePgObject(PreparedStatement ps) {
+        try {
+            Connection conn = ps.getConnection();
+            if (conn == null) {
+                return true;
+            }
+            String url = conn.getMetaData() == null ? null : conn.getMetaData().getURL();
+            if (!StringUtils.hasText(url)) {
+                return true;
+            }
+            return url.toLowerCase(Locale.ROOT).startsWith("jdbc:postgresql:");
+        } catch (SQLException ex) {
+            return true;
+        }
+    }
+
+    private int jdbcTypeFor(String sqlType) {
+        return switch (sqlType) {
+            case "BIGINT" -> Types.BIGINT;
+            case "INTEGER" -> Types.INTEGER;
+            case "DOUBLE PRECISION" -> Types.DOUBLE;
+            case "NUMERIC" -> Types.NUMERIC;
+            case "BOOLEAN" -> Types.BOOLEAN;
+            case "DATE" -> Types.DATE;
+            case "TIMESTAMPTZ" -> Types.TIMESTAMP_WITH_TIMEZONE;
+            case "JSONB" -> Types.OTHER;
+            default -> Types.VARCHAR;
+        };
+    }
+
+    private Timestamp parseTimestamp(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        try {
+            return Timestamp.from(Instant.parse(raw));
+        } catch (DateTimeParseException ignored) {
+            // Try offset/local datetime formats below.
+        }
+        try {
+            return Timestamp.from(OffsetDateTime.parse(raw).toInstant());
+        } catch (DateTimeParseException ignored) {
+            // Try local datetime below.
+        }
+        try {
+            String normalized = raw.replace(' ', 'T');
+            return Timestamp.from(LocalDateTime.parse(normalized).toInstant(ZoneOffset.UTC));
+        } catch (DateTimeParseException ignored) {
+            return null;
         }
     }
 

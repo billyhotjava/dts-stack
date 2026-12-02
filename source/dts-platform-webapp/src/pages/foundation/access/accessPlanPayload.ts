@@ -35,15 +35,31 @@ import {
 	normalizeIdentifier,
 	normalizeTableName,
 	normalizeText,
+	resolveFileTypeFromName,
 	resolveReaderTypeFromDataSource,
 } from "./shared/ingestionFormHelpers";
 import { parseTableEntries } from "./shared/transformTableSelection.helpers";
 
-const FILE_READER_TYPES = new Set(["txtfilereader", "excelreader", "csv", "excel", "file"]);
+const FILE_READER_TYPES = new Set([
+	"txtfilereader",
+	"excelreader",
+	"jsonfilereader",
+	"logfilereader",
+	"jsonreader",
+	"logreader",
+	"csv",
+	"excel",
+	"json",
+	"log",
+	"file",
+]);
+const KAFKA_SOURCE_TYPES = new Set(["kafka", "mq", "mq_kafka", "kafka_stream", "kafkareader"]);
 
 export const normalizeAccessKind = (value?: string | null): AccessKind => {
 	const normalized = normalizeText(value).toLowerCase();
-	return normalized === "api" || normalized === "file" ? normalized : "database";
+	if (normalized === "api" || normalized === "file" || normalized === "kafka") return normalized;
+	if (normalized === "mq" || normalized === "mq_kafka" || normalized === "kafka_stream") return "kafka";
+	return "database";
 };
 
 export const inferAccessKind = (task: Pick<IngestionTaskDTO, "sourceType" | "sourceConfig">): AccessKind => {
@@ -51,8 +67,20 @@ export const inferAccessKind = (task: Pick<IngestionTaskDTO, "sourceType" | "sou
 	const sourceConfig = task.sourceConfig || {};
 	const marker = normalizeText(sourceConfig.connectorType || sourceConfig.sourceCategory).toLowerCase();
 	if (sourceType === "httpreader" || sourceType === "api" || marker === "api") return "api";
+	if (KAFKA_SOURCE_TYPES.has(sourceType) || marker === "kafka") return "kafka";
 	if (FILE_READER_TYPES.has(sourceType)) return "file";
 	return "database";
+};
+
+export const resolveFileSourceType = (file: Pick<ManagedFileUploadResult, "fileType" | "originalName">): string => {
+	const resolved = normalizeText(file.fileType || resolveFileTypeFromName(file.originalName)).toLowerCase();
+	if (resolved === "json" || resolved === "jsonl" || resolved === "ndjson" || resolved === "jsonfilereader") {
+		return "jsonfilereader";
+	}
+	if (resolved === "log" || resolved === "txt" || resolved === "logfilereader") {
+		return "logfilereader";
+	}
+	return "txtfilereader";
 };
 
 const resolveWriterType = (target?: DataSourceSelectionItem | null, fallback?: string) => {
@@ -152,7 +180,7 @@ const buildApiPagination = (values: AccessPlanFormValues) => {
 	};
 };
 
-const buildApiResponsePolicy = (values: AccessPlanFormValues) => {
+const buildApiResponsePolicy = (values: AccessPlanFormValues, paginated = false) => {
 	const policy = values.apiResponsePolicy;
 	const successPath = normalizeText(policy?.successPath);
 	const successValue = normalizeText(policy?.successValue);
@@ -162,8 +190,13 @@ const buildApiResponsePolicy = (values: AccessPlanFormValues) => {
 	if (Boolean(successPath) !== Boolean(successValue) || Boolean(codePath) !== Boolean(successCode)) {
 		throw new Error("请同时填写响应字段路径和对应的成功值");
 	}
-	if (values.apiLandingWriteMode === "replace_snapshot" && (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
-		throw new Error("快照替换需要填写业务成功条件、记录路径和记录总数路径");
+	if (values.apiLandingWriteMode === "replace_snapshot") {
+		if (!paginated && (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
+			throw new Error("快照替换需要填写业务成功条件、记录路径和记录总数路径");
+		}
+		if (paginated && !normalizeText(values.apiRecordPath)) {
+			throw new Error("分页快照替换需要填写记录路径");
+		}
 	}
 	if (!successPath && !codePath && !totalPath) return undefined;
 	const expectedSuccess = successValue === "true" ? true : successValue === "false" ? false : successValue;
@@ -181,10 +214,10 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 	if (values.syncMode === "incremental" && !cursorField) {
 		throw new Error("API 增量采集需要配置响应游标字段");
 	}
-	if (replaceSnapshot && (values.syncMode === "incremental" || pagination)) {
-		throw new Error("快照替换仅支持无分页的全量采集");
+	if (replaceSnapshot && values.syncMode === "incremental") {
+		throw new Error("快照替换仅支持全量采集");
 	}
-	const responsePolicy = buildApiResponsePolicy(values);
+	const responsePolicy = buildApiResponsePolicy(values, Boolean(pagination));
 	const cursor =
 		values.syncMode === "incremental"
 			? {
@@ -226,16 +259,16 @@ export const buildManagedApiConnectionTestRequest = (
 	if (rawMethod !== "GET" && rawMethod !== "POST") {
 		throw new Error("样本预览仅支持 GET 或 POST 请求");
 	}
-	const responsePolicy = buildApiResponsePolicy(values);
+	const replaceSnapshot = values.apiLandingWriteMode === "replace_snapshot";
+	const pagination = buildApiPagination(values);
+	if (replaceSnapshot && values.syncMode === "incremental") {
+		throw new Error("快照替换仅支持全量采集");
+	}
+	const responsePolicy = buildApiResponsePolicy(values, Boolean(pagination));
 	const rawBody = values.apiBodyTemplateJson;
 	const bodyTemplate =
 		rawMethod === "POST" && typeof rawBody === "string" && normalizeText(rawBody) ? rawBody : undefined;
 	const opmBodySignature = checkedOpmBodySignature(values);
-	const replaceSnapshot = values.apiLandingWriteMode === "replace_snapshot";
-	const pagination = buildApiPagination(values);
-	if (replaceSnapshot && (values.syncMode === "incremental" || pagination)) {
-		throw new Error("快照替换仅支持无分页的全量采集");
-	}
 	return {
 		dataSourceId: requireText(values.sourceDataSourceId, "请选择 API 连接"),
 		resource: {
@@ -480,7 +513,7 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 		description: normalizeText(values.description) || undefined,
 		owner: context.owner,
 		source: {
-			type: "txtfilereader",
+			type: resolveFileSourceType(fileUploadResult),
 			config: buildManagedFileSourceConfig(fileUploadResult, values.fileAutoId, landing),
 		},
 		destination: {

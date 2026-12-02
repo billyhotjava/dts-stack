@@ -290,6 +290,7 @@ public class JsonParseService {
             int booleanCount = 0;
             int dateCount = 0;
             int timestampCount = 0;
+            int jsonbCount = 0;
             int total = 0;
             for (List<String> row : rows) {
                 String value = col < row.size() ? row.get(col) : null;
@@ -303,31 +304,37 @@ public class JsonParseService {
                     case "BOOLEAN" -> booleanCount++;
                     case "DATE" -> dateCount++;
                     case "TIMESTAMP" -> timestampCount++;
+                    case "JSONB" -> jsonbCount++;
                     default -> {
                     }
                 }
             }
             String type = "STRING";
             int best = 0;
-            if (longCount > best) {
-                type = "LONG";
-                best = longCount;
-            }
-            if (doubleCount > best) {
-                type = "DOUBLE";
-                best = doubleCount;
-            }
-            if (booleanCount > best) {
-                type = "BOOLEAN";
-                best = booleanCount;
-            }
-            if (dateCount > best) {
-                type = "DATE";
-                best = dateCount;
-            }
-            if (timestampCount > best) {
-                type = "TIMESTAMP";
-                best = timestampCount;
+            if (jsonbCount > 0 && jsonbCount == total) {
+                type = "JSONB";
+                best = jsonbCount;
+            } else {
+                if (longCount > best) {
+                    type = "LONG";
+                    best = longCount;
+                }
+                if (doubleCount > best) {
+                    type = "DOUBLE";
+                    best = doubleCount;
+                }
+                if (booleanCount > best) {
+                    type = "BOOLEAN";
+                    best = booleanCount;
+                }
+                if (dateCount > best) {
+                    type = "DATE";
+                    best = dateCount;
+                }
+                if (timestampCount > best) {
+                    type = "TIMESTAMP";
+                    best = timestampCount;
+                }
             }
             int confidence = total == 0 ? 0 : (int) ((best * 100L) / total);
             if (confidence < TYPE_CONFIDENCE_THRESHOLD) {
@@ -345,7 +352,7 @@ public class JsonParseService {
         }
         String trimmed = value.trim();
         if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
-            return "STRING";
+            return isValidJsonContainer(trimmed) ? "JSONB" : "STRING";
         }
         if (LONG_PATTERN.matcher(trimmed).matches()) return "LONG";
         if (DECIMAL_PATTERN.matcher(trimmed).matches()) return "DOUBLE";
@@ -353,6 +360,15 @@ public class JsonParseService {
         if (DATETIME_PATTERN.matcher(trimmed).matches()) return "TIMESTAMP";
         if (DATE_PATTERN.matcher(trimmed).matches()) return "DATE";
         return "STRING";
+    }
+
+    private boolean isValidJsonContainer(String trimmed) {
+        try {
+            JsonNode parsed = strictReader.readTree(trimmed);
+            return parsed != null && (parsed.isObject() || parsed.isArray());
+        } catch (JsonProcessingException ex) {
+            return false;
+        }
     }
 
     private String conciseJsonError(JsonProcessingException ex) {

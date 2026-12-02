@@ -40,6 +40,7 @@ public class MetadataInternalResource {
 
     static final String APP_CODE_HEADER = "X-DTS-App-Code";
     static final String APP_MAX_LEVEL_HEADER = "X-DTS-App-Max-Level";
+    static final int MAX_PAGE_SIZE = 200;
 
     private final CatalogDatasetRepository datasetRepo;
     private final CatalogTableSchemaRepository tableSchemaRepo;
@@ -68,7 +69,7 @@ public class MetadataInternalResource {
     ) {
         DataLevel cap = resolveEffectiveCap(appMaxLevel, maxLevel);
         int safePage = Math.max(0, page);
-        int safeSize = Math.max(1, Math.min(size, 200));
+        int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
         String kw = StringUtils.hasText(keyword) ? keyword.trim().toLowerCase(Locale.ROOT) : null;
         String dom = StringUtils.hasText(domain) ? domain.trim().toLowerCase(Locale.ROOT) : null;
         String dep = StringUtils.hasText(dept) ? dept.trim().toLowerCase(Locale.ROOT) : null;
@@ -133,7 +134,7 @@ public class MetadataInternalResource {
                 .findByTableIn(tables)
                 .stream()
                 .filter(c -> c != null && StringUtils.hasText(c.getName()))
-                .map(this::toColumnItem)
+                .map(c -> toColumnItem(c, dataset))
                 .toList();
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -164,13 +165,20 @@ public class MetadataInternalResource {
         return m;
     }
 
-    private Map<String, Object> toColumnItem(CatalogColumnSchema c) {
+    private Map<String, Object> toColumnItem(CatalogColumnSchema c, CatalogDataset dataset) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("name", c.getName());
         m.put("dataType", c.getDataType());
         m.put("nullable", c.getNullable());
         m.put("comment", c.getComment());
-        m.put("classification", c.getSensitiveTags());
+        String classification = null;
+        if (c.getTable() != null && StringUtils.hasText(c.getTable().getClassification())) {
+            classification = c.getTable().getClassification().trim();
+        } else if (dataset != null && StringUtils.hasText(dataset.getClassification())) {
+            classification = dataset.getClassification().trim();
+        }
+        m.put("classification", classification);
+        m.put("sensitiveTags", c.getSensitiveTags());
         return m;
     }
 

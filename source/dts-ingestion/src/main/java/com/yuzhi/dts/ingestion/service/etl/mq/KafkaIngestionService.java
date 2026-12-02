@@ -43,7 +43,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 /**
@@ -67,6 +69,7 @@ public class KafkaIngestionService {
     private final ManagedOdsTableWriter odsTableWriter;
     private final PlatformInfraClient platformInfraClient;
     private final ObjectMapper objectMapper;
+    private TransactionTemplate txTemplate;
 
     @Autowired
     public KafkaIngestionService(
@@ -79,6 +82,11 @@ public class KafkaIngestionService {
         this.odsTableWriter = odsTableWriter;
         this.platformInfraClient = platformInfraClient;
         this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
+    }
+
+    @Autowired(required = false)
+    void setTransactionManager(PlatformTransactionManager transactionManager) {
+        this.txTemplate = transactionManager == null ? null : new TransactionTemplate(transactionManager);
     }
 
     public record KafkaConnectionConfig(
@@ -585,6 +593,7 @@ public class KafkaIngestionService {
         // Parse records & build unified target schema with MQ metadata columns
         List<Map<String, String>> parsedFields = new ArrayList<>(fetched.size());
         LinkedHashSet<String> rawBizKeys = new LinkedHashSet<>();
+        Map<String, String> inferredBizTypes = new LinkedHashMap<>();
         int errorRows = 0;
         for (ConsumerRecord<String, String> rec : fetched) {
             Map<String, String> fields = new LinkedHashMap<>();
@@ -598,7 +607,12 @@ public class KafkaIngestionService {
                             String key = entry.getKey() == null ? "" : entry.getKey().trim();
                             if (!key.isEmpty()) {
                                 rawBizKeys.add(key);
-                                fields.put(key, serializeJsonValue(entry.getValue()));
+                                JsonNode valNode = entry.getValue();
+                                fields.put(key, serializeJsonValue(valNode));
+                                if (valNode != null && !valNode.isNull() && !valNode.isMissingNode()) {
+                                    String observed = inferJsonColumnSqlType(valNode);
+                                    inferredBizTypes.merge(key, observed, KafkaIngestionService::mergeSqlTypes);
+                                }
                             }
                         }
                     } else {
@@ -624,8 +638,10 @@ public class KafkaIngestionService {
         List<String> bizKeysOrdered = new ArrayList<>(rawBizKeys);
         List<ManagedOdsTableWriter.ColumnDef> columns = new ArrayList<>();
         for (int i = 0; i < bizKeysOrdered.size(); i++) {
-            String safeCol = odsTableWriter.sanitizeColumnName(bizKeysOrdered.get(i), i, reserved);
-            columns.add(new ManagedOdsTableWriter.ColumnDef(safeCol, "TEXT"));
+            String bizKey = bizKeysOrdered.get(i);
+            String safeCol = odsTableWriter.sanitizeColumnName(bizKey, i, reserved);
+            String sqlType = inferredBizTypes.getOrDefault(bizKey, "TEXT");
+            columns.add(new ManagedOdsTableWriter.ColumnDef(safeCol, sqlType));
         }
         columns.add(new ManagedOdsTableWriter.ColumnDef("_mq_topic", "VARCHAR(256)"));
         columns.add(new ManagedOdsTableWriter.ColumnDef("_mq_partition", "INTEGER"));
@@ -723,52 +739,96 @@ public class KafkaIngestionService {
             .toList();
     }
 
-    private Map<Integer, Long> loadSavedOffsets(Long taskId, String topic) {
+    Map<Integer, Long> loadSavedOffsets(Long taskId, String topic) {
         Map<Integer, Long> offsets = new TreeMap<>();
         for (IngestionMqCheckpoint cp : checkpointRepository.findByTaskIdAndTopicOrderByPartitionIdAsc(taskId, topic)) {
-            if (cp.getPartitionId() != null && cp.getCommittedOffset() != null) {
+            if (cp.getPartitionId() != null && cp.getCommittedOffset() != null && cp.getCommittedOffset() >= 0L) {
                 offsets.put(cp.getPartitionId(), cp.getCommittedOffset());
             }
         }
         return offsets;
     }
 
-    @Transactional
     protected void commitOffsets(Long taskId, String topic, Map<Integer, Long> nextOffsets, String errorSummary) {
-        for (Map.Entry<Integer, Long> entry : nextOffsets.entrySet()) {
-            IngestionMqCheckpoint cp = checkpointRepository
-                .findByTaskIdAndTopicAndPartitionId(taskId, topic, entry.getKey())
-                .orElseGet(() -> {
-                    IngestionMqCheckpoint created = new IngestionMqCheckpoint();
-                    created.setTaskId(taskId);
-                    created.setTopic(topic);
-                    created.setPartitionId(entry.getKey());
-                    return created;
-                });
-            cp.setCommittedOffset(entry.getValue());
-            cp.setLastErrorSummary(truncate(errorSummary, 980));
-            checkpointRepository.save(cp);
+        runInTransaction(() -> {
+            for (Map.Entry<Integer, Long> entry : nextOffsets.entrySet()) {
+                IngestionMqCheckpoint cp = checkpointRepository
+                    .findByTaskIdAndTopicAndPartitionId(taskId, topic, entry.getKey())
+                    .orElseGet(() -> {
+                        IngestionMqCheckpoint created = new IngestionMqCheckpoint();
+                        created.setTaskId(taskId);
+                        created.setTopic(topic);
+                        created.setPartitionId(entry.getKey());
+                        return created;
+                    });
+                cp.setCommittedOffset(entry.getValue());
+                cp.setLastErrorSummary(truncate(errorSummary, 980));
+                checkpointRepository.save(cp);
+            }
+        });
+    }
+
+    protected void recordCheckpointError(Long taskId, String topic, String errorSummary) {
+        runInTransaction(() -> {
+            List<IngestionMqCheckpoint> existing = checkpointRepository.findByTaskIdAndTopicOrderByPartitionIdAsc(taskId, topic);
+            String trimmed = truncate(errorSummary, 980);
+            if (existing.isEmpty()) {
+                // Record error observability without fabricating committedOffset=0 that would override autoOffsetReset="latest".
+                IngestionMqCheckpoint cp = new IngestionMqCheckpoint();
+                cp.setTaskId(taskId);
+                cp.setTopic(topic);
+                cp.setPartitionId(0);
+                cp.setCommittedOffset(-1L);
+                cp.setLastErrorSummary(trimmed);
+                checkpointRepository.save(cp);
+                return;
+            }
+            for (IngestionMqCheckpoint cp : existing) {
+                cp.setLastErrorSummary(trimmed);
+                checkpointRepository.save(cp);
+            }
+        });
+    }
+
+    private void runInTransaction(Runnable work) {
+        if (txTemplate != null) {
+            txTemplate.executeWithoutResult(status -> work.run());
+        } else {
+            work.run();
         }
     }
 
-    @Transactional
-    protected void recordCheckpointError(Long taskId, String topic, String errorSummary) {
-        List<IngestionMqCheckpoint> existing = checkpointRepository.findByTaskIdAndTopicOrderByPartitionIdAsc(taskId, topic);
-        String trimmed = truncate(errorSummary, 980);
-        if (existing.isEmpty()) {
-            IngestionMqCheckpoint cp = new IngestionMqCheckpoint();
-            cp.setTaskId(taskId);
-            cp.setTopic(topic);
-            cp.setPartitionId(0);
-            cp.setCommittedOffset(0L);
-            cp.setLastErrorSummary(trimmed);
-            checkpointRepository.save(cp);
-            return;
+    static String inferJsonColumnSqlType(JsonNode value) {
+        if (value == null || value.isNull() || value.isMissingNode()) {
+            return "TEXT";
         }
-        for (IngestionMqCheckpoint cp : existing) {
-            cp.setLastErrorSummary(trimmed);
-            checkpointRepository.save(cp);
+        if (value.isObject() || value.isArray()) {
+            return "JSONB";
         }
+        if (value.isIntegralNumber()) {
+            return "BIGINT";
+        }
+        if (value.isFloatingPointNumber()) {
+            return "DOUBLE PRECISION";
+        }
+        if (value.isBoolean()) {
+            return "BOOLEAN";
+        }
+        return "TEXT";
+    }
+
+    static String mergeSqlTypes(String existing, String next) {
+        if (existing == null) {
+            return next;
+        }
+        if (next == null || existing.equals(next)) {
+            return existing;
+        }
+        if (("BIGINT".equals(existing) && "DOUBLE PRECISION".equals(next))
+            || ("DOUBLE PRECISION".equals(existing) && "BIGINT".equals(next))) {
+            return "DOUBLE PRECISION";
+        }
+        return "TEXT";
     }
 
     private KafkaConnectionConfig resolveConnection(KafkaConnectionConfig raw) {

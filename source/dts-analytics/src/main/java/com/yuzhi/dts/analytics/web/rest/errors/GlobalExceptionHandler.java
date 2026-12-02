@@ -1,5 +1,6 @@
 package com.yuzhi.dts.analytics.web.rest.errors;
 
+import com.yuzhi.dts.analytics.service.analysis.AnalysisForbiddenException;
 import com.yuzhi.dts.analytics.web.filter.RequestIdFilter;
 import com.yuzhi.dts.analytics.web.support.RequestContextUtils;
 import com.zaxxer.hikari.pool.HikariPool;
@@ -51,6 +52,14 @@ public class GlobalExceptionHandler {
             HttpServletRequest request,
             HttpServletResponse response) {
         return buildError(HttpStatus.BAD_REQUEST, ex.getCode(), ex.getMessage(), request, response, false);
+    }
+
+    @ExceptionHandler(AnalysisForbiddenException.class)
+    public ResponseEntity<ApiError> handleAnalysisForbidden(
+            AnalysisForbiddenException ex,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        return buildError(HttpStatus.FORBIDDEN, "SEC_FORBIDDEN", ex.getMessage(), request, response, false);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

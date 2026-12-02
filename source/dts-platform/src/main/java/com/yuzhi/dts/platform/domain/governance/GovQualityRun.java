@@ -102,6 +102,9 @@ public class GovQualityRun extends AbstractAuditingEntity<UUID> implements Seria
     @Column(name = "alert_owner_login", length = 64)
     private String alertOwnerLogin;
 
+    @Column(name = "alert_recovered_at")
+    private Instant alertRecoveredAt;
+
     @Override
     public UUID getId() {
         return id;
@@ -293,5 +296,13 @@ public class GovQualityRun extends AbstractAuditingEntity<UUID> implements Seria
 
     public void setAlertOwnerLogin(String alertOwnerLogin) {
         this.alertOwnerLogin = alertOwnerLogin;
+    }
+
+    public Instant getAlertRecoveredAt() {
+        return alertRecoveredAt;
+    }
+
+    public void setAlertRecoveredAt(Instant alertRecoveredAt) {
+        this.alertRecoveredAt = alertRecoveredAt;
     }
 }

@@ -18,7 +18,15 @@ import {
 import { actionColumn, CompactTable } from "@/components/table";
 import { qualityLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
-import { QualityEmpty, QualityMetric, QualityPageHeading, QualityStatus, UnavailableCapability } from "./QualityShared";
+import { QualityCleansingModal } from "./QualityCleansingModal";
+import {
+	QualityAlertStatus,
+	QualityEmpty,
+	QualityMetric,
+	QualityPageHeading,
+	QualityStatus,
+	UnavailableCapability,
+} from "./QualityShared";
 import {
 	hasRetryCapacity,
 	isActiveWorkflow,
@@ -34,6 +42,7 @@ import {
 	type QualityRun,
 	type QualityWorkflowRun,
 	qualityRuleNameLabel,
+	selectWorkflowAlertRun,
 	toList,
 } from "./qualityTypes";
 import { RunIssueDisposition } from "./RunIssueDisposition";
@@ -83,10 +92,17 @@ export function RunListPage() {
 		[rules],
 	);
 	const datasetNames = useMemo(() => new Map(datasets.map((item) => [item.id, item.name])), [datasets]);
-	const alertedRunByJob = useMemo(() => {
+	const alertRunByJob = useMemo(() => {
 		const map = new Map<string, QualityRun>();
 		for (const run of runs) {
-			if (run.jobId && String(run.alertStatus || "").toUpperCase() === "ALERTED" && !map.has(run.jobId)) {
+			if (!run.jobId) continue;
+			const alertStatus = String(run.alertStatus || "").toUpperCase();
+			if (alertStatus === "ALERTED") {
+				const existing = map.get(run.jobId);
+				if (!existing || String(existing.alertStatus || "").toUpperCase() !== "ALERTED") {
+					map.set(run.jobId, run);
+				}
+			} else if (alertStatus === "RESOLVED" && !map.has(run.jobId)) {
 				map.set(run.jobId, run);
 			}
 		}
@@ -239,16 +255,14 @@ export function RunListPage() {
 		{
 			title: "告警状态",
 			key: "alertStatus",
-			width: 160,
-			render: (_value, run) =>
-				String(run.alertStatus || "").toUpperCase() === "ALERTED" ? (
-					<Space size={4} wrap>
-						<Tag color="warning">已告警</Tag>
-						{run.alertOwnerLogin ? <span className="text-xs">{run.alertOwnerLogin}</span> : null}
-					</Space>
-				) : (
-					<Tag>无</Tag>
-				),
+			width: 180,
+			render: (_value, run) => (
+				<QualityAlertStatus
+					alertStatus={run.alertStatus}
+					alertOwnerLogin={run.alertOwnerLogin}
+					alertRecoveredAt={run.alertRecoveredAt}
+				/>
+			),
 		},
 	];
 	const workflowColumns: ColumnsType<QualityWorkflowRun> = [
@@ -269,18 +283,19 @@ export function RunListPage() {
 		{
 			title: "告警状态",
 			key: "alertStatus",
-			width: 160,
+			width: 180,
 			render: (_, row) => {
-				const alerted =
-					row.ruleRuns?.find((item) => String(item.alertStatus || "").toUpperCase() === "ALERTED") ||
-					alertedRunByJob.get(row.id);
-				return alerted ? (
-					<Space size={4} wrap>
-						<Tag color="warning">已告警</Tag>
-						{alerted.alertOwnerLogin ? <span className="text-xs">{alerted.alertOwnerLogin}</span> : null}
-					</Space>
-				) : (
-					<Tag>无</Tag>
+				const fallbackAlertRun = alertRunByJob.get(row.id);
+				const alertRun = selectWorkflowAlertRun([
+					...(row.ruleRuns || []),
+					...(fallbackAlertRun ? [fallbackAlertRun] : []),
+				]);
+				return (
+					<QualityAlertStatus
+						alertStatus={alertRun?.alertStatus}
+						alertOwnerLogin={alertRun?.alertOwnerLogin}
+						alertRecoveredAt={alertRun?.alertRecoveredAt}
+					/>
 				);
 			},
 		},
@@ -399,11 +414,13 @@ export function RunListPage() {
 export function RunDetailPage() {
 	const { runId = "" } = useParams();
 	const navigate = useNavigate();
+	const canManage = useQualityMaintainerAccess();
 	const { datasets } = useDefaultLakeDatasets();
 	const [run, setRun] = useState<QualityRun>();
 	const [failingRows, setFailingRows] = useState<Array<Record<string, unknown>>>([]);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState("");
+	const [cleansingOpen, setCleansingOpen] = useState(false);
 	const loadSequence = useRef(0);
 	const activeRunId = useRef(runId);
 	activeRunId.current = runId;
@@ -445,6 +462,17 @@ export function RunDetailPage() {
 
 	const { total, passed, failed, passRate, hasStatistics } = getQualityRunCounts(run);
 	const datasetName = datasets.find((item) => item.id === run?.datasetId)?.name || run?.datasetId;
+	const suggestedColumns = useMemo(
+		() =>
+			Array.from(
+				new Set(
+					failingRows
+						.map((row) => String(row.columnName || "").trim())
+						.filter(Boolean),
+				),
+			),
+		[failingRows],
+	);
 	const sampleColumns = useMemo<ColumnsType<Record<string, unknown>>>(() => {
 		const rawKeys = Array.from(
 			new Set(
@@ -512,6 +540,17 @@ export function RunDetailPage() {
 							: "该次质量检测已触发告警，请及时核查并处理。"
 					}
 				/>
+			) : String(run?.alertStatus || "").toUpperCase() === "RESOLVED" ? (
+				<Alert
+					showIcon
+					type="success"
+					message="质量告警已恢复"
+					description={
+						run?.alertRecoveredAt
+							? `恢复时间：${formatTime(run.alertRecoveredAt)}。`
+							: "该次质量运行的告警状态已恢复。"
+					}
+				/>
 			) : null}
 			{run?.outcome ? <Card title="检测结论">
                 <p>业务结论：{run.outcome.qualityOutcome === "PASSED" ? "检查通过" : run.outcome.qualityOutcome === "VIOLATION" ? "发现违规数据" : "暂无有效结论"}</p>
@@ -549,11 +588,11 @@ export function RunDetailPage() {
 					<Descriptions.Item label="耗时">{run?.durationMs == null ? "-" : `${run.durationMs} 毫秒`}</Descriptions.Item>
 					<Descriptions.Item label="错误分类">{displayName(run?.errorCategory)}</Descriptions.Item>
 					<Descriptions.Item label="告警状态">
-						{String(run?.alertStatus || "").toUpperCase() === "ALERTED" ? (
-							<Tag color="warning">已告警</Tag>
-						) : (
-							<Tag>无</Tag>
-						)}
+						<QualityAlertStatus
+							alertStatus={run?.alertStatus}
+							alertOwnerLogin={run?.alertOwnerLogin}
+							alertRecoveredAt={run?.alertRecoveredAt}
+						/>
 					</Descriptions.Item>
 					<Descriptions.Item label="告警负责人">{displayName(run?.alertOwnerLogin)}</Descriptions.Item>
 				</Descriptions>
@@ -564,13 +603,38 @@ export function RunDetailPage() {
 				</Card>
 			) : null}
 			<RunIssueDisposition runId={runId} datasetId={run?.datasetId} runStatus={run?.status} />
-			<Card title="数据修复与清洗">
-				<Alert showIcon type="info" message="SQL 修复与数据清洗暂未开放" />
+			<Card
+				title={
+					<Space>
+						数据修复与清洗
+						{run?.cleansingApplied ? <Tag color="success">已执行清洗</Tag> : null}
+					</Space>
+				}
+			>
+				<Alert
+					showIcon
+					type="info"
+					message="受控数据清洗已开放（需先只读预览并确认校验和）；自由 SQL 修复暂未开放"
+				/>
 				<Space wrap style={{ marginTop: 16 }}>
 					<Button disabled>执行 SQL 修复（暂未开放）</Button>
-					<Button disabled>执行数据清洗（暂未开放）</Button>
+					<Button
+						type="primary"
+						disabled={!canManage || !run}
+						onClick={() => setCleansingOpen(true)}
+					>
+						执行数据清洗
+					</Button>
 				</Space>
 			</Card>
+			<QualityCleansingModal
+				open={cleansingOpen}
+				runId={runId}
+				datasetName={datasetName ? String(datasetName) : undefined}
+				suggestedColumns={suggestedColumns}
+				onClose={() => setCleansingOpen(false)}
+				onExecuted={() => void load()}
+			/>
 			<Card title={`失败样本（${failingRows.length}）`}>
 				<CompactTable
 					rowKey={(row, index) => String(row.id || row.rowId || index)}

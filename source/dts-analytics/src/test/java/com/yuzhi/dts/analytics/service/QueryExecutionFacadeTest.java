@@ -2,12 +2,19 @@ package com.yuzhi.dts.analytics.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.analytics.service.analysis.AnalysisForbiddenException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class QueryExecutionFacadeTest {
@@ -242,6 +249,153 @@ class QueryExecutionFacadeTest {
         assertThat(datasetQueryService.executedSql.get(1)).isEqualTo("select sum(amount) from test_table");
     }
 
+    @Test
+    void executeWithCompliance_enforcesPlatformRowPredicatesAndColumnMasking() throws Exception {
+        RetryDatasetQueryService datasetQueryService = new RetryDatasetQueryService();
+        datasetQueryService.nextResult = new DatasetQueryService.DatasetResult(
+                List.of(List.of("ORD-1", "13812345678", "secret-val")),
+                List.of(
+                        Map.of("name", "order_no"),
+                        Map.of("name", "phone"),
+                        Map.of("name", "salary")),
+                List.of(),
+                "UTC");
+        PlatformPermissionClient permissionClient = mock(PlatformPermissionClient.class);
+        when(permissionClient.sourceReadPolicy(
+                        eq("alice"), eq("ROLE_EMPLOYEE"), eq("D01"), eq("INTERNAL"), eq("orders"), any()))
+                .thenReturn(new PlatformPermissionClient.SourcePolicy(
+                        true,
+                        true,
+                        List.of("dept_code = 'D01'", "region = 'EAST'"),
+                        List.of("phone", "salary"),
+                        Map.of("phone", "MASK_PHONE", "salary", "NULL"),
+                        false,
+                        "platform-row-filter+masking",
+                        "READY"));
+
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                datasetQueryService,
+                null,
+                new NativeQueryTemplateService(),
+                new ScreenComplianceService(objectMapper),
+                permissionClient,
+                null,
+                true);
+
+        QueryExecutionFacade.PreparedQuery prepared = new QueryExecutionFacade.PreparedQuery(
+                1L,
+                "native",
+                "SELECT order_no, phone, salary FROM dws.orders;",
+                List.of(),
+                null,
+                DatasetQueryService.DatasetConstraints.defaults());
+
+        DatasetQueryService.DatasetResult result = facade.executeWithCompliance(
+                prepared,
+                new QueryExecutionFacade.PolicyContext("alice", "ROLE_EMPLOYEE", "D01", "INTERNAL"));
+
+        assertThat(datasetQueryService.executedSql).singleElement().isEqualTo(
+                "SELECT * FROM (SELECT order_no, phone, salary FROM dws.orders) _dts_rls WHERE (dept_code = 'D01') AND (region = 'EAST')");
+        assertThat(result.rows().get(0)).containsExactly("ORD-1", "138****5678", null);
+        verify(permissionClient).sourceReadPolicy("alice", "ROLE_EMPLOYEE", "D01", "INTERNAL", "orders", null);
+    }
+
+    @Test
+    void executeWithCompliance_skipsRowPredicatesAndMaskingWhenBypassed() throws Exception {
+        RetryDatasetQueryService datasetQueryService = new RetryDatasetQueryService();
+        datasetQueryService.nextResult = new DatasetQueryService.DatasetResult(
+                List.of(List.of("ORD-1", "13812345678")),
+                List.of(Map.of("name", "order_no"), Map.of("name", "phone")),
+                List.of(),
+                "UTC");
+        PlatformPermissionClient permissionClient = mock(PlatformPermissionClient.class);
+        when(permissionClient.sourceReadPolicy(
+                        eq("instowner"), eq("ROLE_INST_DATA_OWNER"), eq("D01"), eq("CONFIDENTIAL"), eq("orders"), any()))
+                .thenReturn(new PlatformPermissionClient.SourcePolicy(
+                        true,
+                        true,
+                        List.of("dept_code = 'D01'"),
+                        List.of("phone"),
+                        Map.of("phone", "MASK_PHONE"),
+                        true,
+                        "platform-permission",
+                        "READY"));
+
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                datasetQueryService,
+                null,
+                new NativeQueryTemplateService(),
+                new ScreenComplianceService(objectMapper),
+                permissionClient,
+                null,
+                true);
+
+        QueryExecutionFacade.PreparedQuery prepared = new QueryExecutionFacade.PreparedQuery(
+                1L,
+                "native",
+                "SELECT order_no, phone FROM dws.orders",
+                List.of(),
+                null,
+                DatasetQueryService.DatasetConstraints.defaults());
+
+        DatasetQueryService.DatasetResult result = facade.executeWithCompliance(
+                prepared,
+                new QueryExecutionFacade.PolicyContext("instowner", "ROLE_INST_DATA_OWNER", "D01", "CONFIDENTIAL"));
+
+        assertThat(datasetQueryService.executedSql).singleElement().isEqualTo("SELECT order_no, phone FROM dws.orders");
+        assertThat(result.rows().get(0)).containsExactly("ORD-1", "13812345678");
+    }
+
+    @Test
+    void executeWithCompliance_failsClosedWhenPlatformExplicitlyDeniesAccess() {
+        RetryDatasetQueryService datasetQueryService = new RetryDatasetQueryService();
+        PlatformPermissionClient permissionClient = mock(PlatformPermissionClient.class);
+        when(permissionClient.sourceReadPolicy(
+                        eq("bob"), eq("ROLE_EMPLOYEE"), eq("D02"), eq("PUBLIC"), eq("orders"), any()))
+                .thenReturn(PlatformPermissionClient.SourcePolicy.denied());
+
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                datasetQueryService,
+                null,
+                new NativeQueryTemplateService(),
+                new ScreenComplianceService(objectMapper),
+                permissionClient,
+                null,
+                true);
+
+        QueryExecutionFacade.PreparedQuery prepared = new QueryExecutionFacade.PreparedQuery(
+                1L,
+                "native",
+                "SELECT * FROM dws.orders",
+                List.of(),
+                null,
+                DatasetQueryService.DatasetConstraints.defaults());
+
+        assertThatThrownBy(() -> facade.executeWithCompliance(
+                        prepared,
+                        new QueryExecutionFacade.PolicyContext("bob", "ROLE_EMPLOYEE", "D02", "PUBLIC")))
+                .isInstanceOf(AnalysisForbiddenException.class);
+        assertThat(datasetQueryService.executedSql).isEmpty();
+    }
+
+    @Test
+    void extractPhysicalTables_ignoresCtesFunctionsAndSystemSchemas() {
+        String sql = """
+                WITH recent_orders AS (
+                    SELECT EXTRACT(YEAR FROM created_at) AS yr, o.id
+                    FROM "dws"."orders" o
+                    JOIN dws.customers c ON o.customer_id = c.id
+                )
+                SELECT 'from ignored_table', r.id FROM recent_orders r
+                """;
+        List<QueryExecutionFacade.TableRef> refs = QueryExecutionFacade.extractPhysicalTables(sql);
+        assertThat(refs).containsExactly(
+                new QueryExecutionFacade.TableRef("dws", "orders"),
+                new QueryExecutionFacade.TableRef("dws", "customers"));
+        assertThat(QueryExecutionFacade.extractPhysicalTables("SELECT 1 AS one")).isEmpty();
+        assertThat(QueryExecutionFacade.extractPhysicalTables("SELECT * FROM information_schema.tables")).isEmpty();
+    }
+
     private QueryExecutionFacade service() {
         NativeQueryTemplateService nativeQueryTemplateService = new NativeQueryTemplateService();
         return new QueryExecutionFacade(
@@ -263,6 +417,7 @@ class QueryExecutionFacadeTest {
     private static final class RetryDatasetQueryService extends DatasetQueryService {
         private final List<String> executedSql = new ArrayList<>();
         private boolean failWithConnectionRefused;
+        private DatasetResult nextResult;
 
         private RetryDatasetQueryService() {
             super(null);
@@ -277,6 +432,9 @@ class QueryExecutionFacadeTest {
             }
             if (sql.contains(", from") || sql.contains(", )") || sql.contains(",,") || sql.contains("，") || sql.contains("（")) {
                 throw new SQLException("syntax error at or near \"from\"");
+            }
+            if (nextResult != null) {
+                return nextResult;
             }
             return new DatasetResult(List.of(List.of(1)), List.of(), List.of(), "UTC");
         }

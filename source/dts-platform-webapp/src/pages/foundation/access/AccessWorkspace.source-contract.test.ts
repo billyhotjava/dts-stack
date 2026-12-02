@@ -64,7 +64,8 @@ test("access payload preserves the established database, API and file runtime co
 		/source:\s*\{ dataSourceId: sourceDataSourceId, type: readerType, config: readerConfig \}/,
 	);
 	assert.match(PAYLOAD_SOURCE, /source:\s*\{ dataSourceId: sourceDataSourceId, type: "httpreader", config \}/);
-	assert.match(PAYLOAD_SOURCE, /type:\s*"txtfilereader"/);
+	assert.match(PAYLOAD_SOURCE, /type:\s*resolveFileSourceType\(fileUploadResult\)/);
+	assert.match(PAYLOAD_SOURCE, /return "txtfilereader"/);
 	assert.match(PAYLOAD_SOURCE, /usePlatformDefault:\s*true/);
 });
 

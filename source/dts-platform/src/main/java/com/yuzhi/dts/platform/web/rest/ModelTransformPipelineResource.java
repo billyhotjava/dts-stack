@@ -3,9 +3,13 @@ package com.yuzhi.dts.platform.web.rest;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline;
+import com.yuzhi.dts.platform.service.modeling.ModelTransformPipelineOrchestrationService;
 import com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler;
+import java.security.Principal;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -13,20 +17,33 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/** Static inspection only: no source health, database connection, macro, DDL, saved revision or execution. */
+/** Static inspection plus State-Pull multi-stage orchestration compilation and controlled execution. */
 @RestController
 @RequestMapping("/api/modeling/model-specs/{id}/implementation/pipeline")
 public class ModelTransformPipelineResource {
-    @org.springframework.beans.factory.annotation.Autowired
+    private static final ModelTransformPipelineOrchestrationService DEFAULT_ORCHESTRATION_SERVICE =
+        new ModelTransformPipelineOrchestrationService();
+
+    @Autowired
     private com.yuzhi.dts.platform.service.modeling.ModelNodePreviewService previews;
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     private com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider actors;
+    @Autowired(required = false)
+    private ModelTransformPipelineOrchestrationService orchestrationService;
     private final ModelSpecApplicationService models;
     private final String tenant;
     public ModelTransformPipelineResource(ModelSpecApplicationService models,
         @Value("${dts.platform.modeling.default-tenant-id:default}") String tenant) {
         this.models = models;
         this.tenant = tenant;
+    }
+
+    public void setOrchestrationService(ModelTransformPipelineOrchestrationService orchestrationService) {
+        this.orchestrationService = orchestrationService;
+    }
+
+    private ModelTransformPipelineOrchestrationService resolveOrchestrationService() {
+        return orchestrationService != null ? orchestrationService : DEFAULT_ORCHESTRATION_SERVICE;
     }
     public record Request(int modelRevision, String modelChecksum, int inputCount, Object pipeline) {}
     public record Result(UUID modelSpecId, int modelRevision, String modelChecksum,
@@ -102,6 +119,66 @@ public class ModelTransformPipelineResource {
         var inspection = ModelTransformPipeline.inspectStep(request.pipeline(), request.inputCount(), request.selectedStepId());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
             new StepResult(id, owner.revision(), owner.checksum(), inspection, request.selectedStepId(), "NOT_EXECUTED")));
+    }
+
+    public record OrchestrateCompileRequest(Integer modelRevision, String modelChecksum, Map<String, Object> pipeline) {}
+    public record OrchestrateCompileResult(UUID modelSpecId, int modelRevision, String modelChecksum,
+        ModelTransformPipeline.OrchestrationPlan plan, String executionStatus) {}
+
+    public record OrchestrateExecuteRequest(Integer modelRevision, String modelChecksum, Map<String, Object> pipeline,
+        Boolean dryRun, Integer maxPreviewRows) {}
+    public record OrchestrateExecuteResult(UUID modelSpecId, int modelRevision, String modelChecksum,
+        ModelTransformPipelineOrchestrationService.ExecutionResult execution) {}
+
+    @PostMapping("/orchestrate/compile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<OrchestrateCompileResult>> compileOrchestration(
+        @PathVariable UUID id,
+        @RequestBody OrchestrateCompileRequest request
+    ) {
+        var owner = models.get(tenant, id);
+        if (request == null || request.pipeline() == null) {
+            throw new ModelSpecException("IMPLEMENTATION_PIPELINE_REQUEST_INVALID", "请提供有效的编排加工步骤配置",
+                ModelSpecException.Kind.BAD_REQUEST);
+        }
+        if ((request.modelRevision() != null && owner.revision() != request.modelRevision()) ||
+            (request.modelChecksum() != null && !Objects.equals(owner.checksum(), request.modelChecksum()))) {
+            throw new ModelSpecException("MODEL_SPEC_REVISION_CONFLICT", "模型设计版本已变化，请保留配置并重新核对",
+                ModelSpecException.Kind.CONFLICT);
+        }
+        var plan = resolveOrchestrationService().compile(request.pipeline());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            new OrchestrateCompileResult(id, owner.revision(), owner.checksum(), plan, "NOT_EXECUTED")));
+    }
+
+    @PostMapping("/orchestrate/execute")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<OrchestrateExecuteResult>> executeOrchestration(
+        @PathVariable UUID id,
+        @RequestBody OrchestrateExecuteRequest request,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDeptHeader,
+        Principal principal
+    ) {
+        var owner = models.get(tenant, id);
+        if (request == null || request.pipeline() == null) {
+            throw new ModelSpecException("IMPLEMENTATION_PIPELINE_REQUEST_INVALID", "请提供有效的编排加工步骤配置",
+                ModelSpecException.Kind.BAD_REQUEST);
+        }
+        if ((request.modelRevision() != null && owner.revision() != request.modelRevision()) ||
+            (request.modelChecksum() != null && !Objects.equals(owner.checksum(), request.modelChecksum()))) {
+            throw new ModelSpecException("MODEL_SPEC_REVISION_CONFLICT", "模型设计版本已变化，请保留配置并重新核对",
+                ModelSpecException.Kind.CONFLICT);
+        }
+        boolean dryRun = request.dryRun() == null || request.dryRun();
+        var execution = resolveOrchestrationService().execute(
+            request.pipeline(),
+            dryRun,
+            request.maxPreviewRows(),
+            activeDeptHeader,
+            principal
+        );
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            new OrchestrateExecuteResult(id, owner.revision(), owner.checksum(), execution)));
     }
 
     @ExceptionHandler(ModelingDbtCompiler.CompileException.class)

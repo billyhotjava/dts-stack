@@ -196,7 +196,7 @@ public class ConnectorCapabilityService {
         return switch (value) {
             case "full", "full_refresh", "fullrefresh" -> "full_refresh";
             case "incremental", "incr", "delta" -> "incremental";
-            case "realtime", "real_time", "micro_batch", "streaming" -> "realtime";
+            case "realtime", "real_time", "micro_batch", "streaming", "kafka_stream" -> "realtime";
             case "cdc" -> "cdc";
             case "backfill", "history_backfill", "historical_backfill" -> "backfill";
             default -> value;
