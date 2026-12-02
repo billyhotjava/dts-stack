@@ -19,12 +19,14 @@ import type { WorkbenchDialog } from "./ModelWorkbenchDialog";
 import { DEFAULT_DESIGN_SECTION } from "./modelDesignSections";
 import { isConceptDimensionDraft } from "./modelWorkbenchPresentation";
 import { Button } from "./PrototypePrimitives";
+import { SuggestedIngestionActionButton } from "./SuggestedIngestionActionButton";
 import {
 	isModelSpecDraft,
 	type ModelDraft,
 	type ModelDraftValidationErrors,
 	type ModelWorkbenchContext,
 } from "./services/modelWorkbenchService";
+import type { SuggestedIngestionAction } from "./services/planningProjectionService";
 import "./modeling-workbench.css";
 import {
 	type ModelingWorkbenchView,
@@ -59,6 +61,7 @@ export type ModelingWorkbenchEditorProps = {
 	dirty: boolean;
 	validationErrors: ModelDraftValidationErrors;
 	failureMessage: string;
+	suggestedIngestionAction?: SuggestedIngestionAction | null;
 	editorAccessMessage: string;
 	fieldRowIds: string[];
 	materializationRefreshKey?: number;
@@ -220,7 +223,12 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 
 				{displayedFailure ? (
 					<div className="dmx-inline-error" role="alert">
-						{displayedFailure}
+						<div>{displayedFailure}</div>
+						{props.suggestedIngestionAction ? (
+							<div style={{ marginTop: 8 }}>
+								<SuggestedIngestionActionButton action={props.suggestedIngestionAction} />
+							</div>
+						) : null}
 					</div>
 				) : null}
 				{authoringValidation?.modelIssues.length ? (

@@ -19,7 +19,11 @@ import { ModelTaskSyncAction } from "./ModelTaskSyncAction";
 import { ModelWorkbenchPrimaryActions } from "./ModelWorkbenchHeader";
 import { OdsHistoricalDataConfirmation } from "./OdsHistoricalDataConfirmation";
 import { Button, RequestState } from "./PrototypePrimitives";
-import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+import { SuggestedIngestionActionButton } from "./SuggestedIngestionActionButton";
+import {
+	normalizeModelingRequestFailure,
+	type SuggestedIngestionAction,
+} from "./services/planningProjectionService";
 
 export const STRUCTURE_LABELS: Record<ReleaseProgressStructureState, string> = {
 	NONE: "未建",
@@ -142,6 +146,7 @@ export function ModelReleaseProgressDialog({
 	const [loading, setLoading] = useState(true);
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState("");
+	const [failureAction, setFailureAction] = useState<SuggestedIngestionAction | null>(null);
 	const [notice, setNotice] = useState("");
 	const [syncedTask, setSyncedTask] = useState<{ environment: string; bindingId: string }>();
 	const [pollTick, setPollTick] = useState(0);
@@ -153,6 +158,7 @@ export function ModelReleaseProgressDialog({
 		setConfirmedTables({});
 		setConfirmedRecreates({});
 		setFailure("");
+		setFailureAction(null);
 		setNotice("");
 		intent.current = null;
 	}, []);
@@ -161,13 +167,16 @@ export function ModelReleaseProgressDialog({
 		const request = ++epoch.current;
 		setLoading(true);
 		setFailure("");
+		setFailureAction(null);
 		try {
 			const result = await getReleaseProgress(planId, { environment, modelSpecIds: ids });
 			if (request === epoch.current) setProgress(result);
 		} catch (error) {
 			if (request === epoch.current) {
 				setProgress(null);
-				setFailure(normalizeModelingRequestFailure(error, "构建进度读取失败。").message);
+				const normalized = normalizeModelingRequestFailure(error, "构建进度读取失败。");
+				setFailure(normalized.message);
+				setFailureAction(normalized.suggestedIngestionAction ?? null);
 			}
 		} finally {
 			if (request === epoch.current) setLoading(false);
@@ -191,6 +200,7 @@ export function ModelReleaseProgressDialog({
 	const runCheck = async (prior = check, withUpstreams = includeMissingUpstreams) => {
 		setBusy(true);
 		setFailure("");
+		setFailureAction(null);
 		try {
 			const updated = await checkModels(planId, {
 				environment,
@@ -237,7 +247,9 @@ export function ModelReleaseProgressDialog({
 			return updated;
 		} catch (error) {
 			setCheck(null);
-			setFailure(normalizeModelingRequestFailure(error, "结构检查失败。").message);
+			const normalized = normalizeModelingRequestFailure(error, "结构检查失败。");
+			setFailure(normalized.message);
+			setFailureAction(normalized.suggestedIngestionAction ?? null);
 		} finally {
 			setBusy(false);
 		}
@@ -245,6 +257,7 @@ export function ModelReleaseProgressDialog({
 	const build = async () => {
 		setBusy(true);
 		setFailure("");
+		setFailureAction(null);
 		setNotice("");
 		intent.current ??= crypto.randomUUID();
 		let accepted = false;
@@ -331,6 +344,7 @@ export function ModelReleaseProgressDialog({
 		} catch (error) {
 			const failure = normalizeModelingRequestFailure(error, "表结构构建未完成。");
 			setFailure(failure.message);
+			setFailureAction(failure.suggestedIngestionAction ?? null);
 			if (
 				failure.code === "ODS_SCHEMA_PREVIEW_STALE" ||
 				failure.code === "MODEL_TABLE_REUSE_STALE" ||
@@ -453,9 +467,14 @@ export function ModelReleaseProgressDialog({
 					</div>
 					{loading && !progress ? <RequestState kind="loading" title="正在读取构建进度" description="" /> : null}
 					{failure ? (
-						<p className="dmx-build-banner dmx-build-banner--error" role="alert">
-							{failure}
-						</p>
+						<div className="dmx-build-banner dmx-build-banner--error" role="alert">
+							<span>{failure}</span>
+							{failureAction ? (
+								<div style={{ marginTop: 8 }}>
+									<SuggestedIngestionActionButton action={failureAction} />
+								</div>
+							) : null}
+						</div>
 					) : null}
 					{notice ? (
 						<p className="dmx-build-banner dmx-build-banner--notice" role="status">

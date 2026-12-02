@@ -157,11 +157,13 @@ export function RequestState({
 	title,
 	description,
 	onRetry,
+	action,
 }: {
 	kind: "loading" | "empty" | "error" | "permission";
 	title: string;
 	description?: string;
 	onRetry?: () => void;
+	action?: ReactNode;
 }) {
 	const Icon = kind === "loading" ? LoaderCircle : kind === "permission" ? LockKeyhole : AlertTriangle;
 	return (
@@ -171,6 +173,7 @@ export function RequestState({
 				<strong>{title}</strong>
 				{description ? <p>{description}</p> : null}
 			</div>
+			{action}
 			{onRetry ? <Button onClick={onRetry}>重新加载</Button> : null}
 		</div>
 	);

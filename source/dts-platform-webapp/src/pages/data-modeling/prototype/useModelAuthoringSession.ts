@@ -30,7 +30,10 @@ import {
 	normalizeModelDraftImplementation,
 	prepareModelDraftForSave,
 } from "./services/modelWorkbenchService";
-import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+import {
+	normalizeModelingRequestFailure,
+	type SuggestedIngestionAction,
+} from "./services/planningProjectionService";
 
 type AuthoringBusy = "load" | "create" | "save" | "validate" | "commit" | "";
 type AuthoringView = "VISUAL" | "CODE";
@@ -89,6 +92,7 @@ export function useModelAuthoringSession({
 	const [busy, setBusy] = useState<AuthoringBusy>("");
 	const [conflict, setConflict] = useState(false);
 	const [failure, setAuthoringFailure] = useState("");
+	const [failureAction, setFailureAction] = useState<SuggestedIngestionAction | null>(null);
 	const [focusNode, setFocusNode] = useState<ModelAuthoringProjectionNode | null>(null);
 	const loadEpoch = useRef(0);
 	const selectedModelIdValue = selectedModel?.id || "";
@@ -107,6 +111,7 @@ export function useModelAuthoringSession({
 		setBusy("");
 		setConflict(false);
 		setAuthoringFailure("");
+		setFailureAction(null);
 		setFocusNode(null);
 	}, []);
 
@@ -115,10 +120,12 @@ export function useModelAuthoringSession({
 		setConflict(status === 409 || status === 412);
 		const normalized = normalizeModelingRequestFailure(error, fallback);
 		setAuthoringFailure(normalized.message);
+		setFailureAction(normalized.suggestedIngestionAction ?? null);
 	}, []);
 	const clearFailure = useCallback(() => {
 		setConflict(false);
 		setAuthoringFailure("");
+		setFailureAction(null);
 	}, []);
 
 	const createSession = async (
@@ -527,6 +534,7 @@ export function useModelAuthoringSession({
 		context: authoringContext,
 		create,
 		failure,
+		failureAction,
 		files,
 		savedFiles,
 		focusNode,

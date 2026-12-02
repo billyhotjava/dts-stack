@@ -52,13 +52,29 @@ class GovernedBiUpgradeContractTest {
     void everyComposeModePassesTheScreenPublicSharingSwitchExplicitly() throws Exception {
         for (String name : new String[] {
             "docker-compose-app.yml",
-            "docker-compose.dev.yml",
             "docker-compose.legacy.yml",
         }) {
             String compose = Files.readString(Path.of("../..", name));
             assertThat(compose).contains(
                 "ANALYTICS_PUBLIC_SHARING_ENABLED: ${ANALYTICS_PUBLIC_SHARING_ENABLED:-false}"
             );
+        }
+
+        String devCompose = Files.readString(Path.of("../..", "docker-compose.dev.yml"));
+        boolean definesAnalyticsService = devCompose.lines()
+            .anyMatch(line -> line.trim().equals("dts-analytics:"));
+        if (definesAnalyticsService) {
+            assertThat(devCompose).contains(
+                "ANALYTICS_PUBLIC_SHARING_ENABLED: ${ANALYTICS_PUBLIC_SHARING_ENABLED:-false}"
+            );
+        } else {
+            assertThat(devCompose)
+                .contains("Overlay for docker-compose-app.yml")
+                .doesNotContain("ANALYTICS_PUBLIC_SHARING_ENABLED");
+            String startScript = Files.readString(Path.of("../..", "start.sh"));
+            assertThat(startScript)
+                .contains("docker-compose-app.yml")
+                .contains("docker-compose.dev.yml");
         }
     }
 }

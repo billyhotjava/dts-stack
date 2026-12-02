@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CircleHelp } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CircleHelp } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Badge } from "@/ui/badge";
@@ -17,10 +17,12 @@ type HelpTopicContentProps = {
 	topic: HelpTopic;
 	compact?: boolean;
 	onSelectTopic?: (topicId: string) => void;
+	onNavigate?: () => void;
 };
 
-export function HelpTopicContent({ topic, compact = false, onSelectTopic }: HelpTopicContentProps) {
+export function HelpTopicContent({ topic, compact = false, onSelectTopic, onNavigate }: HelpTopicContentProps) {
 	const relatedTopics = getRelatedHelpTopics(topic);
+	const quickLinks = topic.quickLinks ?? [];
 
 	return (
 		<div className="space-y-6">
@@ -28,6 +30,27 @@ export function HelpTopicContent({ topic, compact = false, onSelectTopic }: Help
 				<Badge variant="info">{topic.section}</Badge>
 				<p className="text-sm leading-6 text-text-secondary">{topic.summary}</p>
 			</div>
+
+			{quickLinks.length > 0 ? (
+				<section aria-labelledby={`${topic.id}-quick-links`} className="space-y-2">
+					<h3 id={`${topic.id}-quick-links`} className="text-sm font-semibold text-text-primary">
+						快速入口
+					</h3>
+					<div className="flex flex-wrap gap-2">
+						{quickLinks.map((link) => (
+							<Link
+								key={`${link.to}:${link.label}`}
+								to={link.to}
+								onClick={onNavigate}
+								className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-accent"
+							>
+								<span>{link.label}</span>
+								<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+							</Link>
+						))}
+					</div>
+				</section>
+			) : null}
 
 			{topic.prerequisites.length > 0 ? (
 				<section aria-labelledby={`${topic.id}-prerequisites`} className="space-y-2">
@@ -160,7 +183,12 @@ export default function HelpCenter() {
 								返回当前页面帮助
 							</Button>
 						) : null}
-						<HelpTopicContent topic={topic} compact onSelectTopic={(id) => setSelectedTopic({ context, id })} />
+						<HelpTopicContent
+							topic={topic}
+							compact
+							onSelectTopic={(id) => setSelectedTopic({ context, id })}
+							onNavigate={() => changeOpen(false)}
+						/>
 					</div>
 				</ScrollArea>
 				<SheetFooter className="border-t border-border/70 px-5 py-4">

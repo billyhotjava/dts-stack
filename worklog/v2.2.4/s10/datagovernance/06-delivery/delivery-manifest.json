@@ -284,6 +284,11 @@
       "fullReloadBusinessDataUnchanged": true,
       "architecture": "linux/amd64",
       "sizeBytes": 112257,
+      "qualityRules": {
+        "file": "04-quality/procurement/procurement-quality-rules.json",
+        "sha256": "9d9248b7e39d7ed326d65e12df1ad34f52be97bf1ccddbda210e27d67c4fe0b0",
+        "sizeBytes": 32213
+      },
       "runtimeDeployment": "NOT_EXECUTED",
       "actualCustomerUiAcceptance": "NOT_EXECUTED"
     }
@@ -2132,6 +2137,12 @@
       "file": "03-modeling/procurement/dbt/tests/test_proc_supplier_score_bounds.sql",
       "sha256": "e67fd757fb46b311d5621ee26027061d9e0f800dd3986169a83477fe9a946f58",
       "origin": "v2.2.5 Sprint 113 S12/T01 procurement domain assets"
+    },
+    {
+      "file": "04-quality/procurement/procurement-quality-rules.json",
+      "sha256": "9d9248b7e39d7ed326d65e12df1ad34f52be97bf1ccddbda210e27d67c4fe0b0",
+      "sizeBytes": 32213,
+      "origin": "v2.2.5 Sprint 113 GAP-01/05/06 procurement 3-theme quality rules pack"
     },
     {
       "file": "05-applications/procurement/screen-proc-contract-progress.json",

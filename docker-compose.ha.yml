@@ -1,0 +1,124 @@
+# ==============================================================================
+# DTS Stateless Multi-Node HA & Traefik Load-Balancing Compose Overlay
+# ==============================================================================
+# Scope: GAP-26 (2.3.3.3-6 / PG-079) & GAP-27 (2.3.3.3-7 / PG-080)
+#
+# Usage:
+#   # 1. Validate merged Compose configuration (no running containers needed):
+#   ./bin/dts-ha-check.sh --config-only
+#
+#   # 2. Deploy/scale stateless application services with Traefik LB health checks:
+#   DTS_HA_REPLICAS=2 docker compose -f docker-compose-app.yml -f docker-compose.ha.yml up -d
+#
+#   # 3. Verify live multi-instance upstreams & failover readiness via Traefik API:
+#   ./bin/dts-ha-check.sh --live
+#
+# Image Discipline:
+#   - This overlay NEVER sets or overrides `image:`. All DTS images strictly inherit
+#     `${IMAGE_DTS_*}` from `docker-compose-app.yml` and the official `imgversion.conf`.
+#
+# Session, Shared State & Cluster Readiness Notes:
+#   1. Stateless / Sticky Session Strategy:
+#      - `dts-platform`, `dts-dataservice`, and `dts-analytics` authenticate via
+#        Keycloak OIDC/JWT and Traefik `platform-forward-auth` (`X-DTS-*` headers),
+#        enabling default stateless round-robin load balancing across healthy replicas.
+#      - If a specific deployment temporarily needs cookie-based session affinity
+#        before external Redis session storage is wired, add the Traefik label:
+#          traefik.http.services.<traefik-svc>.loadbalancer.sticky.cookie=true
+#          traefik.http.services.<traefik-svc>.loadbalancer.sticky.cookie.httponly=true
+#          traefik.http.services.<traefik-svc>.loadbalancer.sticky.cookie.secure=true
+#   2. Shared PostgreSQL & Storage Readiness:
+#      - All replicas share the PostgreSQL backend (`dts-pg` in single-host HA or an
+#        external Patroni + etcd HA cluster configured via `PG_HOST`/`PG_PORT`).
+#      - Liquibase migrations coordinate startup safely via PostgreSQL advisory/changelog locks.
+#      - Shared directories (`./services/dts-platform/upload`, `./services/dts-dbt`,
+#        `${STACK_ROOT}/services/dts-platform/drivers`, `${STACK_ROOT}/services/dts-airflow/dags`)
+#        must be backed by shared storage (e.g., NFS/GlusterFS) in multi-host deployments.
+#   3. Redis / Distributed Lock Readiness (Multi-Host Cluster Prerequisite):
+#      - Per `docs/delivery-v2.2.5/06-xinchuang-db-and-cluster-decision.md` §4, full
+#        multi-host cluster HA additionally requires external Redis Sentinel (shared
+#        `dts-dataservice` rate-limit buckets / session cache) and distributed locks
+#        before scaling background schedulers (`dts-ingestion`, `dts-admin`).
+#   4. Services Intentionally Kept Single-Instance in This Overlay:
+#      - `dts-admin` (publishes fixed host port 38012 & MDM gateway callback endpoint),
+#        `dts-ingestion` (internal-only background workers without Traefik router),
+#        and stateful/infrastructure services (`dts-pg`, `dts-keycloak`, `dts-elasticsearch`,
+#        `dts-kafka`, `dts-airflow-*`, `dts-openmetadata`, `dts-proxy`).
+#   5. Compose v2 Scale Compatibility:
+#      - All five stateless services below omit fixed `container_name` and fixed host
+#        `ports` in `docker-compose-app.yml`; `container_name: !reset null` is also
+#        declared defensively so any external override cannot block replica scaling.
+# ==============================================================================
+
+x-ha-deploy: &ha-deploy
+  replicas: ${DTS_HA_REPLICAS:-2}
+
+services:
+  dts-platform:
+    container_name: !reset null
+    deploy:
+      <<: *ha-deploy
+    labels:
+      - traefik.http.services.dts-platform.loadbalancer.healthcheck.path=/management/health
+      - traefik.http.services.dts-platform.loadbalancer.healthcheck.interval=10s
+      - traefik.http.services.dts-platform.loadbalancer.healthcheck.timeout=3s
+      - traefik.http.services.dts-platform.loadbalancer.passhostheader=true
+
+  dts-dataservice:
+    container_name: !reset null
+    deploy:
+      <<: *ha-deploy
+    labels:
+      - traefik.http.services.dts-dataservice.loadbalancer.healthcheck.path=/management/health
+      - traefik.http.services.dts-dataservice.loadbalancer.healthcheck.interval=10s
+      - traefik.http.services.dts-dataservice.loadbalancer.healthcheck.timeout=3s
+      - traefik.http.services.dts-dataservice.loadbalancer.passhostheader=true
+
+  dts-analytics:
+    container_name: !reset null
+    deploy:
+      <<: *ha-deploy
+    labels:
+      # Base compose binds routers to Traefik service name `dts-analytics-api` (port 3000).
+      - traefik.http.services.dts-analytics-api.loadbalancer.healthcheck.path=/api/health
+      - traefik.http.services.dts-analytics-api.loadbalancer.healthcheck.interval=10s
+      - traefik.http.services.dts-analytics-api.loadbalancer.healthcheck.timeout=3s
+      - traefik.http.services.dts-analytics-api.loadbalancer.passhostheader=true
+
+  dts-platform-webapp:
+    container_name: !reset null
+    deploy:
+      <<: *ha-deploy
+    healthcheck:
+      interval: 10s
+      retries: 10
+      start_period: 15s
+      timeout: 3s
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:80/index.html || exit 1
+    labels:
+      # Base compose binds router `dts-platform-ui` to Traefik service name `dts-platform-ui` (port 80).
+      - traefik.http.services.dts-platform-ui.loadbalancer.healthcheck.path=/index.html
+      - traefik.http.services.dts-platform-ui.loadbalancer.healthcheck.interval=10s
+      - traefik.http.services.dts-platform-ui.loadbalancer.healthcheck.timeout=3s
+      - traefik.http.services.dts-platform-ui.loadbalancer.passhostheader=true
+
+  dts-admin-webapp:
+    container_name: !reset null
+    deploy:
+      <<: *ha-deploy
+    healthcheck:
+      interval: 10s
+      retries: 10
+      start_period: 15s
+      timeout: 3s
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:80/index.html || exit 1
+    labels:
+      # Base compose binds router `dts-admin-ui` to Traefik service name `dts-admin-ui` (port 80).
+      - traefik.http.services.dts-admin-ui.loadbalancer.healthcheck.path=/index.html
+      - traefik.http.services.dts-admin-ui.loadbalancer.healthcheck.interval=10s
+      - traefik.http.services.dts-admin-ui.loadbalancer.healthcheck.timeout=3s
+      - traefik.http.services.dts-admin-ui.loadbalancer.passhostheader=true

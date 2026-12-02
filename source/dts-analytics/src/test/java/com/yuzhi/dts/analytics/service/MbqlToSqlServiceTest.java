@@ -67,11 +67,11 @@ class MbqlToSqlServiceTest {
                 service.translateSelect(99L, mbql, new DatasetQueryService.DatasetConstraints(2000, 60, "UTC"));
 
         assertThat(result.sql())
-                .contains("SELECT \"id\", \"status\" FROM \"public\".\"orders\" WHERE")
-                .contains("\"id\" = ?")
-                .contains("\"status\" IN (?)")
-                .contains("\"status\" IS NULL")
-                .contains("\"status\" IS NOT NULL")
+                .contains("SELECT \"t0\".\"id\", \"t0\".\"status\" FROM \"public\".\"orders\" AS \"t0\" WHERE")
+                .contains("\"t0\".\"id\" = ?")
+                .contains("\"t0\".\"status\" IN (?)")
+                .contains("\"t0\".\"status\" IS NULL")
+                .contains("\"t0\".\"status\" IS NOT NULL")
                 .contains("LIMIT 50");
 
         assertThat(result.bindings()).containsExactly(1L, "new");
@@ -86,7 +86,7 @@ class MbqlToSqlServiceTest {
 
         JsonNode mbql = objectMapper.readTree(
                 """
-                { "source-table": 10, "aggregation": [["count"]] }
+                { "source-table": 10, "limit-by": [["field", 100], 5] }
                 """);
 
         assertThatThrownBy(() -> service.translateSelect(1L, mbql, DatasetQueryService.DatasetConstraints.defaults()))

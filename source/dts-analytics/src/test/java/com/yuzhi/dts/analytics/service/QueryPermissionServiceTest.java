@@ -45,7 +45,7 @@ class QueryPermissionServiceTest {
     }
 
     @Test
-    void getDatabasePermission_defaultsLimitedForAllUsersWhenNoGraph() {
+    void getDatabasePermission_defaultsFullForAllUsersWhenNoGraph() {
         AnalyticsUserRepository userRepository = mock(AnalyticsUserRepository.class);
         AnalyticsGroupRepository groupRepository = mock(AnalyticsGroupRepository.class);
         AnalyticsDatabaseRepository databaseRepository = mock(AnalyticsDatabaseRepository.class);
@@ -66,7 +66,7 @@ class QueryPermissionServiceTest {
                 permissionsGraphRepository);
 
         assertThat(service.getDatabasePermission(7L, 10L))
-                .isEqualTo(QueryPermissionService.PermissionLevel.LIMITED);
+                .isEqualTo(QueryPermissionService.PermissionLevel.FULL);
     }
 
     @Test
@@ -155,7 +155,15 @@ class QueryPermissionServiceTest {
         when(userRepository.findById(20L)).thenReturn(Optional.of(user));
         when(databaseRepository.existsById(10L)).thenReturn(true);
         when(groupRepository.findGroupsByUserId(20L)).thenReturn(List.of());
-        when(permissionsGraphRepository.findAll()).thenReturn(List.of());
+        when(permissionsGraphRepository.findAll()).thenReturn(List.of(graph("""
+                {
+                  "groups": {
+                    "1": {
+                      "10": { "data": "limited" }
+                    }
+                  }
+                }
+                """)));
 
         QueryPermissionService service = service(
                 userRepository,

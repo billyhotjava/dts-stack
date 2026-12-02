@@ -364,6 +364,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 										context={authoringContext}
 										dirty={authoringCodeDirty || dirty}
 										failure={authoringFailure}
+										suggestedIngestionAction={authoring.failureAction}
 										files={authoringFiles}
 										savedFiles={authoring.savedFiles}
 										initialFocusNode={authoringFocusNode}
@@ -417,6 +418,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 										draft={draft}
 										editorAccessMessage={editorAccess.message}
 										failureMessage={failure?.message || ""}
+										suggestedIngestionAction={authoring.failureAction || failure?.suggestedIngestionAction || null}
 										fieldRowIds={fieldRowIds}
 										materializationRefreshKey={materializationRefreshKey}
 										onViewChange={setWorkbenchView}

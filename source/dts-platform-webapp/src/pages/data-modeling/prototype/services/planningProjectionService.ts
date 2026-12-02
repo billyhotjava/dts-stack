@@ -19,10 +19,21 @@ import {
 	orderSubjectDomainsHierarchically,
 } from "./subjectDomainHierarchyService";
 
+export type SuggestedIngestionAction = {
+	actionType: string;
+	label: string;
+	sourceDataSourceId?: string | null;
+	schemaName?: string | null;
+	tableName?: string | null;
+	targetDataSourceId?: string | null;
+	recommendedRoute: string;
+};
+
 export type ModelingRequestFailure = {
 	kind: "permission" | "request";
 	message: string;
 	code?: string | null;
+	suggestedIngestionAction?: SuggestedIngestionAction | null;
 };
 
 export type ModelingOverviewProjection = {
@@ -57,6 +68,14 @@ const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_]{2,79}$/;
 const SAFE_CORRELATION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const UNSAFE_MESSAGE_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const SAFE_DEPENDENCY_ID = /^[a-z0-9_]{1,127}(?:\.[a-z0-9_]{1,127})+$/;
+const SAFE_DBT_DRAFT_MESSAGE_CODES = new Set([
+	"DBT_DRAFT_SCHEMA_INVALID",
+	"DBT_DRAFT_MANAGED_DEPENDENCY_IMMUTABLE",
+	"DBT_DRAFT_BASE_MODEL_CONFLICT",
+	"DBT_DRAFT_VALIDATION_REQUIRED",
+]);
+const SAFE_INGESTION_ROUTE_PREFIX = "/foundation/data-sources";
+const EMBEDDED_INGESTION_ROUTE_PATTERN = /(\/foundation\/data-sources(?:\/access(?:\/new)?)?\?[^\s）)]+)/;
 
 const safeString = (value: unknown, pattern: RegExp): string | null =>
 	typeof value === "string" && pattern.test(value.trim()) ? value.trim() : null;
@@ -66,6 +85,70 @@ const safeServerMessage = (value: unknown): string | null => {
 	const message = value.trim();
 	return message && message.length <= 500 && !UNSAFE_MESSAGE_CONTROL.test(message) ? message : null;
 };
+
+const safeIngestionRoute = (value: unknown): string | null => {
+	const text = safeServerMessage(value);
+	if (!text) return null;
+	if (!text.startsWith(SAFE_INGESTION_ROUTE_PREFIX) || text.startsWith("//") || /\s/.test(text)) return null;
+	return text;
+};
+
+/**
+ * Resolves a backend-emitted ingestion route (such as `/foundation/data-sources/access?prefillSourceId=...`)
+ * into a live SPA route accepted by the platform router, preserving prefill query params cleanly.
+ */
+export function resolveSuggestedIngestionNavigationTarget(rawRoute?: string | null): string | null {
+	const route = safeIngestionRoute(rawRoute);
+	if (!route) return null;
+	const queryIndex = route.indexOf("?");
+	const pathname = queryIndex >= 0 ? route.slice(0, queryIndex) : route;
+	const search = queryIndex >= 0 ? route.slice(queryIndex + 1) : "";
+	const params = new URLSearchParams(search);
+	if (pathname === "/foundation/data-sources/access" || pathname === "/foundation/data-sources/access/new") {
+		if (!params.get("kind")) params.set("kind", "database");
+		const nextQuery = params.toString();
+		return `/foundation/data-sources/access/new${nextQuery ? `?${nextQuery}` : ""}`;
+	}
+	if (pathname === "/foundation/data-sources" || pathname === "/foundation/data-sources/database") {
+		const nextQuery = params.toString();
+		return `${pathname}${nextQuery ? `?${nextQuery}` : ""}`;
+	}
+	return null;
+}
+
+export function extractSuggestedIngestionRouteFromText(text?: string | null): string | null {
+	if (typeof text !== "string" || !text.trim()) return null;
+	const matched = text.match(EMBEDDED_INGESTION_ROUTE_PATTERN);
+	return matched ? safeIngestionRoute(matched[1]) : null;
+}
+
+export function extractSuggestedIngestionAction(
+	code: string | null,
+	payload: unknown,
+): SuggestedIngestionAction | null {
+	const data = recordValue(payload, "data");
+	const nested = recordValue(data, "suggestedIngestionAction") ?? recordValue(payload, "suggestedIngestionAction");
+	const recommendedRoute =
+		safeIngestionRoute(recordValue(nested, "recommendedRoute")) ??
+		safeIngestionRoute(recordValue(data, "recommendedRoute")) ??
+		safeIngestionRoute(recordValue(payload, "recommendedRoute"));
+	if (!recommendedRoute) return null;
+	if (code !== "MODEL_SOURCE_OUTSIDE_EXECUTION_TARGET" && !nested) return null;
+	return {
+		actionType: safeServerMessage(recordValue(nested, "actionType")) || "INGEST_TO_EXECUTION_TARGET",
+		label: safeServerMessage(recordValue(nested, "label")) || "前往数据接入前置入湖 (ODS)",
+		sourceDataSourceId:
+			safeServerMessage(recordValue(nested, "sourceDataSourceId")) ??
+			safeServerMessage(recordValue(data, "sourceDataSourceId")) ??
+			safeServerMessage(recordValue(data, "dataSourceId")),
+		schemaName: safeServerMessage(recordValue(nested, "schemaName")) ?? safeServerMessage(recordValue(data, "schemaName")),
+		tableName: safeServerMessage(recordValue(nested, "tableName")) ?? safeServerMessage(recordValue(data, "tableName")),
+		targetDataSourceId:
+			safeServerMessage(recordValue(nested, "targetDataSourceId")) ??
+			safeServerMessage(recordValue(data, "targetDataSourceId")),
+		recommendedRoute,
+	};
+}
 
 const safeDependencyIds = (value: unknown): string[] => {
 	if (!Array.isArray(value)) return [];
@@ -130,6 +213,8 @@ export function normalizeModelingRequestFailure(error: unknown, fallback: string
 			safeString(recordValue(response.data, "requestId"), SAFE_CORRELATION_ID) ??
 			safeString(headerValue(response.headers, "x-correlation-id"), SAFE_CORRELATION_ID) ??
 			safeString(headerValue(response.headers, "x-request-id"), SAFE_CORRELATION_ID);
+		const dependencyDetail = dependencyGuidance(code, response.data);
+		const suggestedIngestionAction = extractSuggestedIngestionAction(code, response.data);
 		const serverMessage =
 			code === "MODEL_LIFECYCLE_GATE_BLOCKED"
 				? (() => {
@@ -150,10 +235,14 @@ export function normalizeModelingRequestFailure(error: unknown, fallback: string
 					})()
 				: code === "MODEL_SPEC_SOURCE_BINDING_INVALID"
 					? "所选数据来源尚未确认，或来源版本已更新。请在数仓规划中确认来源，再重新选择该来源后保存。"
-					: code && (code.startsWith("MODEL_") || code.startsWith("IMPLEMENTATION_") || code.startsWith("DBT_DRAFT_"))
-						? safeServerMessage(recordValue(response.data, "message"))
-						: null;
-		const dependencyDetail = dependencyGuidance(code, response.data);
+					: dependencyDetail
+						? null
+						: code &&
+								(code.startsWith("MODEL_") ||
+									code.startsWith("IMPLEMENTATION_") ||
+									SAFE_DBT_DRAFT_MESSAGE_CODES.has(code))
+							? safeServerMessage(recordValue(response.data, "message"))
+							: null;
 		const evidence = [code ? `错误码 ${code}` : null, correlationId ? `关联 ID ${correlationId}` : null].filter(
 			Boolean,
 		);
@@ -162,7 +251,12 @@ export function normalizeModelingRequestFailure(error: unknown, fallback: string
 			: dependencyDetail
 				? `${fallback} ${dependencyDetail}`
 				: fallback;
-		return { kind: "request", message: evidence.length ? `${summary}（${evidence.join("；")}）` : summary, code };
+		return {
+			kind: "request",
+			message: evidence.length ? `${summary}（${evidence.join("；")}）` : summary,
+			code,
+			...(suggestedIngestionAction ? { suggestedIngestionAction } : {}),
+		};
 	}
 	const detail = error instanceof Error ? error.message.trim() : "";
 	return { kind: "request", message: detail || fallback };

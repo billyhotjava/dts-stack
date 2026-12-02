@@ -1,7 +1,8 @@
-# V225-F6 正式发布配置草案（待用户确认后方可合入正式 `imgversion.conf` 与部署配置）
+# V225-F6 正式发布配置草案（待用户确认后方可合入正式 `imgversion.conf` 与基础部署配置）
 
 > [!IMPORTANT]
-> 遵循仓库 `AGENTS.md` 镜像与部署红线：**本轮未修改仓库根 `imgversion.conf`、`docker-compose-app.yml`、`source/pom.xml`、`builds/dts-build.sh` 或任何初始化/升级脚本**。以下为经核对的精确草案补丁，须经用户确认后再正式合入并在 `116.204.84.99`（ARM64）执行正式构建、打包与升级演练。
+> 遵循仓库 `AGENTS.md` 镜像与部署红线：**本轮未修改仓库根 `imgversion.conf`、`docker-compose-app.yml`、`source/pom.xml`、`builds/dts-build.sh` 或任何初始化/升级脚本**。
+> 独立的构建脚本与可选叠加编排已就绪于 `builds/dts-mdm/`（`Dockerfile`、`Dockerfile.offline`）及仓库根目录 `docker-compose.mdm.yml`（fail-closed，未声明 `IMAGE_DTS_MDM` 时拒绝解析）。以下正式发布合入补丁须经用户确认后再合入基础文件，并在旧鲲鹏服务器 `116.204.25.38`（ARM64，编译同步目录 `/opt/s10-stack/v2.2.5`，纯部署目录 `/data/dts-stack`）执行正式构建、打包与升级演练。
 
 ---
 
@@ -28,62 +29,46 @@
      </modules>
 ```
 
-## 3. `docker-compose-app.yml` 草案片段（独立容器与库 `dts_mdm`，仅依赖 `dts-pg`）
+## 3. 可选独立编排 `docker-compose.mdm.yml` 与基础 `docker-compose-app.yml` 对齐说明
+
+独立可选编排文件已落盘于仓库根目录 **`docker-compose.mdm.yml`**，无需改动 `docker-compose-app.yml` 即可通过叠加方式启用或校验：
+
+```bash
+# 1) 校验配置（必须从正式 imgversion.conf / .env 提供 IMAGE_DTS_MDM，未设置则 fail-closed 报错）
+IMAGE_DTS_MDM=dts-mdm:1.0.0 PG_PWD_MDM='<secret>' \
+  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml config
+
+# 2) 影子启动 dts-mdm 进行迁移与对账（DTS_MDM_BASE_URL 保持留空，不影响既有 dts-admin 拉取）
+docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm
+
+# 3) 对账通过后在 .env 设置 DTS_MDM_BASE_URL=http://dts-mdm:8089 与 DTS_MDM_TOKEN_DATASERVICE，切换消费端
+docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm dts-dataservice
+```
+
+`docker-compose.mdm.yml` 核心约束（后续如合入 `docker-compose-app.yml` 保持逐项一致）：
+- `dts-mdm` 镜像严格使用 `${IMAGE_DTS_MDM:?IMAGE_DTS_MDM must be declared in imgversion.conf}`（fail-closed）；
+- 仅依赖 `dts-pg`（`condition: service_healthy`），拥有独立库 `dts_mdm`，零跨库/零反向耦合；
+- 以非 root 用户 `dts`（UID/GID `10001:10001`）运行，宿主机 `./logs/dts-mdm` 目录需确保 `10001:10001` 可写；
+- `dts-dataservice` 仅注入可选环境变量（不添加 `depends_on: dts-mdm`，确保 `dts-mdm` 停机不阻塞 `dts-dataservice` 启动与离线快照服务）：
 
 ```yaml
-  dts-mdm:
-    # V225-F6 (M-1): standalone organization & personnel master data service.
-    # Owns dts_mdm database only; downtime never blocks other services from starting.
-    image: ${IMAGE_DTS_MDM:?Set IMAGE_DTS_MDM from imgversion.conf}
-    container_name: dts-mdm
-    restart: unless-stopped
-    depends_on:
-      dts-pg:
-        condition: service_healthy
-        required: true
-    mem_limit: ${MDM_MEM_LIMIT:-512m}
+  dts-dataservice:
     environment:
-      TZ: ${TZ:-Asia/Shanghai}
-      SERVER_PORT: 8089
-      LOG_ROOT: /logs
-      SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_MDM:-dts_mdm}
-      SPRING_DATASOURCE_USERNAME: ${PG_USER_MDM:-dts_mdm}
-      SPRING_DATASOURCE_PASSWORD: ${PG_PWD_MDM:?Set PG_PWD_MDM for dts-mdm}
-      DTS_MDM_TOKEN_DATASERVICE: ${DTS_MDM_TOKEN_DATASERVICE:-}
-      DTS_MDM_TOKEN_ADMIN: ${DTS_MDM_TOKEN_ADMIN:-}
-      DTS_MDM_TOKEN_PLATFORM: ${DTS_MDM_TOKEN_PLATFORM:-}
-      DTS_MDM_TOKEN_ANALYTICS: ${DTS_MDM_TOKEN_ANALYTICS:-}
-      DTS_MDM_TOKEN_INGESTION: ${DTS_MDM_TOKEN_INGESTION:-}
-      DTS_MDM_TOKEN_CLI: ${DTS_MDM_TOKEN_CLI:-}
-    healthcheck:
-      interval: 10s
-      retries: 60
-      start_period: 60s
-      timeout: 10s
-      test:
-        - CMD-SHELL
-        - curl -fsS http://127.0.0.1:8089/management/health >/dev/null 2>&1
-    volumes:
-      - ./logs/dts-mdm:/logs/dts-mdm:z
-    security_opt:
-      - seccomp=unconfined
-    networks:
-      - dts-core
+      # V225-F6 optional State-Pull switchover:
+      # 留空保持从 dts-admin 拉取；迁移对账通过后设为 http://dts-mdm:8089
+      DTS_MDM_BASE_URL: ${DTS_MDM_BASE_URL:-}
+      DTS_MDM_SERVICE_NAME: ${DTS_MDM_SERVICE_NAME:-dts-dataservice}
+      DTS_MDM_SERVICE_TOKEN: ${DTS_MDM_SERVICE_TOKEN:-${DTS_MDM_TOKEN_DATASERVICE:-}}
 ```
 
-同时，在 `dts-dataservice` 服务的 `environment` 中新增可选开关（默认空值，不破坏既有行为）：
+## 4. 独立镜像构建模板 `builds/dts-mdm/`
 
-```diff
-       DTS_ADMIN_BASE_URL: ${DTS_DATASERVICE_ADMIN_BASE_URL:-http://dts-admin:8081}
-       DTS_DATASERVICE_TO_ADMIN_TOKEN: ${DTS_DATASERVICE_TO_ADMIN_TOKEN:?Set DTS_DATASERVICE_TO_ADMIN_TOKEN for the open-MDM export and audit}
-+      # V225-F6 optional switchover: set DTS_MDM_BASE_URL=http://dts-mdm:8089 after shadow parity passes
-+      DTS_MDM_BASE_URL: ${DTS_MDM_BASE_URL:-}
-+      DTS_MDM_SERVICE_TOKEN: ${DTS_MDM_TOKEN_DATASERVICE:-}
-```
+以下两个 Dockerfile 已参照 `builds/dts-dataservice/` 落盘，支持在 `116.204.25.38`（`/opt/s10-stack/v2.2.5`，`linux/arm64`）及离线环境独立构建：
 
-## 4. `builds/dts-mdm/Dockerfile` 草案（参照 `builds/dts-dataservice/Dockerfile`）
+- **`builds/dts-mdm/Dockerfile`**：多阶段构建（`maven:3.9.9-eclipse-temurin-21` 编译 `dts-mdm` 或离线复用 `builds/dts-mdm/dts-mdm.jar` → 运行期 `${RUNTIME_BASE_IMAGE:-eclipse-temurin:21-jre}`），以非 root 系统用户 `dts`（`10001:10001`）运行，暴露 `8089`，内置 `HEALTHCHECK` 探测 `/management/health`，零硬编码凭据。
+- **`builds/dts-mdm/Dockerfile.offline`**：纯离线运行期镜像（零 `apt` 访问，基于 `eclipse-temurin:21.0.9_10-jre-noble`），复用预构建产物 `builds/dts-mdm/dts-mdm.jar`，同样以非 root 用户 `dts`（`10001:10001`）运行并内置 `/management/health` 健康检查。
 
-与 `builds/dts-dataservice/Dockerfile` 保持同构多阶段构建（`maven:3.9.9-eclipse-temurin-21` 编译 `-pl dts-mdm -am package` 或离线复用 `builds/dts-mdm/dts-mdm.jar`，运行期基于 `${RUNTIME_BASE_IMAGE:-eclipse-temurin:21-jre}`，`EXPOSE 8089`，`ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]`）。
+> 正式构建仍须待 `IMAGE_DTS_MDM` 合入仓库根 `imgversion.conf` 后，在 `116.204.25.38` 的 `/opt/s10-stack/v2.2.5` 干净工作区通过仓库正式构建入口产出并校验 SHA/镜像 ID，严禁手写未声明标签。
 
 ## 5. 初始化建库与升级入口草案
 
@@ -101,8 +86,9 @@ SELECT 'CREATE DATABASE dts_mdm OWNER dts_mdm'
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'dts_mdm')\gexec
 ```
 
-升级脚本步骤顺序：
-1. 创建/确认 `dts_mdm` 库与角色（不影响既有 `dts_admin` 数据）。
-2. 启动 `dts-mdm` 容器并等待 `/management/health` 返回 `UP`（Liquibase 自动建表）。
+升级脚本步骤顺序（目标部署目录 `/data/dts-stack`）：
+1. 创建/确认 `dts_mdm` 库与角色（不影响既有 `dts_admin` 数据），并准备日志目录权限（`mkdir -p ./logs/dts-mdm && chown -R 10001:10001 ./logs/dts-mdm`）。
+2. 通过 `docker-compose.mdm.yml` 影子启动 `dts-mdm` 容器并等待 `/management/health` 返回 `UP`（Liquibase 自动建表）。
 3. 运维窗口内执行 `bin/dts-mdm-migrate.sh import --dry-run` → `import` → `reconcile`；任一步返回非 0 退出码则中止切换，不切换 `DTS_MDM_BASE_URL`。
-4. 升级回退时仅需停止 `dts-mdm` 并清空 `DTS_MDM_BASE_URL`，即可恢复旧版本；如需清理已迁移行且保留业务改动，执行 `bin/dts-mdm-migrate.sh rollback --batch-id <id>`。
+4. 对账通过后在 `.env` 配置 `DTS_MDM_BASE_URL=http://dts-mdm:8089`、`DTS_MDM_SERVICE_NAME=dts-dataservice`、`DTS_MDM_SERVICE_TOKEN`（或 `DTS_MDM_TOKEN_DATASERVICE`）并重建 `dts-dataservice` 完成切换。
+5. 升级回退时仅需停止 `dts-mdm` 并清空 `DTS_MDM_BASE_URL`，即可恢复从 `dts-admin` 拉取；如需清理已迁移行且保留业务改动，执行 `bin/dts-mdm-migrate.sh rollback --batch-id <id>`。

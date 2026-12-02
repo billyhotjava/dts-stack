@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetSourceFence;
 import com.yuzhi.dts.platform.service.modeling.ModelPackageCanonicalProjector;
 import com.yuzhi.dts.platform.service.modeling.ModelPackageCanonicalProjector.CanonicalIssue;
 import com.yuzhi.dts.platform.service.modeling.ModelPackageCanonicalProjector.DependencyTarget;
@@ -742,6 +743,7 @@ public class ModelSpecImportPreviewService {
             binding.id(),
             binding.sourceType(),
             binding.sourceId(),
+            locator == null ? null : locator.namespace(),
             locator == null ? null : locator.objectName(),
             locator == null ? null : locator.uniqueId(),
             binding.sourceVersion(),
@@ -1781,14 +1783,44 @@ public class ModelSpecImportPreviewService {
         if (executionTargetFence == null || bindings.isEmpty()) return;
         Map<UUID, UUID> dataSources = repository.findSourceBindingDataSources(serverTenantId, plan.id());
         for (ResolvedBinding binding : bindings) {
-            if (!executionTargetFence.isOutsideTarget(dataSources.get(binding.bindingId()))) continue;
+            UUID sourceDataSourceId = dataSources.get(binding.bindingId());
+            if (!executionTargetFence.isOutsideTarget(sourceDataSourceId)) continue;
+            String schemaName = isBlank(binding.namespace()) ? null : binding.namespace().trim();
+            String tableName = !isBlank(binding.objectName())
+                ? binding.objectName().trim()
+                : !isBlank(binding.displayName())
+                    ? binding.displayName().trim()
+                    : null;
+            if (schemaName == null && tableName != null) {
+                int dot = tableName.lastIndexOf('.');
+                if (dot > 0 && dot < tableName.length() - 1) {
+                    schemaName = tableName.substring(0, dot).trim();
+                    tableName = tableName.substring(dot + 1).trim();
+                }
+            }
+            ModelExecutionTargetSourceFence.SuggestedIngestionAction action = executionTargetFence.buildSuggestedIngestionAction(
+                sourceDataSourceId,
+                schemaName,
+                tableName
+            );
+            if (action == null) {
+                action = ModelExecutionTargetSourceFence.buildSuggestedIngestionAction(
+                    sourceDataSourceId,
+                    schemaName,
+                    tableName,
+                    null
+                );
+            }
+            String recoveryAction = action.recommendedRoute() != null && !action.recommendedRoute().isBlank()
+                ? "先把这张表接入到执行目标数据库，再把来源对应到这张表（数据接入入口：" + action.recommendedRoute() + "）"
+                : "先把这张表接入到执行目标数据库，再把来源对应到这张表";
             issues.add(
                 issue(
                     "MODEL_IMPORT_SOURCE_OUTSIDE_EXECUTION_TARGET",
                     "$.context.sourceMappings",
                     model.dbtUniqueId(),
                     "来源登记 " + binding.bindingId() + " 不在模型执行目标的数据源中",
-                    "先把这张表接入到执行目标数据库，再把来源对应到这张表"
+                    recoveryAction
                 )
             );
         }
@@ -2696,6 +2728,7 @@ public class ModelSpecImportPreviewService {
         UUID bindingId,
         String sourceType,
         String sourceId,
+        String namespace,
         String objectName,
         String dbtUniqueId,
         String confirmedVersion,

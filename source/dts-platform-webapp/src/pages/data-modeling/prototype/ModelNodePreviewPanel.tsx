@@ -10,9 +10,13 @@ import {
 } from "@/api/modelNodePreviewApi";
 import type { ModelRunBudget, ModelRunInput } from "@/api/modelRunPlanApi";
 import { ModelNodeOriginalRowDialog } from "./ModelNodeOriginalRowDialog";
+import { SuggestedIngestionActionButton } from "./SuggestedIngestionActionButton";
 import type { TransformPipeline } from "./services/modelTransformPipeline";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
-import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+import {
+	normalizeModelingRequestFailure,
+	type SuggestedIngestionAction,
+} from "./services/planningProjectionService";
 
 const STATES: Record<string, string> = {
 	QUEUED: "等待取样",
@@ -56,6 +60,7 @@ export function ModelNodePreviewPanel({
 	const [batches, setBatches] = useState<Record<string, ModelRunInput>>({});
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState("");
+	const [failureAction, setFailureAction] = useState<SuggestedIngestionAction | null>(null);
 	const [result, setResult] = useState<ModelNodePreviewResult>();
 	const [sourceRow, setSourceRow] = useState<{ key: string; source: ModelNodeSourceRow }>();
 	const [sample, setSample] = useState(100);
@@ -125,10 +130,13 @@ export function ModelNodePreviewPanel({
 				if (disposed) return;
 				setResult(value);
 				setFailure("");
+				setFailureAction(null);
 				if (active(value)) timer = window.setTimeout(() => void poll(), 1500);
 			} catch (error) {
 				if (!disposed) {
-					setFailure(normalizeModelingRequestFailure(error, "预览状态读取失败，可重新读取或停止").message);
+					const normalized = normalizeModelingRequestFailure(error, "预览状态读取失败，可重新读取或停止");
+					setFailure(normalized.message);
+					setFailureAction(normalized.suggestedIngestionAction ?? null);
 					setPolling(false);
 				}
 			}
@@ -143,6 +151,7 @@ export function ModelNodePreviewPanel({
 		if (!model || !environment || !taskIds[source]) return;
 		setBusy(true);
 		setFailure("");
+		setFailureAction(null);
 		const seq = ++sequence.current;
 		const expected = currentKey.current;
 		try {
@@ -150,8 +159,11 @@ export function ModelNodePreviewPanel({
 			if (mounted.current && seq === sequence.current && expected === currentKey.current)
 				setBatches((old) => ({ ...old, [source]: value }));
 		} catch (error) {
-			if (mounted.current && seq === sequence.current)
-				setFailure(normalizeModelingRequestFailure(error, "读取已提交批次失败").message);
+			if (mounted.current && seq === sequence.current) {
+				const normalized = normalizeModelingRequestFailure(error, "读取已提交批次失败");
+				setFailure(normalized.message);
+				setFailureAction(normalized.suggestedIngestionAction ?? null);
+			}
 		} finally {
 			if (mounted.current) setBusy(false);
 		}
@@ -160,6 +172,7 @@ export function ModelNodePreviewPanel({
 		if (!model || !implementation || !draft.pipeline || !environment) return;
 		setBusy(true);
 		setFailure("");
+		setFailureAction(null);
 		const expected = key;
 		try {
 			const value = await createModelNodePreview(model.id, {
@@ -192,7 +205,11 @@ export function ModelNodePreviewPanel({
 				setPolling(true);
 			}
 		} catch (error) {
-			if (mounted.current) setFailure(normalizeModelingRequestFailure(error, "节点预览提交失败").message);
+			if (mounted.current) {
+				const normalized = normalizeModelingRequestFailure(error, "节点预览提交失败");
+				setFailure(normalized.message);
+				setFailureAction(normalized.suggestedIngestionAction ?? null);
+			}
 		} finally {
 			if (mounted.current) setBusy(false);
 		}
@@ -246,7 +263,16 @@ export function ModelNodePreviewPanel({
 					label: `步骤取样 · ${selectedStepId}`,
 					children: (
 						<Space direction="vertical" style={{ width: "100%" }}>
-							{failure ? <Alert type="error" showIcon message={failure} /> : null}
+							{failure ? (
+								<Alert
+									type="error"
+									showIcon
+									message={failure}
+									action={
+										failureAction ? <SuggestedIngestionActionButton action={failureAction} /> : undefined
+									}
+								/>
+							) : null}
 							{!schemaSaved || !implementation ? (
 								<Alert type="warning" message="请先保存模型字段设计和加工来源配置，再读取真实样本。" />
 							) : null}

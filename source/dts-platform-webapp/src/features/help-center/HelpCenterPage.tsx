@@ -2,10 +2,7 @@ import { BookOpen, Search } from "lucide-react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { HelpTopicContent } from "./HelpCenter";
-import {
-	HELP_TOPICS,
-	resolveHelpTopic,
-} from "./helpTopics";
+import { HELP_SECTIONS, HELP_TOPICS, resolveHelpTopic, searchHelpTopics } from "./helpTopics";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
@@ -14,22 +11,14 @@ import { Input } from "@/ui/input";
 export default function HelpCenterPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const query = searchParams.get("q") || "";
+	const rawSection = searchParams.get("section") || "";
+	const activeSection = HELP_SECTIONS.includes(rawSection) ? rawSection : "";
 	const activeTopic = resolveHelpTopic("/settings/help", searchParams.get("topic"));
-	const normalizedQuery = query.trim().toLocaleLowerCase();
-	const visibleTopics = useMemo(() => {
-		if (!normalizedQuery) return HELP_TOPICS;
-		return HELP_TOPICS.filter((topic) => {
-			const searchableText = [
-				topic.title,
-				topic.section,
-				topic.summary,
-				...topic.keywords,
-			]
-				.join(" ")
-				.toLocaleLowerCase();
-			return searchableText.includes(normalizedQuery);
-		});
-	}, [normalizedQuery]);
+
+	const visibleTopics = useMemo(
+		() => searchHelpTopics(HELP_TOPICS, query, activeSection),
+		[query, activeSection],
+	);
 
 	const selectTopic = (topicId: string) => {
 		const next = new URLSearchParams(searchParams);
@@ -44,14 +33,67 @@ export default function HelpCenterPage() {
 		setSearchParams(next, { replace: true });
 	};
 
+	const updateSection = (section: string) => {
+		const next = new URLSearchParams(searchParams);
+		if (section) next.set("section", section);
+		else next.delete("section");
+		const matching = searchHelpTopics(HELP_TOPICS, query, section);
+		if (matching.length > 0 && !matching.some((item) => item.id === activeTopic.id)) {
+			next.set("topic", matching[0].id);
+		}
+		setSearchParams(next, { replace: true });
+	};
+
+	const clearFilters = () => {
+		const next = new URLSearchParams(searchParams);
+		next.delete("q");
+		next.delete("section");
+		setSearchParams(next, { replace: true });
+	};
+
 	return (
 		<div className="mx-auto w-full max-w-[1280px] space-y-6 p-4 md:p-6" data-testid="help-center-page">
-			<header className="rounded-[22px] border border-border/70 bg-card px-5 py-5 md:px-7">
-				<div className="flex items-center gap-3">
-					<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-						<BookOpen aria-hidden="true" className="h-5 w-5" />
+			<header className="space-y-4 rounded-[22px] border border-border/70 bg-card px-5 py-5 md:px-7">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<div className="flex items-center gap-3">
+						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+							<BookOpen aria-hidden="true" className="h-5 w-5" />
+						</div>
+						<div>
+							<h1 className="text-2xl font-semibold text-text-primary">DTS 帮助中心</h1>
+							<p className="text-xs text-text-secondary">
+								覆盖数据接入、填报、规划建模、标准治理、安全脱敏、质量清洗、BI 大屏与运维审计操作指南
+							</p>
+						</div>
 					</div>
-					<h1 className="text-2xl font-semibold text-text-primary">DTS 帮助中心</h1>
+					<span className="text-xs text-text-secondary">共 {visibleTopics.length} 个帮助主题</span>
+				</div>
+
+				<div className="flex flex-wrap gap-2" role="group" aria-label="帮助分类筛选">
+					<Button
+						type="button"
+						size="sm"
+						variant={activeSection === "" ? "default" : "outline"}
+						aria-pressed={activeSection === ""}
+						onClick={() => updateSection("")}
+					>
+						全部分类
+					</Button>
+					{HELP_SECTIONS.map((section) => {
+						const selected = activeSection === section;
+						return (
+							<Button
+								key={section}
+								type="button"
+								size="sm"
+								variant={selected ? "default" : "outline"}
+								aria-pressed={selected}
+								onClick={() => updateSection(section)}
+							>
+								{section}
+							</Button>
+						);
+					})}
 				</div>
 			</header>
 
@@ -65,13 +107,16 @@ export default function HelpCenterPage() {
 						<Input
 							value={query}
 							onChange={(event) => updateQuery(event.target.value)}
-							placeholder="搜索帮助主题"
+							placeholder="搜索帮助主题、功能或关键词"
 							aria-label="搜索帮助主题"
 							className="h-10 bg-card pl-9"
 						/>
 					</div>
 
-					<nav aria-label="帮助主题" className="max-h-[calc(100vh-190px)] space-y-1 overflow-y-auto rounded-2xl border border-border/70 bg-card p-2">
+					<nav
+						aria-label="帮助主题"
+						className="max-h-[calc(100vh-220px)] space-y-1 overflow-y-auto rounded-2xl border border-border/70 bg-card p-2"
+					>
 						{visibleTopics.map((topic) => {
 							const active = topic.id === activeTopic.id;
 							return (
@@ -95,7 +140,14 @@ export default function HelpCenterPage() {
 							);
 						})}
 						{visibleTopics.length === 0 ? (
-							<p className="px-3 py-6 text-center text-sm text-text-secondary">没有匹配的帮助主题</p>
+							<div className="space-y-2 px-3 py-6 text-center">
+								<p className="text-sm text-text-secondary">没有匹配的帮助主题</p>
+								{query || activeSection ? (
+									<Button type="button" size="sm" variant="outline" onClick={clearFilters}>
+										重置筛选条件
+									</Button>
+								) : null}
+							</div>
 						) : null}
 					</nav>
 				</aside>

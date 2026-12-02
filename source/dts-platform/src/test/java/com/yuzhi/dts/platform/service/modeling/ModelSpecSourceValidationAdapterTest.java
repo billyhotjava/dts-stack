@@ -129,10 +129,21 @@ class ModelSpecSourceValidationAdapterTest {
     void rejectsExecutionSourceHeldByAnotherDataSource() {
         UUID target = UUID.fromString("a0000000-0000-0000-0000-000000000001");
         UUID other = UUID.fromString("a0000000-0000-0000-0000-000000000002");
-        ModelExecutionTargetSourceFence fence = org.mockito.Mockito.mock(ModelExecutionTargetSourceFence.class);
-        org.mockito.Mockito.doCallRealMethod().when(fence).requireInsideTarget(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
-        when(fence.isOutsideTarget(other)).thenReturn(true);
-        lenient().when(fence.isOutsideTarget(target)).thenReturn(false);
+        var dbtConfig = org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.etl.DbtConfigService.class);
+        when(dbtConfig.loadRuntimeConfig()).thenReturn(
+            new com.yuzhi.dts.platform.service.etl.DbtConfigService.DbtWorkspaceConfig(
+                true,
+                "/opt/dts/dbt",
+                "/opt/dts/dbt-profiles",
+                "dts",
+                "dev",
+                target,
+                "biadmin",
+                "public",
+                java.util.Map.of()
+            )
+        );
+        ModelExecutionTargetSourceFence fence = new ModelExecutionTargetSourceFence(dbtConfig);
         org.springframework.test.util.ReflectionTestUtils.setField(validation, "executionTargetFence", fence);
         SourceBindingState binding = confirmedBinding("v1", LOCATOR_JSON);
         SourceLocator locator = new SourceLocator(ASSET_ID, null, null, null, null, null, null);
@@ -141,16 +152,57 @@ class ModelSpecSourceValidationAdapterTest {
             .thenReturn(ResolvedSource.available("客户表", "v1"));
         when(repository.findCurrentPhysicalSource(TENANT, PLAN_ID, BINDING_ID, "v1"))
             .thenReturn(Optional.of(new PhysicalSourceProjection(SourceKind.TABLE, "public.orders", Layer.ODS, "v1", target)))
-            .thenReturn(Optional.of(new PhysicalSourceProjection(SourceKind.TABLE, "public.orders", Layer.ODS, "v1", other)));
+            .thenReturn(Optional.of(new PhysicalSourceProjection(SourceKind.TABLE, "public.orders", Layer.ODS, "v1", other)))
+            .thenReturn(Optional.of(new PhysicalSourceProjection(SourceKind.TABLE, "erp_ods.sales_orders", Layer.ODS, "v1", other)));
 
         assertThat(validation.resolveCurrentBindingForExecutionCompiler(TENANT, PLAN_ID, BINDING_ID, "v1"))
             .contains(source("public.orders", "v1"));
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                 validation.resolveCurrentBindingForExecutionCompiler(TENANT, PLAN_ID, BINDING_ID, "v1")
             )
-            .isInstanceOfSatisfying(ModelSpecException.class, failure ->
-                assertThat(failure.code()).isEqualTo(ModelExecutionTargetSourceFence.OUTSIDE_TARGET)
-            );
+            .isInstanceOfSatisfying(ModelSpecException.class, failure -> {
+                assertThat(failure.code()).isEqualTo(ModelExecutionTargetSourceFence.OUTSIDE_TARGET);
+                assertThat(failure.details()).isInstanceOf(java.util.Map.class);
+                @SuppressWarnings("unchecked")
+                java.util.Map<String, Object> details = (java.util.Map<String, Object>) failure.details();
+                assertThat(details)
+                    .containsEntry("sourceBindingId", BINDING_ID.toString())
+                    .containsEntry("sourceDataSourceId", other.toString())
+                    .containsEntry("targetDataSourceId", target.toString())
+                    .containsEntry("schemaName", "public")
+                    .containsEntry("tableName", "orders")
+                    .containsEntry(
+                        "recommendedRoute",
+                        "/foundation/data-sources/access?prefillSourceId=" + other + "&prefillTable=public.orders"
+                    );
+                assertThat(details.get("suggestedIngestionAction")).isInstanceOf(java.util.Map.class);
+                @SuppressWarnings("unchecked")
+                java.util.Map<String, Object> action = (java.util.Map<String, Object>) details.get("suggestedIngestionAction");
+                assertThat(action)
+                    .containsEntry("actionType", ModelExecutionTargetSourceFence.REMEDIATION_ACTION_INGEST)
+                    .containsEntry("sourceDataSourceId", other.toString())
+                    .containsEntry("schemaName", "public")
+                    .containsEntry("tableName", "orders")
+                    .containsEntry(
+                        "recommendedRoute",
+                        "/foundation/data-sources/access?prefillSourceId=" + other + "&prefillTable=public.orders"
+                    );
+            });
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                validation.resolveCurrentBindingForCompiler(TENANT, PLAN_ID, BINDING_ID, "v1")
+            )
+            .isInstanceOfSatisfying(ModelSpecException.class, failure -> {
+                assertThat(failure.code()).isEqualTo(ModelExecutionTargetSourceFence.OUTSIDE_TARGET);
+                @SuppressWarnings("unchecked")
+                java.util.Map<String, Object> details = (java.util.Map<String, Object>) failure.details();
+                assertThat(details)
+                    .containsEntry("schemaName", "erp_ods")
+                    .containsEntry("tableName", "sales_orders")
+                    .containsEntry(
+                        "recommendedRoute",
+                        "/foundation/data-sources/access?prefillSourceId=" + other + "&prefillTable=erp_ods.sales_orders"
+                    );
+            });
     }
 
     @Test

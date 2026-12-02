@@ -1,0 +1,85 @@
+# ==============================================================================
+# DTS Standalone Master Data Service (dts-mdm) Optional Compose Overlay
+# ==============================================================================
+# Scope: V225-F6 (GAP-07 / 2.3.1.2-4) — Independent Master Data Module
+#
+# Usage:
+#   # 1. Validate merged Compose configuration (fail-closed if IMAGE_DTS_MDM unset):
+#   IMAGE_DTS_MDM=dts-mdm:1.0.0 PG_PWD_MDM=<secret> \
+#     docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml config
+#
+#   # 2. Shadow start for migration & parity reconciliation (DTS_MDM_BASE_URL stays blank):
+#   docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm
+#   ./bin/dts-mdm-migrate.sh import --dry-run
+#   ./bin/dts-mdm-migrate.sh import
+#   ./bin/dts-mdm-migrate.sh reconcile
+#
+#   # 3. Switch dts-dataservice State-Pull source to dts-mdm after reconciliation passes:
+#   #    Set DTS_MDM_BASE_URL=http://dts-mdm:8089 and DTS_MDM_TOKEN_DATASERVICE in .env, then:
+#   docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm dts-dataservice
+#
+# Isolation & Safety Invariants (ADR-9 / M-1):
+#   - `dts-mdm` owns its dedicated `dts_mdm` PostgreSQL database only and depends solely
+#     on `dts-pg` (never depends on `dts-admin`, `dts-platform`, or `dts-dataservice`).
+#   - `dts-dataservice` intentionally omits `depends_on: dts-mdm` so `dts-mdm` downtime
+#     never blocks `dts-dataservice` startup or offline snapshot serving.
+#   - Image tag MUST come from official `imgversion.conf` (fail-closed via `:?`).
+#   - Non-root container user `dts` (uid/gid 10001): ensure host `./logs/dts-mdm` is
+#     writable by uid/gid 10001 (e.g., `chown -R 10001:10001 ./logs/dts-mdm`).
+# ==============================================================================
+
+services:
+  dts-mdm:
+    image: ${IMAGE_DTS_MDM:?IMAGE_DTS_MDM must be declared in imgversion.conf}
+    restart: unless-stopped
+    depends_on:
+      dts-pg:
+        condition: service_healthy
+        required: true
+    mem_limit: ${MDM_MEM_LIMIT:-512m}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      SERVER_PORT: ${DTS_MDM_PORT:-8089}
+      LOG_ROOT: /logs
+      SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_MDM:-dts_mdm}
+      SPRING_DATASOURCE_USERNAME: ${PG_USER_MDM:-dts_mdm}
+      SPRING_DATASOURCE_PASSWORD: ${PG_PWD_MDM:?Set PG_PWD_MDM for dts-mdm}
+      DTS_MDM_DB_POOL_SIZE: ${DTS_MDM_DB_POOL_SIZE:-10}
+      DTS_MDM_LOCAL_DEPT_PREFIX: ${DTS_MDM_LOCAL_DEPT_PREFIX:-DTS-}
+      DTS_MDM_DEFAULT_CHANGE_LIMIT: ${DTS_MDM_DEFAULT_CHANGE_LIMIT:-500}
+      DTS_MDM_MAX_CHANGE_LIMIT: ${DTS_MDM_MAX_CHANGE_LIMIT:-2000}
+      DTS_MDM_TOKEN_DATASERVICE: ${DTS_MDM_TOKEN_DATASERVICE:-}
+      DTS_MDM_TOKEN_ADMIN: ${DTS_MDM_TOKEN_ADMIN:-}
+      DTS_MDM_TOKEN_PLATFORM: ${DTS_MDM_TOKEN_PLATFORM:-}
+      DTS_MDM_TOKEN_ANALYTICS: ${DTS_MDM_TOKEN_ANALYTICS:-}
+      DTS_MDM_TOKEN_INGESTION: ${DTS_MDM_TOKEN_INGESTION:-}
+      DTS_MDM_TOKEN_CLI: ${DTS_MDM_TOKEN_CLI:-}
+    healthcheck:
+      interval: 10s
+      retries: 60
+      start_period: 60s
+      timeout: 10s
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8089/management/health >/dev/null 2>&1 || grep -qE ':[0]*1F99 .* 0A ' /proc/net/tcp || grep -qE ':[0]*1F99 .* 0A ' /proc/net/tcp6
+    networks:
+      dts-core: null
+    ports: []
+    security_opt:
+      - seccomp=unconfined
+    volumes:
+      - bind:
+          create_host_path: true
+          selinux: z
+        source: ./logs/dts-mdm
+        target: /logs/dts-mdm
+        type: bind
+
+  dts-dataservice:
+    environment:
+      # V225-F6 optional State-Pull switchover:
+      # Leave DTS_MDM_BASE_URL blank during shadow import/reconcile to keep pulling from dts-admin;
+      # set DTS_MDM_BASE_URL=http://dts-mdm:8089 once reconciliation succeeds.
+      DTS_MDM_BASE_URL: ${DTS_MDM_BASE_URL:-}
+      DTS_MDM_SERVICE_NAME: ${DTS_MDM_SERVICE_NAME:-dts-dataservice}
+      DTS_MDM_SERVICE_TOKEN: ${DTS_MDM_SERVICE_TOKEN:-${DTS_MDM_TOKEN_DATASERVICE:-}}

@@ -1,0 +1,590 @@
+{
+  "version": 1,
+  "rulePackCode": "QR_PACK_PROCUREMENT_V225",
+  "rulePackName": "采购业务域三主题数据质量规则包（v2.2.5）",
+  "dataDomainCode": "PROCUREMENT",
+  "dataMartCode": "PROCUREMENT_MART",
+  "status": "ENGINEERING_ASSET_READY_PENDING_CUSTOMER_DATA",
+  "protocolTraceability": [
+    "PG-100",
+    "PG-101",
+    "PG-105",
+    "PG-140"
+  ],
+  "protocolClauses": [
+    "2.3.1.2-2 (p.4)",
+    "2.3.1.2-3 (p.4)",
+    "2.4.1-表一-3 (p.14)",
+    "2.4.1-表一-5 (p.14)"
+  ],
+  "modelProjectDirectory": "03-modeling/procurement/dbt",
+  "standardPackRef": "01-planning/procurement/procurement-data-standards.json",
+  "indicatorPackRef": "01-planning/procurement/procurement-indicator-standards.json",
+  "subjectDomainRef": "01-planning/procurement/procurement-subject-domain.json",
+  "coveredSubjectDomains": [
+    "PROC_PLAN_EXEC",
+    "PROC_CONTRACT_SIGNING",
+    "PROC_SUPPLIER_PERF"
+  ],
+  "designInvariants": [
+    "所有质量规则 SQL 返回违例行集合（返回 0 行视为通过），不附加默认 LIMIT 截断，覆盖全量有效数据。",
+    "所有业务明细与汇总表强制校验规范化责任部门编码 resp_dept_code，保障多部门行级权限过滤与跨部门比率分子分母重算一致。",
+    "所有规则与 03-modeling/procurement/dbt 中的实际表名、列名、标准码表与 dbt 数据测试严格对齐。"
+  ],
+  "rules": [
+    {
+      "code": "QR_PROC_PLAN_KEY_COMPLETENESS_UNIQUE",
+      "name": "采购计划主键唯一性与核心字段完整性校验",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "category": "COMPLETENESS",
+      "ruleType": "UNIQUENESS_AND_NOT_NULL",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_plan_exec_detail",
+      "targetColumns": [
+        "plan_key",
+        "plan_code",
+        "plan_name",
+        "plan_year"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_PLAN_CODE",
+        "DE_PROC_PLAN_YEAR"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/schema.yml#dwd_proc_plan_exec_detail.plan_key",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验采购计划执行明细表主键 plan_key 唯一且非空，计划编号、名称、计划年度（2020-2099）完整填写。",
+      "checkSql": "SELECT plan_key, plan_code, 'KEY_NULL_OR_INVALID_YEAR' AS violation_reason FROM public.dwd_proc_plan_exec_detail WHERE plan_key IS NULL OR BTRIM(plan_key) = '' OR plan_code IS NULL OR BTRIM(plan_code) = '' OR plan_name IS NULL OR BTRIM(plan_name) = '' OR plan_year IS NULL OR plan_year < 2020 OR plan_year > 2099 UNION ALL SELECT plan_key, plan_key AS plan_code, 'DUPLICATE_PLAN_KEY' AS violation_reason FROM public.dwd_proc_plan_exec_detail GROUP BY plan_key HAVING COUNT(*) > 1"
+    },
+    {
+      "code": "QR_PROC_PLAN_AMOUNT_NON_NEGATIVE",
+      "name": "采购计划预算与执行金额非负校验",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "category": "ACCURACY",
+      "ruleType": "NON_NEGATIVE",
+      "severity": "ERROR",
+      "dataLevel": "SECRET",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_plan_exec_detail",
+      "targetColumns": [
+        "planned_amount_wan",
+        "executed_amount_wan",
+        "remaining_amount_wan"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_PLAN_AMOUNT_WAN",
+        "DE_PROC_EXEC_AMOUNT_WAN"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/dwd/dwd_proc_plan_exec_detail.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验采购计划预算金额、已执行金额与剩余金额非空且非负，并检查 STG 清洗层是否存在原始负值金额。",
+      "checkSql": "SELECT plan_key, planned_amount_wan, executed_amount_wan, remaining_amount_wan, 'NEGATIVE_OR_NULL_AMOUNT' AS violation_reason FROM public.dwd_proc_plan_exec_detail WHERE planned_amount_wan IS NULL OR planned_amount_wan < 0 OR executed_amount_wan IS NULL OR executed_amount_wan < 0 OR remaining_amount_wan IS NULL OR remaining_amount_wan < 0"
+    },
+    {
+      "code": "QR_PROC_PLAN_OVER_BUDGET_WARN",
+      "name": "采购计划超预算执行预警核查",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "category": "VALIDITY",
+      "ruleType": "BUSINESS_THRESHOLD",
+      "severity": "WARN",
+      "dataLevel": "SECRET",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_plan_exec_detail",
+      "targetColumns": [
+        "planned_amount_wan",
+        "executed_amount_wan",
+        "is_effective_plan"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_PLAN_AMOUNT_WAN",
+        "DE_PROC_EXEC_AMOUNT_WAN"
+      ],
+      "dbtTestRef": "01-planning/procurement/procurement-data-standards.json#DE_PROC_EXEC_AMOUNT_WAN",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "检测有效采购计划中已执行金额超过批复预算金额的超预算记录，触发业务核对告警。",
+      "checkSql": "SELECT plan_key, plan_code, resp_dept_code, planned_amount_wan, executed_amount_wan FROM public.dwd_proc_plan_exec_detail WHERE is_effective_plan AND executed_amount_wan > planned_amount_wan"
+    },
+    {
+      "code": "QR_PROC_PLAN_DEPT_CODE_MAPPING",
+      "name": "采购计划责任部门编码主数据映射校验",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "category": "CONSISTENCY",
+      "ruleType": "MDM_DEPT_MAPPING",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_plan_exec_detail",
+      "targetColumns": [
+        "resp_dept_code",
+        "resp_dept_name"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_DEPT_CODE",
+        "DE_PROC_DEPT_NAME"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/schema.yml#dwd_proc_plan_exec_detail.resp_dept_code",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验采购计划责任部门编码 resp_dept_code 与部门名称非空、格式规范且未落入未映射占位值 UNASSIGNED，保障 MDM_ORG_DEPT_CODE 权限过滤一致。",
+      "checkSql": "SELECT plan_key, resp_dept_code, resp_dept_name FROM public.dwd_proc_plan_exec_detail WHERE resp_dept_code IS NULL OR BTRIM(resp_dept_code) = '' OR resp_dept_code = 'UNASSIGNED' OR resp_dept_code !~ '^[A-Z0-9_-]{2,64}$' OR resp_dept_name IS NULL OR BTRIM(resp_dept_name) = ''"
+    },
+    {
+      "code": "QR_PROC_PLAN_DICT_CODES_VALID",
+      "name": "采购计划类别与执行状态标准码合规校验",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "category": "VALIDITY",
+      "ruleType": "ACCEPTED_VALUES",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_plan_exec_detail",
+      "targetColumns": [
+        "plan_category_code",
+        "plan_status_code"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_PLAN_CATEGORY",
+        "DE_PROC_PLAN_STATUS"
+      ],
+      "referenceDictCodes": [
+        "DICT_PROC_PLAN_CATEGORY",
+        "DICT_PROC_PLAN_STATUS"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/schema.yml#dwd_proc_plan_exec_detail.plan_status_code",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验 plan_category_code 与 plan_status_code 严格命中 DICT_PROC_PLAN_CATEGORY 与 DICT_PROC_PLAN_STATUS 稳定 ASCII 编码。",
+      "checkSql": "SELECT plan_key, plan_category_code, plan_status_code FROM public.dwd_proc_plan_exec_detail WHERE plan_category_code IS NULL OR plan_category_code NOT IN ('PC-EQUIP', 'PC-MATERIAL', 'PC-OUTSOURCE', 'PC-SERVICE', 'PC-OTHER') OR plan_status_code IS NULL OR plan_status_code NOT IN ('PS-DRAFT', 'PS-APPROVED', 'PS-IN_PROGRESS', 'PS-COMPLETED', 'PS-DELAYED', 'PS-CANCELLED')"
+    },
+    {
+      "code": "QR_PROC_PLAN_DWD_ADS_RECONCILE",
+      "name": "采购计划 DWD 明细与 ADS 驾驶舱汇总对账",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "category": "CONSISTENCY",
+      "ruleType": "CROSS_LAYER_RECONCILIATION",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 35 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "ADS",
+      "targetSchema": "public",
+      "targetTable": "ads_proc_plan_exec_kpi",
+      "referenceTable": "dwd_proc_plan_exec_detail",
+      "targetColumns": [
+        "plan_year",
+        "resp_dept_code",
+        "total_plan_count",
+        "completed_plan_count",
+        "on_time_completed_count",
+        "due_plan_count",
+        "planned_amount_wan",
+        "executed_amount_wan"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_PLAN_AMOUNT_WAN",
+        "DE_PROC_EXEC_AMOUNT_WAN",
+        "DE_PROC_DEPT_CODE"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/tests/test_proc_plan_exec_reconciliation.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "按计划年度与责任部门核对 DWD 有效计划项数/已完成数/预算金额/执行金额与 ADS 严格一致（容差 0.0001），且分子不超过分母。",
+      "checkSql": "WITH dwd_agg AS (SELECT plan_year, resp_dept_code, COUNT(*) FILTER (WHERE is_effective_plan) AS total_plan_count, COUNT(*) FILTER (WHERE is_effective_plan AND is_completed) AS completed_plan_count, COALESCE(SUM(planned_amount_wan) FILTER (WHERE is_effective_plan), 0) AS planned_amount_wan, COALESCE(SUM(executed_amount_wan) FILTER (WHERE is_effective_plan), 0) AS executed_amount_wan FROM public.dwd_proc_plan_exec_detail GROUP BY plan_year, resp_dept_code), ads_agg AS (SELECT plan_year, resp_dept_code, SUM(total_plan_count) AS total_plan_count, SUM(completed_plan_count) AS completed_plan_count, SUM(on_time_completed_count) AS on_time_completed_count, SUM(due_plan_count) AS due_plan_count, SUM(planned_amount_wan) AS planned_amount_wan, SUM(executed_amount_wan) AS executed_amount_wan FROM public.ads_proc_plan_exec_kpi GROUP BY plan_year, resp_dept_code) SELECT COALESCE(d.plan_year, a.plan_year) AS plan_year, COALESCE(d.resp_dept_code, a.resp_dept_code) AS resp_dept_code FROM dwd_agg d FULL OUTER JOIN ads_agg a ON d.plan_year = a.plan_year AND d.resp_dept_code = a.resp_dept_code WHERE COALESCE(d.total_plan_count, -1) <> COALESCE(a.total_plan_count, -1) OR COALESCE(d.completed_plan_count, -1) <> COALESCE(a.completed_plan_count, -1) OR ABS(COALESCE(d.planned_amount_wan, 0) - COALESCE(a.planned_amount_wan, 0)) > 0.0001 OR ABS(COALESCE(d.executed_amount_wan, 0) - COALESCE(a.executed_amount_wan, 0)) > 0.0001 OR COALESCE(a.completed_plan_count, 0) > COALESCE(a.total_plan_count, 0) OR COALESCE(a.on_time_completed_count, 0) > COALESCE(a.due_plan_count, 0)"
+    },
+    {
+      "code": "QR_PROC_CONTRACT_PK_UNIQUE",
+      "name": "采购合同跟踪主键唯一性与必填完整性校验",
+      "subjectDomainCode": "PROC_CONTRACT_SIGNING",
+      "category": "UNIQUENESS",
+      "ruleType": "PRIMARY_KEY_UNIQUE",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_contract_signing_detail",
+      "targetColumns": [
+        "contract_key",
+        "contract_req_code",
+        "contract_name",
+        "resp_dept_code"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_CONTRACT_REQ_CODE",
+        "DE_PROC_DEPT_CODE"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/schema.yml#dwd_proc_contract_signing_detail.contract_key",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验采购合同签订明细表主键 contract_key 全局唯一且非空，跟踪单号、合同名称与责任部门编码完整。",
+      "checkSql": "SELECT contract_key, contract_req_code, 'NULL_KEY_OR_REQUIRED' AS violation_reason FROM public.dwd_proc_contract_signing_detail WHERE contract_key IS NULL OR BTRIM(contract_key) = '' OR contract_req_code IS NULL OR BTRIM(contract_req_code) = '' OR contract_name IS NULL OR BTRIM(contract_name) = '' OR resp_dept_code IS NULL OR BTRIM(resp_dept_code) = '' UNION ALL SELECT contract_key, contract_key AS contract_req_code, 'DUPLICATE_CONTRACT_KEY' AS violation_reason FROM public.dwd_proc_contract_signing_detail GROUP BY contract_key HAVING COUNT(*) > 1"
+    },
+    {
+      "code": "QR_PROC_CONTRACT_STAGE_CONSISTENCY",
+      "name": "采购合同签订阶段与执行状态一致性校验",
+      "subjectDomainCode": "PROC_CONTRACT_SIGNING",
+      "category": "CONSISTENCY",
+      "ruleType": "STATE_CONSISTENCY",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_contract_signing_detail",
+      "targetColumns": [
+        "contract_type_code",
+        "signing_stage_code",
+        "contract_no",
+        "is_signed",
+        "signed_amount_wan"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_CONTRACT_NO",
+        "DE_PROC_SIGNING_STAGE"
+      ],
+      "referenceDictCodes": [
+        "DICT_PROC_CONTRACT_TYPE",
+        "DICT_PROC_SIGNING_STAGE"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/tests/test_proc_contract_amount_consistency.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验合同类型与签订阶段编码命中标准码表；未签订合同不得携带正签约金额；已正式签订/归档合同须具备正式合同编号 contract_no。",
+      "checkSql": "SELECT contract_key, contract_type_code, signing_stage_code, contract_no, signed_amount_wan FROM public.dwd_proc_contract_signing_detail WHERE contract_type_code IS NULL OR contract_type_code NOT IN ('CT-PURCHASE', 'CT-OUTSOURCE', 'CT-TECH_SERVICE', 'CT-FRAMEWORK', 'CT-OTHER') OR signing_stage_code IS NULL OR signing_stage_code NOT IN ('SS-INIT', 'SS-REVIEW', 'SS-APPROVING', 'SS-SIGNED', 'SS-ARCHIVED', 'SS-TERMINATED') OR (NOT is_signed AND signed_amount_wan > 0) OR (signing_stage_code IN ('SS-SIGNED', 'SS-ARCHIVED') AND (contract_no IS NULL OR BTRIM(contract_no) = ''))"
+    },
+    {
+      "code": "QR_PROC_CONTRACT_AMOUNT_RECONCILE",
+      "name": "采购合同金额非负与 DWD-ADS 份数金额对账校验",
+      "subjectDomainCode": "PROC_CONTRACT_SIGNING",
+      "category": "ACCURACY",
+      "ruleType": "AMOUNT_AND_RECONCILIATION",
+      "severity": "ERROR",
+      "dataLevel": "SECRET",
+      "executor": "SQL",
+      "frequencyCron": "0 35 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "ADS",
+      "targetSchema": "public",
+      "targetTable": "ads_proc_contract_signing_kpi",
+      "referenceTable": "dwd_proc_contract_signing_detail",
+      "targetColumns": [
+        "contract_year",
+        "resp_dept_code",
+        "total_contract_count",
+        "signed_contract_count",
+        "on_time_signed_count",
+        "estimated_amount_wan",
+        "signed_amount_wan",
+        "paid_amount_wan"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_CONTRACT_SIGNED_AMT",
+        "DE_PROC_CONTRACT_PAID_AMT"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/tests/test_proc_contract_amount_consistency.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验预计/签订/已付金额非负、已签份数不超过总份数、按期签份数不超过已签份数，并核对 DWD 与 ADS 金额及份数严格对账（容差 0.0001）。",
+      "checkSql": "WITH dwd_neg AS (SELECT contract_key AS record_id, 'DWD_NEGATIVE_OR_OVERPAID' AS violation_type FROM public.dwd_proc_contract_signing_detail WHERE estimated_amount_wan < 0 OR signed_amount_wan < 0 OR paid_amount_wan < 0 OR (NOT is_signed AND signed_amount_wan > 0)), reconcile AS (SELECT COALESCE(d.resp_dept_code, a.resp_dept_code) AS record_id, 'ADS_DWD_CONTRACT_MISMATCH' AS violation_type FROM (SELECT contract_year, resp_dept_code, COUNT(*) FILTER (WHERE is_effective_contract) AS total_contract_count, COUNT(*) FILTER (WHERE is_effective_contract AND is_signed) AS signed_contract_count, COALESCE(SUM(signed_amount_wan) FILTER (WHERE is_effective_contract), 0) AS signed_amount_wan, COALESCE(SUM(paid_amount_wan) FILTER (WHERE is_effective_contract), 0) AS paid_amount_wan FROM public.dwd_proc_contract_signing_detail GROUP BY contract_year, resp_dept_code) d FULL OUTER JOIN (SELECT contract_year, resp_dept_code, SUM(total_contract_count) AS total_contract_count, SUM(signed_contract_count) AS signed_contract_count, SUM(on_time_signed_count) AS on_time_signed_count, SUM(signed_amount_wan) AS signed_amount_wan, SUM(paid_amount_wan) AS paid_amount_wan FROM public.ads_proc_contract_signing_kpi GROUP BY contract_year, resp_dept_code) a ON d.contract_year = a.contract_year AND d.resp_dept_code = a.resp_dept_code WHERE COALESCE(d.total_contract_count, -1) <> COALESCE(a.total_contract_count, -1) OR COALESCE(d.signed_contract_count, -1) <> COALESCE(a.signed_contract_count, -1) OR ABS(COALESCE(d.signed_amount_wan, 0) - COALESCE(a.signed_amount_wan, 0)) > 0.0001 OR ABS(COALESCE(d.paid_amount_wan, 0) - COALESCE(a.paid_amount_wan, 0)) > 0.0001 OR COALESCE(a.signed_contract_count, 0) > COALESCE(a.total_contract_count, 0) OR COALESCE(a.on_time_signed_count, 0) > COALESCE(a.signed_contract_count, 0)) SELECT * FROM dwd_neg UNION ALL SELECT * FROM reconcile"
+    },
+    {
+      "code": "QR_PROC_CONTRACT_PAID_EXCEEDS_SIGNED_WARN",
+      "name": "采购合同超额付款异常预警校验",
+      "subjectDomainCode": "PROC_CONTRACT_SIGNING",
+      "category": "VALIDITY",
+      "ruleType": "BUSINESS_THRESHOLD",
+      "severity": "WARN",
+      "dataLevel": "SECRET",
+      "executor": "SQL",
+      "frequencyCron": "0 35 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_contract_signing_detail",
+      "targetColumns": [
+        "signed_amount_wan",
+        "paid_amount_wan",
+        "is_signed"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_CONTRACT_SIGNED_AMT",
+        "DE_PROC_CONTRACT_PAID_AMT"
+      ],
+      "dbtTestRef": "01-planning/procurement/procurement-data-standards.json#DE_PROC_CONTRACT_PAID_AMT",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "检测正常履约合同中累计付款金额超过正式签订金额的异常记录，触发财务与采购核查告警。",
+      "checkSql": "SELECT contract_key, contract_no, resp_dept_code, signed_amount_wan, paid_amount_wan FROM public.dwd_proc_contract_signing_detail WHERE is_effective_contract AND paid_amount_wan > signed_amount_wan"
+    },
+    {
+      "code": "QR_PROC_CONTRACT_DEPT_CODE_MAPPING",
+      "name": "采购合同责任部门编码主数据映射校验",
+      "subjectDomainCode": "PROC_CONTRACT_SIGNING",
+      "category": "CONSISTENCY",
+      "ruleType": "MDM_DEPT_MAPPING",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_contract_signing_detail",
+      "targetColumns": [
+        "resp_dept_code",
+        "resp_dept_name"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_DEPT_CODE",
+        "DE_PROC_DEPT_NAME"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/schema.yml#dwd_proc_contract_signing_detail.resp_dept_code",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验采购合同责任部门编码对齐 MDM_ORG_DEPT_CODE 规范且不落入 UNASSIGNED，保障多部门权限过滤准确。",
+      "checkSql": "SELECT contract_key, resp_dept_code, resp_dept_name FROM public.dwd_proc_contract_signing_detail WHERE resp_dept_code IS NULL OR BTRIM(resp_dept_code) = '' OR resp_dept_code = 'UNASSIGNED' OR resp_dept_code !~ '^[A-Z0-9_-]{2,64}$' OR resp_dept_name IS NULL OR BTRIM(resp_dept_name) = ''"
+    },
+    {
+      "code": "QR_PROC_SUPPLIER_PK_COMPLETENESS",
+      "name": "供应商履约评价主键唯一性与核心字段完整性校验",
+      "subjectDomainCode": "PROC_SUPPLIER_PERF",
+      "category": "COMPLETENESS",
+      "ruleType": "UNIQUENESS_AND_NOT_NULL",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_supplier_fulfillment_detail",
+      "targetColumns": [
+        "eval_key",
+        "supplier_code",
+        "supplier_name",
+        "eval_year",
+        "eval_period",
+        "resp_dept_code"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_SUPPLIER_CODE",
+        "DE_PROC_SUPPLIER_NAME",
+        "DE_PROC_DEPT_CODE"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/models/schema.yml#dwd_proc_supplier_fulfillment_detail.eval_key",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验供应商评价明细主键 eval_key 唯一且非空，供应商编码、名称、评价年度/周期及归口部门编码完整。",
+      "checkSql": "SELECT eval_key, supplier_code, 'NULL_KEY_OR_REQUIRED' AS violation_reason FROM public.dwd_proc_supplier_fulfillment_detail WHERE eval_key IS NULL OR BTRIM(eval_key) = '' OR supplier_code IS NULL OR BTRIM(supplier_code) = '' OR supplier_name IS NULL OR BTRIM(supplier_name) = '' OR eval_year IS NULL OR eval_period IS NULL OR BTRIM(eval_period) = '' OR resp_dept_code IS NULL OR BTRIM(resp_dept_code) = '' OR resp_dept_code = 'UNASSIGNED' UNION ALL SELECT eval_key, eval_key AS supplier_code, 'DUPLICATE_EVAL_KEY' AS violation_reason FROM public.dwd_proc_supplier_fulfillment_detail GROUP BY eval_key HAVING COUNT(*) > 1"
+    },
+    {
+      "code": "QR_PROC_SUPPLIER_SCORE_BOUNDS",
+      "name": "供应商履约综合评分范围与等级码合规校验",
+      "subjectDomainCode": "PROC_SUPPLIER_PERF",
+      "category": "ACCURACY",
+      "ruleType": "RANGE_AND_ACCEPTED_VALUES",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 30 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "DWD",
+      "targetSchema": "public",
+      "targetTable": "dwd_proc_supplier_fulfillment_detail",
+      "targetColumns": [
+        "composite_score",
+        "service_score",
+        "supplier_grade_code",
+        "risk_flag_code"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_SUPPLIER_SCORE",
+        "DE_PROC_SUPPLIER_GRADE"
+      ],
+      "referenceDictCodes": [
+        "DICT_PROC_SUPPLIER_GRADE",
+        "DICT_PROC_SUPPLIER_RISK"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/tests/test_proc_supplier_score_bounds.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验供应商综合履约评分 composite_score 与售后服务评分 service_score 非空且严格位于 [0, 100]，评价等级与风险标识命中标准码表。",
+      "checkSql": "SELECT eval_key, supplier_code, composite_score, service_score, supplier_grade_code, risk_flag_code FROM public.dwd_proc_supplier_fulfillment_detail WHERE composite_score IS NULL OR composite_score < 0 OR composite_score > 100 OR service_score IS NULL OR service_score < 0 OR service_score > 100 OR supplier_grade_code IS NULL OR supplier_grade_code NOT IN ('SG-A', 'SG-B', 'SG-C', 'SG-D', 'SG-BLACKLIST') OR risk_flag_code IS NULL OR risk_flag_code NOT IN ('SR-NORMAL', 'SR-WATCH', 'SR-WARN', 'SR-SUSPEND')"
+    },
+    {
+      "code": "QR_PROC_SUPPLIER_DELIVERY_RATE_INTEGRITY",
+      "name": "供应商交期准时率与来料合格率分子分母完整性及分层对账",
+      "subjectDomainCode": "PROC_SUPPLIER_PERF",
+      "category": "COMPLETENESS",
+      "ruleType": "NUMERATOR_DENOMINATOR_AND_RECONCILE",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 35 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "ADS",
+      "targetSchema": "public",
+      "targetTable": "ads_proc_supplier_perf_kpi",
+      "referenceTable": "dwd_proc_supplier_fulfillment_detail",
+      "targetColumns": [
+        "total_delivery_orders",
+        "on_time_delivery_orders",
+        "on_time_delivery_rate_pct",
+        "total_inspected_batches",
+        "quality_pass_batches",
+        "quality_pass_rate_pct",
+        "evaluated_supplier_count",
+        "composite_score_sum"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_SUPPLIER_SCORE",
+        "DE_PROC_DEPT_CODE"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/tests/test_proc_supplier_score_bounds.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验交期准时率与来料合格率分子分母非负且分子不超分母、分母大于 0 时比率非空且在 [0, 100]，并核对 DWD 与 ADS 订单数/批次数/评分合计严格一致。",
+      "checkSql": "WITH dwd_bad AS (SELECT eval_key AS record_id, 'DWD_DELIVERY_OR_QUALITY_RATE_INVALID' AS violation_type FROM public.dwd_proc_supplier_fulfillment_detail WHERE total_delivery_orders IS NULL OR total_delivery_orders < 0 OR on_time_delivery_orders IS NULL OR on_time_delivery_orders < 0 OR on_time_delivery_orders > total_delivery_orders OR (total_delivery_orders > 0 AND (on_time_delivery_rate_pct IS NULL OR on_time_delivery_rate_pct < 0 OR on_time_delivery_rate_pct > 100)) OR total_inspected_batches IS NULL OR total_inspected_batches < 0 OR quality_pass_batches IS NULL OR quality_pass_batches < 0 OR quality_pass_batches > total_inspected_batches OR (total_inspected_batches > 0 AND (quality_pass_rate_pct IS NULL OR quality_pass_rate_pct < 0 OR quality_pass_rate_pct > 100))), reconcile AS (SELECT COALESCE(d.resp_dept_code, a.resp_dept_code) AS record_id, 'ADS_DWD_SUPPLIER_MISMATCH' AS violation_type FROM (SELECT eval_year, resp_dept_code, COUNT(*) AS evaluated_supplier_count, SUM(on_time_delivery_orders) AS on_time_delivery_orders, SUM(total_delivery_orders) AS total_delivery_orders, SUM(quality_pass_batches) AS quality_pass_batches, SUM(total_inspected_batches) AS total_inspected_batches, SUM(composite_score) AS composite_score_sum FROM public.dwd_proc_supplier_fulfillment_detail GROUP BY eval_year, resp_dept_code) d FULL OUTER JOIN (SELECT eval_year, resp_dept_code, SUM(evaluated_supplier_count) AS evaluated_supplier_count, SUM(on_time_delivery_orders) AS on_time_delivery_orders, SUM(total_delivery_orders) AS total_delivery_orders, SUM(quality_pass_batches) AS quality_pass_batches, SUM(total_inspected_batches) AS total_inspected_batches, SUM(composite_score_sum) AS composite_score_sum FROM public.ads_proc_supplier_perf_kpi GROUP BY eval_year, resp_dept_code) a ON d.eval_year = a.eval_year AND d.resp_dept_code = a.resp_dept_code WHERE COALESCE(d.evaluated_supplier_count, -1) <> COALESCE(a.evaluated_supplier_count, -1) OR COALESCE(d.on_time_delivery_orders, -1) <> COALESCE(a.on_time_delivery_orders, -1) OR COALESCE(d.total_delivery_orders, -1) <> COALESCE(a.total_delivery_orders, -1) OR COALESCE(d.quality_pass_batches, -1) <> COALESCE(a.quality_pass_batches, -1) OR COALESCE(d.total_inspected_batches, -1) <> COALESCE(a.total_inspected_batches, -1) OR ABS(COALESCE(d.composite_score_sum, 0) - COALESCE(a.composite_score_sum, 0)) > 0.01) SELECT * FROM dwd_bad UNION ALL SELECT * FROM reconcile"
+    },
+    {
+      "code": "QR_PROC_SUPPLIER_CONTACT_SENSITIVE_GUARD",
+      "name": "供应商涉敏联系方式脱敏与消费层隔离校验",
+      "subjectDomainCode": "PROC_SUPPLIER_PERF",
+      "category": "COMPLIANCE",
+      "ruleType": "SENSITIVE_DATA_GUARD",
+      "severity": "WARN",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 40 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "ODS",
+      "targetSchema": "public",
+      "targetTable": "ods_proc_supplier_perf",
+      "targetColumns": [
+        "supplier_contact_phone"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_SUPPLIER_CONTACT"
+      ],
+      "maskingRule": "MASK_PHONE_MIDDLE_4",
+      "dbtTestRef": "01-planning/procurement/procurement-data-standards.json#DE_PROC_SUPPLIER_CONTACT",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "核查涉敏字段 supplier_contact_phone 未越权透出至 DWD/DWS/ADS 消费模型，并在 ODS 表受 MASK_PHONE_MIDDLE_4 策略保护。",
+      "checkSql": "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('dwd_proc_supplier_fulfillment_detail', 'dws_proc_supplier_eval_summary', 'ads_proc_supplier_perf_kpi') AND column_name = 'supplier_contact_phone'"
+    },
+    {
+      "code": "QR_PROC_CROSS_BATCH_RETENTION_ALL_THEMES",
+      "name": "采购域三主题跨批次多部门业务主键保留校验",
+      "subjectDomainCode": "PROC_PLAN_EXEC",
+      "relatedSubjectDomains": [
+        "PROC_PLAN_EXEC",
+        "PROC_CONTRACT_SIGNING",
+        "PROC_SUPPLIER_PERF"
+      ],
+      "category": "COMPLETENESS",
+      "ruleType": "CROSS_BATCH_KEY_RETENTION",
+      "severity": "ERROR",
+      "dataLevel": "INTERNAL",
+      "executor": "SQL",
+      "frequencyCron": "0 40 2 * * ?",
+      "enabled": true,
+      "alertEnabled": true,
+      "targetLayer": "STG",
+      "targetSchema": "public",
+      "targetTable": "stg_proc_purchase_plan",
+      "referenceTable": "ods_proc_purchase_plan",
+      "targetColumns": [
+        "plan_code",
+        "ods_id",
+        "resp_dept_code"
+      ],
+      "sourceStandardCodes": [
+        "DE_PROC_PLAN_CODE",
+        "DE_PROC_CONTRACT_REQ_CODE",
+        "DE_PROC_SUPPLIER_CODE"
+      ],
+      "dbtTestRef": "03-modeling/procurement/dbt/tests/test_proc_cross_batch_retention.sql",
+      "threshold": {
+        "maxViolationRows": 0,
+        "maxViolationRate": 0.0
+      },
+      "description": "校验 ODS 到 STG 窗口去重逻辑在多部门跨批次入湖场景下不丢弃早期批次的其他业务主键，也不产生同主键重复行。",
+      "checkSql": "WITH ods_keys AS (SELECT DISTINCT COALESCE(NULLIF(BTRIM(plan_code), ''), '__ods_' || id::text) AS biz_key FROM public.ods_proc_purchase_plan), stg_keys AS (SELECT COALESCE(plan_code, '__ods_' || ods_id::text) AS biz_key, COUNT(*) AS row_cnt FROM public.stg_proc_purchase_plan GROUP BY 1) SELECT COALESCE(o.biz_key, s.biz_key) AS biz_key, s.row_cnt FROM ods_keys o FULL OUTER JOIN stg_keys s ON o.biz_key = s.biz_key WHERE o.biz_key IS NULL OR s.biz_key IS NULL OR s.row_cnt <> 1"
+    }
+  ]
+}

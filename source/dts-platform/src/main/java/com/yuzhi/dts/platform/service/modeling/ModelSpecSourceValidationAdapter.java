@@ -200,7 +200,7 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
                 .orElse(null);
             if (source == null) return Optional.empty();
             if (executionTargetFence != null && source.kind() == SourceKind.TABLE) {
-                executionTargetFence.requireInsideTarget(sourceBindingId, source.dataSourceId());
+                executionTargetFence.requireInsideTarget(sourceBindingId, source.dataSourceId(), source.ref());
             }
             return Optional.of(
                 new SourceRef(
@@ -240,7 +240,7 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
                 .orElse(null);
             if (source == null) return Optional.empty();
             if (executionTargetFence != null && source.kind() == SourceKind.TABLE) {
-                executionTargetFence.requireInsideTarget(sourceBindingId, source.dataSourceId());
+                executionTargetFence.requireInsideTarget(sourceBindingId, source.dataSourceId(), source.ref());
             }
             return Optional.of(
                 new SourceRef(

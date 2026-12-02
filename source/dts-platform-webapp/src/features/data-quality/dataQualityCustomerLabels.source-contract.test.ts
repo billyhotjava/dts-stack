@@ -10,7 +10,7 @@ describe("data quality customer-facing labels", () => {
 		const runs = source("src/features/data-quality/RunPages.tsx");
 
 		expect(shared).toContain("statusLabel(normalized)");
-		expect(runs).toContain('["QUEUED", "RUNNING", "PASSED", "SUCCESS", "SUCCEEDED", "FAILED", "ERROR", "SKIPPED"]');
+		expect(runs).toContain('["QUEUED", "RUNNING", "PASSED", "SUCCEEDED", "FAILED", "BLOCKED", "CANCELLED", "SKIPPED"]');
 		expect(runs).toContain("label: displayName(value)");
 		expect(runs).toContain("qualityRuleNameLabel(item.name || item.id)");
 		expect(runs).toContain('qualityLabel(run.errorCategory, "请检查失败样本与执行 SQL。")');

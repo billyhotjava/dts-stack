@@ -19,6 +19,8 @@ import type { WorkbenchDialog } from "./ModelWorkbenchDialog";
 import { modelingCapabilityReasonsText, modelingCapabilityReasonText, rawNodeKindText } from "./modelingWorkbenchMode";
 import { OfflineMaintenanceNotice } from "./OfflineMaintenanceNotice";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
+import { SuggestedIngestionActionButton } from "./SuggestedIngestionActionButton";
+import type { SuggestedIngestionAction } from "./services/planningProjectionService";
 
 const LazyDbtCodeEditor = lazy(() => import("./DbtCodeEditor").then((module) => ({ default: module.DbtCodeEditor })));
 
@@ -102,6 +104,7 @@ export type AdvancedDbtWorkspaceProps = {
 	busy: string;
 	conflict: boolean;
 	failure: string;
+	suggestedIngestionAction?: SuggestedIngestionAction | null;
 	initialTargetPhysicalName?: string;
 	initialFocusNode?: ModelAuthoringProjectionNode | null;
 	canMaintain: boolean;
@@ -134,6 +137,7 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 		busy,
 		conflict,
 		failure,
+		suggestedIngestionAction,
 		initialTargetPhysicalName = "",
 		initialFocusNode,
 		canMaintain,
@@ -425,7 +429,12 @@ export function AdvancedDbtWorkspace(props: AdvancedDbtWorkspaceProps) {
 
 			{failure ? (
 				<div className="dmx-inline-error" role="alert">
-					{failure}
+					<div>{failure}</div>
+					{suggestedIngestionAction ? (
+						<div style={{ marginTop: 8 }}>
+							<SuggestedIngestionActionButton action={suggestedIngestionAction} />
+						</div>
+					) : null}
 				</div>
 			) : null}
 			{staleImplementation &&

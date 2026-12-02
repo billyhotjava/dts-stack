@@ -21,6 +21,7 @@ import { modelRunSubmissionFeedback } from "@/pages/ops/modelRunSubmissionFeedba
 import { formatDateTime } from "@/utils/format";
 import { ModelTaskSyncAction } from "./ModelTaskSyncAction";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
+import { SuggestedIngestionActionButton } from "./SuggestedIngestionActionButton";
 import { type ModelingRequestFailure, normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
 const ENVIRONMENT_LABELS: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
@@ -102,6 +103,11 @@ function TaskRecomputePreview({
 				kind={failure.kind === "permission" ? "permission" : "error"}
 				title="无法读取重算预览"
 				description={failure.message}
+				action={
+					failure.suggestedIngestionAction ? (
+						<SuggestedIngestionActionButton action={failure.suggestedIngestionAction} />
+					) : undefined
+				}
 				onRetry={
 					failure.kind === "permission"
 						? undefined

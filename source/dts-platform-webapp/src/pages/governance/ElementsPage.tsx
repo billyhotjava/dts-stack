@@ -1,3 +1,4 @@
+import { UploadOutlined } from "@ant-design/icons";
 import {
 	Alert,
 	Button,
@@ -34,6 +35,7 @@ import { actionColumn, CompactTable } from "@/components/table";
 import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
 import { classificationLabel } from "@/utils/customerDisplayLabels";
 import { normalizeText } from "@/utils/textUtils";
+import { MetadataStandardImportModal } from "./MetadataStandardImportModal";
 import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
 import { StandardPackageActions } from "./StandardPackageActions";
 import { resolveStandardOwnerReturnTo } from "./standardOwnerNavigation";
@@ -98,6 +100,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const [data, setData] = useState<PagedPayload<MetadataStandard> | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [modalOpen, setModalOpen] = useState(false);
+	const [importModalOpen, setImportModalOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [editing, setEditing] = useState<MetadataStandard | null>(null);
 	const [detailOpen, setDetailOpen] = useState(false);
@@ -351,14 +354,24 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					+ 新建分组
 				</Button>
 			) : (
-				<Button
-					type="primary"
-					onClick={() => openModal()}
-					disabled={!canManage}
-					data-testid="governance-elements-create"
-				>
-					+ 新增数据元
-				</Button>
+				<>
+					<Button
+						icon={<UploadOutlined />}
+						onClick={() => setImportModalOpen(true)}
+						disabled={!canManage}
+						data-testid="governance-elements-import-excel-csv"
+					>
+						导入 Excel/CSV
+					</Button>
+					<Button
+						type="primary"
+						onClick={() => openModal()}
+						disabled={!canManage}
+						data-testid="governance-elements-create"
+					>
+						+ 新增数据元
+					</Button>
+				</>
 			)}
 		</Space>
 	);
@@ -558,6 +571,13 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					</Form.Item>
 				</Form>
 			</Modal>
+
+			<MetadataStandardImportModal
+				open={importModalOpen}
+				canManage={canManage}
+				onClose={() => setImportModalOpen(false)}
+				onImported={() => void loadElements()}
+			/>
 
 			<Drawer
 				open={detailOpen}

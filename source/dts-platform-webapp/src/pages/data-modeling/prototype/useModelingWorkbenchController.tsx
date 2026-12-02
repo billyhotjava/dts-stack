@@ -50,7 +50,10 @@ import {
 	normalizeModelDraftImplementation,
 	prepareModelDraftForSave,
 } from "./services/modelWorkbenchService";
-import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+import {
+	normalizeModelingRequestFailure,
+	type SuggestedIngestionAction,
+} from "./services/planningProjectionService";
 import { useCatalogActions } from "./useCatalogActions";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { useModelAuthoringSession } from "./useModelAuthoringSession";
@@ -119,9 +122,11 @@ export function useModelingWorkbenchController() {
 	const [contextReady, setContextReady] = useState(false);
 	const [editorLoading, setEditorLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [failure, setFailure] = useState<{ kind: "permission" | "request" | "unavailable"; message: string } | null>(
-		null,
-	);
+	const [failure, setFailure] = useState<{
+		kind: "permission" | "request" | "unavailable";
+		message: string;
+		suggestedIngestionAction?: SuggestedIngestionAction | null;
+	} | null>(null);
 	const { message, show } = useTransientMessage();
 	const draftBase = draft && isModelSpecDraft(draft) ? draft.base : null;
 	const selectedModel = draftBase;

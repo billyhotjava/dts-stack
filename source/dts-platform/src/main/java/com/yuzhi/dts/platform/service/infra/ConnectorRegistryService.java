@@ -188,6 +188,45 @@ public class ConnectorRegistryService {
             file("csv", "CSV", "csv", 210, List.of("file", "delimiter", "encoding", "targetTable")),
             file("json", "JSON", "json", 220, List.of("file", "jsonPath", "targetTable")),
             api("http-api", "HTTP API", "httpreader", 300),
+            enterpriseApi(
+                "erp_yonbip_opm",
+                "用友 ERP (YonBIP OPM)",
+                "ERP",
+                "用友 ERP / NCC YonBIP OPM 标准 HTTP 集成连接器（支持 OPM 签名换取令牌、分页拉取与增量同步）",
+                310,
+                List.of("baseUrl", "bizCenter", "clientId", "clientSecret", "publicKey", "path", "targetTable"),
+                List.of("method", "authType", "headers", "queryParams", "body", "pagination", "cursorPath", "recordsPath", "syncMode"),
+                List.of("jwtLogin", "oauth2ClientCredentials"),
+                List.of("FULL", "INCREMENTAL_TIMESTAMP"),
+                yonbipOpmDefaults(),
+                List.of("clientSecret", "publicKey", "password", "token", "apiKey", "authorization", "secret")
+            ),
+            enterpriseApi(
+                "plm_http",
+                "PLM 研发管理系统 (HTTP)",
+                "PLM",
+                "PLM 产品生命周期管理系统标准 HTTP/REST 集成连接器（支持物料、BOM、图文档与变更单同步）",
+                320,
+                List.of("baseUrl", "method", "path", "targetTable"),
+                List.of("authType", "headers", "queryParams", "body", "pagination", "cursorPath", "recordsPath", "syncMode"),
+                List.of("oauth2ClientCredentials", "bearerToken", "jwtLogin", "apiKey", "basic"),
+                List.of("FULL", "INCREMENTAL_TIMESTAMP"),
+                standardHttpPresetDefaults("GET", "oauth2ClientCredentials", "INCREMENTAL_TIMESTAMP"),
+                List.of("token", "apiKey", "authorization", "password", "clientSecret", "secret")
+            ),
+            enterpriseApi(
+                "qmis_http",
+                "QMIS 质量管理系统 (HTTP)",
+                "QMIS",
+                "QMIS 质量管理信息系统标准 HTTP/REST 集成连接器（支持质检记录、不合格品与质量指标同步）",
+                330,
+                List.of("baseUrl", "method", "path", "targetTable"),
+                List.of("authType", "headers", "queryParams", "body", "pagination", "cursorPath", "recordsPath", "syncMode"),
+                List.of("bearerToken", "apiKey", "oauth2ClientCredentials", "jwtLogin", "basic"),
+                List.of("FULL", "INCREMENTAL_TIMESTAMP", "APPEND"),
+                standardHttpPresetDefaults("GET", "bearerToken", "INCREMENTAL_TIMESTAMP"),
+                List.of("token", "apiKey", "authorization", "password", "clientSecret", "secret")
+            ),
             external("sftp", "SFTP", "FILE", "FILE", 400),
             external("minio", "MinIO", "FILE", "FILE", 410),
             kafka("kafka", "Kafka", 500)
@@ -284,18 +323,7 @@ public class ConnectorRegistryService {
     }
 
     private BuiltInConnector api(String connectorKey, String name, String sourceType, int displayOrder) {
-        Map<String, Object> capabilities = new LinkedHashMap<>();
-        capabilities.put("connectionTest", true);
-        capabilities.put("schemaDiscover", true);
-        capabilities.put("samplePreview", true);
-        capabilities.put("fullRefresh", true);
-        capabilities.put("append", true);
-        capabilities.put("timestampIncremental", true);
-        capabilities.put("primaryKeyIncremental", false);
-        capabilities.put("cdc", false);
-        capabilities.put("odsGeneration", true);
-        capabilities.put("dbtSourceGeneration", true);
-        capabilities.put("customPython", false);
+        Map<String, Object> capabilities = apiCapabilities();
 
         return new BuiltInConnector(
             connectorKey,
@@ -315,6 +343,89 @@ public class ConnectorRegistryService {
             List.of("token", "apiKey", "authorization", "password", "secret"),
             Map.of("deployment", List.of("docker-compose", "offline"), "arch", List.of("x86_64", "arm64"))
         );
+    }
+
+    private BuiltInConnector enterpriseApi(
+        String connectorKey,
+        String name,
+        String integrationDomain,
+        String description,
+        int displayOrder,
+        List<String> requiredFields,
+        List<String> optionalFields,
+        List<String> authTypes,
+        List<String> recommendedSyncModes,
+        Map<String, Object> defaults,
+        List<String> sensitiveFields
+    ) {
+        Map<String, Object> configSchema = new LinkedHashMap<>();
+        configSchema.put("required", requiredFields);
+        configSchema.put("optional", optionalFields);
+        configSchema.put("authTypes", authTypes);
+        configSchema.put("recommendedSyncModes", recommendedSyncModes);
+        configSchema.put("defaults", defaults);
+
+        Map<String, Object> compatibility = new LinkedHashMap<>();
+        compatibility.put("deployment", List.of("docker-compose", "offline"));
+        compatibility.put("arch", List.of("x86_64", "arm64"));
+        compatibility.put("integrationDomain", integrationDomain);
+        compatibility.put("engine", "API_HTTP");
+        compatibility.put("authTypes", authTypes);
+        compatibility.put("recommendedSyncModes", recommendedSyncModes);
+
+        return new BuiltInConnector(
+            connectorKey,
+            name,
+            "API",
+            "httpreader",
+            "API_HTTP",
+            displayOrder,
+            description,
+            apiCapabilities(),
+            configSchema,
+            sensitiveFields,
+            compatibility
+        );
+    }
+
+    private Map<String, Object> apiCapabilities() {
+        Map<String, Object> capabilities = new LinkedHashMap<>();
+        capabilities.put("connectionTest", true);
+        capabilities.put("schemaDiscover", true);
+        capabilities.put("samplePreview", true);
+        capabilities.put("fullRefresh", true);
+        capabilities.put("append", true);
+        capabilities.put("timestampIncremental", true);
+        capabilities.put("primaryKeyIncremental", false);
+        capabilities.put("cdc", false);
+        capabilities.put("odsGeneration", true);
+        capabilities.put("dbtSourceGeneration", true);
+        capabilities.put("customPython", false);
+        return capabilities;
+    }
+
+    private Map<String, Object> yonbipOpmDefaults() {
+        Map<String, Object> defaults = new LinkedHashMap<>();
+        defaults.put("readerType", "httpreader");
+        defaults.put("method", "POST");
+        defaults.put("authType", "jwtLogin");
+        defaults.put("loginMethod", "POST");
+        defaults.put("loginContentType", "application/x-www-form-urlencoded");
+        defaults.put("tokenPath", "data.access_token");
+        defaults.put("expiresInPath", "data.expires_in");
+        defaults.put("tokenPlacement", "header");
+        defaults.put("tokenHeaderName", "access_token");
+        defaults.put("syncMode", "INCREMENTAL_TIMESTAMP");
+        return defaults;
+    }
+
+    private Map<String, Object> standardHttpPresetDefaults(String method, String authType, String syncMode) {
+        Map<String, Object> defaults = new LinkedHashMap<>();
+        defaults.put("readerType", "httpreader");
+        defaults.put("method", method);
+        defaults.put("authType", authType);
+        defaults.put("syncMode", syncMode);
+        return defaults;
     }
 
     private BuiltInConnector kafka(String connectorKey, String name, int displayOrder) {

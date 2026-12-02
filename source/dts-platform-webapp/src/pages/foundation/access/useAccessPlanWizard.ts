@@ -1,5 +1,6 @@
 import type { FormInstance } from "antd/es/form";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { UNSAFE_LocationContext, UNSAFE_NavigationContext } from "react-router";
 import {
 	type DefaultDestinationStatus,
 	type IngestionTaskDTO,
@@ -492,9 +493,39 @@ export const resolveUserClassificationRank = (user: unknown) => {
 	return highestRank;
 };
 
+export const extractAccessPlanPrefill = (search: string) => {
+	const params = new URLSearchParams(search || "");
+	return {
+		prefillSourceId: normalizeText(params.get("prefillSourceId")),
+		prefillTable: normalizeText(params.get("prefillTable")),
+	};
+};
+
+export const stripAccessPlanPrefillFromSearch = (search: string) => {
+	const params = new URLSearchParams(search || "");
+	params.delete("prefillSourceId");
+	params.delete("prefillTable");
+	const next = params.toString();
+	return next ? `?${next}` : "";
+};
+
+const readLocationSearchFallback = () => {
+	if (typeof window === "undefined") return "";
+	if (window.location.search) return window.location.search;
+	const hash = window.location.hash || "";
+	const queryIndex = hash.indexOf("?");
+	return queryIndex >= 0 ? hash.slice(queryIndex) : "";
+};
+
 export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardInput) {
 	const [state, setState] = useState<AccessPlanRuntimeState>(INITIAL_STATE);
 	const userInfo = useUserInfo() as ({ username?: string; login?: string } & Record<string, unknown>) | null;
+	const locationContext = useContext(UNSAFE_LocationContext);
+	const navigationContext = useContext(UNSAFE_NavigationContext);
+	const locationRef = useRef(locationContext?.location ?? null);
+	locationRef.current = locationContext?.location ?? null;
+	const navigatorRef = useRef(navigationContext?.navigator ?? null);
+	navigatorRef.current = navigationContext?.navigator ?? null;
 	const contextKey = `${kind}:${editId ?? "create"}`;
 	const discoveryRequestIdRef = useRef(0);
 	const discoveredSourceIdRef = useRef("");
@@ -512,6 +543,12 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		discoveryRequestIdRef.current += 1;
 		apiPreviewRequestIdRef.current += 1;
 		fileUploadRequestIdRef.current += 1;
+		const initialSearch = locationRef.current?.search ?? readLocationSearchFallback();
+		const prefill =
+			kind === "database" && editId === undefined
+				? extractAccessPlanPrefill(initialSearch)
+				: { prefillSourceId: "", prefillTable: "" };
+		const hasPrefill = Boolean(prefill.prefillSourceId || prefill.prefillTable);
 		form.resetFields();
 		setState({ ...INITIAL_STATE, loading: true });
 		void loadAccessPlanInitialization(editId, kind)
@@ -519,13 +556,64 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 				if (!active) return;
 				const targetDataSourceId = result.edit?.values.targetDataSourceId || result.bootstrap.defaultTargetDataSourceId;
 				const editSourceDataSourceId = normalizeText(result.edit?.values.sourceDataSourceId);
+				const prefillSourceId = !result.edit && kind === "database" ? prefill.prefillSourceId : "";
+				const prefillTable = !result.edit && kind === "database" ? prefill.prefillTable : "";
 				if (result.edit) {
 					discoveredSourceIdRef.current = editSourceDataSourceId;
 					form.setFieldsValue({ ...result.edit.values, targetDataSourceId });
+				} else if (hasPrefill) {
+					const prefillPatch: Partial<AccessPlanFormValues> = {};
+					if (!form.getFieldValue("targetDataSourceId") && targetDataSourceId) {
+						prefillPatch.targetDataSourceId = targetDataSourceId;
+					}
+					if (prefillSourceId) {
+						discoveredSourceIdRef.current = prefillSourceId;
+						prefillPatch.sourceDataSourceId = prefillSourceId;
+					}
+					if (prefillTable) {
+						prefillPatch.tableSelectionMode = "manual";
+						prefillPatch.selectedTables = [prefillTable];
+					}
+					form.setFieldsValue(prefillPatch);
+					const currentLoc = locationRef.current;
+					const currentSearch = currentLoc?.search ?? readLocationSearchFallback();
+					const cleanedSearch = stripAccessPlanPrefillFromSearch(currentSearch);
+					if (cleanedSearch !== currentSearch) {
+						if (currentLoc && navigatorRef.current) {
+							navigatorRef.current.replace(
+								{ pathname: currentLoc.pathname, search: cleanedSearch, hash: currentLoc.hash },
+								currentLoc.state,
+							);
+						} else if (typeof window !== "undefined" && window.history?.replaceState) {
+							if (window.location.search) {
+								window.history.replaceState(
+									window.history.state,
+									"",
+									`${window.location.pathname}${cleanedSearch}${window.location.hash}`,
+								);
+							} else if (window.location.hash.includes("?")) {
+								const hashPath = window.location.hash.slice(0, window.location.hash.indexOf("?"));
+								window.history.replaceState(
+									window.history.state,
+									"",
+									`${window.location.pathname}${hashPath}${cleanedSearch}`,
+								);
+							}
+						}
+					}
 				} else if (!form.getFieldValue("targetDataSourceId") && targetDataSourceId) {
 					form.setFieldValue("targetDataSourceId", targetDataSourceId);
 				}
-				const shouldAutoDiscover = kind === "database" && Boolean(result.edit) && Boolean(editSourceDataSourceId);
+				const autoDiscoverSourceId = result.edit ? editSourceDataSourceId : prefillSourceId;
+				const autoDiscoverValues: Partial<AccessPlanFormValues> = result.edit
+					? result.edit.values
+					: {
+							sourceDataSourceId: prefillSourceId,
+							readerSchema: "",
+							readerTablePattern: "",
+							tableSelectionMode: prefillTable ? "manual" : "all",
+						};
+				const shouldAutoDiscover = kind === "database" && Boolean(autoDiscoverSourceId);
 				const editFingerprint =
 					kind === "database" && result.edit?.values.tableSelectionMode === "manual"
 						? databaseDiscoveryFingerprint(result.edit.values)
@@ -542,15 +630,15 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 					discoveringTables: shouldAutoDiscover,
 					discoveryFingerprint: editFingerprint,
 				}));
-				if (shouldAutoDiscover && result.edit) {
+				if (shouldAutoDiscover) {
 					const requestId = ++discoveryRequestIdRef.current;
-					const fingerprint = databaseDiscoveryFingerprint(result.edit.values);
+					const fingerprint = databaseDiscoveryFingerprint(autoDiscoverValues);
 					void ingestionTaskAPI
 						.discoverTables({
-							source: { dataSourceId: editSourceDataSourceId },
+							source: { dataSourceId: autoDiscoverSourceId },
 							filter: {
-								schema: normalizeText(result.edit.values.readerSchema) || undefined,
-								tablePattern: normalizeText(result.edit.values.readerTablePattern) || undefined,
+								schema: normalizeText(autoDiscoverValues.readerSchema) || undefined,
+								tablePattern: normalizeText(autoDiscoverValues.readerTablePattern) || undefined,
 								limit: 0,
 								includeColumns: false,
 							},
@@ -559,7 +647,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 							if (!active || discoveryRequestIdRef.current !== requestId) return;
 							if (databaseDiscoveryFingerprint(form.getFieldsValue(true)) !== fingerprint) return;
 							const nextTables = Array.isArray(tables) ? tables : [];
-							discoveredSourceIdRef.current = editSourceDataSourceId;
+							discoveredSourceIdRef.current = autoDiscoverSourceId;
 							const currentSelected = Array.isArray(form.getFieldValue("selectedTables"))
 								? (form.getFieldValue("selectedTables") as string[])
 								: [];

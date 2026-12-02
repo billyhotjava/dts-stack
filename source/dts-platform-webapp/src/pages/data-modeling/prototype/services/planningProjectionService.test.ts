@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { normalizeModelingRequestFailure } from "./planningProjectionService";
+import {
+	extractSuggestedIngestionRouteFromText,
+	normalizeModelingRequestFailure,
+	resolveSuggestedIngestionNavigationTarget,
+} from "./planningProjectionService";
 
 describe("normalizeModelingRequestFailure", () => {
 	it("guides a missing FACT business process back to design while retaining diagnostic evidence", () => {
@@ -211,5 +215,83 @@ describe("normalizeModelingRequestFailure", () => {
 		expect(failure.message).toBe(
 			"校验失败。 SQL 引用了未在模型依赖中声明的对象：model.pjm.budget（错误码 DBT_DRAFT_DEPENDENCY_UNDECLARED）",
 		);
+	});
+
+	it("preserves safe Chinese contract messages for allowlisted DBT_DRAFT codes", () => {
+		const failure = normalizeModelingRequestFailure(
+			{
+				response: {
+					status: 422,
+					data: {
+						code: "DBT_DRAFT_SCHEMA_INVALID",
+						message: "schema.yml 中字段 order_id 缺少 data_type 类型声明。",
+					},
+				},
+			},
+			"模型创作草稿校验失败。",
+		);
+
+		expect(failure).toEqual({
+			kind: "request",
+			message:
+				"模型创作草稿校验失败。 schema.yml 中字段 order_id 缺少 data_type 类型声明。（错误码 DBT_DRAFT_SCHEMA_INVALID）",
+			code: "DBT_DRAFT_SCHEMA_INVALID",
+		});
+	});
+
+	it("extracts suggestedIngestionAction when a model references a source table outside the execution target", () => {
+		const externalSourceId = "a0000000-0000-0000-0000-000000000002";
+		const targetSourceId = "a0000000-0000-0000-0000-000000000001";
+		const route = `/foundation/data-sources/access?prefillSourceId=${externalSourceId}&prefillTable=erp_ods.sales_orders`;
+		const failure = normalizeModelingRequestFailure(
+			{
+				response: {
+					status: 422,
+					data: {
+						code: "MODEL_SOURCE_OUTSIDE_EXECUTION_TARGET",
+						message: "源表不在模型执行目标库所在的数据源中，无法物化；请先接入到执行目标库再引用",
+						data: {
+							sourceDataSourceId: externalSourceId,
+							targetDataSourceId: targetSourceId,
+							schemaName: "erp_ods",
+							tableName: "sales_orders",
+							recommendedRoute: route,
+							suggestedIngestionAction: {
+								actionType: "INGEST_TO_EXECUTION_TARGET",
+								label: "前往数据接入将外部源表同步至模型执行目标库",
+								sourceDataSourceId: externalSourceId,
+								schemaName: "erp_ods",
+								tableName: "sales_orders",
+								targetDataSourceId: targetSourceId,
+								recommendedRoute: route,
+							},
+						},
+					},
+				},
+			},
+			"表结构构建未完成。",
+		);
+
+		expect(failure.code).toBe("MODEL_SOURCE_OUTSIDE_EXECUTION_TARGET");
+		expect(failure.message).toContain("源表不在模型执行目标库所在的数据源中");
+		expect(failure.suggestedIngestionAction).toEqual({
+			actionType: "INGEST_TO_EXECUTION_TARGET",
+			label: "前往数据接入将外部源表同步至模型执行目标库",
+			sourceDataSourceId: externalSourceId,
+			schemaName: "erp_ods",
+			tableName: "sales_orders",
+			targetDataSourceId: targetSourceId,
+			recommendedRoute: route,
+		});
+		expect(resolveSuggestedIngestionNavigationTarget(route)).toBe(
+			`/foundation/data-sources/access/new?prefillSourceId=${externalSourceId}&prefillTable=erp_ods.sales_orders&kind=database`,
+		);
+		expect(resolveSuggestedIngestionNavigationTarget("https://evil.example/phish")).toBeNull();
+		expect(resolveSuggestedIngestionNavigationTarget("//evil.example/phish")).toBeNull();
+		expect(
+			extractSuggestedIngestionRouteFromText(
+				`先把这张表接入到执行目标数据库（数据接入入口：${route}）`,
+			),
+		).toBe(route);
 	});
 });

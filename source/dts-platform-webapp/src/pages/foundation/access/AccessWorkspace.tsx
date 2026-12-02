@@ -89,6 +89,14 @@ const syncModeLabel = (value: string) => {
 
 export const accessKeywordFromSearch = (search: string) => (new URLSearchParams(search).get("keyword") || "").trim();
 
+export const accessPrefillFromSearch = (search: string) => {
+	const params = new URLSearchParams(search);
+	return {
+		prefillSourceId: (params.get("prefillSourceId") || "").trim(),
+		prefillTable: (params.get("prefillTable") || "").trim(),
+	};
+};
+
 /** 列表默认排序，同时也是用户取消表头排序后的回退值。 */
 const DEFAULT_SORT = "lastModifiedDate,desc";
 
@@ -164,6 +172,16 @@ export default function AccessWorkspace() {
 	useEffect(() => {
 		setPagination((previous) => ({ ...previous, current: 1 }));
 	}, [kind]);
+
+	useEffect(() => {
+		const { prefillSourceId, prefillTable } = accessPrefillFromSearch(location.search);
+		if (!prefillSourceId && !prefillTable) return;
+		const nextParams = new URLSearchParams();
+		nextParams.set("kind", "database");
+		if (prefillSourceId) nextParams.set("prefillSourceId", prefillSourceId);
+		if (prefillTable) nextParams.set("prefillTable", prefillTable);
+		navigate(`/foundation/data-sources/access/new?${nextParams.toString()}`, { replace: true });
+	}, [location.search, navigate]);
 
 	useEffect(() => {
 		const keyword = accessKeywordFromSearch(location.search);

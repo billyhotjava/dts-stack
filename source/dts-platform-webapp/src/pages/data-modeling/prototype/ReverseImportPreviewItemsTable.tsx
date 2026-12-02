@@ -24,6 +24,8 @@ import {
 import { ReverseImportSqlComparison } from "./ReverseImportSqlComparison";
 import { importActionLabel, importConversionModeLabel } from "./ReverseImportLabels";
 import { issueText } from "./ReverseModelingIssueText";
+import { SuggestedIngestionActionButton } from "./SuggestedIngestionActionButton";
+import { extractSuggestedIngestionRouteFromText } from "./services/planningProjectionService";
 
 export function PreviewItemsTable({
 	preview,
@@ -168,7 +170,22 @@ export function PreviewItemsTable({
 			{
 				title: "原因与处理建议",
 				key: "issues",
-				render: (_, { item }) => <pre className="dmx-table-issues">{issueText(item.issues)}</pre>,
+				render: (_, { item }) => {
+					const outsideTargetRoute = (item.issues || [])
+						.filter((issue) => issue.code === "MODEL_IMPORT_SOURCE_OUTSIDE_EXECUTION_TARGET")
+						.map((issue) => extractSuggestedIngestionRouteFromText(issue.recoveryAction))
+						.find((route): route is string => Boolean(route));
+					return (
+						<>
+							<pre className="dmx-table-issues">{issueText(item.issues)}</pre>
+							{outsideTargetRoute ? (
+								<div style={{ marginTop: 6 }}>
+									<SuggestedIngestionActionButton recommendedRoute={outsideTargetRoute} />
+								</div>
+							) : null}
+						</>
+					);
+				},
 			},
 		],
 		[
