@@ -1,0 +1,210 @@
+version: 2
+models:
+- name: biz_dwd_erp_budget
+  description: 项目预算节点事实表：按组织×预算编码（budget_code）去重归集预算额，关联项目树与 PBS 树归属域，消除宽表扇出。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个组织（pk_org）下的一个预算/PBS 归集节点（budget_code）
+          keys:
+          - budget_node_id
+  columns:
+  - name: budget_node_id
+    description: 预算节点代理主键（md5(pk_org|budget_code)）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: budget_code
+    description: 预算/PBS 归集编码（关联 dim_erp_project_tree.project_code 与 dim_erp_pbs_tree.pbs_code）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+  - name: tree_scope_code
+    description: 归属树域标准编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+  - name: budget_mny
+    description: 预算金额（元，注：当前仅含已发起请购的节点）
+    data_type: numeric
+
+- name: biz_dwd_erp_pray_line
+  description: 采购请购明细事实表：按请购行去重拆解，消除合同/订单/出入库展开引起的金额重复。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条去重后的采购请购明细行
+          keys:
+          - pray_line_id
+  columns:
+  - name: pray_line_id
+    description: 请购明细行主键（过渡组合键，待用友补 pk_praybill_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: pray_mny
+    description: 请购金额（元）
+    data_type: numeric
+
+- name: biz_dwd_erp_po_line
+  description: 采购订单明细事实表：按订单行去重拆解，消除分批出入库扇出，并计算行级采购价差（L2-15）。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条去重后的采购订单明细行（仅订单路径）
+          keys:
+          - po_line_id
+  columns:
+  - name: po_line_id
+    description: 订单明细行主键（过渡组合键，待用友补 pk_order_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: po_mny
+    description: 订单金额（元）
+    data_type: numeric
+
+- name: biz_dwd_erp_in_line
+  description: 采购入库批次事实表：按入库行去重拆解，消除多次出库扇出，并计算批次入库价差（L2-16）。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条去重后的采购入库批次明细行
+          keys:
+          - in_line_id
+  columns:
+  - name: in_line_id
+    description: 入库批次行主键（过渡组合键，待用友补 pk_in_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: in_mny
+    description: 入库金额（元）
+    data_type: numeric
+
+- name: biz_dwd_erp_out_line
+  description: 材料出库明细事实表：仅含真实出库行（out_code 非空），隔离未出库幽灵单价，标记跨项目领料。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条真实材料出库明细行
+          keys:
+          - out_line_id
+  columns:
+  - name: out_line_id
+    description: 出库明细行主键（过渡组合键，待用友补 pk_out_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: out_code
+    description: 出库单号（非空）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: out_mny
+    description: 出库金额（元）
+    data_type: numeric

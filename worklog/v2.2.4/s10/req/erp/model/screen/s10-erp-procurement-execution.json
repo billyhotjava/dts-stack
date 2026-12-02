@@ -1,0 +1,1648 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-erp-procurement-execution",
+  "name": "ERP 项目采购执行看板",
+  "description": "基于用友 ERP queryData/queryProject/queryPBS 三表数仓模型（DWD去重口径）：请购/订单/入库/领用金额、单据数、物料数、PBS 节点数、Top10 节点对比、月度出入库趋势、订单入库率与经费类型结构。金额万元。预算执行率与入库及时率待源端补齐口径与计划日期后启用。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "components": [
+    {
+      "id": "ep-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "ep-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 24,
+      "width": 560,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 项目采购执行看板",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 68,
+      "width": 760,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP Project Procurement & Budget Execution Dashboard · 金额单位：万元（DWD去重口径）",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1700,
+      "y": 62,
+      "width": 180,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ep-filter-busi",
+      "type": "filter-select",
+      "name": "业务分类筛选",
+      "x": 900,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "业务分类",
+        "variableKey": "filterBusi",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT project_busi_name AS label, project_busi_name AS value FROM public.biz_ads_erp_procurement_kpi WHERE project_busi_name IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "ep-filter-budget",
+      "type": "filter-select",
+      "name": "项目/PBS节点筛选",
+      "x": 1156,
+      "y": 24,
+      "width": 260,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "预算/PBS节点",
+        "variableKey": "filterBudget",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT budget_code || ' · ' || coalesce(budget_name, budget_code) AS label, budget_code AS value FROM public.biz_ads_erp_procurement_kpi WHERE budget_code IS NOT NULL [[ AND project_busi_name = {{filterBusi}} ]] ORDER BY 2",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-filter-expense",
+      "type": "filter-select",
+      "name": "经费类型筛选",
+      "x": 1432,
+      "y": 24,
+      "width": 232,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "经费类型",
+        "variableKey": "filterExpense",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT label, standard_code AS value FROM public.dim_erp_expense_type ORDER BY 2",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "ep-kpi-pray-bg",
+      "type": "shape",
+      "name": "请购金额卡片",
+      "x": 20,
+      "y": 122,
+      "width": 458,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-kpi-pray-dot",
+      "type": "title",
+      "name": "请购金额标记",
+      "x": 434,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ep-kpi-pray",
+      "type": "number-card",
+      "name": "请购金额",
+      "x": 28,
+      "y": 128,
+      "width": 442,
+      "height": 86,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "请购金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-02",
+          "displayName": "请购金额",
+          "definition": "Σ 去重后请购明细行金额 ÷ 10000",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_erp_procurement_kpi",
+          "frequency": "随 ERP 采集快照刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(COALESCE(SUM(d.pray_mny_wan), 0), 2) AS value FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-kpi-pray-caption",
+      "type": "title",
+      "name": "请购金额说明",
+      "x": 38,
+      "y": 220,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L1-02 · DWD请购行去重汇总（不含未审批过滤确认）",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-kpi-po-bg",
+      "type": "shape",
+      "name": "订单金额卡片",
+      "x": 494,
+      "y": 122,
+      "width": 458,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-kpi-po-dot",
+      "type": "title",
+      "name": "订单金额标记",
+      "x": 908,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ep-kpi-po",
+      "type": "number-card",
+      "name": "订单金额",
+      "x": 502,
+      "y": 128,
+      "width": 442,
+      "height": 86,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "订单金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-04",
+          "displayName": "订单金额",
+          "definition": "Σ 去重后采购订单行金额 ÷ 10000（不含未转订单的合同）",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_erp_procurement_kpi",
+          "frequency": "随 ERP 采集快照刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(COALESCE(SUM(d.po_mny_wan), 0), 2) AS value FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-kpi-po-caption",
+      "type": "title",
+      "name": "订单金额说明",
+      "x": 512,
+      "y": 220,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L1-04 · 仅订单路径，已消除分批出入库扇出",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-kpi-in-bg",
+      "type": "shape",
+      "name": "入库金额卡片",
+      "x": 968,
+      "y": 122,
+      "width": 458,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-kpi-in-dot",
+      "type": "title",
+      "name": "入库金额标记",
+      "x": 1382,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ep-kpi-in",
+      "type": "number-card",
+      "name": "入库金额",
+      "x": 976,
+      "y": 128,
+      "width": 442,
+      "height": 86,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "入库金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-06",
+          "displayName": "入库金额",
+          "definition": "Σ 去重后采购入库批次行金额 ÷ 10000",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_erp_procurement_kpi",
+          "frequency": "随 ERP 采集快照刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(COALESCE(SUM(d.in_mny_wan), 0), 2) AS value FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-kpi-in-caption",
+      "type": "title",
+      "name": "入库金额说明",
+      "x": 986,
+      "y": 220,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L1-06 · 采购入库批次去重净额（已消出库扇出）",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-kpi-out-bg",
+      "type": "shape",
+      "name": "领用金额卡片",
+      "x": 1442,
+      "y": 122,
+      "width": 458,
+      "height": 128,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-kpi-out-dot",
+      "type": "title",
+      "name": "领用金额标记",
+      "x": 1856,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#64748B",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ep-kpi-out",
+      "type": "number-card",
+      "name": "领用金额",
+      "x": 1450,
+      "y": 128,
+      "width": 442,
+      "height": 86,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "领用金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-07",
+          "displayName": "领用金额",
+          "definition": "Σ 材料出库明细行金额 ÷ 10000（非财务实际支出）",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_erp_procurement_kpi",
+          "frequency": "随 ERP 采集快照刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ROUND(COALESCE(SUM(d.out_mny_wan), 0), 2) AS value FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-kpi-out-caption",
+      "type": "title",
+      "name": "领用金额说明",
+      "x": 1460,
+      "y": 220,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L1-07 · 仅真实出库行（按预算节点归集，含跨项目提示）",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-cnt-pray-bg",
+      "type": "shape",
+      "name": "请购单数 (L1-08)卡",
+      "x": 20,
+      "y": 264,
+      "width": 300,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ep-cnt-pray",
+      "type": "number-card",
+      "name": "请购单数 (L1-08)",
+      "x": 28,
+      "y": 270,
+      "width": 284,
+      "height": 70,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "请购单数 (L1-08)",
+        "value": 0,
+        "suffix": "张",
+        "precision": 0,
+        "titleFontSize": 13,
+        "valueFontSize": 24,
+        "titleColor": "#5A6878",
+        "valueColor": "#3A7BDB",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-08",
+          "displayName": "请购单数",
+          "sourceTable": "public.biz_dwd_erp_pray_line"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT d.praybill_code) AS value FROM public.biz_dwd_erp_pray_line d WHERE 1=1 [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_erp_budget b WHERE b.pk_org = d.pk_org AND b.budget_code = d.budget_code AND b.project_busi_name = {{filterBusi}}) ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-cnt-po-bg",
+      "type": "shape",
+      "name": "订单单数 (L1-08)卡",
+      "x": 336,
+      "y": 264,
+      "width": 300,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ep-cnt-po",
+      "type": "number-card",
+      "name": "订单单数 (L1-08)",
+      "x": 344,
+      "y": 270,
+      "width": 284,
+      "height": 70,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "订单单数 (L1-08)",
+        "value": 0,
+        "suffix": "张",
+        "precision": 0,
+        "titleFontSize": 13,
+        "valueFontSize": 24,
+        "titleColor": "#5A6878",
+        "valueColor": "#2FAE5E",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-08",
+          "displayName": "采购订单数",
+          "sourceTable": "public.biz_dwd_erp_po_line"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT d.po_code) AS value FROM public.biz_dwd_erp_po_line d WHERE 1=1 [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_erp_budget b WHERE b.pk_org = d.pk_org AND b.budget_code = d.budget_code AND b.project_busi_name = {{filterBusi}}) ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-cnt-in-bg",
+      "type": "shape",
+      "name": "入库单数 (L1-08)卡",
+      "x": 652,
+      "y": 264,
+      "width": 300,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ep-cnt-in",
+      "type": "number-card",
+      "name": "入库单数 (L1-08)",
+      "x": 660,
+      "y": 270,
+      "width": 284,
+      "height": 70,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "入库单数 (L1-08)",
+        "value": 0,
+        "suffix": "张",
+        "precision": 0,
+        "titleFontSize": 13,
+        "valueFontSize": 24,
+        "titleColor": "#5A6878",
+        "valueColor": "#E39A2D",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-08",
+          "displayName": "采购入库单数",
+          "sourceTable": "public.biz_dwd_erp_in_line"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT d.in_code) AS value FROM public.biz_dwd_erp_in_line d WHERE 1=1 [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_erp_budget b WHERE b.pk_org = d.pk_org AND b.budget_code = d.budget_code AND b.project_busi_name = {{filterBusi}}) ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-cnt-out-bg",
+      "type": "shape",
+      "name": "出库单数 (L1-08)卡",
+      "x": 968,
+      "y": 264,
+      "width": 300,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ep-cnt-out",
+      "type": "number-card",
+      "name": "出库单数 (L1-08)",
+      "x": 976,
+      "y": 270,
+      "width": 284,
+      "height": 70,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "出库单数 (L1-08)",
+        "value": 0,
+        "suffix": "张",
+        "precision": 0,
+        "titleFontSize": 13,
+        "valueFontSize": 24,
+        "titleColor": "#5A6878",
+        "valueColor": "#64748B",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-08",
+          "displayName": "材料出库单数",
+          "sourceTable": "public.biz_dwd_erp_out_line"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT d.out_code) AS value FROM public.biz_dwd_erp_out_line d WHERE 1=1 [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_erp_budget b WHERE b.pk_org = d.pk_org AND b.budget_code = d.budget_code AND b.project_busi_name = {{filterBusi}}) ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-cnt-mat-bg",
+      "type": "shape",
+      "name": "物料种类 (L1-09)卡",
+      "x": 1284,
+      "y": 264,
+      "width": 300,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ep-cnt-mat",
+      "type": "number-card",
+      "name": "物料种类 (L1-09)",
+      "x": 1292,
+      "y": 270,
+      "width": 284,
+      "height": 70,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "物料种类 (L1-09)",
+        "value": 0,
+        "suffix": "种",
+        "precision": 0,
+        "titleFontSize": 13,
+        "valueFontSize": 24,
+        "titleColor": "#5A6878",
+        "valueColor": "#2A9D8F",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-09",
+          "displayName": "物料种类数",
+          "sourceTable": "public.biz_dwd_erp_pray_line"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT d.material_code) AS value FROM public.biz_dwd_erp_pray_line d WHERE 1=1 [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_erp_budget b WHERE b.pk_org = d.pk_org AND b.budget_code = d.budget_code AND b.project_busi_name = {{filterBusi}}) ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]] AND d.material_code IS NOT NULL",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-cnt-pbs-bg",
+      "type": "shape",
+      "name": "PBS 节点数 (L1-12)卡",
+      "x": 1600,
+      "y": 264,
+      "width": 300,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ep-cnt-pbs",
+      "type": "number-card",
+      "name": "PBS 节点数 (L1-12)",
+      "x": 1608,
+      "y": 270,
+      "width": 284,
+      "height": 70,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PBS 节点数 (L1-12)",
+        "value": 0,
+        "suffix": "个",
+        "precision": 0,
+        "titleFontSize": 13,
+        "valueFontSize": 24,
+        "titleColor": "#5A6878",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-12",
+          "displayName": "PBS 节点总数",
+          "definition": "完整 PBS 档案树去重节点数（不随物料/单据筛选截断）",
+          "sourceTable": "public.dim_erp_pbs_tree"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT pbs_code) AS value FROM public.dim_erp_pbs_tree",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "ep-proj-panel",
+      "type": "shape",
+      "name": "项目采购金额对比背景",
+      "x": 20,
+      "y": 360,
+      "width": 600,
+      "height": 704,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-proj-title",
+      "type": "title",
+      "name": "项目采购金额对比标题",
+      "x": 40,
+      "y": 374,
+      "width": 560,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "预算/PBS 节点采购金额 Top 10（万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-chart-proj",
+      "type": "bar-chart",
+      "name": "预算节点采购金额Top10",
+      "x": 36,
+      "y": 412,
+      "width": 568,
+      "height": 638,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "node_label",
+        "series": [
+          {
+            "name": "请购",
+            "field": "pray_wan"
+          },
+          {
+            "name": "订单",
+            "field": "po_wan"
+          },
+          {
+            "name": "入库",
+            "field": "in_wan"
+          },
+          {
+            "name": "领用",
+            "field": "out_wan"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E",
+          "#E39A2D",
+          "#9AAAC0"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878",
+          "position": "top"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 14,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 36,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": true,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.budget_code AS node_label, ROUND(SUM(d.pray_mny_wan), 2) AS pray_wan, ROUND(SUM(d.po_mny_wan), 2) AS po_wan, ROUND(SUM(d.in_mny_wan), 2) AS in_wan, ROUND(SUM(d.out_mny_wan), 2) AS out_wan FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]] GROUP BY d.budget_code ORDER BY SUM(d.pray_mny) DESC, d.budget_code LIMIT 10",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 100,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-trend-panel",
+      "type": "shape",
+      "name": "月度入库与领用趋势背景",
+      "x": 636,
+      "y": 360,
+      "width": 620,
+      "height": 340,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-trend-title",
+      "type": "title",
+      "name": "月度入库与领用趋势标题",
+      "x": 656,
+      "y": 374,
+      "width": 580,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "月度入库与领用趋势（L3-08 / L3-09，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-chart-trend",
+      "type": "line-chart",
+      "name": "月度入库与领用趋势",
+      "x": 652,
+      "y": 412,
+      "width": 588,
+      "height": 274,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "xAxisField": "月份",
+        "series": [
+          {
+            "name": "入库(万)",
+            "field": "入库"
+          },
+          {
+            "name": "领用(万)",
+            "field": "领用"
+          }
+        ],
+        "xAxisData": [],
+        "smooth": false,
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E"
+        ],
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 14,
+        "legendFontSize": 13,
+        "chartPaddingBottom": 28
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.event_month AS \"月份\", ROUND(SUM(d.in_mny_wan), 4) AS \"入库\", ROUND(SUM(d.out_mny_wan), 4) AS \"领用\" FROM public.biz_dws_erp_monthly_trend d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]] GROUP BY d.event_month ORDER BY d.event_month",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-gauge-panel",
+      "type": "shape",
+      "name": "订单入库率背景",
+      "x": 636,
+      "y": 716,
+      "width": 302,
+      "height": 348,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-gauge-title",
+      "type": "title",
+      "name": "订单入库率标题",
+      "x": 654,
+      "y": 730,
+      "width": 266,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "订单金额入库率（L2-10）",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-gauge-receipt-rate",
+      "type": "gauge-chart",
+      "name": "订单金额入库率",
+      "x": 646,
+      "y": 766,
+      "width": 282,
+      "height": 258,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "订单金额入库率(%)",
+        "value": 0,
+        "min": 0,
+        "max": 100,
+        "valueField": "value",
+        "metricNote": {
+          "code": "L2-10",
+          "displayName": "订单金额入库率",
+          "unit": "%",
+          "definition": "Σ 已关联订单的入库金额 ÷ Σ 订单金额 × 100%（零分母为 NULL）",
+          "sourceTable": "public.biz_ads_erp_procurement_kpi"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.po_mny), 0) = 0 THEN NULL ELSE ROUND(SUM(d.linked_in_mny) / SUM(d.po_mny) * 100.0, 2) END AS value FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 10,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-gauge-note",
+      "type": "title",
+      "name": "订单入库率注释",
+      "x": 654,
+      "y": 1028,
+      "width": 266,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "仅比较关联订单的入库批次",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#7C8DA3",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ep-exp-panel",
+      "type": "shape",
+      "name": "经费类型结构背景",
+      "x": 954,
+      "y": 716,
+      "width": 302,
+      "height": 348,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-exp-title",
+      "type": "title",
+      "name": "经费类型结构标题",
+      "x": 972,
+      "y": 730,
+      "width": 266,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "经费类型订单结构（L2-19）",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-pie-expense",
+      "type": "pie-chart",
+      "name": "经费类型订单分布",
+      "x": 964,
+      "y": 766,
+      "width": 282,
+      "height": 282,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "data": [],
+        "_fieldMapping": {
+          "dimension": "经费类型",
+          "measures": [
+            "订单金额"
+          ]
+        },
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E",
+          "#9AAAC0"
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.expense_type_label AS \"经费类型\", ROUND(COALESCE(SUM(d.po_mny_wan), 0), 2) AS \"订单金额\" FROM public.biz_dwd_erp_po_line d WHERE 1=1 [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_erp_budget b WHERE b.pk_org = d.pk_org AND b.budget_code = d.budget_code AND b.project_busi_name = {{filterBusi}}) ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]] GROUP BY d.expense_type_label ORDER BY 2 DESC, 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ep-detail-panel",
+      "type": "shape",
+      "name": "采购执行明细列表背景",
+      "x": 1272,
+      "y": 360,
+      "width": 628,
+      "height": 704,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ep-detail-title",
+      "type": "title",
+      "name": "采购执行明细列表标题",
+      "x": 1292,
+      "y": 374,
+      "width": 588,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "预算/PBS 节点采购执行明细（万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ep-detail-table",
+      "type": "table",
+      "name": "节点采购执行明细",
+      "x": 1288,
+      "y": 412,
+      "width": 596,
+      "height": 638,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "节点编码",
+            "alias": "节点编码",
+            "align": "left",
+            "width": 120
+          },
+          {
+            "source": "节点名称",
+            "alias": "节点名称",
+            "align": "left",
+            "width": 120
+          },
+          {
+            "source": "请购(万)",
+            "alias": "请购(万)",
+            "align": "right",
+            "width": 86
+          },
+          {
+            "source": "订单(万)",
+            "alias": "订单(万)",
+            "align": "right",
+            "width": 86
+          },
+          {
+            "source": "入库(万)",
+            "alias": "入库(万)",
+            "align": "right",
+            "width": 86
+          },
+          {
+            "source": "入库率(%)",
+            "alias": "入库率(%)",
+            "align": "right",
+            "width": 88
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.budget_code AS \"节点编码\", coalesce(d.budget_name, d.budget_code) AS \"节点名称\", to_char(ROUND(SUM(d.pray_mny_wan), 2), 'FM999,999,990.00') AS \"请购(万)\", to_char(ROUND(SUM(d.po_mny_wan), 2), 'FM999,999,990.00') AS \"订单(万)\", to_char(ROUND(SUM(d.in_mny_wan), 2), 'FM999,999,990.00') AS \"入库(万)\", CASE WHEN COALESCE(SUM(d.po_mny), 0) = 0 THEN '—' ELSE to_char(ROUND(SUM(d.linked_in_mny) / SUM(d.po_mny) * 100.0, 1), 'FM990.0') END AS \"入库率(%)\" FROM public.biz_ads_erp_procurement_kpi d WHERE 1=1 [[ AND d.project_busi_name = {{filterBusi}} ]] [[ AND d.budget_code = {{filterBudget}} ]] [[ AND d.expense_type_code = {{filterExpense}} ]] GROUP BY d.budget_code, coalesce(d.budget_name, d.budget_code) ORDER BY SUM(d.pray_mny) DESC, d.budget_code",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterBudget",
+              "variableKey": "filterBudget"
+            },
+            {
+              "name": "filterExpense",
+              "variableKey": "filterExpense"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "filterBusi",
+      "label": "业务分类",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterBudget",
+      "label": "预算/PBS节点",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterExpense",
+      "label": "经费类型",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ]
+}

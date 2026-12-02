@@ -1,0 +1,56 @@
+version: 2
+models:
+- name: stg_erp__budget_exec
+  description: 用友 ERP 项目预算执行明细 STG：从 JSONB 原始记录拆解全部 39 个字段，保留原始元与数量精度，标记未出库幽灵单价、合同号缺失与跨项目领料。
+  config:
+    meta:
+      dts:
+        technicalOnly: true
+        domainCode: FINANCE
+        layer: STG
+  columns:
+  - name: source_row_id
+    description: ODS 行主键
+    data_type: bigint
+    tests:
+    - not_null
+    - unique
+  - name: budget_code
+    description: 项目预算/PBS 归集编码（关联 queryProject.code / queryPBS.code）
+    data_type: text
+    tests:
+    - not_null
+  - name: praybill_code
+    description: 请购单号
+    data_type: text
+  - name: material_code
+    description: 物料编码
+    data_type: text
+- name: stg_erp__project
+  description: 用友 ERP 项目预算档案 STG：解析项目编码、名称、父级编码、父级名称及业务分类编码/名称。
+  config:
+    meta:
+      dts:
+        technicalOnly: true
+        domainCode: FINANCE
+        layer: STG
+  columns:
+  - name: project_code
+    description: 项目预算编码（原 code）
+    data_type: text
+    tests:
+    - not_null
+- name: stg_erp__pbs
+  description: 用友 ERP PBS 档案 STG：解析 PBS 节点编码、名称、父节点编码与父节点名称。
+  config:
+    meta:
+      dts:
+        technicalOnly: true
+        domainCode: FINANCE
+        layer: STG
+  columns:
+  - name: pbs_code
+    description: PBS 节点编码（原 code）
+    data_type: text
+    tests:
+    - not_null

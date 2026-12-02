@@ -1,0 +1,177 @@
+version: 2
+models:
+- name: dim_erp_expense_type
+  description: ERP 经费类型维度表：将源系统中文及别名归一化为稳定 ASCII standard_code（EXP-TOPIC / EXP-PROJECT / EXP-UNKNOWN）。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行一个源值别名到标准经费类型码的映射
+          keys:
+          - code
+  columns:
+  - name: code
+    description: 源系统经费类型原始值或别名
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: standard_code
+    description: 归一化后的稳定 ASCII 经费类型编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: label
+    description: 展示用经费类型中文名称
+    data_type: text
+  - name: sort_order
+    description: 展示排序号
+    data_type: integer
+
+- name: dim_erp_tree_scope
+  description: 预算归集节点所属树域维度表（仅项目树 / 仅 PBS 树 / 两树同时匹配 / 未匹配）。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行一个归集树域映射码
+          keys:
+          - code
+  columns:
+  - name: code
+    description: 源映射码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: standard_code
+    description: 稳定 ASCII 树域编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+  - name: label
+    description: 展示用中文名称
+    data_type: text
+  - name: sort_order
+    description: 排序号
+    data_type: integer
+
+- name: dim_erp_project_tree
+  description: 用友 ERP 项目预算维度树：按 code/fcode 递归展开层级、根项目、完整路径、末级标记及业务分类（busicode/businame）。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个唯一的项目预算树节点（project_code）
+          keys:
+          - project_code
+  columns:
+  - name: project_code
+    description: 项目预算编码（关联 queryData.budget_code）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: project_name
+    description: 项目预算名称（关联 queryData.budget_name）
+    data_type: text
+  - name: parent_project_code
+    description: 父项目预算编码（顶级为 NULL）
+    data_type: text
+  - name: busi_code
+    description: 业务分类编码（缺失收敛为 UNCLASSIFIED）
+    data_type: text
+  - name: busi_name
+    description: 业务分类名称（如 2025H、基2025）
+    data_type: text
+  - name: root_project_code
+    description: 所属顶级项目预算编码
+    data_type: text
+  - name: tree_level
+    description: 树层级（顶层为 1）
+    data_type: integer
+  - name: tree_path
+    description: 节点编码路径（如 /浪潮2/XZX01/，用于前缀上卷汇总）
+    data_type: text
+  - name: is_leaf
+    description: 是否末级节点（未被任何 fcode 引用）
+    data_type: boolean
+
+- name: dim_erp_pbs_tree
+  description: 用友 ERP PBS 维度树：按 code/fcode 递归展开层级、根节点、完整路径与末级标记，支撑 L1-12、L4-03、L4-05。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个唯一的 PBS 节点（pbs_code）
+          keys:
+          - pbs_code
+  columns:
+  - name: pbs_code
+    description: PBS 节点编码（关联 queryData.budget_code）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pbs_name
+    description: PBS 节点名称（关联 queryData.budget_name）
+    data_type: text
+  - name: parent_pbs_code
+    description: 父 PBS 编码
+    data_type: text
+  - name: root_pbs_code
+    description: 所属顶级 PBS 编码
+    data_type: text
+  - name: tree_level
+    description: PBS 树层级（顶层为 1）
+    data_type: integer
+  - name: tree_path
+    description: PBS 编码路径（如 /001/00101/0010101/）
+    data_type: text
+  - name: is_leaf
+    description: 是否末级节点
+    data_type: boolean

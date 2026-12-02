@@ -1,0 +1,149 @@
+version: 2
+models:
+- name: biz_dws_erp_node_exec
+  description: 预算/PBS 节点级采购执行汇总表（粒度：pk_org × budget_code），汇总各环节去重金额、单据数与订单入库率。
+  config:
+    meta:
+      dts:
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个组织下的一个预算/PBS 归集节点的采购执行汇总
+          keys:
+          - budget_node_id
+  columns:
+  - name: budget_node_id
+    description: 节点汇总主键
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: expense_type_code
+    description: 主经费类型标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: tree_scope_code
+    description: 归属树域标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+
+- name: biz_dws_erp_project_rollup
+  description: 项目预算树逐级上卷汇总表（粒度：project_code），包含子树节点数、末级覆盖率及防重复上卷金额。
+  config:
+    meta:
+      dts:
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表项目档案树中一个节点的自身及子树汇总
+          keys:
+          - project_code
+  columns:
+  - name: project_code
+    description: 项目预算编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+
+- name: biz_dws_erp_pbs_rollup
+  description: PBS 树逐级上卷汇总表（粒度：pbs_code），直接支撑 L1-12、L4-03、L4-05。
+  config:
+    meta:
+      dts:
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表 PBS 档案树中一个节点的自身及子树汇总
+          keys:
+          - pbs_code
+  columns:
+  - name: pbs_code
+    description: PBS 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+
+- name: biz_dws_erp_monthly_trend
+  description: 月度入库与领用趋势汇总表（L3-08、L3-09）。
+  config:
+    meta:
+      dts:
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表 月份 × 组织 × 预算编码 × 经费类型 的入库与领用发生汇总
+          keys:
+          - trend_row_id
+  columns:
+  - name: trend_row_id
+    description: 趋势行主键
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: event_month
+    description: 发生月份（YYYY-MM）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+
+- name: biz_dws_erp_material_progress
+  description: 物料同单位数量进度汇总表（L2-10 数量入库率、L2-11 下单完成率）。
+  config:
+    meta:
+      dts:
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表 组织 × 预算编码 × 物料编码 × 计量单位 的采购数量进度
+          keys:
+          - material_progress_id
+  columns:
+  - name: material_progress_id
+    description: 物料进度行主键
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error

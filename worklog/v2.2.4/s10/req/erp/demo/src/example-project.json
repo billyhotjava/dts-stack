@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "data": {
+    "total": 609,
+    "datas": [
+      {
+        "businame": "2025H",
+        "fname": null,
+        "code": "浪潮2",
+        "name": "浪潮2",
+        "busicode": "00101",
+        "fcode": null
+      },
+      {
+        "businame": "2025H",
+        "fname": "浪潮2",
+        "code": "XZX01",
+        "name": "XZX01",
+        "busicode": "00101",
+        "fcode": "浪潮2"
+      },
+      {
+        "businame": "2025H",
+        "fname": "浪潮2",
+        "code": "XZX02",
+        "name": "XZX02",
+        "busicode": "00101",
+        "fcode": "浪潮2"
+      },
+      {
+        "businame": "基2025",
+        "fname": null,
+        "code": "LC-23",
+        "name": "浪潮23",
+        "busicode": "002",
+        "fcode": null
+      },
+      {
+        "businame": "基2025",
+        "fname": null,
+        "code": "DIT001",
+        "name": "开发导测01",
+        "busicode": "002",
+        "fcode": null
+      }
+    ]
+  },
+  "code": "1000000000",
+  "message": null,
+  "errorStack": null
+}

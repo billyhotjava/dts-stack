@@ -1,0 +1,67 @@
+version: 2
+models:
+- name: biz_ads_erp_procurement_kpi
+  description: ERP 项目预算与采购执行看板主宽表（按组织×预算节点粒度），直接服务大屏总览卡片、分类图表与节点明细。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个组织下的一个预算/PBS 节点全环节采购执行汇总
+          keys:
+          - budget_node_id
+  columns:
+  - name: budget_node_id
+    description: 节点主键
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: expense_type_code
+    description: 经费类型标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: tree_scope_code
+    description: 树域归属标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+
+- name: biz_ads_erp_data_quality
+  description: 用友 ERP 源数据质量与联调缺口监控表（DQ-01 至 DQ-08）。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一项数据质量核查规则的当前异常计数
+          keys:
+          - check_code
+  columns:
+  - name: check_code
+    description: 质量检查规则编码（DQ-01..DQ-08）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error

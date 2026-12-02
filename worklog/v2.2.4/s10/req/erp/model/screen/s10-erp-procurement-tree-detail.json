@@ -1,0 +1,1127 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-erp-procurement-tree-detail",
+  "name": "ERP 项目树/PBS 上卷与价差质量专题",
+  "description": "基于 queryProject / queryPBS 树级上卷与 DWD 事实的专题下钻屏：项目/PBS 树逐级汇总（L4-05）、PBS 末级覆盖率（L4-03）、采购价差（L2-15）、供应商集中度（L2-21）、同物料同单位数量进度（L2-10/L2-11）及源数据质量核查（DQ-01..DQ-08）。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "components": [
+    {
+      "id": "et-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "et-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 24,
+      "width": 680,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 项目树 / PBS 上卷与价差质量专题",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 68,
+      "width": 860,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Project & PBS Hierarchy Rollup · Price Variance (L2-15/L2-16) · Supplier Concentration · Source Data Quality",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1700,
+      "y": 62,
+      "width": 180,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "et-filter-busi",
+      "type": "filter-select",
+      "name": "业务分类筛选",
+      "x": 1160,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "业务分类",
+        "variableKey": "filterBusi",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT busi_name AS label, busi_name AS value FROM public.biz_dws_erp_project_rollup WHERE busi_name IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "et-filter-material",
+      "type": "filter-select",
+      "name": "物料筛选",
+      "x": 1416,
+      "y": 24,
+      "width": 260,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "物料",
+        "variableKey": "filterMaterial",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT material_code || ' · ' || coalesce(material_name, material_code) AS label, material_code AS value FROM public.biz_dws_erp_material_progress WHERE material_code IS NOT NULL ORDER BY 2",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "et-kpi-proj-cnt-bg",
+      "type": "shape",
+      "name": "项目树节点数卡片",
+      "x": 20,
+      "y": 122,
+      "width": 458,
+      "height": 120,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-kpi-proj-cnt-dot",
+      "type": "title",
+      "name": "项目树节点数标记",
+      "x": 434,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "et-kpi-proj-cnt",
+      "type": "number-card",
+      "name": "项目树节点数",
+      "x": 28,
+      "y": 128,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "项目树节点数",
+        "value": 0,
+        "suffix": "个",
+        "precision": 0,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "项目档案节点数",
+          "sourceTable": "public.biz_dws_erp_project_rollup"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT project_code) AS value FROM public.biz_dws_erp_project_rollup WHERE 1=1 [[ AND busi_name = {{filterBusi}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "et-kpi-proj-cnt-caption",
+      "type": "title",
+      "name": "项目树节点数说明",
+      "x": 38,
+      "y": 212,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "queryProject 档案树总节点（含父子层级）",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-kpi-pbs-leaf-bg",
+      "type": "shape",
+      "name": "PBS 末级节点数卡片",
+      "x": 494,
+      "y": 122,
+      "width": 458,
+      "height": 120,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-kpi-pbs-leaf-dot",
+      "type": "title",
+      "name": "PBS 末级节点数标记",
+      "x": 908,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#2A9D8F",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "et-kpi-pbs-leaf",
+      "type": "number-card",
+      "name": "PBS 末级节点数",
+      "x": 502,
+      "y": 128,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PBS 末级节点数",
+        "value": 0,
+        "suffix": "个",
+        "precision": 0,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L1-12",
+          "displayName": "PBS 末级节点数",
+          "sourceTable": "public.dim_erp_pbs_tree"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(*) AS value FROM public.dim_erp_pbs_tree WHERE is_leaf",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "et-kpi-pbs-leaf-caption",
+      "type": "title",
+      "name": "PBS 末级节点数说明",
+      "x": 512,
+      "y": 212,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L1-12 · 完整 PBS 树末级节点计数",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2A9D8F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-kpi-pbs-cov-bg",
+      "type": "shape",
+      "name": "PBS 末级覆盖率卡片",
+      "x": 968,
+      "y": 122,
+      "width": 458,
+      "height": 120,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-kpi-pbs-cov-dot",
+      "type": "title",
+      "name": "PBS 末级覆盖率标记",
+      "x": 1382,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "et-kpi-pbs-cov",
+      "type": "number-card",
+      "name": "PBS 末级覆盖率",
+      "x": 976,
+      "y": 128,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PBS 末级覆盖率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L4-03",
+          "displayName": "PBS 末级节点采购覆盖率",
+          "sourceTable": "public.biz_dws_erp_pbs_rollup"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(leaf_node_cnt), 0) = 0 THEN NULL ELSE ROUND(SUM(covered_leaf_cnt)::numeric / SUM(leaf_node_cnt) * 100.0, 2) END AS value FROM public.biz_dws_erp_pbs_rollup WHERE tree_level = 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "et-kpi-pbs-cov-caption",
+      "type": "title",
+      "name": "PBS 末级覆盖率说明",
+      "x": 986,
+      "y": 212,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L4-03 · 有有效请购的 PBS 末级占比",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-kpi-sup-top5-bg",
+      "type": "shape",
+      "name": "供应商集中度 Top5卡片",
+      "x": 1442,
+      "y": 122,
+      "width": 458,
+      "height": 120,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-kpi-sup-top5-dot",
+      "type": "title",
+      "name": "供应商集中度 Top5标记",
+      "x": 1856,
+      "y": 132,
+      "width": 32,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "et-kpi-sup-top5",
+      "type": "number-card",
+      "name": "供应商集中度 Top5",
+      "x": 1450,
+      "y": 128,
+      "width": 442,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "供应商集中度 Top5",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 15,
+        "valueFontSize": 28,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "code": "L2-21",
+          "displayName": "供应商集中度 Top5",
+          "sourceTable": "public.biz_dwd_erp_po_line"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH sup AS (SELECT coalesce(supplier_name, '未填供应商') AS sup_name, SUM(coalesce(po_mny, 0)) AS mny FROM public.biz_dwd_erp_po_line WHERE 1=1 [[ AND material_code = {{filterMaterial}} ]] GROUP BY 1), ranked AS (SELECT mny, ROW_NUMBER() OVER (ORDER BY mny DESC, sup_name) AS rn, SUM(mny) OVER () AS total_mny FROM sup) SELECT CASE WHEN COALESCE(MAX(total_mny), 0) = 0 THEN NULL ELSE ROUND(SUM(CASE WHEN rn <= 5 THEN mny ELSE 0 END) / MAX(total_mny) * 100.0, 2) END AS value FROM ranked",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterMaterial",
+              "variableKey": "filterMaterial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "et-kpi-sup-top5-caption",
+      "type": "title",
+      "name": "供应商集中度 Top5说明",
+      "x": 1460,
+      "y": 212,
+      "width": 422,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "L2-21 · 前5供应商订单金额占比（按名称暂估）",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-price-panel",
+      "type": "shape",
+      "name": "采购价差背景",
+      "x": 20,
+      "y": 256,
+      "width": 932,
+      "height": 340,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-price-title",
+      "type": "title",
+      "name": "采购价差标题",
+      "x": 40,
+      "y": 270,
+      "width": 880,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "行级采购价差 Top 10（L2-15：请购 → 订单，%）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-chart-price",
+      "type": "bar-chart",
+      "name": "采购价差Top10",
+      "x": 36,
+      "y": 304,
+      "width": 900,
+      "height": 280,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "line_label",
+        "series": [
+          {
+            "name": "价差率(%)",
+            "field": "price_diff_rate"
+          }
+        ],
+        "seriesColors": [
+          "#E39A2D"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "right",
+        "chartPaddingTop": 24,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 28,
+        "stackMode": "off",
+        "horizontal": true,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT po_code || ' · ' || coalesce(material_name, material_code) AS line_label, price_diff_rate FROM public.biz_dwd_erp_po_line WHERE price_diff_rate IS NOT NULL [[ AND material_code = {{filterMaterial}} ]] ORDER BY abs(price_diff_rate) DESC, po_code LIMIT 10",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 100,
+          "parameterBindings": [
+            {
+              "name": "filterMaterial",
+              "variableKey": "filterMaterial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "et-sup-panel",
+      "type": "shape",
+      "name": "供应商排行背景",
+      "x": 968,
+      "y": 256,
+      "width": 932,
+      "height": 340,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-sup-title",
+      "type": "title",
+      "name": "供应商排行标题",
+      "x": 988,
+      "y": 270,
+      "width": 880,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "供应商订单金额 Top 10（L1-10 / L2-21，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-chart-sup",
+      "type": "bar-chart",
+      "name": "供应商订单金额Top10",
+      "x": 984,
+      "y": 304,
+      "width": 900,
+      "height": 280,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "supplier_name",
+        "series": [
+          {
+            "name": "订单金额(万)",
+            "field": "po_wan"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "right",
+        "chartPaddingTop": 24,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 28,
+        "stackMode": "off",
+        "horizontal": true,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(supplier_name, '未填供应商') AS supplier_name, ROUND(SUM(po_mny_wan), 2) AS po_wan FROM public.biz_dwd_erp_po_line WHERE 1=1 [[ AND material_code = {{filterMaterial}} ]] GROUP BY 1 ORDER BY SUM(po_mny) DESC, 1 LIMIT 10",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 100,
+          "parameterBindings": [
+            {
+              "name": "filterMaterial",
+              "variableKey": "filterMaterial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "et-tree-panel",
+      "type": "shape",
+      "name": "树级上卷背景",
+      "x": 20,
+      "y": 610,
+      "width": 680,
+      "height": 454,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-tree-title",
+      "type": "title",
+      "name": "树级上卷标题",
+      "x": 40,
+      "y": 624,
+      "width": 640,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "项目预算树逐级上卷汇总（L4-05，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-table-project-rollup",
+      "type": "table",
+      "name": "项目预算树逐级汇总表",
+      "x": 36,
+      "y": 658,
+      "width": 648,
+      "height": 392,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 13,
+        "headerFontSize": 13,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "业务分类",
+            "alias": "业务分类",
+            "align": "left",
+            "width": 84
+          },
+          {
+            "source": "节点路径",
+            "alias": "节点路径",
+            "align": "left",
+            "width": 200
+          },
+          {
+            "source": "层级",
+            "alias": "层级",
+            "align": "right",
+            "width": 54
+          },
+          {
+            "source": "请购(万)",
+            "alias": "请购(万)",
+            "align": "right",
+            "width": 94
+          },
+          {
+            "source": "订单(万)",
+            "alias": "订单(万)",
+            "align": "right",
+            "width": 94
+          },
+          {
+            "source": "入库(万)",
+            "alias": "入库(万)",
+            "align": "right",
+            "width": 94
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT busi_name AS \"业务分类\", tree_name_path AS \"节点路径\", tree_level AS \"层级\", to_char(ROUND(pray_mny_wan, 4), 'FM999,990.0000') AS \"请购(万)\", to_char(ROUND(po_mny_wan, 4), 'FM999,990.0000') AS \"订单(万)\", to_char(ROUND(in_mny_wan, 4), 'FM999,990.0000') AS \"入库(万)\" FROM public.biz_dws_erp_project_rollup WHERE 1=1 [[ AND busi_name = {{filterBusi}} ]] ORDER BY busi_name, tree_path",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "et-mat-panel",
+      "type": "shape",
+      "name": "物料数量进度背景",
+      "x": 716,
+      "y": 610,
+      "width": 620,
+      "height": 454,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-mat-title",
+      "type": "title",
+      "name": "物料数量进度标题",
+      "x": 736,
+      "y": 624,
+      "width": 580,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "同物料同单位数量进度（L2-10 / L2-11）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-table-material",
+      "type": "table",
+      "name": "物料数量执行进度表",
+      "x": 732,
+      "y": 658,
+      "width": 588,
+      "height": 392,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 13,
+        "headerFontSize": 13,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "物料",
+            "alias": "物料",
+            "align": "left",
+            "width": 156
+          },
+          {
+            "source": "单位",
+            "alias": "单位",
+            "align": "left",
+            "width": 64
+          },
+          {
+            "source": "请购量",
+            "alias": "请购量",
+            "align": "right",
+            "width": 76
+          },
+          {
+            "source": "订单量",
+            "alias": "订单量",
+            "align": "right",
+            "width": 76
+          },
+          {
+            "source": "下单率(%)",
+            "alias": "下单率(%)",
+            "align": "right",
+            "width": 98
+          },
+          {
+            "source": "入库率(%)",
+            "alias": "入库率(%)",
+            "align": "right",
+            "width": 98
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(material_name, material_code) AS \"物料\", meas_name AS \"单位\", ROUND(SUM(pray_qty), 2) AS \"请购量\", ROUND(SUM(po_qty), 2) AS \"订单量\", CASE WHEN SUM(pray_qty) = 0 THEN '—' ELSE to_char(ROUND(SUM(po_qty) / SUM(pray_qty) * 100.0, 1), 'FM990.0') END AS \"下单率(%)\", CASE WHEN SUM(po_qty) = 0 THEN '—' ELSE to_char(ROUND(SUM(linked_in_qty) / SUM(po_qty) * 100.0, 1), 'FM990.0') END AS \"入库率(%)\" FROM public.biz_dws_erp_material_progress WHERE 1=1 [[ AND project_busi_name = {{filterBusi}} ]] [[ AND material_code = {{filterMaterial}} ]] GROUP BY coalesce(material_name, material_code), meas_name ORDER BY SUM(pray_mny) DESC, 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterBusi",
+              "variableKey": "filterBusi"
+            },
+            {
+              "name": "filterMaterial",
+              "variableKey": "filterMaterial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "et-dq-panel",
+      "type": "shape",
+      "name": "源数据质量监控背景",
+      "x": 1352,
+      "y": 610,
+      "width": 548,
+      "height": 454,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "et-dq-title",
+      "type": "title",
+      "name": "源数据质量监控标题",
+      "x": 1372,
+      "y": 624,
+      "width": 508,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "源数据质量与联调缺口监控（DQ-01..08）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "et-table-dq",
+      "type": "table",
+      "name": "源数据质量核查表",
+      "x": 1368,
+      "y": 658,
+      "width": 516,
+      "height": 392,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 13,
+        "headerFontSize": 13,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "规则",
+            "alias": "规则",
+            "align": "left",
+            "width": 66
+          },
+          {
+            "source": "检查项",
+            "alias": "检查项",
+            "align": "left",
+            "width": 250
+          },
+          {
+            "source": "异常数",
+            "alias": "异常数",
+            "align": "right",
+            "width": 72
+          },
+          {
+            "source": "处理说明",
+            "alias": "处理说明",
+            "align": "left",
+            "width": 128
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT check_code AS \"规则\", check_name AS \"检查项\", issue_cnt AS \"异常数\", handling_note AS \"处理说明\" FROM public.biz_ads_erp_data_quality ORDER BY check_code",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 100,
+          "parameterBindings": []
+        }
+      }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "filterBusi",
+      "label": "业务分类",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterMaterial",
+      "label": "物料",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ]
+}

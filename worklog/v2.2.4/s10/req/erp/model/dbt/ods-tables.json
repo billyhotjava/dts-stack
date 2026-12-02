@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "domainPackage": "erp-procurement",
+  "landingMode": "API_RAW_RECORD_JSONB",
+  "tables": [
+    {
+      "name": "ods_api_erp_budget_exec",
+      "displayName": "用友ERP项目预算执行明细（API原始层）",
+      "domainPackage": "erp-procurement",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "apiEndpoint": "/nccloud/api/pim/bi/queryData",
+      "apiRecordPath": "data.datas",
+      "apiTotalPath": "data.total",
+      "writeMode": "replace_snapshot",
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        { "name": "id", "data_type": "bigint", "nullable": false, "identity": true },
+        { "name": "_dts_raw_record", "data_type": "jsonb", "nullable": false },
+        { "name": "_dts_source_system", "data_type": "text", "nullable": true },
+        { "name": "_dts_source_resource", "data_type": "text", "nullable": true },
+        { "name": "_dts_endpoint", "data_type": "text", "nullable": true },
+        { "name": "_dts_import_time", "data_type": "timestamptz", "nullable": false, "default": "CURRENT_TIMESTAMP" },
+        { "name": "_dts_batch_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_execution_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_task_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_page_no", "data_type": "integer", "nullable": true },
+        { "name": "_dts_record_no", "data_type": "integer", "nullable": true },
+        { "name": "_dts_cursor_value", "data_type": "text", "nullable": true },
+        { "name": "_dts_record_hash", "data_type": "text", "nullable": false }
+      ],
+      "note": "对应 ApiRawLandingService 标准 API JSONB 落库表；首期采用单页全量快照替换（replace_snapshot），业务字段在 STG 层解析。"
+    },
+    {
+      "name": "ods_api_erp_project",
+      "displayName": "用友ERP项目预算档案（API原始层）",
+      "domainPackage": "erp-procurement",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "apiEndpoint": "/nccloud/api/pim/bi/queryProject",
+      "apiRecordPath": "data.datas",
+      "apiTotalPath": "data.total",
+      "writeMode": "replace_snapshot",
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        { "name": "id", "data_type": "bigint", "nullable": false, "identity": true },
+        { "name": "_dts_raw_record", "data_type": "jsonb", "nullable": false },
+        { "name": "_dts_source_system", "data_type": "text", "nullable": true },
+        { "name": "_dts_source_resource", "data_type": "text", "nullable": true },
+        { "name": "_dts_endpoint", "data_type": "text", "nullable": true },
+        { "name": "_dts_import_time", "data_type": "timestamptz", "nullable": false, "default": "CURRENT_TIMESTAMP" },
+        { "name": "_dts_batch_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_execution_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_task_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_page_no", "data_type": "integer", "nullable": true },
+        { "name": "_dts_record_no", "data_type": "integer", "nullable": true },
+        { "name": "_dts_cursor_value", "data_type": "text", "nullable": true },
+        { "name": "_dts_record_hash", "data_type": "text", "nullable": false }
+      ],
+      "note": "项目预算树档案（约 609 条），通过 code = budget_code、name = budget_name 与预算执行明细关联。"
+    },
+    {
+      "name": "ods_api_erp_pbs",
+      "displayName": "用友ERP PBS档案（API原始层）",
+      "domainPackage": "erp-procurement",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "apiEndpoint": "/nccloud/api/pim/bi/queryPBS",
+      "apiRecordPath": "data.datas",
+      "apiTotalPath": "data.total",
+      "writeMode": "replace_snapshot",
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        { "name": "id", "data_type": "bigint", "nullable": false, "identity": true },
+        { "name": "_dts_raw_record", "data_type": "jsonb", "nullable": false },
+        { "name": "_dts_source_system", "data_type": "text", "nullable": true },
+        { "name": "_dts_source_resource", "data_type": "text", "nullable": true },
+        { "name": "_dts_endpoint", "data_type": "text", "nullable": true },
+        { "name": "_dts_import_time", "data_type": "timestamptz", "nullable": false, "default": "CURRENT_TIMESTAMP" },
+        { "name": "_dts_batch_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_execution_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_task_id", "data_type": "text", "nullable": true },
+        { "name": "_dts_page_no", "data_type": "integer", "nullable": true },
+        { "name": "_dts_record_no", "data_type": "integer", "nullable": true },
+        { "name": "_dts_cursor_value", "data_type": "text", "nullable": true },
+        { "name": "_dts_record_hash", "data_type": "text", "nullable": false }
+      ],
+      "note": "PBS 树档案（约 137 条），通过 code = budget_code、name = budget_name 与预算执行明细关联。"
+    }
+  ]
+}
