@@ -19,12 +19,13 @@ interface BusinessScreen {
 const worklogRoot = new URL("../../../../../../worklog/", import.meta.url);
 const screenPaths = {
 	risk: "v2.2.4/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
+	tracking: "v2.2.4/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
 	budget: "v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-budget-execution.json",
 	personal: "v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-personal-balance.json",
 	research: "v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-research-fund.json",
 };
-const loadBusinessScreen = (path: string): BusinessScreen =>
-	JSON.parse(readFileSync(new URL(path, worklogRoot), "utf8"));
+const loadWorklogText = (path: string): string => readFileSync(new URL(path, worklogRoot), "utf8");
+const loadBusinessScreen = (path: string): BusinessScreen => JSON.parse(loadWorklogText(path));
 const findBusinessComponent = (screen: BusinessScreen, id: string): BusinessComponent => {
 	const result = screen.components.find((component) => component.id === id);
 	if (!result) throw new Error(`Missing business component: ${id}`);
@@ -78,8 +79,57 @@ it("queries the warehouse day without result caching for every date-sensitive eq
 		"risk-detail-table",
 		"risk-trend-bar",
 	]);
-	for (const component of dateSensitive) {
-		expect(businessQuery(component)).toMatch(/\bCURRENT_DATE\b/i);
+	// ADS view owns live CURRENT_DATE status & overdue_days; DWD query in risk-trend-bar computes CURRENT_DATE directly.
+	const riskBoardView = loadWorklogText(
+		"v2.2.4/s10/datagovernance/03-modeling/eqp/dbt/models/ads/biz_ads_eqp_risk_board.sql",
+	);
+	expect(riskBoardView).toMatch(/materialized\s*=\s*'view'/i);
+	expect(riskBoardView).toMatch(/\bcurrent_date\b/i);
+	expect(businessQuery(findBusinessComponent(screen, "risk-trend-bar"))).toMatch(/\bCURRENT_DATE\b/i);
+	for (const id of [
+		"risk-kpi-overdue",
+		"risk-kpi-due",
+		"risk-category-bar",
+		"risk-level-bar",
+		"risk-dept-bar",
+		"risk-detail-table",
+	]) {
+		expect(businessQuery(findBusinessComponent(screen, id))).toContain("public.biz_ads_eqp_risk_board");
+	}
+});
+
+it("queries live warehouse dates without result caching for every date-sensitive equipment tracking component", () => {
+	const screen = loadBusinessScreen(screenPaths.tracking);
+	const dateSensitive = screen.components.filter((component) => component.dataSource?.sqlConfig?.skipCache === true);
+	expect(dateSensitive.map((component) => component.id)).toEqual([
+		"eqp-kpi-devices",
+		"eqp-kpi-sign-rate",
+		"eqp-kpi-progress",
+		"eqp-kpi-overdue",
+		"eqp-kpi-contract",
+		"eqp-kpi-pay-rate",
+		"eqp-gantt",
+		"eqp-overdue-table",
+		"eqp-funding-bar",
+		"eqp-milestone-bar",
+		"eqp-contract-table",
+	]);
+	// ADS tracking views compute live health_label, contract_status, and overdue counts from CURRENT_DATE.
+	const trackingBoardView = loadWorklogText(
+		"v2.2.4/s10/datagovernance/03-modeling/eqp/dbt/models/ads/biz_ads_eqp_tracking_board.sql",
+	);
+	const kpiView = loadWorklogText("v2.2.4/s10/datagovernance/03-modeling/eqp/dbt/models/ads/biz_ads_eqp_kpi.sql");
+	expect(trackingBoardView).toMatch(/materialized\s*=\s*'view'/i);
+	expect(trackingBoardView).toMatch(/\bcurrent_date\b/i);
+	expect(kpiView).toMatch(/materialized\s*=\s*'view'/i);
+	// Direct DWD milestone queries must evaluate CURRENT_DATE live instead of reading frozen m.status_code/delay_days.
+	for (const id of ["eqp-kpi-overdue", "eqp-gantt", "eqp-overdue-table", "eqp-milestone-bar"]) {
+		const query = businessQuery(findBusinessComponent(screen, id));
+		expect(query).toMatch(/\bCURRENT_DATE\b/i);
+		expect(query).not.toContain("m.status_code");
+		expect(query).not.toContain("m.delay_days");
+		expect(query).not.toContain("m.is_overdue_open");
+		expect(query).not.toContain("m.status_label");
 	}
 });
 

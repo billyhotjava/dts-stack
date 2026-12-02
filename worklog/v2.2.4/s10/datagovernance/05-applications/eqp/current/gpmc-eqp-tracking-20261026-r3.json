@@ -305,7 +305,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -369,7 +370,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -433,7 +435,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -471,7 +474,7 @@
           "formula": "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数",
           "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
-          "frequency": "随入湖批次刷新（当日基准）",
+          "frequency": "查询时按数据源当天日期计算",
           "thresholds": {
             "warning": 1,
             "critical": 3,
@@ -485,7 +488,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no = m.task_no WHERE m.is_required [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] AND m.status_code = 'OVERDUE'",
+          "query": "SELECT count(*) AS v FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no = m.task_no WHERE m.is_required [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] AND m.actual_finish_date IS NULL AND m.plan_finish_date < CURRENT_DATE",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -501,7 +504,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -613,7 +617,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       },
@@ -739,7 +744,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -818,7 +824,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH selected AS (\n  SELECT b.task_no, b.task_path FROM public.biz_ads_eqp_tracking_board b WHERE 1=1\n  [[AND b.root_task_no = {{rootDeviceNo}}]]\n  [[AND b.resp_unit = {{respUnit}}]]\n  [[AND b.health_label = {{healthLabel}}]]\n), scope AS (\n  SELECT b.* FROM public.biz_ads_eqp_tracking_board b\n  WHERE EXISTS (SELECT 1 FROM selected s WHERE s.task_path LIKE b.task_path || '%')\n)\nSELECT\n  repeat('│', greatest(b.level_no - 1, 0)) || coalesce(b.seq_no || ' ', '') || b.task_name || ' [' || b.task_no || ']' AS \"重大项目\",\n  m.task_name || ' [' || m.task_no || ']' AS \"子项目\",\n  m.milestone_label AS \"任务\", '里程碑节点' AS \"类型\",\n  to_char(m.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\",\n  to_char(m.plan_finish_date, 'YYYY-MM-DD') AS \"计划完成日期\",\n  to_char(m.actual_start_date, 'YYYY-MM-DD') AS \"实际开始日期\",\n  to_char(m.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成日期\",\n  m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\",\n  m.is_overdue_open AS \"是否未完成\", m.delay_days AS \"延期天数\",\n  CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS \"风险等级\",\n  m.status_label AS \"完成情况\", b.resp_unit AS \"责任科室\", b.resp_person AS \"责任人\",\n  b.resp_person AS \"项目经理\", NULL::text AS \"所领导\",\n  b.task_no AS device_no, b.parent_task_no AS parent_device_no,\n  b.level_no, b.display_order, b.task_name_path AS device_path\nFROM scope b\nLEFT JOIN public.biz_dwd_eqp_milestone m ON m.task_path LIKE b.task_path || '%' AND m.is_required\n  AND EXISTS (SELECT 1 FROM selected s WHERE s.task_no = m.task_no)\nORDER BY b.display_order, b.task_no, m.display_order, m.milestone_seq",
+          "query": "WITH selected AS (\n  SELECT b.task_no, b.task_path FROM public.biz_ads_eqp_tracking_board b WHERE 1=1\n  [[AND b.root_task_no = {{rootDeviceNo}}]]\n  [[AND b.resp_unit = {{respUnit}}]]\n  [[AND b.health_label = {{healthLabel}}]]\n), scope AS (\n  SELECT b.* FROM public.biz_ads_eqp_tracking_board b\n  WHERE EXISTS (SELECT 1 FROM selected s WHERE s.task_path LIKE b.task_path || '%')\n)\nSELECT\n  repeat('│', greatest(b.level_no - 1, 0)) || coalesce(b.seq_no || ' ', '') || b.task_name || ' [' || b.task_no || ']' AS \"重大项目\",\n  m.task_name || ' [' || m.task_no || ']' AS \"子项目\",\n  m.milestone_label AS \"任务\", '里程碑节点' AS \"类型\",\n  to_char(m.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\",\n  to_char(m.plan_finish_date, 'YYYY-MM-DD') AS \"计划完成日期\",\n  to_char(m.actual_start_date, 'YYYY-MM-DD') AS \"实际开始日期\",\n  to_char(m.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成日期\",\n  m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\",\n  CASE WHEN m.task_no IS NULL THEN NULL ELSE (m.actual_finish_date IS NULL AND m.plan_finish_date < CURRENT_DATE) END AS \"是否未完成\",\n  CASE WHEN m.task_no IS NULL THEN NULL\n       WHEN m.actual_finish_date IS NOT NULL AND m.actual_finish_date > m.plan_finish_date THEN (m.actual_finish_date - m.plan_finish_date)::int\n       WHEN m.actual_finish_date IS NULL AND m.plan_finish_date < CURRENT_DATE THEN (CURRENT_DATE - m.plan_finish_date)::int\n       ELSE 0 END AS \"延期天数\",\n  CASE WHEN m.actual_finish_date IS NULL AND m.plan_finish_date < CURRENT_DATE THEN '高'\n       WHEN m.actual_finish_date IS NULL AND m.plan_finish_date <= CURRENT_DATE + 30 THEN '中'\n       ELSE '低' END AS \"风险等级\",\n  CASE WHEN m.task_no IS NULL THEN NULL\n       WHEN m.actual_finish_date IS NOT NULL AND m.actual_finish_date <= m.plan_finish_date THEN '按期完成'\n       WHEN m.actual_finish_date IS NOT NULL THEN '逾期完成'\n       WHEN m.plan_finish_date < CURRENT_DATE THEN '逾期未完成'\n       WHEN m.plan_finish_date <= CURRENT_DATE + 30 THEN '临期未完成'\n       ELSE '未到期' END AS \"完成情况\",\n  b.resp_unit AS \"责任科室\", b.resp_person AS \"责任人\",\n  b.resp_person AS \"项目经理\", NULL::text AS \"所领导\",\n  b.task_no AS device_no, b.parent_task_no AS parent_device_no,\n  b.level_no, b.display_order, b.task_name_path AS device_path\nFROM scope b\nLEFT JOIN public.biz_dwd_eqp_milestone m ON m.task_path LIKE b.task_path || '%' AND m.is_required\n  AND EXISTS (SELECT 1 FROM selected s WHERE s.task_no = m.task_no)\nORDER BY b.display_order, b.task_no, m.display_order, m.milestone_seq",
           "queryTimeoutSeconds": 30,
           "maxRows": 5000,
           "parameterBindings": [
@@ -834,7 +840,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -989,7 +996,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -1124,7 +1132,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -1227,17 +1236,18 @@
           "definition": "7 个标准节点各自的完成与逾期构成",
           "scope": "不受页面筛选影响，始终统计全部设备",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
-          "frequency": "随入湖批次刷新（当日基准）"
+          "frequency": "查询时按数据源当天日期计算"
         }
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT m.milestone_label AS \"节点\",\nsum(CASE WHEN m.status_code='DONE_ON_TIME' THEN 1 ELSE 0 END) AS \"按期完成\",\nsum(CASE WHEN m.status_code='DONE_LATE' THEN 1 ELSE 0 END) AS \"逾期完成\",\nsum(CASE WHEN m.status_code='OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\",\nsum(CASE WHEN m.status_code IN ('DUE_SOON','PENDING') THEN 1 ELSE 0 END) AS \"待完成\"\nFROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no=m.task_no WHERE m.is_required\nGROUP BY m.milestone_label,m.milestone_seq ORDER BY m.milestone_seq DESC",
+          "query": "SELECT m.milestone_label AS \"节点\",\nsum(CASE WHEN m.actual_finish_date IS NOT NULL AND m.actual_finish_date <= m.plan_finish_date THEN 1 ELSE 0 END) AS \"按期完成\",\nsum(CASE WHEN m.actual_finish_date IS NOT NULL AND m.actual_finish_date > m.plan_finish_date THEN 1 ELSE 0 END) AS \"逾期完成\",\nsum(CASE WHEN m.actual_finish_date IS NULL AND m.plan_finish_date < CURRENT_DATE THEN 1 ELSE 0 END) AS \"逾期未完成\",\nsum(CASE WHEN m.actual_finish_date IS NULL AND m.plan_finish_date >= CURRENT_DATE THEN 1 ELSE 0 END) AS \"待完成\"\nFROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no=m.task_no WHERE m.is_required\nGROUP BY m.milestone_label,m.milestone_seq ORDER BY m.milestone_seq DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
-          "parameterBindings": []
+          "parameterBindings": [],
+          "skipCache": true
         },
         "sourceType": "sql"
       }
@@ -1615,7 +1625,8 @@
               "name": "healthLabel",
               "variableKey": "healthLabel"
             }
-          ]
+          ],
+          "skipCache": true
         }
       }
     }

@@ -31,6 +31,7 @@ const COMPONENT_KEYS: Record<string, string> = {
 	"dataSource.type": "数据源类型",
 	"dataSource.sqlConfig.query": "SQL",
 	"dataSource.sqlConfig.databaseId": "查询数据库",
+	"dataSource.sqlConfig.skipCache": "跳过查询缓存",
 	"dataSource.sqlConfig.parameterBindings": "SQL 参数",
 };
 const CANVAS_KEYS: Record<string, string> = {

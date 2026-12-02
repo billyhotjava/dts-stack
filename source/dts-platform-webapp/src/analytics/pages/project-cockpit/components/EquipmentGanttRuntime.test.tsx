@@ -80,6 +80,7 @@ it("keeps the table dates, sidebar delay, risks and today marker on the database
 			expect.objectContaining({
 				database: 2,
 				native: { query: "SELECT CURRENT_DATE AS equipment_today" },
+				cache: { skip: true },
 				queryContext: { screenId: 21 },
 			}),
 		);

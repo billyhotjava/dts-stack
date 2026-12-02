@@ -30,6 +30,7 @@ export function useEquipmentDay(enabled: boolean, cardData?: CardData | null) {
 					database: databaseId,
 					type: "native",
 					native: { query: "SELECT CURRENT_DATE AS equipment_today" },
+					cache: { skip: true },
 					query_timeout: 10,
 					constraints: { "max-results": 1 },
 					...(contextKey !== "null" ? { queryContext: JSON.parse(contextKey) } : {}),

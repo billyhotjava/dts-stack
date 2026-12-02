@@ -25,6 +25,6 @@ models:
     dws:
       +materialized: table
     ads:
-      +materialized: table
+      +materialized: view
 on-run-start:
 - '{{ ensure_date_helpers() }}'

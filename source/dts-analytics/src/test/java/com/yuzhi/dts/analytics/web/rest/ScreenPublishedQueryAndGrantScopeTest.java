@@ -961,4 +961,112 @@ class ScreenPublishedQueryAndGrantScopeTest {
                 ownerReq);
         assertThat(crossDept.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
+
+    @Test
+    void publishedScreenQueryEnforcesComponentSkipCacheEvenWhenClientAllowsCache() throws Exception {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(88L);
+        screen.setArchived(false);
+
+        AnalyticsScreenVersion published = new AnalyticsScreenVersion();
+        published.setScreenId(88L);
+        published.setVersionNo(1);
+        published.setCurrentPublished(true);
+        published.setComponentsJson("""
+            [
+              {
+                "id": "live-sql-card",
+                "type": "number-card",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board",
+                    "skipCache": true
+                  }
+                }
+              },
+              {
+                "id": "legacy-live-card",
+                "type": "number-card",
+                "dataSource": {
+                  "type": "database",
+                  "databaseConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_tracking_board",
+                    "skipCache": true
+                  }
+                }
+              },
+              {
+                "id": "cached-sql-card",
+                "type": "number-card",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board"
+                  }
+                }
+              }
+            ]
+            """);
+
+        AnalyticsScreenRepository screenRepo = mock(AnalyticsScreenRepository.class);
+        AnalyticsScreenVersionRepository versionRepo = mock(AnalyticsScreenVersionRepository.class);
+        PublicLinkService publicLinkService = mock(PublicLinkService.class);
+        ScreenPermissionService permService = mock(ScreenPermissionService.class);
+        ScreenOwnershipService ownershipService = mock(ScreenOwnershipService.class);
+        NativeQueryTemplateService templateService = new NativeQueryTemplateService();
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                mock(DatasetQueryService.class),
+                mock(MbqlToSqlService.class),
+                templateService,
+                mock(ScreenComplianceService.class));
+        AnalysisQueryGateway gateway = mock(AnalysisQueryGateway.class);
+
+        when(screenRepo.findById(88L)).thenReturn(Optional.of(screen));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(88L)).thenReturn(Optional.of(published));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.readOnly());
+        when(ownershipService.resolveScreenDataScope(any(), any(), any(), any(Boolean.class))).thenReturn(
+                new ScreenDataScope(true, false, "ALL", List.of(), Map.of(), "policy-all", "all"));
+
+        Boolean[] capturedSkipCache = new Boolean[1];
+        when(gateway.executePreparedWithPolicy(any(), any(), any(), any(), any(Integer.class), any(), any(Boolean.class)))
+                .thenAnswer(inv -> {
+                    capturedSkipCache[0] = inv.getArgument(6);
+                    DatasetQueryService.DatasetResult ds = new DatasetQueryService.DatasetResult(
+                            List.of(List.of(1)), List.of(Map.of("name", "v")), List.of(), "Asia/Shanghai");
+                    AnalysisQueryGateway.AnalysisQueryResult qr = new AnalysisQueryGateway.AnalysisQueryResult(
+                            "q-skip", List.of(Map.of("name", "v")), List.of(List.of(1)), 1, false, false, 1L, "chk");
+                    return new AnalysisQueryGateway.GatewayExecution(qr, ds);
+                });
+
+        ScreenPublishedQueryService service = new ScreenPublishedQueryService(
+                screenRepo, versionRepo, publicLinkService, permService, ownershipService, templateService, facade, gateway, objectMapper);
+
+        AnalyticsUser viewer = new AnalyticsUser();
+        viewer.setId(30L);
+        viewer.setPlatformUsername("viewer");
+        viewer.setActive(true);
+        MockHttpServletRequest httpReq = new MockHttpServletRequest("POST", "/api/dataset");
+
+        JsonNode liveReq = objectMapper.readTree("""
+            {"type":"screen-component","queryContext":{"source":"screen-component","componentId":"live-sql-card","runtimeMeta":{"screenId":88,"screenMode":"published"}}}
+            """);
+        assertThat(service.execute(viewer, liveReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false).succeeded()).isTrue();
+        assertThat(capturedSkipCache[0]).isTrue();
+
+        JsonNode legacyReq = objectMapper.readTree("""
+            {"type":"screen-component","queryContext":{"source":"screen-component","componentId":"legacy-live-card","runtimeMeta":{"screenId":88,"screenMode":"published"}}}
+            """);
+        assertThat(service.execute(viewer, legacyReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false).succeeded()).isTrue();
+        assertThat(capturedSkipCache[0]).isTrue();
+
+        JsonNode cachedReq = objectMapper.readTree("""
+            {"type":"screen-component","queryContext":{"source":"screen-component","componentId":"cached-sql-card","runtimeMeta":{"screenId":88,"screenMode":"published"}}}
+            """);
+        assertThat(service.execute(viewer, cachedReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false).succeeded()).isTrue();
+        assertThat(capturedSkipCache[0]).isFalse();
+    }
 }
