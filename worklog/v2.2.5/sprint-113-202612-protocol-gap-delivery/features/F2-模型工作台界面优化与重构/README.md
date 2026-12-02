@@ -1,6 +1,6 @@
 # V225-F2：模型工作台界面优化与重构
 
-> 当前复核状态为 **IN_PROGRESS**。模型批量发布的结果与重试、永久删除影响预检仍需修复。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+> 当前复核状态为 **IN_PROGRESS（`4f6238c41` 二轮复核）**。一轮发现的 `PARTIAL` 展示、重试端点与删除影响预检已完成修复；二轮复核发现 **T031（`2.3.2.3-2`）跨页批量发布仍可能排除他页已选模型**（翻页重置 `summaryByModel` 导致未在当前页的已选模型被判 `SUMMARY_PENDING` 跳过）。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
 
 - **稳定标识**：`V225-F2`（迁移自 `v2.2.4/sprint-109-202611-protocol-ui-review/features/F4-模型工作台界面优化与重构` 剩余开发任务）
 - **所属版本 / Sprint**：`v2.2.5` / [Sprint 113](../../README.md)
@@ -86,4 +86,5 @@
 
 ## 剩余工作与验收
 
-优先处理批量发布状态、重试及删除预检，验收跨页和跨部门混合选择。 [Sprint 113 补齐计划](../../remaining-work.md#f2f6-核心能力)
+- **T031 跨页批量发布补拉摘要（Wave R2-1，纯前端零后端改动）**：在 `ModelWorkbenchCatalogList.tsx:347-423` 中对 `selectedIds` 相对当前页 `summaryByModel` 的差集，复用现有批量接口 `getModelWorkbenchSummaries`（按 `MODEL_WORKBENCH_SUMMARY_LIMIT` 分块）按需拉取并合并入 `effectiveSummaryByModel`，翻页时保留仍处于 `selectedIds` 且 `revision:checksum` 未变的条目，打开批量发布弹窗前确保已选集合全部加载完毕，消除 `modelCatalogBatchEligibility.ts:206-214` 误判 `SUMMARY_PENDING` 排除跨页模型的问题。
+- **阶段 2–4**：经旧鲲鹏 `116.204.25.38` 正式构建与 `/data/dts-stack` 部署后，在 1366×768、390×844 与 Chrome 95 下实机验收跨页/跨部门混合批量发布、失败重试与永久删除预检。 [Sprint 113 补齐计划](../../remaining-work.md#3-f2f6-核心能力剩余清单)

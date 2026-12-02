@@ -1,6 +1,6 @@
 # F4：数据集成可靠性与用友 ERP OPM 引擎收口
 
-> 当前复核状态为 **IN_PROGRESS**。无回看配置的同水位后到记录仍需验证和处理，真实 ERP 账套待联调。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+> 当前复核状态为 **IN_PROGRESS（`4f6238c41` 二轮复核）**。一轮辅键与包容下界已补齐；二轮复核发现 **GAP-10**（`RealtimeIngestionRunner.java:417-444,488-516` 带主键同水位低主键迟到/更新漏采、无主键同水位 >10,000 行卡死同一批）及 **GAP-31**（`IncrementalSyncService.java:68,158,229` 文件/API 同步策略覆盖边界待确认），真实 ERP 账套（GAP-04）仍待联调。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
 
 - **Feature 标识**：`V225-F4`
 - **归属**：[Sprint 113](../../README.md) · 分支：`v2.2.5`
@@ -77,10 +77,11 @@
 
 ### 阶段 2～4：正式构建、容器部署与真实页面验收（NOT_RUN）
 
-- **阶段 2（鲲鹏 ARM64 正式构建与交付包）**：`NOT_RUN`（待 Wave A 汇聚提交并推送后在 `116.204.84.99` 按 `imgversion.conf` 执行）。
+- **阶段 2（鲲鹏 ARM64 正式构建与交付包）**：`NOT_RUN`（待二轮整改提交并推送后在旧鲲鹏 `116.204.25.38` 按 `imgversion.conf` 执行）。
 - **阶段 3（容器部署）**：`NOT_RUN`（部署前须经用户确认）。
 - **阶段 4（真实页面与用友 ERP 真实测试账套联调验收）**：`NOT_RUN`。
 
 ## 剩余工作与验收
 
-从实际接入入口补同水位迟提交和重跑对账，保留真实 ERP 账套联调。 [Sprint 113 补齐计划](../../remaining-work.md#f2f6-核心能力)
+- **GAP-10 实时微批断点修复（联动 `F1/S2/T04`，Wave R2-2）**：带主键场景改用回看窗口 `inc >= W - lookback` 配合已有 `ConflictMode.DO_UPDATE` 幂等 Upsert，消除同水位低主键迟到/更新漏采；无主键场景在 `configJson` 增加同水位确定性分页排空（或 PG `ctid` 分片），并在不支持排序且单水位超 `MAX_BATCH_SIZE(10,000)` 时显式转 `ERROR` 阻断死循环。
+- **GAP-31 多源策略口径与 GAP-04 真实账套联调**：在 `ConnectorCapabilityService` 明确声明 `JDBC/API/FILE` 对全量/增量更新/增量追加的支持矩阵；对有更新语义的 JDBC 增量引导使用 `bounded_replay`；获取甲方真实用友 ERP 账套完成 OPM 联调与 ODS 对账。 [Sprint 113 补齐计划](../../remaining-work.md#3-f2f6-核心能力剩余清单)

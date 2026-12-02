@@ -2,7 +2,7 @@
 
 - **归属**：[F1 协议差距快速补齐与交付](../../README.md)（消化迁移自原 `v2.2.4/sprint-109/F1/S8`）
 - **编码波次**：**Wave 1（T01 快赢）+ Wave 2（T02–T04 核心扩展）**
-- **状态**：DRAFT
+- **状态**：`STAGE1_DONE（GAP-19 已转待正式验收；开放接口行列策略一致性联动 V225-F1/S6/T05）`
 - **涉及协议条款**：`2.3.2.7-2`（PDF p.8，GAP-19）
 
 ## 场景与现状消化
@@ -18,11 +18,19 @@
 
 | Task | 原事项 / Jira | 波次 | 协议条款 | 内容 | 状态 |
 |---|---|---|---|---|---|
-| [T01](T01-开放数据接口支持CSV格式与XML加固.md) | `PG-049` / [S10DC-295](https://jira.yuzhicloud.com/browse/S10DC-295) | Wave 1 | `2.3.2.7-2` (p.8) | `OpenDataResource` 支持 RFC4180 CSV 流式输出、XML 加固与前端多格式试调 | DRAFT |
-| [T02](T02-新增受控元数据查询开放接口.md) | `PG-046` / [S10DC-292](https://jira.yuzhicloud.com/browse/S10DC-292) | Wave 2 | `2.3.2.7-2` (p.8) | 新增 `/openapi/metadata/v1/assets*` 受控元数据查询开放接口 | DRAFT |
-| [T03](T03-新增受控数据字典查询开放接口.md) | `PG-048` / [S10DC-294](https://jira.yuzhicloud.com/browse/S10DC-294) | Wave 2 | `2.3.2.7-2` (p.8) | 新增 `/openapi/dict/v1/codes*` 受控数据字典/公共码表查询开放接口 | DRAFT |
-| [T04](T04-新增白名单受控数据更新开放接口.md) | `PG-047` / [S10DC-293](https://jira.yuzhicloud.com/browse/S10DC-293) | Wave 2 | `2.3.2.7-2` (p.8) | 新增默认关闭的白名单受控写入接口 `POST /openapi/data/v1/{code}/write` | DRAFT |
+| [T01](T01-开放数据接口支持CSV格式与XML加固.md) | `PG-049` / [S10DC-295](https://jira.yuzhicloud.com/browse/S10DC-295) | Wave 1 | `2.3.2.7-2` (p.8) | `OpenDataResource` 支持 RFC4180 CSV 流式输出、XML 加固与前端多格式试调 | STAGE1_DONE（GAP-19 已转待正式验收） |
+| [T02](T02-新增受控元数据查询开放接口.md) | `PG-046` / [S10DC-292](https://jira.yuzhicloud.com/browse/S10DC-292) | Wave 2 | `2.3.2.7-2` (p.8) | 新增 `/openapi/metadata/v1/assets*` 受控元数据查询开放接口 | STAGE1_DONE（GAP-19 已转待正式验收） |
+| [T03](T03-新增受控数据字典查询开放接口.md) | `PG-048` / [S10DC-294](https://jira.yuzhicloud.com/browse/S10DC-294) | Wave 2 | `2.3.2.7-2` (p.8) | 新增 `/openapi/dict/v1/codes*` 受控数据字典/公共码表查询开放接口 | STAGE1_DONE（GAP-19 已转待正式验收） |
+| [T04](T04-新增白名单受控数据更新开放接口.md) | `PG-047` / [S10DC-293](https://jira.yuzhicloud.com/browse/S10DC-293) | Wave 2 | `2.3.2.7-2` (p.8) | 新增默认关闭的白名单受控写入接口 `POST /openapi/data/v1/{code}/write`（JSON 载荷） | STAGE1_DONE（GAP-19 已转待正式验收） |
 
 ## 保留追溯项
 
 `PG-112` (`S10DC-358` 第三方实际联调，归 `S12/T02`)、`PG-128` (`S10DC-374` 统一查询与即席查询，已具备待正式验收)。
+
+## 2026-12-02 二轮复核差距与整改方案（基线 4f6238c41）
+
+- **复核结论**：`GAP-19`（`2.3.2.7-2`，`PG-046～049`）在基线 `4f6238c41` 已具备全部 4 类接口能力并通过阶段一本机测试，**已转待正式验收**（不再作为二轮编码阻断项）。
+- **契约与跨模块联动口径（原则一：State-Pull 零耦合）**：
+  - 查询类开放接口（数据、元数据、数据字典）支持 `JSON / XML / CSV` 三格式协商输出；受控数据更新接口（`POST /openapi/data/v1/{code}/write`）的写入请求体采用 **JSON** 载荷。
+  - 开放数据接口与平台行列过滤/脱敏等三类安全策略的一致性执行，统一联动 **`V225-F1/S6/T05`** 收口，不在 `dts-dataservice` 重复复制策略引擎。
+- **阶段四与外部验收边界（原则三）**：真实第三方消费方联调与正式验收（JSON/XML/CSV 查询验证、越权/未授权受控更新拒绝零落库验证、全量开放接口审计核对）保留在 **阶段四 / `S12/T02`** 闭环取证。

@@ -1,6 +1,6 @@
 # F6 独立主数据模块（V225-F6）
 
-> 当前复核状态为 **IN_PROGRESS**。两个消费组件存在启动阻断，人员变更契约与实际消费入口仍需收口。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+> 当前复核状态为 **IN_PROGRESS（`4f6238c41` 二轮复核）**。一轮发现的两个消费组件 P0 启动阻断、JSON 对象 `payload` 契约、`created_xid` 并发游标保护与默认关闭的权威写路由（`MdmAuthorityWriteClient`、`PUT /api/internal/mdm/v1/persons/department`）均已在阶段一完成；剩余为独立服务正式发布配置（`imgversion.conf`/Compose）确认、生产消费切换与真实一体化平台联调（GAP-07）。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
 
 - **稳定标识**：`V225-F6`（承接 `v2.2.4/sprint-112/F1` `DTS-MASTER-DATA-MODULE` S1–S5）
 - **归属**：[Sprint 113](../../README.md)
@@ -27,17 +27,18 @@
      - 单元测试（Surefire）：**90 / 90 通过**（85 原有用例 + 5 新增 `AdminOpenMdmClientTest`，验证默认回退 `dts-admin`、配置 `dts.mdm.base-url` 切换 `dts-mdm`、令牌回退以及 `dts-mdm` 不可达时保留本地快照不崩盘）。
    - `bash -n bin/dts-mdm-migrate.sh`：语法检查通过，已设可执行权限。
 2. **阶段 2：正式构建 / 交付包（未执行）**
-   - 严守 `AGENTS.md` 规则，本轮**未修改**仓库根 `imgversion.conf` 与 `docker-compose*.yml`，已将待审草案沉淀至 [assets/formal-release-config-draft.md](assets/formal-release-config-draft.md)，待用户确认后合入并在 `116.204.84.99`（ARM64）按正式入口构建。
+   - 严守 `AGENTS.md` 规则，本轮**未修改**仓库根 `imgversion.conf` 与 `docker-compose*.yml`，已将待审草案沉淀至 [assets/formal-release-config-draft.md](assets/formal-release-config-draft.md)，待用户确认后合入并在旧鲲鹏 `116.204.25.38`（ARM64）按正式入口构建。
 3. **阶段 3：容器部署（未执行）**
-   - 待阶段 2 产出正式 ARM64 镜像与交付包后在 `116.204.84.99` 与 `116.204.25.38` 按发布流程执行。
+   - 待阶段 2 产出正式 ARM64 镜像与交付包后在 `116.204.25.38:/data/dts-stack` 按发布流程执行。
 4. **阶段 4：真实页面与业务验收（未执行）**
-   - 待阶段 3 部署完成后按联合验收场景走查（Chrome 95、证书登录、调部门审批、大屏/资产/采集/对外查询一致性）。
+   - 待阶段 3 部署完成后按联合验收场景走查（Chrome 95、证书登录、调部门审批、大屏/资产/采集/对外查询一致性及真实一体化平台对账）。
 
-## 补充：S4/T01 与 S4/T02 可选 State-Pull 消费切换收口（协调方汇总补充）
+## 补充：S3/S4 可选 State-Pull 消费与写路由收口（`4f6238c41` 已落地）
 
-- **`dts-admin`（`S4/T01`）**：新增 `MdmChangePullSyncService`（默认 `dts.mdm.base-url` 为空时不启用，零侵入；配置后按单调 `change_seq` 增量拉取 `/api/internal/open-mdm/v1/changes?afterSeq=` 并经 `DepartmentAuthorityResolver` 规范化更新 `admin_keycloak_user` 部门与 `mdmEnabled`），新增 `MdmChangePullSyncServiceTest`（2/2 PASS）。
-- **`dts-platform`（`S4/T02`）**：新增 `MdmDirectoryPullClient`（默认 `dts.mdm.base-url` 为空时走原 `AdminDirectoryGateway`；配置后拉取 `dts-mdm` `/api/internal/open-mdm/v1/depts`，不可达时自动降级回退至 `AdminDirectoryGateway`），新增 `MdmDirectoryPullClientTest`（3/3 PASS）。
+- **`dts-admin`（`S4/T01`）**：`MdmChangePullSyncService`（修复 `@Autowired` 注入、对象 `payload` 契约与整批成功后再推进游标，并新增受控 `@Scheduled` 入口）；新增 `MdmAuthorityWriteClient`（`dts.mdm.write-routing-enabled=false` 默认关闭，零侵入钩子接入 `OrganizationService` / `AdminUserService` / `MdmGatewayService`）。
+- **`dts-mdm`（`S3`）**：`mdm_change_log` 新增 `created_xid xid8` + `pg_snapshot_xmin` 并发乱序提交保护并通过 PG 17.6 并发集成测试；新增 `PUT /api/internal/mdm/v1/persons/department`。
+- **`dts-platform`（`S4/T02`）**：`MdmDirectoryPullClient` 修复 `@Autowired` 注入，默认走 `AdminDirectoryGateway`，启用时拉取 `dts-mdm` 并在不可达时自动降级回退。
 
 ## 剩余工作与验收
 
-先排除消费组件启动阻断，再完成读写权威入口、消费契约及游标对账。 [Sprint 113 补齐计划](../../remaining-work.md#f2f6-核心能力)
+待用户确认合入 [正式发布配置草案](assets/formal-release-config-draft.md)（`imgversion.conf` / Compose），在旧鲲鹏 `116.204.25.38` 完成独立镜像构建、生产切换/回退演练，并联动 `F1/S12/T02` 完成真实一体化平台及第三方对账（`GAP-07`）。 [Sprint 113 补齐计划](../../remaining-work.md#3-f2f6-核心能力剩余清单)

@@ -1,94 +1,94 @@
-# Sprint 113 剩余工作与验收条件
+# Sprint 113 剩余工作与验收条件（2026-12-02 二轮复核刷新）
 
-对账基线为 `v2.2.5 @ 6904a73c8`。相较代码审查基线 `a3f9ebb94`，本分支仅增加 Sprint 文档。两类 P0 启动阻断及上轮发现仍开放。沿用 F1–F6 和原 Story、Task 编号。 [代码与协议复核](review/20261202-feature-and-protocol-review.md)
+当前对账基线为 **`v2.2.5 @ 4f6238c41`**，依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）与 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx)（「真实GAP清单」第 6–50 行，共 **45 条**：保留原 1–29 号、新增 30–45 号；41 条待研发/实施/确认口径，4 条转待正式验收；144 项 PG/Jira 保留原编号）。完整源码逐行核验实证见 [二轮代码与协议复核](review/20261202-v2-gap-review-4f6238c41.md)。
 
-[技术协议](../../../docs/req/dts.pdf)为验收依据。[GAP 工作簿](../req/protocol-gap-review-20261110.xlsx)的「真实GAP清单」第 6–34 行是 29 条基线差距，「协议条款对照与真实GAP」第 6–130 行是 125 条原文对照。144 个 PG/Jira 保留原跟踪口径。下文用 GAP 编号追踪功能与实施整改，用原文编号和工作簿行号追踪另外须取证的条款。
+---
 
-## 执行顺序
+## 1. 二轮执行波次与顺序（严格遵循三大开发原则）
 
-1. **恢复基线。** F1/S0 与 F6/S4 并行处理 YAML 与构造注入，联跑平台和管理端 Spring 上下文、新装与存量升级。应用启动后实测登录、默认审批与发布质量门禁。这里的通过条件也是 F1、F2、F5、F6 联调的共同前置。
-2. **优先修正数据范围、结果与状态。** F1 按下表修复审批、填报和安全类路径，同时收口采集、通知和开放服务。F2 批量操作联调可并行准备。F5 与 F6 分别保留部门编码兼容期、主数据切换和回退的证据，再联合验证登录、目录和消费范围。
-3. **联调并锁定交付版本。** F3 用权威部门目录和正式同源的模型归档验证大屏，F4 用真实来源对账，F1/S12 并行补采购、正式压测与材料。现场按受测 SHA、镜像 ID 和包校验和取证。甲方输入和发布时点在各任务中登记，负责人和排期由项目确认。
+1. **Wave R2-0（P0 立即止血，2 项）**：
+   - `F1/S0/T03` + `F1/S5/T02`（**GAP-14**）：补齐手工登记创建审批消费、收紧维护者分级放行、归档停用收回授权、常规生命周期事件真实 `data_volume` State-Pull 回填。
+   - `F1/S0/T04`（**GAP-23**）：Keycloak 合规校验改为正则解析全部数值阈值与防爆破字段，移除 `PUT` 读回为空时的本地请求回退，并同步更新 `bin/dts-keycloak-apply-security-policy.sh`。
+2. **Wave R2-1（P1 低成本精准执行修补，10 项 + F2 `T031` + 文档 `T059`）**：
+   - 并发/状态机与计数止血：`F1/S1/T01`（**GAP-08** 同原件多替换防双现行）、`F1/S5/T05`（**GAP-37** 重复临时销毁防覆写原状态）、`F1/S7/T01`（**GAP-17 & 39** 剥离 `LIMIT 1000` 恢复精确计数与报告通过率）、`F1/S7/T03`（**GAP-40** 自动派单至责任人并放通被指派人处理权限）。
+   - 门户/填报/目录/运维/离线地图/压测：`F1/S11/T02`（**GAP-02** 按 `published_at`/`publish_seq` 推新增报表通知）、`F1/S3/T05`（**GAP-11** 错误导入不覆写草稿 + CSV 导入 + 存量菜单升级兼容）、`F1/S5/T04`（**GAP-36** 资产目录过滤下推与分页破 5,000 上限）、`F1/S10/T01–T03`（**GAP-22** 探测端口/认证、全量规则恢复、三处审计过滤器防绕过）、`F1/S9/T04`（**GAP-42** 离线 GeoJSON 内置化）、`V225-F2`（**T031** 跨页批量发布按需补拉摘要）、`F1/S12/T04`（**GAP-45** 500 QPS 混合 5 分钟稳态压测脚本 + **T059** 交付手册构建机更正为 `116.204.25.38`）。
+3. **Wave R2-2（P1 深度功能与安全闭环，9 项）**：
+   - 接入/加工/清洗：`F1/S2/T04` + `F4`（**GAP-10** 带主键回看 Upsert 防漏采、无主键 >10,000 行分页排空防卡批）、`F1/S4/T01–T03`（**GAP-12** 脚本隔离沙箱执行器 + 多目标/可编排节点轻编排层）、`F1/S4/T04`（**GAP-33** 按规则匹配清洗模型并预览/受控执行）。
+   - 标准/元模型/安全/备份/可视化：`F1/S1/T02`（**GAP-35** 原生 Excel 数据标准直接导入）、`F1/S5/T03`（**GAP-13** 元模型类型/属性/关系定义与维护）、`F1/S6/T01–T02`（**GAP-15** 绑定源库采样显式报错 + 脱敏目标表写鉴权与增量行数统计）、`F1/S6/T04`（**GAP-16** 增量无时间列表全量回落/删行跟踪 + 应用数据备份与 `--restore` 恢复启动闭环）、`F1/S6/T05`（**GAP-38** 全通道行列权限与脱敏统一 `DatasetRowColumnPolicyEvaluator`）、`F1/S9/T01`（**GAP-21** 自建分析/报告工厂 PDF 导出 + 大屏 PDF 真实图/地图渲染）、`F1/S9/T05`（**GAP-43** 大屏多页模板完整保存复制 + 设计者图片素材库）。
+4. **Wave R2-3（集中测试 → 鲲鹏 `116.204.25.38` 正式构建/部署 → 现场联调与验收）**：
+   - 每个波次/Feature 编码完成后集中回归测试并推送 `v2.2.5`，在 `116.204.25.38:/opt/s10-stack/v2.2.5` 按 `imgversion.conf` 正式构建 ARM64 镜像与交付包，经用户确认后升级部署至 `/data/dts-stack`（含存量 Keycloak `S10` realm 基线加固），随后完成 4 项转待验 GAP（09/18/19/20）、10 项口径确认、8 项实施/联调及 500 QPS 压测取证。
 
-## F1 协议补齐
+---
 
-| 归属 | 基线与当前差距 | 本期完成条件 |
+## 2. F1 协议补齐剩余清单（按 Story 映射 45 条 GAP）
+
+| 归属 Story / Task | 对应 GAP / PG | 二轮核验现状（`4f6238c41`） | 本期完成条件 |
+|---|---|---|---|
+| **F1/S0/T03、F1/S5/T02**（P0） | `GAP-14` (`PG-033~036`) | 手工登记未消费创建审批；维护者全免逐人审批；归档仅改状态；常规生命周期事件 `data_volume` 恒空。 | 严格模式创建/导入经审批或暂存；维护者按分级策略受控；归档收回授权/任务并写事件；事件写入并统计真实数据量。 |
+| **F1/S0/T04**（P0） | `GAP-23` (`PG-061~065`) | 管理端未解析口令长度/历史次数与锁定时长数值，读回为空时回退请求体误报合规。 | 正则核验全部基线数值与 4 项防爆破字段；读回为空直接判不合规；脚本同步校验并在 `25.38` 存量 Realm 实测。 |
+| **F1/S1/T01**（P1） | `GAP-08` (`PG-002~004`) | 同一原件可交多份 `PENDING_REPLACE`，先后审批会产生双 `ACTIVE` 附件。 | 加部分唯一索引 + 现行校验 + 悲观锁，覆盖驳回、撤回、并发审批及真实 DOC 分组检索。 |
+| **F1/S1/T02**（P1 · **新增**） | `GAP-35` (`PG-123`) | 数据标准直导仅读 CSV，前端仅接受 `.zip`，缺协议要求的原生 Excel 导入。 | 复用 `ModelWorkbookIO` 支持原生 `.xlsx/.xls` 模板下载、校验、新建/重复项/错误行定位导入，前端保留 ZIP 兼容。 |
+| **F1/S2/T04**（P1，联动 F4） | `GAP-10` (`PG-008~009`)；联动 `GAP-31` | 带主键同水位低主键迟到记录漏采；无主键单水位 >10,000 行卡死同一批。 | 带主键回看窗口 + PK 幂等 Upsert；无主键批内确定性排空与不可推进显式报错；用同水位迟提交/大批次/重启对账。 |
+| **F1/S2/T01–T03**（转待验） | `GAP-09` (`PG-005~007`) | JSON/日志/Kafka 已有实现，二轮已转「已有实现，待正式验收」。 | 在正式环境按数据库、REST、Kafka 与五类离线文件逐项验收断线续采、异常处理与 ODS 对账。 |
+| **F1/S3/T05**（P1） | `GAP-11` (`PG-011~015`) | Excel 校验失败仍覆盖草稿且缺 `DATE`/`BOOLEAN` 校验；缺 CSV 导入；旧菜单升级迁移未对齐主键序列与 `20260801-01` 风格。 | 校验失败严禁落草稿；统一 `.xlsx/.csv` 导入；修正升级脚本并用执行过旧收敛迁移的存量库实测通过。 |
+| **F1/S4/T01–T03**（P1） | `GAP-12` (`PG-016~028`) | 画布仅限单目标，缺可编排脚本/批量加载/独立查询节点；Python/Shell 直接运行于 `dts-platform` 容器内。 | 抽出受限沙箱执行器 SPI（禁网/非 root/限额）；新增轻编排层支持多目标拆分与 `SCRIPT`/`QUERY`/`BULK_LOAD` State-Pull 节点。 |
+| **F1/S4/T04**（P1 · **新增**） | `GAP-33` (`PG-030`) | 清洗预览、执行与自动清洗均返回暂未开放，缺规则匹配清洗模型路径。 | 新增 `QualityRuleCleansingService` 暴露清洗模型/函数、按规则匹配、只读预览（带校验和）及受控 `ods_*` 执行并记编辑日志。 |
+| **F1/S5/T03**（P1 · **新增**） | `GAP-13` (`PG-032`) | 元数据采集暂存审批（`S5/T01`）已完成，但全仓缺用户自定义元模型类型、属性与关系入口。 | 新增 4 张独立元模型表与 `/api/catalog/metamodel/*` 接口，`MetadataManagementPage` 嵌入「元模型管理」页签并接入采集审批与血缘分析。 |
+| **F1/S5/T04**（P1 · **新增**） | `GAP-36` (`PG-124`) | 资产目录先无条件扫 5,001 条并在可见性/关键词筛选前抛 422 拒查。 | 筛选与可见性下推为 `OwnerQueryFilter` SQL `WHERE`，单家族直接 DB 分页、全家族过滤后 `COUNT(*)` + K 路归并，超 5,000 资产检索完整。 |
+| **F1/S5/T05**（P1 · **新增**） | `GAP-37` (`PG-037`) | 重复临时销毁命中 `ON CONFLICT DO UPDATE` 覆写原始 `previous_enabled`/`previous_lifecycle_status`。 | 入口防重入 + SQL 条件收敛为 `status = 'RESTORED'` 并核对更新行数，验证重复销毁后仍能准确还原原状态。 |
+| **F1/S6/T01–T02**（P1） | `GAP-15` (`PG-039~040`) | 敏感采样走默认库且失败静默返空；脱敏目标表缺独立写权限检查，`APPEND` 计入历史行。 | 按资产绑定数据源只读采样并报告 `sampleStatus`；目标表 State-Pull 校验写权限与归属；按本次实际写入行统计 `rowsProcessed`。 |
+| **F1/S6/T04**（P1） | `GAP-16` (`PG-041~043`) | JDBC 增量跳过无时间列表且不记删除；门户恢复仅兼容校验；脚本漏应用数据文件且缺 `--restore` 启动闭环。 | 无更新时间列表降级全量并记活跃主键；支持隔离 Schema 回放；`bin/dts-backup` 补 `app-data.tar.gz` 与 `--restore` 隔离恢复启动。 |
+| **F1/S6/T05**（P1 · **新增**） | `GAP-38` (`PG-038`) | 兼容 SQL、旧探索、即席 SQL 缺行列策略；`/policy` 丢脱敏策略且 6 通道策略覆盖不一致。 | 抽出单一无状态 `DatasetRowColumnPolicyEvaluator` 统一收口 6 类查询/导出入口，扩展 `/policy` 供 `dts-analytics` State-Pull。 |
+| **F1/S7/T01**（P1） | `GAP-17` & `GAP-39` (`PG-044`, `PG-126`) | 标准规则 SQL 硬写 `LIMIT 1000`，导致大批量违规计数、得分与质量报告通过率失真。 | 移除规则 SQL 内 `LIMIT`（采样继续 `setMaxRows(1000)`），执行器加顶层 `LIMIT` 剥离/降级门禁并刷新存量标准规则。 |
+| **F1/S7/T02**（转待验） | `GAP-18` (`PG-045`) | 已有可视化质量任务监控与责任人预警，二轮已转「已有实现，待正式验收」。 | 正式环境用手动/定时违规、失败及恢复样本验收告警接收人隔离与恢复状态一致。 |
+| **F1/S7/T03**（P1 · **新增**） | `GAP-40` (`PG-127`) | 自动建单只设 `owner` 未设 `assignedTo`；处理接口 `@PreAuthorize` 拦截普通被指派人。 | 自动填充 `assignedTo`；放宽处理/关闭/追加接口至 `isAuthenticated()`，Service 层执行责任人/密级与非维护者字段白名单保护。 |
+| **F1/S8/T01–T04**（转待验） | `GAP-19` (`PG-046~049`) | CSV/XML/JSON 查询、元数据/字典及受控更新已有实现，二轮已转「已有实现，待正式验收」。 | 真实第三方消费方验收三格式、授权拒绝、受控更新零写入及调用审计（行列策略一致性由 `S6/T05` 收口）。 |
+| **F1/S9/T01**（P1） | `GAP-21` (`PG-057~058`) | 自建分析/卡片/报告工厂缺直接 PDF 导出；大屏 PDF 服务端渲染用占位/摘要替代图/视频/地图。 | 复用 PDFBox 补齐自建分析与报告工厂直接 PDF 导出；大屏 PDF 补白名单真图、封面、本地地图轮廓或服务端封签画布快照。 |
+| **F1/S9/T02–T03**（转待验） | `GAP-20` (`PG-050~055`) | 拖拽与 6 类交互已有实现，二轮已转「已有实现，待正式验收」。 | 同一正式发布多页大屏在 Chrome 95 下验证保存重开、权限隔离与全部交互。 |
+| **F1/S9/T04**（P1 · **新增**） | `GAP-42` (`PG-130`) | 中国/世界及 34 省地图从公网拉 GeoJSON，离线环境降级为列表。 | 内置全部预设 GeoJSON 至 `public/assets/geojson/` 随离线包发布，`geoJsonCache.ts` 改为同源路径加载。 |
+| **F1/S9/T05**（P1 · **新增**） | `GAP-43` (`PG-131`) | 模板保存/复制遗漏 `pagesJson`/`carouselJson`/`v2SpecJson`（且缺 `OWNER` 授权）；图片缺素材库维护。 | 模板表补 3 列全链路透传并写 `OWNER` 授权；新增 `infra_screen_image_asset` 表、CRUD API 与设计器素材库弹窗。 |
+| **F1/S10/T01–T03**（P1） | `GAP-22` (`PG-059~060`) | 探测端口/认证错；告警恢复只扫前 200 条且缺对象过滤/窗口统计；404/405/503/未认证绕过审计。 | 修正探测端口与内部令牌；按规则 ID 查活跃告警与补过滤/窗口；三处审计过滤器统一 `try/finally` 输出完整六要素。 |
+| **F1/S11/T02**（P1） | `GAP-02` (`PG-139`) | 新增报表通知按 `created_date` 取数，延后发布与下线重发识别不准确。 | `bi_report_link` 新增 `published_at`/`publish_seq`，状态切换更新并按实际发布时间与版本化 `sourceId` 拉取通知。 |
+
+---
+
+## 3. F2–F6 核心能力剩余清单
+
+| 归属 Feature | 二轮核验差距和依赖（`4f6238c41`） | 本期完成条件 |
 |---|---|---|
-| F1/S0/T01–T05、F1/S5/T02 | GAP-14、23。配置启动 P0。销毁、共享统计已有修改，运行门禁、存量 realm 和清单验证仍有缺口。 | Spring 加载正式 YAML，通过登录与最小运行冒烟。默认严格审批和质量校验生效。分部门核对共享量、销毁数量和状态。批准的口令与失败保护在存量 realm 生效。缺失或损坏的制品使校验失败。 |
-| F1/S1/T01、F1/S5/T01 | GAP-08、13。制度附件与元数据审批仍可提前生效。 | 增、换、删及手工、定时采集均先进入待审。普通读取只见上个有效版本，驳回不改变生效数据，通过后才发布对应差异。保留真实 DOC、分组检索和撤回的证据。 |
-| F1/S2/T01–T04，联动 F4 | GAP-09、10，PG-005–010。JSON、日志、Kafka 有实现；数据库微批只按单列水位推进，批量边界内外相同水位时会漏数。 | 用文件和实际消息源分别对账；用超过两个批次的相同水位记录，覆盖断连、重启和重放，比较源与 ODS 的主键和行数。确认甲方实际 MQ 产品和实时延迟口径；使用实测延迟作为证据。 [微批读取](../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/realtime/RealtimeIngestionRunner.java#L383) · [水位推进](../../../source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/realtime/RealtimeIngestionRunner.java#L429) |
-| F1/S3/T01–T05 | GAP-11，PG-011–015。已有四页签和填报流程，菜单升级契约、部门隔离、派发校验、统计与导出仍开放。任务和提交只保存表单 ID，发布后的表单仍可原地改字段及落表设置，审核会读取修改后的表单。 | 已派发任务固定本次使用的字段规则与受管 ODS 目标，后续表单调整只影响明确选用新版本的任务。同部门、跨部门、派发人和审核人分别检验读写与导出范围。拒绝或入湖失败不产生成功状态；批准后对账，重放无重复。汇总和 CSV／XLSX 核对部门完成率、筛选及导出行数。 [表单修改](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/filling/DataFillingService.java#L138) · [审核入湖](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/filling/DataFillingService.java#L331) |
-| F1/S4/T01–T03 | GAP-12。排序、拆分有实现，Python、Shell 的隔离和运行回执仍需收口。 | 在既有加工入口验证排序、选定分支预览和落地。脚本从授权执行环境运行，提交成功后才调度。成功、失败、超时均记录真实状态和受限输出。 |
-| F1/S6/T01–T04 | GAP-15、16。脱敏目标与权限、备份成功状态均有缺口。 | 按已授权资产完成敏感扫描、规则执行和结果复核，目标已有数据与未匹配规则要有明确处理。计划到点真实生成可校验制品，错误记录失败。对增量链执行恢复并核对数据。 |
-| F1/S7/T01–T02、F1/S11/T02–T03 | GAP-17、18，PG-044–045。规则生成与告警状态已有实现，但标准生成的聚合 SQL 与按返回行数统计违规的执行器不兼容。提醒查询仍按全局失败／警告记录读取，未使用规则告警状态和责任人，现有质量待办同样从全局失败记录取数。 | 从现有质量执行入口用全合规、部分违规及码表样本校验失败行数与报告。标准变更后复跑对应规则，核对生成失败、停用及历史状态。只有责任人或明确授权的处理人收到当前有效告警；禁用、处置、复检恢复后，角标、通知、待办与源状态一致。 [规则生成](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/QualityRuleStandardSyncService.java#L249) · [违规行计数](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/QualityDatasetStatementExecutor.java#L188) · [质量告警状态](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/QualityRunService.java#L640) · [通知查询](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/workbench/PlatformNotificationQueryService.java#L202) · [待办查询](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/workbench/WorkbenchService.java#L99) |
-| F1/S8/T01–T04 | GAP-19，PG-046–049。CSV、元数据、字典及受控更新有实现。更新路径使用平台默认数据源，未使用已绑定的目标数据源。 | 在两个数据源分别准备同名表，验证只更新已绑定且获授权的目标，或明确只支持平台库并拒绝其他目标。验收 CSV、未发布元数据、部门／密级限制、拒绝时零写入及审计。 [开放服务写入](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/services/SvcApiQueryService.java#L165) · [绑定数据源读取](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/services/SvcApiQueryService.java#L298) |
-| F1/S9/T01–T03 | GAP-20、21。大屏交互已有一部分，条件触发、转换及定时运行态待补；Word 已有渲染。 | 验证已约定的事件、动作、触发规则和定时启停。用实际报表验证有权限可打开导出文件、无权限不能下载。 |
-| F1/S10/T01–T03 | GAP-22，PG-059–060。告警、监控和审计字段已有入口。监控缺磁盘容量与接口响应耗时。开放服务审计源未发送真实目标 IP、受影响功能和结构化异常原因，接收端可用本机地址补目标 IP。 | 在既有告警来源中覆盖实际故障、确认后未恢复、恢复后再发生。原任务约定的备份失败与磁盘告警亦需接入真实指标。资源和性能数据从应监控服务采集。运行与接口日志逐项留存时间、源 IP、目标 IP、操作、异常原因及受影响功能。 [监控查询](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ops/OpsSystemMonitorService.java#L101) · [开放服务审计发送](../../../source/dts-dataservice/src/main/java/com/yuzhi/dts/dataservice/audit/AuditEventWriter.java#L63) · [审计接收](../../../source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditIngestResource.java#L395) |
-| F1/S11/T01–T03、F1/S12/T02 | GAP-02，PG-136–139。需求和外部待办有入口；新增报表通知按记录创建时间和启用状态推断发布，未使用角色范围。外部 SSO 和待办缺真实联调。 | 用实际发布状态生成通知，复用报表列表的可见规则，按完整组织编码、角色和密级验证正反样例。验证需求提报、流转和关闭。用甲方选定系统验证 SSO、待办更新和可达路径。 [新增报表通知](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/workbench/PlatformNotificationQueryService.java#L165) · [报表可见判断](../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/visualization/BiReportLinkService.java#L120) |
+| **F2（`V225-F2`）** | 一轮 `PARTIAL`/重试/删除预检已修复；二轮发现 **T031** 翻页重置 `summaryByModel`，跨页批量发布把未在当前页的已选模型误判 `SUMMARY_PENDING` 排除。 | 对跨页 `selectedIds` 缺口复用批量摘要 API 按需补拉合并，确保跨页/跨部门混合批量发布、失败保留与重试闭环，并在 Chrome 95 实机验收。 |
+| **F3（`V225-F3`）** | PJM r8 ZIP 与 `delivery-manifest.json` 已按当前源码刷新并通过 Stage 1；待与 F5 权威部门目录对账及实机验证。 | 正式交付包与受测 SHA 一致，在目标环境用真实权威目录与真实目标屏验收 TC11、TC12、TC17、TC22（关联 `GAP-29`）。 |
+| **F4（`V225-F4`）** | 一轮辅键与包容下界已补；二轮发现 **GAP-10** 实时微批同水位低主键漏采/无主键 >10,000 行卡批，且 **GAP-31** 文件/API 策略覆盖与 **GAP-04** 真实 ERP 账套待闭环。 | 联动 `F1/S2/T04` 修复断点推进边界；明确各源同步策略矩阵；用甲方真实用友 ERP 账套完成 OPM 联调与 ODS 对账。 |
+| **F5（`V225-F5`）** | 一轮预演读事务零写入、`COMPLETE` 严格校验及跨服务只读 `audit-summary` / `audit-all` 均已完成并通过 PG 17.6 集成测试。 | 在 `116.204.25.38` 备份副本演练 `bin/dts-dept-code-unify.sh audit-all/migrate/rollback/complete` 与真实 Keycloak/Chrome 95/PKI 联调（TC16/18/23）。 |
+| **F6（`V225-F6`）** | 启动阻断、对象 `payload`、`xid8` 并发游标保护与默认关闭的 `MdmAuthorityWriteClient` 已完成；独立镜像/Compose 正式配置与实际切换仍待确认。 | 经用户确认合入 `imgversion.conf` / Compose 正式发布配置，完成独立服务构建部署、生产消费者切换回退演练及真实一体化平台对账（`GAP-07`）。 |
 
-## F2–F6 核心能力
+---
 
-| 归属 | 差距和依赖 | 本期完成条件 |
+## 4. F1/S12 现场成果、口径确认与压测材料清单
+
+| 归属 | 协议及 GAP 追踪 | 还需交付的工程改造或现场证据 |
 |---|---|---|
-| F2/S3/T01–T03 | 批量发布把服务端 `PARTIAL` 显示为成功，重试端点不符，跨页没有就绪摘要也可能进入候选。永久删除影响预检失败时仍可操作。 | 混合权限、多个部门与跨页选择时，依据每条模型的真实资格和服务端结果显示。部分失败保留待重试项。删除必须先得到有效影响预检，再核对审计与实际删除结果。 |
-| F3 承接原 Sprint 109/F5/S4/T03 | 发布清单旧 r8 ZIP 缺最新部门种子和字段。PJM 的部门编码须与 F5 确认的权威目录对账。关联 GAP-29 的真实驾驶舱验收。 | 正式归档与受测 SHA 一致。TC11、TC12、TC17、TC22 覆盖真实目录中的有效／停用／缺失编码、跨部门聚合、预览应用、幂等与版本回退。用真实目标屏验证无权部门不出现在范围内。 |
-| F4 承接原 Sprint 109/F2/S1、S10、S14；Sprint 110/F9 | 单列增量边界可能排除同水位后到记录。OPM 模拟场景通过，甲方账套和 ERP 对账仍缺，关联 GAP-04。 | 正常接入入口运行全量、增量更新和追加，验证同水位迟提交、补数、重跑与 ODS 一致。验收活跃产物保留与旧记录兼容。用真实 ERP 账套验证 OPM 分页、嵌套对象和空结果。 |
-| F5/S1–S4 | 迁移预演可能提交实体修改。当前完成判断仅盘点管理端组织与账号，且完成后平台入口仍可能接受旧部门 ID。影响 F3 目录和 F6 消费侧。 | 通过真实事务代理核实预演前后整库受影响字段零变化且无迁移日志。执行、重跑及按行回退均保留业务并发更新。先对账 Keycloak、平台归属授权、大屏和共享、采集任务及对外快照，清零范围内冲突后按原计划收严。口令和证书登录、目录与业务写入一致拒绝旧 ID，保留合法数字标准编码。 |
-| F6/S2–S5 | S4 为 P0。现有组织、人员、调部门审批和院方同步尚待接入权威写入口，生产消费入口、`payload` 契约、游标完整性和正式发布仍开放。关联 GAP-07。 | 默认和启用模式均启动。通过真实生产消费者同步组织和人员，契约使用实际服务响应，同步成功后才推进游标，验证并发提交、重启恢复、按行对账及 Keycloak 属性和部门组。分别验证只读、审批写、院方同步、搬迁的调用权限，回退后核对停用部门未恢复授权。正式发布配置走既有流程。与 F1/S12 验证真实一体化平台及交付样例。 |
+| **F1/S12/T01** | `GAP-01、05、06、28、29`（`PG-100~103、105、140`） | 采购三主题跨批次修复已提交；需定版采购域本期范围，按甲方真实源完成 ODS/指标/驾驶舱三方对账、核验正式交付包收录，并取得指定驾驶舱清单签收。 |
+| **F1/S12/T02** | `GAP-02、04、07`（`PG-107~112、136~139`） | 分别取得 ERP 真实账套、PLM 接口、QMIS 接入方案与联调、一体化平台人员组织拉取、目标系统真实 SSO/外部待办及第三方 OpenAPI 联调证据。 |
+| **F1/S12/T03** | **10 项口径确认**：`GAP-24`（P1）、`GAP-25~27`（P2 △）+ **新增 6 项 P2** `GAP-30、31、32、34、41、44` | 书面确认信创运行库型号版本并实测达梦/Oracle/MySQL/SQL Server；书面确认 BI 标准、集群/负载均衡（△）及 6 项平台口径（主题域层级、文件/API 同步策略、跨库融合口径、JSONB/非结构化范围、指标扩展属性、公开发布屏适配方式）。 |
+| **F1/S12/T04** | `GAP-03、23`、**新增 `GAP-45`**（`PG-083`）、**`T059`**（`PG-068`）及全量文档/测评/介质 | ① **工程整改**：扩展 `benchmark-dts-api.sh` 补齐 `mixed_core`（OpenAPI + BI KPI 双 Token + `--duration-sec 300` ≥ 500 QPS 稳态门禁）；校正 `docs/delivery-v2.2.5/03`、`08` 中旧构建主机 `84.99` 为 `116.204.25.38`；② **现场取证**：在 `25.38` 实测 1,000 在线/200 并发/3s/6s/500 QPS 并归档；完成 12 类技术文件定稿评审、两套光盘/纸质签收及指定机构在线/离线安全测评。 |
 
-## F1/S12 现场成果及材料
+---
 
-| 归属 | 协议及追踪 | 还需交付的证据 |
-|---|---|---|
-| F1/S12/T01 | GAP-01、05、06、28、29，PG-100–103、105、140 | 在采购计划、供应商履约、合同签订三主题修复跨批次遗漏。用真实来源和多部门样本做 ODS、指标、大屏三方对账。登记经甲方确认的指定驾驶舱清单与签收。 |
-| F1/S12/T02，联动 F4、F6、F1/S8/S11 | GAP-02、04、07，PG-107–112、136–139 | 对每个系统登记数据或消息的真实来源、字段／认证、测试环境、实测结果与对接方。ERP、PLM、QMIS、一体化平台、外部待办／SSO、真实第三方接口分别留证。 |
-| F1/S12/T03 | GAP-24–27，PG-073–075、079–080 | 确认指定信创运行库，完成数据库运行适配。另验达梦、Oracle、MySQL、SQL Server 接入／分析。BI 标准、集群和负载均衡按协议的 △ 项跟踪，若改范围引用双方书面决议。 |
-| F1/S12/T04，联动 F6/S3–S5 | GAP-03、23，PG-063–065、090–092、098–099、118、141；全量表第 15、21–24、88、99–100 行 | 汇编数据管理九类制度及流程、标准体系和总体实施规划，补独立的主数据管理和指标数据管理制度，纠正底稿将 144 个跟踪事项写成协议条款的口径。归档调研、治理与平台并行落地记录以及甲方评审和定制结论。展示四类标准元模型，另交付不少于三个真实主数据实例及一体化同步对账。存量安全策略、指定机构在线和离线测评分别留证。 |
-| F1/S12/T04 | PG-071–072、077、081–086、106；全量表第 67–68、72、78–83 行及协议第 13–14 页 | 实测指定信创 CPU／OS、甲方客户端 OS、360 极速与奇安信浏览器、在线帮助入口及约定的离线场景。压测走真实业务和 BI 查询，记录 1,000 在线、200 并发、单表 ≤3 秒、复杂 ≤6 秒和 ≥500 QPS 对应的独立结果。正式测试报告覆盖功能、接口、异常、重要缺陷回归和版本，12 类技术文件与安装介质分别签收。 [交付台账](../../../docs/delivery-v2.2.5/08-acceptance-test-and-external-signoff-ledger.md) |
-
-## 29 条之外需单独验收的场景
-
-| 原文与全量表定位 | 入现有任务 | 完成条件 |
-|---|---|---|
-| PG-010，及全量表第 29、33、37 行 | F1/S2、F1/S4、F4 | 验收全量、增量更新和追加。另用两个实际数据库参与同一加工任务，以结构化、半结构化及非结构化样本核对可处理范围和产出。 |
-| PG-038，全量表第 44 行 | F1/S5、F3、F5 | 以真实角色覆盖目录、表和行列及新增、删除、修改、复制、导入导出、归档和销毁的权限，核对页面、API 和数据服务的允许及拒绝结果。 |
-| PG-078、104，全量表第 74、102 行 | F2、F1/S4、F1/S12/T01 | 由业务人员从正常页面配置模型、工作流与权限并运行，逐层对账逻辑模型、物理表和加工结果。 |
-| PG-067、077，全量表第 62、72 行 | F1/S11、F1/S12/T04 | 确认甲方测试与正式两套环境。在线帮助继续使用现有入口，本机帮助契约 Node 测试 2 个文件通过，验收需验证正式离线包、目标浏览器和跟版内容。 |
-
-现场测试同时跟踪安全测评、变更书面确认、两类介质、驻场、培训和签收。P95、稳态时长及负载配比按项目压测方案确认，协议原文的 3 秒、6 秒和 500 QPS 分项均须保留原始结果。 [正式压测方案](../../../docs/delivery-v2.2.5/07-performance-benchmark-plan-and-scripts.md)
-
-## 验证状态
+## 5. Gate 状态总览（截至 `4f6238c41`）
 
 | Gate | 当前状态 | 退出条件 |
 |---|---|---|
-| G0 需求及可运行基线 | **STAGE1_PASSED（本机验证通过，待实机登录冒烟）** | 保留 PDF／工作簿对账。两类 P0（YAML 重复键/门禁路径、`MdmChangePullSyncService`/`MdmDirectoryPullClient` `@Autowired`）与门户菜单升级契约已修复并通过本机 Spring 容器与 PostgreSQL 17.6 Liquibase 迁移验证；尚待部署后实机登录冒烟。 |
-| G1 设计与验收计划 | **IN_PROGRESS（待甲方输入项）** | 代码级口径（采购跨批次去重、部门统一严格模式、MDM 契约与并发提交安全、压测分项门禁、文档 125/29/144 口径与 9 类制度）已收口；仍待落实甲方实际 MQ/实时口径、权威部门目录、信创数据库与第三方系统联调输入。 |
-| G2 源码与开发验证 | **STAGE1_PASSED（全部评审代码缺陷已修复并回归通过）** | `review/20261202-feature-and-protocol-review.md` 列出的全部 18 项 P0/P1/P2 代码与脚本缺陷已完成修复并通过本机编译、单元/组件与 PostgreSQL 17.6 Testcontainers 集成验证（详见下文“2026-12-02 源码修复与阶段一验证记录”）。 |
-| G3 ARM64 正式产物 | **PENDING（未执行）** | 按正式构建入口在鲲鹏 ARM64 环境生成与源码 SHA 一致的镜像和归档，核对 `imgversion.conf`、制品清单、校验和及升级回退条件。 |
-| G4 部署和业务验收 | **PENDING（未执行）** | 正式包部署至 `/data/dts-stack` 后，完成真实角色、真实 Chrome 95 页面、采购/外部系统对账、安全测评与客户签收。 |
+| **G0 需求及可运行基线** | **IN_PROGRESS（二轮 P0 复开）** | 启动阻断已清零（`f5e0ddae3` 已在 `25.38` 健康运行）；二轮新核出 `GAP-14`（创建审批/维护者放行/归档/数据量）与 `GAP-23`（Keycloak 合规读回真实校验）两项 P0，须在 Wave R2-0 优先清零。 |
+| **G1 设计与验收计划** | **IN_PROGRESS（10 项待甲方确认口径）** | 45 条 GAP 源码实证与 52 份 F1 Task 方案已全面对齐；尚待甲方书面定版 10 项口径确认（`GAP-24~27、30~32、34、41、44`）与外部联调环境。 |
+| **G2 源码与开发验证** | **IN_PROGRESS（一轮通过，二轮 23 项待编码）** | 一轮 18 项缺陷 + 4 组缺口（`4f6238c41`）已全部通过阶段一测试；待 Wave R2-0 / R2-1 / R2-2 编码收口后再次执行全模块统一回归。 |
+| **G3 ARM64 正式产物** | **PARTIAL（`f5e0ddae3` 已出包；新基线待重编）** | 待二轮整改代码收口并推送后，在 `116.204.25.38:/opt/s10-stack/v2.2.5` 按 `imgversion.conf` 重新产出与受测 SHA 一致的正式 ARM64 镜像与交付包。 |
+| **G4 部署和业务验收** | **PENDING（待新正式包与现场取证）** | 经用户确认后升级部署至 `116.204.25.38:/data/dts-stack`，逐项完成真实 Chrome 95 / 360 / 奇安信验收、4 项转待验 GAP、8 项实施联调、500 QPS 实测、安全测评与客户签收。 |
 
-## 2026-12-02 源码修复与阶段一验证记录
+---
 
-- **P0 启动阻断与门户菜单契约**：修复 `dts-platform` `application.yml` 重复 `modeling` 键与 `dts.modeling.publication.quality-bypass` 路径；修复 `MdmChangePullSyncService` 与 `MdmDirectoryPullClient` 构造注入歧义（`@Autowired`）；修复 `PortalMenuImplementationOrderSeedContractTest` 并新增存量升级 Liquibase `20261202_03_portal_menu_data_filling_upgrade.xml`。
-- **F1 平台端核心闭环（S1/S3/S4/S5/S6/S7/S8/S10/S11）**：
-  - F1/S3 填报：新增 `20261202_11_fill_task_snapshot.xml` 冻结派发任务字段规则与 ODS 目标，补齐派发人校验、部门范围与草稿隔离、`byDepartment` 部门完成率、`GET /api/filling/forms/{id}/export.csv` 与审核入湖失败事务回滚。
-  - F1/S1 & F1/S5 审批：制度附件默认列表/下载严格隐藏未生效及驳回文件；JDBC 同步在严格模式下新资产默认 `PENDING_APPROVAL`（`enabled=false`），已发布资产变更进入暂存单，`approve` 真实发布/应用差异、`reject` 保持正式目录不变。
-  - F1/S4 脚本隔离：新增事务 `afterCommit` 调度、独立临时工作目录、`pb.environment().clear()` 最小白名单、超时强杀与清理。
-  - F1/S6 脱敏与备份：批量脱敏强制绑定已授权 `CatalogDataset`、禁止覆盖源表与系统表、零匹配规则显式失败；备份引入 `BackupCommandExecutor` 真实执行并校验非空制品与 SHA-256，不再伪造成功。
-  - F1/S7 & F1/S11 质量与通知：标准同步 SQL 改为返回违规明细行并对齐安全白名单；质量告警与待办收敛至 `ALERTED` + 责任人/维护者并支持复检恢复自动收口；新增报表通知对齐精确部门编码、角色交集与密级校验。
-  - F1/S8 & F1/S10 开放写入与运维监控：受控写入绑定数据集目标 JDBC 数据源（未绑定/不可写拒绝且零写入）；补齐磁盘容量与 Micrometer HTTP 接口耗时监控，接入 `DISK_USAGE`/`BACKUP_FAILURE` 真实指标与恢复状态机。
-- **F2/F3/F4/F5/F6 与交付脚本/底稿**：
-  - F2：批量发布正确处理 `PARTIAL` 与手动重试端点、未加载就绪摘要不盲目放行、永久删除影响预检未成功前禁用确认。
-  - F1/S9：大屏交互补齐条件触发（`triggerCondition`）、枚举值替换（`map-values`）、1 秒定时下限与运行态启停释放。
-  - F1/S2 & F4：实时微批支持主键复合水位 `(watermark, pk)` 原子推进与无主键 `_dts_row_hash` 幂等去重；增量同步支持辅键与无回看包容下界 `>=`。
-  - F1/S10 开放审计：`dts-dataservice` 发送与 `dts-admin` 接收贯通真实 `targetIp`、`affectedFeature`、`errorReason` 六要素。
-  - F5：部门统一迁移 `dryRun` 拆分至 `@Transactional(readOnly = true)` 克隆副本计算，并通过真实 Spring AOP 代理 `DeptCodeUnificationPostgresIT` 实测零落库零日志；新增 `GET /api/platform/directory/unification-mode`，平台侧 `COMPLETE` 严格拒绝旧 orgId 并放行合法数字标准编码。
-  - F6：`MdmChangePullSyncService` 修复 JSON 对象 `payload` 契约、整批成功后再原子推进游标并新增受控 `@Scheduled` 入口；`dts-mdm` 新增 `created_xid xid8` + `pg_snapshot_xmin(pg_current_snapshot())` 并发乱序提交保护并通过真实 PG 17.6 并发集成测试。
-  - F1/S12 & F3：采购三主题 STG 改按业务主键窗口函数去重并新增跨批次保留校验 SQL；按当前源码重打包 PJM r8 ZIP（100 文件含部门种子与 `resp_dept_code`）并刷新 `delivery-manifest.json` 与 `CONTENT-SHA256SUMS`；修复 `verify-delivery-manifest.sh` 缺件非零阻断与 `benchmark-dts-api.sh` 真实单表/复杂 BI 查询及协议全分项阈值判定；纠偏交付底稿 125/29/144 口径并补齐九类制度（含独立主数据与指标数据管理制度）。
-- **本机阶段一实测摘要**：
-  - `dts-platform`：1,838 源文件编译通过，R1A+R1B 定向套件 110/110 PASS，PostgreSQL 17.6 Liquibase 迁移（`QueryDatasetVersionJsonbPostgresIT`、`ModelPublicationQualityEvidenceRepositoryPostgresTest`）及邻近回归套件全部 PASS。
-  - `dts-admin`：全量单测 509/509 PASS；PG 17.6 真实事务代理 `DeptCodeUnificationPostgresIT` 及定向套件 46/46 PASS。
-  - `dts-ingestion`：定向实时微批与增量边界 33/33 PASS；`dts-dataservice`：全量 91/91 PASS；`dts-mdm`：单元 13/13 + PG 17.6 并发集成测试 5/5（合计 18/18 PASS）；`dts-analytics`：导出与大屏权限迁移定向 13/13 PASS。
-  - 前端：`dts-platform-webapp` 与 `dts-admin-webapp` `tsc --noEmit` 0 错误、Chrome 95 `LEGACY_BROWSER_BUILD=1` 生产构建全部通过，定向 Vitest 12 文件 73/73 PASS，Node 契约 5/5 PASS，Chrome 95 禁用扫描 0 命中。
-  - 静态清单与脚本：`verify-delivery-manifest.sh`（`checked=377 missing=0 mismatches=0`）、`CONTENT-SHA256SUMS` 全量 OK、独立缺件清单负向测试返回退出码 `1`，`benchmark-dts-api.sh` 本地模拟分项门禁测试通过。
-  - **未执行阶段**：阶段二（远程鲲鹏 ARM64 正式构建与交付包）、阶段三（`/data/dts-stack` 容器部署）、阶段四（真实页面/客户外部系统/安全测评与签收）均**未执行**。
+## 6. 历史记录：2026-12-02 一轮修复与阶段一验证存档（`f47a5f25e` → `4f6238c41`）
+
+- **一轮 18 项代码缺陷（`f47a5f25e`–`f5e0ddae3`）**：修复 `dts-platform` `application.yml` 重复键、`MdmChangePullSyncService`/`MdmDirectoryPullClient` 构造注入歧义、`PortalMenuImplementationOrderSeedContractTest`；收口填报任务快照/部门隔离、附件默认隐藏与元数据暂存审批、脚本提交后执行、脱敏数据集绑定、备份非空制品校验、质量告警状态与通知权限、开放写入绑定源、监控指标、F2 批量 `PARTIAL`/删除预检、F1/S9 大屏条件触发/定时器、F5 `dryRun` 只读事务与严格模式、F6 JSON `payload` 与 `xid8` 并发保护、PJM r8 重打包与 `verify-delivery-manifest.sh` 缺件阻断。
+- **一轮 4 组功能补齐（`4f6238c41`）**：落地 `JdbcBackupSnapshotExecutor` 与校验/演练 API/UI（GAP-16）、`PUT /api/keycloak/realm/security-policy` 与 `bin/dts-keycloak-apply-security-policy.sh`（GAP-23）、标准附件 `includePending`/`withdraw` 与工作台 SSO/外部待办/需求反馈（GAP-08/02）、默认关闭的 `MdmAuthorityWriteClient` 与跨服务只读 `audit-summary`/`audit-all`（F6/F5）。
+- **一轮远程构建与部署存档**：`f5e0ddae3` 已在 `116.204.25.38` 完成 7 个 ARM64 应用镜像构建与 `dts-patch-20261202-v225-r2` 补丁升级，`upgrade.sh check` 检查通过；`4f6238c41` 本机阶段一测试（`dts-platform` 21/21、`dts-admin` 46/46、`dts-mdm` 全量+PG IT、`dts-analytics`/`dts-ingestion` 单测、双前端 `tsc`/Vitest 18/18/Chrome 95 构建）全部通过，尚未在 `25.38` 重建部署。

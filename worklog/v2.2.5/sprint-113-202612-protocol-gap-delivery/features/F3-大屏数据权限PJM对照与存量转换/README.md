@@ -1,6 +1,6 @@
 # F3：大屏数据权限 PJM 部门编码对照与存量转换
 
-> 当前复核状态为 **IN_PROGRESS**。正式清单中仍是旧 PJM 模型包，权威部门目录核对及真实目标屏验收待执行。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+> 当前复核状态为 **STAGE1_DONE（`4f6238c41` 二轮复核，待权威部门目录核对与实机验收）**。一轮发现的 PJM r8 ZIP 与 `delivery-manifest.json` 漂移已按当前源码重打包刷新；仍待在旧鲲鹏 `116.204.25.38` 正式包环境下结合 F5 权威目录与真实目标屏完成验收。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
 
 - **标识**：`V225-F3`（承接 `v2.2.4` [Sprint 109 / F5/S4/T03](../../../../v2.2.4/sprint-109-202611-protocol-ui-review/features/F5-大屏数据权限与跨部门快速授权/stories/S4-查询与驾驶舱按范围执行/T03-PJM部门编码对照与存量目标屏平滑转换.md)）
 - **归属**：[Sprint 113](../../README.md) · 分支 `v2.2.5`
@@ -49,10 +49,10 @@
 | 阶段 | 状态 | 说明 |
 |---|---|---|
 | 源码与本机测试（含单元、契约、真实 PG 17.6 IT、真实 `dts-dbt:1.10.0` 构建） | **PASS** | `mvn test -Dtest="*DeptBindingMigration*,*Pjm*Test,ScreenPublishedQueryAndGrantScopeTest,ReportWordRendererTest"` 18/18 PASS（3 IT skipped without flag）；真实 PG 17.6 `ScreenDeptBindingMigrationPostgresIT` 3/3 PASS；真实 PG 17.6 `dbt build` 243/243 PASS + 负向阻断验证通过 |
-| 正式构建 / ARM64 交付包（84.99） | **PENDING** | 待本轮 Wave A 合入并推送后在鲲鹏环境正式构建 |
+| 正式构建 / ARM64 交付包（`116.204.25.38`） | **PENDING** | 待本轮代码收口后在旧鲲鹏 `116.204.25.38` 按 `imgversion.conf` 正式构建 |
 | 容器部署（`/data/dts-stack`） | **PENDING** | 尚未执行 |
 | 真实页面验收 | **PENDING** | 尚未执行 |
 
 ## 剩余工作与验收
 
-以 F5 权威目录和同源正式模型归档为前置，复验 TC11、TC12、TC17、TC22。 [Sprint 113 补齐计划](../../remaining-work.md#f2f6-核心能力)
+以 F5 权威部门目录和同源正式模型归档为前置，在旧鲲鹏 `116.204.25.38` 正式部署后复验 TC11、TC12、TC17、TC22 并联动 `GAP-29` 真实驾驶舱验收。 [Sprint 113 补齐计划](../../remaining-work.md#3-f2f6-核心能力剩余清单)

@@ -1,6 +1,6 @@
 # F5 全平台统一部门编码（V225-F5）
 
-> 当前复核状态为 **IN_PROGRESS**。迁移预演写事务与迁移完成后的部门校验仍需修复。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+> 当前复核状态为 **STAGE1_DONE（`4f6238c41` 二轮复核，待阶段 2–4 升级演练与验收）**。一轮发现的 `dryRun` 写事务、`COMPLETE` 严格模式及跨服务冲突盘点均已闭环（`DeptCodeUnificationPostgresIT` 真实事务代理验证零写入；`dts-platform`/`dts-analytics`/`dts-ingestion` 新增只读 `GET /api/internal/dept-unification/audit-summary` 及 `bin/dts-dept-code-unify.sh audit-all`）。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
 
 - **稳定标识**：`V225-F5`（承接 `v2.2.4/sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/` S1–S4 与原 `Sprint107/F4` 规则 `D33–D45`、`R36–R44`）
 - **归属**：[Sprint 113](../../README.md)
@@ -59,12 +59,12 @@
    - **CLI 迁移脚本校验**：
      - `bash -n bin/dts-dept-code-unify.sh` 与 `bin/dts-dept-code-unify.sh --help`：通过（exit 0，可执行权限 `-rwxr-xr-x`）。
 2. **阶段 2：正式构建 / 交付包（未执行）**
-   - 本轮未修改 `imgversion.conf`，未执行前端打包与 ARM64 镜像构建；待协调方合入提交后在 `116.204.84.99` 按仓库正式入口执行。
+   - 本轮未修改 `imgversion.conf`，待合并提交后在旧鲲鹏 `116.204.25.38` 按仓库正式入口执行 ARM64 镜像构建。
 3. **阶段 3：容器部署（未执行）**
-   - 待阶段 2 正式 ARM64 镜像与交付包产出后，在隔离备份副本完成 `bin/dts-dept-code-unify.sh` 升退演练，再按授权推进 `/data/dts-stack` 部署。
+   - 待阶段 2 正式 ARM64 镜像与交付包产出后，在隔离备份副本完成 `bin/dts-dept-code-unify.sh audit-all/migrate/rollback/complete` 升退演练，再按授权推进 `116.204.25.38:/data/dts-stack` 部署。
 4. **阶段 4：真实页面与业务验收（未执行）**
-   - 待阶段 3 部署完成后在 Chrome 95 与真实 PKI 证书登录环境下验证：管理端 `ops-config` 部门编码统一状态预览、手工调部门审批联动、大屏/目录/资产/工作台统一部门归属与旧会话失效行为。
+   - 待阶段 3 部署完成后在 Chrome 95 与真实 PKI 证书登录环境下验证：管理端 `ops-config` 部门编码统一状态预览、手工调部门审批联动、大屏/目录/资产/工作台统一部门归属与旧会话失效行为（TC16/18/23）。
 
 ## 剩余工作与验收
 
-先验证预演零写入和跨服务的冲突盘点，再进入严格编码校验。 [Sprint 113 补齐计划](../../remaining-work.md#f2f6-核心能力)
+阶段一源码与 PG 17.6 实库测试已收口；后续在 `116.204.25.38` 正式包隔离副本演练 `audit-all`、迁移与回退，并完成真实 Chrome 95 与 PKI 证书验收。 [Sprint 113 补齐计划](../../remaining-work.md#3-f2f6-核心能力剩余清单)
