@@ -1,0 +1,26 @@
+{
+  "rules" : "dts-model-import-rules/v1",
+  "archive" : "erp-procurement-dbt-model-20261202-r1-integrated.zip",
+  "packageChecksum" : "6cc07c1f4d8e6208f7d442d71c40e3f864273f538dbd474772b51b34461c3176",
+  "models" : 19,
+  "technicalNodes" : 95,
+  "errors" : 0,
+  "warnings" : 0,
+  "findings" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "model" : null,
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+  } ],
+  "toolVersion" : "development",
+  "toolCommit" : "unknown",
+  "rootCauses" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+    "recoveryAction" : null,
+    "occurrences" : 1,
+    "models" : [ ],
+    "files" : [ ]
+  } ]
+}

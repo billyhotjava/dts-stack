@@ -22,7 +22,11 @@
 ```text
 model/
 ├── README.md                                  # 本设计文档
-├── dbt/                                       # 标准 DTS dbt 模型工程（22 个模型 + 4 个对账测试）
+├── build_erp_model_zip.py                     # 可复现离线打包与 DTS 平台离线校验脚本
+├── erp-procurement-dbt-model-20261202-r1-integrated.zip        # 已通过离线校验的 DTS 集成模型包
+├── erp-procurement-dbt-model-20261202-r1-integrated.zip.sha256 # 模型包 SHA256 校验文件
+├── erp-procurement-platform-offline-check-20261202-r1.json     # ModelPackageOfflineCheck 校验报告（0 error / 0 warning）
+├── dbt/                                       # 标准 DTS dbt 模型工程（22 个模型 + 77 项测试）
 │   ├── dbt_project.yml                        # profile: dts, name: erp_procurement_analytics
 │   ├── package-contract.yml                   # 离线包契约
 │   ├── ods-tables.json                        # 3 张 API JSONB ODS 表物理契约
@@ -93,3 +97,26 @@ model/
 3. 在 `queryProject`（或独立预算接口）补充全量项目 `budget_mny`，补全未发起请购项目的预算总额。
 4. 如需上线 `L3-01 入库及时率` 与 `L3-02 入库延期天数`，在 `queryData` 补齐 `plan_in_date`。
 5. 甲方确认跨项目领料（`out_project_code ≠ budget_code`）的领用归属口径。
+
+---
+
+## 5. 离线模型包构建与校验
+
+可通过可复现打包脚本重新生成并校验 DTS 平台可导入的离线模型 ZIP 包：
+
+```bash
+python3 worklog/v2.2.4/s10/req/erp/model/build_erp_model_zip.py
+```
+
+脚本按 s10 正式模型包口径依次执行：
+1. 使用 `_tools/pjm/render_staging.py` 预展开非 ODS 模型 SQL 宏（仅保留 `config(...)`/`ref(...)`）并写入 `source-provenance.json`。
+2. 调用 DTS 平台 `ModelingSqlReadSetGuard`（`CheckModelSql`）核验全部 22 个模型 SQL。
+3. 拉起隔离 `postgres:17.6` + `dts-dbt:1.10.0` 执行两轮 `load_erp_sample_ods.py` + `dbt build`（99/99）验证重跑幂等，并执行 `dbt docs generate` 生成 `target/manifest.json` 与 `target/catalog.json`。
+4. 同步更新包内 `package-contract.yml`（`deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS`、`inventory` 计数），按白名单打包 ZIP（排除 `profiles.yml`、`logs/`、`run_results.json`、`partial_parse.msgpack`、`target/index.html` 等禁止条目）。
+5. 调用 `com.yuzhi.dts.platform.service.modeling.imports.check.ModelPackageOfflineCheck --format json` 强校验（要求 `errors = 0, warnings = 0`）并输出 `.sha256` 与校验报告。
+
+当前产物校验摘要：
+- 压缩包：`erp-procurement-dbt-model-20261202-r1-integrated.zip`（171,405 bytes，44 个文件）
+- 源码提交：`7ecc42ef8413d4074d786a92ec8cbde3f772d189`
+- SHA256：`9d5c5d4a1365d5a465f5603dde354a174eece227e8c3f64dca3bf52276d6c018`
+- 平台离线校验：`models = 19`、`technicalNodes = 95`、`errors = 0`、`warnings = 0`（仅 1 条预期 `INFO: DBT_RUNTIME_NOT_CERTIFIED`）
