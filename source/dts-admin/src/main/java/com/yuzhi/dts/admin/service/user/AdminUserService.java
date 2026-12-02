@@ -33,6 +33,7 @@ import com.yuzhi.dts.admin.service.audit.AuditV2Service;
 import com.yuzhi.dts.admin.service.audit.ButtonCodes;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAuthService;
+import com.yuzhi.dts.admin.service.openmdm.MdmAuthorityWriteClient;
 import com.yuzhi.dts.admin.repository.PersonProfileRepository;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.common.audit.ChangeSnapshot;
@@ -114,6 +115,7 @@ public class AdminUserService {
     private boolean organizationGroupProvisioningEnabled;
     private final ThreadLocal<ApprovalAuditCollector> approvalAuditCollector = new ThreadLocal<>();
     private final ThreadLocal<Boolean> suppressAuditFailure = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private MdmAuthorityWriteClient mdmAuthorityWriteClient;
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
     private static final String DEFAULT_PERSON_LEVEL = SecurityLevelCatalog.DEFAULT_PERSONNEL_SECURITY_LEVEL.code();
@@ -206,6 +208,15 @@ public class AdminUserService {
         this.managementClientSecret = managementClientSecret == null ? "" : managementClientSecret;
         this.targetClientId = targetClientId == null ? "dts-system" : targetClientId.trim();
         this.useClientRoles = useClientRoles;
+    }
+
+    @Autowired(required = false)
+    public void setMdmAuthorityWriteClient(MdmAuthorityWriteClient mdmAuthorityWriteClient) {
+        this.mdmAuthorityWriteClient = mdmAuthorityWriteClient;
+    }
+
+    private boolean isMdmWriteRoutingActive() {
+        return mdmAuthorityWriteClient != null && mdmAuthorityWriteClient.isWriteRoutingActive();
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
@@ -4558,6 +4569,19 @@ public class AdminUserService {
             RequestedDepartment department = requestedDepartment(requestedGroupPaths, accessToken);
             List<String> groupPaths = List.of();
             if (department != null) {
+                if (isMdmWriteRoutingActive() && department.node() != null) {
+                    String targetDeptCode = departmentAuthorityResolver.resolveCanonicalWriteCode(department.node());
+                    String personCode = userRepository
+                        .findByUsernameIgnoreCase(existing.getUsername())
+                        .map(AdminKeycloakUser::getPersonCode)
+                        .orElse(null);
+                    mdmAuthorityWriteClient.updatePersonDepartment(
+                        existing.getUsername(),
+                        personCode,
+                        targetDeptCode,
+                        actor
+                    );
+                }
                 setDepartmentAttributes(update, department.node());
             } else {
                 Optional<AdminKeycloakUser> approved = userRepository.findByUsernameIgnoreCase(existing.getUsername());

@@ -18,6 +18,27 @@ import type {
 import type { SecurityLevel } from "@/admin/types";
 import apiClient from "../apiClient";
 
+export interface RealmSecurityPolicyBaseline {
+	passwordPolicy?: string;
+	bruteForceProtected?: boolean;
+	permanentLockout?: boolean;
+	failureFactor?: number;
+	waitIncrementSeconds?: number;
+	maxFailureWaitSeconds?: number;
+	maxDeltaTimeSeconds?: number;
+}
+
+export interface RealmSecurityPolicy extends RealmSecurityPolicyBaseline {
+	realm?: string;
+	compliant?: boolean;
+	baselinePolicy?: RealmSecurityPolicyBaseline;
+	[key: string]: any;
+}
+
+export interface UpdateRealmSecurityPolicyPayload extends RealmSecurityPolicyBaseline {
+	useBaseline?: boolean;
+}
+
 /**
  * Keycloak用户管理API服务
  */
@@ -106,9 +127,18 @@ export class KeycloakUserService {
 		});
 	}
 
-	static getRealmSecurityPolicy(): Promise<Record<string, any>> {
-		return apiClient.get<Record<string, any>>({
+	static getRealmSecurityPolicy(): Promise<RealmSecurityPolicy> {
+		return apiClient.get<RealmSecurityPolicy>({
 			url: "/keycloak/realm/security-policy",
+		});
+	}
+
+	static updateRealmSecurityPolicy(
+		payload: UpdateRealmSecurityPolicyPayload = { useBaseline: true },
+	): Promise<RealmSecurityPolicy> {
+		return apiClient.put<RealmSecurityPolicy>({
+			url: "/keycloak/realm/security-policy",
+			data: payload,
 		});
 	}
 

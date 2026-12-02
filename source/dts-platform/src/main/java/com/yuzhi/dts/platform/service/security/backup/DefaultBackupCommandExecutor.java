@@ -9,19 +9,25 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
  * Default {@link BackupCommandExecutor} invoking a configured backup command/script
- * ({@code dts.backup.command}) or {@code bin/dts-backup}.
+ * ({@code dts.backup.command}), {@code bin/dts-backup}, or {@code pg_dump} when available;
+ * seamlessly delegates to {@link JdbcBackupSnapshotExecutor} when running in slim JRE containers
+ * without external backup binaries.
  */
 @Component
 public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
@@ -31,14 +37,26 @@ public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
 
     private final String configuredCommand;
     private final int defaultTimeoutSeconds;
+    private final JdbcBackupSnapshotExecutor jdbcSnapshotExecutor;
+
+    public DefaultBackupCommandExecutor(String configuredCommand, int defaultTimeoutSeconds) {
+        this(configuredCommand, defaultTimeoutSeconds, null);
+    }
 
     @Autowired
     public DefaultBackupCommandExecutor(
         @Value("${dts.backup.command:}") String configuredCommand,
-        @Value("${dts.backup.timeout-seconds:600}") int defaultTimeoutSeconds
+        @Value("${dts.backup.timeout-seconds:600}") int defaultTimeoutSeconds,
+        @Nullable JdbcBackupSnapshotExecutor jdbcSnapshotExecutor
     ) {
         this.configuredCommand = configuredCommand != null ? configuredCommand.trim() : "";
         this.defaultTimeoutSeconds = defaultTimeoutSeconds > 0 ? defaultTimeoutSeconds : DEFAULT_TIMEOUT_SECONDS;
+        this.jdbcSnapshotExecutor = jdbcSnapshotExecutor;
+    }
+
+    @Nullable
+    JdbcBackupSnapshotExecutor getJdbcSnapshotExecutor() {
+        return jdbcSnapshotExecutor;
     }
 
     @Override
@@ -47,28 +65,59 @@ public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
             return new BackupExecutionResult(-1, false, "", "", null, "备份执行参数缺失");
         }
 
-        List<String> baseCmd = resolveCommandTokens();
-        if (baseCmd.isEmpty()) {
+        if ("builtin:jdbc".equalsIgnoreCase(configuredCommand) || "jdbc".equalsIgnoreCase(configuredCommand)) {
+            if (jdbcSnapshotExecutor != null) {
+                return jdbcSnapshotExecutor.execute(request);
+            }
             return new BackupExecutionResult(
                 127,
                 false,
                 "",
                 "",
                 request.targetArtifactPath(),
-                "未配置有效的备份命令 (dts.backup.command)，且未检测到可执行的 bin/dts-backup"
+                "已指定内置 JDBC 快照模式，但 JdbcBackupSnapshotExecutor 未启用"
+            );
+        }
+
+        List<String> baseCmd = resolveCommandTokens();
+        if (baseCmd.isEmpty()) {
+            if (jdbcSnapshotExecutor != null) {
+                return jdbcSnapshotExecutor.execute(request);
+            }
+            return new BackupExecutionResult(
+                127,
+                false,
+                "",
+                "",
+                request.targetArtifactPath(),
+                "未配置有效的备份命令 (dts.backup.command)，且未检测到可执行的 bin/dts-backup、pg_dump 或内置 JDBC 快照执行器"
             );
         }
 
         String executable = baseCmd.get(0);
-        if ((executable.contains("/") || executable.contains("\\")) && !Files.exists(Path.of(executable))) {
-            return new BackupExecutionResult(
-                127,
-                false,
-                "",
-                "",
-                request.targetArtifactPath(),
-                "备份执行命令不存在：" + executable
-            );
+        if (executable.contains("/") || executable.contains("\\")) {
+            if (!Files.exists(Path.of(executable))) {
+                return new BackupExecutionResult(
+                    127,
+                    false,
+                    "",
+                    "",
+                    request.targetArtifactPath(),
+                    "备份执行命令不存在：" + executable
+                );
+            }
+        } else {
+            Path resolved = resolveExecutableOnPath(executable);
+            if (resolved == null) {
+                return new BackupExecutionResult(
+                    127,
+                    false,
+                    "",
+                    "",
+                    request.targetArtifactPath(),
+                    "备份执行命令不存在：" + executable
+                );
+            }
         }
 
         Path targetArtifact = request.targetArtifactPath();
@@ -98,6 +147,7 @@ public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
 
         boolean isDtsBackupScript = executable.endsWith("dts-backup");
         boolean isPgDump = executable.endsWith("pg_dump");
+        String engineName = isDtsBackupScript ? "DTS_BACKUP_SCRIPT" : (isPgDump ? "PG_DUMP" : "EXTERNAL_COMMAND");
 
         List<String> command = new ArrayList<>(baseCmd);
         if (isDtsBackupScript) {
@@ -134,6 +184,12 @@ public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
         pb.environment().put("DTS_BACKUP_OUTPUT", targetArtifact.toAbsolutePath().toString());
         if (request.planId() != null) {
             pb.environment().put("DTS_BACKUP_PLAN_ID", request.planId().toString());
+        }
+        if (request.baseRunId() != null) {
+            pb.environment().put("DTS_BACKUP_BASE_RUN_ID", request.baseRunId().toString());
+        }
+        if (request.sinceTimestamp() != null) {
+            pb.environment().put("DTS_BACKUP_SINCE_TIMESTAMP", request.sinceTimestamp().toString());
         }
 
         Process process;
@@ -180,7 +236,15 @@ public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
             String errMsg = exitCode == 0
                 ? null
                 : (StringUtils.hasText(stderr) ? truncate(stderr, 512) : "备份命令返回非零退出码：" + exitCode);
-            return new BackupExecutionResult(exitCode, false, stdout, stderr, produced, errMsg);
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("engine", engineName);
+            metadata.put("requestedMode", backupType);
+            metadata.put("effectiveMode", backupType);
+            metadata.put("scopeType", scopeType);
+            if (request.baseRunId() != null) {
+                metadata.put("parentRunId", request.baseRunId().toString());
+            }
+            return new BackupExecutionResult(exitCode, false, stdout, stderr, produced, errMsg, metadata);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             process.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -205,7 +269,37 @@ public class DefaultBackupCommandExecutor implements BackupCommandExecutor {
                 return List.of(p.toAbsolutePath().toString());
             }
         }
+        Path pgDump = resolveExecutableOnPath("pg_dump");
+        if (pgDump != null) {
+            return List.of(pgDump.toAbsolutePath().toString());
+        }
         return List.of();
+    }
+
+    @Nullable
+    private Path resolveExecutableOnPath(String binaryName) {
+        if (!StringUtils.hasText(binaryName)) {
+            return null;
+        }
+        String pathEnv = System.getenv("PATH");
+        if (!StringUtils.hasText(pathEnv)) {
+            return null;
+        }
+        String separator = System.getProperty("path.separator", ":");
+        for (String dir : pathEnv.split(Pattern.quote(separator))) {
+            if (!StringUtils.hasText(dir)) {
+                continue;
+            }
+            try {
+                Path candidate = Path.of(dir.trim(), binaryName);
+                if (Files.isRegularFile(candidate) && Files.isExecutable(candidate)) {
+                    return candidate;
+                }
+            } catch (Exception ignored) {
+                // skip malformed PATH segment
+            }
+        }
+        return null;
     }
 
     private java.util.Optional<Path> resolveNewestArtifactInDir(Path baseDir, Instant notBefore) {

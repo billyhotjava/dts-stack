@@ -1,5 +1,5 @@
-import { Badge, Button, Empty, Popover, Space, Spin, Switch, Tag, Typography } from "antd";
-import { Bell, CheckCheck } from "lucide-react";
+import { Badge, Button, Empty, Popover, Select, Space, Spin, Switch, Tag, Typography } from "antd";
+import { Bell, CheckCheck, ListTodo, MessageSquarePlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import apiClient from "@/api/apiClient";
@@ -32,6 +32,16 @@ const SOURCE_TYPE_META: Record<string, { label: string; color: string }> = {
 	APPROVAL_PENDING: { label: "待审批", color: "gold" },
 };
 
+const SOURCE_TYPE_FILTER_OPTIONS = [
+	{ label: "全部类型", value: "ALL" },
+	{ label: "新报表通知", value: "NEW_REPORT" },
+	{ label: "待审批提醒", value: "APPROVAL_PENDING" },
+	{ label: "需求反馈回复", value: "REQUIREMENT_REPLY" },
+	{ label: "待填报任务", value: "FILL_TASK" },
+	{ label: "质量告警", value: "QUALITY_ALERT" },
+	{ label: "运维告警", value: "OPS_ALERT" },
+];
+
 function isSafeRelativeRoute(route?: string | null): route is string {
 	if (!route) return false;
 	const trimmed = route.trim();
@@ -46,6 +56,7 @@ export default function NotificationBell() {
 	const [loading, setLoading] = useState(false);
 	const [markingAll, setMarkingAll] = useState(false);
 	const [unreadOnly, setUnreadOnly] = useState(false);
+	const [sourceTypeFilter, setSourceTypeFilter] = useState<string>("ALL");
 
 	const fetchUnreadCount = useCallback(async () => {
 		try {
@@ -60,12 +71,16 @@ export default function NotificationBell() {
 		}
 	}, []);
 
-	const fetchNotifications = useCallback(async (onlyUnread: boolean) => {
+	const fetchNotifications = useCallback(async (onlyUnread: boolean, sourceType: string) => {
 		setLoading(true);
 		try {
 			const list = await apiClient.get<NotificationItem[]>({
 				url: "/notifications",
-				params: { unreadOnly: onlyUnread, limit: 30 },
+				params: {
+					unreadOnly: onlyUnread,
+					sourceType: sourceType !== "ALL" ? sourceType : undefined,
+					limit: 30,
+				},
 				_skipErrorToast: true,
 			} as any);
 			setItems(Array.isArray(list) ? list : []);
@@ -103,10 +118,18 @@ export default function NotificationBell() {
 
 	useEffect(() => {
 		if (open) {
-			void fetchNotifications(unreadOnly);
+			void fetchNotifications(unreadOnly, sourceTypeFilter);
 			void fetchUnreadCount();
 		}
-	}, [fetchNotifications, fetchUnreadCount, open, unreadOnly]);
+	}, [fetchNotifications, fetchUnreadCount, open, sourceTypeFilter, unreadOnly]);
+
+	const handleNavigateWorkflow = (tab: "todos" | "requirements") => {
+		setOpen(false);
+		if (typeof window !== "undefined") {
+			window.dispatchEvent(new CustomEvent("dts:workflow-tab", { detail: tab }));
+		}
+		navigate(tab === "requirements" ? "/workbench/todo?tab=requirements" : "/workbench/todo");
+	};
 
 	const handleMarkAllRead = async () => {
 		setMarkingAll(true);
@@ -179,7 +202,21 @@ export default function NotificationBell() {
 				</Space>
 			</div>
 
-			<div style={{ maxHeight: 400, overflowY: "auto" }}>
+			<div className="mb-2 flex items-center justify-between gap-2">
+				<Select
+					size="small"
+					aria-label="按通知类型筛选"
+					value={sourceTypeFilter}
+					options={SOURCE_TYPE_FILTER_OPTIONS}
+					onChange={(val) => setSourceTypeFilter(val || "ALL")}
+					style={{ width: 150 }}
+				/>
+				<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+					共 {items.length} 条
+				</Typography.Text>
+			</div>
+
+			<div style={{ maxHeight: 360, overflowY: "auto" }}>
 				{loading ? (
 					<div className="flex items-center justify-center py-8">
 						<Spin size="small" />
@@ -238,6 +275,26 @@ export default function NotificationBell() {
 						})}
 					</div>
 				)}
+			</div>
+
+			<div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2">
+				<Button type="link" size="small" style={{ padding: 0 }} onClick={() => handleNavigateWorkflow("todos")}>
+					<span className="inline-flex items-center gap-1">
+						<ListTodo size={14} aria-hidden="true" />
+						待办中心
+					</span>
+				</Button>
+				<Button
+					type="link"
+					size="small"
+					style={{ padding: 0 }}
+					onClick={() => handleNavigateWorkflow("requirements")}
+				>
+					<span className="inline-flex items-center gap-1">
+						<MessageSquarePlus size={14} aria-hidden="true" />
+						提交需求反馈
+					</span>
+				</Button>
 			</div>
 		</div>
 	);

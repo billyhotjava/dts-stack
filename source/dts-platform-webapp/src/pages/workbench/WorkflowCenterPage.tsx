@@ -1,15 +1,19 @@
-import { Button, Card, Select, Space, Tag } from "antd";
+import { Button, Card, Input, Modal, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { CheckCircle2, ExternalLink, RefreshCw, Shield, Workflow } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, ExternalLink, Link2, MessageSquarePlus, Plus, RefreshCw, Shield, Workflow } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import apiClient from "@/api/apiClient";
 import workbenchService, { type WorkbenchTodoItem } from "@/api/services/workbenchService";
 import { PlatformSummaryCards } from "@/components/console-page";
 import { EmptyState } from "@/components/empty-state";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
 import { useRouter } from "@/routes/hooks";
+import { useUserInfo, useUserRoles } from "@/store/userStore";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
+import RequirementFeedbackPanel from "./components/RequirementFeedbackPanel";
 
 type UnifiedTodoItem = WorkbenchTodoItem & {
 	id?: string;
@@ -23,6 +27,39 @@ type UnifiedTodoItem = WorkbenchTodoItem & {
 	actionType?: string;
 	standardId?: string;
 };
+
+type ExternalTodoRecord = {
+	id: string;
+	sourceSystem: string;
+	externalTaskId: string;
+	title: string;
+	assigneeLogin: string;
+	assigneeDept?: string | null;
+	status: string;
+	externalUrl?: string | null;
+	dueAt?: string | null;
+	updatedAt?: string | null;
+};
+
+type ExternalSystemLink = {
+	id?: string;
+	entryKey: string;
+	name?: string | null;
+	url?: string | null;
+	description?: string | null;
+	enabled?: boolean | null;
+};
+
+type ExternalTodoDraft = {
+	sourceSystem: string;
+	externalTaskId: string;
+	title: string;
+	assigneeLogin: string;
+	assigneeDept: string;
+	externalUrl: string;
+};
+
+const EXTERNAL_TODO_ADMIN_ROLES = new Set(["ROLE_ADMIN", "ADMIN", "ROLE_OP_ADMIN", "OP_ADMIN", "OPADMIN"]);
 
 const TYPE_OPTIONS = [
 	{ label: "全部", value: "ALL" },
@@ -81,12 +118,26 @@ function isSafeInternalRoute(route?: string | null): route is string {
 	return trimmed.startsWith("/") && !trimmed.startsWith("//");
 }
 
+function isSafeHttpUrl(url?: string | null): url is string {
+	if (!url) return false;
+	const trimmed = url.trim();
+	if (!trimmed) return false;
+	const lower = trimmed.toLowerCase();
+	if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
+	try {
+		const parsed = new URL(trimmed);
+		return parsed.protocol === "http:" || parsed.protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+
 function isSafeExternalUrl(url?: string | null): url is string {
 	if (!url) return false;
 	const trimmed = url.trim();
 	if (!trimmed) return false;
-	if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return true;
 	if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+	if (isSafeHttpUrl(trimmed)) return true;
 	return false;
 }
 
@@ -97,14 +148,83 @@ function internalActionLabel(type: string): string {
 	return "前往处理";
 }
 
+function resolveInitialTab(): "todos" | "requirements" {
+	if (typeof window === "undefined") return "todos";
+	try {
+		const params = new URLSearchParams(window.location.search || "");
+		return params.get("tab") === "requirements" ? "requirements" : "todos";
+	} catch {
+		return "todos";
+	}
+}
+
+function stripExternalTitlePrefix(title?: string, sourceSystem?: string): string {
+	const raw = String(title || "").trim();
+	if (!raw) return "外部待办";
+	if (sourceSystem) {
+		const prefix = `[${sourceSystem}] `;
+		if (raw.startsWith(prefix)) {
+			return raw.slice(prefix.length).trim() || raw;
+		}
+	}
+	return raw;
+}
+
 export default function Page() {
 	const { push } = useRouter();
 	const canAccess = useMenuRouteAccess();
+	const userInfo = useUserInfo();
+	const rawRoles = useUserRoles();
+
+	const currentLogin = useMemo(() => {
+		const bag = (userInfo || {}) as Record<string, unknown>;
+		const candidate = userInfo?.username || bag.preferredUsername || bag.preferred_username || "";
+		return String(candidate).trim();
+	}, [userInfo]);
+
+	const isExternalTodoAdmin = useMemo(() => {
+		if (currentLogin.toLowerCase() === "opadmin") return true;
+		const list = Array.isArray(rawRoles) ? rawRoles : [];
+		return list.some((role) => EXTERNAL_TODO_ADMIN_ROLES.has(String(role || "").trim().toUpperCase()));
+	}, [currentLogin, rawRoles]);
+
+	const [activeView, setActiveView] = useState<"todos" | "requirements">(resolveInitialTab);
 	const [todos, setTodos] = useState<UnifiedTodoItem[]>([]);
+	const [externalTodoMeta, setExternalTodoMeta] = useState<Record<string, ExternalTodoRecord>>({});
+	const [externalLinks, setExternalLinks] = useState<ExternalSystemLink[]>([]);
+	const [linksLoading, setLinksLoading] = useState(false);
 	const [loading, setLoading] = useState(false);
+	const [mutatingTodoKey, setMutatingTodoKey] = useState<string | null>(null);
 	const [typeFilter, setTypeFilter] = useState<string>("ALL");
 
-	const loadTodos = async () => {
+	const [registerModalOpen, setRegisterModalOpen] = useState(false);
+	const [registerSaving, setRegisterSaving] = useState(false);
+	const [registerError, setRegisterError] = useState("");
+	const [draft, setDraft] = useState<ExternalTodoDraft>({
+		sourceSystem: "OA",
+		externalTaskId: "",
+		title: "",
+		assigneeLogin: "",
+		assigneeDept: "",
+		externalUrl: "",
+	});
+
+	const loadExternalLinks = useCallback(async () => {
+		setLinksLoading(true);
+		try {
+			const list = await apiClient.get<ExternalSystemLink[]>({
+				url: "/infra/external-links",
+				_skipErrorToast: true,
+			} as any);
+			setExternalLinks(Array.isArray(list) ? list : []);
+		} catch {
+			setExternalLinks([]);
+		} finally {
+			setLinksLoading(false);
+		}
+	}, []);
+
+	const loadTodos = useCallback(async () => {
 		setLoading(true);
 		try {
 			const list = await workbenchService.todos();
@@ -114,11 +234,147 @@ export default function Page() {
 		} finally {
 			setLoading(false);
 		}
-	};
+		if (isExternalTodoAdmin) {
+			try {
+				const rawExternal = await apiClient.get<ExternalTodoRecord[]>({
+					url: "/internal/workbench/external-todos",
+					_skipErrorToast: true,
+				} as any);
+				const index: Record<string, ExternalTodoRecord> = {};
+				if (Array.isArray(rawExternal)) {
+					for (const item of rawExternal) {
+						if (item.sourceSystem && item.externalTaskId) {
+							index[`${item.sourceSystem}::${item.externalTaskId}`] = item;
+						}
+					}
+				}
+				setExternalTodoMeta(index);
+			} catch {
+				setExternalTodoMeta({});
+			}
+		}
+	}, [isExternalTodoAdmin]);
 
 	useEffect(() => {
 		void loadTodos();
+	}, [loadTodos]);
+
+	useEffect(() => {
+		void loadExternalLinks();
+	}, [loadExternalLinks]);
+
+	useEffect(() => {
+		if (typeof window === "undefined") return;
+		const onSwitchTab = (event: Event) => {
+			const detail = (event as CustomEvent<string>).detail;
+			if (detail === "requirements" || detail === "todos") {
+				setActiveView(detail);
+			}
+		};
+		window.addEventListener("dts:workflow-tab", onSwitchTab);
+		return () => {
+			window.removeEventListener("dts:workflow-tab", onSwitchTab);
+		};
 	}, []);
+
+	const visibleExternalLinks = useMemo(
+		() => externalLinks.filter((item) => item.enabled !== false && isSafeHttpUrl(item.url)),
+		[externalLinks],
+	);
+
+	const handleOpenExternalSystem = (link: ExternalSystemLink) => {
+		if (!isSafeHttpUrl(link.url)) return;
+		if (link.entryKey) {
+			void apiClient
+				.post({
+					url: `/infra/external-links/${encodeURIComponent(link.entryKey)}/visit`,
+					data: { source: "workbench_todo_sso" },
+					_skipErrorToast: true,
+				} as any)
+				.catch(() => undefined);
+		}
+		window.open(link.url.trim(), "_blank", "noopener,noreferrer");
+	};
+
+	const handleUpdateExternalTodoStatus = async (record: UnifiedTodoItem, nextStatus: "DONE" | "CANCELLED") => {
+		if (!isExternalTodoAdmin || !record.sourceSystem || !record.externalTaskId) return;
+		const key = `${record.sourceSystem}::${record.externalTaskId}`;
+		const existing = externalTodoMeta[key];
+		setMutatingTodoKey(key);
+		try {
+			await apiClient.put({
+				url: "/internal/workbench/external-todos",
+				data: {
+					sourceSystem: record.sourceSystem,
+					externalTaskId: record.externalTaskId,
+					title: existing?.title || stripExternalTitlePrefix(record.title, record.sourceSystem),
+					assigneeLogin: existing?.assigneeLogin || currentLogin || "opadmin",
+					assigneeDept: existing?.assigneeDept || undefined,
+					status: nextStatus,
+					externalUrl: existing?.externalUrl ?? record.externalUrl ?? undefined,
+					dueAt: existing?.dueAt ?? record.dueAt ?? undefined,
+				},
+			});
+			toast.success(nextStatus === "DONE" ? "外部待办已标记为已办" : "外部待办已忽略");
+			await loadTodos();
+		} catch {
+			// handled by interceptor
+		} finally {
+			setMutatingTodoKey(null);
+		}
+	};
+
+	const openRegisterExternalTodoModal = () => {
+		setRegisterError("");
+		setDraft({
+			sourceSystem: "OA",
+			externalTaskId: `EXT-${Date.now()}`,
+			title: "",
+			assigneeLogin: currentLogin || "opadmin",
+			assigneeDept: "",
+			externalUrl: "",
+		});
+		setRegisterModalOpen(true);
+	};
+
+	const handleRegisterExternalTodo = async () => {
+		const sourceSystem = draft.sourceSystem.trim();
+		const externalTaskId = draft.externalTaskId.trim();
+		const title = draft.title.trim();
+		const assigneeLogin = draft.assigneeLogin.trim();
+		const externalUrl = draft.externalUrl.trim();
+		if (!sourceSystem || !externalTaskId || !title || !assigneeLogin) {
+			setRegisterError("请填写来源系统、外部任务编号、待办标题与办理人账号");
+			return;
+		}
+		if (externalUrl && !isSafeExternalUrl(externalUrl)) {
+			setRegisterError("外部跳转地址仅支持 http://、https:// 或站内相对路径");
+			return;
+		}
+		setRegisterSaving(true);
+		setRegisterError("");
+		try {
+			await apiClient.put({
+				url: "/internal/workbench/external-todos",
+				data: {
+					sourceSystem,
+					externalTaskId,
+					title,
+					assigneeLogin,
+					assigneeDept: draft.assigneeDept.trim() || undefined,
+					status: "OPEN",
+					externalUrl: externalUrl || undefined,
+				},
+			});
+			toast.success("外部待办样例已登记");
+			setRegisterModalOpen(false);
+			await loadTodos();
+		} catch (cause) {
+			setRegisterError(cause instanceof Error ? cause.message : "外部待办登记失败");
+		} finally {
+			setRegisterSaving(false);
+		}
+	};
 
 	const filteredTodos = useMemo(() => {
 		if (typeFilter === "ALL") return todos;
@@ -206,6 +462,10 @@ export default function Page() {
 					record.type === "ACCESS_APPROVAL" || record.type === "QUALITY" || record.type === "SCHEMA_DRIFT";
 				const safeRoute = isSafeInternalRoute(record.route) ? record.route.trim() : null;
 				const safeExternalUrl = isSafeExternalUrl(record.externalUrl) ? record.externalUrl.trim() : null;
+				const extKey =
+					record.sourceSystem && record.externalTaskId ? `${record.sourceSystem}::${record.externalTaskId}` : "";
+				const canManageExternal = Boolean(isExternalTodoAdmin && record.type === "EXTERNAL_TODO" && extKey);
+				const isUpdatingExternal = Boolean(extKey && mutatingTodoKey === extKey);
 
 				return [
 					{
@@ -229,8 +489,15 @@ export default function Page() {
 					{
 						key: "internal-route",
 						label: internalActionLabel(record.type),
-						hidden: isLegacyType || record.type === "EXTERNAL_TODO" || !safeRoute,
+						hidden:
+							isLegacyType ||
+							record.type === "EXTERNAL_TODO" ||
+							(record.type !== "REQUIREMENT_FEEDBACK" && !safeRoute),
 						onClick: () => {
+							if (record.type === "REQUIREMENT_FEEDBACK") {
+								setActiveView("requirements");
+								return;
+							}
 							if (safeRoute) push(safeRoute);
 						},
 					},
@@ -244,9 +511,26 @@ export default function Page() {
 							}
 						},
 					},
+					{
+						key: "external-done",
+						label: "标记已办",
+						hidden: !canManageExternal,
+						loading: isUpdatingExternal,
+						disabled: Boolean(mutatingTodoKey),
+						onClick: () => void handleUpdateExternalTodoStatus(record, "DONE"),
+					},
+					{
+						key: "external-cancel",
+						label: "忽略",
+						danger: true,
+						hidden: !canManageExternal,
+						loading: isUpdatingExternal,
+						disabled: Boolean(mutatingTodoKey),
+						onClick: () => void handleUpdateExternalTodoStatus(record, "CANCELLED"),
+					},
 				];
 			},
-			{ width: 160, fixed: false },
+			{ width: 240, fixed: false },
 		),
 	];
 
@@ -259,7 +543,22 @@ export default function Page() {
 						<Button disabled={!canAccess("/workbench")} onClick={() => push("/workbench")}>
 							返回工作台
 						</Button>
-						<Button type="primary" onClick={() => void loadTodos()}>
+						<Button
+							type={activeView === "requirements" ? "primary" : "default"}
+							onClick={() => setActiveView((prev) => (prev === "requirements" ? "todos" : "requirements"))}
+						>
+							<span className="inline-flex items-center gap-1">
+								<MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+								{activeView === "requirements" ? "返回待办清单" : "用户需求反馈"}
+							</span>
+						</Button>
+						<Button
+							type="primary"
+							onClick={() => {
+								void loadTodos();
+								void loadExternalLinks();
+							}}
+						>
 							<span className="inline-flex items-center gap-1">
 								<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
 								刷新待办
@@ -271,30 +570,147 @@ export default function Page() {
 				<PlatformSummaryCards items={stats} />
 			</Card>
 
-			<Card title="待办清单" extra={<Tag>{filteredTodos.length} 条</Tag>}>
-				<div className="mb-4 flex flex-wrap items-center gap-2">
-					<Select value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} style={{ width: 200 }} />
-					{canAccess("/security/dataset-access-approval") ? (
-						<Button onClick={() => push("/security/dataset-access-approval")}>审批入口</Button>
-					) : null}
-					{canAccess("/governance/rules/catalog") ? (
-						<Button onClick={() => push("/governance/rules/catalog")}>质量规则</Button>
-					) : null}
-				</div>
-				{filteredTodos.length ? (
-					<CompactTable
-						rowKey={(record, idx) =>
-							`${record.type}-${record.id || record.taskId || record.requestId || record.externalTaskId || record.datasetId || record.title || idx}`
-						}
-						columns={columns}
-						dataSource={filteredTodos}
-						loading={loading}
-						scroll={{ x: 1040 }}
-					/>
+			<Card
+				size="small"
+				title={
+					<span className="inline-flex items-center gap-1.5">
+						<Link2 className="h-4 w-4" aria-hidden="true" />
+						关联业务系统单点登录入口
+					</span>
+				}
+				extra={
+					<Space size={8}>
+						<Tag>{visibleExternalLinks.length} 个已配置</Tag>
+						<Button size="small" loading={linksLoading} onClick={() => void loadExternalLinks()}>
+							刷新入口
+						</Button>
+					</Space>
+				}
+				data-testid="workbench-sso-links-card"
+			>
+				{visibleExternalLinks.length > 0 ? (
+					<div className="flex flex-wrap gap-2">
+						{visibleExternalLinks.map((link) => (
+							<Button
+								key={link.entryKey}
+								onClick={() => handleOpenExternalSystem(link)}
+								title={link.description || link.url || undefined}
+							>
+								<span className="inline-flex items-center gap-1.5">
+									<span>{link.name || link.entryKey}</span>
+									<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+								</span>
+							</Button>
+						))}
+					</div>
 				) : (
-					<EmptyState title="暂无待办" description="当前没有待处理的事项。" />
+					<Typography.Text type="secondary">
+						暂未配置关联业务系统单点登录（SSO）入口。如需对接 OA、ERP、PLM 等外部系统，请联系管理员在“外部平台入口配置”中登记受信任的
+						http/https 地址并完成统一认证联调。
+					</Typography.Text>
 				)}
 			</Card>
+
+			{activeView === "requirements" ? (
+				<div className="-mx-4" data-testid="workflow-center-requirements-section">
+					<RequirementFeedbackPanel />
+				</div>
+			) : (
+				<Card title="待办清单" extra={<Tag>{filteredTodos.length} 条</Tag>}>
+					<div className="mb-4 flex flex-wrap items-center gap-2">
+						<Select value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} style={{ width: 200 }} />
+						{canAccess("/security/dataset-access-approval") ? (
+							<Button onClick={() => push("/security/dataset-access-approval")}>审批入口</Button>
+						) : null}
+						{canAccess("/governance/rules/catalog") ? (
+							<Button onClick={() => push("/governance/rules/catalog")}>质量规则</Button>
+						) : null}
+						{isExternalTodoAdmin ? (
+							<Button onClick={openRegisterExternalTodoModal} data-testid="register-external-todo-btn">
+								<span className="inline-flex items-center gap-1">
+									<Plus className="h-3.5 w-3.5" aria-hidden="true" />
+									登记外部待办
+								</span>
+							</Button>
+						) : null}
+					</div>
+					{filteredTodos.length ? (
+						<CompactTable
+							rowKey={(record, idx) =>
+								`${record.type}-${record.id || record.taskId || record.requestId || record.externalTaskId || record.datasetId || record.title || idx}`
+							}
+							columns={columns}
+							dataSource={filteredTodos}
+							loading={loading}
+							scroll={{ x: 1120 }}
+						/>
+					) : (
+						<EmptyState title="暂无待办" description="当前没有待处理的事项。" />
+					)}
+				</Card>
+			)}
+
+			<Modal
+				title="登记外部待办联调样例"
+				open={registerModalOpen}
+				confirmLoading={registerSaving}
+				okText="确认登记"
+				cancelText="取消"
+				onCancel={() => setRegisterModalOpen(false)}
+				onOk={() => void handleRegisterExternalTodo()}
+			>
+				<div className="space-y-3">
+					<div>
+						<div className="mb-1 text-xs text-muted-foreground">来源系统 *</div>
+						<Input
+							placeholder="例如 OA / ERP / PLM"
+							value={draft.sourceSystem}
+							onChange={(e) => setDraft((prev) => ({ ...prev, sourceSystem: e.target.value }))}
+						/>
+					</div>
+					<div>
+						<div className="mb-1 text-xs text-muted-foreground">外部任务编号 *</div>
+						<Input
+							placeholder="例如 OA-2026-001"
+							value={draft.externalTaskId}
+							onChange={(e) => setDraft((prev) => ({ ...prev, externalTaskId: e.target.value }))}
+						/>
+					</div>
+					<div>
+						<div className="mb-1 text-xs text-muted-foreground">待办标题 *</div>
+						<Input
+							placeholder="输入待办事项标题"
+							value={draft.title}
+							onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
+						/>
+					</div>
+					<div>
+						<div className="mb-1 text-xs text-muted-foreground">办理人账号 *</div>
+						<Input
+							placeholder="例如 opadmin"
+							value={draft.assigneeLogin}
+							onChange={(e) => setDraft((prev) => ({ ...prev, assigneeLogin: e.target.value }))}
+						/>
+					</div>
+					<div>
+						<div className="mb-1 text-xs text-muted-foreground">办理部门编码（可选）</div>
+						<Input
+							placeholder="例如 D01"
+							value={draft.assigneeDept}
+							onChange={(e) => setDraft((prev) => ({ ...prev, assigneeDept: e.target.value }))}
+						/>
+					</div>
+					<div>
+						<div className="mb-1 text-xs text-muted-foreground">外部跳转链接（可选）</div>
+						<Input
+							placeholder="https://oa.example.local/tasks/001"
+							value={draft.externalUrl}
+							onChange={(e) => setDraft((prev) => ({ ...prev, externalUrl: e.target.value }))}
+						/>
+					</div>
+					{registerError ? <Typography.Text type="danger">{registerError}</Typography.Text> : null}
+				</div>
+			</Modal>
 		</div>
 	);
 }

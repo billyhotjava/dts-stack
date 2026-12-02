@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
 import com.yuzhi.dts.admin.service.OrganizationService;
 import com.yuzhi.dts.admin.service.dto.personnel.PersonnelPayload;
+import com.yuzhi.dts.admin.service.openmdm.MdmAuthorityWriteClient;
 import com.yuzhi.dts.admin.service.personnel.PersonnelImportService;
 import com.yuzhi.dts.common.net.IpAddressUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,6 +43,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.core.io.ByteArrayResource;
 import java.util.concurrent.Executor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 @Service
@@ -59,6 +61,7 @@ public class MdmGatewayService {
     private final OrganizationService organizationService;
     private final com.yuzhi.dts.admin.repository.OrganizationRepository organizationRepository;
     private final Executor taskExecutor;
+    private MdmAuthorityWriteClient mdmAuthorityWriteClient;
 
     public MdmGatewayService(
         RestTemplateBuilder restTemplateBuilder,
@@ -79,6 +82,15 @@ public class MdmGatewayService {
             .setConnectTimeout(properties.getUpstream().getConnectTimeout())
             .setReadTimeout(properties.getUpstream().getReadTimeout())
             .build();
+    }
+
+    @Autowired(required = false)
+    public void setMdmAuthorityWriteClient(MdmAuthorityWriteClient mdmAuthorityWriteClient) {
+        this.mdmAuthorityWriteClient = mdmAuthorityWriteClient;
+    }
+
+    private boolean isMdmWriteRoutingActive() {
+        return mdmAuthorityWriteClient != null && mdmAuthorityWriteClient.isWriteRoutingActive();
     }
 
     public PullResult triggerUpstreamPull(Map<String, Object> requestPayload) {
@@ -296,6 +308,9 @@ public class MdmGatewayService {
 
             int orgsApplied = 0;
             if (!orgs.isEmpty()) {
+                if (isMdmWriteRoutingActive()) {
+                    mdmAuthorityWriteClient.syncInstitutionalOrganizations(orgs, "mdm-gateway");
+                }
                 orgsApplied = organizationService.syncFromMdm(orgs);
                 result.imported = orgsApplied;
                 LOG.info("mdm.callback.import.orgs file={} applied={} payloadDepts={}", result.file, orgsApplied, orgs.size());
@@ -305,6 +320,9 @@ public class MdmGatewayService {
             // 本批新建的部门在同步前查不到，会导致这些人员的部门名称为空。
             List<PersonnelPayload> users = validUserRows.stream().map(this::mapUserPayload).filter(Objects::nonNull).toList();
             if (!users.isEmpty() || !rejectedUsers.isEmpty()) {
+                if (isMdmWriteRoutingActive() && !users.isEmpty()) {
+                    mdmAuthorityWriteClient.syncInstitutionalPersons(users, "mdm-gateway");
+                }
                 // 不能用 Map.of：clientIp 取不到时为 null，会直接 NPE，导致整批人员静默不导入。
                 Map<String, Object> batchMeta = new LinkedHashMap<>();
                 batchMeta.put("file", result.file);

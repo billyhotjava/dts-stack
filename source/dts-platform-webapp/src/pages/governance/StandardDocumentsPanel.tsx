@@ -1,10 +1,14 @@
-import { Alert, Button, Card, Drawer, Form, Input, Modal, Space } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { Alert, Button, Card, Drawer, Form, Input, Modal, Space, Tag } from "antd";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { actionColumn, CompactTable } from "@/components/table";
+import { useUserInfo, useUserRoles } from "@/store/userStore";
 import {
+	canReviewDocumentFile,
+	canWithdrawDocumentFile,
 	extractDocumentErrorMessage,
 	renderDocumentApprovalTag,
+	resolveDocumentActor,
 	StandardDocumentFiles,
 } from "./StandardDocumentFiles";
 import {
@@ -16,6 +20,7 @@ import {
 	listDocumentGroups,
 	listPendingDocumentFiles,
 	rejectDocumentFile,
+	withdrawDocumentFile,
 } from "./standardDocumentsApi";
 
 export function StandardDocumentsPanel({
@@ -27,7 +32,10 @@ export function StandardDocumentsPanel({
 	hideHeader?: boolean;
 	createSignal?: number;
 }) {
-	const [request, setRequest] = useState({ keyword: "", page: 0, size: 10 });
+	const userInfo = useUserInfo();
+	const rawRoles = useUserRoles();
+	const actor = useMemo(() => resolveDocumentActor(userInfo, rawRoles), [userInfo, rawRoles]);
+	const [request, setRequest] = useState({ keyword: "", domain: "", page: 0, size: 10 });
 	const { page, size } = request;
 	const [data, setData] = useState<DocumentGroups>({ content: [], total: 0 });
 	const [loading, setLoading] = useState(false);
@@ -42,11 +50,12 @@ export function StandardDocumentsPanel({
 	const [pendingError, setPendingError] = useState("");
 	const [reviewTarget, setReviewTarget] = useState<{ file: DocumentFile; action: "approve" | "reject" } | null>(null);
 	const [reviewComment, setReviewComment] = useState("");
+	const [withdrawTarget, setWithdrawTarget] = useState<DocumentFile | null>(null);
 	const [reviewBusy, setReviewBusy] = useState(false);
 	const [form] = Form.useForm<{ code: string; name: string; domain?: string; version: string }>();
 
 	const loadPending = useCallback(async () => {
-		if (typeof listPendingDocumentFiles !== "function") return;
+		if (!canManage || typeof listPendingDocumentFiles !== "function") return;
 		setPendingLoading(true);
 		setPendingError("");
 		try {
@@ -57,7 +66,25 @@ export function StandardDocumentsPanel({
 		} finally {
 			setPendingLoading(false);
 		}
-	}, []);
+	}, [canManage]);
+
+	useEffect(() => {
+		if (canManage) {
+			void loadPending();
+		} else {
+			setPendingFiles([]);
+		}
+	}, [canManage, loadPending]);
+
+	const pendingCountByStandardId = useMemo(() => {
+		const counts: Record<string, number> = {};
+		for (const item of pendingFiles) {
+			if (item.standardId) {
+				counts[item.standardId] = (counts[item.standardId] || 0) + 1;
+			}
+		}
+		return counts;
+	}, [pendingFiles]);
 
 	const submitPendingReview = async () => {
 		if (!canManage || !reviewTarget || !reviewTarget.file.standardId) return;
@@ -83,6 +110,24 @@ export function StandardDocumentsPanel({
 		}
 	};
 
+	const submitPendingWithdraw = async () => {
+		if (!canManage || !withdrawTarget || !withdrawTarget.standardId || typeof withdrawDocumentFile !== "function") return;
+		setReviewBusy(true);
+		setPendingError("");
+		try {
+			await withdrawDocumentFile(withdrawTarget.standardId, withdrawTarget.id);
+			toast.success("已撤回附件申请");
+			setWithdrawTarget(null);
+			await loadPending();
+		} catch (cause) {
+			const msg = extractDocumentErrorMessage(cause, "撤回申请失败");
+			setPendingError(msg);
+			toast.error(msg);
+		} finally {
+			setReviewBusy(false);
+		}
+	};
+
 	useEffect(() => {
 		if (createSignal > 0 && canManage) {
 			form.resetFields();
@@ -94,7 +139,10 @@ export function StandardDocumentsPanel({
 		let active = true;
 		setLoading(true);
 		setError("");
-		void listDocumentGroups(request.keyword, request.page, request.size)
+		const fetchGroups = request.domain.trim()
+			? listDocumentGroups(request.keyword, request.page, request.size, request.domain)
+			: listDocumentGroups(request.keyword, request.page, request.size);
+		void fetchGroups
 			.then((next) => {
 				if (active) setData(next);
 			})
@@ -125,7 +173,27 @@ export function StandardDocumentsPanel({
 	};
 	const columns = [
 		{ title: "标准编码", dataIndex: "code" },
-		{ title: "标准名称", dataIndex: "name" },
+		{
+			title: "标准名称",
+			dataIndex: "name",
+			render: (value: string, row: DocumentGroup) => {
+				const pendingCount = canManage ? pendingCountByStandardId[row.id] || 0 : 0;
+				return (
+					<Space size={6} wrap>
+						<span>{value}</span>
+						{pendingCount > 0 ? (
+							<Tag
+								color="warning"
+								style={{ cursor: "pointer", marginRight: 0 }}
+								onClick={() => setSelected(row)}
+							>
+								待审 {pendingCount}
+							</Tag>
+						) : null}
+					</Space>
+				);
+			},
+		},
 		{ title: "分类", dataIndex: "domain", render: (value?: string) => value || "—" },
 		{ title: "当前版本", dataIndex: "currentVersion", render: (value?: string) => value || "—" },
 		actionColumn<DocumentGroup>((row) => [{ key: "files", label: "文件管理", onClick: () => setSelected(row) }]),
@@ -155,12 +223,27 @@ export function StandardDocumentsPanel({
 					aria-label="搜索标准文件分组"
 					placeholder="搜索标准编码或名称"
 					allowClear
-					style={{ width: 260, maxWidth: "100%" }}
+					style={{ width: 240, maxWidth: "100%" }}
 					onSearch={(value) => {
 						setRequest((current) => ({ ...current, keyword: value, page: 0 }));
 					}}
 				/>
-				<Button onClick={() => setRequest((current) => ({ ...current }))} disabled={loading}>
+				<Input.Search
+					aria-label="按分类筛选标准文件分组"
+					placeholder="按分类/域筛选"
+					allowClear
+					style={{ width: 180, maxWidth: "100%" }}
+					onSearch={(value) => {
+						setRequest((current) => ({ ...current, domain: value, page: 0 }));
+					}}
+				/>
+				<Button
+					onClick={() => {
+						setRequest((current) => ({ ...current }));
+						if (canManage) void loadPending();
+					}}
+					disabled={loading}
+				>
 					刷新
 				</Button>
 				{canManage ? (
@@ -170,7 +253,12 @@ export function StandardDocumentsPanel({
 							void loadPending();
 						}}
 					>
-						待审批附件
+						<span>待审批附件</span>
+						{pendingFiles.length > 0 ? (
+							<Tag color="warning" style={{ marginLeft: 6, marginRight: 0 }}>
+								{pendingFiles.length}
+							</Tag>
+						) : null}
 					</Button>
 				) : null}
 			</Space>
@@ -240,7 +328,13 @@ export function StandardDocumentsPanel({
 					key={selected.id}
 					group={selected}
 					canManage={canManage}
-					onClose={() => setSelected(null)}
+					onClose={() => {
+						setSelected(null);
+						if (canManage) void loadPending();
+					}}
+					onChanged={() => {
+						if (canManage) void loadPending();
+					}}
 				/>
 			) : null}
 			<Drawer
@@ -275,35 +369,68 @@ export function StandardDocumentsPanel({
 							{ title: "提交人", dataIndex: "submittedBy", width: 110, render: (v?: string) => v || "—" },
 							{ title: "变更说明", dataIndex: "changeReason", ellipsis: true, render: (v?: string) => v || "—" },
 							actionColumn<DocumentFile>(
-								(row) => [
-									{
-										key: "approve",
-										label: "通过",
-										disabled: reviewBusy || !row.standardId,
-										onClick: () => {
-											setPendingError("");
-											setReviewComment("");
-											setReviewTarget({ file: row, action: "approve" });
+								(row) => {
+									const allowWithdraw = canWithdrawDocumentFile(row, canManage, actor.login, actor.isAdmin);
+									const allowReview = canReviewDocumentFile(row, canManage, actor.login);
+									return [
+										{
+											key: "withdraw",
+											label: "撤回申请",
+											hidden: !allowWithdraw,
+											disabled: reviewBusy || !row.standardId,
+											onClick: () => {
+												setPendingError("");
+												setWithdrawTarget(row);
+											},
 										},
-									},
-									{
-										key: "reject",
-										label: "驳回",
-										danger: true,
-										disabled: reviewBusy || !row.standardId,
-										onClick: () => {
-											setPendingError("");
-											setReviewComment("");
-											setReviewTarget({ file: row, action: "reject" });
+										{
+											key: "approve",
+											label: "通过",
+											hidden: !allowReview,
+											disabled: reviewBusy || !row.standardId,
+											onClick: () => {
+												setPendingError("");
+												setReviewComment("");
+												setReviewTarget({ file: row, action: "approve" });
+											},
 										},
-									},
-								],
-								{ maxActions: 2 },
+										{
+											key: "reject",
+											label: "驳回",
+											hidden: !allowReview,
+											danger: true,
+											disabled: reviewBusy || !row.standardId,
+											onClick: () => {
+												setPendingError("");
+												setReviewComment("");
+												setReviewTarget({ file: row, action: "reject" });
+											},
+										},
+									];
+								},
+								{ maxActions: 3 },
 							),
 						]}
 					/>
 				</div>
 			</Drawer>
+			<Modal
+				title="撤回附件申请？"
+				okText="确认撤回"
+				cancelText="取消"
+				open={Boolean(withdrawTarget)}
+				confirmLoading={reviewBusy}
+				okButtonProps={{ disabled: !canManage }}
+				onCancel={() => setWithdrawTarget(null)}
+				onOk={() => void submitPendingWithdraw()}
+			>
+				<div className="space-y-3">
+					<p>
+						确认撤回“<strong>{withdrawTarget?.fileName}</strong>”的待审批申请？
+					</p>
+					{pendingError ? <Alert type="error" showIcon message={pendingError} /> : null}
+				</div>
+			</Modal>
 			<Modal
 				title={reviewTarget?.action === "approve" ? "审批通过附件申请" : "驳回附件申请"}
 				okText={reviewTarget?.action === "approve" ? "确认通过" : "确认驳回"}

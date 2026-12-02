@@ -6,6 +6,7 @@ import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.security.AuthoritiesConstants;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
+import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminRestClient;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAuthService;
 import com.yuzhi.dts.admin.service.inmemory.InMemoryStores;
 import com.yuzhi.dts.admin.service.user.AdminUserService;
@@ -53,6 +54,7 @@ import java.util.stream.Collectors;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -3814,6 +3816,8 @@ public class KeycloakApiResource {
         }
     }
 
+    private static final String AUDIT_KEYCLOAK_REALM_SECURITY_POLICY_UPDATE = "KEYCLOAK_REALM_SECURITY_POLICY_UPDATE";
+
     @GetMapping("/keycloak/realm/security-policy")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRealmSecurityPolicy() {
         try {
@@ -3822,6 +3826,216 @@ public class KeycloakApiResource {
         } catch (Exception ex) {
             LOG.warn("Failed to fetch realm security policy: {}", ex.getMessage());
             return ResponseEntity.ok(ApiResponse.ok(Map.of()));
+        }
+    }
+
+    @PutMapping("/keycloak/realm/security-policy")
+    @PreAuthorize("hasAnyAuthority('" + AuthoritiesConstants.SYS_ADMIN + "','" + AuthoritiesConstants.AUTH_ADMIN + "')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> updateRealmSecurityPolicy(
+        @RequestBody(required = false) Map<String, Object> body,
+        HttpServletRequest request
+    ) {
+        final boolean useBaseline;
+        final Map<String, Object> policyPatch;
+        try {
+            if (body == null || body.isEmpty()) {
+                useBaseline = true;
+                policyPatch = KeycloakAdminRestClient.baselineSecurityPolicy();
+            } else {
+                boolean requestedBaseline = false;
+                if (body.containsKey("useBaseline") && body.get("useBaseline") != null) {
+                    requestedBaseline = parseStrictBooleanFlag("useBaseline", body.get("useBaseline"));
+                }
+                Map<String, Object> customFields = new LinkedHashMap<>(body);
+                customFields.remove("useBaseline");
+                if (requestedBaseline) {
+                    useBaseline = true;
+                    Map<String, Object> merged = new LinkedHashMap<>(KeycloakAdminRestClient.baselineSecurityPolicy());
+                    if (!customFields.isEmpty()) {
+                        merged.putAll(KeycloakAdminRestClient.sanitizeSecurityPolicyPatch(customFields));
+                    }
+                    policyPatch = merged;
+                } else {
+                    useBaseline = false;
+                    policyPatch = KeycloakAdminRestClient.sanitizeSecurityPolicyPatch(customFields);
+                }
+            }
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+        }
+
+        String actor = currentUser();
+        Map<String, Object> beforeSummary = Map.of();
+        try {
+            String token = adminAccessToken();
+            KeycloakAdminRestClient restClient = resolveKeycloakAdminRestClient();
+            beforeSummary = summarizeRealmSecurityPolicyForAudit(safeReadRealmSecurityPolicy(restClient, token));
+            Map<String, Object> updated = restClient.updateRealmSecurityPolicy(policyPatch, token);
+            Map<String, Object> afterSummary = summarizeRealmSecurityPolicyForAudit(updated);
+            recordRealmSecurityPolicyAudit(
+                actor,
+                AuditResultStatus.SUCCESS,
+                beforeSummary,
+                afterSummary,
+                policyPatch,
+                useBaseline,
+                null,
+                request
+            );
+            return ResponseEntity.ok(ApiResponse.ok(updated));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
+        } catch (RuntimeException ex) {
+            String errorMsg = Optional.ofNullable(ex.getMessage())
+                .filter(StringUtils::hasText)
+                .orElse("更新 Keycloak Realm 安全策略失败");
+            LOG.warn("Failed to update realm security policy: {}", errorMsg);
+            recordRealmSecurityPolicyAudit(
+                actor,
+                AuditResultStatus.FAILED,
+                beforeSummary,
+                Map.of(),
+                policyPatch,
+                useBaseline,
+                errorMsg,
+                request
+            );
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(errorMsg));
+        }
+    }
+
+    private static boolean parseStrictBooleanFlag(String field, Object raw) {
+        if (raw instanceof Boolean boolVal) {
+            return boolVal;
+        }
+        if (raw instanceof String text) {
+            String trimmed = text.trim();
+            if ("true".equalsIgnoreCase(trimmed)) {
+                return true;
+            }
+            if ("false".equalsIgnoreCase(trimmed)) {
+                return false;
+            }
+        }
+        throw new IllegalArgumentException(field + " 必须为布尔值");
+    }
+
+    private KeycloakAdminRestClient resolveKeycloakAdminRestClient() {
+        if (keycloakAdminClient instanceof KeycloakAdminRestClient restClient) {
+            return restClient;
+        }
+        if (keycloakAdminClient instanceof org.springframework.aop.framework.Advised advised) {
+            try {
+                Object target = advised.getTargetSource().getTarget();
+                if (target instanceof KeycloakAdminRestClient restClient) {
+                    return restClient;
+                }
+            } catch (Exception ex) {
+                LOG.debug("Failed to unwrap KeycloakAdminClient proxy: {}", ex.getMessage());
+            }
+        }
+        throw new IllegalStateException("当前 Keycloak 管理客户端不支持更新 Realm 安全策略");
+    }
+
+    private Map<String, Object> safeReadRealmSecurityPolicy(KeycloakAdminRestClient restClient, String token) {
+        try {
+            Map<String, Object> current = restClient.getRealmSecurityPolicy(token);
+            return current == null ? Map.of() : current;
+        } catch (Exception ex) {
+            LOG.debug("Unable to read pre-update realm security policy: {}", ex.getMessage());
+            return Map.of();
+        }
+    }
+
+    private Map<String, Object> summarizeRealmSecurityPolicyForAudit(Map<String, Object> policy) {
+        if (policy == null || policy.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Object> summary = new LinkedHashMap<>();
+        for (String key : List.of(
+            "realm",
+            "passwordPolicy",
+            "bruteForceProtected",
+            "permanentLockout",
+            "failureFactor",
+            "waitIncrementSeconds",
+            "maxFailureWaitSeconds",
+            "maxDeltaTimeSeconds",
+            "compliant"
+        )) {
+            if (policy.containsKey(key)) {
+                summary.put(key, policy.get(key));
+            }
+        }
+        return summary;
+    }
+
+    private void recordRealmSecurityPolicyAudit(
+        String actor,
+        AuditResultStatus result,
+        Map<String, Object> beforeSummary,
+        Map<String, Object> afterSummary,
+        Map<String, Object> patch,
+        boolean useBaseline,
+        String errorMessage,
+        HttpServletRequest request
+    ) {
+        if (!StringUtils.hasText(actor)) {
+            return;
+        }
+        try {
+            String realmName = Optional.ofNullable(afterSummary.get("realm"))
+                .or(() -> Optional.ofNullable(beforeSummary.get("realm")))
+                .map(Object::toString)
+                .filter(StringUtils::hasText)
+                .orElse("S10");
+            String uri = Optional.ofNullable(request)
+                .map(HttpServletRequest::getRequestURI)
+                .orElse("/api/keycloak/realm/security-policy");
+            String method = request != null ? request.getMethod() : "PUT";
+            String summaryText = result == AuditResultStatus.SUCCESS
+                ? (useBaseline ? "应用 Keycloak Realm 安全策略基线：" : "更新 Keycloak Realm 安全策略：") + realmName
+                : "更新 Keycloak Realm 安全策略失败：" + realmName;
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("realm", realmName);
+            detail.put("useBaseline", useBaseline);
+            detail.put("before", beforeSummary);
+            detail.put("after", afterSummary);
+            detail.put("patch", patch);
+            if (StringUtils.hasText(errorMessage)) {
+                detail.put("error", errorMessage);
+            }
+            AuditActionRequest.Builder builder = AuditActionRequest
+                .builder(actor, AUDIT_KEYCLOAK_REALM_SECURITY_POLICY_UPDATE)
+                .actorName(resolveActorDisplayName(actor))
+                .actorRoles(currentUserAuthorities())
+                .moduleOverride("system-admin", "系统管理")
+                .operationOverride(
+                    AUDIT_KEYCLOAK_REALM_SECURITY_POLICY_UPDATE,
+                    "更新 Keycloak Realm 安全策略",
+                    AuditOperationKind.UPDATE
+                )
+                .summary(summaryText)
+                .result(result)
+                .client(clientIp(request), request != null ? request.getHeader("User-Agent") : null)
+                .request(uri, method)
+                .target("keycloak_realm", realmName, realmName)
+                .metadata("realm", realmName)
+                .metadata("useBaseline", useBaseline)
+                .detail("detail", detail);
+            if (result == AuditResultStatus.SUCCESS && (!beforeSummary.isEmpty() || !afterSummary.isEmpty())) {
+                builder.changeSnapshot(beforeSummary, afterSummary, "keycloak_realm_security_policy");
+            }
+            if (StringUtils.hasText(errorMessage)) {
+                builder.errorMessage(errorMessage);
+            }
+            auditV2Service.record(builder.build());
+        } catch (Exception ex) {
+            LOG.warn(
+                "Failed to record V2 audit for action [{}]: {}",
+                AUDIT_KEYCLOAK_REALM_SECURITY_POLICY_UPDATE,
+                ex.getMessage()
+            );
         }
     }
 

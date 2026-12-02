@@ -895,7 +895,12 @@ export const updateStandard = (id: string, data: any) => api.put({ url: `/modeli
 export const deleteStandard = (id: string) => api.delete({ url: `/modeling/standards/${id}` });
 export const archiveStandard = (id: string) => api.post({ url: `/modeling/standards/${id}/archive` });
 export const listStandardVersions = (id: string) => api.get({ url: `/modeling/standards/${id}/versions` });
-export const listStandardAttachments = (id: string) => api.get({ url: `/modeling/standards/${id}/attachments` });
+export const listStandardAttachments = (id: string, includePending?: boolean) =>
+	api.get(
+		includePending
+			? { url: `/modeling/standards/${id}/attachments`, params: { includePending: true } }
+			: { url: `/modeling/standards/${id}/attachments` },
+	);
 export const importStandards = (formData: FormData) => api.post({ url: "/modeling/standards/import", data: formData });
 export const uploadStandardAttachment = (id: string, formData: FormData) =>
 	api.post({

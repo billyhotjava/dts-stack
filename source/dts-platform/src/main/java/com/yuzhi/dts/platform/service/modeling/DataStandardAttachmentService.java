@@ -214,6 +214,41 @@ public class DataStandardAttachmentService {
         return DataStandardMapper.toDto(attachment);
     }
 
+    public DataStandardAttachmentDto withdraw(UUID standardId, UUID attachmentId, String activeDeptHeader) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureWritable(standard, activeDeptHeader);
+        DataStandardAttachment attachment = attachmentRepository
+            .findByIdAndStandard(attachmentId, standard)
+            .orElseThrow(() -> new EntityNotFoundException("附件不存在"));
+        String status = attachment.getApprovalStatus();
+        String normalizedStatus = StringUtils.hasText(status) ? status.trim().toUpperCase(Locale.ROOT) : "";
+        if (!normalizedStatus.startsWith("PENDING_")) {
+            throw new IllegalStateException("仅待审批状态的附件申请可撤回，当前状态：" + status);
+        }
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("");
+        boolean isSubmitter =
+            StringUtils.hasText(attachment.getSubmittedBy()) &&
+            StringUtils.hasText(actor) &&
+            attachment.getSubmittedBy().trim().equalsIgnoreCase(actor.trim());
+        boolean isAdmin =
+            SecurityUtils.isOpAdminAccount() ||
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.ADMIN);
+        if (!isSubmitter && !isAdmin) {
+            throw new AccessDeniedException("仅原提交人或维护管理员可撤回该附件申请");
+        }
+        if ("PENDING_DELETE".equals(normalizedStatus)) {
+            attachment.setApprovalStatus("ACTIVE");
+            attachment.setChangeReason(null);
+            attachment.setSubmittedBy(null);
+            attachment.setSubmittedAt(null);
+        } else {
+            attachment.setApprovalStatus("WITHDRAWN");
+            attachment.setApprovalComment("申请人已撤回申请");
+        }
+        attachmentRepository.save(attachment);
+        return DataStandardMapper.toDto(attachment);
+    }
+
     public List<DataStandardAttachmentDto> listPendingApprovals() {
         return attachmentRepository
             .findByApprovalStatusStartingWithOrderBySubmittedAtDesc("PENDING_")

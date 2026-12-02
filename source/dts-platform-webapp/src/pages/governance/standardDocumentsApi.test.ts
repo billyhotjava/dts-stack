@@ -1,15 +1,48 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { downloadDocumentFile, listDocumentGroups, uploadDocumentFile } from "./standardDocumentsApi";
+import {
+	downloadDocumentFile,
+	listDocumentFiles,
+	listDocumentGroups,
+	uploadDocumentFile,
+	withdrawDocumentFile,
+} from "./standardDocumentsApi";
 
-const api = vi.hoisted(() => ({ list: vi.fn(), upload: vi.fn(), get: vi.fn() }));
-vi.mock("@/api/platformApi", () => ({ listStandards: api.list, uploadStandardAttachment: api.upload }));
-vi.mock("@/api/apiClient", () => ({ default: { get: api.get } }));
+const api = vi.hoisted(() => ({ list: vi.fn(), listAttachments: vi.fn(), upload: vi.fn(), get: vi.fn(), post: vi.fn() }));
+vi.mock("@/api/platformApi", () => ({
+	listStandards: api.list,
+	listStandardAttachments: api.listAttachments,
+	uploadStandardAttachment: api.upload,
+}));
+vi.mock("@/api/apiClient", () => ({ default: { get: api.get, post: api.post } }));
 const settings = { allowedExtensions: ["doc", "docx", "pdf"], maxFileSize: 1024 };
 beforeEach(() => vi.clearAllMocks());
 it("requests the actual catalogue page and trims its search", async () => {
 	api.list.mockResolvedValue({ content: [], total: 0 });
 	await expect(listDocumentGroups(" 项目 ", 2, 20)).resolves.toEqual({ content: [], total: 0 });
 	expect(api.list).toHaveBeenCalledWith({ keyword: "项目", page: 2, size: 20 });
+});
+it("passes trimmed domain when filtering document groups by domain", async () => {
+	api.list.mockResolvedValue({ content: [], total: 0 });
+	await listDocumentGroups("", 0, 10, " 项目管理 ");
+	expect(api.list).toHaveBeenCalledWith({ keyword: undefined, page: 0, size: 10, domain: "项目管理" });
+});
+it("passes includePending only when explicitly requested", async () => {
+	api.listAttachments.mockResolvedValue([]);
+	await listDocumentFiles("standard-1");
+	expect(api.listAttachments).toHaveBeenLastCalledWith("standard-1");
+	await listDocumentFiles("standard-1", { includePending: true });
+	expect(api.listAttachments).toHaveBeenLastCalledWith("standard-1", true);
+});
+it("posts withdraw request to the attachment withdraw endpoint", async () => {
+	api.post.mockResolvedValue({ id: "file-1", approvalStatus: "WITHDRAWN" });
+	await expect(withdrawDocumentFile("standard-1", "file-1")).resolves.toEqual({
+		id: "file-1",
+		approvalStatus: "WITHDRAWN",
+	});
+	expect(api.post).toHaveBeenCalledWith({
+		url: "/modeling/standards/standard-1/attachments/file-1/withdraw",
+		_skipErrorToast: true,
+	});
 });
 it("uses authenticated API download rather than an unprotected browser URL", async () => {
 	await downloadDocumentFile("standard-1", "file-1");

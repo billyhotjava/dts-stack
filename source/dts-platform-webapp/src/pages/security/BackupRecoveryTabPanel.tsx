@@ -1,9 +1,33 @@
-import { DownloadOutlined, PlayCircleOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Tag } from "antd";
+import {
+	DownloadOutlined,
+	PlayCircleOutlined,
+	PlusOutlined,
+	RedoOutlined,
+	SafetyCertificateOutlined,
+} from "@ant-design/icons";
+import {
+	Alert,
+	Button,
+	Card,
+	Descriptions,
+	Form,
+	Input,
+	InputNumber,
+	Modal,
+	Popconfirm,
+	Select,
+	Space,
+	Switch,
+	Tag,
+	Tooltip,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
+	type BackupChainNodeResult,
+	type BackupTableVerifyItem,
+	type BackupVerifyRestoreResult,
 	createBackupPlan,
 	deleteBackupPlan,
 	getBackupReport,
@@ -11,14 +35,106 @@ import {
 	listBackupPlans,
 	listDrills,
 	recordDrill,
+	restoreBackupRun,
 	type SecurityBackupPlan,
 	type SecurityBackupRun,
 	type SecurityDisasterRecoveryDrill,
 	triggerBackupPlan,
 	updateBackupPlan,
+	verifyBackupRun,
 } from "@/api/securityExtendedApi";
 import { CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
+
+type ParsedRunDetails = {
+	checksum?: string;
+	artifactSizeBytes?: number;
+	engine?: string;
+	effectiveMode?: string;
+	tableCount?: number;
+	totalRows?: number;
+	parentRunId?: string;
+	storageFallbackUsed?: boolean;
+	notes?: string;
+	errorMessage?: string;
+};
+
+function parseRunDetails(run: SecurityBackupRun): ParsedRunDetails {
+	const result: ParsedRunDetails = {};
+	if (run.checksum) {
+		result.checksum = String(run.checksum).trim();
+	}
+	if (!run.detailsJson) {
+		return result;
+	}
+	try {
+		const raw = JSON.parse(run.detailsJson) as Record<string, unknown>;
+		if (raw && typeof raw === "object") {
+			const sha = raw.sha256 || raw.checksum;
+			if (typeof sha === "string" && sha.trim()) {
+				result.checksum = sha.trim();
+			}
+			if (typeof raw.artifactSizeBytes === "number" && Number.isFinite(raw.artifactSizeBytes)) {
+				result.artifactSizeBytes = raw.artifactSizeBytes;
+			}
+			if (typeof raw.engine === "string" && raw.engine.trim()) {
+				result.engine = raw.engine.trim();
+			}
+			if (typeof raw.effectiveMode === "string" && raw.effectiveMode.trim()) {
+				result.effectiveMode = raw.effectiveMode.trim();
+			}
+			if (typeof raw.tableCount === "number" && Number.isFinite(raw.tableCount)) {
+				result.tableCount = raw.tableCount;
+			}
+			if (typeof raw.totalRows === "number" && Number.isFinite(raw.totalRows)) {
+				result.totalRows = raw.totalRows;
+			}
+			if (typeof raw.parentRunId === "string" && raw.parentRunId.trim()) {
+				result.parentRunId = raw.parentRunId.trim();
+			}
+			if (typeof raw.storageFallbackUsed === "boolean") {
+				result.storageFallbackUsed = raw.storageFallbackUsed;
+			}
+			if (typeof raw.notes === "string" && raw.notes.trim()) {
+				result.notes = raw.notes.trim();
+			}
+			if (typeof raw.errorMessage === "string" && raw.errorMessage.trim()) {
+				result.errorMessage = raw.errorMessage.trim();
+			}
+		}
+	} catch {
+		// ignore malformed detailsJson
+	}
+	return result;
+}
+
+function formatBytes(bytes?: number | null): string {
+	if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return "-";
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+	if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+	return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function shortChecksum(checksum?: string | null): string {
+	if (!checksum) return "-";
+	const trimmed = String(checksum).trim();
+	return trimmed.length > 12 ? `${trimmed.slice(0, 12)}...` : trimmed;
+}
+
+function tableStatusTag(status?: string | null) {
+	const upper = String(status || "").toUpperCase();
+	if (upper === "COMPATIBLE" || upper === "READY_FOR_RESTORE") {
+		return <Tag color="green">{upper === "COMPATIBLE" ? "结构兼容" : "可恢复"}</Tag>;
+	}
+	if (upper === "TABLE_MISSING") {
+		return <Tag color="red">目标表缺失</Tag>;
+	}
+	if (upper === "COLUMN_MISMATCH") {
+		return <Tag color="orange">列结构差异</Tag>;
+	}
+	return <Tag>{status || "-"}</Tag>;
+}
 
 const BACKUP_TYPE_OPTIONS = [
 	{ label: "FULL（全量备份）", value: "FULL" },
@@ -83,6 +199,10 @@ export function BackupRecoveryTabPanel() {
 	const [runsPlan, setRunsPlan] = useState<SecurityBackupPlan | null>(null);
 	const [runs, setRuns] = useState<SecurityBackupRun[]>([]);
 	const [runsLoading, setRunsLoading] = useState(false);
+	const [verifyingRunId, setVerifyingRunId] = useState<string | null>(null);
+	const [restoringRunId, setRestoringRunId] = useState<string | null>(null);
+	const [verifyModalTitle, setVerifyModalTitle] = useState<string>("备份制品校验结果");
+	const [verifyResult, setVerifyResult] = useState<BackupVerifyRestoreResult | null>(null);
 
 	// Drill record modal
 	const [drillModalOpen, setDrillModalOpen] = useState(false);
@@ -185,7 +305,12 @@ export function BackupRecoveryTabPanel() {
 		setTriggeringPlanId(plan.id);
 		try {
 			const run = await triggerBackupPlan(plan.id);
-			toast.success(`已触发备份策略「${plan.title}」，结果：${run?.result || "SUCCESS"}`);
+			const res = String(run?.result || "").toUpperCase();
+			if (res === "SUCCESS") {
+				toast.success(`备份策略「${plan.title}」执行成功`);
+			} else {
+				toast.error(`备份策略「${plan.title}」执行失败：${run?.summary || res || "FAILED"}`);
+			}
 			await loadAll();
 		} catch (error: any) {
 			toast.error(error?.message || "触发备份失败");
@@ -206,6 +331,43 @@ export function BackupRecoveryTabPanel() {
 			toast.error(error?.message || "加载备份运行记录失败");
 		} finally {
 			setRunsLoading(false);
+		}
+	};
+
+	const handleVerifyRun = async (run: SecurityBackupRun) => {
+		if (!run.id) return;
+		setVerifyingRunId(run.id);
+		try {
+			const res = await verifyBackupRun(run.id);
+			setVerifyModalTitle("备份制品完整性校验结果");
+			setVerifyResult(res);
+			toast.success(res?.message || "备份制品 SHA-256 校验通过");
+		} catch (error: any) {
+			toast.error(error?.message || "备份制品校验失败");
+		} finally {
+			setVerifyingRunId(null);
+		}
+	};
+
+	const handleRestoreRun = async (runId: string, dryRun = true) => {
+		if (!runId) return;
+		setRestoringRunId(runId);
+		try {
+			const res = await restoreBackupRun(runId, dryRun);
+			setVerifyModalTitle(dryRun ? "备份恢复演练（预演）结果" : "备份受控恢复结构校验结果");
+			setVerifyResult(res);
+			if (res?.verified && res?.schemaCompatible !== false) {
+				toast.success(
+					dryRun ? "恢复演练校验通过，已自动登记灾备演练记录" : "受控恢复结构校验通过，已自动登记灾备演练记录",
+				);
+			} else {
+				toast.warning(res?.message || "恢复校验完成，存在结构差异请核查");
+			}
+			await loadAll();
+		} catch (error: any) {
+			toast.error(error?.message || "恢复演练失败");
+		} finally {
+			setRestoringRunId(null);
 		}
 	};
 
@@ -458,21 +620,298 @@ export function BackupRecoveryTabPanel() {
 				title={runsPlan ? `备份运行历史：${runsPlan.title}` : "备份运行历史"}
 				footer={<Button onClick={() => setRunsPlan(null)}>关闭</Button>}
 				onCancel={() => setRunsPlan(null)}
-				width={860}
+				width={1160}
 			>
 				<CompactTable<SecurityBackupRun>
 					rowKey="id"
 					loading={runsLoading}
 					dataSource={runs}
+					scroll={{ x: 1100 }}
 					pagination={{ pageSize: 8 }}
 					columns={[
-						{ title: "结果", dataIndex: "result", width: 90, render: (v) => resultTag(v) },
-						{ title: "开始时间", dataIndex: "startedAt", width: 165, render: (v) => formatTime(v) },
-						{ title: "完成时间", dataIndex: "finishedAt", width: 165, render: (v) => formatTime(v) },
-						{ title: "制品路径", dataIndex: "artifactUri", width: 220, ellipsis: true, render: (v) => v || "-" },
-						{ title: "摘要", dataIndex: "summary", ellipsis: true, render: (v) => v || "-" },
+						{ title: "结果", dataIndex: "result", width: 80, render: (v) => resultTag(v) },
+						{ title: "开始时间", dataIndex: "startedAt", width: 155, render: (v) => formatTime(v) },
+						{ title: "完成时间", dataIndex: "finishedAt", width: 155, render: (v) => formatTime(v) },
+						{
+							title: "校验和 (SHA-256)",
+							key: "checksum",
+							width: 145,
+							render: (_: unknown, row) => {
+								const details = parseRunDetails(row);
+								if (!details.checksum) return "-";
+								return (
+									<Tooltip title={details.checksum}>
+										<code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
+											{shortChecksum(details.checksum)}
+										</code>
+									</Tooltip>
+								);
+							},
+						},
+						{
+							title: "文件大小",
+							key: "artifactSizeBytes",
+							width: 95,
+							render: (_: unknown, row) => formatBytes(parseRunDetails(row).artifactSizeBytes),
+						},
+						{
+							title: "制品路径",
+							dataIndex: "artifactUri",
+							width: 190,
+							ellipsis: true,
+							render: (v?: string | null) =>
+								v ? (
+									<Tooltip title={v}>
+										<span>{v}</span>
+									</Tooltip>
+								) : (
+									"-"
+								),
+						},
+						{
+							title: "执行详情",
+							key: "details",
+							width: 240,
+							render: (_: unknown, row) => {
+								const d = parseRunDetails(row);
+								return (
+									<div className="space-y-1">
+										<Space size={4} wrap>
+											{d.engine ? <Tag color="geekblue">{d.engine}</Tag> : null}
+											{d.effectiveMode ? (
+												<Tag color={d.effectiveMode === "INCREMENTAL" ? "cyan" : "blue"}>{d.effectiveMode}</Tag>
+											) : null}
+											{d.tableCount != null && d.totalRows != null ? (
+												<Tag>{`${d.tableCount} 表 / ${d.totalRows} 行`}</Tag>
+											) : null}
+										</Space>
+										{row.summary ? (
+											<Tooltip title={row.summary}>
+												<div className="truncate text-xs text-slate-500">{row.summary}</div>
+											</Tooltip>
+										) : null}
+									</div>
+								);
+							},
+						},
+						{
+							title: "操作",
+							key: "runActions",
+							width: 195,
+							fixed: "right",
+							render: (_: unknown, row) => {
+								const isSuccess = String(row.result || "").toUpperCase() === "SUCCESS";
+								if (!isSuccess) {
+									return <span className="text-xs text-slate-400">-</span>;
+								}
+								return (
+									<Space size={4} wrap>
+										<Button
+											size="small"
+											icon={<SafetyCertificateOutlined />}
+											loading={verifyingRunId === row.id}
+											disabled={restoringRunId === row.id}
+											onClick={() => void handleVerifyRun(row)}
+										>
+											校验制品
+										</Button>
+										<Button
+											size="small"
+											type="primary"
+											ghost
+											icon={<RedoOutlined />}
+											loading={restoringRunId === row.id}
+											disabled={verifyingRunId === row.id}
+											onClick={() => void handleRestoreRun(row.id, true)}
+										>
+											恢复演练
+										</Button>
+									</Space>
+								);
+							},
+						},
 					]}
 				/>
+			</Modal>
+
+			<Modal
+				open={Boolean(verifyResult)}
+				title={verifyModalTitle}
+				onCancel={() => setVerifyResult(null)}
+				width={860}
+				footer={
+					<Space>
+						{verifyResult?.runId &&
+						verifyResult.artifactFormat === "DTS_JDBC_SNAPSHOT" &&
+						verifyResult.dryRun ? (
+							<Button
+								type="primary"
+								ghost
+								icon={<RedoOutlined />}
+								loading={restoringRunId === verifyResult.runId}
+								onClick={() => void handleRestoreRun(verifyResult.runId, false)}
+							>
+								执行受控结构校验
+							</Button>
+						) : null}
+						<Button type="primary" onClick={() => setVerifyResult(null)}>
+							关闭
+						</Button>
+					</Space>
+				}
+			>
+				{verifyResult ? (
+					<div className="space-y-4">
+						<Alert
+							type={verifyResult.verified && verifyResult.schemaCompatible !== false ? "success" : "warning"}
+							showIcon
+							message={verifyResult.message || (verifyResult.verified ? "校验通过" : "校验存在告警")}
+						/>
+
+						<Descriptions bordered size="small" column={2}>
+							<Descriptions.Item label="验证模式">
+								<Tag color={verifyResult.dryRun ? "blue" : "purple"}>
+									{verifyResult.dryRun ? "只读校验 / 恢复预演 (dryRun=true)" : "受控恢复结构校验 (dryRun=false)"}
+								</Tag>
+							</Descriptions.Item>
+							<Descriptions.Item label="制品格式">
+								<Space size={4}>
+									<Tag>{verifyResult.artifactFormat || "-"}</Tag>
+									{verifyResult.effectiveMode ? <Tag color="cyan">{verifyResult.effectiveMode}</Tag> : null}
+								</Space>
+							</Descriptions.Item>
+							<Descriptions.Item label="增量链深度">{`${verifyResult.chainDepth ?? 1} 节点`}</Descriptions.Item>
+							<Descriptions.Item label="文件大小">{formatBytes(verifyResult.fileSizeBytes)}</Descriptions.Item>
+							<Descriptions.Item label="表 / 行统计">
+								{`${verifyResult.tableCount ?? 0} 张表 / ${verifyResult.totalRows ?? 0} 行`}
+							</Descriptions.Item>
+							<Descriptions.Item label="演练留痕">
+								{verifyResult.drillRecorded ? (
+									<Tag color="green">已登记灾备演练记录</Tag>
+								) : (
+									<Tag>仅校验（未新增演练记录）</Tag>
+								)}
+							</Descriptions.Item>
+							<Descriptions.Item label="SHA-256 校验和" span={2}>
+								<Space size={6} wrap>
+									<code className="break-all rounded bg-slate-100 px-1.5 py-0.5 text-xs">
+										{verifyResult.checksum || "-"}
+									</code>
+									{verifyResult.checksumMatched ? <Tag color="green">逐字一致</Tag> : null}
+								</Space>
+							</Descriptions.Item>
+							<Descriptions.Item label="制品路径" span={2}>
+								<span className="break-all text-xs">{verifyResult.artifactUri || "-"}</span>
+							</Descriptions.Item>
+						</Descriptions>
+
+						{verifyResult.restoreCommand ? (
+							<div className="space-y-2">
+								<Alert
+									type="info"
+									showIcon
+									message="外部二进制归档恢复指引"
+									description={verifyResult.restoreGuidance || "请在具备数据库客户端工具的运维节点执行以下命令："}
+								/>
+								<pre className="overflow-auto rounded border border-slate-200 bg-slate-50 p-2.5 text-xs">
+									{verifyResult.restoreCommand}
+								</pre>
+							</div>
+						) : null}
+
+						{Array.isArray(verifyResult.chain) && verifyResult.chain.length > 0 ? (
+							<div>
+								<div className="mb-1.5 text-xs font-medium text-slate-600">
+									已校验备份链节点（{verifyResult.chain.length}）
+								</div>
+								<CompactTable<BackupChainNodeResult>
+									rowKey={(row, idx) => row.runId || `chain-${idx}`}
+									dataSource={verifyResult.chain}
+									pagination={false}
+									columns={[
+										{
+											title: "顺序",
+											key: "seq",
+											width: 60,
+											render: (_: unknown, _r, idx) => `#${idx + 1}`,
+										},
+										{
+											title: "模式",
+											dataIndex: "effectiveMode",
+											width: 120,
+											render: (v?: string | null) => <Tag>{v || "FULL"}</Tag>,
+										},
+										{
+											title: "SHA-256",
+											dataIndex: "checksum",
+											width: 150,
+											render: (v?: string | null) =>
+												v ? (
+													<Tooltip title={v}>
+														<code className="text-xs">{shortChecksum(v)}</code>
+													</Tooltip>
+												) : (
+													"-"
+												),
+										},
+										{
+											title: "大小",
+											dataIndex: "fileSizeBytes",
+											width: 95,
+											render: (v?: number | null) => formatBytes(v),
+										},
+										{
+											title: "表 / 行",
+											key: "counts",
+											width: 120,
+											render: (_: unknown, r) => `${r.tableCount ?? 0} 表 / ${r.rowCount ?? 0} 行`,
+										},
+										{
+											title: "校验",
+											dataIndex: "checksumMatched",
+											width: 85,
+											render: (v?: boolean) => (v ? <Tag color="green">通过</Tag> : <Tag color="red">异常</Tag>),
+										},
+									]}
+								/>
+							</div>
+						) : null}
+
+						{Array.isArray(verifyResult.tables) && verifyResult.tables.length > 0 ? (
+							<div>
+								<div className="mb-1.5 text-xs font-medium text-slate-600">
+									快照库表恢复统计（{verifyResult.tables.length} 张表）
+								</div>
+								<CompactTable<BackupTableVerifyItem>
+									rowKey={(row, idx) => `${row.schema || "public"}.${row.table}-${idx}`}
+									dataSource={verifyResult.tables}
+									pagination={{ pageSize: 6 }}
+									columns={[
+										{
+											title: "库表",
+											key: "fullTable",
+											render: (_: unknown, r) => `${r.schema || "public"}.${r.table}`,
+										},
+										{
+											title: "导出方式",
+											dataIndex: "filterMode",
+											width: 145,
+											render: (v?: string | null) => <Tag>{v || "FULL"}</Tag>,
+										},
+										{ title: "列数", dataIndex: "columnCount", width: 75, render: (v) => v ?? "-" },
+										{ title: "待恢复行数", dataIndex: "rowCount", width: 105 },
+										{
+											title: "状态",
+											dataIndex: "status",
+											width: 110,
+											render: (v?: string | null) => tableStatusTag(v),
+										},
+									]}
+								/>
+							</div>
+						) : null}
+					</div>
+				) : null}
 			</Modal>
 
 			<Modal

@@ -226,7 +226,65 @@ export type SecurityBackupRun = {
 	result: string;
 	summary?: string | null;
 	artifactUri?: string | null;
+	checksum?: string | null;
 	detailsJson?: string | null;
+};
+
+export type BackupChainNodeResult = {
+	runId?: string | null;
+	artifactUri?: string | null;
+	checksum?: string | null;
+	expectedChecksum?: string | null;
+	checksumMatched?: boolean;
+	fileSizeBytes?: number | null;
+	effectiveMode?: string | null;
+	tableCount?: number | null;
+	rowCount?: number | null;
+};
+
+export type BackupTableVerifyItem = {
+	schema?: string | null;
+	table: string;
+	rowCount: number;
+	columnCount?: number;
+	filterMode?: string | null;
+	status?: string | null;
+	existsInTarget?: boolean;
+	schemaCompatible?: boolean;
+	missingColumns?: string[];
+	currentTargetRows?: number | null;
+};
+
+export type BackupVerifyRestoreResult = {
+	verified: boolean;
+	dryRun: boolean;
+	runId: string;
+	planId?: string | null;
+	targetKey?: string | null;
+	artifactUri?: string | null;
+	artifactFormat?: string | null;
+	engine?: string | null;
+	effectiveMode?: string | null;
+	checksum?: string | null;
+	expectedChecksum?: string | null;
+	checksumMatched?: boolean;
+	fileSizeBytes?: number | null;
+	chainDepth: number;
+	chain?: BackupChainNodeResult[];
+	tableCount: number;
+	totalRows: number;
+	tables?: BackupTableVerifyItem[];
+	schemaCompatible?: boolean | null;
+	compatibleTables?: number | null;
+	incompatibleTables?: number | null;
+	restoreStatus?: string | null;
+	restoreCommand?: string | null;
+	restoreGuidance?: string | null;
+	actor?: string | null;
+	drillId?: string | null;
+	drillRecorded?: boolean;
+	verifiedAt?: string | null;
+	message?: string | null;
 };
 
 export type SecurityDisasterRecoveryDrill = {
@@ -286,6 +344,17 @@ export const recordBackupPlanRun = (id: string, data: Record<string, unknown>) =
 	api.post<SecurityBackupRun>({
 		url: `/security/backup/plans/${id}/runs`,
 		data,
+	});
+
+export const verifyBackupRun = (runId: string) =>
+	api.post<BackupVerifyRestoreResult>({
+		url: `/security/backup/runs/${runId}/verify`,
+	});
+
+export const restoreBackupRun = (runId: string, dryRun = true) =>
+	api.post<BackupVerifyRestoreResult>({
+		url: `/security/backup/runs/${runId}/restore`,
+		data: { dryRun },
 	});
 
 export const listDrills = (silent = false) =>

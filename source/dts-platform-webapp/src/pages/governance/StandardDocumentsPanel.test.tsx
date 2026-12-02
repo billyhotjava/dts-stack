@@ -2,24 +2,35 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import useUserStore from "@/store/userStore";
 import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
 
 const api = vi.hoisted(() => ({
 	groups: vi.fn(),
 	files: vi.fn(),
+	pending: vi.fn(),
 	settings: vi.fn(),
 	upload: vi.fn(),
 	create: vi.fn(),
 	remove: vi.fn(),
+	requestDelete: vi.fn(),
+	approve: vi.fn(),
+	reject: vi.fn(),
+	withdraw: vi.fn(),
 	download: vi.fn(),
 }));
 vi.mock("./standardDocumentsApi", () => ({
 	listDocumentGroups: api.groups,
 	listDocumentFiles: api.files,
+	listPendingDocumentFiles: api.pending,
 	getDocumentSettings: api.settings,
 	uploadDocumentFile: api.upload,
 	createDocumentGroup: api.create,
 	deleteDocumentFile: api.remove,
+	requestDeleteDocumentFile: api.requestDelete,
+	approveDocumentFile: api.approve,
+	rejectDocumentFile: api.reject,
+	withdrawDocumentFile: api.withdraw,
 	downloadDocumentFile: api.download,
 }));
 let container: HTMLDivElement;
@@ -37,11 +48,14 @@ const file = {
 	fileName: "项目标准.pdf",
 	fileSize: 128,
 	version: "v1",
+	approvalStatus: "ACTIVE",
 	createdDate: "2026-11-15T00:00:00Z",
 };
 const flush = () => act(async () => undefined);
+const findButton = (name: string) =>
+	Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.replace(/\s+/g, "") === name);
 const click = async (name: string) => {
-	const button = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === name);
+	const button = findButton(name);
 	expect(button).toBeDefined();
 	await act(async () => button?.click());
 	await flush();
@@ -62,13 +76,17 @@ beforeEach(() => {
 	container = document.createElement("div");
 	document.body.appendChild(container);
 	root = createRoot(container);
+	useUserStore.getState().actions.setUserInfo({ username: "alice", roles: ["ROLE_DEPT_DATA_OWNER"] } as any);
 	api.groups.mockResolvedValue({ content: [group], total: 1 });
 	api.files.mockResolvedValue([file]);
+	api.pending.mockResolvedValue([]);
 	api.settings.mockResolvedValue({ allowedExtensions: ["doc", "docx", "pdf"], maxFileSize: 1024 });
+	api.withdraw.mockResolvedValue({ id: "pending-1", approvalStatus: "WITHDRAWN" });
 });
 afterEach(async () => {
 	await act(async () => root.unmount());
 	container.remove();
+	useUserStore.setState({ userInfo: {}, userToken: {} });
 	vi.clearAllMocks();
 });
 
@@ -106,4 +124,66 @@ it("keeps an unsuccessful upload visible and reports the server error", async ()
 	expect(api.upload).toHaveBeenCalledWith("standard-1", selected, "v1", expect.anything());
 	expect(document.body.textContent).toContain("附件加密未配置");
 	expect(document.body.textContent).toContain("新标准.pdf");
+});
+
+it("requests pending files for maintainers, shows WITHDRAWN tag, and lets submitter withdraw own pending file", async () => {
+	const pendingFile = {
+		id: "pending-1",
+		standardId: "standard-1",
+		fileName: "待审制度.doc",
+		fileSize: 256,
+		version: "v2",
+		approvalStatus: "PENDING_CREATE",
+		submittedBy: "alice",
+		createdDate: "2026-12-02T00:00:00Z",
+	};
+	const withdrawnFile = {
+		id: "withdrawn-1",
+		standardId: "standard-1",
+		fileName: "已撤回草案.doc",
+		fileSize: 200,
+		version: "v1.1",
+		approvalStatus: "WITHDRAWN",
+		submittedBy: "alice",
+		createdDate: "2026-12-01T00:00:00Z",
+	};
+	api.pending.mockResolvedValue([pendingFile]);
+	api.files.mockResolvedValue([file, pendingFile, withdrawnFile]);
+
+	await act(async () => root.render(<StandardDocumentsPanel canManage={true} />));
+	await flush();
+
+	expect(container.textContent).toContain("待审 1");
+	await click("文件管理");
+	expect(api.files).toHaveBeenCalledWith("standard-1", { includePending: true });
+	expect(document.body.textContent).toContain("待新增审批");
+	expect(document.body.textContent).toContain("已撤回");
+	// Submitter sees withdraw, not self-approve
+	expect(findButton("通过")).toBeUndefined();
+	await click("撤回申请");
+	await click("确认撤回");
+	expect(api.withdraw).toHaveBeenCalledWith("standard-1", "pending-1");
+});
+
+it("lets a non-submitter reviewer approve or reject a pending file without showing withdraw", async () => {
+	useUserStore.getState().actions.setUserInfo({ username: "bob", roles: ["ROLE_INST_DATA_OWNER"] } as any);
+	const pendingFile = {
+		id: "pending-2",
+		standardId: "standard-1",
+		fileName: "他人提交制度.doc",
+		fileSize: 256,
+		version: "v2",
+		approvalStatus: "PENDING_REPLACE",
+		submittedBy: "alice",
+		createdDate: "2026-12-02T00:00:00Z",
+	};
+	api.files.mockResolvedValue([file, pendingFile]);
+
+	await act(async () => root.render(<StandardDocumentsPanel canManage={true} />));
+	await flush();
+	await click("文件管理");
+	expect(api.files).toHaveBeenCalledWith("standard-1", { includePending: true });
+	expect(findButton("通过")).toBeDefined();
+	expect(findButton("驳回")).toBeDefined();
+	expect(findButton("撤回申请")).toBeUndefined();
 });

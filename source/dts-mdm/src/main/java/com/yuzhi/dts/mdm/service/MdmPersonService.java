@@ -74,6 +74,8 @@ public class MdmPersonService {
         Integer status
     ) {}
 
+    public record UpdatePersonDepartmentRequest(String account, String personCode, String deptCode) {}
+
     @Transactional(readOnly = true)
     public List<MdmPerson> list(String deptCode, Integer status, String account, String keyword) {
         return personRepository.search(deptCode, status, account, keyword);
@@ -218,6 +220,83 @@ public class MdmPersonService {
         );
         String changeType = (nextStatus == 0 && existing.status() == 1) ? MdmChangeLogEntry.CHANGE_DISABLE : MdmChangeLogEntry.CHANGE_UPSERT;
         changeLogRepository.append(MdmChangeLogEntry.ENTITY_PERSON, updated.personCode(), changeType, updated.toStateMap(), now);
+        return updated;
+    }
+
+    /**
+     * Authoritative person department update entry point (F6/S3-S4) supporting lookup by
+     * {@code personCode} or fallback by {@code account} (case-insensitive) while enforcing
+     * {@link MaintenanceAuthorityGuard} ownership rules.
+     */
+    @Transactional
+    public MdmPerson updateDepartment(UpdatePersonDepartmentRequest request) {
+        if (request == null) {
+            throw MdmApiException.badRequest("PARAM_INVALID", "调部门请求不能为空");
+        }
+        String deptCode = trimToNull(request.deptCode());
+        if (deptCode == null) {
+            throw MdmApiException.badRequest("DEPT_CODE_REQUIRED", "目标部门编码不能为空");
+        }
+        String personCode = trimToNull(request.personCode());
+        String account = trimToNull(request.account());
+        if (personCode == null && account == null) {
+            throw MdmApiException.badRequest("PERSON_IDENTIFIER_REQUIRED", "人员编码或账号至少提供一项");
+        }
+
+        Optional<MdmPerson> found = personCode != null ? personRepository.findByPersonCode(personCode) : Optional.empty();
+        if (found.isEmpty() && account != null) {
+            found = personRepository.findByAccountIgnoreCase(account);
+        }
+        MdmPerson existing = found.orElseThrow(() ->
+            MdmApiException.notFound("PERSON_NOT_FOUND", "人员不存在: " + (personCode != null ? personCode : account))
+        );
+
+        String canonicalDeptCode = resolveCanonicalDeptCode(deptCode, true);
+        if (canonicalDeptCode.equalsIgnoreCase(existing.deptCode())) {
+            return existing;
+        }
+        if (
+            MaintenanceAuthorityGuard.OWNER_MDM.equalsIgnoreCase(existing.maintenanceOwner()) &&
+            existing.mdmEnabled() == 1
+        ) {
+            throw MdmApiException.conflict(
+                "PERSON_DEPT_MANAGED_BY_MDM",
+                "该人员由 MDM 主数据维护且处于院级启用状态，禁止手工修改所属部门"
+            );
+        }
+
+        Instant now = clock.instant();
+        MdmPerson updated = personRepository.update(
+            new MdmPerson(
+                existing.id(),
+                existing.personCode(),
+                existing.account(),
+                existing.fullName(),
+                canonicalDeptCode,
+                existing.orgCode(),
+                existing.diepId(),
+                existing.title(),
+                existing.grade(),
+                existing.email(),
+                existing.phone(),
+                existing.securityLevel(),
+                existing.rawMdmSecurityLevel(),
+                existing.partnerCodes(),
+                existing.sourceType(),
+                existing.maintenanceOwner(),
+                existing.mdmEnabled(),
+                existing.status(),
+                existing.createdAt(),
+                now
+            )
+        );
+        changeLogRepository.append(
+            MdmChangeLogEntry.ENTITY_PERSON,
+            updated.personCode(),
+            MdmChangeLogEntry.CHANGE_UPSERT,
+            updated.toStateMap(),
+            now
+        );
         return updated;
     }
 

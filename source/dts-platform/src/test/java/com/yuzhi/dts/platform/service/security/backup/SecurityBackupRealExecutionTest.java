@@ -8,20 +8,29 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.security.SecurityBackupPlan;
 import com.yuzhi.dts.platform.domain.security.SecurityBackupRun;
+import com.yuzhi.dts.platform.domain.security.SecurityDisasterRecoveryDrill;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupPlanRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupRunRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityDisasterRecoveryDrillRepository;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 class SecurityBackupRealExecutionTest {
 
@@ -37,11 +46,16 @@ class SecurityBackupRealExecutionTest {
         drillRepo = mock(SecurityDisasterRecoveryDrillRepository.class);
         objectMapper = new ObjectMapper();
         when(planRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(runRepo.save(any())).thenAnswer(inv -> {
+        doAnswer(inv -> {
             SecurityBackupRun r = inv.getArgument(0);
-            if (r.getId() == null) r.setId(UUID.randomUUID());
+            if (r != null && r.getId() == null) r.setId(UUID.randomUUID());
             return r;
-        });
+        }).when(runRepo).save(any());
+        doAnswer(inv -> {
+            SecurityDisasterRecoveryDrill d = inv.getArgument(0);
+            if (d != null && d.getId() == null) d.setId(UUID.randomUUID());
+            return d;
+        }).when(drillRepo).save(any());
     }
 
     @Test
@@ -157,6 +171,226 @@ class SecurityBackupRealExecutionTest {
         assertThat(ok.getResult()).isEqualTo("SUCCESS");
         assertThat(ok.getArtifactUri()).isNotBlank();
         assertThat(Files.readString(Path.of(ok.getArtifactUri()), StandardCharsets.UTF_8)).contains("BACKUP-FULL-platform_pg");
+    }
+
+    @Test
+    void defaultExecutorDelegatesToJdbcSnapshotForFullAndIncrementalChainWithSha256AndNotes(@TempDir Path tempDir) throws Exception {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixture();
+        JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            1000
+        );
+        DefaultBackupCommandExecutor defaultExec = new DefaultBackupCommandExecutor("", 15, jdbcExecutor);
+
+        SecurityBackupPlan incPlan = plan(tempDir);
+        incPlan.setBackupType("INCREMENTAL");
+        when(planRepo.findById(incPlan.getId())).thenReturn(Optional.of(incPlan));
+
+        Map<UUID, SecurityBackupRun> storedRuns = new LinkedHashMap<>();
+        List<SecurityBackupRun> orderedRuns = new ArrayList<>();
+        doAnswer(inv -> {
+            SecurityBackupRun r = inv.getArgument(0);
+            if (r.getId() == null) {
+                r.setId(UUID.randomUUID());
+            }
+            storedRuns.put(r.getId(), r);
+            orderedRuns.add(0, r);
+            return r;
+        }).when(runRepo).save(any());
+        when(runRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(storedRuns.get(inv.getArgument(0))));
+        when(runRepo.findTop50ByPlanIdOrderByStartedAtDesc(incPlan.getId())).thenAnswer(inv -> List.copyOf(orderedRuns));
+
+        SecurityBackupService service = new SecurityBackupService(planRepo, runRepo, drillRepo, objectMapper, defaultExec, jdbcExecutor);
+
+        // 1. First trigger on INCREMENTAL plan with no prior SUCCESS run -> FULL_BASELINE
+        SecurityBackupRun baselineRun = service.triggerPlan(incPlan.getId(), "opadmin");
+        assertThat(baselineRun.getResult()).isEqualTo("SUCCESS");
+        assertThat(baselineRun.getArtifactUri()).endsWith(".json.gz");
+        assertThat(Files.exists(Path.of(baselineRun.getArtifactUri()))).isTrue();
+
+        Map<String, Object> baseDetails = objectMapper.readValue(baselineRun.getDetailsJson(), new TypeReference<>() {});
+        String expectedBaseSha = JdbcBackupSnapshotExecutor.computeFileSha256(Path.of(baselineRun.getArtifactUri()));
+        assertThat(baseDetails.get("engine")).isEqualTo("JDBC_SNAPSHOT");
+        assertThat(baseDetails.get("effectiveMode")).isEqualTo("FULL_BASELINE");
+        assertThat(baseDetails.get("sha256")).isEqualTo(expectedBaseSha);
+        assertThat(((Number) baseDetails.get("tableCount")).longValue()).isEqualTo(1L);
+        assertThat(((Number) baseDetails.get("totalRows")).longValue()).isEqualTo(2L);
+        assertThat(incPlan.getNotes()).contains("engine=JDBC_SNAPSHOT", "mode=FULL_BASELINE", "tables=1", "rows=2");
+
+        // 2. Insert a newer row after baselineRun.finishedAt and trigger second INCREMENTAL backup
+        fixture.addRow(
+            "public",
+            "security_sensitive_rule",
+            JdbcBackupSnapshotExecutorTest.row(
+                "id",
+                "r3",
+                "name",
+                "bank_card",
+                "last_modified_date",
+                Timestamp.from(Instant.now().plusSeconds(60))
+            )
+        );
+
+        SecurityBackupRun incRun = service.triggerPlan(incPlan.getId(), "scheduler");
+        assertThat(incRun.getResult()).isEqualTo("SUCCESS");
+        assertThat(incRun.getArtifactUri()).endsWith(".json.gz");
+        assertThat(incRun.getArtifactUri()).isNotEqualTo(baselineRun.getArtifactUri());
+
+        Map<String, Object> incDetails = objectMapper.readValue(incRun.getDetailsJson(), new TypeReference<>() {});
+        String expectedIncSha = JdbcBackupSnapshotExecutor.computeFileSha256(Path.of(incRun.getArtifactUri()));
+        assertThat(incDetails.get("effectiveMode")).isEqualTo("INCREMENTAL");
+        assertThat(incDetails.get("parentRunId")).isEqualTo(baselineRun.getId().toString());
+        assertThat(incDetails.get("parentChecksum")).isEqualTo(expectedBaseSha);
+        assertThat(incDetails.get("sha256")).isEqualTo(expectedIncSha);
+        assertThat(((Number) incDetails.get("totalRows")).longValue()).isEqualTo(1L);
+        assertThat(incPlan.getNotes()).contains("mode=INCREMENTAL", "parentRunId=" + baselineRun.getId());
+
+        // 3. Verify incremental chain end-to-end
+        Map<String, Object> verifyReport = service.verifyRun(incRun.getId());
+        assertThat(verifyReport.get("verified")).isEqualTo(Boolean.TRUE);
+        assertThat(verifyReport.get("checksumMatched")).isEqualTo(Boolean.TRUE);
+        assertThat(verifyReport.get("checksum")).isEqualTo(expectedIncSha);
+        assertThat(verifyReport.get("chainDepth")).isEqualTo(2);
+        assertThat(verifyReport.get("tableCount")).isEqualTo(1);
+        assertThat(((Number) verifyReport.get("totalRows")).longValue()).isEqualTo(3L);
+    }
+
+    @Test
+    void verifyRunRejectsTamperedArtifactAndTamperedParentChain(@TempDir Path tempDir) throws Exception {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixture();
+        JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            1000
+        );
+        DefaultBackupCommandExecutor defaultExec = new DefaultBackupCommandExecutor("", 15, jdbcExecutor);
+
+        SecurityBackupPlan incPlan = plan(tempDir);
+        incPlan.setBackupType("INCREMENTAL");
+        when(planRepo.findById(incPlan.getId())).thenReturn(Optional.of(incPlan));
+
+        Map<UUID, SecurityBackupRun> storedRuns = new LinkedHashMap<>();
+        List<SecurityBackupRun> orderedRuns = new ArrayList<>();
+        doAnswer(inv -> {
+            SecurityBackupRun r = inv.getArgument(0);
+            if (r.getId() == null) {
+                r.setId(UUID.randomUUID());
+            }
+            storedRuns.put(r.getId(), r);
+            orderedRuns.add(0, r);
+            return r;
+        }).when(runRepo).save(any());
+        when(runRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(storedRuns.get(inv.getArgument(0))));
+        when(runRepo.findTop50ByPlanIdOrderByStartedAtDesc(incPlan.getId())).thenAnswer(inv -> List.copyOf(orderedRuns));
+
+        SecurityBackupService service = new SecurityBackupService(planRepo, runRepo, drillRepo, objectMapper, defaultExec, jdbcExecutor);
+        SecurityBackupRun baseRun = service.triggerPlan(incPlan.getId(), "opadmin");
+        SecurityBackupRun incRun = service.triggerPlan(incPlan.getId(), "opadmin");
+
+        Path incArtifact = Path.of(incRun.getArtifactUri());
+        byte[] originalIncBytes = Files.readAllBytes(incArtifact);
+
+        // 1. Tamper target file -> verifyRun & restoreRun MUST reject and NOT record a drill
+        Files.write(incArtifact, "TAMPERED".getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
+        assertThatThrownBy(() -> service.verifyRun(incRun.getId()))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("校验和不一致");
+        assertThatThrownBy(() -> service.restoreRun(incRun.getId(), true, "opadmin"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("校验和不一致");
+        verify(drillRepo, never()).save(any());
+
+        // 2. Restore child bytes, tamper parent file -> chain verify MUST STILL reject
+        Files.write(incArtifact, originalIncBytes);
+        Path baseArtifact = Path.of(baseRun.getArtifactUri());
+        Files.write(baseArtifact, "PARENT-TAMPERED".getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
+        assertThatThrownBy(() -> service.verifyRun(incRun.getId()))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("校验和不一致");
+    }
+
+    @Test
+    void restoreRunDryRunSucceedsAndAutoRecordsDisasterRecoveryDrill(@TempDir Path tempDir) throws Exception {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixture();
+        JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            1000
+        );
+        DefaultBackupCommandExecutor defaultExec = new DefaultBackupCommandExecutor("", 15, jdbcExecutor);
+
+        SecurityBackupPlan fullPlan = plan(tempDir);
+        when(planRepo.findById(fullPlan.getId())).thenReturn(Optional.of(fullPlan));
+
+        Map<UUID, SecurityBackupRun> storedRuns = new LinkedHashMap<>();
+        doAnswer(inv -> {
+            SecurityBackupRun r = inv.getArgument(0);
+            if (r.getId() == null) {
+                r.setId(UUID.randomUUID());
+            }
+            storedRuns.put(r.getId(), r);
+            return r;
+        }).when(runRepo).save(any());
+        when(runRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(storedRuns.get(inv.getArgument(0))));
+        when(runRepo.findTop50ByPlanIdOrderByStartedAtDesc(fullPlan.getId())).thenAnswer(inv -> List.copyOf(storedRuns.values()));
+
+        SecurityBackupService service = new SecurityBackupService(planRepo, runRepo, drillRepo, objectMapper, defaultExec, jdbcExecutor);
+        SecurityBackupRun fullRun = service.triggerPlan(fullPlan.getId(), "opadmin");
+        String expectedSha = JdbcBackupSnapshotExecutor.computeFileSha256(Path.of(fullRun.getArtifactUri()));
+
+        Map<String, Object> restoreReport = service.restoreRun(fullRun.getId(), true, "secadmin");
+        assertThat(restoreReport.get("verified")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("dryRun")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("checksumMatched")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("checksum")).isEqualTo(expectedSha);
+        assertThat(restoreReport.get("chainDepth")).isEqualTo(1);
+        assertThat(restoreReport.get("tableCount")).isEqualTo(1);
+        assertThat(((Number) restoreReport.get("totalRows")).longValue()).isEqualTo(2L);
+        assertThat(restoreReport.get("drillRecorded")).isEqualTo(Boolean.TRUE);
+        assertThat(restoreReport.get("drillId")).isNotNull();
+
+        ArgumentCaptor<SecurityDisasterRecoveryDrill> drillCaptor = ArgumentCaptor.forClass(SecurityDisasterRecoveryDrill.class);
+        verify(drillRepo, times(1)).save(drillCaptor.capture());
+        SecurityDisasterRecoveryDrill savedDrill = drillCaptor.getValue();
+        assertThat(savedDrill.getResult()).isEqualTo("SUCCESS");
+        assertThat(savedDrill.getTargetKey()).isEqualTo("platform_pg");
+        assertThat(savedDrill.getEvidenceUri()).isEqualTo(fullRun.getArtifactUri());
+        assertThat(savedDrill.getSummary()).contains(expectedSha, "secadmin");
+
+        Map<String, Object> drillDetails = objectMapper.readValue(savedDrill.getDetailsJson(), new TypeReference<>() {});
+        assertThat(drillDetails.get("checksum")).isEqualTo(expectedSha);
+        assertThat(drillDetails.get("dryRun")).isEqualTo(Boolean.TRUE);
+        assertThat(drillDetails.get("chainDepth")).isEqualTo(1);
+    }
+
+    private JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture createSampleFixture() {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = new JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture();
+        Instant past = Instant.now().minusSeconds(3600);
+        fixture.addTable(
+            "public",
+            "security_sensitive_rule",
+            List.of(
+                JdbcBackupSnapshotExecutorTest.col("id", "varchar", Types.VARCHAR),
+                JdbcBackupSnapshotExecutorTest.col("name", "varchar", Types.VARCHAR),
+                JdbcBackupSnapshotExecutorTest.col("last_modified_date", "timestamptz", Types.TIMESTAMP)
+            ),
+            List.of(
+                JdbcBackupSnapshotExecutorTest.row("id", "r1", "name", "id_card", "last_modified_date", Timestamp.from(past)),
+                JdbcBackupSnapshotExecutorTest.row(
+                    "id",
+                    "r2",
+                    "name",
+                    "mobile_phone",
+                    "last_modified_date",
+                    Timestamp.from(past.plusSeconds(60))
+                )
+            )
+        );
+        return fixture;
     }
 
     private SecurityBackupPlan plan(Path storageDir) {

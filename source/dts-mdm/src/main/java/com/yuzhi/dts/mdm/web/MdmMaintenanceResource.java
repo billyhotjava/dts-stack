@@ -83,6 +83,13 @@ public class MdmMaintenanceResource {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiEnvelope.ok(personService.create(request)));
     }
 
+    @PutMapping("/persons/department")
+    public ResponseEntity<ApiEnvelope<MdmPerson>> updatePersonDepartment(
+        @RequestBody MdmPersonService.UpdatePersonDepartmentRequest request
+    ) {
+        return ResponseEntity.ok(ApiEnvelope.ok(personService.updateDepartment(request)));
+    }
+
     @PutMapping("/persons/{personCode}")
     public ResponseEntity<ApiEnvelope<MdmPerson>> updatePerson(
         @PathVariable("personCode") String personCode,

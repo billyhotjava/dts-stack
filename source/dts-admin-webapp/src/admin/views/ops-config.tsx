@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { adminApi } from "@/admin/api/adminApi";
-import { KeycloakUserService } from "@/api/services/keycloakService";
+import {
+	KeycloakUserService,
+	type RealmSecurityPolicy,
+	type RealmSecurityPolicyBaseline,
+	type UpdateRealmSecurityPolicyPayload,
+} from "@/api/services/keycloakService";
 import type { DeptCodeUnificationReport, OpsConfigItem } from "@/admin/types";
 import { Card, CardContent } from "@/ui/card";
-import { Button } from "antd";
+import { Button, Modal } from "antd";
 import { Input } from "@/ui/input";
 import { Switch } from "@/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs";
@@ -40,6 +45,53 @@ const SCOPE_LABELS: Record<string, string> = {
 	BOOTSTRAP: "启动期",
 };
 
+const DEFAULT_KEYCLOAK_SECURITY_BASELINE: Required<RealmSecurityPolicyBaseline> = {
+	passwordPolicy:
+		"length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername",
+	bruteForceProtected: true,
+	permanentLockout: false,
+	failureFactor: 5,
+	waitIncrementSeconds: 900,
+	maxFailureWaitSeconds: 1800,
+	maxDeltaTimeSeconds: 43200,
+};
+
+interface RealmSecurityPolicyFormState {
+	passwordPolicy: string;
+	bruteForceProtected: boolean;
+	permanentLockout: boolean;
+	failureFactor: string;
+	waitIncrementSeconds: string;
+	maxFailureWaitSeconds: string;
+	maxDeltaTimeSeconds: string;
+}
+
+function formatSecondsDuration(seconds: unknown): string {
+	const num = Number(seconds);
+	if (!Number.isFinite(num) || num <= 0) {
+		return "--";
+	}
+	if (num >= 3600 && num % 3600 === 0) {
+		return `${num} 秒（${num / 3600} 小时）`;
+	}
+	if (num >= 60) {
+		return `${num} 秒（${Math.round(num / 60)} 分钟）`;
+	}
+	return `${num} 秒`;
+}
+
+function parseIntegerInRange(raw: string, min: number, max: number): number | null {
+	const trimmed = raw.trim();
+	if (!/^\d+$/.test(trimmed)) {
+		return null;
+	}
+	const value = Number(trimmed);
+	if (!Number.isSafeInteger(value) || value < min || value > max) {
+		return null;
+	}
+	return value;
+}
+
 function extractErrorMessage(error: unknown, fallback: string): string {
 	const anyError = error as any;
 	return anyError?.response?.data?.message || anyError?.message || fallback;
@@ -68,6 +120,16 @@ export default function OpsConfigView() {
 	const queryClient = useQueryClient();
 	const [activeTab, setActiveTab] = useState("FEATURE_TOGGLE");
 	const [deptPanelOpen, setDeptPanelOpen] = useState(false);
+	const [policyModalOpen, setPolicyModalOpen] = useState(false);
+	const [policyForm, setPolicyForm] = useState<RealmSecurityPolicyFormState>({
+		passwordPolicy: DEFAULT_KEYCLOAK_SECURITY_BASELINE.passwordPolicy,
+		bruteForceProtected: DEFAULT_KEYCLOAK_SECURITY_BASELINE.bruteForceProtected,
+		permanentLockout: DEFAULT_KEYCLOAK_SECURITY_BASELINE.permanentLockout,
+		failureFactor: String(DEFAULT_KEYCLOAK_SECURITY_BASELINE.failureFactor),
+		waitIncrementSeconds: String(DEFAULT_KEYCLOAK_SECURITY_BASELINE.waitIncrementSeconds),
+		maxFailureWaitSeconds: String(DEFAULT_KEYCLOAK_SECURITY_BASELINE.maxFailureWaitSeconds),
+		maxDeltaTimeSeconds: String(DEFAULT_KEYCLOAK_SECURITY_BASELINE.maxDeltaTimeSeconds),
+	});
 
 	const { data, isLoading, refetch } = useQuery({
 		queryKey: ["admin", "ops-configs"],
@@ -84,11 +146,162 @@ export default function OpsConfigView() {
 		enabled: deptPanelOpen,
 	});
 
-	const { data: realmSecurityPolicy } = useQuery<Record<string, any>>({
+	const { data: realmSecurityPolicy, isFetching: realmPolicyLoading } = useQuery<RealmSecurityPolicy>({
 		queryKey: ["admin", "keycloak-realm-security-policy"],
-		queryFn: () => KeycloakUserService.getRealmSecurityPolicy().catch(() => ({} as Record<string, any>)),
+		queryFn: () => KeycloakUserService.getRealmSecurityPolicy().catch(() => ({} as RealmSecurityPolicy)),
 		enabled: activeTab === "SECURITY",
 	});
+
+	const updateRealmPolicyMutation = useMutation({
+		mutationFn: (payload: UpdateRealmSecurityPolicyPayload) =>
+			KeycloakUserService.updateRealmSecurityPolicy(payload),
+		onSuccess: (updated) => {
+			if (updated && typeof updated === "object") {
+				queryClient.setQueryData(["admin", "keycloak-realm-security-policy"], updated);
+			}
+			queryClient.invalidateQueries({ queryKey: ["admin", "keycloak-realm-security-policy"] });
+			toast.success(
+				updated?.compliant
+					? "Keycloak Realm 安全策略已更新并符合协议基线"
+					: "Keycloak Realm 安全策略已更新",
+			);
+			setPolicyModalOpen(false);
+		},
+		onError: (error) => {
+			toast.error(extractErrorMessage(error, "更新 Keycloak Realm 安全策略失败"));
+		},
+	});
+
+	const effectiveBaseline: Required<RealmSecurityPolicyBaseline> = {
+		passwordPolicy:
+			realmSecurityPolicy?.baselinePolicy?.passwordPolicy || DEFAULT_KEYCLOAK_SECURITY_BASELINE.passwordPolicy,
+		bruteForceProtected:
+			realmSecurityPolicy?.baselinePolicy?.bruteForceProtected ?? DEFAULT_KEYCLOAK_SECURITY_BASELINE.bruteForceProtected,
+		permanentLockout:
+			realmSecurityPolicy?.baselinePolicy?.permanentLockout ?? DEFAULT_KEYCLOAK_SECURITY_BASELINE.permanentLockout,
+		failureFactor:
+			realmSecurityPolicy?.baselinePolicy?.failureFactor ?? DEFAULT_KEYCLOAK_SECURITY_BASELINE.failureFactor,
+		waitIncrementSeconds:
+			realmSecurityPolicy?.baselinePolicy?.waitIncrementSeconds ?? DEFAULT_KEYCLOAK_SECURITY_BASELINE.waitIncrementSeconds,
+		maxFailureWaitSeconds:
+			realmSecurityPolicy?.baselinePolicy?.maxFailureWaitSeconds ??
+			DEFAULT_KEYCLOAK_SECURITY_BASELINE.maxFailureWaitSeconds,
+		maxDeltaTimeSeconds:
+			realmSecurityPolicy?.baselinePolicy?.maxDeltaTimeSeconds ?? DEFAULT_KEYCLOAK_SECURITY_BASELINE.maxDeltaTimeSeconds,
+	};
+
+	const hasRealmPolicy = Boolean(realmSecurityPolicy && realmSecurityPolicy.realm);
+	const isRealmPolicyCompliant = Boolean(realmSecurityPolicy?.compliant);
+
+	const handleApplyBaselinePolicy = () => {
+		Modal.confirm({
+			title: "确认一键应用协议安全基线？",
+			content: (
+				<div className="space-y-2 text-xs">
+					<p>将把当前 Keycloak Realm 的口令复杂度与防爆破锁定参数更新为 D-06 协议基线：</p>
+					<ul className="list-disc pl-4 space-y-1 text-muted-foreground">
+						<li>口令规则：{effectiveBaseline.passwordPolicy}</li>
+						<li>
+							防爆破保护：启用，连续失败 {effectiveBaseline.failureFactor} 次锁定，临时锁定（不永久锁死）
+						</li>
+						<li>
+							锁定窗口：递增 {Math.round(effectiveBaseline.waitIncrementSeconds / 60)} 分钟 / 上限{" "}
+							{Math.round(effectiveBaseline.maxFailureWaitSeconds / 60)} 分钟 / 计数窗口{" "}
+							{Math.round(effectiveBaseline.maxDeltaTimeSeconds / 3600)} 小时
+						</li>
+					</ul>
+					<p className="text-amber-700 font-medium">
+						注意：修改口令策略仅影响后续新设/改密，不强制踢出当前已登录会话。
+					</p>
+				</div>
+			),
+			okText: "确认应用",
+			cancelText: "取消",
+			onOk: () => updateRealmPolicyMutation.mutateAsync({ useBaseline: true }).catch(() => undefined),
+		});
+	};
+
+	const handleOpenCustomPolicyModal = () => {
+		setPolicyForm({
+			passwordPolicy:
+				typeof realmSecurityPolicy?.passwordPolicy === "string"
+					? realmSecurityPolicy.passwordPolicy
+					: effectiveBaseline.passwordPolicy,
+			bruteForceProtected:
+				typeof realmSecurityPolicy?.bruteForceProtected === "boolean"
+					? realmSecurityPolicy.bruteForceProtected
+					: effectiveBaseline.bruteForceProtected,
+			permanentLockout:
+				typeof realmSecurityPolicy?.permanentLockout === "boolean"
+					? realmSecurityPolicy.permanentLockout
+					: effectiveBaseline.permanentLockout,
+			failureFactor: String(realmSecurityPolicy?.failureFactor ?? effectiveBaseline.failureFactor),
+			waitIncrementSeconds: String(realmSecurityPolicy?.waitIncrementSeconds ?? effectiveBaseline.waitIncrementSeconds),
+			maxFailureWaitSeconds: String(
+				realmSecurityPolicy?.maxFailureWaitSeconds ?? effectiveBaseline.maxFailureWaitSeconds,
+			),
+			maxDeltaTimeSeconds: String(realmSecurityPolicy?.maxDeltaTimeSeconds ?? effectiveBaseline.maxDeltaTimeSeconds),
+		});
+		setPolicyModalOpen(true);
+	};
+
+	const handleFillBaselineInForm = () => {
+		setPolicyForm({
+			passwordPolicy: effectiveBaseline.passwordPolicy,
+			bruteForceProtected: effectiveBaseline.bruteForceProtected,
+			permanentLockout: effectiveBaseline.permanentLockout,
+			failureFactor: String(effectiveBaseline.failureFactor),
+			waitIncrementSeconds: String(effectiveBaseline.waitIncrementSeconds),
+			maxFailureWaitSeconds: String(effectiveBaseline.maxFailureWaitSeconds),
+			maxDeltaTimeSeconds: String(effectiveBaseline.maxDeltaTimeSeconds),
+		});
+	};
+
+	const handleSubmitCustomPolicy = () => {
+		const failureFactor = parseIntegerInRange(policyForm.failureFactor, 1, 20);
+		if (failureFactor === null) {
+			toast.error("最大连续失败次数必须为 1 到 20 之间的整数");
+			return;
+		}
+		const waitIncrementSeconds = parseIntegerInRange(policyForm.waitIncrementSeconds, 60, 86400);
+		if (waitIncrementSeconds === null) {
+			toast.error("锁定递增等待时长必须为 60 到 86400 秒之间的整数");
+			return;
+		}
+		const maxFailureWaitSeconds = parseIntegerInRange(policyForm.maxFailureWaitSeconds, 60, 86400);
+		if (maxFailureWaitSeconds === null) {
+			toast.error("最大锁定等待时长必须为 60 到 86400 秒之间的整数");
+			return;
+		}
+		const maxDeltaTimeSeconds = parseIntegerInRange(policyForm.maxDeltaTimeSeconds, 60, 86400);
+		if (maxDeltaTimeSeconds === null) {
+			toast.error("失败计数窗口必须为 60 到 86400 秒之间的整数");
+			return;
+		}
+		const payload: UpdateRealmSecurityPolicyPayload = {
+			passwordPolicy: policyForm.passwordPolicy.trim(),
+			bruteForceProtected: policyForm.bruteForceProtected,
+			permanentLockout: policyForm.permanentLockout,
+			failureFactor,
+			waitIncrementSeconds,
+			maxFailureWaitSeconds,
+			maxDeltaTimeSeconds,
+		};
+		Modal.confirm({
+			title: "确认保存自定义安全策略？",
+			content: (
+				<div className="space-y-2 text-xs">
+					<p>确认将自定义口令与防爆破策略写入当前 Keycloak Realm？</p>
+					<p className="text-amber-700 font-medium">
+						注意：修改口令策略仅影响后续新设/改密，不强制踢出当前已登录会话。
+					</p>
+				</div>
+			),
+			okText: "确认保存",
+			cancelText: "取消",
+			onOk: () => updateRealmPolicyMutation.mutateAsync(payload).catch(() => undefined),
+		});
+	};
 
 	const categories: OpsConfigCategory[] = data?.categories || [];
 	const total = data?.total || 0;
@@ -349,37 +562,131 @@ export default function OpsConfigView() {
 						<div className="grid gap-4">
 							{cat.key === "SECURITY" && (
 								<Card>
-									<CardContent className="py-4">
-										<div className="flex items-center justify-between mb-3">
-											<div className="flex items-center gap-2">
+									<CardContent className="py-4 space-y-4">
+										<div className="flex flex-wrap items-center justify-between gap-2">
+											<div className="flex flex-wrap items-center gap-2">
 												<Shield className="h-4 w-4 text-primary" />
 												<h3 className="font-semibold">身份认证口令与登录失败保护策略（Keycloak Realm）</h3>
+												{realmSecurityPolicy?.realm && (
+													<Badge variant="outline">{realmSecurityPolicy.realm}</Badge>
+												)}
+												{!hasRealmPolicy ? (
+													<Badge variant="secondary">{realmPolicyLoading ? "读取中" : "待确认"}</Badge>
+												) : isRealmPolicyCompliant ? (
+													<Badge variant="success">已合规</Badge>
+												) : (
+													<Badge variant="destructive">未加固</Badge>
+												)}
+												{hasRealmPolicy && (
+													<Badge variant={realmSecurityPolicy?.bruteForceProtected ? "default" : "warning"}>
+														{realmSecurityPolicy?.bruteForceProtected ? "防爆破已启用" : "防爆破未启用"}
+													</Badge>
+												)}
 											</div>
-											<Badge variant={realmSecurityPolicy?.bruteForceProtected ? "default" : "secondary"}>
-												{realmSecurityPolicy?.bruteForceProtected ? "防爆破已启用" : "待确认"}
-											</Badge>
+											<div className="flex flex-wrap items-center gap-2">
+												<Button
+													type="primary"
+													size="small"
+													loading={updateRealmPolicyMutation.isPending}
+													onClick={handleApplyBaselinePolicy}
+												>
+													一键应用协议基线
+												</Button>
+												<Button
+													type="default"
+													size="small"
+													disabled={updateRealmPolicyMutation.isPending}
+													onClick={handleOpenCustomPolicyModal}
+												>
+													自定义策略
+												</Button>
+											</div>
 										</div>
 										<div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-											<div className="rounded border p-3">
-												<div className="text-xs text-muted-foreground">口令复杂度策略</div>
-												<div className="mt-1 font-mono text-xs break-all">
-													{realmSecurityPolicy?.passwordPolicy || "未读取到策略（请检查 Keycloak 连通性）"}
+											<div className="rounded border p-3 space-y-2">
+												<div className="text-xs text-muted-foreground">口令复杂度策略（当前生效）</div>
+												<div className="font-mono text-xs break-all">
+													{hasRealmPolicy
+														? realmSecurityPolicy?.passwordPolicy || "未配置（空策略，存在弱口令风险）"
+														: "未读取到策略（请检查 Keycloak 连通性）"}
+												</div>
+												<div className="border-t pt-2">
+													<div className="text-xs text-muted-foreground">协议基线要求</div>
+													<div className="mt-1 font-mono text-xs text-muted-foreground break-all">
+														{effectiveBaseline.passwordPolicy}
+													</div>
 												</div>
 											</div>
-											<div className="rounded border p-3">
-												<div className="text-xs text-muted-foreground">最大连续失败次数</div>
-												<div className="mt-1 font-semibold">
-													{realmSecurityPolicy?.failureFactor ?? "--"} 次
+											<div className="rounded border p-3 space-y-2">
+												<div className="text-xs text-muted-foreground">防爆破保护与失败阈值（当前生效）</div>
+												<div className="space-y-1 text-xs">
+													<div>
+														防爆破开关：
+														<span
+															className={`font-semibold ${
+																realmSecurityPolicy?.bruteForceProtected ? "text-green-600" : "text-red-600"
+															}`}
+														>
+															{hasRealmPolicy
+																? realmSecurityPolicy?.bruteForceProtected
+																	? "已启用"
+																	: "未启用"
+																: "--"}
+														</span>
+													</div>
+													<div>
+														最大连续失败次数：
+														<span className="font-semibold">
+															{realmSecurityPolicy?.failureFactor ?? "--"} 次
+														</span>
+													</div>
+													<div>
+														永久锁定：
+														<span className="font-semibold">
+															{hasRealmPolicy
+																? realmSecurityPolicy?.permanentLockout
+																	? "是"
+																	: "否（临时锁定）"
+																: "--"}
+														</span>
+													</div>
+												</div>
+												<div className="border-t pt-2 text-xs text-muted-foreground">
+													协议基线：启用防爆破，连续失败 &le; {effectiveBaseline.failureFactor} 次触发临时锁定
 												</div>
 											</div>
-											<div className="rounded border p-3">
-												<div className="text-xs text-muted-foreground">锁定等待时长</div>
-												<div className="mt-1 font-semibold">
-													{realmSecurityPolicy?.waitIncrementSeconds
-														? `${Math.round(Number(realmSecurityPolicy.waitIncrementSeconds) / 60)} 分钟`
-														: "--"}
+											<div className="rounded border p-3 space-y-2">
+												<div className="text-xs text-muted-foreground">锁定等待与计数窗口（当前生效）</div>
+												<div className="space-y-1 text-xs">
+													<div>
+														递增锁定等待：
+														<span className="font-semibold">
+															{formatSecondsDuration(realmSecurityPolicy?.waitIncrementSeconds)}
+														</span>
+													</div>
+													<div>
+														最大锁定等待：
+														<span className="font-semibold">
+															{formatSecondsDuration(realmSecurityPolicy?.maxFailureWaitSeconds)}
+														</span>
+													</div>
+													<div>
+														失败计数窗口：
+														<span className="font-semibold">
+															{formatSecondsDuration(realmSecurityPolicy?.maxDeltaTimeSeconds)}
+														</span>
+													</div>
+												</div>
+												<div className="border-t pt-2 text-xs text-muted-foreground">
+													协议基线：{formatSecondsDuration(effectiveBaseline.waitIncrementSeconds)} /{" "}
+													{formatSecondsDuration(effectiveBaseline.maxFailureWaitSeconds)} /{" "}
+													{formatSecondsDuration(effectiveBaseline.maxDeltaTimeSeconds)}
 												</div>
 											</div>
+										</div>
+										<div className="text-xs text-muted-foreground">
+											提示：修改口令策略仅影响后续新设/改密，不强制踢出当前已登录会话；存量环境亦可通过{" "}
+											<code className="font-mono">bin/dts-keycloak-apply-security-policy.sh</code> 执行幂等加固。
 										</div>
 									</CardContent>
 								</Card>
@@ -427,6 +734,110 @@ export default function OpsConfigView() {
 					</TabsContent>
 				))}
 			</Tabs>
+
+			{/* Custom Keycloak Realm Security Policy Modal */}
+			<Modal
+				title="自定义 Keycloak Realm 安全策略"
+				open={policyModalOpen}
+				onCancel={() => setPolicyModalOpen(false)}
+				onOk={handleSubmitCustomPolicy}
+				confirmLoading={updateRealmPolicyMutation.isPending}
+				okText="保存并应用"
+				cancelText="取消"
+				width={640}
+			>
+				<div className="space-y-4 py-2">
+					<div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+						修改口令策略仅影响后续新设/改密，不强制踢出当前已登录会话。
+					</div>
+					<div className="space-y-1.5">
+						<div className="flex items-center justify-between">
+							<Label className="text-xs font-medium">口令复杂度策略（Keycloak passwordPolicy）</Label>
+							<Button type="link" size="small" onClick={handleFillBaselineInForm}>
+								填入协议基线
+							</Button>
+						</div>
+						<textarea
+							rows={3}
+							className="w-full rounded border border-input bg-background px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+							value={policyForm.passwordPolicy}
+							onChange={(e) => setPolicyForm((prev) => ({ ...prev, passwordPolicy: e.target.value }))}
+							placeholder={effectiveBaseline.passwordPolicy}
+						/>
+						<div className="text-xs text-muted-foreground">
+							协议基线要求包含 length(10)、upperCase、lowerCase、digits、specialChars 与 notUsername。
+						</div>
+					</div>
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div className="flex items-center justify-between rounded border p-3">
+							<div>
+								<div className="text-sm font-medium">启用登录防爆破保护</div>
+								<div className="text-xs text-muted-foreground">bruteForceProtected</div>
+							</div>
+							<Switch
+								checked={policyForm.bruteForceProtected}
+								onCheckedChange={(checked) =>
+									setPolicyForm((prev) => ({ ...prev, bruteForceProtected: checked }))
+								}
+							/>
+						</div>
+						<div className="flex items-center justify-between rounded border p-3">
+							<div>
+								<div className="text-sm font-medium">启用永久锁定</div>
+								<div className="text-xs text-muted-foreground">permanentLockout（建议关闭）</div>
+							</div>
+							<Switch
+								checked={policyForm.permanentLockout}
+								onCheckedChange={(checked) =>
+									setPolicyForm((prev) => ({ ...prev, permanentLockout: checked }))
+								}
+							/>
+						</div>
+					</div>
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div className="space-y-1">
+							<Label className="text-xs">最大连续失败次数（1 - 20）</Label>
+							<Input
+								type="number"
+								min={1}
+								max={20}
+								value={policyForm.failureFactor}
+								onChange={(e) => setPolicyForm((prev) => ({ ...prev, failureFactor: e.target.value }))}
+							/>
+						</div>
+						<div className="space-y-1">
+							<Label className="text-xs">递增锁定等待时长（秒，60 - 86400）</Label>
+							<Input
+								type="number"
+								min={60}
+								max={86400}
+								value={policyForm.waitIncrementSeconds}
+								onChange={(e) => setPolicyForm((prev) => ({ ...prev, waitIncrementSeconds: e.target.value }))}
+							/>
+						</div>
+						<div className="space-y-1">
+							<Label className="text-xs">最大锁定等待时长（秒，60 - 86400）</Label>
+							<Input
+								type="number"
+								min={60}
+								max={86400}
+								value={policyForm.maxFailureWaitSeconds}
+								onChange={(e) => setPolicyForm((prev) => ({ ...prev, maxFailureWaitSeconds: e.target.value }))}
+							/>
+						</div>
+						<div className="space-y-1">
+							<Label className="text-xs">失败计数重置窗口（秒，60 - 86400）</Label>
+							<Input
+								type="number"
+								min={60}
+								max={86400}
+								value={policyForm.maxDeltaTimeSeconds}
+								onChange={(e) => setPolicyForm((prev) => ({ ...prev, maxDeltaTimeSeconds: e.target.value }))}
+							/>
+						</div>
+					</div>
+				</div>
+			</Modal>
 		</div>
 	);
 }

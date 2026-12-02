@@ -5,24 +5,128 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
 import { useMenuStore } from "@/store/menuStore";
+import useUserStore from "@/store/userStore";
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), todos: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+	push: vi.fn(),
+	todos: vi.fn(),
+	apiGet: vi.fn(),
+	apiPost: vi.fn(),
+	apiPut: vi.fn(),
+	actionRenderers: [] as Array<(record: any) => any[]>,
+}));
 vi.mock("@/routes/hooks", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/api/services/workbenchService", () => ({ default: { todos: mocks.todos } }));
+vi.mock("@/api/apiClient", () => ({
+	default: {
+		get: mocks.apiGet,
+		post: mocks.apiPost,
+		put: mocks.apiPut,
+	},
+}));
+vi.mock("./components/RequirementFeedbackPanel", () => ({
+	default: () => <div data-testid="requirement-feedback-panel-stub">用户需求反馈面板</div>,
+}));
 vi.mock("antd", () => ({
-	Button: ({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) => (
-		<button type="button" onClick={onClick} disabled={disabled}>
+	Button: ({
+		children,
+		onClick,
+		disabled,
+		...rest
+	}: {
+		children: ReactNode;
+		onClick?: () => void;
+		disabled?: boolean;
+		[key: string]: unknown;
+	}) => (
+		<button type="button" onClick={onClick} disabled={disabled} data-testid={rest["data-testid"] as string | undefined}>
 			{children}
 		</button>
 	),
-	Card: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+	Card: ({
+		children,
+		extra,
+		...rest
+	}: {
+		children: ReactNode;
+		extra?: ReactNode;
+		[key: string]: unknown;
+	}) => (
+		<div data-testid={rest["data-testid"] as string | undefined}>
+			{extra}
+			{children}
+		</div>
+	),
+	Input: ({
+		value,
+		onChange,
+		placeholder,
+	}: {
+		value?: string;
+		onChange?: (event: { target: { value: string } }) => void;
+		placeholder?: string;
+	}) => <input value={value ?? ""} placeholder={placeholder} onChange={onChange} />,
+	Modal: ({
+		open,
+		children,
+		onOk,
+		onCancel,
+		okText,
+	}: {
+		open?: boolean;
+		children?: ReactNode;
+		onOk?: () => void;
+		onCancel?: () => void;
+		okText?: string;
+	}) =>
+		open ? (
+			<div data-testid="mock-modal">
+				{children}
+				<button type="button" onClick={onOk}>
+					{okText || "确定"}
+				</button>
+				<button type="button" onClick={onCancel}>
+					取消
+				</button>
+			</div>
+		) : null,
 	Space: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 	Tag: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+	Typography: {
+		Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+	},
 	Select: () => null,
 }));
 vi.mock("@/components/console-page", () => ({ PlatformSummaryCards: () => null }));
 vi.mock("@/components/empty-state", () => ({ EmptyState: () => null }));
-vi.mock("@/components/table", () => ({ actionColumn: () => ({}), CompactTable: () => null }));
+vi.mock("@/components/table", () => ({
+	actionColumn: (factory: (record: any) => any[]) => {
+		mocks.actionRenderers.push(factory);
+		return { key: "actions", __factory: factory };
+	},
+	CompactTable: ({ dataSource = [], columns = [] }: { dataSource?: any[]; columns?: any[] }) => {
+		const actionCol = columns.find((col) => col && col.key === "actions" && typeof col.__factory === "function");
+		return (
+			<div data-testid="mock-table">
+				{dataSource.map((record, index) => (
+					<div key={record.id || record.externalTaskId || index}>
+						<span>{record.title}</span>
+						{actionCol
+							? actionCol
+									.__factory(record)
+									.filter((item: any) => !item.hidden)
+									.map((item: any) => (
+										<button key={item.key} type="button" onClick={item.onClick} disabled={item.disabled}>
+											{item.label}
+										</button>
+									))
+							: null}
+					</div>
+				))}
+			</div>
+		);
+	},
+}));
 
 import Page from "./WorkflowCenterPage";
 
@@ -30,30 +134,40 @@ const menu = (path: string) =>
 	({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 let container: HTMLDivElement;
 let root: Root;
+const flush = () => act(async () => undefined);
 beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	container = document.createElement("div");
 	document.body.appendChild(container);
 	root = createRoot(container);
 	mocks.todos.mockResolvedValue([]);
+	mocks.apiGet.mockResolvedValue([]);
+	mocks.apiPost.mockResolvedValue({ ok: true });
+	mocks.apiPut.mockResolvedValue({});
+	mocks.actionRenderers.length = 0;
+	useUserStore.setState({ userInfo: {}, userToken: {} });
 	useMenuStore.getState().setMenus([menu("/workbench/todo")]);
 });
 afterEach(async () => {
 	await act(async () => root.unmount());
 	container.remove();
 	useMenuStore.getState().clearMenus();
+	useUserStore.setState({ userInfo: {}, userToken: {} });
 	vi.clearAllMocks();
 });
-const button = (text: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === text);
+const button = (text: string) =>
+	[...container.querySelectorAll("button")].find((item) => item.textContent?.trim() === text);
 
 it("does not expose approval or quality shortcuts without their menu grants", async () => {
 	await act(async () => root.render(<Page />));
+	await flush();
 	expect(button("审批入口")).toBeUndefined();
 	expect(button("质量规则")).toBeUndefined();
 	expect(mocks.push).not.toHaveBeenCalled();
 });
 it("updates shortcut visibility when the granted menus change", async () => {
 	await act(async () => root.render(<Page />));
+	await flush();
 	await act(async () =>
 		useMenuStore
 			.getState()
@@ -70,4 +184,88 @@ it("updates shortcut visibility when the granted menus change", async () => {
 	await act(async () => useMenuStore.getState().setMenus([menu("/workbench/todo")]));
 	expect(button("审批入口")).toBeUndefined();
 	expect(button("质量规则")).toBeUndefined();
+});
+
+it("renders safe SSO external links and hides disabled or unsafe URLs", async () => {
+	mocks.apiGet.mockImplementation(async (cfg: { url: string }) => {
+		if (cfg.url === "/infra/external-links") {
+			return [
+				{ entryKey: "oa", name: "协同办公 OA", url: "https://oa.example.local/sso", enabled: true },
+				{ entryKey: "disabled", name: "停用系统", url: "https://disabled.example.local", enabled: false },
+				{ entryKey: "xss", name: "非法脚本", url: "javascript:alert(1)", enabled: true },
+			];
+		}
+		return [];
+	});
+	const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+	try {
+		await act(async () => root.render(<Page />));
+		await flush();
+		expect(container.textContent).toContain("协同办公 OA");
+		expect(container.textContent).not.toContain("停用系统");
+		expect(container.textContent).not.toContain("非法脚本");
+		await act(async () => button("协同办公 OA")!.click());
+		expect(openSpy).toHaveBeenCalledWith("https://oa.example.local/sso", "_blank", "noopener,noreferrer");
+		expect(mocks.apiPost).toHaveBeenCalledWith(
+			expect.objectContaining({ url: "/infra/external-links/oa/visit" }),
+		);
+	} finally {
+		openSpy.mockRestore();
+	}
+});
+
+it("switches to the embedded requirement feedback panel and lets admin manage external todos", async () => {
+	useUserStore.getState().actions.setUserInfo({ username: "opadmin", roles: ["ROLE_OP_ADMIN"] } as any);
+	mocks.todos.mockResolvedValue([
+		{
+			id: "ext-1",
+			type: "EXTERNAL_TODO",
+			sourceSystem: "OA",
+			externalTaskId: "OA-100",
+			title: "[OA] 审批单据",
+			status: "OPEN",
+			externalUrl: "https://oa.example.local/task/100",
+		},
+	]);
+	mocks.apiGet.mockImplementation(async (cfg: { url: string }) => {
+		if (cfg.url === "/internal/workbench/external-todos") {
+			return [
+				{
+					id: "ext-1",
+					sourceSystem: "OA",
+					externalTaskId: "OA-100",
+					title: "审批单据",
+					assigneeLogin: "zhangsan",
+					assigneeDept: "D01",
+					status: "OPEN",
+					externalUrl: "https://oa.example.local/task/100",
+				},
+			];
+		}
+		return [];
+	});
+
+	await act(async () => root.render(<Page />));
+	await flush();
+
+	expect(button("登记外部待办")).toBeDefined();
+	expect(button("标记已办")).toBeDefined();
+	expect(button("忽略")).toBeDefined();
+
+	await act(async () => button("标记已办")!.click());
+	await flush();
+	expect(mocks.apiPut).toHaveBeenCalledWith({
+		url: "/internal/workbench/external-todos",
+		data: expect.objectContaining({
+			sourceSystem: "OA",
+			externalTaskId: "OA-100",
+			title: "审批单据",
+			assigneeLogin: "zhangsan",
+			status: "DONE",
+		}),
+	});
+
+	await act(async () => button("用户需求反馈")!.click());
+	await flush();
+	expect(container.querySelector('[data-testid="requirement-feedback-panel-stub"]')).not.toBeNull();
 });

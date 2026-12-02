@@ -1,8 +1,9 @@
 import { InboxOutlined, UploadOutlined } from "@ant-design/icons";
 import { Alert, Button, Drawer, Input, Modal, Select, Space, Tag, Tooltip, Typography, Upload } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { actionColumn, CompactTable } from "@/components/table";
+import { useUserInfo, useUserRoles } from "@/store/userStore";
 import {
 	approveDocumentFile,
 	type DocumentFile,
@@ -15,9 +16,12 @@ import {
 	rejectDocumentFile,
 	requestDeleteDocumentFile,
 	uploadDocumentFile,
+	withdrawDocumentFile,
 } from "./standardDocumentsApi";
 
 const { Text } = Typography;
+
+const DOCUMENT_ADMIN_ROLES = new Set(["ROLE_ADMIN", "ADMIN", "ROLE_OP_ADMIN", "OP_ADMIN", "OPADMIN"]);
 
 const formatFileSize = (bytes: number) => {
 	if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
@@ -31,6 +35,42 @@ export const isPendingApprovalStatus = (status?: string) =>
 		.toUpperCase()
 		.startsWith("PENDING_");
 
+export const isEffectiveDocumentStatus = (status?: string) => {
+	const normalized = String(status || "ACTIVE")
+		.trim()
+		.toUpperCase();
+	return !normalized || normalized === "ACTIVE" || normalized === "APPROVED";
+};
+
+export const resolveDocumentActor = (userInfo: unknown, rawRoles: unknown) => {
+	const bag = (userInfo && typeof userInfo === "object" ? userInfo : {}) as Record<string, unknown>;
+	const candidate = bag.username ?? bag.preferredUsername ?? bag.preferred_username ?? "";
+	const login = String(candidate || "")
+		.trim()
+		.toLowerCase();
+	const roles = Array.isArray(rawRoles) ? rawRoles : [];
+	const isAdmin =
+		login === "opadmin" || roles.some((role) => DOCUMENT_ADMIN_ROLES.has(String(role || "").trim().toUpperCase()));
+	return { login, isAdmin };
+};
+
+export const isOwnDocumentSubmission = (file: DocumentFile, currentLogin: string) =>
+	Boolean(
+		currentLogin &&
+			file.submittedBy &&
+			String(file.submittedBy).trim().toLowerCase() === currentLogin.trim().toLowerCase(),
+	);
+
+export const canWithdrawDocumentFile = (
+	file: DocumentFile,
+	canManage: boolean,
+	currentLogin: string,
+	isAdmin: boolean,
+) => canManage && isPendingApprovalStatus(file.approvalStatus) && (isAdmin || isOwnDocumentSubmission(file, currentLogin));
+
+export const canReviewDocumentFile = (file: DocumentFile, canManage: boolean, currentLogin: string) =>
+	canManage && isPendingApprovalStatus(file.approvalStatus) && !isOwnDocumentSubmission(file, currentLogin);
+
 export const renderDocumentApprovalTag = (file: DocumentFile) => {
 	const status = String(file.approvalStatus || "ACTIVE")
 		.trim()
@@ -43,6 +83,7 @@ export const renderDocumentApprovalTag = (file: DocumentFile) => {
 		PENDING_REPLACE: { color: "processing", label: "待替换审批" },
 		PENDING_UPDATE: { color: "processing", label: "待更新审批" },
 		PENDING_DELETE: { color: "warning", label: "待删除审批" },
+		WITHDRAWN: { color: "default", label: "已撤回" },
 		REJECTED: { color: "error", label: "已驳回" },
 		ARCHIVED: { color: "default", label: "已归档" },
 	};
@@ -68,11 +109,16 @@ export function StandardDocumentFiles({
 	group,
 	canManage,
 	onClose,
+	onChanged,
 }: {
 	group: DocumentGroup;
 	canManage: boolean;
 	onClose: () => void;
+	onChanged?: () => void;
 }) {
+	const userInfo = useUserInfo();
+	const rawRoles = useUserRoles();
+	const actor = useMemo(() => resolveDocumentActor(userInfo, rawRoles), [userInfo, rawRoles]);
 	const [files, setFiles] = useState<DocumentFile[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState("");
@@ -88,6 +134,7 @@ export function StandardDocumentFiles({
 	const [request, setRequest] = useState({ standardId: group.id });
 	const [removing, setRemoving] = useState<DocumentFile | null>(null);
 	const [deleteReason, setDeleteReason] = useState("");
+	const [withdrawing, setWithdrawing] = useState<DocumentFile | null>(null);
 	const [reviewTarget, setReviewTarget] = useState<{ file: DocumentFile; action: "approve" | "reject" } | null>(null);
 	const [reviewComment, setReviewComment] = useState("");
 
@@ -95,9 +142,12 @@ export function StandardDocumentFiles({
 		let active = true;
 		setLoading(true);
 		setLoadError("");
-		void listDocumentFiles(request.standardId)
+		const fetchFiles = canManage
+			? listDocumentFiles(request.standardId, { includePending: true })
+			: listDocumentFiles(request.standardId);
+		void fetchFiles
 			.then((next) => {
-				if (active) setFiles(next);
+				if (active) setFiles(Array.isArray(next) ? next : []);
 			})
 			.catch((cause) => {
 				if (active) setLoadError(cause instanceof Error ? cause.message : "文件读取失败");
@@ -108,7 +158,7 @@ export function StandardDocumentFiles({
 		return () => {
 			active = false;
 		};
-	}, [request]);
+	}, [request, canManage]);
 
 	const loadSettings = useCallback(() => {
 		if (!canManage) return () => undefined;
@@ -188,6 +238,7 @@ export function StandardDocumentFiles({
 		setChangeReason("");
 		setBusy(false);
 		setRequest({ standardId: group.id });
+		onChanged?.();
 	};
 
 	const download = async (file: DocumentFile) => {
@@ -233,6 +284,26 @@ export function StandardDocumentFiles({
 		setDeleteReason("");
 		setBusy(false);
 		setRequest({ standardId: group.id });
+		onChanged?.();
+	};
+
+	const submitWithdraw = async () => {
+		if (!canManage || !withdrawing || typeof withdrawDocumentFile !== "function") return;
+		setBusy(true);
+		setError("");
+		try {
+			await withdrawDocumentFile(group.id, withdrawing.id);
+			toast.success("已撤回附件申请");
+			setWithdrawing(null);
+			setRequest({ standardId: group.id });
+			onChanged?.();
+		} catch (cause) {
+			const msg = extractDocumentErrorMessage(cause, "撤回申请失败");
+			setError(msg);
+			toast.error(msg);
+		} finally {
+			setBusy(false);
+		}
 	};
 
 	const submitReview = async () => {
@@ -250,6 +321,7 @@ export function StandardDocumentFiles({
 			setReviewTarget(null);
 			setReviewComment("");
 			setRequest({ standardId: group.id });
+			onChanged?.();
 		} catch (cause) {
 			const msg = extractDocumentErrorMessage(cause, reviewTarget.action === "approve" ? "审批通过失败" : "审批驳回失败");
 			setError(msg);
@@ -260,10 +332,7 @@ export function StandardDocumentFiles({
 	};
 
 	const pendingFiles = files.filter((item) => isPendingApprovalStatus(item.approvalStatus));
-	const replaceableFiles = files.filter((item) => {
-		const st = String(item.approvalStatus || "ACTIVE").toUpperCase();
-		return st === "ACTIVE" || st === "APPROVED";
-	});
+	const replaceableFiles = files.filter((item) => isEffectiveDocumentStatus(item.approvalStatus));
 
 	const columns = [
 		{ title: "文件名称", dataIndex: "fileName", ellipsis: true },
@@ -283,14 +352,25 @@ export function StandardDocumentFiles({
 		},
 		actionColumn<DocumentFile>(
 			(file) => {
-				const pending = isPendingApprovalStatus(file.approvalStatus);
-				const archived = String(file.approvalStatus || "").toUpperCase() === "ARCHIVED";
+				const effective = isEffectiveDocumentStatus(file.approvalStatus);
+				const allowWithdraw = canWithdrawDocumentFile(file, canManage, actor.login, actor.isAdmin);
+				const allowReview = canReviewDocumentFile(file, canManage, actor.login);
 				return [
 					{ key: "download", label: "下载", onClick: () => void download(file) },
 					{
+						key: "withdraw",
+						label: "撤回申请",
+						hidden: !allowWithdraw,
+						disabled: busy,
+						onClick: () => {
+							setError("");
+							setWithdrawing(file);
+						},
+					},
+					{
 						key: "approve",
 						label: "通过",
-						hidden: !canManage || !pending,
+						hidden: !allowReview,
 						disabled: busy,
 						onClick: () => {
 							setError("");
@@ -301,7 +381,7 @@ export function StandardDocumentFiles({
 					{
 						key: "reject",
 						label: "驳回",
-						hidden: !canManage || !pending,
+						hidden: !allowReview,
 						disabled: busy,
 						danger: true,
 						onClick: () => {
@@ -313,7 +393,7 @@ export function StandardDocumentFiles({
 					{
 						key: "delete",
 						label: "申请删除",
-						hidden: !canManage || pending || archived,
+						hidden: !canManage || !effective,
 						disabled: busy,
 						danger: true,
 						onClick: () => {
@@ -324,7 +404,7 @@ export function StandardDocumentFiles({
 					},
 				];
 			},
-			{ maxActions: 3 },
+			{ maxActions: 4 },
 		),
 	];
 
@@ -442,7 +522,7 @@ export function StandardDocumentFiles({
 						type="warning"
 						showIcon
 						message={`当前标准存在 ${pendingFiles.length} 条待审批附件`}
-						description="请在下方列表点击“通过”或“驳回”完成复核；严格模式下提交人不可审批本人申请。"
+						description="提交人可点击“撤回申请”取消本人待审变更；其他维护人可点击“通过”或“驳回”完成复核。"
 					/>
 				) : null}
 				{error ? <Alert type="error" showIcon message={error} /> : null}
@@ -488,6 +568,28 @@ export function StandardDocumentFiles({
 						onChange={(event) => setDeleteReason(event.target.value)}
 					/>
 					{error ? <Alert type="error" message={error} /> : null}
+				</div>
+			</Modal>
+			<Modal
+				title="撤回附件申请？"
+				okText="确认撤回"
+				cancelText="取消"
+				open={Boolean(withdrawing)}
+				confirmLoading={busy}
+				okButtonProps={{ disabled: !canManage }}
+				onCancel={() => setWithdrawing(null)}
+				onOk={() => void submitWithdraw()}
+			>
+				<div className="space-y-3">
+					<p>
+						确认撤回“<strong>{withdrawing?.fileName}</strong>”的待审批申请？
+					</p>
+					<Text type="secondary" className="block">
+						{String(withdrawing?.approvalStatus || "").toUpperCase() === "PENDING_DELETE"
+							? "撤回删除申请后，原附件将恢复为已生效状态。"
+							: "撤回后该待审记录将标记为“已撤回”，不会影响原已生效版本。"}
+					</Text>
+					{error ? <Alert type="error" showIcon message={error} /> : null}
 				</div>
 			</Modal>
 			<Modal

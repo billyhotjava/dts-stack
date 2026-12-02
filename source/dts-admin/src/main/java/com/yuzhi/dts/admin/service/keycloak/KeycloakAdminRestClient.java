@@ -45,6 +45,21 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
     private static final TypeReference<List<Map<String, Object>>> LIST_OF_MAP = new TypeReference<>() {};
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
+    public static final String BASELINE_PASSWORD_POLICY =
+        "length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername";
+    public static final boolean BASELINE_BRUTE_FORCE_PROTECTED = true;
+    public static final boolean BASELINE_PERMANENT_LOCKOUT = false;
+    public static final int BASELINE_FAILURE_FACTOR = 5;
+    public static final int BASELINE_WAIT_INCREMENT_SECONDS = 900;
+    public static final int BASELINE_MAX_FAILURE_WAIT_SECONDS = 1800;
+    public static final int BASELINE_MAX_DELTA_TIME_SECONDS = 43200;
+
+    private static final int MIN_FAILURE_FACTOR = 1;
+    private static final int MAX_FAILURE_FACTOR = 20;
+    private static final int MIN_LOCKOUT_SECONDS = 60;
+    private static final int MAX_LOCKOUT_SECONDS = 86400;
+    private static final int MAX_PASSWORD_POLICY_LENGTH = 1024;
+
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final URI usersEndpoint;
@@ -1455,6 +1470,199 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
         }
     }
 
+    public static Map<String, Object> baselineSecurityPolicy() {
+        Map<String, Object> baseline = new LinkedHashMap<>();
+        baseline.put("passwordPolicy", BASELINE_PASSWORD_POLICY);
+        baseline.put("bruteForceProtected", BASELINE_BRUTE_FORCE_PROTECTED);
+        baseline.put("permanentLockout", BASELINE_PERMANENT_LOCKOUT);
+        baseline.put("failureFactor", BASELINE_FAILURE_FACTOR);
+        baseline.put("waitIncrementSeconds", BASELINE_WAIT_INCREMENT_SECONDS);
+        baseline.put("maxFailureWaitSeconds", BASELINE_MAX_FAILURE_WAIT_SECONDS);
+        baseline.put("maxDeltaTimeSeconds", BASELINE_MAX_DELTA_TIME_SECONDS);
+        return baseline;
+    }
+
+    public static boolean isRealmSecurityPolicyCompliant(Map<String, Object> policy) {
+        if (policy == null || policy.isEmpty()) {
+            return false;
+        }
+        if (!Boolean.TRUE.equals(policy.get("bruteForceProtected"))) {
+            return false;
+        }
+        Integer failureFactor = tryParseInt(policy.get("failureFactor"));
+        if (failureFactor == null || failureFactor < MIN_FAILURE_FACTOR || failureFactor > BASELINE_FAILURE_FACTOR) {
+            return false;
+        }
+        Object rawPasswordPolicy = policy.get("passwordPolicy");
+        if (!(rawPasswordPolicy instanceof String passwordPolicy) || !StringUtils.hasText(passwordPolicy)) {
+            return false;
+        }
+        return (
+            passwordPolicy.contains("length(") &&
+            passwordPolicy.contains("upperCase") &&
+            passwordPolicy.contains("lowerCase") &&
+            passwordPolicy.contains("digits") &&
+            passwordPolicy.contains("specialChars") &&
+            passwordPolicy.contains("notUsername")
+        );
+    }
+
+    public static Map<String, Object> sanitizeSecurityPolicyPatch(Map<String, Object> policyPatch) {
+        if (policyPatch == null || policyPatch.isEmpty()) {
+            throw new IllegalArgumentException("安全策略更新参数不能为空");
+        }
+        Map<String, Object> sanitized = new LinkedHashMap<>();
+        if (policyPatch.containsKey("passwordPolicy") && policyPatch.get("passwordPolicy") != null) {
+            Object raw = policyPatch.get("passwordPolicy");
+            if (!(raw instanceof String text)) {
+                throw new IllegalArgumentException("passwordPolicy 必须为字符串");
+            }
+            String trimmed = text.trim();
+            if (trimmed.length() > MAX_PASSWORD_POLICY_LENGTH) {
+                throw new IllegalArgumentException("passwordPolicy 长度不能超过 " + MAX_PASSWORD_POLICY_LENGTH + " 个字符");
+            }
+            if (trimmed.indexOf('\r') >= 0 || trimmed.indexOf('\n') >= 0) {
+                throw new IllegalArgumentException("passwordPolicy 不能包含换行符");
+            }
+            sanitized.put("passwordPolicy", trimmed);
+        }
+        if (policyPatch.containsKey("bruteForceProtected") && policyPatch.get("bruteForceProtected") != null) {
+            sanitized.put("bruteForceProtected", parseBooleanPolicyValue("bruteForceProtected", policyPatch.get("bruteForceProtected")));
+        }
+        if (policyPatch.containsKey("permanentLockout") && policyPatch.get("permanentLockout") != null) {
+            sanitized.put("permanentLockout", parseBooleanPolicyValue("permanentLockout", policyPatch.get("permanentLockout")));
+        }
+        if (policyPatch.containsKey("failureFactor") && policyPatch.get("failureFactor") != null) {
+            sanitized.put(
+                "failureFactor",
+                parseIntPolicyValue("failureFactor", policyPatch.get("failureFactor"), MIN_FAILURE_FACTOR, MAX_FAILURE_FACTOR)
+            );
+        }
+        if (policyPatch.containsKey("waitIncrementSeconds") && policyPatch.get("waitIncrementSeconds") != null) {
+            sanitized.put(
+                "waitIncrementSeconds",
+                parseIntPolicyValue(
+                    "waitIncrementSeconds",
+                    policyPatch.get("waitIncrementSeconds"),
+                    MIN_LOCKOUT_SECONDS,
+                    MAX_LOCKOUT_SECONDS
+                )
+            );
+        }
+        if (policyPatch.containsKey("maxFailureWaitSeconds") && policyPatch.get("maxFailureWaitSeconds") != null) {
+            sanitized.put(
+                "maxFailureWaitSeconds",
+                parseIntPolicyValue(
+                    "maxFailureWaitSeconds",
+                    policyPatch.get("maxFailureWaitSeconds"),
+                    MIN_LOCKOUT_SECONDS,
+                    MAX_LOCKOUT_SECONDS
+                )
+            );
+        }
+        if (policyPatch.containsKey("maxDeltaTimeSeconds") && policyPatch.get("maxDeltaTimeSeconds") != null) {
+            sanitized.put(
+                "maxDeltaTimeSeconds",
+                parseIntPolicyValue(
+                    "maxDeltaTimeSeconds",
+                    policyPatch.get("maxDeltaTimeSeconds"),
+                    MIN_LOCKOUT_SECONDS,
+                    MAX_LOCKOUT_SECONDS
+                )
+            );
+        }
+        if (sanitized.isEmpty()) {
+            throw new IllegalArgumentException("未提供任何有效的安全策略字段");
+        }
+        return sanitized;
+    }
+
+    private static Boolean parseBooleanPolicyValue(String field, Object raw) {
+        if (raw instanceof Boolean boolVal) {
+            return boolVal;
+        }
+        if (raw instanceof String text) {
+            String trimmed = text.trim();
+            if ("true".equalsIgnoreCase(trimmed)) {
+                return Boolean.TRUE;
+            }
+            if ("false".equalsIgnoreCase(trimmed)) {
+                return Boolean.FALSE;
+            }
+        }
+        throw new IllegalArgumentException(field + " 必须为布尔值");
+    }
+
+    private static Integer parseIntPolicyValue(String field, Object raw, int min, int max) {
+        long parsed;
+        if (raw instanceof Byte || raw instanceof Short || raw instanceof Integer || raw instanceof Long) {
+            parsed = ((Number) raw).longValue();
+        } else if (raw instanceof java.math.BigInteger bi) {
+            if (bi.compareTo(java.math.BigInteger.valueOf(min)) < 0 || bi.compareTo(java.math.BigInteger.valueOf(max)) > 0) {
+                throw new IllegalArgumentException(field + " 必须为 " + min + " 到 " + max + " 之间的整数");
+            }
+            parsed = bi.longValue();
+        } else if (raw instanceof java.math.BigDecimal bd) {
+            try {
+                parsed = bd.longValueExact();
+            } catch (ArithmeticException ex) {
+                throw new IllegalArgumentException(field + " 必须为 " + min + " 到 " + max + " 之间的整数");
+            }
+        } else if (raw instanceof String text) {
+            String trimmed = text.trim();
+            if (trimmed.isEmpty()) {
+                throw new IllegalArgumentException(field + " 必须为 " + min + " 到 " + max + " 之间的整数");
+            }
+            try {
+                parsed = Long.parseLong(trimmed);
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException(field + " 必须为 " + min + " 到 " + max + " 之间的整数");
+            }
+        } else {
+            throw new IllegalArgumentException(field + " 必须为 " + min + " 到 " + max + " 之间的整数");
+        }
+        if (parsed < min || parsed > max) {
+            throw new IllegalArgumentException(field + " 必须为 " + min + " 到 " + max + " 之间的整数");
+        }
+        return (int) parsed;
+    }
+
+    private static Integer tryParseInt(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof Byte || raw instanceof Short || raw instanceof Integer || raw instanceof Long) {
+            long val = ((Number) raw).longValue();
+            if (val < Integer.MIN_VALUE || val > Integer.MAX_VALUE) {
+                return null;
+            }
+            return (int) val;
+        }
+        if (raw instanceof String text && StringUtils.hasText(text)) {
+            try {
+                return Integer.parseInt(text.trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private Map<String, Object> extractSecurityPolicySummary(Map<String, Object> body) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("realm", body.get("realm"));
+        out.put("passwordPolicy", body.get("passwordPolicy"));
+        out.put("bruteForceProtected", Boolean.TRUE.equals(body.get("bruteForceProtected")));
+        out.put("permanentLockout", Boolean.TRUE.equals(body.get("permanentLockout")));
+        out.put("failureFactor", body.get("failureFactor"));
+        out.put("waitIncrementSeconds", body.get("waitIncrementSeconds"));
+        out.put("maxFailureWaitSeconds", body.get("maxFailureWaitSeconds"));
+        out.put("maxDeltaTimeSeconds", body.get("maxDeltaTimeSeconds"));
+        out.put("compliant", isRealmSecurityPolicyCompliant(out));
+        out.put("baselinePolicy", baselineSecurityPolicy());
+        return out;
+    }
+
     @Override
     public Map<String, Object> getRealmSecurityPolicy(String accessToken) {
         URI realmUri = resolveRealmBaseEndpoint();
@@ -1464,19 +1672,41 @@ public class KeycloakAdminRestClient implements KeycloakAdminClient {
                 return Map.of();
             }
             Map<String, Object> body = objectMapper.readValue(response.getBody(), MAP_TYPE);
-            Map<String, Object> out = new LinkedHashMap<>();
-            out.put("realm", body.get("realm"));
-            out.put("passwordPolicy", body.get("passwordPolicy"));
-            out.put("bruteForceProtected", Boolean.TRUE.equals(body.get("bruteForceProtected")));
-            out.put("permanentLockout", Boolean.TRUE.equals(body.get("permanentLockout")));
-            out.put("failureFactor", body.get("failureFactor"));
-            out.put("waitIncrementSeconds", body.get("waitIncrementSeconds"));
-            out.put("maxFailureWaitSeconds", body.get("maxFailureWaitSeconds"));
-            return out;
+            return extractSecurityPolicySummary(body);
         } catch (Exception ex) {
             LOG.warn("Failed to read Keycloak realm security policy: {}", ex.getMessage());
             return Map.of();
         }
+    }
+
+    /**
+     * Read-modify-write update of whitelisted security policy fields on the current Keycloak realm.
+     * Existing realm JSON fields are preserved verbatim before issuing PUT /admin/realms/{realm}.
+     */
+    public Map<String, Object> updateRealmSecurityPolicy(Map<String, Object> policyPatch, String accessToken) {
+        Map<String, Object> sanitized = sanitizeSecurityPolicyPatch(policyPatch);
+        URI realmUri = resolveRealmBaseEndpoint();
+        ResponseEntity<String> getResponse = exchange(realmUri, HttpMethod.GET, accessToken, null);
+        if (!getResponse.getStatusCode().is2xxSuccessful() || !StringUtils.hasText(getResponse.getBody())) {
+            throw toRuntime("读取 Keycloak Realm 配置失败", getResponse);
+        }
+        Map<String, Object> realmRepresentation;
+        try {
+            realmRepresentation = new LinkedHashMap<>(objectMapper.readValue(getResponse.getBody(), MAP_TYPE));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("解析 Keycloak Realm 配置失败: " + ex.getMessage(), ex);
+        }
+        realmRepresentation.putAll(sanitized);
+        ResponseEntity<String> putResponse = exchange(realmUri, HttpMethod.PUT, accessToken, realmRepresentation);
+        int status = putResponse.getStatusCode().value();
+        if (status != 200 && status != 204) {
+            throw toRuntime("更新 Keycloak Realm 安全策略失败", putResponse);
+        }
+        Map<String, Object> refreshed = getRealmSecurityPolicy(accessToken);
+        if (!refreshed.isEmpty()) {
+            return refreshed;
+        }
+        return extractSecurityPolicySummary(realmRepresentation);
     }
 
     @Override

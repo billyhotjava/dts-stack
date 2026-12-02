@@ -146,6 +146,65 @@ public class SecurityBackupRecoveryResource {
         }
     }
 
+    @PostMapping("/runs/{id}/verify")
+    @PreAuthorize(INSTITUTE_PRIVILEGED_EXPRESSION)
+    public ApiResponse<Map<String, Object>> verifyRun(@PathVariable UUID id) {
+        try {
+            Map<String, Object> result = backupService.verifyRun(id);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("summary", "校验备份制品完整性");
+            payload.put("verified", result.get("verified"));
+            payload.put("checksum", result.get("checksum"));
+            payload.put("chainDepth", result.get("chainDepth"));
+            payload.put("tableCount", result.get("tableCount"));
+            payload.put("totalRows", result.get("totalRows"));
+            auditService.auditAction("SECURITY_BACKUP_RUN_VERIFY", AuditStage.SUCCESS, id.toString(), payload);
+            return ApiResponses.ok(result);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        }
+    }
+
+    @PostMapping("/runs/{id}/restore")
+    @PreAuthorize(INSTITUTE_PRIVILEGED_EXPRESSION)
+    public ApiResponse<Map<String, Object>> restoreRun(
+        @PathVariable UUID id,
+        @RequestBody(required = false) Map<String, Object> body
+    ) {
+        boolean dryRun = parseDryRun(body);
+        try {
+            String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+            Map<String, Object> result = backupService.restoreRun(id, dryRun, actor);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("summary", dryRun ? "执行备份恢复预演校验" : "执行备份受控恢复验证");
+            payload.put("dryRun", dryRun);
+            payload.put("actor", actor);
+            payload.put("verified", result.get("verified"));
+            payload.put("checksum", result.get("checksum"));
+            payload.put("chainDepth", result.get("chainDepth"));
+            payload.put("drillId", result.get("drillId"));
+            auditService.auditAction("SECURITY_BACKUP_RUN_RESTORE", AuditStage.SUCCESS, id.toString(), payload);
+            return ApiResponses.ok(result);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        }
+    }
+
+    private static boolean parseDryRun(Map<String, Object> body) {
+        if (body == null || !body.containsKey("dryRun") || body.get("dryRun") == null) {
+            return true;
+        }
+        Object raw = body.get("dryRun");
+        if (raw instanceof Boolean b) {
+            return b;
+        }
+        return !"false".equalsIgnoreCase(String.valueOf(raw).trim());
+    }
+
     @GetMapping("/drills")
     @PreAuthorize(INSTITUTE_PRIVILEGED_EXPRESSION)
     public ApiResponse<List<SecurityDisasterRecoveryDrill>> listDrills() {

@@ -182,6 +182,98 @@ class DataStandardAttachmentApprovalIsolationTest {
         verify(attachmentRepo, never()).delete(any());
     }
 
+    @Test
+    void withdrawPendingCreateAndReplaceMarksWithdrawnAndRejectsUnauthorizedCaller() {
+        DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
+        when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+
+        // 1. Alice submits a new attachment -> PENDING_CREATE
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        MockMultipartFile newPdf = new MockMultipartFile("file", "draft-new.pdf", "application/pdf", "%PDF-1.7 new".getBytes(StandardCharsets.UTF_8));
+        service.upload(standard.getId(), newPdf, "v1", "D01", null, "新增制度附件");
+        var captor = org.mockito.ArgumentCaptor.forClass(DataStandardAttachment.class);
+        verify(attachmentRepo, atLeastOnce()).save(captor.capture());
+        DataStandardAttachment pendingCreate = captor.getValue();
+        when(attachmentRepo.findByIdAndStandard(pendingCreate.getId(), standard)).thenReturn(Optional.of(pendingCreate));
+
+        // Non-submitter non-admin Bob is rejected
+        authenticate("bob", AuthoritiesConstants.INST_DATA_OWNER);
+        assertThatThrownBy(() -> service.withdraw(standard.getId(), pendingCreate.getId(), "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+        assertThat(pendingCreate.getApprovalStatus()).isEqualTo("PENDING_CREATE");
+
+        // Submitter Alice (case-insensitive login) can withdraw -> WITHDRAWN
+        authenticate("Alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        DataStandardAttachmentDto withdrawnCreate = service.withdraw(standard.getId(), pendingCreate.getId(), "D01");
+        assertThat(withdrawnCreate.getApprovalStatus()).isEqualTo("WITHDRAWN");
+        assertThat(pendingCreate.getApprovalStatus()).isEqualTo("WITHDRAWN");
+
+        // Withdrawing a non-pending (WITHDRAWN or ACTIVE) attachment fails
+        assertThatThrownBy(() -> service.withdraw(standard.getId(), pendingCreate.getId(), "D01"))
+            .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.withdraw(standard.getId(), activeV1.getId(), "D01"))
+            .isInstanceOf(IllegalStateException.class);
+
+        // Normal reader cannot list or download WITHDRAWN; maintainer with includePending=true sees audit record
+        when(attachmentRepo.findByStandardOrderByCreatedDateDesc(standard)).thenReturn(List.of(activeV1, pendingCreate));
+        authenticate("reader", AuthoritiesConstants.EMPLOYEE);
+        assertThat(service.list(standard.getId(), null))
+            .extracting(DataStandardAttachmentDto::getFileName)
+            .containsExactly("policy-v1.pdf");
+        assertThat(service.list(standard.getId(), null, true))
+            .extracting(DataStandardAttachmentDto::getFileName)
+            .containsExactly("policy-v1.pdf");
+        assertThatThrownBy(() -> service.download(standard.getId(), pendingCreate.getId(), null))
+            .isInstanceOf(AccessDeniedException.class);
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        assertThat(service.list(standard.getId(), null, true))
+            .extracting(DataStandardAttachmentDto::getApprovalStatus)
+            .contains("ACTIVE", "WITHDRAWN");
+
+        // 2. Alice submits PENDING_REPLACE; OP_ADMIN can withdraw on behalf and activeV1 stays ACTIVE
+        MockMultipartFile repPdf = new MockMultipartFile("file", "policy-v2.pdf", "application/pdf", "%PDF-1.7 v2".getBytes(StandardCharsets.UTF_8));
+        service.upload(standard.getId(), repPdf, "v2", "D01", activeV1.getId(), "替换版本");
+        verify(attachmentRepo, atLeastOnce()).save(captor.capture());
+        DataStandardAttachment pendingReplace = captor.getValue();
+        when(attachmentRepo.findByIdAndStandard(pendingReplace.getId(), standard)).thenReturn(Optional.of(pendingReplace));
+
+        authenticate("opadmin", AuthoritiesConstants.OP_ADMIN);
+        DataStandardAttachmentDto withdrawnReplace = service.withdraw(standard.getId(), pendingReplace.getId(), "D01");
+        assertThat(withdrawnReplace.getApprovalStatus()).isEqualTo("WITHDRAWN");
+        assertThat(activeV1.getApprovalStatus()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void withdrawPendingDeleteRestoresActiveAndClearsPendingFields() {
+        DataStandardAttachment activeV1 = encryptedAttachment("policy-v1.pdf", "ACTIVE");
+        when(attachmentRepo.findByIdAndStandard(activeV1.getId(), standard)).thenReturn(Optional.of(activeV1));
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        DataStandardAttachmentDto pendingDel = service.requestDelete(standard.getId(), activeV1.getId(), "误操作拟删除", "D01");
+        assertThat(pendingDel.getApprovalStatus()).isEqualTo("PENDING_DELETE");
+        assertThat(activeV1.getSubmittedBy()).isEqualTo("alice");
+        assertThat(activeV1.getChangeReason()).isEqualTo("误操作拟删除");
+
+        // Non-submitter Bob cannot withdraw Alice's delete request
+        authenticate("bob", AuthoritiesConstants.DEPT_DATA_OWNER);
+        assertThatThrownBy(() -> service.withdraw(standard.getId(), activeV1.getId(), "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+        assertThat(activeV1.getApprovalStatus()).isEqualTo("PENDING_DELETE");
+
+        // Submitter Alice withdraws -> restored to ACTIVE and pending submission fields cleared
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        DataStandardAttachmentDto restored = service.withdraw(standard.getId(), activeV1.getId(), "D01");
+        assertThat(restored.getApprovalStatus()).isEqualTo("ACTIVE");
+        assertThat(restored.getSubmittedBy()).isNull();
+        assertThat(restored.getSubmittedAt()).isNull();
+        assertThat(restored.getChangeReason()).isNull();
+
+        // Normal reader can still download restored attachment
+        authenticate("reader", AuthoritiesConstants.EMPLOYEE);
+        assertThat(service.download(standard.getId(), activeV1.getId(), null).getFileName()).isEqualTo("policy-v1.pdf");
+    }
+
     private DataStandardAttachment encryptedAttachment(String fileName, String status) {
         SecretKey key = DataStandardCrypto.buildKey(props.getEncryptionKey());
         byte[] iv = DataStandardCrypto.randomIv();

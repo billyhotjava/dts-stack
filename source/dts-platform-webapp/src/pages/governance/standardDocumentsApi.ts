@@ -24,6 +24,7 @@ export type DocumentApprovalStatus =
 	| "PENDING_REPLACE"
 	| "PENDING_UPDATE"
 	| "PENDING_DELETE"
+	| "WITHDRAWN"
 	| "REJECTED"
 	| "ARCHIVED"
 	| string;
@@ -55,11 +56,24 @@ export type UploadDocumentOptions = {
 	changeReason?: string;
 };
 
-export const listDocumentGroups = (keyword: string, page: number, size: number) =>
-	listStandards({ keyword: keyword.trim() || undefined, page, size }) as Promise<DocumentGroups>;
+export const listDocumentGroups = (keyword: string, page: number, size: number, domain?: string) => {
+	const params: { keyword?: string; page: number; size: number; domain?: string } = {
+		keyword: keyword.trim() || undefined,
+		page,
+		size,
+	};
+	const trimmedDomain = domain?.trim();
+	if (trimmedDomain) {
+		params.domain = trimmedDomain;
+	}
+	return listStandards(params) as Promise<DocumentGroups>;
+};
 export const createDocumentGroup = (values: { code: string; name: string; domain?: string; version: string }) =>
 	createStandard({ ...values, status: "DRAFT", versionStatus: "DRAFT" }) as Promise<DocumentGroup>;
-export const listDocumentFiles = (standardId: string) => listStandardAttachments(standardId) as Promise<DocumentFile[]>;
+export const listDocumentFiles = (standardId: string, options?: { includePending?: boolean }) =>
+	(options?.includePending
+		? listStandardAttachments(standardId, true)
+		: listStandardAttachments(standardId)) as Promise<DocumentFile[]>;
 export const listPendingDocumentFiles = () =>
 	apiClient.get<DocumentFile[]>({ url: "/modeling/standards/attachments/pending" });
 export const getDocumentSettings = () => getStandardSettings() as Promise<DocumentSettings>;
@@ -80,6 +94,11 @@ export const rejectDocumentFile = (standardId: string, attachmentId: string, com
 	apiClient.post<DocumentFile>({
 		url: `/modeling/standards/${standardId}/attachments/${attachmentId}/reject`,
 		data: { comment: comment?.trim() || undefined },
+		_skipErrorToast: true,
+	} as any);
+export const withdrawDocumentFile = (standardId: string, attachmentId: string) =>
+	apiClient.post<DocumentFile>({
+		url: `/modeling/standards/${standardId}/attachments/${attachmentId}/withdraw`,
 		_skipErrorToast: true,
 	} as any);
 export const downloadDocumentFile = (standardId: string, attachmentId: string) =>

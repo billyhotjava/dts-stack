@@ -4,6 +4,7 @@ import com.yuzhi.dts.admin.domain.OrganizationNode;
 import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
+import com.yuzhi.dts.admin.security.SecurityUtils;
 import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
 import com.yuzhi.dts.admin.service.dept.DepartmentCodeException;
 import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
@@ -11,6 +12,7 @@ import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAuthService;
+import com.yuzhi.dts.admin.service.openmdm.MdmAuthorityWriteClient;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -56,6 +58,7 @@ public class OrganizationService {
     private final DepartmentAuthorityResolver departmentAuthorityResolver;
     private final AtomicLong provisioningRetryAfter = new AtomicLong(0L);
     private final AtomicBoolean resyncPending = new AtomicBoolean(false);
+    private MdmAuthorityWriteClient mdmAuthorityWriteClient;
 
     public OrganizationService(
         OrganizationRepository repository,
@@ -119,6 +122,15 @@ public class OrganizationService {
         this.mdmGatewayProperties = mdmGatewayProperties;
         this.departmentAuthorityResolver =
             departmentAuthorityResolver != null ? departmentAuthorityResolver : new DepartmentAuthorityResolver(repository);
+    }
+
+    @Autowired(required = false)
+    public void setMdmAuthorityWriteClient(MdmAuthorityWriteClient mdmAuthorityWriteClient) {
+        this.mdmAuthorityWriteClient = mdmAuthorityWriteClient;
+    }
+
+    private boolean isMdmWriteRoutingActive() {
+        return mdmAuthorityWriteClient != null && mdmAuthorityWriteClient.isWriteRoutingActive();
     }
 
     public List<OrganizationNode> findTree() {
@@ -304,6 +316,16 @@ public class OrganizationService {
             entity.setParentCode(null);
         }
 
+        if (isMdmWriteRoutingActive()) {
+            mdmAuthorityWriteClient.createOrganization(
+                assignedDeptCode,
+                name,
+                entity.getParentCode(),
+                description,
+                SecurityUtils.getCurrentAuditableLogin()
+            );
+        }
+
         OrganizationNode saved = repository.save(entity);
 
         if (isKeycloakSyncEnabled()) {
@@ -381,6 +403,19 @@ public class OrganizationService {
                 entity.setContact(null);
                 entity.setPhone(null);
                 entity.setDescription(description);
+                if (isMdmWriteRoutingActive() && StringUtils.isNotBlank(entity.getDeptCode())) {
+                    String targetParentCode = targetRoot
+                        ? ""
+                        : (StringUtils.isNotBlank(entity.getParentCode()) ? entity.getParentCode().trim() : null);
+                    mdmAuthorityWriteClient.updateOrganization(
+                        entity.getDeptCode().trim(),
+                        name,
+                        targetParentCode,
+                        entity.getStatus(),
+                        description,
+                        SecurityUtils.getCurrentAuditableLogin()
+                    );
+                }
                 OrganizationNode saved = repository.save(entity);
                 if (isKeycloakSyncEnabled()) {
                     String token = resolveManagementToken();
@@ -502,6 +537,13 @@ public class OrganizationService {
 
             String token = isKeycloakSyncEnabled() ? resolveManagementToken() : null;
             assertDepartmentHasNoMembers(entity, token);
+
+            if (isMdmWriteRoutingActive() && StringUtils.isNotBlank(entity.getDeptCode())) {
+                mdmAuthorityWriteClient.disableOrganization(
+                    entity.getDeptCode().trim(),
+                    SecurityUtils.getCurrentAuditableLogin()
+                );
+            }
 
             if (isKeycloakSyncEnabled()) {
                 deleteKeycloakGroupRecursive(entity, token);

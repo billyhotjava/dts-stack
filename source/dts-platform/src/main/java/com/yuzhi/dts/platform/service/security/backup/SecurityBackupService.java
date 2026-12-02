@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.security.backup;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.security.SecurityBackupPlan;
 import com.yuzhi.dts.platform.domain.security.SecurityBackupRun;
@@ -8,22 +9,26 @@ import com.yuzhi.dts.platform.repository.security.SecurityBackupPlanRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupRunRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityDisasterRecoveryDrillRepository;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.HexFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -33,12 +38,14 @@ import org.springframework.util.StringUtils;
 public class SecurityBackupService {
 
     private static final int DEFAULT_EXECUTION_TIMEOUT_SECONDS = 600;
+    private static final int MAX_INCREMENTAL_CHAIN_DEPTH = 64;
 
     private final SecurityBackupPlanRepository planRepository;
     private final SecurityBackupRunRepository runRepository;
     private final SecurityDisasterRecoveryDrillRepository drillRepository;
     private final ObjectMapper objectMapper;
     private final BackupCommandExecutor commandExecutor;
+    private final JdbcBackupSnapshotExecutor snapshotExecutor;
 
     public SecurityBackupService(
         SecurityBackupPlanRepository planRepository,
@@ -46,7 +53,17 @@ public class SecurityBackupService {
         SecurityDisasterRecoveryDrillRepository drillRepository,
         ObjectMapper objectMapper
     ) {
-        this(planRepository, runRepository, drillRepository, objectMapper, null);
+        this(planRepository, runRepository, drillRepository, objectMapper, null, null);
+    }
+
+    public SecurityBackupService(
+        SecurityBackupPlanRepository planRepository,
+        SecurityBackupRunRepository runRepository,
+        SecurityDisasterRecoveryDrillRepository drillRepository,
+        ObjectMapper objectMapper,
+        @Nullable BackupCommandExecutor commandExecutor
+    ) {
+        this(planRepository, runRepository, drillRepository, objectMapper, commandExecutor, null);
     }
 
     @Autowired
@@ -55,13 +72,15 @@ public class SecurityBackupService {
         SecurityBackupRunRepository runRepository,
         SecurityDisasterRecoveryDrillRepository drillRepository,
         ObjectMapper objectMapper,
-        @org.springframework.lang.Nullable BackupCommandExecutor commandExecutor
+        @Nullable BackupCommandExecutor commandExecutor,
+        @Nullable JdbcBackupSnapshotExecutor snapshotExecutor
     ) {
         this.planRepository = planRepository;
         this.runRepository = runRepository;
         this.drillRepository = drillRepository;
         this.objectMapper = objectMapper;
         this.commandExecutor = commandExecutor;
+        this.snapshotExecutor = snapshotExecutor;
     }
 
     @Transactional(readOnly = true)
@@ -135,9 +154,25 @@ public class SecurityBackupService {
         String scopeType = normalizeScopeType(plan.getScopeType());
         String storageBase = StringUtils.hasText(plan.getStoragePath()) ? plan.getStoragePath().trim() : "/var/backups/dts";
         String safeTargetKey = sanitizePathSegment(plan.getTargetKey());
-        String fileName = safeTargetKey + "-" + backupType.toLowerCase(Locale.ROOT) + "-" + startedAt.getEpochSecond() + ".bak";
+        String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
+        String fileName =
+            safeTargetKey + "-" + backupType.toLowerCase(Locale.ROOT) + "-" + startedAt.getEpochSecond() + "-" + uniqueSuffix + ".bak";
         Path targetArtifactPath = Path.of(storageBase, fileName);
         String triggeredBy = StringUtils.hasText(actor) ? actor.trim() : "scheduler";
+
+        UUID baseRunId = null;
+        String baseArtifactUri = null;
+        String baseChecksum = null;
+        Instant sinceTimestamp = null;
+        if ("INCREMENTAL".equals(backupType)) {
+            SecurityBackupRun parentRun = findLatestSuccessfulRun(planId);
+            if (parentRun != null) {
+                baseRunId = parentRun.getId();
+                baseArtifactUri = parentRun.getArtifactUri();
+                baseChecksum = extractChecksum(parseDetailsMap(parentRun.getDetailsJson()));
+                sinceTimestamp = parentRun.getFinishedAt() != null ? parentRun.getFinishedAt() : parentRun.getStartedAt();
+            }
+        }
 
         BackupCommandExecutor.BackupExecutionResult execResult;
         if (commandExecutor == null) {
@@ -157,7 +192,11 @@ public class SecurityBackupService {
                 scopeType,
                 targetArtifactPath,
                 plan.getRetentionDays(),
-                DEFAULT_EXECUTION_TIMEOUT_SECONDS
+                DEFAULT_EXECUTION_TIMEOUT_SECONDS,
+                baseRunId,
+                baseArtifactUri,
+                baseChecksum,
+                sinceTimestamp
             );
             try {
                 execResult = commandExecutor.execute(req);
@@ -213,8 +252,26 @@ public class SecurityBackupService {
         }
 
         Instant finishedAt = Instant.now();
+        Map<String, Object> execMeta = execResult.metadata() != null ? execResult.metadata() : Map.of();
+        String engine = text(execMeta.get("engine"));
+        if (!StringUtils.hasText(engine)) {
+            engine = "EXTERNAL_COMMAND";
+        }
+        String effectiveMode = text(execMeta.get("effectiveMode"));
+        if (!StringUtils.hasText(effectiveMode)) {
+            effectiveMode = "INCREMENTAL".equals(backupType) && baseRunId == null ? "FULL_BASELINE" : backupType;
+        }
+        Long tableCount = numberVal(execMeta.get("tableCount"));
+        Long totalRows = numberVal(execMeta.get("totalRows"));
+        String recordedParentRunId = text(execMeta.get("parentRunId"));
+        if (!StringUtils.hasText(recordedParentRunId) && baseRunId != null && "INCREMENTAL".equals(effectiveMode)) {
+            recordedParentRunId = baseRunId.toString();
+        }
+
         Map<String, Object> details = new LinkedHashMap<>();
+        details.put("engine", engine);
         details.put("backupType", backupType);
+        details.put("effectiveMode", effectiveMode);
         details.put("scopeType", scopeType);
         details.put("triggeredBy", triggeredBy);
         details.put("schedule", plan.getCronExpression() != null ? plan.getCronExpression() : Objects.toString(plan.getSchedule(), ""));
@@ -227,6 +284,31 @@ public class SecurityBackupService {
         if (artifactSha256 != null) {
             details.put("sha256", artifactSha256);
         }
+        if (tableCount != null) {
+            details.put("tableCount", tableCount);
+        }
+        if (totalRows != null) {
+            details.put("totalRows", totalRows);
+        }
+        if (execMeta.containsKey("truncatedTables")) {
+            details.put("truncatedTables", execMeta.get("truncatedTables"));
+        }
+        if (execMeta.containsKey("storageFallbackUsed")) {
+            details.put("storageFallbackUsed", execMeta.get("storageFallbackUsed"));
+        }
+        if (execMeta.containsKey("requestedStoragePath")) {
+            details.put("requestedStoragePath", execMeta.get("requestedStoragePath"));
+        }
+        if (StringUtils.hasText(recordedParentRunId)) {
+            details.put("parentRunId", recordedParentRunId);
+            String pUri = text(execMeta.get("parentArtifactUri"));
+            details.put("parentArtifactUri", StringUtils.hasText(pUri) ? pUri : baseArtifactUri);
+            String pSha = text(execMeta.get("parentChecksum"));
+            details.put("parentChecksum", StringUtils.hasText(pSha) ? pSha : baseChecksum);
+            if (sinceTimestamp != null) {
+                details.put("sinceTimestamp", sinceTimestamp.toString());
+            }
+        }
         if (StringUtils.hasText(errorMessage)) {
             details.put("errorMessage", trimToLen(errorMessage, 1024));
         }
@@ -237,22 +319,53 @@ public class SecurityBackupService {
             details.put("stderr", trimToLen(execResult.stderr(), 2048));
         }
 
-        String summary = "SUCCESS".equals(finalResult)
-            ? String.format(
-                "完成 %s 备份（范围=%s，大小=%d 字节，SHA-256=%s，触发人=%s）",
-                backupType,
-                scopeType,
-                artifactSizeBytes,
-                artifactSha256,
-                triggeredBy
-            )
-            : String.format(
+        String executionNotes = buildExecutionNotes(
+            engine,
+            effectiveMode,
+            tableCount,
+            totalRows,
+            recordedParentRunId,
+            artifactSha256,
+            finalResult
+        );
+        details.put("notes", executionNotes);
+
+        String summary;
+        if ("SUCCESS".equals(finalResult)) {
+            if (tableCount != null && totalRows != null) {
+                summary = String.format(
+                    "完成 %s 备份（引擎=%s，模式=%s，范围=%s，表=%d，行=%d，大小=%d 字节，SHA-256=%s，触发人=%s%s）",
+                    backupType,
+                    engine,
+                    effectiveMode,
+                    scopeType,
+                    tableCount,
+                    totalRows,
+                    artifactSizeBytes,
+                    artifactSha256,
+                    triggeredBy,
+                    StringUtils.hasText(recordedParentRunId) ? "，父节点=" + recordedParentRunId : ""
+                );
+            } else {
+                summary = String.format(
+                    "完成 %s 备份（引擎=%s，范围=%s，大小=%d 字节，SHA-256=%s，触发人=%s）",
+                    backupType,
+                    engine,
+                    scopeType,
+                    artifactSizeBytes,
+                    artifactSha256,
+                    triggeredBy
+                );
+            }
+        } else {
+            summary = String.format(
                 "执行 %s 备份失败（范围=%s，触发人=%s）：%s",
                 backupType,
                 scopeType,
                 triggeredBy,
                 errorMessage
             );
+        }
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("result", finalResult);
@@ -263,8 +376,76 @@ public class SecurityBackupService {
         body.put("details", details);
 
         plan.setLastTriggeredAt(startedAt);
+        plan.setNotes(trimToLen(executionNotes, 2048));
         planRepository.save(plan);
         return recordRun(planId, body);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> verifyRun(UUID runId) {
+        SecurityBackupRun run = runRepository.findById(runId).orElseThrow(() -> new IllegalArgumentException("备份运行记录不存在：" + runId));
+        if (!"SUCCESS".equalsIgnoreCase(run.getResult())) {
+            throw new IllegalArgumentException("仅支持对成功完成的备份记录执行校验，当前状态：" + run.getResult());
+        }
+        List<SecurityBackupRun> chain = resolveRunChain(run);
+        return resolveSnapshotExecutor().verifyAndRestore(run, chain, true);
+    }
+
+    public Map<String, Object> restoreRun(UUID runId, boolean dryRun, String actor) {
+        SecurityBackupRun run = runRepository.findById(runId).orElseThrow(() -> new IllegalArgumentException("备份运行记录不存在：" + runId));
+        if (!"SUCCESS".equalsIgnoreCase(run.getResult())) {
+            throw new IllegalArgumentException("仅支持对成功完成的备份记录执行恢复验证，当前状态：" + run.getResult());
+        }
+        Instant drillStartedAt = Instant.now();
+        String operator = StringUtils.hasText(actor) ? actor.trim() : "system";
+        List<SecurityBackupRun> chain = resolveRunChain(run);
+        Map<String, Object> report = resolveSnapshotExecutor().verifyAndRestore(run, chain, dryRun);
+
+        Instant backupTime = run.getFinishedAt() != null ? run.getFinishedAt() : run.getStartedAt();
+        int rpoMinutes = backupTime != null
+            ? (int) Math.max(0L, Math.min(Integer.MAX_VALUE, Duration.between(backupTime, drillStartedAt).toMinutes()))
+            : 0;
+        int rtoMinutes = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, Duration.between(drillStartedAt, Instant.now()).toMinutes()));
+
+        boolean verified = Boolean.TRUE.equals(report.get("verified"));
+        boolean schemaOk = dryRun || !Boolean.FALSE.equals(report.get("schemaCompatible"));
+        String drillResult = (verified && schemaOk) ? "SUCCESS" : "FAILED";
+
+        SecurityBackupPlan plan = run.getPlan();
+        String planTitle = plan != null && StringUtils.hasText(plan.getTitle()) ? plan.getTitle() : runId.toString();
+        String checksum = text(report.get("checksum"));
+        Long chainDepth = numberVal(report.get("chainDepth"));
+        Long tableCount = numberVal(report.get("tableCount"));
+        Long totalRows = numberVal(report.get("totalRows"));
+
+        SecurityDisasterRecoveryDrill drill = new SecurityDisasterRecoveryDrill();
+        drill.setDrillDate(LocalDate.now());
+        drill.setTargetKey(plan != null ? plan.getTargetKey() : null);
+        drill.setScenario((dryRun ? "备份恢复预演校验：" : "备份受控恢复验证：") + planTitle);
+        drill.setResult(drillResult);
+        drill.setRpoMinutes(rpoMinutes);
+        drill.setRtoMinutes(rtoMinutes);
+        drill.setEvidenceUri(run.getArtifactUri());
+        drill.setSummary(
+            String.format(
+                "%s（运行=%s，执行人=%s，链深=%d，表=%d，行=%d，SHA-256=%s）",
+                dryRun ? "恢复预演校验通过" : (schemaOk ? "受控恢复验证通过" : "受控恢复验证存在结构差异"),
+                runId,
+                operator,
+                chainDepth != null ? chainDepth : 1L,
+                tableCount != null ? tableCount : 0L,
+                totalRows != null ? totalRows : 0L,
+                checksum != null ? checksum : "-"
+            )
+        );
+        drill.setDetailsJson(writeCompactDrillDetails(report, runId, operator, dryRun));
+        SecurityDisasterRecoveryDrill savedDrill = recordDrill(drill);
+
+        Map<String, Object> enriched = new LinkedHashMap<>(report);
+        enriched.put("actor", operator);
+        enriched.put("drillRecorded", Boolean.TRUE);
+        enriched.put("drillId", savedDrill != null && savedDrill.getId() != null ? savedDrill.getId().toString() : null);
+        return enriched;
     }
 
     public void deletePlan(UUID id) {
@@ -350,6 +531,201 @@ public class SecurityBackupService {
         };
     }
 
+    @Nullable
+    private SecurityBackupRun findLatestSuccessfulRun(UUID planId) {
+        List<SecurityBackupRun> recent = runRepository.findTop50ByPlanIdOrderByStartedAtDesc(planId);
+        if (recent == null || recent.isEmpty()) {
+            return null;
+        }
+        for (SecurityBackupRun candidate : recent) {
+            if (candidate != null && "SUCCESS".equalsIgnoreCase(candidate.getResult()) && StringUtils.hasText(candidate.getArtifactUri())) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private List<SecurityBackupRun> resolveRunChain(SecurityBackupRun targetRun) {
+        Map<UUID, SecurityBackupRun> runIndex = new HashMap<>();
+        if (targetRun.getPlan() != null && targetRun.getPlan().getId() != null) {
+            List<SecurityBackupRun> planRuns = runRepository.findTop50ByPlanIdOrderByStartedAtDesc(targetRun.getPlan().getId());
+            if (planRuns != null) {
+                for (SecurityBackupRun r : planRuns) {
+                    if (r != null && r.getId() != null) {
+                        runIndex.put(r.getId(), r);
+                    }
+                }
+            }
+        }
+        if (targetRun.getId() != null) {
+            runIndex.put(targetRun.getId(), targetRun);
+        }
+
+        List<SecurityBackupRun> reversedChain = new ArrayList<>();
+        Set<UUID> visited = new HashSet<>();
+        SecurityBackupRun current = targetRun;
+
+        for (int depth = 0; depth < MAX_INCREMENTAL_CHAIN_DEPTH && current != null; depth++) {
+            if (current.getId() != null && !visited.add(current.getId())) {
+                break;
+            }
+            reversedChain.add(current);
+
+            Map<String, Object> details = parseDetailsMap(current.getDetailsJson());
+            String parentRunIdStr = text(details.get("parentRunId"));
+            if (!StringUtils.hasText(parentRunIdStr)) {
+                break;
+            }
+            UUID parentUuid = parseUuid(parentRunIdStr);
+            SecurityBackupRun parent = null;
+            if (parentUuid != null) {
+                parent = runIndex.get(parentUuid);
+                if (parent == null) {
+                    parent = runRepository.findById(parentUuid).orElse(null);
+                }
+            }
+            if (parent != null) {
+                current = parent;
+                continue;
+            }
+
+            // Parent record absent from DB: synthesize lightweight reference from manifest metadata so disk & SHA-256 are still verified
+            String parentUri = text(details.get("parentArtifactUri"));
+            String parentSha = text(details.get("parentChecksum"));
+            if (!StringUtils.hasText(parentUri)) {
+                throw new IllegalStateException("增量备份链父节点记录不存在且缺少父制品路径，parentRunId=" + parentRunIdStr);
+            }
+            SecurityBackupRun syntheticParent = new SecurityBackupRun();
+            syntheticParent.setId(parentUuid);
+            syntheticParent.setPlan(current.getPlan());
+            syntheticParent.setResult("SUCCESS");
+            syntheticParent.setArtifactUri(parentUri);
+            if (StringUtils.hasText(parentSha)) {
+                syntheticParent.setDetailsJson(writeJson(Map.of("sha256", parentSha)));
+            }
+            reversedChain.add(syntheticParent);
+            break;
+        }
+
+        Collections.reverse(reversedChain);
+        return reversedChain;
+    }
+
+    private JdbcBackupSnapshotExecutor resolveSnapshotExecutor() {
+        if (snapshotExecutor != null) {
+            return snapshotExecutor;
+        }
+        if (commandExecutor instanceof DefaultBackupCommandExecutor def && def.getJdbcSnapshotExecutor() != null) {
+            return def.getJdbcSnapshotExecutor();
+        }
+        return new JdbcBackupSnapshotExecutor(null, objectMapper);
+    }
+
+    private String buildExecutionNotes(
+        String engine,
+        String effectiveMode,
+        @Nullable Long tableCount,
+        @Nullable Long totalRows,
+        @Nullable String parentRunId,
+        @Nullable String sha256,
+        String result
+    ) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("engine=").append(engine);
+        sb.append(", mode=").append(effectiveMode);
+        if (tableCount != null) {
+            sb.append(", tables=").append(tableCount);
+        }
+        if (totalRows != null) {
+            sb.append(", rows=").append(totalRows);
+        }
+        if (StringUtils.hasText(parentRunId)) {
+            sb.append(", parentRunId=").append(parentRunId);
+        }
+        if (StringUtils.hasText(sha256)) {
+            sb.append(", sha256=").append(sha256.length() > 12 ? sha256.substring(0, 12) : sha256);
+        }
+        sb.append(", result=").append(result);
+        return sb.toString();
+    }
+
+    private String writeCompactDrillDetails(Map<String, Object> report, UUID runId, String actor, boolean dryRun) {
+        Map<String, Object> compact = new LinkedHashMap<>();
+        compact.put("runId", runId.toString());
+        compact.put("planId", report.get("planId"));
+        compact.put("dryRun", dryRun);
+        compact.put("actor", actor);
+        compact.put("verified", report.get("verified"));
+        compact.put("checksum", report.get("checksum"));
+        compact.put("sha256", report.get("checksum"));
+        compact.put("checksumMatched", report.get("checksumMatched"));
+        compact.put("artifactFormat", report.get("artifactFormat"));
+        compact.put("effectiveMode", report.get("effectiveMode"));
+        compact.put("chainDepth", report.get("chainDepth"));
+        compact.put("tableCount", report.get("tableCount"));
+        compact.put("totalRows", report.get("totalRows"));
+        if (report.containsKey("schemaCompatible")) {
+            compact.put("schemaCompatible", report.get("schemaCompatible"));
+        }
+        if (report.containsKey("restoreStatus")) {
+            compact.put("restoreStatus", report.get("restoreStatus"));
+        }
+        if (report.containsKey("restoreCommand")) {
+            compact.put("restoreCommand", report.get("restoreCommand"));
+        }
+        compact.put("verifiedAt", report.get("verifiedAt"));
+        String json = writeJson(compact);
+        return json != null && json.length() <= 8192 ? json : null;
+    }
+
+    private Map<String, Object> parseDetailsMap(@Nullable String detailsJson) {
+        if (!StringUtils.hasText(detailsJson)) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> parsed = objectMapper.readValue(detailsJson, new TypeReference<>() {});
+            return parsed != null ? parsed : Map.of();
+        } catch (Exception ex) {
+            return Map.of();
+        }
+    }
+
+    @Nullable
+    private String extractChecksum(Map<String, Object> details) {
+        String sha = text(details.get("sha256"));
+        if (StringUtils.hasText(sha)) {
+            return sha;
+        }
+        return text(details.get("checksum"));
+    }
+
+    @Nullable
+    private Long numberVal(Object value) {
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        if (value instanceof String s && StringUtils.hasText(s)) {
+            try {
+                return Long.parseLong(s.trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private UUID parseUuid(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
     private String sanitizePathSegment(String raw) {
         if (!StringUtils.hasText(raw)) {
             return "default";
@@ -362,21 +738,7 @@ public class SecurityBackupService {
     }
 
     private String computeFileSha256(Path file) throws IOException {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] buffer = new byte[8192];
-            try (InputStream in = Files.newInputStream(file)) {
-                int n;
-                while ((n = in.read(buffer)) != -1) {
-                    md.update(buffer, 0, n);
-                }
-            }
-            return HexFormat.of().formatHex(md.digest());
-        } catch (IOException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new IllegalStateException("SHA-256 算法不可用", ex);
-        }
+        return JdbcBackupSnapshotExecutor.computeFileSha256(file);
     }
 
     private Map<String, Object> toPlanDto(SecurityBackupPlan plan) {

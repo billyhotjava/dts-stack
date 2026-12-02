@@ -480,6 +480,31 @@ public class ModelingResource {
         return ApiResponses.ok(dto);
     }
 
+    @PostMapping("/standards/{id}/attachments/{attachmentId}/withdraw")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<DataStandardAttachmentDto> withdrawAttachment(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        DataStandardAttachmentDto dto = attachments.withdraw(id, attachmentId, activeDept);
+        Map<String, Object> detail = new java.util.LinkedHashMap<>();
+        detail.put("targetId", attachmentId.toString());
+        detail.put("standardId", id.toString());
+        if (StringUtils.hasText(dto.getFileName())) {
+            detail.put("targetName", dto.getFileName());
+            detail.put("summary", "撤回标准附件申请：" + dto.getFileName());
+        } else {
+            detail.put("summary", "撤回标准附件申请");
+        }
+        if (StringUtils.hasText(dto.getApprovalStatus())) {
+            detail.put("approvalStatus", dto.getApprovalStatus());
+        }
+        detail.put("operationType", "WITHDRAW");
+        audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, attachmentId.toString(), detail);
+        return ApiResponses.ok(dto);
+    }
+
     @GetMapping("/standards/{id}/attachments/{attachmentId}/download")
     public ResponseEntity<byte[]> download(
         @PathVariable UUID id,
