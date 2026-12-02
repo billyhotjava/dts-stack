@@ -1,7 +1,9 @@
 # F3：大屏数据权限 PJM 部门编码对照与存量转换
 
+> 当前复核状态为 **IN_PROGRESS**。正式清单中仍是旧 PJM 模型包，权威部门目录核对及真实目标屏验收待执行。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+
 - **标识**：`V225-F3`（承接 `v2.2.4` [Sprint 109 / F5/S4/T03](../../../../v2.2.4/sprint-109-202611-protocol-ui-review/features/F5-大屏数据权限与跨部门快速授权/stories/S4-查询与驾驶舱按范围执行/T03-PJM部门编码对照与存量目标屏平滑转换.md)）
-- **归属**：[Sprint 114](../../README.md) · 分支 `v2.2.5`
+- **归属**：[Sprint 113](../../README.md) · 分支 `v2.2.5`
 - **对应验收用例**：[F5 测试方案](../../../../v2.2.4/sprint-109-202611-protocol-ui-review/features/F5-大屏数据权限与跨部门快速授权/assets/test-plan.md) 中的 **TC11、TC12、TC17、TC22**
 
 ## 1. 交付范围与实现摘要

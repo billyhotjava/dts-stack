@@ -18,9 +18,8 @@
 ## 目录索引
 
 - [Sprint 队列](sprint-queue.md)
-- [Sprint 113：协议差距快速补齐与交付（F1）](sprint-113-202612-protocol-gap-delivery/README.md)
-- [Sprint 114：核心工作台与数据集成/大屏权限收口（F2/F3/F4）](sprint-114-202612-core-workbench-closure/README.md)
-- [Sprint 115：全平台统一部门编码与独立主数据模块（F5/F6）](sprint-115-202612-dept-unification-and-mdm/README.md)
+- [Sprint 113：协议补齐与核心能力收口（F1–F6）](sprint-113-202612-protocol-gap-delivery/README.md)
+- [Sprint 113 代码与技术协议复核](sprint-113-202612-protocol-gap-delivery/review/20261202-feature-and-protocol-review.md)
 - [协议真实 GAP 清单（Excel）](req/protocol-gap-review-20261110.xlsx)
 
 ## 工程与发布边界

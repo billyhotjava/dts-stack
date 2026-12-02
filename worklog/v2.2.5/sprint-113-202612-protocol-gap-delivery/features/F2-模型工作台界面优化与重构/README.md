@@ -1,7 +1,9 @@
 # V225-F2：模型工作台界面优化与重构
 
+> 当前复核状态为 **IN_PROGRESS**。模型批量发布的结果与重试、永久删除影响预检仍需修复。 下文保留原交付和验证记录。详见 [Sprint 113 复核](../../review/20261202-feature-and-protocol-review.md#代码发现)。
+
 - **稳定标识**：`V225-F2`（迁移自 `v2.2.4/sprint-109-202611-protocol-ui-review/features/F4-模型工作台界面优化与重构` 剩余开发任务）
-- **所属版本 / Sprint**：`v2.2.5` / `sprint-114-202612-core-workbench-closure`
+- **所属版本 / Sprint**：`v2.2.5` / [Sprint 113](../../README.md)
 - **当前状态**：`IN_PROGRESS`（Stage 1 源码实现与本机单测完成；待协调者汇总构建、ARM64 正式构建/部署与真实页面验收）
 - **架构约束**：State-Pull 只读状态汇总（无跨模块推送耦合）、保留全部既有菜单/路由/权限/功能入口、严格兼容 Chrome 95（禁用 `Object.groupBy`、`toSorted`、`toReversed`、`findLast`、`structuredClone`、CSS `:has()`、`@container`、原生 CSS 嵌套与 `eval`）。
 
