@@ -100,6 +100,7 @@ public class ModelReleaseProgressRepository {
                         when generation_invalid then 'MODEL_ODS_GENERATION_INVALIDATED'
                         else coalesce(error_code,'MODEL_STRUCTURE_OBSERVATION_UNVERIFIED') end as reason_code,
                    case when verified and review_mode = 'RECREATE' then '本次结构构建已重建为空表，数据计算需另行运行'
+                        when verified and review_mode = 'ARCHIVE_FOR_VIEW' then '原表已归档，旧数据已保留，已创建同名视图'
                         when verified and review_mode = 'REUSE' then '已核验并复用现有表，原有数据已保留'
                         when verified then null
                         when run_status = 'SKIPPED_DEPENDENCY_FAILED' then '上游失败，本模型未执行'

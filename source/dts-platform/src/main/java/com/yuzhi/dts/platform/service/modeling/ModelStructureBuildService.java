@@ -123,7 +123,11 @@ public class ModelStructureBuildService {
     }
 
     public record ReuseSelection(UUID modelSpecId, String baseline) {}
-    public record RecreateSelection(UUID modelSpecId, String baseline, boolean confirmEmptyRebuild) {}
+    public record RecreateSelection(UUID modelSpecId, String baseline, boolean confirmEmptyRebuild, boolean confirmArchiveForView) {
+        public RecreateSelection(UUID modelSpecId, String baseline, boolean confirmEmptyRebuild) {
+            this(modelSpecId, baseline, confirmEmptyRebuild, false);
+        }
+    }
     public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason,
         ReviewedDownstreamTable reuseTarget, ReviewedDownstreamTable recreateTarget) {
         public TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason,
@@ -157,6 +161,7 @@ public class ModelStructureBuildService {
     private final OdsTargetSchemaInspector schemas;
     @org.springframework.beans.factory.annotation.Autowired
     private ReviewedDownstreamTableRepository downstreamTables;
+    private final ModelPhysicalWriterService writers;
     private com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository observations;
     private com.yuzhi.dts.platform.config.ModelMaterializationProperties materialization;
 
@@ -177,7 +182,7 @@ public class ModelStructureBuildService {
         ModelMaterializationStartService starts,
         ModelImplementationDependencyService dependencies,
         OdsPreparationService odsPreparation,
-        OdsTargetSchemaInspector schemas
+        OdsTargetSchemaInspector schemas, ModelPhysicalWriterService writers
     ) {
         this.access = access;
         this.repository = repository;
@@ -186,6 +191,7 @@ public class ModelStructureBuildService {
         this.dependencies = dependencies;
         this.odsPreparation = odsPreparation;
         this.schemas = schemas;
+        this.writers = writers;
     }
 
     @Transactional
@@ -362,17 +368,17 @@ public class ModelStructureBuildService {
             if (choice == null || choice.baseline() == null || confirmed.putIfAbsent(choice.modelSpecId(),choice.baseline()) != null)
                 throw invalid("旧表复用选择无效或重复");
         }
-        var confirmedRecreate = new LinkedHashMap<UUID, String>();
+        var confirmedRecreate = new LinkedHashMap<UUID, RecreateSelection>();
         for (var choice : command.recreateTargets() == null ? List.<RecreateSelection>of() : command.recreateTargets()) {
             if (choice != null && skipped.containsKey(choice.modelSpecId())) continue;
             if (choice == null || choice.modelSpecId() == null || choice.baseline() == null
-                || confirmedRecreate.putIfAbsent(choice.modelSpecId(), choice.baseline()) != null)
+                || confirmedRecreate.putIfAbsent(choice.modelSpecId(), choice) != null)
                 throw invalid("旧表重建选择无效或重复");
             if (confirmed.containsKey(choice.modelSpecId()))
                 throw invalid("同一目标表不能同时选择复用和重建");
-            if (!choice.confirmEmptyRebuild()) {
+            if (choice.confirmEmptyRebuild() == choice.confirmArchiveForView()) {
                 throw new ModelReleaseCandidateException("MODEL_TABLE_RECREATE_CONFIRMATION_REQUIRED",
-                    "请刷新构建页面并逐表确认按新模型重建，重建将清空旧数据", Kind.CONFLICT,
+                    "请刷新构建页面并逐表确认对应的处理方式", Kind.CONFLICT,
                     Map.of("modelSpecId", choice.modelSpecId()));
             }
         }
@@ -383,9 +389,10 @@ public class ModelStructureBuildService {
                     throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",target.targetTable() + " 已变化，请重新核对旧表",Kind.CONFLICT);
                 return new TargetView(target.modelSpecId(),target.modelName(),target.targetTable(),TargetAction.VERIFY_EXISTING,null,target.reuseTarget());
             }
-            String recreateBaseline = confirmedRecreate.remove(target.modelSpecId());
-            if (recreateBaseline != null) {
-                if (target.recreateTarget() == null || !recreateBaseline.equals(target.recreateTarget().baseline()))
+            var choice = confirmedRecreate.remove(target.modelSpecId());
+            if (choice != null) {
+                if (target.recreateTarget() == null || !choice.baseline().equals(target.recreateTarget().baseline())
+                        || choice.confirmArchiveForView() != target.recreateTarget().archiveForView())
                     throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE", target.targetTable() + " 已变化，请重新核对旧表", Kind.CONFLICT);
                 return new TargetView(target.modelSpecId(), target.modelName(), target.targetTable(), TargetAction.RECREATE, null, null,
                     target.recreateTarget());
@@ -473,6 +480,9 @@ public class ModelStructureBuildService {
             ? Map.of()
             : observations.latestIdentities(tenantId, environment, materialization.getExecutionTargetKey(), targetTables.keySet());
 
+        var conversions = selectedViews.stream().filter(name -> observed.containsKey(name)
+            && "TABLE".equals(observed.get(name).structure().kind())).toList();
+        var owners = conversions.isEmpty() ? Map.<String, ModelPhysicalWriterService.Owners>of() : writers.preview(conversions);
         List<TargetView> targets = new ArrayList<>();
         for (ResolvedModel model : models) {
             UUID id = model.model().id();
@@ -505,6 +515,23 @@ public class ModelStructureBuildService {
                 var identity = recorded.get(id);
                 boolean derivedLayer = model.model().layer() != null
                         && Set.of(ModelSpecContract.Layer.DWD,ModelSpecContract.Layer.DWS,ModelSpecContract.Layer.ADS).contains(model.model().layer());
+                if ("v".equals(kind) && "TABLE".equals(observation.structure().kind())) {
+                    var physical = observation.structure();
+                    String reason = "目标是视图，数仓中已有同名普通表";
+                    ReviewedDownstreamTable archive = null;
+                    var owner = owners.get(table);
+                    if (!derivedLayer || (owner != null && owner.occupiedByOther(id))) {
+                        reason += "，当前模型不能接管该表";
+                    } else if (!physical.dependencies().isEmpty()) {
+                        reason += "，已有依赖：" + String.join("、", physical.dependencies());
+                    } else if (physical.objectId() != null && observation.dataSourceId() != null && observation.columnSignature() != null) {
+                        archive = new ReviewedDownstreamTable(observation.dataSourceId(), observation.database(), observation.schema(), table,
+                            physical.objectId(), observation.columnSignature(), observation.fingerprint() + "." + model.model().checksum() + "."
+                                + model.implementation().implementationChecksum() + ".archive-view", ReviewedDownstreamTable.MODE_ARCHIVE_FOR_VIEW, List.of());
+                    }
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, reason, null, archive));
+                    continue;
+                }
                 // Older receipts identify the relation by name but still require explicit confirmation of its current object.
                 boolean legacyIdentityAtObservedTarget = identity != null && identity.verified() && identity.exists()
                         && identity.dataSourceId() == null && identity.objectId() == null

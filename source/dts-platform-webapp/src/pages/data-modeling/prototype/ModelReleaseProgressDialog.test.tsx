@@ -553,6 +553,38 @@ it("submits recreateTargets when user confirms rebuilding a schema-changed deriv
 	]);
 });
 
+it("requires explicit archive approval for a table at a view target", async () => {
+	api.check.mockResolvedValueOnce({
+		models: [{ ...checkedModel, recreateTarget: { mode: "ARCHIVE_FOR_VIEW", databaseName: "warehouse",
+			schemaName: "sales", tableName: "prior_output", objectId: 19, baseline: "archive-19" } }],
+		general: [], counts: {}, canBuild: false, plan: { odsPreparation: [] },
+	});
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	expect(host.textContent).toContain("旧数据保留");
+	const approve = host.querySelector('label.dmx-dialog-actions input[type="checkbox"]') as HTMLInputElement;
+	await act(async () => approve.click());
+	await clickBuild();
+	expect(api.build.mock.calls[0][2].recreateTargets).toEqual([
+		{ modelSpecId: model.id, baseline: "archive-19", confirmArchiveForView: true },
+	]);
+});
+
+it("names a blocked target even after all reviewable tables were confirmed", async () => {
+	const other = { ...model, id: "other", name: "外部维护的表" };
+	api.check.mockResolvedValueOnce({
+		models: [checkedModel, { ...checkedModel, modelSpecId: other.id, modelName: other.name,
+			targetTable: "external_output", targetAction: "REBUILD", reuseTarget: null, recreateTarget: null }],
+		general: [], counts: {}, canBuild: false, plan: { odsPreparation: [] },
+	});
+	await act(async () => root.render(<ModelPublishDialog models={[model, other]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	expect(host.textContent).toContain("1 个目标无法按当前模型构建（external_output）");
+});
+
 it("confirms reuse in bulk and submits only explicitly selected rebuilds", async () => {
 	const rebuildOnly = { ...model, id: "rebuild-only", name: "待重建模型" };
 	const either = { ...model, id: "either", name: "可复用或重建模型" };

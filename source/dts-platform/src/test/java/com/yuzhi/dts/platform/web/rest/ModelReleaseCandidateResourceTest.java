@@ -111,16 +111,17 @@ class ModelReleaseCandidateResourceTest {
     @Test
     void bothStructureRoutesPassTheReviewedVersionsAndChoicesToTheCommand() throws Exception {
         UUID model = UUID.randomUUID(), ods = UUID.randomUUID(), skipped = UUID.randomUUID();
-        UUID rebuild = UUID.randomUUID(), oldClientRebuild = UUID.randomUUID();
+        UUID rebuild = UUID.randomUUID(), oldClientRebuild = UUID.randomUUID(), oldTable = UUID.randomUUID();
         String body = """
-            {"environment":"dev","modelSpecIds":["%1$s","%2$s","%3$s","%4$s","%5$s"],
+            {"environment":"dev","modelSpecIds":["%1$s","%2$s","%3$s","%4$s","%5$s","%6$s"],
              "expectedVersions":[{"modelSpecId":"%1$s","revision":5,"implementationRevision":3}],
              "reuseTargets":[{"modelSpecId":"%1$s","baseline":"old-table"}],
              "recreateTargets":[{"modelSpecId":"%4$s","baseline":"rebuild-table","confirmEmptyRebuild":true},
-                                {"modelSpecId":"%5$s","baseline":"old-client-table"}],
+                                {"modelSpecId":"%5$s","baseline":"old-client-table"},
+                                {"modelSpecId":"%6$s","baseline":"archive","confirmArchiveForView":true}],
              "odsSelections":[{"modelSpecId":"%2$s","baseline":"source-table","decision":"OBSERVE"}],
              "skippedModelIds":["%3$s"]}
-            """.formatted(model, ods, skipped, rebuild, oldClientRebuild);
+            """.formatted(model, ods, skipped, rebuild, oldClientRebuild, oldTable);
         when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("editor", "INST"));
         var structure = new ModelStructureBuildService.StructureBuildResult(null, List.of(), false);
         when(structures.start(eq("server-tenant"), eq("editor"), eq(PLAN_ID), eq("reviewed"), any())).thenReturn(structure);
@@ -139,7 +140,8 @@ class ModelReleaseCandidateResourceTest {
         assertThat(actual.expectedVersions()).containsExactly(new ModelStructureBuildService.ExpectedVersion(model, 5, 3));
         assertThat(actual.reuseTargets()).containsExactly(new ModelStructureBuildService.ReuseSelection(model, "old-table"));
         assertThat(actual.recreateTargets()).containsExactly(new ModelStructureBuildService.RecreateSelection(rebuild, "rebuild-table", true),
-            new ModelStructureBuildService.RecreateSelection(oldClientRebuild, "old-client-table", false));
+            new ModelStructureBuildService.RecreateSelection(oldClientRebuild, "old-client-table", false),
+            new ModelStructureBuildService.RecreateSelection(oldTable, "archive", false, true));
         assertThat(actual.odsSelections()).containsExactly(new OdsPreparationService.Selection(ods, "source-table",
             OdsPreparationService.TableDecision.OBSERVE));
         assertThat(actual.skippedModelIds()).containsExactly(skipped);

@@ -254,9 +254,18 @@ export function ModelReleaseProgressDialog({
 				if (await runCheck()) setNotice("请核对预检结果，再确认构建或跳过相应模型。");
 				return;
 			}
+			const blocked = snapshot.models.filter((model) =>
+				!skipped.has(model.modelSpecId) && model.targetAction === "REBUILD" && !model.reuseTarget && !model.recreateTarget,
+			);
+			if (blocked.length) {
+				setFailure("还有 " + blocked.length + " 个目标无法按当前模型构建（" +
+					formatModelPreview(blocked.map((model) => model.targetTable || model.modelName)) +
+					"）。请核对检查结果后重新预检，或跳过相应模型。");
+				return;
+			}
 			const reuseTargets = [];
 			const recreateTargets = [];
-			const unconfirmedTargets: Array<{ fullName: string; reuse: boolean }> = [];
+			const unconfirmedTargets: Array<{ fullName: string; reuse: boolean; archive: boolean }> = [];
 			for (const model of snapshot.models) {
 				if (skipped.has(model.modelSpecId)) continue;
 				const reuse = model.reuseTarget;
@@ -267,19 +276,26 @@ export function ModelReleaseProgressDialog({
 					continue;
 				}
 				if (recreate && confirmedRecreates[model.modelSpecId] === recreate.baseline) {
-					recreateTargets.push({ modelSpecId: model.modelSpecId, baseline: recreate.baseline, confirmEmptyRebuild: true as const });
+					recreateTargets.push({
+						modelSpecId: model.modelSpecId,
+						baseline: recreate.baseline,
+						...(recreate.mode === "ARCHIVE_FOR_VIEW"
+							? { confirmArchiveForView: true as const }
+							: { confirmEmptyRebuild: true as const }),
+					});
 					continue;
 				}
 				const target = reuse || recreate!;
 				unconfirmedTargets.push({
 					fullName: [target.databaseName, target.schemaName, target.tableName].join("."),
 					reuse: Boolean(reuse),
+					archive: recreate?.mode === "ARCHIVE_FOR_VIEW",
 				});
 			}
 			if (unconfirmedTargets.length === 1) {
 				const first = unconfirmedTargets[0];
 				setFailure(
-					first.reuse
+					first.archive ? "请先确认归档 " + first.fullName + " 并创建同名视图，或跳过该模型。" : first.reuse
 						? "请先确认是否复用 " + first.fullName + " 并保留数据。"
 						: "请逐表确认按新模型重建 " + first.fullName + "（将清空旧派生数据），或跳过该模型。",
 				);
@@ -294,7 +310,7 @@ export function ModelReleaseProgressDialog({
 							unconfirmedTargets.map((item) => item.fullName),
 							3,
 						) +
-						"）。可复用的表可一键确认，需要重建的表请逐表确认或跳过。",
+						"）。可复用的表可一键确认，其余表请逐表确认或跳过。",
 				);
 				return;
 			}
@@ -587,8 +603,9 @@ export function ModelReleaseProgressDialog({
 											}}
 										/>
 										<span>
-											<strong>{model.modelName}</strong> · 确认按新模型重建 <code>{fullName}</code>{" "}
-											为空表（清空旧派生数据，对象 {recreate.objectId}）{viewNote}
+											<strong>{model.modelName}</strong> · {recreate.mode === "ARCHIVE_FOR_VIEW"
+												? <>确认归档普通表 <code>{fullName}</code> 并创建同名视图（旧数据保留，对象 {recreate.objectId}）</>
+												: <>确认按新模型重建 <code>{fullName}</code> 为空表（清空旧派生数据，对象 {recreate.objectId}）{viewNote}</>}
 										</span>
 									</label>
 								);
