@@ -1,0 +1,60 @@
+{
+  "file": "eqp-dbt-model-20261202-r4-integrated.zip",
+  "sha256": "236be7831b68c61c1a013514040be60d2619292d6d35ed7a9b636a186369cea2",
+  "packageChecksum": "bda00e6ca46d7743f4de10cb5cc43ab40ef1ba1f3727fc6d1fff83c106e9ca72",
+  "sourceCommit": "3537f20bbeedff9aa84de33db969025fdd63d2f8",
+  "models": 24,
+  "canonicalModels": 19,
+  "odsModels": 4,
+  "technicalModels": 5,
+  "tests": 63,
+  "adsViews": [
+    "biz_ads_eqp_risk_board",
+    "biz_ads_eqp_tracking_board",
+    "biz_ads_eqp_kpi"
+  ],
+  "buildResults": {
+    "success": 25,
+    "pass": 60,
+    "warn": 3
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "buildDate": "2026-12-02",
+  "architecture": "linux/arm64",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+  "platformGuardJarSha256": "4591597456b12442548fd0fbda08445b0d51fd079ccde6f7f562f3fce1f4bef6",
+  "sqlPolicy": "PASS_ACTUAL_1107",
+  "sqlPolicyModels": 24,
+  "buildResultsByRound": [
+    {
+      "success": 25,
+      "pass": 60,
+      "warn": 3
+    },
+    {
+      "success": 25,
+      "pass": 60,
+      "warn": 3
+    }
+  ],
+  "comparedDownstreamModels": 20,
+  "downstreamResultSha256": "8f6353ddadb8dff55e7d5edff8c3355582542c83eac077a46f03e7d407528449",
+  "schemaContractTypeMismatches": 0,
+  "odsBusinessTextFields": 38,
+  "platformOfflineCheck": "eqp-platform-offline-check-20261202-r4.json",
+  "platformOfflineCheckErrors": 0,
+  "platformOfflineCheckWarnings": 0,
+  "deployment": "PENDING_IMPORT_ON_84_99"
+}

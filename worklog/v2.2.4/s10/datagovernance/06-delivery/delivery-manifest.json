@@ -45,9 +45,9 @@
       "fullReloadBusinessDataUnchanged": true
     },
     "eqp": {
-      "package": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
-      "sha256": "f44f837f550c8cfbd7e16aa7db841cc3447ada06f115244b235ed19cd60d014f",
-      "sourceCommit": "38a3b660885f7fd747a7e0d043daa1dbd8055bb1",
+      "package": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip",
+      "sha256": "236be7831b68c61c1a013514040be60d2619292d6d35ed7a9b636a186369cea2",
+      "sourceCommit": "3537f20bbeedff9aa84de33db969025fdd63d2f8",
       "currentSourceDirectory": "03-modeling/eqp/dbt",
       "sourceFiles": 53,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
@@ -59,7 +59,7 @@
       "technicalModels": 5,
       "odsModels": 4,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r3.json",
+      "buildEvidence": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261202-r4.json",
       "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
@@ -85,7 +85,7 @@
       },
       "fullReloadBusinessDataUnchanged": true,
       "architecture": "linux/arm64",
-      "platformOfflineCheck": "06-delivery/packages/eqp/eqp-platform-offline-check-20261113-r3.json"
+      "platformOfflineCheck": "06-delivery/packages/eqp/eqp-platform-offline-check-20261202-r4.json"
     },
     "finance": {
       "package": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip",
@@ -258,7 +258,8 @@
     "canonicalCompatibilityFile": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredFrontendSourceCommit": "3a8c2bd21181488709b261efd83edff8e26e848d",
-    "note": "Option B calculates live overdue/health status via ADS views (biz_ads_eqp_tracking_board, biz_ads_eqp_kpi) and live CURRENT_DATE DWD milestone queries with skipCache. Rebuild/redeploy the EQP dbt model package to materialize the ADS views and re-import/re-publish this screen."
+    "note": "Option B calculates live overdue/health status via ADS views (biz_ads_eqp_tracking_board, biz_ads_eqp_kpi) and live CURRENT_DATE DWD milestone queries with skipCache. Rebuild/redeploy the EQP dbt model package to materialize the ADS views and re-import/re-publish this screen.",
+    "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip"
   },
   "files": [
     {
@@ -1982,13 +1983,33 @@
       "file": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json",
       "sha256": "37269967e83a00a1d6cb5e5eecba5fd9d4d4efe1b9c8419759163042b4211bc0",
       "origin": "v2.2.4 quality goal dual-screen local validation"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip",
+      "sha256": "236be7831b68c61c1a013514040be60d2619292d6d35ed7a9b636a186369cea2",
+      "origin": "arm64 isolated dbt build from committed canonical source 3537f20bbeedff9aa84de33db969025fdd63d2f8"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip.sha256",
+      "sha256": "ee3e4fe5c66ba65f640132286809c24a0c44d887aa6f11f02aab1daf110514f2",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261202-r4.json",
+      "sha256": "6898ba701577c10d561559523ab9f3a9d2d33962356bd6e5d1377b3122ec9e03",
+      "origin": "arm64 isolated dbt build evidence 2026-12-02"
+    },
+    {
+      "file": "06-delivery/packages/eqp/eqp-platform-offline-check-20261202-r4.json",
+      "sha256": "c17503cc27bda6a84eceb7ade7017975cf4670eb695b5f466cdc0a99593dd886",
+      "origin": "ModelPackageOfflineCheck dts-model-import-rules/v1"
     }
   ],
   "equipmentRiskScreen": {
     "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
     "sha256": "eac306d4227aa5acc1b8c72f84ea4c76239689a330c234a659a25304aead2120",
     "databaseBinding": "{{DATABASE_ID}}",
-    "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
+    "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip",
     "note": "S10DC-427 Option B calculates live risk status via ADS view biz_ads_eqp_risk_board and live CURRENT_DATE on risk-trend-bar with server/client skipCache. Rebuild/redeploy the EQP dbt model package to materialize the ADS view and re-import/re-publish this screen.",
     "provenance": "06-delivery/provenance/screens-from-06patch.json"
   },

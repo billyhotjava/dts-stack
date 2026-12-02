@@ -877,9 +877,24 @@
       "sha256": "518eab5bc5d1e09de195aa089429aed50bb95a5845bdb2d95533d64de52e99e1"
     },
     {
+      "path": "02-ingestion/quality/goal-excel-mapping.json",
+      "kind": "data",
+      "sha256": "308c694c84d72d55d00d009773c38e8c0ff505f81661f8a4a6443037e5917d26"
+    },
+    {
       "path": "02-ingestion/quality/index.html",
       "kind": "data",
       "sha256": "8283dce683f16462505c259d0705755a8840c9e14134421df9609a88527f3ce0"
+    },
+    {
+      "path": "02-ingestion/quality/ods_quality_goal.csv",
+      "kind": "data",
+      "sha256": "65b6fc595989645c049795693a482c9d1386d57ab66d6b1c13bf5fe536931332"
+    },
+    {
+      "path": "02-ingestion/quality/ods_quality_goal.xlsx",
+      "kind": "data",
+      "sha256": "80424cc1b9eb2efd0f7f318c0e4fb9c5cb5bed98cc06062677fb3c08add03bf0"
     },
     {
       "path": "02-ingestion/quality/ods_quality_nonconforming.csv",
@@ -2127,6 +2142,11 @@
       "sha256": "bd5b2d7d4016f2366da43c174681d5196112b177ad898599ba6a635bcda3c8e7"
     },
     {
+      "path": "03-modeling/quality/dbt/analyses/quality_goal_overdue.sql",
+      "kind": "model",
+      "sha256": "be4a8d460994d29e34f89a144b736932c656fc6eb1de57c1c185121516d01bab"
+    },
+    {
       "path": "03-modeling/quality/dbt/dbt_project.yml",
       "kind": "model",
       "sha256": "6642be0a90bd43a9c1b22163339a016d6e89919752b7e518f4ce8ed7937698ef"
@@ -2182,6 +2202,16 @@
       "sha256": "c06aecd3186ae80d42d9df904be94c15bd36ece3dcd1f233a9051931bf976a91"
     },
     {
+      "path": "03-modeling/quality/dbt/macros/quality_goal_period_summary.sql",
+      "kind": "model",
+      "sha256": "cfea34e957e6596c30fb26bd97885976706cf358621c70a6c3d118f7f42f8b71"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/ads/biz_ads_quality_goal_exception.sql",
+      "kind": "model",
+      "sha256": "e7acee3595f228ac63f9f202135d09430ae7d242a91e963f0a7693b661579463"
+    },
+    {
       "path": "03-modeling/quality/dbt/models/ads/biz_ads_quality_ncr_board.sql",
       "kind": "model",
       "sha256": "c785953be6133ef8516876d50f13e6f0877f00da2fafd122f24ede8611e6b51a"
@@ -2197,14 +2227,34 @@
       "sha256": "e9bb6d1501734e5d3d6847eccd87c26166919a0a9a22440a40ced00061df700c"
     },
     {
+      "path": "03-modeling/quality/dbt/models/dim/dim_quality_goal_standard.sql",
+      "kind": "model",
+      "sha256": "dfad0935850a67958d8dd5f91183bc22294f97652d1bfb1856bda34105ce8660"
+    },
+    {
       "path": "03-modeling/quality/dbt/models/dim/dim_quality_inspection_type.sql",
       "kind": "model",
       "sha256": "36f8ca05222bc5376513d89d992344ccf1baa536a99e60c6b1b7ea751422b4af"
     },
     {
+      "path": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_goal_period.sql",
+      "kind": "model",
+      "sha256": "1f66400acdb0038dd00690f82c8acd5639021e1de3aef518971b2440839ad4ea"
+    },
+    {
       "path": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_nonconforming.sql",
       "kind": "model",
       "sha256": "19010f065b4ba2924a0bc725d56f7a65d31fd2d8aa91e5f9313bcb691bde19f6"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_dept_period.sql",
+      "kind": "model",
+      "sha256": "ff47be1612c6dad4d84ebec5d019d9d4e72a4c2b051290db7c9dff1799a07d9d"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_level_period.sql",
+      "kind": "model",
+      "sha256": "f5c3a9383aad50af1d506abcd6360ce8cbb9879478309328bf73e6bb270b5d52"
     },
     {
       "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_ncr_by_project.sql",
@@ -2222,14 +2272,29 @@
       "sha256": "7fb799e00479253a86253f8ee39e9b8855a4b77dfd3505f6b0ae5b0937f715c3"
     },
     {
+      "path": "03-modeling/quality/dbt/models/ods/ods_quality_goal.sql",
+      "kind": "model",
+      "sha256": "0c5ce5c08b016c635b5fd1402bc3322e8e2605a7c44b5b7080fd977914198011"
+    },
+    {
       "path": "03-modeling/quality/dbt/models/ods/ods_quality_nonconforming.sql",
       "kind": "model",
       "sha256": "a7346ca164f22b17bf85c0b9765a5dd19dd573a5f93e1c778fed57d3706abb4e"
     },
     {
+      "path": "03-modeling/quality/dbt/models/quality_goal.yml",
+      "kind": "model",
+      "sha256": "88f105a0a75ef042f5eab19f635d9e0545dc4845a95b0db8317a57200d559f3e"
+    },
+    {
       "path": "03-modeling/quality/dbt/models/schema.yml",
       "kind": "model",
       "sha256": "a0e43a9e99c3e5a432117b484bf340552f7b441a27e4286e784d68047b3c77bb"
+    },
+    {
+      "path": "03-modeling/quality/dbt/models/stg/stg_quality__goal.sql",
+      "kind": "model",
+      "sha256": "aa2970cd9bc650435194eae0258e5432562fec8d716add90a4b65dc985b8ad1e"
     },
     {
       "path": "03-modeling/quality/dbt/models/stg/stg_quality__nonconforming.sql",
@@ -2250,6 +2315,31 @@
       "path": "03-modeling/quality/dbt/package-contract.yml",
       "kind": "model",
       "sha256": "ac3f1b06f6a03f05eeb273013a2771949ab9d2ce841328e8742fc964b84f321e"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_goal_counts.sql",
+      "kind": "model",
+      "sha256": "52727cc0c989536ca9212f4b88abdab68bc4ff04b349eec2dd1e35edca147cbc"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_goal_period_reconcile.sql",
+      "kind": "model",
+      "sha256": "3a28919b550fad3a96d5ba7d5033b6c1229d72f8511192f6ec9eadf8aa1b15e5"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_goal_source_keys.sql",
+      "kind": "model",
+      "sha256": "66769e9410d76676a1b1bdaa83f6ae537ce296463f61137cc4b56345df0237b2"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_goal_standard_link.sql",
+      "kind": "model",
+      "sha256": "4d66de4a8f7ba3c1cbb3322444527f1b2213a960c0bde1283fff702904121e5a"
+    },
+    {
+      "path": "03-modeling/quality/dbt/tests/test_quality_goal_standard_parsing.sql",
+      "kind": "model",
+      "sha256": "e6d5ae3dc6abbdcd1b689cdc76ecd04328ae49332814ffed68f68a52a5643ccd"
     },
     {
       "path": "03-modeling/quality/dbt/tests/test_quality_ncr_data_checks.sql",
@@ -2542,6 +2632,26 @@
       "sha256": "f67a8a2a899a71a0b10881959b7629456173565f9dc389259e4737cb24a7d6e2"
     },
     {
+      "path": "05-applications/quality/current/s10-quality-goal-board-v2.json",
+      "kind": "screen",
+      "sha256": "30d72e0c74d0e47513ca16e18f5d666d96c5518a037b3692d6c01b0a6cc1e059"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-goal-board.json",
+      "kind": "screen",
+      "sha256": "ebffff574cf856fe39b5766a179fc730a50b2bc37226c8029780cb3845303d17"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+      "kind": "screen",
+      "sha256": "959d5f92dae30e48e434aef54bc8710e952011cdcae13ffb4e89c7698e9190a3"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+      "kind": "screen",
+      "sha256": "ab27656c381bd6fd084aa363b9ce0d4c273174101df95369ee6ad8710a5452d8"
+    },
+    {
       "path": "05-applications/quality/current/s10-quality-ncr-board.json",
       "kind": "screen",
       "sha256": "3338b3acccb2394e5053cb97ee3abb1f42d57156bfa514231ab208562fc834dc"
@@ -2550,6 +2660,11 @@
       "path": "05-applications/quality/index.html",
       "kind": "support",
       "sha256": "8ed172e3a8837d68f59bfee8790d7e595ac27052de60b10a9f8f63f6250dd2b5"
+    },
+    {
+      "path": "05-applications/quality/quality-goal-preview.html",
+      "kind": "support",
+      "sha256": "e21fc843044ff966309aa956e4b9f7ffdaac0f5317ecf19f413a7525771721da"
     },
     {
       "path": "06-delivery/acceptance/content-verification.json",
@@ -2607,6 +2722,16 @@
       "sha256": "0b8be7e289523b635f059c4a8f972892d865d6a83aff6817326810287c9a5952"
     },
     {
+      "path": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json",
+      "kind": "support",
+      "sha256": "37269967e83a00a1d6cb5e5eecba5fd9d4d4efe1b9c8419759163042b4211bc0"
+    },
+    {
+      "path": "06-delivery/acceptance/quality/quality-goal-verification.json",
+      "kind": "support",
+      "sha256": "02a9169d7869ff85a8cc61aa525a3d4bb8b105baf9f43964d629ef7510d1d2ea"
+    },
+    {
       "path": "06-delivery/acceptance/quality/screen-verification.json",
       "kind": "support",
       "sha256": "9b01a92d8f074c9c8a89e3b1ee2e01201c4ba73c6922c5118b2127193e2c82ef"
@@ -2619,7 +2744,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "14689ef2cfc8960abdcda085c8265de8a1cf06729990643bdbf3d36754c3fef5"
+      "sha256": "a975fc2ef61beed8cd410667f20d963834d0efb37b8bb2e8671fc404ff239254"
     },
     {
       "path": "06-delivery/index.html",
@@ -2647,6 +2772,16 @@
       "sha256": "a62589cbe63b21baec6073f9ef34261402cbb0e97630ff054249bd7164b9e3fb"
     },
     {
+      "path": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip",
+      "kind": "package",
+      "sha256": "236be7831b68c61c1a013514040be60d2619292d6d35ed7a9b636a186369cea2"
+    },
+    {
+      "path": "06-delivery/packages/eqp/eqp-dbt-model-20261202-r4-integrated.zip.sha256",
+      "kind": "package",
+      "sha256": "ee3e4fe5c66ba65f640132286809c24a0c44d887aa6f11f02aab1daf110514f2"
+    },
+    {
       "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
       "kind": "support",
       "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648"
@@ -2662,9 +2797,19 @@
       "sha256": "59211668f3071c1b57a6d6af7c23fde21910587f58192762345ba60c30ab7bb5"
     },
     {
+      "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261202-r4.json",
+      "kind": "evidence",
+      "sha256": "6898ba701577c10d561559523ab9f3a9d2d33962356bd6e5d1377b3122ec9e03"
+    },
+    {
       "path": "06-delivery/packages/eqp/eqp-platform-offline-check-20261113-r3.json",
       "kind": "support",
       "sha256": "67486052827b577e5f9a1e3981d07071e2556a092b9de28762110f4ded4dcc04"
+    },
+    {
+      "path": "06-delivery/packages/eqp/eqp-platform-offline-check-20261202-r4.json",
+      "kind": "evidence",
+      "sha256": "c17503cc27bda6a84eceb7ade7017975cf4670eb695b5f466cdc0a99593dd886"
     },
     {
       "path": "06-delivery/packages/finance/MIGRATE-FINANCE-ODS-TEXT.md",
@@ -2817,6 +2962,26 @@
       "sha256": "1ad89817486e5f762234b8926bdff49a08d4fd21dc9691e7087ba9e962d6670d"
     },
     {
+      "path": "06-delivery/packages/quality/SHA256SUMS",
+      "kind": "support",
+      "sha256": "a5fbcb08b1b52d760b3ba181262b7ea26ae406ab3b2128ef97a98301f409d0a6"
+    },
+    {
+      "path": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql",
+      "kind": "support",
+      "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d"
+    },
+    {
+      "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+      "kind": "support",
+      "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2"
+    },
+    {
+      "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
+      "kind": "support",
+      "sha256": "f86cdf6cd34c6a070ef6e1a10f1498a180f1e461bf08c95718a0961467c1ca5e"
+    },
+    {
       "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r1-integrated.zip",
       "kind": "package",
       "sha256": "abf444e40d8ad0431498cbc22908b9e09a4b39a0f6d15a677dee42e8aa4497a5"
@@ -2827,14 +2992,94 @@
       "sha256": "6a4853907041123a4d0159dd7299aee48a9d0590ee085c2da9884d1b3c3297a2"
     },
     {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
+      "kind": "package",
+      "sha256": "56cf2c884674f763bab38c5ce8cc7a7fc4ac6aeed0b68265eb5ada6b3ad52a2e"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "60a5a8e588453ff2c9d7a12f8c6cf10ea7db49aea8222f43a4adfc41e251ab3d"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
+      "kind": "package",
+      "sha256": "2759400cfd61f5bcf3da752da6c4ee445fa817d1b1afbabedc735726d7b20db1"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "8a6cf547496b8d9db9d785adca04cff8b854d4c25f7168ed61ac63654100c7b1"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
+      "kind": "package",
+      "sha256": "942c75a7d17793d1d656f5aa263fd632aeae8b14fa932e22d59bcd10a15e23df"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "afc747dff1797e784f4ee45a515fb0642c9ca441e4e6a8cda84f9690e17a4e3b"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "kind": "package",
+      "sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "4ed64820f038fb1cad338e1e31fe5e309610f7c5d2c462bae35abbe07ce099df"
+    },
+    {
       "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r1.json",
       "kind": "support",
       "sha256": "37e6919944ab4e6c469902ddd62cc40571fd1d75bb5a489132b25049146106fa"
     },
     {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
+      "kind": "support",
+      "sha256": "fd9f0f9b56fcb01827bcf07bd590c54a28eda3f3c0bdbd0485733a5c0c7cc56d"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r3.json",
+      "kind": "support",
+      "sha256": "20b25399b8708905e9a256b812f1935b849e92ed6741c8cc6da17e44d31961f0"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
+      "kind": "support",
+      "sha256": "e2997f85004fde8d02d32d642bd8e5bded9d9799d497ef3e6275d60430941916"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
+      "kind": "support",
+      "sha256": "81d8ad91e89b4008ae14e000ea08c0c6306a7588d0953deb5bc1420d001456a4"
+    },
+    {
       "path": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r1.json",
       "kind": "support",
       "sha256": "8eaa32f390e673cb96caccadcf42e0daf93bba252d96e3a55f43ee076a692005"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r2.json",
+      "kind": "support",
+      "sha256": "e506f43ad34f142b6ad1a3cbbf398f41cee0e018e706118a4522aa8f6e5c2fc4"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r3.json",
+      "kind": "support",
+      "sha256": "ad88e489f1609ff70e84ba642297e82363d40122922b73d9dd518195fbeb176a"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r4.json",
+      "kind": "support",
+      "sha256": "49c9af06172403d0866cd27483696a149533e84bbdc1b327111f7f28d419d13e"
+    },
+    {
+      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261130-r5.json",
+      "kind": "support",
+      "sha256": "e4ae694d3a354672c9af0986f576b61f1b249955b112b31ff6bd723023a193f8"
     },
     {
       "path": "06-delivery/packages/quality/screen-sql-results.json",
@@ -2950,231 +3195,6 @@
       "path": "index.html",
       "kind": "support",
       "sha256": "ef7f8ee346adea0b9072b4c0840f7ef8011836867f10cdb129f233984f7e4f4c"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip",
-      "kind": "package",
-      "sha256": "56cf2c884674f763bab38c5ce8cc7a7fc4ac6aeed0b68265eb5ada6b3ad52a2e"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261125-r2-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "60a5a8e588453ff2c9d7a12f8c6cf10ea7db49aea8222f43a4adfc41e251ab3d"
-    },
-    {
-      "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming.sql",
-      "kind": "support",
-      "sha256": "f86cdf6cd34c6a070ef6e1a10f1498a180f1e461bf08c95718a0961467c1ca5e"
-    },
-    {
-      "path": "06-delivery/packages/quality/SHA256SUMS",
-      "kind": "support",
-      "sha256": "a5fbcb08b1b52d760b3ba181262b7ea26ae406ab3b2128ef97a98301f409d0a6"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261125-r2.json",
-      "kind": "support",
-      "sha256": "fd9f0f9b56fcb01827bcf07bd590c54a28eda3f3c0bdbd0485733a5c0c7cc56d"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261125-r2.json",
-      "kind": "support",
-      "sha256": "e506f43ad34f142b6ad1a3cbbf398f41cee0e018e706118a4522aa8f6e5c2fc4"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip",
-      "kind": "package",
-      "sha256": "2759400cfd61f5bcf3da752da6c4ee445fa817d1b1afbabedc735726d7b20db1"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r3-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "8a6cf547496b8d9db9d785adca04cff8b854d4c25f7168ed61ac63654100c7b1"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r3.json",
-      "kind": "support",
-      "sha256": "20b25399b8708905e9a256b812f1935b849e92ed6741c8cc6da17e44d31961f0"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r3.json",
-      "kind": "support",
-      "sha256": "ad88e489f1609ff70e84ba642297e82363d40122922b73d9dd518195fbeb176a"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip",
-      "kind": "package",
-      "sha256": "942c75a7d17793d1d656f5aa263fd632aeae8b14fa932e22d59bcd10a15e23df"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261126-r4-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "afc747dff1797e784f4ee45a515fb0642c9ca441e4e6a8cda84f9690e17a4e3b"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261126-r4.json",
-      "kind": "support",
-      "sha256": "e2997f85004fde8d02d32d642bd8e5bded9d9799d497ef3e6275d60430941916"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261126-r4.json",
-      "kind": "support",
-      "sha256": "49c9af06172403d0866cd27483696a149533e84bbdc1b327111f7f28d419d13e"
-    },
-    {
-      "path": "02-ingestion/quality/goal-excel-mapping.json",
-      "kind": "data",
-      "sha256": "308c694c84d72d55d00d009773c38e8c0ff505f81661f8a4a6443037e5917d26"
-    },
-    {
-      "path": "02-ingestion/quality/ods_quality_goal.csv",
-      "kind": "data",
-      "sha256": "65b6fc595989645c049795693a482c9d1386d57ab66d6b1c13bf5fe536931332"
-    },
-    {
-      "path": "02-ingestion/quality/ods_quality_goal.xlsx",
-      "kind": "data",
-      "sha256": "80424cc1b9eb2efd0f7f318c0e4fb9c5cb5bed98cc06062677fb3c08add03bf0"
-    },
-    {
-      "path": "03-modeling/quality/dbt/analyses/quality_goal_overdue.sql",
-      "kind": "model",
-      "sha256": "be4a8d460994d29e34f89a144b736932c656fc6eb1de57c1c185121516d01bab"
-    },
-    {
-      "path": "03-modeling/quality/dbt/macros/quality_goal_period_summary.sql",
-      "kind": "model",
-      "sha256": "cfea34e957e6596c30fb26bd97885976706cf358621c70a6c3d118f7f42f8b71"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/ads/biz_ads_quality_goal_exception.sql",
-      "kind": "model",
-      "sha256": "e7acee3595f228ac63f9f202135d09430ae7d242a91e963f0a7693b661579463"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/dim/dim_quality_goal_standard.sql",
-      "kind": "model",
-      "sha256": "dfad0935850a67958d8dd5f91183bc22294f97652d1bfb1856bda34105ce8660"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/dwd/biz_dwd_quality_goal_period.sql",
-      "kind": "model",
-      "sha256": "1f66400acdb0038dd00690f82c8acd5639021e1de3aef518971b2440839ad4ea"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_dept_period.sql",
-      "kind": "model",
-      "sha256": "ff47be1612c6dad4d84ebec5d019d9d4e72a4c2b051290db7c9dff1799a07d9d"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/dws/biz_dws_quality_goal_level_period.sql",
-      "kind": "model",
-      "sha256": "f5c3a9383aad50af1d506abcd6360ce8cbb9879478309328bf73e6bb270b5d52"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/ods/ods_quality_goal.sql",
-      "kind": "model",
-      "sha256": "0c5ce5c08b016c635b5fd1402bc3322e8e2605a7c44b5b7080fd977914198011"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/quality_goal.yml",
-      "kind": "model",
-      "sha256": "88f105a0a75ef042f5eab19f635d9e0545dc4845a95b0db8317a57200d559f3e"
-    },
-    {
-      "path": "03-modeling/quality/dbt/models/stg/stg_quality__goal.sql",
-      "kind": "model",
-      "sha256": "aa2970cd9bc650435194eae0258e5432562fec8d716add90a4b65dc985b8ad1e"
-    },
-    {
-      "path": "03-modeling/quality/dbt/tests/test_quality_goal_counts.sql",
-      "kind": "model",
-      "sha256": "52727cc0c989536ca9212f4b88abdab68bc4ff04b349eec2dd1e35edca147cbc"
-    },
-    {
-      "path": "03-modeling/quality/dbt/tests/test_quality_goal_period_reconcile.sql",
-      "kind": "model",
-      "sha256": "3a28919b550fad3a96d5ba7d5033b6c1229d72f8511192f6ec9eadf8aa1b15e5"
-    },
-    {
-      "path": "03-modeling/quality/dbt/tests/test_quality_goal_source_keys.sql",
-      "kind": "model",
-      "sha256": "66769e9410d76676a1b1bdaa83f6ae537ce296463f61137cc4b56345df0237b2"
-    },
-    {
-      "path": "03-modeling/quality/dbt/tests/test_quality_goal_standard_link.sql",
-      "kind": "model",
-      "sha256": "4d66de4a8f7ba3c1cbb3322444527f1b2213a960c0bde1283fff702904121e5a"
-    },
-    {
-      "path": "03-modeling/quality/dbt/tests/test_quality_goal_standard_parsing.sql",
-      "kind": "model",
-      "sha256": "e6d5ae3dc6abbdcd1b689cdc76ecd04328ae49332814ffed68f68a52a5643ccd"
-    },
-    {
-      "path": "05-applications/quality/current/s10-quality-goal-board-v2.json",
-      "kind": "screen",
-      "sha256": "30d72e0c74d0e47513ca16e18f5d666d96c5518a037b3692d6c01b0a6cc1e059"
-    },
-    {
-      "path": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
-      "kind": "screen",
-      "sha256": "ab27656c381bd6fd084aa363b9ce0d4c273174101df95369ee6ad8710a5452d8"
-    },
-    {
-      "path": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
-      "kind": "screen",
-      "sha256": "959d5f92dae30e48e434aef54bc8710e952011cdcae13ffb4e89c7698e9190a3"
-    },
-    {
-      "path": "05-applications/quality/current/s10-quality-goal-board.json",
-      "kind": "screen",
-      "sha256": "ebffff574cf856fe39b5766a179fc730a50b2bc37226c8029780cb3845303d17"
-    },
-    {
-      "path": "05-applications/quality/quality-goal-preview.html",
-      "kind": "support",
-      "sha256": "e21fc843044ff966309aa956e4b9f7ffdaac0f5317ecf19f413a7525771721da"
-    },
-    {
-      "path": "06-delivery/acceptance/quality/quality-goal-verification.json",
-      "kind": "support",
-      "sha256": "02a9169d7869ff85a8cc61aa525a3d4bb8b105baf9f43964d629ef7510d1d2ea"
-    },
-    {
-      "path": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql",
-      "kind": "support",
-      "sha256": "472e7c87d28bd7051f5b0211bcc8e7513a395cf84f90980013955b8a9e05223d"
-    },
-    {
-      "path": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
-      "kind": "support",
-      "sha256": "b8d3134cf87c88bb2561b4ed560b142123729b914d5c185ce31fcd537b1daca2"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
-      "kind": "package",
-      "sha256": "d56d5c5955ac4c2168d535fc59aa158559c192470a07c6aeb6647bcb820a3e30"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "4ed64820f038fb1cad338e1e31fe5e309610f7c5d2c462bae35abbe07ce099df"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
-      "kind": "support",
-      "sha256": "81d8ad91e89b4008ae14e000ea08c0c6306a7588d0953deb5bc1420d001456a4"
-    },
-    {
-      "path": "06-delivery/packages/quality/quality-platform-offline-check-20261130-r5.json",
-      "kind": "support",
-      "sha256": "e4ae694d3a354672c9af0986f576b61f1b249955b112b31ff6bd723023a193f8"
-    },
-    {
-      "path": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json",
-      "kind": "support",
-      "sha256": "37269967e83a00a1d6cb5e5eecba5fd9d4d4efe1b9c8419759163042b4211bc0"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"
