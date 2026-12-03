@@ -370,10 +370,23 @@ def merge_service(base_svc, ov_svc):
             merged[k] = v
     return merged
 
+class ComposeLoader(yaml.SafeLoader):
+    pass
+
+def _construct_reset(loader, node):
+    if isinstance(node, yaml.SequenceNode):
+        return loader.construct_sequence(node)
+    if isinstance(node, yaml.MappingNode):
+        return loader.construct_mapping(node)
+    val = loader.construct_scalar(node)
+    return None if val in ("", "null", "~") else val
+
+ComposeLoader.add_constructor("!reset", _construct_reset)
+
 with open(base_file, "r", encoding="utf-8") as fh:
-    base_cfg = resolve_obj(yaml.safe_load(fh) or {})
+    base_cfg = resolve_obj(yaml.load(fh, Loader=ComposeLoader) or {})
 with open(ha_file, "r", encoding="utf-8") as fh:
-    ha_cfg = resolve_obj(yaml.safe_load(fh) or {})
+    ha_cfg = resolve_obj(yaml.load(fh, Loader=ComposeLoader) or {})
 
 services = dict(base_cfg.get("services") or {})
 for name, ov in (ha_cfg.get("services") or {}).items():
