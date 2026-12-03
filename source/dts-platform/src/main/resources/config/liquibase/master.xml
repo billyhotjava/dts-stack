@@ -334,4 +334,5 @@
     <include file="config/liquibase/changelog/20261202_01_model_delete_shared_dispatch.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_02_s17_modeling.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261203_01_catalog_dataset_domain_fk.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261203_02_operational_writer_target.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

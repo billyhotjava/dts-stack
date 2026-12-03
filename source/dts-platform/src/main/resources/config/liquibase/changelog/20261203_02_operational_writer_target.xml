@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261203-02-operational-writer-target" author="dts" dbms="postgresql">
+  <comment>Resolve operational writer identities from the deployed scope of each run.</comment>
+  <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261203_operational_writer_inventory.sql"/>
+  <rollback>
+   <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261202_writer_inventory.sql"/>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>
