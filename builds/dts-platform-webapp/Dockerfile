@@ -2,7 +2,7 @@
 # Alpine tags for Node.js stopped publishing the floating `20-alpine` tag; pin to a known patch.
 ARG BASE_IMAGE_NODE=node:20.17.0-alpine3.20
 # Declared here (before the first FROM) so it is in scope for the runtime FROM below.
-ARG BASE_IMAGE_RUNTIME=alpine:3.23
+ARG BASE_IMAGE_RUNTIME=alpine:3.24.4
 FROM ${BASE_IMAGE_NODE} AS builder
 
 WORKDIR /app
@@ -71,7 +71,6 @@ RUN pnpm "${WEBAPP_BUILD_CMD}"
 # no Node.js is involved, so the ~130MB node base is dead weight in every offline
 # image tarball. Plain Alpine keeps the exact same apk packages and the same
 # /etc/nginx/http.d layout the config below expects.
-ARG BASE_IMAGE_RUNTIME=alpine:3.23
 FROM ${BASE_IMAGE_RUNTIME} AS runtime
 
 # Optional proxy settings for apk; pass via --build-arg APK_HTTP_PROXY=http://host:port (and/or HTTPS).
@@ -91,7 +90,7 @@ RUN set -eux; \
         if [ -n "${ALPINE_REPO_MAIN:-}" ]; then echo "${ALPINE_REPO_MAIN}" >> /etc/apk/repositories; fi; \
         if [ -n "${ALPINE_REPO_COMMUNITY:-}" ]; then echo "${ALPINE_REPO_COMMUNITY}" >> /etc/apk/repositories; fi; \
     fi; \
-    { apk update && apk upgrade --no-cache && apk add --no-cache nginx gettext; } \
+    { apk update && apk upgrade --no-cache && apk add --no-cache 'nginx>=1.30.8' gettext; } \
     || { \
          ALPINE_BRANCH="v$(cut -d. -f1,2 /etc/alpine-release)"; \
          echo "[apk] fallback to Aliyun mirror (${ALPINE_BRANCH})"; \
@@ -99,7 +98,7 @@ RUN set -eux; \
          echo "https://mirrors.aliyun.com/alpine/${ALPINE_BRANCH}/community" >> /etc/apk/repositories; \
          apk update; \
          apk upgrade --no-cache; \
-         apk add --no-cache nginx gettext; \
+         apk add --no-cache 'nginx>=1.30.8' gettext; \
        }; \
     unset http_proxy https_proxy; \
     rm -f /etc/nginx/http.d/default.conf /etc/nginx/conf.d/default.conf; \
