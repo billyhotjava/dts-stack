@@ -548,7 +548,7 @@ export default function ScreenExportPage() {
 		if (!canvasRef.current) return;
 		applyThemeCssVariables(canvasRef.current, screenTheme, screen?.customTheme);
 		canvasRef.current.style.setProperty('--screen-font-family', screenFontFamily);
-	}, [screenTheme, screen?.customTheme, screenFontFamily]);
+	}, [screen, loading, screenTheme, screen?.customTheme, screenFontFamily]);
 	const isDark = screenTheme !== 'glacier';
 	const runtimePage = runtimePageId
 		? screen?.pages?.find((page) => page.id === runtimePageId)

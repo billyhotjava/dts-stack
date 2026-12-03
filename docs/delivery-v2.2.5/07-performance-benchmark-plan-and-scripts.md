@@ -1,7 +1,8 @@
 # DTS 数据管理平台 v2.2.5 性能压测方案、异常测试矩阵与自动化压测套件
 
 - **对应协议事项**：`PG-081`（用户数无限制、在线 ≥1000、并发 ≥200）、`PG-082`（单表查询 ≤3s、复杂查询 ≤6s）、`PG-083`（常用核心功能及接口 ≥500 QPS）、`PG-084`（功能/性能/接口完整内部测试报告）、`PG-085`（压力/异常/故障场景测试证据）、`PG-076`（交付手册联动）
-- **交付状态**：**完整压测方案与可执行基线压测脚本（[scripts/benchmark-dts-api.sh](scripts/benchmark-dts-api.sh)）已交付并通过 `bash -n` 静态校验；正式压测数据必须基于 `v2.2.5` 最终 ARM64 正式交付包在鲲鹏目标环境实测采集并归档原始日志，本文严禁编造任何未实测的性能数值。**
+- **源码与脚本基线**：分支 `v2.2.5`，Git HEAD `ab2ab9163`（Batch R6-1，配套测试报告见 [14-internal-test-plan-and-report.md](14-internal-test-plan-and-report.md)）
+- **交付状态**：**阶段 1（完整压测方案与可执行基线压测脚本 [scripts/benchmark-dts-api.sh](scripts/benchmark-dts-api.sh)）已交付并通过 `bash -n` 静态校验；阶段 2–4（远程鲲鹏 `116.204.25.38` ARM64 正式构建出包、容器部署与实机性能压测）均处于 `NOT_EXECUTED / PENDING` 状态。正式压测数据必须基于 `v2.2.5` 最终 ARM64 正式交付包在鲲鹏目标环境实测采集并归档原始日志，本文严禁编造任何未实测的性能数值。**
 
 ---
 
@@ -28,11 +29,36 @@
 
 ---
 
-## 3. 自动化压测套件使用说明（`scripts/benchmark-dts-api.sh`）
+## 3. 自动化压测套件使用说明（`docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh`）
 
-本交付包附带零外部重依赖（仅需 `bash` + `python3` 标准库，完全兼容离线鲲鹏环境）的并发基准测试脚本 [scripts/benchmark-dts-api.sh](scripts/benchmark-dts-api.sh)，覆盖三类核心压测场景并自动输出 JSON 原始报告（含吞吐 QPS、P50/P95/P99/Max 时延、HTTP 状态码分布与阈值判定）。
+本交付包附带零外部重依赖（仅需 `bash` + `python3` 标准库，完全兼容离线鲲鹏 ARM64 环境）的并发基准测试脚本 [scripts/benchmark-dts-api.sh](scripts/benchmark-dts-api.sh)，覆盖全部 **4 类核心压测场景**（`openapi`、`bi`、`mixed_core`、`ingestion`，以及 `all` 顺序执行全部 4 类场景），支持**按请求总数（`--requests`）**与**按稳态持续时长（`--duration-sec` + `--warmup-sec` 预热丢弃窗口）**两种压测模式、**分离令牌鉴权（`--openapi-token` / `--bi-token`）**，并自动输出 JSON 原始报告（含吞吐 QPS、总体及分接口 P50/P95/P99/Max 时延、分类 P95、HTTP 状态码分布、`steadyWindowMet` 稳态时长核验与 `protocolGateSummary` 门禁判定）。
 
-### 3.1 干跑检查执行计划（无需联网或运行服务）
+### 3.1 四类压测场景与门禁阈值对照
+
+| 场景名（`--scenario`） | 对应协议 / GAP | 压测目标端点集合 | 鉴权令牌作用域 | 脚本内置门禁阈值（任一项不达标即非 `0` 退出） | `protocolGateSummary` 归口字段 |
+|---|---|---|---|---|---|
+| **`mixed_core`** | `PG-083` / `GAP-45` | **全部 5 个 OpenAPI 核心接口**（`POST /openapi/data/v1/{code}?format=json\|xml\|csv`、`GET /openapi/metadata/v1/assets?page=0&size=20&format=json`、`GET /openapi/dict/v1/codes?format=json`）**+ 2 个 BI 核心 KPI 查询**（`bi_single_table_kpi` 单表、`bi_complex_kpi` 复杂聚合，默认 `POST /analytics/api/dataset`） | `--openapi-token` + `--bi-token`（未单传时回退 `--token`） | `minQps >= 500`、`maxSingleTableP95Ms <= 3000`、`maxComplexP95Ms <= 6000`、`maxErrorRatePct < 1%`、`minSteadyDurationSec >= 300` | `mixedCoreThroughputQps` |
+| **`openapi`** | `PG-083` | 5 个 OpenAPI 核心接口（数据查询 JSON/XML/CSV + 元数据列表 + 数据字典列表） | `--openapi-token`（回退 `--token`） | `minQps >= 500`、`maxP95Ms <= 3000`、`maxSingleTableP95Ms <= 3000`、`maxErrorRatePct < 1%`、`minSteadyDurationSec >= 300` | `concurrentThroughputQps` |
+| **`bi`** | `PG-082` | 真实单表 SQL 查询（`single_table_query`）+ 复杂多表关联聚合 BI 查询（`complex_bi_aggregation`），默认调用 `POST /analytics/api/dataset` | `--bi-token`（回退 `--token`） | `maxSingleTableP95Ms <= 3000`、`maxComplexP95Ms <= 6000`、`minQps >= 20`（`DTS_BENCH_BI_MIN_QPS`）、`maxErrorRatePct < 1%` | `singleTableQueryP95Ms`、`complexBiQueryP95Ms` |
+| **`ingestion`** | `PG-081` / `PG-085` | `GET /ingestion/api/connectors/capabilities`、`GET /ingestion/api/tasks?page=0&size=20` | `--token`（回退 `--bi-token` / `--openapi-token`） | `minQps >= 50`、`maxP95Ms <= 3000`、`maxErrorRatePct < 1%` | 写入 `results.ingestion.thresholdChecks` |
+| **`all`**（默认） | 全量回归 | 按顺序依次执行 `openapi` → `bi` → `mixed_core` → `ingestion` 全部 4 类场景 | 同上 | 全部 4 类场景与 `protocolGateSummary` 全项通过 | 聚合输出全部门禁字段 |
+
+### 3.2 关键命令行参数与环境变量覆盖
+
+| 参数 / 环境变量 | 默认值 | 说明 |
+|---|---|---|
+| `--scenario MODE` | `all` | 可选 `openapi \| bi \| mixed_core \| ingestion \| all` |
+| `--base-url URL` / `DTS_BENCH_BASE_URL` | 必填 | 目标 DTS 网关地址（`http://` 或 `https://`） |
+| `--token` / `--openapi-token` / `--bi-token` | 空 | 通用 Bearer 令牌与 OpenAPI/BI 分离令牌（对应 `DTS_BENCH_TOKEN` / `DTS_BENCH_OPENAPI_TOKEN` / `DTS_BENCH_BI_TOKEN`） |
+| `--api-code` / `--screen-id` / `--database-id` | `proc_plan_exec` / `1` / `1` | OpenAPI 数据接口编码、BI 大屏上下文 ID 与分析数据库 ID |
+| `--concurrency N` | `32` | 并发压测工作线程数（启用 HTTP Keep-Alive + `TCP_NODELAY`） |
+| `--requests N` | `1000` | 当 `--duration-sec 0` 时的每场景总请求数 |
+| `--duration-sec SEC` / `DTS_BENCH_DURATION_SEC` | `0` | 稳态持续压测时长（秒）；`0` 为按请求数模式，正式 `PG-083` 门禁须设为 `>= 300` |
+| `--warmup-sec SEC` / `DTS_BENCH_WARMUP_SEC` | `0` | 计时前预热时长（秒），预热期请求不计入统计与门禁 |
+| `--timeout SEC` / `--insecure` / `--output-json PATH` / `--dry-run` | `15` / 关闭 / 空 / 关闭 | 单请求超时、跳过实验室自签名 TLS 校验、原始 JSON 输出路径与干跑计划模式 |
+| 阈值与 SQL 覆盖环境变量 | 见上表 | `DTS_BENCH_MIN_QPS`（`500`）、`DTS_BENCH_BI_MIN_QPS`（`20`）、`DTS_BENCH_MAX_SINGLE_MS`（`3000`）、`DTS_BENCH_MAX_COMPLEX_MS`（`6000`）、`DTS_BENCH_MAX_ERROR_RATE_PCT`（`1`，严格 `< 1%`）、`DTS_BENCH_MIN_STEADY_SEC`（`300`）、`DTS_BENCH_SINGLE_TABLE_{PATH,SQL,BODY}`、`DTS_BENCH_COMPLEX_BI_{PATH,SQL,BODY}` |
+
+### 3.3 干跑检查执行计划（无需联网或运行服务）
 ```bash
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario all \
@@ -40,34 +66,50 @@ bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --api-code proc_plan_exec \
   --screen-id 1 \
   --database-id 1 \
-  --concurrency 200 \
-  --requests 10000 \
+  --concurrency 64 \
+  --duration-sec 300 \
+  --warmup-sec 30 \
   --dry-run
 ```
 
-### 3.2 鲲鹏环境正式实测命令示例
+### 3.4 鲲鹏环境正式实测命令示例（4 类场景完整对齐脚本）
 ```bash
-# 1. OpenAPI 核心接口吞吐压测（PG-083：数据查询 JSON/XML/CSV + 元数据 + 字典混合场景，强制校验 >=500 QPS）
+# 1. 核心混合业务接口 5 分钟稳态吞吐压测（PG-083 / GAP-45：OpenAPI 核心接口 + BI 单表/复杂 KPI 混合，强制校验 >=500 QPS、持续 >=300s、错误率 <1%）
+bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
+  --scenario mixed_core \
+  --base-url https://<target-host> \
+  --openapi-token "<external-app-bearer-token>" \
+  --bi-token "<platform-user-jwt>" \
+  --api-code "<published-data-api-code>" \
+  --database-id "<analytics-database-id>" \
+  --concurrency 64 \
+  --duration-sec 300 \
+  --warmup-sec 30 \
+  --output-json /tmp/bench-mixed-core-pg083.json
+
+# 2. OpenAPI 核心接口 5 分钟稳态吞吐压测（PG-083：数据查询 JSON/XML/CSV + 元数据 + 字典混合，强制校验 >=500 QPS、持续 >=300s、错误率 <1%）
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario openapi \
   --base-url https://<target-host> \
-  --token "<external-app-bearer-token>" \
+  --openapi-token "<external-app-bearer-token>" \
   --api-code "<published-data-api-code>" \
   --concurrency 64 \
-  --requests 20000 \
+  --duration-sec 300 \
+  --warmup-sec 30 \
   --output-json /tmp/bench-openapi-pg083.json
 
-# 2. BI 真实单表 SQL 查询与复杂多表聚合查询时延压测（PG-082：分别校验单表 P95 <=3000ms、复杂聚合 P95 <=6000ms）
+# 3. BI 真实单表 SQL 查询与复杂多表聚合查询时延压测（PG-082：分别校验单表 P95 <=3000ms、复杂聚合 P95 <=6000ms）
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario bi \
   --base-url https://<target-host> \
-  --token "<platform-user-jwt>" \
+  --bi-token "<platform-user-jwt>" \
   --database-id "<analytics-database-id>" \
   --concurrency 50 \
   --requests 2000 \
+  --warmup-sec 15 \
   --output-json /tmp/bench-bi-pg082.json
 
-# 3. 离线/批量采集吞吐与预检压测（PG-081/085）
+# 4. 离线/批量采集连接器能力与任务列表并发吞吐压测（PG-081 / PG-085）
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario ingestion \
   --base-url https://<target-host> \
@@ -77,9 +119,9 @@ bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --output-json /tmp/bench-ingestion-pg085.json
 ```
 
-> **全指标分项门禁说明**：脚本强制将单表查询（默认 `<= 3000ms`）、复杂多表聚合 BI 查询（默认 `<= 6000ms`）、核心接口并发吞吐（默认 `>= 500 QPS`）与错误率（默认 `<= 1%`）全部纳入 `protocolGateSummary` 与退出码判定，任一分项不达标均返回非 `0` 退出码，同时完整保留各接口原始耗时分位与 QPS；支持通过 `DTS_BENCH_SINGLE_TABLE_SQL` / `DTS_BENCH_COMPLEX_BI_SQL` 等环境变量适配现场表名与阈值。
+> **全指标分项门禁说明**：脚本强制将单表查询 P95（默认 `<= 3000ms`）、复杂多表聚合 BI 查询 P95（默认 `<= 6000ms`）、核心接口并发吞吐（默认 `>= 500 QPS`）、稳态持续时长（`openapi` 与 `mixed_core` 默认 `>= 300s`，需显式传入 `--duration-sec 300`）与错误率（默认严格 **`< 1%`**）全部纳入 `thresholdChecks`、`protocolGateSummary` 与退出码判定，任一分项不达标均返回非 `0` 退出码，同时完整保留各接口原始耗时分位与 QPS；支持通过 `DTS_BENCH_SINGLE_TABLE_SQL` / `DTS_BENCH_COMPLEX_BI_SQL` 等环境变量适配现场表名与阈值。
 
-> **大规模 1000 在线 / 200 并发长稳压测建议**：除本冒烟与并发脚本外，针对 `PG-081`（1000 在线会话持续 15～30 分钟长稳）可在施压机离线部署 Apache JMeter 5.6+ 复用本脚本相同的接口路径、鉴权头与校验断言，并同步采集服务端 `vmstat` / `docker stats` / `pg_stat_activity` 原始监控曲线一并归档。
+> **大规模 1000 在线 / 200 并发长稳压测建议**：除本冒烟与并发脚本外，针对 `PG-081`（1000 在线会话 + 200 并发持续 15～30 分钟长稳）可在施压机离线部署 Apache JMeter 5.6+ 复用本脚本相同的接口路径、鉴权头与校验断言，并同步采集服务端 `vmstat` / `docker stats` / `pg_stat_activity` 原始监控曲线一并归档。
 
 ---
 

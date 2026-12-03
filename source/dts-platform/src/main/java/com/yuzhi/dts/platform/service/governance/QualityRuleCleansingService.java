@@ -72,8 +72,11 @@ public class QualityRuleCleansingService {
     public static final int MAX_SAMPLE_LIMIT = 50;
 
     private static final String ODS_PREFIX = "ods_";
+    private static final String TRIM_INVISIBLE_CODE = "TRIM_INVISIBLE";
     private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{([A-Za-z0-9_]+)\\}\\}");
+    private static final Pattern LEGACY_DOUBLE_ESCAPED_UTF8_NBSP = Pattern.compile("(?i)\\\\\\\\xc2\\\\\\\\xa0");
+    private static final Pattern LEGACY_SINGLE_ESCAPED_UTF8_NBSP = Pattern.compile("(?i)\\\\xc2\\\\xa0");
     private static final Pattern FORBIDDEN_SQL_KEYWORDS = Pattern.compile(
         "(?i)\\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|GRANT|REVOKE|COPY|EXEC|EXECUTE|CALL|UNION|INTO|SELECT|PG_READ_FILE|PG_WRITE_FILE|LO_IMPORT|LO_EXPORT)\\b"
     );
@@ -971,7 +974,7 @@ public class QualityRuleCleansingService {
         String columnExpr,
         Map<String, Object> params
     ) {
-        String raw = function.getSqlExpression();
+        String raw = normalizeBuiltinSqlExpression(function.getCode(), function.getSqlExpression());
         assertSafeSqlExpression(function.getCode(), raw);
 
         List<String> missingParams = new ArrayList<>();
@@ -1370,16 +1373,42 @@ public class QualityRuleCleansingService {
         return list;
     }
 
+    /**
+     * Normalizes known legacy regex defects in historical Liquibase-seeded built-in cleansing
+     * expressions without mutating historical changelog checksums.
+     *
+     * <p>The historical {@code TRIM_INVISIBLE} seed placed UTF-8 byte escapes
+     * ({@code \\xc2\\xa0}) inside a PostgreSQL UTF-8 character class, causing PostgreSQL to match
+     * {@code U+00C2} ({@code Â}) and {@code U+00A0} (NBSP) as separate code points. Normalizing to
+     * {@code \\u00a0} (or {@code \u00a0}) strips Unicode NBSP without corrupting {@code Â}.
+     */
+    static String normalizeBuiltinSqlExpression(@Nullable String functionCode, @Nullable String rawExpression) {
+        if (!StringUtils.hasText(functionCode) || !StringUtils.hasText(rawExpression)) {
+            return rawExpression;
+        }
+        if (!TRIM_INVISIBLE_CODE.equalsIgnoreCase(functionCode.trim())) {
+            return rawExpression;
+        }
+        String normalized = LEGACY_DOUBLE_ESCAPED_UTF8_NBSP
+            .matcher(rawExpression)
+            .replaceAll(Matcher.quoteReplacement("\\\\" + "u00a0"));
+        normalized = LEGACY_SINGLE_ESCAPED_UTF8_NBSP
+            .matcher(normalized)
+            .replaceAll(Matcher.quoteReplacement("\\" + "u00a0"));
+        return normalized;
+    }
+
     private CleansingFunctionDto toFunctionDto(GovCleansingFunction fn) {
-        List<String> requiredParams = extractRequiredParams(fn.getSqlExpression());
+        String normalizedExpression = normalizeBuiltinSqlExpression(fn.getCode(), fn.getSqlExpression());
+        List<String> requiredParams = extractRequiredParams(normalizedExpression);
         return new CleansingFunctionDto(
             fn.getId(),
             fn.getCode(),
             fn.getName(),
             resolveCategory(fn.getCode()),
             resolveTargetType(fn.getCode()),
-            fn.getSqlExpression(),
-            fn.getSqlExpression(),
+            normalizedExpression,
+            normalizedExpression,
             requiredParams,
             requiredParams.isEmpty(),
             fn.getDescription(),

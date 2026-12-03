@@ -1,9 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal } from 'antd';
 import type { SameSourceScreen } from '../importSameSource';
 import type { ScreenConfig } from '../types';
 
 type ImportAction = 'replace' | 'create-screen' | 'register-template';
+
+export type ScreenImportClassification = 'PUBLIC' | 'INTERNAL' | 'SECRET' | 'CONFIDENTIAL';
+
+const IMPORT_CLASSIFICATION_OPTIONS: Array<{ value: ScreenImportClassification; label: string }> = [
+	{ value: 'PUBLIC', label: '公开 (PUBLIC)' },
+	{ value: 'INTERNAL', label: '内部 (INTERNAL)' },
+	{ value: 'SECRET', label: '秘密 (SECRET)' },
+	{ value: 'CONFIDENTIAL', label: '机密 (CONFIDENTIAL)' },
+];
+
+const VALID_IMPORT_CLASSIFICATIONS = new Set<string>(['PUBLIC', 'INTERNAL', 'SECRET', 'CONFIDENTIAL']);
+
+export function resolveImportClassification(...candidates: Array<unknown>): ScreenImportClassification {
+	for (let i = 0; i < candidates.length; i += 1) {
+		const raw = candidates[i];
+		if (typeof raw === 'string') {
+			const upper = raw.trim().toUpperCase();
+			if (VALID_IMPORT_CLASSIFICATIONS.has(upper)) {
+				return upper as ScreenImportClassification;
+			}
+		}
+	}
+	return 'INTERNAL';
+}
 
 type TemplateMeta = {
 	name: string;
@@ -23,7 +47,9 @@ export type ImportPreviewModalProps = {
 	inlinedResourceCount: number;
 	restoredResourceCount?: number;
 	mode: 'editor' | 'marketplace' | 'list';
-	onConfirm: (action: ImportAction) => void;
+	showClassificationSelect?: boolean;
+	defaultClassification?: ScreenImportClassification;
+	onConfirm: (action: ImportAction, options?: { classification?: ScreenImportClassification }) => void;
 	allowedActions?: ImportAction[];
 	/** Sprint108 F1-T04: on-site screens whose last import came from the same file id. */
 	sameSourceScreens?: SameSourceScreen[];
@@ -42,6 +68,8 @@ export function ImportPreviewModal({
 	inlinedResourceCount,
 	restoredResourceCount = 0,
 	mode,
+	showClassificationSelect = false,
+	defaultClassification,
 	onConfirm,
 	allowedActions,
 	sameSourceScreens = [],
@@ -68,6 +96,16 @@ export function ImportPreviewModal({
 	const [selectedAction, setSelectedAction] = useState<ImportAction>(
 		actions[0]?.value ?? (mode === 'editor' ? 'replace' : 'create-screen')
 	);
+	const [classification, setClassification] = useState<ScreenImportClassification>(
+		resolveImportClassification(defaultClassification, parsedSpec.classification),
+	);
+
+	useEffect(() => {
+		if (isOpen) {
+			setClassification(resolveImportClassification(defaultClassification, parsedSpec.classification));
+		}
+	}, [isOpen, defaultClassification, parsedSpec.classification]);
+
 	const hasErrors = validation.errors.length > 0;
 
 	const componentCount = parsedSpec.components?.length ?? 0;
@@ -77,7 +115,14 @@ export function ImportPreviewModal({
 		<Modal
 			open={isOpen}
 			onCancel={onClose}
-			onOk={() => onConfirm(selectedAction)}
+			onOk={() =>
+				onConfirm(
+					selectedAction,
+					showClassificationSelect && selectedAction === 'create-screen'
+						? { classification }
+						: undefined,
+				)
+			}
 			title="导入预览"
 			width={520}
 			okText="确认导入"
@@ -207,6 +252,34 @@ export function ImportPreviewModal({
 									</div>
 								</label>
 							))}
+						</div>
+					</div>
+				)}
+
+				{!hasErrors && showClassificationSelect && selectedAction === 'create-screen' && (
+					<div data-testid="import-preview-classification">
+						<div className="font-semibold" style={{ marginBottom: 6 }}>
+							大屏密级 <span style={{ color: '#ff4d4f' }}>*</span>
+						</div>
+						<select
+							aria-label="大屏密级"
+							value={classification}
+							onChange={(e) => setClassification(resolveImportClassification(e.target.value))}
+							className="w-full rounded-md text-sm"
+							style={{
+								padding: '8px 12px',
+								border: '1px solid var(--color-border, #d9d9d9)',
+								background: 'var(--color-bg-primary, #fff)',
+							}}
+						>
+							{IMPORT_CLASSIFICATION_OPTIONS.map((opt) => (
+								<option key={opt.value} value={opt.value}>
+									{opt.label}
+								</option>
+							))}
+						</select>
+						<div className="text-xs text-secondary" style={{ marginTop: 4 }}>
+							创建大屏时需指定密级（默认沿用模板合法密级或设为“内部”）。
 						</div>
 					</div>
 				)}

@@ -124,6 +124,7 @@ export function ScreenImageLibraryModal({
 	};
 
 	const startEditing = (asset: ScreenImageAsset) => {
+		if (asset.canManage === false) return;
 		setEditingId(asset.id);
 		setEditName(asset.displayName || asset.originalName || asset.filename);
 		const upper = String(asset.category || "GENERAL").toUpperCase();
@@ -280,6 +281,7 @@ export function ScreenImageLibraryModal({
 							{items.map((asset) => {
 								const isSelected = Boolean(selectedUrl && selectedUrl === asset.url);
 								const isEditing = editingId === asset.id;
+								const canManage = asset.canManage !== false;
 								const sizeLabel = formatFileSize(asset.sizeBytes);
 								return (
 									<div
@@ -419,31 +421,33 @@ export function ScreenImageLibraryModal({
 														>
 															选用
 														</Button>
-														<Space size={2}>
-															<Button
-																size="small"
-																type="text"
-																title="编辑名称与分类"
-																icon={<EditOutlined />}
-																onClick={() => startEditing(asset)}
-															/>
-															<Popconfirm
-																title="确认删除该图片素材？"
-																description="若已有大屏引用该 URL，删除后图片将无法显示。"
-																okText="删除"
-																cancelText="取消"
-																onConfirm={() => void handleDelete(asset.id)}
-															>
+														{canManage && (
+															<Space size={2}>
 																<Button
 																	size="small"
 																	type="text"
-																	danger
-																	title="删除素材"
-																	loading={deletingId === asset.id}
-																	icon={<DeleteOutlined />}
+																	title="编辑名称与分类"
+																	icon={<EditOutlined />}
+																	onClick={() => startEditing(asset)}
 																/>
-															</Popconfirm>
-														</Space>
+																<Popconfirm
+																	title="确认删除该图片素材？"
+																	description="若已有大屏引用该 URL，删除后图片将无法显示。"
+																	okText="删除"
+																	cancelText="取消"
+																	onConfirm={() => void handleDelete(asset.id)}
+																>
+																	<Button
+																		size="small"
+																		type="text"
+																		danger
+																		title="删除素材"
+																		loading={deletingId === asset.id}
+																		icon={<DeleteOutlined />}
+																	/>
+																</Popconfirm>
+															</Space>
+														)}
 													</div>
 												</>
 											)}

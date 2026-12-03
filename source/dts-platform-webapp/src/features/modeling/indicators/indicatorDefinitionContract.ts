@@ -239,14 +239,14 @@ export function buildIndicatorUpsertPayload(
 	const result = copyUpsertFields(current);
 	for (const field of UPSERT_FIELDS) {
 		if (field === "dependencyIndicators") continue;
-		if (Object.hasOwn(changes, field)) {
+		if (Object.prototype.hasOwnProperty.call(changes, field)) {
 			(result as Record<string, unknown>)[field] = changes[field] ?? null;
 		}
 	}
-	if (Object.hasOwn(changes, "dependencyCodes")) {
+	if (Object.prototype.hasOwnProperty.call(changes, "dependencyCodes")) {
 		const dependencies = cleanCodes(changes.dependencyCodes ?? []);
 		result.dependencyIndicators = dependencies.length ? JSON.stringify(dependencies) : null;
-	} else if (Object.hasOwn(changes, "dependencyIndicators")) {
+	} else if (Object.prototype.hasOwnProperty.call(changes, "dependencyIndicators")) {
 		result.dependencyIndicators = changes.dependencyIndicators ?? null;
 	}
 
@@ -441,7 +441,7 @@ export function normalizeIndicatorEditValues(values: IndicatorEditValues): Indic
 		.trim()
 		.toUpperCase();
 	const hasStableMetricType = ["ATOMIC", "DERIVED", "COMPOSITE"].includes(explicitMetricType);
-	if (!hasStableMetricType && !Object.hasOwn(values, "isDerived")) return { ...values };
+	if (!hasStableMetricType && !Object.prototype.hasOwnProperty.call(values, "isDerived")) return { ...values };
 	const derived = hasStableMetricType ? explicitMetricType !== "ATOMIC" : Boolean(values.isDerived);
 	if (derived) {
 		return {

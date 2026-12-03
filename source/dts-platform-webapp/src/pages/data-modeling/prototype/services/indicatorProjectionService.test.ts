@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	classifyIndicator,
@@ -335,5 +337,31 @@ describe("indicator draft validation", () => {
 				customAttributes: [{ key: "owner_team", dataType: "STRING", value: " ", required: true }],
 			}),
 		).rejects.toThrow("必填项");
+	});
+
+	it("avoids ES2022 Object.hasOwn for Chrome 95 compatibility and handles null-prototype change objects", async () => {
+		const source = readFileSync(
+			resolve(process.cwd(), "src/pages/data-modeling/prototype/services/indicatorProjectionService.ts"),
+			"utf8",
+		);
+		expect(source).not.toContain("Object.hasOwn(");
+		expect(source).toContain('Object.prototype.hasOwnProperty.call(changes, "customAttributes")');
+
+		const saved = { ...baseline, customAttributes: [], lastModifiedDate: "2026-08-03T10:03:00Z" };
+		apiMocks.getIndicator.mockResolvedValue({
+			...baseline,
+			customAttributes: [{ key: "legacy_attr", dataType: "STRING", value: "old" }],
+		});
+		apiMocks.listVersions.mockResolvedValue([{ version: "v1" }]);
+		apiMocks.updateIndicator.mockResolvedValue(saved);
+
+		const nullProtoChanges = Object.assign(Object.create(null), {
+			customAttributes: [],
+		});
+		await saveIndicatorDraft(baseline, nullProtoChanges);
+		expect(apiMocks.updateIndicator).toHaveBeenCalledWith(
+			baseline.id,
+			expect.objectContaining({ customAttributes: [] }),
+		);
 	});
 });

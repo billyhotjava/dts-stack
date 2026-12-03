@@ -32,7 +32,7 @@ function readScalarValue(payload: Record<string, unknown>, sourcePath: string): 
 	if (!path) return undefined;
 
 	let value: unknown;
-	if (Object.hasOwn(payload, path)) {
+	if (Object.prototype.hasOwnProperty.call(payload, path)) {
 		value = payload[path];
 	} else {
 		const segments = path.match(/[^.[\]]+/g) ?? [];

@@ -1,8 +1,8 @@
 # DTS 数据管理平台 v2.2.5 安装部署、运维、备份恢复与数据迁移手册
 
 - **对应协议事项**：`2.4.1-9` / `PG-068`（安装部署手册）、`PG-069`（部署问题与解决方案库）、`PG-070`（先测试后发布升级台账）、`PG-041～043`（定时/增量备份与恢复验证）、`PG-079/080`（无状态高可用与负载均衡）、`PG-096`（系统维护手册运维章）、`PG-132`（一键运维部署脚本）、`PG-134`（自动化运维）、`PG-135`（支持升级扩展） / `T089`、`T059`
-- **源码与配置基线**：分支 `v2.2.5`，Git HEAD `b226dfb35`（配套独立手册：[15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)、[16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md)）
-- **交付状态**：**阶段 1 脚本、Compose 叠加配置与工程操作手册已基于 `v2.2.5 @ b226dfb35` 交付并通过本机校验；阶段 2–4（远程鲲鹏 `116.204.25.38` ARM64 正式构建出包、`/data/dts-stack` 部署升级回滚、HA 实机切换及 PG 17 增量恢复演练）均须待正式出包后在目标鲲鹏环境实测取证。**
+- **源码与配置基线**：分支 `v2.2.5`，Git HEAD `ab2ab9163`（Batch R6-1，配套独立手册：[15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)、[16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md)）
+- **交付状态**：**阶段 1 脚本、Compose 叠加配置与工程操作手册已基于 `v2.2.5 @ ab2ab9163` 交付并通过本机校验；阶段 2–4（远程鲲鹏 `116.204.25.38` ARM64 正式构建出包、`/data/dts-stack` 部署升级回滚、HA 实机切换及 PG 17 增量恢复演练）均处于 `NOT_EXECUTED / PENDING` 状态，须待正式出包后在目标鲲鹏环境实测取证。**
 
 ---
 
@@ -33,9 +33,9 @@ bash bin/verify-delivery-manifest.sh worklog/v2.2.4/s10/datagovernance/06-delive
 docker load -i dts-images-arm64.tar.gz
 docker images --digests | grep -E "dts-|postgres|keycloak|traefik|kafka"
 
-# 3. 核对 .env 与正式 imgversion.conf 一致后初始化启动
+# 3. 核对 .env 与正式 imgversion.conf 一致后初始化启动（主编排文件为 docker-compose-app.yml，仓库根目录不存在 docker-compose.yml）
 ./init.sh
-docker compose -f docker-compose.yml -f docker-compose-app.yml up -d
+docker compose -f docker-compose-app.yml up -d
 ```
 
 ### 2.2 关键服务健康与安全初始化复核
@@ -53,7 +53,7 @@ docker compose -f docker-compose.yml -f docker-compose-app.yml up -d
 
 ## 3. 版本升级、`v2.2.5` Liquibase 迁移说明与一键回滚（`PG-070 / PG-135`）
 
-### 3.1 `v2.2.5 @ b226dfb35` 数据库 Liquibase 增量迁移总清单
+### 3.1 `v2.2.5 @ ab2ab9163` 数据库 Liquibase 增量迁移总清单
 
 升级部署时，各微服务在启动阶段自动按顺序执行对应库的 Liquibase 变更集（均已在本机真实 `postgres:17.6` 集成测试中验证通过）：
 
@@ -108,10 +108,13 @@ bin/dts-upgrade-rollback
   SQL
   ```
 
-### 4.2 备份产物与 `app-data.tar.gz` 白名单快照
-每次执行 `bin/dts-backup`（`--mode full` 或 `--mode incremental`）均生成完整可验证产物目录 `<dir>/<YYYYMMDD-HHMMSS>/`：
+### 4.2 备份产物、`.env` 前置依赖与 `app-data.tar.gz` 白名单快照
+- **`.env` 强前置约定（对齐 `bin/dts-backup` 真实行为）**：
+  - **备份阶段**：执行 `bin/dts-backup` 全量备份（默认 `--mode full`，或 `--mode incremental` 因未开启 `summarize_wal`/无有效父备份而回退至全量时），脚本通过 `discover_databases()` 自动解析 `.env` 中的 `PG_DB_*` 键发现待备份业务库（默认路径 `${ROOT_DIR}/.env`，可通过环境变量 **`DTS_BACKUP_ENV_FILE=/data/dts-stack/.env`** 显式覆盖）；若缺失 `.env` 或未声明非空 `PG_DB_*`，脚本将 fail-closed 直接报错退出。默认同时以权限 `600` 归档 `.env` 为独立产物 **`env.backup`**（可通过 `--exclude-env` 或 `DTS_BACKUP_EXCLUDE_ENV=1` 显式跳过）。
+  - **恢复阶段**：`--restore --confirm-apply` 若在快照中发现 `env.backup` 且目标恢复目录无 `.env`，将自动按权限 `600` 还原 `.env`；若目标目录已存在 `.env`，默认保留现有文件不覆写（须显式传入 `--overwrite-env` 才覆盖）；执行 `--start-stack` 时强制 pre-flight 校验 `${target_dir}/.env` 非空（否则直接阻断，防止因 `IMAGE_*`/`PG_*`/`HOST_*` 未定义导致启动异常），并自动识别 `${target_dir}/docker-compose.yml` 或 `${target_dir}/docker-compose-app.yml`。
+- 每次执行 `bin/dts-backup`（`--mode full` 或 `--mode incremental`）均生成完整可验证产物目录 `<dir>/<YYYYMMDD-HHMMSS>/`：
 1. **数据库层**：全量模式生成各业务库逻辑归档 `<db>.dump`（`pg_dump -Fc`，从 `.env` `PG_DB_*` 自动发现）+ PG 17 物理全量 `physical/`（`pg_basebackup --checkpoint=fast --manifest-checksums=SHA256`）；增量模式生成基于最近有效父 `backup_manifest` 的 PG 17 物理增量 `physical/`（前置不满足时自动告警并安全回退全量）。
-2. **配置快照**：`app-config.tar.gz` + `config-manifest.txt`。
+2. **配置与环境快照**：`app-config.tar.gz`（打包 `imgversion.conf`、根目录 `docker-compose*.yml` 与 `services/dts-pg/{conf,init}`）+ **`env.backup`**（mode `600`，除非指定 `--exclude-env`）+ `config-manifest.txt`。
 3. **应用数据快照（`app-data.tar.gz` + `app-data-manifest.txt`，`v2.2.5` 新增）**：按安全白名单打包并逐文件生成 SHA256 清单（禁止路径穿越，自动排除备份目录本身避免递归打包），默认覆盖存在路径：
    - `./config`、`./data`
    - `./services/dts-platform/upload`（平台上传与受管文件目录）
@@ -119,11 +122,14 @@ bin/dts-upgrade-rollback
    - `./services/dts-airflow/plugins`、`./services/dts-airflow/extra`、`./services/dts-airflow/config`
    - `./services/dts-trino`、`./services/dts-proxy/dynamic`
    - 支持通过环境变量 `DTS_BACKUP_APP_DATA_PATHS` 按现场需求覆盖白名单路径。
-4. **完整性清单**：`manifest.txt`、`SHA256SUMS`（覆盖所有 dump、配置包、应用数据包与物理 manifest）及 `backup-manifest.json`（记录增量父目录链 `parent_dir`）。
+4. **完整性清单**：`manifest.txt`、`SHA256SUMS`（覆盖所有 dump、配置包、`env.backup`、应用数据包与物理 manifest）及 `backup-manifest.json`（记录增量父目录链 `parent_dir`）。
 
 ### 4.3 备份、校验与 `--restore` 隔离恢复标准命令
 ```bash
-# 1. 全量备份（逻辑 dump + 物理 basebackup + app-config.tar.gz + app-data.tar.gz + SHA256SUMS）
+# 0. 如从非部署根目录执行，先显式指定 .env 路径（确保含 PG_DB_* 定义）
+export DTS_BACKUP_ENV_FILE=/data/dts-stack/.env
+
+# 1. 全量备份（逻辑 dump + 物理 basebackup + app-config.tar.gz + env.backup + app-data.tar.gz + SHA256SUMS；如需跳过 .env 可加 --exclude-env）
 bin/dts-backup --mode full --dir /data/dts-backups/postgres --retention-days 14
 
 # 2. 增量备份（PG 17 原生 WAL 摘要增量链）
@@ -138,10 +144,11 @@ bin/dts-backup --restore-check latest --dir /data/dts-backups/postgres
 # 5. 完整隔离目录恢复演练 — Step A：默认 dry-run 恢复计划（强制要求 --target-dir，绝不默认改写 /data/dts-stack）
 bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres
 
-# 6. 完整隔离目录恢复演练 — Step B：显式 --confirm-apply 落地还原至隔离目录（全链 SHA256SUMS 校验 + 解包 app-config/app-data + 合成/恢复 PG 备份）
+# 6. 完整隔离目录恢复演练 — Step B：显式 --confirm-apply 落地还原至隔离目录（全链 SHA256SUMS 校验 + 解包 app-config/env.backup/app-data + 合成/恢复 PG 备份；如需覆盖已有 .env 加 --overwrite-env）
 bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres --confirm-apply
 
-# 7. 可选（仅在独立恢复测试机执行）：附加 --start-stack 核对 imgversion.conf 并启动隔离恢复栈
+# 7. 可选（仅在独立恢复测试机执行）：附加 --start-stack 核对 imgversion.conf 与非空 .env，自动识别 docker-compose-app.yml 并启动隔离恢复栈
+#    注：若该备份创建时使用了 --exclude-env，请先在 --target-dir 就位受控 .env（chmod 600）后再执行 --start-stack
 bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres --confirm-apply --start-stack
 ```
 
@@ -180,6 +187,7 @@ bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /d
 ### 5.2 可选独立主数据模块部署与 State-Pull 平滑切换（`docker-compose.mdm.yml` / `V225-F6`）
 当现场需要独立部署 `dts-mdm` 服务（对应 `GAP-07`）时，使用 `docker-compose.mdm.yml` 与迁移对账脚本 `bin/dts-mdm-migrate.sh` 执行**零停机影子迁移 + 对账核验 + 平滑切换**：
 - **隔离不变量（ADR-9）**：`dts-mdm` 独占 `dts_mdm` 库并仅依赖 `dts-pg`；`dts-dataservice` 刻意不声明 `depends_on: dts-mdm`，确保 `dts-mdm` 宕机绝不阻断 `dts-dataservice` 启动与本地快照对外服务；镜像变量 `${IMAGE_DTS_MDM:?...}` 采用 fail-closed 强校验，必须来自正式 `imgversion.conf`。
+- **数据库凭据与首次建库前置**：`docker-compose-app.yml` 默认不向 `dts-pg` 注入 `dts_mdm` 库凭据，且 `docker-compose.mdm.yml` 刻意不改动 `dts-pg` 以避免重建运行中数据库。首次启用前须先在 `.env` 声明 `PG_DB_MDM=dts_mdm`、`PG_USER_MDM=dts_mdm`、`PG_PWD_MDM=<强口令>`（同步被 `bin/dts-backup` `PG_DB_*` 自动发现），并在运行中的 `dts-pg` 上按 `docker-compose.mdm.yml` 头部 Pre-Flight 指引预先创建 `dts_mdm` 角色与数据库（支持运行期幂等脚本或直接 `psql` 执行，无需重启 `dts-pg`）。
 - **非 root 目录权限前置**：`dts-mdm` 以非 root 用户 `dts`（`uid/gid 10001`）运行，启动前须确保存放日志的宿主机目录可写：
   ```bash
   mkdir -p ./logs/dts-mdm && chown -R 10001:10001 ./logs/dts-mdm

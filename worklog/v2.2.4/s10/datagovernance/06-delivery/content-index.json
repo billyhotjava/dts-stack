@@ -428,6 +428,47 @@
       },
       "formalBuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
       "screenVerification": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json"
+    },
+    "procurement": {
+      "sqlModels": 12,
+      "fixtureRows": 0,
+      "excel": [],
+      "odsTables": [
+        "ods_proc_purchase_plan",
+        "ods_proc_contract_progress",
+        "ods_proc_supplier_perf"
+      ],
+      "odsTemplates": "02-ingestion/procurement/procurement-ods-templates.json",
+      "standards": [
+        "01-planning/procurement/procurement-subject-domain.json",
+        "01-planning/procurement/procurement-data-standards.json",
+        "01-planning/procurement/procurement-indicator-standards.json"
+      ],
+      "qualityRules": "04-quality/procurement/procurement-quality-rules.json",
+      "screens": [
+        {
+          "path": "05-applications/procurement/screen-proc-plan-execution.json",
+          "name": "全口径采购计划执行看板",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/procurement/screen-proc-contract-progress.json",
+          "name": "采购合同签订进度看板",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/procurement/screen-proc-supplier-performance.json",
+          "name": "供应商履约评价看板",
+          "status": "current"
+        }
+      ],
+      "package": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip",
+      "modelPackage": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip",
+      "currentModelPackage": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip",
+      "formalBuildEvidence": "06-delivery/packages/procurement/procurement-integrated-build-evidence-20261202-r1.json",
+      "formalPackageScope": "采购计划执行、采购合同签订进度、供应商履约评价（r1）",
+      "sourceCommit": "c6fcc9eab2d58c918941a33e15ba02313cc60356",
+      "note": "Engineering asset package ready pending customer procurement data; isolated linux/amd64 dbt build (12 models, 46 tests) passed; runtime deployment and actual customer UI acceptance not executed."
     }
   },
   "files": [
@@ -1649,7 +1690,7 @@
     {
       "path": "03-modeling/pjm/dbt/dbt_project.yml",
       "kind": "source",
-      "sha256": "2addb661ba6f6aac75b554862a1f4f25c8d7bef8a0ff560a52d71dab89b4a18f"
+      "sha256": "666b2ef0c4adf0629d1c8471c77d3024062a277f4ed9cddd7ce4c0d6d0c73394"
     },
     {
       "path": "03-modeling/pjm/dbt/docs/metric-handbook.md",
@@ -1784,7 +1825,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_budget_v2.sql",
       "kind": "source",
-      "sha256": "5db5ee33b1f83df5975e7779ed267ca6158113a23e0e55de3f195bd0c9d5e5e2"
+      "sha256": "eb96b68a306f97cef4159eb02ff04a75de159cf6d06ea118b0f4c4da63fc9c3b"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_material_delivery_v2.sql",
@@ -1799,12 +1840,12 @@
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_project_node_v2.sql",
       "kind": "source",
-      "sha256": "72d80fd6ff023e05829adf16d0134df9ead044540e5ded49ad2104cff8815c36"
+      "sha256": "87be4a6a69cedccda8bad3277459c97cf2791f93d51a239413bcd628b5deab82"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_quality_issue_v2.sql",
       "kind": "source",
-      "sha256": "d825246dc58ab03deccd676d502a18191e487e56bcd04133fd7bf5aa60d34b70"
+      "sha256": "a409b7444afc5ab29f92b147b6ea666b66aaccaed8bc8de1ce5003e45ebc5cbf"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_quality_measure_v2.sql",
@@ -1814,7 +1855,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_risk_info_v2.sql",
       "kind": "source",
-      "sha256": "6aac8221ce22a4fd30d5b40a59ac902308ab136fb4611b01870211229ca319c5"
+      "sha256": "ac2c132db5ae148217af5c3669a456f60c24ac0a11a81596cafcdb54fa797343"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_risk_measure_v2.sql",
@@ -1829,7 +1870,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dwd/biz_dwd_tech_state_v2.sql",
       "kind": "source",
-      "sha256": "9c12d967abe5d9b969cd21ed9e61132ab0f18a16fdf203687f4b9bb93778dd0e"
+      "sha256": "72c06b25d191b571b1526f69696fb022ab03d4083939e2a5f3220a9c815a8450"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dwd/dim_boolean_alias.sql",
@@ -1924,7 +1965,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_budget_v2.sql",
       "kind": "source",
-      "sha256": "b4506be455cffe82495a93a0750c20f2e4febf885e2bcb362071d8745f59de8e"
+      "sha256": "6c6d327e3e630c3e5c398ec75fa5e61483b6d8960225f90a2fb01553b7b6ff10"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_material_delivery_monthly_v2.sql",
@@ -1934,7 +1975,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_progress_monthly_v2.sql",
       "kind": "source",
-      "sha256": "727a76b96ff89bf6b706ebe02bca4e8364579129ef607aea99b823318fb1e966"
+      "sha256": "c0327d377c96dbfae670de3a3e26a99ff54a27eeafd01d08d7e129e4d22f20a6"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
@@ -1949,7 +1990,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_quality_monthly_v2.sql",
       "kind": "source",
-      "sha256": "73446964bf0d0c2c8e9bf266a6a886c401479aae806747b39453fb9b2d3d6e5c"
+      "sha256": "556c3bcc683e61c38ba031d786fae20779cfd0018c56a2d7c5bb82a9d344f3b0"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_risk_measure_monthly_v2.sql",
@@ -1959,7 +2000,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_risk_monthly_v2.sql",
       "kind": "source",
-      "sha256": "7c2b7cdbb31717d58f71528317609ea8352cc09714e39f3c5e611c2e8e9df0d1"
+      "sha256": "b8233cdc80db30fdf68c9240c32ed242fc0df82444502df8f9fb6b3bbc36e0ec"
     },
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
@@ -1969,7 +2010,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_monthly_v2.sql",
       "kind": "source",
-      "sha256": "19790513e33e75a84519c5284e92fab791416b6a2e7deeb8768a86ffffe71fe6"
+      "sha256": "5153b284e6204250a5ee76315033894b2925e18145e0760c024ca1375b70941f"
     },
     {
       "path": "03-modeling/pjm/dbt/models/ods/ods_budget_v2.sql",
@@ -2029,7 +2070,7 @@
     {
       "path": "03-modeling/pjm/dbt/models/pm_schema_v2.yml",
       "kind": "source",
-      "sha256": "e02335dbcfb10464517a6fd2ba4789a216858c25b33f59818bcaae16b6378db9"
+      "sha256": "0b5e65b28c059165e059baeeb0f667c00e76238eab1132b174a4dc8623460895"
     },
     {
       "path": "03-modeling/pjm/dbt/models/pm_stg_v2.yml",
@@ -2619,7 +2660,7 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "397ea66a4c727456e505de13adcb91f7e77c5b8b9a9d414cd35280d4ce99ba05"
+      "sha256": "6688593cefd3eb12b7a815445d08e6aa6c0403d2b919eed2e7e3e11cfa79219e"
     },
     {
       "path": "06-delivery/index.html",
@@ -2774,12 +2815,12 @@
     {
       "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
       "kind": "model",
-      "sha256": "75d0ddb7bc7ad54ebfe7b287ad806ba65ef10e77c91afc221f6453951d4145ad"
+      "sha256": "b481e1e8d98540ec9afa0c097ac44748931fd35c2774829ee64bd09c0de22150"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "36f9ccbafd3ebf2c1b826453687fcd065bec92cc5cbeb141c081c6ab0789ab54"
+      "sha256": "dcae003ded6b0df9df0779c4b4d10e5525ec939f9534c1a24d226174cedce33e"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261113-r6.json",
@@ -2799,7 +2840,7 @@
     {
       "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r8.json",
       "kind": "support",
-      "sha256": "49b97caa0c7da29f9b1280b9aabe979091b8ee27bd832cbda5d3e576a7442152"
+      "sha256": "b798e90e1fc94833a5b6641a7848bc06c427cf6e4974f43f427d8c51aa8e33b9"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-ods-text-migration-verification.json",
@@ -3175,6 +3216,201 @@
       "path": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json",
       "kind": "support",
       "sha256": "37269967e83a00a1d6cb5e5eecba5fd9d4d4efe1b9c8419759163042b4211bc0"
+    },
+    {
+      "path": "01-planning/procurement/procurement-data-standards.json",
+      "kind": "support",
+      "sha256": "200961a2bc56cef18c900eac4797fb3c5c2a6f1c773438dd99686ab10bf6df74"
+    },
+    {
+      "path": "01-planning/procurement/procurement-indicator-standards.json",
+      "kind": "support",
+      "sha256": "a068f3e943f98204bbdef2ae3659153d6366f36540408a63abdbc76297742491"
+    },
+    {
+      "path": "01-planning/procurement/procurement-subject-domain.json",
+      "kind": "support",
+      "sha256": "b392a4b7bf15fbe01f0f3bb62dd0c9c1115005e197e6c58009c11df7f7e27d5e"
+    },
+    {
+      "path": "02-ingestion/procurement/procurement-ods-templates.json",
+      "kind": "data",
+      "sha256": "9f6f3eebc0e24b46f3e43fca1462a50b82dffca24b8e5b53398626b93f55dad1"
+    },
+    {
+      "path": "03-modeling/pjm/dbt/seeds/pjm_dept_code_mapping.csv",
+      "kind": "source",
+      "sha256": "1c35405ce40e9f1e76a0d4623d8fa06df0e4aafd73c776a5617bef41a1c2c845"
+    },
+    {
+      "path": "03-modeling/pjm/dbt/seeds/schema.yml",
+      "kind": "source",
+      "sha256": "91f91a9591307e906e11ba97f1ddf01887f11ffb45eebcf43a540e24f833cba1"
+    },
+    {
+      "path": "03-modeling/pjm/dbt/tests/fixtures/verify_pjm_dept_mapping_and_rate_4375.sql",
+      "kind": "source",
+      "sha256": "d1cef42eccdb13302f6f9c50e31273d548725283e15a2fd2d7459aabae4fd958"
+    },
+    {
+      "path": "03-modeling/pjm/dbt/tests/test_pjm_cross_dept_rate_recomputation.sql",
+      "kind": "source",
+      "sha256": "8100d2568265bb67faa92c7468b0e1c39ead8660ae1ad4545176cd47b0bf4170"
+    },
+    {
+      "path": "03-modeling/pjm/dbt/tests/test_pjm_dept_code_mapping_valid.sql",
+      "kind": "source",
+      "sha256": "ec1f62d2d0697fbc3aebad1e3d503dd5b2b43635a97aff59f223db046f024647"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/dbt_project.yml",
+      "kind": "model",
+      "sha256": "89ff82dca1596b48c31388bcee4379cf326f7e8e69fa6569dd43645a3e459481"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/macros/nullif_placeholder.sql",
+      "kind": "model",
+      "sha256": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/macros/parse_numeric_safe.sql",
+      "kind": "model",
+      "sha256": "69aec28043886f4762543dd814513358f0dcde9f1413d6011c92a9d7c9229f60"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/ads/ads_proc_contract_signing_kpi.sql",
+      "kind": "model",
+      "sha256": "3f08ff6851564531c4866b4e3ace3b9682b2546f300610fdaa38eb8d80438233"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/ads/ads_proc_plan_exec_kpi.sql",
+      "kind": "model",
+      "sha256": "028bef205865ec6516a02bcb7c7c058d60788ad163fa64cba9556219763e56a2"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/ads/ads_proc_supplier_perf_kpi.sql",
+      "kind": "model",
+      "sha256": "c0e4250a97390e7e78254eb76f45799f58fb213cfcf3cfee79ed93e4fd8535db"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/dwd/dwd_proc_contract_signing_detail.sql",
+      "kind": "model",
+      "sha256": "491a3689600664acd8329e7c033ba81155f739d9fbe8143ad60a5a9794d49642"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/dwd/dwd_proc_plan_exec_detail.sql",
+      "kind": "model",
+      "sha256": "d485fbbdd4390ebdeb2eb4a081484c5ebf88acbfa1f06a5edda2085ff917e85c"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/dwd/dwd_proc_supplier_fulfillment_detail.sql",
+      "kind": "model",
+      "sha256": "129e8fbb0dbb702a9d4861a26094f532a85290702e230721721902eecec1c6b4"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/dws/dws_proc_contract_progress_by_dept.sql",
+      "kind": "model",
+      "sha256": "367db9fc6e24776f5f4d27e1d526cf1ff0628df5cd41733e604f23d9ff07974b"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/dws/dws_proc_plan_exec_by_dept.sql",
+      "kind": "model",
+      "sha256": "bd683dbfec1fddcec0364aa5d7ddfb2c1b229a577164db909a7873024e46a325"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/dws/dws_proc_supplier_eval_summary.sql",
+      "kind": "model",
+      "sha256": "9fc9a458d337db71444ae44b421c20777c86f9482e191d053fc50cdc9ec7504f"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/schema.yml",
+      "kind": "model",
+      "sha256": "f027e5281d83c0f28681720cc560bec78d32a60eadb4bc2ea57a9f58174bcd8e"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/sources.yml",
+      "kind": "model",
+      "sha256": "71c9312de0e110d244d263444214811d5aa9d7764134fa8c54d77214cb775b9e"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/stg/stg_proc_contract_progress.sql",
+      "kind": "model",
+      "sha256": "af8e234118dc59cbbd7499a52881e8f5e3572fef185422416bf69cd59742a1d6"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/stg/stg_proc_purchase_plan.sql",
+      "kind": "model",
+      "sha256": "e12b2b7f16edf93184375fcd6c3a2400b478ef29ccec22f853f7d399f56d6931"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/models/stg/stg_proc_supplier_perf.sql",
+      "kind": "model",
+      "sha256": "4d2ecba653ec9fbefd1d4ac584fe2a9c89c0514f593ae3fbec7c372922bb490a"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/tests/test_proc_contract_amount_consistency.sql",
+      "kind": "model",
+      "sha256": "c4327161af09b9e3bc4c258bf2a2a27b2fb59d6e25b0e523453c7e1f0cc1d3a5"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/tests/test_proc_cross_batch_retention.sql",
+      "kind": "model",
+      "sha256": "2db0d64a191475fbc2a66adbdb4fd933bc48c75ce68212d4104e6d476ed630f3"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/tests/test_proc_plan_exec_reconciliation.sql",
+      "kind": "model",
+      "sha256": "c9069a5ac8b493ec4eb1214b31be56ef7fdad41b08b9fd0cdab2ee30bdc1434a"
+    },
+    {
+      "path": "03-modeling/procurement/dbt/tests/test_proc_supplier_score_bounds.sql",
+      "kind": "model",
+      "sha256": "e67fd757fb46b311d5621ee26027061d9e0f800dd3986169a83477fe9a946f58"
+    },
+    {
+      "path": "04-quality/procurement/procurement-quality-rules.json",
+      "kind": "support",
+      "sha256": "9d9248b7e39d7ed326d65e12df1ad34f52be97bf1ccddbda210e27d67c4fe0b0"
+    },
+    {
+      "path": "05-applications/procurement/screen-proc-contract-progress.json",
+      "kind": "screen",
+      "sha256": "136d86a4b11327983493fd234e2d489412e682e46827ce730722e03e6e348118"
+    },
+    {
+      "path": "05-applications/procurement/screen-proc-plan-execution.json",
+      "kind": "screen",
+      "sha256": "254ce5b0019012999d7d02045f629153786589048384c967097e3f11fae8291c"
+    },
+    {
+      "path": "05-applications/procurement/screen-proc-supplier-performance.json",
+      "kind": "screen",
+      "sha256": "cead8be88e3234d7e1e481cde71acc548ba59dceb1301c1cabd9b1babb45f642"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-goal-detail-v4.json",
+      "kind": "screen",
+      "sha256": "2c48af0338c809885ba7a52ed85bfff0266bbcbfe434c4721e1c0cdc39191775"
+    },
+    {
+      "path": "05-applications/quality/current/s10-quality-goal-overview-v4.json",
+      "kind": "screen",
+      "sha256": "b23564941afc8e9d613fd8198c8e8e007dde0fdf1102bb62a180be04912f2d3c"
+    },
+    {
+      "path": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip",
+      "kind": "package",
+      "sha256": "c0e1b6e6b6e0b36acea382468c20a832297e4735f6995c6153d0f92945685ae6"
+    },
+    {
+      "path": "06-delivery/packages/procurement/procurement-dbt-model-20261202-r1-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "db8c3c05f485237be76bcb694b1d85b6188c8318ac635f43f8a2db908f2edf24"
+    },
+    {
+      "path": "06-delivery/packages/procurement/procurement-integrated-build-evidence-20261202-r1.json",
+      "kind": "support",
+      "sha256": "76333420e5dc493f78bc39ca48e0bd0375cfbf9fdf0c3b867004e972eba80373"
     }
   ],
   "scope": "Canonical sources, current packages and retained historical artifacts; current runtime/customer acceptance is explicitly separate"

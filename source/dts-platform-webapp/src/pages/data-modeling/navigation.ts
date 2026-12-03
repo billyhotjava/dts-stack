@@ -120,7 +120,7 @@ export const DATA_MODELING_WORKSPACE_DEFAULTS: Record<DataModelingWorkspace, str
 };
 
 const isWorkspace = (value: string): value is DataModelingWorkspace =>
-	Object.hasOwn(DATA_MODELING_WORKSPACE_DEFAULTS, value);
+	Object.prototype.hasOwnProperty.call(DATA_MODELING_WORKSPACE_DEFAULTS, value);
 
 export function resolveDataModelingRoute(pathname: string): DataModelingRoute {
 	const segments = pathname

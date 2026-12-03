@@ -41,6 +41,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -604,6 +606,79 @@ class QualityRuleCleansingServiceTest {
         assertThat(unmatched).containsEntry("matched", false);
         assertThat(unmatched).containsEntry("status", "NO_MATCHING_MODEL");
         assertThat(unmatchedRun.getCleansingApplied()).isNull();
+    }
+
+    @Test
+    void trimInvisibleNormalizesLegacyUtf8NbspBytesToUnicodeNbspWithoutCorruptingLatinACircumflex() throws Exception {
+        // Exact historical Liquibase seed (20260404_05_gov_cleansing_function_seed.xml, never mutated)
+        String legacySeedExpr =
+            "regexp_replace({{column}}, E'[\\\\x00-\\\\x1f\\\\x7f\\\\xc2\\\\xa0]|\\\\" +
+            "u200b|\\\\" +
+            "ufeff', '', 'g')";
+        String expectedNormalizedTemplate =
+            "regexp_replace({{column}}, E'[\\\\x00-\\\\x1f\\\\x7f\\\\" +
+            "u00a0]|\\\\" +
+            "u200b|\\\\" +
+            "ufeff', '', 'g')";
+        String expectedRenderedExpr =
+            "regexp_replace(customer_name, E'[\\\\x00-\\\\x1f\\\\x7f\\\\" +
+            "u00a0]|\\\\" +
+            "u200b|\\\\" +
+            "ufeff', '', 'g')";
+
+        GovCleansingFunction trimInvisible = cleansingFn("TRIM_INVISIBLE", "去不可见字符", legacySeedExpr, 20);
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimInvisible));
+
+        // 1. Catalog listing exposes the normalized expression (no \xc2\xa0 byte-level bug)
+        List<CleansingFunctionDto> functions = service.listCleansingFunctions();
+        assertThat(functions).hasSize(1);
+        assertThat(functions.get(0).template()).isEqualTo(expectedNormalizedTemplate);
+        assertThat(functions.get(0).expression()).isEqualTo(expectedNormalizedTemplate);
+        assertThat(functions.get(0).expression()).doesNotContain("xc2");
+
+        // 2. Plan rendering, preview, and update SQL use the normalized PostgreSQL UTF-8 regex
+        CatalogDataset dataset = odsDataset("public", "ods_customer", SOURCE_ID);
+        GovQualityRun run = qualityRun(
+            dataset,
+            "FORMAT",
+            "{\"formatType\":\"TRIM_INVISIBLE\",\"column\":\"customer_name\"}",
+            "customer_name"
+        );
+        stubAuthorizedRun(run, dataset, "D01");
+
+        QualityRuleCleansingService.CleansingPlan plan = service.matchCleansingPlan(
+            RUN_ID,
+            QualityRuleCleansingService.CleansingRequest.empty(),
+            "D01"
+        );
+        assertThat(plan.matched()).isTrue();
+        assertThat(plan.steps()).hasSize(1);
+        String renderedExpr = plan.steps().get(0).renderedExpression();
+        assertThat(renderedExpr).isEqualTo(expectedRenderedExpr);
+        assertThat(renderedExpr).doesNotContain("xc2");
+
+        // 3. Extract the PostgreSQL E'...' regex pattern and verify Unicode character semantics:
+        //    strips control chars (\t, \n, \x7f), NBSP (U+00A0), ZWSP (U+200B), BOM (U+FEFF)
+        //    while preserving Â (U+00C2) and normal CJK/ASCII text.
+        Matcher regexLiteralMatcher = Pattern.compile("E'([^']+)'").matcher(renderedExpr);
+        assertThat(regexLiteralMatcher.find()).isTrue();
+        String pgUnescapedRegex = regexLiteralMatcher.group(1).replace("\\\\", "\\");
+        Pattern compiled = Pattern.compile(pgUnescapedRegex);
+        String sampleInput = "A\u00c2B\u00a0C\tD\nE\u200bF\ufeffG\u007fH中文\u00c2测试";
+        assertThat(compiled.matcher(sampleInput).replaceAll("")).isEqualTo("A\u00c2BCDEFGH中文\u00c2测试");
+
+        // 4. Single-backslash variant, idempotency, and unrelated function isolation
+        String singleBsLegacy =
+            "regexp_replace({{column}}, '[\\x00-\\x1f\\x7f\\xc2\\xa0]|\\" + "u200b|\\" + "ufeff', '', 'g')";
+        String singleBsExpected =
+            "regexp_replace({{column}}, '[\\x00-\\x1f\\x7f\\" + "u00a0]|\\" + "u200b|\\" + "ufeff', '', 'g')";
+        assertThat(QualityRuleCleansingService.normalizeBuiltinSqlExpression("TRIM_INVISIBLE", singleBsLegacy))
+            .isEqualTo(singleBsExpected);
+        assertThat(
+            QualityRuleCleansingService.normalizeBuiltinSqlExpression("TRIM_INVISIBLE", expectedNormalizedTemplate)
+        ).isEqualTo(expectedNormalizedTemplate);
+        assertThat(QualityRuleCleansingService.normalizeBuiltinSqlExpression("CUSTOM_FN", legacySeedExpr))
+            .isEqualTo(legacySeedExpr);
     }
 
     // ---- Test fixtures ------------------------------------------------------

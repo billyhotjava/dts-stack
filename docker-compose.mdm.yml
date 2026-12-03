@@ -3,6 +3,51 @@
 # ==============================================================================
 # Scope: V225-F6 (GAP-07 / 2.3.1.2-4) — Independent Master Data Module
 #
+# Pre-Flight (REQUIRED on fresh deployment or first enablement against dts-pg):
+#   `docker-compose-app.yml` does not inject `PG_DB_MDM`/`PG_USER_MDM`/`PG_PWD_MDM`
+#   into `dts-pg` (and this overlay intentionally does NOT alter `dts-pg` to avoid
+#   recreating a running PostgreSQL container). Moreover, `dts-pg`'s
+#   `/docker-entrypoint-initdb.d/10-init-users.sh` only runs on initial empty PGDATA
+#   bootstrap. Before starting `dts-mdm` for the first time, you MUST:
+#
+#   0a. Declare `dts-mdm` DB credentials in `.env` (also enables `bin/dts-backup`
+#       auto-discovery via `PG_DB_*`):
+#         PG_DB_MDM=dts_mdm
+#         PG_USER_MDM=dts_mdm
+#         PG_PWD_MDM=<strong-password>
+#
+#   0b. Provision the dedicated `dts_mdm` role & database on the running `dts-pg`
+#       container using EITHER Option A (idempotent runtime helper) OR Option B (SQL):
+#
+#       # Option A (recommended on running dts-pg; does not restart dts-pg):
+#       #   Source `.env` first (or export PG_PWD_MDM) so no secret is hardcoded:
+#       docker exec \
+#         -e PG_DB_MDM="${PG_DB_MDM:-dts_mdm}" \
+#         -e PG_USER_MDM="${PG_USER_MDM:-dts_mdm}" \
+#         -e PG_PWD_MDM="${PG_PWD_MDM:?Set PG_PWD_MDM}" \
+#         dts-pg /docker-entrypoint-initdb.d/99-ensure-users-runtime.sh
+#
+#       # Option B (direct idempotent SQL via psql as postgres superuser on dts-pg):
+#       #   1) Create/update role (on database `postgres`):
+#       #      DO $$
+#       #      BEGIN
+#       #        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dts_mdm') THEN
+#       #          CREATE ROLE dts_mdm LOGIN PASSWORD '<PG_PWD_MDM>';
+#       #        ELSE
+#       #          ALTER ROLE dts_mdm WITH LOGIN PASSWORD '<PG_PWD_MDM>';
+#       #        END IF;
+#       #      END $$;
+#       #   2) Create dedicated database (outside transaction / DO block):
+#       #      CREATE DATABASE dts_mdm OWNER dts_mdm;
+#       #      REVOKE ALL ON DATABASE dts_mdm FROM PUBLIC;
+#       #      GRANT ALL PRIVILEGES ON DATABASE dts_mdm TO dts_mdm;
+#       #   3) Connect to `dts_mdm` (\c dts_mdm) and grant schema & default privileges:
+#       #      GRANT USAGE, CREATE ON SCHEMA public TO dts_mdm;
+#       #      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO dts_mdm;
+#       #      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO dts_mdm;
+#
+#   Once `dts_mdm` exists, `dts-mdm` runs its Liquibase migrations automatically on startup.
+#
 # Usage:
 #   # 1. Validate merged Compose configuration (fail-closed if IMAGE_DTS_MDM unset):
 #   IMAGE_DTS_MDM=dts-mdm:1.0.0 PG_PWD_MDM=<secret> \

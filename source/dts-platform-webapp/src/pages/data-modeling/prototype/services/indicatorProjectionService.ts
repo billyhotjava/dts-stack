@@ -246,7 +246,9 @@ function attachCustomAttributes<T extends BaseIndicatorUpsertPayload>(
 	source: IndicatorDefinition,
 	changes: IndicatorEditValues,
 ): T & { customAttributes?: IndicatorCustomAttribute[] | null } {
-	const raw = Object.hasOwn(changes, "customAttributes") ? changes.customAttributes : source.customAttributes;
+	const raw = Object.prototype.hasOwnProperty.call(changes, "customAttributes")
+		? changes.customAttributes
+		: source.customAttributes;
 	if (raw === undefined) {
 		return payload;
 	}
@@ -306,7 +308,7 @@ export async function saveIndicatorDraft(
 ): Promise<MetricSelection> {
 	const normalized: IndicatorEditValues = {
 		...normalizeIndicatorEditValues(changes),
-		...(Object.hasOwn(changes, "customAttributes")
+		...(Object.prototype.hasOwnProperty.call(changes, "customAttributes")
 			? { customAttributes: normalizeIndicatorCustomAttributes(changes.customAttributes) }
 			: {}),
 	};
@@ -352,7 +354,7 @@ export async function publishIndicatorDraft(
 	if (!baseline.id) throw new Error("请先保存指标草稿");
 	const normalized: IndicatorEditValues = {
 		...normalizeIndicatorEditValues(changes),
-		...(Object.hasOwn(changes, "customAttributes")
+		...(Object.prototype.hasOwnProperty.call(changes, "customAttributes")
 			? { customAttributes: normalizeIndicatorCustomAttributes(changes.customAttributes) }
 			: {}),
 	};

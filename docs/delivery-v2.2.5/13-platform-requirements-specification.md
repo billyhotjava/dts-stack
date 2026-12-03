@@ -1,12 +1,12 @@
 # DTS 数据管理平台需求规格说明书（SRS）
 
 - **对应协议事项**：`2.4.1-5`（`T085` / `PG-093`，数据管理平台需求规格说明书）；双向追溯覆盖 `2.1.1`（门户与总体能力）、`2.3.2.1`～`2.3.2.10`（全部 35 条平台功能与 2 条安全保密要求，共 37 项条款）、`2.3.3.1`～`2.3.3.5`（全部 22 条部署/兼容/可用/性能/测试要求）及 `2.3.1.2` / `2.4.1` / `2.4.2`（业务域成果与交付物要求）
-- **源码与基线版本**：`v2.2.5 @ b226dfb35`（仓库分支 `v2.2.5`，对齐技术协议原件 [docs/req/dts.pdf](../req/dts.pdf) 125 条原文、45 条真实 GAP 与 144 项 `PG-001`～`PG-144` 跟踪矩阵）
+- **源码与基线版本**：`v2.2.5 @ ab2ab9163`（仓库分支 `v2.2.5`，Batch R6-1 加固基线，对齐技术协议原件 [docs/req/dts.pdf](../req/dts.pdf) 125 条原文、45 条真实 GAP 与 144 项 `PG-001`～`PG-144` 跟踪矩阵）
 - **编制日期**：2026-12-03
 - **物理交付规格（协议 `2.4.1`）**：定稿评审通过后须提供纸质盖章版 1 套 + 不可擦写光盘 2 套（含兼容甲方 Office 版本的 `.docx` 可编辑版及盖章扫描 `.pdf` 版）
 
 > **四阶段诚实交付边界声明（严禁混淆阶段状态）**
-> - **阶段 1（源码、静态检查、本机单元/契约/集成测试与离线模型包）**：截至 `v2.2.5 @ b226dfb35`，本文所映射的全部平台后端服务、REST 端点、Liquibase 数据模型、前端路由/页面、自动化校验脚本及采购域/PJM 离线 dbt 模型包均已基于真实仓库核验并完成阶段 1 验证。
+> - **阶段 1（源码、静态检查、本机单元/契约/集成测试与离线模型包）**：截至 `v2.2.5 @ ab2ab9163`（含 Batch R6-1 对抗审计加固与 Batch R6-2 文档校准），本文所映射的全部平台后端服务、REST 端点、Liquibase 数据模型、前端路由/页面、自动化校验脚本及采购域/PJM 离线 dbt 模型包均已基于真实仓库核验并完成阶段 1 验证。
 > - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与出包）**：**未执行 / PENDING**（须在构建机恢复连通并同步至已推送的最终提交 SHA 后，严格依据仓库根目录 `imgversion.conf` 完成 ARM64 镜像构建与离线交付包导出）。
 > - **阶段 3（纯部署目录 `116.204.25.38:/data/dts-stack` 容器部署）**：**未执行 / PENDING**（须待阶段 2 正式出包且经用户确认后执行升级部署与存量 Keycloak `S10` Realm 安全策略加固）。
 > - **阶段 4（真实页面验收、外部系统真机联调、实机压测、甲方口径书面确认、文档评审签收与指定机构离线/在线安全测评）**：**未执行 / PENDING**。本文严禁编造任何未执行的阶段 2–4 运行态或现场实测数据。
@@ -16,7 +16,7 @@
 ## 1. 引言
 
 ### 1.1 编写目的与依据
-本需求规格说明书（Software Requirements Specification, SRS）旨在将技术协议 [docs/req/dts.pdf](../req/dts.pdf) 中的功能要求、安全保密要求、外部/内部接口要求与非功能指标，转化为可设计、可编码、可测试、可追溯的工程规格，并逐条绑定到 `v2.2.5 @ b226dfb35` 真实系统实现与客观验收标准，作为甲方需求评审、测试验证与终验签收的核心依据。
+本需求规格说明书（Software Requirements Specification, SRS）旨在将技术协议 [docs/req/dts.pdf](../req/dts.pdf) 中的功能要求、安全保密要求、外部/内部接口要求与非功能指标，转化为可设计、可编码、可测试、可追溯的工程规格，并逐条绑定到 `v2.2.5 @ ab2ab9163` 真实系统实现与客观验收标准，作为甲方需求评审、测试验证与终验签收的核心依据。
 
 ### 1.2 系统边界与目标角色
 DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与领导决策场景，严格实行**三员分立**与**数据密级 + 部门范围双重隔离**：
@@ -44,7 +44,7 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 2.2 `2.1.1-2` 门户四项核心能力规格（★，`GAP-02` / `PG-136`～`PG-139`）
 
-| 能力编号 | 门户子需求 | 对应 PG | 后端服务与核心实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表与 Liquibase | 前端路由与页面组件 | 客观验收标准与当前状态 |
+| 能力编号 | 门户子需求 | 对应 PG | 后端服务与核心实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表与 Liquibase | 前端路由与页面组件 | 客观验收标准与当前状态 |
 |---|---|---|---|---|---|---|---|
 | `PT-01` | **多系统单点登录（SSO）** | `PG-136` | Keycloak 26.3.4（`S10` Realm，OIDC 1.0/OAuth 2.0/SAML 2.0，透传 `dept_code`/`roles`/`personnel_level`）+ `InfraExternalLinkService` 登记关联系统可信 `http/https` 入口 | `GET/PUT/DELETE /api/infra/external-links`、`POST /api/infra/external-links/{entryKey}/visit`、Keycloak `/realms/S10/protocol/openid-connect/**` | `infra_external_link`、`services/dts-keycloak/realm-dts.json` | `/workbench/todo`（`WorkflowCenterPage.tsx` `workbench-sso-links-card`）、`/login`（`login-form.tsx`） | 门户展示已登记的外部业务系统入口，点击免重复登录跳转并验证统一登出与权限映射。**阶段 1 代码就绪；阶段 4 待甲方提供目标系统联调签字。** |
 | `PT-02` | **多系统任务待办集成** | `PG-137` | `WorkbenchService`（State-Pull 聚合审批、填报、质量告警、运维告警及外部待办）+ `WorkbenchExternalTodoService`（外部系统推送/更新与按用户/部门隔离展示） | `GET /api/workbench/todos`、`GET/PUT /api/internal/workbench/external-todos` | `workbench_external_todo`（`20261202_03_workbench_requirement_and_notification.xml`） | `/workbench/todo`（`WorkflowCenterPage.tsx` 含外部待办登记弹窗与来源筛选） | 服务端绑定当前登录用户与 `dept_code`（禁止非院领导伪造 `X-Active-Dept` 越权窥视）；外部系统写入待办后仅对授权责任人可见并支持跳转与状态同步。**阶段 1 单测通过；阶段 4 待外部系统实机联调。** |
@@ -60,14 +60,14 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 3.1 `2.3.2.1` 数据规划（★，2 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.1-1` | 根据业务域/职能、业务对象、分析主题进行多层级数据主题规划与维护（`PG-001` / `GAP-30`） | `SubjectDomainApplicationService`、`SubjectDomainContract`、`SubjectDomainRepository`（支持无限级 `parent_id` 父子主题树、`node_type` 区分 `DOMAIN`/`BUSINESS_OBJECT`/`ANALYSIS_THEME`、防环校验与引用保护） | `GET/POST /api/modeling/subject-domains`、`GET /api/modeling/subject-domains/tree`、`GET/PUT /{id}`、`POST /{id}/confirm`、`POST /{id}/retire` | `modeling_subject_domain`（`20261202_18_subject_domain_hierarchy.xml` 新增 `parent_id`、`node_type`） | `/data-architecture?view=subjects`（`DataArchitecturePage.tsx`、`PlanningPage.tsx`、`PlanningEditors.tsx`、`MartSubjectList.tsx`） | 可按甲方确认的业务域→业务对象→分析主题创建/调整多层级树，禁止循环父节点，支持关联模型查看。**阶段 1 单测/组件测试通过；阶段 4 待甲方业务口径验收。** |
 | `2.3.2.1-2` | 制度/标准/规范全生命周期管理；支持 DOC/DOCX/PDF 等多格式分组、上传下载与维护审批；数据标准支持填写与模板导入（`PG-002`～`PG-004` / `GAP-08`、`GAP-35`） | `DataStandardAttachmentService`（OLE2 `.doc`/OOXML `.docx`/PDF 文件头魔数校验；上传/替换/删除强制进入 `PENDING` 审批，部分唯一索引 + 悲观锁防并发双现行附件；支持 `includePending` 与 `withdraw`）；`ModelingResource` 标准 CRUD 与原生 `.xlsx`/`.xls`/`.csv` 导入 | `GET/POST /api/modeling/standards`、`GET /api/modeling/standards/import-template`、`POST /api/modeling/standards/import`、`GET/POST /api/modeling/standards/{id}/attachments`、`GET /api/modeling/standards/attachments/pending`、`POST /api/modeling/standards/{id}/attachments/{attachmentId}/{approve\|reject\|withdraw\|delete-request}`、`GET .../download` | `data_standard`、`data_standard_attachment`（`20261202_01_standard_attachment_approval.xml`、`20261202_12_standard_attachment_replace_unique.xml`） | `/data-modeling/standards/fields`（`StandardsPage.tsx`）、`/governance/elements`（`ElementsPage.tsx`、`MetadataStandardImportModal.tsx`） | 真实 OLE2 DOC 可上传下载且伪造扩展名被拒绝；附件替换/删除审批通过前不影响现行生效版本；同一原件并发替换仅允许单一待审/生效版本；标准支持表单填写与 Excel/CSV 模板导入。**阶段 1 通过；阶段 4 待正式包演示验收。** |
 
 ### 3.2 `2.3.2.2` 数据采集与清洗转换加工（★，8 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.2-1` | 支持关系型数据库、RESTful API、消息队列、离线文件（日志、CSV、XLS/XLSX、JSON）多源迁移集成（`PG-005`～`PG-007` / `GAP-09`） | `AddaxJobService`、`ConnectorRegistryService`（21 类内置连接器含 JDBC/文件/API/ERP/PLM/QMIS/Kafka）；`FileUploadService`、`JsonParseService`、`LogParseService`（直落受管 ODS、错误行定位）；`ApiRawLandingService`；`KafkaIngestionService`（支持 SSL/TLS `truststore`/`keystore` 与断点恢复） | `POST /api/ingestion/files/{upload\|upload-and-parse\|parse\|land}`、`GET /api/ingestion/files/log-templates`、`POST /api/ingestion/mq/{test\|preview\|pull}`、`GET /api/ingestion/mq/checkpoints/{taskId}`、`POST /api/ingestion/tasks` | `ingestion_task`、`ingestion_execution`、`ingestion_mq_checkpoint`（`20261202_01_mq_and_realtime_state.xml`）、`infra_connector` | `/foundation/data-sources/access/new`、`/foundation/data-sources/files`（`AccessPlanWizardPage.tsx`、`ApiAccessStep.tsx`、`KafkaMqAccessModal.tsx`） | JDBC/REST/Kafka/Excel/CSV/JSON/Log 均能完成结构解析、错行报错拦截及受管 ODS 落库，Kafka 断点续采不重不漏。**阶段 1 通过；阶段 4 待真实数据源与样本对账。** |
 | `2.3.2.2-2` | 支持实时、定时采集与批量数据采集（`PG-008`～`PG-009` / `GAP-10`） | `RealtimeIngestionRunner`（微批持续运行、PK 模式有界回看 + Upsert 防同水位低主键漏采、无主键 >10,000 行 PG 分页排空、非 PG 显式报错）；`AirflowDagService`（定时 Cron DAG 生成与批量调度） | `POST/GET /api/ingestion/realtime/**`、`POST /api/ingestion/tasks/{id}/execute`、`PUT /api/ingestion/tasks/{id}` | `ingestion_realtime_state`（`20261202_01_mq_and_realtime_state.xml`）、`ingestion_task` | `/foundation/data-sources/access/new`（`AccessPlanWizardPage.tsx`） | 实时任务持续落地、断连自动从断点恢复并可追踪水位；定时/批量任务按调度时间执行，核对输入条数与落库结果。**阶段 1 通过；阶段 4 待实机持续运行验证。** |
@@ -76,11 +76,11 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 | `2.3.2.2-5` | 提供 ETL（提取、转换、加载）工具或服务（`PG-120`） | `dts-ingestion`（Addax 6.3.0 容器化抽取加载）+ `dts-platform`（dbt 1.10.0 分层转换 + Airflow 2.9.3 DAG 调度编排） | `/api/ingestion/**`、`/api/modeling/model-specs/**`、`/api/modeling/execution-bindings/**` | `ingestion_task`、`modeling_model_spec`、`modeling_execution_binding` | `/foundation/data-sources`、`/data-modeling/dimensions/workbench`（`ModelingWorkbenchPage.tsx`） | 端到端完成源数据抽取入 ODS → dbt 分层加工 STG/DWD/DWS/ADS → 定时调度执行与血缘留痕。**阶段 1 通过；阶段 4 待正式包全链路验收。** |
 | `2.3.2.2-6` | 图形化数据加工：支持输入、输出、查询、转换、去重、合并、拆分、过滤、连接、统计、排序、批量加载、脚本操作 13 类组件及真实脚本执行（`PG-016`～`PG-028` / `GAP-12`） | `ModelTransformPipeline` + `ModelTransformPipelineSqlRenderer`（完整 12 类图形 SQL 组件含 `SORT`/`SPLIT` 多分支输出）+ `ModelTransformPipelineOrchestrationService`（State-Pull 轻编排层，支持多目标分支及 `QUERY`/`SCRIPT`/`BULK_LOAD` 阶段编排）+ `ScriptStudioService` + `SandboxedScriptExecutionRunner`（SQL 直连 PG + Python/Shell 支持 `CONTAINER_SANDBOX` 与 `RESTRICTED_SUBPROCESS_RLIMIT` 沙箱隔离、超时/取消/退出码/日志） | `POST /api/modeling/model-specs/{id}/implementation/pipeline/{inspect\|inspect-step\|previews\|orchestrate/compile\|orchestrate/execute}`、`GET/POST /api/development/scripts/{scriptId}/{versions\|run\|runs}`、`GET /api/development/scripts/runs/{runId}` | `modeling_model_spec`、`dev_script`、`dev_script_version`、`dev_script_run`（`20261202_04_script_studio_real_exec.xml`） | `/data-modeling/dimensions/workbench`（`ModelingWorkbenchPage.tsx`）、`/explore/etl/scripts`（`ScriptStudioPage.tsx`） | 全部 13 类组件可在画布配置、预览并真实执行落库，验证结果与等价 SQL 一致；Python/Shell 脚本在受限沙箱真实执行并准确反馈成功/失败/超时/取消状态与日志。**阶段 1 单测通过；阶段 4 待端到端实测。** |
 | `2.3.2.2-7` | 支持多数据库之间跨库数据融合加工（`PG-029` / `GAP-32`） | `ModelExecutionTargetSourceFence`（检测跨数据源表引用时明确拦截 `MODEL_SOURCE_OUTSIDE_EXECUTION_TARGET`，通过纯 State-Pull 返回结构化 `SuggestedIngestionAction` 与一键跳转路由 `/foundation/data-sources/access?prefillSourceId=...&prefillTable=...` 引导先入目标数仓融合）；`Trino` 联邦查询辅助跨库即席关联 | `/api/modeling/model-specs/**`、`/api/sql/submit`、`/api/ingestion/tasks` | `modeling_model_spec`、`infra_data_source`、`ingestion_task` | `/data-modeling/dimensions/workbench`（`SuggestedIngestionActionButton.tsx`）、`/foundation/data-sources/access`（`useAccessPlanWizard.ts`） | 至少两个异构源库数据通过接入入湖至执行目标库（或 Trino 联邦视图）后参与同一加工模型，融合结果与源库关联对账一致，外部表引用给出清晰一键接入引导。**阶段 1 单测通过；阶段 4 待甲方确认跨库融合口径并双库实测。** |
-| `2.3.2.2-8` | 支持根据数据规则匹配对应的模型进行数据清洗（`PG-030` / `GAP-33`） | `QualityRuleCleansingService`（State-Pull 读取质量规则/运行结果与 `gov_cleansing_function` 清洗函数库，支持自动匹配受管 `ods_*` 模型字段、只读采样预览 `DEFAULT_SAMPLE_LIMIT=20`、受控事务执行清洗并写入 `gov_data_edit_log` 审计轨迹，保护系统技术列与禁危 SQL 关键字） | `GET /api/governance/quality/cleansing/functions`、`POST /api/governance/quality/cleansing/preview`、`POST /api/governance/quality/cleansing/execute` | `gov_cleansing_function`、`gov_quality_run`、`gov_data_edit_log` | `/governance/rules/monitors`（`QualityCleansingModal`）、`/data-modeling/dimensions/workbench` | 基于规则违规样本匹配清洗函数，先只读预览前后差异再受控执行，清洗后复检通过且变更全量记入 `gov_data_edit_log`。**阶段 1 单测通过；阶段 4 待实机闭环验收。** |
+| `2.3.2.2-8` | 支持根据数据规则匹配对应的模型进行数据清洗（`PG-030` / `GAP-33`） | `QualityRuleCleansingService`（State-Pull 读取质量规则/运行结果与 `gov_cleansing_function` 清洗函数库，支持自动匹配受管 `ods_*` 模型字段、只读采样预览 `DEFAULT_SAMPLE_LIMIT=20`、受控事务执行清洗并写入 `gov_data_edit_log` 审计轨迹，保护系统技术列与禁危 SQL 关键字） | `GET /api/governance/quality/cleansing/functions`、`POST /api/governance/quality/cleansing/preview`、`POST /api/governance/quality/cleansing/execute` | `gov_cleansing_function`、`gov_quality_run`、`gov_data_edit_log` | `/governance/rules/runs/:runId`（`RunPages.tsx` `RunDetailPage` 挂载 `QualityCleansingModal`，列表入口 `/governance/rules/runs`） | 基于规则违规样本匹配清洗函数，先只读预览前后差异再受控执行，清洗后复检通过且变更全量记入 `gov_data_edit_log`。**阶段 1 单测通过；阶段 4 待实机闭环验收。** |
 
 ### 3.3 `2.3.2.3` 数据存储（★，3 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.3-1` | 数仓分层规划：支持 ODS/DWD/DWS/ADS 或自定义层级，各层按数据主题规划（`PG-121`） | `SubjectDomainApplicationService`、`ModelWorkbenchCatalogService`、`ModelingGovernancePolicy`（支持 ODS/STG/DWD/DWS/ADS 及自定义分层与主题域绑定） | `/api/modeling/subject-domains/**`、`/api/modeling/model-specs/workbench/**` | `modeling_subject_domain`、`modeling_model_spec` | `/data-architecture?view=subjects`（`DataArchitecturePage.tsx`） | 可按分层与主题域浏览、规划与过滤模型资产，校验五层依赖规范。**阶段 1 通过；阶段 4 待正式模型验收。** |
 | `2.3.2.3-2` | 灵活数据模型定义与管理，支持模型导入及模型关联关系维护（`PG-122`） | `ModelLifecycleResource`、`ModelMetadataTransferResource`、`ModelSpecImportPreviewService`（支持物理表逆向导入、结构预览、上下游关联与血缘关系维护、跨页批量发布与失败重试、删除影响预检） | `/api/modeling/model-specs/**`、`/api/modeling/model-metadata/**` | `modeling_model_spec`、`modeling_model_column`、`modeling_model_relation` | `/data-modeling/dimensions/workbench`（`ModelingWorkbenchPage.tsx`、`ReverseImportPreviewItemsTable.tsx`、`ModelReleaseProgressDialog.tsx`） | 支持逻辑/物理模型定义、反向导入同步、外键/血缘关联维护与发布回滚，与物理表结构一致。**阶段 1 通过；阶段 4 待实机验收。** |
@@ -88,7 +88,7 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 3.4 `2.3.2.4` 数据管理（★，6 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.4-1` | 数据标准全生命周期管理、多维度属性定义，支持手动与 Excel 导入建立（`PG-123` / `GAP-35`） | `ModelingResource` + `DataStandardService` + `MetadataStandardResource`（支持草稿/审核/生效/修订/归档生命周期、业务/技术/管理多维属性、模板下载及原生 `.xlsx`/`.xls`/`.csv` 直接解析导入） | `GET/POST/PUT/DELETE /api/modeling/standards*`、`GET /api/modeling/standards/template.xlsx`、`POST /api/modeling/standards/import`、`POST /api/modeling/metadata-standards/import` | `data_standard`、`data_standard_version`、`modeling_metadata_standard` | `/data-modeling/standards/fields`（`StandardsPage.tsx`）、`/governance/elements`（`ElementsPage.tsx`、`MetadataStandardImportModal.tsx`） | 手动创建与原生 Excel 模板批量导入均成功生成标准记录并可追溯版本与引用关系。**阶段 1 通过；阶段 4 待正式标准样本验收。** |
 | `2.3.2.4-2` | 数据资产目录清单自动生成、维护与查询查看（`PG-124` / `GAP-36`） | `CatalogUnifiedAssetDirectoryService`（重构为数据库 SQL 下推筛选与原生分页，彻底突破原 5,000 条内存上限）、`OpenMetadataAssetSyncService`、`CatalogAssetPortalResource` | `GET /api/catalog/assets-v2/overview`、`GET /api/catalog/assets-v2/{id}`、`POST /api/catalog/assets-v2/sync`、`GET /api/catalog/search` | `catalog_dataset`、`catalog_domain`、`catalog_schema` | `/catalog/search`（`AssetOverviewPage.tsx`）、`/catalog/assets` | 采集/建模发布后自动汇入资产目录，>5,000 资产规模下按关键词/域/部门分页检索不截断不报错，可见性与权限严格一致。**阶段 1 通过；阶段 4 待大数据量实测。** |
@@ -99,7 +99,7 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 3.5 `2.3.2.5` 数据安全（★，3 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.5-1` | 按角色设置目录、数据表、行、列及 8 类操作权限（新增/删除/修改/复制/导入导出/归档/销毁），全通道一致执行（`PG-038` / `GAP-38`） | `AssetActionPolicyService` + `AssetActionPolicyEvaluator`（目录/表级 8 类动作矩阵）；**`DatasetRowColumnPolicyEvaluator`**（统一无状态 State-Pull 评估器，收口目录预览、即席 SQL、BI 查询、报表导出、数据 API、开放写入 6 大通道的 `data_level`/部门行过滤与列脱敏策略）；`dts-analytics` `PlatformPermissionClient` 每次读查询无缓存拉取 `/api/internal/v1/asset-permission/policy` | `/api/iam/action-policies/{matrix\|requests*}`、`/api/security/{matrix\|datasets/{id}/policy-explain\|datasets/{id}/permission-impact}`、`POST /api/internal/v1/asset-permission/policy` | `iam_asset_action_policy`、`catalog_row_filter_rule`、`catalog_masking_rule`、`catalog_access_policy` | `/security/data-security`（`AssetActionMatrixPanel.tsx`、`data-security.tsx`） | 用允许/拒绝角色覆盖目录/表/行/列及 8 类操作，验证页面、SQL 工作台、BI 看板、导出与 OpenAPI 策略完全一致，无绕过缺口。**阶段 1 单测与契约全过；阶段 4 待多角色实机验证。** |
 | `2.3.2.5-2` | 敏感数据分类分级、识别规则定义、自动识别扫描与监控查询；自定义脱敏规则与批量脱敏任务执行及结果查询（`PG-039`～`PG-040` / `GAP-15`） | `SensitiveScanService`（绑定数据集真实源库抽样 SQL 扫描，连接/读取失败显式记录 `FAILED` 而非空样本，命中样例脱敏后落库）；`BatchMaskingJobService`（复用 `MaskingFunctions`，写目标表前执行独立写权限校验，精确统计本次实写行数而不把历史追加行混入） | `GET/POST/PUT/DELETE /api/security/sensitive/rules*`、`POST /api/security/sensitive/scans`、`GET /api/security/sensitive/{findings\|monitor}`、`POST /api/security/sensitive/findings/{id}/{confirm\|ignore}`、`GET/POST/PUT/DELETE /api/security/masking-jobs*`、`POST /api/security/masking-jobs/{id}/run`、`POST /api/security/masking-jobs/preview` | `security_sensitive_rule`、`security_sensitive_finding`、`security_masking_job`、`security_masking_run`（`20261202_05_sensitive_scan_and_masking_job.xml`） | `/security/data-security`（`SensitiveFieldDetectionPanel.tsx`、`BatchMaskingJobsPanel.tsx`、`data-security.tsx`） | 维护正则/关键字规则扫描真实表数据值并确认命中；执行批量脱敏任务，校验输出已脱敏、实写行数准确，失败任务不记成功且不泄露原敏感值。**阶段 1 通过；阶段 4 待脱敏样本验收。** |
@@ -107,7 +107,7 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 3.6 `2.3.2.6` 数据质量（★，4 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.6-1` | 质量规则定义、发布、维护（内置非空/唯一/正则/阈值等）；基于数据标准快速建规则且标准变更自动同步（`PG-044` / `GAP-17`） | `QualityRuleService` + `QualityRuleStandardSyncService`（由数据标准一键生成质量规则，检测 `data_standard.version` 漂移并同步更新；已剥离标准质量 SQL 硬编码 `LIMIT 1000` 上限，保障大批量违规全量精确计数，历史运行保留原版本快照） | `POST /api/governance/quality/rules/from-standard`、`GET /api/governance/quality/rules/standard-drift`、`POST /api/governance/quality/rules/sync-standards`、`/api/governance/rules/**` | `gov_rule`（`20261202_07_quality_standard_sync_and_alert.xml` 标准关联列）、`gov_rule_version`、`gov_rule_binding` | `/governance/rules/catalog`（`RulesPages.tsx`） | 发布标准变更后关联规则识别漂移并自动同步，未受影响规则不变；大批量 >1,000 行违规统计准确不截断。**阶段 1 通过；阶段 4 待样本实测。** |
 | `2.3.2.6-2` | 可视化质量检查任务定义、执行、监控与预警（`PG-045` / `GAP-18`） | `QualityRunService` + `PlatformNotificationQueryService`（失败写入结构化 `alert_status` 与 `alert_recipient`，复检恢复记录无限窗口 `alert_recovered_at` 并自动收敛消警；支持被指派人转派通知收敛） | `/api/governance/quality/tasks/**`、`/api/governance/quality/workflows/**`、`GET /api/notifications` | `gov_quality_run`（`20261202_07` 预警列、`20261202_16_quality_alert_recovered_at.xml` 新增 `alert_recovered_at`） | `/governance/rules/monitors`（`MonitorPages.tsx`）、`NotificationBell` | 触发真实质量失败后，责任人在站内通知铃铛与工作台可见精确预警与任务链接；修复复检通过后自动消警并记录恢复时间。**阶段 1 通过；阶段 4 待正式包实测。** |
@@ -116,14 +116,14 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 3.7 `2.3.2.7` 数据服务管理（★，2 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.7-1` | 面向不同场景的数据统一查询查看与即席查询服务（`PG-128`） | `SqlWorkbenchService` + `DatasetRowColumnPolicyEvaluator`（统一 SQL 校验、异步查询分页、保存查询、Trino/PG 路由及全通道行列权限与动态脱敏） | `POST /api/sql/{catalog\|validate\|submit}`、`GET /api/sql/{status\|result-page}/{id}`、`POST /api/sql/cancel/{id}`、`/api/sql/saved-queries*` | `explore_saved_query`、`explore_query_execution` | `/explore/workbench`（`QueryWorkbenchPage.tsx`） | 支持多数据源/数仓表统一检索与即席 SQL 执行，严格执行密级/部门行过滤与列脱敏，查询时延满足 `2.3.3.4-2`。**阶段 1 通过；阶段 4 待性能与权限联合验收。** |
 | `2.3.2.7-2` | 界面自定义数据 API；内置元数据查询、数据查询、数据更新、数据字典查询开放接口；支持 JSON/XML/CSV 三格式（`PG-046`～`PG-049` / `GAP-19`） | `dts-dataservice`（独立开放网关：`OpenApiAccessFilter` Token/IP/Grant/限流/`maxLevel` 拦截；`OpenDataResource`、`OpenMetadataResource`、`OpenDictResource`、`OpenMdmResource`；`OpenApiFormat`/`SimpleXml`/`SimpleCsv` 三格式协商）+ `dts-platform`（`SvcApiQueryService` 受控写入执行双开关+可写列白名单+行级 `data_level`/行过滤守卫） | `POST /openapi/data/v1/{code}[\|/batch\|/write]`、`GET /openapi/metadata/v1/assets[\|/{id}/columns]`、`GET /openapi/dict/v1/codes[\|/{code}/items]`、`GET /openapi/mdm/v1/{ping\|depts\|users}` | `svc_api`（`20261202_08_data_api_write_policy.xml`）、`ds_external_app`、`ds_app_api_grant`（`dts-dataservice` `20261202_01_app_write_grant.sql`） | `/services/apis`（`ApiServicesPage.tsx`）、`/services/external-apps` | 第三方应用按授权与密级上限调用 4 类内置接口与自定义数据 API，验证 JSON/XML/CSV 三格式中文/空值/特殊字符、受控写入行级防越权及越权拒绝审计。**阶段 1 契约单测全过；阶段 4 待第三方应用实机联调。** |
 
 ### 3.8 `2.3.2.8` 数据分析与可视化（★，6 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.8-1` | 指标管理与维护，支持自定义各类指标和指标属性（`PG-129` / `GAP-41`） | `GovernanceIndicatorResource` + `IndicatorService`（支持原子/派生/复合指标口径、血缘依赖、版本对比、发布预览及 **JSONB 自定义扩展属性 `custom_attributes`** 的定义、维护与展示） | `GET/POST/PUT/DELETE /api/governance/indicators*`、`POST /api/governance/indicators/{id}/publish-preview`、`POST /api/internal/indicators/plan` | `gov_indicator_definition`（`20261202_17_indicator_custom_attributes.xml` 新增 `custom_attributes`）、`gov_indicator_version` | `/data-modeling/metrics/atomic`（`MetricsPage.tsx`） | 支持按采购/供应商/财务/项目四类创建维护指标，并可自由增改自定义扩展属性字段与约束。**阶段 1 通过；阶段 4 待甲方确认指标口径验收。** |
 | `2.3.2.8-2` | 提供饼图、柱图、折线图、地图等丰富组件与多主题配色（`PG-130` / `GAP-42`） | `dts-analytics` 大屏与卡片组件引擎；内置 ECharts 多类型图表与多套主题配色；**内置 36 套全离线中国/世界/省级 GeoJSON 地图资产（3.4 MB）**，彻底消除公网地图依赖 | `GET /api/screens/**`、静态离线资源 `/assets/geojson/*.json`（36 份） | `analytics_screen`、`analytics_card` | `/bi/screens`（`ScreensPage.tsx`、`ScreenDesignerPage.tsx`）、`public/assets/geojson/`（36 套 GeoJSON） | 在纯离线无外网环境下正常渲染饼/柱/折线/雷达/散点/地理地图及主题切换，不发生地图降级为列表。**阶段 1 通过；阶段 4 待离线环境实测。** |
@@ -134,13 +134,13 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 3.9 `2.3.2.9` 监控和告警（★，1 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.9-1` | 性能监控、错误日志、资源使用、采集任务执行监控与自定义告警规则；运行及接口日志包含时间、源 IP、目标 IP、操作、异常原因、受影响功能六要素（`PG-059`～`PG-060` / `GAP-22`） | `OpsAlertRuleService` + `OpsSystemMonitorService`（按规则 ID 与时间窗口评估性能/错误/资源/采集/备份指标，精准按目标对象过滤并记录确认 `ack`、处置 `resolve` 与恢复；修正服务健康探测端口与内部令牌）；`AuditEntry` + `AuditV2Service` + `AuditIngestResource` + 三处审计过滤器加固防绕过（含未知路由/405/异常） | `GET/POST/PUT/DELETE /api/ops/alert-rules*`、`POST /api/ops/alert-rules/evaluate`、`GET /api/ops/alert-events`、`POST /api/ops/alert-events/{id}/{ack\|resolve}`、`GET /api/ops/metrics/{resources\|performance}`、`GET /api/audit-entries`、`POST /api/audit-events` | `ops_alert_rule`、`ops_alert_event`（`20261202_09_ops_custom_alerts.xml`）；`dts-admin` `audit_entry`（`20261202_01_audit_entry_protocol_elements.xml` 补齐 `target_ip`/`affected_feature`/`error_message`/`http_status`/`duration_ms`） | `/ops/alerts`（`OpsAlertLogPage.tsx`）、`/admin/audit`（`audit-center.tsx`） | 自定义资源/错误/采集告警规则触发后可确认、处置并按规则 ID 自动恢复；抽查成功、401/403、404/405、异常与后台任务日志，六要素 100% 齐全可读。**阶段 1 通过；阶段 4 待实机抽查验收。** |
 
 ### 3.10 `2.3.2.10` 安全保密功能（★，2 条）
 
-| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ b226dfb35`） | REST 端点 | 数据表 / Liquibase / 配置 | 前端路由与页面组件 | 验收标准与阶段状态 |
+| 条款编号 | 协议要求摘要（对应 PG / GAP） | 后端服务实现（`v2.2.5 @ ab2ab9163`） | REST 端点 | 数据表 / Liquibase / 配置 | 前端路由与页面组件 | 验收标准与阶段状态 |
 |---|---|---|---|---|---|---|
 | `2.3.2.10-1` | 参照 `BMB17.1-2024`、`BMB17.2-2024` 机密级应用系统要求设计开发，通过甲方指定机构离线/在线测评与安全检测并整改归零（`PG-061`～`PG-065` / `GAP-23`） | Keycloak `S10` Realm 强制口令复杂度（`length(10)`、大小写/数字/特殊字符、`passwordHistory(5)`、`notUsername`）与防爆破（`bruteForceProtected=true`, `failureFactor=5`, `waitIncrementSeconds=900`, `maxFailureWaitSeconds=1800`）；`KeycloakAdminRestClient` 数值正则全项校验（读回为空 fail-closed 严禁误报合规）；`bin/dts-keycloak-apply-security-policy.sh` 存量加固脚本；三员分立与全通道行列脱敏审计 | `GET/PUT /api/keycloak/realm/security-policy`、`/api/security/baseline`、`/api/audit-entries` | `services/dts-keycloak/realm-dts.json`、`bin/lib/dts-keycloak-realm.sh`、`bin/dts-keycloak-apply-security-policy.sh` | `/admin/users`（`user-management.tsx`）、`/admin/ops-config`（`ops-config.tsx`） | 弱口令被拒绝、连续失败触发锁定且合规账号正常登录；管理端精确核验策略阈值；离线/在线安全与密评报告由甲方指定测评机构出具。**阶段 1 代码与校验矩阵就绪；阶段 3 待存量加固；阶段 4 待指定机构测评出证。** |
 | `2.3.2.10-2` | 支持与甲方 PKI/CA 系统兼容，集成基于 USBKey 的用户认证登录管理（`PG-066`） | `PkiChallengeService`、`PkiVerificationService`、`PkiAuthProperties`（随机挑战码防重放 + 客户端 PKCS#7/CMS SignedData 签名 + 按 `signType` 自动路由普密 `RSA/PM` 或商密 `SM2` 验签网关/SDK JAR） | `POST /api/security/pki/challenge`、`POST /api/security/pki/login`（`/pki-session` 链路） | `docs/intergration/pki/pki-auth.md`、`pki-crypto-modes.md` | `/login`（`login-form.tsx` USBKey 登录模式） | 真机插 Key 正常登录、拔 Key 拦截、无效/过期/吊销证书拒绝并完整记录审计日志。**阶段 1 代码链路就绪；阶段 4 待甲方提供真机 USBKey/CA 联调验收。** |
@@ -170,17 +170,17 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 5.1 `2.3.3.1` 部署要求（5 条）
 
-| 条款编号 | 标识 | 需求规格描述（对应 PG） | `v2.2.5 @ b226dfb35` 工程实现与交付载体 | 验收标准与阶段状态 |
+| 条款编号 | 标识 | 需求规格描述（对应 PG） | `v2.2.5 @ ab2ab9163` 工程实现与交付载体 | 验收标准与阶段状态 |
 |---|---|---|---|---|
 | `2.3.3.1-1` | `★` | 在测试环境与正式环境各部署一套（`PG-067`） | 统一使用 `imgversion.conf` + 离线正式交付包在隔离目录 `/data/dts-stack` 部署，双环境配置/数据库/网络严格分离 | 提供两套环境清单、用途、源码 SHA、镜像 Digest 与验收签字。**阶段 4 PENDING（待甲方双环境到位）。** |
 | `2.3.3.1-2` | `△` | 提供一键化运维部署脚本（`PG-132`） | `init.sh`、`bin/dts-upgrade-lite`、`bin/dts-upgrade-rollback`、`bin/dts-backup`、`bin/dts-keycloak-apply-security-policy.sh`、`bin/dts-ha-check.sh` | 在离线环境执行脚本完成安装、健康检查与一键回滚。**阶段 1 脚本完备；阶段 3–4 待实机演练。** |
 | `2.3.3.1-3` | `★` | 提供详细部署手册（`PG-068` / `2.4.1-9`） | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) + `docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md` | 涵盖环境准备、离线安装、初始化、升级、检查、备份与回滚并经操作验证评审签收。**阶段 1 底稿已交付；阶段 4 待定稿签收。** |
-| `2.3.3.1-4` | `△` | 记录部署技术问题及解决方案形成问题库（`PG-069`） | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) §8 部署问题库 | 按适用版本、根因、处理步骤、验证结果持续归档形成可检索问题库。**阶段 1 骨架与历史问题已建档；阶段 3–4 持续补充。** |
+| `2.3.3.1-4` | `△` | 记录部署技术问题及解决方案形成问题库（`PG-069`） | [16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md)（索引见 [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) §7） | 按适用版本、根因、处理步骤、验证结果持续归档形成可检索问题库。**阶段 1 真实闭环问题库（`KB-001`～`KB-016`）已建档；阶段 3–4 持续补充。** |
 | `2.3.3.1-5` | `△` | 更新部署须提供《影响范围说明》并先测试后正式发布（`PG-070`） | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) 发布流程与台账 + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) | 每次正式升级归档影响说明、测试环境回归结论、批准单与包校验和。**阶段 1 模板就绪；阶段 3–4 按实单归档。** |
 
 ### 5.2 `2.3.3.2` 兼容性要求（★，4 条）
 
-| 条款编号 | 标识 | 需求规格描述（对应 PG / GAP） | `v2.2.5 @ b226dfb35` 工程实现与兼容边界 | 验收标准与阶段状态 |
+| 条款编号 | 标识 | 需求规格描述（对应 PG / GAP） | `v2.2.5 @ ab2ab9163` 工程实现与兼容边界 | 验收标准与阶段状态 |
 |---|---|---|---|---|
 | `2.3.3.2-1` | `★` | 服务端适配信创 CPU、操作系统（`PG-071`） | 全栈容器镜像面向 `linux/arm64`（鲲鹏）构建，适配银河麒麟 V10 / openEuler 22.03 | 在甲方指定的国家安全测评版本信创 CPU/OS 实机完成部署与核心场景回归。**阶段 2–4 PENDING。** |
 | `2.3.3.2-2` | `★` | 客户端支持信创 OS、Windows 及 360 极速（78+）/奇安信浏览器（`PG-072`） | `dts-platform-webapp` / `dts-admin-webapp` 遵循 Chrome 95/ES2019 编码红线与 Vite legacy 构建，无外网 CDN 依赖，内置 36 套离线 GeoJSON | 在统信 UOS/麒麟桌面/Windows 下使用 360 极速（78+）与奇安信浏览器回归登录、菜单、建模、填报、大屏交互及导出。**阶段 1 构建兼容就绪；阶段 4 待终端回归。** |
@@ -189,10 +189,10 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 ### 5.3 `2.3.3.3` 易用性与可维护性（7 条）
 
-| 条款编号 | 标识 | 需求规格描述（对应 PG / GAP） | `v2.2.5 @ b226dfb35` 工程实现 | 验收标准与阶段状态 |
+| 条款编号 | 标识 | 需求规格描述（对应 PG / GAP） | `v2.2.5 @ ab2ab9163` 工程实现 | 验收标准与阶段状态 |
 |---|---|---|---|---|
 | `2.3.3.3-1` | `△` | 遵循业界公认 BI 技术标准与规范（`PG-075` / `GAP-25`） | 遵循 ISO/IEC 9075 (SQL:2016)、OpenAPI 3.0、OAuth2/OIDC、RFC 4180 (CSV)、OOXML/PDF 1.7、ECharts/GeoJSON RFC 7946、Chrome 95/ES2019、BMB17.1/17.2-2024，对照表见 [06-xinchuang-db-and-cluster-decision.md](06-xinchuang-db-and-cluster-decision.md) §3 | 甲方书面认可适用标准清单与验证方式。**阶段 1 对照表就绪；阶段 4 待甲方确认。** |
-| `2.3.3.3-2` | `△` | 友好界面与详尽用户手册、技术文档、在线帮助（`PG-076`～`PG-077`） | [04-user-and-training-manual.md](04-user-and-training-manual.md) + 产品内置在线帮助中心 `/settings/help`（`HelpCenterPage.tsx`、`helpTopics.ts` 覆盖 24 项业务与运维帮助主题，含 v2.2.5 全部新增能力） | 页面内可按权限直达对应帮助主题，手册与正式交付界面逐页一致。**阶段 1 帮助内容与测试通过；阶段 4 待实机截图补全与评审。** |
+| `2.3.3.3-2` | `△` | 友好界面与详尽用户手册、技术文档、在线帮助（`PG-076`～`PG-077`） | [04-user-and-training-manual.md](04-user-and-training-manual.md) + 产品内置在线帮助中心 `/settings/help`（`source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx`、`helpTopics.ts` 覆盖 **23 项**业务与运维帮助主题，含 v2.2.5 全部新增能力） | 页面内可按权限直达对应帮助主题，手册与正式交付界面逐页一致。**阶段 1 帮助内容与测试通过；阶段 4 待实机截图补全与评审。** |
 | `2.3.3.3-3` | `△` | 自动化运维工具与技术手段（`PG-134`） | 运维告警与资源/性能监控中心（`/ops/alerts`）、一键部署/升级/回滚/增量备份/HA 合规校验脚本套件 | 实机演示自动巡检、告警闭环、自动备份与故障恢复。**阶段 1 就绪；阶段 3–4 待演练取证。** |
 | `2.3.3.3-4` | `★` | 无需编程通过界面配置数据模型、工作流和权限（`PG-078`） | 建模工作台图形化拖拽加工（13 类组件）、自定义填报表单配置、规则可视化配置、角色/目录/行列/8 类动作矩阵配置界面 | 由业务/治理人员仅通过界面完成模型、审批流与权限配置并执行通过，不依赖临时代码补丁。**阶段 1 就绪；阶段 4 待业务实操验收。** |
 | `2.3.3.3-5` | `△` | 良好可扩展性，支持后续升级扩展（`PG-135`） | State-Pull 模块解耦、Liquibase 幂等版本演进、可插拔连接器注册中心（`ConnectorRegistryService`）、可选独立 F6 `dts-mdm` 模块 | 随跨版本交付包验证平滑兼容升级与扩展模块挂载。**阶段 1 就绪；阶段 3–4 待升级验证。** |
@@ -211,9 +211,9 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 
 | 条款编号 | 标识 | 测试规格要求（对应 PG） | 工程测试资产与证据基线 | 验收标准与阶段状态 |
 |---|---|---|---|---|
-| `2.3.3.5-1` | `△` | 制定完备测试计划并完成覆盖功能、性能、接口的内部测试报告（`PG-084` / `2.4.1-7`） | 阶段 1 Maven JUnit 5/Mockito/PostgreSQL IT + Vitest 前端单元与契约测试 + [07-performance-benchmark-plan-and-scripts.md](07-performance-benchmark-plan-and-scripts.md) + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) | 汇总完整测试计划、需求-用例追踪矩阵、正式包版本、原始日志与评审报告。**阶段 1 单测通过；阶段 4 待整栈测试报告定稿。** |
+| `2.3.3.5-1` | `△` | 制定完备测试计划并完成覆盖功能、性能、接口的内部测试报告（`PG-084` / `2.4.1-7`） | [14-internal-test-plan-and-report.md](14-internal-test-plan-and-report.md)（汇总阶段 1 Maven JUnit 5/Mockito/PostgreSQL IT + Vitest 前端单元与契约测试实证）+ [07-performance-benchmark-plan-and-scripts.md](07-performance-benchmark-plan-and-scripts.md) + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) | 汇总完整测试计划、需求-用例追踪矩阵、正式包版本、原始日志与评审报告。**阶段 1 单测通过；阶段 4 待整栈测试报告定稿。** |
 | `2.3.3.5-2` | `△` | 覆盖压力测试及异常/故障场景测试（`PG-085`） | [07-performance-benchmark-plan-and-scripts.md](07-performance-benchmark-plan-and-scripts.md) §4 `ABN-01`～`ABN-06` 异常故障测试矩阵（畸形输入、越权、限流、依赖降级、中断重跑、备份兜底） | 全部异常场景返回确定性错误码与六要素审计，无脏数据与敏感泄露。**阶段 1 单测覆盖；阶段 4 待实机取证。** |
-| `2.3.3.5-3` | `△` | 重要 BUG 追踪台账与回归测试用例固化（`PG-086`） | [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) §3 BUG 回归台账 + 仓库 `*.test.ts` / `*ContractTest.java` 回归测试集 | 重要缺陷逐项关联修复 SHA、正式包及回归用例结论，验收前归零。**阶段 1 已建立；阶段 4 随终验归零。** |
+| `2.3.3.5-3` | `△` | 重要 BUG 追踪台账与回归测试用例固化（`PG-086`） | [14-internal-test-plan-and-report.md](14-internal-test-plan-and-report.md) §4 + [16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md) + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) §3 BUG 回归台账 + 仓库 `*.test.ts` / `*ContractTest.java` 回归测试集 | 重要缺陷逐项关联修复 SHA、正式包及回归用例结论，验收前归零。**阶段 1 已建立；阶段 4 随终验归零。** |
 
 ---
 
@@ -222,8 +222,8 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 1. **项目管理与采购两业务域治理成果（`PG-100`～`PG-105`, `PG-140`）**：
    - **项目管理域（PJM）**：已完成数仓分层、权限改造（F3 PJM r8 ZIP 及 `PjmR8DeliveryPackageContractTest`）与多份领导驾驶舱；待与甲方真实源及权威部门目录对账验收。
    - **采购业务域（Procurement）**：已在 `worklog/v2.2.4/s10/datagovernance/` 产出主题规划、数据标准、指标标准、ODS 采集模板、质量规则集（`procurement-quality-rules.json` + `ProcurementGovernanceAssetsContractTest`）、3 份 BI 驾驶舱及隔离 PG 17.6 + dbt 1.10.0 构建验证通过的离线交付包 `procurement-dbt-model-20261202-r1-integrated.zip`（12 模型 / 3 外部源 / 46 dbt 测试全过 / 二次全量构建零漂移，已注册 `delivery-manifest.json`）；**阶段 4 待甲方定版采购域范围并用真实源数据三方对账签收**。
-2. **表一 5 项实施成果（`2.4.1-表一-1`～`5`）**：四类数据标准元模型平台化展示（`PG-098`）、≥3 个主数据实例文档（`PG-099`，见 [04-user-and-training-manual.md](04-user-and-training-manual.md) §5）、采购/供应商/财务/项目管理四类指标标准平台展示（`PG-100`～`PG-103`）、数仓分层逻辑与物理模型（`PG-104`）、甲方指定领导驾驶舱（`PG-105`）。
-3. **14 份技术文档与双套软件介质（`2.4.1-1`～`12`, `2.4.2-1`）**：完整索引与当前底稿定位见 [README.md](README.md) §2 与 [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md)。
+2. **表一 5 项实施成果（`2.4.1-表一-1`～`5`）**：四类数据标准元模型平台化展示（`PG-098`）与 ≥3 个主数据实例文档（`PG-099`，见独立交付文档 [12-data-standard-system-and-mdm-instances.md](12-data-standard-system-and-mdm-instances.md) 及 [04-user-and-training-manual.md](04-user-and-training-manual.md) §5）、采购/供应商/财务/项目管理四类指标标准平台展示（`PG-100`～`PG-103`）、数仓分层逻辑与物理模型（`PG-104`）、甲方指定领导驾驶舱（`PG-105`）。
+3. **16 份正式交付文档与双套软件介质（覆盖协议 `2.4.1-1`～`12` 及专项交付文档，`2.4.2-1`）**：完整索引与当前底稿定位见 [README.md](README.md) §1～§2、[09-project-delivery-manifest.md](09-project-delivery-manifest.md)、[12-data-standard-system-and-mdm-instances.md](12-data-standard-system-and-mdm-instances.md)、[14-internal-test-plan-and-report.md](14-internal-test-plan-and-report.md)、[15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)、[16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md) 与 [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md)。
 
 ---
 
@@ -242,6 +242,6 @@ DTS 数据管理平台面向研究所/企业内部数据治理、集成分析与
 | 数据分析与可视化（`2.3.2.8`） | 6 条 | `PG-050`～`PG-058`, `PG-129`～`PG-131` | **PASS**（自定义指标属性/36 离线地图/6 类交互/多页模板与素材库/多端缩放/Word-Excel-PDF） | PENDING | PENDING | PENDING（待多端与 Chrome 95/360/奇安信验收） |
 | 监控与告警（`2.3.2.9`） | 1 条 | `PG-059`～`PG-060` | **PASS**（自定义告警闭环 + 协议六要素审计加固） | PENDING | PENDING | PENDING |
 | 安全保密（`2.3.2.10`） | 2 条 | `PG-061`～`PG-066` | **PASS**（Keycloak 强校验 + PKI 验签链路 + 控制项映射矩阵） | PENDING | PENDING（待加固存量 Realm） | PENDING（待 USBKey 真机与第三方测评） |
-| 非功能与测试（`2.3.3.1`～`2.3.3.5`） | 22 条 | `PG-067`～`PG-086`, `PG-132`～`PG-135` | **PASS**（多库方言/在线帮助 24 主题/HA 校验 `--config-only`/压测套件 `mixed_core`） | PENDING | PENDING | PENDING（待信创库与集群决策、实机压测与回归） |
+| 非功能与测试（`2.3.3.1`～`2.3.3.5`） | 22 条 | `PG-067`～`PG-086`, `PG-132`～`PG-135` | **PASS**（多库方言/在线帮助 23 主题/HA 校验 `--config-only`/压测套件 `mixed_core`） | PENDING | PENDING | PENDING（待信创库与集群决策、实机压测与回归） |
 
-> 完整 144 项 PG/Jira 细粒度追溯清单见：`worklog/v2.2.5/sprint-113-202612-protocol-gap-delivery/features/F1-协议差距快速补齐与交付/assets/protocol-gap-task-matrix.csv`。
+> 完整 144 项 PG/Jira 细粒度追溯清单见：[protocol-gap-task-matrix.csv](../../worklog/v2.2.5/sprint-113-202612-protocol-gap-delivery/features/F1-协议差距快速补齐与交付/assets/protocol-gap-task-matrix.csv)。

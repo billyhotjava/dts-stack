@@ -136,7 +136,7 @@ export function IndicatorAnalysisFields({
 						aria-label="公共维度编码"
 						value={key}
 						onChange={(e) => {
-							if (e.target.value !== key && Object.hasOwn(config.dimensionBindings, e.target.value)) {
+							if (e.target.value !== key && Object.prototype.hasOwnProperty.call(config.dimensionBindings, e.target.value)) {
 								e.target.setCustomValidity("公共维度编码不能重复");
 								e.target.reportValidity();
 								return;

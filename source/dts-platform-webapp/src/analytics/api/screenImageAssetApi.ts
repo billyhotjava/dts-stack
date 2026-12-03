@@ -13,6 +13,7 @@ export interface ScreenImageAsset {
 	contentType?: string | null;
 	sizeBytes?: number | null;
 	uploadedBy?: string | null;
+	canManage?: boolean;
 	createdAt?: string | null;
 	updatedAt?: string | null;
 }

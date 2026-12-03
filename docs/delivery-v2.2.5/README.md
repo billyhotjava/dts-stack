@@ -1,13 +1,13 @@
 # DTS 数据管理平台 v2.2.5 正式交付文档与验收资产总索引
 
-- **版本基线**：`v2.2.5`（对应 Sprint 113 `V225-F1`～`V225-F6` 协议差距补齐与核心能力收口；当前远端代码基线 **`origin/v2.2.5 @ b226dfb35`**，叠加 Batch R5-2 全套 **16 份正式交付文档底稿**，以及 **7 套离线 dbt 模型交付包** + 16 条采购域质量规则 + 3 套采购域驾驶舱大屏，`bin/verify-delivery-manifest.sh` 校验 `checked=383 missing=0 mismatches=0`）
-- **编制与刷新日期**：2026-12-03（初版底稿 `e4ef1953a` → `c6fcc9eab` → 同步刷新至 **`b226dfb35` + Batch R5-2**）
+- **版本基线**：`v2.2.5`（对应 Sprint 113 `V225-F1`～`V225-F6` 协议差距补齐与核心能力收口；当前远端代码基线 **`origin/v2.2.5 @ ab2ab9163`**（在 `b226dfb35` 与 `5653d35e3` 16 份正式交付文档基础上完成 **Batch R6-1 对抗审计 P0/P1 代码加固**，叠加 **Batch R6-2 文档与台账校准**），以及 **7 套离线 dbt 模型交付包** + 16 条采购域质量规则 + 3 套采购域驾驶舱大屏，`bin/verify-delivery-manifest.sh` 校验 `checked=383 missing=0 mismatches=0`）
+- **编制与刷新日期**：2026-12-03（初版底稿 `e4ef1953a` → `c6fcc9eab` → `b226dfb35` + `5653d35e3` → 同步刷新至 **`ab2ab9163`（Batch R6-1）+ Batch R6-2**）
 - **适用范围**：对齐技术协议 [docs/req/dts.pdf](../req/dts.pdf) 原文对照 **125 条**、2026-12-02 复核版真实基线 GAP **45 条**（`GAP-01`～`GAP-45`，含原 1–29 号与二轮新增 30–45 号）及逐项跟踪 PG/Jira **144 项**（`PG-001`～`PG-144` / `S10DC-247`～`S10DC-390`），将全部协议正式交付文档（`2.4.1-1..12`、`2.3.1.1-1..2`、`2.3.1.3-2`、`2.3.3.1-4`、`2.3.3.3-1`、`2.3.3.5-1`、`2.4.1-表一-2`）独立成册并逐项追溯。
 - **物理交付规格（协议 `2.4.1` / `2.4.2`）**：终版评审通过后须导出 **纸质版 1 套（加盖单位鲜章）+ 不可擦写光盘 2 套**（含兼容甲方 Office 版本的 `.docx`/`.xlsx`/`.pptx` 可编辑版与盖章扫描 `.pdf` 版，另附 2 套含源码与补丁的正式软件安装介质）。
 
 > **诚实交付边界声明（严禁混淆四阶段状态）**
-> - **阶段 1（源码、本机测试、离线治理包与 16 份正式文档底稿 — G2）**：**100% DONE（PASS）**。截至 `origin/v2.2.5 @ b226dfb35`（连续完成 `01d6180f1`、`5f8ee964d`、`0e0df46c8`、`96d1e7b9a`、`8924551d0`、`4cfd63680`、`c6fcc9eab`、`d413da9a8`、`b226dfb35` 全部 45 条 GAP 本地可交付代码/UI/脚本/离线包补齐）及 Batch R5-2 16 份正式文档底稿，所有本机可完成的工程、打包、自动化验证与文档正文均已就绪并通过本机验证。
-> - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与出包 — G3）**：**未执行 / PENDING**（此前仅旧提交 `f5e0ddae3` 产过 `dts-patch-20261202-v225-r2`；`4f6238c41`～`b226dfb35` 及 Batch R5-2 尚未在 ARM64 正式构建出包；待 `116.204.25.38` SSH 恢复后按仓库正式 `imgversion.conf` 构建全量镜像与双套光盘介质）。
+> - **阶段 1（源码、本机测试、离线治理包与 16 份正式文档底稿 — G2）**：**100% DONE（PASS）**。截至 `origin/v2.2.5 @ ab2ab9163`（连续完成 `01d6180f1`、`5f8ee964d`、`0e0df46c8`、`96d1e7b9a`、`8924551d0`、`4cfd63680`、`c6fcc9eab`、`d413da9a8`、`b226dfb35`、`5653d35e3` 以及 **Batch R6-1 `ab2ab9163`** 对抗审计 P0/P1 加固，涵盖 `dts-admin`/`dts-analytics`/`dts-ingestion`/`dts-platform`/`dts-platform-webapp` 共 86 个文件的 RLS/脱敏/受控写入/采集连接器/图形编排/质量治理与前端契约补强）及 **Batch R6-2** 文档与台账校准，所有本机可完成的工程、打包、自动化验证与文档正文均已就绪并通过本机验证。
+> - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与出包 — G3）**：**未执行 / PENDING**（此前仅旧提交 `f5e0ddae3` 产过 `dts-patch-20261202-v225-r2`；`4f6238c41`～`ab2ab9163` 及 Batch R6-2 尚未在 ARM64 正式构建出包；待 `116.204.25.38` SSH 恢复后按仓库正式 `imgversion.conf` 构建全量镜像与双套光盘介质）。
 > - **阶段 3（纯部署目录 `116.204.25.38:/data/dts-stack` 容器部署 — G4 前置）**：**未执行 / PENDING**（须待阶段 2 正式出包并经用户确认后执行升级部署与存量 Keycloak `S10` realm 安全加固）。
 > - **阶段 4（真实页面验收、实机压测、外部系统真机联调、甲方口径确认、正式文档评审签收与指定机构安全测评 — G4）**：**未执行 / PENDING**。凡涉及鲲鹏实机 500 QPS 压测、外部业务系统与信创四库真机联调、甲方书面口径确认（`PG-142`）、指定机构离线/在线安全测评出证、现场培训及客户终验签收的事项，均单列于 [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md)，**未在实机取得原始日志或盖章扫描件前，严禁宣称客户已验收或测评已通过**。
 
@@ -15,7 +15,7 @@
 
 ## 1. 全套 16 份正式交付文档总览与协议条款映射
 
-| 序号 | 交付文档（精确文件名） | 对应协议条款 | 对应 PG 编号 | 核心交付内容 | 阶段 1 状态（`b226dfb35` + R5-2） | 阶段 2–4 外部待闭环动作（PENDING） |
+| 序号 | 交付文档（精确文件名） | 对应协议条款 | 对应 PG 编号 | 核心交付内容 | 阶段 1 状态（`ab2ab9163` + R6-2） | 阶段 2–4 外部待闭环动作（PENDING） |
 |---|---|---|---|---|---|---|
 | 01 | [01-system-architecture-and-design.md](01-system-architecture-and-design.md) | `2.4.1-6`、`2.3.3.2-4`（衔接 `2.4.1-1/2/3/5`） | `PG-094, PG-133`（衔接 `PG-089～091, 093`） | 《数据管理平台设计方案》：总体架构、B/S Java 技术栈、概要/详细/数据库设计与 State-Pull 解耦架构 | **阶段 1 工程底稿已就绪** | 随 ARM64 正式包刷新最终 SHA/镜像 ID 并由甲方评审签字 |
 | 02 | [02-interface-and-integration-spec.md](02-interface-and-integration-spec.md) | `2.4.1-8`、`2.3.1.2-1/4`、`2.3.2.7-2`、`2.3.2.10-2`、`2.1.1-2` | `PG-095, PG-046～049, PG-066, PG-107～112, PG-136` | 《集成接口说明》：开放数据/元数据/字典/受控写（JSON/XML/CSV）、MDM、SSO、PKI/USBKey 及 ERP/PLM/QMIS/一体化平台联调清单 | **阶段 1 工程底稿已就绪** | 待甲方提供真实账套/测试环境/USBKey 完成真机联调签字 |
@@ -52,7 +52,7 @@
 | `2.4.1-10` | 数据管理平台用户使用手册 | `PG-076` | [04-user-and-training-manual.md](04-user-and-training-manual.md) | `source/dts-platform-webapp/src/features/help-center/helpTopics.ts` + `docs/user-guide/` |
 | `2.4.1-11` | 数据管理平台三员操作及系统维护手册 | `PG-096` | [15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md) | [05-security-and-compliance-matrix.md](05-security-and-compliance-matrix.md) + `bin/dts-keycloak-apply-security-policy.sh` |
 | `2.4.1-12` | 培训计划和培训材料 | `PG-097` | [04-user-and-training-manual.md](04-user-and-training-manual.md) §4 | [15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)（三员实操培训章节） |
-| `2.3.3.1-4` | 部署问题及解决方案知识库（含重要 BUG 回归台账） | `PG-069, PG-086` | [16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md) | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) §8 + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) |
+| `2.3.3.1-4` | 部署问题及解决方案知识库（含重要 BUG 回归台账） | `PG-069, PG-086` | [16-deployment-issues-knowledge-base.md](16-deployment-issues-knowledge-base.md) | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) §7 + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) |
 | `2.4.1-表一-2` | 主数据实例文档（人员等不少于 3 个实例） | `PG-099` | [12-data-standard-system-and-mdm-instances.md](12-data-standard-system-and-mdm-instances.md) | [04-user-and-training-manual.md](04-user-and-training-manual.md) §5 + `source/dts-mdm/` + `bin/dts-mdm-migrate.sh` |
 
 ---

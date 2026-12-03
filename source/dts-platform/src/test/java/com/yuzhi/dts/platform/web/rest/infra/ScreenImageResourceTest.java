@@ -132,6 +132,7 @@ class ScreenImageResourceTest {
         assertThat(bgItems).hasSize(1);
         assertThat(bgItems.get(0).get("displayName")).isEqualTo("指挥大屏主背景");
         assertThat(bgItems.get(0).get("url")).isEqualTo("/api/infra/screen-images/" + bgFilename);
+        assertThat(bgItems.get(0).get("canManage")).isEqualTo(true);
 
         // Filter by keyword
         ApiResponse<Map<String, Object>> kwList = resource.list(null, "alarm", 0, 24);
@@ -146,6 +147,7 @@ class ScreenImageResourceTest {
         );
         assertThat(updated.getData().get("displayName")).isEqualTo("夜间科技背景");
         assertThat(updated.getData().get("category")).isEqualTo("DECORATION");
+        assertThat(updated.getData().get("canManage")).isEqualTo(true);
         assertThat(store.get(bgId).getDisplayName()).isEqualTo("夜间科技背景");
         assertThat(store.get(bgId).getCategory()).isEqualTo("DECORATION");
 
@@ -178,25 +180,32 @@ class ScreenImageResourceTest {
         assertThat(items.get(0).get("filename")).isEqualTo("legacy-banner.png");
         assertThat(items.get(0).get("category")).isEqualTo("GENERAL");
         assertThat(items.get(0).get("uploadedBy")).isEqualTo("legacy");
+        assertThat(items.get(0).get("canManage")).isEqualTo(false);
         assertThat(Set.copyOf(repository.findAllFilenames())).contains("legacy-banner.png");
 
         UUID legacyId = UUID.fromString(String.valueOf(items.get(0).get("id")));
         authenticate("legacy", AuthoritiesConstants.EMPLOYEE);
+        List<Map<String, Object>> legacyUserItems = (List<Map<String, Object>>) resource.list(null, null, 0, 24).getData().get("items");
+        assertThat(legacyUserItems.get(0).get("canManage")).isEqualTo(false);
         assertThatThrownBy(() ->
             resource.update(legacyId, new ScreenImageResource.UpdateScreenImageRequest("越权改名", "ICON"))
         ).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> resource.delete(legacyId)).isInstanceOf(AccessDeniedException.class);
 
-        authenticate("biadmin", "ROLE_BI_ADMIN");
+        authenticate("instleader", AuthoritiesConstants.INST_LEADER);
+        List<Map<String, Object>> leaderItems = (List<Map<String, Object>>) resource.list(null, null, 0, 24).getData().get("items");
+        assertThat(leaderItems.get(0).get("canManage")).isEqualTo(true);
         ApiResponse<Map<String, Object>> updated = resource.update(
             legacyId,
             new ScreenImageResource.UpdateScreenImageRequest("历史横幅", "BACKGROUND")
         );
         assertThat(updated.getData().get("displayName")).isEqualTo("历史横幅");
+        assertThat(updated.getData().get("canManage")).isEqualTo(true);
         assertThat(resource.delete(legacyId).getData().get("deleted")).isEqualTo(true);
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void restrictsUpdateAndDeleteToUploaderOrMaintainerRoles() throws Exception {
         authenticate("alice", AuthoritiesConstants.EMPLOYEE);
         byte[] fakePng = new byte[] { (byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a };
@@ -205,15 +214,23 @@ class ScreenImageResourceTest {
         UUID assetId = UUID.fromString(uploaded.getData().get("id"));
         String filename = uploaded.getData().get("filename");
 
-        // Unauthenticated caller -> 403 AccessDeniedException
+        // Uploader sees canManage=true on own asset
+        List<Map<String, Object>> aliceItems = (List<Map<String, Object>>) resource.list(null, null, 0, 24).getData().get("items");
+        assertThat(aliceItems.get(0).get("canManage")).isEqualTo(true);
+
+        // Unauthenticated caller -> canManage=false & 403 AccessDeniedException
         SecurityContextHolder.clearContext();
+        List<Map<String, Object>> anonItems = (List<Map<String, Object>>) resource.list(null, null, 0, 24).getData().get("items");
+        assertThat(anonItems.get(0).get("canManage")).isEqualTo(false);
         assertThatThrownBy(() ->
             resource.update(assetId, new ScreenImageResource.UpdateScreenImageRequest("匿名篡改", "ICON"))
         ).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> resource.delete(assetId)).isInstanceOf(AccessDeniedException.class);
 
-        // Non-uploader non-privileged user -> 403 AccessDeniedException
+        // Non-uploader non-privileged user -> canManage=false & 403 AccessDeniedException
         authenticate("bob", AuthoritiesConstants.EMPLOYEE);
+        List<Map<String, Object>> bobItems = (List<Map<String, Object>>) resource.list(null, null, 0, 24).getData().get("items");
+        assertThat(bobItems.get(0).get("canManage")).isEqualTo(false);
         assertThatThrownBy(() ->
             resource.update(assetId, new ScreenImageResource.UpdateScreenImageRequest("越权修改", "ICON"))
         ).isInstanceOf(AccessDeniedException.class);
@@ -221,25 +238,44 @@ class ScreenImageResourceTest {
         assertThat(store).containsKey(assetId);
         assertThat(Files.exists(tempDir.resolve(filename))).isTrue();
 
-        // Maintainer roles can update/delete another user's asset
+        // Deprecated legacy role names are no longer granted maintainer privilege
+        for (String deprecatedRole : List.of("ROLE_INST_DATA_DEV", "ROLE_DEPT_DATA_DEV", "ROLE_BI_ADMIN")) {
+            authenticate("legacy-role-user", deprecatedRole);
+            List<Map<String, Object>> deprecatedItems = (List<Map<String, Object>>) resource
+                .list(null, null, 0, 24)
+                .getData()
+                .get("items");
+            assertThat(deprecatedItems.get(0).get("canManage")).isEqualTo(false);
+            assertThatThrownBy(() ->
+                resource.update(assetId, new ScreenImageResource.UpdateScreenImageRequest("过期角色更新", "ICON"))
+            ).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> resource.delete(assetId)).isInstanceOf(AccessDeniedException.class);
+        }
+
+        // Live platform maintainer roles can view canManage=true and update/delete another user's asset
         for (String role : List.of(
             AuthoritiesConstants.ADMIN,
             AuthoritiesConstants.OP_ADMIN,
             AuthoritiesConstants.INST_DATA_OWNER,
             AuthoritiesConstants.DEPT_DATA_OWNER,
-            "ROLE_INST_DATA_DEV",
-            "ROLE_DEPT_DATA_DEV",
-            "ROLE_BI_ADMIN"
+            AuthoritiesConstants.INST_LEADER,
+            AuthoritiesConstants.DEPT_LEADER
         )) {
             authenticate("maintainer", role);
+            List<Map<String, Object>> maintainerItems = (List<Map<String, Object>>) resource
+                .list(null, null, 0, 24)
+                .getData()
+                .get("items");
+            assertThat(maintainerItems.get(0).get("canManage")).isEqualTo(true);
             ApiResponse<Map<String, Object>> res = resource.update(
                 assetId,
                 new ScreenImageResource.UpdateScreenImageRequest("维护者更新-" + role, "BACKGROUND")
             );
             assertThat(res.getData().get("displayName")).isEqualTo("维护者更新-" + role);
+            assertThat(res.getData().get("canManage")).isEqualTo(true);
         }
 
-        authenticate("devuser", "ROLE_DEPT_DATA_DEV");
+        authenticate("deptleader", AuthoritiesConstants.DEPT_LEADER);
         ApiResponse<Map<String, Object>> deleted = resource.delete(assetId);
         assertThat(deleted.getData().get("deleted")).isEqualTo(true);
         assertThat(store).doesNotContainKey(assetId);

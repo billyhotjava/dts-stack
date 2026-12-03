@@ -514,7 +514,7 @@ function ScreenPreview({ id }: { id?: string }) {
 			applyThemeCssVariables(canvasRef.current, screenTheme, screen?.customTheme);
 			canvasRef.current.style.setProperty('--screen-font-family', screenFontFamily);
 		}
-	}, [screenTheme, screen?.customTheme, screenFontFamily]);
+	}, [screen, loading, error, manualScale, screenTheme, screen?.customTheme, screenFontFamily]);
 
 	const isDark = screenTheme !== 'glacier';
 

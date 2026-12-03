@@ -7,8 +7,14 @@
  */
 
 const DATA_IMAGE_URI_PATTERN = /^data:image\/(png|jpeg|jpg|gif|webp|bmp);base64,([A-Za-z0-9+/=\s]+)$/i;
-/** Keep decoded payload safely under ScreenServerRenderExportService's 20 MB cap. */
-const MAX_SNAPSHOT_DECODED_BYTES = 19 * 1024 * 1024;
+/**
+ * Keep both decoded bytes and the full base64 data URL safely below Jackson's
+ * default 20,000,000-character StreamReadConstraints string length ceiling
+ * (as well as ScreenServerRenderExportService's 20 MB decoded byte cap).
+ */
+export const MAX_SNAPSHOT_DECODED_BYTES = 14 * 1024 * 1024;
+export const MAX_SNAPSHOT_DATA_URL_CHARS = 19_000_000;
+const JPEG_FALLBACK_QUALITIES = [0.92, 0.82, 0.72];
 const MAX_SNAPSHOT_EDGE_WIDTH = 3840;
 const MAX_SNAPSHOT_EDGE_HEIGHT = 2160;
 const DEFAULT_CAPTURE_TIMEOUT_MS = 5000;
@@ -25,6 +31,7 @@ export const DEFAULT_DESIGNER_EXCLUDE_SELECTORS = [
 export interface CaptureCanvasOptions {
 	excludeSelectors?: string[];
 	timeoutMs?: number;
+	allowJpegFallback?: boolean;
 }
 
 export interface TryCaptureSnapshotOptions extends CaptureCanvasOptions {
@@ -39,6 +46,9 @@ export function isValidServerSnapshotDataUrl(value: unknown): value is string {
 		return false;
 	}
 	const trimmed = value.trim();
+	if (!trimmed || trimmed.length > MAX_SNAPSHOT_DATA_URL_CHARS) {
+		return false;
+	}
 	const match = DATA_IMAGE_URI_PATTERN.exec(trimmed);
 	if (!match) {
 		return false;
@@ -187,7 +197,17 @@ export async function captureElementAsPngDataUrl(
 			throw new Error('导出上下文初始化失败');
 		}
 		ctx.drawImage(image, 0, 0, outWidth, outHeight);
-		return out.toDataURL('image/png');
+		const pngDataUrl = out.toDataURL('image/png');
+		if (!options?.allowJpegFallback || isValidServerSnapshotDataUrl(pngDataUrl)) {
+			return pngDataUrl;
+		}
+		for (let i = 0; i < JPEG_FALLBACK_QUALITIES.length; i += 1) {
+			const jpegDataUrl = out.toDataURL('image/jpeg', JPEG_FALLBACK_QUALITIES[i]);
+			if (isValidServerSnapshotDataUrl(jpegDataUrl)) {
+				return jpegDataUrl;
+			}
+		}
+		return pngDataUrl;
 	} finally {
 		URL.revokeObjectURL(url);
 	}
@@ -207,6 +227,7 @@ export async function tryCaptureScreenCanvasSnapshot(
 		const dataUrl = await captureElementAsPngDataUrl(target, options.width, options.height, {
 			excludeSelectors: options.excludeSelectors,
 			timeoutMs: options.timeoutMs,
+			allowJpegFallback: options.allowJpegFallback ?? true,
 		});
 		return isValidServerSnapshotDataUrl(dataUrl) ? dataUrl : undefined;
 	} catch {

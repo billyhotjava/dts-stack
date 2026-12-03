@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Form, Input, Modal, Select, Space, Spin, Tag,
 import type { UploadFile } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { stripSpringStatusWrapper } from "@/api/apiErrorMessage";
 import {
 	deleteUnstructuredAsset,
 	downloadUnstructuredAssetBlob,
@@ -78,9 +79,80 @@ function dataLevelText(value?: string | null): string {
 	return DATA_LEVEL_LABEL_MAP[key] || key || "内部";
 }
 
+function isBlobInstance(value: unknown): value is Blob {
+	return typeof Blob !== "undefined" && value instanceof Blob;
+}
+
+function extractMessageFromPayload(payload: unknown): string | null {
+	if (!payload || typeof payload !== "object" || isBlobInstance(payload)) {
+		return null;
+	}
+	const record = payload as Record<string, unknown>;
+	const keys = ["detail", "message", "title", "error_description", "error"];
+	for (let i = 0; i < keys.length; i += 1) {
+		const raw = record[keys[i]];
+		if (typeof raw !== "string") continue;
+		const cleaned = stripSpringStatusWrapper(raw).trim();
+		if (!cleaned || /^error\.http\.\d{3}$/i.test(cleaned)) continue;
+		return cleaned;
+	}
+	return null;
+}
+
+function readBlobAsText(blob: Blob): Promise<string> {
+	if (typeof blob.text === "function") {
+		return blob.text();
+	}
+	return new Promise((resolve, reject) => {
+		if (typeof FileReader === "undefined") {
+			resolve("");
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+		reader.onerror = () => reject(reader.error ?? new Error("Failed to read error blob"));
+		reader.readAsText(blob);
+	});
+}
+
 function extractErrorMessage(err: unknown, fallback: string): string {
-	const candidate = err as { response?: { data?: { message?: string } }; message?: string } | null | undefined;
-	return candidate?.response?.data?.message || candidate?.message || fallback;
+	const candidate = err as
+		| { response?: { data?: unknown }; data?: unknown; message?: string }
+		| null
+		| undefined;
+	const fromResponse = extractMessageFromPayload(candidate?.response?.data);
+	if (fromResponse) return fromResponse;
+	const fromDirect = extractMessageFromPayload(candidate?.data);
+	if (fromDirect) return fromDirect;
+	const cleanedMsg = stripSpringStatusWrapper(candidate?.message).trim();
+	return cleanedMsg || fallback;
+}
+
+export async function extractDownloadErrorMessage(err: unknown, fallback: string): Promise<string> {
+	const candidate = err as
+		| { response?: { data?: unknown }; data?: unknown; message?: string }
+		| null
+		| undefined;
+	const blobCandidate = isBlobInstance(candidate?.response?.data)
+		? candidate.response.data
+		: isBlobInstance(candidate?.data)
+			? candidate.data
+			: null;
+	if (blobCandidate) {
+		try {
+			const text = (await readBlobAsText(blobCandidate)).trim();
+			if (text) {
+				const parsed = JSON.parse(text) as unknown;
+				const extracted = extractMessageFromPayload(parsed);
+				if (extracted) {
+					return extracted;
+				}
+			}
+		} catch {
+			// Non-JSON or unreadable blob — fall back to standard error extraction
+		}
+	}
+	return extractErrorMessage(err, fallback);
 }
 
 export interface UnstructuredAssetPanelProps {
@@ -238,7 +310,7 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 			const filename = record.originalFilename || `${record.name}.${record.fileExt || "bin"}`;
 			triggerBlobDownload(blob, filename);
 		} catch (err) {
-			toast.error(extractErrorMessage(err, "文件下载失败，请确认密级与部门权限"));
+			toast.error(await extractDownloadErrorMessage(err, "文件下载失败，请确认密级与部门权限"));
 		} finally {
 			setDownloadingId((curr) => (curr === record.id ? null : curr));
 		}

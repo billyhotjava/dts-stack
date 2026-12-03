@@ -391,7 +391,7 @@ export default function PublicScreenPage() {
 		if (!publicCanvasRef.current) return;
 		applyThemeCssVariables(publicCanvasRef.current, screenTheme, screen?.customTheme);
 		publicCanvasRef.current.style.setProperty('--screen-font-family', screenFontFamily);
-	}, [screenTheme, screen?.customTheme, screenFontFamily]);
+	}, [screen, loading, error, authError, manualScale, screenTheme, screen?.customTheme, screenFontFamily]);
 
 	const isDark = useMemo(() => {
 		if (!screen) return true; // default dark for loading/error states

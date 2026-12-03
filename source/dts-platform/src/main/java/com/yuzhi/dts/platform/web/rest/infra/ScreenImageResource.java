@@ -52,15 +52,7 @@ public class ScreenImageResource {
     private static final Logger LOG = LoggerFactory.getLogger(ScreenImageResource.class);
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "svg", "webp", "ico");
     private static final Set<String> STANDARD_CATEGORIES = Set.of("BACKGROUND", "ICON", "DECORATION", "GENERAL");
-    private static final String[] MAINTAINER_ROLES = new String[] {
-        AuthoritiesConstants.ADMIN,
-        AuthoritiesConstants.OP_ADMIN,
-        AuthoritiesConstants.INST_DATA_OWNER,
-        AuthoritiesConstants.DEPT_DATA_OWNER,
-        "ROLE_INST_DATA_DEV",
-        "ROLE_DEPT_DATA_DEV",
-        "ROLE_BI_ADMIN"
-    };
+    private static final String[] MAINTAINER_ROLES = AuthoritiesConstants.INFRA_MAINTAINERS;
     private static final long MAX_FILE_SIZE = 20L * 1024 * 1024; // 20 MB
 
     private final Path storageDir;
@@ -231,21 +223,28 @@ public class ScreenImageResource {
         return ApiResponses.ok(result);
     }
 
-    private void assertCanManageAsset(InfraScreenImageAsset asset) {
+    private boolean canManageAsset(InfraScreenImageAsset asset) {
+        if (asset == null) {
+            return false;
+        }
         if (SecurityUtils.hasCurrentUserAnyOfAuthorities(MAINTAINER_ROLES)) {
-            return;
+            return true;
         }
         String currentUser = trimToNull(SecurityUtils.getCurrentUserLogin().orElse(null));
         String uploader = trimToNull(asset.getUploadedBy());
-        boolean isOwner =
+        return (
             currentUser != null &&
             uploader != null &&
             !"anonymous".equalsIgnoreCase(currentUser) &&
             !"anonymousUser".equalsIgnoreCase(currentUser) &&
             !"anonymous".equalsIgnoreCase(uploader) &&
             !"legacy".equalsIgnoreCase(uploader) &&
-            uploader.equalsIgnoreCase(currentUser);
-        if (!isOwner) {
+            uploader.equalsIgnoreCase(currentUser)
+        );
+    }
+
+    private void assertCanManageAsset(InfraScreenImageAsset asset) {
+        if (!canManageAsset(asset)) {
             throw new AccessDeniedException("仅素材上传人或授权管理员可修改/删除大屏图片素材");
         }
     }
@@ -334,6 +333,7 @@ public class ScreenImageResource {
         dto.put("contentType", asset.getContentType());
         dto.put("sizeBytes", asset.getSizeBytes());
         dto.put("uploadedBy", asset.getUploadedBy());
+        dto.put("canManage", canManageAsset(asset));
         dto.put("createdAt", asset.getCreatedAt());
         dto.put("updatedAt", asset.getUpdatedAt());
         return dto;

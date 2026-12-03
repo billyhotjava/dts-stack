@@ -4,10 +4,10 @@
 #
 # Usage:
 #   bin/dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N]
-#                  [--dry-run] [--callback-url URL] [--callback-token TOKEN]
+#                  [--exclude-env] [--dry-run] [--callback-url URL] [--callback-token TOKEN]
 #   bin/dts-backup --restore-check <TS|latest> [--dbs db1,db2,...] [--dir DIR]
 #   bin/dts-backup --restore <TS|latest> --target-dir DIR [--dir DIR] [--dbs db1,db2,...]
-#                  [--confirm-apply] [--start-stack]
+#                  [--confirm-apply] [--overwrite-env] [--start-stack]
 #   bin/dts-backup --list [--dir DIR]
 #
 # Contracts:
@@ -16,12 +16,12 @@
 #   - Full backup artifacts:
 #       <dir>/<YYYYMMDD-HHMMSS>/<db>.dump (pg_dump -Fc)
 #       <dir>/<YYYYMMDD-HHMMSS>/physical/ (PG 17 pg_basebackup --checkpoint=fast --manifest-checksums=SHA256)
-#       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + config-manifest.txt
+#       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + env.backup (mode 600, unless --exclude-env) + config-manifest.txt
 #       <dir>/<YYYYMMDD-HHMMSS>/app-data.tar.gz + app-data-manifest.txt (allowlist-driven)
 #       <dir>/<YYYYMMDD-HHMMSS>/manifest.txt + SHA256SUMS + backup-manifest.json
 #   - Incremental backup artifacts:
 #       <dir>/<YYYYMMDD-HHMMSS>/physical/ (PG 17 pg_basebackup --incremental=<prev_manifest>)
-#       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + config-manifest.txt
+#       <dir>/<YYYYMMDD-HHMMSS>/app-config.tar.gz + env.backup (mode 600, unless --exclude-env) + config-manifest.txt
 #       <dir>/<YYYYMMDD-HHMMSS>/app-data.tar.gz + app-data-manifest.txt (allowlist-driven)
 #       <dir>/<YYYYMMDD-HHMMSS>/manifest.txt + SHA256SUMS + backup-manifest.json (links parent_dir)
 #       (Safely falls back to full when no valid parent backup_manifest exists or summarize_wal != on.)
@@ -55,6 +55,8 @@ RESTORE_TARGET_DIR=""
 CONFIRM_APPLY=0
 START_STACK=0
 DRY_RUN=0
+EXCLUDE_ENV="${DTS_BACKUP_EXCLUDE_ENV:-0}"
+OVERWRITE_ENV=0
 CALLBACK_URL="${DTS_BACKUP_CALLBACK_URL:-}"
 CALLBACK_TOKEN="${DTS_BACKUP_CALLBACK_TOKEN:-}"
 APP_DATA_PATHS_OVERRIDE="${DTS_BACKUP_APP_DATA_PATHS:-}"
@@ -81,17 +83,18 @@ trap cleanup EXIT
 usage() {
   cat <<'EOF'
 Usage:
-  dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N] [--dry-run]
+  dts-backup [--mode full|incremental] [--dir DIR] [--retention-days N] [--exclude-env] [--dry-run]
              [--callback-url URL] [--callback-token TOKEN]
   dts-backup --restore-check <TS|latest> [--dbs db1,db2,...] [--dir DIR]
   dts-backup --restore <TS|latest> --target-dir DIR [--dir DIR] [--dbs db1,db2,...]
-             [--confirm-apply] [--start-stack]
+             [--confirm-apply] [--overwrite-env] [--start-stack]
   dts-backup --list [--dir DIR]
 
 Options:
   --mode MODE            Backup mode: full (default) or incremental (PG 17)
   --dir DIR              Backup root (default: backups/postgres under repo root)
   --retention-days N     Delete <ts> backup directories older than N days (default: 14)
+  --exclude-env          Skip archiving .env into env.backup (or set DTS_BACKUP_EXCLUDE_ENV=1)
   --dry-run              Report retention cleanup without deleting
   --callback-url URL     Optional HTTP callback URL to POST backup completion JSON
   --callback-token TOK   Optional Bearer token for callback URL
@@ -99,7 +102,8 @@ Options:
   --restore TS           Restore plan/execution from backup TS (or "latest")
   --target-dir DIR       Required target directory for --restore (never defaults to /data/dts-stack)
   --confirm-apply        Execute restore writes into --target-dir (default: dry-run plan only)
-  --start-stack          With --confirm-apply, validate imgversion.conf and start Compose in --target-dir
+  --overwrite-env        With --confirm-apply, overwrite existing .env in --target-dir from env.backup
+  --start-stack          With --confirm-apply, validate imgversion.conf/.env and start Compose in --target-dir
   --dbs a,b,c            Limit logical restore-check / restore to these databases
   --list                 List existing backups
 EOF
@@ -117,6 +121,7 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 ]] || die "--retention-days requires a number"
       RETENTION_DAYS="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --exclude-env) EXCLUDE_ENV=1; shift ;;
     --callback-url)
       [[ $# -ge 2 ]] || die "--callback-url requires a URL"
       CALLBACK_URL="$2"; shift 2 ;;
@@ -133,6 +138,7 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 ]] || die "--target-dir requires a path"
       RESTORE_TARGET_DIR="$2"; shift 2 ;;
     --confirm-apply) CONFIRM_APPLY=1; shift ;;
+    --overwrite-env) OVERWRITE_ENV=1; shift ;;
     --start-stack) START_STACK=1; shift ;;
     --dbs)
       [[ $# -ge 2 ]] || die "--dbs requires a comma-separated list"
@@ -275,6 +281,7 @@ snapshot_app_config() {
   local wip_dir="$1"
   local rel_items=()
   local f rel
+  local env_src="" env_status="missing"
 
   if [[ -f "${ROOT_DIR}/imgversion.conf" ]]; then
     rel_items+=("imgversion.conf")
@@ -291,10 +298,32 @@ snapshot_app_config() {
     rel_items+=("services/dts-pg/init")
   fi
 
+  # Archive .env separately with mode 600 (never echo contents) so --restore can
+  # safely restore .env into a clean target without blindly overwriting an existing one.
+  if [[ "${EXCLUDE_ENV}" -eq 1 ]]; then
+    env_status="excluded"
+    info "app-config snapshot: skipping .env archival (--exclude-env / DTS_BACKUP_EXCLUDE_ENV=1)"
+  else
+    if [[ -f "${ENV_FILE}" ]]; then
+      env_src="${ENV_FILE}"
+    elif [[ -f "${ROOT_DIR}/.env" ]]; then
+      env_src="${ROOT_DIR}/.env"
+    fi
+    if [[ -n "${env_src}" ]]; then
+      install -m 600 "${env_src}" "${wip_dir}/env.backup"
+      chmod 600 "${wip_dir}/env.backup"
+      env_status="env.backup"
+      info "app-config snapshot: archived .env -> env.backup (mode 600, source=${env_src})"
+    else
+      warn "app-config snapshot: .env not found at ${ENV_FILE} or ${ROOT_DIR}/.env; --restore --start-stack will require .env to be provisioned manually"
+    fi
+  fi
+
   {
     echo "# dts-backup app-config manifest"
     echo "root=${ROOT_DIR}"
     echo "captured_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "env_backup=${env_status}"
     if [[ ${#rel_items[@]} -gt 0 ]]; then
       (
         cd "${ROOT_DIR}"
@@ -302,6 +331,9 @@ snapshot_app_config() {
           sha256sum "${rf}"
         done
       )
+    fi
+    if [[ -f "${wip_dir}/env.backup" ]]; then
+      (cd "${wip_dir}" && sha256sum "env.backup")
     fi
   } > "${wip_dir}/config-manifest.txt"
 
@@ -399,6 +431,7 @@ compute_backup_checksums() {
   [[ -f "${wip_dir}/manifest.txt" ]] && targets+=("manifest.txt")
   [[ -f "${wip_dir}/config-manifest.txt" ]] && targets+=("config-manifest.txt")
   [[ -f "${wip_dir}/app-config.tar.gz" ]] && targets+=("app-config.tar.gz")
+  [[ -f "${wip_dir}/env.backup" ]] && targets+=("env.backup")
   [[ -f "${wip_dir}/app-data-manifest.txt" ]] && targets+=("app-data-manifest.txt")
   [[ -f "${wip_dir}/app-data.tar.gz" ]] && targets+=("app-data.tar.gz")
   [[ -f "${wip_dir}/physical/backup_manifest" ]] && targets+=("physical/backup_manifest")
@@ -457,6 +490,7 @@ doc = {
     "physical_dir": "physical" if phys_ok == "1" else None,
     "physical_manifest": "physical/backup_manifest" if phys_ok == "1" else None,
     "app_config_archive": "app-config.tar.gz" if os.path.exists(os.path.join(base_dir, "app-config.tar.gz")) else None,
+    "env_backup": "env.backup" if os.path.exists(os.path.join(base_dir, "env.backup")) else None,
     "config_manifest": "config-manifest.txt" if os.path.exists(os.path.join(base_dir, "config-manifest.txt")) else None,
     "app_data_archive": "app-data.tar.gz" if os.path.exists(os.path.join(base_dir, "app-data.tar.gz")) else None,
     "app_data_manifest": "app-data-manifest.txt" if os.path.exists(os.path.join(base_dir, "app-data-manifest.txt")) else None,
@@ -478,6 +512,8 @@ PY
     [[ "${phys_ok}" == "1" ]] && phys_bool="true"
     local cfg_json="null"
     [[ -f "${base_dir}/app-config.tar.gz" ]] && cfg_json="\"app-config.tar.gz\""
+    local env_json="null"
+    [[ -f "${base_dir}/env.backup" ]] && env_json="\"env.backup\""
     local data_json="null"
     [[ -f "${base_dir}/app-data.tar.gz" ]] && data_json="\"app-data.tar.gz\""
     local data_manifest_json="null"
@@ -495,6 +531,7 @@ PY
   "container": "${PG_CONTAINER}",
   "physical_backup": ${phys_bool},
   "app_config_archive": ${cfg_json},
+  "env_backup": ${env_json},
   "app_data_archive": ${data_json},
   "app_data_manifest": ${data_manifest_json},
   "checksum_file": "SHA256SUMS",
@@ -685,7 +722,7 @@ run_backup() {
   fi
   rm -f "${wip}/physical.err"
 
-  # 3) Application config snapshot (imgversion.conf, docker-compose*.yml, config manifest)
+  # 3) Application config snapshot (imgversion.conf, docker-compose*.yml, .env -> env.backup, config manifest)
   snapshot_app_config "${wip}" || {
     warn "app config snapshot reported warnings"
   }
@@ -710,6 +747,7 @@ run_backup() {
     echo "physical_bytes=${phys_bytes}"
     echo "physical_duration=${phys_dur}s"
     echo "app_config_archive=$([[ -f "${wip}/app-config.tar.gz" ]] && echo app-config.tar.gz || echo none)"
+    echo "env_backup=$([[ -f "${wip}/env.backup" ]] && echo env.backup || echo none)"
     echo "app_data_archive=$([[ -f "${wip}/app-data.tar.gz" ]] && echo app-data.tar.gz || echo none)"
     echo "# db|file|bytes|status|duration"
     if [[ ${#manifest_lines[@]} -gt 0 ]]; then
@@ -1156,7 +1194,19 @@ start_restored_stack() {
   local target_dir="$1"
   local ts_base="$2"
   validate_restored_imgversion "${target_dir}"
-  [[ -f "${target_dir}/docker-compose.yml" ]] || die "--start-stack requires docker-compose.yml in ${target_dir}"
+
+  local compose_file=""
+  if [[ -f "${target_dir}/docker-compose.yml" ]]; then
+    compose_file="docker-compose.yml"
+  elif [[ -f "${target_dir}/docker-compose-app.yml" ]]; then
+    compose_file="docker-compose-app.yml"
+  else
+    die "--start-stack requires docker-compose.yml (or docker-compose-app.yml) in ${target_dir}"
+  fi
+
+  if [[ ! -s "${target_dir}/.env" ]]; then
+    die "--start-stack pre-flight failed: missing or empty ${target_dir}/.env (缺少或为空的 .env 运行环境配置，继续执行 docker compose up 将因 IMAGE_*/PG_*/HOST_* 等变量未定义而失败；请从包含 env.backup 的备份恢复、或从现网部署目录复制并核对 .env 后执行 'chmod 600 ${target_dir}/.env' 再重试)"
+  fi
 
   local compose_cmd ts_slug project_name
   compose_cmd="$(detect_compose_cmd)"
@@ -1164,13 +1214,13 @@ start_restored_stack() {
   [[ -n "${ts_slug}" ]] || ts_slug="$(date +%Y%m%d%H%M%S)"
   project_name="dts-restore-${ts_slug}"
 
-  info "starting restored Compose stack in ${target_dir} (project=${project_name})..."
+  info "starting restored Compose stack in ${target_dir} (file=${compose_file}, project=${project_name})..."
   (
     cd "${target_dir}"
     if [[ "${compose_cmd}" == "docker compose" ]]; then
-      docker compose -p "${project_name}" up -d
+      docker compose -f "${compose_file}" -p "${project_name}" up -d
     else
-      docker-compose -p "${project_name}" up -d
+      docker-compose -f "${compose_file}" -p "${project_name}" up -d
     fi
   ) || die "Compose startup failed in ${target_dir}"
 
@@ -1331,8 +1381,9 @@ run_restore() {
     done < "${ts_dir}/manifest.txt"
   fi
 
-  local has_app_config=0 has_app_data=0 has_physical=0
+  local has_app_config=0 has_env_backup=0 has_app_data=0 has_physical=0
   [[ -f "${ts_dir}/app-config.tar.gz" ]] && has_app_config=1
+  [[ -f "${ts_dir}/env.backup" ]] && has_env_backup=1
   [[ -f "${ts_dir}/app-data.tar.gz" ]] && has_app_data=1
   [[ -s "${ts_dir}/physical/backup_manifest" ]] && has_physical=1
 
@@ -1350,6 +1401,17 @@ run_restore() {
     else
       info "  [step 1] extract  : app-config.tar.gz not present (skip)"
     fi
+    if [[ "${has_env_backup}" -eq 1 ]]; then
+      if [[ -f "${target_dir}/.env" && "${OVERWRITE_ENV}" -eq 0 ]]; then
+        info "  [step 1b] .env    : preserve existing ${target_dir}/.env (backup has env.backup; pass --overwrite-env to replace)"
+      else
+        info "  [step 1b] .env    : restore ${ts_dir}/env.backup -> ${target_dir}/.env (mode 600)"
+      fi
+    elif [[ -f "${target_dir}/.env" ]]; then
+      info "  [step 1b] .env    : env.backup not in snapshot; existing ${target_dir}/.env will be used"
+    else
+      info "  [step 1b] .env    : env.backup not in snapshot and ${target_dir}/.env missing (must provision .env before --start-stack)"
+    fi
     if [[ "${has_app_data}" -eq 1 ]]; then
       info "  [step 2] extract  : ${ts_dir}/app-data.tar.gz -> ${target_dir}"
     else
@@ -1366,7 +1428,7 @@ run_restore() {
       fi
     fi
     if [[ "${START_STACK}" -eq 1 ]]; then
-      info "  [step 4] compose  : validate ${target_dir}/imgversion.conf and start Compose project dts-restore-${ts_slug}"
+      info "  [step 4] compose  : validate ${target_dir}/imgversion.conf and ${target_dir}/.env, then start Compose project dts-restore-${ts_slug}"
     else
       info "  [step 4] compose  : skipped (pass --start-stack with --confirm-apply to start stack)"
     fi
@@ -1383,7 +1445,23 @@ run_restore() {
 
   if [[ "${has_app_config}" -eq 1 ]]; then
     verify_and_extract_tar_archive "${ts_dir}/app-config.tar.gz" "${target_dir}"
+    [[ -f "${target_dir}/.env" ]] && chmod 600 "${target_dir}/.env"
     info "extracted app-config.tar.gz -> ${target_dir}"
+  fi
+  if [[ "${has_env_backup}" -eq 1 ]]; then
+    if [[ ! -f "${target_dir}/.env" ]]; then
+      install -m 600 "${ts_dir}/env.backup" "${target_dir}/.env"
+      chmod 600 "${target_dir}/.env"
+      info "restored .env -> ${target_dir}/.env (mode 600)"
+    elif [[ "${OVERWRITE_ENV}" -eq 1 ]]; then
+      install -m 600 "${ts_dir}/env.backup" "${target_dir}/.env"
+      chmod 600 "${target_dir}/.env"
+      info "overwrote existing .env -> ${target_dir}/.env (mode 600, --overwrite-env)"
+    else
+      info "preserving existing ${target_dir}/.env (pass --overwrite-env to overwrite from ${ts_dir}/env.backup)"
+    fi
+  elif [[ ! -f "${target_dir}/.env" ]]; then
+    warn "backup ${ts_base} does not contain env.backup and ${target_dir}/.env is missing; provision ${target_dir}/.env (chmod 600) before starting Compose"
   fi
   if [[ "${has_app_data}" -eq 1 ]]; then
     verify_and_extract_tar_archive "${ts_dir}/app-data.tar.gz" "${target_dir}"

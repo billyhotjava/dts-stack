@@ -1,16 +1,16 @@
-# Sprint 113 剩余工作与验收条件（2026-12-03 刷新至 `b226dfb35` + Batch R5-2 全套 16 份交付文档）
+# Sprint 113 剩余工作与验收条件（2026-12-03 刷新至 `ab2ab9163` Batch R6-1 + Batch R6-2）
 
-当前源码对账基线为 **`origin/v2.2.5 @ b226dfb35`**（叠加 Batch R5-2 补齐的全套 **16 份正式交付文档底稿** `docs/delivery-v2.2.5/01..16` 及全量刷新的 144 项 `protocol-gap-task-matrix.csv`），依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）与 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx)（45 条「真实GAP清单」与 144 项 PG/Jira 编号）。二轮起始审计实证见 [二轮代码与协议复核（`4f6238c41`）](review/20261202-v2-gap-review-4f6238c41.md)。
+当前源码对账基线为 **`origin/v2.2.5 @ ab2ab9163`**（在 `b226dfb35` 全量功能收口与 `5653d35e3` 全套 **16 份正式交付文档底稿** 基础上，完成 **Batch R6-1 对抗审计 P0/P1 代码加固**，叠加 **Batch R6-2 文档/脚本规范/台账一致性校准** 及全量刷新的 144 项 `protocol-gap-task-matrix.csv`），依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）与 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx)（45 条「真实GAP清单」与 144 项 PG/Jira 编号）。二轮起始审计实证见 [二轮代码与协议复核（`4f6238c41`）](review/20261202-v2-gap-review-4f6238c41.md)。
 
 > **四阶段诚实状态声明（严格区分本机与远程/现场）**
-> - **阶段 1（源码、本机测试、离线治理包与 16 份交付文档正文底稿 — G2）**：**100% DONE（PASS）**。`01d6180f1` → `b226dfb35` 全部 9 轮提交 + Batch R5-2 交付文档已 100% 收口全部 45 条 GAP（`GAP-01`～`GAP-45`）的本机可交付源码、UI、Schema、脚本、7 套离线 dbt 模型包（含 `pjm` r8 重打包 + `procurement` r1 + 16 条采购域质量规则 + 3 套采购域驾驶舱大屏，`bin/verify-delivery-manifest.sh` `checked=383 missing=0 mismatches=0`）及 16 份独立成册的正式交付文档底稿，且全部通过本机编译、单元/PG 17.6 集成/契约测试及 Chrome 95 legacy 构建验证。
-> - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与交付包 — G3）**：**未执行 / PENDING**。此前仅基于旧提交 `f5e0ddae3` 产过 `dts-patch-20261202-v225-r2`；`4f6238c41`～`b226dfb35` 及 Batch R5-2 尚未在 ARM64 正式构建。**注：旧鲲鹏 `116.204.25.38` SSH 连通性临时不可达，远程构建暂挂，待主机恢复后第一时间同步 `origin/v2.2.5` 按 `imgversion.conf` 正式出包。**
+> - **阶段 1（源码、本机测试、离线治理包与 16 份交付文档正文底稿 — G2）**：**100% DONE（PASS）**。`01d6180f1` → `b226dfb35`（9 轮功能/治理包收口）+ `5653d35e3`（16 份正式交付文档）+ **`ab2ab9163`（Batch R6-1 对抗审计 P0/P1 代码加固，86 文件）** + **Batch R6-2（文档/脚本/台账一致性校准）**已 100% 收口全部 45 条 GAP（`GAP-01`～`GAP-45`）的本机可交付源码、UI、Schema、脚本、7 套离线 dbt 模型包（含 `pjm` r8 重打包 + `procurement` r1 + 16 条采购域质量规则 + 3 套采购域驾驶舱大屏，`bin/verify-delivery-manifest.sh` `checked=383 missing=0 mismatches=0`）及 16 份独立成册的正式交付文档底稿，且全部通过本机编译、单元/PG 17.6 集成/契约/对抗回归测试及 Chrome 95 legacy 构建与文档 0 断链校验。
+> - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与交付包 — G3）**：**未执行 / PENDING**。此前仅基于旧提交 `f5e0ddae3` 产过 `dts-patch-20261202-v225-r2`；`4f6238c41`～`ab2ab9163` 及 Batch R6-2 尚未在 ARM64 正式构建。**注：旧鲲鹏 `116.204.25.38` SSH 连通性临时不可达，远程构建暂挂，待主机恢复后第一时间同步 `origin/v2.2.5` 按 `imgversion.conf` 正式出包。**
 > - **阶段 3（纯部署目录 `116.204.25.38:/data/dts-stack` 容器部署 — G4 前置）**：**未执行 / PENDING**（须待阶段 2 正式出包且经用户确认后执行升级部署与存量 Keycloak `S10` realm 安全基线加固）。
 > - **阶段 4（真实页面验收、实机压测、真机/真库/外部系统联调、甲方书面口径确认、正式文档/双套介质签收与第三方安全测评 — G4）**：**未执行 / PENDING**。
 
 ---
 
-## 1. G2（阶段 1）100% 已完成并本机验证的提交与交付文档台账（`01d6180f1` → `b226dfb35` + R5-2）
+## 1. G2（阶段 1）100% 已完成并本机验证的提交与交付文档台账（`01d6180f1` → `ab2ab9163` + R6-2）
 
 | 批次 / 提交 SHA | 覆盖 GAP / Task | 核心工程落地与本机验证结果（阶段 1 — PASS） |
 |---|---|---|
@@ -23,13 +23,15 @@
 | **`c6fcc9eab`**（Round 3 Batch 2 P1/P2 & `GAP-24` 方言） | `GAP-16`、`GAP-15`、`GAP-02`、`GAP-08`、`GAP-14`、`GAP-22`、`GAP-21`、`GAP-20`、`GAP-44`、`GAP-43`、`GAP-41`、`GAP-24`、`T035` | `SqlDialectHelper`/`JdbcDetailsResolver`/`AnalysisSqlCompiler`/`SemanticQueryService`/`AddaxJdbcConfigNormalizer`/`AirflowDagService`/`JdbcMetadataService`/`DbtTargetConnectionFactory` 信创与多库方言及驱动推断；指标自定义扩展属性（`20261202_17`）及前后端；公开屏多比例适配（`PublicScreenPage`/`ScaleAdapter`）；大屏可见性/联动高亮/画布快照/多页模板画廊；备份恢复与敏感检测前端收口。 |
 | **`d413da9a8`**（Batch R4-1 剩余代码与采购域离线包） | `GAP-30`、`GAP-32`、`GAP-34B`、`GAP-18`、`GAP-31`、`GAP-21`、`GAP-01/05/06` | 主题域多层级父子与业务对象建模（`20261202_18`、`SubjectDomainHierarchyTest` 及前端树编辑器）；非结构化业务文件资产库（`20261202_19`、`UnstructuredAssetService`、`UnstructuredAssetPanel`）；跨库融合护栏 `ModelExecutionTargetSourceFence`；质量预警转派通知（`PlatformNotificationQueryService`）；API 业务键 Upsert 与 Kafka Upsert/SSL 增强；卡片/语义卡片直接 PDF 导出；构建并入库 `procurement-dbt-model-20261202-r1-integrated.zip`（12 模型/3 外部 ODS 源/46 测试/零漂移）及 `ProcurementDeliveryPackageContractTest`。 |
 | **`b226dfb35`**（Batch R5-1 最终代码/HA-LB/MDM/帮助/采购质量） | `GAP-32`、`GAP-35`、`GAP-26/27`、`GAP-04`、`GAP-01/05/06`、`T067`（`PG-077`） | 多源融合引导接入（`SuggestedIngestionActionButton`、`ModelSpecSourceValidationAdapter`、`useAccessPlanWizard`）；元数据标准 Excel 直接导入弹窗（`MetadataStandardImportModal`）；无状态多节点 HA/LB 编排与核验（`docker-compose.ha.yml` + `bin/dts-ha-check.sh`）；独立 `dts-mdm` 容器化与离线构建（`builds/dts-mdm/Dockerfile{,.offline}` + `docker-compose.mdm.yml` + 正式发布配置草案）；在线帮助中心全量更新至 v2.2.5（`HelpCenterPage`/`helpTopics.ts`）；外部系统连接器注册表增强（`ConnectorRegistryService`）；新增 16 条采购域数据质量规则（`procurement-quality-rules.json`）及 `ProcurementGovernanceAssetsContractTest`；`bin/verify-delivery-manifest.sh` **`checked=383 missing=0 mismatches=0`**。 |
-| **Batch R5-2**（全套 16 份正式交付文档与台账同步） | `PG-068/069/076/084/086/089～097/099` 及 144 项矩阵 | 将全部协议正式文档独立成册为 `docs/delivery-v2.2.5/01..16`（补齐 `09` 项目交付清单、`10` 总体实施方案、`11` 九类数据治理制度、`12` 数据标准体系与主数据实例、`13` 需求规格说明书、`14` 内部测试计划与报告、`15` 三员操作及系统维护手册、`16` 部署问题知识库），并全量同步总索引、验收签收台账、Sprint 113 文档及 144 行 `protocol-gap-task-matrix.csv`。 |
+| **`5653d35e3`**（Batch R5-2 全套 16 份正式交付文档与台账同步） | `PG-068/069/076/084/086/089～097/099` 及 144 项矩阵 | 将全部协议正式文档独立成册为 `docs/delivery-v2.2.5/01..16`（补齐 `09` 项目交付清单、`10` 总体实施方案、`11` 九类数据治理制度、`12` 数据标准体系与主数据实例、`13` 需求规格说明书、`14` 内部测试计划与报告、`15` 三员操作及系统维护手册、`16` 部署问题知识库），并全量同步总索引、验收签收台账、Sprint 113 文档及 144 行 `protocol-gap-task-matrix.csv`。 |
+| **`ab2ab9163`**（Batch R6-1 对抗审计 P0/P1 代码加固） | `GAP-04/09/10/12/15/17/18/19/21/22/23/24/30/31/32/33/34B/36/38/39/40` | 覆盖 86 文件（+7,815/-640 行）对抗审计深度加固：① `dts-admin` Keycloak 安全策略接口访问控制（`SecurityConfiguration`、`AdminKeycloakSecurityPolicyAccessTest`）；② `dts-analytics` 全链路 RLS/列脱敏/字段值/大屏合规与预热缓存/报表导出/多库方言加固（`QueryExecutionFacade`、`ScreenComplianceService`、`FieldValuesService`、`ScreenWarmupService`、`CardResource`、`ReportFactoryService`、`SqlDialectHelper`）；③ `dts-ingestion` 直采文件、API 快照配置与采集任务校验加固；④ `dts-platform` 受控写入（`SvcApiQueryService`）、脱敏函数与多方言 SQL、资产标签/非结构化资产、质量规则清洗与告警工单、连接器与数据源选择、图形化加工多源策略与编排（`ModelPipelineSourcePolicy`、`ModelTransformPipeline`）及运维告警加固；⑤ `dts-platform-webapp` 图形管道编辑器、主题域树、连接配置与 Kafka MQ 弹窗单测补强。 |
+| **Batch R6-2**（对抗审计文档、压测规范与台账一致性校准） | `PG-030/068/069/077/081～086/093` 及全仓交付索引 | ① `07` 压测手册完整对齐 `scripts/benchmark-dts-api.sh` 全部 4 类场景（含 `mixed_core --duration-sec 300 --warmup-sec 30`、分离令牌与严格 `<1%` 错误率门禁）；② `03` 部署手册修正不存在的 `docker-compose.yml` 为 `-f docker-compose-app.yml` 并对齐 `bin/dts-backup` `.env`（`PG_DB_*`/`DTS_BACKUP_ENV_FILE`）前置约束；③ `13` SRS 修正 4 项事实偏差（在线帮助 24→23 主题、14→16 份正式交付文档、补全直连 `12`/`14`/`16` 交叉链接、`QualityCleansingModal` 实际挂载页 `/governance/rules/runs/:runId` `RunPages.tsx`）；④ 刷新 Sprint 113 `README.md`、`remaining-work.md`、交付总索引、`14`/`16`/`08`/`09` 与 144 行 CSV，全量 0 断链与 CSV 结构校验通过。 |
 
 ---
 
 ## 2. 仅剩的阶段 2–4（G3 & G4）未执行清单（全部为 PENDING）
 
-> **说明**：截至 `b226dfb35` + Batch R5-2，**本地已无剩余编码或文档底稿缺口**；以下仅列出必须在远程鲲鹏环境（G3）与客户现场/第三方机构（G4）闭环的事项。
+> **说明**：截至 `ab2ab9163` + Batch R6-2，**本地已无剩余编码或文档底稿缺口**；以下仅列出必须在远程鲲鹏环境（G3）与客户现场/第三方机构（G4）闭环的事项。
 
 ### 2.1 G3（阶段 2）：远程鲲鹏 `116.204.25.38` ARM64 正式构建与出包（**未执行 / PENDING**）
 
@@ -58,13 +60,13 @@
 
 ---
 
-## 3. Gate 状态总览（截至 `b226dfb35` + Batch R5-2）
+## 3. Gate 状态总览（截至 `ab2ab9163` + Batch R6-2）
 
 | Gate | 当前状态 | 准确说明与退出条件 |
 |---|---|---|
-| **G0 需求及可运行基线** | **STAGE1_DONE（远程待重建部署）** | 全部 P0/P1 安全与生命周期门禁已在 `5f8ee964d`～`b226dfb35` 源码收口并通过本机验证；待 `116.204.25.38` 恢复后随正式包升级与存量 Realm 加固闭环。 |
-| **G1 设计与验收计划** | **STAGE1_DONE（待甲方书面定版外部口径）** | 45 条 GAP 源码实证、52 份 Task 方案及 16 份正式交付文档底稿均已定稿；尚待甲方在阶段 4 书面确认目标信创运行库（`GAP-24`）、BI/集群（`GAP-25～27` △）、QMIS 与采购域真实源范围，并提供外部系统联调环境。 |
-| **G2 源码、阶段一测试与文档正文底稿** | **100% DONE（PASS）** | `01d6180f1` → `b226dfb35` 全部 9 轮提交 + 7 套离线 dbt 包（含 `pjm` r8、`procurement` r1 + 16 条质量规则 + 3 套采购大屏，`checked=383 missing=0 mismatches=0`）+ Batch R5-2 全套 16 份正式交付文档底稿与 144 项追溯矩阵均已 100% 完成并通过本机验证。 |
+| **G0 需求及可运行基线** | **STAGE1_DONE（远程待重建部署）** | 全部 P0/P1 安全、RLS/脱敏与生命周期门禁已在 `5f8ee964d`～`ab2ab9163` 源码收口并通过本机验证；待 `116.204.25.38` 恢复后随正式包升级与存量 Realm 加固闭环。 |
+| **G1 设计与验收计划** | **STAGE1_DONE（待甲方书面定版外部口径）** | 45 条 GAP 源码实证、52 份 Task 方案及 16 份正式交付文档底稿均已定稿并通过 Batch R6-2 事实校准与 0 断链核验；尚待甲方在阶段 4 书面确认目标信创运行库（`GAP-24`）、BI/集群（`GAP-25～27` △）、QMIS 与采购域真实源范围，并提供外部系统联调环境。 |
+| **G2 源码、阶段一测试与文档正文底稿** | **100% DONE（PASS）** | `01d6180f1` → `b226dfb35`（9 轮提交）+ `5653d35e3`（16 份正式交付文档）+ **`ab2ab9163`（Batch R6-1 对抗审计加固）** + **Batch R6-2（文档/压测规范/台账校准）** + 7 套离线 dbt 包（含 `pjm` r8、`procurement` r1 + 16 条质量规则 + 3 套采购大屏，`checked=383 missing=0 mismatches=0`）与 144 项追溯矩阵均已 100% 完成并通过本机验证。 |
 | **G3 ARM64 正式构建与出包** | **PENDING（未执行；`116.204.25.38` SSH 临时不可达）** | 此前仅旧提交 `f5e0ddae3` 在 `25.38` 产过 `dts-patch-20261202-v225-r2`；待 `116.204.25.38` 恢复后，在 `/opt/s10-stack/v2.2.5` 干净工作区按正式 `imgversion.conf` 重新产出与最新已推送 SHA 一致的 ARM64 镜像、正式交付包与双套光盘介质。 |
 | **G4 容器部署、现场联调与业务终验签收** | **PENDING（未执行）** | 待 G3 正式出包并经用户确认后升级部署至 `116.204.25.38:/data/dts-stack`，逐项完成真实 Chrome 95 / 360 / 奇安信验收、外部系统与四库真机联调、采购/项目等真实源对账、500 QPS 实机压测、甲方书面口径确认（`PG-142`）、16 份正式文档与双套介质签收，以及外部指定机构安全测评。 |
 
@@ -74,4 +76,4 @@
 
 - **一轮 18 项代码缺陷（`f47a5f25e`–`f5e0ddae3`）**：修复 `dts-platform` `application.yml` 重复键、`MdmChangePullSyncService`/`MdmDirectoryPullClient` 构造注入歧义、`PortalMenuImplementationOrderSeedContractTest`；收口填报任务快照/部门隔离、附件默认隐藏与元数据暂存审批、脚本提交后执行、脱敏数据集绑定、备份非空制品校验、质量告警状态与通知权限、开放写入绑定源、监控指标、F2 批量 `PARTIAL`/删除预检、F1/S9 大屏条件触发/定时器、F5 `dryRun` 只读事务与严格模式、F6 JSON `payload` 与 `xid8` 并发保护、PJM r8 初版重打包与 `verify-delivery-manifest.sh` 缺件阻断。
 - **一轮 4 组功能补齐（`4f6238c41`）**：落地 `JdbcBackupSnapshotExecutor` 与校验/演练 API/UI（GAP-16）、`PUT /api/keycloak/realm/security-policy` 与 `bin/dts-keycloak-apply-security-policy.sh`（GAP-23）、标准附件 `includePending`/`withdraw` 与工作台 SSO/外部待办/需求反馈（GAP-08/02）、默认关闭的 `MdmAuthorityWriteClient` 与跨服务只读 `audit-summary`/`audit-all`（F6/F5）。
-- **一轮旧基线远程构建与部署存档**：`f5e0ddae3` 已在 `116.204.25.38` 完成 7 个 ARM64 应用镜像构建与 `dts-patch-20261202-v225-r2` 补丁升级，`upgrade.sh check` 检查通过；此后 `4f6238c41` 至 `b226dfb35`（含 Batch R5-2）的全部增量修复均尚未在 `25.38` 重建部署。
+- **一轮旧基线远程构建与部署存档**：`f5e0ddae3` 已在 `116.204.25.38` 完成 7 个 ARM64 应用镜像构建与 `dts-patch-20261202-v225-r2` 补丁升级，`upgrade.sh check` 检查通过；此后 `4f6238c41` 至 `ab2ab9163`（含 Batch R5-2、R6-1、R6-2）的全部增量修复均尚未在 `25.38` 重建部署。

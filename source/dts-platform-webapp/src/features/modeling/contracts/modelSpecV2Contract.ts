@@ -479,7 +479,7 @@ const rawModelSpecIssues = (raw: Record<string, unknown>): ModelSpecFieldIssue[]
 		add("MODEL_SPEC_FIELD_NOT_ALLOWED", field, "Field is not part of the canonical ModelSpec create contract");
 	}
 	for (const field of MODEL_SPEC_COLLECTION_FIELDS) {
-		if (Object.hasOwn(raw, field) && !Array.isArray(raw[field])) {
+		if (Object.prototype.hasOwnProperty.call(raw, field) && !Array.isArray(raw[field])) {
 			add("MODEL_SPEC_COLLECTION_INVALID", field, "Collection field must be an array when present");
 		}
 	}
@@ -1049,7 +1049,7 @@ export const validateModelSpecUpdate = (input: unknown): ModelSpecFieldIssue[] =
 		);
 	const createShape: Record<string, unknown> = { idempotencyKey: "__model_spec_update__" };
 	for (const field of MODEL_SPEC_UPDATE_FIELDS) {
-		if (Object.hasOwn(input, field)) createShape[field] = input[field];
+		if (Object.prototype.hasOwnProperty.call(input, field)) createShape[field] = input[field];
 	}
 	const profile = isRecord(input.dimensionProfile) ? input.dimensionProfile : null;
 	const movedDefinitionIssues =

@@ -12,7 +12,11 @@ import {
 import { SCREEN_SCHEMA_VERSION, normalizeScreenConfig, validateScreenPayload, buildScreenPayload } from '../screenSpec';
 import { resolveRouteForOpen } from '../../../helpers/resolveAnalyticsUrl';
 import { inlineResources } from '../utils/resourceInliner';
-import { ImportPreviewModal } from './ImportPreviewModal';
+import {
+    ImportPreviewModal,
+    resolveImportClassification,
+    type ScreenImportClassification,
+} from './ImportPreviewModal';
 import { SortableHeader } from '../../../components/SortableHeader';
 import { dateComparator, stringComparator, useTableSort } from '../../../hooks/useTableSort';
 import { countInlinedResources } from '../utils/resourceRestorer';
@@ -508,7 +512,10 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         }
     };
 
-    const handleImportConfirm = async (action: 'replace' | 'create-screen' | 'register-template') => {
+    const handleImportConfirm = async (
+        action: 'replace' | 'create-screen' | 'register-template',
+        options?: { classification?: ScreenImportClassification },
+    ) => {
         if (!importPreview) return;
         const { parsedSpec, rawPayload, templateMeta } = importPreview;
 
@@ -539,8 +546,22 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
                     message: `模板已注册，ID=${String(created.id)}`,
                 });
             } else if (action === 'create-screen') {
+                const rawTemplate = (rawPayload.template || rawPayload) as Record<string, unknown>;
+                const classification = resolveImportClassification(
+                    options?.classification,
+                    parsedSpec.classification,
+                    rawTemplate.classification,
+                    rawPayload.classification,
+                );
+                const payload = buildScreenPayload(parsedSpec);
+                const resolvedName =
+                    payload.name && payload.name !== '未命名大屏'
+                        ? payload.name
+                        : (templateMeta?.name || payload.name);
                 const spec = {
-                    ...buildScreenPayload(parsedSpec),
+                    ...payload,
+                    name: resolvedName,
+                    classification,
                     ...(v2Spec ? { v2Spec } : {}),
                 };
                 const created = await analyticsApi.createScreen(spec);
@@ -1029,6 +1050,12 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
                             resourcesInlined={importPreview.resourcesInlined}
                             inlinedResourceCount={importPreview.inlinedResourceCount}
                             mode="marketplace"
+                            showClassificationSelect
+                            defaultClassification={resolveImportClassification(
+                                importPreview.parsedSpec.classification,
+                                (importPreview.rawPayload.template as Record<string, unknown> | undefined)?.classification,
+                                importPreview.rawPayload.classification,
+                            )}
                             onConfirm={handleImportConfirm}
                         />
                     )}
