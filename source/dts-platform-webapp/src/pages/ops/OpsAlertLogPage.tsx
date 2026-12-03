@@ -81,6 +81,7 @@ const METRIC_TYPE_OPTIONS = [
 	{ label: "磁盘使用率 (%)", value: "DISK_USAGE_PCT" },
 	{ label: "磁盘使用率 (DISK_USAGE, %)", value: "DISK_USAGE" },
 	{ label: "API 平均延迟 (ms)", value: "API_LATENCY_MS" },
+	{ label: "平台 API 5xx 错误率 (%)", value: "API_ERROR_RATE" },
 	{ label: "备份失败次数", value: "BACKUP_FAILURE" },
 ];
 
@@ -94,6 +95,7 @@ const METRIC_TYPE_LABELS: Record<string, string> = {
 	DISK_USAGE_PCT: "磁盘使用率 (%)",
 	DISK_USAGE: "磁盘使用率 (%)",
 	API_LATENCY_MS: "API 平均延迟 (ms)",
+	API_ERROR_RATE: "平台 API 5xx 错误率 (%)",
 	BACKUP_FAILURE: "备份失败次数",
 };
 
@@ -164,6 +166,7 @@ export default function OpsAlertLogPage() {
 	const [savingRule, setSavingRule] = useState(false);
 	const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
 	const [ruleForm] = Form.useForm<RuleFormValues>();
+	const isApiErrorRateRule = Form.useWatch("metricType", ruleForm) === "API_ERROR_RATE";
 
 	const loadAlerts = useCallback(async () => {
 		setLoading(true);
@@ -226,12 +229,18 @@ export default function OpsAlertLogPage() {
 	const handleEvaluate = useCallback(async () => {
 		setEvaluating(true);
 		try {
-			const res = await apiClient.post<{ evaluated?: number; triggered?: number }>({
+			const res = await apiClient.post<{ evaluated?: number; triggered?: number; insufficientData?: number }>({
 				url: "/ops/alert-rules/evaluate",
 			});
 			const evaluated = Number(res?.evaluated ?? 0);
 			const triggered = Number(res?.triggered ?? 0);
-			message.success(`规则评估完成：共评估 ${evaluated} 条规则，新触发 ${triggered} 条告警`);
+			const insufficient = res?.insufficientData ?? 0;
+			const summary = `检查 ${evaluated} 条规则，新触发 ${triggered} 条告警`;
+			if (insufficient > 0) {
+				message.info(`${summary}，${insufficient} 条规则因采样不足跳过`);
+			} else {
+				message.success(summary);
+			}
 			void loadEvents();
 		} catch {
 			// handled by global interceptor
@@ -312,6 +321,7 @@ export default function OpsAlertLogPage() {
 	const handleSaveRule = async () => {
 		try {
 			const values = await ruleForm.validateFields();
+			const targetFilter = values.targetFilter?.trim() ?? "";
 			setSavingRule(true);
 			if (editingRule) {
 				await apiClient.put<OpsAlertRule>({
@@ -319,7 +329,7 @@ export default function OpsAlertLogPage() {
 					data: {
 						name: values.name.trim(),
 						metricType: values.metricType,
-						targetFilter: values.targetFilter?.trim() ?? "",
+						targetFilter,
 						operator: values.operator,
 						thresholdValue: values.thresholdValue,
 						windowMinutes: values.windowMinutes,
@@ -335,7 +345,7 @@ export default function OpsAlertLogPage() {
 					data: {
 						name: values.name.trim(),
 						metricType: values.metricType,
-						targetFilter: values.targetFilter?.trim() || null,
+						targetFilter: targetFilter || null,
 						operator: values.operator,
 						thresholdValue: values.thresholdValue,
 						windowMinutes: values.windowMinutes,
@@ -749,10 +759,19 @@ export default function OpsAlertLogPage() {
 						<Input placeholder="例如：近1小时失败任务超过3次" maxLength={120} />
 					</Form.Item>
 					<Form.Item name="metricType" label="监控指标" rules={[{ required: true, message: "请选择监控指标" }]}>
-						<Select options={METRIC_TYPE_OPTIONS} />
+						<Select
+							options={METRIC_TYPE_OPTIONS}
+							onChange={(value) => {
+								if (value === "API_ERROR_RATE") ruleForm.setFieldValue("targetFilter", "");
+							}}
+						/>
 					</Form.Item>
 					<Form.Item name="targetFilter" label="对象过滤（可选）">
-						<Input placeholder="如入口类型 AIRFLOW_DAG / 表名 / 备份计划标识，留空表示全局" maxLength={120} />
+						<Input
+							disabled={isApiErrorRateRule}
+							placeholder={isApiErrorRateRule ? "统计平台 API 整体错误率" : "任务入口、表名或备份计划标识"}
+							maxLength={120}
+						/>
 					</Form.Item>
 					<Space style={{ width: "100%" }} size={12} align="start">
 						<Form.Item

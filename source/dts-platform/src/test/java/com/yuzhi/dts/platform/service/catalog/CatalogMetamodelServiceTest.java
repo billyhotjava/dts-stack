@@ -35,6 +35,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -350,12 +352,86 @@ class CatalogMetamodelServiceTest {
         assertThat(rel.getSourceTypeCode()).isEqualTo("TABLE");
         assertThat(rel.getTargetTypeCode()).isEqualTo("REPORT");
 
-        when(relationRepo.findById(rel.getId())).thenReturn(Optional.of(rel));
+        when(relationRepo.findForUpdateById(rel.getId())).thenReturn(Optional.of(rel));
         when(relationInstanceRepo.existsByRelationCode("FEEDS_REPORT")).thenReturn(true);
         assertThatThrownBy(() -> service.deleteRelation(rel.getId(), "alice"))
             .isInstanceOf(ResponseStatusException.class)
             .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
             .isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ONE_TO_ONE, true, false, false",
+        "ONE_TO_ONE, false, true, false",
+        "ONE_TO_MANY, true, false, true",
+        "ONE_TO_MANY, false, true, false",
+        "MANY_TO_ONE, true, false, false",
+        "MANY_TO_ONE, false, true, true",
+        "MANY_TO_MANY, true, true, true"
+    })
+    void createRelationInstanceHonorsConfiguredCardinality(
+        String cardinality, boolean sourceOccupied, boolean targetOccupied, boolean allowed
+    ) {
+        UUID source = UUID.randomUUID();
+        UUID target = UUID.randomUUID();
+        CatalogMetamodelRelation relation = relation("FEEDS_REPORT", "供给报表", "TABLE", "REPORT", true, true);
+        relation.setCardinality(cardinality);
+        when(relationRepo.findForUpdateByCode(relation.getCode())).thenReturn(Optional.of(relation));
+        when(relationInstanceRepo.existsByRelationCodeAndSourceAssetId(relation.getCode(), source)).thenReturn(sourceOccupied);
+        when(relationInstanceRepo.existsByRelationCodeAndTargetAssetId(relation.getCode(), target)).thenReturn(targetOccupied);
+        var request = new CatalogMetamodelService.RelationInstanceRequest(relation.getCode(), source, target, null, null, null);
+
+        if (allowed) {
+            var created = service.createCustomRelationInstance(source, request, "alice", "D01");
+            assertThat(created.targetAssetId()).isEqualTo(target);
+        } else {
+            assertThatThrownBy(() -> service.createCustomRelationInstance(source, request, "alice", "D01"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+            verify(relationInstanceRepo, never()).save(any());
+        }
+    }
+
+    @Test
+    void undirectedOneToOneAlsoChecksEndpointsUsedInTheOppositeRole() {
+        UUID current = UUID.randomUUID();
+        UUID next = UUID.randomUUID();
+        CatalogMetamodelRelation relation = relation("PEER", "同类资产", "TABLE", "TABLE", false, true);
+        relation.setCardinality("ONE_TO_ONE");
+        when(relationRepo.findForUpdateByCode(relation.getCode())).thenReturn(Optional.of(relation));
+        when(relationInstanceRepo.existsByRelationCodeAndTargetAssetId(relation.getCode(), current)).thenReturn(true);
+        var request = new CatalogMetamodelService.RelationInstanceRequest(relation.getCode(), current, next, null, null, null);
+
+        assertThatThrownBy(() -> service.createCustomRelationInstance(current, request, "alice", "D01"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(relationInstanceRepo, never()).save(any());
+    }
+
+    @Test
+    void relationDefinitionCanOnlyChangeToACardinalityThatFitsExistingLinks() {
+        UUID source = UUID.randomUUID();
+        CatalogMetamodelRelation relation = relation("FEEDS_REPORT", "供给报表", "TABLE", "REPORT", true, true);
+        when(relationRepo.findForUpdateById(relation.getId())).thenReturn(Optional.of(relation));
+        var first = endpoints(source, UUID.randomUUID());
+        var second = endpoints(source, UUID.randomUUID());
+        when(relationInstanceRepo.findEndpointsByRelationCode(relation.getCode()))
+            .thenReturn(List.of(first, second));
+
+        var oneToOne = new CatalogMetamodelService.RelationRequest(null, null, null, null, "ONE_TO_ONE", null, null, null);
+        assertThatThrownBy(() -> service.updateRelation(relation.getId(), oneToOne, "alice"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(relation.getCardinality()).isEqualTo("MANY_TO_MANY");
+        verify(relationRepo, never()).save(any());
+
+        var oneToMany = new CatalogMetamodelService.RelationRequest(null, null, null, null, "ONE_TO_MANY", null, null, null);
+        assertThat(service.updateRelation(relation.getId(), oneToMany, "alice").getCardinality()).isEqualTo("ONE_TO_MANY");
+    }
+
+    private static CatalogAssetRelationInstanceRepository.RelationEndpoints endpoints(UUID source, UUID target) {
+        var endpoints = mock(CatalogAssetRelationInstanceRepository.RelationEndpoints.class);
+        when(endpoints.getSourceAssetId()).thenReturn(source);
+        when(endpoints.getTargetAssetId()).thenReturn(target);
+        return endpoints;
     }
 
     @Test
@@ -372,8 +448,8 @@ class CatalogMetamodelServiceTest {
         CatalogMetamodelRelation relDisabled = relation("LEGACY_LINK", "已停用关系", "REPORT", "INDICATOR", true, false);
         CatalogMetamodelRelation relPeer = relation("PEER_SYNC", "对等同步", "TABLE", "TABLE", false, true);
 
-        when(relationRepo.findByCode("FEEDS_REPORT")).thenReturn(Optional.of(relFeeds));
-        when(relationRepo.findByCode("LEGACY_LINK")).thenReturn(Optional.of(relDisabled));
+        when(relationRepo.findForUpdateByCode("FEEDS_REPORT")).thenReturn(Optional.of(relFeeds));
+        when(relationRepo.findForUpdateByCode("LEGACY_LINK")).thenReturn(Optional.of(relDisabled));
         when(relationRepo.findAllByOrderByCodeAsc()).thenReturn(List.of(relFeeds, relServes, relDisabled, relPeer));
 
         // Disabled relation cannot create instance

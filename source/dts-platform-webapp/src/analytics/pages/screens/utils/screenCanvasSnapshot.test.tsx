@@ -3,16 +3,21 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { HashRouter, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyticsApi, HttpError } from "../../../api/analyticsApi";
 import { useScreenExportActions } from "../components/screenHeader/useScreenExportActions";
-import type { ScreenConfig } from "../types";
+import ScreenExportPage from "../ScreenExportPage";
+import type { ScreenComponent, ScreenConfig } from "../types";
+import * as screenCanvasSnapshot from "./screenCanvasSnapshot";
 import {
 	isValidServerSnapshotDataUrl,
 	MAX_SNAPSHOT_DATA_URL_CHARS,
 	MAX_SNAPSHOT_DECODED_BYTES,
 	tryCaptureScreenCanvasSnapshot,
 } from "./screenCanvasSnapshot";
+
+vi.mock("../components/ComponentRenderer", () => ({ ComponentRenderer: () => null }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -27,6 +32,34 @@ const baseScreenConfig: ScreenConfig = {
 	globalVariables: [],
 };
 
+const overviewComponent = {
+	id: "overview-kpi",
+	name: "总览指标",
+	type: "number-card",
+	x: 0,
+	y: 0,
+	width: 240,
+	height: 120,
+	zIndex: 0,
+	locked: false,
+	visible: true,
+	config: {},
+} satisfies ScreenComponent;
+
+const multiPageScreenConfig = {
+	...baseScreenConfig,
+	components: [overviewComponent],
+	pages: [
+		{ id: "overview", name: "总览", components: [overviewComponent] },
+		{
+			id: "details",
+			name: "明细",
+			backgroundColor: "#224466",
+			components: [{ ...overviewComponent, id: "detail-kpi", name: "明细指标" }],
+		},
+	],
+} satisfies ScreenConfig;
+
 beforeEach(() => {
 	Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 	container = document.createElement("div");
@@ -37,7 +70,9 @@ beforeEach(() => {
 afterEach(async () => {
 	await act(async () => root.unmount());
 	container.remove();
+	vi.useRealTimers();
 	vi.restoreAllMocks();
+	window.history.replaceState(null, "", "/");
 });
 
 describe("screenCanvasSnapshot & server-snapshot-seal-v1 wiring (GAP-21)", () => {
@@ -165,6 +200,89 @@ describe("screenCanvasSnapshot & server-snapshot-seal-v1 wiring (GAP-21)", () =>
 		const firstCallBody = renderSpy.mock.calls[0][1];
 		expect(firstCallBody?.format).toBe("png");
 		expect(firstCallBody?.snapshotDataUrl).toBeUndefined();
+	});
+
+	it("passes the selected designer page into the retry window", async () => {
+		vi.spyOn(analyticsApi, "prepareScreenExport").mockResolvedValue({ allowed: true });
+		const report = vi.spyOn(analyticsApi, "reportScreenExport").mockResolvedValue({ accepted: true });
+		vi.spyOn(analyticsApi, "renderScreenExport").mockRejectedValue(new HttpError(503, "服务暂不可用", ""));
+		const openWindow = vi.spyOn(window, "open").mockReturnValue(window);
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		let exportPdf!: () => Promise<void>;
+		function Harness() {
+			const { handleExportPdf } = useScreenExportActions({
+				id: "42",
+				currentPageId: "details",
+				persistedConfig: multiPageScreenConfig,
+				previewDeviceMode: "tablet",
+			});
+			exportPdf = handleExportPdf;
+			return null;
+		}
+		await act(async () => root.render(<Harness />));
+		await act(async () => exportPdf());
+		expect(openWindow).toHaveBeenCalledOnce();
+		const openedRoute = openWindow.mock.calls[0][0] as string;
+		const params = new URLSearchParams(openedRoute.split("?")[1]);
+		expect(Object.fromEntries(params)).toMatchObject({ format: "pdf", mode: "draft", pageId: "details", device: "tablet" });
+		expect(report).toHaveBeenCalledWith("42", expect.objectContaining({ status: "fallback" }));
+	});
+
+	it("exports the requested hash-route page for both sealed snapshot and server-only rendering", async () => {
+		vi.useFakeTimers();
+		window.history.replaceState(null, "", "/#/bi/screens/42/export?format=pdf&mode=draft&pageId=details&device=tablet");
+		vi.spyOn(analyticsApi, "prepareScreenExport").mockResolvedValue({
+			allowed: true,
+			screenSpec: multiPageScreenConfig,
+		});
+		const render = vi.spyOn(analyticsApi, "renderScreenExport")
+			.mockRejectedValueOnce(new HttpError(400, "快照无效", "SCREEN_EXPORT_INVALID_SNAPSHOT"))
+			.mockResolvedValueOnce({
+				blob: new Blob(["pdf"], { type: "application/pdf" }),
+				fileName: "screen-42.pdf",
+				renderEngine: "server-heuristic-v2",
+			});
+		vi.spyOn(analyticsApi, "reportScreenExport").mockResolvedValue({ accepted: true });
+		const capture = vi.spyOn(screenCanvasSnapshot, "tryCaptureScreenCanvasSnapshot").mockImplementation(async ({ element }) => {
+			expect(element?.querySelector('[data-component-id="detail-kpi"]')).not.toBeNull();
+			expect(element?.querySelector('[data-component-id="overview-kpi"]')).toBeNull();
+			return "data:image/png;base64,c25hcHNob3Q=";
+		});
+		Object.defineProperty(URL, "createObjectURL", { value: vi.fn(() => "blob:export"), configurable: true });
+		Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+		const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		await act(async () => root.render(
+			<HashRouter><Routes><Route path="/bi/screens/:id/export" element={<ScreenExportPage />} /></Routes></HashRouter>,
+		));
+		await act(async () => vi.advanceTimersByTimeAsync(300));
+		expect(capture).toHaveBeenCalledOnce();
+		expect(render).toHaveBeenCalledTimes(2);
+		for (const [id, body] of render.mock.calls) {
+			expect(id).toBe("42");
+			expect(body).toMatchObject({
+				format: "pdf",
+				device: "tablet",
+				screenSpec: { backgroundColor: "#224466", components: [{ id: "detail-kpi" }] },
+			});
+		}
+		expect(render.mock.calls[0][1]?.snapshotDataUrl).toBeDefined();
+		expect(render.mock.calls[1][1]?.snapshotDataUrl).toBeUndefined();
+		expect(download).toHaveBeenCalledOnce();
+	});
+
+	it("rejects a missing requested page without rendering a different page", async () => {
+		vi.useFakeTimers();
+		vi.spyOn(analyticsApi, "prepareScreenExport").mockResolvedValue({ screenSpec: multiPageScreenConfig });
+		vi.spyOn(analyticsApi, "reportScreenExport").mockResolvedValue({ accepted: true });
+		const render = vi.spyOn(analyticsApi, "renderScreenExport");
+		await act(async () => root.render(
+			<MemoryRouter initialEntries={["/bi/screens/42/export?format=png&pageId=removed"]}>
+				<Routes><Route path="/bi/screens/:id/export" element={<ScreenExportPage />} /></Routes>
+			</MemoryRouter>,
+		));
+		await act(async () => vi.advanceTimersByTimeAsync(300));
+		expect(render).not.toHaveBeenCalled();
+		expect(container.textContent).toContain("未找到要导出的大屏页面");
 	});
 
 	it("wires snapshotDataUrl into both useScreenExportActions and ScreenExportPage with invalid-snapshot fallback", () => {

@@ -950,6 +950,7 @@ export function ScreenHeader({
     const { handleExportPng, handleExportPdf } = useScreenExportActions({
         id,
         persistedConfig,
+        currentPageId: persistedConfig.pages?.[currentPageIndex]?.id,
         previewDeviceMode,
         screenName: config.name,
     });

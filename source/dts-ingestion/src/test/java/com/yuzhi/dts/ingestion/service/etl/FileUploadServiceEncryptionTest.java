@@ -113,6 +113,24 @@ class FileUploadServiceEncryptionTest {
             .hasMessageContaining("已保存");
     }
 
+    @Test
+    void rejectsLogLandingWhenEveryRecordFailsTheSelectedTemplate() {
+        var service = newService(crypto);
+        var file = new MockMultipartFile(
+            "file", "access.log", "text/plain", "日志格式不匹配\n另一条日志格式也不匹配\n".getBytes(StandardCharsets.UTF_8)
+        );
+
+        var preview = service.handleUploadAndParse(file, 20, null, null, "NGINX", null, null);
+
+        assertThat(preview.columns()).isNotEmpty();
+        assertThat(preview.rowCount()).isZero();
+        assertThat(preview.malformedLines()).containsExactly(1, 2);
+        assertThatThrownBy(() -> service.parseAllRowsById(preview.fileId(), null, null, "NGINX", null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("未解析出有效记录")
+            .hasMessageContaining("2 行未匹配模板 NGINX");
+    }
+
     private static String sha256Hex(byte[] data) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
     }

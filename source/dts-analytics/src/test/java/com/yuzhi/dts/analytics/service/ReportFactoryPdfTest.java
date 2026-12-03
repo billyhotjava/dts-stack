@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsExploreSession;
 import com.yuzhi.dts.analytics.domain.AnalyticsReportRun;
@@ -18,12 +20,17 @@ import com.yuzhi.dts.analytics.repository.AnalyticsReportTemplateRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
 import com.yuzhi.dts.analytics.web.rest.ReportFactoryResource;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -44,7 +51,7 @@ class ReportFactoryPdfTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper();
+        objectMapper = new ObjectMapper().findAndRegisterModules();
         reportRunRepository = mock(AnalyticsReportRunRepository.class);
         exploreSessionRepository = mock(AnalyticsExploreSessionRepository.class);
         screenRepository = mock(AnalyticsScreenRepository.class);
@@ -133,6 +140,71 @@ class ReportFactoryPdfTest {
     }
 
     @Test
+    void generatesAndExportsAllPublishedScreenPages() throws Exception {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(31L);
+        screen.setCreatorId(7L);
+        AnalyticsScreenVersion published = new AnalyticsScreenVersion();
+        published.setName("月度经营大屏");
+        published.setVersionNo(2);
+        published.setWidth(1920);
+        published.setHeight(1080);
+        published.setComponentsJson("""
+                [{"name":"Overview KPI","type":"number"}]
+                """);
+        published.setPagesJson("""
+                [
+                  {"id":"overview","name":"Overview","components":[{"name":"Overview KPI","type":"number"}]},
+                  {"id":"details","name":"Details","components":[{"name":"Details Table","type":"table"}]},
+                  {"id":"notes","name":"Notes","components":[]}
+                ]
+                """);
+        when(screenRepository.findById(31L)).thenReturn(Optional.of(screen));
+        when(screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(31L)).thenReturn(Optional.of(published));
+        when(reportRunRepository.save(any(AnalyticsReportRun.class))).thenAnswer(inv -> {
+            AnalyticsReportRun saved = inv.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 89L);
+            return saved;
+        });
+
+        AnalyticsUser actor = new AnalyticsUser();
+        actor.setId(7L);
+        actor.setActive(true);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        when(sessionService.resolveUser(request)).thenReturn(Optional.of(actor));
+        ResponseEntity<?> generated = reportFactoryResource.generate(objectMapper.readTree("""
+                {"sourceType":"screen","sourceId":31,"outputFormat":"docx"}
+                """), request);
+        JsonNode summary = objectMapper.valueToTree(generated.getBody()).path("summary");
+        assertThat(generated.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(summary.path("screenVersion").asInt()).isEqualTo(2);
+        assertThat(summary.path("componentCount").asInt()).isEqualTo(2);
+        assertThat(summary.path("pageCount").asInt()).isEqualTo(3);
+        ArgumentCaptor<AnalyticsReportRun> run = ArgumentCaptor.forClass(AnalyticsReportRun.class);
+        verify(reportRunRepository).save(run.capture());
+        when(reportRunRepository.findById(89L)).thenReturn(Optional.of(run.getValue()));
+        assertThat(run.getValue().getContentHtml())
+                .contains("页面数：3", "组件数：2", "Overview KPI", "Details Table", "Notes", "（暂无组件）");
+
+        ResponseEntity<byte[]> docx = reportFactoryResource.exportRun(89L, "docx", request);
+        assertThat(docx.getHeaders().getContentDisposition().getFilename()).isEqualTo("report-run-89.docx");
+        try (XWPFDocument document = new XWPFDocument(new ByteArrayInputStream(docx.getBody()));
+                XWPFWordExtractor text = new XWPFWordExtractor(document)) {
+            assertThat(text.getText()).contains("Overview KPI", "Details Table", "Notes");
+        }
+
+        ResponseEntity<byte[]> pdf = reportFactoryResource.exportRun(89L, "pdf", request);
+        assertThat(pdf.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PDF);
+        try (PDDocument document = PDDocument.load(pdf.getBody())) {
+            assertThat(document.getNumberOfPages()).isGreaterThanOrEqualTo(1);
+            String text = new PDFTextStripper().getText(document);
+            if (!text.isBlank()) {
+                assertThat(text).contains("Overview KPI", "Details Table", "Notes");
+            }
+        }
+    }
+
+    @Test
     void generateEnforcesOwnershipForSessionsAndScreensAndAllowsSuperuser() throws Exception {
         AnalyticsExploreSession session = new AnalyticsExploreSession();
         ReflectionTestUtils.setField(session, "id", 21L);
@@ -150,7 +222,9 @@ class ReportFactoryPdfTest {
         screenVersion.setVersionNo(1);
         screenVersion.setWidth(1920);
         screenVersion.setHeight(1080);
-        screenVersion.setComponentsJson("[]");
+        screenVersion.setComponentsJson("""
+                [{"name":"单页组件","type":"number"}]
+                """);
         when(screenRepository.findById(31L)).thenReturn(Optional.of(screen));
         when(screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(31L))
                 .thenReturn(Optional.of(screenVersion));
@@ -170,7 +244,11 @@ class ReportFactoryPdfTest {
 
         // Owner allowed
         assertThat(reportFactoryService.generate(sessionPayload, 7L, false).get("status")).isEqualTo("completed");
-        assertThat(reportFactoryService.generate(screenPayload, 7L, false).get("status")).isEqualTo("completed");
+        Map<String, Object> screenRun = reportFactoryService.generate(screenPayload, 7L, false);
+        assertThat(screenRun.get("status")).isEqualTo("completed");
+        JsonNode screenSummary = (JsonNode) screenRun.get("summary");
+        assertThat(screenSummary.path("pageCount").asInt()).isEqualTo(1);
+        assertThat(screenSummary.path("componentCount").asInt()).isEqualTo(1);
 
         // Superuser allowed across users
         assertThat(reportFactoryService.generate(sessionPayload, 99L, true).get("status")).isEqualTo("completed");

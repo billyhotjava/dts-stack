@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { resolveRouteForOpen } from '../../helpers/resolveAnalyticsUrl';
 import { analyticsApi, HttpError } from '../../api/analyticsApi';
@@ -173,9 +173,20 @@ export default function ScreenExportPage() {
 	const doneRef = useRef(false);
 	const [retryNonce, setRetryNonce] = useState(0);
 
-	const query = useMemo(() => new URLSearchParams(window.location.search), []);
+	const [query] = useSearchParams();
 	const format = useMemo(() => parseFormat(query.get('format')), [query]);
 	const mode = useMemo(() => parseMode(query.get('mode')), [query]);
+	const requestedPageId = format === 'json' ? null : query.get('pageId');
+	const exportScreen = useMemo(() => {
+		if (!screen || !requestedPageId) return screen;
+		const page = screen.pages?.find((entry) => entry.id === requestedPageId);
+		return page ? {
+			...screen,
+			components: page.components,
+			backgroundColor: page.backgroundColor ?? screen.backgroundColor,
+			backgroundImage: page.backgroundImage ?? screen.backgroundImage,
+		} : null;
+	}, [requestedPageId, screen]);
 	const forcedDevice = useMemo(() => parseDevice(query.get('device')), [query]);
 	const delayMs = useMemo(() => parseDelayMs(query.get('delayMs')), [query]);
 	const requestedPixelRatio = useMemo(() => parsePixelRatio(query.get('pixelRatio')), [query]);
@@ -345,6 +356,9 @@ export default function ScreenExportPage() {
 			if (cancelled) return;
 
 			try {
+				if (!exportScreen) {
+					throw new Error('未找到要导出的大屏页面，请返回设计器确认页面已保存');
+				}
 				if (format === 'json') {
 						const payload = {
 							schema: 'dts.screen.spec',
@@ -381,7 +395,7 @@ export default function ScreenExportPage() {
 					mode: effectiveMode || mode,
 					device: effectiveDevice,
 					pixelRatio: exportPixelRatio,
-					screenSpec: buildScreenPayload(screen),
+					screenSpec: buildScreenPayload(exportScreen),
 				};
 				let rendered;
 				try {
@@ -426,10 +440,10 @@ export default function ScreenExportPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [delayMs, effectiveDevice, effectiveMode, error, exportPixelRatio, format, id, loading, mode, retryNonce, screen]);
+	}, [delayMs, effectiveDevice, effectiveMode, error, exportPixelRatio, exportScreen, format, id, loading, mode, retryNonce, screen]);
 
 	const rawTheme = screen?.theme as ScreenTheme | undefined;
-	const screenTheme = resolveScreenTheme(rawTheme, screen?.backgroundColor);
+	const screenTheme = resolveScreenTheme(rawTheme, exportScreen?.backgroundColor);
 	const screenFontFamily = resolveScreenFontFamily(screen?.fontFamily ?? screen?.customTheme?.fontFamily);
 	useScreenFontFaces();
 	useEffect(() => {
@@ -438,10 +452,10 @@ export default function ScreenExportPage() {
 		canvasRef.current.style.setProperty('--screen-font-family', screenFontFamily);
 	}, [screen, loading, screenTheme, screen?.customTheme, screenFontFamily]);
 	const isDark = screenTheme !== 'glacier';
-	const runtimePage = runtimePageId
+	const runtimePage = runtimePageId && !requestedPageId
 		? screen?.pages?.find((page) => page.id === runtimePageId)
 		: undefined;
-	const components = (runtimePage?.components ?? screen?.components ?? [])
+	const components = (runtimePage?.components ?? exportScreen?.components ?? [])
 		.filter((item) => item.visible && isVisibleForDevice(item, effectiveDevice))
 		.sort((a, b) => a.zIndex - b.zIndex);
 
@@ -617,8 +631,8 @@ export default function ScreenExportPage() {
 								style={{
 									width: exportViewport.width,
 									height: exportViewport.height,
-									backgroundColor: screen.backgroundColor || '#1e1f26',
-									backgroundImage: safeCssBackgroundUrl(screen.backgroundImage),
+									backgroundColor: exportScreen?.backgroundColor || '#1e1f26',
+									backgroundImage: safeCssBackgroundUrl(exportScreen?.backgroundImage),
 								backgroundSize: 'cover',
 								backgroundPosition: 'center',
 								fontFamily: screenFontFamily,

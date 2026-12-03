@@ -67,10 +67,19 @@ public class OpsSystemMonitorService {
         double cpuUsagePct,
         double diskUsagePct,
         long httpRequestCount,
-        double httpTotalTimeMs
+        double httpTotalTimeMs,
+        long apiRequestCount,
+        long apiServerErrorCount
     ) {}
 
-    private record ApiLatencyRaw(long requestCount, double totalTimeMs, double avgLatencyMs, double maxLatencyMs) {}
+    private record ApiLatencyRaw(
+        long requestCount,
+        double totalTimeMs,
+        double avgLatencyMs,
+        double maxLatencyMs,
+        long apiRequestCount,
+        long apiServerErrorCount
+    ) {}
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbcTemplate;
@@ -83,6 +92,9 @@ public class OpsSystemMonitorService {
 
     @Value("${dts.ops.metrics.disk-path:/}")
     private String diskMonitorPath = "/";
+
+    @Value("${dts.ops.metrics.sample-ms:60000}")
+    private long sampleIntervalMs = 60_000L;
 
     @Value("${dts.ops.peers.ingestion-metrics-url:" + DEFAULT_INGESTION_METRICS_URL + "}")
     private String ingestionMetricsUrl = DEFAULT_INGESTION_METRICS_URL;
@@ -192,7 +204,10 @@ public class OpsSystemMonitorService {
             double cpuPct = currentCpuLoadPct();
             double diskPct = currentDiskUsagePct();
             ApiLatencyRaw latency = captureApiLatencyRaw();
-            recordMetricSnapshot(new MetricSnapshot(now, heapPct, cpuPct, diskPct, latency.requestCount(), latency.totalTimeMs()));
+            recordMetricSnapshot(
+                new MetricSnapshot(now, heapPct, cpuPct, diskPct, latency.requestCount(), latency.totalTimeMs(),
+                    latency.apiRequestCount(), latency.apiServerErrorCount())
+            );
             Map<String, Object> point = buildHistoryPoint(now, heapPct, cpuPct, diskPct, latency);
             synchronized (history) {
                 history.addLast(point);
@@ -332,9 +347,35 @@ public class OpsSystemMonitorService {
         return pct instanceof Number n ? n.doubleValue() : 0.0;
     }
 
+    public Optional<Double> getWindowApiServerErrorRate(int windowMinutes) {
+        Instant cutoff = clock.instant().minus(windowMinutes, ChronoUnit.MINUTES);
+        Instant earliestBaseline = cutoff.minusMillis(sampleIntervalMs * 2);
+        MetricSnapshot baseline;
+        synchronized (metricSnapshots) {
+            baseline = metricSnapshots.stream()
+                .filter(snapshot -> !snapshot.timestamp().isBefore(earliestBaseline) && !snapshot.timestamp().isAfter(cutoff))
+                .reduce((earlier, later) -> later)
+                .orElse(null);
+        }
+        if (baseline == null) {
+            return Optional.empty();
+        }
+        ApiLatencyRaw current = captureApiLatencyRaw();
+        long requests = current.apiRequestCount() - baseline.apiRequestCount();
+        long serverErrors = current.apiServerErrorCount() - baseline.apiServerErrorCount();
+        if (requests <= 0 || serverErrors < 0 || serverErrors > requests) {
+            return Optional.empty();
+        }
+        return Optional.of(round2(100.0 * serverErrors / requests));
+    }
+
+    long maximumApiErrorWindowMinutes() {
+        return ((MAX_METRIC_SNAPSHOTS - 1L) * sampleIntervalMs) / 60_000L;
+    }
+
     private ApiLatencyRaw captureApiLatencyRaw() {
         if (meterRegistry == null) {
-            return new ApiLatencyRaw(0L, 0.0, 0.0, 0.0);
+            return new ApiLatencyRaw(0L, 0.0, 0.0, 0.0, 0L, 0L);
         }
         Collection<Timer> timers = meterRegistry.find("http.server.requests").timers();
         long totalCount = 0L;
@@ -350,7 +391,13 @@ public class OpsSystemMonitorService {
             }
         }
         double avgLatencyMs = totalCount > 0 ? round2(totalTimeMs / totalCount) : 0.0;
-        return new ApiLatencyRaw(totalCount, totalTimeMs, avgLatencyMs, round2(maxTimeMs));
+        long apiServerErrorCount = countApiRequests(OpsApiRequestMetrics.SERVER_ERROR);
+        long apiRequestCount = apiServerErrorCount + countApiRequests(OpsApiRequestMetrics.OTHER);
+        return new ApiLatencyRaw(totalCount, totalTimeMs, avgLatencyMs, round2(maxTimeMs), apiRequestCount, apiServerErrorCount);
+    }
+
+    private long countApiRequests(String result) {
+        return Math.round(meterRegistry.counter(OpsApiRequestMetrics.METER, OpsApiRequestMetrics.RESULT, result).count());
     }
 
     public Map<String, Object> currentApiLatencyStats() {

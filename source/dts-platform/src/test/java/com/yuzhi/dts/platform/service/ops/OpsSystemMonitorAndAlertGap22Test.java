@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.ops;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,8 +23,14 @@ import com.yuzhi.dts.platform.domain.security.SecurityBackupRun;
 import com.yuzhi.dts.platform.repository.ops.OpsAlertEventRepository;
 import com.yuzhi.dts.platform.repository.ops.OpsAlertRuleRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupRunRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.config.MeterFilter;
+import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
+import jakarta.servlet.ServletException;
+import java.io.IOException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,12 +49,19 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.actuate.autoconfigure.observation.ObservationAutoConfiguration;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.filter.ServerHttpObservationFilter;
+import org.springframework.web.server.ResponseStatusException;
 
 class OpsSystemMonitorAndAlertGap22Test {
 
@@ -159,13 +173,13 @@ class OpsSystemMonitorAndAlertGap22Test {
         );
 
         // < 2 samples -> empty
-        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(30, ChronoUnit.MINUTES), 30.0, 20.0, 40.0, 100L, 10_000.0));
+        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(30, ChronoUnit.MINUTES), 30.0, 20.0, 40.0, 100L, 10_000.0, 0L, 0L));
         assertThat(monitor.getWindowAverageMetric("JVM_MEMORY_PCT", 60)).isEmpty();
         assertThat(monitor.getWindowAverageMetric("API_LATENCY_MS", 60)).isEmpty();
 
         // Add samples: old baseline (t-30m), recent window (t-8m, t-2m) with latency spike
-        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(8, ChronoUnit.MINUTES), 60.0, 50.0, 70.0, 200L, 20_000.0));
-        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(2, ChronoUnit.MINUTES), 80.0, 70.0, 90.0, 210L, 25_000.0));
+        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(8, ChronoUnit.MINUTES), 60.0, 50.0, 70.0, 200L, 20_000.0, 0L, 0L));
+        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(2, ChronoUnit.MINUTES), 80.0, 70.0, 90.0, 210L, 25_000.0, 0L, 0L));
 
         // 10-minute window includes only t-8m and t-2m
         assertThat(monitor.getWindowAverageMetric("JVM_MEMORY_PCT", 10)).contains(70.0);
@@ -180,12 +194,12 @@ class OpsSystemMonitorAndAlertGap22Test {
         assertThat(monitor.getWindowAverageMetric("API_LATENCY_MS", 60)).contains(136.36);
 
         // 0 new requests inside a short window => 0.0ms latency (allows recovery)
-        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(1, ChronoUnit.MINUTES), 40.0, 10.0, 50.0, 210L, 25_000.0));
+        monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.minus(1, ChronoUnit.MINUTES), 40.0, 10.0, 50.0, 210L, 25_000.0, 0L, 0L));
         assertThat(monitor.getWindowAverageMetric("API_LATENCY_MS", 3)).contains(0.0);
 
         // Ring buffer is bounded at 720 entries
         for (int i = 0; i < 800; i++) {
-            monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.plusSeconds(i), 50.0, 20.0, 60.0, 300L + i, 30_000.0 + i * 10.0));
+            monitor.recordMetricSnapshot(new OpsSystemMonitorService.MetricSnapshot(base.plusSeconds(i), 50.0, 20.0, 60.0, 300L + i, 30_000.0 + i * 10.0, 0L, 0L));
         }
         assertThat(monitor.metricSnapshotCount()).isEqualTo(720);
     }
@@ -224,6 +238,83 @@ class OpsSystemMonitorAndAlertGap22Test {
         // Cumulative avg is (500 + 1000) / 12 = 125ms, whereas 5m window delta avg is 1000 / 2 = 500ms!
         assertThat(monitor.currentApiAvgLatencyMs()).isEqualTo(125.0);
         assertThat(monitor.getWindowAverageMetric("API_LATENCY_MS", 5)).contains(500.0);
+    }
+
+    @Test
+    void apiServerErrorRuleUsesWindowTrafficAndOnlyRecoversWithObservedRequests() throws IOException, ServletException {
+        Instant t0 = Instant.parse("2026-12-02T11:00:00Z");
+        MutableClock clock = new MutableClock(t0);
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("http.server.requests"));
+        ObservationRegistry observations = ObservationRegistry.create();
+        observations.observationConfig()
+            .observationHandler(new DefaultMeterObservationHandler(registry))
+            .observationHandler(new OpsApiRequestMetrics(registry));
+        ServerHttpObservationFilter filter = new ServerHttpObservationFilter(observations);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        OpsSystemMonitorService monitor = new OpsSystemMonitorService(mock(DataSource.class), jdbc, registry, null, null, clock);
+        OpsAlertRuleRepository rules = mock(OpsAlertRuleRepository.class);
+        OpsAlertEventRepository events = mock(OpsAlertEventRepository.class);
+        OpsAlertRuleService service = new OpsAlertRuleService(rules, events, jdbc, monitor);
+        OpsAlertRule rule = new OpsAlertRule();
+        rule.setName("平台 API 5xx");
+        rule.setMetricType("API_ERROR_RATE");
+        rule.setOperator("GTE");
+        rule.setThresholdValue(25.0);
+        rule.setWindowMinutes(1_440);
+        assertThatThrownBy(() -> service.createRule(rule, "operator"))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("统计窗口至多");
+        rule.setWindowMinutes(5);
+        service.createRule(rule, "operator");
+        when(rules.findByEnabledTrueOrderByUpdatedAtDesc()).thenReturn(List.of(rule));
+
+        recordHttpResponse(filter, "/api/catalog", 503);
+        monitor.sampleSnapshot();
+        clock.set(t0.plus(20, ChronoUnit.MINUTES));
+        monitor.sampleSnapshot();
+        clock.set(t0.plus(25, ChronoUnit.MINUTES));
+        recordHttpResponse(filter, "/api/catalog", 200);
+        recordHttpResponse(filter, "/api/catalog", 400);
+        recordHttpResponse(filter, "/api/another-route", 503);
+        recordHttpResponse(filter, "/management/health", 503);
+        assertThat(service.evaluateAllRules()).containsEntry("triggered", 1).containsEntry("insufficientData", 0);
+        ArgumentCaptor<OpsAlertEvent> captured = ArgumentCaptor.forClass(OpsAlertEvent.class);
+        verify(events).save(captured.capture());
+        OpsAlertEvent event = captured.getValue();
+        assertThat(event.getObservedValue()).isEqualTo(33.33);
+        when(events.existsByRuleIdAndStatus(rule.getId(), "OPEN")).thenReturn(true);
+        when(events.findByRuleIdAndStatusIn(rule.getId(), List.of("OPEN", "ACKED"))).thenReturn(List.of(event));
+
+        monitor.sampleSnapshot();
+        clock.set(t0.plus(31, ChronoUnit.MINUTES));
+        assertThat(service.evaluateAllRules()).containsEntry("resolved", 0).containsEntry("insufficientData", 1);
+        assertThat(event.getStatus()).isEqualTo("OPEN");
+
+        recordHttpResponse(filter, "/api/catalog", 200);
+        assertThat(service.evaluateAllRules()).containsEntry("resolved", 1).containsEntry("insufficientData", 0);
+        assertThat(event.getStatus()).isEqualTo("RESOLVED");
+    }
+
+    @Test
+    void bootAutomaticallyRegistersApiRequestObservations() {
+        new ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(ObservationAutoConfiguration.class))
+            .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+            .withUserConfiguration(OpsApiRequestMetrics.class)
+            .run(context -> {
+                ObservationRegistry observations = context.getBean(ObservationRegistry.class);
+                recordHttpResponse(new ServerHttpObservationFilter(observations), "/api/catalog", 503);
+                MeterRegistry registry = context.getBean(MeterRegistry.class);
+                assertThat(registry.counter(OpsApiRequestMetrics.METER, OpsApiRequestMetrics.RESULT, OpsApiRequestMetrics.SERVER_ERROR).count())
+                    .isEqualTo(1.0);
+            });
+    }
+
+    private static void recordHttpResponse(ServerHttpObservationFilter filter, String path, int status)
+        throws IOException, ServletException {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", path), response, (request, result) -> response.setStatus(status));
     }
 
     @Test

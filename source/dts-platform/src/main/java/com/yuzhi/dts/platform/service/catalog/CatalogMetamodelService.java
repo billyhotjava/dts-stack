@@ -520,7 +520,7 @@ public class CatalogMetamodelService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求体不能为空");
         }
         CatalogMetamodelRelation existing = relationRepo
-            .findById(id)
+            .findForUpdateById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "元模型关系不存在"));
 
         String code = existing.getCode();
@@ -549,15 +549,17 @@ public class CatalogMetamodelService {
         String cardinality = StringUtils.hasText(req.cardinality())
             ? requireCardinality(req.cardinality())
             : existing.getCardinality();
+        boolean directional = req.directional() == null ? existing.isDirectional() : req.directional();
+        if (!cardinality.equals(existing.getCardinality()) || directional != existing.isDirectional()) {
+            requireCompatibleRelationInstances(existing.getCode(), cardinality, directional);
+        }
 
         existing.setCode(code);
         existing.setName(name);
         existing.setSourceTypeCode(sourceTypeCode);
         existing.setTargetTypeCode(targetTypeCode);
         existing.setCardinality(cardinality);
-        if (req.directional() != null) {
-            existing.setDirectional(req.directional());
-        }
+        existing.setDirectional(directional);
         if (req.description() != null) {
             existing.setDescription(trimToNull(req.description()));
         }
@@ -578,7 +580,7 @@ public class CatalogMetamodelService {
 
     public void deleteRelation(UUID id, String actor) {
         CatalogMetamodelRelation existing = relationRepo
-            .findById(id)
+            .findForUpdateById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "元模型关系不存在"));
         if (relationInstanceRepo.existsByRelationCode(existing.getCode())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该元模型关系已被资产实例引用，请先解除关联");
@@ -766,7 +768,7 @@ public class CatalogMetamodelService {
         }
         String relationCode = requireValidCode(req.relationCode(), "元模型关系编码");
         CatalogMetamodelRelation relation = relationRepo
-            .findByCode(relationCode)
+            .findForUpdateByCode(relationCode)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "元模型关系不存在: " + relationCode));
         if (!relation.isEnabled()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "元模型关系已停用: " + relationCode);
@@ -806,9 +808,14 @@ public class CatalogMetamodelService {
             );
         }
 
-        if (relationInstanceRepo.findByRelationCodeAndSourceAssetIdAndTargetAssetId(relationCode, sourceId, targetId).isPresent()) {
+        if (
+            relationInstanceRepo.findByRelationCodeAndSourceAssetIdAndTargetAssetId(relationCode, sourceId, targetId).isPresent() ||
+            (!relation.isDirectional() &&
+                relationInstanceRepo.findByRelationCodeAndSourceAssetIdAndTargetAssetId(relationCode, targetId, sourceId).isPresent())
+        ) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "相同的资产关系实例已存在");
         }
+        requireAvailableRelationEndpoints(relation, sourceId, targetId);
 
         String propsJson = trimToNull(req.propertiesJson());
         if (propsJson != null) {
@@ -842,6 +849,51 @@ public class CatalogMetamodelService {
             )
         );
         return toRelationView(saved, relation, assetId);
+    }
+
+    private void requireAvailableRelationEndpoints(CatalogMetamodelRelation relation, UUID sourceId, UUID targetId) {
+        String code = relation.getCode();
+        String cardinality = relation.getCardinality();
+        boolean sourceOccupied = uniqueSource(cardinality) && relationInstanceRepo.existsByRelationCodeAndSourceAssetId(code, sourceId);
+        boolean targetOccupied = uniqueTarget(cardinality) && relationInstanceRepo.existsByRelationCodeAndTargetAssetId(code, targetId);
+        boolean oppositeRoleOccupied = !relation.isDirectional() && "ONE_TO_ONE".equals(cardinality) && (
+            relationInstanceRepo.existsByRelationCodeAndTargetAssetId(code, sourceId) ||
+            relationInstanceRepo.existsByRelationCodeAndSourceAssetId(code, targetId)
+        );
+        if (sourceOccupied || targetOccupied || oppositeRoleOccupied) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "资产已存在关联，无法满足该关系定义的基数");
+        }
+    }
+
+    private void requireCompatibleRelationInstances(String code, String cardinality, boolean directional) {
+        Set<UUID> sources = new HashSet<>();
+        Set<UUID> targets = !directional && "ONE_TO_ONE".equals(cardinality) ? sources : new HashSet<>();
+        Set<UnorderedAssetPair> pairs = new HashSet<>();
+        for (var ends : relationInstanceRepo.findEndpointsByRelationCode(code)) {
+            UUID source = ends.getSourceAssetId();
+            UUID target = ends.getTargetAssetId();
+            if (
+                (!directional && !pairs.add(UnorderedAssetPair.of(source, target))) ||
+                (uniqueSource(cardinality) && !sources.add(source)) ||
+                (uniqueTarget(cardinality) && !targets.add(target))
+            ) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "已有资产关联与调整后的方向或基数冲突，请先解除冲突关联");
+            }
+        }
+    }
+
+    private static boolean uniqueSource(String cardinality) {
+        return "ONE_TO_ONE".equals(cardinality) || "MANY_TO_ONE".equals(cardinality);
+    }
+
+    private static boolean uniqueTarget(String cardinality) {
+        return "ONE_TO_ONE".equals(cardinality) || "ONE_TO_MANY".equals(cardinality);
+    }
+
+    private record UnorderedAssetPair(UUID first, UUID second) {
+        static UnorderedAssetPair of(UUID source, UUID target) {
+            return source.compareTo(target) <= 0 ? new UnorderedAssetPair(source, target) : new UnorderedAssetPair(target, source);
+        }
     }
 
     public void deleteCustomRelationInstance(UUID assetId, UUID instanceId, String actor, String activeDept) {

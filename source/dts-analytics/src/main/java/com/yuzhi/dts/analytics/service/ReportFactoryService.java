@@ -18,6 +18,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
 import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -34,6 +35,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 public class ReportFactoryService {
+
+    private static final int SCREEN_REPORT_COMPONENT_LIMIT_PER_PAGE = 10;
 
     private final AnalyticsReportTemplateRepository reportTemplateRepository;
     private final AnalyticsReportRunRepository reportRunRepository;
@@ -349,8 +352,8 @@ public class ReportFactoryService {
                         .findFirstByScreenIdOrderByVersionNoDesc(screenId)
                         .orElseThrow(() -> new IllegalArgumentException("screen version not found")));
 
-        JsonNode components = parseJson(version.getComponentsJson());
-        ArrayNode componentArray = components != null && components.isArray() ? (ArrayNode) components : objectMapper.createArrayNode();
+        List<ScreenReportPage> pages = screenReportPages(version);
+        int componentCount = pages.stream().mapToInt(page -> page.components().size()).sum();
         String title = trimToNull(version.getName()) == null ? "大屏报告" : version.getName();
 
         StringBuilder md = new StringBuilder();
@@ -358,22 +361,16 @@ public class ReportFactoryService {
         md.append("## 大屏概览\n");
         md.append("- 分辨率：").append(version.getWidth()).append(" x ").append(version.getHeight()).append("\n");
         md.append("- 主题：").append(safeText(version.getTheme())).append("\n");
-        md.append("- 组件数：").append(componentArray.size()).append("\n\n");
+        md.append("- 页面数：").append(pages.size()).append("\n");
+        md.append("- 组件数：").append(componentCount).append("\n\n");
         md.append("## 关键组件\n");
-        int index = 1;
-        for (JsonNode component : componentArray) {
-            if (index > 10) {
-                break;
+        for (ScreenReportPage page : pages) {
+            if (page.name() != null) {
+                md.append("- ").append(page.name()).append("（").append(page.components().size()).append(" 个组件）\n\n");
             }
-            String type = safeText(component.path("type").asText(""));
-            String name = safeText(component.path("name").asText(""));
-            md.append(index).append(". ").append(name.isBlank() ? type : name).append(" (").append(type).append(")\n");
-            index++;
+            appendScreenReportComponents(md, page.components());
         }
-        if (componentArray.isEmpty()) {
-            md.append("1. （暂无组件）\n");
-        }
-        md.append("\n## 风险提示\n");
+        md.append("## 风险提示\n");
         md.append("- 检查关键卡片的数据源可用性。\n");
         md.append("- 确认筛选变量默认值符合发布口径。\n");
         md.append("- 建议增加巡检与告警联动。\n");
@@ -385,10 +382,42 @@ public class ReportFactoryService {
         summary.put("sourceId", screenId);
         summary.put("screenId", screen.getId());
         summary.put("screenVersion", version.getVersionNo());
-        summary.put("componentCount", componentArray.size());
+        summary.put("pageCount", pages.size());
+        summary.put("componentCount", componentCount);
         summary.put("templateSections", sectionTitles(templateSpec));
         summary.put("generatedAt", Instant.now());
         return new ReportContent(md.toString(), html, summary);
+    }
+
+    private List<ScreenReportPage> screenReportPages(AnalyticsScreenVersion version) {
+        JsonNode pages = parseJson(version.getPagesJson());
+        if (!pages.isArray() || pages.isEmpty()) {
+            JsonNode components = parseJson(version.getComponentsJson());
+            return List.of(new ScreenReportPage(null, components instanceof ArrayNode array ? array : objectMapper.createArrayNode()));
+        }
+        List<ScreenReportPage> result = new ArrayList<>();
+        for (JsonNode page : pages) {
+            String name = trimToNull(page.path("name").asText("").replace('\r', ' ').replace('\n', ' '));
+            ArrayNode components = page.path("components") instanceof ArrayNode array ? array : objectMapper.createArrayNode();
+            result.add(new ScreenReportPage(name == null ? "页面 " + (result.size() + 1) : name, components));
+        }
+        return result;
+    }
+
+    private void appendScreenReportComponents(StringBuilder markdown, ArrayNode components) {
+        int listed = Math.min(components.size(), SCREEN_REPORT_COMPONENT_LIMIT_PER_PAGE);
+        for (int index = 0; index < listed; index++) {
+            JsonNode component = components.get(index);
+            String type = component.path("type").asText("");
+            String name = component.path("name").asText("");
+            markdown.append(index + 1).append(". ").append(name.isBlank() ? type : name).append(" (").append(type).append(")\n");
+        }
+        if (listed == 0) {
+            markdown.append("1. （暂无组件）\n");
+        } else if (listed < components.size()) {
+            markdown.append("\n其余 ").append(components.size() - listed).append(" 个组件未列出。\n");
+        }
+        markdown.append("\n");
     }
 
     private boolean canReadScreen(AnalyticsScreen screen, Long actorUserId) {
@@ -589,4 +618,6 @@ public class ReportFactoryService {
     }
 
     private record ReportContent(String markdown, String html, Map<String, Object> summary) {}
+
+    private record ScreenReportPage(String name, ArrayNode components) {}
 }

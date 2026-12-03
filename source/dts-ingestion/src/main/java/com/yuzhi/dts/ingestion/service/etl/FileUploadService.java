@@ -442,6 +442,9 @@ public class FileUploadService {
                 try {
                     var output = logParseService.parseDetailed(new ByteArrayInputStream(plain), logTemplate, logRegex);
                     var pr = output.parseResult();
+                    if (pr.rows().isEmpty() && output.unmatchedCount() > 0) {
+                        throw new IllegalArgumentException("日志未解析出有效记录，无法落地 ODS。" + output.errorSummary());
+                    }
                     return new ParsedFileRows(
                         fileId,
                         originalName,

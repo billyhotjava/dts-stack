@@ -39,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class OpsAlertRuleService {
 
     private static final Logger log = LoggerFactory.getLogger(OpsAlertRuleService.class);
+    private static final String API_ERROR_RATE = "API_ERROR_RATE";
     private static final Set<String> VALID_METRICS = Set.of(
         "FAILURE_COUNT",
         "FAILURE_RATE",
@@ -49,7 +50,8 @@ public class OpsAlertRuleService {
         "DISK_USAGE",
         "DISK_USAGE_PCT",
         "BACKUP_FAILURE",
-        "API_LATENCY_MS"
+        "API_LATENCY_MS",
+        API_ERROR_RATE
     );
     private static final Set<String> VALID_OPERATORS = Set.of("GT", "GTE", "LT", "LTE");
     private static final Set<String> BACKUP_FAILURE_RESULTS = Set.of("FAIL", "FAILED", "ERROR", "TIMEOUT");
@@ -101,11 +103,13 @@ public class OpsAlertRuleService {
         }
         String metric = normalizeMetric(req.getMetricType());
         String op = normalizeOperator(req.getOperator());
+        int windowMinutes = req.getWindowMinutes() != null && req.getWindowMinutes() > 0 ? req.getWindowMinutes() : 60;
+        validateMetricScope(metric, req.getTargetFilter(), windowMinutes);
         req.setId(UUID.randomUUID());
         req.setName(req.getName().trim());
         req.setMetricType(metric);
         req.setOperator(op);
-        req.setWindowMinutes(req.getWindowMinutes() != null && req.getWindowMinutes() > 0 ? req.getWindowMinutes() : 60);
+        req.setWindowMinutes(windowMinutes);
         req.setSeverity(normalizeSeverity(req.getSeverity()));
         req.setEnabled(req.getEnabled() == null || Boolean.TRUE.equals(req.getEnabled()));
         req.setCreatedBy(actor);
@@ -123,11 +127,25 @@ public class OpsAlertRuleService {
         if (StringUtils.hasText(patch.getOperator())) existing.setOperator(normalizeOperator(patch.getOperator()));
         if (patch.getThresholdValue() != null) existing.setThresholdValue(patch.getThresholdValue());
         if (patch.getWindowMinutes() != null && patch.getWindowMinutes() > 0) existing.setWindowMinutes(patch.getWindowMinutes());
+        validateMetricScope(existing.getMetricType(), existing.getTargetFilter(), existing.getWindowMinutes());
         if (StringUtils.hasText(patch.getSeverity())) existing.setSeverity(normalizeSeverity(patch.getSeverity()));
         if (patch.getEnabled() != null) existing.setEnabled(patch.getEnabled());
         if (patch.getOwnerLogin() != null) existing.setOwnerLogin(StringUtils.hasText(patch.getOwnerLogin()) ? patch.getOwnerLogin().trim() : null);
         existing.setUpdatedAt(Instant.now());
         return ruleRepo.save(existing);
+    }
+
+    private void validateMetricScope(String metric, String targetFilter, int windowMinutes) {
+        if (!API_ERROR_RATE.equals(metric)) {
+            return;
+        }
+        if (StringUtils.hasText(targetFilter)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "平台 API 错误率按全局统计，请清空对象过滤");
+        }
+        long maxWindow = systemMonitorService.maximumApiErrorWindowMinutes();
+        if (windowMinutes > maxWindow) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "平台 API 错误率统计窗口至多 " + maxWindow + " 分钟");
+        }
     }
 
     public void deleteRule(UUID id) {
@@ -176,12 +194,18 @@ public class OpsAlertRuleService {
         int evaluated = 0;
         int triggered = 0;
         int resolved = 0;
+        int insufficientData = 0;
         List<Map<String, Object>> details = new ArrayList<>();
 
         for (OpsAlertRule rule : rules) {
             evaluated++;
             try {
-                double observed = observeMetric(rule);
+                Optional<Double> observation = observeMetric(rule);
+                if (observation.isEmpty()) {
+                    insufficientData++;
+                    continue;
+                }
+                double observed = observation.orElseThrow();
                 boolean breaching = matchesThreshold(observed, rule.getOperator(), rule.getThresholdValue());
                 boolean hasActiveEvent =
                     eventRepo.existsByRuleIdAndStatus(rule.getId(), "OPEN") ||
@@ -244,6 +268,7 @@ public class OpsAlertRuleService {
         resp.put("evaluated", evaluated);
         resp.put("triggered", triggered);
         resp.put("resolved", resolved);
+        resp.put("insufficientData", insufficientData);
         resp.put("details", details);
         return resp;
     }
@@ -272,14 +297,17 @@ public class OpsAlertRuleService {
         return count;
     }
 
-    private double observeMetric(OpsAlertRule rule) {
+    private Optional<Double> observeMetric(OpsAlertRule rule) {
         int minutes = rule.getWindowMinutes() != null && rule.getWindowMinutes() > 0 ? rule.getWindowMinutes() : 60;
+        if (API_ERROR_RATE.equals(rule.getMetricType())) {
+            return systemMonitorService.getWindowApiServerErrorRate(minutes);
+        }
         Instant sinceInstant = Instant.now().minus(minutes, ChronoUnit.MINUTES);
         Timestamp since = Timestamp.from(sinceInstant);
         String filter = StringUtils.hasText(rule.getTargetFilter()) ? rule.getTargetFilter().trim() : null;
         String like = filter != null ? toContainsLikePattern(filter) : null;
 
-        return switch (rule.getMetricType()) {
+        return Optional.of(switch (rule.getMetricType()) {
             case "JVM_MEMORY_PCT" -> observeSystemMetric("JVM_MEMORY_PCT", minutes, systemMonitorService::currentHeapUsagePct);
             case "CPU_USAGE_PCT" -> observeSystemMetric("CPU_USAGE_PCT", minutes, systemMonitorService::currentCpuLoadPct);
             case "DISK_USAGE", "DISK_USAGE_PCT" -> observeSystemMetric(rule.getMetricType(), minutes, systemMonitorService::currentDiskUsagePct);
@@ -391,7 +419,7 @@ public class OpsAlertRuleService {
                 yield maxDur != null ? maxDur : 0.0;
             }
             default -> 0.0;
-        };
+        });
     }
 
     private double observeSystemMetric(String metricType, int windowMinutes, DoubleSupplier fallback) {

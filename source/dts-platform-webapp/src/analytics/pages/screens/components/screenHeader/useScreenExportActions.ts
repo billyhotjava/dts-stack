@@ -22,6 +22,7 @@ type PreviewDeviceMode = 'auto' | 'pc' | 'tablet' | 'mobile';
 interface UseScreenExportActionsParams {
     id?: string;
     persistedConfig: ScreenConfig;
+    currentPageId?: string;
     previewDeviceMode: PreviewDeviceMode;
     screenName?: string;
 }
@@ -81,6 +82,7 @@ function resolveExportErrorMessage(error: unknown): string {
 export function useScreenExportActions({
     id,
     persistedConfig,
+    currentPageId,
     previewDeviceMode,
     screenName,
 }: UseScreenExportActionsParams) {
@@ -128,6 +130,9 @@ export function useScreenExportActions({
         params.set('format', format);
         params.set('mode', 'draft');
         params.set('pixelRatio', String(resolveExportPixelRatio(format, previewDeviceMode)));
+        if (currentPageId) {
+            params.set('pageId', currentPageId);
+        }
         if (previewDeviceMode !== 'auto') {
             params.set('device', previewDeviceMode);
         }
@@ -136,7 +141,7 @@ export function useScreenExportActions({
         if (!popup) {
             throw new Error('请允许弹窗后重试导出');
         }
-    }, [id, previewDeviceMode]);
+    }, [currentPageId, id, previewDeviceMode]);
 
     const renderExportByServer = useCallback(async (format: ScreenExportFormat): Promise<ScreenExportRenderResult> => {
         if (!id) {
