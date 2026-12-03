@@ -76,14 +76,13 @@ public class OpsSystemMonitorService {
         long requestCount,
         double totalTimeMs,
         double avgLatencyMs,
-        double maxLatencyMs,
-        long apiRequestCount,
-        long apiServerErrorCount
+        double maxLatencyMs
     ) {}
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbcTemplate;
     private final MeterRegistry meterRegistry;
+    private final OpsApiRequestMetrics apiRequestMetrics;
     private final PlatformOutboundAdminProperties outboundAdminProperties;
     private final RestTemplate restTemplate;
     private final Clock clock;
@@ -113,7 +112,8 @@ public class OpsSystemMonitorService {
         DataSource dataSource,
         JdbcTemplate jdbcTemplate,
         ObjectProvider<MeterRegistry> meterRegistryProvider,
-        ObjectProvider<PlatformOutboundAdminProperties> outboundAdminPropertiesProvider
+        ObjectProvider<PlatformOutboundAdminProperties> outboundAdminPropertiesProvider,
+        OpsApiRequestMetrics apiRequestMetrics
     ) {
         this(
             dataSource,
@@ -121,7 +121,8 @@ public class OpsSystemMonitorService {
             meterRegistryProvider != null ? meterRegistryProvider.getIfAvailable() : null,
             outboundAdminPropertiesProvider != null ? outboundAdminPropertiesProvider.getIfAvailable() : null,
             null,
-            Clock.systemUTC()
+            Clock.systemUTC(),
+            apiRequestMetrics
         );
     }
 
@@ -134,7 +135,7 @@ public class OpsSystemMonitorService {
         JdbcTemplate jdbcTemplate,
         @Nullable MeterRegistry meterRegistry
     ) {
-        this(dataSource, jdbcTemplate, meterRegistry, null, null, Clock.systemUTC());
+        this(dataSource, jdbcTemplate, meterRegistry, null, null, Clock.systemUTC(), null);
     }
 
     OpsSystemMonitorService(
@@ -143,11 +144,13 @@ public class OpsSystemMonitorService {
         @Nullable MeterRegistry meterRegistry,
         @Nullable PlatformOutboundAdminProperties outboundAdminProperties,
         @Nullable RestTemplate restTemplate,
-        @Nullable Clock clock
+        @Nullable Clock clock,
+        @Nullable OpsApiRequestMetrics apiRequestMetrics
     ) {
         this.dataSource = dataSource;
         this.jdbcTemplate = jdbcTemplate;
         this.meterRegistry = meterRegistry;
+        this.apiRequestMetrics = apiRequestMetrics;
         this.outboundAdminProperties = outboundAdminProperties;
         this.clock = clock != null ? clock : Clock.systemUTC();
         if (restTemplate != null) {
@@ -204,9 +207,12 @@ public class OpsSystemMonitorService {
             double cpuPct = currentCpuLoadPct();
             double diskPct = currentDiskUsagePct();
             ApiLatencyRaw latency = captureApiLatencyRaw();
+            OpsApiRequestMetrics.Counts apiCounts = apiRequestMetrics == null
+                ? new OpsApiRequestMetrics.Counts(0L, 0L)
+                : apiRequestMetrics.counts();
             recordMetricSnapshot(
                 new MetricSnapshot(now, heapPct, cpuPct, diskPct, latency.requestCount(), latency.totalTimeMs(),
-                    latency.apiRequestCount(), latency.apiServerErrorCount())
+                    apiCounts.requests(), apiCounts.serverErrors())
             );
             Map<String, Object> point = buildHistoryPoint(now, heapPct, cpuPct, diskPct, latency);
             synchronized (history) {
@@ -357,12 +363,12 @@ public class OpsSystemMonitorService {
                 .reduce((earlier, later) -> later)
                 .orElse(null);
         }
-        if (baseline == null) {
+        if (baseline == null || apiRequestMetrics == null) {
             return Optional.empty();
         }
-        ApiLatencyRaw current = captureApiLatencyRaw();
-        long requests = current.apiRequestCount() - baseline.apiRequestCount();
-        long serverErrors = current.apiServerErrorCount() - baseline.apiServerErrorCount();
+        OpsApiRequestMetrics.Counts current = apiRequestMetrics.counts();
+        long requests = current.requests() - baseline.apiRequestCount();
+        long serverErrors = current.serverErrors() - baseline.apiServerErrorCount();
         if (requests <= 0 || serverErrors < 0 || serverErrors > requests) {
             return Optional.empty();
         }
@@ -375,7 +381,7 @@ public class OpsSystemMonitorService {
 
     private ApiLatencyRaw captureApiLatencyRaw() {
         if (meterRegistry == null) {
-            return new ApiLatencyRaw(0L, 0.0, 0.0, 0.0, 0L, 0L);
+            return new ApiLatencyRaw(0L, 0.0, 0.0, 0.0);
         }
         Collection<Timer> timers = meterRegistry.find("http.server.requests").timers();
         long totalCount = 0L;
@@ -391,13 +397,7 @@ public class OpsSystemMonitorService {
             }
         }
         double avgLatencyMs = totalCount > 0 ? round2(totalTimeMs / totalCount) : 0.0;
-        long apiServerErrorCount = countApiRequests(OpsApiRequestMetrics.SERVER_ERROR);
-        long apiRequestCount = apiServerErrorCount + countApiRequests(OpsApiRequestMetrics.OTHER);
-        return new ApiLatencyRaw(totalCount, totalTimeMs, avgLatencyMs, round2(maxTimeMs), apiRequestCount, apiServerErrorCount);
-    }
-
-    private long countApiRequests(String result) {
-        return Math.round(meterRegistry.counter(OpsApiRequestMetrics.METER, OpsApiRequestMetrics.RESULT, result).count());
+        return new ApiLatencyRaw(totalCount, totalTimeMs, avgLatencyMs, round2(maxTimeMs));
     }
 
     public Map<String, Object> currentApiLatencyStats() {

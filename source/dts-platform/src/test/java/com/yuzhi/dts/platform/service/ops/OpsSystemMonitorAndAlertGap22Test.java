@@ -23,12 +23,10 @@ import com.yuzhi.dts.platform.domain.security.SecurityBackupRun;
 import com.yuzhi.dts.platform.repository.ops.OpsAlertEventRepository;
 import com.yuzhi.dts.platform.repository.ops.OpsAlertRuleRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityBackupRunRepository;
-import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.config.MeterFilter;
-import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.micrometer.observation.ObservationRegistry;
+import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.sql.Timestamp;
@@ -49,18 +47,15 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.boot.actuate.autoconfigure.observation.ObservationAutoConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockAsyncContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.filter.ServerHttpObservationFilter;
 import org.springframework.web.server.ResponseStatusException;
 
 class OpsSystemMonitorAndAlertGap22Test {
@@ -136,7 +131,8 @@ class OpsSystemMonitorAndAlertGap22Test {
             null,
             adminProps,
             restTemplate,
-            Clock.systemUTC()
+            Clock.systemUTC(),
+            null
         );
 
         Map<String, Object> adminInfo = monitor.probePeer("dts-admin", monitor.getAdminMetricsUrl());
@@ -169,7 +165,8 @@ class OpsSystemMonitorAndAlertGap22Test {
             null,
             null,
             new RestTemplate(),
-            clock
+            clock,
+            null
         );
 
         // < 2 samples -> empty
@@ -218,7 +215,8 @@ class OpsSystemMonitorAndAlertGap22Test {
             registry,
             null,
             new RestTemplate(),
-            clock
+            clock,
+            null
         );
 
         // Historical fast requests before window
@@ -245,14 +243,10 @@ class OpsSystemMonitorAndAlertGap22Test {
         Instant t0 = Instant.parse("2026-12-02T11:00:00Z");
         MutableClock clock = new MutableClock(t0);
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
-        registry.config().meterFilter(MeterFilter.denyNameStartsWith("http.server.requests"));
-        ObservationRegistry observations = ObservationRegistry.create();
-        observations.observationConfig()
-            .observationHandler(new DefaultMeterObservationHandler(registry))
-            .observationHandler(new OpsApiRequestMetrics(registry));
-        ServerHttpObservationFilter filter = new ServerHttpObservationFilter(observations);
+        registry.config().meterFilter(MeterFilter.deny());
+        OpsApiRequestMetrics filter = new OpsApiRequestMetrics(registry);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        OpsSystemMonitorService monitor = new OpsSystemMonitorService(mock(DataSource.class), jdbc, registry, null, null, clock);
+        OpsSystemMonitorService monitor = new OpsSystemMonitorService(mock(DataSource.class), jdbc, registry, null, null, clock, filter);
         OpsAlertRuleRepository rules = mock(OpsAlertRuleRepository.class);
         OpsAlertEventRepository events = mock(OpsAlertEventRepository.class);
         OpsAlertRuleService service = new OpsAlertRuleService(rules, events, jdbc, monitor);
@@ -297,21 +291,39 @@ class OpsSystemMonitorAndAlertGap22Test {
     }
 
     @Test
-    void bootAutomaticallyRegistersApiRequestObservations() {
-        new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(ObservationAutoConfiguration.class))
-            .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-            .withUserConfiguration(OpsApiRequestMetrics.class)
-            .run(context -> {
-                ObservationRegistry observations = context.getBean(ObservationRegistry.class);
-                recordHttpResponse(new ServerHttpObservationFilter(observations), "/api/catalog", 503);
-                MeterRegistry registry = context.getBean(MeterRegistry.class);
-                assertThat(registry.counter(OpsApiRequestMetrics.METER, OpsApiRequestMetrics.RESULT, OpsApiRequestMetrics.SERVER_ERROR).count())
-                    .isEqualTo(1.0);
-            });
+    void countsAsyncRequestOnceWithItsFinalStatus() throws IOException, ServletException {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        OpsApiRequestMetrics filter = new OpsApiRequestMetrics(registry);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/platform/api/catalog");
+        request.setContextPath("/platform");
+        request.setAsyncSupported(true);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) -> req.startAsync(req, res));
+
+        MockAsyncContext async = (MockAsyncContext) request.getAsyncContext();
+        async.getListeners().getFirst().onTimeout(new AsyncEvent(async));
+        assertThat(filter.counts()).isEqualTo(new OpsApiRequestMetrics.Counts(0L, 0L));
+
+        response.setStatus(503);
+        async.complete();
+        assertThat(filter.counts()).isEqualTo(new OpsApiRequestMetrics.Counts(1L, 1L));
+        assertThat(registry.get(OpsApiRequestMetrics.METER).tag(OpsApiRequestMetrics.RESULT, OpsApiRequestMetrics.SERVER_ERROR)
+            .functionCounter().count()).isEqualTo(1.0);
     }
 
-    private static void recordHttpResponse(ServerHttpObservationFilter filter, String path, int status)
+    @Test
+    void recordsUnhandledRequestFailureWithoutSuppressingIt() {
+        OpsApiRequestMetrics filter = new OpsApiRequestMetrics(new SimpleMeterRegistry());
+        ServletException failure = new ServletException("unexpected controller failure");
+        assertThatThrownBy(() -> filter.doFilter(
+            new MockHttpServletRequest("GET", "/api/catalog"),
+            new MockHttpServletResponse(),
+            (request, response) -> { throw failure; }
+        )).isSameAs(failure);
+        assertThat(filter.counts()).isEqualTo(new OpsApiRequestMetrics.Counts(1L, 1L));
+    }
+
+    private static void recordHttpResponse(OpsApiRequestMetrics filter, String path, int status)
         throws IOException, ServletException {
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(new MockHttpServletRequest("GET", path), response, (request, result) -> response.setStatus(status));

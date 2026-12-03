@@ -12,6 +12,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Base64;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -389,6 +390,23 @@ class ScreenServerRenderExportServiceTest {
         try (PDDocument doc = PDDocument.load(pdf)) {
             assertThat(doc.getNumberOfPages()).isEqualTo(1);
         }
+    }
+
+    @Test
+    void renderFromSnapshotPng_distinguishesChineseSealGlyphs() throws Exception {
+        String snapshot = "data:image/png;base64," + Base64.getEncoder().encodeToString(solidColorPng(640, 360, Color.BLACK));
+        ScreenServerRenderExportService service = new ScreenServerRenderExportService();
+        byte[] seal = service.renderFromSnapshotPng(snapshot, 640, 360, false, "",
+                "密级: INTERNAL | 快照: a9424138");
+        byte[] swapped = service.renderFromSnapshotPng(snapshot, 640, 360, false, "",
+                "快照: INTERNAL | 密级: a9424138");
+        BufferedImage first = ImageIO.read(new ByteArrayInputStream(seal));
+        BufferedImage second = ImageIO.read(new ByteArrayInputStream(swapped));
+
+        // The labels have equal width but different Chinese glyphs. Placeholder boxes would yield identical pixels.
+        int[] firstBadge = first.getRGB(350, 314, 280, 34, null, 0, 280);
+        int[] secondBadge = second.getRGB(350, 314, 280, 34, null, 0, 280);
+        assertThat(Arrays.equals(firstBadge, secondBadge)).isFalse();
     }
 
     private byte[] solidColorPng(int width, int height, Color color) throws Exception {

@@ -445,6 +445,28 @@ class IngestionServiceClientTest {
         );
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "'日志未解析出有效记录，无法落地 ODS。2 行未匹配模板 NGINX（示例行号: 1, 2）', true",
+        "'日志未解析出有效记录，无法落地 ODS。2 行未匹配模板 NGINX（示例行号: 1, 2） 附加内部信息', false",
+        "'日志未解析出有效记录，无法落地 ODS。2 行未匹配模板 UNKNOWN（示例行号: 1, 2）', false"
+    })
+    void exposesOnlyTheKnownLogLandingDiagnostic(String message, boolean expectedToPreserve) {
+        longServer.expect(requestTo("http://ingestion.test/api/ingestion/files/land"))
+            .andExpect(method(POST))
+            .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body("""
+                {"status":400,"code":"INGESTION_FILE_INVALID","message":"%s","data":null}
+                """.formatted(message)));
+
+        var response = client.landUploadedFile(Map.of("fileId", "fixture", "loadMode", "REPLACE", "logTemplate", "NGINX"));
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getCode()).isEqualTo(expectedToPreserve ? "INGESTION_FILE_INVALID" : null);
+        assertThat(response.getMessage()).isEqualTo(expectedToPreserve ? message : "ingestion service error");
+        assertThat(response.getData()).isNull();
+        longServer.verify();
+    }
+
     @Test
     void shouldForwardTargetInspectAlignTemplateAndDeptHeaders() {
         RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(client, "restTemplate");

@@ -966,6 +966,10 @@ public class IngestionServiceClient {
     private static final Pattern SAFE_INGESTION_ERROR_CODE = Pattern.compile(
         "^(?:INGESTION_(?:SHARED_TARGET|TARGET_FORBIDDEN|MODEL_TARGET|TEMPLATE|TASK|SCHEMA|BATCH)[A-Z0-9_]{0,60}|VALIDATION_ERROR)$"
     );
+    private static final Pattern LOG_LANDING_NO_MATCH = Pattern.compile(
+        "日志未解析出有效记录，无法落地 ODS。[1-9][0-9]{0,5} 行未匹配模板 "
+            + "(?:NGINX|APP_LOG|KEY_VALUE|CUSTOM_REGEX)（示例行号: [1-9][0-9]{0,8}(?:, [1-9][0-9]{0,8}){0,9}）"
+    );
     private static final Pattern SENSITIVE_KV = Pattern.compile(
         "(?i)(password|passwd|pwd|secret|token|apikey|api_key|access_key|secret_key|authorization)\\s*[:=]\\s*[^\\s,;'\")\\]}]+"
     );
@@ -1007,6 +1011,9 @@ public class IngestionServiceClient {
             "CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试".equals(message)) {
             return new ApiResponse<>(409, "CLASSIFICATION_SEAL_STALE: 数据密级封存已变化，请刷新页面后重试",
                 "CLASSIFICATION_SEAL_STALE", null);
+        }
+        if (status == 400 && "INGESTION_FILE_INVALID".equals(code) && LOG_LANDING_NO_MATCH.matcher(message).matches()) {
+            return new ApiResponse<>(status, message, code, null);
         }
         if (SAFE_INGESTION_ERROR_CODE.matcher(code).matches()) {
             String sanitized = sanitizeErrorMessage(message);

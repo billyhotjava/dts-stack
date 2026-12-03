@@ -3,12 +3,14 @@ package com.yuzhi.dts.analytics.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.config.AnalyticsOutboundPlatformProperties;
+import com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -122,10 +124,25 @@ public class AnalyticsClassificationClient {
             "originRef",
             originRef
         );
-        return objectMapper.convertValue(
-            data(post("/api/catalog/classifications/consumers/exports/seal", body)),
-            ExportSeal.class
-        );
+        JsonNode seal = objectMapper.valueToTree(data(post("/api/catalog/classifications/consumers/exports/seal", body)));
+        String sealId = seal.path("sealId").textValue();
+        String subjectKey = seal.path("subjectKey").textValue();
+        String effectiveLevel = seal.path("effectiveLevel").textValue();
+        JsonNode version = seal.path("snapshotVersion");
+        DataSecurityLevel level = DataSecurityLevel.parse(effectiveLevel);
+        if (!StringUtils.hasText(sealId) || !fileSubjectKey.trim().equals(subjectKey)
+            || level == null || !level.code().equals(effectiveLevel)
+            || !version.isIntegralNumber() || !version.canConvertToLong() || version.longValue() < 0) {
+            throw new ClassificationContractException("Platform returned an incomplete or mismatched export seal");
+        }
+        try {
+            if (!UUID.fromString(sealId).toString().equalsIgnoreCase(sealId)) {
+                throw new ClassificationContractException("Platform returned an invalid export seal ID");
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new ClassificationContractException("Platform returned an invalid export seal ID", ex);
+        }
+        return new ExportSeal(sealId, subjectKey, effectiveLevel, version.longValue());
     }
 
     private Map<String, Object> post(String path, Map<String, Object> body) {

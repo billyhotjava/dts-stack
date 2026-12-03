@@ -1,0 +1,12 @@
+Droid Sans Fallback
+Copyright © 2006, 2007, 2008, 2009, 2010 Google Corp.
+Droid is a trademark of Google Corp.
+
+Licensed under the Apache License, Version 2.0. See DroidSansFallback-LICENSE.txt.
+
+Source project
+https://android.googlesource.com/platform/frameworks/base/
+
+The unmodified DroidSansFallbackFull.ttf is from the Ubuntu fonts-droid-fallback
+package version 1:6.0.1r16-1.1build1 at usr/share/fonts/truetype/droid/.
+SHA-256 acb6440a713d880a13a21b468ba7cd43f5a2b2934972e51be791c880730777b8

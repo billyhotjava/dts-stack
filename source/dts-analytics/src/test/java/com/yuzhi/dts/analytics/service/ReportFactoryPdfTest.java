@@ -154,8 +154,8 @@ class ReportFactoryPdfTest {
                 """);
         published.setPagesJson("""
                 [
-                  {"id":"overview","name":"Overview","components":[{"name":"Overview KPI","type":"number"}]},
-                  {"id":"details","name":"Details","components":[{"name":"Details Table","type":"table"}]},
+                  {"id":"overview","name":"经营总览","components":[{"name":"总览指标 Overview KPI","type":"number"}]},
+                  {"id":"details","name":"经营明细","components":[{"name":"采购明细表 Details Table","type":"table"}]},
                   {"id":"notes","name":"Notes","components":[]}
                 ]
                 """);
@@ -197,10 +197,8 @@ class ReportFactoryPdfTest {
         assertThat(pdf.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PDF);
         try (PDDocument document = PDDocument.load(pdf.getBody())) {
             assertThat(document.getNumberOfPages()).isGreaterThanOrEqualTo(1);
-            String text = new PDFTextStripper().getText(document);
-            if (!text.isBlank()) {
-                assertThat(text).contains("Overview KPI", "Details Table", "Notes");
-            }
+            assertThat(new PDFTextStripper().getText(document)).contains(
+                    "月度经营大屏", "经营总览", "总览指标 Overview KPI", "经营明细", "采购明细表 Details Table", "Notes");
         }
     }
 

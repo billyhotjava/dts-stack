@@ -18,6 +18,7 @@ class ReportPdfRendererTest {
 
     @Test
     void rendersChineseTableWithMetadataSealBanner() throws Exception {
+        assertThat(ReportPdfRenderer.class.getResource("/fonts/DroidSansFallbackFull.ttf")).isNotNull();
         List<String> columns = List.of("部门名称", "预算金额", "达标状态");
         List<List<Object>> rows = List.of(
                 Arrays.asList("研发中心", new BigDecimal("123456.78"), "达标"),
@@ -36,13 +37,8 @@ class ReportPdfRendererTest {
         assertThat(new String(pdfBytes, 0, Math.min(5, pdfBytes.length), StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
         try (PDDocument doc = PDDocument.load(pdfBytes)) {
             assertThat(doc.getNumberOfPages()).isEqualTo(1);
-            String extracted = new PDFTextStripper().getText(doc);
-            if (!extracted.isBlank()) {
-                assertThat(extracted).contains("部门预算执行报告");
-                assertThat(extracted).contains("DATA_INTERNAL");
-                assertThat(extracted).contains("研发中心");
-                assertThat(extracted).contains("123456.78");
-            }
+            assertThat(new PDFTextStripper().getText(doc))
+                    .contains("部门预算执行报告", "DATA_INTERNAL", "研发中心", "123456.78");
         }
     }
 

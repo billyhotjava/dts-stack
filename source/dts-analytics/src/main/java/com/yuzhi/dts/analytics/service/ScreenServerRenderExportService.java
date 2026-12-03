@@ -6,10 +6,13 @@ import java.awt.BasicStroke;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.font.TextAttribute;
+import java.awt.font.TextLayout;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
@@ -21,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.AttributedString;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -72,6 +76,8 @@ public class ScreenServerRenderExportService {
     static {
         System.setProperty("java.awt.headless", "true");
     }
+
+    private static final Font CLASSIFICATION_SEAL_FONT = loadClassificationSealFont();
 
     private final ObjectMapper objectMapper;
     private final Path screenImagesDir;
@@ -223,12 +229,23 @@ public class ScreenServerRenderExportService {
 
     private void paintClassificationSealBadge(Graphics2D graphics, int width, int height, String sealText) {
         int fontSize = clamp(Math.round(Math.min(width, height) * 0.014f), 11, 18);
-        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
-        FontMetrics metrics = graphics.getFontMetrics();
+        Font latinFont = new Font(Font.SANS_SERIF, Font.BOLD, fontSize);
+        Font cjkFont = CLASSIFICATION_SEAL_FONT.deriveFont(Font.BOLD, (float) fontSize);
+        AttributedString label = new AttributedString(sealText);
+        label.addAttribute(TextAttribute.FONT, latinFont);
+        for (int index = 0; index < sealText.length();) {
+            int codePoint = sealText.codePointAt(index);
+            int end = index + Character.charCount(codePoint);
+            if (cjkFont.canDisplay(codePoint)) {
+                label.addAttribute(TextAttribute.FONT, cjkFont, index, end);
+            }
+            index = end;
+        }
+        TextLayout layout = new TextLayout(label.getIterator(), graphics.getFontRenderContext());
         int padX = 12;
         int padY = 6;
-        int badgeW = Math.min(width - 24, metrics.stringWidth(sealText) + padX * 2);
-        int badgeH = metrics.getHeight() + padY * 2;
+        int badgeW = Math.min(width - 24, (int) Math.ceil(layout.getAdvance()) + padX * 2);
+        int badgeH = (int) Math.ceil(layout.getAscent() + layout.getDescent() + layout.getLeading()) + padY * 2;
         int bx = Math.max(12, width - badgeW - 16);
         int by = Math.max(12, height - badgeH - 16);
 
@@ -240,7 +257,27 @@ public class ScreenServerRenderExportService {
         graphics.setStroke(new BasicStroke(1.2f));
         graphics.draw(new RoundRectangle2D.Double(bx, by, badgeW, badgeH, 8, 8));
         graphics.setColor(new Color(241, 245, 249));
-        drawTruncatedText(graphics, sealText, bx + padX, by + padY + metrics.getAscent(), Math.max(24, badgeW - padX * 2));
+        Graphics2D textGraphics = (Graphics2D) graphics.create();
+        try {
+            textGraphics.translate(bx + padX, by + padY + layout.getAscent());
+            if (layout.getAdvance() > badgeW - padX * 2) {
+                textGraphics.scale(Math.max(1, badgeW - padX * 2) / layout.getAdvance(), 1);
+            }
+            layout.draw(textGraphics, 0, 0);
+        } finally {
+            textGraphics.dispose();
+        }
+    }
+
+    private static Font loadClassificationSealFont() {
+        try (InputStream font = ScreenServerRenderExportService.class.getResourceAsStream(ReportPdfRenderer.BUNDLED_CJK_FONT_RESOURCE)) {
+            if (font == null) {
+                throw new IllegalStateException("Bundled classification seal font is missing");
+            }
+            return Font.createFont(Font.TRUETYPE_FONT, font);
+        } catch (IOException | FontFormatException ex) {
+            throw new IllegalStateException("Bundled classification seal font could not be loaded", ex);
+        }
     }
 
     private boolean estimateDarkImage(BufferedImage img) {

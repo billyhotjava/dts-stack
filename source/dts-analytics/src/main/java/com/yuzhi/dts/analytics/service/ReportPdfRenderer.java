@@ -48,6 +48,7 @@ import org.springframework.stereotype.Service;
 public class ReportPdfRenderer {
 
     public static final String PDF_CONTENT_TYPE = "application/pdf";
+    static final String BUNDLED_CJK_FONT_RESOURCE = "/fonts/DroidSansFallbackFull.ttf";
 
     private static final Logger LOG = LoggerFactory.getLogger(ReportPdfRenderer.class);
     private static final DateTimeFormatter TIMESTAMP_FORMATTER =
@@ -84,7 +85,7 @@ public class ReportPdfRenderer {
 
     private static final List<String> CLASSPATH_FONT_CANDIDATES = List.of(
             "/fonts/NotoSansSC-Regular.ttf",
-            "/fonts/DroidSansFallbackFull.ttf",
+            BUNDLED_CJK_FONT_RESOURCE,
             "/fonts/wqy-microhei.ttc"
     );
 
