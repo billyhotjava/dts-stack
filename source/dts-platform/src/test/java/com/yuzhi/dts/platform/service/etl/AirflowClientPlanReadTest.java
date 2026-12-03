@@ -57,4 +57,23 @@ class AirflowClientPlanReadTest {
         assertThat(client.readTaskInstanceLog(DAG, RUN, "dbt_build", 3)).isEqualTo("step log");
         server.verify();
     }
+
+    @Test
+    void readsAStringXcomValueAndSeparatesAMissingEntryFromAnError() {
+        String xcom = "http://airflow:8080/api/v1/dags/dts_script_sandbox/dagRuns/dts_script_1/taskInstances/run_script/xcomEntries/return_value";
+        server.expect(requestTo(xcom)).andRespond(
+            withSuccess("{\"key\":\"return_value\",\"value\":\"{\\\"exitCode\\\":0}\"}", MediaType.APPLICATION_JSON)
+        );
+        server.expect(requestTo(xcom)).andRespond(withResourceNotFound());
+        server.expect(requestTo(xcom)).andRespond(withServerError());
+
+        assertThat(client.getXcomValue("dts_script_sandbox", "dts_script_1", "run_script", "return_value")).contains("{\"exitCode\":0}");
+        assertThat(client.getXcomValue("dts_script_sandbox", "dts_script_1", "run_script", "return_value")).isEmpty();
+        var failure = catchThrowableOfType(
+            AirflowApiException.class,
+            () -> client.getXcomValue("dts_script_sandbox", "dts_script_1", "run_script", "return_value")
+        );
+        assertThat(failure.httpStatus().orElseThrow()).isEqualTo(500);
+        server.verify();
+    }
 }

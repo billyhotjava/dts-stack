@@ -305,6 +305,28 @@ public class AirflowClient {
     }
 
     /**
+     * Reads one XCom entry of a task instance; a 404 means the task pushed no such value.
+     * GET /api/v1/dags/{dagId}/dagRuns/{dagRunId}/taskInstances/{taskId}/xcomEntries/{key}
+     */
+    public Optional<String> getXcomValue(String dagId, String dagRunId, String taskId, String key) {
+        URI uri = buildUri("/dags/" + dagId + "/dagRuns/" + dagRunId + "/taskInstances/" + taskId + "/xcomEntries/" + key);
+        try {
+            ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<>(defaultHeaders()), Map.class);
+            Object value = response.getBody() == null ? null : response.getBody().get("value");
+            return Optional.ofNullable(value == null ? null : value.toString());
+        } catch (HttpStatusCodeException failure) {
+            if (failure.getStatusCode().value() == 404) {
+                return Optional.empty();
+            }
+            throw new AirflowApiException(
+                "读取 XCom 失败 (" + dagId + "/" + dagRunId + "/" + taskId + "): HTTP " + failure.getStatusCode().value(),
+                failure.getStatusCode().value(),
+                failure
+            );
+        }
+    }
+
+    /**
      * List task instances for a DAG run.
      * GET /api/v1/dags/{dagId}/dagRuns/{dagRunId}/taskInstances
      */

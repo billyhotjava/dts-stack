@@ -151,6 +151,18 @@ public class DbtDagService {
         return id;
     }
 
+    /** Isolated Python/Shell runs of the script studio; the task body lives in dts_runtime. */
+    public String ensureScriptSandboxDag() {
+        String id = "dts_script_sandbox";
+        Path directory = Path.of(resolveDagsDir(null)).toAbsolutePath().normalize();
+        writeAtomically(directory.resolve(id + ".py"), """
+            # airflow DAG discovery marker; script-studio sandbox runs.
+            from dts_runtime.script_sandbox import build_script_sandbox_dag
+            dag = build_script_sandbox_dag()
+            """);
+        return id;
+    }
+
     private String resolveDagsDir(String layerGroup) {
         String dagsDir = airflowProperties.getDagsDir();
         if (StringUtils.hasText(dagsDir)) {
