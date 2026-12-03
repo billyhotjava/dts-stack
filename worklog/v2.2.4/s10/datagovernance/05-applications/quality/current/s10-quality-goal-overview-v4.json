@@ -284,7 +284,7 @@
         "valueField": "value",
         "metricNote": {
           "displayName": "所级目标总数",
-          "definition": "统计所选范围内去重后的质量目标标准数。",
+          "definition": "同一年度和目标类型下，每个责任部门的同一目标标准计 1 个。同部门重复登记或多期检查只计一次。",
           "unit": "个",
           "sourceTable": "biz_dwd_quality_goal_period",
           "frequency": "随质量目标台账更新"
@@ -295,7 +295,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "select count(distinct d.goal_standard_key) as value\nfrom public.biz_dwd_quality_goal_period d\nwhere d.goal_level = '所级'\n[[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\ngroup by d.goal_level",
+          "query": "select count(distinct (d.goal_standard_key, d.department_name)) filter (where d.goal_standard_key is not null) as value\nfrom public.biz_dwd_quality_goal_period d\nwhere d.goal_level = '所级'\n[[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\ngroup by d.goal_level",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -335,7 +335,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按台账目标标准去重",
+        "text": "按目标标准和责任部门去重",
         "fontSize": 13,
         "fontWeight": "600",
         "color": "#3A7BDB",
@@ -716,7 +716,7 @@
         "valueField": "value",
         "metricNote": {
           "displayName": "部门级目标总数",
-          "definition": "统计所选范围内去重后的质量目标标准数。",
+          "definition": "同一年度和目标类型下，每个责任部门的同一目标标准计 1 个。同部门重复登记或多期检查只计一次。",
           "unit": "个",
           "sourceTable": "biz_dwd_quality_goal_period",
           "frequency": "随质量目标台账更新"
@@ -727,7 +727,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "select count(distinct d.goal_standard_key) as value\nfrom public.biz_dwd_quality_goal_period d\nwhere d.goal_level = '部门级'\n[[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\ngroup by d.goal_level",
+          "query": "select count(distinct (d.goal_standard_key, d.department_name)) filter (where d.goal_standard_key is not null) as value\nfrom public.biz_dwd_quality_goal_period d\nwhere d.goal_level = '部门级'\n[[and d.report_year::text = coalesce(nullif(nullif(cast({{reportYear}} as text), '全部'), ''), d.report_year::text)]]\n[[and d.goal_level = {{level}}]]\n[[and d.department_name = {{department}}]]\ngroup by d.goal_level",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -767,7 +767,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按台账目标标准去重",
+        "text": "按目标标准和责任部门去重",
         "fontSize": 13,
         "fontWeight": "600",
         "color": "#3A7BDB",
